@@ -54,6 +54,10 @@ export class DeskUnknown extends Error {
   constructor(what: "main" | "holds" | "time") { super(`desk_${what}_unknown`); this.what = what; this.name = "DeskUnknown"; }
 }
 
+/** (drawer: a rank comes before any crowd; the crowd is bounded so a level never reaches the next rank) */
+const MAX_CROWD = 100_000;
+const RANK_STEP = 2 * MAX_CROWD + 2;
+
 /**
  * The draws of one pickOffMain call: at each call the next candidate, never the same one twice (what it gives is in
  * pickOffMain's skip from then on). The choice is the desk's: the least crowded first, among those the ones `later`
@@ -61,16 +65,20 @@ export class DeskUnknown extends Error {
  * The list is sorted out once per call. Until 22 Dec every single draw filtered, counted and weighed the whole list
  * again: with 52,000 open steps, 24 draws took 0.3 s of processor time and 300 (each candidate skipped from memory is
  * one) 3.3 s, during which the clocks of the desk's reads ran out: 503, no handout. Now 0.01 and 0.02 s.
+ * rank (optional, lib/norepeat.ts): before all that, the lower rank first (0: as before; 1: many returns and no progress;
+ * 2: this handle released it lately), so a higher rank is drawn only once every lower one is skipped or used up.
  */
 export function drawer<T extends { id: string }>(
   cands: readonly T[],
   crowd: ReadonlyMap<string, number>,
   weight: (c: T) => number,
   later?: ReadonlyMap<string, unknown>,
+  rank?: (id: string) => number,
 ): (skip: ReadonlySet<string>) => T | null {
   const byLevel = new Map<number, T[]>();
   for (const c of cands) {
-    const level = 2 * (crowd.get(c.id) ?? 0) + (later?.has(c.id) ? 1 : 0);
+    const level = (rank ? RANK_STEP * Math.max(0, Math.min(9, Math.trunc(rank(c.id)) || 0)) : 0) +
+      2 * Math.min(crowd.get(c.id) ?? 0, MAX_CROWD) + (later?.has(c.id) ? 1 : 0);
     const l = byLevel.get(level);
     if (l) l.push(c); else byLevel.set(level, [c]);
   }

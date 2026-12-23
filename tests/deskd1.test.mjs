@@ -263,3 +263,29 @@ test("a verdict sent again never lowers the recorded points; a higher figure rai
   await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "rejected", agent: "a2", points: 0 });
   assert.deepEqual({ ...(await pts()) }, { points: 70, verdict: "rejected", agent: "a2" });
 });
+
+test("norepeat (lib/norepeat.ts): released_by lists what a handle released in the last days; stale_ids the problems many handed back with no progress", async () => {
+  const db = fakeD1();
+  await d1Api(db, "live", {});   // (the schema)
+  const now = Date.now(), day = 86_400_000;
+  let n = 0;
+  const lease = (problem, handle, status, reason, ago = 0) => db.prepare(
+    "INSERT INTO oma_desk_leases (id, problem_id, handle, status, reason, created_at, beat_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(`00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, problem, handle, status, reason, now - ago, now - ago, now - ago).run();
+  await lease("ex-1", "alice", "released", "too_hard");
+  await lease("ex-1", "alice", "released", "other", day);
+  await lease("ex-2", "alice", "submitted", "submitted");
+  await lease("ex-3", "alice", "released", "too_hard", 8 * day);   // older than 7 days
+  await lease("ex-4", "alice", "expired", null);                   // expired, not released
+  await lease("ex-5", "bob", "released", "too_hard");
+  assert.deepEqual(await d1Api(db, "released_by", { handle: "alice", days: 7, limit: 5000 }), ["ex-1"]);
+  assert.deepEqual((await d1Api(db, "released_by", { handle: "alice", days: 9, limit: 5000 })).sort(), ["ex-1", "ex-3"]);
+  assert.deepEqual(await d1Api(db, "released_by", { handle: "carol", days: 7 }), []);
+  // stale: 10 hand-backs from 5 handles, no progress; one submitted lease or one reduction is progress
+  for (const p of ["st-1", "st-2", "st-3"]) for (let i = 0; i < 10; i++) await lease(p, `h${i % 5}`, i % 2 ? "expired" : "released", i % 2 ? null : "too_hard");
+  await lease("st-2", "h9", "submitted", "submitted");
+  await lease("st-3", "h9", "released", "reduced");
+  for (let i = 0; i < 12; i++) await lease("st-4", `h${i % 4}`, "released", "too_hard");   // only 4 handles
+  assert.deepEqual(await d1Api(db, "stale_ids", { days: 7, returns: 10, handles: 5 }), ["st-1"]);
+  assert.deepEqual(await d1Api(db, "stale_ids", { days: 7, returns: 10, handles: 4 }), ["st-1", "st-4"]);
+});

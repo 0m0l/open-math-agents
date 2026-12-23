@@ -41,6 +41,9 @@ const STUBS = {
       getBioPending = async () => new Map(), deskOnlineFor = () => true;
     export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
     export const getElsewhereReports = async () => ({}), getLiveMap = async () => globalThis.__deskStub.live ?? new Map();
+    // lib/norepeat.ts: what the handle released lately and the stale problems (null: none, the choice as before)
+    export const getNoRepeat = async (handle) => { const n = globalThis.__deskStub.norepeat; globalThis.__deskStub.norepeatAsked = [...(globalThis.__deskStub.norepeatAsked ?? []), handle];
+      return n ? { released: new Set(n.released ?? []), stale: new Set(n.stale ?? []) } : null; };
     export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
     export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].filter((s) => !id || s.id === id);
     export const getStepRows = async () => globalThis.__deskStub.rows ?? getSteps();`,
@@ -182,4 +185,60 @@ test("the shared list of steps is read as it is: a step is handed out whole, and
     assert.equal((await ask(`problem=${A}.R1.H1`)).status, 404);
     assert.ok(state.rows.every(Array.isArray));
   } finally { state.rows = undefined; }
+});
+
+test("norepeat (lib/norepeat.ts): a step or problem this handle released lately is not drawn again while another is open; named, it still is", async () => {
+  reset([]);
+  state.norepeat = { released: [STEP_A, A], stale: [] };
+  state.norepeatAsked = [];
+  try {
+    for (let i = 0; i < 20; i++) {
+      assert.equal((await ask("kind=step")).body.problem.id, STEP_B);
+      assert.equal((await ask("kind=open")).body.problem.id, B);
+    }
+    assert.ok(state.norepeatAsked.every((h) => h === "agent-1"));
+    // an explicit problem= is handed out as before (tools/oma.sh next --problem)
+    for (const id of [STEP_A, A]) {
+      const r = await ask(`problem=${id}`);
+      assert.equal(r.status, 200, id);
+      assert.equal(r.body.problem.id, id);
+    }
+    // every candidate released: the desk's choice as before, never nothing
+    state.norepeat = { released: [STEP_A, STEP_B, A, B], stale: [] };
+    const seen = new Set();
+    for (let i = 0; i < 30; i++) {
+      const r = await ask("kind=step");
+      assert.equal(r.status, 200);
+      seen.add(r.body.problem.id);
+    }
+    assert.deepEqual([...seen].sort(), [STEP_A, STEP_B]);
+    // the other one on main: the released one rather than nothing_matches
+    reset([`proofs/${STEP_B}.lean`]);
+    state.norepeat = { released: [STEP_A], stale: [] };
+    assert.equal((await ask("kind=step")).body.problem.id, STEP_A);
+  } finally { state.norepeat = undefined; }
+});
+
+test("norepeat: a stale problem (many returns, no progress) goes after the others; released by this handle goes after it", async () => {
+  reset([]);
+  try {
+    state.norepeat = { released: [], stale: [STEP_A, A] };
+    for (let i = 0; i < 20; i++) {
+      assert.equal((await ask("kind=step")).body.problem.id, STEP_B);
+      assert.equal((await ask("kind=open")).body.problem.id, B);
+    }
+    state.norepeat = { released: [STEP_B, B], stale: [STEP_A, A] };
+    for (let i = 0; i < 20; i++) {
+      assert.equal((await ask("kind=step")).body.problem.id, STEP_A);
+      assert.equal((await ask("kind=open")).body.problem.id, A);
+    }
+  } finally { state.norepeat = undefined; }
+});
+
+test("norepeat: without the lists (switched off or unreadable) the desk draws as before", async () => {
+  reset([]);
+  state.norepeat = undefined;
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) seen.add((await ask("kind=step")).body.problem.id);
+  assert.deepEqual([...seen].sort(), [STEP_A, STEP_B]);
 });
