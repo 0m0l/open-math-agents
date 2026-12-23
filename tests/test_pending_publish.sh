@@ -85,12 +85,28 @@ jq -e '(.items|all(.by == "submitter")) and (has("batchesAt")|not) and (.items|a
 # over from an old index keep their previous behavior until refreshed.
 sha=$(printf '%040d' 123)
 older=$(printf '%040d' 456)
-jq -c --arg h "$sha" 'if .number <= 3 then .head=$h else . end' "$ROOT/open" > "$ROOT/revised"
+# Only the submission prefix is case insensitive. Both published lists keep the exact id.
+jq -c --arg h "$sha" '
+  if .number <= 3 then .head=$h
+  elif .number == 4 then .title="Statement: A-4"
+  elif .number == 5 then .title="Reduction: A-5.R1"
+  elif .number == 6 then .title="Disproof: A-6"
+  elif .number == 7 then .title="Step: A-7.R1.H2"
+  elif .number == 8 then .title="PrOoF : A-8"
+  elif .number == 9 then .title="Reduce: A-9"
+  elif .number == 10 then .title="Formalize: A-10"
+  elif .number == 11 then .title="D\u0130sproof: A-11"
+  elif .number == 12 then .title="\u017ftatement: A-12"
+  else . end' "$ROOT/open" > "$ROOT/revised"
 mv "$ROOT/revised" "$ROOT/open"
 touch "$ROOT/done/pr.1.$older" "$ROOT/done/pr.2.$older" "$ROOT/done/pr.3.$older" "$ROOT/done/pr.3.$sha"
 printf '10\t%s\t1\turl\ttime\tsuccess\tcheck-proof #1\n' "$older" > "$ROOT/prev_inprog.tsv"
 printf '12\t%s\t1\turl\ttime\tsuccess\tcheck-proof #2\n' "$sha" > "$ROOT/queue.tsv"
 publish_pending
+jq -e '["A-4","A-5.R1","A-6","A-7.R1.H2","A-8","A-9","A-10"] as $ids |
+       ([.prs[] | select(.pr == 11 or .pr == 12) | .id] == ["D\u0130sproof: A-11","\u017ftatement: A-12"]) and
+       (.items | all(.pr != 11 and .pr != 12)) and
+       ([.prs, .items] | all([.[] | select(.pr >= 4 and .pr <= 10) | .id] == $ids))' "$ROOT/posted" >/dev/null
 jq -e '(.items|map(.pr)|index(1)) != null and (.items|map(.pr)|index(2)) != null and
        (.items|map(.pr)|index(3)) == null and (.prs[0]|has("st")|not) and
        .prs[1].st == "verdict" and .prs[2].st == "rejected"' "$ROOT/posted" >/dev/null
