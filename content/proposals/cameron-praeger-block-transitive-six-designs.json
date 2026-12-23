@@ -1,0 +1,21 @@
+{
+  "id": "cameron-praeger-block-transitive-six-designs",
+  "title": "Cameron–Praeger conjecture on block-transitive 6-designs",
+  "statement": "Let $v,k,\\lambda$ be positive integers with $6\\lt k\\lt v$, and let $X$ be a set of $v$ points. Let $\\mathcal B$ be a nonempty proper subset of $\\binom{X}{k}$, the set of all $k$-element subsets of $X$. The members of $\\mathcal B$ are called blocks. Suppose every six-element subset of $X$ is contained in exactly $\\lambda$ blocks. Prove that the group of permutations of $X$ that preserve $\\mathcal B$ is not transitive on the blocks. Equivalently, prove that there are blocks $B_1,B_2\\in\\mathcal B$ such that no permutation preserving $\\mathcal B$ maps $B_1$ onto $B_2$.",
+  "why_open": "Cameron and Praeger posed the conjecture in their 1993 paper “Block-transitive t-designs I: point-imprimitive designs.” Huber (2010) reduced the Steiner case (λ=1) to a single infinite family of possible exceptions where the automorphism group is PΓL(2,p^e) with p=2 or 3 and e an odd prime power. Wang, Huang, and Liu (arXiv:2611.06081, 2026 preprint) claim to resolve this final exception, which would complete the proof for the Steiner case. Huang, Liu, and Wang (2026) further settled the cases λ=2 and λ a power of an odd prime, as well as additional cases under restrictions on the automorphism group. The conjecture for unrestricted λ remains open.",
+  "references": [
+    "https://arxiv.org/abs/0904.3239",
+    "https://arxiv.org/abs/2611.06081",
+    "https://arxiv.org/abs/2612.19881"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Group Theory"
+  ],
+  "authors": [
+    "Peter J. Cameron",
+    "Cheryl E. Praeger"
+  ],
+  "year": 1993,
+  "proposer": "bigdegenenergy"
+}

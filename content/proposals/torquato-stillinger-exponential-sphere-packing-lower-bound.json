@@ -1,0 +1,19 @@
+{
+  "id": "torquato-stillinger-exponential-sphere-packing-lower-bound",
+  "title": "Torquato–Stillinger exponential improvement of Minkowski's sphere packing lower bound",
+  "statement": "Let $\\phi_{\\max}(d)$ denote the maximal density of a packing of congruent balls in $\\mathbb{R}^d$. Minkowski proved $\\phi_{\\max}(d) \\geq \\zeta(d) 2^{-(d-1)}$, so $\\phi_{\\max}(d) \\geq 2^{-(1+o(1))d}$, and no lower bound of a better exponential order is known.\n\nIs there an absolute constant $c \\gt 0$ such that\n$$\\phi_{\\max}(d) \\geq 2^{-(1-c+o(1))d}\\qquad(d\\to\\infty)?$$\nEquivalently, is $\\limsup_{d \\to \\infty} \\left(-\\frac{1}{d} \\log_2 \\phi_{\\max}(d)\\right) \\lt 1$?\n\nTorquato and Stillinger conjectured more precisely that the rate $\\alpha \\approx 0.7786524795$ is achievable; that stronger form is not asked here.",
+  "why_open": "The conjecture was posed by Torquato and Stillinger (Exp. Math. 2006; also 2010) based on non-rigorous constructions involving hyperuniform pair correlation functions, predicting the rate constant $\\alpha \\approx 0.7786524795$. It remains entirely open: Minkowski's classical bound gives only rate $1$. The recent arXiv paper by Vanoni, Guo, and Torquato (2608.00920) proves conditional results: under a realizability conjecture, hyperuniform pair correlations yield $\\phi_{\\max}(d) \\gtrsim d^\\beta 2^{-d}$ for every fixed $\\beta \\gt 1$, approaching the conjectured rate as $\\beta$ grows, and gives an unconditional Gauss–Radau shell construction reaching $2^{-(0.6225562489\\ldots+o(1))d}$ only for a modified (unrealizable) program. The paper also derives the Torquato–Stillinger rate from the Cohn–Elkies dual linear program and proves strong duality for the unrestricted pair-correlation formulation, but the conjecture itself for actual packings is unresolved.",
+  "references": [
+    "https://arxiv.org/abs/2608.00920"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Geometry"
+  ],
+  "authors": [
+    "Salvatore Torquato",
+    "Frank Stillinger"
+  ],
+  "year": 2006,
+  "proposer": "bigdegenenergy"
+}

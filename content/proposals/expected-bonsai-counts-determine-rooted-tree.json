@@ -1,0 +1,18 @@
+{
+  "id": "expected-bonsai-counts-determine-rooted-tree",
+  "title": "Do the expected numbers of bonsai trees of each order determine a rooted tree?",
+  "statement": "Let $T$ be a finite rooted tree with $n$ vertices. Label its vertices by a uniformly random bijection $L:V(T)\\to\\{1,\\dots,n\\}$. A vertex $v$ is a record if $L(v)>L(u)$ for every proper ancestor $u$ of $v$ (so the root is always a record). Deleting the edge from every non-root record to its parent splits $T$ into rooted subtrees, the bonsai trees, each rooted at a record. For $1\\le m\\le n$ let $b_m(T)$ be the expected number of bonsai trees with exactly $m$ vertices. Is it true that the sequence $(b_1(T),\\dots,b_n(T))$ determines $T$ up to isomorphism of rooted trees? That is, if $T$ and $T'$ are rooted trees with $n$ vertices and $b_m(T)=b_m(T')$ for all $m$, must $T\\cong T'$?",
+  "why_open": "Conjecture 6.9 of A. Lillo and M. Rosas, 'Record partitions determine rooted forests: a Hopf-algebraic approach' (arXiv:2612.18870, December 2026). Using a Hopf morphism from the Connes-Kreimer algebra to the dual of NCSym, they prove that a rooted forest is determined by the record partitions of all its labelings, counted with multiplicity. Conjecture 6.9 asks whether the far smaller data of the expected bonsai counts already suffices for trees. They verified it by computer for all 8,991,343,381 rooted trees with at most 26 vertices (Section 8). The tree hypothesis is essential: Remark 6.10 gives two non-isomorphic forests of order 10 with the same expected counts. The paper also states the related Conjectures 6.8 (the commutative record symmetric function is a complete invariant) and 6.13 (the distribution of the number of records determines the forest), and notes that neither of 6.9 and 6.13 is known to imply the other. Independent check by the proposer: summing over all n! labelings exactly, the vectors $(b_1,\\dots,b_n)$ are pairwise distinct among all rooted trees with $n\\le 8$ vertices (1, 1, 2, 4, 9, 20, 48 and 115 trees, matching A000081).",
+  "references": [
+    "https://arxiv.org/abs/2612.18870"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Adrián Lillo",
+    "Mercedes Rosas"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

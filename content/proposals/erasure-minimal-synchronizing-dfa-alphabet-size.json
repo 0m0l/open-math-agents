@@ -1,0 +1,22 @@
+{
+  "id": "erasure-minimal-synchronizing-dfa-alphabet-size",
+  "title": "Maximum size of an erasure-minimal synchronizing family of functions",
+  "statement": "Let $n \\ge 3$ be an integer and let $S$ be an $n$-element set. A finite family $F$ of functions $S \\to S$ is *synchronizing* (or *can erase $S$*) if there exists a finite sequence $f_1, f_2, \\dots, f_k \\in F$ ($k \\ge 1$, repetitions allowed) whose composition $f_k \\circ \\cdots \\circ f_2 \\circ f_1$ is a constant function on $S$. Call $F$ *erasure-minimal* (equivalently, the deterministic finite automaton $(S, F)$ is a *minimal synchronizing DFA*) if $F$ is synchronizing, yet for every $f \\in F$ the proper subfamily $F \\setminus \\{f\\}$ is not synchronizing. (In particular, an erasure-minimal family contains no identity map and no duplicate functions, so $(S, F)$ is automatically a basic DFA.)\n\nLet $a(n)$ denote the maximum cardinality $|F|$ of an erasure-minimal family of functions on an $n$-element set $S$. Does $a(n) = n$ hold for every integer $n \\ge 3$?",
+  "why_open": "Posed as Conjecture (i) by Michiel de Bondt in *Slowly synchronizing DFAs of 7 states and maximal slowly synchronizing DFAs* (arXiv:1902.05331v1, February 2019, Section 3, p. 13), and independently asked in function-composition form by Philip Weiss on MathOverflow (#516669, November 2026, currently unanswered). For all $n \\ge 3$, explicit constructions prove $a(n) \\ge n$: de Bondt (2019, Section 3) constructed minimal synchronizing DFAs with $n$ states and $n$ symbols realizing every synchronization length in $[n + 1, \\frac{1}{2}n^2 + \\frac{1}{2}n - 2]$ (as well as transitive examples for lengths $[n + 1, 2n - 3]$), and Weiss gave an elementary construction consisting of the $n - 1$ transpositions swapping a fixed element $0$ with each other element together with a single map sending $1 \\mapsto 0$ and fixing all other elements. Exhaustive computations verify $a(n) = n$ for $n = 3, 4, 5$ (de Bondt 2019, Figures 1–2) and $n = 6$ (Weiss, MathOverflow #516669). On the upper-bound side, Sanchayan Dutta observed on MathOverflow #516669 that $a(n) \\le \\binom{n}{2}$ holds by retaining, for each unordered pair of distinct elements of $S$, the first map in a shortest merging sequence for that pair (the retained subfamily still merges every pair and hence synchronizes $S$). Whether $a(n) = n$ for all $n \\ge 3$, or even whether $a(n) = O(n)$ or $a(n) = o(n^2)$, remains open in the published literature; neither Mikhail V. Volkov's survey (arXiv:2508.15655v4, January 2026) nor Marek Szykuła's open-problems survey (arXiv:2608.24245v2, November 2026) records a resolution. De Bondt also conjectured which synchronization lengths occur for minimal synchronizing DFAs with $n$ states and $n$ symbols; that is a separate question.",
+  "references": [
+    "https://arxiv.org/abs/1902.05331",
+    "https://mathoverflow.net/questions/516669",
+    "https://arxiv.org/abs/2508.15655",
+    "https://arxiv.org/abs/2608.24245"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Computer Science"
+  ],
+  "authors": [
+    "Michiel de Bondt",
+    "Philip Weiss"
+  ],
+  "year": 2019,
+  "proposer": "neutroxium"
+}

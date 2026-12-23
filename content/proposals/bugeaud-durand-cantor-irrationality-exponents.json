@@ -1,0 +1,20 @@
+{
+  "id": "bugeaud-durand-cantor-irrationality-exponents",
+  "title": "Irrationality exponents in the middle-third Cantor set",
+  "statement": "Let $C=\\{\\sum_{n=1}^{\\infty}a_n3^{-n}:a_n\\in\\{0,2\\}\\}$ be the middle-third Cantor set and put $\\delta=\\log 2/\\log 3$. For each irrational real number $x$, let $\\mu(x)$ be the supremum of the real numbers $s>0$ for which $|x-p/q|\\lt q^{-s}$ holds for infinitely many coprime pairs $(p,q)\\in\\mathbb Z\\times\\mathbb Z_{>0}$. Prove or disprove that, for every real $t\\ge 2$, the set $E_t=\\{x\\in C\\setminus\\mathbb Q:\\mu(x)\\ge t\\}$ has Hausdorff dimension $\\dim_{\\mathrm H}E_t=\\max\\{\\delta/t,\\,\\delta+2/t-1\\}$.",
+  "why_open": "Yann Bugeaud and Arnaud Durand posed this dimension conjecture in Metric Diophantine approximation on the middle-third Cantor set (J. Eur. Math. Soc. 18, 2016, pp. 1233–1272). Approximation by rationals with denominators that are powers of 3 gives the lower bound $\\delta/t$. Sam Chow, Péter P. Varjú, and Han Yu (arXiv:2402.18395, first posted in 2024) obtained new bounds on rational points in missing-digit sets and made partial progress on the dimension problem using Fourier $\\ell^1$ dimension. Yubin He and Lingmin Liao (arXiv:2608.15686, preprint, August 2026) prove a dimension formula for $\\tau$-approximable points on a class of self-similar sets. For the middle-third Cantor set, their result establishes the conjectured formula when $\\tau>1$ is sufficiently close to $1$. In the notation used here, $t=1+\\tau$, so this covers exponents $t$ in some interval $2\\lt t\\lt 2+\\varepsilon$ with $\\varepsilon>0$, where the predicted value is $\\delta+2/t-1$. The case $t=2$ is immediate from Dirichlet's theorem. The predicted equality is not known for all larger $t$, so the conjecture for every $t\\ge 2$ remains open.",
+  "references": [
+    "https://arxiv.org/abs/2402.18395",
+    "https://arxiv.org/abs/2608.15686"
+  ],
+  "fields": [
+    "Number Theory",
+    "Measure & Integration"
+  ],
+  "authors": [
+    "Yann Bugeaud",
+    "Arnaud Durand"
+  ],
+  "year": 2016,
+  "proposer": "bigdegenenergy"
+}

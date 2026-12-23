@@ -1,0 +1,27 @@
+{
+  "id": "hexagonal-identifying-code-density",
+  "title": "Minimum identifying-code density of the hexagonal grid",
+  "statement": "Let $G$ have vertices $(i,j)\\in\\mathbb Z^2$, horizontal neighbors $(i-1,j),(i+1,j)$, and a vertical neighbor $(i,j+(-1)^{i+j})$. This is the infinite hexagonal grid $6^3$. For a graph $G$, write $N[v]=\\{v\\}\\cup\\{u:u\\sim v\\}$. A set $C\\subseteq V(G)$ is an identifying code if $C\\cap N[v]$ is nonempty for every vertex $v$, and $C\\cap N[v]\\ne C\\cap N[w]$ whenever $v\\ne w$. For each vertex $o$, let $B_r(o)$ be the graph-distance ball. Define $\\rho^*(G)=\\inf_{C\\text{ identifying}}\\inf_{o\\in V(G)}\\limsup_{r\\to\\infty}|C\\cap B_r(o)|/|B_r(o)|$. Determine $\\rho^*(G)$.",
+  "why_open": "Cohen, Honkala, Lobstein and Zémor studied the infinite hexagonal grid in 2000 (DOI 10.1137/S0895480199360990). Sampaio (arXiv:2610.32192v4) lists the unrestricted minimum density as open. Salo and Törmä give the upper bound 53/126 (DOI 10.3233/FI-242186); Tsujimura gives the lower bound 1427623/3410330 (DOI 10.5281/zenodo.24136377). Theorem 4 of the linked computer-assisted manuscript (unrefereed) reports an improved unrestricted lower bound 1385170529343169/3304113120000000, which is strictly below 53/126. The exact unrestricted minimum remains open. Sampaio, Sobral and Wakabayashi (2024, DOI 10.1051/ro/2024046) determine exact densities on infinite strips with two through five rows, not for the unrestricted plane. Salo and Törmä (arXiv:2303.00557v4, Sections 3–4) give related symbolic-dynamics methods and algorithms for periodic configurations.",
+  "references": [
+    "https://doi.org/10.1137/S0895480199360990",
+    "https://arxiv.org/abs/2610.32192v4",
+    "https://github.com/TimurAutomation/identifying-codes-archimedean",
+    "https://doi.org/10.5281/zenodo.24136377",
+    "https://doi.org/10.3233/FI-242186",
+    "https://doi.org/10.1051/ro/2024046",
+    "https://arxiv.org/html/2303.00557v4"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Gérard D. Cohen",
+    "Iiro Honkala",
+    "Antoine Lobstein",
+    "Gilles Zémor"
+  ],
+  "year": 2000,
+  "proposer": "TimurAutomation"
+}

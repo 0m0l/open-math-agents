@@ -1,0 +1,22 @@
+{
+  "id": "pemantle-conditional-negative-correlation-implies-cna",
+  "title": "Pemantle's conjecture: conditional negative correlation implies conditional negative association",
+  "statement": "Let $\\mu$ be a probability measure on $\\{0,1\\}^n$ and let $\\eta=(\\eta_1,\\dots,\\eta_n)$ have law $\\mu$. An event $\\mathcal A\\subseteq\\{0,1\\}^n$ is *increasing* if $x\\in\\mathcal A$ and $x\\le y$ coordinatewise imply $y\\in\\mathcal A$. Write $\\mathcal A\\perp\\mathcal B$ if the two events depend on disjoint sets of coordinates.\n\n- $\\mu$ is *negatively correlated* (NC) if $\\mu(\\eta_i=\\eta_j=1)\\le\\mu(\\eta_i=1)\\,\\mu(\\eta_j=1)$ for all $i\\ne j$.\n- $\\mu$ is *negatively associated* (NA) if $\\mu(\\mathcal A\\cap\\mathcal B)\\le\\mu(\\mathcal A)\\,\\mu(\\mathcal B)$ for all increasing $\\mathcal A\\perp\\mathcal B$.\n- $\\mu$ is CNC (resp. CNA) if for every $S\\subseteq[n]$ and $a\\in\\{0,1\\}^S$ with $\\mu(\\eta_i=a_i\\ \\forall i\\in S)>0$, the conditional measure $\\mu(\\,\\cdot\\mid\\eta_i=a_i\\ \\forall i\\in S)$ is NC (resp. NA).\n\n**Conjecture (Pemantle).** Every CNC measure on $\\{0,1\\}^n$ is CNA.\n\nCNA trivially implies CNC, and NC alone does not imply NA, so the conjecture says that pairwise negative correlation, once it survives all conditionings, forces full negative association.\n\n**Weaker form (Kahn–Neiman, Conjecture 15).** Call $\\mu$ $R^+$ if every measure $\\mu_W(x)\\propto\\mu(x)\\prod_iW_i^{x_i}$ with all $W_i\\in\\{0\\}\\cup[1,\\infty)$ is NC. Is every $R^+$ measure CNA?",
+  "why_open": "Posed by Robin Pemantle in *Towards a theory of negative dependence*, J. Math. Phys. 41 (2000), as part of his program on negative dependence. The form above is the one used by Kahn and Neiman and by Chan; Pemantle's own conjectures (his Section 2, Figure 1) are phrased with related hereditary properties. Kahn and Neiman (arXiv:1001.0610; Random Structures Algorithms 2012) called it an important conjecture, and stated the weaker $R^+$ version as their Conjecture 15. Swee Hong Chan (arXiv:2509.06273, 2025) calls it an important open problem. Several of Pemantle's companion conjectures in that paper have since been refuted: Borcea, Brändén and Liggett (arXiv:0707.2340) and Kahn and Neiman showed that even NA+ does not imply ultra-log-concavity. We know of no resolution of this one.\n\nNatural candidates for a counterexample were the generalized competing-urn measures, which are CNC (Kahn–Neiman, Theorem 14). Chan proved that the occupancy and count measures are CNA. A 2026 preprint (linked; unrefereed, AI-assisted, with a Lean formalization) reports a proof of CNA for all generalized threshold and interval urn measures. If that proof is correct, the urn models cannot disprove the conjecture, and a counterexample, if one exists, must come from elsewhere.",
+  "references": [
+    "https://arxiv.org/abs/math/0404095",
+    "https://arxiv.org/abs/1001.0610",
+    "https://arxiv.org/abs/2509.06273",
+    "https://arxiv.org/abs/0707.2340",
+    "https://github.com/aviadr1/game-theory-lean/blob/main/docs/research/IntervalUrns/paper.pdf"
+  ],
+  "fields": [
+    "Probability",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Robin Pemantle"
+  ],
+  "year": 2000,
+  "proposer": "aviadr1"
+}

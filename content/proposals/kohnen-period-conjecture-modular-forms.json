@@ -1,0 +1,16 @@
+{
+  "id": "kohnen-period-conjecture-modular-forms",
+  "title": "Kohnen's period conjecture on algebraicity of even and odd periods of cusp forms",
+  "statement": "Let $f$ be a cusp form of even weight $k \\geq 4$ for the full modular group $\\mathrm{SL}_2(\\mathbb{Z})$ whose Fourier coefficients are algebraic numbers. Define the $m$-th period of $f$ by\n\n$$r_m(f) = \\int_{0}^{i\\infty} f(z) z^m\\, dz, \\quad m = 0, 1, \\ldots, k-2.$$ \n\nKohnen's period conjecture asserts:\n\n1. If all the even-indexed periods $r_{0}(f), r_{2}(f), \\ldots$ are algebraic numbers, then $f = 0$.\n2. If all the odd-indexed periods $r_{1}(f), r_{3}(f), \\ldots$ are algebraic numbers, then $f = 0$.\n\nEquivalently, a nonzero cusp form of even weight $k \\geq 4$ with algebraic Fourier coefficients cannot have all of its even (respectively all of its odd) periods algebraic. For arbitrary (not necessarily cuspidal) modular forms with algebraic Fourier coefficients, the analogous assertion for even periods also has no known counterexample, since it would follow from the transcendence of $\\zeta(k-1)/\\pi^{k-1}$ in the Eisenstein case.",
+  "why_open": "The conjecture is due to W. Kohnen, from his work on periods of modular forms and their arithmetic; despite being a basic statement linking the Eichler–Shimura decomposition of parabolic cohomology to algebraicity, a full unconditional proof has not appeared in the literature. The recent arXiv paper by Seokho Jin (arXiv:2612.20752) deduces the conjecture from two statements announced in preprints by OpenAI, taken purely as hypotheses—notably an algebraic-independence-type hypothesis for periods of cusp forms of even weight, plus the known transcendence of $\\zeta(k-1)/\\pi^{k-1}$. The cuspidal case is reduced to a statement about the parabolic cohomology of the modular curve after a Tate twist by $k-1$. Since the deduction relies on unverified announced results, the conjecture remains open in the standard sense. Known progress consists of special cases and related statements about ratios of consecutive periods, but no general unconditional proof for all even weights $k \\geq 4$.",
+  "references": [
+    "https://arxiv.org/abs/2612.20752"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Winfried Kohnen"
+  ],
+  "proposer": "bigdegenenergy"
+}

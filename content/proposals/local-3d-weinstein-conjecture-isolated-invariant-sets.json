@@ -1,0 +1,20 @@
+{
+  "id": "local-3d-weinstein-conjecture-isolated-invariant-sets",
+  "title": "Local 3D Weinstein Conjecture for isolated invariant sets of Reeb flows",
+  "statement": "Let $(M, \\xi)$ be a closed contact 3-manifold with contact form $\\alpha$ and associated Reeb vector field $R_\\alpha$. Let $K \\subset M$ be a compact, non-empty, isolated invariant set of the Reeb flow $\\phi_\\alpha^t$ of $\\alpha$; that is, $K$ is invariant under $\\phi_\\alpha^t$ and there exists an open neighborhood $U$ of $K$ such that $K = \\bigcap_{t \\in \\mathbb{R}} \\phi_\\alpha^t(U)$. **Local 3D Weinstein Conjecture:** Does every such $K$ contain a periodic orbit of the Reeb flow, i.e., a point $p \\in K$ and a $T \\gt 0$ with $\\phi_\\alpha^T(p) = p$? The classical Weinstein conjecture corresponds to the case $K = M$. Known partial result (Hryniewicz–Le Calvez): the answer is yes when $K$ is an embedded invariant 2-torus.",
+  "why_open": "Introduced as an explicit open question in Hryniewicz and Le Calvez's note 'Local 3D Weinstein Conjecture' (arXiv:2611.39584, SIGMA 22 (2026) 120). The classical 3D Weinstein conjecture—every Reeb vector field on a closed 3-manifold has a periodic orbit—was proved by Taubes (2007) using Seiberg-Witten Floer homology, but the local version for arbitrary compact isolated invariant sets K remains open. Hryniewicz and Le Calvez establish the conjecture only when K is an embedded invariant torus; the general case for other isolated invariant sets (e.g., hyperbolic invariant sets, more complicated maximal invariant sets of isolating blocks) is unresolved, and new techniques beyond the toral case appear to be needed.",
+  "references": [
+    "https://arxiv.org/abs/2611.39584"
+  ],
+  "fields": [
+    "Manifolds",
+    "Dynamical Systems",
+    "Geometry"
+  ],
+  "authors": [
+    "Umberto L. Hryniewicz",
+    "Patrice Le Calvez"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

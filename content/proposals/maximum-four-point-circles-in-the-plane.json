@@ -1,0 +1,19 @@
+{
+  "id": "maximum-four-point-circles-in-the-plane",
+  "title": "The value a(13) for four-point circles in the plane (OEIS A337747)",
+  "statement": "For an integer $n \\ge 4$, let $P \\subset \\mathbb{R}^2$ be a set of $n$ distinct points in the Euclidean plane. A *four-point circle* for $P$ is a Euclidean circle $C \\subset \\mathbb{R}^2$ such that $|C \\cap P| = 4$ (strictly four points, not five or more, and excluding straight lines). Let $a(n)$ be the maximum number of distinct four-point circles over all $n$-point sets $P \\subset \\mathbb{R}^2$ (OEIS A337747).\n\nDetermine $a(13)$: give a $13$-point set and a proof that no $13$-point set has more four-point circles. It is known that $a(13)\\ge 53$.",
+  "why_open": "This circle analogue of the orchard-planting problem was catalogued as OEIS A337747 by Dmitry Kamenetsky in September 2020. Lin, Makhul, Nassajian Mojarrad, Schicho, Swanepoel, and de Zeeuw (Discrete & Computational Geometry, 2018) give the exact maximum and classify the extremal sets for all sufficiently large $n$ in Theorem 1.3. The proof transfers the result from generalized circles to Euclidean circles by inversion. For odd $n$ in that range the formula is $(n-1)(n-2)(n-3)/24$. The theorem gives no explicit threshold. OEIS A337747 lists exact values through $n=12$ and records the lower bounds $a(13)\\ge53$ and $a(14)\\ge73$. An explicit threshold for Theorem 1.3 is a separate open question.",
+  "references": [
+    "https://oeis.org/A337747",
+    "https://arxiv.org/abs/1607.06597"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Dmitry Kamenetsky"
+  ],
+  "year": 2020,
+  "proposer": "rpinho"
+}

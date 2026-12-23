@@ -1,0 +1,21 @@
+{
+  "id": "signed-third-autocorrelation-constant",
+  "title": "Exact value of the signed third autocorrelation constant",
+  "statement": "Let $C_{1d}$ be the largest real constant such that for every real-valued (not necessarily non-negative) function $f \\in L^1(\\mathbb{R})$ supported on $[-1/4, 1/4]$,\n$$\\|f*f\\|_{L^\\infty(\\mathbb{R})} \\ge C_{1d} \\left(\\int_{-1/4}^{1/4} f(x)\\,dx\\right)^2.$$\nHere $f*f$ is the autoconvolution of $f$, and the norm denotes the essential supremum of its absolute value, allowing $+\\infty$.\n\nDetermine the exact value of $C_{1d}$.",
+  "why_open": "This signed variant of the autoconvolution inequality was studied by Matolcsi and Vinuesa (J. Math. Anal. Appl. 372, 2010; upper bound $1.4993$) and posed as Problem 6.4 of Georgiev, Gómez-Serrano, Tao, and Wagner (arXiv:2511.02864, 2025; upper bound $1.4688$). In Terence Tao's optimization-constants repository (`constants/1d.md`, checked 1 December 2026), the best recorded unrefereed lower bound is $C_{1d} \\ge 1000000000081/750000000000 \\approx 1.333333333441^*$ (Kirschenman, November 2026, extending Tomar's $4/3^*$ contour proof), and the best recorded unrefereed upper bound on `main` is $C_{1d} \\le 1.451300424491136^*$ (Van Horn, $N = 1{,}638{,}400$ cells), with an open pull request in that repository (1 December 2026, Van Horn) proposing $1.451299672123143^*$ ($N = 13{,}107{,}200$). Left to Solve lists `Green35` and `Constant1a` for non-negative functions, not this signed constant.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/1d.md",
+    "https://github.com/teorth/optimizationproblems/pull/500",
+    "https://arxiv.org/abs/2511.02864"
+  ],
+  "fields": [
+    "Harmonic Analysis",
+    "Analysis"
+  ],
+  "authors": [
+    "Máté Matolcsi",
+    "Carlos Vinuesa"
+  ],
+  "year": 2010,
+  "proposer": "rpinho"
+}

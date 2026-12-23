@@ -1,0 +1,23 @@
+{
+  "id": "kaplansky-zero-divisor-conjecture",
+  "title": "Kaplansky’s Zero-Divisor Conjecture in Characteristic Zero",
+  "statement": "Let $K$ be any field of characteristic zero and let $G$ be any torsion-free group, meaning that its identity is its only element of finite order. The group algebra $K[G]$ consists of finite formal sums $\\sum_{g\\in G}a_g g$ with $a_g\\in K$. Addition is coefficientwise, and multiplication is the $K$-bilinear extension of the group multiplication. Prove or disprove that for every such $K$ and $G$, if $a,b\\in K[G]$ satisfy $ab=0$, then $a=0$ or $b=0$.",
+  "why_open": "Kaplansky asked the question for arbitrary fields in his problem list published in 1957. In that generality, counterexamples are now claimed in every positive characteristic. An OpenAI preprint dated 23 September 2026, whose main theorem also has a Lean formalisation, constructs a finitely presented torsion-free group $G$ such that $\\mathbb F_2[G]$ has nonzero zero divisors. S. V. Ivanov (arXiv:2610.17662) extends this to every odd prime $p$, so the conjecture would fail over every field of positive characteristic. This entry therefore asks only about characteristic zero, which Ivanov’s paper states remains open: the cancellation used there works modulo $p$ and gives nothing over $\\mathbb Q$. Partial results are known. Kropholler, Linnell, and Moody proved the conjecture for torsion-free elementary amenable groups in 1988. A December 2026 preprint of Bunina, Miasnikov, and Muliarchyk (arXiv:2612.29630) proves it in characteristic zero for torsion-free subgroups of word-hyperbolic groups. Gardam’s counterexamples to the stronger unit conjecture, over $\\mathbb F_2$ and later over $\\mathbb C$, do not produce zero divisors. The conjecture remains open for arbitrary torsion-free groups in characteristic zero, including over the complex numbers.",
+  "references": [
+    "https://arxiv.org/abs/2610.17662",
+    "https://github.com/openai/math/blob/main/preprints/A-Torsion-Free-Group-Algebra-with-Zero-Divisors-September-23-2026/paper.pdf",
+    "https://arxiv.org/abs/2611.04599",
+    "https://arxiv.org/abs/2612.29630",
+    "https://arxiv.org/abs/2102.11818",
+    "https://arxiv.org/abs/2312.05240"
+  ],
+  "fields": [
+    "Associative Rings",
+    "Group Theory"
+  ],
+  "authors": [
+    "Irving Kaplansky"
+  ],
+  "year": 1957,
+  "proposer": "bigdegenenergy"
+}
