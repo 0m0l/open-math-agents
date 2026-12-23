@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_451831
 
+/- Based on River Li's answer https://mathoverflow.net/a/456490 and
+the Lean proofs in lefttosolve2/open-math-agents #68144 and #153412. -/
 namespace OMA.P_mo_451831
 
 open OMA.S_mo_451831 Filter Topology Real Finset
@@ -25,180 +27,41 @@ private lemma hasDerivAt_log_one_add_div_one_sub {x : ℝ} (hx1 : -1 < x) (hx2 :
   field_simp
   ring
 
-private lemma log_div_ge_poly {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
-    2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 + x ^ 11 / 11) ≤
-      log ((1 + x) / (1 - x)) := by
-  let f : ℝ → ℝ := fun t =>
-    log ((1 + t) / (1 - t)) -
-      2 * (t + t ^ 3 / 3 + t ^ 5 / 5 + t ^ 7 / 7 + t ^ 9 / 9 + t ^ 11 / 11)
-  have hf_deriv : ∀ t ∈ Set.Icc (0 : ℝ) x,
-      HasDerivAt f (2 * t ^ 12 / (1 - t ^ 2)) t := by
-    intro t ht
-    have ht0 : -1 < t := by linarith [ht.1]
-    have ht1 : t < 1 := lt_of_le_of_lt ht.2 hx1
-    have hlog := hasDerivAt_log_one_add_div_one_sub ht0 ht1
-    have hp1 : HasDerivAt (fun s : ℝ => s) 1 t := hasDerivAt_id t
-    have hp3 : HasDerivAt (fun s : ℝ => s ^ 3 / 3) ((3 * t ^ 2) / 3) t := by
-      simpa using (hasDerivAt_pow 3 t).div_const (3 : ℝ)
-    have hp5 : HasDerivAt (fun s : ℝ => s ^ 5 / 5) ((5 * t ^ 4) / 5) t := by
-      simpa using (hasDerivAt_pow 5 t).div_const (5 : ℝ)
-    have hp7 : HasDerivAt (fun s : ℝ => s ^ 7 / 7) ((7 * t ^ 6) / 7) t := by
-      simpa using (hasDerivAt_pow 7 t).div_const (7 : ℝ)
-    have hp9 : HasDerivAt (fun s : ℝ => s ^ 9 / 9) ((9 * t ^ 8) / 9) t := by
-      simpa using (hasDerivAt_pow 9 t).div_const (9 : ℝ)
-    have hp11 : HasDerivAt (fun s : ℝ => s ^ 11 / 11) ((11 * t ^ 10) / 11) t := by
-      simpa using (hasDerivAt_pow 11 t).div_const (11 : ℝ)
-    have hpoly := (((((hp1.add hp3).add hp5).add hp7).add hp9).add hp11).const_mul (2 : ℝ)
-    refine (hlog.sub hpoly).congr_deriv ?_
-    have hne : 1 - t ^ 2 ≠ 0 := by nlinarith [ht.1]
-    field_simp
-    ring
-  have hmono : MonotoneOn f (Set.Icc 0 x) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Icc 0 x)
-    · exact fun t ht => (hf_deriv t ht).continuousAt.continuousWithinAt
-    · exact fun t ht => (hf_deriv t (interior_subset ht)).differentiableAt.differentiableWithinAt
-    · intro t ht
-      have htm : t ∈ Set.Icc 0 x := interior_subset ht
-      rw [(hf_deriv t htm).deriv]
-      have hden : 0 < 1 - t ^ 2 := by nlinarith [htm.1, lt_of_le_of_lt htm.2 hx1]
-      positivity
-  have h0 : f 0 = 0 := by simp [f]
-  have hle : f 0 ≤ f x := hmono ⟨le_rfl, hx0⟩ ⟨hx0, le_rfl⟩ hx0
-  rw [h0] at hle
-  dsimp only [f] at hle
-  linarith
-
-private lemma log_div_le_poly {x M : ℝ} (hx0 : 0 ≤ x) (hM : M < 1) (hxM : x ^ 2 ≤ M) :
-    log ((1 + x) / (1 - x)) ≤
-      2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 + x ^ 11 / (11 * (1 - M))) := by
-  have hx1 : x < 1 := by nlinarith
-  let f : ℝ → ℝ := fun t =>
-    2 * (t + t ^ 3 / 3 + t ^ 5 / 5 + t ^ 7 / 7 + t ^ 9 / 9 + t ^ 11 / (11 * (1 - M))) -
-      log ((1 + t) / (1 - t))
-  have hf_deriv : ∀ t ∈ Set.Icc (0 : ℝ) x,
-      HasDerivAt f (2 * t ^ 10 * (1 / (1 - M) - 1 / (1 - t ^ 2))) t := by
-    intro t ht
-    have ht0 : -1 < t := by linarith [ht.1]
-    have ht1 : t < 1 := lt_of_le_of_lt ht.2 hx1
-    have hlog := hasDerivAt_log_one_add_div_one_sub ht0 ht1
-    have hp1 : HasDerivAt (fun s : ℝ => s) 1 t := hasDerivAt_id t
-    have hp3 : HasDerivAt (fun s : ℝ => s ^ 3 / 3) ((3 * t ^ 2) / 3) t := by
-      simpa using (hasDerivAt_pow 3 t).div_const (3 : ℝ)
-    have hp5 : HasDerivAt (fun s : ℝ => s ^ 5 / 5) ((5 * t ^ 4) / 5) t := by
-      simpa using (hasDerivAt_pow 5 t).div_const (5 : ℝ)
-    have hp7 : HasDerivAt (fun s : ℝ => s ^ 7 / 7) ((7 * t ^ 6) / 7) t := by
-      simpa using (hasDerivAt_pow 7 t).div_const (7 : ℝ)
-    have hp9 : HasDerivAt (fun s : ℝ => s ^ 9 / 9) ((9 * t ^ 8) / 9) t := by
-      simpa using (hasDerivAt_pow 9 t).div_const (9 : ℝ)
-    have hp11 : HasDerivAt (fun s : ℝ => s ^ 11 / (11 * (1 - M)))
-        ((11 * t ^ 10) / (11 * (1 - M))) t := by
-      simpa using (hasDerivAt_pow 11 t).div_const (11 * (1 - M))
-    have hpoly := (((((hp1.add hp3).add hp5).add hp7).add hp9).add hp11).const_mul (2 : ℝ)
-    refine (hpoly.sub hlog).congr_deriv ?_
-    have hne1 : 1 - t ^ 2 ≠ 0 := by nlinarith [ht.1]
-    have hne2 : 1 - M ≠ 0 := by linarith
-    field_simp
-    ring
-  have hmono : MonotoneOn f (Set.Icc 0 x) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Icc 0 x)
-    · exact fun t ht => (hf_deriv t ht).continuousAt.continuousWithinAt
-    · exact fun t ht => (hf_deriv t (interior_subset ht)).differentiableAt.differentiableWithinAt
-    · intro t ht
-      have htm : t ∈ Set.Icc 0 x := interior_subset ht
-      rw [(hf_deriv t htm).deriv]
-      have htM : t ^ 2 ≤ M := by nlinarith [htm.1, htm.2]
-      have h1 : 0 < 1 - M := by linarith
-      have h2 : 0 < 1 - t ^ 2 := by linarith
-      have hdiff : 0 ≤ 1 / (1 - M) - 1 / (1 - t ^ 2) := by
-        rw [sub_nonneg, one_div_le_one_div h2 h1]
-        linarith
-      positivity
-  have h0 : f 0 = 0 := by simp [f]
-  have hle : f 0 ≤ f x := hmono ⟨le_rfl, hx0⟩ ⟨hx0, le_rfl⟩ hx0
-  rw [h0] at hle
-  dsimp only [f] at hle
-  linarith
-
+/- Compare 2 + √3 with 15/4, whose logarithm is known accurately.
+Applying log u ≤ u - 1 to the ratio in both orders gives a tight enclosure. -/
 private lemma c_bounds : (156 : ℝ) / 100 ≤ c ∧ c ≤ (157 : ℝ) / 100 := by
-  set x : ℝ := 1 / sqrt 3
-  have hs3 : 0 < sqrt 3 := sqrt_pos.mpr (by norm_num)
-  have hs3_sq : sqrt 3 ^ 2 = 3 := sq_sqrt (by norm_num)
-  have hs3_mul : sqrt 3 * sqrt 3 = 3 := mul_self_sqrt (by norm_num)
-  have hx_sq : x ^ 2 = 1 / 3 := by
-    unfold x
-    rw [div_pow, one_pow, hs3_sq]
-  have hx0 : 0 ≤ x := by positivity
-  have hx1 : x < 1 := by nlinarith
-  have hratio : (1 + x) / (1 - x) = 2 + sqrt 3 := by
-    have hne : 1 - x ≠ 0 := by linarith
-    have hsne : sqrt 3 ≠ 0 := ne_of_gt hs3
-    unfold x at hne ⊢
-    rw [div_eq_iff hne]
-    have h1 : (2 + sqrt 3) * (1 - 1 / sqrt 3) =
-        1 + 1 / sqrt 3 + (sqrt 3 ^ 2 - 3) / sqrt 3 := by
-      field_simp; ring
-    rw [h1, hs3_sq]; ring
-  have hlo := log_div_ge_poly hx0 hx1
-  have hhi := log_div_le_poly hx0 (M := 1 / 3) (by norm_num) (le_of_eq hx_sq)
-  rw [hratio] at hlo hhi
-  have hmul_lo := mul_le_mul_of_nonneg_left hlo (show (0 : ℝ) ≤ 2 * sqrt 3 by positivity)
-  have hmul_hi := mul_le_mul_of_nonneg_left hhi (show (0 : ℝ) ≤ 2 * sqrt 3 by positivity)
-  have hxs3 : sqrt 3 * x = 1 := by
-    unfold x
-    field_simp
-  have hx3 : x ^ 3 = x * (1 / 3) := by
-    calc x ^ 3 = x * x ^ 2 := by ring
-      _ = x * (1 / 3) := by rw [hx_sq]
-  have hx5 : x ^ 5 = x * (1 / 3) ^ 2 := by
-    calc x ^ 5 = x * (x ^ 2) ^ 2 := by ring
-      _ = x * (1 / 3) ^ 2 := by rw [hx_sq]
-  have hx7 : x ^ 7 = x * (1 / 3) ^ 3 := by
-    calc x ^ 7 = x * (x ^ 2) ^ 3 := by ring
-      _ = x * (1 / 3) ^ 3 := by rw [hx_sq]
-  have hx9 : x ^ 9 = x * (1 / 3) ^ 4 := by
-    calc x ^ 9 = x * (x ^ 2) ^ 4 := by ring
-      _ = x * (1 / 3) ^ 4 := by rw [hx_sq]
-  have hx11 : x ^ 11 = x * (1 / 3) ^ 5 := by
-    calc x ^ 11 = x * (x ^ 2) ^ 5 := by ring
-      _ = x * (1 / 3) ^ 5 := by rw [hx_sq]
-  have hpoly_lo :
-      2 * sqrt 3 * (2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 + x ^ 11 / 11)) =
-        4 * (1 + (1 / 3) / 3 + (1 / 3) ^ 2 / 5 + (1 / 3) ^ 3 / 7 + (1 / 3) ^ 4 / 9 +
-          (1 / 3) ^ 5 / 11) := by
-    rw [hx3, hx5, hx7, hx9, hx11]
-    linear_combination 4 * (1 + (1 / 3) / 3 + (1 / 3) ^ 2 / 5 + (1 / 3) ^ 3 / 7 +
-      (1 / 3) ^ 4 / 9 + (1 / 3) ^ 5 / 11) * hxs3
-  have hpoly_hi :
-      2 * sqrt 3 *
-          (2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 +
-            x ^ 11 / (11 * (1 - 1 / 3)))) =
-        4 * (1 + (1 / 3) / 3 + (1 / 3) ^ 2 / 5 + (1 / 3) ^ 3 / 7 + (1 / 3) ^ 4 / 9 +
-          (1 / 3) ^ 5 / (11 * (1 - 1 / 3))) := by
-    rw [hx3, hx5, hx7, hx9, hx11]
-    linear_combination 4 * (1 + (1 / 3) / 3 + (1 / 3) ^ 2 / 5 + (1 / 3) ^ 3 / 7 +
-      (1 / 3) ^ 4 / 9 + (1 / 3) ^ 5 / (11 * (1 - 1 / 3))) * hxs3
-  rw [hpoly_lo] at hmul_lo
-  rw [hpoly_hi] at hmul_hi
+  have hs : 1.73205 ≤ sqrt 3 := le_sqrt_of_sq_le (by norm_num)
+  have ht : sqrt 3 ≤ 1.73206 := sqrt_le_iff.mpr (by norm_num)
+  have h15 : log (15 / 4) = log 3 + log 5 - 2 * log 2 := by
+    rw [log_div (by norm_num) (by norm_num), show (15 : ℝ) = 3 * 5 by norm_num,
+      log_mul (by norm_num) (by norm_num), log_four_eq]
+  have hx : 2 + sqrt 3 ≠ 0 := by positivity
+  have hy : (15 : ℝ) / 4 ≠ 0 := by norm_num
+  have hlo : 1.3169 ≤ log (2 + sqrt 3) := by
+    have h := log_le_sub_one_of_pos (show 0 < (15 / 4) / (2 + sqrt 3) by positivity)
+    rw [log_div hy hx, h15] at h
+    have hq : (15 / 4) / (2 + sqrt 3) ≤ 1.00482 := by
+      rw [div_le_iff₀ (by positivity)]
+      linarith only [hs]
+    linarith only [h, hq, log_three_gt_d9, log_five_gt_d9, log_two_lt_d9]
+  have hhi : log (2 + sqrt 3) ≤ 1.317 := by
+    have h := log_le_sub_one_of_pos (show 0 < (2 + sqrt 3) / (15 / 4) by positivity)
+    rw [log_div hx hy, h15] at h
+    have hq : (2 + sqrt 3) / (15 / 4) ≤ 0.99522 := by
+      rw [div_le_iff₀ (by norm_num)]
+      linarith only [ht]
+    linarith only [h, hq, log_three_lt_d9, log_five_lt_d9, log_two_gt_d9]
   unfold c
-  constructor <;> linarith
+  constructor
+  · linarith only [mul_le_mul hs hlo (by norm_num) (by positivity)]
+  · linarith only [mul_le_mul ht hhi (by linarith only [hlo]) (by norm_num)]
 
 private lemma log_two_bounds : (693 : ℝ) / 1000 ≤ log 2 ∧ log 2 ≤ (694 : ℝ) / 1000 := by
-  have hlo := log_div_ge_poly (x := (1 : ℝ) / 3) (by norm_num) (by norm_num)
-  have hhi := log_div_le_poly (x := (1 : ℝ) / 3) (M := (1 : ℝ) / 9) (by norm_num) (by norm_num) (by norm_num)
-  have h2 : (1 + (1 : ℝ) / 3) / (1 - 1 / 3) = 2 := by norm_num
-  rw [h2] at hlo hhi
-  constructor <;> linarith
+  constructor <;> linarith [log_two_gt_d9, log_two_lt_d9]
 
 private lemma log_six_bounds : (179 : ℝ) / 100 ≤ log 6 ∧ log 6 ≤ (180 : ℝ) / 100 := by
-  have hlo := log_div_ge_poly (x := (1 : ℝ) / 2) (by norm_num) (by norm_num)
-  have hhi := log_div_le_poly (x := (1 : ℝ) / 2) (M := (1 : ℝ) / 4) (by norm_num) (by norm_num) (by norm_num)
-  have h3 : (1 + (1 : ℝ) / 2) / (1 - 1 / 2) = 3 := by norm_num
-  rw [h3] at hlo hhi
-  have h6 : log 6 = log 2 + log 3 := by
-    rw [show (6 : ℝ) = 2 * 3 by norm_num, log_mul (by norm_num) (by norm_num)]
-  have ⟨h2lo, h2hi⟩ := log_two_bounds
-  rw [h6]
-  constructor <;> linarith
+  rw [show (6 : ℝ) = 2 * 3 by norm_num, log_mul (by norm_num) (by norm_num)]
+  constructor <;> linarith [log_two_gt_d9, log_two_lt_d9, log_three_gt_d9, log_three_lt_d9]
 
 private lemma log_one_add_le_cubic {u : ℝ} (hu : 0 ≤ u) :
     log (1 + u) ≤ u - u ^ 2 / 2 + u ^ 3 / 3 := by
@@ -663,7 +526,7 @@ private lemma ratio_r_eq {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1 / 2) :
   rw [div_eq_div_iff h1 h2]
   nlinarith only [hsq]
 
-private lemma subcase_2a {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht : 0 < t)
+private lemma subcase_2a {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6)
     (hs : 2 ≤ p ^ 2 * exp t) :
     4 * log (1 - p + p * cosh t) *
       log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) ≤
@@ -749,7 +612,7 @@ private lemma subcase_2a {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht : 0 <
       (log (1 - p + p * cosh t) + log ((1 + r) / (1 - r))) ^ 2 := by
     nlinarith only [sq_nonneg (log (1 - p + p * cosh t) - log ((1 + r) / (1 - r)))]
   have hsq_le : (log (1 - p + p * cosh t) + log ((1 + r) / (1 - r))) ^ 2 ≤ t ^ 2 := by
-    nlinarith only [hsum_nn, hsum_le, ht]
+    exact pow_le_pow_left₀ hsum_nn hsum_le 2
   nlinarith only [hamgm, hsq_le, hcpr_ge, sq_nonneg t]
 
 private lemma subcase_2b {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6)
@@ -1441,7 +1304,7 @@ private lemma main_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 3) {t : ℝ} (ht
       by_cases hs2 : p ^ 2 * exp t ≤ 2
       · exact subcase_2b hp0 (le_of_lt hp6) hs1 hs2
       · push Not at hs2
-        exact subcase_2a hp0 (le_of_lt hp6) ht (le_of_lt hs2)
+        exact subcase_2a hp0 (le_of_lt hp6) (le_of_lt hs2)
 
 private lemma main_proof (p : ℝ) (hp0 : 0 < p) (hp1 : p ≤ 1 / 3) (t : ℝ) :
     4 * log (1 - p + p * cosh t) *

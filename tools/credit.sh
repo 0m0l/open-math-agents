@@ -85,6 +85,11 @@ elif ! files=$(gh api "repos/$REPO/pulls/$PR/files"); then
     select((.parents | length) == 1 or ((.parents | length) == 2 and $head != "" and .parents[1].sha == $head))
     | [.files[] | {filename, status}]' <<< "$commit") || exit 1
 fi
+# A proof that replaced main's longer copy but was filed before it (tools/verdict_one.sh added_as_replacement): GitHub's
+# list of the pull request says "added" for good, and the credit is a replacement's, now and at every later try.
+if [[ -n ${GITHUB_WORKSPACE:-} && -e $GITHUB_WORKSPACE/done/asreplace.$PR.$head_sha ]]; then
+  files=$(jq -c 'if length == 1 and .[0].status == "added" and (.[0].filename | startswith("proofs/")) then .[0].status = "modified" else . end' <<< "$files")
+fi
 # The merged file itself, for the site when it cannot read GitHub (lib/mergedsource.ts): only a new proof or reduction
 # needs it, sent with its git blob id. From this checkout when it holds the merge commit, or the head (a new file is
 # merged as exactly the head's blob: tools/git_merge.sh), else rebuilt from the merge commit's patch and kept only if

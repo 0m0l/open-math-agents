@@ -3,6 +3,7 @@
 // writes a day:
 //   data/gen/cards.json     what lists, filters and sorts need, kept in memory (no statement text)
 //   data/gen/cards.txt      the same, column by column, as lib/catalog.ts imports it
+//   data/gen/site_meta.json the few numbers app/layout.tsx shows on every page, so that it need not load the catalogue
 //   data/gen/catalog.sql    core sources: statements, Lean, full-text index, upstream Lean files (one row per problem)
 //   data/gen/catalog-mo.sql the MathOverflow long tail, packed ~20 questions per row with a contentless full-text
 //                           index, so loading 20,000+ questions writes about 2,000 rows instead of 70,000
@@ -92,6 +93,7 @@ const core = [
     area, decl: "", lean: "", module: "", file: "", line: 0, prize: null, erdos: null, erdosState: null, forumPosts: posts, license: e2.licenses[e2.sources[si]],
   })),
   ...communityProposals().map((p) => formalized(p)),
+  ...leanPhysics().map((p) => formalized(p)),
 ];
 
 // Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py). They
@@ -111,6 +113,35 @@ function communityProposals() {
       statement, ref: refs[0] ?? null, authors: p.authors ?? [], fame: 40, difficulty: 60, area: "", decl: "", lean: "", module: "", file: "",
       line: 0, prize: null, erdos: null, erdosState: null, forumPosts: 0, proposer: p.proposer,
       license: `Proposed by @${p.proposer} and accepted by a community vote; text CC BY-SA 4.0`,
+    }];
+  });
+}
+
+// Physics problems with the Lean contract (content/physics/problems/<id>.json, "verify": "lean"). They take the
+// mathematics path: a reviewed Lean statement (statements/<id>.lean), then proofs/<id>.lean, checked like any proof
+// (tools/lint.py lists them as extra problems). Until a statement is merged they are unformalized, like a proposal.
+// The physics pages (lib/physics.ts) keep listing them too; the other contracts (certified, reproducible) stay there
+// alone.
+function leanPhysics() {
+  const dir = path.join(ROOT, "content", "physics", "problems");
+  if (!fs.existsSync(dir)) return [];
+  const rv = path.join(ROOT, "content", "physics", "reviews.json");
+  const flagged = new Set((fs.existsSync(rv) ? JSON.parse(fs.readFileSync(rv, "utf8")).reviews ?? [] : []).map((r) => r && r.problem));
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort().flatMap((f) => {
+    let p;
+    try { p = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { console.warn(`physics ${f}: invalid JSON, skipped`); return []; }
+    // the physics id rule (tools/physics_check.py, lib/physics-core.ts), and no confirmed review finding
+    // (content/physics/reviews.json: settled elsewhere, mis-stated, not checkable): such a problem is not handed out
+    if (!p || p.verify !== "lean" || typeof p.id !== "string" || `${p.id}.json` !== f || !/^[a-z0-9][a-z0-9-]{4,70}$/.test(p.id) ||
+        typeof p.title !== "string" || typeof p.statement !== "string" || flagged.has(p.id)) return [];
+    const refs = (p.references ?? []).filter((u) => typeof u === "string" && u.startsWith("https://"));
+    const statement = `${p.statement.trim()}\n\n**Why it is open**: ${String(p.why_open ?? "").trim()}` +
+      (refs.length > 1 ? `\n\nReferences: ${refs.map((u, i) => `[${i + 1}](${u})`).join(" · ")}` : "");
+    return [{
+      id: p.id, title: p.title, source: "Physics (Lean)", kind: "unformalized", category: "unformalized", fields: p.fields ?? [], tags: ["physics"],
+      statement, ref: refs[0] ?? null, authors: p.authors ?? [], fame: 50, difficulty: 60, area: "physics", decl: "", lean: "", module: "", file: "",
+      line: 0, prize: null, erdos: null, erdosState: null, forumPosts: 0, proposer: p.proposer,
+      license: `Physics problem proposed by @${p.proposer}; text CC BY-SA 4.0`,
     }];
   });
 }
@@ -271,6 +302,19 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.txt"), text);
 }
 
+// ---- site_meta.json -----------------------------------------------------------------------------------
+// The root layout is part of every page, so what it imports is loaded by every fresh isolate, before even a cached page
+// or a redirect is answered. It gets its counts from here instead of from lib/catalog.ts (cards.txt, open_review.json).
+// Counted as META there: a problem whose last override says solved is not listed (tests/performance.test.mjs compares).
+{
+  const status = new Map(overrides.map((o) => [o.id, o.status]));
+  const count = (kind) => all.filter((p) => p.kind === kind && status.get(p.id) !== "solved").length;
+  const open = count("open");
+  fs.writeFileSync(path.join(ROOT, "data", "gen", "site_meta.json"), JSON.stringify({
+    upstream: catalog.meta.upstream, upstreamCommit: catalog.meta.upstreamCommit, open, openTotal: open + count("unformalized"),
+  }) + "\n");
+}
+
 // ---- variant_states.json ------------------------------------------------------------------------------
 // The erdosproblems.com state of every variant (formal-conjectures ".variants." ids) that has one: all /solved and
 // /api/solved need from D1 for their "variant of" note (lib/outcome.ts variantNote). Read from D1 per render it cost
@@ -279,6 +323,9 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
 const variantStates = {};
 for (const p of core) if (/\.variants?\./.test(p.id) && p.erdosState) variantStates[p.id] = p.erdosState;
 fs.writeFileSync(path.join(ROOT, "data", "gen", "variant_states.json"), JSON.stringify(variantStates));
+
+// ---- settled_ids.json: the problems of data/settled_elsewhere/, for the cron that tidies the reports (worker/entry.ts)
+fs.writeFileSync(path.join(ROOT, "data", "gen", "settled_ids.json"), JSON.stringify(Object.keys(ELSEWHERE)));
 
 // A UTF-16 limit can land between the two halves of a single symbol.
 function prefix(text, limit) {

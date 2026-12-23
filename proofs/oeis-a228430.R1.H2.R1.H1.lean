@@ -14,2504 +14,2504 @@ lemma quartic_321 : ∀ n : ℕ, 321 ≤ n → n ≤ 420 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 320, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 314, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 313, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 302, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 317, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 322, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 313, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 327, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 325, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 323, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 328, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 330, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 329, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 326, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 313, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 311, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 332, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 331, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 332, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 334, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 336, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 334, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 325, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 343, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 344, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 343, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 336, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 343, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 348, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 339, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 349, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 350, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 352, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 350, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 353, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 354, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 352, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 350, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 348, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 359, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 356, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 354, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 361, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 363, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 364, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 359, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 348, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 343, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 356, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 351, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 369, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 362, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 372, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 370, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 373, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 375, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 374, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 378, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 373, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 379, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 367, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 369, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 379, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 387, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 385, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 383, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 390, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 392, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 391, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 388, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 391, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 396, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 390, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 388, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 399, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 397, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 398, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 393, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 402, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨41, 364, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 398, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 405, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 403, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 408, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 399, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 404, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 407, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 408, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 407, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 412, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 402, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 412, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 414, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 396, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 419, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 320, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 314, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 313, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 302, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 317, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 322, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 313, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 327, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 325, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 323, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 328, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 330, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 329, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 326, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 313, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 311, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 332, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 331, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 332, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 334, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 336, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 334, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 325, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 343, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 344, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 343, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 336, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 343, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 348, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 339, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 349, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 350, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 352, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 350, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 353, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 354, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 352, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 350, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 348, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 359, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 356, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 354, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 361, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 363, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 364, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 359, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 348, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 343, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 356, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 351, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 369, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 362, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 372, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 370, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 373, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 375, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 374, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 378, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 373, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 379, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 367, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 369, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 379, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 387, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 385, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 383, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 390, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 392, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 391, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 388, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 391, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 396, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 390, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 388, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 399, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 397, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 398, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 393, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 402, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨41, 364, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 398, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 405, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 403, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 408, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 399, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 404, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 407, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 408, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 407, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 412, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 402, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 412, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 414, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 396, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 419, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_421 : ∀ n : ℕ, 421 ≤ n → n ≤ 520 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 420, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 415, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 416, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 422, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 421, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 410, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 421, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 418, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 428, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 427, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 429, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 431, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 432, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 430, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 428, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 422, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 436, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 434, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 433, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 439, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 440, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 439, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 429, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 443, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 429, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 439, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 445, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 447, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 412, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 443, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 433, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 442, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 449, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 423, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨46, 409, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 451, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 453, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 451, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 452, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 442, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 460, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 458, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 453, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 450, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 464, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 462, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 445, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 467, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 461, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 462, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 464, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 467, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 460, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 458, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨54, 421, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 475, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 472, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 475, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 457, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 466, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 477, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 466, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 464, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 478, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 484, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 479, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 480, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 483, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 481, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨27, 463, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 484, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 478, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 485, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 490, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 493, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 495, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 493, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 470, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 481, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 483, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 484, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 491, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 493, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 503, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 504, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 498, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 505, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 506, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 508, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 502, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 505, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 511, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 509, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 506, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 508, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 514, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 516, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 514, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 517, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 518, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 420, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 415, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 416, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 422, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 421, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 410, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 421, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 418, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 428, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 427, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 429, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 431, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 432, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 430, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 428, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 422, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 436, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 434, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 433, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 439, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 440, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 439, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 429, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 443, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 429, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 439, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 445, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 447, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 412, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 443, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 433, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 442, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 449, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 423, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨46, 409, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 451, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 453, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 451, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 452, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 442, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 460, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 458, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 453, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 450, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 464, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 462, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 445, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 467, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 461, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 462, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 464, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 467, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 460, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 458, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨54, 421, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 475, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 472, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 475, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 457, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 466, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 477, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 466, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 464, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 478, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 484, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 479, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 480, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 483, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 481, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨27, 463, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 484, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 478, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 485, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 490, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 493, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 495, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 493, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 470, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 481, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 483, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 484, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 491, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 493, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 503, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 504, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 498, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 505, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 506, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 508, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 502, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 505, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 511, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 509, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 506, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 508, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 514, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 516, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 514, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 517, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 518, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_521 : ∀ n : ℕ, 521 ≤ n → n ≤ 620 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 520, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 518, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 516, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 522, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 521, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 519, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 501, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 526, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 516, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 514, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 497, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 530, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 528, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 527, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 533, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 531, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 533, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 535, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 520, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 539, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 537, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 534, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 536, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 526, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 537, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 542, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 540, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 538, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 548, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 543, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 549, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 551, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 552, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 546, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 544, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 555, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 553, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 554, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 556, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 559, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 560, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 559, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 556, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 530, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 561, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 547, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 565, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 562, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 553, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 563, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 564, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 571, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 568, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 562, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 568, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 575, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 573, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 571, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 568, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 579, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 580, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨20, 562, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 565, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 570, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 581, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 582, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 577, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 566, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨21, 568, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 574, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 572, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 583, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨20, 573, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 586, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 577, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 579, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 596, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 591, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 592, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 587, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 596, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 598, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 596, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 603, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 604, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 602, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 600, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 586, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 608, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 607, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 601, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 607, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 604, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 606, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 581, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 615, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 604, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 614, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 617, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 606, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 520, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 518, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 516, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 522, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 521, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 519, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 501, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 526, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 516, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 514, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 497, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 530, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 528, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 527, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 533, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 531, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 533, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 535, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 520, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 539, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 537, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 534, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 536, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 526, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 537, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 542, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 540, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 538, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 548, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 543, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 549, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 551, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 552, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 546, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 544, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 555, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 553, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 554, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 556, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 559, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 560, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 559, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 556, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 530, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 561, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 547, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 565, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 562, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 553, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 563, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 564, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 571, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 568, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 562, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 568, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 575, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 573, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 571, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 568, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 579, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 580, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨20, 562, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 565, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 570, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 581, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 582, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 577, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 566, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨21, 568, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 574, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 572, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 583, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨20, 573, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 586, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 577, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 579, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 596, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 591, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 592, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 587, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 596, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 598, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 596, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 603, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 604, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 602, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 600, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 586, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 608, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 607, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 601, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 607, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 604, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 606, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 581, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 615, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 604, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 614, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 617, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 606, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_621 : ∀ n : ℕ, 621 ≤ n → n ≤ 720 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨4, 617, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 603, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 621, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 623, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 621, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 598, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 620, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 627, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 628, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨44, 586, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 609, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 607, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 632, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 630, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 621, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 626, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 636, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 631, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 617, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 639, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 637, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 635, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 640, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 642, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 617, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 643, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 640, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 646, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 648, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 642, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 640, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 651, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 648, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 647, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 648, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 651, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 656, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 646, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 652, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨46, 614, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 660, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 655, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 652, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 658, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 649, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 659, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 665, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 667, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨44, 625, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 666, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 669, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 671, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 672, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 651, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 673, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 662, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 672, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 670, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 677, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 679, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 677, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 679, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 672, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 682, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 684, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 682, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 680, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 687, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 685, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 679, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 676, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 691, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 692, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 691, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 688, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 695, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 693, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 694, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 673, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 687, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 693, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 695, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 696, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 702, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 704, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 690, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 673, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 707, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 701, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 706, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 700, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 706, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 708, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨64, 650, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 713, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 715, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 716, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 714, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 705, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 698, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨4, 617, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 603, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 621, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 623, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 621, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 598, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 620, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 627, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 628, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨44, 586, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 609, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 607, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 632, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 630, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 621, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 626, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 636, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 631, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 617, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 639, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 637, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 635, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 640, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 642, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 617, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 643, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 640, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 646, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 648, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 642, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 640, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 651, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 648, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 647, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 648, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 651, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 656, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 646, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 652, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨46, 614, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 660, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 655, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 652, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 658, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 649, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 659, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 665, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 667, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨44, 625, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 666, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 669, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 671, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 672, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 651, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 673, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 662, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 672, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 670, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 677, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 679, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 677, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 679, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 672, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 682, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 684, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 682, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 680, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 687, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 685, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 679, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 676, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 691, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 692, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 691, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 688, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 695, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 693, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 694, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 673, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 687, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 693, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 695, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 696, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 702, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 704, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 690, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 673, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 707, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 701, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 706, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 700, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 706, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 708, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨64, 650, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 713, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 715, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 716, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 714, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 705, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 698, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_721 : ∀ n : ℕ, 721 ≤ n → n ≤ 820 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨5, 716, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 694, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 700, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 710, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 712, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 719, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 725, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 723, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 712, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 723, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 720, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 722, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 725, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 691, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 716, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 734, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 736, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 734, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 737, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 726, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 740, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨55, 687, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 736, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 742, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 741, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 735, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 728, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 743, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 741, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 734, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 748, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 751, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 749, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 743, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 736, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 754, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 748, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 751, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 745, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 747, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 760, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 754, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 761, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 750, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 764, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 763, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 756, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 767, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 757, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 762, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 761, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 771, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 760, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 767, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 764, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 774, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 764, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 771, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 772, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 763, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 769, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 778, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 764, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 782, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 777, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 770, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 785, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 778, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 788, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 778, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 768, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 782, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 785, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 790, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 788, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 794, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 789, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨20, 778, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 792, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 799, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 800, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 799, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 796, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 803, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 796, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 799, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 805, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 794, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 792, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 806, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 809, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 811, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 805, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 811, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 813, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 811, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 816, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 799, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 808, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 818, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, 716, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 694, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 700, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 710, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 712, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 719, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 725, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 723, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 712, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 723, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 720, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 722, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 725, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 691, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 716, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 734, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 736, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 734, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 737, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 726, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 740, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨55, 687, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 736, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 742, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 741, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 735, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 728, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 743, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 741, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 734, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 748, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 751, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 749, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 743, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 736, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 754, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 748, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 751, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 745, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 747, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 760, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 754, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 761, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 750, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 764, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 763, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 756, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 767, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 757, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 762, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 761, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 771, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 760, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 767, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 764, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 774, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 764, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 771, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 772, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 763, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 769, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 778, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 764, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 782, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 777, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 770, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 785, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 778, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 788, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 778, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 768, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 782, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 785, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 790, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 788, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 794, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 789, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨20, 778, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 792, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 799, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 800, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 799, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 796, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 803, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 796, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 799, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 805, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 794, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 792, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 806, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 809, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 811, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 805, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 811, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 813, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 811, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 816, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 799, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 808, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 818, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_821 : ∀ n : ℕ, 821 ≤ n → n ≤ 920 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨8, 813, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 791, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 817, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 822, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 809, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 818, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 817, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 827, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 813, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 823, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 788, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 826, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 832, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 826, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 828, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 831, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 812, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 834, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 837, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 839, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 833, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 838, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 836, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 838, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 844, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 830, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 832, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 847, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 841, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 847, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 832, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 847, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 852, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 846, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 848, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 855, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 849, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 842, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 853, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 826, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 857, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 854, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 856, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 863, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 856, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 858, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 857, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 859, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 868, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 866, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 865, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 870, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 872, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 871, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 856, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 874, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 873, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 874, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 872, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 878, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 880, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 874, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 880, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨29, 855, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 881, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 883, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 861, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 886, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 888, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 871, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 889, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 887, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 880, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 886, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 869, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 891, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 892, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 894, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 897, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 874, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 893, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 894, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 884, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 895, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨49, 856, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 902, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 896, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 907, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨29, 880, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 906, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 897, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 910, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 905, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 907, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 908, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 910, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 909, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 910, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 917, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 907, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, 813, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 791, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 817, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 822, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 809, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 818, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 817, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 827, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 813, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 823, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 788, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 826, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 832, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 826, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 828, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 831, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 812, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 834, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 837, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 839, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 833, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 838, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 836, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 838, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 844, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 830, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 832, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 847, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 841, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 847, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 832, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 847, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 852, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 846, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 848, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 855, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 849, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 842, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 853, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 826, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 857, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 854, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 856, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 863, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 856, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 858, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 857, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 859, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 868, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 866, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 865, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 870, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 872, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 871, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 856, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 874, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 873, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 874, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 872, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 878, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 880, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 874, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 880, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨29, 855, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 881, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 883, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 861, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 886, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 888, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 871, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 889, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 887, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 880, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 886, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 869, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 891, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 892, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 894, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 897, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 874, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 893, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 894, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 884, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 895, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨49, 856, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 902, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 896, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 907, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨29, 880, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 906, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 897, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 910, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 905, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 907, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 908, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 910, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 909, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 910, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 917, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 907, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_921 : ∀ n : ℕ, 921 ≤ n → n ≤ 1020 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨4, 917, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 918, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 921, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 923, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 924, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 895, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 920, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 926, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 925, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 922, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 929, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 931, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 929, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 915, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨47, 888, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 931, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 936, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 930, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 920, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 926, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 940, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 935, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 941, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 943, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 944, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 939, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 945, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 947, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 937, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 946, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 925, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 946, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 948, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 947, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 952, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 951, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 952, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 955, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 948, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 958, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 952, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 955, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 956, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 962, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 957, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 962, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 964, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 967, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 932, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 967, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 964, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 971, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 948, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 967, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 973, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 959, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 972, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 974, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 977, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 978, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 973, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 959, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 964, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 967, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 984, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 978, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 976, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨42, 946, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 988, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 983, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 989, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 991, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 988, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 982, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 988, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 995, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 993, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 991, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 988, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨54, 946, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1000, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 994, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 996, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 987, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 989, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 998, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 997, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1006, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 997, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1003, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1004, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1003, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1012, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1006, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1004, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1015, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1012, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1015, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1008, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1019, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨4, 917, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 918, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 921, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 923, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 924, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 895, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 920, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 926, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 925, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 922, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 929, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 931, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 929, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 915, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨47, 888, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 931, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 936, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 930, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 920, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 926, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 940, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 935, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 941, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 943, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 944, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 939, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 945, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 947, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 937, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 946, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 925, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 946, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 948, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 947, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 952, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 951, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 952, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 955, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 948, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 958, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 952, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 955, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 956, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 962, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 957, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 962, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 964, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 967, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 932, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 967, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 964, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 971, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 948, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 967, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 973, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 959, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 972, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 974, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 977, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 978, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 973, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 959, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 964, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 967, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 984, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 978, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 976, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨42, 946, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 988, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 983, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 989, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 991, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 988, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 982, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 988, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 995, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 993, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 991, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 988, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨54, 946, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1000, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 994, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 996, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 987, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 989, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 998, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 997, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1006, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 997, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1003, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1004, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1003, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1012, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1006, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1004, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1015, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1012, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1015, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1008, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1019, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_1021 : ∀ n : ℕ, 1021 ≤ n → n ≤ 1120 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨5, 1016, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 999, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1016, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1023, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1024, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1015, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1008, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 1011, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨68, 961, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨36, 994, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1021, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1031, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1028, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1027, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1033, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1031, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1021, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1034, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1017, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨38, 1002, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1033, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 1027, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1024, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1007, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1037, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1042, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨38, 1009, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1047, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1036, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1042, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1045, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1015, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1045, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1050, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1036, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1055, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1052, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1050, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1052, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1058, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1056, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1054, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨50, 1013, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1063, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1057, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1063, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1065, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1055, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1061, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1062, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1049, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1067, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1072, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1067, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1073, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1054, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1076, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1074, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1072, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1078, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1077, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1066, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1069, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1082, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1081, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1079, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1084, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1078, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 1072, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1083, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1081, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1091, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1092, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1078, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1084, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1094, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1093, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1090, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1097, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 1083, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1100, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1098, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1096, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1103, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨29, 1076, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1095, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1105, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1107, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1108, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1103, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1097, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1111, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1109, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1107, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1108, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1102, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1113, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1111, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1117, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1114, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, 1016, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 999, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1016, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1023, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1024, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1015, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1008, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 1011, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨68, 961, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨36, 994, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1021, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1031, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1028, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1027, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1033, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1031, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1021, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1034, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1017, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨38, 1002, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1033, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 1027, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1024, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1007, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1037, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1042, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨38, 1009, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1047, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1036, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1042, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1045, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1015, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1045, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1050, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1036, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1055, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1052, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1050, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1052, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1058, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1056, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1054, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨50, 1013, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1063, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1057, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1063, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1065, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1055, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1061, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1062, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1049, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1067, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1072, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1067, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1073, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1054, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1076, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1074, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1072, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1078, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1077, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1066, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1069, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1082, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1081, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1079, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1084, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1078, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 1072, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1083, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1081, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1091, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1092, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1078, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1084, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1094, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1093, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1090, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1097, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 1083, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1100, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1098, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1096, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1103, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨29, 1076, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1095, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1105, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1107, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1108, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1103, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1097, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1111, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1109, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1107, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1108, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1102, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1113, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1111, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1117, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1114, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_1121 : ∀ n : ℕ, 1121 ≤ n → n ≤ 1220 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨8, 1113, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1118, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1120, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1110, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1124, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1118, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1108, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1123, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1121, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1126, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1124, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1118, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1132, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 1111, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1133, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1131, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1129, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1131, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1128, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1138, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1137, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1135, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1136, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1143, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1141, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1142, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1144, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1147, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 1121, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1142, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1140, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1139, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1145, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1146, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1136, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1151, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1156, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1150, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1152, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨49, 1111, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1160, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1143, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 1140, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1150, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1152, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1162, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1160, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1166, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1168, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1151, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1168, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1170, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1169, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1155, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1153, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1163, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1172, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1174, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1172, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1167, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1173, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1163, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1177, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1182, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1169, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1178, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1185, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1187, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1188, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1182, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 1168, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1183, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1189, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1163, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1193, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1186, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1193, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1195, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1185, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1187, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1197, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1198, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1181, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 1186, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1189, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1202, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1197, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 1174, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1208, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 1198, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1192, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1211, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 1201, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1210, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1189, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1215, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1201, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1207, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1212, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1219, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, 1113, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1118, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1120, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1110, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1124, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1118, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1108, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1123, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1121, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1126, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1124, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1118, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1132, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 1111, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1133, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1131, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1129, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1131, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1128, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1138, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1137, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1135, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1136, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1143, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1141, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1142, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1144, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1147, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 1121, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1142, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1140, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1139, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1145, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1146, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1136, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1151, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1156, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1150, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1152, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨49, 1111, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1160, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1143, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 1140, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1150, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1152, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1162, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1160, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1166, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1168, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1151, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1168, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1170, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1169, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1155, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1153, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1163, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1172, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1174, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1172, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1167, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1173, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1163, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1177, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1182, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1169, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1178, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1185, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1187, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1188, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1182, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 1168, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1183, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1189, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1163, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1193, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1186, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1193, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1195, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1185, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1187, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1197, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1198, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1181, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 1186, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1189, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1202, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1197, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 1174, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1208, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 1198, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1192, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1211, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 1201, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1210, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1189, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1215, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1201, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1207, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1212, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1219, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_1221 : ∀ n : ℕ, 1221 ≤ n → n ≤ 1320 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 1220, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1219, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1221, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨41, 1183, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1224, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1210, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1216, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1219, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1225, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1219, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 1197, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1227, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1220, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1226, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1224, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1210, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1232, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1230, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1228, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1238, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1240, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1234, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1237, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1243, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1237, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1242, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1225, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨29, 1219, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1248, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1246, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1240, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1243, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1252, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1238, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1244, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1254, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1252, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1251, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1237, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1258, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1256, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1251, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1256, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1262, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1264, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1247, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1248, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1266, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1265, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1267, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1257, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1258, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1272, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1266, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1268, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1274, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1273, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1274, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1277, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1279, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1276, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1275, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1276, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1271, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1281, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1278, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1285, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1287, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1288, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1283, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1277, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1287, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1289, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨27, 1267, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1284, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1295, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1296, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1291, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1292, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1299, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1296, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1298, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1296, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1302, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1297, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1299, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1300, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1303, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1300, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1303, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1309, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1303, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1308, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1310, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1309, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1311, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1309, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1314, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1312, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1307, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 1220, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1219, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1221, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨41, 1183, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1224, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1210, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1216, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1219, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1225, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1219, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 1197, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1227, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1220, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1226, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1224, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1210, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1232, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1230, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1228, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1238, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1240, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1234, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1237, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1243, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1237, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1242, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1225, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨29, 1219, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1248, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1246, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1240, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1243, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1252, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1238, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1244, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1254, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1252, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1251, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1237, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1258, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1256, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1251, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1256, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1262, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1264, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1247, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1248, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1266, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1265, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1267, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1257, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1258, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1272, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1266, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1268, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1274, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1273, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1274, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1277, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1279, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1276, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1275, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1276, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1271, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1281, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1278, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1285, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1287, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1288, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1283, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1277, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1287, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1289, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨27, 1267, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1284, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1295, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1296, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1291, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1292, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1299, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1296, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1298, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1296, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1302, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1297, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1299, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1300, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1303, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1300, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1303, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1309, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1303, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1308, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1310, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1309, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1311, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1309, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1314, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1312, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1307, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_1321 : ∀ n : ℕ, 1321 ≤ n → n ≤ 1420 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨5, 1316, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1314, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1312, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1318, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1321, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1318, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1321, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1326, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1313, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1326, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1300, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1318, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1325, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1330, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1328, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1314, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1336, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1330, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 1321, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1314, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1337, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1338, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 1320, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1342, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1344, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1339, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1336, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1342, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1336, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1342, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1345, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1347, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1352, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1347, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1344, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 1331, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1352, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1354, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1345, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1338, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1345, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1358, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1357, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1327, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1364, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1363, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨35, 1332, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1366, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1353, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1363, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1345, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1367, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1372, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1370, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1369, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1371, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1375, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1360, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1358, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1372, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1375, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1381, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1383, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨76, 1309, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1370, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1384, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1378, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1381, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1386, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1372, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1391, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1389, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 1371, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1391, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1393, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1391, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1396, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1374, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1396, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1398, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1401, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1402, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1397, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨20, 1386, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1381, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1407, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1405, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1406, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1405, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1411, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1408, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1406, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1413, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1415, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1408, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1402, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1417, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1418, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, 1316, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1314, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1312, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1318, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1321, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1318, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1321, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1326, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1313, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1326, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1300, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1318, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1325, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1330, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1328, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1314, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1336, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1330, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 1321, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1314, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1337, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1338, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 1320, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1342, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1344, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1339, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1336, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1342, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1336, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1342, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1345, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1347, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1352, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1347, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1344, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 1331, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1352, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1354, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1345, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1338, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1345, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1358, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1357, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1327, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1364, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1363, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨35, 1332, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1366, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1353, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1363, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1345, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1367, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1372, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1370, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1369, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1371, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1375, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1360, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1358, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1372, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1375, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1381, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1383, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨76, 1309, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1370, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1384, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1378, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1381, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1386, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1372, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1391, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1389, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 1371, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1391, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1393, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1391, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1396, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1374, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1396, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1398, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1401, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1402, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1397, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨20, 1386, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1381, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1407, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1405, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1406, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1405, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1411, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1408, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1406, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1413, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1415, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1408, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1402, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1417, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1418, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma quartic_1421 : ∀ n : ℕ, 1421 ≤ n → n ≤ 1500 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 4 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 1420, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1415, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1420, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1410, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1412, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1422, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1405, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1427, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1420, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1414, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1420, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1427, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1432, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1415, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 1417, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1423, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1433, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1435, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1425, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1426, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1436, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨40, 1402, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1436, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1442, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1444, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1442, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1445, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1435, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1448, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1443, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1444, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1450, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1449, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1450, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1453, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1450, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1452, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1454, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1457, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1458, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1460, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1454, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 1440, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨29, 1435, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1464, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1459, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1456, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1463, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1468, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1459, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1465, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1462, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1460, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1470, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1468, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1474, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1476, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1462, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1472, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1479, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 1464, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1478, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1457, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1483, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1484, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1483, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1485, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1475, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1485, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1482, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 1468, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1487, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1489, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1487, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1492, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1495, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1489, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1494, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 1465, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1499, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 1420, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1415, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1420, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1410, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1412, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1422, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1405, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1427, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1420, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1414, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1420, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1427, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1432, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1415, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 1417, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1423, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1433, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1435, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1425, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1426, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1436, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨40, 1402, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1436, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1442, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1444, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1442, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1445, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1435, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1448, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1443, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1444, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1450, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1449, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1450, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1453, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1450, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1452, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1454, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1457, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1458, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1460, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1454, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 1440, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨29, 1435, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1464, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1459, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1456, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1463, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1468, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1459, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1465, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1462, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1460, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1470, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1468, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1474, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1476, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1462, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1472, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1479, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 1464, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1478, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1457, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1483, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1484, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1483, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1485, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1475, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1485, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1482, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 1468, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1487, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1489, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1487, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1492, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1495, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1489, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1494, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 1465, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1499, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_321 : ∀ n : ℕ, 321 ≤ n → n ≤ 420 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 320, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 291, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 312, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 302, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 309, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 322, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨67, 260, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 327, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨29, 300, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 314, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 329, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 330, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 317, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 331, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 333, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 314, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨20, 317, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 334, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 332, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨81, 259, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 333, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 326, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 333, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 343, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 344, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 343, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 345, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 335, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 348, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 334, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 332, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 326, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 352, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 326, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 349, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 346, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 320, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 351, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 348, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 359, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 356, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 355, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨46, 317, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 363, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 364, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 350, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 364, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 366, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 341, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 359, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 348, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 350, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 372, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 370, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 368, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 375, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 359, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 377, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 363, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 377, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 375, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 372, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 347, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 373, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 379, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 380, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 387, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 373, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨112, 278, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 385, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 390, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 392, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 375, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 364, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 371, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 396, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 390, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 377, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 399, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 393, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 395, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 384, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 390, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 368, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 390, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 405, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 395, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 408, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 403, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 404, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 410, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 408, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 410, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 409, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 406, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 401, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 411, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨38, 381, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 419, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 320, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 291, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 312, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 302, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 309, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 322, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨67, 260, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 327, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨29, 300, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 314, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 329, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 330, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 317, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 331, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 333, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 314, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨20, 317, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 334, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 332, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨81, 259, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 333, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 326, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 333, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 343, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 344, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 343, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 345, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 335, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 348, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 334, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 332, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 326, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 352, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 326, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 349, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 346, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 320, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 351, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 348, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 359, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 356, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 355, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨46, 317, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 363, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 364, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 350, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 364, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 366, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 341, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 359, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 348, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 350, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 372, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 370, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 368, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 375, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 359, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 377, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 363, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 377, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 375, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 372, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 347, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 373, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 379, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 380, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 387, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 373, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨112, 278, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 385, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 390, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 392, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 375, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 364, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 371, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 396, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 390, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 377, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 399, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 393, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 395, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 384, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 390, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 368, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 390, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 405, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 395, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 408, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 403, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 404, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 410, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 408, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 410, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 409, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 406, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 401, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 411, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨38, 381, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 419, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_421 : ∀ n : ℕ, 421 ≤ n → n ≤ 520 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 420, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨20, 402, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 413, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 422, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨41, 384, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 422, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 425, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 394, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 428, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 423, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 429, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 431, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 432, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 426, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨46, 389, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 427, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 436, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 419, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 432, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 439, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 440, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 434, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 433, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 443, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 429, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 442, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 437, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 447, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 441, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 443, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 444, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 450, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 449, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 446, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 424, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨70, 386, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 452, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 454, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨79, 380, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨42, 418, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 460, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 431, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 457, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 462, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 464, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 459, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 460, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 467, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 460, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨112, 358, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 464, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨21, 451, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 448, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 470, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 469, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 475, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 461, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 467, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 457, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨142, 338, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 477, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨32, 450, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 452, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 482, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 484, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 479, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 480, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 474, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨73, 416, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨52, 438, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 489, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 470, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 489, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 471, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 488, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 495, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 492, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 470, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 492, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨41, 459, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 497, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 499, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 492, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 503, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 504, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 502, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 497, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 490, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 508, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 479, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 509, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 511, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 500, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 511, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 513, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 482, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 516, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 510, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 512, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨41, 479, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 420, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨20, 402, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 413, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 422, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨41, 384, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 422, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 425, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 394, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 428, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 423, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 429, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 431, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 432, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 426, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨46, 389, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 427, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 436, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 419, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 432, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 439, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 440, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 434, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 433, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 443, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 429, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 442, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 437, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 447, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 441, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 443, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 444, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 450, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 449, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 446, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 424, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨70, 386, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 452, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 454, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨79, 380, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨42, 418, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 460, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 431, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 457, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 462, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 464, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 459, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 460, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 467, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 460, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨112, 358, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 464, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨21, 451, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 448, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 470, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 469, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 475, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 461, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 467, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 457, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨142, 338, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 477, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨32, 450, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 452, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 482, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 484, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 479, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 480, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 474, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨73, 416, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨52, 438, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 489, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 470, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 489, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 471, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 488, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 495, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 492, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 470, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 492, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨41, 459, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 497, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 499, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 492, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 503, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 504, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 502, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 497, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 490, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 508, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 479, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 509, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 511, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 500, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 511, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 513, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 482, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 516, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 510, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 512, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨41, 479, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_521 : ∀ n : ℕ, 521 ≤ n → n ≤ 620 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 520, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 515, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 508, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 522, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨52, 473, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 519, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨83, 444, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 503, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 525, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 523, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 509, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨33, 499, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 529, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 530, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 533, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 531, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 524, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 523, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 537, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 539, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 528, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 534, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 536, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 538, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 528, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 527, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 545, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 538, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 548, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 538, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 540, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 551, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 552, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 547, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 548, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 555, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 552, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 551, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 556, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 559, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 560, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 554, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 561, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨58, 506, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨32, 533, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 555, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 536, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 562, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 553, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 554, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 564, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 571, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 569, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 562, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨47, 528, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 575, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 569, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 574, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 536, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 579, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 580, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 554, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 581, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 582, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨172, 413, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 583, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨38, 549, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 578, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 585, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 583, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 584, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 574, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 589, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 578, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 593, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 591, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 596, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 595, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 585, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 578, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 597, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 586, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 596, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 603, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 604, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 599, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 592, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 591, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 608, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 599, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 609, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 602, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 604, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 610, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨106, 509, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 615, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 601, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 614, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 616, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 583, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 520, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 515, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 508, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 522, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨52, 473, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 519, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨83, 444, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 503, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 525, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 523, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 509, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨33, 499, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 529, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 530, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 533, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 531, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 524, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 523, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 537, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 539, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 528, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 534, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 536, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 538, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 528, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 527, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 545, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 538, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 548, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 538, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 540, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 551, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 552, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 547, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 548, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 555, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 552, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 551, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 556, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 559, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 560, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 554, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 561, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨58, 506, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨32, 533, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 555, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 536, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 562, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 553, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 554, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 564, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 571, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 569, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 562, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨47, 528, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 575, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 569, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 574, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 536, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 579, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 580, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 554, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 581, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 582, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨172, 413, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 583, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨38, 549, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 578, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 585, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 583, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 584, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 574, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 589, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 578, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 593, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 591, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 596, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 595, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 585, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 578, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 597, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 586, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 596, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 603, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 604, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 599, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 592, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 591, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 608, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 599, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 609, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 602, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 604, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 610, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨106, 509, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 615, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 601, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 614, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 616, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 583, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_621 : ∀ n : ℕ, 621 ≤ n → n ≤ 720 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨4, 617, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 606, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 621, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 623, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨32, 593, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 619, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 620, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 627, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 628, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨52, 578, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 624, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 627, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 632, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 630, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 624, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 614, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 636, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 634, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 632, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 639, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 625, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 611, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 637, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 642, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 629, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 643, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 640, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 611, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 648, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 634, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 632, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 651, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 648, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 650, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 653, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 642, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 656, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 655, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 640, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 623, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 660, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 655, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 653, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 658, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨61, 604, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 662, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 665, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 667, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 665, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 639, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨58, 613, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 671, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 672, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 663, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨67, 608, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 671, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 664, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 662, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 676, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 679, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 653, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨20, 662, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 672, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 671, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 684, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 678, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨46, 641, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 687, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 672, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 674, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 688, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 691, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 692, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 686, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 693, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 695, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨32, 665, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 694, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 677, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 683, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 696, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 686, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 697, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨49, 655, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 704, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 702, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 697, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 707, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 696, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 703, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 692, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 707, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 705, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 695, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨27, 688, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 715, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 716, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 707, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 705, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨46, 674, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨4, 617, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 606, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 621, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 623, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨32, 593, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 619, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 620, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 627, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 628, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨52, 578, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 624, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 627, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 632, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 630, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 624, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 614, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 636, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 634, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 632, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 639, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 625, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 611, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 637, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 642, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 629, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 643, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 640, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 611, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 648, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 634, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 632, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 651, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 648, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 650, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 653, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 642, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 656, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 655, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 640, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 623, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 660, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 655, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 653, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 658, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨61, 604, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 662, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 665, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 667, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 665, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 639, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨58, 613, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 671, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 672, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 663, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨67, 608, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 671, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 664, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 662, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 676, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 679, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 653, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨20, 662, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 672, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 671, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 684, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 678, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨46, 641, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 687, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 672, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 674, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 688, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 691, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 692, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 686, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 693, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 695, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨32, 665, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 694, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 677, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 683, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 696, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 686, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 697, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨49, 655, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 704, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 702, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 697, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 707, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 696, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 703, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 692, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 707, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 705, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 695, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨27, 688, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 715, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 716, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 707, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 705, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨46, 674, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_721 : ∀ n : ℕ, 721 ≤ n → n ≤ 820 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨8, 713, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 715, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 704, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 722, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 688, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 719, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 725, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 726, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 725, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 723, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 729, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨217, 515, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 720, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 718, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨82, 653, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 731, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 736, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 710, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 728, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨41, 699, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 740, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 739, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 709, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 722, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 728, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 739, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 716, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 746, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 741, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 743, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 749, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 751, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 749, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 746, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 733, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 719, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 745, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 730, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨67, 692, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 758, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 760, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 719, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 753, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 762, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 764, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 762, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨35, 732, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 767, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 753, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 754, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 764, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 771, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 769, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 755, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 753, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 774, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨40, 737, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 762, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 777, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨106, 674, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 777, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 771, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 773, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 775, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨32, 753, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 779, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 780, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 763, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 788, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 774, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 772, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨46, 746, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 777, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 790, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨247, 548, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 786, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 780, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 767, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 793, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 799, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 800, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 795, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 789, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 803, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 789, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 802, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 764, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 806, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 793, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 803, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 808, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 811, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨40, 773, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 811, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 813, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 779, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 816, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 814, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 797, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 814, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, 713, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 715, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 704, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 722, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 688, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 719, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 725, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 726, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 725, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 723, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 729, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨217, 515, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 720, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 718, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨82, 653, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 731, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 736, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 710, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 728, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨41, 699, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 740, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 739, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 709, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 722, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 728, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 739, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 716, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 746, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 741, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 743, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 749, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 751, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 749, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 746, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 733, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 719, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 745, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 730, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨67, 692, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 758, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 760, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 719, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 753, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 762, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 764, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 762, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨35, 732, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 767, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 753, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 754, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 764, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 771, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 769, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 755, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 753, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 774, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨40, 737, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 762, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 777, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨106, 674, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 777, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 771, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 773, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 775, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨32, 753, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 779, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 780, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 763, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 788, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 774, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 772, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨46, 746, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 777, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 790, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨247, 548, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 786, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 780, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 767, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 793, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 799, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 800, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 795, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 789, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 803, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 789, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 802, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 764, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 806, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 793, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 803, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 808, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 811, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨40, 773, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 811, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 813, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 779, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 816, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 814, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 797, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 814, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_821 : ∀ n : ℕ, 821 ≤ n → n ≤ 920 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨16, 805, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 806, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 816, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 790, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨52, 773, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 823, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 816, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 827, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 825, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 819, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 821, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 830, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 832, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 818, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 829, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 823, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨40, 797, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 834, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 837, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 839, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 837, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 835, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 812, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 842, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 844, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 803, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 832, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 847, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 833, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 839, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 844, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 830, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 852, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 846, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨91, 764, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 855, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 849, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 842, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 853, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨97, 763, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 845, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 850, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 861, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 863, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 849, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 858, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 857, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 863, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 868, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 854, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 869, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 870, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 872, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 870, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 873, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 851, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 872, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 870, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 872, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 854, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 880, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 839, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 881, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 870, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 848, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 875, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 865, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 854, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 888, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 874, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨67, 824, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 886, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 877, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 875, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 873, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨50, 846, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨97, 800, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 891, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 897, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 863, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 897, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 886, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 884, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 898, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨32, 873, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 902, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨35, 872, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 907, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 905, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 894, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 897, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨61, 851, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 905, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 898, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨46, 869, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 910, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 909, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 914, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 913, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 903, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨16, 805, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 806, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 816, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 790, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨52, 773, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 823, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 816, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 827, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 825, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 819, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 821, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 830, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 832, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 818, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 829, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 823, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨40, 797, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 834, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 837, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 839, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 837, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 835, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 812, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 842, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 844, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 803, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 832, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 847, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 833, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 839, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 844, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 830, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 852, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 846, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨91, 764, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 855, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 849, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 842, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 853, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨97, 763, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 845, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 850, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 861, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 863, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 849, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 858, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 857, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 863, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 868, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 854, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 869, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 870, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 872, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 870, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 873, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 851, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 872, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 870, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 872, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 854, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 880, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 839, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 881, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 870, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 848, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 875, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 865, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 854, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 888, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 874, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨67, 824, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 886, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 877, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 875, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 873, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨50, 846, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨97, 800, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 891, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 897, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 863, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 897, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 886, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 884, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 898, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨32, 873, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 902, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨35, 872, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 907, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 905, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 894, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 897, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨61, 851, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 905, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 898, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨46, 869, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 910, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 909, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 914, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 913, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 903, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_921 : ∀ n : ℕ, 921 ≤ n → n ≤ 1020 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨4, 917, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 914, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 900, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 923, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 924, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 919, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 920, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 923, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 925, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨67, 863, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 929, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 931, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 920, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 930, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 928, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨49, 887, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 936, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 922, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 905, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 938, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 940, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 935, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 928, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 943, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 944, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 938, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 921, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 947, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 921, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 919, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 929, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 947, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 949, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 938, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 949, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨53, 903, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 932, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 955, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 940, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 938, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 956, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 954, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 956, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨21, 943, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨101, 864, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 947, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 952, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 967, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 941, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 954, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 957, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 971, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 968, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 970, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 944, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 962, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 952, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 971, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 976, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 978, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 968, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 975, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 969, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨58, 926, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 984, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 982, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 965, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 983, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 988, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 959, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 980, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 991, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 977, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 978, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 988, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 995, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 984, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 987, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 992, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 994, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1000, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨40, 962, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1000, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 991, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨292, 713, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 995, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1005, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 986, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1001, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 999, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1004, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨30, 982, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1012, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1010, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨51, 964, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1015, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 989, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1014, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1012, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1019, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨4, 917, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 914, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 900, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 923, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 924, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 919, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 920, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 923, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 925, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨67, 863, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 929, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 931, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 920, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 930, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 928, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨49, 887, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 936, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 922, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 905, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 938, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 940, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 935, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 928, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 943, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 944, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 938, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 921, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 947, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 921, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 919, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 929, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 947, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 949, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 938, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 949, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨53, 903, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 932, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 955, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 940, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 938, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 956, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 954, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 956, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨21, 943, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨101, 864, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 947, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 952, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 967, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 941, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 954, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 957, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 971, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 968, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 970, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 944, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 962, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 952, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 971, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 976, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 978, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 968, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 975, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 969, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨58, 926, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 984, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 982, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 965, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 983, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 988, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 959, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 980, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 991, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 977, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 978, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 988, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 995, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 984, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 987, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 992, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 994, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1000, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨40, 962, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1000, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 991, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨292, 713, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 995, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1005, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 986, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1001, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 999, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1004, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨30, 982, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1012, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1010, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨51, 964, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1015, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 989, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1014, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1012, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1019, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_1021 : ∀ n : ℕ, 1021 ≤ n → n ≤ 1120 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨4, 1017, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1006, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1016, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1023, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1024, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1010, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1024, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1026, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨52, 977, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1023, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1024, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1031, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1029, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1015, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1004, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1034, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1029, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1034, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1032, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨86, 954, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1037, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1039, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1033, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨82, 962, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨81, 964, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1030, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨67, 980, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1047, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1045, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1019, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1049, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1047, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1049, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 1042, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨71, 984, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1055, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1052, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1042, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1037, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1023, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1057, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1031, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1060, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1063, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1049, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1050, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1065, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1031, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1056, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1054, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1061, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1070, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1072, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1058, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨46, 1029, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1071, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1076, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1070, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1068, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1058, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1072, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1075, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1052, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1082, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨52, 1033, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1070, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1085, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨49, 1039, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1085, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1079, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1089, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1091, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1092, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1086, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1088, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1094, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1084, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 1055, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1080, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1063, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1100, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1099, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1101, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1103, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨36, 1069, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1090, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1100, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1107, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1108, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1103, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1108, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1111, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨64, 1049, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1110, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1108, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1094, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨21, 1096, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1107, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨58, 1061, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1118, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨4, 1017, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1006, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1016, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1023, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1024, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1010, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1024, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1026, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨52, 977, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1023, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1024, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1031, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1029, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1015, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1004, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1034, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1029, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1034, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1032, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨86, 954, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1037, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1039, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1033, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨82, 962, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨81, 964, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1030, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨67, 980, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1047, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1045, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1019, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1049, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1047, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1049, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 1042, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨71, 984, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1055, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1052, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1042, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1037, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1023, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1057, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1031, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1060, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1063, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1049, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1050, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1065, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1031, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1056, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1054, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1061, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1070, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1072, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1058, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨46, 1029, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1071, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1076, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1070, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1068, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1058, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1072, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1075, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1052, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1082, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨52, 1033, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1070, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1085, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨49, 1039, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1085, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1079, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1089, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1091, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1092, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1086, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1088, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1094, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1084, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 1055, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1080, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1063, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1100, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1099, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1101, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1103, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨36, 1069, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1090, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1100, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1107, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1108, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1103, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1108, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1111, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨64, 1049, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1110, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1108, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1094, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨21, 1096, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1107, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨58, 1061, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1118, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_1121 : ∀ n : ℕ, 1121 ≤ n → n ≤ 1220 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨4, 1117, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1115, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1120, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1087, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1124, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1123, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1125, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 1094, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1116, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1123, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨67, 1064, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1126, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1132, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1118, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1133, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1134, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1121, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨35, 1103, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1117, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨157, 983, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1136, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1135, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1136, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1143, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1129, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1139, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1144, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1147, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 1121, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1134, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1149, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1115, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1145, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1150, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨106, 1049, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨21, 1135, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1156, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1151, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1152, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1134, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1160, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1146, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1156, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1142, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1149, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1150, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1157, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1159, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1168, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨76, 1094, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1169, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1162, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 1148, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1170, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1164, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1166, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1161, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1174, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1172, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨21, 1159, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1177, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨76, 1106, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1181, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1171, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1169, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1183, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1180, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1187, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1188, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1159, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1184, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨21, 1171, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1185, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1187, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1189, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 1179, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1181, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1190, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1197, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1178, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1192, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1194, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 1169, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1195, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨32, 1173, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1202, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1205, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1203, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1208, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1194, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1192, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1211, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1209, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1207, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨151, 1064, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1215, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1209, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1187, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1212, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1219, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨4, 1117, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1115, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1120, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1087, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1124, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1123, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1125, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 1094, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1116, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1123, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨67, 1064, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1126, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1132, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1118, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1133, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1134, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1121, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨35, 1103, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1117, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨157, 983, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1136, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1135, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1136, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1143, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1129, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1139, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1144, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1147, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 1121, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1134, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1149, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1115, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1145, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1150, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨106, 1049, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨21, 1135, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1156, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1151, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1152, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1134, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1160, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1146, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1156, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1142, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1149, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1150, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1157, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1159, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1168, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨76, 1094, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1169, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1162, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 1148, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1170, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1164, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1166, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1161, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1174, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1172, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨21, 1159, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1177, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨76, 1106, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1181, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1171, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1169, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1183, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1180, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1187, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1188, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1159, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1184, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨21, 1171, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1185, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1187, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1189, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 1179, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1181, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1190, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1197, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1178, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1192, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1194, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 1169, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1195, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨32, 1173, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1202, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1205, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1203, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1208, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1194, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1192, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1211, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1209, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1207, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨151, 1064, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1215, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1209, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1187, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1212, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1219, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_1221 : ∀ n : ℕ, 1221 ≤ n → n ≤ 1320 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 1220, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 1199, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1216, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1211, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1224, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1219, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1217, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨18, 1210, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1213, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1223, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1225, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1206, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1229, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1231, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1233, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1199, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1232, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1230, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1220, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1234, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1240, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1235, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1241, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1243, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1208, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 1231, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨50, 1197, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨58, 1190, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1248, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1234, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1244, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1250, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1252, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1238, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1249, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1243, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1241, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1255, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1248, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1238, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1252, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1251, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1256, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1255, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1264, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨52, 1214, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1264, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1266, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨28, 1241, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨36, 1234, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1260, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨97, 1175, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1272, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1266, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1268, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1274, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1264, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1271, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1268, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1279, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨52, 1229, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1266, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1269, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1271, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨32, 1253, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1278, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1256, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1287, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1288, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1283, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1288, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1290, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1280, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1291, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨86, 1209, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1295, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1296, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1294, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1280, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1299, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 1284, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨100, 1202, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1292, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1291, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1268, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1295, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1276, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨130, 1178, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨73, 1236, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨32, 1278, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1304, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1310, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1309, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1310, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1313, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1290, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1304, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 1306, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨23, 1296, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨166, 1154, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 1220, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 1199, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1216, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1211, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1224, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1219, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1217, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨18, 1210, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1213, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1223, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1225, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1206, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1229, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1231, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1233, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1199, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1232, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1230, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1220, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1234, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1240, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1235, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1241, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1243, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1208, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 1231, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨50, 1197, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨58, 1190, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1248, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1234, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1244, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1250, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1252, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1238, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1249, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1243, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1241, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1255, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1248, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1238, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1252, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1251, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1256, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1255, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1264, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨52, 1214, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1264, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1266, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨28, 1241, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨36, 1234, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1260, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨97, 1175, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1272, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1266, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1268, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1274, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1264, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1271, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1268, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1279, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨52, 1229, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1266, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1269, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1271, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨32, 1253, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1278, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1256, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1287, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1288, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1283, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1288, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1290, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1280, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1291, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨86, 1209, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1295, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1296, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1294, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1280, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1299, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 1284, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨100, 1202, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1292, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1291, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1268, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1295, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1276, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨130, 1178, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨73, 1236, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨32, 1278, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1304, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1310, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1309, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1310, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1313, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1290, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1304, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 1306, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨23, 1296, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨166, 1154, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_1321 : ∀ n : ℕ, 1321 ≤ n → n ≤ 1420 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨8, 1313, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1311, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1313, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1318, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1309, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1322, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1320, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1315, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1325, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1314, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨34, 1297, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1322, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1325, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1327, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨67, 1268, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1330, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1336, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1319, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1333, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1338, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1325, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1339, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1333, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨58, 1286, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1344, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1339, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1340, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1346, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1345, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1334, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1349, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1347, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1352, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1347, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1344, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1343, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1349, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1342, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1352, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨21, 1339, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1357, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1355, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨27, 1336, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨29, 1335, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1364, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1362, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1365, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1346, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨44, 1325, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1339, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1361, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 1355, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1372, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 1331, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1368, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨26, 1350, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1374, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1357, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1343, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨20, 1362, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1383, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1369, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1370, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1383, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1385, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 1378, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1381, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1391, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1384, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1387, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1388, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1390, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1381, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1391, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1396, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1363, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1385, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1399, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1393, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨49, 1355, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 1393, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1398, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1376, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1407, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1401, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1394, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨30, 1381, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1411, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1397, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 1371, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1393, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1415, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1401, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1402, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1400, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1414, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, 1313, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1311, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1313, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1318, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1309, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1322, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1320, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1315, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1325, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1314, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨34, 1297, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1322, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1325, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1327, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨67, 1268, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1330, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1336, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1319, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1333, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1338, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1325, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1339, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1333, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨58, 1286, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1344, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1339, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1340, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1346, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1345, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1334, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1349, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1347, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1352, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1347, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1344, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1343, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1349, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1342, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1352, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨21, 1339, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1357, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1355, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨27, 1336, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨29, 1335, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1364, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1362, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1365, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1346, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨44, 1325, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1339, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1361, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 1355, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1372, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 1331, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1368, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨26, 1350, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1374, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1357, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1343, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨20, 1362, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1383, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1369, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1370, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1383, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1385, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 1378, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1381, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1391, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1384, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1387, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1388, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1390, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1381, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1391, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1396, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1363, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1385, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1399, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1393, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨49, 1355, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 1393, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1398, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1376, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1407, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1401, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1394, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨30, 1381, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1411, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1397, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 1371, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1393, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1415, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1401, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1402, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1400, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1414, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 set_option maxHeartbeats 20000000 in
 lemma cubic_1421 : ∀ n : ℕ, 1421 ≤ n → n ≤ 1500 →
     ∃ x y : ℕ, 0 < x ∧ 0 < y ∧ x + y = n ∧ (x ^ 3 + y * (y + 1) / 2).Prime := by
   intro n h1 h2
   interval_cases n
-  · exact ⟨1, 1420, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1406, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1420, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨41, 1383, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨301, 1124, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1423, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1425, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1427, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1425, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1414, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨10, 1421, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1430, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1432, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1430, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨47, 1388, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1434, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 1412, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1435, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1432, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨82, 1358, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨9, 1432, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1434, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1421, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1442, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1444, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1430, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 1432, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1446, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1448, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1439, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨19, 1432, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨25, 1427, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1448, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1450, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨31, 1424, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1451, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1444, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1451, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨3, 1456, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1458, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1460, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, 1447, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1461, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1442, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1464, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1462, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨58, 1409, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨14, 1454, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1468, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1454, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨6, 1465, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1467, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1469, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 1462, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1468, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨13, 1463, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1476, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1471, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, 1472, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1479, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨5, 1476, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨40, 1442, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1472, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1483, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1484, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1482, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨22, 1465, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨37, 1451, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨8, 1481, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨11, 1479, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨43, 1448, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1490, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨17, 1476, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, 1490, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨82, 1413, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1495, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨16, 1481, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨12, 1486, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨2, 1497, by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1, 1499, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, 1420, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1406, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1420, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨41, 1383, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨301, 1124, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1423, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1425, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1427, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1425, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1414, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨10, 1421, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1430, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1432, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1430, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨47, 1388, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1434, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 1412, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1435, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1432, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨82, 1358, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨9, 1432, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1434, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1421, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1442, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1444, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1430, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 1432, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1446, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1448, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1439, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨19, 1432, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨25, 1427, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1448, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1450, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨31, 1424, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1451, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1444, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1451, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨3, 1456, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1458, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1460, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, 1447, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1461, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1442, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1464, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1462, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨58, 1409, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨14, 1454, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1468, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1454, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨6, 1465, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1467, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1469, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 1462, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1468, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨13, 1463, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1476, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1471, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, 1472, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1479, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨5, 1476, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨40, 1442, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1472, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1483, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1484, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1482, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨22, 1465, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨37, 1451, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨8, 1481, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨11, 1479, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨43, 1448, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1490, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨17, 1476, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, 1490, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨82, 1413, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1495, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨16, 1481, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨12, 1486, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨2, 1497, ?_, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨1, 1499, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 end OMA.P_oeis_a228430_R1_H2_R1_H1
 

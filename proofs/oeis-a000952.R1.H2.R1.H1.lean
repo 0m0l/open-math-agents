@@ -1,39 +1,41 @@
 import OMAReductions.R_oeis_a000952_R1_H2_R1
 
-namespace OMA.P_oeis_a000952_R1_H2_R1_H1
+-- Step oeis-a000952.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a000952.R1.H2.R1
+-- Credit: @Greenwoodyy
+-- H1 := ∀ (F : Type) [Field F] [Fintype F] [DecidableEq F], ringChar F ≠ 2 →     ∀ d : F, d ≠ 0 → ∑ x : F, quadraticChar F x * quadraticChar F (x + d) = -1
 
-/-- Substituting `x = -d t` turns the sum into `χ(-1) · J(χ, χ)`, and `J(χ, χ⁻¹) = -χ(-1)`
-(Mathlib's `jacobiSum_nontrivial_inv`). -/
-theorem H1_holds : OMA.R_oeis_a000952_R1_H2_R1.H1 := by
+open Finset in
+theorem OMA_a000952_key_sum (F : Type) [Field F] [Fintype F] [DecidableEq F] (hF : ringChar F ≠ 2)
+    (d : F) (hd : d ≠ 0) :
+    ∑ x : F, quadraticChar F x * quadraticChar F (x + d) = -1 := by
+  classical
+  have hpt : ∀ x : F, quadraticChar F x * quadraticChar F (x + d)
+      = quadraticChar F (1 + d * x⁻¹) - (if x = 0 then 1 else 0) := by
+    intro x
+    by_cases hx : x = 0
+    · subst hx; simp
+    · rw [if_neg hx, sub_zero, ← map_mul]
+      have : x * (x + d) = x ^ 2 * (1 + d * x⁻¹) := by
+        field_simp
+      rw [this, map_mul, quadraticChar_sq_one' hx, one_mul]
+  let e : F ≃ F :=
+    { toFun := fun x => 1 + d * x⁻¹
+      invFun := fun y => (d⁻¹ * (y - 1))⁻¹
+      left_inv := fun x => by
+        simp only
+        rw [add_sub_cancel_left, ← mul_assoc, inv_mul_cancel₀ hd, one_mul, inv_inv]
+      right_inv := fun y => by
+        simp only
+        rw [inv_inv, ← mul_assoc, mul_inv_cancel₀ hd, one_mul, add_sub_cancel] }
+  have hsum : ∑ x : F, quadraticChar F (1 + d * x⁻¹) = 0 := by
+    have := Equiv.sum_comp e (fun y => quadraticChar F y)
+    rw [show (∑ x : F, quadraticChar F (1 + d * x⁻¹)) = ∑ x : F, quadraticChar F (e x) from rfl,
+      this]
+    exact quadraticChar_sum_zero hF
+  rw [Finset.sum_congr rfl (fun x _ => hpt x), Finset.sum_sub_distrib, hsum,
+    Finset.sum_ite_eq' Finset.univ (0 : F) (fun _ => (1 : ℤ))]
+  simp
+
+theorem OMA.solution : OMA.R_oeis_a000952_R1_H2_R1.H1 := by
   intro F _ _ _ hF d hd
-  have hinv : (quadraticChar F)⁻¹ = quadraticChar F := (quadraticChar_isQuadratic F).inv
-  have hJ : jacobiSum (quadraticChar F) (quadraticChar F) = -quadraticChar F (-1) := by
-    have := jacobiSum_nontrivial_inv (quadraticChar_ne_one hF)
-    rwa [hinv] at this
-  have hsub : ∑ x : F, quadraticChar F x * quadraticChar F (x + d) =
-      ∑ t : F, quadraticChar F (-d * t) * quadraticChar F (-d * t + d) :=
-    (Fintype.sum_bijective (fun t => -d * t) (mulLeft_bijective₀ (-d) (neg_ne_zero.mpr hd))
-      (fun t => quadraticChar F (-d * t) * quadraticChar F (-d * t + d))
-      (fun x => quadraticChar F x * quadraticChar F (x + d)) (fun t => rfl)).symm
-  rw [hsub]
-  have hd2 : quadraticChar F (-d) * quadraticChar F d = quadraticChar F (-1) := by
-    rw [← map_mul]
-    have : -d * d = -1 * d ^ 2 := by ring
-    rw [this, map_mul, quadraticChar_sq_one' hd, mul_one]
-  have hterm : ∀ t : F, quadraticChar F (-d * t) * quadraticChar F (-d * t + d) =
-      quadraticChar F (-1) * (quadraticChar F t * quadraticChar F (1 - t)) := by
-    intro t
-    have e : -d * t + d = d * (1 - t) := by ring
-    rw [e, map_mul, map_mul, ← hd2]
-    ring
-  simp_rw [hterm]
-  rw [← Finset.mul_sum]
-  have hj : ∑ t : F, quadraticChar F t * quadraticChar F (1 - t) =
-      jacobiSum (quadraticChar F) (quadraticChar F) := rfl
-  rw [hj, hJ]
-  have h1 : quadraticChar F (-1) ^ 2 = 1 := quadraticChar_sq_one (neg_ne_zero.mpr one_ne_zero)
-  linear_combination -h1
-
-end OMA.P_oeis_a000952_R1_H2_R1_H1
-
-theorem OMA.solution : OMA.R_oeis_a000952_R1_H2_R1.H1 := OMA.P_oeis_a000952_R1_H2_R1_H1.H1_holds
+  exact OMA_a000952_key_sum F hF d hd

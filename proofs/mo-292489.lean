@@ -34,7 +34,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_292489.main := by
   · let C := fun x => exp (-sin x) / (2 + cos x)
     have hn (x : ℝ) : 0 < 2 + cos x := by linarith [neg_one_le_cos x]
     refine ⟨sin, C, sin_periodic, ?_, contDiff_sin, ?_, ?_, ?_⟩
-    · intro x; simp [C, sin_add_two_pi, cos_add_two_pi]
+    · aesop
     · dsimp [C]; fun_prop (disch := intro x; exact (hn x).ne')
     · intro x; exact (div_pos (exp_pos _) (hn _)).ne'
     · have he (x : ℝ) : coeff sin C x = -(2 * cos x + cos x ^ 2) := by
@@ -43,10 +43,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_292489.main := by
         field_simp [exp_ne_zero, (hn x).ne'] <;> ring
       simp_rw [he]
       rw [intervalIntegral.integral_neg, intervalIntegral.integral_add, intervalIntegral.integral_const_mul, integral_cos]
-      · simp only [sin_two_pi, sin_zero, sub_self, mul_zero, zero_add, neg_ne_zero]
-        apply ne_of_gt
-        apply intervalIntegral.integral_pos (by positivity) (by fun_prop) (fun x _ => sq_nonneg _)
-        exact ⟨0, ⟨le_rfl, by positivity⟩, by simp⟩
+      · simp
       all_goals apply Continuous.intervalIntegrable <;> fun_prop
   · intro f c hp hs hc
     have hd (x : ℝ) := (hs.differentiable (by norm_num) x).hasDerivAt

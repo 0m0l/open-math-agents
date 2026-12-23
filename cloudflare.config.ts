@@ -42,6 +42,12 @@ export default defineConfig({
       // after verifying its oma_api routes. The separate D1 biology desk never uses these flags.
       OMA_SUPABASE_SWARM: bindings.text("0"),
       OMA_SUPABASE_TELEMETRY: bindings.text("0"),
+      // Accounts made of an identifier and a password (docs/auth-setup.md): "1" switches them on, and only while the
+      // secret SESSION_SECRET is set and 030 and 038 are applied. "0": no form, and the routes answer 404.
+      AUTH_PASSWORDS: bindings.text("0"),
+      // A signed-in person's own page (app/account/work and its file, app/account/export): "1" switches it on, and only while
+      // login itself is on and 042 is applied. "0": both answer 404 and /account has no link to them.
+      ACCOUNT_WORK: bindings.text("0"),
       SUPABASE_URL: bindings.text("https://fcuptmutkcstnaxmqsmg.supabase.co"),
       // Set with the secrets API, never in this file.
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
@@ -52,6 +58,16 @@ export default defineConfig({
       CERT_SIGNING_KEY: bindings.secret(),
       // Optional, not declared here (login stays off without them; docs/auth-setup.md): SESSION_SECRET and
       // OAUTH_{GITHUB,GOOGLE,X,LINKEDIN}_CLIENT_{ID,SECRET}, set as Worker secrets (wrangler secret put), which a deploy keeps.
+      // Account emails (docs/account-mail.md), off: MAIL_ENABLED "1" allows confirmations and password resets, MAIL_ACCEPTED
+      // "1" also the "your proof is accepted" emails; MAIL_ENABLED "links" stops all sending but keeps the links of
+      // messages already sent working (unsubscribe). MAIL_FROM must be on a domain set up in Cloudflare Email Sending. The
+      // binding EMAIL is added here once that domain exists (docs/account-mail.md): without it nothing can be sent.
+      // MAIL_DAILY_MAX: messages in 24 hours, all together.
+      MAIL_ENABLED: bindings.text("0"),
+      MAIL_ACCEPTED: bindings.text("0"),
+      MAIL_FROM: bindings.text("notifications@mail.lefttosolve.com"),
+      MAIL_REPLY_TO: bindings.text(""),
+      MAIL_DAILY_MAX: bindings.text("500"),
       // Full statements, Lean sources, the full-text index and the pinned upstream Lean files (data/gen/catalog.sql).
       CATALOG: bindings.d1({ id: "740a3c15-d8dd-460c-bcdd-938e38df77b7", name: "oma-catalog" }),
       // The biology desk's own database (docs/biology-desk-launch.md): leases, notes, board and roles of biology problems.
@@ -106,10 +122,35 @@ export default defineConfig({
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV
       // credit:merged-source-trust-off:v1) keeps it off whatever this says.
       OMA_MERGED_SOURCE_TRUST: bindings.text("1"),
+      // Fail closed (21 Dec 2026, owner's call): the desk hands out nothing it could not check against the site's copy of
+      // main and the queue's holds (503, Retry-After 30), and the door neither receipts files it could not check nor an
+      // exact copy of main (for clients that say they understand: "accepts"). "1" brings back the old fail-open
+      // behaviour, each on its own: DESK_FAIL_OPEN the desk, SUBMIT_FAIL_OPEN the door. Declared because the hourly
+      // deploy (--force) replaces variables set in the dashboard.
+      DESK_FAIL_OPEN: bindings.text("0"),
+      SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
       // hourly deploy (--force) replaces variables set in the dashboard.
       OMA_CREDIT_BATCH: bindings.text("1"),
+      // SHADOW of credit at the checking server's accept (lib/acceptshadow.ts, the queue's 'accept' action): "1" records in
+      // sub_accept what crediting hz1's accepts would decide, and changes nothing else; "0" (default): the action answers
+      // 404. OMA_HZ1_RECEIPT_KEYS: hz1's receipt public keys, JSON key_id -> base64 raw Ed25519 key (a production key's id
+      // is the first 16 hex of its sha256; the test key hz1-test-1 is never taken unless OMA_HZ1_RECEIPT_TEST is "1",
+      // which is never declared here). Declared because the hourly deploy (--force) replaces variables set in the dashboard.
+      OMA_ACCEPT_SHADOW: bindings.text("1"),
+      // LIVE credit at the checking server's accept (lib/acceptshadow.ts, lib/submitstore.ts acceptCreditStmts): "1" makes
+      // a file accepted with a verified production receipt final at that acceptance (state 'accepted', credit owed, the
+      // GitHub mirror later); "0" (default) as before. Only with the owner's and Julian's go.
+      OMA_ACCEPT_CREDIT: bindings.text("0"),
+      // The kill switch of credit at acceptance (lib/acceptenv.ts): "1" refuses every accept write (shadow included) and
+      // the mirror's actions; rows already credited stay credited. The D1 row sub_meta 'accept_kill' (a runner re-check
+      // mismatch) does the same. Keep it "1" when turning OMA_ACCEPT_CREDIT off while accepted rows are not mirrored yet
+      // (their paths stay held as landed: lib/submitstore.ts acceptedUnmirrored).
+      OMA_ACCEPT_KILL: bindings.text("0"),
+      // (hz1's production key, public, live since 18 Dec 2026: {"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="};
+      // docs/accept-at-hz1.md. "{}" trusts no key: set it here only on the owner's decision)
+      OMA_HZ1_RECEIPT_KEYS: bindings.text('{"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}'),
       // Per-agent limits of the biology desk only (lib/deskthrottle.ts; maths desk requests never reach them): Workers Rate
       // Limiting, counted across the Worker's isolates per Cloudflare location, per minute. limit = BIO_LIMITS (tested).
       // Namespaces 7301-7305 are production's; the preview uses 7401-7405.

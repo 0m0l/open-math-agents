@@ -1,357 +1,285 @@
 import OMAStatements.S_mo_311350
-import Mathlib
 
-namespace OMA.S_mo_311350
+open OMA.S_mo_311350
+open MeasureTheory Set BigOperators
 
-open MeasureTheory Set
-open scoped ENNReal
+namespace OMA.P_mo_311350
 
-private def entryBox (ι : Type*) (lo hi : ℝ) : Set (ι → ℝ) :=
-  Icc (fun _ => lo) (fun _ => hi)
+def cube (I : Type*) (a b : ℝ) : Set (I → ℝ) :=
+  Icc (fun _ => a) (fun _ => b)
 
-private lemma volume_entryBox {ι : Type*} [Fintype ι] (lo hi : ℝ) :
-    volume (entryBox ι lo hi) = ENNReal.ofReal (hi - lo) ^ Fintype.card ι := by
-  simp [entryBox, Real.volume_Icc_pi]
+lemma cube_vol {I : Type*} [Fintype I] (a b : ℝ) :
+    volume (cube I a b) = ENNReal.ofReal (b-a) ^ Fintype.card I := by
+  simp [cube, Real.volume_Icc_pi]
 
-private lemma compact_entryBox {ι : Type*} [Fintype ι] (lo hi : ℝ) :
-    IsCompact (entryBox ι lo hi) := by
-  rw [entryBox, ← Set.pi_univ_Icc]
-  exact isCompact_univ_pi fun _ => isCompact_Icc
-
-private lemma measurable_entryBox {ι : Type*} [Fintype ι] (lo hi : ℝ) :
-    MeasurableSet (entryBox ι lo hi) :=
-  (compact_entryBox lo hi).isClosed.measurableSet
-
-private lemma volume_le_of_sections {α β : Type*} [MeasureSpace α] [MeasureSpace β]
-    [SigmaFinite (volume : Measure α)] [SigmaFinite (volume : Measure β)]
-    {s : Set (α × β)} {t : Set β} {c : ℝ≥0∞}
-    (hs : MeasurableSet s) (ht : MeasurableSet t)
-    (hsupport : ∀ x y, (x, y) ∈ s → y ∈ t)
-    (hsection : ∀ y ∈ t, volume ((fun x => (x, y)) ⁻¹' s) ≤ c) :
-    volume s ≤ c * volume t := by
-  change (volume.prod volume) s ≤ _
-  rw [Measure.prod_apply_symm hs, ← lintegral_indicator_const ht]
-  apply lintegral_mono
-  intro y
-  by_cases hy : y ∈ t
-  · simpa [hy] using hsection y hy
-  · have hempty : (fun x => (x, y)) ⁻¹' s = ∅ := by
-      exact eq_empty_iff_forall_notMem.mpr fun x hx => hy (hsupport x y hx)
-    simp [hy, hempty]
-
-private lemma normalize {ι : Type*} [Fintype ι] (x : ι → ℝ) (hx : x ≠ 0) :
-    ∃ i, x i ≠ 0 ∧ x i / x i = 1 ∧ ∀ j, |x j / x i| ≤ 1 := by
-  classical
-  obtain ⟨j, hj⟩ : ∃ j, x j ≠ 0 := by
-    by_contra! h
-    exact hx (funext h)
-  obtain ⟨i, -, hi⟩ :=
-    Finset.exists_max_image Finset.univ (fun j => |x j|) ⟨j, Finset.mem_univ j⟩
-  have habs : 0 < |x i| := (abs_pos.mpr hj).trans_le (hi j (Finset.mem_univ j))
-  have hxi : x i ≠ 0 := abs_pos.mp habs
-  refine ⟨i, hxi, div_self hxi, fun k => ?_⟩
-  rw [abs_div, div_le_iff₀ habs, one_mul]
-  exact hi k (Finset.mem_univ k)
-
-private lemma sum_mul_sq_le_card {ι : Type*} [Fintype ι] (f x : ι → ℝ)
-    (hx : ∀ i, |x i| ≤ 1) :
-    (∑ i, f i * x i) ^ 2 ≤ (Fintype.card ι : ℝ) * ∑ i, f i ^ 2 := by
-  have hxsum : (∑ i, x i ^ 2) ≤ (Fintype.card ι : ℝ) := by
-    calc
-      _ ≤ ∑ _i : ι, (1 : ℝ) :=
-        Finset.sum_le_sum fun i _ => (sq_le_one_iff_abs_le_one _).2 (hx i)
-      _ = _ := by simp
-  calc
-    _ ≤ (∑ i, f i ^ 2) * (∑ i, x i ^ 2) :=
-      Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-    _ ≤ (∑ i, f i ^ 2) * (Fintype.card ι : ℝ) :=
-      mul_le_mul_of_nonneg_left hxsum (Finset.sum_nonneg fun i _ => sq_nonneg (f i))
-    _ = _ := mul_comm _ _
-
-private def asMatrix {n : ℕ} (A : Entries n) : Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.of fun i j => A (i, j)
-
-private def residual {n : ℕ} (A : Entries n) (x : Fin n → ℝ) : ℝ :=
-  ∑ r, (∑ j, A (r, j) * x j) ^ 2
-
-private def columnCover {n : ℕ} (i : Fin n) (lo hi ε : ℝ) : Set (Entries n) :=
-  {A ∈ box n lo hi | ∃ x : Fin n → ℝ,
-    x ∈ entryBox (Fin n) (-1) 1 ∧ x i = 1 ∧ residual A x ≤ (n : ℝ) * ε ^ 2}
-
-private lemma compact_columnCover {n : ℕ} (i : Fin n) (lo hi ε : ℝ) :
-    IsCompact (columnCover i lo hi ε) := by
-  let s : Set (Entries n × (Fin n → ℝ)) := box n lo hi ×ˢ entryBox (Fin n) (-1) 1
-  let t : Set (Entries n × (Fin n → ℝ)) :=
-    {p | p.2 i = 1} ∩ {p | residual p.1 p.2 ≤ (n : ℝ) * ε ^ 2}
-  have hs : IsCompact s := (compact_entryBox lo hi).prod (compact_entryBox (-1) 1)
-  have hEval : Continuous (fun p : Entries n × (Fin n → ℝ) => p.2 i) := by fun_prop
-  have hr : Continuous (fun p : Entries n × (Fin n → ℝ) => residual p.1 p.2) := by
-    unfold residual
-    fun_prop
-  have ht : IsClosed t :=
-    (isClosed_eq hEval continuous_const).inter (isClosed_le hr continuous_const)
-  have himage : Prod.fst '' (s ∩ t) = columnCover i lo hi ε := by
-    ext A
-    constructor
-    · rintro ⟨⟨A', x⟩, ⟨⟨hA', hx⟩, ⟨hxi, hrx⟩⟩, rfl⟩
-      exact ⟨hA', x, hx, hxi, hrx⟩
-    · rintro ⟨hA, x, hx, hxi, hrx⟩
-      exact ⟨(A, x), ⟨⟨hA, hx⟩, ⟨hxi, hrx⟩⟩, rfl⟩
-  rw [← himage]
-  exact (hs.inter_right ht).image continuous_fst
-
-private lemma tube_mem_cover {n : ℕ} {A : Entries n} {lo hi ε : ℝ}
-    (hA : A ∈ tube n ε) (hbox : A ∈ box n lo hi) :
-    A ∈ ⋃ i, columnCover i lo hi ε := by
-  obtain ⟨B, -, hB, hdist⟩ := hA
-  change (asMatrix B).det = 0 at hB
-  obtain ⟨v, hv, hBv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hB
-  obtain ⟨i, -, hxi, hxabs⟩ := normalize v hv
-  let x : Fin n → ℝ := fun j => v j / v i
-  have hBx (r : Fin n) : (∑ j, B (r, j) * x j) = 0 := by
-    have hrow : (∑ j, B (r, j) * v j) = 0 := congrFun hBv r
-    simp only [x, ← mul_div_assoc, ← Finset.sum_div, hrow, zero_div]
-  have hdiff (r : Fin n) :
-      (∑ j, A (r, j) * x j) = ∑ j, (A (r, j) - B (r, j)) * x j := by
-    simp only [sub_mul, Finset.sum_sub_distrib, hBx, sub_zero]
-  have hsq : (∑ p : Fin n × Fin n, (A p - B p) ^ 2) ≤ ε ^ 2 := by
-    exact (Real.sqrt_le_iff.mp hdist.le).2
-  apply mem_iUnion.mpr
-  refine ⟨i, hbox, x, ⟨fun j => (abs_le.mp (hxabs j)).1,
-    fun j => (abs_le.mp (hxabs j)).2⟩, hxi, ?_⟩
-  unfold residual
-  calc
-    _ ≤ ∑ r : Fin n, (n : ℝ) * ∑ j : Fin n, (A (r, j) - B (r, j)) ^ 2 := by
-      apply Finset.sum_le_sum
-      intro r _
-      rw [hdiff r]
-      simpa using sum_mul_sq_le_card (fun j => A (r, j) - B (r, j)) x hxabs
-    _ = (n : ℝ) * ∑ p : Fin n × Fin n, (A p - B p) ^ 2 := by
-      rw [← Finset.mul_sum, Fintype.sum_prod_type]
-    _ ≤ _ := mul_le_mul_of_nonneg_left hsq (Nat.cast_nonneg n)
-
-private lemma tube_subset_box (n : ℕ) (ε : ℝ) :
-    tube n ε ⊆ box n (-ε) (1 + ε) := by
-  rintro A ⟨B, ⟨hl, hh⟩, -, hdist⟩
-  have hε := (Real.sqrt_nonneg _).trans hdist.le
-  have hsq := (Real.sqrt_le_iff.mp hdist.le).2
-  have hd (p : Fin n × Fin n) : |A p - B p| ≤ ε := by
-    apply abs_le_of_sq_le_sq _ hε
-    exact (Finset.single_le_sum (f := fun q => (A q - B q) ^ 2)
-      (fun q _ => sq_nonneg _) (Finset.mem_univ p)).trans hsq
-  exact ⟨fun p => by linarith [(abs_le.mp (hd p)).1, hl p],
-    fun p => by linarith [(abs_le.mp (hd p)).2, hh p]⟩
-
-private lemma slab_volume {m : ℕ} (w : Fin (m + 1) → ℝ) (r : Fin (m + 1))
-    (hw : w r = 1) (lo hi b : ℝ) :
-    volume (entryBox (Fin (m + 1)) lo hi ∩ {y | |∑ j, w j * y j| ≤ b}) ≤
-      ENNReal.ofReal (2 * b) * ENNReal.ofReal (hi - lo) ^ m := by
-  let e := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (m + 1) => ℝ) r).symm
-  let s := entryBox (Fin (m + 1)) lo hi ∩ {y | |∑ j, w j * y j| ≤ b}
-  have he : MeasurePreserving e :=
-    (volume_preserving_piFinSuccAbove (fun _ : Fin (m + 1) => ℝ) r).symm _
-  have hfun : Continuous (fun y : Fin (m + 1) → ℝ => |∑ j, w j * y j|) := by fun_prop
-  have hs : MeasurableSet s :=
-    (measurable_entryBox lo hi).inter (isClosed_le hfun continuous_const).measurableSet
-  change volume s ≤ _
-  rw [← he.measure_preimage_equiv s]
-  have hbox : volume (entryBox (Fin m) lo hi) = ENNReal.ofReal (hi - lo) ^ m := by
-    simp [volume_entryBox]
-  rw [← hbox]
-  apply volume_le_of_sections (e.measurable hs) (measurable_entryBox lo hi)
-  · intro a z haz
-    have hb : e (a, z) ∈ entryBox (Fin (m + 1)) lo hi := haz.1
-    refine ⟨fun j => ?_, fun j => ?_⟩
-    · simpa [e] using hb.1 (r.succAbove j)
-    · simpa [e] using hb.2 (r.succAbove j)
-  · intro z _
-    let c := ∑ j : Fin m, w (r.succAbove j) * z j
-    have hsub : (fun a : ℝ => (a, z)) ⁻¹' (e ⁻¹' s) ⊆ Icc (-b - c) (b - c) := by
-      intro a ha
-      have habs : |∑ j, w j * e (a, z) j| ≤ b := ha.2
-      have heval : (∑ j, w j * e (a, z) j) = a + c := by
-        rw [Fin.sum_univ_succAbove _ r]
-        simp [e, hw, c]
-      rw [heval, abs_le] at habs
-      exact ⟨by linarith [habs.1], by linarith [habs.2]⟩
-    calc
-      _ ≤ volume (Icc (-b - c) (b - c)) := measure_mono hsub
-      _ = ENNReal.ofReal (2 * b) := by
-        rw [Real.volume_Icc]
-        congr 1
-        ring
-
-private abbrev OtherEntries {n : ℕ} (i : Fin n) :=
-  {p : Fin n × Fin n // p.2 ≠ i}
-
-private def columnIndexEquiv {n : ℕ} (i : Fin n) :
-    (Fin n ⊕ OtherEntries i) ≃ Fin n × Fin n where
-  toFun := Sum.elim (fun r => (r, i)) Subtype.val
-  invFun p := if h : p.2 = i then Sum.inl p.1 else Sum.inr ⟨p, h⟩
-  left_inv := by
-    rintro (r | p)
-    · simp
-    · simp [p.property]
-  right_inv := by
-    intro p
-    dsimp only
-    split
-    · rename_i h
-      exact Prod.ext rfl h.symm
-    · rfl
-
-private def assemble {n : ℕ} (i : Fin n) :
-    ((Fin n → ℝ) × (OtherEntries i → ℝ)) ≃ᵐ Entries n :=
-  (MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm.trans
-    (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (columnIndexEquiv i))
-
-private lemma assemble_preserves_volume {n : ℕ} (i : Fin n) :
-    MeasurePreserving (assemble i) :=
-  (volume_measurePreserving_piCongrLeft (fun _ => ℝ) (columnIndexEquiv i)).comp
-    (volume_measurePreserving_sumPiEquivProdPi_symm (fun _ => ℝ))
-
-private lemma assemble_at_column {n : ℕ} (i r : Fin n) (y : Fin n → ℝ)
-    (z : OtherEntries i → ℝ) : assemble i (y, z) (r, i) = y r := by
-  change MeasurableEquiv.piCongrLeft (fun _ => ℝ) (columnIndexEquiv i)
-    ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (y, z))
-    ((columnIndexEquiv i) (Sum.inl r)) = y r
-  rw [MeasurableEquiv.piCongrLeft_apply_apply]
-  rfl
-
-private lemma assemble_at_other {n : ℕ} (i r j : Fin n) (hj : j ≠ i) (y : Fin n → ℝ)
-    (z : OtherEntries i → ℝ) : assemble i (y, z) (r, j) = z ⟨(r, j), hj⟩ := by
-  change MeasurableEquiv.piCongrLeft (fun _ => ℝ) (columnIndexEquiv i)
-    ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (y, z))
-    ((columnIndexEquiv i) (Sum.inr ⟨(r, j), hj⟩)) = z ⟨(r, j), hj⟩
-  rw [MeasurableEquiv.piCongrLeft_apply_apply]
-  rfl
-
--- With the other columns fixed, one normalized left null vector gives
--- a slab containing the whole section, independently of the right null witness.
-private lemma column_section_in_slab {n : ℕ} (i : Fin n) (z : OtherEntries i → ℝ)
-    (lo hi ε : ℝ) (hε : 0 ≤ ε) :
-    ∃ w : Fin n → ℝ, ∃ r : Fin n, w r = 1 ∧
-      ∀ y : Fin n → ℝ, assemble i (y, z) ∈ columnCover i lo hi ε →
-        |∑ j, w j * y j| ≤ (n : ℝ) * ε := by
-  let C := assemble i (0, z)
-  have hdet : (asMatrix C).det = 0 := by
-    apply Matrix.det_eq_zero_of_column_eq_zero i
-    intro r
-    exact assemble_at_column i r 0 z
-  obtain ⟨v, hv, hvC⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr hdet
-  obtain ⟨r, -, hwr, hwabs⟩ := normalize v hv
-  let w : Fin n → ℝ := fun j => v j / v r
-  have hwC (j : Fin n) : (∑ t, w t * C (t, j)) = 0 := by
-    have hcol : (∑ t, v t * C (t, j)) = 0 := congrFun hvC j
-    simp only [w, div_mul_eq_mul_div, ← Finset.sum_div, hcol, zero_div]
-  refine ⟨w, r, hwr, fun y hy => ?_⟩
-  obtain ⟨-, x, -, hxi, hres⟩ := hy
-  let A := assemble i (y, z)
-  have hoff (j : Fin n) (hj : j ≠ i) : (∑ t, w t * A (t, j)) = 0 := by
-    rw [← hwC j]
-    apply Finset.sum_congr rfl
-    intro t _
-    simp only [A, C, assemble_at_other i t j hj]
-  have hsum :
-      (∑ t, (∑ j, A (t, j) * x j) * w t) = ∑ j, (∑ t, w t * A (t, j)) * x j := by
-    simp_rw [Finset.sum_mul]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro j _
-    apply Finset.sum_congr rfl
-    intro t _
-    ring
-  have hdot : (∑ t, (∑ j, A (t, j) * x j) * w t) = ∑ t, w t * y t := by
-    rw [hsum, Finset.sum_eq_single i]
-    · simp [hxi, A, assemble_at_column]
-    · intro j _ hj
-      rw [hoff j hj, zero_mul]
-    · simp
-  have hcs := sum_mul_sq_le_card (fun t => ∑ j, A (t, j) * x j) w hwabs
-  rw [hdot, Fintype.card_fin] at hcs
-  apply abs_le_of_sq_le_sq _ (mul_nonneg (Nat.cast_nonneg n) hε)
-  calc
-    _ ≤ (n : ℝ) * residual A x := hcs
-    _ ≤ (n : ℝ) * ((n : ℝ) * ε ^ 2) :=
-      mul_le_mul_of_nonneg_left hres (Nat.cast_nonneg n)
-    _ = ((n : ℝ) * ε) ^ 2 := by ring
-
-private lemma volume_columnCover {m : ℕ} (i : Fin (m + 1)) (lo hi ε : ℝ) (hε : 0 ≤ ε) :
-    volume (columnCover i lo hi ε) ≤
-      ENNReal.ofReal (2 * ((m + 1 : ℕ) : ℝ) * ε) *
-        ENNReal.ofReal (hi - lo) ^ ((m + 1) * (m + 1) - 1) := by
-  let e := assemble i
-  let s := e ⁻¹' columnCover i lo hi ε
-  let t := entryBox (OtherEntries i) lo hi
-  let d := ENNReal.ofReal (hi - lo)
-  have hs : MeasurableSet s := e.measurable (compact_columnCover i lo hi ε).isClosed.measurableSet
-  have ht : MeasurableSet t := measurable_entryBox lo hi
-  have hvol : volume s ≤ (ENNReal.ofReal (2 * (((m + 1 : ℕ) : ℝ) * ε)) * d ^ m) * volume t := by
-    apply volume_le_of_sections hs ht
-    · intro y z hy
-      have hbox := hy.1
-      refine ⟨fun ⟨⟨r, j⟩, hj⟩ => ?_, fun ⟨⟨r, j⟩, hj⟩ => ?_⟩
-      · simpa [e, assemble_at_other i r j hj] using hbox.1 (r, j)
-      · simpa [e, assemble_at_other i r j hj] using hbox.2 (r, j)
-    · intro z _
-      obtain ⟨w, r, hwr, hw⟩ := column_section_in_slab i z lo hi ε hε
-      have hsub : (fun y : Fin (m + 1) → ℝ => (y, z)) ⁻¹' s ⊆
-          entryBox (Fin (m + 1)) lo hi ∩
-            {y | |∑ j, w j * y j| ≤ ((m + 1 : ℕ) : ℝ) * ε} := by
+lemma slice_bound {I : Type*} [Fintype I] (p : I → Prop) [DecidablePred p]
+    (S : Set (I → ℝ)) (a b : ℝ) (c : ENNReal)
+    (hs : MeasurableSet S) (hb : S ⊆ cube I a b)
+    (h : ∀ x : Subtype p → ℝ,
+      volume {y : {j // ¬p j} → ℝ |
+        (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : I => ℝ) p).symm (x,y) ∈ S} ≤ c) :
+    volume S ≤ ENNReal.ofReal (b-a) ^ Fintype.card (Subtype p) * c := by
+  let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : I => ℝ) p
+  let T := e.symm ⁻¹' S
+  have hm : MeasurableSet T := e.symm.measurable hs
+  have he := volume_preserving_piEquivPiSubtypeProd (fun _ : I => ℝ) p
+  rw [← (he.symm e).measure_preimage_equiv S, Measure.volume_eq_prod, Measure.prod_apply hm]
+  have hle : ∀ x, volume (Prod.mk x ⁻¹' T) ≤ (cube (Subtype p) a b).indicator (fun _ => c) x := by
+    intro x
+    by_cases hx : x ∈ cube (Subtype p) a b
+    · rw [indicator_of_mem hx]
+      exact h x
+    · rw [indicator_of_notMem hx]
+      have hz : Prod.mk x ⁻¹' T = ∅ := by
+        apply eq_empty_iff_forall_notMem.mpr
         intro y hy
-        refine ⟨⟨fun j => ?_, fun j => ?_⟩, hw y hy⟩
-        · simpa [e, assemble_at_column] using hy.1.1 (j, i)
-        · simpa [e, assemble_at_column] using hy.1.2 (j, i)
-      exact (measure_mono hsub).trans (slab_volume w r hwr lo hi _)
-  have hcard : m + 1 + Fintype.card (OtherEntries i) = (m + 1) * (m + 1) := by
-    simpa using Fintype.card_congr (columnIndexEquiv i)
-  have hexp : m + Fintype.card (OtherEntries i) = (m + 1) * (m + 1) - 1 := by omega
-  have hvolume_t : volume t = d ^ Fintype.card (OtherEntries i) := volume_entryBox lo hi
-  have hvolume_s : volume s = volume (columnCover i lo hi ε) :=
-    (assemble_preserves_volume i).measure_preimage_equiv _
-  rw [hvolume_s, hvolume_t, mul_assoc, ← pow_add, hexp] at hvol
-  simpa only [mul_assoc] using hvol
+        apply hx
+        have hh := hb (show e.symm (x,y) ∈ S from hy)
+        have hh' : e (e.symm (x,y)) = (x,y) := e.apply_symm_apply _
+        have h1 : ∀ j : Subtype p, e.symm (x,y) j = x j := by
+          intro j
+          exact congrFun (congrArg Prod.fst hh') j
+        exact ⟨fun j => by rw [← h1 j]; exact hh.1 j,
+          fun j => by rw [← h1 j]; exact hh.2 j⟩
+      simp [hz]
+  refine (lintegral_mono hle).trans_eq ?_
+  rw [lintegral_indicator_const (show MeasurableSet (cube (Subtype p) a b) from isClosed_Icc.measurableSet), cube_vol, mul_comm]
 
-private lemma bound_in_box (m : ℕ) (lo hi ε : ℝ) (hε : 0 ≤ ε) (hbox : lo ≤ hi) :
-    volume (tube (m + 1) ε ∩ box (m + 1) lo hi) ≤
-      ENNReal.ofReal (2 * ((m + 1 : ℕ) : ℝ) ^ 2 * ε * (hi - lo) ^ ((m + 1) * (m + 1) - 1)) := by
-  let n := m + 1
-  let c := ENNReal.ofReal (2 * (n : ℝ) * ε) * ENNReal.ofReal (hi - lo) ^ (n * n - 1)
-  have hvol : volume (tube n ε ∩ box n lo hi) ≤ (n : ℝ≥0∞) * c := calc
-    _ ≤ volume (⋃ i : Fin n, columnCover i lo hi ε) :=
-      measure_mono fun _ hA => tube_mem_cover hA.1 hA.2
-    _ ≤ ∑ i : Fin n, volume (columnCover i lo hi ε) := by
-      simpa only [tsum_fintype] using measure_iUnion_le (fun i : Fin n => columnCover i lo hi ε)
-    _ ≤ ∑ _i : Fin n, c :=
-      Finset.sum_le_sum fun i _ => volume_columnCover i lo hi ε hε
-    _ = _ := by simp [nsmul_eq_mul]
-  have hc : (n : ℝ≥0∞) * c =
-      ENNReal.ofReal (2 * (n : ℝ) ^ 2 * ε * (hi - lo) ^ (n * n - 1)) := by
-    unfold c
-    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (sub_nonneg.mpr hbox),
-      ← ENNReal.ofReal_mul (by positivity : 0 ≤ 2 * (n : ℝ) * ε),
-      ← ENNReal.ofReal_mul (Nat.cast_nonneg n)]
+lemma normalize {I : Type*} [Fintype I] (v : I → ℝ) (hv : v ≠ 0) :
+    ∃ i : I, v i ≠ 0 ∧ ∀ j, |v j / v i| ≤ 1 := by
+  classical
+  have hn : ∃ j, v j ≠ 0 := by
+    by_contra! h
+    exact hv (funext h)
+  obtain ⟨j,hj⟩ := hn
+  obtain ⟨i,_,hi⟩ := Finset.exists_max_image Finset.univ (fun i => |v i|) ⟨j,Finset.mem_univ _⟩
+  have hp : 0 < |v i| := (abs_pos.mpr hj).trans_le (hi j (Finset.mem_univ _))
+  exact ⟨i, abs_pos.mp hp, fun k => by
+    rw [abs_div, div_le_iff₀ hp, one_mul]
+    exact hi k (Finset.mem_univ _)⟩
+
+lemma slab {I : Type*} [Fintype I] (v : I → ℝ) (j : I) (hj : v j = 1)
+    (a b d : ℝ) :
+    volume (cube I a b ∩ {x | |∑ k, x k * v k| ≤ d}) ≤
+      ENNReal.ofReal (b-a) ^ (Fintype.card I - 1) * ENNReal.ofReal (2*d) := by
+  classical
+  have hc : Fintype.card {k : I // k ≠ j} = Fintype.card I - 1 := by
+    simpa using Fintype.card_subtype_compl (fun k : I => k = j)
+  rw [← hc]
+  apply slice_bound (fun k => k ≠ j) _ _ _ _
+  · exact isClosed_Icc.measurableSet.inter (isClosed_le (by fun_prop) continuous_const).measurableSet
+  · exact inter_subset_left
+  · intro x
+    let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : I => ℝ) (fun k => k ≠ j)
+    let w : I → ℝ := fun k => if h : k ≠ j then x ⟨k,h⟩ else 0
+    let t := ∑ k ∈ Finset.univ.erase j, w k * v k
+    have hsub : {y | e.symm (x,y) ∈ cube I a b ∩ {x | |∑ k, x k * v k| ≤ d}} ⊆
+        cube {k : I // ¬ k ≠ j} (-d-t) (d-t) := by
+      intro y hy
+      have hs : ∑ k, e.symm (x,y) k * v k = t + y ⟨j,not_not_intro rfl⟩ := by
+        rw [← Finset.sum_erase_add _ _ (Finset.mem_univ j)]
+        congr 1
+        · apply Finset.sum_congr rfl
+          intro k hk
+          simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, w,
+            (Finset.mem_erase.mp hk).1]
+        · simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, hj]
+      have hh := hy.2
+      change |∑ k, e.symm (x,y) k * v k| ≤ d at hh
+      rw [hs, abs_le] at hh
+      have hyj : ∀ k : {k : I // ¬ k ≠ j}, y k = y ⟨j,not_not_intro rfl⟩ := by
+        intro k
+        congr 1
+        exact Subtype.ext (not_ne_iff.mp k.property)
+      exact ⟨fun k => by rw [hyj]; linarith [hh.1], fun k => by rw [hyj]; linarith [hh.2]⟩
+    refine (measure_mono hsub).trans_eq ?_
+    rw [cube_vol]
+    have hcard : Fintype.card {k : I // ¬ k ≠ j} = 1 := by
+      exact (Fintype.card_congr (Equiv.subtypeEquivRight (fun k : I => not_ne_iff : ∀ k : I, (¬ k ≠ j) ↔ k = j))).trans (Fintype.card_subtype_eq j)
+    rw [hcard, pow_one]
     congr 1
     ring
-  exact hvol.trans_eq hc
 
-private theorem main_proof (n : ℕ) (ε : ℝ) (hε : 0 ≤ ε) :
-    volume (tube n ε) ≤
-      ENNReal.ofReal (2 * (n : ℝ)^2 * ε * (1 + 2 * ε) ^ (n * n - 1)) ∧
-    volume (tube n ε ∩ box n 0 1) ≤ ENNReal.ofReal (2 * (n : ℝ)^2 * ε) := by
-  cases n with
-  | zero =>
-    have h : tube 0 ε = ∅ := by
-      ext A
-      simp [tube, Matrix.det_isEmpty]
-    simp [h]
-  | succ m =>
-    refine ⟨?_, ?_⟩
-    · have h := bound_in_box m (-ε) (1 + ε) ε hε (by linarith)
-      rwa [Set.inter_eq_left.mpr (tube_subset_box (m + 1) ε),
-        show 1 + ε - (-ε) = 1 + 2 * ε by ring] at h
-    · simpa using bound_in_box m 0 1 ε hε zero_le_one
+def bad (n : ℕ) (i : Fin n) (a b d : ℝ) : Set (Entries n) :=
+  {A | A ∈ cube (Fin n × Fin n) a b ∧
+    ∃ u : Fin n → ℝ, u ∈ cube (Fin n) (-1) 1 ∧ u i = 1 ∧
+      ∑ j, |∑ k, u k * A (k,j)| ≤ d}
 
-end OMA.S_mo_311350
+lemma bad_meas (n : ℕ) (i : Fin n) (a b d : ℝ) : MeasurableSet (bad n i a b d) := by
+  let K := (cube (Fin n × Fin n) a b ×ˢ cube (Fin n) (-1) 1) ∩
+    {q : Entries n × (Fin n → ℝ) | q.2 i = 1 ∧ ∑ j, |∑ k, q.2 k * q.1 (k,j)| ≤ d}
+  have hk : IsCompact K := (isCompact_Icc.prod isCompact_Icc).inter_right
+    ((isClosed_eq (f := fun q : Entries n × (Fin n → ℝ) => q.2 i) (by fun_prop) continuous_const).inter
+      (isClosed_le (f := fun q : Entries n × (Fin n → ℝ) => ∑ j, |∑ k, q.2 k * q.1 (k,j)|) (by fun_prop) continuous_const))
+  have h : bad n i a b d = Prod.fst '' K := by
+    ext A
+    simp [bad, K, and_assoc]
+  rw [h]
+  exact (hk.image continuous_fst).isClosed.measurableSet
 
-theorem OMA.solution : type_of% @OMA.S_mo_311350.main := OMA.S_mo_311350.main_proof
+
+def rowEquiv {n : ℕ} (i : Fin n) : Fin n ≃ {p : Fin n × Fin n // ¬ p.1 ≠ i} where
+  toFun j := ⟨(i,j), not_not_intro rfl⟩
+  invFun p := p.1.2
+  left_inv := fun _ => rfl
+  right_inv := fun p => Subtype.ext (Prod.ext (not_ne_iff.mp p.2).symm rfl)
+
+lemma bad_vol {n : ℕ} (i : Fin n) (a b d : ℝ) :
+    volume (bad n i a b d) ≤
+      ENNReal.ofReal (b-a) ^ (n*n-1) * ENNReal.ofReal (2*d) := by
+  classical
+  let p : Fin n × Fin n → Prop := fun k => k.1 ≠ i
+  let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin n × Fin n => ℝ) p
+  have hc : Fintype.card {k // ¬ p k} = n := by
+    exact (Fintype.card_congr (rowEquiv i)).symm.trans (Fintype.card_fin n)
+  have hc' : Fintype.card (Subtype p) = n*n-n := by
+    have ht := Fintype.card_subtype_compl p
+    rw [hc] at ht
+    simp only [Fintype.card_prod, Fintype.card_fin] at ht
+    have hl := Fintype.card_subtype_le p
+    simp only [Fintype.card_prod, Fintype.card_fin] at hl
+    have ht' : n = n*n - Fintype.card (Subtype p) := ht
+    have hl' : Fintype.card (Subtype p) ≤ n*n := hl
+    exact (Nat.sub_sub_self hl').symm.trans (congrArg (fun k : ℕ => n*n-k) ht').symm
+  have hv := slice_bound p (bad n i a b d) a b
+    (ENNReal.ofReal (b-a) ^ (n-1) * ENNReal.ofReal (2*d)) (bad_meas n i a b d)
+    (fun _ h => h.1) ?_
+  · rw [hc', ← mul_assoc, ← pow_add] at hv
+    have hn : 0 < n := i.pos
+    have hnn : n ≤ n*n := Nat.le_mul_of_pos_right n hn
+    have hh : n*n-n+(n-1) = n*n-1 := by omega
+    rwa [hh] at hv
+  · intro x
+    let M : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun k j => if h : k ≠ i then x ⟨(k,j),h⟩ else 0
+    have hdet : M.det = 0 := Matrix.det_eq_zero_of_row_eq_zero i (by intro j; simp [M])
+    obtain ⟨v,hv0,hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
+    obtain ⟨j,hj,hnorm⟩ := normalize v hv0
+    let w : Fin n → ℝ := fun k => v k / v j
+    have hwj : w j = 1 := div_self hj
+    have hw : ∀ k, ∑ l, M k l * w l = 0 := by
+      intro k
+      have hh := congrFun hv k
+      change ∑ l, M k l * v l = 0 at hh
+      simp only [w, ← mul_div_assoc, ← Finset.sum_div, hh, zero_div]
+    let w' : {k // ¬ p k} → ℝ := fun k => w k.1.2
+    have hb : {y | e.symm (x,y) ∈ bad n i a b d} ⊆
+        cube {k // ¬ p k} a b ∩ {y | |∑ k, y k * w' k| ≤ d} := by
+      intro y hy
+      obtain ⟨hbox,u,hu,hui,hs⟩ := hy
+      have hyid : ∀ l, e.symm (x,y) (i,l) = y (rowEquiv i l) := by
+        intro l
+        simp [e, p, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, rowEquiv]
+      have hxid : ∀ k l, k ≠ i → e.symm (x,y) (k,l) = M k l := by
+        intro k l hk
+        simp [e, p, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, M, hk]
+      refine ⟨⟨fun k => ?_, fun k => ?_⟩, ?_⟩
+      · have h := hbox.1 k.1
+        have heq := congrFun (congrArg Prod.snd (e.apply_symm_apply (x,y))) k
+        change e.symm (x,y) k.1 = y k at heq
+        rw [heq] at h
+        exact h
+      · have h := hbox.2 k.1
+        have heq := congrFun (congrArg Prod.snd (e.apply_symm_apply (x,y))) k
+        change e.symm (x,y) k.1 = y k at heq
+        rw [heq] at h
+        exact h
+      · change |∑ k, y k * w' k| ≤ d
+        have heq : ∑ k, y k * w' k = ∑ l, e.symm (x,y) (i,l) * w l := by
+          rw [← (rowEquiv i).sum_comp (fun k => y k * w' k)]
+          simp [w', rowEquiv, hyid]
+        rw [heq]
+        have ht : ∑ l, e.symm (x,y) (i,l) * w l =
+            ∑ l, (∑ k, u k * e.symm (x,y) (k,l)) * w l := by
+          simp_rw [Finset.sum_mul, mul_assoc]
+          rw [Finset.sum_comm]
+          simp_rw [← Finset.mul_sum]
+          have hs' : (∑ k, u k * ∑ l, e.symm (x,y) (k,l) * w l) =
+              u i * ∑ l, e.symm (x,y) (i,l) * w l := by
+            apply Finset.sum_eq_single i
+            · intro k _ hk
+              simp_rw [hxid k _ hk, hw, mul_zero]
+            · simp
+          rw [hs', hui, one_mul]
+        rw [ht]
+        refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun l _ => ?_).trans hs)
+        rw [abs_mul]
+        exact mul_le_of_le_one_right (abs_nonneg _) (hnorm l)
+    refine (measure_mono hb).trans ?_
+    simpa only [hc] using slab w' (rowEquiv i j) hwj a b d
+
+lemma close_sum {n : ℕ} {A B : Entries n} {ε : ℝ}
+    (h : Real.sqrt (∑ p, (A p - B p)^2) < ε) :
+    ∑ p, |A p - B p| ≤ n * ε := by
+  have hc := Real.sum_mul_le_sqrt_mul_sqrt Finset.univ
+    (fun p : Fin n × Fin n => |A p - B p|) (fun _ => 1)
+  simp only [mul_one, sq_abs, one_pow, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, Fintype.card_prod, Fintype.card_fin, Nat.cast_mul] at hc
+  rw [← pow_two, Real.sqrt_sq (Nat.cast_nonneg n)] at hc
+  exact hc.trans (by nlinarith [Real.sqrt_nonneg (∑ p, (A p - B p)^2)])
+
+lemma tube_cover {n : ℕ} {ε a b : ℝ} (A : Entries n)
+    (hA : A ∈ tube n ε) (hb : A ∈ cube (Fin n × Fin n) a b) :
+    A ∈ ⋃ i : Fin n, bad n i a b (n*ε) := by
+  obtain ⟨B,_,hdet,hclose⟩ := hA
+  obtain ⟨v,hv0,hv⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr hdet
+  obtain ⟨i,hi,hn⟩ := normalize v hv0
+  let u : Fin n → ℝ := fun k => v k / v i
+  have hu : ∀ j, ∑ k, u k * B (k,j) = 0 := by
+    intro j
+    have hh := congrFun hv j
+    change ∑ k, v k * B (k,j) = 0 at hh
+    simp only [u, div_mul_eq_mul_div, ← Finset.sum_div, hh, zero_div]
+  refine mem_iUnion.mpr ⟨i,hb,u,⟨fun k => (abs_le.mp (hn k)).1, fun k => (abs_le.mp (hn k)).2⟩,
+    div_self hi, ?_⟩
+  calc
+    ∑ j, |∑ k, u k * A (k,j)| = ∑ j, |∑ k, u k * (A (k,j)-B (k,j))| := by
+      congr 1
+      ext j
+      simp [mul_sub, Finset.sum_sub_distrib, hu]
+    _ ≤ ∑ j, ∑ k, |A (k,j)-B (k,j)| := by
+      apply Finset.sum_le_sum
+      intro j _
+      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+      rw [abs_mul]
+      exact mul_le_of_le_one_left (abs_nonneg _) (hn k)
+    _ = ∑ p, |A p-B p| := by rw [Fintype.sum_prod_type, Finset.sum_comm]
+    _ ≤ n*ε := close_sum hclose
+
+lemma tube_bound (n : ℕ) (ε a b : ℝ) (he : 0 ≤ ε) (hab : a ≤ b) :
+    volume (tube n ε ∩ cube (Fin n × Fin n) a b) ≤
+      ENNReal.ofReal (2*(n:ℝ)^2*ε*(b-a)^(n*n-1)) := by
+  calc
+    _ ≤ volume (⋃ i : Fin n, bad n i a b (n*ε)) :=
+      measure_mono fun A h => tube_cover A h.1 h.2
+    _ ≤ ∑ i : Fin n, volume (bad n i a b (n*ε)) := measure_iUnion_fintype_le volume _
+    _ ≤ ∑ _i : Fin n, ENNReal.ofReal (b-a)^(n*n-1) * ENNReal.ofReal (2*(n*ε)) :=
+      Finset.sum_le_sum fun i _ => bad_vol i a b _
+    _ = _ := by
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+        ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (sub_nonneg.mpr hab),
+        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+      congr 1
+      ring
+
+end OMA.P_mo_311350
+
+open OMA.P_mo_311350
+
+theorem OMA.solution : type_of% @OMA.S_mo_311350.main := by
+  intro n ε he
+  have hsub : tube n ε ⊆ cube (Fin n × Fin n) (-ε) (1+ε) := by
+    intro A hA
+    obtain ⟨B,hB,_,h⟩ := hA
+    have hs : ∑ p, (A p - B p)^2 < ε^2 := (Real.sqrt_lt' (lt_of_le_of_lt (Real.sqrt_nonneg _) h)).mp h
+    have hp : ∀ p, |A p - B p| ≤ ε := by
+      intro p
+      have hle := Finset.single_le_sum (f := fun q => (A q - B q)^2)
+        (fun q _ => sq_nonneg _) (Finset.mem_univ p)
+      rw [← sq_abs (A p - B p)] at hle
+      nlinarith [abs_nonneg (A p-B p)]
+    exact ⟨fun p => by have := hB.1 p; have := (abs_le.mp (hp p)).1; linarith,
+      fun p => by have := hB.2 p; have := (abs_le.mp (hp p)).2; linarith⟩
+  constructor
+  · have h := tube_bound n ε (-ε) (1+ε) he (by linarith)
+    rwa [inter_eq_left.mpr hsub, show 1+ε- -ε = 1+2*ε by ring] at h
+  · simpa [cube, box] using tube_bound n ε 0 1 he (by norm_num)
