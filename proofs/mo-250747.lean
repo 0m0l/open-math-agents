@@ -1,200 +1,141 @@
 import OMAStatements.S_mo_250747
-import Mathlib
 
-open Filter Topology OMA.S_mo_250747
+open OMA.S_mo_250747 Set
 
-namespace P_mo_250747
+private noncomputable def q (μ s t x : ℝ) : ℝ :=
+  x - (1 - μ) * s / (x + μ)^2 - μ * t / (x - (1 - μ))^2
 
-/-- `(x - c) / |x - c|^3`. -/
-noncomputable def T (c x : ℝ) : ℝ := (x - c) / |x - c| ^ 3
+private noncomputable def p (μ s t x : ℝ) : ℝ :=
+  x * (x + μ)^2 * (x - (1 - μ))^2 -
+    (1 - μ) * s * (x - (1 - μ))^2 - μ * t * (x + μ)^2
 
-lemma T_right {c x : ℝ} (hx : c < x) : T c x = ((x - c) ^ 2)⁻¹ := by
-  have h : 0 < x - c := sub_pos.2 hx
-  rw [T, abs_of_pos h]
+private theorem pos_term {x : ℝ} (h : 0 < x) :
+    x / |x|^3 = 1 / x^2 := by
+  rw [abs_of_pos h]
   field_simp
+  <;> ring
 
-lemma T_left {c x : ℝ} (hx : x < c) : T c x = -((x - c) ^ 2)⁻¹ := by
-  have h : x - c < 0 := sub_neg.2 hx
-  rw [T, abs_of_neg h]
-  have h' : x - c ≠ 0 := h.ne
+private theorem neg_term {x : ℝ} (h : x < 0) :
+    x / |x|^3 = -1 / x^2 := by
+  rw [abs_of_neg h]
   field_simp
+  <;> ring
 
-lemma T_anti {c x y : ℝ} (hxy : x < y) (h : y < c ∨ c < x) : T c y ≤ T c x := by
-  rcases h with h | h
-  · rw [T_left h, T_left (hxy.trans h)]
-    have h1 : 0 < (y - c) ^ 2 := by nlinarith
-    have h2 : (y - c) ^ 2 ≤ (x - c) ^ 2 := by nlinarith
-    have := inv_anti₀ h1 h2
-    linarith
-  · rw [T_right h, T_right (h.trans hxy)]
-    have h1 : 0 < (x - c) ^ 2 := by nlinarith
-    have h2 : (x - c) ^ 2 ≤ (y - c) ^ 2 := by nlinarith
-    exact inv_anti₀ h1 h2
+private theorem term_le {x y : ℝ} (h : x < y) (hs : y < 0 ∨ 0 < x) :
+    y / |y|^3 ≤ x / |x|^3 := by
+  rcases hs with hn | hp
+  · rw [neg_term hn, neg_term (lt_trans h hn)]
+    have hh : y^2 ≤ x^2 := by nlinarith [mul_pos (sub_pos.mpr h) (show 0 < -x-y by linarith)]
+    have hp' : 0 < y^2 := sq_pos_of_neg hn
+    have := div_le_div_of_nonneg_left (show (0:ℝ) ≤ 1 by norm_num) hp' hh
+    simpa only [neg_div] using neg_le_neg this
+  · rw [pos_term hp, pos_term (lt_trans hp h)]
+    have hh : x^2 ≤ y^2 := by nlinarith [mul_pos (sub_pos.mpr h) (show 0 < x+y by linarith)]
+    exact div_le_div_of_nonneg_left (by norm_num) (by positivity) hh
 
-lemma T_ge {c x : ℝ} (hx : x ≤ c - 1) : -1 ≤ T c x := by
-  rw [T_left (by linarith)]
-  have h1 : 1 ≤ (x - c) ^ 2 := by nlinarith
-  have := inv_le_one_of_one_le₀ h1
+private theorem force_lt {μ x y : ℝ} (hm : 0 < μ) (hm' : μ < 1)
+    (h : x < y) (h1 : y < -μ ∨ -μ < x) (h2 : y < 1-μ ∨ 1-μ < x) :
+    force μ x < force μ y := by
+  have hA := term_le (show x+μ < y+μ by linarith)
+    (show y+μ < 0 ∨ 0 < x+μ by rcases h1 with a|a <;> [left; right] <;> linarith)
+  have hB := term_le (show x-(1-μ) < y-(1-μ) by linarith)
+    (show y-(1-μ) < 0 ∨ 0 < x-(1-μ) by rcases h2 with a|a <;> [left; right] <;> linarith)
+  have ha := mul_le_mul_of_nonneg_left hA (show 0 ≤ 1-μ by linarith)
+  have hb := mul_le_mul_of_nonneg_left hB hm.le
+  unfold force
+  simp only [mul_div_assoc]
   linarith
 
-lemma T_le {c x : ℝ} (hx : c + 1 ≤ x) : T c x ≤ 1 := by
-  rw [T_right (by linarith)]
-  have h1 : 1 ≤ (x - c) ^ 2 := by nlinarith
-  exact inv_le_one_of_one_le₀ h1
+private theorem p_eq {μ s t x : ℝ} (ha : x ≠ -μ) (hb : x ≠ 1-μ) :
+    p μ s t x = q μ s t x * (x+μ)^2 * (x-(1-μ))^2 := by
+  have h1 : x+μ ≠ 0 := by intro h; apply ha; linarith
+  have h2 : x-(1-μ) ≠ 0 := sub_ne_zero.mpr hb
+  unfold p q
+  field_simp
+  <;> ring
 
-lemma T_contAt {c x : ℝ} (hx : x ≠ c) : ContinuousAt (T c) x := by
-  unfold T
-  apply ContinuousAt.div (by fun_prop) (by fun_prop)
-  have : 0 < |x - c| := abs_pos.2 (sub_ne_zero.2 hx)
-  positivity
+private theorem left_q {μ x : ℝ} (h : x < -μ) :
+    force μ x = q μ (-1) (-1) x := by
+  unfold force q
+  have h1 := neg_term (show x+μ < 0 by linarith)
+  have h2 := neg_term (show x-(1-μ) < 0 by linarith)
+  simp only [mul_div_assoc, h1, h2]
 
-lemma inv_sq_tendsto (c : ℝ) : Tendsto (fun x : ℝ => ((x - c) ^ 2)⁻¹) (𝓝[≠] c) atTop := by
-  refine tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
-  · have : Tendsto (fun x : ℝ => (x - c) ^ 2) (𝓝 c) (𝓝 ((c - c) ^ 2)) :=
-      ((continuous_id.sub continuous_const).pow 2).tendsto c
-    simpa using this.mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with x hx
-    have : x - c ≠ 0 := sub_ne_zero.2 hx
-    show 0 < (x - c) ^ 2
-    positivity
+private theorem mid_q {μ x : ℝ} (h : -μ < x) (h' : x < 1-μ) :
+    force μ x = q μ 1 (-1) x := by
+  unfold force q
+  simp only [mul_div_assoc, pos_term (show 0 < x+μ by linarith),
+    neg_term (show x-(1-μ) < 0 by linarith)]
 
-lemma T_tendsto_right (c : ℝ) : Tendsto (T c) (𝓝[>] c) atTop := by
-  have h := (inv_sq_tendsto c).mono_left (nhdsWithin_mono c (fun x (hx : c < x) => hx.ne'))
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with x hx
-  exact (T_right hx).symm
+private theorem right_q {μ x : ℝ} (h : 1-μ < x) :
+    force μ x = q μ 1 1 x := by
+  unfold force q
+  simp only [mul_div_assoc, pos_term (show 0 < x+μ by linarith),
+    pos_term (show 0 < x-(1-μ) by linarith)]
 
-lemma T_tendsto_left (c : ℝ) : Tendsto (T c) (𝓝[<] c) atBot := by
-  have h := (inv_sq_tendsto c).mono_left (nhdsWithin_mono c (fun x (hx : x < c) => hx.ne))
-  refine (tendsto_neg_atTop_atBot.comp h).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with x hx
-  exact (T_left hx).symm
+private theorem root_between {μ s t a b : ℝ} (hab : a ≤ b)
+    (ha : p μ s t a < 0) (hb : 0 < p μ s t b) :
+    ∃ x, a < x ∧ x < b ∧ p μ s t x = 0 := by
+  have hc : Continuous (p μ s t) := by unfold p; fun_prop
+  obtain ⟨x, hx, hz⟩ := intermediate_value_Icc hab hc.continuousOn
+    (show 0 ∈ Icc (p μ s t a) (p μ s t b) from ⟨ha.le, hb.le⟩)
+  have hx1 : a < x := lt_of_le_of_ne hx.1 (by rintro rfl; linarith)
+  have hx2 : x < b := lt_of_le_of_ne hx.2 (by rintro rfl; linarith)
+  exact ⟨x, hx1, hx2, hz⟩
 
-end P_mo_250747
+private theorem q_zero {μ s t x : ℝ} (ha : x ≠ -μ) (hb : x ≠ 1-μ)
+    (h : p μ s t x = 0) : q μ s t x = 0 := by
+  rw [p_eq ha hb] at h
+  have h1 : x+μ ≠ 0 := by intro hz; apply ha; linarith
+  have h2 : x-(1-μ) ≠ 0 := sub_ne_zero.mpr hb
+  exact (mul_eq_zero.mp ((mul_eq_zero.mp h).resolve_right (pow_ne_zero _ h2))).resolve_right (pow_ne_zero _ h1)
 
-open P_mo_250747 in
 theorem OMA.solution : type_of% @OMA.S_mo_250747.main := by
-  intro μ h0 h1
-  set a : ℝ := -μ with ha
-  set b : ℝ := 1 - μ with hb
-  have hab : a < b := by rw [ha, hb]; linarith
-  set F : ℝ → ℝ := fun x => x - (1 - μ) * T a x - μ * T b x with hF
-  have hforce : ∀ x, force μ x = F x := by
-    intro x
-    simp only [force, hF, T, ha, hb, sub_neg_eq_add]
-    ring
-  -- continuity away from the masses
-  have hcont : ∀ x, x ≠ a → x ≠ b → ContinuousAt F x := by
-    intro x hxa hxb
-    exact (continuousAt_id.sub (continuousAt_const.mul (T_contAt hxa))).sub
-      (continuousAt_const.mul (T_contAt hxb))
-  have hcontOn : ∀ s : Set ℝ, (∀ x ∈ s, x ≠ a ∧ x ≠ b) → ContinuousOn F s := by
-    intro s hs x hx
-    exact (hcont x (hs x hx).1 (hs x hx).2).continuousWithinAt
-  -- strict monotonicity on each side
-  have hmono : ∀ x y, x < y → (y < a ∨ a < x) → (y < b ∨ b < x) → F x < F y := by
-    intro x y hxy h1' h2'
-    have e1 := T_anti hxy h1'
-    have e2 := T_anti hxy h2'
-    simp only [hF]
-    nlinarith [mul_le_mul_of_nonneg_left e1 (by linarith : (0 : ℝ) ≤ 1 - μ),
-      mul_le_mul_of_nonneg_left e2 h0.le]
-  -- limits at the masses
-  have lim_a_left : Tendsto F (𝓝[<] a) atTop := by
-    have hc : Tendsto (fun x => x - μ * T b x) (𝓝[<] a) (𝓝 (a - μ * T b a)) :=
-      ((continuousAt_id.sub (continuousAt_const.mul (T_contAt hab.ne))).tendsto).mono_left
-        nhdsWithin_le_nhds
-    have ht := (T_tendsto_left a).const_mul_atBot_of_neg (show -(1 - μ) < 0 by linarith)
-    refine (hc.add_atTop ht).congr' (Eventually.of_forall fun x => ?_)
-    simp only [hF]; ring
-  have lim_a_right : Tendsto F (𝓝[>] a) atBot := by
-    have hc : Tendsto (fun x => x - μ * T b x) (𝓝[>] a) (𝓝 (a - μ * T b a)) :=
-      ((continuousAt_id.sub (continuousAt_const.mul (T_contAt hab.ne))).tendsto).mono_left
-        nhdsWithin_le_nhds
-    have ht := (T_tendsto_right a).const_mul_atTop_of_neg (show -(1 - μ) < 0 by linarith)
-    refine (hc.add_atBot ht).congr' (Eventually.of_forall fun x => ?_)
-    simp only [hF]; ring
-  have lim_b_left : Tendsto F (𝓝[<] b) atTop := by
-    have hc : Tendsto (fun x => x - (1 - μ) * T a x) (𝓝[<] b) (𝓝 (b - (1 - μ) * T a b)) :=
-      ((continuousAt_id.sub (continuousAt_const.mul (T_contAt hab.ne'))).tendsto).mono_left
-        nhdsWithin_le_nhds
-    have ht := (T_tendsto_left b).const_mul_atBot_of_neg (show -μ < 0 by linarith)
-    refine (hc.add_atTop ht).congr' (Eventually.of_forall fun x => ?_)
-    simp only [hF]; ring
-  have lim_b_right : Tendsto F (𝓝[>] b) atBot := by
-    have hc : Tendsto (fun x => x - (1 - μ) * T a x) (𝓝[>] b) (𝓝 (b - (1 - μ) * T a b)) :=
-      ((continuousAt_id.sub (continuousAt_const.mul (T_contAt hab.ne'))).tendsto).mono_left
-        nhdsWithin_le_nhds
-    have ht := (T_tendsto_right b).const_mul_atTop_of_neg (show -μ < 0 by linarith)
-    refine (hc.add_atBot ht).congr' (Eventually.of_forall fun x => ?_)
-    simp only [hF]; ring
-  -- a zero between two points of opposite sign
-  have ivt : ∀ l r : ℝ, l ≤ r → (∀ x ∈ Set.Icc l r, x ≠ a ∧ x ≠ b) → F l ≤ 0 → 0 ≤ F r →
-      ∃ x ∈ Set.Icc l r, F x = 0 := by
-    intro l r hlr hs hl hr
-    obtain ⟨x, hx, hfx⟩ := intermediate_value_Icc hlr (hcontOn _ hs) ⟨hl, hr⟩
-    exact ⟨x, hx, hfx⟩
-  -- the zero left of a
-  obtain ⟨p2, hFp2, hp2⟩ := ((lim_a_left.eventually (eventually_gt_atTop 0)).and
-    (Ioo_mem_nhdsLT (show a - 1 < a by linarith))).exists
-  have hFl : F (a - 2) ≤ 0 := by
-    have t1 := T_ge (show a - 2 ≤ a - 1 by linarith)
-    have t2 := T_ge (show a - 2 ≤ b - 1 by linarith)
-    simp only [hF]
-    nlinarith [mul_le_mul_of_nonneg_left t1 (by linarith : (0 : ℝ) ≤ 1 - μ),
-      mul_le_mul_of_nonneg_left t2 h0.le]
-  obtain ⟨r1, hr1, hFr1⟩ := ivt (a - 2) p2 (by linarith [hp2.1]) (fun x hx =>
-    ⟨by linarith [hx.2, hp2.2], by linarith [hx.2, hp2.2]⟩) hFl hFp2.le
-  have hr1a : r1 < a := by linarith [hr1.2, hp2.2]
-  -- the zero between a and b
-  set m := (a + b) / 2 with hm
-  obtain ⟨q1, hFq1, hq1⟩ := ((lim_a_right.eventually (eventually_lt_atBot 0)).and
-    (Ioo_mem_nhdsGT (show a < m by rw [hm]; linarith))).exists
-  obtain ⟨q2, hFq2, hq2⟩ := ((lim_b_left.eventually (eventually_gt_atTop 0)).and
-    (Ioo_mem_nhdsLT (show m < b by rw [hm]; linarith))).exists
-  obtain ⟨r2, hr2, hFr2⟩ := ivt q1 q2 (by linarith [hq1.2, hq2.1]) (fun x hx =>
-    ⟨by linarith [hx.1, hq1.1], by linarith [hx.2, hq2.2]⟩) hFq1.le hFq2.le
-  have hr2a : a < r2 := by linarith [hr2.1, hq1.1]
-  have hr2b : r2 < b := by linarith [hr2.2, hq2.2]
-  -- the zero right of b
-  obtain ⟨s1, hFs1, hs1⟩ := ((lim_b_right.eventually (eventually_lt_atBot 0)).and
-    (Ioo_mem_nhdsGT (show b < b + 1 by linarith))).exists
-  have hFr : 0 ≤ F (b + 2) := by
-    have t1 := T_le (show a + 1 ≤ b + 2 by linarith)
-    have t2 := T_le (show b + 1 ≤ b + 2 by linarith)
-    simp only [hF]
-    nlinarith [mul_le_mul_of_nonneg_left t1 (by linarith : (0 : ℝ) ≤ 1 - μ),
-      mul_le_mul_of_nonneg_left t2 h0.le]
-  obtain ⟨r3, hr3, hFr3⟩ := ivt s1 (b + 2) (by linarith [hs1.2]) (fun x hx =>
-    ⟨by linarith [hx.1, hs1.1], by linarith [hx.1, hs1.1]⟩) hFs1.le hFr
-  have hr3b : b < r3 := by linarith [hr3.1, hs1.1]
-  -- the set is {r1, r2, r3}
-  have hset : {x : ℝ | x ≠ -μ ∧ x ≠ 1 - μ ∧ force μ x = 0} = {r1, r2, r3} := by
-    ext x
-    simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, hforce]
-    constructor
-    · rintro ⟨hxa, hxb, hFx⟩
-      have hxa' : x ≠ a := hxa
-      have hxb' : x ≠ b := hxb
-      by_contra hne
-      push Not at hne
-      obtain ⟨n1, n2, n3⟩ := hne
-      rcases lt_or_gt_of_ne hxa' with h | h
-      · -- x < a: compare with r1
-        rcases lt_or_gt_of_ne n1 with h' | h'
-        · have := hmono x r1 h' (Or.inl hr1a) (Or.inl (hr1a.trans hab)); linarith
-        · have := hmono r1 x h' (Or.inl h) (Or.inl (h.trans hab)); linarith
-      · rcases lt_or_gt_of_ne hxb' with h2 | h2
-        · rcases lt_or_gt_of_ne n2 with h' | h'
-          · have := hmono x r2 h' (Or.inr h) (Or.inl hr2b); linarith
-          · have := hmono r2 x h' (Or.inr hr2a) (Or.inl h2); linarith
-        · rcases lt_or_gt_of_ne n3 with h' | h'
-          · have := hmono x r3 h' (Or.inr h) (Or.inr h2); linarith
-          · have := hmono r3 x h' (Or.inr (hab.trans hr3b)) (Or.inr hr3b); linarith
-    · rintro (rfl | rfl | rfl)
-      · exact ⟨hr1a.ne, (hr1a.trans hab).ne, hFr1⟩
-      · exact ⟨hr2a.ne', hr2b.ne, hFr2⟩
-      · exact ⟨(hab.trans hr3b).ne', hr3b.ne', hFr3⟩
-  rw [hset, Set.ncard_eq_three]
-  exact ⟨r1, r2, r3, (hr1a.trans hr2a).ne, (hr1a.trans (hab.trans hr3b)).ne,
-    (hr2b.trans hr3b).ne, rfl⟩
+  intro μ hm hn
+  have hpa (s t : ℝ) : p μ s t (-μ) = -(1-μ)*s := by unfold p; ring
+  have hpb (s t : ℝ) : p μ s t (1-μ) = -μ*t := by unfold p; ring
+  have hbnd (x : ℝ) (hx : x ≤ -1 ∨ 2 ≤ x) (hA : 1 ≤ (x+μ)^2) (hB : 1 ≤ (x-(1-μ))^2) :
+      (1-μ)/(x+μ)^2 + μ/(x-(1-μ))^2 ≤ 1 := by
+    have h1 : (1-μ)/(x+μ)^2 ≤ 1-μ := (div_le_iff₀ (by linarith)).2 (by nlinarith [mul_nonneg (show 0 ≤ 1-μ by linarith) (sub_nonneg.mpr hA)])
+    have h2 : μ/(x-(1-μ))^2 ≤ μ := (div_le_iff₀ (by linarith)).2 (by nlinarith [mul_nonneg hm.le (sub_nonneg.mpr hB)])
+    linarith
+  have hl : p μ (-1) (-1) (-2) < 0 := by
+    rw [p_eq (by linarith) (by linarith)]
+    have h := hbnd (-2) (Or.inl (by norm_num)) (by nlinarith [sq_nonneg (μ-1)]) (by nlinarith [sq_nonneg (μ-2)])
+    have hq : q μ (-1) (-1) (-2) < 0 := by unfold q; simp only [mul_neg_one, neg_div]; linarith
+    exact mul_neg_of_neg_of_pos (mul_neg_of_neg_of_pos hq (sq_pos_of_neg (by linarith))) (sq_pos_of_neg (by linarith))
+  have hr : 0 < p μ 1 1 2 := by
+    rw [p_eq (by linarith) (by linarith)]
+    have h := hbnd 2 (Or.inr le_rfl) (by nlinarith [sq_nonneg μ]) (by nlinarith [sq_nonneg μ])
+    have hq : 0 < q μ 1 1 2 := by unfold q; simp only [mul_one]; linarith
+    exact mul_pos (mul_pos hq (sq_pos_of_pos (by linarith))) (sq_pos_of_pos (by linarith))
+  obtain ⟨a, _, ha, hza⟩ := root_between (show (-2:ℝ) ≤ -μ by linarith) hl (by rw [hpa]; nlinarith)
+  obtain ⟨b, hb, hb', hzb⟩ := root_between (show -μ ≤ 1-μ by linarith)
+    (show p μ 1 (-1) (-μ) < 0 by rw [hpa]; nlinarith)
+    (show 0 < p μ 1 (-1) (1-μ) by rw [hpb]; nlinarith)
+  obtain ⟨c, hc, _, hzc⟩ := root_between (show 1-μ ≤ 2 by linarith)
+    (by rw [hpb]; nlinarith) hr
+  have za : force μ a = 0 := by rw [left_q ha]; exact q_zero (by linarith) (by linarith) hza
+  have zb : force μ b = 0 := by rw [mid_q hb hb']; exact q_zero (by linarith) (by linarith) hzb
+  have zc : force μ c = 0 := by rw [right_q hc]; exact q_zero (by linarith) (by linarith) hzc
+  apply Set.ncard_eq_three.mpr
+  refine ⟨a,b,c,by linarith,by linarith,by linarith,?_⟩
+  ext x
+  simp only [mem_setOf_eq, mem_insert_iff, mem_singleton_iff]
+  constructor
+  · rintro ⟨hx, hy, hz⟩
+    have uniq (r : ℝ) (zr : force μ r = 0)
+        (h1 : x < -μ ∧ r < -μ ∨ -μ < x ∧ -μ < r)
+        (h2 : x < 1-μ ∧ r < 1-μ ∨ 1-μ < x ∧ 1-μ < r) : x = r := by
+      rcases lt_trichotomy x r with h|h|h
+      · have hh := force_lt hm hn h (by rcases h1 with h1|h1 <;> tauto) (by rcases h2 with h2|h2 <;> tauto)
+        linarith
+      · exact h
+      · have hh := force_lt hm hn h (by rcases h1 with h1|h1 <;> tauto) (by rcases h2 with h2|h2 <;> tauto)
+        linarith
+    rcases lt_or_gt_of_ne hx with h|h
+    · exact Or.inl (uniq a za (Or.inl ⟨h,ha⟩) (Or.inl ⟨by linarith,by linarith⟩))
+    · rcases lt_or_gt_of_ne hy with k|k
+      · exact Or.inr (Or.inl (uniq b zb (Or.inr ⟨h,hb⟩) (Or.inl ⟨k,hb'⟩)))
+      · exact Or.inr (Or.inr (uniq c zc (Or.inr ⟨h,by linarith⟩) (Or.inr ⟨k,hc⟩)))
+  · rintro (rfl|rfl|rfl) <;> exact ⟨by linarith,by linarith,by assumption⟩

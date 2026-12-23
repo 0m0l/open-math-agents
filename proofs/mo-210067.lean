@@ -1,130 +1,111 @@
 import OMAStatements.S_mo_210067
 
-open Set Filter Function
-open scoped Manifold ContDiff Topology
-
-namespace OMA.S_mo_210067
-
-noncomputable section
-
-universe u v
-
-private def sectionIm (y : ℝ) : ℂ := (y : ℂ) * Complex.I
-
-@[simp] private theorem im_sectionIm (y : ℝ) : (sectionIm y).im = y := by
-  simp [sectionIm, Complex.mul_im]
-
-private theorem horizontal_invariance {Y : Type v} [TopologicalSpace Y] [T2Space Y]
-    {f : ℂ → Y} (hf : Continuous f) (hq : Equalizes f) (r : ℝ) (z : ℂ) :
-    f (translate r z) = f z := by
-  let periods : AddSubgroup ℝ :=
-    { carrier := {a | ∀ w, f (translate a w) = f w}
-      zero_mem' := by simp [translate]
-      add_mem' := by
-        intro a b ha hb w
-        calc
-          f (translate (a + b) w) = f (translate b (translate a w)) := by
-            simp [translate, add_assoc]
-          _ = f (translate a w) := hb _
-          _ = f w := ha _
-      neg_mem' := by
-        intro a ha w
-        have h := ha (translate (-a) w)
-        simpa [translate, add_assoc] using h.symm }
-  have hle : AddSubgroup.closure ({Real.sqrt 2, 1} : Set ℝ) ≤ periods := by
-    apply (AddSubgroup.closure_le periods).mpr
-    intro a ha
-    simp only [mem_insert_iff, mem_singleton_iff] at ha
-    rcases ha with rfl | rfl
-    · exact fun w => (hq w).2
-    · exact fun w => (hq w).1
-  have hdense : Dense (↑(AddSubgroup.closure ({Real.sqrt 2, 1} : Set ℝ)) : Set ℝ) :=
-    dense_addSubgroupClosure_pair_iff.mpr (by simpa using irrational_sqrt_two)
-  have hclosed : IsClosed {a : ℝ | f (translate a z) = f z} :=
-    isClosed_eq (hf.comp (by unfold translate; fun_prop)) continuous_const
-  exact closure_minimal (fun a ha => hle ha z) hclosed (hdense r)
-
-private theorem const_horizontal_deriv {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (v : ℝ → E) (z : ℂ) : deriv (v ∘ Complex.im) z = 0 := by
-  let a : ℝ → ℂ := fun t => z + (t : ℂ)
-  have ha : Continuous a := by
-    dsimp [a]
-    fun_prop
-  have ht : Tendsto a (𝓝[({0} : Set ℝ)ᶜ] 0) (𝓝[({z} : Set ℂ)ᶜ] z) := by
-    apply tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within
-    · have h := (ha.continuousAt (x := (0 : ℝ))).tendsto
-      simpa [a] using h.mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      simpa [a] using ht
-  apply deriv_zero_of_frequently_const (c := v z.im)
-  intro he
-  obtain ⟨t, hv⟩ := (ht.eventually he).exists
-  exact hv (by simp [a])
-
-private theorem no_complex_cocone (E : Type u) [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (Y : Type v) [TopologicalSpace Y] [ChartedSpace E Y] [IsManifold (𝓘(ℂ, E)) 1 Y]
-    (e : ℝ ≃ₜ Y) : ¬ ContMDiff (𝓘(ℂ, ℂ)) (𝓘(ℂ, E)) 1 (e ∘ Complex.im) := by
-  intro h
-  let φ := extChartAt (𝓘(ℂ, E)) (e 0)
-  let q : ℂ → Y := e ∘ Complex.im
-  let U := q ⁻¹' φ.source
-  have hU : IsOpen U := (isOpen_extChartAt_source (I := 𝓘(ℂ, E)) (e 0)).preimage h.continuous
-  have h0 : (0 : ℂ) ∈ U := by
-    simpa [U, q, φ] using mem_extChartAt_source (𝓘(ℂ, E)) (e 0)
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU 0 h0
-  let V := Metric.ball (0 : ℂ) r
-  have hdiff : DifferentiableOn ℂ (φ ∘ q) V := by
-    intro z hz
-    have hm : q z ∈ (chartAt E (e 0)).source := by
-      rw [← extChartAt_source (𝓘(ℂ, E))]
-      exact hball hz
-    have hh : ContMDiffAt (𝓘(ℂ, E)) (𝓘(ℂ, E)) 1 φ (q z) :=
-      contMDiffAt_extChartAt' hm
-    exact ((hh.comp z h.contMDiffAt).contDiffAt.differentiableAt (by simp)).differentiableWithinAt
-  have hdz : V.EqOn (deriv (φ ∘ q)) 0 := fun z _ =>
-    const_horizontal_deriv (φ ∘ e) z
-  let w := sectionIm (r / 2)
-  have hw : w ∈ V := by
-    have hr2 : r / 2 < r := by linarith
-    simpa [w, V, sectionIm, Metric.mem_ball, dist_zero_right, norm_mul,
-      Real.norm_of_nonneg (show 0 ≤ r / 2 by positivity), abs_of_pos hr] using hr2
-  have hv0 : (0 : ℂ) ∈ V := Metric.mem_ball_self hr
-  have hsame : φ (q w) = φ (q 0) :=
-    Metric.isOpen_ball.is_const_of_deriv_eq_zero (convex_ball (0 : ℂ) r).isPreconnected
-      hdiff hdz hw hv0
-  have heq : q w = q 0 := φ.injOn (hball hw) h0 hsame
-  have hreal : r / 2 = 0 := by simpa [q, w] using e.injective heq
-  linarith
-
-private theorem factors_smoothly (E : Type u) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (Y : Type v) [TopologicalSpace Y] [T2Space Y] [ChartedSpace E Y] (f : ℂ → Y)
-    (hf : ContMDiff (𝓘(ℝ, ℂ)) (𝓘(ℝ, E)) ∞ f) (hq : Equalizes f) :
-    ∃! g : ℝ → Y, ContMDiff (𝓘(ℝ, ℝ)) (𝓘(ℝ, E)) ∞ g ∧ f = g ∘ Complex.im := by
-  refine ⟨f ∘ sectionIm, ⟨?_, ?_⟩, ?_⟩
-  · apply hf.comp
-    apply ContDiff.contMDiff
-    exact Complex.ofRealCLM.contDiff.mul contDiff_const
-  · funext z
-    have eq : translate z.re (sectionIm z.im) = z := by
-      apply Complex.ext <;> simp [translate, sectionIm, Complex.mul_re, Complex.mul_im]
-    change f z = f (sectionIm z.im)
-    simpa only [eq] using horizontal_invariance hf.continuous hq z.re (sectionIm z.im)
-  · rintro g ⟨_, hg⟩
-    funext y
-    have hy := congrFun hg (sectionIm y)
-    simpa [Function.comp_def] using hy.symm
-
-end
-
-end OMA.S_mo_210067
-
 open OMA.S_mo_210067
+open scoped Manifold ContDiff
+open Set
 
 theorem OMA.solution : type_of% @OMA.S_mo_210067.main := by
-  refine ⟨?_, Complex.imCLM.contDiff.contMDiff, ?_, factors_smoothly, no_complex_cocone⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro r
     apply ContDiff.contMDiff
     unfold OMA.S_mo_210067.translate
     fun_prop
+  · exact Complex.imCLM.contDiff.contMDiff
   · intro z
-    simp [OMA.S_mo_210067.translate]
+    simp [OMA.S_mo_210067.translate, Complex.add_im]
+  · intro E _ _ Y _ _ _ f hf he
+    let P : AddSubgroup ℝ :=
+      { carrier := {r | ∀ z : ℂ, f (z + (r : ℂ)) = f z}
+        zero_mem' := by simp
+        add_mem' := by
+          intro a b ha hb z
+          change ∀ z : ℂ, f (z + (a : ℂ)) = f z at ha
+          change ∀ z : ℂ, f (z + (b : ℂ)) = f z at hb
+          change f (z + ((a+b : ℝ) : ℂ)) = f z
+          rw [Complex.ofReal_add, ← add_assoc, hb, ha]
+        neg_mem' := by
+          intro a ha z
+          change ∀ z : ℂ, f (z + (a : ℂ)) = f z at ha
+          change f (z + ((-a : ℝ) : ℂ)) = f z
+          have h := ha (z - (a : ℂ))
+          rw [sub_add_cancel] at h
+          simpa [sub_eq_add_neg] using h.symm }
+    have hPc : IsClosed (P : Set ℝ) := by
+      change IsClosed {r : ℝ | ∀ z : ℂ, f (z + (r : ℂ)) = f z}
+      rw [show {r : ℝ | ∀ z : ℂ, f (z + (r : ℂ)) = f z} =
+        ⋂ z : ℂ, {r : ℝ | f (z + (r : ℂ)) = f z} by ext; simp]
+      apply isClosed_iInter
+      intro z
+      exact isClosed_eq (hf.continuous.comp (continuous_const.add Complex.continuous_ofReal))
+        continuous_const
+    have hsub : AddSubgroup.closure {Real.sqrt 2, 1} ≤ P := by
+      rw [AddSubgroup.closure_le]
+      rw [pair_subset_iff]
+      exact ⟨fun z => (he z).2, fun z => (he z).1⟩
+    have hd : Dense (AddSubgroup.closure {Real.sqrt 2, 1} : Set ℝ) :=
+      dense_addSubgroupClosure_pair_iff.mpr (by simpa using irrational_sqrt_two)
+    have hp (r : ℝ) : r ∈ P := by
+      apply (closure_minimal hsub hPc)
+      rw [hd.closure_eq]
+      trivial
+    let j : ℝ → ℂ := fun t => (t : ℂ) * Complex.I
+    have hj : ContMDiff (𝓘(ℝ, ℝ)) (𝓘(ℝ, ℂ)) ∞ j := by
+      apply ContDiff.contMDiff
+      exact Complex.ofRealCLM.contDiff.mul contDiff_const
+    have hji (t : ℝ) : Complex.im (j t) = t := by simp [j, Complex.mul_im]
+    refine ⟨f ∘ j, ⟨hf.comp hj, ?_⟩, ?_⟩
+    · funext z
+      have h := hp z.re
+      change ∀ w : ℂ, f (w + (z.re : ℂ)) = f w at h
+      have hz : j z.im + (z.re : ℂ) = z := by
+        apply Complex.ext <;> simp [j, Complex.mul_re, Complex.mul_im]
+      simpa only [Function.comp_apply, hz] using h (j z.im)
+    · intro g hg
+      funext t
+      have h := congrFun hg.2 (j t)
+      simpa [hji] using h.symm
+  · intro E _ _ Y _ _ _ e h
+    let F : ℂ → Y := e ∘ Complex.im
+    let c := extChartAt (𝓘(ℂ, E)) (e 0)
+    let U : Set ℂ := F ⁻¹' c.source
+    have hU : IsOpen U := (isOpen_extChartAt_source (e 0)).preimage h.continuous
+    have h0 : (0 : ℂ) ∈ U := by
+      change e ((0 : ℂ).im) ∈ c.source
+      simpa [c] using (mem_extChartAt_source (I := 𝓘(ℂ, E)) (e 0))
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU 0 h0
+    let G : ℂ → E := c ∘ F
+    have hdiff (z : ℂ) (hz : z ∈ Metric.ball 0 r) : DifferentiableAt ℂ G z := by
+      have hz' : F z ∈ (chartAt E (e 0)).source := by
+        simpa only [U, mem_preimage, c, extChartAt_source] using hball hz
+      exact ((contMDiffAt_iff_target_of_mem_source hz').mp (h z)).2.contDiffAt.differentiableAt
+        (by norm_num)
+    have hder (z : ℂ) (hz : z ∈ Metric.ball 0 r) : deriv G z = 0 := by
+      let p : ℝ → ℂ := fun t => (t : ℂ) + z
+      have hp0 : p 0 = z := by simp [p]
+      have hp : HasDerivAt p 1 0 := by
+        have hh : HasDerivAt (fun t : ℝ => (t : ℂ)) 1 0 := by
+          exact Complex.ofRealCLM.hasDerivAt (x := (0 : ℝ))
+        exact hh.add_const z
+      have hg := (hdiff z hz).hasFDerivAt.restrictScalars ℝ
+      have hh := hg.comp_hasDerivAt_of_eq 0 hp hp0.symm
+      have hc : G ∘ p = fun _ : ℝ => G z := by
+        funext t
+        simp [G, F, p, Complex.add_im]
+      rw [hc] at hh
+      have hzero := hh.deriv
+      rw [deriv_const] at hzero
+      exact hzero.symm
+    let w : ℂ := ((r / 2 : ℝ) : ℂ) * Complex.I
+    have hw : w ∈ Metric.ball 0 r := by
+      rw [Metric.mem_ball, dist_zero_right]
+      change ‖((r / 2 : ℝ) : ℂ) * Complex.I‖ < r
+      rw [norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs, abs_of_pos (by linarith : 0 < r / 2)]
+      linarith
+    have hb0 : (0 : ℂ) ∈ Metric.ball 0 r := Metric.mem_ball_self hr
+    have heq : G 0 = G w :=
+      Metric.isOpen_ball.is_const_of_deriv_eq_zero (convex_ball (0 : ℂ) r).isPreconnected
+        (fun z hz => (hdiff z hz).differentiableWithinAt) hder hb0 hw
+    have hFw : F 0 = F w := c.injOn (hball hb0) (hball hw) heq
+    have hfim : (0 : ℂ).im = w.im := e.injective hFw
+    simp [w, Complex.mul_im] at hfim
+    linarith

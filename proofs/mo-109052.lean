@@ -1,89 +1,52 @@
 import OMAStatements.S_mo_109052
 import Mathlib
 
+namespace OMA.Helper
 open OMA.S_mo_109052
 
-namespace OMA.P_mo_109052
+theorem v4key (f : Int → Bool × Bool) (hf : ∀ m n : Int, f (m + n) = v4Mul (f m) (f n))
+    (n : Int) : f n = (false, false) ∨ f n = f 1 := by
+  obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' n
+  · left; rw [two_mul, hf]
+    generalize f m = x
+    obtain ⟨a, b⟩ := x
+    cases a <;> cases b <;> rfl
+  · right; rw [hf, two_mul, hf]
+    generalize f m = x
+    generalize f 1 = y
+    obtain ⟨a, b⟩ := x
+    obtain ⟨c, d⟩ := y
+    cases a <;> cases b <;> cases c <;> cases d <;> rfl
 
-lemma genusLaw (g h k : Nat) (hh : 1 ≤ h) :
-    eulerChar g = (k : Int) * eulerChar h ↔ g = 1 + k * (h - 1) := by
-  have castCount : ((1 + k * (h - 1) : Nat) : Int) =
-      1 + (k : Int) * ((h : Int) - 1) := by
-    push_cast [Nat.cast_sub hh]
-    <;> rfl
-  constructor
-  · intro he
-    unfold eulerChar at he
-    have hc : (g : Int) = ((1 + k * (h - 1) : Nat) : Int) := by
-      rw [castCount]
-      nlinarith only [he]
-    exact_mod_cast hc
-  · intro hg
-    unfold eulerChar
-    rw [hg, castCount]
-    ring
+end OMA.Helper
 
-lemma squareV4 (x : Bool × Bool) : v4Mul x x = (false, false) := by
-  rcases x with ⟨a, b⟩
-  cases a <;> cases b <;> rfl
-
-lemma leftIdV4 (x : Bool × Bool) : v4Mul (false, false) x = x := by
-  rcases x with ⟨a, b⟩
-  cases a <;> cases b <;> rfl
-
-lemma noV4 (f : Int → Bool × Bool)
-    (hf : ∀ m n : Int, f (m + n) = v4Mul (f m) (f n)) :
-    ¬ ∀ y : Bool × Bool, ∃ n : Int, f n = y := by
-  have hdouble (m : Int) : f (m + m) = (false, false) :=
-    (hf m m).trans (squareV4 (f m))
-  have image (n : Int) : f n = (false, false) ∨ f n = f 1 := by
-    by_cases he : n % 2 = 0
-    · left
-      have hn : n = n / 2 + n / 2 := by omega
-      exact (congrArg f hn).trans (hdouble (n / 2))
-    · right
-      have hn : n = n / 2 + n / 2 + 1 := by omega
-      calc
-        f n = f (n / 2 + n / 2 + 1) := congrArg f hn
-        _ = f 1 := by rw [hf, hdouble, leftIdV4]
-  intro hs
-  obtain ⟨m, hm⟩ := hs (true, false)
-  obtain ⟨n, hn⟩ := hs (false, true)
-  have hm' : (true, false) = f 1 := by
-    rcases image m with hz | ho
-    · rw [hm] at hz
-      contradiction
-    · exact hm.symm.trans ho
-  have hn' : (false, true) = f 1 := by
-    rcases image n with hz | ho
-    · rw [hn] at hz
-      contradiction
-    · exact hn.symm.trans ho
-  exact (by decide : (true, false) ≠ (false, true)) (hm'.trans hn'.symm)
-
-lemma noS3 (f : Int → S3)
-    (hf : ∀ m n : Int, f (m + n) = s3Mul (f m) (f n)) :
-    ¬ ∀ y : S3, ∃ n : Int, f n = y := by
-  intro hs
-  obtain ⟨m, hm⟩ := hs .s
-  obtain ⟨n, hn⟩ := hs .r
-  have hc : s3Mul (f m) (f n) = s3Mul (f n) (f m) :=
-    (hf m n).symm.trans ((congrArg f (add_comm m n)).trans (hf n m))
-  rw [hm, hn] at hc
-  exact (by decide : s3Mul .s .r ≠ s3Mul .r .s) hc
-
-end OMA.P_mo_109052
-
-open OMA.P_mo_109052
-
+open OMA.S_mo_109052 in
 theorem OMA.solution : type_of% @OMA.S_mo_109052.main := by
-  refine ⟨fun g h k _ hh => genusLaw g h k hh, ?_, ?_⟩
-  · refine ⟨rfl, rfl, ?_, noV4⟩
-    rintro ⟨a, b⟩
+  refine ⟨?_, ⟨rfl, by decide, ?_, ?_⟩, ⟨rfl, by decide, by decide, ?_, ?_⟩⟩
+  · intro g h k hk hh
+    obtain ⟨h', rfl⟩ : ∃ h', h = h' + 1 := ⟨h - 1, by omega⟩
+    simp only [Nat.add_sub_cancel, eulerChar]
+    constructor
+    · intro H
+      have : (g : Int) = 1 + (k : Int) * h' := by push_cast at H; linarith
+      exact_mod_cast this
+    · intro H
+      subst H
+      push_cast
+      ring
+  · rintro ⟨a, b⟩
     refine ⟨a, b, ?_⟩
     cases a <;> cases b <;> rfl
-  · refine ⟨rfl, rfl, by decide, ?_, noS3⟩
-    intro x
+  · intro f hf hs
+    obtain ⟨n1, h1⟩ := hs (true, false)
+    obtain ⟨n2, h2⟩ := hs (false, true)
+    rcases OMA.Helper.v4key f hf n1 with e1 | e1 <;>
+    rcases OMA.Helper.v4key f hf n2 with e2 | e2
+    · rw [h1] at e1; cases e1
+    · rw [h1] at e1; cases e1
+    · rw [h2] at e2; cases e2
+    · rw [h1] at e1; rw [h2, ← e1] at e2; cases e2
+  · intro x
     cases x
     · exact ⟨false, 0, rfl⟩
     · exact ⟨false, 1, rfl⟩
@@ -91,3 +54,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_109052.main := by
     · exact ⟨true, 0, rfl⟩
     · exact ⟨true, 1, rfl⟩
     · exact ⟨true, 2, rfl⟩
+  · intro f hf hs
+    obtain ⟨a, ha⟩ := hs S3.s
+    obtain ⟨b, hb⟩ := hs S3.r
+    have h1 := hf a b
+    have h2 := hf b a
+    rw [add_comm, h1, ha, hb] at h2
+    exact absurd h2 (by decide)
