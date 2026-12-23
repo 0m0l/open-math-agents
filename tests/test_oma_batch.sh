@@ -223,6 +223,7 @@ OUT="$(PREFLIGHT_UNAVAILABLE=1 tools/oma.sh submit p-a 2>&1)"; RC=$?
 check "submit: unavailable upstream preflight keeps the lease and stays out of the batch" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"could not verify"* ]] && [ ! -s .oma/batch/queue.tsv ] && [ -f .oma/leases/p-a ]'
 OUT="$(tools/oma.sh submit p-a 2>&1)"; RC=$?
+check "submit: queued proof suggests reuse within scope" '[[ "$OUT" == *"AFTER EACH RESULT"* ]]'
 check "submit: waiting locally needs a later command" '[[ "$OUT" == *"queued locally"*"submit or next"*"tools/oma.sh send"*"live site receipt"*"Shadow receipts still need a PR"* && "$OUT" != *"goes out as ONE"* ]]'
 check "submit: queues the checked proof" '[ $RC -eq 0 ] && [[ "$OUT" == *"waits in your batch (1 files)"* ]] && [ "$(cut -f2 .oma/batch/queue.tsv)" = proofs/p-a.lean ]'
 check "submit: no pull request and no push" '[ ! -s "$GH_LOG" ] && [ -z "$(remote_branch)" ]'
@@ -233,6 +234,7 @@ check "submit: keeps the checked version as a git object" '[ "$(cut -f3 .oma/bat
 # 2. A new statement, then its own proof: the proof may go with its statement (its prerequisite waits in the batch).
 echo 'theorem s1 : True := by sorry' > statements/s1.lean; lease s1
 OUT="$(tools/oma.sh submit s1 2>&1)"; RC=$?
+check "submit: a new statement is not a result to reuse" '[[ "$OUT" != *"AFTER EACH RESULT"* ]]'
 check "submit: queues a new statement" '[ $RC -eq 0 ] && grep -q "statements/s1.lean" .oma/batch/queue.tsv'
 echo 'theorem s1p : True := trivial' > proofs/s1.lean; lease s1
 OUT="$(LOCAL_PARENT=statements/s1.lean tools/oma.sh submit s1 2>&1)"; RC=$?
@@ -878,6 +880,7 @@ order_reply proofs/ob-a.lean 600 Other-Author
 OUT="$(PENDING_MODE=reply tools/oma.sh submit ob-a 2>&1)"; RC=$?
 check "order: submit leaves out a file another author has in an earlier open pull request" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"oma: left out proofs/ob-a.lean: @Other-Author already has it waiting in #600 (filed earlier, it goes first). If #600 is rejected, send yours again."* ]] && ! grep -q ob-a .oma/batch/queue.tsv 2>/dev/null'
+check "order: a skipped file only suggests continuing within scope" '[[ "$OUT" == *"if your assignment continues"* && "$OUT" != *"AFTER EACH RESULT"* ]]'
 check "order: its lease is released" '[ ! -f .oma/leases/ob-a ] && grep -q "\"reason\": \"submitted\"" "$MOCK_LOG"'
 for x in b c d; do echo "theorem o$x : True := trivial" > "proofs/ob-$x.lean"; lease "ob-$x"; tools/oma.sh submit "ob-$x" > /dev/null 2>&1; done
 check "order: a site that cannot answer holds nothing back at submit" '[ "$(cut -f2 .oma/batch/queue.tsv | paste -sd" " -)" = "proofs/ob-b.lean proofs/ob-c.lean proofs/ob-d.lean" ]'
