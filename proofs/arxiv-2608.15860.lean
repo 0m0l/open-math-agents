@@ -1,30 +1,30 @@
 import OMAStatements.S_arxiv_2608_15860
 import Mathlib
 
-theorem Ygen (a b c d : Fin 6) (h : [a, b, c, d].Nodup) :
+theorem Ygen (a b c d : Fin 6) (h : [a, b, c, d].Nodup := by decide) :
     OMA.S_arxiv_2608_15860.edgeChange a b c d ∈ OMA.S_arxiv_2608_15860.realizable :=
   AddSubgroup.subset_closure ⟨a, b, c, d, h, rfl⟩
 
 theorem YV : (Pi.single 0 2 : Fin 10 → ℤ) ∈ OMA.S_arxiv_2608_15860.realizable := by
-  convert add_mem (add_mem (Ygen 0 1 3 4 (by decide)) (Ygen 0 2 3 5 (by decide)))
-    (Ygen 1 5 2 4 (by decide)) using 1
+  convert add_mem (add_mem (Ygen 0 1 3 4) (Ygen 0 2 3 5))
+    (Ygen 1 5 2 4) using 1
   decide +kernel
 
 theorem YD (s : Fin 10) :
     (Pi.single s 1 - Pi.single 0 1 : Fin 10 → ℤ) ∈ OMA.S_arxiv_2608_15860.realizable := by
   fin_cases s
   · convert zero_mem OMA.S_arxiv_2608_15860.realizable using 1; decide +kernel
-  · convert sub_mem (Ygen 0 2 3 4 (by decide)) (Ygen 1 3 2 5 (by decide)) using 1; decide +kernel
-  · convert Ygen 0 1 3 5 (by decide) using 1; decide +kernel
-  · convert neg_mem (add_mem (Ygen 0 2 3 5 (by decide)) (Ygen 1 5 2 4 (by decide))) using 1
+  · convert sub_mem (Ygen 0 2 3 4) (Ygen 1 3 2 5) using 1; decide +kernel
+  · convert Ygen 0 1 3 5 using 1; decide +kernel
+  · convert neg_mem (add_mem (Ygen 0 2 3 5) (Ygen 1 5 2 4)) using 1
     decide +kernel
-  · convert Ygen 0 2 4 5 (by decide) using 1; decide +kernel
-  · convert neg_mem (add_mem (Ygen 0 1 3 4 (by decide)) (Ygen 1 5 2 4 (by decide))) using 1
+  · convert Ygen 0 2 4 5 using 1; decide +kernel
+  · convert neg_mem (add_mem (Ygen 0 1 3 4) (Ygen 1 5 2 4)) using 1
     decide +kernel
-  · convert Ygen 0 2 3 4 (by decide) using 1; decide +kernel
-  · convert sub_mem (Ygen 0 1 3 5 (by decide)) (Ygen 0 4 2 5 (by decide)) using 1; decide +kernel
-  · convert Ygen 1 2 3 5 (by decide) using 1; decide +kernel
-  · convert neg_mem (add_mem (Ygen 0 1 3 4 (by decide)) (Ygen 0 5 2 3 (by decide))) using 1
+  · convert Ygen 0 2 3 4 using 1; decide +kernel
+  · convert sub_mem (Ygen 0 1 3 5) (Ygen 0 4 2 5) using 1; decide +kernel
+  · convert Ygen 1 2 3 5 using 1; decide +kernel
+  · convert neg_mem (add_mem (Ygen 0 1 3 4) (Ygen 0 5 2 3)) using 1
     decide +kernel
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2608_15860.main := by

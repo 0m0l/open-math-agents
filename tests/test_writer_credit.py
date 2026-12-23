@@ -918,6 +918,7 @@ class DurableCreditTest(unittest.TestCase):
                         patch.object(credit, 'FALLBACK_SECONDS', 5), \
                         patch.object(credit, 'PREP_MIN_SECONDS', 2, create=True), \
                         patch.object(credit_batch, 'BATCH_MIN_SECONDS', 2), patch.object(credit_batch, 'SINGLE_SECONDS', 4), \
+                        patch.object(credit, 'bounded', wraps=credit.bounded) as bounded, \
                         patch.object(credit, 'store', side_effect=store), \
                         patch.object(credit, 'batch_inputs', side_effect=lambda numbers, exact: {n: inputs[n] for n in numbers}), \
                         patch.object(credit, 'merged_sources', side_effect=lambda group, found: {
@@ -940,7 +941,10 @@ class DurableCreditTest(unittest.TestCase):
         # to their cap and unsent
         self.assertEqual(sends[0], list(range(1031, 1057)))
         self.assertLessEqual(len([pr for pr in started_prs if pr <= 1030]), 30)
-        self.assertLessEqual({1001, 1002, 1003, 1004}, set(started_prs[:8]))   # (round 8: the oldest slow rows first)
+        # Check queue order before the eight workers race to write the start log.
+        first_chunk = bounded.call_args_list[0].args[0]
+        self.assertEqual([row['pr'] for row in first_chunk[:4]], [1001, 1002, 1003, 1004])
+        self.assertLessEqual({1001, 1002, 1003, 1004}, set(started_prs))
         self.assertLess(ended - began, 18 + 2)
         self.assertEqual(alive, [])
 

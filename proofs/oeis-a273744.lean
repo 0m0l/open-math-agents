@@ -76,72 +76,39 @@ theorem closed_form (n : ℕ) (hn : 0 < n) : 3 * a n = n * (11 + 12 * n + 4 * n 
     rw [hs, on_ge (n + 1) (by omega), mul_add, ih]
     ring
 
-/-- Barker's recurrence. -/
 theorem recurrence (n : ℕ) (hn : 4 < n) :
     (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-  rw [show k + 5 - 1 = k + 4 by omega, show k + 5 - 2 = k + 3 by omega,
-    show k + 5 - 3 = k + 2 by omega, show k + 5 - 4 = k + 1 by omega]
-  have c5 := closed_form (k + 5) (by omega)
-  have c4 := closed_form (k + 4) (by omega)
-  have c3 := closed_form (k + 3) (by omega)
-  have c2 := closed_form (k + 2) (by omega)
-  have c1 := closed_form (k + 1) (by omega)
-  have e5 : (3 : ℤ) * a (k + 5) = (k + 5) * (11 + 12 * (k + 5) + 4 * (k + 5) ^ 2) := by
-    exact_mod_cast c5
-  have e4 : (3 : ℤ) * a (k + 4) = (k + 4) * (11 + 12 * (k + 4) + 4 * (k + 4) ^ 2) := by
-    exact_mod_cast c4
-  have e3 : (3 : ℤ) * a (k + 3) = (k + 3) * (11 + 12 * (k + 3) + 4 * (k + 3) ^ 2) := by
-    exact_mod_cast c3
-  have e2 : (3 : ℤ) * a (k + 2) = (k + 2) * (11 + 12 * (k + 2) + 4 * (k + 2) ^ 2) := by
-    exact_mod_cast c2
-  have e1 : (3 : ℤ) * a (k + 1) = (k + 1) * (11 + 12 * (k + 1) + 4 * (k + 1) ^ 2) := by
-    exact_mod_cast c1
-  have h : 3 * ((a (k + 5) : ℤ) - (4 * a (k + 4) - 6 * a (k + 3) + 4 * a (k + 2) - a (k + 1)))
-      = 0 := by
-    linear_combination e5 - 4 * e4 + 6 * e3 - 4 * e2 + e1
-  have := (mul_eq_zero.mp h).resolve_left (by norm_num)
+  simp only [Nat.reduceSubDiff]
+  have c : ∀ m, 0 < m → (3 * a m : ℤ) = m * (11 + 12 * m + 4 * m ^ 2) := fun m h => by
+    exact_mod_cast closed_form m h
+  have c5 := c (k + 5) (by omega)
+  have c4 := c (k + 4) (by omega)
+  have c3 := c (k + 3) (by omega)
+  have c2 := c (k + 2) (by omega)
+  have c1 := c (k + 1) (by omega)
+  push_cast at c5 c4 c3 c2 c1
   linarith
 
-/-- Barker's g.f. with the denominator cleared: `A(x) (1-x)^4 = 1 + 5x + 4x^2 - 3x^3 + x^4`. -/
 theorem gf : mk (fun n => (a n : ℤ)) * (1 - X) ^ 4 =
     (1 + 5 * X + 4 * X ^ 2 - 3 * X ^ 3 + X ^ 4 : PowerSeries ℤ) := by
-  set A : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hA
-  have h4 : (C (4 : ℤ) : PowerSeries ℤ) = 4 := map_ofNat C 4
-  have h6 : (C (6 : ℤ) : PowerSeries ℤ) = 6 := map_ofNat C 6
-  have h5 : (C (5 : ℤ) : PowerSeries ℤ) = 5 := map_ofNat C 5
-  have h3 : (C (3 : ℤ) : PowerSeries ℤ) = 3 := map_ofNat C 3
-  have hD : A * (1 - X) ^ 4 =
-      A - C 4 * (A * X ^ 1) + C 6 * (A * X ^ 2) - C 4 * (A * X ^ 3) + A * X ^ 4 := by
-    rw [h4, h6]; ring
-  have hN : (1 + 5 * X + 4 * X ^ 2 - 3 * X ^ 3 + X ^ 4 : PowerSeries ℤ) =
-      1 + C 5 * X ^ 1 + C 4 * X ^ 2 - C 3 * X ^ 3 + X ^ 4 := by
-    rw [h5, h4, h3]; ring
-  rw [hD, hN]
-  ext n
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', hA, coeff_mk, coeff_one,
-    coeff_X_pow, coeff_C]
-  rcases Nat.lt_or_ge n 5 with h | h
-  · have v0 : a 0 = 1 := by simp [a, on_small.1]
-    have v1 : a 1 = 9 := by simp [a, Finset.sum_range_succ, on_small.1, on_small.2]
-    have v2 : a 2 = 34 := by
-      have := closed_form 2 (by norm_num); norm_num at this; omega
-    have v3 : a 3 = 83 := by
-      have := closed_form 3 (by norm_num); norm_num at this; omega
-    have v4 : a 4 = 164 := by
-      have := closed_form 4 (by norm_num); norm_num at this; omega
-    interval_cases n
-    · simp only [v0]; norm_num
-    · simp only [v0, v1]; norm_num
-    · simp only [v0, v1, v2]; norm_num
-    · simp only [v0, v1, v2, v3]; norm_num
-    · simp only [v0, v1, v2, v3, v4]; norm_num
-  · have r := recurrence n (by omega)
-    simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega,
-      show 4 ≤ n by omega, if_true, show n ≠ 0 by omega, show n ≠ 1 by omega,
-      show n ≠ 2 by omega, show n ≠ 3 by omega, show n ≠ 4 by omega, show n - 1 ≠ 0 by omega,
-      show n - 2 ≠ 0 by omega, show n - 3 ≠ 0 by omega, show n - 4 ≠ 0 by omega, if_false]
-    linear_combination r
+  have hr : ∀ m, (a (m + 5) : ℤ) = 4 * a (m + 4) - 6 * a (m + 3) + 4 * a (m + 2) - a (m + 1) :=
+    fun m => by simpa using recurrence (m + 5) (by omega)
+  have v0 : a 0 = 1 := by simp [a, on_small.1]
+  have v1 : a 1 = 9 := by simp [a, Finset.sum_range_succ, on_small.1, on_small.2]
+  have v2 : a 2 = 34 := by have := closed_form 2 (by norm_num); norm_num at this; omega
+  have v3 : a 3 = 83 := by have := closed_form 3 (by norm_num); norm_num at this; omega
+  have v4 : a 4 = 164 := by have := closed_form 4 (by norm_num); norm_num at this; omega
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : ℤ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
+    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
+  ext k
+  rw [show ∀ g : ℤ⟦X⟧, g * (1 - X) ^ 4 = g - 4 * (g * X ^ 1) + 6 * (g * X ^ 2) - 4 * (g * X ^ 3) + g * X ^ 4 by
+    intro; ring]
+  rcases Nat.lt_or_ge k 5 with h | h
+  · interval_cases k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, v0, v1, v2, v3, v4,
+      -coeff_zero_eq_constantCoeff] <;> norm_num
+  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 5 := ⟨k - 5, by omega⟩
+    simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, hr, -coeff_zero_eq_constantCoeff] <;> ring
 
 end OMA.S_oeis_a273744
 

@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_261128
-import Mathlib
 
-open OMA.S_mo_261128
 
 theorem OMA.solution : type_of% @OMA.S_mo_261128.main := by
   refine ⟨by decide, by decide, Or.inr (Or.inr (Or.inl ⟨?_, ?_⟩)), by decide, by decide,
