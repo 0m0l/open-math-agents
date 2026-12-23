@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a193655
 
-open PowerSeries
+open PowerSeries Nat Finset
+
+abbrev ser (a : ℕ → ℕ) : PowerSeries ℚ := PowerSeries.mk fun n => (a n : ℚ)
 
 -- Problem: A193655: Q-residue of the triangle p(n,k)=floor(1/2+(n+1)/(n+k+2)/2), 0<=k<=n, where Q is the triangular array (t(i,j)) given by t(i,j)=1.  (See Comments.)
 -- Upstream: formal-conjectures statements/oeis-a193655.lean:0 (declaration OMA.S_oeis_a193655.main)
@@ -17,81 +19,81 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
   have hrs : ∀ m : ℕ, ((r (m + 1) : ℕ) : ℚ) = 2 ^ m := by
     intro m
     simp [r]
-  have Ta : ∀ n : ℕ, ∑ k ∈ Finset.range (n + 1), ((r (n - k) : ℕ) : ℚ) = 2 ^ n := by
+  have Ta : ∀ n : ℕ, ∑ k ∈ range (n + 1), ((r (n - k) : ℕ) : ℚ) = 2 ^ n := by
     intro n
     induction n with
     | zero => simp [r]
     | succ n ih =>
-      rw [Finset.sum_range_succ']
-      have e : ∀ k ∈ Finset.range (n + 1),
+      rw [sum_range_succ']
+      have e : ∀ k ∈ range (n + 1),
           ((r (n + 1 - (k + 1)) : ℕ) : ℚ) = ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        rw [Nat.add_sub_add_right]
-      rw [Finset.sum_congr rfl e, ih, Nat.sub_zero, hrs n]
+        congr 2 <;> omega
+      rw [sum_congr rfl e, ih, Nat.sub_zero, hrs n]
       ring
-  have Tb : ∀ n : ℕ, ∑ k ∈ Finset.range (n + 1), (k : ℚ) * ((r (n - k) : ℕ) : ℚ) =
+  have Tb : ∀ n : ℕ, ∑ k ∈ range (n + 1), (k : ℚ) * ((r (n - k) : ℕ) : ℚ) =
       2 ^ n - 1 := by
     intro n
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [Finset.sum_range_succ']
-      have e : ∀ k ∈ Finset.range (n + 1),
+      rw [sum_range_succ']
+      have e : ∀ k ∈ range (n + 1),
           ((k + 1 : ℕ) : ℚ) * ((r (n + 1 - (k + 1)) : ℕ) : ℚ) =
             (k : ℚ) * ((r (n - k) : ℕ) : ℚ) + ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        rw [Nat.add_sub_add_right]
+        rw [show n + 1 - (k + 1) = n - k by omega]
         push_cast
         ring
-      rw [Finset.sum_congr rfl e, Finset.sum_add_distrib, ih, Ta n, Nat.cast_zero, zero_mul]
+      rw [sum_congr rfl e, sum_add_distrib, ih, Ta n, cast_zero, zero_mul]
       ring
   have mod1 : ∀ k : ℕ, (((k + 1) % 2 : ℕ) : ℚ) = 1 - ((k % 2 : ℕ) : ℚ) := by
     intro k
-    rcases Nat.mod_two_eq_zero_or_one k with h | h
+    rcases mod_two_eq_zero_or_one k with h | h
     · rw [h, show (k + 1) % 2 = 1 by omega]
       norm_num
     · rw [h, show (k + 1) % 2 = 0 by omega]
       norm_num
-  have Tc : ∀ n : ℕ, ∑ k ∈ Finset.range (n + 1), ((k % 2 : ℕ) : ℚ) * ((r (n - k) : ℕ) : ℚ) =
+  have Tc : ∀ n : ℕ, ∑ k ∈ range (n + 1), ((k % 2 : ℕ) : ℚ) * ((r (n - k) : ℕ) : ℚ) =
       (2 ^ n - (-1) ^ n) / 3 := by
     intro n
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [Finset.sum_range_succ']
-      have e : ∀ k ∈ Finset.range (n + 1),
+      rw [sum_range_succ']
+      have e : ∀ k ∈ range (n + 1),
           (((k + 1) % 2 : ℕ) : ℚ) * ((r (n + 1 - (k + 1)) : ℕ) : ℚ) =
             ((r (n - k) : ℕ) : ℚ) - ((k % 2 : ℕ) : ℚ) * ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        rw [Nat.add_sub_add_right, mod1 k]
+        rw [show n + 1 - (k + 1) = n - k by omega, mod1 k]
         ring
-      rw [Finset.sum_congr rfl e, Finset.sum_sub_distrib, ih, Ta n, Nat.zero_mod, Nat.cast_zero,
+      rw [sum_congr rfl e, sum_sub_distrib, ih, Ta n, zero_mod, cast_zero,
         zero_mul]
       ring
-  have E : ∀ n : ℕ, ∑ k ∈ Finset.range (n + 1),
+  have E : ∀ n : ℕ, ∑ k ∈ range (n + 1),
       ((((n + 1) * (n + k + 2)) % 2 : ℕ) : ℚ) * ((r (n - k) : ℕ) : ℚ) =
         (1 + (-1) ^ n) * (2 ^ n - 1) / 6 := by
     intro n
     obtain ⟨t, rfl | rfl⟩ : ∃ t, n = 2 * t ∨ n = 2 * t + 1 := ⟨n / 2, by omega⟩
-    · have e : ∀ k ∈ Finset.range (2 * t + 1),
+    · have e : ∀ k ∈ range (2 * t + 1),
           ((((2 * t + 1) * (2 * t + k + 2)) % 2 : ℕ) : ℚ) * ((r (2 * t - k) : ℕ) : ℚ) =
             ((k % 2 : ℕ) : ℚ) * ((r (2 * t - k) : ℕ) : ℚ) := by
         intro k _
-        rw [Nat.mul_mod, show (2 * t + 1) % 2 = 1 by omega,
-          show (2 * t + k + 2) % 2 = k % 2 by omega, one_mul, Nat.mod_mod]
-      rw [Finset.sum_congr rfl e, Tc (2 * t)]
+        rw [mul_mod, show (2 * t + 1) % 2 = 1 by omega,
+          show (2 * t + k + 2) % 2 = k % 2 by omega, one_mul, mod_mod]
+      rw [sum_congr rfl e, Tc (2 * t)]
       have h1 : ((-1 : ℚ)) ^ (2 * t) = 1 := by
         rw [pow_mul]
         norm_num
       rw [h1]
       ring
-    · have e : ∀ k ∈ Finset.range (2 * t + 1 + 1),
+    · have e : ∀ k ∈ range (2 * t + 1 + 1),
           ((((2 * t + 1 + 1) * (2 * t + 1 + k + 2)) % 2 : ℕ) : ℚ) *
             ((r (2 * t + 1 - k) : ℕ) : ℚ) = 0 := by
         intro k _
-        rw [Nat.mul_mod, show (2 * t + 1 + 1) % 2 = 0 by omega, zero_mul, Nat.zero_mod,
-          Nat.cast_zero, zero_mul]
-      rw [Finset.sum_congr rfl e, Finset.sum_const_zero]
+        rw [mul_mod, show (2 * t + 1 + 1) % 2 = 0 by omega, zero_mul, zero_mod,
+          cast_zero, zero_mul]
+      rw [sum_congr rfl e, sum_const_zero]
       have h1 : ((-1 : ℚ)) ^ (2 * t + 1) = -1 := by
         rw [pow_succ, pow_mul]
         norm_num
@@ -109,15 +111,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
   have vq : ∀ n : ℕ, (a n : ℚ) = ((n : ℚ) + 1) * (((n : ℚ) + 3) * 2 ^ n - 1) / 2 +
       (1 + (-1) ^ n) * (2 ^ n - 1) / 12 := by
     intro n
-    have h2 : 2 * (a n : ℚ) = ∑ k ∈ Finset.range (n + 1),
+    have h2 : 2 * (a n : ℚ) = ∑ k ∈ range (n + 1),
         (((n : ℚ) + 1) * ((n : ℚ) + 2) * ((r (n - k) : ℕ) : ℚ) +
           ((n : ℚ) + 1) * ((k : ℚ) * ((r (n - k) : ℕ) : ℚ)) +
           ((((n + 1) * (n + k + 2)) % 2 : ℕ) : ℚ) * ((r (n - k) : ℕ) : ℚ)) := by
-      simp only [a, Nat.cast_sum, Nat.cast_mul]
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
+      simp only [a, cast_sum, cast_mul]
+      rw [mul_sum]
+      refine sum_congr rfl fun k _ => ?_
       linear_combination ((r (n - k) : ℕ) : ℚ) * pt n k
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
+    rw [sum_add_distrib, sum_add_distrib, ← mul_sum, ← mul_sum,
       Ta n, Tb n, E n] at h2
     linear_combination h2 / 2
   have hrec : ∀ k : ℕ, -(a (k + 7) : ℚ) + 5 * (a (k + 6) : ℚ) - 3 * (a (k + 5) : ℚ) -
@@ -126,22 +128,22 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
     rw [vq (k + 7), vq (k + 6), vq (k + 5), vq (k + 4), vq (k + 3), vq (k + 1), vq k]
     push_cast
     ring
-  have e1 : mk (fun n => (a n : ℚ)) *
+  have e1 : ser a *
       ((1 + X) * (2 * X + 1) * (X - 1) ^ 2 *
         (2 * X - 1) ^ 3) =
       (C : ℚ →+* PowerSeries ℚ) 5 *
-          (mk (fun n => (a n : ℚ)) * X ^ 1)
+          (ser a * X ^ 1)
         + (C : ℚ →+* PowerSeries ℚ) 36 *
-          (mk (fun n => (a n : ℚ)) * X ^ 4)
+          (ser a * X ^ 4)
         + (C : ℚ →+* PowerSeries ℚ) 16 *
-          (mk (fun n => (a n : ℚ)) * X ^ 7)
-        - mk (fun n => (a n : ℚ))
+          (ser a * X ^ 7)
+        - ser a
         - (C : ℚ →+* PowerSeries ℚ) 3 *
-          (mk (fun n => (a n : ℚ)) * X ^ 2)
+          (ser a * X ^ 2)
         - (C : ℚ →+* PowerSeries ℚ) 21 *
-          (mk (fun n => (a n : ℚ)) * X ^ 3)
+          (ser a * X ^ 3)
         - (C : ℚ →+* PowerSeries ℚ) 32 *
-          (mk (fun n => (a n : ℚ)) * X ^ 6) := by
+          (ser a * X ^ 6) := by
     simp only [map_ofNat]
     ring
   have e2 : (-1 - 2 * X + 3 * X ^ 2 + 9 * X ^ 3 -
@@ -159,7 +161,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
     coeff_mk, coeff_mul_C, coeff_X_pow,
     coeff_one]
-  rcases Nat.lt_or_ge m 7 with hm | hm
+  rcases lt_or_ge m 7 with hm | hm
   · interval_cases m <;> norm_num [vq]
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 7 ≤ m)
     simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]

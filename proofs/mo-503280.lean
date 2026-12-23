@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_503280
 import Mathlib
+open Real
 
 namespace OMA.S_mo_503280
 
@@ -158,72 +159,72 @@ lemma E_nonneg (n : ℕ) : 0 ≤ E n := by
   positivity
 
 lemma E_bound (n : ℕ) (hn : 3 ≤ n) :
-    E n / Real.log n ≤ (Real.sqrt 10 + 3) / Real.sqrt (Real.log n) := by
+    E n / log n ≤ (√ 10 + 3) / √ (log n) := by
   have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hlog1 : 1 ≤ Real.log n := by
-    have : Real.exp 1 ≤ n := by
-      have := Real.exp_one_lt_d9
+  have hlog1 : 1 ≤ log n := by
+    have : exp 1 ≤ n := by
+      have := exp_one_lt_d9
       linarith
-    calc (1 : ℝ) = Real.log (Real.exp 1) := (Real.log_exp 1).symm
-      _ ≤ Real.log n := Real.log_le_log (Real.exp_pos 1) this
-  set L := Real.log ((n : ℝ) + 1) with hL
-  have hLpos : 0 < L := Real.log_pos (by linarith)
-  have hL2 : L ≤ 2 * Real.log n := by
-    have : Real.log ((n : ℝ) ^ 2) = 2 * Real.log n := by
-      rw [Real.log_pow]; norm_num
+    calc (1 : ℝ) = log (exp 1) := (log_exp 1).symm
+      _ ≤ log n := log_le_log (exp_pos 1) this
+  set L := log ((n : ℝ) + 1) with hL
+  have hLpos : 0 < L := log_pos (by linarith)
+  have hL2 : L ≤ 2 * log n := by
+    have : log ((n : ℝ) ^ 2) = 2 * log n := by
+      rw [log_pow]; norm_num
     rw [← this]
-    apply Real.log_le_log (by linarith)
+    apply log_le_log (by linarith)
     nlinarith
-  set k := ⌈Real.sqrt (5 * L)⌉₊ with hk
-  have hk1 : Real.sqrt (5 * L) ≤ k := Nat.le_ceil _
-  have hk2 : (k : ℝ) < Real.sqrt (5 * L) + 1 := Nat.ceil_lt_add_one (Real.sqrt_nonneg _)
+  set k := ⌈√ (5 * L)⌉₊ with hk
+  have hk1 : √ (5 * L) ≤ k := Nat.le_ceil _
+  have hk2 : (k : ℝ) < √ (5 * L) + 1 := Nat.ceil_lt_add_one (sqrt_nonneg _)
   have hk3 : 5 * L ≤ (k : ℝ) ^ 2 := by
-    have := Real.sq_sqrt (show (0 : ℝ) ≤ 5 * L by positivity)
-    nlinarith [Real.sqrt_nonneg (5 * L)]
+    have := sq_sqrt (show (0 : ℝ) ≤ 5 * L by positivity)
+    nlinarith [sqrt_nonneg (5 * L)]
   have hpow : (n + 1) ^ 3 ≤ 2 ^ (k ^ 2) := by
     have h2 : ((n : ℝ) + 1) ^ 3 ≤ (2 : ℝ) ^ (k ^ 2) := by
-      have e1 : ((n : ℝ) + 1) ^ 3 = Real.exp (3 * L) := by
-        rw [hL, mul_comm, Real.exp_mul, Real.exp_log (by linarith)]
+      have e1 : ((n : ℝ) + 1) ^ 3 = exp (3 * L) := by
+        rw [hL, mul_comm, exp_mul, exp_log (by linarith)]
         norm_num
-      have e2 : (2 : ℝ) ^ (k ^ 2) = Real.exp (((k : ℝ) ^ 2) * Real.log 2) := by
-        rw [mul_comm, Real.exp_mul, Real.exp_log (by norm_num)]
+      have e2 : (2 : ℝ) ^ (k ^ 2) = exp (((k : ℝ) ^ 2) * log 2) := by
+        rw [mul_comm, exp_mul, exp_log (by norm_num)]
         norm_cast
       rw [e1, e2]
-      apply Real.exp_le_exp.mpr
-      have := Real.log_two_gt_d9
+      apply exp_le_exp.mpr
+      have := log_two_gt_d9
       nlinarith
     exact_mod_cast h2
   have hE := E_le n k hpow
-  have hs : Real.sqrt (5 * L) ≤ Real.sqrt 10 * Real.sqrt (Real.log n) := by
-    rw [← Real.sqrt_mul (by norm_num)]
-    apply Real.sqrt_le_sqrt
+  have hs : √ (5 * L) ≤ √ 10 * √ (log n) := by
+    rw [← sqrt_mul (by norm_num)]
+    apply sqrt_le_sqrt
     linarith
-  have hsq1 : 1 ≤ Real.sqrt (Real.log n) := by
-    rw [show (1 : ℝ) = Real.sqrt 1 by simp]
-    exact Real.sqrt_le_sqrt hlog1
-  have hEn : E n ≤ (Real.sqrt 10 + 3) * Real.sqrt (Real.log n) := by
-    have : (0 : ℝ) ≤ Real.sqrt 10 := Real.sqrt_nonneg _
+  have hsq1 : 1 ≤ √ (log n) := by
+    rw [show (1 : ℝ) = √ 1 by simp]
+    exact sqrt_le_sqrt hlog1
+  have hEn : E n ≤ (√ 10 + 3) * √ (log n) := by
+    have : (0 : ℝ) ≤ √ 10 := sqrt_nonneg _
     nlinarith
-  have hsqpos : 0 < Real.sqrt (Real.log n) := by linarith
-  have hlogeq : Real.log n = Real.sqrt (Real.log n) * Real.sqrt (Real.log n) :=
-    (Real.mul_self_sqrt (by linarith)).symm
+  have hsqpos : 0 < √ (log n) := by linarith
+  have hlogeq : log n = √ (log n) * √ (log n) :=
+    (mul_self_sqrt (by linarith)).symm
   rw [div_le_div_iff₀ (by linarith) hsqpos]
-  calc E n * Real.sqrt (Real.log n)
-      ≤ (Real.sqrt 10 + 3) * Real.sqrt (Real.log n) * Real.sqrt (Real.log n) :=
+  calc E n * √ (log n)
+      ≤ (√ 10 + 3) * √ (log n) * √ (log n) :=
         mul_le_mul_of_nonneg_right hEn hsqpos.le
-    _ = (Real.sqrt 10 + 3) * Real.log n := by rw [mul_assoc, ← hlogeq]
+    _ = (√ 10 + 3) * log n := by rw [mul_assoc, ← hlogeq]
 
 end OMA.S_mo_503280
 
 theorem OMA.solution : type_of% @OMA.S_mo_503280.main := by
   apply Filter.Tendsto.limsup_eq
-  have hg : Filter.Tendsto (fun n : ℕ => (Real.sqrt 10 + 3) / Real.sqrt (Real.log n))
+  have hg : Filter.Tendsto (fun n : ℕ => (√ 10 + 3) / √ (log n))
       Filter.atTop (nhds 0) :=
     Filter.Tendsto.div_atTop tendsto_const_nhds
-      (Real.tendsto_sqrt_atTop.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop))
+      (tendsto_sqrt_atTop.comp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop))
   refine squeeze_zero' ?_ ?_ hg
   · filter_upwards [Filter.eventually_ge_atTop 1] with n hn
     apply div_nonneg (OMA.S_mo_503280.E_nonneg n)
-    exact Real.log_nonneg (by exact_mod_cast hn)
+    exact log_nonneg (by exact_mod_cast hn)
   · filter_upwards [Filter.eventually_ge_atTop 3] with n hn
     exact OMA.S_mo_503280.E_bound n hn

@@ -5,18 +5,10 @@ import OMAReductions.R_BurningNumberConjecture_burning_number_conjecture_R3
 theorem OMA.solution :
     OMA.R_BurningNumberConjecture_burning_number_conjecture_R3.H1 := by
   intro h V _ G hG
-  let N := Fintype.card V
   refine (h G hG).trans ?_
   rw [Nat.add_one_le_ceil_iff]
-  have hpos : 0 < N := Fintype.card_pos_iff.mpr hG.nonempty
-  have hsq : Nat.sqrt (N - 1) ^ 2 < N := by
-    have hle : Nat.sqrt (N - 1) ^ 2 ≤ N - 1 :=
-      Nat.sqrt_le' (N - 1)
-    omega
-  have hsqR : (Nat.sqrt (N - 1) : ℝ) ^ 2 < (N : ℝ) := by
-    exact_mod_cast hsq
-  have hsqrt_sq : Real.sqrt (N : ℝ) ^ 2 = (N : ℝ) :=
-    Real.sq_sqrt (Nat.cast_nonneg _)
-  have hsqrt_nn : 0 ≤ Real.sqrt (N : ℝ) := Real.sqrt_nonneg _
-  have hs_nn : 0 ≤ (Nat.sqrt (N - 1) : ℝ) := Nat.cast_nonneg _
-  nlinarith
+  have := Fintype.card_pos_iff.2 hG.nonempty
+  generalize Fintype.card V = n at this ⊢
+  have := Nat.sqrt_le' (n - 1)
+  have : ((n - 1).sqrt : ℝ) ^ 2 < n := by exact_mod_cast (by omega : (n - 1).sqrt ^ 2 < n)
+  nlinarith [Real.sq_sqrt n.cast_nonneg, Real.sqrt_nonneg n, (Nat.cast_nonneg (n - 1).sqrt : (0 : ℝ) ≤ _)]

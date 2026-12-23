@@ -35,22 +35,33 @@ concurrency:
 jobs:
   merge:
     # a workflow_run of a skipped or failed check has nothing to merge; the schedule still re-triggers skipped ones
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.repository == 'lefttosolve2/open-math-agents' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          path: base
-          persist-credentials: false
-          # cone mode takes directories: .github/workflows also brings the files directly in .github (the switch
-          # .github/physics-merge) and physics-check.yml, whose gate decides whether a re-trigger can run
-          sparse-checkout: |
-            tools
-            content/physics
-            evidence/physics
-            .github/workflows
+      # Main only, read by main's script and repeated while GitHub refuses it (HTTP 429: 10 of 21 passes ended here on
+      # 22 Dec). Only this read is repeated. The steps after it write (merges, results.json, comments, labels, close and
+      # reopen): they run once, after a complete read, and not at all when this step fails, which turns the run red.
+      # (The patterns are those of a checkout of tools, content/physics, evidence/physics and .github/workflows: with the
+      # files, not the folders, of the root and of each folder above them. .github/workflows brings the switch
+      # .github/physics-merge and physics-check.yml, whose gate decides whether a re-trigger can run.)
+      - name: Main's files (base), read as many times as GitHub refuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api() { curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - "$@" <<< "header = \"Authorization: Bearer $GH_TOKEN\""; }
+          main=$(api -H "Accept: application/vnd.github.sha" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/main")
+          [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
+          api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
+          mkdir base
+          (cd base && PATTERNS=$'/*\n!/*/\n/tools/\n/content/\n!/content/*/\n/content/physics/\n/evidence/\n!/evidence/*/\n/evidence/physics/\n/.github/\n!/.github/*/\n/.github/workflows/' \
+            bash "$RUNNER_TEMP/read_tree.sh" sparse "$main")
+          # (without the switch's file the tool would say "off" and end green, as with nothing to merge)
+          for f in .github/physics-merge .github/workflows/physics-check.yml tools/physics_merge.py content/physics/results.json; do
+            [[ -s base/$f ]] || { echo "::error::$f is missing from main's files: nothing was decided"; exit 1; }
+          done
       - name: App token (optional)
         id: app
         env:
