@@ -2795,11 +2795,29 @@ lemma primrec_gatherCodes : Primrec₂ gatherCodes := by
   exact Primrec.list_foldl Primrec.snd (Primrec.const []) hstep
 def memRow (rel : List (List ℕ)) (row : List ℕ) : Bool :=
   rel.any (fun r => decide (r = row))
+lemma primrec_list_any {α β : Type} [Primcodable α] [Primcodable β] {f : α→List β} {g : α→β→Bool} (hf : Primrec f) (hg : Primrec₂ g) : Primrec (fun a => (f a).any (g a)) := by
+  have hs : Primrec₂ (fun (a : α) (s : Bool×β) => s.1 || g a s.2) :=
+    primrec_or (Primrec.fst.comp Primrec.snd) (hg.comp Primrec.fst (Primrec.snd.comp Primrec.snd))
+  exact (Primrec.list_foldl hf (Primrec.const false) hs).of_eq fun a => by
+    have : ∀ (l : List β) (c : Bool), l.foldl (fun b x => b || g a x) c = (c || l.any (g a)) := by
+      intro l;induction l with
+      | nil => intro c;simp
+      | cons x xs ih => intro c;simp [ih,Bool.or_assoc]
+    simp [this]
+lemma primrec_list_all {α β : Type} [Primcodable α] [Primcodable β] {f : α→List β} {g : α→β→Bool} (hf : Primrec f) (hg : Primrec₂ g) : Primrec (fun a => (f a).all (g a)) := by
+  have hs : Primrec₂ (fun (a : α) (s : Bool×β) => s.1 && g a s.2) :=
+    primrec_and (Primrec.fst.comp Primrec.snd) (hg.comp Primrec.fst (Primrec.snd.comp Primrec.snd))
+  exact (Primrec.list_foldl hf (Primrec.const true) hs).of_eq fun a => by
+    have : ∀ (l : List β) (c : Bool), l.foldl (fun b x => b && g a x) c = (c && l.all (g a)) := by
+      intro l;induction l with
+      | nil => intro c;simp
+      | cons x xs ih => intro c;simp [ih,Bool.and_assoc]
+    simp [this]
 lemma primrec_memRow : Primrec₂ memRow := by
   unfold memRow
   have hpred : Primrec₂ (fun (p : List (List ℕ) × List ℕ) (r : List ℕ) => decide (r = p.2)) :=
     (Primrec.eq (α := List ℕ)).decide.comp Primrec.snd (Primrec.snd.comp Primrec.fst)
-  exact Primrec.list_any Primrec.fst hpred
+  exact primrec_list_any Primrec.fst hpred
 lemma memRow_eq_true {rel : List (List ℕ)} {row : List ℕ} :
     memRow rel row = true↔row ∈ rel := by
   simp only [memRow,List.any_eq_true,decide_eq_true_eq]
@@ -2823,7 +2841,7 @@ lemma primrec_list_mk5 {α : Type} [Primcodable α] {f1 f2 f3 f4 f5 : α→ℕ}
 lemma primrec_all_lt_range {α : Type} [Primcodable α] {fl : α→List ℕ} {fb : α→ℕ}
     (hl : Primrec fl) (hb : Primrec fb) :
     Primrec (fun a => (fl a).all (fun x => decide (x < fb a))) :=
-  Primrec.list_all hl (primrec_ltBool Primrec.snd (hb.comp Primrec.fst))
+  primrec_list_all hl (primrec_ltBool Primrec.snd (hb.comp Primrec.fst))
 def checkHasVarR (terms hasVarR : List (List ℕ)) : Bool :=
   hasVarR.all fun row =>
     let t := nthNat row 0
@@ -2873,13 +2891,13 @@ lemma primrec_checkHasVarR : Primrec₂ checkHasVarR := by
   have h1_any : Primrec (fun (p : (List (List ℕ) × List (List ℕ)) × List ℕ) =>
       ((nthList p.1.1 (nthNat p.2 0)).drop 2).any
         (fun a => memRow p.1.2 [a,nthNat p.2 1,1])) :=
-    Primrec.list_any hargs
+    primrec_list_any hargs
       (primrec_memRow.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))
         (primrec_list_mk3 Primrec.snd (hx.comp Primrec.fst) (Primrec.const 1)))
   have h1_all : Primrec (fun (p : (List (List ℕ) × List (List ℕ)) × List ℕ) =>
       ((nthList p.1.1 (nthNat p.2 0)).drop 2).all
         (fun a => memRow p.1.2 [a,nthNat p.2 1,0])) :=
-    Primrec.list_all hargs
+    primrec_list_all hargs
       (primrec_memRow.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))
         (primrec_list_mk3 Primrec.snd (hx.comp Primrec.fst) (Primrec.const 0)))
   have h1 : Primrec (fun (p : (List (List ℕ) × List (List ℕ)) × List ℕ) =>
@@ -2918,7 +2936,7 @@ lemma primrec_checkHasVarR : Primrec₂ checkHasVarR := by
             (primrec_and (primrec_eqBool (Primrec.list_length.comp hnode) (Primrec.const 2))
                          (primrec_eqBool hb (Primrec.const 0)))
             (Primrec.const false))))
-  exact Primrec.list_all Primrec.snd hbody
+  exact primrec_list_all Primrec.snd hbody
 end H1Comp
 namespace H1Comp
 def checkTSubstR (terms tSubstR : List (List ℕ)) : Bool :=
@@ -2980,7 +2998,7 @@ lemma primrec_checkTSubstR : Primrec₂ checkTSubstR := by
   have hall_zip : Primrec (fun (p : (List (List ℕ) × List (List ℕ)) × List ℕ) =>
       ((nthList p.1.1 (nthNat p.2 0)).drop 2 |>.zip ((nthList p.1.1 (nthNat p.2 3)).drop 2)).all
         (fun q => memRow p.1.2 [q.1,nthNat p.2 1,nthNat p.2 2,q.2])) :=
-    Primrec.list_all hzip
+    primrec_list_all hzip
       (primrec_memRow.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))
         (primrec_list_mk4 (Primrec.fst.comp Primrec.snd) (hx.comp Primrec.fst)
           (hu.comp Primrec.fst) (Primrec.snd.comp Primrec.snd)))
@@ -3004,7 +3022,7 @@ lemma primrec_checkTSubstR : Primrec₂ checkTSubstR := by
     (primrec_condBool (primrec_eqBool htag (Primrec.const 0)) h0
       (primrec_condBool (primrec_eqBool htag (Primrec.const 1)) h1
         (primrec_condBool (primrec_eqBool htag (Primrec.const 5)) h5_ts (Primrec.const false))))
-  exact Primrec.list_all Primrec.snd hbody
+  exact primrec_list_all Primrec.snd hbody
 def checkIsFreeR (forms hasVarR isFreeR : List (List ℕ)) : Bool :=
   isFreeR.all fun row =>
     let p := nthNat row 0
@@ -3421,7 +3439,7 @@ lemma primrec_checkHyps (c_T : Nat.Partrec.Code) :
         (primrec_ltBool hfi (Primrec.list_length.comp hfCodes)))
       (primrec_eqBool (primrec_nthNat' hfDepths hfi) (Primrec.const 1)))
     heval
-  exact Primrec.list_all (Primrec.fst.comp Primrec.snd) hbody
+  exact primrec_list_all (Primrec.fst.comp Primrec.snd) hbody
 lemma primrec_checkIsFreeR :
     Primrec (fun (a : List (List ℕ) × List (List ℕ) × List (List ℕ)) =>
       checkIsFreeR a.1 a.2.1 a.2.2) := by
@@ -3456,13 +3474,13 @@ lemma primrec_checkIsFreeR :
   have h2_any : Primrec (fun (q : (List (List ℕ) × List (List ℕ) × List (List ℕ)) × List ℕ) =>
       ((nthList q.1.1 (nthNat q.2 0)).drop 2).any
         (fun a => memRow q.1.2.1 [a,nthNat q.2 1,1])) :=
-    Primrec.list_any hargs
+    primrec_list_any hargs
       (primrec_memRow.comp (hhv.comp Primrec.fst)
         (primrec_list_mk3 Primrec.snd (hx.comp Primrec.fst) (Primrec.const 1)))
   have h2_all : Primrec (fun (q : (List (List ℕ) × List (List ℕ) × List (List ℕ)) × List ℕ) =>
       ((nthList q.1.1 (nthNat q.2 0)).drop 2).all
         (fun a => memRow q.1.2.1 [a,nthNat q.2 1,0])) :=
-    Primrec.list_all hargs
+    primrec_list_all hargs
       (primrec_memRow.comp (hhv.comp Primrec.fst)
         (primrec_list_mk3 Primrec.snd (hx.comp Primrec.fst) (Primrec.const 0)))
   have h2 := primrec_and (Primrec.nat_le.decide.comp (Primrec.const 2) hlen)
@@ -3491,7 +3509,7 @@ lemma primrec_checkIsFreeR :
           (primrec_condBool (primrec_eqBool htag (Primrec.const 3)) h3
             (primrec_condBool (primrec_eqBool htag (Primrec.const 4)) h4
               (Primrec.const false))))))
-  exact Primrec.list_all (Primrec.snd.comp Primrec.snd) hbody
+  exact primrec_list_all (Primrec.snd.comp Primrec.snd) hbody
 lemma primrec_checkFreeForR :
     Primrec (fun (a : List (List ℕ) × List (List ℕ) × List (List ℕ) × List (List ℕ)) =>
       checkFreeForR a.1 a.2.1 a.2.2.1 a.2.2.2) := by
@@ -3538,7 +3556,7 @@ lemma primrec_checkFreeForR :
           (primrec_condBool (primrec_eqBool htag (Primrec.const 3)) h3
             (primrec_condBool (primrec_eqBool htag (Primrec.const 4)) h4
               (Primrec.const false))))))
-  exact Primrec.list_all (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)) hbody
+  exact primrec_list_all (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)) hbody
 lemma primrec_checkFSubstR :
     Primrec (fun (a : List (List ℕ) × List (List ℕ) × List (List ℕ)) =>
       checkFSubstR a.1 a.2.1 a.2.2) := by
@@ -3580,7 +3598,7 @@ lemma primrec_checkFSubstR :
   have hall_zip : Primrec (fun (q : (List (List ℕ) × List (List ℕ) × List (List ℕ)) × List ℕ) =>
       ((nthList q.1.1 (nthNat q.2 0)).drop 2 |>.zip ((nthList q.1.1 (nthNat q.2 3)).drop 2)).all
         (fun r => memRow q.1.2.1 [r.1,nthNat q.2 1,nthNat q.2 2,r.2])) :=
-    Primrec.list_all hzip
+    primrec_list_all hzip
       (primrec_memRow.comp (hts.comp Primrec.fst)
         (primrec_list_mk4 (Primrec.fst.comp Primrec.snd) (hx.comp Primrec.fst)
           (hu.comp Primrec.fst) (Primrec.snd.comp Primrec.snd)))
@@ -3621,7 +3639,7 @@ lemma primrec_checkFSubstR :
           (primrec_condBool (primrec_eqBool htag (Primrec.const 3)) h3
             (primrec_condBool (primrec_eqBool htag (Primrec.const 4)) h4
               (Primrec.const false))))))
-  exact Primrec.list_all (Primrec.snd.comp Primrec.snd) hbody
+  exact primrec_list_all (Primrec.snd.comp Primrec.snd) hbody
 end H1Comp
 namespace H1Comp
 lemma primrec_checkTerms (funTbl : List (List ℕ)) :
@@ -3653,7 +3671,7 @@ lemma primrec_checkTerms (funTbl : List (List ℕ)) :
       if decide (nthNat q.1.2.2 q.2 = 0) then true
       else ((nthList q.1.1 q.2).drop 2).all (fun a => decide (nthNat q.1.2.2 a = nthNat q.1.2.2 q.2))) :=
     primrec_condBool (primrec_eqBool hd (Primrec.const 0)) (Primrec.const true)
-      (Primrec.list_all hargs
+      (primrec_list_all hargs
         (primrec_eqBool (primrec_nthNat' (htDepths.comp Primrec.fst) Primrec.snd)
                         (hd.comp Primrec.fst)))
   have hany_tbl : Primrec (fun (q : Q) =>
@@ -3665,7 +3683,7 @@ lemma primrec_checkTerms (funTbl : List (List ℕ)) :
           decide (nthList q.1.2.1 q.2 =
             [1,((nthList q.1.1 q.2).drop 2).length,nthNat row 1] ++
               gatherCodes q.1.2.1 ((nthList q.1.1 q.2).drop 2))))) :=
-    Primrec.list_any (Primrec.const funTbl)
+    primrec_list_any (Primrec.const funTbl)
       (primrec_and
         (primrec_and
           (primrec_and
@@ -3680,7 +3698,7 @@ lemma primrec_checkTerms (funTbl : List (List ℕ)) :
               (primrec_gatherCodes.comp (htCodes.comp Primrec.fst) (hargs.comp Primrec.fst))))))
   have hall_d' : Primrec (fun (q : Q) =>
       ((nthList q.1.1 q.2).drop 2).all (fun a => decide (nthNat q.1.2.2 a = nthNat q.1.2.2 q.2))) :=
-    Primrec.list_all hargs
+    primrec_list_all hargs
       (primrec_eqBool (primrec_nthNat' (htDepths.comp Primrec.fst) Primrec.snd)
                       (hd.comp Primrec.fst))
   have hany_tbl' : Primrec (fun (q : Q) =>
@@ -3691,7 +3709,7 @@ lemma primrec_checkTerms (funTbl : List (List ℕ)) :
         decide (nthList q.1.2.1 q.2 =
           [1,((nthList q.1.1 q.2).drop 2).length,nthNat row 1] ++
             gatherCodes q.1.2.1 ((nthList q.1.1 q.2).drop 2)))) :=
-    Primrec.list_any (Primrec.const funTbl)
+    primrec_list_any (Primrec.const funTbl)
       (primrec_and
         (primrec_and
           (primrec_and
@@ -3718,7 +3736,7 @@ lemma primrec_checkTerms (funTbl : List (List ℕ)) :
                       (Primrec.list_length.comp (Primrec.fst.comp Primrec.snd)))
       (primrec_eqBool (Primrec.list_length.comp Primrec.fst)
                       (Primrec.list_length.comp (Primrec.snd.comp Primrec.snd))))
-    (Primrec.list_all (Primrec.list_range.comp (Primrec.list_length.comp Primrec.fst)) hbody)
+    (primrec_list_all (Primrec.list_range.comp (Primrec.list_length.comp Primrec.fst)) hbody)
 lemma primrec_checkForms (relTbl : List (List ℕ)) :
     Primrec (fun (a : (List (List ℕ) × List (List ℕ) × List ℕ) × (List (List ℕ) × List (List ℕ) × List ℕ)) =>
       checkForms relTbl a.1.1 a.1.2.1 a.2.1 a.2.2.1 a.1.2.2 a.2.2.2) := by
@@ -3761,7 +3779,7 @@ lemma primrec_checkForms (relTbl : List (List ℕ)) :
       if decide (nthNat q.1.2.2.2 q.2 = 0) then true
       else ((nthList q.1.2.1 q.2).drop 2).all (fun a => decide (nthNat q.1.1.2.2 a = nthNat q.1.2.2.2 q.2))) :=
     primrec_condBool (primrec_eqBool hd (Primrec.const 0)) (Primrec.const true)
-      (Primrec.list_all hargs
+      (primrec_list_all hargs
         (primrec_eqBool (primrec_nthNat' (htDepths.comp Primrec.fst) Primrec.snd)
                         (hd.comp Primrec.fst)))
   have hany_tbl : Primrec (fun (q : Q) =>
@@ -3773,7 +3791,7 @@ lemma primrec_checkForms (relTbl : List (List ℕ)) :
           decide (nthList q.1.2.2.1 q.2 =
             [2,((nthList q.1.2.1 q.2).drop 2).length,nthNat row 1] ++
               gatherCodes q.1.1.2.1 ((nthList q.1.2.1 q.2).drop 2))))) :=
-    Primrec.list_any (Primrec.const relTbl)
+    primrec_list_any (Primrec.const relTbl)
       (primrec_and
         (primrec_and
           (primrec_and
@@ -3788,7 +3806,7 @@ lemma primrec_checkForms (relTbl : List (List ℕ)) :
               (primrec_gatherCodes.comp (htCodes.comp Primrec.fst) (hargs.comp Primrec.fst))))))
   have hall_d' : Primrec (fun (q : Q) =>
       ((nthList q.1.2.1 q.2).drop 2).all (fun a => decide (nthNat q.1.1.2.2 a = nthNat q.1.2.2.2 q.2))) :=
-    Primrec.list_all hargs
+    primrec_list_all hargs
       (primrec_eqBool (primrec_nthNat' (htDepths.comp Primrec.fst) Primrec.snd)
                       (hd.comp Primrec.fst))
   have hany_tbl' : Primrec (fun (q : Q) =>
@@ -3799,7 +3817,7 @@ lemma primrec_checkForms (relTbl : List (List ℕ)) :
         decide (nthList q.1.2.2.1 q.2 =
           [2,((nthList q.1.2.1 q.2).drop 2).length,nthNat row 1] ++
             gatherCodes q.1.1.2.1 ((nthList q.1.2.1 q.2).drop 2)))) :=
-    Primrec.list_any (Primrec.const relTbl)
+    primrec_list_any (Primrec.const relTbl)
       (primrec_and
         (primrec_and
           (primrec_and
@@ -3848,7 +3866,7 @@ lemma primrec_checkForms (relTbl : List (List ℕ)) :
                       (Primrec.list_length.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.snd))))
       (primrec_eqBool (Primrec.list_length.comp (Primrec.fst.comp Primrec.snd))
                       (Primrec.list_length.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)))))
-    (Primrec.list_all (Primrec.list_range.comp (Primrec.list_length.comp (Primrec.fst.comp Primrec.snd))) hbody)
+    (primrec_list_all (Primrec.list_range.comp (Primrec.list_length.comp (Primrec.fst.comp Primrec.snd))) hbody)
 end H1Comp
 namespace H1Comp
 abbrev ProofArg :=
@@ -3893,7 +3911,7 @@ lemma primrec_checkProofLines :
         decide (nthNat r 0 = nthNat q.1.1.2.2.2.2.2.2 q.2) ||
         memRow q.1.2 [nthNat r 0,nthNat q.1.1.2.2.2.2.2.2 q.2])) :=
     primrec_and (primrec_eqBool hjlen (Primrec.const 1))
-      (Primrec.list_any hhyps
+      (primrec_list_any hhyps
         (primrec_or
           (primrec_eqBool (primrec_nthNat' Primrec.snd (Primrec.const 0)) (hline.comp Primrec.fst))
           (primrec_memRow.comp (hfEqR.comp Primrec.fst)
@@ -4181,7 +4199,7 @@ lemma primrec_checkProofLines :
   exact primrec_and
     (primrec_eqBool (Primrec.list_length.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)))))))
                     (Primrec.list_length.comp (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))))))))
-    (Primrec.list_all
+    (primrec_list_all
       (Primrec.list_range.comp (Primrec.list_length.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))))))))
       hbody₂)
 lemma primrec_checkTEqR : Primrec₂ checkTEqR := by
@@ -4203,7 +4221,7 @@ lemma primrec_checkTEqR : Primrec₂ checkTEqR := by
   have hall_zip : Primrec (fun (p : Q) =>
       ((nthList p.1.1 (nthNat p.2 0)).drop 2 |>.zip ((nthList p.1.1 (nthNat p.2 1)).drop 2)).all
         (fun q => memRow p.1.2 [q.1,q.2])) :=
-    Primrec.list_all hzip
+    primrec_list_all hzip
       (primrec_memRow.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))
         (Primrec.list_cons.comp (Primrec.fst.comp Primrec.snd)
           (Primrec.list_cons.comp (Primrec.snd.comp Primrec.snd) (Primrec.const []))))
@@ -4228,7 +4246,7 @@ lemma primrec_checkTEqR : Primrec₂ checkTEqR := by
     (primrec_condBool (primrec_eqBool htag (Primrec.const 0)) h0
       (primrec_condBool (primrec_eqBool htag (Primrec.const 1)) h1
         (primrec_condBool (primrec_eqBool htag (Primrec.const 5)) h5_te (Primrec.const false))))
-  exact Primrec.list_all Primrec.snd hbody
+  exact primrec_list_all Primrec.snd hbody
 lemma primrec_checkFEqR :
     Primrec (fun (a : List (List ℕ) × List (List ℕ) × List (List ℕ)) =>
       checkFEqR a.1 a.2.1 a.2.2) := by
@@ -4262,7 +4280,7 @@ lemma primrec_checkFEqR :
   have hall_zip : Primrec (fun (q : Q) =>
       ((nthList q.1.1 (nthNat q.2 0)).drop 2 |>.zip ((nthList q.1.1 (nthNat q.2 1)).drop 2)).all
         (fun p => memRow q.1.2.1 [p.1,p.2])) :=
-    Primrec.list_all hzip
+    primrec_list_all hzip
       (primrec_memRow.comp (htEq.comp Primrec.fst)
         (Primrec.list_cons.comp (Primrec.fst.comp Primrec.snd)
           (Primrec.list_cons.comp (Primrec.snd.comp Primrec.snd) (Primrec.const []))))
@@ -4305,7 +4323,7 @@ lemma primrec_checkFEqR :
           (primrec_condBool (primrec_eqBool htag (Primrec.const 3)) h3
             (primrec_condBool (primrec_eqBool htag (Primrec.const 4)) h4
               (Primrec.const false))))))
-  exact Primrec.list_all (Primrec.snd.comp Primrec.snd) hbody
+  exact primrec_list_all (Primrec.snd.comp Primrec.snd) hbody
 abbrev Witness :=
   (List (List ℕ) × List (List ℕ) × List ℕ) ×
   (List (List ℕ) × List (List ℕ) × List ℕ) ×
@@ -4384,7 +4402,7 @@ lemma primrec_checkAllW (c_T : Nat.Partrec.Code) (funTbl relTbl : List (List ℕ
       p.2.2.2.2.2.2.2.2.2.2.2.1.any (fun l =>
         decide (l = p.2.2.2.2.2.2.2.2.2.2.2.2) ||
         memRow p.2.2.2.2.2.2.2.2.1.2 [p.2.2.2.2.2.2.2.2.2.2.2.2,l])) :=
-    Primrec.list_any hproofLines
+    primrec_list_any hproofLines
       (primrec_or
         (primrec_eqBool Primrec.snd (hgoalIdx.comp Primrec.fst))
         (primrec_memRow.comp (hfEqR.comp Primrec.fst)
@@ -4499,7 +4517,7 @@ lemma primrec_hasArityId (tbl : List (List ℕ)) :
         dsimp only
         cases decide (p.2.length = 3) <;> cases decide (p.2.getD 0 0 = p.1.1) <;>
         cases decide (p.2.getD 1 0 = p.1.2) <;> rfl
-  exact Primrec.list_any (Primrec.const tbl) hpred
+  exact H1Comp.primrec_list_any (Primrec.const tbl) hpred
 lemma primrec_stepV (funTbl relTbl : List (List ℕ)) :
     Primrec₂ (stepV funTbl relTbl) := by
   let Q := VState × ℕ
