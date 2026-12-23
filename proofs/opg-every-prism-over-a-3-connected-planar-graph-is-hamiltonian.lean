@@ -4575,227 +4575,59 @@ namespace PrismCounterexample.Gadget
 
 private def initial0 : List Edge := [(2, 4), (2, 3), (3, 5), (4, 6), (5, 7)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk0 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial0 14 = true := by
-  decide +kernel
-
 private def initial1 : List Edge := [(2, 4), (2, 3), (3, 5), (4, 5)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk1 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial1 14 = true := by
-  decide +kernel
 
 private def initial2 : List Edge := [(1, 3), (2, 4), (2, 3), (4, 5), (5, 7)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk2 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial2 14 = true := by
-  decide +kernel
-
 private def initial3 : List Edge := [(1, 9), (2, 4), (2, 3), (3, 5), (4, 6), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk3 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial3 14 = true := by
-  decide +kernel
 
 private def initial4 : List Edge := [(1, 9), (2, 4), (2, 3), (3, 5), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk4 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial4 14 = true := by
-  decide +kernel
-
 private def initial5 : List Edge := [(1, 3), (1, 9), (2, 4), (2, 3), (4, 5), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk5 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial5 14 = true := by
-  decide +kernel
 
 private def initial6 : List Edge := [(0, 2), (2, 3), (3, 5), (4, 6), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk6 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial6 14 = true := by
-  decide +kernel
-
 private def initial7 : List Edge := [(0, 2), (1, 3), (2, 4), (3, 5), (4, 6), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk7 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial7 14 = true := by
-  decide +kernel
 
 private def initial8 : List Edge := [(0, 2), (1, 3), (2, 4), (3, 5), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk8 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial8 14 = true := by
-  decide +kernel
-
 private def initial9 : List Edge := [(0, 2), (1, 3), (2, 3), (4, 6), (4, 5), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk9 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial9 14 = true := by
-  decide +kernel
 
 private def initial10 : List Edge := [(0, 2), (1, 9), (2, 3), (3, 5), (4, 6), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk10 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial10 14 = true := by
-  decide +kernel
-
 private def initial11 : List Edge := [(0, 2), (1, 3), (1, 9), (2, 4), (3, 5), (4, 6), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk11 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial11 14 = true := by
-  decide +kernel
 
 private def initial12 : List Edge := [(0, 2), (1, 3), (1, 9), (2, 4), (3, 5), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk12 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial12 14 = true := by
-  decide +kernel
-
 private def initial13 : List Edge := [(0, 2), (1, 3), (1, 9), (2, 3), (4, 6), (4, 5), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk13 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial13 14 = true := by
-  decide +kernel
 
 private def initial14 : List Edge := [(0, 8), (2, 4), (2, 3), (3, 5), (4, 6), (5, 7)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk14 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial14 14 = true := by
-  decide +kernel
-
 private def initial15 : List Edge := [(0, 8), (2, 4), (2, 3), (3, 5), (4, 5)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk15 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial15 14 = true := by
-  decide +kernel
 
 private def initial16 : List Edge := [(0, 8), (1, 3), (2, 4), (2, 3), (4, 5), (5, 7)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk16 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial16 14 = true := by
-  decide +kernel
-
 private def initial17 : List Edge := [(0, 8), (1, 9), (2, 4), (2, 3), (3, 5), (4, 6), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk17 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial17 14 = true := by
-  decide +kernel
 
 private def initial18 : List Edge := [(0, 8), (1, 9), (2, 4), (2, 3), (3, 5), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk18 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial18 14 = true := by
-  decide +kernel
-
 private def initial19 : List Edge := [(0, 8), (1, 3), (1, 9), (2, 4), (2, 3), (4, 5), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk19 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial19 14 = true := by
-  decide +kernel
 
 private def initial20 : List Edge := [(0, 2), (0, 8), (2, 3), (3, 5), (4, 6), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk20 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial20 14 = true := by
-  decide +kernel
-
 private def initial21 : List Edge := [(0, 2), (0, 8), (1, 3), (2, 4), (3, 5), (4, 6), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk21 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial21 14 = true := by
-  decide +kernel
 
 private def initial22 : List Edge := [(0, 2), (0, 8), (1, 3), (2, 4), (3, 5), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk22 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial22 14 = true := by
-  decide +kernel
-
 private def initial23 : List Edge := [(0, 2), (0, 8), (1, 3), (2, 3), (4, 6), (4, 5), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk23 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial23 14 = true := by
-  decide +kernel
 
 private def initial24 : List Edge := [(0, 2), (0, 8), (1, 9), (2, 3), (3, 5), (4, 6), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk24 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial24 14 = true := by
-  decide +kernel
-
 private def initial25 : List Edge := [(0, 2), (0, 8), (1, 3), (1, 9), (2, 4), (3, 5), (4, 6), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk25 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial25 14 = true := by
-  decide +kernel
 
 private def initial26 : List Edge := [(0, 2), (0, 8), (1, 3), (1, 9), (2, 4), (3, 5), (4, 5)]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk26 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial26 14 = true := by
-  decide +kernel
-
 private def initial27 : List Edge := [(0, 2), (0, 8), (1, 3), (1, 9), (2, 3), (4, 6), (4, 5), (5, 7)]
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem sideChunk27 :
-    X22 X14 (isPort 20) (X4 20 sideStates) 6 initial27 14 = true := by
-  decide +kernel
 
 private def sideInitials : List (List Edge) :=
  [initial0, initial1, initial2, initial3, initial4, initial5, initial6, initial7, initial8, initial9, initial10, initial11, initial12, initial13, initial14, initial15, initial16, initial17, initial18, initial19, initial20, initial21, initial22, initial23, initial24, initial25, initial26, initial27]
@@ -4804,6 +4636,8 @@ private theorem initials_complete :
     (X71 sideEdges (isPort 20) 0 [] 6).all sideInitials.contains = true := by
   decide +kernel
 
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
 theorem side_packed_certificate :
     check sideEdges (isPort 20) (X4 20 sideStates) 0 [] 20 = true := by
   rw [show 20 = 6+14 by decide, check_append, List.all_eq_true]
@@ -4813,34 +4647,7 @@ theorem side_packed_certificate :
   have hm : first ∈ sideInitials := List.contains_iff_mem.mp ht
   simp only [sideInitials, List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact sideChunk0
-  · exact sideChunk1
-  · exact sideChunk2
-  · exact sideChunk3
-  · exact sideChunk4
-  · exact sideChunk5
-  · exact sideChunk6
-  · exact sideChunk7
-  · exact sideChunk8
-  · exact sideChunk9
-  · exact sideChunk10
-  · exact sideChunk11
-  · exact sideChunk12
-  · exact sideChunk13
-  · exact sideChunk14
-  · exact sideChunk15
-  · exact sideChunk16
-  · exact sideChunk17
-  · exact sideChunk18
-  · exact sideChunk19
-  · exact sideChunk20
-  · exact sideChunk21
-  · exact sideChunk22
-  · exact sideChunk23
-  · exact sideChunk24
-  · exact sideChunk25
-  · exact sideChunk26
-  · exact sideChunk27
+  all_goals decide +kernel
 
 end PrismCounterexample.Gadget
 
@@ -4861,211 +4668,10 @@ theorem raw_parallel_mem {s t : Signature} (hs : s ∈ sideStates) (ht : t ∈ s
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-private theorem lineChunk0 : X19 ([0, 0, 2, 2], [0, 1, 2, 2]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk1 : X19 ([0, 1, 1, 2], [0, 1, 1, 1]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk2 : X19 ([0, 1, 2, 1], [0, 1, 1, 1]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk3 : X19 ([0, 2, 0, 2], [0, 1, 2, 1]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk4 : X19 ([0, 2, 1, 1], [0, 1, 1, 1]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk5 : X19 ([0, 2, 2, 0], [0, 1, 1, 3]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk6 : X19 ([0, 2, 2, 2], [0, 1, 1, 1]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk7 : X19 ([1, 0, 1, 2], [0, 1, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk8 : X19 ([1, 0, 2, 1], [0, 1, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk9 : X19 ([1, 1, 0, 2], [0, 0, 2, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk10 : X19 ([1, 1, 1, 1], [0, 1, 0, 1]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk11 : X19 ([1, 1, 1, 1], [0, 1, 1, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk12 : X19 ([1, 1, 2, 0], [0, 0, 0, 3]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk13 : X19 ([1, 1, 2, 2], [0, 0, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk14 : X19 ([1, 1, 2, 2], [0, 0, 2, 2]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk15 : X19 ([1, 2, 1, 2], [0, 0, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk16 : X19 ([1, 2, 1, 2], [0, 1, 0, 1]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk17 : X19 ([1, 2, 2, 1], [0, 0, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk18 : X19 ([1, 2, 2, 1], [0, 1, 1, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk19 : X19 ([2, 0, 0, 2], [0, 1, 2, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk20 : X19 ([2, 0, 1, 1], [0, 1, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk21 : X19 ([2, 0, 2, 0], [0, 1, 0, 3]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk22 : X19 ([2, 0, 2, 2], [0, 1, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk23 : X19 ([2, 1, 1, 2], [0, 0, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk24 : X19 ([2, 1, 1, 2], [0, 1, 1, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk25 : X19 ([2, 1, 2, 1], [0, 0, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk26 : X19 ([2, 1, 2, 1], [0, 1, 0, 1]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk27 : X19 ([2, 2, 0, 2], [0, 0, 2, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk28 : X19 ([2, 2, 1, 1], [0, 0, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk29 : X19 ([2, 2, 2, 0], [0, 0, 0, 3]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk30 : X19 ([2, 2, 2, 2], [0, 0, 0, 0]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk31 : X19 ([2, 2, 2, 2], [0, 0, 2, 2]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk32 : X19 ([2, 2, 2, 2], [0, 1, 0, 1]) = true := by
-  decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lineChunk33 : X19 ([2, 2, 2, 2], [0, 1, 1, 0]) = true := by
-  decide +kernel
-
 theorem checkLine_of_raw {j : Signature} (hj : j ∈ X58) : X19 j = true := by
   simp only [X58, List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact lineChunk0
-  · exact lineChunk1
-  · exact lineChunk2
-  · exact lineChunk3
-  · exact lineChunk4
-  · exact lineChunk5
-  · exact lineChunk6
-  · exact lineChunk7
-  · exact lineChunk8
-  · exact lineChunk9
-  · exact lineChunk10
-  · exact lineChunk11
-  · exact lineChunk12
-  · exact lineChunk13
-  · exact lineChunk14
-  · exact lineChunk15
-  · exact lineChunk16
-  · exact lineChunk17
-  · exact lineChunk18
-  · exact lineChunk19
-  · exact lineChunk20
-  · exact lineChunk21
-  · exact lineChunk22
-  · exact lineChunk23
-  · exact lineChunk24
-  · exact lineChunk25
-  · exact lineChunk26
-  · exact lineChunk27
-  · exact lineChunk28
-  · exact lineChunk29
-  · exact lineChunk30
-  · exact lineChunk31
-  · exact lineChunk32
-  · exact lineChunk33
+  all_goals decide +kernel
 
 theorem line_rejected {j₁ l₁ r₁ j₂ l₂ r₂ : Signature} {a b c d e : Bool}
     (hj₁ : j₁ ∈ X58) (hl₁ : l₁ ∈ X46) (hr₁ : r₁ ∈ cycleStates)

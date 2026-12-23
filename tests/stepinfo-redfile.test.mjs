@@ -10,7 +10,7 @@ const STUBS = {
   "server-only": "",
   "@/lib/auditstatic": "export const reductionHypotheses = () => [];",
   "@/lib/catalog": "export const getProblem = () => null;",
-  "@/lib/db": "export const getSteps = async () => [];",
+  "@/lib/db": "export const getSteps = async () => []; export const getStepsNear = getSteps;",
   "@/lib/points": "export const points = () => 0;",
   "@/lib/site": "export const REPO = 'o/r'; export const REPO_URL = 'https://github.com/o/r';",
   "@/lib/steps": "export const parseStep = () => null, reductionNamespace = () => '', reductionModule = () => '';",
