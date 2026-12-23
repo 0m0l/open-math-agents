@@ -1,7 +1,7 @@
+import OMAReductions.R_mo_483443_R2
 import Mathlib.Computability.RE
 import Mathlib.Computability.Primrec.List
 import Mathlib.ModelTheory.Satisfiability
-import OMAReductions.R_mo_483443_R2
 namespace H1Proof
 structure Sig where
   fArity : List ℕ
@@ -2108,7 +2108,7 @@ lemma bfToFForm_isSent {L : FirstOrder.Language.{0,0}}
     (relList : List (Σ k,L.Relations k))
     (φ : L.Sentence) : (bfToFForm funList relList φ).isSent :=
   fun x => bfToFForm_isFree_ge funList relList φ (Nat.zero_le x)
-@[reducible] noncomputable def structToFStruct {L : FirstOrder.Language.{0,0}}
+noncomputable def structToFStruct {L : FirstOrder.Language.{0,0}}
     (funList : List (Σ k,L.Functions k))
     (relList : List (Σ k,L.Relations k))
     (X : Type) [M : L.Structure X] [Inhabited X] : FStruct (mkSig funList relList) where
@@ -2289,7 +2289,7 @@ theorem entails_iff_prov {L : FirstOrder.Language.{0,0}}
       intro n ρ xs hxs t
       induction t with
       | var i =>
-          simp only [termToFTerm,Term.realize,FTerm.eval_var]
+          simp only [termToFTerm,Term.realize,FTerm.eval,structToFStruct]
           exact hxs i
       | func f args ih =>
           simp only [termToFTerm,FTerm.eval,Term.realize,structToFStruct]
@@ -2334,6 +2334,7 @@ theorem entails_iff_prov {L : FirstOrder.Language.{0,0}}
                 termToFTerm funList ((args i).relabel (Sum.elim Empty.elim id)))).getD j.val (default : N) =
                 (FTerm.eval (structToFStruct funList relList N) ρ
                   (termToFTerm funList ((args j).relabel (Sum.elim Empty.elim id)))) := by
+              dsimp only [structToFStruct]
               rw [List.getD_eq_getElem?_getD,List.getElem?_ofFn]
               simp only [j.isLt,dite_eq_left,Option.getD_some,Function.comp_apply]
             rw [hget,hT ρ xs hxs,Term.realize_relabel]
@@ -2843,7 +2844,6 @@ def checkHasVarR (terms hasVarR : List (List ℕ)) : Bool :=
     else false
 lemma primrec_checkHasVarR : Primrec₂ checkHasVarR := by
   unfold checkHasVarR
-  set_option linter.unusedVariables false in
   have ht : Primrec (fun (p : (List (List ℕ) × List (List ℕ)) × List ℕ) => nthNat p.2 0) :=
     primrec_nthNat' Primrec.snd (Primrec.const 0)
   have hx : Primrec (fun (p : (List (List ℕ) × List (List ℕ)) × List ℕ) => nthNat p.2 1) :=
