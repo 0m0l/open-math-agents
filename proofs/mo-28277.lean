@@ -1,727 +1,589 @@
 import OMAStatements.S_mo_28277
 
-open OMA.S_mo_28277
+open OMA.S_mo_28277 MvPolynomial
 
-namespace OMA.P_mo_28277
+namespace OMA.Aux28277
 
-open MvPolynomial
+/-- The weight of `d^alpha` on the monomial `x^e`. -/
+def wt {n : ℕ} (e α : Fin n →₀ ℕ) : ℕ := ∏ j, (e j).descFactorial (α j)
 
-lemma descFactorial_add (k b a : ℕ) :
-    k.descFactorial (b + a) = k.descFactorial b * (k - b).descFactorial a := by
-  induction a with
-  | zero => simp
-  | succ a ih =>
-    rw [← Nat.add_assoc, Nat.descFactorial_succ, Nat.descFactorial_succ, ih, Nat.sub_sub]
-    ring
+theorem coeff_dpow {n : ℕ} (α γ : Fin n →₀ ℕ) (f : MvPolynomial (Fin n) ℝ) :
+    coeff γ (dpow α f) = coeff (γ + α) f * (wt (γ + α) α : ℝ) := by
+  classical
+  unfold dpow wt
+  rw [coeff_sum]
+  have h : ∀ e ∈ f.support, coeff γ (if α ≤ e then monomial (e - α)
+      (coeff e f * ((∏ j, (e j).descFactorial (α j) : ℕ) : ℝ)) else 0 : MvPolynomial (Fin n) ℝ) =
+      if e = γ + α then coeff e f * ((∏ j, (e j).descFactorial (α j) : ℕ) : ℝ) else 0 := by
+    intro e _
+    by_cases hα : α ≤ e
+    · rw [if_pos hα, coeff_monomial]
+      by_cases he : e - α = γ
+      · have : e = γ + α := by rw [← he, tsub_add_cancel_of_le hα]
+        rw [if_pos he, if_pos this]
+      · have : e ≠ γ + α := by
+          intro h
+          apply he
+          rw [h, add_tsub_cancel_right]
+        rw [if_neg he, if_neg this]
+    · rw [if_neg hα, coeff_zero]
+      have : e ≠ γ + α := by
+        intro h
+        apply hα
+        rw [h]
+        exact le_add_self
+      rw [if_neg this]
+  rw [Finset.sum_congr rfl h, Finset.sum_ite_eq']
+  by_cases hm : γ + α ∈ f.support
+  · rw [if_pos hm]
+  · rw [if_neg hm]
+    rw [mem_support_iff, not_not] at hm
+    rw [hm, zero_mul]
 
-lemma dpow_eq_sum_subset {n : ℕ} {α : Fin n →₀ ℕ} {f : MvPolynomial (Fin n) ℝ}
-    {s : Finset (Fin n →₀ ℕ)} (hs : f.support ⊆ s) :
-    dpow α f = ∑ e ∈ s, if α ≤ e then
-      monomial (e - α) (coeff e f * ((∏ j, (e j).descFactorial (α j) : ℕ) : ℝ)) else 0 := by
-  unfold dpow
-  refine Finset.sum_subset hs fun e _ he => ?_
-  rw [MvPolynomial.notMem_support_iff] at he
-  simp [he]
+theorem wt_succ {n : ℕ} (e α : Fin n →₀ ℕ) (i : Fin n) :
+    wt e (α + Finsupp.single i 1) = (e i - α i) * wt e α := by
+  classical
+  unfold wt
+  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
+    ← Finset.mul_prod_erase Finset.univ (fun j => (e j).descFactorial (α j)) (Finset.mem_univ i)]
+  have h1 : ∏ j ∈ Finset.univ.erase i, (e j).descFactorial ((α + Finsupp.single i 1 : Fin n →₀ ℕ) j) =
+      ∏ j ∈ Finset.univ.erase i, (e j).descFactorial (α j) := by
+    apply Finset.prod_congr rfl
+    intro j hj
+    have : j ≠ i := Finset.ne_of_mem_erase hj
+    simp [Ne.symm this]
+  rw [h1]
+  have h2 : (e i).descFactorial ((α + Finsupp.single i 1 : Fin n →₀ ℕ) i) = (e i - α i) * (e i).descFactorial (α i) := by
+    simp [Nat.descFactorial_succ]
+  rw [h2]
+  ring
 
-lemma dpow_add_right {n : ℕ} (α : Fin n →₀ ℕ) (f g : MvPolynomial (Fin n) ℝ) :
+theorem wt_shift {n : ℕ} (e α : Fin n →₀ ℕ) (i : Fin n) :
+    wt (e + Finsupp.single i 1) α * (e i + 1 - α i) = (e i + 1) * wt e α := by
+  classical
+  unfold wt
+  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
+    ← Finset.mul_prod_erase Finset.univ (fun j => (e j).descFactorial (α j)) (Finset.mem_univ i)]
+  have h1 : ∏ j ∈ Finset.univ.erase i, ((e + Finsupp.single i 1 : Fin n →₀ ℕ) j).descFactorial (α j) =
+      ∏ j ∈ Finset.univ.erase i, (e j).descFactorial (α j) := by
+    apply Finset.prod_congr rfl
+    intro j hj
+    have : j ≠ i := Finset.ne_of_mem_erase hj
+    simp [Ne.symm this]
+  rw [h1]
+  have h2 : (e i + 1 - α i) * ((e + Finsupp.single i 1 : Fin n →₀ ℕ) i).descFactorial (α i)
+      = (e i + 1) * (e i).descFactorial (α i) := by
+    have := Nat.succ_descFactorial (e i) (α i)
+    simpa using this
+  calc (((e + Finsupp.single i 1 : Fin n →₀ ℕ) i).descFactorial (α i) *
+        ∏ j ∈ Finset.univ.erase i, (e j).descFactorial (α j)) * (e i + 1 - α i)
+      = ((e i + 1 - α i) * ((e + Finsupp.single i 1 : Fin n →₀ ℕ) i).descFactorial (α i)) *
+        ∏ j ∈ Finset.univ.erase i, (e j).descFactorial (α j) := by ring
+    _ = _ := by rw [h2]; ring
+
+theorem dpow_pderiv_right {n : ℕ} (α : Fin n →₀ ℕ) (i : Fin n) (f : MvPolynomial (Fin n) ℝ) :
+    pderiv i (dpow α f) = dpow (α + Finsupp.single i 1) f := by
+  ext γ
+  rw [coeff_pderiv, coeff_dpow, coeff_dpow]
+  have e1 : γ + Finsupp.single i 1 + α = γ + (α + Finsupp.single i 1) := by abel
+  rw [e1, wt_succ]
+  have e2 : (γ + (α + Finsupp.single i 1) : Fin n →₀ ℕ) i - α i = γ i + 1 := by
+    simp
+    omega
+  rw [e2]
+  push_cast
+  ring
+
+theorem dpow_pderiv_left {n : ℕ} (α : Fin n →₀ ℕ) (i : Fin n) (f : MvPolynomial (Fin n) ℝ) :
+    dpow α (pderiv i f) = dpow (α + Finsupp.single i 1) f := by
+  ext γ
+  rw [coeff_dpow, coeff_dpow, coeff_pderiv]
+  have e1 : γ + α + Finsupp.single i 1 = γ + (α + Finsupp.single i 1) := by abel
+  rw [e1, wt_succ]
+  have h := wt_shift (γ + α) α i
+  have e2 : (γ + α) i + 1 - α i = γ i + 1 := by
+    simp
+    omega
+  rw [e2, e1] at h
+  have e3 : (γ + (α + Finsupp.single i 1) : Fin n →₀ ℕ) i - α i = γ i + 1 := by
+    simp
+    omega
+  rw [e3]
+  have h' : ((wt (γ + (α + Finsupp.single i 1)) α : ℕ) : ℝ) * ((γ i + 1 : ℕ) : ℝ) =
+      ((((γ + α) i + 1 : ℕ)) : ℝ) * (wt (γ + α) α : ℝ) := by
+    exact_mod_cast h
+  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_mul, Finsupp.coe_add, Pi.add_apply] at h' ⊢
+  linear_combination (-(coeff (γ + (α + Finsupp.single i 1)) f)) * h'
+
+abbrev Op (n : ℕ) := MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ)
+
+theorem act_eq_sum {n : ℕ} (P : Op n) (s : Finset (Fin n →₀ ℕ)) (hs : P.support ⊆ s)
+    (f : MvPolynomial (Fin n) ℝ) : act P f = ∑ α ∈ s, coeff α P * dpow α f := by
+  unfold act
+  apply Finset.sum_subset hs
+  intro α _ hα
+  rw [notMem_support_iff.mp hα, zero_mul]
+
+theorem dpow_add {n : ℕ} (α : Fin n →₀ ℕ) (f g : MvPolynomial (Fin n) ℝ) :
     dpow α (f + g) = dpow α f + dpow α g := by
-  classical
-  have h1 : (f + g).support ⊆ f.support ∪ g.support := Finsupp.support_add
-  rw [dpow_eq_sum_subset h1,
-    dpow_eq_sum_subset Finset.subset_union_left,
-    dpow_eq_sum_subset Finset.subset_union_right,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun e _ => ?_
-  split_ifs <;> simp [coeff_add, add_mul, map_add]
+  ext γ
+  simp [coeff_dpow, add_mul]
 
-lemma dpow_zero_right {n : ℕ} (α : Fin n →₀ ℕ) :
-    dpow α (0 : MvPolynomial (Fin n) ℝ) = 0 := by
-  simp [dpow]
+theorem dpow_zero' {n : ℕ} (α : Fin n →₀ ℕ) : dpow α (0 : MvPolynomial (Fin n) ℝ) = 0 := by
+  ext γ
+  simp [coeff_dpow]
 
-lemma dpow_sum {n : ℕ} {ι : Type*} (α : Fin n →₀ ℕ) (s : Finset ι)
-    (f : ι → MvPolynomial (Fin n) ℝ) :
-    dpow α (∑ i ∈ s, f i) = ∑ i ∈ s, dpow α (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [dpow_zero_right]
-  | insert a s ha ih => simp [Finset.sum_insert ha, dpow_add_right, ih]
+theorem act_add_right {n : ℕ} (P : Op n) (f g : MvPolynomial (Fin n) ℝ) :
+    act P (f + g) = act P f + act P g := by
+  unfold act
+  simp [dpow_add, mul_add, Finset.sum_add_distrib]
 
-lemma dpow_monomial {n : ℕ} (α e : Fin n →₀ ℕ) (c : ℝ) :
-    dpow α (monomial e c) = if α ≤ e then
-      monomial (e - α) (c * ((∏ j, (e j).descFactorial (α j) : ℕ) : ℝ)) else 0 := by
-  by_cases hc : c = 0
-  · subst hc
-    simp [dpow_zero_right]
-  · unfold dpow
-    rw [MvPolynomial.support_monomial, if_neg hc, Finset.sum_singleton, coeff_monomial, if_pos rfl]
-
-lemma dpow_zero {n : ℕ} (f : MvPolynomial (Fin n) ℝ) : dpow 0 f = f := by
-  induction f using MvPolynomial.induction_on' with
-  | add f g hf hg => simp [dpow_add_right, hf, hg]
-  | monomial e c => simp [dpow_monomial]
-
-lemma dpow_single_one {n : ℕ} (i : Fin n) (f : MvPolynomial (Fin n) ℝ) :
-    dpow (Finsupp.single i 1) f = pderiv i f := by
-  induction f using MvPolynomial.induction_on' with
-  | add f g hf hg => simp [dpow_add_right, map_add, hf, hg]
-  | monomial e c =>
-    rw [dpow_monomial, pderiv_monomial]
-    by_cases h : Finsupp.single i 1 ≤ e
-    · rw [if_pos h]
-      have hprod : (∏ j : Fin n, (e j).descFactorial (Finsupp.single i 1 j)) = e i := by
-        refine (Finset.prod_eq_single i (fun j _ hj => ?_) (fun hi => by simp at hi)).trans ?_
-        · simp [Finsupp.single_eq_of_ne hj]
-        · simp
-      rw [hprod]
-    · have hi : e i = 0 := by
-        by_contra hne
-        apply h
-        intro j
-        by_cases hj : j = i
-        · subst hj; rw [Finsupp.single_eq_same]; exact Nat.pos_of_ne_zero hne
-        · simp [Finsupp.single_eq_of_ne hj]
-      rw [if_neg h, hi]
-      simp
-
-lemma dpow_add {n : ℕ} (α β : Fin n →₀ ℕ) (f : MvPolynomial (Fin n) ℝ) :
-    dpow (α + β) f = dpow α (dpow β f) := by
-  induction f using MvPolynomial.induction_on' with
-  | add f g hf hg => simp [dpow_add_right, hf, hg]
-  | monomial e c =>
-    by_cases hβ : β ≤ e
-    · have heq : α + β ≤ e ↔ α ≤ e - β := by
-        constructor <;> intro h j
-        · have := h j; simp only [Finsupp.add_apply, Finsupp.tsub_apply] at *; omega
-        · have h1 := h j; have h2 := hβ j; simp only [Finsupp.add_apply, Finsupp.tsub_apply] at *; omega
-      rw [dpow_monomial, dpow_monomial, if_pos hβ, dpow_monomial]
-      by_cases hα : α ≤ e - β
-      · rw [if_pos (heq.mpr hα), if_pos hα]
-        have hsub : e - (α + β) = e - β - α := by
-          ext j; simp only [Finsupp.tsub_apply, Finsupp.add_apply]; omega
-        have hprod : (∏ j, (e j).descFactorial ((α + β) j)) =
-            (∏ j, (e j).descFactorial (β j)) * (∏ j, (e j - β j).descFactorial (α j)) := by
-          rw [← Finset.prod_mul_distrib]
-          refine Finset.prod_congr rfl fun j _ => ?_
-          simp only [Finsupp.add_apply, add_comm (α j) (β j), descFactorial_add]
-        rw [hsub, hprod, Nat.cast_mul, mul_assoc]
-        simp only [Finsupp.tsub_apply]
-      · rw [if_neg (mt heq.mp hα), if_neg hα]
-    · have hαβ : ¬ (α + β ≤ e) := fun h => hβ (le_trans (le_add_of_nonneg_left bot_le) h)
-      rw [dpow_monomial, if_neg hαβ, dpow_monomial, if_neg hβ, dpow_zero_right]
-
-lemma dpow_add_single_one {n : ℕ} (α : Fin n →₀ ℕ) (i : Fin n) (f : MvPolynomial (Fin n) ℝ) :
-    dpow (α + Finsupp.single i 1) f = pderiv i (dpow α f) := by
-  rw [add_comm, dpow_add, dpow_single_one]
-
-lemma dpow_add_single_two {n : ℕ} (α : Fin n →₀ ℕ) (i : Fin n) (f : MvPolynomial (Fin n) ℝ) :
-    dpow (α + Finsupp.single i 2) f = pderiv i (pderiv i (dpow α f)) := by
-  have h2 : Finsupp.single i 2 = Finsupp.single i 1 + Finsupp.single i 1 := by
-    ext j; by_cases hj : j = i <;> simp [hj]
-  rw [h2, ← add_assoc, dpow_add_single_one, dpow_add_single_one]
-
-lemma dpow_single_two_comm {n : ℕ} (α : Fin n →₀ ℕ) (i : Fin n) (f : MvPolynomial (Fin n) ℝ) :
-    dpow (α + Finsupp.single i 2) f = dpow α (pderiv i (pderiv i f)) := by
-  have h2 : Finsupp.single i 2 = Finsupp.single i 1 + Finsupp.single i 1 := by
-    ext j; by_cases hj : j = i <;> simp [hj]
-  rw [dpow_add, h2, dpow_add, dpow_single_one, dpow_single_one]
-
-lemma act_add {n : ℕ} (D₁ D₂ : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ))
-    (f : MvPolynomial (Fin n) ℝ) :
-    act (D₁ + D₂) f = act D₁ f + act D₂ f := by
-  classical
-  have h1 : (D₁ + D₂).support ⊆ D₁.support ∪ D₂.support := Finsupp.support_add
-  have extend : ∀ D : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ),
-      D.support ⊆ D₁.support ∪ D₂.support →
-      act D f = ∑ α ∈ D₁.support ∪ D₂.support, D.coeff α * dpow α f := by
-    intro D hs
-    unfold act
-    refine Finset.sum_subset hs fun α _ hα => ?_
-    rw [MvPolynomial.notMem_support_iff] at hα
-    simp [hα]
-  rw [extend _ h1, extend D₁ Finset.subset_union_left, extend D₂ Finset.subset_union_right,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun α _ => ?_
-  simp [coeff_add, add_mul]
-
-lemma act_zero {n : ℕ} (f : MvPolynomial (Fin n) ℝ) :
-    act (0 : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ)) f = 0 := by
+theorem act_zero_left {n : ℕ} (f : MvPolynomial (Fin n) ℝ) : act (0 : Op n) f = 0 := by
   simp [act]
 
-lemma act_sum {n : ℕ} {ι : Type*} (s : Finset ι)
-    (D : ι → MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ))
-    (f : MvPolynomial (Fin n) ℝ) :
-    act (∑ i ∈ s, D i) f = ∑ i ∈ s, act (D i) f := by
+theorem act_add_left {n : ℕ} (P Q : Op n) (f : MvPolynomial (Fin n) ℝ) :
+    act (P + Q) f = act P f + act Q f := by
+  classical
+  have h1 := act_eq_sum (P + Q) (P.support ∪ Q.support) support_add f
+  have h2 := act_eq_sum P (P.support ∪ Q.support) Finset.subset_union_left f
+  have h3 := act_eq_sum Q (P.support ∪ Q.support) Finset.subset_union_right f
+  rw [h1, h2, h3, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro α _
+  rw [coeff_add, add_mul]
+
+theorem act_monomial {n : ℕ} (α : Fin n →₀ ℕ) (c : MvPolynomial (Fin n) ℝ)
+    (f : MvPolynomial (Fin n) ℝ) : act (monomial α c : Op n) f = c * dpow α f := by
+  rw [act_eq_sum _ {α} support_monomial_subset, Finset.sum_singleton, coeff_monomial, if_pos rfl]
+
+theorem act_sum {n : ℕ} {ι : Type*} (s : Finset ι) (P : ι → Op n) (f : MvPolynomial (Fin n) ℝ) :
+    act (∑ j ∈ s, P j) f = ∑ j ∈ s, act (P j) f := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [act_zero]
-  | insert a s ha ih => simp [Finset.sum_insert ha, act_add, ih]
+  | empty => simp [act_zero_left]
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, act_add_left, ih]
 
-lemma act_monomial {n : ℕ} (α : Fin n →₀ ℕ) (c : MvPolynomial (Fin n) ℝ)
-    (f : MvPolynomial (Fin n) ℝ) :
-    act (monomial α c) f = c * dpow α f := by
-  by_cases hc : c = 0
-  · subst hc; simp [act_zero]
-  · unfold act
-    rw [MvPolynomial.support_monomial, if_neg hc, Finset.sum_singleton, coeff_monomial, if_pos rfl]
-
-noncomputable def lapOp (n : ℕ) : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ) :=
-  ∑ i : Fin n, (X i) ^ 2
-
-lemma act_mul_lapOp {n : ℕ} (δ : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ))
-    (f : MvPolynomial (Fin n) ℝ) :
-    act (δ * lapOp n) f = act δ (lap f) := by
-  induction δ using MvPolynomial.induction_on' with
-  | add D₁ D₂ h₁ h₂ => simp [add_mul, act_add, h₁, h₂]
+theorem act_mul_X {n : ℕ} (i : Fin n) (P : Op n) (f : MvPolynomial (Fin n) ℝ) :
+    act (P * X i) f = act P (pderiv i f) := by
+  induction P using MvPolynomial.induction_on' with
   | monomial α c =>
-    rw [act_monomial, lapOp, Finset.mul_sum, act_sum]
-    have hterm : ∀ i : Fin n,
-        act (monomial α c * (X i : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ)) ^ 2) f =
-        c * dpow α (pderiv i (pderiv i f)) := by
-      intro i
-      have hx2 : (X i : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ)) ^ 2 =
-          monomial (Finsupp.single i 2) 1 := by
-        have hexp : Finsupp.single i 1 + Finsupp.single i 1 = Finsupp.single i 2 := by
-          ext j; by_cases hj : j = i <;> simp [hj]
-        rw [sq, X, monomial_mul, one_mul, hexp]
-      rw [hx2, monomial_mul, mul_one, act_monomial, dpow_single_two_comm]
-    simp_rw [hterm, ← Finset.mul_sum, ← dpow_sum, lap]
+    have hX : (X i : Op n) = monomial (Finsupp.single i 1) 1 := rfl
+    rw [hX, monomial_mul, act_monomial, act_monomial, mul_one, dpow_pderiv_left]
+  | add p q hp hq => rw [add_mul, act_add_left, act_add_left, hp, hq]
 
-lemma exists_act_lap_act {n : ℕ} (D : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ)) :
-    ∃ E : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ),
-      ∀ f : MvPolynomial (Fin n) ℝ, lap (act D f) = act E f := by
-  induction D using MvPolynomial.induction_on' with
-  | add D₁ D₂ h₁ h₂ =>
-    obtain ⟨E₁, hE₁⟩ := h₁
-    obtain ⟨E₂, hE₂⟩ := h₂
-    refine ⟨E₁ + E₂, fun f => ?_⟩
-    have hlap : ∀ a b : MvPolynomial (Fin n) ℝ, lap (a + b) = lap a + lap b := fun a b => by
-      simp [lap, map_add, Finset.sum_add_distrib]
-    rw [act_add, hlap, hE₁, hE₂, act_add]
-  | monomial α c =>
-    refine ⟨∑ i : Fin n, (monomial α (pderiv i (pderiv i c)) +
-      monomial (α + Finsupp.single i 1) (2 * pderiv i c) +
-      monomial (α + Finsupp.single i 2) c), fun f => ?_⟩
-    rw [act_monomial, act_sum, lap]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [act_add, act_add, act_monomial, act_monomial, act_monomial,
-      dpow_add_single_one, dpow_add_single_two, pderiv_mul, map_add, pderiv_mul, pderiv_mul]
+noncomputable def dx {n : ℕ} (i : Fin n) (P : Op n) : Op n :=
+  ∑ α ∈ P.support, monomial α (pderiv i (coeff α P))
+
+theorem coeff_dx {n : ℕ} (i : Fin n) (P : Op n) (α : Fin n →₀ ℕ) :
+    coeff α (dx i P) = pderiv i (coeff α P) := by
+  classical
+  unfold dx
+  rw [coeff_sum]
+  simp_rw [coeff_monomial]
+  rw [Finset.sum_ite_eq']
+  by_cases h : α ∈ P.support
+  · rw [if_pos h]
+  · rw [if_neg h, notMem_support_iff.mp h, map_zero]
+
+theorem support_dx {n : ℕ} (i : Fin n) (P : Op n) : (dx i P).support ⊆ P.support := by
+  intro α hα
+  rw [mem_support_iff, coeff_dx] at hα
+  rw [mem_support_iff]
+  intro h
+  apply hα
+  rw [h, map_zero]
+
+theorem act_dx {n : ℕ} (i : Fin n) (P : Op n) (f : MvPolynomial (Fin n) ℝ) :
+    pderiv i (act P f) = act (dx i P) f + act P (pderiv i f) := by
+  rw [act_eq_sum (dx i P) P.support (support_dx i P) f]
+  unfold act
+  rw [map_sum, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro α _
+  rw [coeff_dx, Derivation.leibniz, dpow_pderiv_right, ← dpow_pderiv_left]
+  simp only [smul_eq_mul]
+  ring
+
+theorem pderiv_comm' {n : ℕ} (i j : Fin n) (f : MvPolynomial (Fin n) ℝ) :
+    pderiv i (pderiv j f) = pderiv j (pderiv i f) := by
+  ext m
+  rw [coeff_pderiv, coeff_pderiv, coeff_pderiv, coeff_pderiv]
+  by_cases h : i = j
+  · subst h
+    rfl
+  · have e1 : m + Finsupp.single i 1 + Finsupp.single j 1 =
+        m + Finsupp.single j 1 + Finsupp.single i 1 := by abel
+    rw [e1]
+    simp [h, Ne.symm h]
     ring
 
-noncomputable def lap' (m : ℕ) (g : MvPolynomial (Fin m) ℝ) : MvPolynomial (Fin m) ℝ :=
-  ∑ j : Fin m, pderiv j (pderiv j g)
+theorem lap_pderiv {n : ℕ} (j : Fin n) (f : MvPolynomial (Fin n) ℝ) :
+    lap (pderiv j f) = pderiv j (lap f) := by
+  unfold lap
+  rw [map_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [pderiv_comm' i j f, pderiv_comm' i j (pderiv i f)]
 
-lemma lap'_zero (m : ℕ) : lap' m 0 = 0 := by
-  simp [lap']
+noncomputable def Pl {n : ℕ} (D : Op n) : Op n :=
+  ∑ i, (dx i (dx i D) + (dx i D * X i + dx i D * X i) + D * X i * X i)
 
-lemma pderiv_pderiv_monomial_bound {m : ℕ} (j : Fin m) (e : Fin m →₀ ℕ) (c : ℝ)
-    (d : ℕ) (hd : ∑ k, e k ≤ d) :
-    ∀ e' ∈ (pderiv j (pderiv j (monomial e c))).support, ∑ k, e' k + 2 ≤ d := by
-  rw [pderiv_monomial, pderiv_monomial]
-  intro e' he'
-  have h1 : e' = e - Finsupp.single j 1 - Finsupp.single j 1 :=
-    Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset he')
-  have hcoeff : c * (e j : ℝ) * (((e - Finsupp.single j 1 : Fin m →₀ ℕ) j) : ℝ) ≠ 0 := by
-    intro hz
-    rw [hz, monomial_zero, support_zero] at he'
-    exact Finset.notMem_empty e' he'
-  have hej2 : (e - Finsupp.single j 1 : Fin m →₀ ℕ) j ≠ 0 := by
-    intro h0; apply hcoeff; simp [h0]
-  have hej_ge2 : 2 ≤ e j := by
-    simp only [Finsupp.tsub_apply, Finsupp.single_eq_same] at hej2
-    omega
-  rw [h1]
-  have hsum : ∑ k : Fin m, (e - Finsupp.single j 1 - Finsupp.single j 1 : Fin m →₀ ℕ) k + 2 =
-      ∑ k : Fin m, e k := by
-    have hterm : ∀ k : Fin m,
-        (e - Finsupp.single j 1 - Finsupp.single j 1 : Fin m →₀ ℕ) k =
-        if k = j then e k - 2 else e k := by
-      intro k
-      by_cases hk : k = j
-      · subst hk; simp only [Finsupp.tsub_apply, Finsupp.single_eq_same, ↓reduceIte]; omega
-      · simp [Finsupp.single_eq_of_ne hk, hk]
-    simp_rw [hterm]
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
-    have hsplit : (∑ k ∈ Finset.univ.erase j, if k = j then e k - 2 else e k) =
-        ∑ k ∈ Finset.univ.erase j, e k := by
-      refine Finset.sum_congr rfl fun k hk => ?_
-      simp [(Finset.mem_erase.mp hk).1]
-    rw [if_pos rfl, hsplit]
-    have hsplit2 := Finset.add_sum_erase Finset.univ e (Finset.mem_univ j)
-    omega
-  omega
+theorem lap_act {n : ℕ} (D : Op n) (f : MvPolynomial (Fin n) ℝ) :
+    lap (act D f) = act (Pl D) f := by
+  unfold lap Pl
+  rw [act_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [act_dx i D f, map_add, act_dx i (dx i D) f, act_dx i D (pderiv i f)]
+  simp only [act_add_left, act_mul_X]
+  ring
 
-lemma lap'_iterate_eq_zero {m : ℕ} (γ : Fin m →₀ ℕ) :
-    (lap' m)^[∑ j, γ j + 1] (monomial γ (1 : ℝ)) = 0 := by
-  have aux : ∀ k (g : MvPolynomial (Fin m) ℝ) (d : ℕ),
-      (∀ e ∈ g.support, ∑ j, e j ≤ d) → d < 2 * k → (lap' m)^[k] g = 0 := by
-    intro k
-    induction k with
-    | zero => intro g d _ hlt; omega
-    | succ k ih =>
-      intro g d hg hlt
-      by_cases hd : d ≤ 1
-      · have hzero : lap' m g = 0 := by
-          unfold lap'
-          refine Finset.sum_eq_zero fun j _ => ?_
-          rw [show g = ∑ e ∈ g.support, monomial e (coeff e g) from g.as_sum]
-          simp only [map_sum]
-          refine Finset.sum_eq_zero fun e he => ?_
-          rw [pderiv_monomial, pderiv_monomial]
-          have hle := hg e he
-          have hej : e j ≤ 1 := by
-            have := Finset.single_le_sum (f := fun j => e j) (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
-            omega
-          by_cases hej0 : e j = 0
-          · simp [hej0]
-          · have : e j = 1 := by omega
-            simp [this]
-        rw [Function.iterate_succ_apply, hzero]
-        clear hzero ih hlt hg hd
-        induction k with
-        | zero => rfl
-        | succ k ihk => rw [Function.iterate_succ_apply', ihk, lap'_zero]
-      · have hg' : ∀ e' ∈ (lap' m g).support, ∑ j, e' j ≤ d - 2 := by
-          intro e' he'
-          rw [show g = ∑ e ∈ g.support, monomial e (coeff e g) from g.as_sum] at he'
-          unfold lap' at he'
-          simp only [map_sum] at he'
-          have ⟨j, hj⟩ : ∃ j : Fin m,
-              coeff e' (∑ e ∈ g.support, pderiv j (pderiv j (monomial e (coeff e g)))) ≠ 0 := by
-            rw [MvPolynomial.mem_support_iff] at he'
-            by_contra hnone; push_neg at hnone
-            apply he'
-            rw [coeff_sum]
-            exact Finset.sum_eq_zero fun j _ => hnone j
-          have ⟨e, he, hee'⟩ : ∃ e ∈ g.support,
-              e' ∈ (pderiv j (pderiv j (monomial e (coeff e g)))).support := by
-            by_contra hnone; push_neg at hnone
-            apply hj
-            rw [coeff_sum]
-            refine Finset.sum_eq_zero fun e he => MvPolynomial.notMem_support_iff.mp (hnone e he)
-          have hb := pderiv_pderiv_monomial_bound j e (coeff e g) d (hg e he) e' hee'
-          omega
-        rw [Function.iterate_succ_apply]
-        refine ih (lap' m g) (d - 2) hg' (by omega)
-  refine aux (∑ j, γ j + 1) (monomial γ 1) (∑ j, γ j) ?_ (by omega)
-  intro e he
-  rw [MvPolynomial.support_monomial, if_neg one_ne_zero, Finset.mem_singleton] at he
-  subst he; exact le_rfl
+theorem act_sum_right {n : ℕ} {ι : Type*} (s : Finset ι) (P : Op n)
+    (f : ι → MvPolynomial (Fin n) ℝ) : act P (∑ j ∈ s, f j) = ∑ j ∈ s, act P (f j) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    unfold act
+    simp [dpow_zero']
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, act_add_right, ih]
 
-noncomputable def ι {m : ℕ} : MvPolynomial (Fin m) ℝ →ₐ[ℝ] MvPolynomial (Fin (m + 1)) ℝ :=
-  MvPolynomial.rename Fin.succ
+theorem lap_add {n : ℕ} (p q : MvPolynomial (Fin n) ℝ) : lap (p + q) = lap p + lap q := by
+  unfold lap
+  simp [Finset.sum_add_distrib]
 
-lemma pderiv_zero_ι {m : ℕ} (g : MvPolynomial (Fin m) ℝ) : pderiv 0 (ι g) = 0 := by
-  induction g using MvPolynomial.induction_on with
-  | C a => simp [ι, pderiv_C]
-  | add f g hf hg => simp [map_add, hf, hg]
-  | mul_X p j hp =>
-    simp only [ι, map_mul, rename_X, pderiv_mul, pderiv_X_of_ne (Fin.succ_ne_zero j), mul_zero,
-      add_zero]
-    rw [← ι, hp, zero_mul]
+theorem lap_smul {n : ℕ} (c : ℝ) (p : MvPolynomial (Fin n) ℝ) : lap (c • p) = c • lap p := by
+  unfold lap
+  simp [Finset.smul_sum]
 
-lemma pderiv_succ_ι {m : ℕ} (j : Fin m) (g : MvPolynomial (Fin m) ℝ) :
-    pderiv (Fin.succ j) (ι g) = ι (pderiv j g) :=
-  pderiv_rename (Fin.succ_injective m) j g
+theorem coeff_lap {n : ℕ} (γ : Fin n →₀ ℕ) (p : MvPolynomial (Fin n) ℝ) :
+    coeff γ (lap p) = ∑ i, coeff (γ + Finsupp.single i 1 + Finsupp.single i 1) p *
+      (((γ i + 1 + 1) * (γ i + 1) : ℕ) : ℝ) := by
+  unfold lap
+  rw [coeff_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [coeff_pderiv, coeff_pderiv]
+  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]
+  push_cast
+  ring
 
-lemma pderiv_succ_X_zero_pow_mul_ι {m : ℕ} (j : Fin m) (k : ℕ) (g : MvPolynomial (Fin m) ℝ) :
-    pderiv (Fin.succ j) (X 0 ^ k * ι g) = X 0 ^ k * ι (pderiv j g) := by
-  rw [pderiv_mul, pderiv_pow, pderiv_X_of_ne (Fin.succ_ne_zero j).symm, mul_zero, zero_mul,
-    zero_add, pderiv_succ_ι]
+theorem coeff_lap_iter_zero {n : ℕ} (a : MvPolynomial (Fin n) ℝ) :
+    ∀ (k : ℕ) (γ : Fin n →₀ ℕ), a.totalDegree < Finsupp.degree γ + 2 * k →
+      coeff γ (lap^[k] a) = 0 := by
+  intro k
+  induction k with
+  | zero =>
+    intro γ h
+    rw [Function.iterate_zero_apply]
+    exact coeff_eq_zero_of_totalDegree_lt (by rw [← Finsupp.degree_apply]; omega)
+  | succ k ih =>
+    intro γ h
+    rw [Function.iterate_succ_apply', coeff_lap]
+    apply Finset.sum_eq_zero
+    intro i _
+    have hd : Finsupp.degree (γ + Finsupp.single i 1 + Finsupp.single i 1) = Finsupp.degree γ + 2 := by
+      simp [Finsupp.degree_single]
+    rw [ih _ (by omega), zero_mul]
 
-lemma pderiv_zero_X_zero_pow_mul_ι {m : ℕ} (k : ℕ) (g : MvPolynomial (Fin m) ℝ) :
-    pderiv 0 (X 0 ^ k * ι g) = C (k : ℝ) * X 0 ^ (k - 1) * ι g := by
-  rw [pderiv_mul, pderiv_pow, pderiv_X_self, mul_one, pderiv_zero_ι, mul_zero, add_zero]
+theorem lap_iter_eq_zero {n : ℕ} (a : MvPolynomial (Fin n) ℝ) (k : ℕ) (hk : a.totalDegree < 2 * k) :
+    lap^[k] a = 0 := by
+  ext γ
+  rw [coeff_lap_iter_zero a k γ (by omega)]
   simp
 
-noncomputable def harmEven {m : ℕ} (N : ℕ) (g : MvPolynomial (Fin m) ℝ) :
-    MvPolynomial (Fin (m + 1)) ℝ :=
-  ∑ k ∈ Finset.range (N + 1),
-    C ((-1 : ℝ) ^ k / ((2 * k).factorial : ℝ)) * (X 0 ^ (2 * k) * ι ((lap' m)^[k] g))
+/-- The coefficient sequence of the harmonic extension. -/
+noncomputable def vseq {m : ℕ} (a b : MvPolynomial (Fin m) ℝ) (j : ℕ) : MvPolynomial (Fin m) ℝ :=
+  (((-1 : ℝ) ^ (j / 2) / (j.factorial : ℝ)) • (lap^[j / 2] (if j % 2 = 0 then a else b)))
 
-noncomputable def harmOdd {m : ℕ} (N : ℕ) (g : MvPolynomial (Fin m) ℝ) :
-    MvPolynomial (Fin (m + 1)) ℝ :=
-  ∑ k ∈ Finset.range (N + 1),
-    C ((-1 : ℝ) ^ k / ((2 * k + 1).factorial : ℝ)) * (X 0 ^ (2 * k + 1) * ι ((lap' m)^[k] g))
+theorem vseq_succ_succ {m : ℕ} (a b : MvPolynomial (Fin m) ℝ) (j : ℕ) :
+    vseq a b (j + 2) = (-(1 / (((j + 2 : ℕ) : ℝ) * ((j + 1 : ℕ) : ℝ)))) • lap (vseq a b j) := by
+  unfold vseq
+  have h1 : (j + 2) / 2 = j / 2 + 1 := by omega
+  have h2 : (j + 2) % 2 = j % 2 := by omega
+  rw [h1, h2, Function.iterate_succ_apply', lap_smul, smul_smul]
+  congr 1
+  rw [Nat.factorial_succ, Nat.factorial_succ, pow_succ]
+  have hj : (j.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero j
+  have h3 : ((j + 2 : ℕ) : ℝ) ≠ 0 := by positivity
+  have h4 : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+  push_cast
+  field_simp
+  ring
 
-lemma lap_harmEven {m : ℕ} (N : ℕ) (g : MvPolynomial (Fin m) ℝ)
-    (hg : (lap' m)^[N + 1] g = 0) :
-    lap (harmEven N g) = 0 := by
-  unfold lap harmEven
-  rw [Fin.sum_univ_succ]
-  simp only [map_sum]
-  have h0_zero : pderiv 0 (pderiv 0 (C ((-1 : ℝ) ^ 0 / ((2 * 0).factorial : ℝ)) *
-      (X 0 ^ (2 * 0) * ι ((lap' m)^[0] g)))) = 0 := by
-    simp [pderiv_C_mul, pderiv_zero_ι]
-  have h0_succ : ∀ t : ℕ,
-      pderiv 0 (pderiv 0 (C ((-1 : ℝ) ^ (t + 1) / ((2 * (t + 1)).factorial : ℝ)) *
-        (X 0 ^ (2 * (t + 1)) * ι ((lap' m)^[t + 1] g)))) =
-      - (C ((-1 : ℝ) ^ t / ((2 * t).factorial : ℝ)) *
-        (X 0 ^ (2 * t) * ι ((lap' m)^[t + 1] g))) := by
-    intro t
-    rw [pderiv_C_mul, pderiv_zero_X_zero_pow_mul_ι, mul_assoc, pderiv_C_mul, pderiv_C_mul,
-      pderiv_zero_X_zero_pow_mul_ι]
-    have hsub1 : 2 * (t + 1) - 1 = 2 * t + 1 := by omega
-    have hsub2 : 2 * t + 1 - 1 = 2 * t := by omega
-    rw [hsub1, hsub2]
-    have hcoeff : (-1 : ℝ) ^ (t + 1) / ((2 * (t + 1)).factorial : ℝ) *
-        ((2 * (t + 1) : ℕ) : ℝ) * ((2 * t + 1 : ℕ) : ℝ) =
-        - ((-1 : ℝ) ^ t / ((2 * t).factorial : ℝ)) := by
-      rw [show 2 * (t + 1) = (2 * t + 1) + 1 by omega, Nat.factorial_succ, Nat.factorial_succ]
-      push_cast
-      have h1 : ((2 * t).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have h2 : ((2 * t + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-      have h3 : ((2 * t + 1 + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-      rw [pow_succ]
-      field_simp
-    simp only [mul_assoc]
-    rw [← mul_assoc (C _), ← map_mul, ← mul_assoc (C _), ← map_mul, hcoeff, map_neg, neg_mul]
-  have hs0 : (∑ k ∈ Finset.range (N + 1), pderiv 0 (pderiv 0 (C ((-1 : ℝ) ^ k / ((2 * k).factorial : ℝ)) *
-      (X 0 ^ (2 * k) * ι ((lap' m)^[k] g))))) =
-      - ∑ t ∈ Finset.range N, C ((-1 : ℝ) ^ t / ((2 * t).factorial : ℝ)) *
-        (X 0 ^ (2 * t) * ι ((lap' m)^[t + 1] g)) := by
-    rw [Finset.sum_range_succ', h0_zero, add_zero, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun t _ => h0_succ t
-  have hs_succ : (∑ j : Fin m, ∑ k ∈ Finset.range (N + 1),
-      pderiv j.succ (pderiv j.succ (C ((-1 : ℝ) ^ k / ((2 * k).factorial : ℝ)) *
-        (X 0 ^ (2 * k) * ι ((lap' m)^[k] g))))) =
-      ∑ k ∈ Finset.range (N + 1), C ((-1 : ℝ) ^ k / ((2 * k).factorial : ℝ)) *
-        (X 0 ^ (2 * k) * ι ((lap' m)^[k + 1] g)) := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    have hterm : ∀ j : Fin m,
-        pderiv j.succ (pderiv j.succ (C ((-1 : ℝ) ^ k / ((2 * k).factorial : ℝ)) *
-          (X 0 ^ (2 * k) * ι ((lap' m)^[k] g)))) =
-        C ((-1 : ℝ) ^ k / ((2 * k).factorial : ℝ)) *
-          (X 0 ^ (2 * k) * ι (pderiv j (pderiv j ((lap' m)^[k] g)))) := by
-      intro j
-      rw [pderiv_C_mul, pderiv_succ_X_zero_pow_mul_ι, pderiv_C_mul, pderiv_succ_X_zero_pow_mul_ι]
-    simp_rw [hterm, ← Finset.mul_sum, ← map_sum]
-    rw [show (∑ j : Fin m, pderiv j (pderiv j ((lap' m)^[k] g))) = (lap' m)^[k + 1] g by
-      rw [Function.iterate_succ_apply', lap']]
-  rw [hs0, hs_succ, Finset.sum_range_succ, hg, map_zero, mul_zero, mul_zero, add_zero, neg_add_cancel]
+theorem vseq_zero {m : ℕ} (a b : MvPolynomial (Fin m) ℝ) : vseq a b 0 = a := by
+  simp [vseq]
 
-lemma lap_harmOdd {m : ℕ} (N : ℕ) (g : MvPolynomial (Fin m) ℝ)
-    (hg : (lap' m)^[N + 1] g = 0) :
-    lap (harmOdd N g) = 0 := by
-  unfold lap harmOdd
-  rw [Fin.sum_univ_succ]
-  simp only [map_sum]
-  have h0_zero : pderiv 0 (pderiv 0 (C ((-1 : ℝ) ^ 0 / ((2 * 0 + 1).factorial : ℝ)) *
-      (X 0 ^ (2 * 0 + 1) * ι ((lap' m)^[0] g)))) = 0 := by
-    rw [pderiv_C_mul, pderiv_zero_X_zero_pow_mul_ι]
-    simp [pderiv_C_mul, pderiv_zero_ι]
-  have h0_succ : ∀ t : ℕ,
-      pderiv 0 (pderiv 0 (C ((-1 : ℝ) ^ (t + 1) / ((2 * (t + 1) + 1).factorial : ℝ)) *
-        (X 0 ^ (2 * (t + 1) + 1) * ι ((lap' m)^[t + 1] g)))) =
-      - (C ((-1 : ℝ) ^ t / ((2 * t + 1).factorial : ℝ)) *
-        (X 0 ^ (2 * t + 1) * ι ((lap' m)^[t + 1] g))) := by
-    intro t
-    rw [pderiv_C_mul, pderiv_zero_X_zero_pow_mul_ι, mul_assoc, pderiv_C_mul, pderiv_C_mul,
-      pderiv_zero_X_zero_pow_mul_ι]
-    have hsub1 : 2 * (t + 1) + 1 - 1 = 2 * t + 2 := by omega
-    have hsub2 : 2 * t + 2 - 1 = 2 * t + 1 := by omega
-    rw [hsub1, hsub2]
-    have hcoeff : (-1 : ℝ) ^ (t + 1) / ((2 * (t + 1) + 1).factorial : ℝ) *
-        ((2 * (t + 1) + 1 : ℕ) : ℝ) * ((2 * t + 2 : ℕ) : ℝ) =
-        - ((-1 : ℝ) ^ t / ((2 * t + 1).factorial : ℝ)) := by
-      rw [show 2 * (t + 1) + 1 = (2 * t + 1) + 1 + 1 by omega, Nat.factorial_succ, Nat.factorial_succ]
-      push_cast
-      have h1 : ((2 * t + 1).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-      have h2 : ((2 * t + 1 + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-      have h3 : ((2 * t + 1 + 1 + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-      rw [pow_succ]
-      field_simp
-      ring
-    simp only [mul_assoc]
-    rw [← mul_assoc (C _), ← map_mul, ← mul_assoc (C _), ← map_mul, hcoeff, map_neg, neg_mul]
-  have hs0 : (∑ k ∈ Finset.range (N + 1), pderiv 0 (pderiv 0 (C ((-1 : ℝ) ^ k / ((2 * k + 1).factorial : ℝ)) *
-      (X 0 ^ (2 * k + 1) * ι ((lap' m)^[k] g))))) =
-      - ∑ t ∈ Finset.range N, C ((-1 : ℝ) ^ t / ((2 * t + 1).factorial : ℝ)) *
-        (X 0 ^ (2 * t + 1) * ι ((lap' m)^[t + 1] g)) := by
-    rw [Finset.sum_range_succ', h0_zero, add_zero, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun t _ => h0_succ t
-  have hs_succ : (∑ j : Fin m, ∑ k ∈ Finset.range (N + 1),
-      pderiv j.succ (pderiv j.succ (C ((-1 : ℝ) ^ k / ((2 * k + 1).factorial : ℝ)) *
-        (X 0 ^ (2 * k + 1) * ι ((lap' m)^[k] g))))) =
-      ∑ k ∈ Finset.range (N + 1), C ((-1 : ℝ) ^ k / ((2 * k + 1).factorial : ℝ)) *
-        (X 0 ^ (2 * k + 1) * ι ((lap' m)^[k + 1] g)) := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    have hterm : ∀ j : Fin m,
-        pderiv j.succ (pderiv j.succ (C ((-1 : ℝ) ^ k / ((2 * k + 1).factorial : ℝ)) *
-          (X 0 ^ (2 * k + 1) * ι ((lap' m)^[k] g)))) =
-        C ((-1 : ℝ) ^ k / ((2 * k + 1).factorial : ℝ)) *
-          (X 0 ^ (2 * k + 1) * ι (pderiv j (pderiv j ((lap' m)^[k] g)))) := by
-      intro j
-      rw [pderiv_C_mul, pderiv_succ_X_zero_pow_mul_ι, pderiv_C_mul, pderiv_succ_X_zero_pow_mul_ι]
-    simp_rw [hterm, ← Finset.mul_sum, ← map_sum]
-    rw [show (∑ j : Fin m, pderiv j (pderiv j ((lap' m)^[k] g))) = (lap' m)^[k + 1] g by
-      rw [Function.iterate_succ_apply', lap']]
-  rw [hs0, hs_succ, Finset.sum_range_succ, hg, map_zero, mul_zero, mul_zero, add_zero, neg_add_cancel]
+theorem vseq_one {m : ℕ} (a b : MvPolynomial (Fin m) ℝ) : vseq a b 1 = b := by
+  simp [vseq]
 
-lemma coeff_X_zero_pow_mul_ι_eq_zero {m : ℕ} (d : ℕ) (p : MvPolynomial (Fin m) ℝ)
-    (β : Fin (m + 1) →₀ ℕ) (hβ : β 0 ≠ d) :
-    coeff β (X 0 ^ d * ι p) = 0 := by
-  induction p using MvPolynomial.induction_on' with
-  | add f g hf hg => simp [mul_add, hf, hg]
-  | monomial η c =>
-    have hx : (X 0 : MvPolynomial (Fin (m + 1)) ℝ) ^ d = monomial (Finsupp.single 0 d) 1 := by
-      simp [X_pow_eq_monomial]
-    have hι : ι (monomial η c) = monomial (Finsupp.mapDomain Fin.succ η) c := by
-      simp [ι, rename_monomial]
-    rw [hx, hι, monomial_mul, one_mul, coeff_monomial]
-    rw [if_neg]
-    intro heq
-    apply hβ
-    rw [← heq]
-    simp [Finsupp.mapDomain_notin_range]
+theorem vseq_eq_zero {m : ℕ} (a b : MvPolynomial (Fin m) ℝ) (j : ℕ)
+    (hj : 2 * (max a.totalDegree b.totalDegree + 1) ≤ j) : vseq a b j = 0 := by
+  unfold vseq
+  have h : lap^[j / 2] (if j % 2 = 0 then a else b) = 0 := by
+    apply lap_iter_eq_zero
+    split_ifs
+    · have := le_max_left a.totalDegree b.totalDegree
+      omega
+    · have := le_max_right a.totalDegree b.totalDegree
+      omega
+  rw [h, smul_zero]
 
-lemma coeff_harmEven {m : ℕ} (N : ℕ) (γ : Fin m →₀ ℕ) (β : Fin (m + 1) →₀ ℕ)
-    (hβ : β 0 ≤ 1) :
-    coeff β (harmEven N (monomial γ 1)) =
-      if β = Finsupp.mapDomain Fin.succ γ then 1 else 0 := by
-  unfold harmEven
-  rw [coeff_sum]
-  rw [Finset.sum_eq_single 0]
-  · simp only [pow_zero, mul_zero, Nat.factorial_zero, Nat.cast_one, div_one, map_one, one_mul,
-      Function.iterate_zero, id_eq, ι, rename_monomial, coeff_monomial, eq_comm]
-  · intro k _ hk
-    rw [C_mul', coeff_smul, coeff_X_zero_pow_mul_ι_eq_zero (2 * k) _ β (by omega), smul_zero]
-  · intro h0; simp at h0
+theorem cons_add_single_zero {m : ℕ} (j : ℕ) (γ : Fin m →₀ ℕ) :
+    Finsupp.cons j γ + Finsupp.single 0 1 = Finsupp.cons (j + 1) γ := by
+  ext k
+  refine Fin.cases ?_ ?_ k
+  · simp
+  · intro i
+    simp
 
-lemma coeff_harmOdd {m : ℕ} (N : ℕ) (γ : Fin m →₀ ℕ) (β : Fin (m + 1) →₀ ℕ)
-    (hβ : β 0 ≤ 1) :
-    coeff β (harmOdd N (monomial γ 1)) =
-      if β = Finsupp.single 0 1 + Finsupp.mapDomain Fin.succ γ then 1 else 0 := by
-  unfold harmOdd
-  rw [coeff_sum]
-  rw [Finset.sum_eq_single 0]
-  · simp only [pow_zero, mul_zero, zero_add, Nat.factorial_one, Nat.cast_one, div_one, map_one,
-      one_mul, pow_one, Function.iterate_zero, id_eq]
-    have hx : (X 0 : MvPolynomial (Fin (m + 1)) ℝ) = monomial (Finsupp.single 0 1) 1 := rfl
-    have hι : ι (monomial γ 1) = monomial (Finsupp.mapDomain Fin.succ γ) 1 := by
-      simp [ι, rename_monomial]
-    rw [hx, hι, monomial_mul, mul_one, coeff_monomial]
-    simp only [eq_comm]
-  · intro k _ hk
-    rw [C_mul', coeff_smul, coeff_X_zero_pow_mul_ι_eq_zero (2 * k + 1) _ β (by omega), smul_zero]
-  · intro h0; simp at h0
+theorem cons_add_single_succ {m : ℕ} (j : ℕ) (γ : Fin m →₀ ℕ) (i : Fin m) :
+    Finsupp.cons j γ + Finsupp.single i.succ 1 = Finsupp.cons j (γ + Finsupp.single i 1) := by
+  ext k
+  refine Fin.cases ?_ ?_ k
+  · simp
+  · intro l
+    simp [Finsupp.single_apply]
 
-noncomputable def shift {n : ℕ} (x : Fin n → ℝ) :
-    MvPolynomial (Fin n) ℝ →ₐ[ℝ] MvPolynomial (Fin n) ℝ :=
-  MvPolynomial.aeval (fun i => X i - C (x i))
+/-- Harmonic polynomial with prescribed Cauchy data. -/
+noncomputable def harm {m : ℕ} (a b : MvPolynomial (Fin m) ℝ) : MvPolynomial (Fin (m + 1)) ℝ :=
+  (finSuccEquiv ℝ m).symm (∑ j ∈ Finset.range (2 * (max a.totalDegree b.totalDegree + 1)),
+    Polynomial.C (vseq a b j) * Polynomial.X ^ j)
 
-lemma eval_shift {n : ℕ} (x : Fin n → ℝ) (g : MvPolynomial (Fin n) ℝ) :
-    eval x (shift x g) = eval 0 g := by
-  induction g using MvPolynomial.induction_on with
-  | C a => simp [shift]
-  | add p q hp hq => simp [map_add, hp, hq]
-  | mul_X p i hp => simp [shift, hp]
+theorem coeff_harm {m : ℕ} (a b : MvPolynomial (Fin m) ℝ) (j : ℕ) (γ : Fin m →₀ ℕ) :
+    coeff (Finsupp.cons j γ) (harm a b) = coeff γ (vseq a b j) := by
+  unfold harm
+  rw [← finSuccEquiv_coeff_coeff, AlgEquiv.apply_symm_apply, Polynomial.finsetSum_coeff]
+  simp_rw [Polynomial.coeff_C_mul_X_pow]
+  rw [Finset.sum_ite_eq]
+  by_cases hj : j ∈ Finset.range (2 * (max a.totalDegree b.totalDegree + 1))
+  · rw [if_pos hj]
+  · rw [if_neg hj, vseq_eq_zero a b j (by simpa using hj)]
 
-lemma pderiv_shift {n : ℕ} (x : Fin n → ℝ) (i : Fin n) (g : MvPolynomial (Fin n) ℝ) :
-    pderiv i (shift x g) = shift x (pderiv i g) := by
-  induction g using MvPolynomial.induction_on with
-  | C a => simp [shift, pderiv_C]
-  | add p q hp hq => simp [map_add, hp, hq]
-  | mul_X p j hp =>
-    have hx : shift x (X j) = X j - C (x j) := by simp [shift]
-    rw [map_mul, hx, pderiv_mul, pderiv_mul, map_add, map_mul, map_mul, hx, hp,
-      map_sub, pderiv_C, sub_zero]
-    by_cases hij : j = i
-    · subst hij; simp
-    · simp [pderiv_X_of_ne hij]
+theorem harm_lap {m : ℕ} (a b : MvPolynomial (Fin m) ℝ) : lap (harm a b) = 0 := by
+  have key : ∀ (j : ℕ) (γ : Fin m →₀ ℕ), coeff (Finsupp.cons j γ) (lap (harm a b)) = 0 := by
+    intro j γ
+    rw [coeff_lap, Fin.sum_univ_succ]
+    simp only [cons_add_single_zero, cons_add_single_succ, coeff_harm, Finsupp.cons_zero,
+      Finsupp.cons_succ]
+    have h := coeff_lap γ (vseq a b j)
+    rw [vseq_succ_succ, coeff_smul, smul_eq_mul, h]
+    have h3 : ((j + 2 : ℕ) : ℝ) ≠ 0 := by positivity
+    have h4 : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+    push_cast at h3 h4 ⊢
+    field_simp
+    ring
+  ext μ
+  rw [← Finsupp.cons_tail μ, key, coeff_zero]
 
-lemma lap_shift {n : ℕ} (x : Fin n → ℝ) (g : MvPolynomial (Fin n) ℝ) :
-    lap (shift x g) = shift x (lap g) := by
-  simp [lap, pderiv_shift]
+theorem harm_cauchy {m : ℕ} (a b : MvPolynomial (Fin m) ℝ) (γ : Fin m →₀ ℕ) :
+    coeff (Finsupp.cons 0 γ) (harm a b) = coeff γ a ∧
+      coeff (Finsupp.cons 1 γ) (harm a b) = coeff γ b := by
+  rw [coeff_harm, coeff_harm, vseq_zero, vseq_one]
+  exact ⟨rfl, rfl⟩
 
-lemma dpow_shift {n : ℕ} (x : Fin n → ℝ) (β : Fin n →₀ ℕ) (g : MvPolynomial (Fin n) ℝ) :
-    dpow β (shift x g) = shift x (dpow β g) := by
-  induction β using Finsupp.induction with
-  | zero => simp [dpow_zero]
-  | single_add i k β _ _ ih =>
-    have hsingle : ∀ (m : ℕ) (g' : MvPolynomial (Fin n) ℝ),
-        dpow (Finsupp.single i m) (shift x g') = shift x (dpow (Finsupp.single i m) g') := by
-      intro m g'
-      induction m with
-      | zero => simp [dpow_zero]
-      | succ m ihm =>
-        have hm : Finsupp.single i (m + 1) = Finsupp.single i m + Finsupp.single i 1 := by
-          ext j; by_cases hj : j = i <;> simp [hj]
-        rw [hm, dpow_add_single_one, dpow_add_single_one, ihm, pderiv_shift]
-    rw [dpow_add, dpow_add, ih, hsingle]
+theorem wt_self_pos {n : ℕ} (α : Fin n →₀ ℕ) : 0 < wt α α := by
+  unfold wt
+  apply Finset.prod_pos
+  intro j _
+  rw [Nat.descFactorial_self]
+  exact Nat.factorial_pos _
 
-lemma eval_zero_monomial {n : ℕ} (d : Fin n →₀ ℕ) (a : ℝ) :
-    eval 0 (monomial d a) = if d = 0 then a else 0 := by
-  by_cases hd : d = 0
-  · subst hd; simp
-  · rw [if_neg hd, eval_monomial]
-    have hne : ∃ i ∈ d.support, d i ≠ 0 := by
-      have : d.support.Nonempty := Finsupp.support_nonempty_iff.mpr hd
-      obtain ⟨i, hi⟩ := this
-      exact ⟨i, hi, Finsupp.mem_support_iff.mp hi⟩
-    obtain ⟨i, hi, hdi⟩ := hne
-    rw [Finsupp.prod, Finset.prod_eq_zero hi]
-    · ring
-    · simp [zero_pow hdi]
+theorem aux_coeff {m : ℕ} (α β : Fin (m + 1) →₀ ℕ) (e : ℕ) (hβ : β 0 = e) :
+    coeff (Finsupp.tail β)
+      (if α 0 = e then monomial (Finsupp.tail α) (1 : ℝ) else 0 : MvPolynomial (Fin m) ℝ) =
+      if β = α then 1 else 0 := by
+  by_cases hα : α 0 = e
+  · rw [if_pos hα, coeff_monomial]
+    apply if_congr _ rfl rfl
+    constructor
+    · intro h
+      rw [← Finsupp.cons_tail β, ← Finsupp.cons_tail α, hβ, hα, h]
+    · intro h
+      rw [h]
+  · rw [if_neg hα, coeff_zero]
+    have : β ≠ α := by
+      intro h
+      apply hα
+      rw [← h, hβ]
+    rw [if_neg this]
 
-lemma eval_zero_dpow {n : ℕ} (β : Fin n →₀ ℕ) (h : MvPolynomial (Fin n) ℝ) :
-    eval 0 (dpow β h) = coeff β h * ((∏ j, (β j).factorial : ℕ) : ℝ) := by
-  induction h using MvPolynomial.induction_on' with
-  | add f g hf hg => rw [dpow_add_right, map_add, coeff_add, add_mul, hf, hg]
-  | monomial e c =>
-    rw [dpow_monomial]
-    by_cases hβ : β ≤ e
-    · rw [if_pos hβ, eval_zero_monomial, coeff_monomial]
-      by_cases he : e = β
-      · subst he; simp [Nat.descFactorial_self]
-      · have hsub : e - β ≠ 0 := fun h0 => he (le_antisymm (tsub_eq_zero_iff_le.mp h0) hβ)
-        rw [if_neg hsub, if_neg he, zero_mul]
-    · have hne : e ≠ β := fun h => hβ (le_of_eq h.symm)
-      rw [if_neg hβ, map_zero, coeff_monomial, if_neg hne, zero_mul]
+theorem const_zero {m : ℕ} (R : Op (m + 1)) (hs : ∀ α ∈ R.support, α 0 ≤ 1)
+    (hk : ∀ f, lap f = 0 → act R f = 0) (α : Fin (m + 1) →₀ ℕ) :
+    constantCoeff (coeff α R) = 0 := by
+  classical
+  by_cases hα : α ∈ R.support
+  swap
+  · rw [notMem_support_iff.mp hα, map_zero]
+  set A : MvPolynomial (Fin m) ℝ := if α 0 = 0 then monomial (Finsupp.tail α) (1 : ℝ) else 0
+    with hA
+  set B : MvPolynomial (Fin m) ℝ := if α 0 = 1 then monomial (Finsupp.tail α) (1 : ℝ) else 0
+    with hB
+  have hu := hk (harm A B) (harm_lap A B)
+  have hcoef : ∀ β ∈ R.support, coeff β (harm A B) = if β = α then 1 else 0 := by
+    intro β hβ
+    have hb := hs β hβ
+    have hcb : coeff β (harm A B) = coeff (Finsupp.cons (β 0) (Finsupp.tail β)) (harm A B) := by
+      rw [Finsupp.cons_tail]
+    rcases (by omega : β 0 = 0 ∨ β 0 = 1) with h0 | h1
+    · rw [hcb, h0, (harm_cauchy _ _ _).1]
+      exact aux_coeff α β 0 h0
+    · rw [hcb, h1, (harm_cauchy _ _ _).2]
+      exact aux_coeff α β 1 h1
+  have h0 := congrArg constantCoeff hu
+  unfold act at h0
+  rw [map_sum, map_zero] at h0
+  have key : ∀ β ∈ R.support, constantCoeff (dpow β (harm A B)) =
+      (if β = α then 1 else 0) * (wt β β : ℝ) := by
+    intro β hβ
+    rw [constantCoeff_eq, coeff_dpow, zero_add, hcoef β hβ]
+  rw [Finset.sum_eq_single α] at h0
+  · rw [map_mul, key α hα, if_pos rfl, one_mul] at h0
+    have hw : (wt α α : ℝ) ≠ 0 := by exact_mod_cast (wt_self_pos α).ne'
+    exact (mul_eq_zero.mp h0).resolve_right hw
+  · intro β hβ hne
+    rw [map_mul, key β hβ, if_neg hne, zero_mul, mul_zero]
+  · intro hnot
+    exact absurd hα hnot
 
-lemma eval_act {n : ℕ} (x : Fin n → ℝ)
-    (D : MvPolynomial (Fin n) (MvPolynomial (Fin n) ℝ)) (f : MvPolynomial (Fin n) ℝ) :
-    eval x (act D f) = ∑ β ∈ D.support, eval x (D.coeff β) * eval x (dpow β f) := by
-  unfold act
-  simp [map_sum]
+theorem kills_dx {n : ℕ} (i : Fin n) (R : Op n) (hk : ∀ f, lap f = 0 → act R f = 0) :
+    ∀ f, lap f = 0 → act (dx i R) f = 0 := by
+  intro f hf
+  have h := act_dx i R f
+  rw [hk f hf, map_zero, hk (pderiv i f) (by rw [lap_pderiv, hf, map_zero]), add_zero] at h
+  exact h.symm
 
-end OMA.P_mo_28277
+def Bnd {n : ℕ} (N : ℕ) (R : Op n) : Prop :=
+  ∀ α γ, N < Finsupp.degree γ → coeff γ (coeff α R) = 0
 
+theorem bnd_dx_succ {n : ℕ} (N : ℕ) (i : Fin n) (R : Op n) (h : Bnd (N + 1) R) :
+    Bnd N (dx i R) := by
+  intro α γ hγ
+  rw [coeff_dx, coeff_pderiv, h α (γ + Finsupp.single i 1) (by simp [Finsupp.degree_single]; omega),
+    zero_mul]
+
+theorem dx_zero_of_bnd {n : ℕ} (i : Fin n) (R : Op n) (h : Bnd 0 R) : dx i R = 0 := by
+  ext α γ
+  rw [coeff_dx, coeff_pderiv, h α (γ + Finsupp.single i 1) (by simp [Finsupp.degree_single]),
+    zero_mul]
+  simp
+
+theorem eq_zero_of_pderiv_zero {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (h : ∀ i, pderiv i p = 0)
+    (h0 : constantCoeff p = 0) : p = 0 := by
+  ext γ
+  rw [coeff_zero]
+  by_cases hγ : γ = 0
+  · subst hγ
+    rw [← constantCoeff_eq]
+    exact h0
+  · obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hγ
+    have hi' : γ i ≠ 0 := by simpa using hi
+    have h1 := congrArg (coeff (γ - Finsupp.single i 1)) (h i)
+    rw [coeff_pderiv, coeff_zero] at h1
+    have hle : Finsupp.single i 1 ≤ γ := Finsupp.single_le_iff.mpr (Nat.pos_of_ne_zero hi')
+    rw [tsub_add_cancel_of_le hle] at h1
+    have h3 : ((((γ - Finsupp.single i 1 : Fin n →₀ ℕ) i : ℕ) : ℝ) + 1) = (γ i : ℝ) := by
+      have : (γ - Finsupp.single i 1 : Fin n →₀ ℕ) i + 1 = γ i := by
+        simp
+        omega
+      exact_mod_cast this
+    rw [h3] at h1
+    exact (mul_eq_zero.mp h1).resolve_right (by exact_mod_cast hi')
+
+theorem dx_zero_final {m : ℕ} (R : Op (m + 1)) (hs : ∀ α ∈ R.support, α 0 ≤ 1)
+    (hk : ∀ f, lap f = 0 → act R f = 0) (h : ∀ i, dx i R = 0) : R = 0 := by
+  ext α : 1
+  rw [coeff_zero]
+  apply eq_zero_of_pderiv_zero
+  · intro i
+    rw [← coeff_dx, h i, coeff_zero]
+  · exact const_zero R hs hk α
+
+theorem kills_zero_aux {m : ℕ} : ∀ (N : ℕ) (R : Op (m + 1)), (∀ α ∈ R.support, α 0 ≤ 1) →
+    Bnd N R → (∀ f, lap f = 0 → act R f = 0) → R = 0 := by
+  intro N
+  induction N with
+  | zero =>
+    intro R hs hb hk
+    exact dx_zero_final R hs hk (fun i => dx_zero_of_bnd i R hb)
+  | succ N ih =>
+    intro R hs hb hk
+    refine dx_zero_final R hs hk (fun i => ?_)
+    exact ih (dx i R) (fun α hα => hs α (support_dx i R hα)) (bnd_dx_succ N i R hb)
+      (kills_dx i R hk)
+
+theorem kills_zero {m : ℕ} (R : Op (m + 1)) (hs : ∀ α ∈ R.support, α 0 ≤ 1)
+    (hk : ∀ f, lap f = 0 → act R f = 0) : R = 0 := by
+  apply kills_zero_aux (R.support.sup (fun α => (coeff α R).totalDegree)) R hs _ hk
+  intro α γ hγ
+  by_cases hα : α ∈ R.support
+  · apply coeff_eq_zero_of_totalDegree_lt
+    have := Finset.le_sup (f := fun α => (coeff α R).totalDegree) hα
+    rw [← Finsupp.degree_apply]
+    omega
+  · rw [notMem_support_iff.mp hα, coeff_zero]
+
+noncomputable def lapSym (n : ℕ) : Op n := ∑ i, X i * X i
+
+theorem act_mul_lapSym {n : ℕ} (Q : Op n) (f : MvPolynomial (Fin n) ℝ) :
+    act (Q * lapSym n) f = act Q (lap f) := by
+  unfold lapSym lap
+  rw [Finset.mul_sum, act_sum, act_sum_right]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [← mul_assoc, act_mul_X, act_mul_X]
+
+theorem div_lap {m : ℕ} (P : Op (m + 1)) :
+    ∃ Q R : Op (m + 1), P = Q * lapSym (m + 1) + R ∧ ∀ α ∈ R.support, α 0 ≤ 1 := by
+  classical
+  have hq : finSuccEquiv (MvPolynomial (Fin (m + 1)) ℝ) m (lapSym (m + 1)) =
+      Polynomial.X ^ 2 + Polynomial.C (∑ i : Fin m, X i * X i) := by
+    unfold lapSym
+    rw [map_sum, Fin.sum_univ_succ]
+    simp only [map_mul, finSuccEquiv_X_zero, finSuccEquiv_X_succ]
+    rw [sq, map_sum]
+    simp only [map_mul]
+  set e := finSuccEquiv (MvPolynomial (Fin (m + 1)) ℝ) m with he
+  have hmon : (e (lapSym (m + 1))).Monic := by
+    rw [hq]
+    exact Polynomial.monic_X_pow_add_C _ (by norm_num)
+  have hdeg : (e (lapSym (m + 1))).degree = 2 := by
+    rw [hq]
+    exact Polynomial.degree_X_pow_add_C (by norm_num) _
+  have hdiv := Polynomial.modByMonic_add_div (e P) (e (lapSym (m + 1)))
+  have hlt := Polynomial.degree_modByMonic_lt (e P) hmon
+  refine ⟨e.symm ((e P) /ₘ (e (lapSym (m + 1)))), e.symm ((e P) %ₘ (e (lapSym (m + 1)))), ?_, ?_⟩
+  · apply e.injective
+    rw [map_add, map_mul, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply]
+    exact hdiv.symm.trans ((add_comm _ _).trans (congrArg (· + _) (mul_comm _ _)))
+  · intro α hα
+    by_contra hcon
+    have h2 : 2 ≤ α 0 := by omega
+    rw [mem_support_iff] at hα
+    apply hα
+    rw [← Finsupp.cons_tail α, ← finSuccEquiv_coeff_coeff, AlgEquiv.apply_symm_apply,
+      Polynomial.coeff_eq_zero_of_degree_lt, coeff_zero]
+    rw [hdeg] at hlt
+    exact lt_of_lt_of_le hlt (by exact_mod_cast h2)
+
+end OMA.Aux28277
+
+open OMA.Aux28277 in
 theorem OMA.solution : type_of% @OMA.S_mo_28277.main := by
   intro m D hD
-  obtain ⟨E, hE⟩ := OMA.P_mo_28277.exists_act_lap_act D
-  have hΛ_eq : MvPolynomial.finSuccEquiv (MvPolynomial (Fin (m + 1)) ℝ) m
-        (OMA.P_mo_28277.lapOp (m + 1)) =
-      Polynomial.X ^ 2 + Polynomial.C
-        (∑ j : Fin m, (MvPolynomial.X j : MvPolynomial (Fin m) (MvPolynomial (Fin (m + 1)) ℝ)) ^ 2) := by
-    unfold OMA.P_mo_28277.lapOp
-    rw [Fin.sum_univ_succ, map_add, map_pow, MvPolynomial.finSuccEquiv_X_zero, map_sum, map_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_pow, MvPolynomial.finSuccEquiv_X_succ, Polynomial.C_pow]
-  set Λ_poly := MvPolynomial.finSuccEquiv (MvPolynomial (Fin (m + 1)) ℝ) m
-    (OMA.P_mo_28277.lapOp (m + 1))
-  set c_poly := ∑ j : Fin m,
-    (MvPolynomial.X j : MvPolynomial (Fin m) (MvPolynomial (Fin (m + 1)) ℝ)) ^ 2
-  have hdeg_lt : (Polynomial.C c_poly).degree <
-      (Polynomial.X ^ 2 : Polynomial (MvPolynomial (Fin m) (MvPolynomial (Fin (m + 1)) ℝ))).degree := by
-    rw [Polynomial.degree_X_pow 2]
-    exact lt_of_le_of_lt Polynomial.degree_C_le (by decide)
-  have hΛ_monic : Λ_poly.Monic := by
-    rw [hΛ_eq]
-    exact (Polynomial.monic_X_pow 2).add_of_left hdeg_lt
-  have hΛ_natDeg : Λ_poly.natDegree = 2 := by
-    rw [hΛ_eq, Polynomial.natDegree_add_eq_left_of_degree_lt hdeg_lt, Polynomial.natDegree_X_pow]
-  have hΛ_ne_one : Λ_poly ≠ 1 := by
-    intro h
-    have := congr_arg Polynomial.natDegree h
-    rw [hΛ_natDeg, Polynomial.natDegree_one] at this
-    omega
-  set e := MvPolynomial.finSuccEquiv (MvPolynomial (Fin (m + 1)) ℝ) m
-  set q_poly := (e E) /ₘ Λ_poly
-  set r_poly := (e E) %ₘ Λ_poly
-  set δ := e.symm q_poly
-  set r := e.symm r_poly
-  have hdiv : E = δ * OMA.P_mo_28277.lapOp (m + 1) + r := by
-    apply e.injective
-    rw [map_add, map_mul, e.apply_symm_apply, e.apply_symm_apply]
-    change e E = q_poly * Λ_poly + r_poly
-    rw [mul_comm q_poly Λ_poly, add_comm (Λ_poly * q_poly) r_poly]
-    exact (Polynomial.modByMonic_add_div (e E) Λ_poly).symm
-  have hr_deg : ∀ β ∈ r.support, β 0 ≤ 1 := by
-    have hr_natDeg : r_poly.natDegree < 2 := by
-      rw [← hΛ_natDeg]
-      exact Polynomial.natDegree_modByMonic_lt (e E) hΛ_monic hΛ_ne_one
-    have hr_deg0 : MvPolynomial.degreeOf 0 r ≤ 1 := by
-      have hnd := MvPolynomial.natDegree_finSuccEquiv r
-      have he_r : e r = r_poly := e.apply_symm_apply r_poly
-      rw [← he_r] at hr_natDeg
-      change (e r).natDegree = MvPolynomial.degreeOf 0 r at hnd
-      omega
-    intro β hβ
-    have hsup : β 0 ≤ MvPolynomial.degreeOf 0 r := by
-      rw [MvPolynomial.degreeOf_eq_sup]
-      exact Finset.le_sup (f := fun b : Fin (m + 1) →₀ ℕ => b 0) hβ
-    omega
-  have hr_zero : r = 0 := by
-    ext1 α
-    rw [MvPolynomial.coeff_zero]
-    by_contra hα_ne
-    have hα_mem : α ∈ r.support := MvPolynomial.mem_support_iff.mpr hα_ne
-    have hα0 : α 0 ≤ 1 := hr_deg α hα_mem
-    let γ : Fin m →₀ ℕ := Finsupp.equivFunOnFinite.symm (fun j => α j.succ)
-    let N : ℕ := ∑ j, γ j
-    have hN : (OMA.P_mo_28277.lap' m)^[N + 1] (MvPolynomial.monomial γ (1 : ℝ)) = 0 :=
-      OMA.P_mo_28277.lap'_iterate_eq_zero γ
-    have hharm : ∃ h : MvPolynomial (Fin (m + 1)) ℝ, lap h = 0 ∧
-        ∀ β ∈ r.support, MvPolynomial.coeff β h = if β = α then 1 else 0 := by
-      by_cases h0 : α 0 = 0
-      · refine ⟨OMA.P_mo_28277.harmEven N (MvPolynomial.monomial γ 1),
-          OMA.P_mo_28277.lap_harmEven N _ hN, fun β hβ => ?_⟩
-        rw [OMA.P_mo_28277.coeff_harmEven N γ β (hr_deg β hβ)]
-        have hmap : Finsupp.mapDomain Fin.succ γ = α := by
-          ext i
-          refine Fin.cases ?_ ?_ i
-          · simp [h0, Finsupp.mapDomain_notin_range]
-          · intro j
-            rw [Finsupp.mapDomain_apply (Fin.succ_injective m)]
-            simp [γ]
-        rw [hmap]
-      · have h1 : α 0 = 1 := by omega
-        refine ⟨OMA.P_mo_28277.harmOdd N (MvPolynomial.monomial γ 1),
-          OMA.P_mo_28277.lap_harmOdd N _ hN, fun β hβ => ?_⟩
-        rw [OMA.P_mo_28277.coeff_harmOdd N γ β (hr_deg β hβ)]
-        have hmap : Finsupp.single 0 1 + Finsupp.mapDomain Fin.succ γ = α := by
-          ext i
-          refine Fin.cases ?_ ?_ i
-          · simp [h1, Finsupp.mapDomain_notin_range]
-          · intro j
-            simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne (Fin.succ_ne_zero j),
-              zero_add]
-            rw [Finsupp.mapDomain_apply (Fin.succ_injective m)]
-            simp [γ]
-        rw [hmap]
-    obtain ⟨h, hlap, hcoeff⟩ := hharm
-    have hfun : ∀ x : Fin (m + 1) → ℝ, MvPolynomial.eval x (r.coeff α) = 0 := by
-      intro x
-      let f := OMA.P_mo_28277.shift x h
-      have hlap_f : lap f = 0 := by
-        rw [OMA.P_mo_28277.lap_shift, hlap, map_zero]
-      have hactE : act E f = 0 := by
-        rw [← hE f]
-        exact hD f hlap_f
-      have hactr : act r f = 0 := by
-        have hactδ : act (δ * OMA.P_mo_28277.lapOp (m + 1)) f = 0 := by
-          rw [OMA.P_mo_28277.act_mul_lapOp, hlap_f]
-          unfold act
-          refine Finset.sum_eq_zero fun β _ => ?_
-          have hz : dpow β (0 : MvPolynomial (Fin (m + 1)) ℝ) = 0 :=
-            OMA.P_mo_28277.dpow_zero_right β
-          rw [hz, mul_zero]
-        rw [hdiv, OMA.P_mo_28277.act_add, hactδ, zero_add] at hactE
-        exact hactE
-      have heval : MvPolynomial.eval x (act r f) = 0 := by rw [hactr, map_zero]
-      rw [OMA.P_mo_28277.eval_act] at heval
-      have hsum : (∑ β ∈ r.support, MvPolynomial.eval x (r.coeff β) * MvPolynomial.eval x (dpow β f)) =
-          MvPolynomial.eval x (r.coeff α) * ((∏ j, (α j).factorial : ℕ) : ℝ) := by
-        rw [Finset.sum_eq_single α]
-        · have hterm : MvPolynomial.eval x (dpow α f) = ((∏ j, (α j).factorial : ℕ) : ℝ) := by
-            rw [show f = OMA.P_mo_28277.shift x h from rfl, OMA.P_mo_28277.dpow_shift,
-              OMA.P_mo_28277.eval_shift, OMA.P_mo_28277.eval_zero_dpow, hcoeff α hα_mem, if_pos rfl,
-              one_mul]
-          rw [hterm]
-        · intro β hβ hβα
-          have hterm : MvPolynomial.eval x (dpow β f) = 0 := by
-            rw [show f = OMA.P_mo_28277.shift x h from rfl, OMA.P_mo_28277.dpow_shift,
-              OMA.P_mo_28277.eval_shift, OMA.P_mo_28277.eval_zero_dpow, hcoeff β hβ, if_neg hβα,
-              zero_mul]
-          rw [hterm, mul_zero]
-        · intro hmem; exact absurd hα_mem hmem
-      rw [hsum] at heval
-      have hfac : ((∏ j, (α j).factorial : ℕ) : ℝ) ≠ 0 := by
-        exact Nat.cast_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun j _ => Nat.factorial_ne_zero _)
-      exact (mul_eq_zero.mp heval).resolve_right hfac
-    exact hα_ne (MvPolynomial.funext hfun)
-  refine ⟨δ, fun f => ?_⟩
-  rw [hE f, hdiv, hr_zero, add_zero, OMA.P_mo_28277.act_mul_lapOp]
+  obtain ⟨Q, R, hPQ, hR⟩ := div_lap (Pl D)
+  have hkP : ∀ f, lap f = 0 → act (Pl D) f = 0 := by
+    intro f hf
+    rw [← lap_act]
+    exact hD f hf
+  have hkR : ∀ f, lap f = 0 → act R f = 0 := by
+    intro f hf
+    have h := hkP f hf
+    rw [hPQ, act_add_left, act_mul_lapSym, hf] at h
+    have h0 : act Q (0 : MvPolynomial (Fin (m + 1)) ℝ) = 0 := by
+      unfold act
+      simp [dpow_zero']
+    rw [h0, zero_add] at h
+    exact h
+  have hR0 : R = 0 := kills_zero R hR hkR
+  refine ⟨Q, fun f => ?_⟩
+  rw [lap_act, hPQ, hR0, add_zero, act_mul_lapSym]

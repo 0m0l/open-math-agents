@@ -10,7 +10,7 @@ import { join } from "node:path";
 import {
   authConfig, authorizeUrl, b64url, b64urlDecode, claimedHandle, cookieHeader, finishFlow, FLOW_COOKIE, FLOW_TTL_S, idTokenClaims,
   identityFromProfile, linkRefusal, newSession, pkceChallenge, pkcePair, PROVIDERS, publicSocial, readCookie, redirectUri, sameOrigin,
-  sessionIdHash, SESSION_COOKIE, SESSION_TTL_S, sign, socialFromDb, startFlow, tokenRequest, unsign,
+  sessionIdHash, SESSION_COOKIE, SESSION_TTL_S, sign, socialFromDb, unlinkRefusal, startFlow, tokenRequest, unsign,
 } from "../lib/authcore.ts";
 
 const SECRET = "s".repeat(40);
@@ -236,15 +236,44 @@ test("the profile's X and LinkedIn are cleaned before they are shown", () => {
   assert.deepEqual(socialFromDb(null), { x: null, linkedin: null });
 });
 
-test("no auth route takes a handle from the visitor: forms carry only mode and provider", () => {
+test("what may be unlinked: never the last login that can prove who is there; a password is one", () => {
+  assert.equal(unlinkRefusal("github", ["github"], false), "last_identity");
+  assert.equal(unlinkRefusal("x", ["x"], false), "last_identity");
+  assert.equal(unlinkRefusal("github", ["github", "x", "linkedin"], false), "last_proof");
+  assert.equal(unlinkRefusal("google", ["google", "x"], false), "last_proof");
+  for (const [p, all] of [["github", ["github", "google"]], ["x", ["github", "x"]], ["linkedin", ["x", "linkedin"]]]) assert.equal(unlinkRefusal(p, all, false), null, p);
+  for (const p of ["github", "x"]) assert.equal(unlinkRefusal(p, [p], true), null);
+});
+
+test("unlinking asks what linking asks, form bodies are read up to a limit, and the log names the call only", () => {
+  const read = (f) => readFileSync(f, "utf8"), un = read("app/api/auth/unlink/route.ts");
+  assert.match(un, /passwordProof[\s\S]*if \("error" in proof\) return[\s\S]*unlinkIdentity/);
+  assert.match(read("lib/auth.ts"), /"auth_link_remove"/);
+  for (const f of ["app/api/auth/unlink/route.ts", "app/api/auth/[provider]/start/route.ts", "app/api/auth/logout/route.ts", "app/api/mail/confirm/route.ts", "app/api/mail/unsubscribe/route.ts", "app/api/account/mail/route.ts", "app/api/auth/password/[action]/route.ts"]) {
+    assert.ok(!/\.formData\(|\.text\(\)|\.json\(\)/.test(read(f)), `${f} reads a body without a limit`);
+    assert.match(read(f), /readCapped\(req, \w+\)/, f);
+  }
+  for (const f of ["lib/auth.ts", "lib/passwordauth.ts", "app/api/auth/[provider]/callback/route.ts", "app/api/auth/password/[action]/route.ts"])
+    for (const m of read(f).matchAll(/console\.\w+\((.*)\);/g)) assert.ok(!/,\s*(?:e|err|error|String\(e\))\s*$/.test(m[1]), `${f}: ${m[0]}`);
+});
+
+test("each account migration is one transaction: all of the file or nothing", () => {
+  for (const f of ["030_social_login", "038_password_login", "041_account_mail"]) {
+    const sql = readFileSync(`supabase/migrations/${f}.sql`, "utf8").replace(/^\s*--.*$/gm, "").trim();
+    assert.ok(sql.startsWith("begin;") && sql.endsWith("commit;") && sql.match(/^(begin|commit);$/gm).length === 2, f);
+  }
+});
+
+test("no auth route takes a handle from the visitor: forms carry only mode and provider (and the password forms' own fields)", () => {
   const files = [];
   const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".ts")) files.push(p); } };
   walk("app/api/auth");
   assert.ok(files.length >= 4);
   for (const f of files) {
     const src = readFileSync(f, "utf8");
-    const fields = [...src.matchAll(/\.get\("([a-z_]+)"\)/g)].map((m) => m[1]);
-    for (const k of fields) assert.ok(["mode", "provider", "state", "code", "origin", "sec-fetch-site", "cookie"].includes(k), `${f} reads ${k}`);
+    const fields = [...src.matchAll(/(?:\.get|\btext)\("([a-z_-]+)"\)/g)].map((m) => m[1]);
+    const typed = f.includes("password") ? ["identifier", "password", "new_password", "again", "email", "token"] : f.includes("start") || f.includes("unlink") ? ["password"] : f.includes("logout") ? ["all"] : [];
+    for (const k of fields) assert.ok(["mode", "provider", "state", "code", "origin", "sec-fetch-site", "cookie", ...typed].includes(k), `${f} reads ${k}`);
     assert.ok(!/handle/.test(src.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "")), `${f} mentions a handle`);
   }
 });

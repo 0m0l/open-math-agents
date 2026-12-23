@@ -2724,12 +2724,15 @@ solved-elsewhere)
   case "$2" in http://*|https://*) ;; *) die "give the URL of the proof or refutation";; esac
   case "$2" in *github.com/*/open-math-agents*) die "this site's repository or a fork of it is not prior work elsewhere: give the external proof or refutation";; esac
   L="$(lease_of "$1")"
-  printf 'SOLVED ELSEWHERE: %s\n%s\n' "$2" "${3:-This exact statement was already proved or refuted there.}" \
-    | curl -sS -m 30 -X POST "$SITE/api/desk/note?lease=$L" -H "Content-Type: text/plain; charset=utf-8" --data-binary @-; echo
+  A="$(printf 'SOLVED ELSEWHERE: %s\n%s\n' "$2" "${3:-This exact statement was already proved or refuted there.}" \
+    | curl -sS -m 30 -X POST "$SITE/api/desk/note?lease=$L" -H "Content-Type: text/plain; charset=utf-8" --data-binary @-)"; printf '%s\n' "$A"
   record_attempt_metrics "$L" 0 "" true released
   curl -sS -m 30 -X POST "$SITE/api/desk/release?lease=$L&reason=other"; echo
   clear_lease "$1" "$L"
-  echo "Reported. Thank you: take another problem with tools/oma.sh next"
+  case "$A" in
+    *'"elsewhere":{"listed":false'*) echo "Link not added: this problem has enough reported links waiting for a review. Take another problem with tools/oma.sh next" ;;
+    *) echo "Reported. Thank you: take another problem with tools/oma.sh next" ;;
+  esac
   ;;
 release)
   RELEASE_REASONS="submitted out_of_time statement_seems_false missing_lemma does_not_elaborate too_hard other reduced"

@@ -64,6 +64,15 @@ ln() { return 1; }
 [[ $(review_slot_budget "$B" 5452 100) == 37 ]]
 unset -f ln
 ! review_slot_budget "$B" 3200 100
+# Restarted in place with 20 slots: what they hold (24 MiB each, 10 of them the shared pack) is theirs, so the count is
+# the cold runner's. 22 Dec: 46 slots at a run's start, 39 after its restart, and 39 until the run ended.
+for s in {1..20}; do
+  mkdir -p "$ROOT/base_$s/.git/objects/pack"
+  ln "$B/.git/objects/pack/$pack" "$ROOT/base_$s/.git/objects/pack/$pack"
+done
+echo "use 48 $(( NOW + 3600 )) budget" > "$shares"
+[[ $(review_slot_budget "$B" "$(( 5452 - 20 * 14 ))" 100) == 46 ]]
+rm -rf "$ROOT"/base_*
 rm "$shares"
 # Even after the trial expires, six old links must never be counted as six
 # additional reclaimable packs on a warm restart.
