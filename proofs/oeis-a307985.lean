@@ -5,8 +5,6 @@ a ≤ b ≤ c with c < a + b and perimeter n one has 2b < n < 4b, so b ∣ n for
 triangle inequality is b < 2a. Hence a(n) = (n/3 + 1)/2 if 3 ∣ n and 0 otherwise, which satisfies the
 recurrence; the g.f. follows coefficientwise (its denominator is 1 - x^3 - x^6 + x^9). -/
 
-namespace OMA.P_oeis_a307985
-
 open OMA.S_oeis_a307985 PowerSeries
 
 lemma mem_iff (n x b c : ℕ) :
@@ -78,13 +76,4 @@ lemma gf_eq : PowerSeries.mk (fun n => (a n : ℚ)) =
     simp
     linear_combination q
 
-theorem main_proof :
-    PowerSeries.mk (fun n => (a n : ℚ)) =
-      X ^ 3 * ((1 - X) ^ 2 * (1 + X) * (1 - X + X ^ 2) * (1 + X + X ^ 2) ^ 2)⁻¹ ∧
-    (∀ n : ℕ, 9 < n → (a n : ℤ) = a (n - 3) + a (n - 6) - a (n - 9)) :=
-  ⟨gf_eq, rec_int⟩
-
-end OMA.P_oeis_a307985
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a307985.main :=
-  OMA.P_oeis_a307985.main_proof
+theorem OMA.solution : type_of% @OMA.S_oeis_a307985.main :=  ⟨gf_eq, rec_int⟩

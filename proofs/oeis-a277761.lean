@@ -453,6 +453,10 @@ def Ncode : ℕ → ℕ → ℕ
 theorem Ncode_succ (s m : ℕ) : Ncode s (m + 1) =
     ∑ rc ∈ range 9, if guardB s rc = true then Ncode (succS s rc) m else 0 := rfl
 
+/-- The sum of f over the nine successors of the state s that pass the guard. -/
+def ssum (f : ℕ → ℕ) (s : ℕ) : ℕ :=
+  ∑ rc ∈ range 9, if guardB s rc = true then f (succS s rc) else 0
+
 /-- The table of Ncode 0: entry s in the bits 1 * s.. of one number. -/
 def tab0 (s : ℕ) : ℕ := 29400445832291325747531552575454074884978679822280358081002481996489348349952 >>> (1 * s) % 2 ^ 1
 
@@ -489,73 +493,21 @@ def c0 : Bool := (List.range 270).all fun s =>
   !(reach s) || (tab0 s == if exrT (qcOf s) (ccOf s) 0 + eOf s = 0 then 1 else 0)
 
 def c1 : Bool := (List.range 270).all fun s =>
-  !(reach s) || (tab1 s ==
-    (if guardB s 0 = true then tab0 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab0 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab0 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab0 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab0 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab0 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab0 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab0 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab0 (succS s 8) else 0))
+  !(reach s) || (tab1 s == ssum tab0 s)
 
 def c2 : Bool := (List.range 270).all fun s =>
-  !(reach s) || (tab2 s ==
-    (if guardB s 0 = true then tab1 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab1 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab1 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab1 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab1 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab1 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab1 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab1 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab1 (succS s 8) else 0))
+  !(reach s) || (tab2 s == ssum tab1 s)
 
 def c3 : Bool := (List.range 270).all fun s =>
-  !(reach s) || (tab3 s ==
-    (if guardB s 0 = true then tab2 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab2 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab2 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab2 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab2 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab2 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab2 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab2 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab2 (succS s 8) else 0))
+  !(reach s) || (tab3 s == ssum tab2 s)
 
-def cval0 : Bool :=
-    (if rgsC 0 0 = true then tab0 (enc 0 0 (limC 0 0) 0) else 0) +
-    (if rgsC 0 1 = true then tab0 (enc 0 1 (limC 0 1) 0) else 0) +
-    (if rgsC 0 2 = true then tab0 (enc 0 2 (limC 0 2) 0) else 0) +
-    (if rgsC 0 3 = true then tab0 (enc 0 3 (limC 0 3) 0) else 0) +
-    (if rgsC 0 4 = true then tab0 (enc 0 4 (limC 0 4) 0) else 0) +
-    (if rgsC 0 5 = true then tab0 (enc 0 5 (limC 0 5) 0) else 0) +
-    (if rgsC 0 6 = true then tab0 (enc 0 6 (limC 0 6) 0) else 0) +
-    (if rgsC 0 7 = true then tab0 (enc 0 7 (limC 0 7) 0) else 0) +
-    (if rgsC 0 8 = true then tab0 (enc 0 8 (limC 0 8) 0) else 0) == 0
+def vsum (f : ℕ → ℕ) : ℕ := ∑ cc ∈ range 9, if rgsC 0 cc = true then f (enc 0 cc (limC 0 cc) 0) else 0
 
-def cval1 : Bool :=
-    (if rgsC 0 0 = true then tab1 (enc 0 0 (limC 0 0) 0) else 0) +
-    (if rgsC 0 1 = true then tab1 (enc 0 1 (limC 0 1) 0) else 0) +
-    (if rgsC 0 2 = true then tab1 (enc 0 2 (limC 0 2) 0) else 0) +
-    (if rgsC 0 3 = true then tab1 (enc 0 3 (limC 0 3) 0) else 0) +
-    (if rgsC 0 4 = true then tab1 (enc 0 4 (limC 0 4) 0) else 0) +
-    (if rgsC 0 5 = true then tab1 (enc 0 5 (limC 0 5) 0) else 0) +
-    (if rgsC 0 6 = true then tab1 (enc 0 6 (limC 0 6) 0) else 0) +
-    (if rgsC 0 7 = true then tab1 (enc 0 7 (limC 0 7) 0) else 0) +
-    (if rgsC 0 8 = true then tab1 (enc 0 8 (limC 0 8) 0) else 0) == 1
+def cval0 : Bool := vsum tab0 == 0
 
-def cval2 : Bool :=
-    (if rgsC 0 0 = true then tab2 (enc 0 0 (limC 0 0) 0) else 0) +
-    (if rgsC 0 1 = true then tab2 (enc 0 1 (limC 0 1) 0) else 0) +
-    (if rgsC 0 2 = true then tab2 (enc 0 2 (limC 0 2) 0) else 0) +
-    (if rgsC 0 3 = true then tab2 (enc 0 3 (limC 0 3) 0) else 0) +
-    (if rgsC 0 4 = true then tab2 (enc 0 4 (limC 0 4) 0) else 0) +
-    (if rgsC 0 5 = true then tab2 (enc 0 5 (limC 0 5) 0) else 0) +
-    (if rgsC 0 6 = true then tab2 (enc 0 6 (limC 0 6) 0) else 0) +
-    (if rgsC 0 7 = true then tab2 (enc 0 7 (limC 0 7) 0) else 0) +
-    (if rgsC 0 8 = true then tab2 (enc 0 8 (limC 0 8) 0) else 0) == 2
+def cval1 : Bool := vsum tab1 == 1
+
+def cval2 : Bool := vsum tab2 == 2
 
 set_option maxRecDepth 100000 in
 theorem tabs : (xcheck && (crec && (cclos && (cinit && (c0 && (c1 && (c2 && (c3 && (cval0 && (cval1 && (cval2))))))))))) = true := by
@@ -671,15 +623,12 @@ theorem tab_eq1 (s : ℕ) (hs : s < 270) (hr : reach s = true) :
   have hc := h s (List.mem_range.mpr hs)
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) 0 else 0) =
-      (if guardB s rc = true then tab0 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq0 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
-        (reach_succ s rc hs (mem_range.mp hrc) hg hr)
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  unfold ssum
+  refine sum_congr rfl (fun rc hrc => ?_)
+  split_ifs with hg
+  · rw [tab_eq0 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
+      (reach_succ s rc hs (mem_range.mp hrc) hg hr)]
+  · rfl
 
 theorem tab_eq2 (s : ℕ) (hs : s < 270) (hr : reach s = true) :
     Ncode s 2 = tab2 s := by
@@ -689,15 +638,12 @@ theorem tab_eq2 (s : ℕ) (hs : s < 270) (hr : reach s = true) :
   have hc := h s (List.mem_range.mpr hs)
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) 1 else 0) =
-      (if guardB s rc = true then tab1 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq1 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
-        (reach_succ s rc hs (mem_range.mp hrc) hg hr)
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  unfold ssum
+  refine sum_congr rfl (fun rc hrc => ?_)
+  split_ifs with hg
+  · rw [tab_eq1 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
+      (reach_succ s rc hs (mem_range.mp hrc) hg hr)]
+  · rfl
 
 theorem tab_eq3 (s : ℕ) (hs : s < 270) (hr : reach s = true) :
     Ncode s 3 = tab3 s := by
@@ -707,15 +653,12 @@ theorem tab_eq3 (s : ℕ) (hs : s < 270) (hr : reach s = true) :
   have hc := h s (List.mem_range.mpr hs)
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) 2 else 0) =
-      (if guardB s rc = true then tab2 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq2 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
-        (reach_succ s rc hs (mem_range.mp hrc) hg hr)
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  unfold ssum
+  refine sum_congr rfl (fun rc hrc => ?_)
+  split_ifs with hg
+  · rw [tab_eq2 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
+      (reach_succ s rc hs (mem_range.mp hrc) hg hr)]
+  · rfl
 
 /-- The recurrence of order 3 of the continuation counts, on every reachable state. -/
 theorem Ncode_rec (m : ℕ) : ∀ s, s < 270 → reach s = true →
@@ -769,42 +712,42 @@ theorem a_rec (m : ℕ) : (a (m + 4) : ℤ) = (4 : ℤ) * (a (m + 3) : ℤ) + (6
 
 theorem v1 : a 1 = 0 := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, a_code]
-  have e : ∀ cc ∈ range 9, (if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 0 else 0) =
-      (if rgsC 0 cc = true then tab0 (enc 0 cc (limC 0 cc) 0) else 0) := by
-    intro cc hcc
+  have e : (∑ cc ∈ range 9, if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 0 else 0)
+      = vsum tab0 := by
+    unfold vsum
+    refine sum_congr rfl (fun cc hcc => ?_)
     split_ifs with hg
-    · exact tab_eq0 _ (init_ok cc (mem_range.mp hcc) hg).1 (init_ok cc (mem_range.mp hcc) hg).2
+    · rw [tab_eq0 _ (init_ok cc (mem_range.mp hcc) hg).1 (init_ok cc (mem_range.mp hcc) hg).2]
     · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  rw [e]
   have h := tabs_split.2.2.2.2.2.2.2.2.1
   unfold cval0 at h
   exact beq_iff_eq.mp h
 
 theorem v2 : a 2 = 1 := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, a_code]
-  have e : ∀ cc ∈ range 9, (if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 1 else 0) =
-      (if rgsC 0 cc = true then tab1 (enc 0 cc (limC 0 cc) 0) else 0) := by
-    intro cc hcc
+  have e : (∑ cc ∈ range 9, if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 1 else 0)
+      = vsum tab1 := by
+    unfold vsum
+    refine sum_congr rfl (fun cc hcc => ?_)
     split_ifs with hg
-    · exact tab_eq1 _ (init_ok cc (mem_range.mp hcc) hg).1 (init_ok cc (mem_range.mp hcc) hg).2
+    · rw [tab_eq1 _ (init_ok cc (mem_range.mp hcc) hg).1 (init_ok cc (mem_range.mp hcc) hg).2]
     · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  rw [e]
   have h := tabs_split.2.2.2.2.2.2.2.2.2.1
   unfold cval1 at h
   exact beq_iff_eq.mp h
 
 theorem v3 : a 3 = 2 := by
   rw [show (3 : ℕ) = 2 + 1 from rfl, a_code]
-  have e : ∀ cc ∈ range 9, (if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 2 else 0) =
-      (if rgsC 0 cc = true then tab2 (enc 0 cc (limC 0 cc) 0) else 0) := by
-    intro cc hcc
+  have e : (∑ cc ∈ range 9, if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 2 else 0)
+      = vsum tab2 := by
+    unfold vsum
+    refine sum_congr rfl (fun cc hcc => ?_)
     split_ifs with hg
-    · exact tab_eq2 _ (init_ok cc (mem_range.mp hcc) hg).1 (init_ok cc (mem_range.mp hcc) hg).2
+    · rw [tab_eq2 _ (init_ok cc (mem_range.mp hcc) hg).1 (init_ok cc (mem_range.mp hcc) hg).2]
     · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  rw [e]
   have h := tabs_split.2.2.2.2.2.2.2.2.2.2
   unfold cval2 at h
   exact beq_iff_eq.mp h

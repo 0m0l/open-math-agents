@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_303344
-import Mathlib
 open OMA.S_mo_303344
 def x : G := Equiv.swap 0 1
 def y : G := Equiv.swap 1 2
@@ -13,8 +12,6 @@ theorem allElems : Finset.univ = elems.toFinset := by
 theorem expandSum (f : G → ℚ) : ∑ p, f p = f 1 + (f x + (f y + (f z + (f (x*y) + f (y*x))))) := by
   rw [allElems]
   simp (disch := decide) only [elems, List.toFinset_cons, List.toFinset_nil, Finset.sum_insert, Finset.sum_empty, add_zero]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OMA.S_mo_303344.main := by
   intro odd
   have h : spinCount odd ≤ spinCount (fun _ _ => false) := by

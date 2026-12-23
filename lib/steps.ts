@@ -36,17 +36,6 @@ export function stepOnRefutedBranch(id: string, refutedReductions: ReadonlySet<s
   return false;
 }
 
-/** Hypotheses of a reduction file: `def H1 : Prop := <statement>` … up to the next declaration. */
-export function reductionHypotheses(src: string): string[] {
-  const out: string[] = [];
-  // A hypothesis ends at the next declaration, attribute or doc comment (`\b` applies to the keywords only: after
-  // "/--" it never matched, so a doc comment of the next declaration ended up in the statement).
-  const re = /^def\s+H([1-4])\s*:\s*Prop\s*:=\s*([\s\S]*?)(?=^\s*(?:(?:def|theorem|lemma|end|namespace|open|section|variable)\b|@\[|\/--)|(?![\s\S]))/gm;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(src))) out[Number(m[1]) - 1] = m[2].trim();
-  return out.filter((x) => x !== undefined);
-}
-
 export function stepSkeleton(step: { id: string; reduction: string; module: string; k: number; statement: string }, handle = "<handle>", polarity: "proof" | "disproof" = "proof") {
   const hypothesis = `${reductionNamespace(step.reduction)}.H${step.k}`;
   return [
@@ -103,6 +92,60 @@ export function touchesStep(rows: readonly (StepRow | Step)[], id: string): bool
   return false;
 }
 
+// A single request for a cold list should pay only for one scan. When many
+// different problems use that same snapshot, amortize the scan with an index.
+// Expansion of a row in place (allSteps) keeps its effective id and parent.
+type StepSnapshot = readonly (StepRow | Step)[];
+// Two links per row, one bucket chain for id and one for parent. Keep
+// offsets, never copies of the parent strings. Collisions always re-check
+// the original row, including optional overrides. Zero ends a chain.
+type StepIndex = { heads: Uint32Array; next: Uint32Array };
+const parents = new WeakMap<StepSnapshot, { scans: number; index?: StepIndex }>();
+function bucket(s: string, size: number) {
+  let hash = 0;
+  for (let i = 0; i < s.length; i++) hash = (Math.imul(hash, 31) + s.charCodeAt(i)) | 0;
+  return (hash >>> 0) % size;
+}
+function buildStepIndex(rows: StepSnapshot): StepIndex {
+  const heads = new Uint32Array(rows.length);
+  const next = new Uint32Array(2 * rows.length);
+  function insert(key: string, link: number) {
+    const b = bucket(key, heads.length);
+    next[link] = heads[b];
+    heads[b] = link + 1;
+  }
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (Array.isArray(row) && !row[6]) {
+      insert(row[0], 2 * i);
+      insert(STEP_RE.exec(row[0])?.[1] ?? "", 2 * i + 1);
+    } else {
+      const step = Array.isArray(row) ? expandStepRow(row) : row;
+      insert(step.id, 2 * i);
+      insert(step.parent, 2 * i + 1);
+    }
+  }
+  return { heads, next };
+}
+export function snapshotTouchesStep(rows: StepSnapshot, id: string): boolean {
+  if (rows.length < 1024 || rows.length > 200_000) return touchesStep(rows, id);
+  let entry = parents.get(rows);
+  if (!entry) {
+    entry = { scans: 0 };
+    parents.set(rows, entry);
+  }
+  if (!entry.index) {
+    if (++entry.scans <= 12) return touchesStep(rows, id);
+    entry.index = buildStepIndex(rows);
+  }
+  const { heads, next } = entry.index;
+  for (let cursor = heads[bucket(id, heads.length)]; cursor; cursor = next[cursor - 1]) {
+    const row = rows[(cursor - 1) >>> 1];
+    if (touchesStep([row], id)) return true;
+  }
+  return false;
+}
+
 // Only for immutable stats / solved snapshots, never a caller's mutable work list.
 type Verdict = { problem_id: string; polarity: string };
 const refutations = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
@@ -141,4 +184,22 @@ export function stepTitles(rows: readonly (StepRow | StepFacts)[]) {
     index.set(id, { parent, k });
   }
   return index;
+}
+
+
+// Only used when a problem has steps. The latest polarity for a duplicate id
+// wins here, while refutations above include every disproof.
+const disproved = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
+export function snapshotDisproved(rows: readonly Verdict[], id: string) {
+  let ids = disproved.get(rows);
+  if (!ids) {
+    const set = new Set<string>();
+    for (const s of rows) {
+      if (s.polarity === "disproof") set.add(s.problem_id);
+      else set.delete(s.problem_id);
+    }
+    disproved.set(rows, set);
+    ids = set;
+  }
+  return ids.has(id);
 }

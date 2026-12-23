@@ -22,6 +22,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a396723.main := by
         exact Finset.prod_eq_zero (i := i - 2) (by simp; omega) (by rw [Nat.cast_sub (by omega)]; push_cast; ring)
   intro n hn
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp only [a, E, eval_sub, eval_one, eval_prod, eval_mul, eval_C, eval_X, Finset.prod_range_succ,
-    show m + 2 - 1 = m + 1 by omega, Nat.add_sub_cancel]
+  simp [a, E, eval_prod, Finset.prod_range_succ, show m + 2 - 1 = m + 1 by omega]
   grind

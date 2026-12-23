@@ -35,7 +35,7 @@ private lemma basis_columns {K : Type*} [Field K] {n : ℕ} (U : Submodule K (Fi
     ⟨fun i => f (j i), fun i k eq => hv.injective (show v i=v k from congrArg (fun t : T => t.val) (f.injective eq))⟩
   let B := std.toMatrix b
   let _ : Invertible B := Module.Basis.invertibleToMatrix std b
-  refine ⟨B,e,(Matrix.isUnit_iff_isUnit_det _).mp (isUnit_of_invertible _),?_⟩
+  refine ⟨B,e,(isUnit_iff_isUnit_det _).mp (isUnit_of_invertible _),?_⟩
   intro i
   have he : B.col (e i)=v i := by
     funext l
@@ -55,7 +55,7 @@ private lemma local_divisibility {K : Type*} [Field K] {n : ℕ} (H : Matrix (Fi
   let S := Finset.univ.map e
   have hs : S.card=Module.finrank K U := by simp [S]
   have eval_entry (i j : Fin n) : ((H*P) i j).eval z=((H.map (evalRingHom z)).mulVec (B.col j)) i := by
-    simp [P,Matrix.mul_apply,Matrix.mulVec,dotProduct,Matrix.col,Polynomial.eval_finsetSum]
+    simp [P,mul_apply,mulVec,dotProduct,col,eval_finsetSum]
   have col_dvd (j : Fin n) (hj : j ∈ S) (i : Fin n) : X-C z ∣ (H*P) i j := by
     obtain ⟨k,_,rfl⟩ := Finset.mem_map.mp hj
     exact dvd_iff_isRoot.mpr ((eval_entry ..).trans (congrFun (hu _ (he k)) i))
@@ -69,12 +69,12 @@ private lemma local_divisibility {K : Type*} [Field K] {n : ℕ} (H : Matrix (Fi
     · simpa only [if_pos hi] using col_dvd i hi (σ i)
     · simp [hi]
   have det_dvd : (X-C z)^Module.finrank K U ∣ (H*P).det := by
-    rw [Matrix.det_apply'];apply Finset.dvd_sum;intro σ _;exact dvd_mul_of_dvd_right (product σ) _
+    rw [det_apply'];apply Finset.dvd_sum;intro σ _;exact dvd_mul_of_dvd_right (product σ) _
   have hP : IsUnit P.det := by
     change IsUnit (Polynomial.C.mapMatrix B).det
     rw [← Polynomial.C.map_det]
     exact hB.map _
-  rw [Matrix.det_mul] at det_dvd
+  rw [det_mul] at det_dvd
   exact (associated_mul_unit_left H.det P.det hP).dvd_iff_dvd_right.mp det_dvd
 
 end OMA.S_mo_84148
@@ -84,13 +84,13 @@ open Polynomial Matrix
 private lemma cramer_membership {K : Type*} [Field K] {n : ℕ} (G : Matrix (Fin n) (Fin n) K[X])
     (r : Fin n → K[X]) (hg : G.det≠0) (h : ∀ i, G.det ∣ (G.updateRow i r).det) :
     ∃ b : Fin n → K[X], b ᵥ* G = r := by
-  have div (i : Fin n) : G.det ∣ Matrix.cramer G.transpose r i := by
-    rw [Matrix.cramer_transpose_apply];exact h i
+  have div (i : Fin n) : G.det ∣ cramer G.transpose r i := by
+    rw [cramer_transpose_apply];exact h i
   choose b hb using div
   have e : G.transpose.mulVec (G.det • b)=G.det • r := by
-    rw [show G.det • b = Matrix.cramer G.transpose r from (funext hb).symm]
-    simpa only [Matrix.det_transpose] using Matrix.mulVec_cramer G.transpose r
-  rw [Matrix.mulVec_smul,Matrix.mulVec_transpose] at e
+    rw [show G.det • b = cramer G.transpose r from (funext hb).symm]
+    simpa only [det_transpose] using Matrix.mulVec_cramer G.transpose r
+  rw [mulVec_smul,mulVec_transpose] at e
   exact ⟨b,funext fun i => mul_left_cancel₀ hg (congrFun e i)⟩
 
 end OMA.S_mo_84148
@@ -102,11 +102,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_84148.main := by
   apply cramer_membership G r hdet
   intro i
   let L := AlgebraicClosure K
-  let f : K[X] →+* L[X] := Polynomial.mapRingHom (algebraMap K L)
+  let f : K[X] →+* L[X] := mapRingHom (algebraMap K L)
   let H := f.mapMatrix (G.updateRow i r)
   let D := extendPoly G.det
   have hd : D≠0 := Polynomial.map_ne_zero hdet
-  apply (Polynomial.map_dvd_map' (algebraMap K L)).mp
+  apply (map_dvd_map' (algebraMap K L)).mp
   change D ∣ f (G.updateRow i r).det
   rw [f.map_det]
   change D ∣ H.det
@@ -115,9 +115,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_84148.main := by
   apply (IsAlgClosed.dvd_iff_roots_le_roots hd hzH).mpr
   rw [Multiset.le_iff_count]
   intro z
-  rw [Polynomial.count_roots,Polynomial.count_roots]
+  rw [count_roots,count_roots]
   by_cases hz : D.IsRoot z
-  · rw [show D.rootMultiplicity z = _ from hgeom z hz,Polynomial.le_rootMultiplicity_iff hzH]
+  · rw [show D.rootMultiplicity z = _ from hgeom z hz,le_rootMultiplicity_iff hzH]
     apply local_divisibility
     intro v hv
     have evalH : H.map (evalRingHom z) =
@@ -125,13 +125,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_84148.main := by
       ext j k
       change (extendPoly (G.updateRow i r j k)).eval z = (specialized G z).updateRow i _ j k
       by_cases hj : j=i
-      · subst j;rw [Matrix.updateRow_self,Matrix.updateRow_self]
-      · rw [Matrix.updateRow_ne hj,Matrix.updateRow_ne hj];rfl
+      · subst j;rw [updateRow_self,updateRow_self]
+      · rw [updateRow_ne hj,updateRow_ne hj];rfl
     rw [evalH]
     funext j
     by_cases hj : j=i
     · subst j
-      simpa only [Matrix.mulVec,Matrix.updateRow_self,Pi.zero_apply] using hann z hz v hv
-    · simpa only [Matrix.mulVec,Matrix.updateRow_ne hj,Pi.zero_apply] using
+      simpa only [mulVec,updateRow_self,Pi.zero_apply] using hann z hz v hv
+    · simpa only [mulVec,updateRow_ne hj,Pi.zero_apply] using
         congrFun (show (specialized G z).mulVec v=0 from hv) j
-  · rw [Polynomial.rootMultiplicity_eq_zero hz];exact Nat.zero_le _
+  · rw [rootMultiplicity_eq_zero hz];exact Nat.zero_le _
