@@ -1996,7 +1996,19 @@ if (( REMOTE )); then
     [[ $claim_n =~ ^[0-9]{1,6}$ ]] && (( 10#$claim_n < nl_max )) && nl_max=$(( 10#$claim_n ))
     claim_n=$nl_max; LOCAL_ONLY=1; REMOTE=0
     log "the checking server $cw: only files that need a check with Lean on a runner (needsLocal) are claimed, up to $claim_n, and checked here"
-  else [[ $claim_n =~ ^[0-9]{1,6}$ ]] && (( room >= 10#$claim_n )) || claim_n=$room; log "the checking server has room for $room files: claiming up to $claim_n"; fi
+  else
+    # (.github/site-claim-twice on main, the one line "2": up to twice the room, 120 files at most (never fewer than the room).
+    # Many files of a claim are never sent: beaten on main, their prerequisite not there yet, held (22 Dec, five claims: 245
+    # files, 99 sent). Those sent still go only as the server has room for them. Only where the server's accept lands
+    # (SITE_REMOTE_ACCEPT=land): in check mode a file is checked here as well. Anything else, or no file: the room, as
+    # before. Known by the file's Git id, so nothing is read from GitHub)
+    claim_cap=$room
+    if [[ ${SITE_REMOTE_ACCEPT:-check} == land && $(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$MAIN_REF" -- .github/site-claim-twice 2>/dev/null | awk '$1 == "100644" { print $3 }') == 0cfbf08886fca9a91cb753ec8734c84fcbe52c9f ]]; then
+      claim_cap=$(( 2 * room )); (( claim_cap <= 120 )) || claim_cap=120; (( claim_cap >= room )) || claim_cap=$room
+    fi
+    [[ $claim_n =~ ^[0-9]{1,6}$ ]] && (( claim_cap >= 10#$claim_n )) || claim_n=$claim_cap
+    log "the checking server has room for $room files: claiming up to $claim_n"
+  fi
 fi
 rm -f "$BC/renewal.stop" "$BC/remote.batches" "$BC/remote.done" "$BC/remote.pending" "$BC/lease.ok" "$BC/lease.gone"
 # (remote: the claim's batches on the checking server still open are cancelled on any exit, die and signals included)
@@ -3745,10 +3757,19 @@ if (( has_accepted )); then
   enqueue q "$g0"
   # the files kept before, each alone, in an order of this run's own (so a budget too small for all of them reaches a
   # different part of them each run)
-  while read -r _ i; do enqueue s "$i"; done < <(for i in "${!KEPT_BEFORE[@]}"; do printf '%s %s\n' "$(printf '%s %s' "$CLAIM" "${SEQ[$i]}" | sha256sum | cut -c1-16)" "$i"; done | sort)
+  # (.github/site-kept-group on main, the one line "1": all of them in one push after the others, split only if that push
+  # is refused, as any group: a file kept for want of time, or by a job that died, then takes no push slot of its own.
+  # 23 Dec 06Z: 18 of the hour's 26 [site] pushes carried one file. Known by the file's Git id, nothing read from GitHub)
+  kept=$(for i in "${!KEPT_BEFORE[@]}"; do printf '%s %s\n' "$(printf '%s %s' "$CLAIM" "${SEQ[$i]}" | sha256sum | cut -c1-16)" "$i"; done | sort | cut -d' ' -f2)
+  if (( ${#KEPT_BEFORE[@]} > 1 )) && [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$MAIN_REF" -- .github/site-kept-group 2>/dev/null | awk '$1 == "100644" { print $3 }') == d00491fd7e5bb6fa28c517a0bb32b8b506539d4d ]]; then
+    log "${#KEPT_BEFORE[@]} files kept before: in one push after the others (.github/site-kept-group)"
+    enqueue s "$(printf '%s\n' $kept | sort -n | paste -sd' ' -)"
+  else
+    for i in $kept; do enqueue s "$i"; done
+  fi
   push_max=${SITE_PUSH_MAX:-60}; tries_max=${SITE_TRANSIENT_TRIES:-3}; probe_max=${SITE_PROBES:-8}
   while (( pushes < push_max && iters < 4 * push_max + 4 * N && ! lapsed )) && [[ -z $stop ]]; do
-    if (( ! ${#Q[@]} )); then   # the queue done: the files kept before, each alone
+    if (( ! ${#Q[@]} )); then   # the queue done: the files kept before, each alone (or in one group, above)
       (( ${#S[@]} )) || break
       enqueue q "${S[0]}"; S=("${S[@]:1}"); ttries=0; races=0
     fi
