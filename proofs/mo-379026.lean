@@ -1,3244 +1,2581 @@
 import OMAStatements.S_mo_379026
 
-/-!
-# Loewy structure of `k[S_4]` in characteristic `2`
-
-Proves `OMA.S_mo_379026.main` for an arbitrary field `k` of characteristic `2`:
-1. Constructs the `1`-dimensional trivial `k[S_4]`-module `S1` and the `2`-dimensional simple
-   module `S2` (inflated from `S_4 / V_4 ≃ S_3`), proving both are simple.
-2. Uses a computable `BitVec 24` encoding of `F_2[S_4]` embedded into `k[S_4]` to prove that
-   `Ring.jacobson (k[S_4]) = ker Phi`, where `Phi : k[S_4] -> k × M_2(k)`, that
-   `ker Phi` is generated as a left ideal by `{1 + (0 1)(2 3), 1 + (0 2)(1 3), sum_{h ∈ S_3} h}`,
-   and that `(Ring.jacobson (k[S_4]))^4 = ⊥` while `(Ring.jacobson (k[S_4]))^3 ≠ ⊥`.
-3. Decomposes `k[S_4] ≃ₗ P1 × P2 × P2` via three orthogonal idempotents in `k[S_3] ⊆ k[S_4]`,
-   computes explicit `8`-element `k`-bases adapted to the radical filtration of `P1` and `P2`,
-   proves indecomposability via Nakayama's lemma, classifies all simple `k[S_4]`-modules,
-   and identifies all Loewy layers `J^r P_i / J^{r+1} P_i`.
--/
+open OMA.S_mo_379026
 
 namespace OMA.P_mo_379026
 
-open scoped BigOperators
+abbrev G := Equiv.Perm (Fin 4)
 
-section PermData
+def mkPerm (a0 a1 a2 a3 b0 b1 b2 b3 : Fin 4)
+    (h1 : ∀ x : Fin 4,
+      (match (match x with | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3) with
+        | 0 => b0 | 1 => b1 | 2 => b2 | 3 => b3) = x := by decide)
+    (h2 : ∀ x : Fin 4,
+      (match (match x with | 0 => b0 | 1 => b1 | 2 => b2 | 3 => b3) with
+        | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3) = x := by decide) : G where
+  toFun := fun | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3
+  invFun := fun | 0 => b0 | 1 => b1 | 2 => b2 | 3 => b3
+  left_inv := h1
+  right_inv := h2
 
-private def permTuples : Vector (Fin 4 × Fin 4 × Fin 4 × Fin 4) 24 := #v[
-  (0, 1, 2, 3),
-  (0, 1, 3, 2),
-  (0, 2, 1, 3),
-  (0, 2, 3, 1),
-  (0, 3, 1, 2),
-  (0, 3, 2, 1),
-  (1, 0, 2, 3),
-  (1, 0, 3, 2),
-  (1, 2, 0, 3),
-  (1, 2, 3, 0),
-  (1, 3, 0, 2),
-  (1, 3, 2, 0),
-  (2, 0, 1, 3),
-  (2, 0, 3, 1),
-  (2, 1, 0, 3),
-  (2, 1, 3, 0),
-  (2, 3, 0, 1),
-  (2, 3, 1, 0),
-  (3, 0, 1, 2),
-  (3, 0, 2, 1),
-  (3, 1, 0, 2),
-  (3, 1, 2, 0),
-  (3, 2, 0, 1),
-  (3, 2, 1, 0)
-]
+def permOfFin : Fin 24 → G
+  | ⟨0, _⟩ => mkPerm 0 1 2 3 0 1 2 3
+  | ⟨1, _⟩ => mkPerm 0 1 3 2 0 1 3 2
+  | ⟨2, _⟩ => mkPerm 0 2 1 3 0 2 1 3
+  | ⟨3, _⟩ => mkPerm 0 2 3 1 0 3 1 2
+  | ⟨4, _⟩ => mkPerm 0 3 1 2 0 2 3 1
+  | ⟨5, _⟩ => mkPerm 0 3 2 1 0 3 2 1
+  | ⟨6, _⟩ => mkPerm 1 0 2 3 1 0 2 3
+  | ⟨7, _⟩ => mkPerm 1 0 3 2 1 0 3 2
+  | ⟨8, _⟩ => mkPerm 1 2 0 3 2 0 1 3
+  | ⟨9, _⟩ => mkPerm 1 2 3 0 3 0 1 2
+  | ⟨10, _⟩ => mkPerm 1 3 0 2 2 0 3 1
+  | ⟨11, _⟩ => mkPerm 1 3 2 0 3 0 2 1
+  | ⟨12, _⟩ => mkPerm 2 0 1 3 1 2 0 3
+  | ⟨13, _⟩ => mkPerm 2 0 3 1 1 3 0 2
+  | ⟨14, _⟩ => mkPerm 2 1 0 3 2 1 0 3
+  | ⟨15, _⟩ => mkPerm 2 1 3 0 3 1 0 2
+  | ⟨16, _⟩ => mkPerm 2 3 0 1 2 3 0 1
+  | ⟨17, _⟩ => mkPerm 2 3 1 0 3 2 0 1
+  | ⟨18, _⟩ => mkPerm 3 0 1 2 1 2 3 0
+  | ⟨19, _⟩ => mkPerm 3 0 2 1 1 3 2 0
+  | ⟨20, _⟩ => mkPerm 3 1 0 2 2 1 3 0
+  | ⟨21, _⟩ => mkPerm 3 1 2 0 3 1 2 0
+  | ⟨22, _⟩ => mkPerm 3 2 0 1 2 3 1 0
+  | ⟨23, _⟩ => mkPerm 3 2 1 0 3 2 1 0
+  | ⟨_ + 24, h⟩ => absurd h (by omega)
 
-private def permFun (i : Fin 24) (x : Fin 4) : Fin 4 :=
-  let t := permTuples.get i
-  match x with
-  | 0 => t.1 | 1 => t.2.1 | 2 => t.2.2.1 | 3 => t.2.2.2
+def finOfPerm (p : G) : Fin 24 :=
+  match p 0, p 1, p 2 with
+  | 0, 1, 2 => ⟨0, by decide⟩
+  | 0, 1, 3 => ⟨1, by decide⟩
+  | 0, 2, 1 => ⟨2, by decide⟩
+  | 0, 2, 3 => ⟨3, by decide⟩
+  | 0, 3, 1 => ⟨4, by decide⟩
+  | 0, 3, 2 => ⟨5, by decide⟩
+  | 1, 0, 2 => ⟨6, by decide⟩
+  | 1, 0, 3 => ⟨7, by decide⟩
+  | 1, 2, 0 => ⟨8, by decide⟩
+  | 1, 2, 3 => ⟨9, by decide⟩
+  | 1, 3, 0 => ⟨10, by decide⟩
+  | 1, 3, 2 => ⟨11, by decide⟩
+  | 2, 0, 1 => ⟨12, by decide⟩
+  | 2, 0, 3 => ⟨13, by decide⟩
+  | 2, 1, 0 => ⟨14, by decide⟩
+  | 2, 1, 3 => ⟨15, by decide⟩
+  | 2, 3, 0 => ⟨16, by decide⟩
+  | 2, 3, 1 => ⟨17, by decide⟩
+  | 3, 0, 1 => ⟨18, by decide⟩
+  | 3, 0, 2 => ⟨19, by decide⟩
+  | 3, 1, 0 => ⟨20, by decide⟩
+  | 3, 1, 2 => ⟨21, by decide⟩
+  | 3, 2, 0 => ⟨22, by decide⟩
+  | 3, 2, 1 => ⟨23, by decide⟩
+  | _, _, _ => ⟨0, by decide⟩
 
-private def invTable : Vector (Fin 24) 24 := #v[0, 1, 2, 4, 3, 5, 6, 7, 12, 18, 13, 19, 8, 10, 14, 20, 16, 22, 9, 11, 15, 21, 17, 23]
+lemma finOfPerm_permOfFin (i : Fin 24) : finOfPerm (permOfFin i) = i := by
+  revert i; decide
 
-private def invIdx (i : Fin 24) : Fin 24 := invTable.get i
+lemma permOfFin_finOfPerm (p : G) : permOfFin (finOfPerm p) = p := by
+  revert p; decide
 
-private lemma permFun_left_inv (i : Fin 24) (x : Fin 4) : permFun (invIdx i) (permFun i x) = x := by
-  revert i x; decide
+def permEquiv : Fin 24 ≃ G where
+  toFun := permOfFin
+  invFun := finOfPerm
+  left_inv := finOfPerm_permOfFin
+  right_inv := permOfFin_finOfPerm
 
-private lemma permFun_right_inv (i : Fin 24) (x : Fin 4) : permFun i (permFun (invIdx i) x) = x := by
-  revert i x; decide
+def mulIdx (i j : Fin 24) : Fin 24 :=
+  finOfPerm (permOfFin i * permOfFin j)
 
-private def permTable (i : Fin 24) : Equiv.Perm (Fin 4) where
-  toFun := permFun i
-  invFun := permFun (invIdx i)
-  left_inv := permFun_left_inv i
-  right_inv := permFun_right_inv i
+lemma permOfFin_mulIdx (i j : Fin 24) :
+    permOfFin (mulIdx i j) = permOfFin i * permOfFin j :=
+  permOfFin_finOfPerm _
 
-private lemma permTable_inj : Function.Injective permTable := by
-  intro i j hij
-  have h : ∀ i j : Fin 24, (∀ x : Fin 4, permFun i x = permFun j x) → i = j := by decide
-  exact h i j (fun x => Equiv.congr_fun hij x)
+lemma permOfFin_zero : permOfFin 0 = 1 := by decide
 
-private lemma permTable_surj : Function.Surjective permTable := by
-  intro g
-  have h : ∀ a b c d : Fin 4, a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →
-      ∃ i : Fin 24, permFun i 0 = a ∧ permFun i 1 = b ∧ permFun i 2 = c ∧ permFun i 3 = d := by decide
-  obtain ⟨i, h0, h1, h2, h3⟩ := h (g 0) (g 1) (g 2) (g 3)
-    (g.injective.ne (by decide)) (g.injective.ne (by decide)) (g.injective.ne (by decide))
-    (g.injective.ne (by decide)) (g.injective.ne (by decide)) (g.injective.ne (by decide))
-  refine ⟨i, Equiv.ext fun x => ?_⟩
-  fin_cases x <;> assumption
+def bvSingle (i : Fin 24) : BitVec 24 :=
+  BitVec.ofNat 24 (1 <<< i.1)
 
-private noncomputable def permEquiv : Fin 24 ≃ Equiv.Perm (Fin 4) :=
-  Equiv.ofBijective permTable ⟨permTable_inj, permTable_surj⟩
+def bvOne : BitVec 24 := bvSingle 0
 
-private def mulTable : Vector (Vector (Fin 24) 24) 24 := #v[
-  #v[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
-  #v[1, 0, 4, 5, 2, 3, 7, 6, 10, 11, 8, 9, 18, 19, 20, 21, 22, 23, 12, 13, 14, 15, 16, 17],
-  #v[2, 3, 0, 1, 5, 4, 12, 13, 14, 15, 16, 17, 6, 7, 8, 9, 10, 11, 19, 18, 22, 23, 20, 21],
-  #v[3, 2, 5, 4, 0, 1, 13, 12, 16, 17, 14, 15, 19, 18, 22, 23, 20, 21, 6, 7, 8, 9, 10, 11],
-  #v[4, 5, 1, 0, 3, 2, 18, 19, 20, 21, 22, 23, 7, 6, 10, 11, 8, 9, 13, 12, 16, 17, 14, 15],
-  #v[5, 4, 3, 2, 1, 0, 19, 18, 22, 23, 20, 21, 13, 12, 16, 17, 14, 15, 7, 6, 10, 11, 8, 9],
-  #v[6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 14, 15, 12, 13, 17, 16, 20, 21, 18, 19, 23, 22],
-  #v[7, 6, 10, 11, 8, 9, 1, 0, 4, 5, 2, 3, 20, 21, 18, 19, 23, 22, 14, 15, 12, 13, 17, 16],
-  #v[8, 9, 6, 7, 11, 10, 14, 15, 12, 13, 17, 16, 0, 1, 2, 3, 4, 5, 21, 20, 23, 22, 18, 19],
-  #v[9, 8, 11, 10, 6, 7, 15, 14, 17, 16, 12, 13, 21, 20, 23, 22, 18, 19, 0, 1, 2, 3, 4, 5],
-  #v[10, 11, 7, 6, 9, 8, 20, 21, 18, 19, 23, 22, 1, 0, 4, 5, 2, 3, 15, 14, 17, 16, 12, 13],
-  #v[11, 10, 9, 8, 7, 6, 21, 20, 23, 22, 18, 19, 15, 14, 17, 16, 12, 13, 1, 0, 4, 5, 2, 3],
-  #v[12, 13, 14, 15, 16, 17, 2, 3, 0, 1, 5, 4, 8, 9, 6, 7, 11, 10, 22, 23, 19, 18, 21, 20],
-  #v[13, 12, 16, 17, 14, 15, 3, 2, 5, 4, 0, 1, 22, 23, 19, 18, 21, 20, 8, 9, 6, 7, 11, 10],
-  #v[14, 15, 12, 13, 17, 16, 8, 9, 6, 7, 11, 10, 2, 3, 0, 1, 5, 4, 23, 22, 21, 20, 19, 18],
-  #v[15, 14, 17, 16, 12, 13, 9, 8, 11, 10, 6, 7, 23, 22, 21, 20, 19, 18, 2, 3, 0, 1, 5, 4],
-  #v[16, 17, 13, 12, 15, 14, 22, 23, 19, 18, 21, 20, 3, 2, 5, 4, 0, 1, 9, 8, 11, 10, 6, 7],
-  #v[17, 16, 15, 14, 13, 12, 23, 22, 21, 20, 19, 18, 9, 8, 11, 10, 6, 7, 3, 2, 5, 4, 0, 1],
-  #v[18, 19, 20, 21, 22, 23, 4, 5, 1, 0, 3, 2, 10, 11, 7, 6, 9, 8, 16, 17, 13, 12, 15, 14],
-  #v[19, 18, 22, 23, 20, 21, 5, 4, 3, 2, 1, 0, 16, 17, 13, 12, 15, 14, 10, 11, 7, 6, 9, 8],
-  #v[20, 21, 18, 19, 23, 22, 10, 11, 7, 6, 9, 8, 4, 5, 1, 0, 3, 2, 17, 16, 15, 14, 13, 12],
-  #v[21, 20, 23, 22, 18, 19, 11, 10, 9, 8, 7, 6, 17, 16, 15, 14, 13, 12, 4, 5, 1, 0, 3, 2],
-  #v[22, 23, 19, 18, 21, 20, 16, 17, 13, 12, 15, 14, 5, 4, 3, 2, 1, 0, 11, 10, 9, 8, 7, 6],
-  #v[23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
-]
+def bvMul (a b : BitVec 24) : BitVec 24 :=
+  (List.finRange 24).foldl (fun acc i =>
+    if a.getLsbD i.1 then
+      (List.finRange 24).foldl (fun acc2 j =>
+        if b.getLsbD j.1 then acc2 ^^^ bvSingle (mulIdx i j) else acc2) acc
+    else acc) (BitVec.ofNat 24 0)
 
-private def mulIdx (i j : Fin 24) : Fin 24 := (mulTable.get i).get j
+def bvE1 : BitVec 24 := BitVec.ofNat 24 4353
+def bvF1 : BitVec 24 := BitVec.ofNat 24 16705
+def bvF2 : BitVec 24 := BitVec.ofNat 24 20545
+def bvU  : BitVec 24 := BitVec.ofNat 24 4420
+def bvV  : BitVec 24 := BitVec.ofNat 24 20740
+def bvS3 : BitVec 24 := BitVec.ofNat 24 20805
+def bvSigV4 : BitVec 24 := BitVec.ofNat 24 8454273
+def bvG0 : BitVec 24 := BitVec.ofNat 24 129
+def bvG1 : BitVec 24 := BitVec.ofNat 24 65537
+def bvG2 : BitVec 24 := BitVec.ofNat 24 8388609
+def bvT1 : BitVec 24 := bvMul bvSigV4 bvS3
+def bvT20 : BitVec 24 := bvMul bvSigV4 bvF1
+def bvT21 : BitVec 24 := bvMul bvSigV4 bvV
+def bvW212 : BitVec 24 := bvMul (bvMul bvF1 bvG0) bvF1
 
-private lemma permTable_mul (i j : Fin 24) : permTable i * permTable j = permTable (mulIdx i j) := by
-  have h : ∀ i j : Fin 24, ∀ x : Fin 4, permFun i (permFun j x) = permFun (mulIdx i j) x := by decide
-  exact Equiv.ext (h i j)
+def mat2Bool : Fin 24 → Bool × Bool × Bool × Bool
+  | ⟨0, _⟩ => (true, false, false, true)
+  | ⟨1, _⟩ => (true, false, true, true)
+  | ⟨2, _⟩ => (false, true, true, false)
+  | ⟨3, _⟩ => (true, true, true, false)
+  | ⟨4, _⟩ => (false, true, true, true)
+  | ⟨5, _⟩ => (true, true, false, true)
+  | ⟨6, _⟩ => (true, false, true, true)
+  | ⟨7, _⟩ => (true, false, false, true)
+  | ⟨8, _⟩ => (false, true, true, true)
+  | ⟨9, _⟩ => (true, true, false, true)
+  | ⟨10, _⟩ => (false, true, true, false)
+  | ⟨11, _⟩ => (true, true, true, false)
+  | ⟨12, _⟩ => (true, true, true, false)
+  | ⟨13, _⟩ => (false, true, true, false)
+  | ⟨14, _⟩ => (true, true, false, true)
+  | ⟨15, _⟩ => (false, true, true, true)
+  | ⟨16, _⟩ => (true, false, false, true)
+  | ⟨17, _⟩ => (true, false, true, true)
+  | ⟨18, _⟩ => (true, true, false, true)
+  | ⟨19, _⟩ => (false, true, true, true)
+  | ⟨20, _⟩ => (true, true, true, false)
+  | ⟨21, _⟩ => (false, true, true, false)
+  | ⟨22, _⟩ => (true, false, true, true)
+  | ⟨23, _⟩ => (true, false, false, true)
+  | ⟨_ + 24, h⟩ => absurd h (by omega)
 
-private lemma permTable_zero : permTable 0 = 1 := by
-  refine Equiv.ext fun x => ?_
-  fin_cases x <;> rfl
+def mat2BoolMul (m n : Bool × Bool × Bool × Bool) : Bool × Bool × Bool × Bool :=
+  (xor (m.1 && n.1) (m.2.1 && n.2.2.1),
+   xor (m.1 && n.2.1) (m.2.1 && n.2.2.2),
+   xor (m.2.2.1 && n.1) (m.2.2.2 && n.2.2.1),
+   xor (m.2.2.1 && n.2.1) (m.2.2.2 && n.2.2.2))
 
-private lemma closure_tau01_c4 :
-    Subgroup.closure ({permTable ⟨6, by decide⟩, permTable ⟨9, by decide⟩} : Set (Equiv.Perm (Fin 4))) = ⊤ := by
-  rw [eq_top_iff]
-  intro g _
-  have hc4_cyc : (permTable ⟨9, by decide⟩).IsCycle := by
-    refine ⟨0, by decide, fun x hx => ?_⟩
-    fin_cases x
-    · exact ⟨0, rfl⟩
-    · exact ⟨1, rfl⟩
-    · exact ⟨2, rfl⟩
-    · exact ⟨3, rfl⟩
-  have hc4_sup : (permTable ⟨9, by decide⟩).support = Finset.univ := by
-    ext x
-    fin_cases x <;> simp [Equiv.Perm.mem_support] <;> decide
-  have hswap : Equiv.swap (0 : Fin 4) ((permTable ⟨9, by decide⟩) 0) = permTable ⟨6, by decide⟩ := by
-    ext x; fin_cases x <;> rfl
-  have htop := Equiv.Perm.closure_cycle_adjacent_swap hc4_cyc hc4_sup (0 : Fin 4)
-  rw [hswap] at htop
-  have hmem : g ∈ Subgroup.closure
-      ({permTable ⟨9, by decide⟩, permTable ⟨6, by decide⟩} : Set (Equiv.Perm (Fin 4))) := by
-    rw [htop]; trivial
-  simpa [Set.pair_comm] using hmem
+lemma mat2Bool_mulIdx (i j : Fin 24) :
+    mat2Bool (mulIdx i j) = mat2BoolMul (mat2Bool i) (mat2Bool j) := by
+  revert i j; decide
 
-end PermData
+lemma mat2Bool_zero : mat2Bool 0 = (true, false, false, true) := by decide
 
-section BitVecAlg
+def projBv (i : Fin 24) : BitVec 24 :=
+  let m := mat2Bool i
+  bvE1 ^^^
+    (if m.1 then bvF1 else BitVec.ofNat 24 0) ^^^
+    (if m.2.2.2 then bvF2 else BitVec.ofNat 24 0) ^^^
+    (if m.2.1 then bvU else BitVec.ofNat 24 0) ^^^
+    (if m.2.2.1 then bvV else BitVec.ofNat 24 0)
 
-private def xorLoop : ℕ → (ℕ → BitVec 24) → BitVec 24
-  | 0, _ => 0#24
-  | n + 1, f => xorLoop n f ^^^ f n
+def s3Part (i : Fin 24) : Fin 24 :=
+  let p := permOfFin i
+  match p 3 with
+  | 3 => i
+  | 2 => mulIdx ⟨7, by decide⟩ i
+  | 1 => mulIdx ⟨16, by decide⟩ i
+  | 0 => mulIdx ⟨23, by decide⟩ i
 
-private def mulRow (i : Fin 24) (b : BitVec 24) : BitVec 24 :=
-  xorLoop 24 fun j =>
-    if hj : j < 24 then
-      if b.getLsbD j then 1#24 <<< (mulIdx i ⟨j, hj⟩).val else 0#24
-    else 0#24
+section AlgebraOverK
 
-private def mul24 (a b : BitVec 24) : BitVec 24 :=
-  xorLoop 24 fun i =>
-    if hi : i < 24 then
-      if a.getLsbD i then mulRow ⟨i, hi⟩ b else 0#24
-    else 0#24
+variable {k : Type*} [Field k] [CharP k 2]
 
-private def dotLoop : ℕ → BitVec 24 → BitVec 24 → Bool
-  | 0, _, _ => false
-  | n + 1, w, a => xor (dotLoop n w a) (w.getLsbD n && a.getLsbD n)
+abbrev Alg (k : Type*) [Field k] := MonoidAlgebra k G
 
-private def dot24 (w a : BitVec 24) : Bool := dotLoop 24 w a
-
-section Char2
-variable (k : Type*) [Field k] [CharP k 2]
-
-private abbrev A4 (k : Type*) [Field k] := MonoidAlgebra k (Equiv.Perm (Fin 4))
-
-private lemma two_eq_zero_k : (2 : k) = 0 := CharP.cast_eq_zero k 2
-
-private lemma one_add_one_k : (1 : k) + 1 = 0 := by
-  have h : (2 : k) = 0 := two_eq_zero_k k
-  rwa [← one_add_one_eq_two] at h
-
-private lemma neg_eq_self_k (x : k) : -x = x := by
-  rw [neg_eq_iff_add_eq_zero]
-  calc x + x = (1 + 1) * x := by ring
-    _ = 0 * x := by rw [one_add_one_k k]
+lemma add_self_eq_zero_k (x : k) : x + x = 0 := by
+  have h2 : (2 : k) = 0 := CharP.cast_eq_zero k 2
+  calc x + x = (2 : k) * x := by ring
+    _ = 0 * x := by rw [h2]
     _ = 0 := zero_mul x
 
-private noncomputable def coeffHom : A4 k →+ (Equiv.Perm (Fin 4) →₀ k) where
-  toFun := MonoidAlgebra.coeff
-  map_zero' := MonoidAlgebra.coeff_zero
-  map_add' := MonoidAlgebra.coeff_add
+lemma add_self_eq_zero_A (x : Alg k) : x + x = 0 := by
+  ext g
+  simp [add_self_eq_zero_k]
 
-private noncomputable def toAlg (a : BitVec 24) : A4 k :=
-  ∑ i : Fin 24, if a.getLsbD i.val then MonoidAlgebra.single (permTable i) (1 : k) else 0
+lemma sub_eq_add_A (x y : Alg k) : x - y = x + y := by
+  have hy : -y = y := by
+    have := add_self_eq_zero_A y
+    exact neg_eq_iff_add_eq_zero.mpr this
+  rw [sub_eq_add_neg, hy]
 
-omit [CharP k 2] in
-private lemma toAlg_zero : toAlg k 0#24 = 0 := by
-  simp [toAlg]
+lemma boolToK_xor (a b : Bool) :
+    ((if xor a b then (1 : k) else 0)) = (if a then 1 else 0) + (if b then 1 else 0) := by
+  cases a <;> cases b <;> simp [add_self_eq_zero_k]
 
-omit [CharP k 2] in
-private lemma toAlg_shift (i : Fin 24) :
-    toAlg k (1#24 <<< i.val) = MonoidAlgebra.single (permTable i) (1 : k) := by
-  unfold toAlg
-  have hbit : ∀ i j : Fin 24, (1#24 <<< i.val).getLsbD j.val = decide (j = i) := by decide
-  simp_rw [hbit i]
-  rw [Finset.sum_eq_single i]
-  · simp
-  · intro j _ hj; simp [hj]
-  · intro hi; exact absurd (Finset.mem_univ i) hi
+lemma boolToK_and (a b : Bool) :
+    ((if a && b then (1 : k) else 0)) = (if a then 1 else 0) * (if b then 1 else 0) := by
+  cases a <;> cases b <;> simp
 
-omit [CharP k 2] in
-private lemma toAlg_one : toAlg k 1#24 = 1 := by
-  have h1 : (1#24 : BitVec 24) = 1#24 <<< (0 : Fin 24).val := by decide
-  rw [h1, toAlg_shift k 0, permTable_zero]
-  rfl
+noncomputable def lift (v : BitVec 24) : Alg k :=
+  ∑ i : Fin 24, if v.getLsbD i.1 then MonoidAlgebra.single (permOfFin i) (1 : k) else 0
 
-private lemma toAlg_xor (a b : BitVec 24) : toAlg k (a ^^^ b) = toAlg k a + toAlg k b := by
-  simp only [toAlg, ← Finset.sum_add_distrib]
+lemma lift_zero : lift (k := k) (BitVec.ofNat 24 0) = 0 := by
+  simp [lift]
+
+lemma lift_xor (a b : BitVec 24) : lift (k := k) (a ^^^ b) = lift a + lift b := by
+  simp only [lift, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [BitVec.getLsbD_xor]
-  cases ha : a.getLsbD i.val <;> cases hb : b.getLsbD i.val <;> simp
-  rw [← MonoidAlgebra.single_add, one_add_one_k k, MonoidAlgebra.single_zero]
+  cases a.getLsbD i.1 <;> cases b.getLsbD i.1 <;> simp [add_self_eq_zero_A]
 
-private lemma toAlg_xorLoop (n : ℕ) (hn : n ≤ 24) (f : ℕ → BitVec 24) :
-    toAlg k (xorLoop n f) = ∑ i : Fin n, toAlg k (f i.val) := by
-  induction n with
-  | zero => simp [xorLoop, toAlg_zero]
-  | succ n ih =>
-    rw [xorLoop, toAlg_xor, ih (Nat.le_of_succ_le hn), Fin.sum_univ_castSucc]
-    simp
+lemma lift_bvSingle (i : Fin 24) :
+    lift (k := k) (bvSingle i) = MonoidAlgebra.single (permOfFin i) 1 := by
+  unfold lift
+  rw [Finset.sum_eq_single i]
+  · have h : (bvSingle i).getLsbD i.1 = true := by revert i; decide
+    rw [h]; simp
+  · intro j _ hji
+    have h : (bvSingle i).getLsbD j.1 = false := by revert i j hji; decide
+    rw [h]; simp
+  · intro hi; exact absurd (Finset.mem_univ i) hi
 
-private lemma toAlg_mulRow (i : Fin 24) (b : BitVec 24) :
-    toAlg k (mulRow i b) =
-      MonoidAlgebra.single (permTable i) (1 : k) * toAlg k b := by
-  unfold mulRow
-  rw [toAlg_xorLoop k 24 le_rfl]
-  calc
-    (∑ j : Fin 24, toAlg k (if hj : j.val < 24 then
-        if b.getLsbD j.val then 1#24 <<< (mulIdx i ⟨j.val, hj⟩).val else 0#24 else 0#24))
-      = ∑ j : Fin 24, if b.getLsbD j.val then
-          MonoidAlgebra.single (permTable i) (1 : k) * MonoidAlgebra.single (permTable j) (1 : k)
-        else 0 := by
-          refine Finset.sum_congr rfl fun j _ => ?_
-          rw [dif_pos j.isLt]
-          split_ifs with hb
-          · rw [toAlg_shift, MonoidAlgebra.single_mul_single, one_mul, permTable_mul]
-          · exact toAlg_zero k
-    _ = MonoidAlgebra.single (permTable i) (1 : k) * toAlg k b := by
-          unfold toAlg
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => ?_
-          split_ifs <;> simp
-
-private lemma toAlg_mul (a b : BitVec 24) : toAlg k (mul24 a b) = toAlg k a * toAlg k b := by
-  unfold mul24
-  rw [toAlg_xorLoop k 24 le_rfl]
-  calc
-    (∑ i : Fin 24, toAlg k (if hi : i.val < 24 then
-        if a.getLsbD i.val then mulRow ⟨i.val, hi⟩ b else 0#24 else 0#24))
-      = ∑ i : Fin 24,
-          (if a.getLsbD i.val then MonoidAlgebra.single (permTable i) (1 : k) else 0) * toAlg k b := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [dif_pos i.isLt]
-          split_ifs with ha
-          · exact toAlg_mulRow k ⟨i.val, i.isLt⟩ b
-          · rw [toAlg_zero, zero_mul]
-    _ = toAlg k a * toAlg k b := by
-          rw [← Finset.sum_mul]; rfl
-
-omit [CharP k 2] in
-private noncomputable def dotAlg (w : BitVec 24) : A4 k →ₗ[k] k where
-  toFun x := ∑ i : Fin 24, if w.getLsbD i.val then x.coeff (permTable i) else 0
-  map_add' x y := by
-    simp only [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    split_ifs <;> simp [MonoidAlgebra.coeff_add]
-  map_smul' c x := by
-    simp only [RingHom.id_apply, smul_eq_mul, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    split_ifs <;> simp [MonoidAlgebra.coeff_smul, smul_eq_mul]
-
-omit [CharP k 2] in
-private lemma single_coeff_perm (i j : Fin 24) (c : k) :
-    (MonoidAlgebra.single (permTable i) c).coeff (permTable j) = if i = j then c else 0 := by
-  rw [MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  simp_rw [permTable_inj.eq_iff]
-
-omit [CharP k 2] in
-private lemma coeff_sum_apply {ι : Type*} (s : Finset ι) (f : ι → A4 k) (g : Equiv.Perm (Fin 4)) :
-    (∑ i ∈ s, f i).coeff g = ∑ i ∈ s, (f i).coeff g := by
-  change (coeffHom k (∑ i ∈ s, f i)) g = _
-  rw [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+lemma lift_one : lift (k := k) bvOne = 1 := by
+  rw [bvOne, lift_bvSingle, permOfFin_zero]
   rfl
 
-omit [CharP k 2] in
-private lemma toAlg_coeff (a : BitVec 24) (j : Fin 24) :
-    (toAlg k a).coeff (permTable j) = if a.getLsbD j.val then (1 : k) else 0 := by
-  unfold toAlg
-  rw [coeff_sum_apply]
-  rw [Finset.sum_eq_single j]
-  · split_ifs with ha
-    · rw [single_coeff_perm, if_pos rfl]
+lemma lift_foldl_cond {α : Type*} (l : List α) (p : α → Bool) (f : α → BitVec 24)
+    (init : BitVec 24) :
+    lift (k := k) (l.foldl (fun acc x => if p x then acc ^^^ f x else acc) init) =
+      lift init + (l.map (fun x => if p x then lift (k := k) (f x) else 0)).sum := by
+  induction l generalizing init with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+    cases hp : p a
+    · simp [ih]
+    · simp only [↓reduceIte]
+      rw [ih, lift_xor, add_assoc]
+
+lemma lift_bvMul_inner (b : BitVec 24) (i : Fin 24) (init : BitVec 24) :
+    lift (k := k) ((List.finRange 24).foldl (fun acc j =>
+      if b.getLsbD j.1 then acc ^^^ bvSingle (mulIdx i j) else acc) init) =
+    lift init + MonoidAlgebra.single (permOfFin i) 1 * lift b := by
+  rw [lift_foldl_cond]
+  congr 1
+  rw [lift, Finset.mul_sum, Fin.sum_univ_def]
+  congr 1
+  apply List.map_congr_left
+  intro j _
+  cases b.getLsbD j.1
+  · simp
+  · simp [lift_bvSingle, permOfFin_mulIdx, MonoidAlgebra.single_mul_single]
+
+lemma lift_mul (a b : BitVec 24) : lift (k := k) (bvMul a b) = lift a * lift b := by
+  unfold bvMul
+  have hfold : ∀ (l : List (Fin 24)) (init : BitVec 24),
+      lift (k := k) (l.foldl (fun acc i =>
+        if a.getLsbD i.1 then
+          (List.finRange 24).foldl (fun acc2 j =>
+            if b.getLsbD j.1 then acc2 ^^^ bvSingle (mulIdx i j) else acc2) acc
+        else acc) init) =
+      lift init + (l.map (fun i =>
+        if a.getLsbD i.1 then MonoidAlgebra.single (permOfFin i) 1 * lift b else 0)).sum := by
+    intro l
+    induction l with
+    | nil => intro init; simp
+    | cons i t ih =>
+      intro init
+      simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+      cases ha : a.getLsbD i.1
+      · simp only [Bool.false_eq_true, ↓reduceIte, zero_add]
+        exact ih init
+      · simp only [↓reduceIte]
+        rw [ih, lift_bvMul_inner, add_assoc]
+  rw [hfold, lift_zero, zero_add]
+  conv_rhs => rw [lift, Finset.sum_mul, Fin.sum_univ_def]
+  congr 1
+  apply List.map_congr_left
+  intro i _
+  cases a.getLsbD i.1 <;> simp
+
+lemma lift_apply (v : BitVec 24) (i : Fin 24) :
+    (lift (k := k) v).coeff (permOfFin i) = if v.getLsbD i.1 then 1 else 0 := by
+  unfold lift
+  rw [MonoidAlgebra.coeff_sum, Finsupp.finset_sum_apply, Finset.sum_eq_single i]
+  · cases v.getLsbD i.1 <;> simp [MonoidAlgebra.coeff_single]
+  · intro j _ hji
+    cases v.getLsbD j.1
     · simp
-  · intro i _ hij
-    split_ifs with ha
-    · rw [single_coeff_perm, if_neg hij]
-    · simp
-  · intro hj; exact absurd (Finset.mem_univ j) hj
+    · simp only [↓reduceIte, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+      rw [if_neg]
+      intro heq
+      exact hji (permEquiv.injective heq)
+  · intro hi; exact absurd (Finset.mem_univ i) hi
 
-private lemma dotAlg_toAlg (w a : BitVec 24) :
-    dotAlg k w (toAlg k a) = if dot24 w a then (1 : k) else 0 := by
-  unfold dotAlg dot24
-  simp only [LinearMap.coe_mk, AddHom.coe_mk]
-  have hgen : ∀ n (hn : n ≤ 24),
-      (∑ i : Fin n, if w.getLsbD i.val then (toAlg k a).coeff (permTable ⟨i.val, by omega⟩) else 0) =
-      if dotLoop n w a then (1 : k) else 0 := by
-    intro n hn
-    induction n with
-    | zero => simp [dotLoop]
-    | succ n ih =>
-      rw [Fin.sum_univ_castSucc, dotLoop]
-      simp only [Fin.val_castSucc, Fin.val_last]
-      rw [ih (Nat.le_of_succ_le hn), toAlg_coeff]
-      cases dotLoop n w a <;> cases w.getLsbD n <;> cases a.getLsbD n <;>
-        simp [one_add_one_k k]
-  exact hgen 24 le_rfl
+lemma lift_injective : Function.Injective (lift (k := k)) := by
+  intro a b hab
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  have h := congrArg (fun x : Alg k => x.coeff (permOfFin ⟨i, hi⟩)) hab
+  rw [lift_apply, lift_apply] at h
+  cases ha : a.getLsbD i <;> cases hb : b.getLsbD i <;> simp_all
 
-omit [CharP k 2] in
-private lemma alg_eq_sum_toAlg (x : A4 k) :
-    x = ∑ i : Fin 24, x.coeff (permTable i) • toAlg k (1#24 <<< i.val) := by
-  have hx : x = ∑ g : Equiv.Perm (Fin 4), x.coeff g • MonoidAlgebra.single g (1 : k) := by
-    apply MonoidAlgebra.coeff_injective
-    ext g
-    rw [coeff_sum_apply]
-    simp only [MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_single]
-    rw [Finset.sum_eq_single g]
-    · simp
-    · intro h _ hg; simp [hg]
-    · intro hg; exact absurd (Finset.mem_univ g) hg
-  conv_lhs => rw [hx, ← Equiv.sum_comp permEquiv]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change x.coeff (permTable i) • MonoidAlgebra.single (permTable i) (1 : k) = _
-  rw [toAlg_shift]
+noncomputable def e1 : Alg k := lift bvE1
+noncomputable def f1 : Alg k := lift bvF1
+noncomputable def f2 : Alg k := lift bvF2
+noncomputable def uA : Alg k := lift bvU
+noncomputable def vA : Alg k := lift bvV
+noncomputable def s3 : Alg k := lift bvS3
+noncomputable def sigV4 : Alg k := lift bvSigV4
+noncomputable def g0 : Alg k := lift bvG0
+noncomputable def g1 : Alg k := lift bvG1
+noncomputable def g2 : Alg k := lift bvG2
+noncomputable def t1 : Alg k := lift bvT1
+noncomputable def t20 : Alg k := lift bvT20
+noncomputable def t21 : Alg k := lift bvT21
+noncomputable def w212 : Alg k := lift bvW212
 
-omit [CharP k 2] in
-private lemma finrank_A4 : Module.finrank k (A4 k) = 24 := by
-  have hbit_eq : ∀ a b : Fin 24, (1#24 <<< a.val).getLsbD b.val = decide (b = a) := by decide
-  let b : Module.Basis (Fin 24) k (A4 k) := Module.Basis.mk
-    (v := fun i => toAlg k (1#24 <<< i.val))
-    (by
-      rw [Fintype.linearIndependent_iff]
-      intro c hc i
-      have h0 := congrArg (fun z : A4 k => z.coeff (permTable i)) hc
-      rw [coeff_sum_apply, Finset.sum_eq_single i] at h0
-      · simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, toAlg_coeff,
-          hbit_eq i i, decide_true, ↓reduceIte, mul_one, MonoidAlgebra.coeff_zero,
-          Finsupp.coe_zero, Pi.zero_apply] at h0
-        exact h0
-      · intro j _ hij
-        simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, toAlg_coeff, hbit_eq j i]
-        rw [if_neg (by simp [hij.symm]), mul_zero]
-      · intro hi; exact absurd (Finset.mem_univ i) hi)
-    (by
-      intro x _
-      rw [alg_eq_sum_toAlg k x]
-      exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩))
-  rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
+lemma e1_mul_e1 : (e1 : Alg k) * e1 = e1 := by
+  simpa [e1, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvE1 bvE1 = bvE1)
+lemma f1_mul_f1 : (f1 : Alg k) * f1 = f1 := by
+  simpa [f1, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvF1 bvF1 = bvF1)
+lemma f2_mul_f2 : (f2 : Alg k) * f2 = f2 := by
+  simpa [f2, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvF2 bvF2 = bvF2)
+lemma e1_add_f1_add_f2 : (e1 : Alg k) + f1 + f2 = 1 := by
+  simpa [e1, f1, f2, lift_xor, lift_one] using
+    congrArg (lift (k := k)) (by decide : bvE1 ^^^ bvF1 ^^^ bvF2 = bvOne)
+lemma e1_mul_f1 : (e1 : Alg k) * f1 = 0 := by
+  simpa [e1, f1, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvE1 bvF1 = BitVec.ofNat 24 0)
+lemma f1_mul_e1 : (f1 : Alg k) * e1 = 0 := by
+  simpa [e1, f1, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvF1 bvE1 = BitVec.ofNat 24 0)
+lemma e1_mul_f2 : (e1 : Alg k) * f2 = 0 := by
+  simpa [e1, f2, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvE1 bvF2 = BitVec.ofNat 24 0)
+lemma f2_mul_e1 : (f2 : Alg k) * e1 = 0 := by
+  simpa [e1, f2, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvF2 bvE1 = BitVec.ofNat 24 0)
+lemma f1_mul_f2 : (f1 : Alg k) * f2 = 0 := by
+  simpa [f1, f2, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvF1 bvF2 = BitVec.ofNat 24 0)
+lemma f2_mul_f1 : (f2 : Alg k) * f1 = 0 := by
+  simpa [f1, f2, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvF2 bvF1 = BitVec.ofNat 24 0)
+lemma uA_mul_vA : (uA : Alg k) * vA = f1 := by
+  simpa [uA, vA, f1, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvU bvV = bvF1)
+lemma vA_mul_uA : (vA : Alg k) * uA = f2 := by
+  simpa [uA, vA, f2, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvV bvU = bvF2)
+lemma f1_mul_uA : (f1 : Alg k) * uA = uA := by
+  simpa [f1, uA, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvF1 bvU = bvU)
+lemma uA_mul_f2 : (uA : Alg k) * f2 = uA := by
+  simpa [f2, uA, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvU bvF2 = bvU)
+lemma f2_mul_vA : (f2 : Alg k) * vA = vA := by
+  simpa [f2, vA, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvF2 bvV = bvV)
+lemma vA_mul_f1 : (vA : Alg k) * f1 = vA := by
+  simpa [f1, vA, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvV bvF1 = bvV)
+lemma uA_mul_e1 : (uA : Alg k) * e1 = 0 := by
+  simpa [uA, e1, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvU bvE1 = BitVec.ofNat 24 0)
+lemma uA_mul_f1 : (uA : Alg k) * f1 = 0 := by
+  simpa [uA, f1, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvU bvF1 = BitVec.ofNat 24 0)
+lemma e1_mul_vA : (e1 : Alg k) * vA = 0 := by
+  simpa [e1, vA, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvE1 bvV = BitVec.ofNat 24 0)
+lemma f1_mul_vA : (f1 : Alg k) * vA = 0 := by
+  simpa [f1, vA, lift_mul, lift_zero] using
+    congrArg (lift (k := k)) (by decide : bvMul bvF1 bvV = BitVec.ofNat 24 0)
 
-end Char2
-end BitVecAlg
+-- Section 3: phi1, phi2, S1, S2
 
-section SimpleModules
+noncomputable def phi1 : Alg k →+* k :=
+  (MonoidAlgebra.lift k k G (1 : G →* k)).toRingHom
 
-private def pairCode (a b : Fin 4) : Fin 3 :=
-  if (a = 0 ∧ b = 1) ∨ (a = 1 ∧ b = 0) ∨ (a = 2 ∧ b = 3) ∨ (a = 3 ∧ b = 2) then 0
-  else if (a = 0 ∧ b = 2) ∨ (a = 2 ∧ b = 0) ∨ (a = 1 ∧ b = 3) ∨ (a = 3 ∧ b = 1) then 1
-  else 2
+lemma phi1_single (g : G) (c : k) : phi1 (MonoidAlgebra.single g c) = c := by
+  simp [phi1, MonoidAlgebra.lift_single]
 
-private def toS3Table (i : Fin 24) (j : Fin 3) : Fin 3 :=
-  match j with
-  | 0 => pairCode (permFun i 0) (permFun i 1)
-  | 1 => pairCode (permFun i 0) (permFun i 2)
-  | 2 => pairCode (permFun i 0) (permFun i 3)
+def mat2OfBool (m : Bool × Bool × Bool × Bool) : Matrix (Fin 2) (Fin 2) k :=
+  !![(if m.1 then 1 else 0), (if m.2.1 then 1 else 0);
+     (if m.2.2.1 then 1 else 0), (if m.2.2.2 then 1 else 0)]
 
-private def toS3Perm (i : Fin 24) : Equiv.Perm (Fin 3) where
-  toFun := toS3Table i
-  invFun := toS3Table (invIdx i)
-  left_inv := by
-    have h : ∀ i : Fin 24, ∀ j : Fin 3, toS3Table (invIdx i) (toS3Table i j) = j := by decide
-    exact h i
-  right_inv := by
-    have h : ∀ i : Fin 24, ∀ j : Fin 3, toS3Table i (toS3Table (invIdx i) j) = j := by decide
-    exact h i
+lemma mat2OfBool_mul (m n : Bool × Bool × Bool × Bool) :
+    mat2OfBool (k := k) (mat2BoolMul m n) = mat2OfBool m * mat2OfBool n := by
+  have h4 : ∀ a b c d : Bool,
+      (if (a && b) = (c && d) then (0 : k) else 1) =
+      (if b = true then if a = true then 1 else 0 else 0) +
+      (if d = true then if c = true then 1 else 0 else 0) := by
+    intro a b c d
+    cases a <;> cases b <;> cases c <;> cases d <;> simp [add_self_eq_zero_k]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [mat2OfBool, mat2BoolMul, Matrix.mul_apply, Fin.sum_univ_two, h4]
 
-private noncomputable def toS3 : Equiv.Perm (Fin 4) →* Equiv.Perm (Fin 3) where
-  toFun g := toS3Perm (permEquiv.symm g)
+def rho : G →* Matrix (Fin 2) (Fin 2) k where
+  toFun g := mat2OfBool (mat2Bool (finOfPerm g))
   map_one' := by
-    have h0 : permEquiv.symm (1 : Equiv.Perm (Fin 4)) = 0 :=
-      permEquiv.symm_apply_eq.mpr permTable_zero.symm
-    rw [h0]
-    ext j; fin_cases j <;> rfl
+    have h0 : finOfPerm (1 : G) = 0 := by decide
+    rw [h0, mat2Bool_zero]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
   map_mul' g h := by
-    obtain ⟨i, rfl⟩ := permTable_surj g
-    obtain ⟨j, rfl⟩ := permTable_surj h
-    rw [permTable_mul]
-    have hi : permEquiv.symm (permTable i) = i := @Equiv.symm_apply_apply _ _ permEquiv i
-    have hj : permEquiv.symm (permTable j) = j := @Equiv.symm_apply_apply _ _ permEquiv j
-    have hij : permEquiv.symm (permTable (mulIdx i j)) = mulIdx i j :=
-      @Equiv.symm_apply_apply _ _ permEquiv (mulIdx i j)
-    rw [hi, hj, hij]
-    have hm : ∀ i j : Fin 24, ∀ x : Fin 3,
-        toS3Table (mulIdx i j) x = toS3Table i (toS3Table j x) := by decide
-    exact Equiv.ext (hm i j)
+    have hmul : finOfPerm (g * h) = mulIdx (finOfPerm g) (finOfPerm h) := by
+      simp [mulIdx, permOfFin_finOfPerm]
+    rw [hmul, mat2Bool_mulIdx, mat2OfBool_mul]
 
-private lemma toS3_permTable (i : Fin 24) (j : Fin 3) :
-    toS3 (permTable i) j = toS3Table i j := by
-  change toS3Perm (permEquiv.symm (permEquiv i)) j = _
-  rw [@Equiv.symm_apply_apply _ _ permEquiv i]; rfl
+noncomputable def phi2 : Alg k →+* Matrix (Fin 2) (Fin 2) k :=
+  (MonoidAlgebra.lift k (Matrix (Fin 2) (Fin 2) k) G (rho (k := k))).toRingHom
 
-private lemma toS3_inv_permTable (i : Fin 24) (j : Fin 3) :
-    (toS3 (permTable i))⁻¹ j = toS3Table (invIdx i) j := by
-  change (toS3Perm (permEquiv.symm (permEquiv i)))⁻¹ j = _
-  rw [@Equiv.symm_apply_apply _ _ permEquiv i]; rfl
+lemma phi2_single (g : G) (c : k) : phi2 (MonoidAlgebra.single g c) = c • rho g := by
+  simp [phi2, MonoidAlgebra.lift_single, Algebra.smul_def]
 
-private structure S1 (k : Type*) where
+def phi1Bv (v : BitVec 24) : Bool :=
+  (List.finRange 24).foldl (fun acc i => if v.getLsbD i.1 then !acc else acc) false
+
+def phi2Bv (v : BitVec 24) : Bool × Bool × Bool × Bool :=
+  (List.finRange 24).foldl (fun acc i =>
+    if v.getLsbD i.1 then
+      let m := mat2Bool i
+      (xor acc.1 m.1, xor acc.2.1 m.2.1, xor acc.2.2.1 m.2.2.1, xor acc.2.2.2 m.2.2.2)
+    else acc) (false, false, false, false)
+
+lemma phi1_lift (v : BitVec 24) :
+    phi1 (lift (k := k) v) = if phi1Bv v then 1 else 0 := by
+  unfold lift phi1Bv
+  rw [map_sum]
+  have hcond : ∀ b : Bool, (if b then (1 : k) else 0) = cond b 1 0 := by
+    intro b; cases b <;> rfl
+  rw [hcond]
+  have hfold : ∀ (l : List (Fin 24)) (init : Bool),
+      cond (l.foldl (fun acc i => if v.getLsbD i.1 then !acc else acc) init) (1 : k) 0 =
+      cond init 1 0 + (l.map (fun i => if v.getLsbD i.1 then (1 : k) else 0)).sum := by
+    intro l
+    induction l with
+    | nil => intro init; simp
+    | cons i t ih =>
+      intro init
+      simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+      rw [ih]
+      cases v.getLsbD i.1 <;> cases init <;> simp [← add_assoc, add_self_eq_zero_k]
+  rw [hfold]
+  simp only [cond_false, zero_add, Fin.sum_univ_def]
+  congr 1
+  apply List.map_congr_left
+  intro i _
+  cases v.getLsbD i.1 <;> simp [phi1_single]
+
+lemma phi2_lift (v : BitVec 24) :
+    phi2 (lift (k := k) v) = mat2OfBool (phi2Bv v) := by
+  unfold lift phi2Bv
+  rw [map_sum]
+  have hbeq : ∀ a b : Bool, (if a = b then (0 : k) else 1) = (if a then 1 else 0) + (if b then 1 else 0) := by
+    intro a b; cases a <;> cases b <;> simp [add_self_eq_zero_k]
+  have hfold : ∀ (l : List (Fin 24)) (init : Bool × Bool × Bool × Bool),
+      mat2OfBool (k := k) (l.foldl (fun acc i =>
+        if v.getLsbD i.1 then
+          let m := mat2Bool i
+          (xor acc.1 m.1, xor acc.2.1 m.2.1, xor acc.2.2.1 m.2.2.1, xor acc.2.2.2 m.2.2.2)
+        else acc) init) =
+      mat2OfBool init + (l.map (fun i =>
+        if v.getLsbD i.1 then mat2OfBool (k := k) (mat2Bool i) else 0)).sum := by
+    intro l
+    induction l with
+    | nil => intro init; simp
+    | cons i t ih =>
+      intro init
+      simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+      rw [ih]
+      cases v.getLsbD i.1
+      · simp
+      · simp only [↓reduceIte]
+        rw [← add_assoc]
+        congr 1
+        ext r c
+        fin_cases r <;> fin_cases c <;> simp [mat2OfBool, hbeq]
+  rw [hfold]
+  have hzero : mat2OfBool (k := k) (false, false, false, false) = 0 := by
+    ext r c; fin_cases r <;> fin_cases c <;> simp [mat2OfBool]
+  rw [hzero, zero_add, Fin.sum_univ_def]
+  congr 1
+  apply List.map_congr_left
+  intro i _
+  cases v.getLsbD i.1
+  · simp
+  · simp [phi2_single, rho, finOfPerm_permOfFin]
+
+lemma phi1_e1 : phi1 (e1 : Alg k) = 1 := by
+  rw [e1, phi1_lift, show phi1Bv bvE1 = true by decide]; rfl
+lemma phi1_f1 : phi1 (f1 : Alg k) = 0 := by
+  rw [f1, phi1_lift, show phi1Bv bvF1 = false by decide]; rfl
+lemma phi1_f2 : phi1 (f2 : Alg k) = 0 := by
+  rw [f2, phi1_lift, show phi1Bv bvF2 = false by decide]; rfl
+lemma phi1_uA : phi1 (uA : Alg k) = 0 := by
+  rw [uA, phi1_lift, show phi1Bv bvU = false by decide]; rfl
+lemma phi1_vA : phi1 (vA : Alg k) = 0 := by
+  rw [vA, phi1_lift, show phi1Bv bvV = false by decide]; rfl
+lemma phi1_g0 : phi1 (g0 : Alg k) = 0 := by
+  rw [g0, phi1_lift, show phi1Bv bvG0 = false by decide]; rfl
+lemma phi1_g1 : phi1 (g1 : Alg k) = 0 := by
+  rw [g1, phi1_lift, show phi1Bv bvG1 = false by decide]; rfl
+lemma phi1_g2 : phi1 (g2 : Alg k) = 0 := by
+  rw [g2, phi1_lift, show phi1Bv bvG2 = false by decide]; rfl
+lemma phi1_s3 : phi1 (s3 : Alg k) = 0 := by
+  rw [s3, phi1_lift, show phi1Bv bvS3 = false by decide]; rfl
+
+lemma phi2_e1 : phi2 (e1 : Alg k) = 0 := by
+  rw [e1, phi2_lift, show phi2Bv bvE1 = (false, false, false, false) by decide]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
+lemma phi2_f1 : phi2 (f1 : Alg k) = !![1, 0; 0, 0] := by
+  rw [f1, phi2_lift, show phi2Bv bvF1 = (true, false, false, false) by decide]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
+lemma phi2_f2 : phi2 (f2 : Alg k) = !![0, 0; 0, 1] := by
+  rw [f2, phi2_lift, show phi2Bv bvF2 = (false, false, false, true) by decide]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
+lemma phi2_uA : phi2 (uA : Alg k) = !![0, 1; 0, 0] := by
+  rw [uA, phi2_lift, show phi2Bv bvU = (false, true, false, false) by decide]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
+lemma phi2_vA : phi2 (vA : Alg k) = !![0, 0; 1, 0] := by
+  rw [vA, phi2_lift, show phi2Bv bvV = (false, false, true, false) by decide]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
+lemma phi2_g0 : phi2 (g0 : Alg k) = 0 := by
+  rw [g0, phi2_lift, show phi2Bv bvG0 = (false, false, false, false) by decide]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
+lemma phi2_g1 : phi2 (g1 : Alg k) = 0 := by
+  rw [g1, phi2_lift, show phi2Bv bvG1 = (false, false, false, false) by decide]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
+lemma phi2_g2 : phi2 (g2 : Alg k) = 0 := by
+  rw [g2, phi2_lift, show phi2Bv bvG2 = (false, false, false, false) by decide]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
+lemma phi2_s3 : phi2 (s3 : Alg k) = 0 := by
+  rw [s3, phi2_lift, show phi2Bv bvS3 = (false, false, false, false) by decide]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [mat2OfBool]
+
+lemma single_one_eq_smul_one (c : k) : MonoidAlgebra.single (1 : G) c = c • (1 : Alg k) := by
+  ext g
+  rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+  change (Finsupp.single (1 : G) c) g = c * (Finsupp.single (1 : G) (1 : k)) g
+  by_cases hg : (1 : G) = g <;> simp [Finsupp.single_apply, hg]
+
+lemma phi1_smul (c : k) (a : Alg k) : phi1 (c • a) = c * phi1 a := by
+  have h : c • a = MonoidAlgebra.single (1 : G) c * a := by
+    rw [single_one_eq_smul_one, smul_mul_assoc, one_mul]
+  rw [h, map_mul, phi1_single]
+
+lemma phi2_smul (c : k) (a : Alg k) : phi2 (c • a) = c • phi2 a := by
+  have h : c • a = MonoidAlgebra.single (1 : G) c * a := by
+    rw [single_one_eq_smul_one, smul_mul_assoc, one_mul]
+  rw [h, map_mul, phi2_single, map_one, smul_mul_assoc, one_mul]
+
+lemma phi2_surjective : Function.Surjective (phi2 (k := k)) := by
+  intro M
+  refine ⟨M 0 0 • f1 + M 0 1 • uA + M 1 0 • vA + M 1 1 • f2, ?_⟩
+  simp only [map_add, phi2_smul, phi2_f1, phi2_uA, phi2_vA, phi2_f2]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+structure S1 (k : Type*) where
   val : k
 
-section
-variable (k : Type*) [Field k] [CharP k 2]
-
-private instance : Zero (S1 k) := ⟨⟨0⟩⟩
-private instance : Add (S1 k) := ⟨fun x y => ⟨x.val + y.val⟩⟩
-private instance : Neg (S1 k) := ⟨fun x => ⟨-x.val⟩⟩
-private instance : Sub (S1 k) := ⟨fun x y => ⟨x.val - y.val⟩⟩
-private instance : SMul ℕ (S1 k) := ⟨fun n x => ⟨n • x.val⟩⟩
-private instance : SMul ℤ (S1 k) := ⟨fun n x => ⟨n • x.val⟩⟩
-private instance : SMul k (S1 k) := ⟨fun c x => ⟨c * x.val⟩⟩
-
-omit [Field k] [CharP k 2] in
-private lemma S1_val_inj : Function.Injective (S1.val : S1 k → k) :=
-  fun x y h => by cases x; cases y; congr
-
-private instance : AddCommGroup (S1 k) :=
-  Function.Injective.addCommGroup S1.val (S1_val_inj k)
-    rfl (fun _ _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
-
-private instance : Module k (S1 k) :=
-  Function.Injective.module k ⟨⟨S1.val, rfl⟩, fun _ _ => rfl⟩ (S1_val_inj k) (fun _ _ => rfl)
-
-private noncomputable def aug : A4 k →ₐ[k] k :=
-  MonoidAlgebra.lift k k (Equiv.Perm (Fin 4)) (1 : Equiv.Perm (Fin 4) →* k)
-
-omit [CharP k 2] in
-private lemma aug_single (g : Equiv.Perm (Fin 4)) (c : k) :
-    aug k (MonoidAlgebra.single g c) = c := by
-  unfold aug
-  rw [MonoidAlgebra.lift_single]
-  simp
-
-omit [CharP k 2] in
-private lemma aug_toAlg (a : BitVec 24) :
-    aug k (toAlg k a) = dotAlg k 0xffffff#24 (toAlg k a) := by
-  have h1 : ∀ i : Fin 24, (0xffffff#24 : BitVec 24).getLsbD i.val = true := by decide
-  have lhs_eq : aug k (toAlg k a) = ∑ i : Fin 24, if a.getLsbD i.val then (1 : k) else 0 := by
-    unfold toAlg
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    split_ifs <;> simp [aug_single]
-  have rhs_eq : dotAlg k 0xffffff#24 (toAlg k a) = ∑ i : Fin 24, if a.getLsbD i.val then (1 : k) else 0 := by
-    unfold dotAlg
-    dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [h1 i, if_pos rfl, toAlg_coeff]
-  rw [lhs_eq, rhs_eq]
-
-private noncomputable instance : Module (A4 k) (S1 k) :=
-  Module.compHom (S1 k) (aug k).toRingHom
-
-private instance : IsScalarTower k (A4 k) (S1 k) where
-  smul_assoc c a x := by
-    apply S1_val_inj k
-    change aug k (c • a) * x.val = c * (aug k a * x.val)
-    rw [map_smul, smul_eq_mul, mul_assoc]
-
-omit [CharP k 2] in
-private lemma smul_S1_val (a : A4 k) (x : S1 k) : (a • x).val = aug k a * x.val := rfl
-
-private def S1Equiv : S1 k ≃ₗ[k] k where
-  toFun := S1.val
-  invFun := S1.mk
-  left_inv x := by cases x; rfl
+def s1Equiv : S1 k ≃ k where
+  toFun x := x.val
+  invFun c := ⟨c⟩
+  left_inv _ := rfl
   right_inv _ := rfl
-  map_add' _ _ := rfl
+
+instance : AddCommGroup (S1 k) := (s1Equiv (k := k)).addCommGroup
+
+@[simp] lemma S1_add_val (x y : S1 k) : (x + y).val = x.val + y.val := by have _ := CharP.cast_eq_zero k 2; rfl
+@[simp] lemma S1_zero_val : (0 : S1 k).val = 0 := by have _ := CharP.cast_eq_zero k 2; rfl
+
+instance : Module k (S1 k) where
+  smul c x := ⟨c * x.val⟩
+  one_smul x := by cases x; exact congrArg S1.mk (one_mul _)
+  mul_smul c d x := by cases x; exact congrArg S1.mk (mul_assoc c d _)
+  smul_zero c := congrArg S1.mk (mul_zero c)
+  smul_add c x y := congrArg S1.mk (mul_add c x.val y.val)
+  add_smul c d x := congrArg S1.mk (add_mul c d x.val)
+  zero_smul x := congrArg S1.mk (zero_mul x.val)
+
+noncomputable instance : Module (Alg k) (S1 k) where
+  smul a x := ⟨phi1 a * x.val⟩
+  one_smul x := by cases x; change S1.mk (phi1 1 * _) = S1.mk _; rw [map_one, one_mul]
+  mul_smul a b x := by cases x; change S1.mk (phi1 (a * b) * _) = S1.mk (phi1 a * (phi1 b * _)); rw [map_mul, mul_assoc]
+  smul_zero a := by change S1.mk (phi1 a * 0) = S1.mk 0; rw [mul_zero]
+  smul_add a x y := by cases x; cases y; change S1.mk (phi1 a * (_ + _)) = S1.mk (phi1 a * _ + phi1 a * _); rw [mul_add]; rfl
+  add_smul a b x := by cases x; change S1.mk (phi1 (a + b) * _) = S1.mk (phi1 a * _ + phi1 b * _); rw [map_add, add_mul]
+  zero_smul x := by cases x; change S1.mk (phi1 0 * _) = S1.mk 0; rw [map_zero, zero_mul]
+
+instance : IsScalarTower k (Alg k) (S1 k) where
+  smul_assoc c a x := by
+    cases x
+    change S1.mk (phi1 (c • a) * _) = S1.mk (c * (phi1 a * _))
+    rw [phi1_smul, mul_assoc]
+
+def s1EquivK : S1 k ≃ₗ[k] k where
+  toFun x := x.val
+  invFun c := ⟨c⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' x y := S1_add_val x y
   map_smul' _ _ := rfl
 
-omit [CharP k 2] in
-private lemma finrank_S1 : Module.finrank k (S1 k) = 1 := by
-  rw [(S1Equiv k).finrank_eq, Module.finrank_self]
+lemma finrank_S1 : Module.finrank k (S1 k) = 1 := by
+  rw [s1EquivK.finrank_eq, Module.finrank_self]
 
-omit [CharP k 2] in
-private lemma isSimple_S1 : IsSimpleModule (A4 k) (S1 k) := by
-  rw [isSimpleModule_iff]
-  refine { exists_pair_ne := ⟨⊥, ⊤, fun h => ?_⟩, eq_bot_or_eq_top := fun M => ?_ }
-  · have : (⟨1⟩ : S1 k) ∈ (⊥ : Submodule (A4 k) (S1 k)) := by rw [h]; trivial
-    rw [Submodule.mem_bot] at this
-    exact one_ne_zero (congrArg S1.val this)
-  · by_cases hm : ∃ x : S1 k, x ∈ M ∧ x ≠ 0
+lemma isSimpleModule_S1 : IsSimpleModule (Alg k) (S1 k) := by
+  refine { exists_pair_ne := ⟨⊥, ⊤, ?_⟩, eq_bot_or_eq_top := ?_ }
+  · intro h
+    have : (⟨1⟩ : S1 k) ∈ (⊥ : Submodule (Alg k) (S1 k)) := h ▸ Submodule.mem_top
+    simp only [Submodule.mem_bot] at this
+    have h0 := congrArg S1.val this
+    rw [S1_zero_val] at h0
+    exact one_ne_zero h0
+  · intro N
+    by_cases hN : N = ⊥
+    · exact Or.inl hN
     · right
-      obtain ⟨x, hxM, hx0⟩ := hm
-      have hxval : x.val ≠ 0 := fun h => hx0 (S1_val_inj k h)
-      rw [eq_top_iff]
-      intro y _
-      have hy : y = ((y.val * x.val⁻¹) • (1 : A4 k)) • x := by
-        apply S1_val_inj k
-        rw [smul_S1_val, map_smul, map_one, smul_eq_mul, mul_one, mul_assoc, inv_mul_cancel₀ hxval, mul_one]
-      rw [hy]
-      exact M.smul_mem _ hxM
-    · left
-      push Not at hm
-      rw [eq_bot_iff]
-      intro x hx
-      exact hm x hx
-
--- S2: 2-dimensional simple A-module
-private def s2Submodule : Submodule k (Fin 3 → k) where
-  carrier := { v : Fin 3 → k | v 0 + v 1 + v 2 = 0 }
-  zero_mem' := by simp
-  add_mem' {a b} ha hb := by
-    change a 0 + a 1 + a 2 = 0 at ha
-    change b 0 + b 1 + b 2 = 0 at hb
-    change (a 0 + b 0) + (a 1 + b 1) + (a 2 + b 2) = 0
-    linear_combination ha + hb
-  smul_mem' c a ha := by
-    change a 0 + a 1 + a 2 = 0 at ha
-    change (c * a 0) + (c * a 1) + (c * a 2) = 0
-    linear_combination c * ha
-
-private abbrev S2 := ↥(s2Submodule k)
-
-private noncomputable def rep2Fun (g : Equiv.Perm (Fin 4)) : S2 k →ₗ[k] S2 k where
-  toFun v := ⟨fun i => v.1 ((toS3 g)⁻¹ i), by
-    change v.1 ((toS3 g)⁻¹ 0) + v.1 ((toS3 g)⁻¹ 1) + v.1 ((toS3 g)⁻¹ 2) = 0
-    have hv : ∑ j : Fin 3, v.1 j = 0 := by
-      have h0 : v.1 0 + v.1 1 + v.1 2 = 0 := v.2
-      simpa [Fin.sum_univ_three, add_assoc] using h0
-    have hs : (∑ i : Fin 3, v.1 ((toS3 g)⁻¹ i)) = ∑ j : Fin 3, v.1 j :=
-      Equiv.sum_comp (toS3 g)⁻¹ v.1
-    simpa [Fin.sum_univ_three, add_assoc] using hs.trans hv⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-private noncomputable def rep2Hom : Equiv.Perm (Fin 4) →* Module.End k (S2 k) where
-  toFun := rep2Fun k
-  map_one' := by
-    ext v i; simp [rep2Fun]
-  map_mul' g h := by
-    ext v i
-    simp [rep2Fun, map_mul, mul_inv_rev]
-
-private noncomputable def algToEndS2 : A4 k →ₐ[k] Module.End k (S2 k) :=
-  MonoidAlgebra.lift k (Module.End k (S2 k)) (Equiv.Perm (Fin 4)) (rep2Hom k)
-
-private noncomputable instance : Module (A4 k) (S2 k) :=
-  Module.compHom (S2 k) (algToEndS2 k).toRingHom
-
-private instance : IsScalarTower k (A4 k) (S2 k) where
-  smul_assoc c a v := by
-    change algToEndS2 k (c • a) v = c • (algToEndS2 k a v)
-    rw [map_smul, LinearMap.smul_apply]
-
-omit [CharP k 2] in
-private lemma smul_single_S2 (g : Equiv.Perm (Fin 4)) (v : S2 k) :
-    (MonoidAlgebra.single g (1 : k)) • v = rep2Fun k g v := by
-  change algToEndS2 k (MonoidAlgebra.single g (1 : k)) v = rep2Fun k g v
-  unfold algToEndS2
-  rw [MonoidAlgebra.lift_single, one_smul]
-  rfl
-
-private def eS2 : S2 k ≃ₗ[k] (Fin 2 → k) where
-  toFun v := ![v.1 0, v.1 2]
-  invFun w := ⟨![w 0, w 0 + w 1, w 1], by
-    change w 0 + (w 0 + w 1) + w 1 = 0
-    calc w 0 + (w 0 + w 1) + w 1 = (1 + 1) * w 0 + (1 + 1) * w 1 := by ring
-      _ = 0 := by rw [one_add_one_k k]; ring⟩
-  left_inv v := by
-    ext i
-    fin_cases i
-    · rfl
-    · change v.1 0 + v.1 2 = v.1 1
-      have hv : v.1 0 + v.1 1 + v.1 2 = 0 := v.2
-      have hsub : v.1 1 = -(v.1 0 + v.1 2) := eq_neg_of_add_eq_zero_left (by linear_combination hv)
-      rw [hsub, neg_eq_self_k k]
-    · rfl
-  right_inv w := by
-    ext i; fin_cases i <;> rfl
-  map_add' x y := by ext i; fin_cases i <;> rfl
-  map_smul' c x := by ext i; fin_cases i <;> rfl
-
-private lemma finrank_S2 : Module.finrank k (S2 k) = 2 := by
-  rw [LinearEquiv.finrank_eq (eS2 k), Module.finrank_fin_fun]
-
-private lemma isSimple_S2 : IsSimpleModule (A4 k) (S2 k) := by
-  rw [isSimpleModule_iff]
-  let b0 : S2 k := (eS2 k).symm ![1, 0]
-  let b1 : S2 k := (eS2 k).symm ![0, 1]
-  have hb0_ne : b0 ≠ 0 := by
-    intro h
-    have := congrArg (fun x : S2 k => (eS2 k x) 0) h
-    simp [b0] at this
-  refine { exists_pair_ne := ⟨⊥, ⊤, fun h => ?_⟩, eq_bot_or_eq_top := fun W => ?_ }
-  · have : b0 ∈ (⊥ : Submodule (A4 k) (S2 k)) := by rw [h]; trivial
-    rw [Submodule.mem_bot] at this
-    exact hb0_ne this
-  · by_cases hw : ∃ w : S2 k, w ∈ W ∧ w ≠ 0
-    · right
-      obtain ⟨w, hwW, hw0⟩ := hw
-      have hnot_all_eq : ¬ (w.1 0 = w.1 1 ∧ w.1 1 = w.1 2) := by
-        rintro ⟨h01, h12⟩
-        have hsum : w.1 0 + w.1 1 + w.1 2 = 0 := w.2
-        have h3 : w.1 0 = 0 := by
-          calc w.1 0 = (1 + 1) * w.1 0 + w.1 0 := by rw [one_add_one_k k]; ring
-            _ = w.1 0 + w.1 0 + w.1 0 := by ring
-            _ = w.1 0 + w.1 1 + w.1 2 := by rw [h01, h12]
-            _ = 0 := hsum
-        apply hw0
-        ext i; fin_cases i <;> simp [← h12, ← h01, h3]
-      let g_tau : A4 k := MonoidAlgebra.single (permTable ⟨6, by decide⟩) 1
-      let g_sig : A4 k := MonoidAlgebra.single (permTable ⟨8, by decide⟩) 1
-      have htau_act (x : S2 k) : (g_tau • x).1 0 = x.1 0 ∧ (g_tau • x).1 1 = x.1 2 ∧ (g_tau • x).1 2 = x.1 1 := by
-        have h0 : toS3Table (invIdx ⟨6, by decide⟩) 0 = 0 := by decide
-        have h1 : toS3Table (invIdx ⟨6, by decide⟩) 1 = 2 := by decide
-        have h2 : toS3Table (invIdx ⟨6, by decide⟩) 2 = 1 := by decide
-        simp only [g_tau, smul_single_S2]
-        refine ⟨?_, ?_, ?_⟩ <;> dsimp only [rep2Fun, LinearMap.coe_mk, AddHom.coe_mk] <;>
-          rw [toS3_inv_permTable] <;> simp only [h0, h1, h2]
-      have hsig_act (x : S2 k) : (g_sig • x).1 0 = x.1 1 ∧ (g_sig • x).1 1 = x.1 2 ∧ (g_sig • x).1 2 = x.1 0 := by
-        have h0 : toS3Table (invIdx ⟨8, by decide⟩) 0 = 1 := by decide
-        have h1 : toS3Table (invIdx ⟨8, by decide⟩) 1 = 2 := by decide
-        have h2 : toS3Table (invIdx ⟨8, by decide⟩) 2 = 0 := by decide
-        simp only [g_sig, smul_single_S2]
-        refine ⟨?_, ?_, ?_⟩ <;> dsimp only [rep2Fun, LinearMap.coe_mk, AddHom.coe_mk] <;>
-          rw [toS3_inv_permTable] <;> simp only [h0, h1, h2]
-      have h_b1_mem : b1 ∈ W := by
-        have extract (x : S2 k) (hx : x ∈ W) (hne : x.1 1 ≠ x.1 2) : b1 ∈ W := by
-          have hnz : x.1 1 + x.1 2 ≠ 0 := by
-            intro hsum; apply hne
-            have := eq_neg_of_add_eq_zero_left hsum
-            rwa [neg_eq_self_k k] at this
-          have hmem : ((x.1 1 + x.1 2)⁻¹ • (1 : A4 k)) • (g_tau • x + x) ∈ W :=
-            W.smul_mem _ (W.add_mem (W.smul_mem g_tau hx) hx)
-          have heq : b1 = ((x.1 1 + x.1 2)⁻¹ • (1 : A4 k)) • (g_tau • x + x) := by
-            rw [smul_assoc, one_smul]
-            ext i
-            obtain ⟨t0, t1, t2⟩ := htau_act x
-            change b1.1 i = (x.1 1 + x.1 2)⁻¹ * ((g_tau • x).1 i + x.1 i)
-            fin_cases i
-            · have hadd : x.1 0 + x.1 0 = 0 := by
-                calc x.1 0 + x.1 0 = (1 + 1) * x.1 0 := by ring
-                  _ = 0 := by rw [one_add_one_k k, zero_mul]
-              simp [b1, eS2, t0, hadd]
-            · simp [b1, eS2, t1, add_comm, inv_mul_cancel₀ hnz]
-            · simp [b1, eS2, t2, inv_mul_cancel₀ hnz]
-          rw [heq]; exact hmem
-        by_cases h12 : w.1 1 ≠ w.1 2
-        · exact extract w hwW h12
-        · push Not at h12
-          have h01 : w.1 0 ≠ w.1 1 := fun h => hnot_all_eq ⟨h, h12⟩
-          obtain ⟨_, s1, s2⟩ := hsig_act w
-          exact extract (g_sig • w) (W.smul_mem g_sig hwW) (by rw [s1, s2, ← h12]; exact h01.symm)
-      have hb0_mem : b0 ∈ W := by
-        have hsig_b1 : g_sig • (g_sig • b1) ∈ W := W.smul_mem g_sig (W.smul_mem g_sig h_b1_mem)
-        have hsum : g_sig • (g_sig • b1) + b1 = b0 := by
-          ext i
-          obtain ⟨s0, s1, s2⟩ := hsig_act (g_sig • b1)
-          obtain ⟨u0, u1, u2⟩ := hsig_act b1
-          fin_cases i
-          · change (g_sig • (g_sig • b1)).1 0 + b1.1 0 = b0.1 0
-            rw [s0, u1]; simp [b0, b1, eS2]
-          · change (g_sig • (g_sig • b1)).1 1 + b1.1 1 = b0.1 1
-            rw [s1, u2]; simp [b0, b1, eS2]
-          · change (g_sig • (g_sig • b1)).1 2 + b1.1 2 = b0.1 2
-            rw [s2, u0]; simp [b0, b1, eS2, one_add_one_k k]
-        rw [← hsum]
-        exact W.add_mem hsig_b1 h_b1_mem
-      rw [eq_top_iff]
-      intro v _
-      have hv_eq : v = (v.1 0 • (1 : A4 k)) • b0 + (v.1 2 • (1 : A4 k)) • b1 := by
-        apply (eS2 k).injective
-        simp only [map_add, map_smul, smul_assoc, one_smul]
-        ext i; fin_cases i <;> simp [b0, b1, eS2]
-      rw [hv_eq]
-      exact W.add_mem (W.smul_mem _ hb0_mem) (W.smul_mem _ h_b1_mem)
-    · left
-      push Not at hw
-      rw [eq_bot_iff]
-      intro x hx
-      rw [Submodule.mem_bot]
-      exact hw x hx
-
-private noncomputable def bS2 : Module.Basis (Fin 2) k (S2 k) :=
-  (Pi.basisFun k (Fin 2)).map (eS2 k).symm
-
-private noncomputable def mat2Alg : A4 k →ₐ[k] Matrix (Fin 2) (Fin 2) k :=
-  (LinearMap.toMatrixAlgEquiv (bS2 k)).toAlgHom.comp (algToEndS2 k)
-
-private noncomputable def Phi : A4 k →ₐ[k] k × Matrix (Fin 2) (Fin 2) k :=
-  AlgHom.prod (aug k) (mat2Alg k)
-
-private lemma ker_Phi_iff (a : A4 k) :
-    a ∈ RingHom.ker (Phi k).toRingHom ↔ aug k a = 0 ∧ ∀ v : S2 k, a • v = 0 := by
-  rw [RingHom.mem_ker]
-  change (aug k a, mat2Alg k a) = (0, 0) ↔ _
-  rw [Prod.ext_iff]
-  apply and_congr_right'
-  dsimp only [mat2Alg]
-  change (LinearMap.toMatrixAlgEquiv (bS2 k)) (algToEndS2 k a) = 0 ↔ _
-  rw [map_eq_zero_iff (LinearMap.toMatrixAlgEquiv (bS2 k)) (AlgEquiv.injective _)]
-  change algToEndS2 k a = 0 ↔ ∀ v : S2 k, algToEndS2 k a v = 0
-  exact DFunLike.ext_iff
-
-private def mat2Loop : ℕ → BitVec 24 → Fin 2 → Fin 2 → Bool
-  | 0, _, _, _ => false
-  | n + 1, a, r, c =>
-    let hit := if hn : n < 24 then
-      if a.getLsbD n then
-        let idx3 := toS3Table (invIdx ⟨n, hn⟩) (if r = 0 then 0 else 2)
-        if c = 0 then idx3 != 2 else idx3 != 0
-      else false
-    else false
-    xor (mat2Loop n a r c) hit
-
-private def mat2Bool (a : BitVec 24) (r c : Fin 2) : Bool := mat2Loop 24 a r c
-
-private lemma mat2Alg_toAlg (a : BitVec 24) (r c : Fin 2) :
-    mat2Alg k (toAlg k a) r c = if mat2Bool a r c then (1 : k) else 0 := by
-  unfold mat2Alg mat2Bool
-  change (LinearMap.toMatrixAlgEquiv (bS2 k)) (algToEndS2 k (toAlg k a)) r c = _
-  rw [LinearMap.toMatrixAlgEquiv_apply]
-  have hb_repr : ∀ v : S2 k, (bS2 k).repr v r = eS2 k v r := by
-    intro v; simp [bS2]
-  rw [hb_repr]
-  change (eS2 k ((toAlg k a) • (bS2 k c))) r = _
-  have hsmul : (toAlg k a) • (bS2 k c) =
-      ∑ i : Fin 24, if a.getLsbD i.val then rep2Fun k (permTable i) (bS2 k c) else 0 := by
-    unfold toAlg
-    rw [Finset.sum_smul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    split_ifs
-    · exact smul_single_S2 k (permTable i) (bS2 k c)
-    · simp
-  rw [hsmul, map_sum, Finset.sum_apply]
-  have hgen : ∀ n (hn : n ≤ 24),
-      (∑ i : Fin n, eS2 k (if a.getLsbD i.val then rep2Fun k (permTable ⟨i.val, by omega⟩) (bS2 k c) else 0) r) =
-      if mat2Loop n a r c then (1 : k) else 0 := by
-    intro n hn
-    induction n with
-    | zero => simp [mat2Loop]
-    | succ n ih =>
-      rw [Fin.sum_univ_castSucc, mat2Loop]
-      simp only [Fin.val_castSucc, Fin.val_last]
-      rw [ih (Nat.le_of_succ_le hn), dif_pos (by omega)]
-      by_cases ha : a.getLsbD n
-      · rw [if_pos ha, if_pos ha]
-        have hterm : eS2 k (rep2Fun k (permTable ⟨n, by omega⟩) (bS2 k c)) r =
-            if (let idx3 := toS3Table (invIdx ⟨n, by omega⟩) (if r = 0 then 0 else 2)
-              if c = 0 then idx3 != 2 else idx3 != 0) then (1 : k) else 0 := by
-          have hval : ∀ x : Fin 3, x = 0 ∨ x = 1 ∨ x = 2 := by decide
-          have hc2 : ∀ x : Fin 2, x = 0 ∨ x = 1 := by decide
-          rcases hc2 c with rfl | rfl <;> rcases hc2 r with rfl | rfl <;>
-            simp only [bS2, eS2, rep2Fun, toS3_inv_permTable, Module.Basis.map_apply,
-              Pi.basisFun_apply, LinearEquiv.coe_symm_mk, LinearEquiv.coe_mk,
-              LinearMap.coe_mk, AddHom.coe_mk, Subtype.coe_mk, Pi.single_apply,
-              Fin.isValue, Fin.reduceEq, ite_true, ite_false, add_zero, zero_add,
-              one_add_one_k k, bne_iff_ne, ne_eq, decide_eq_true_eq]
-          · rcases hval (toS3Table (invIdx ⟨n, by omega⟩) 0) with h_eq | h_eq | h_eq <;> simp [h_eq]
-          · rcases hval (toS3Table (invIdx ⟨n, by omega⟩) 2) with h_eq | h_eq | h_eq <;> simp [h_eq]
-          · rcases hval (toS3Table (invIdx ⟨n, by omega⟩) 0) with h_eq | h_eq | h_eq <;> simp [h_eq]
-          · rcases hval (toS3Table (invIdx ⟨n, by omega⟩) 2) with h_eq | h_eq | h_eq <;> simp [h_eq]
-        rw [hterm]
-        cases mat2Loop n a r c <;>
-          cases (let idx3 := toS3Table (invIdx ⟨n, by omega⟩) (if r = 0 then 0 else 2)
-            if c = 0 then idx3 != 2 else idx3 != 0) <;>
-          simp [one_add_one_k k]
-      · simp [ha]
-  exact hgen 24 le_rfl
-
-private lemma jacobson_le_ker_Phi :
-    Ring.jacobson (A4 k) ≤ RingHom.ker (Phi k).toRingHom := by
-  intro a ha
-  rw [ker_Phi_iff]
-  constructor
-  · have h1 : Ring.jacobson (A4 k) • (⊤ : Submodule (A4 k) (S1 k)) ≤ Module.jacobson (A4 k) (S1 k) :=
-      Ring.jacobson_smul_top_le (A4 k) (S1 k)
-    have hsmul : a • (⟨1⟩ : S1 k) ∈ Module.jacobson (A4 k) (S1 k) :=
-      h1 (Submodule.smul_mem_smul ha Submodule.mem_top)
-    have : IsSimpleModule (A4 k) (S1 k) := isSimple_S1 k
-    rw [IsSimpleModule.jacobson_eq_bot, Submodule.mem_bot] at hsmul
-    have hval := congrArg S1.val hsmul
-    rw [smul_S1_val, mul_one] at hval
-    exact hval
-  · intro v
-    have h2 : Ring.jacobson (A4 k) • (⊤ : Submodule (A4 k) (S2 k)) ≤ Module.jacobson (A4 k) (S2 k) :=
-      Ring.jacobson_smul_top_le (A4 k) (S2 k)
-    have hsmul : a • v ∈ Module.jacobson (A4 k) (S2 k) :=
-      h2 (Submodule.smul_mem_smul ha Submodule.mem_top)
-    have : IsSimpleModule (A4 k) (S2 k) := isSimple_S2 k
-    rw [IsSimpleModule.jacobson_eq_bot, Submodule.mem_bot] at hsmul
-    exact hsmul
-
-end
-
-end SimpleModules
-
-section StructureAndLoewy
-
-private def e1Mask : BitVec 24 := 0x1101#24
-private def e2Mask : BitVec 24 := 0x145#24
-private def e3Mask : BitVec 24 := 0x1045#24
-private def sigE2Mask : BitVec 24 := 0x5140#24
-private def sigE3Mask : BitVec 24 := 0x4141#24
-private def v1Mask : BitVec 24 := 0x81#24
-private def v2Mask : BitVec 24 := 0x10001#24
-private def nvMask : BitVec 24 := 0x810081#24
-private def zMask  : BitVec 24 := 0x5145#24
-private def x23Mask : BitVec 24 := 0x5104#24
-private def x32Mask : BitVec 24 := 0x5140#24
-
-private def top5Vec : Vector (BitVec 24) 5 := #v[e1Mask, e2Mask, e3Mask, sigE2Mask, sigE3Mask]
-private def j19Vec : Vector (BitVec 24) 19 := #v[
-  0x81#24,
-  0x2004#24,
-  0x42#24,
-  0x8100#24,
-  0x1008#24,
-  0x4200#24,
-  0x10001#24,
-  0x404#24,
-  0x20040#24,
-  0x110#24,
-  0x1800#24,
-  0x4020#24,
-  0x810081#24,
-  0x202404#24,
-  0x420042#24,
-  0x88110#24,
-  0x101808#24,
-  0x44220#24,
-  0x5145#24
-]
-private def tjVec : Vector (BitVec 24) 24 := #v[
-  0x1101#24,
-  0x145#24,
-  0x1045#24,
-  0x5140#24,
-  0x4141#24,
-  0x81#24,
-  0x2004#24,
-  0x42#24,
-  0x8100#24,
-  0x1008#24,
-  0x4200#24,
-  0x10001#24,
-  0x404#24,
-  0x20040#24,
-  0x110#24,
-  0x1800#24,
-  0x4020#24,
-  0x810081#24,
-  0x202404#24,
-  0x420042#24,
-  0x88110#24,
-  0x101808#24,
-  0x44220#24,
-  0x5145#24
-]
-private def tjCoords : Vector (BitVec 24) 24 := #v[
-  0x7#24,
-  0x800093#24,
-  0x80000f#24,
-  0x21f#24,
-  0x4019#24,
-  0x81001d#24,
-  0x800013#24,
-  0x27#24,
-  0x19#24,
-  0x80041d#24,
-  0x80100f#24,
-  0x801f#24,
-  0x1f#24,
-  0x80004f#24,
-  0x80001d#24,
-  0x119#24,
-  0x807#24,
-  0x802013#24,
-  0xc1041d#24,
-  0x104119#24,
-  0x20821f#24,
-  0x84104f#24,
-  0x882093#24,
-  0x20827#24
-]
-private def uVec : Vector (BitVec 24) 8 := #v[0x1101#24, 0x5145#24, 0x101191#24, 0x91109#24, 0x999999#24, 0x1455d7#24, 0x49716d#24, 0xffffff#24]
-private def pVec : Vector (BitVec 24) 8 := #v[0x145#24, 0x5140#24, 0x5d7#24, 0x492145#24, 0x485168#24, 0x3aeba#24, 0xeba5d7#24, 0x5edb7a#24]
-private def qVec : Vector (BitVec 24) 8 := #v[0x5104#24, 0x1045#24, 0x145514#24, 0x8712c#24, 0x41304d#24, 0xff0c30#24, 0x3cff3c#24, 0xf33ccf#24]
-private def upqVec : Vector (BitVec 24) 24 := #v[
-  0x1101#24,
-  0x5145#24,
-  0x101191#24,
-  0x91109#24,
-  0x999999#24,
-  0x1455d7#24,
-  0x49716d#24,
-  0xffffff#24,
-  0x145#24,
-  0x5140#24,
-  0x5d7#24,
-  0x492145#24,
-  0x485168#24,
-  0x3aeba#24,
-  0xeba5d7#24,
-  0x5edb7a#24,
-  0x5104#24,
-  0x1045#24,
-  0x145514#24,
-  0x8712c#24,
-  0x41304d#24,
-  0xff0c30#24,
-  0x3cff3c#24,
-  0xf33ccf#24
-]
-private def upqCoords : Vector (BitVec 24) 24 := #v[
-  0x20101#24,
-  0xab0527#24,
-  0x20303#24,
-  0x91b09#24,
-  0xabae05#24,
-  0x9124b#24,
-  0x30103#24,
-  0xae0505#24,
-  0x30201#24,
-  0x4d3eff#24,
-  0xaeab27#24,
-  0x4d731d#24,
-  0x10301#24,
-  0x121b4b#24,
-  0x10203#24,
-  0x733e1d#24,
-  0x120909#24,
-  0x734dff#24,
-  0x5ae27#24,
-  0x1b1209#24,
-  0x5ab05#24,
-  0x3e73ff#24,
-  0x1b094b#24,
-  0x3e4d1d#24
-]
-
-private def expandMask (B : Vector (BitVec 24) 24) (c : BitVec 24) : BitVec 24 :=
-  xorLoop 24 fun m => if hm : m < 24 then if c.getLsbD m then B.get ⟨m, hm⟩ else 0#24 else 0#24
-
-private def expand8 (B : Vector (BitVec 24) 8) (c : BitVec 8) : BitVec 24 :=
-  xorLoop 8 fun m => if hm : m < 8 then if c.getLsbD m then B.get ⟨m, hm⟩ else 0#24 else 0#24
-
-private lemma expandMask_tj (i : Fin 24) : 1#24 <<< i.val = expandMask tjVec (tjCoords.get i) := by
-  revert i; decide
-
-private lemma expandMask_upq (i : Fin 24) : 1#24 <<< i.val = expandMask upqVec (upqCoords.get i) := by
-  revert i; decide
-
-private lemma j19_in_span_facts :
-    (∀ t : Fin 6, j19Vec.get ⟨t.val, by omega⟩ = mul24 (1#24 <<< (#v[0, 2, 6, 8, 12, 14].get t : Fin 24).val) v1Mask) ∧
-    (∀ t : Fin 6, j19Vec.get ⟨t.val + 6, by omega⟩ = mul24 (1#24 <<< (#v[0, 2, 6, 8, 12, 14].get t : Fin 24).val) v2Mask) ∧
-    (∀ t : Fin 6, j19Vec.get ⟨t.val + 12, by omega⟩ = mul24 (mul24 (1#24 <<< (#v[0, 2, 6, 8, 12, 14].get t : Fin 24).val) v1Mask) v2Mask) ∧
-    j19Vec.get ⟨18, by decide⟩ = zMask := by
-  decide
-
-private lemma idemp_facts :
-    mul24 e1Mask e1Mask = e1Mask ∧ mul24 e2Mask e2Mask = e2Mask ∧ mul24 e3Mask e3Mask = e3Mask ∧
-    (e1Mask ^^^ e2Mask ^^^ e3Mask) = 1#24 ∧
-    mul24 e1Mask e2Mask = 0#24 ∧ mul24 e2Mask e1Mask = 0#24 ∧
-    mul24 e1Mask e3Mask = 0#24 ∧ mul24 e3Mask e1Mask = 0#24 ∧
-    mul24 e2Mask e3Mask = 0#24 ∧ mul24 e3Mask e2Mask = 0#24 ∧
-    mul24 x23Mask x32Mask = e2Mask ∧ mul24 x32Mask x23Mask = e3Mask ∧
-    mul24 e2Mask x23Mask = x23Mask ∧ mul24 x23Mask e3Mask = x23Mask ∧
-    mul24 e3Mask x32Mask = x32Mask ∧ mul24 x32Mask e2Mask = x32Mask := by
-  decide
-
-private lemma upq_idemp_facts :
-    (∀ i : Fin 8, mul24 (uVec.get i) e1Mask = uVec.get i) ∧
-    (∀ i : Fin 8, mul24 (pVec.get i) e2Mask = pVec.get i) ∧
-    (∀ i : Fin 8, mul24 (qVec.get i) e3Mask = qVec.get i) ∧
-    (∀ i : Fin 8, mul24 (pVec.get i) x23Mask = qVec.get i) := by
-  decide
-
-private def uTauTbl : Vector (BitVec 8) 8 := #v[0x3#8, 0x2#8, 0x24#8, 0xfc#8, 0x90#8, 0x20#8, 0xe0#8, 0x80#8]
-private def uC4Tbl  : Vector (BitVec 8) 8 := #v[0xff#8, 0xe2#8, 0xfc#8, 0xd8#8, 0x90#8, 0xe0#8, 0xc0#8, 0x80#8]
-private def uV1Tbl  : Vector (BitVec 8) 8 := #v[0x4#8, 0x20#8, 0x0#8, 0x10#8, 0x0#8, 0x0#8, 0x80#8, 0x0#8]
-private def uV2Tbl  : Vector (BitVec 8) 8 := #v[0x8#8, 0x40#8, 0x10#8, 0x0#8, 0x0#8, 0x80#8, 0x0#8, 0x0#8]
-private def uZTbl   : Vector (BitVec 8) 8 := #v[0x2#8, 0x0#8, 0x80#8, 0x80#8, 0x80#8, 0x0#8, 0x0#8, 0x0#8]
-
-private def pTauTbl : Vector (BitVec 8) 8 := #v[0x1#8, 0x3#8, 0x4#8, 0x4c#8, 0x70#8, 0x20#8, 0x40#8, 0xc0#8]
-private def pC4Tbl  : Vector (BitVec 8) 8 := #v[0x3e#8, 0x4d#8, 0x3c#8, 0x90#8, 0x48#8, 0xa0#8, 0x80#8, 0x40#8]
-private def pV1Tbl  : Vector (BitVec 8) 8 := #v[0x4#8, 0xac#8, 0x0#8, 0x40#8, 0x80#8, 0x40#8, 0x0#8, 0x0#8]
-private def pV2Tbl  : Vector (BitVec 8) 8 := #v[0x8#8, 0x10#8, 0x40#8, 0x0#8, 0x0#8, 0xc0#8, 0x0#8, 0x0#8]
-private def pZTbl   : Vector (BitVec 8) 8 := #v[0x0#8, 0x0#8, 0x0#8, 0x20#8, 0x20#8, 0x0#8, 0x0#8, 0x0#8]
-
-private lemma u_action_facts :
-    (∀ i : Fin 8, mul24 (1#24 <<< 6) (uVec.get i) = expand8 uVec (uTauTbl.get i)) ∧
-    (∀ i : Fin 8, mul24 (1#24 <<< 9) (uVec.get i) = expand8 uVec (uC4Tbl.get i)) ∧
-    (∀ i : Fin 8, mul24 v1Mask (uVec.get i) = expand8 uVec (uV1Tbl.get i)) ∧
-    (∀ i : Fin 8, mul24 v2Mask (uVec.get i) = expand8 uVec (uV2Tbl.get i)) ∧
-    (∀ i : Fin 8, mul24 zMask (uVec.get i) = expand8 uVec (uZTbl.get i)) := by
-  decide
-
-private lemma p_action_facts :
-    (∀ i : Fin 8, mul24 (1#24 <<< 6) (pVec.get i) = expand8 pVec (pTauTbl.get i)) ∧
-    (∀ i : Fin 8, mul24 (1#24 <<< 9) (pVec.get i) = expand8 pVec (pC4Tbl.get i)) ∧
-    (∀ i : Fin 8, mul24 v1Mask (pVec.get i) = expand8 pVec (pV1Tbl.get i)) ∧
-    (∀ i : Fin 8, mul24 v2Mask (pVec.get i) = expand8 pVec (pV2Tbl.get i)) ∧
-    (∀ i : Fin 8, mul24 zMask (pVec.get i) = expand8 pVec (pZTbl.get i)) := by
-  decide
-
-private lemma phi_ker_and_top5_bool :
-    dot24 0xffffff#24 v1Mask = false ∧ dot24 0xffffff#24 v2Mask = false ∧ dot24 0xffffff#24 zMask = false ∧
-    (∀ r c : Fin 2, mat2Bool v1Mask r c = false ∧ mat2Bool v2Mask r c = false ∧ mat2Bool zMask r c = false) ∧
-    dot24 0xffffff#24 e1Mask = true ∧ dot24 0xffffff#24 e2Mask = false ∧ dot24 0xffffff#24 e3Mask = false ∧
-    dot24 0xffffff#24 sigE2Mask = false ∧ dot24 0xffffff#24 sigE3Mask = false ∧
-    (∀ r c : Fin 2, mat2Bool e1Mask r c = false) ∧
-    mat2Bool e2Mask 0 0 = false ∧ mat2Bool e2Mask 0 1 = false ∧ mat2Bool e2Mask 1 0 = false ∧ mat2Bool e2Mask 1 1 = true ∧
-    mat2Bool e3Mask 0 0 = true ∧ mat2Bool e3Mask 0 1 = false ∧ mat2Bool e3Mask 1 0 = false ∧ mat2Bool e3Mask 1 1 = false ∧
-    mat2Bool sigE2Mask 0 0 = false ∧ mat2Bool sigE2Mask 0 1 = true ∧ mat2Bool sigE2Mask 1 0 = false ∧ mat2Bool sigE2Mask 1 1 = false ∧
-    mat2Bool sigE3Mask 0 0 = true ∧ mat2Bool sigE3Mask 0 1 = false ∧ mat2Bool sigE3Mask 1 0 = true ∧ mat2Bool sigE3Mask 1 1 = false := by
-  decide
-
-section
-variable (k : Type*) [Field k] [CharP k 2]
-
-private lemma toAlg_expandMask (B : Vector (BitVec 24) 24) (c : BitVec 24) :
-    toAlg k (expandMask B c) = ∑ m : Fin 24, if c.getLsbD m.val then toAlg k (B.get m) else 0 := by
-  unfold expandMask
-  rw [toAlg_xorLoop k 24 le_rfl]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [dif_pos m.isLt]
-  split_ifs
-  · rfl
-  · exact toAlg_zero k
-
-private lemma toAlg_expand8 (B : Vector (BitVec 24) 8) (c : BitVec 8) :
-    toAlg k (expand8 B c) = ∑ m : Fin 8, if c.getLsbD m.val then toAlg k (B.get m) else 0 := by
-  unfold expand8
-  rw [toAlg_xorLoop k 8 (by decide)]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [dif_pos m.isLt]
-  split_ifs
-  · rfl
-  · exact toAlg_zero k
-
-private lemma Phi_top5_linIndep (c : Fin 5 → k)
-    (h : ∑ m : Fin 5, c m • Phi k (toAlg k (top5Vec.get m)) = 0) : ∀ m : Fin 5, c m = 0 := by
-  have hfacts := phi_ker_and_top5_bool
-  have haug : ∀ m : Fin 5, aug k (toAlg k (top5Vec.get m)) = if m = 0 then 1 else 0 := by
-    intro m; fin_cases m <;> simp [top5Vec, aug_toAlg, dotAlg_toAlg, hfacts]
-  have hmat : ∀ m : Fin 5, ∀ r c' : Fin 2,
-      mat2Alg k (toAlg k (top5Vec.get m)) r c' =
-        match m, r, c' with
-        | 1, 1, 1 => 1 | 2, 0, 0 => 1 | 3, 0, 1 => 1 | 4, 0, 0 => 1 | 4, 1, 0 => 1
-        | _, _, _ => 0 := by
-    intro m r c'
-    fin_cases m <;> fin_cases r <;> fin_cases c' <;>
-      simp [top5Vec, mat2Alg_toAlg, hfacts]
-  have hfst : c 0 = 0 := by
-    have := congrArg Prod.fst h
-    simp only [Prod.fst_sum, Prod.smul_fst, Prod.fst_zero, Phi, AlgHom.prod_apply, smul_eq_mul,
-      Fin.sum_univ_five, haug] at this
-    simpa using this
-  have hsnd (r c' : Fin 2) : (∑ m : Fin 5, c m * mat2Alg k (toAlg k (top5Vec.get m)) r c') = 0 := by
-    have := congrArg (fun p : k × Matrix (Fin 2) (Fin 2) k => p.2 r c') h
-    change (∑ m : Fin 5, c m • mat2Alg k (toAlg k (top5Vec.get m))) r c' = 0 at this
-    simpa [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] using this
-  have hc1 : c 1 = 0 := by simpa [Fin.sum_univ_five, hmat] using hsnd 1 1
-  have hc3 : c 3 = 0 := by simpa [Fin.sum_univ_five, hmat] using hsnd 0 1
-  have hc4 : c 4 = 0 := by simpa [Fin.sum_univ_five, hmat] using hsnd 1 0
-  have hc2 : c 2 = 0 := by
-    have h00 := hsnd 0 0
-    simp [Fin.sum_univ_five, hmat, hc4] at h00
-    exact h00
-  intro m; fin_cases m <;> assumption
-
-private lemma ker_Phi_eq_span :
-    RingHom.ker (Phi k).toRingHom = Ideal.span {toAlg k v1Mask, toAlg k v2Mask, toAlg k zMask} := by
-  let Jspan : Ideal (A4 k) := Ideal.span {toAlg k v1Mask, toAlg k v2Mask, toAlg k zMask}
-  have hfacts := phi_ker_and_top5_bool
-  have hv1 : toAlg k v1Mask ∈ RingHom.ker (Phi k).toRingHom := by
-    rw [RingHom.mem_ker]; apply Prod.ext
-    · simp [Phi, aug_toAlg, dotAlg_toAlg, hfacts]
-    · ext r c; simp [Phi, mat2Alg_toAlg, hfacts]
-  have hv2 : toAlg k v2Mask ∈ RingHom.ker (Phi k).toRingHom := by
-    rw [RingHom.mem_ker]; apply Prod.ext
-    · simp [Phi, aug_toAlg, dotAlg_toAlg, hfacts]
-    · ext r c; simp [Phi, mat2Alg_toAlg, hfacts]
-  have hz : toAlg k zMask ∈ RingHom.ker (Phi k).toRingHom := by
-    rw [RingHom.mem_ker]; apply Prod.ext
-    · simp [Phi, aug_toAlg, dotAlg_toAlg, hfacts]
-    · ext r c; simp [Phi, mat2Alg_toAlg, hfacts]
-  have hle : Jspan ≤ RingHom.ker (Phi k).toRingHom := by
-    rw [Ideal.span_le]
-    intro x hx
-    rcases hx with hx1 | hx2 | hx3
-    · rw [hx1]; exact hv1
-    · rw [hx2]; exact hv2
-    · rw [hx3]; exact hz
-  refine le_antisymm ?_ hle
-  intro x hx
-  have hj19_mem : ∀ m : Fin 19, toAlg k (j19Vec.get m) ∈ Jspan := by
-    intro m
-    have hjf := j19_in_span_facts
-    by_cases hm6 : m.val < 6
-    · have hm' := hjf.1 ⟨m.val, hm6⟩
-      have hget : j19Vec.get m = j19Vec.get ⟨m.val, by omega⟩ := rfl
-      rw [hget, hm', toAlg_mul]
-      exact Ideal.mul_mem_left Jspan _ (Ideal.subset_span (by simp))
-    · by_cases hm12 : m.val < 12
-      · have ht6 : m.val - 6 < 6 := by omega
-        have hm' := hjf.2.1 ⟨m.val - 6, ht6⟩
-        have hlt19 : m.val - 6 + 6 < 19 := by omega
-        have hidx : (⟨m.val - 6 + 6, hlt19⟩ : Fin 19) = m :=
-          Fin.ext (by dsimp only; omega)
-        rw [← hidx, hm', toAlg_mul]
-        exact Ideal.mul_mem_left Jspan _ (Ideal.subset_span (by simp))
-      · by_cases hm18 : m.val = 18
-        · have hidx : (⟨18, by decide⟩ : Fin 19) = m := Fin.ext (by dsimp only; exact hm18.symm)
-          rw [← hidx, hjf.2.2.2]
-          exact Ideal.subset_span (by simp)
-        · have hm19 := m.isLt
-          have ht12 : m.val - 12 < 6 := by omega
-          have hm' := hjf.2.2.1 ⟨m.val - 12, ht12⟩
-          have hlt19 : m.val - 12 + 12 < 19 := by omega
-          have hidx : (⟨m.val - 12 + 12, hlt19⟩ : Fin 19) = m :=
-            Fin.ext (by dsimp only; omega)
-          rw [← hidx, hm', toAlg_mul, toAlg_mul]
-          exact Ideal.mul_mem_left Jspan _ (Ideal.subset_span (by simp))
-  -- Expand x in tjVec
-  have hx_exp : x = ∑ m : Fin 24, (∑ i : Fin 24, if (tjCoords.get i).getLsbD m.val then x.coeff (permTable i) else 0) •
-      toAlg k (tjVec.get m) := by
-    conv_lhs => rw [alg_eq_sum_toAlg k x]
-    have h1 : ∀ i : Fin 24, toAlg k (1#24 <<< i.val) =
-        ∑ m : Fin 24, if (tjCoords.get i).getLsbD m.val then toAlg k (tjVec.get m) else 0 := by
-      intro i; rw [expandMask_tj i, toAlg_expandMask]
-    simp_rw [h1, Finset.smul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [Finset.sum_smul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    split_ifs <;> simp
-  let d : Fin 24 → k := fun m => ∑ i : Fin 24, if (tjCoords.get i).getLsbD m.val then x.coeff (permTable i) else 0
-  have hd_eq : x = ∑ m : Fin 24, d m • toAlg k (tjVec.get m) := hx_exp
-  have ht_tj : ∀ m : Fin 5, tjVec.get (Fin.castAdd 19 m) = top5Vec.get m := by decide
-  have hj_tj : ∀ m : Fin 19, tjVec.get (Fin.natAdd 5 m) = j19Vec.get m := by decide
-  have split24 : (∑ m : Fin 24, d m • toAlg k (tjVec.get m)) =
-      (∑ m : Fin 5, d (Fin.castAdd 19 m) • toAlg k (top5Vec.get m)) +
-      (∑ m : Fin 19, d (Fin.natAdd 5 m) • toAlg k (j19Vec.get m)) := by
-    rw [Fin.sum_univ_add (a := 5) (b := 19)]
-    refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun m _ => ?_) (Finset.sum_congr rfl fun m _ => ?_)
-    · rw [ht_tj m]
-    · rw [hj_tj m]
-  rw [split24] at hd_eq
-  have hj_ker : ∀ m : Fin 19, toAlg k (j19Vec.get m) ∈ RingHom.ker (Phi k).toRingHom :=
-    fun m => hle (hj19_mem m)
-  have hphi0 : ∑ m : Fin 5, d (Fin.castAdd 19 m) • Phi k (toAlg k (top5Vec.get m)) = 0 := by
-    have hpx := RingHom.mem_ker.mp hx
-    rw [hd_eq, map_add, map_sum, map_sum] at hpx
-    have hsum0 : (∑ m : Fin 19, (Phi k).toRingHom (d (Fin.natAdd 5 m) • toAlg k (j19Vec.get m))) = 0 :=
-      Finset.sum_eq_zero fun m _ => by
-        have hm0 : Phi k (toAlg k (j19Vec.get m)) = 0 := RingHom.mem_ker.mp (hj_ker m)
-        change Phi k (d (Fin.natAdd 5 m) • toAlg k (j19Vec.get m)) = 0
-        rw [map_smul, hm0, smul_zero]
-    rw [hsum0, add_zero] at hpx
-    change ∑ m : Fin 5, Phi k (d (Fin.castAdd 19 m) • toAlg k (top5Vec.get m)) = 0 at hpx
-    simp_rw [map_smul] at hpx
-    exact hpx
-  have hd0 := Phi_top5_linIndep k (fun m => d (Fin.castAdd 19 m)) hphi0
-  rw [hd_eq]
-  have htop0 : (∑ m : Fin 5, d (Fin.castAdd 19 m) • toAlg k (top5Vec.get m)) = 0 :=
-    Finset.sum_eq_zero fun m _ => by rw [hd0 m, zero_smul]
-  rw [htop0, zero_add]
-  refine Jspan.sum_mem fun m _ => ?_
-  rw [← smul_one_mul (d (Fin.natAdd 5 m)) (toAlg k (j19Vec.get m))]
-  exact Jspan.mul_mem_left _ (hj19_mem m)
-
--- Idempotents and P1, P2, P3
-private noncomputable def pSub (e : A4 k) : Submodule (A4 k) (A4 k) where
-  carrier := { x | x * e = x }
-  zero_mem' := zero_mul e
-  add_mem' {x y} hx hy := by
-    change x * e = x at hx; change y * e = y at hy
-    change (x + y) * e = x + y
-    rw [add_mul, hx, hy]
-  smul_mem' a x hx := by
-    change x * e = x at hx
-    change (a * x) * e = a * x
-    rw [mul_assoc, hx]
-
-private abbrev P1 := ↥(pSub k (toAlg k e1Mask))
-private abbrev P2 := ↥(pSub k (toAlg k e2Mask))
-private abbrev P3 := ↥(pSub k (toAlg k e3Mask))
-
-private lemma e_idem_alg :
-    let E1 := toAlg k e1Mask; let E2 := toAlg k e2Mask; let E3 := toAlg k e3Mask
-    let X23 := toAlg k x23Mask; let X32 := toAlg k x32Mask
-    E1 * E1 = E1 ∧ E2 * E2 = E2 ∧ E3 * E3 = E3 ∧ E1 + E2 + E3 = 1 ∧
-    E1 * E2 = 0 ∧ E2 * E1 = 0 ∧ E1 * E3 = 0 ∧ E3 * E1 = 0 ∧ E2 * E3 = 0 ∧ E3 * E2 = 0 ∧
-    X23 * X32 = E2 ∧ X32 * X23 = E3 ∧ E2 * X23 = X23 ∧ X23 * E3 = X23 ∧
-    E3 * X32 = X32 ∧ X32 * E2 = X32 := by
-  rcases idemp_facts with ⟨h1, h2, h3, hsum, h12, h21, h13, h31, h23, h32, hx23, hx32, he2x, hx23e, he3x, hx32e⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp only [← toAlg_mul, ← toAlg_xor, ← toAlg_one, ← toAlg_zero k,
-      h1, h2, h3, hsum, h12, h21, h13, h31, h23, h32, hx23, hx32, he2x, hx23e, he3x, hx32e]
-
-private noncomputable def equivProd : A4 k ≃ₗ[A4 k] P1 k × P2 k × P3 k where
-  toFun x :=
-    (⟨x * toAlg k e1Mask, by change (x * _) * _ = _; rw [mul_assoc, (e_idem_alg k).1]⟩,
-     ⟨x * toAlg k e2Mask, by change (x * _) * _ = _; rw [mul_assoc, (e_idem_alg k).2.1]⟩,
-     ⟨x * toAlg k e3Mask, by change (x * _) * _ = _; rw [mul_assoc, (e_idem_alg k).2.2.1]⟩)
-  invFun p := p.1.1 + p.2.1.1 + p.2.2.1
-  left_inv x := by
-    dsimp only
-    rw [← mul_add, ← mul_add, (e_idem_alg k).2.2.2.1, mul_one]
-  right_inv p := by
-    rcases p with ⟨⟨x1, hx1⟩, ⟨x2, hx2⟩, ⟨x3, hx3⟩⟩
-    change x1 * _ = x1 at hx1; change x2 * _ = x2 at hx2; change x3 * _ = x3 at hx3
-    have h := e_idem_alg k
-    ext <;> dsimp only <;> simp only [add_mul, mul_assoc, hx1, hx2, hx3]
-    · rw [← hx2, mul_assoc, h.2.2.2.2.2.1, mul_zero, ← hx3, mul_assoc, h.2.2.2.2.2.2.2.1, mul_zero, add_zero, add_zero]
-    · rw [← hx1, mul_assoc, h.2.2.2.2.1, mul_zero, zero_add, ← hx3, mul_assoc, h.2.2.2.2.2.2.2.2.2.1, mul_zero, add_zero]
-    · rw [← hx1, mul_assoc, h.2.2.2.2.2.2.1, mul_zero, ← hx2, mul_assoc, h.2.2.2.2.2.2.2.2.1, mul_zero, zero_add, zero_add]
-  map_add' x y := by ext <;> simp [add_mul]
-  map_smul' a x := by ext <;> simp [smul_eq_mul, mul_assoc]
-
-private noncomputable def equivP2P3 : P2 k ≃ₗ[A4 k] P3 k where
-  toFun x := ⟨x.1 * toAlg k x23Mask, by change (x.1 * _) * _ = _; rw [mul_assoc, (e_idem_alg k).2.2.2.2.2.2.2.2.2.2.2.2.2.1]⟩
-  invFun y := ⟨y.1 * toAlg k x32Mask, by change (y.1 * _) * _ = _; rw [mul_assoc, (e_idem_alg k).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2]⟩
-  left_inv x := by
-    apply Subtype.ext; dsimp only
-    have hx : x.1 * toAlg k e2Mask = x.1 := x.2
-    rw [mul_assoc, (e_idem_alg k).2.2.2.2.2.2.2.2.2.2.1, hx]
-  right_inv y := by
-    apply Subtype.ext; dsimp only
-    have hy : y.1 * toAlg k e3Mask = y.1 := y.2
-    rw [mul_assoc, (e_idem_alg k).2.2.2.2.2.2.2.2.2.2.2.1, hy]
-  map_add' x y := Subtype.ext (add_mul x.1 y.1 _)
-  map_smul' a x := Subtype.ext (mul_assoc a x.1 _)
-
-private noncomputable def equivDecomp : A4 k ≃ₗ[A4 k] P1 k × P2 k × P2 k :=
-  (equivProd k).trans (LinearEquiv.prodCongr (LinearEquiv.refl _ _)
-    (LinearEquiv.prodCongr (LinearEquiv.refl _ _) (equivP2P3 k).symm))
-
-private lemma projective_of_retract {A P : Type*} [Ring A] [AddCommGroup P] [Module A P]
-    (i : P →ₗ[A] A) (p : A →ₗ[A] P) (h : p.comp i = LinearMap.id) :
-    Module.Projective A P :=
-  Module.Projective.of_lifting_property'' fun f hf => by
-    obtain ⟨g, hg⟩ := Module.projective_lifting_property f p hf
-    exact ⟨g.comp i, by rw [← LinearMap.comp_assoc, hg, h]⟩
-
-private lemma proj_P1 : Module.Projective (A4 k) (P1 k) :=
-  projective_of_retract
-    ((equivProd k).symm.toLinearMap.comp (LinearMap.inl _ _ _))
-    ((LinearMap.fst _ _ _).comp (equivProd k).toLinearMap)
-    (by ext x; simp)
-
-private lemma proj_P2 : Module.Projective (A4 k) (P2 k) :=
-  projective_of_retract
-    ((equivProd k).symm.toLinearMap.comp ((LinearMap.inr _ _ _).comp (LinearMap.inl _ _ _)))
-    (((LinearMap.fst _ _ _).comp (LinearMap.snd _ _ _)).comp (equivProd k).toLinearMap)
-    (by ext x; simp)
-
--- Bases of P1, P2, P3 and finrank = 8
-private noncomputable def uP1 (i : Fin 8) : P1 k :=
-  ⟨toAlg k (uVec.get i), by change _ * _ = _; rw [← toAlg_mul, upq_idemp_facts.1 i]⟩
-
-private noncomputable def pP2 (i : Fin 8) : P2 k :=
-  ⟨toAlg k (pVec.get i), by change _ * _ = _; rw [← toAlg_mul, upq_idemp_facts.2.1 i]⟩
-
-private noncomputable def qP3 (i : Fin 8) : P3 k :=
-  ⟨toAlg k (qVec.get i), by change _ * _ = _; rw [← toAlg_mul, upq_idemp_facts.2.2.1 i]⟩
-
-private lemma upq_span_submodules :
-    Submodule.span k (Set.range (uP1 k)) = ⊤ ∧
-    Submodule.span k (Set.range (pP2 k)) = ⊤ ∧
-    Submodule.span k (Set.range (qP3 k)) = ⊤ := by
-  have hexp (x : A4 k) : ∃ (c1 c2 c3 : Fin 8 → k),
-      x = (∑ i : Fin 8, c1 i • (uP1 k i).1) + (∑ i : Fin 8, c2 i • (pP2 k i).1) +
-          (∑ i : Fin 8, c3 i • (qP3 k i).1) := by
-    let d : Fin 24 → k := fun m => ∑ i : Fin 24, if (upqCoords.get i).getLsbD m.val then x.coeff (permTable i) else 0
-    refine ⟨fun i => d (Fin.castAdd 16 i), fun i => d (Fin.natAdd 8 (Fin.castAdd 8 i)), fun i => d (Fin.natAdd 8 (Fin.natAdd 8 i)), ?_⟩
-    have hx : x = ∑ m : Fin 24, d m • toAlg k (upqVec.get m) := by
-      conv_lhs => rw [alg_eq_sum_toAlg k x]
-      have h1 : ∀ i : Fin 24, toAlg k (1#24 <<< i.val) =
-          ∑ m : Fin 24, if (upqCoords.get i).getLsbD m.val then toAlg k (upqVec.get m) else 0 := by
-        intro i; rw [expandMask_upq i, toAlg_expandMask]
-      simp_rw [h1, Finset.smul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun m _ => ?_
-      rw [Finset.sum_smul]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      split_ifs <;> simp
-    rw [hx, Fin.sum_univ_add (a := 8) (b := 16), Fin.sum_univ_add (a := 8) (b := 8), ← add_assoc]
-    have hu : ∀ i : Fin 8, upqVec.get (Fin.castAdd 16 i) = uVec.get i := by decide
-    have hp : ∀ i : Fin 8, upqVec.get (Fin.natAdd 8 (Fin.castAdd 8 i)) = pVec.get i := by decide
-    have hq : ∀ i : Fin 8, upqVec.get (Fin.natAdd 8 (Fin.natAdd 8 i)) = qVec.get i := by decide
-    refine congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ ?_) ?_
-    · exact Finset.sum_congr rfl fun i _ => by rw [hu i]; rfl
-    · exact Finset.sum_congr rfl fun i _ => by rw [hp i]; rfl
-    · exact Finset.sum_congr rfl fun i _ => by rw [hq i]; rfl
-  have h1 : Submodule.span k (Set.range (uP1 k)) = ⊤ := by
-    rw [eq_top_iff]; rintro ⟨x, hx⟩ _
-    obtain ⟨c1, c2, c3, hdec⟩ := hexp x
-    have hx' : x * toAlg k e1Mask = x := hx
-    have hmul : x = ∑ i : Fin 8, c1 i • (uP1 k i).1 := by
-      calc x = x * toAlg k e1Mask := hx'.symm
-        _ = (∑ i, c1 i • (uP1 k i).1) * toAlg k e1Mask +
-            (∑ i, c2 i • (pP2 k i).1) * toAlg k e1Mask +
-            (∑ i, c3 i • (qP3 k i).1) * toAlg k e1Mask := by rw [hdec, add_mul, add_mul]
-        _ = (∑ i, c1 i • (uP1 k i).1) + 0 + 0 := by
-          congr 1
-          · congr 1
-            · rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ => ?_
-              rw [smul_mul_assoc, (uP1 k i).2]
-            · rw [Finset.sum_mul, Finset.sum_eq_zero]; intro i _
-              rw [smul_mul_assoc, ← (pP2 k i).2, mul_assoc, (e_idem_alg k).2.2.2.2.2.1, mul_zero, smul_zero]
-          · rw [Finset.sum_mul, Finset.sum_eq_zero]; intro i _
-            rw [smul_mul_assoc, ← (qP3 k i).2, mul_assoc, (e_idem_alg k).2.2.2.2.2.2.2.1, mul_zero, smul_zero]
-        _ = ∑ i, c1 i • (uP1 k i).1 := by simp
-    have hmem : (⟨x, hx⟩ : P1 k) = ∑ i : Fin 8, c1 i • uP1 k i := Subtype.ext hmul
-    rw [hmem]
-    exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  have h2 : Submodule.span k (Set.range (pP2 k)) = ⊤ := by
-    rw [eq_top_iff]; rintro ⟨x, hx⟩ _
-    obtain ⟨c1, c2, c3, hdec⟩ := hexp x
-    have hx' : x * toAlg k e2Mask = x := hx
-    have hmul : x = ∑ i : Fin 8, c2 i • (pP2 k i).1 := by
-      calc x = x * toAlg k e2Mask := hx'.symm
-        _ = (∑ i, c1 i • (uP1 k i).1) * toAlg k e2Mask +
-            (∑ i, c2 i • (pP2 k i).1) * toAlg k e2Mask +
-            (∑ i, c3 i • (qP3 k i).1) * toAlg k e2Mask := by rw [hdec, add_mul, add_mul]
-        _ = 0 + (∑ i, c2 i • (pP2 k i).1) + 0 := by
-          congr 1
-          · congr 1
-            · rw [Finset.sum_mul, Finset.sum_eq_zero]; intro i _
-              rw [smul_mul_assoc, ← (uP1 k i).2, mul_assoc, (e_idem_alg k).2.2.2.2.1, mul_zero, smul_zero]
-            · rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ => ?_
-              rw [smul_mul_assoc, (pP2 k i).2]
-          · rw [Finset.sum_mul, Finset.sum_eq_zero]; intro i _
-            rw [smul_mul_assoc, ← (qP3 k i).2, mul_assoc, (e_idem_alg k).2.2.2.2.2.2.2.2.2.1, mul_zero, smul_zero]
-        _ = ∑ i, c2 i • (pP2 k i).1 := by simp
-    have hmem : (⟨x, hx⟩ : P2 k) = ∑ i : Fin 8, c2 i • pP2 k i := Subtype.ext hmul
-    rw [hmem]
-    exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  have h3 : Submodule.span k (Set.range (qP3 k)) = ⊤ := by
-    rw [eq_top_iff]; rintro ⟨x, hx⟩ _
-    obtain ⟨c1, c2, c3, hdec⟩ := hexp x
-    have hx' : x * toAlg k e3Mask = x := hx
-    have hmul : x = ∑ i : Fin 8, c3 i • (qP3 k i).1 := by
-      calc x = x * toAlg k e3Mask := hx'.symm
-        _ = (∑ i, c1 i • (uP1 k i).1) * toAlg k e3Mask +
-            (∑ i, c2 i • (pP2 k i).1) * toAlg k e3Mask +
-            (∑ i, c3 i • (qP3 k i).1) * toAlg k e3Mask := by rw [hdec, add_mul, add_mul]
-        _ = 0 + 0 + (∑ i, c3 i • (qP3 k i).1) := by
-          congr 1
-          · congr 1
-            · rw [Finset.sum_mul, Finset.sum_eq_zero]; intro i _
-              rw [smul_mul_assoc, ← (uP1 k i).2, mul_assoc, (e_idem_alg k).2.2.2.2.2.2.1, mul_zero, smul_zero]
-            · rw [Finset.sum_mul, Finset.sum_eq_zero]; intro i _
-              rw [smul_mul_assoc, ← (pP2 k i).2, mul_assoc, (e_idem_alg k).2.2.2.2.2.2.2.2.1, mul_zero, smul_zero]
-          · rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ => ?_
-            rw [smul_mul_assoc, (qP3 k i).2]
-        _ = ∑ i, c3 i • (qP3 k i).1 := by simp
-    have hmem : (⟨x, hx⟩ : P3 k) = ∑ i : Fin 8, c3 i • qP3 k i := Subtype.ext hmul
-    rw [hmem]
-    exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  exact ⟨h1, h2, h3⟩
-
-omit [CharP k 2] in
-private lemma finrank_le_of_span_fin8 {P : Type*} [AddCommGroup P] [Module k P]
-    (f : Fin 8 → P) (hf : Submodule.span k (Set.range f) = ⊤) : Module.finrank k P ≤ 8 := by
-  classical
-  have hs : Set.range f = ↑(Finset.univ.image f) := by ext; simp
-  have hcard : Module.finrank k (Submodule.span k (↑(Finset.univ.image f) : Set P)) ≤ (Finset.univ.image f).card :=
-    finrank_span_finset_le_card _
-  rw [← hs, hf, finrank_top] at hcard
-  exact hcard.trans (Finset.card_image_le.trans (by simp))
-
-private lemma finrank_P123 :
-    Module.finrank k (P1 k) = 8 ∧ Module.finrank k (P2 k) = 8 ∧ Module.finrank k (P3 k) = 8 := by
-  have hsp := upq_span_submodules k
-  have hle1 := finrank_le_of_span_fin8 k (uP1 k) hsp.1
-  have hle2 := finrank_le_of_span_fin8 k (pP2 k) hsp.2.1
-  have hle3 := finrank_le_of_span_fin8 k (qP3 k) hsp.2.2
-  have hsum : Module.finrank k (P1 k) + (Module.finrank k (P2 k) + Module.finrank k (P3 k)) = 24 := by
-    let e : A4 k ≃ₗ[k] P1 k × P2 k × P3 k := (equivProd k).restrictScalars k
-    rw [← finrank_A4 k, e.finrank_eq, Module.finrank_prod, Module.finrank_prod]
-  omega
-
-private noncomputable def uBasis : Module.Basis (Fin 8) k (P1 k) :=
-  basisOfTopLeSpanOfCardEqFinrank (uP1 k) (by rw [(upq_span_submodules k).1]) (by rw [(finrank_P123 k).1, Fintype.card_fin])
-
-private lemma uBasis_coe : ⇑(uBasis k) = uP1 k :=
-  coe_basisOfTopLeSpanOfCardEqFinrank _ _ _
-
-private noncomputable def pBasis : Module.Basis (Fin 8) k (P2 k) :=
-  basisOfTopLeSpanOfCardEqFinrank (pP2 k) (by rw [(upq_span_submodules k).2.1]) (by rw [(finrank_P123 k).2.1, Fintype.card_fin])
-
-private lemma pBasis_coe : ⇑(pBasis k) = pP2 k :=
-  coe_basisOfTopLeSpanOfCardEqFinrank _ _ _
-
-private lemma smul_comm_k_A4 {Q : Type*} [AddCommGroup Q] [Module (A4 k) Q] [Module k Q]
-    [IsScalarTower k (A4 k) Q] (c : k) (a : A4 k) (q : Q) : a • (c • q) = c • (a • q) := by
-  calc a • (c • q) = a • ((algebraMap k (A4 k) c) • q) := by
-        rw [Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul]
-    _ = (a * algebraMap k (A4 k) c) • q := by rw [← mul_smul]
-    _ = (algebraMap k (A4 k) c * a) • q := by rw [Algebra.commutes]
-    _ = c • (a • q) := by
-        rw [mul_smul, Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul]
-
--- Helper: upgrade k-linear map to A4 k-linear map via generators tau01 and c4
-private lemma linearMap_of_gens {M N : Type*}
-    [AddCommGroup M] [Module (A4 k) M] [Module k M] [IsScalarTower k (A4 k) M]
-    [AddCommGroup N] [Module (A4 k) N] [Module k N] [IsScalarTower k (A4 k) N]
-    (f : M →ₗ[k] N) {ι : Type*} (v : ι → M) (hv : Submodule.span k (Set.range v) = ⊤)
-    (h6 : ∀ i, f ((MonoidAlgebra.single (permTable ⟨6, by decide⟩) (1 : k)) • v i) =
-        (MonoidAlgebra.single (permTable ⟨6, by decide⟩) (1 : k)) • f (v i))
-    (h9 : ∀ i, f ((MonoidAlgebra.single (permTable ⟨9, by decide⟩) (1 : k)) • v i) =
-        (MonoidAlgebra.single (permTable ⟨9, by decide⟩) (1 : k)) • f (v i)) :
-    ∀ (a : A4 k) (m : M), f (a • m) = a • f m := by
-  let S : Subgroup (Equiv.Perm (Fin 4)) := {
-    carrier := { g | ∀ m : M, f ((MonoidAlgebra.single g (1 : k)) • m) = (MonoidAlgebra.single g (1 : k)) • f m }
-    one_mem' := fun m => by
-      change f ((1 : A4 k) • m) = (1 : A4 k) • f m
-      simp
-    mul_mem' := fun {g h} hg hh m => by
-      have hm : MonoidAlgebra.single (g * h) (1 : k) =
-          MonoidAlgebra.single g (1 : k) * MonoidAlgebra.single h (1 : k) := by
-        rw [MonoidAlgebra.single_mul_single, one_mul]
-      rw [hm, mul_smul, mul_smul, hg, hh]
-    inv_mem' := fun {g} hg m => by
-      have hmul : MonoidAlgebra.single g (1 : k) * MonoidAlgebra.single g⁻¹ (1 : k) = 1 := by
-        rw [MonoidAlgebra.single_mul_single, one_mul, mul_inv_cancel]; rfl
-      have h1 : (MonoidAlgebra.single g (1 : k)) • ((MonoidAlgebra.single g⁻¹ (1 : k)) • m) = m := by
-        rw [← mul_smul, hmul, one_smul]
-      have h2 := hg ((MonoidAlgebra.single g⁻¹ (1 : k)) • m)
-      rw [h1] at h2
-      have hmul2 : MonoidAlgebra.single g⁻¹ (1 : k) * MonoidAlgebra.single g (1 : k) = 1 := by
-        rw [MonoidAlgebra.single_mul_single, one_mul, inv_mul_cancel]; rfl
-      have h3 := congrArg (fun n : N => (MonoidAlgebra.single g⁻¹ (1 : k)) • n) h2.symm
-      rw [← mul_smul, hmul2, one_smul] at h3
-      exact h3
-  }
-  have h_on_span (g : Equiv.Perm (Fin 4))
-      (hg : ∀ i, f ((MonoidAlgebra.single g (1 : k)) • v i) = (MonoidAlgebra.single g (1 : k)) • f (v i)) :
-      g ∈ S := by
-    intro m
-    have hm : m ∈ Submodule.span k (Set.range v) := by rw [hv]; trivial
-    induction hm using Submodule.span_induction with
-    | mem x hx => obtain ⟨i, rfl⟩ := hx; exact hg i
-    | zero => simp
-    | add x y _ _ ihx ihy => simp [smul_add, map_add, ihx, ihy]
-    | smul c x _ ihx => rw [smul_comm_k_A4 k c (MonoidAlgebra.single g 1) x, map_smul, ihx, ← smul_comm_k_A4 k, map_smul]
-  have hS_top : S = ⊤ := by
-    rw [eq_top_iff, ← closure_tau01_c4, Subgroup.closure_le]
-    intro g hg
-    rcases hg with rfl | rfl
-    · exact h_on_span _ h6
-    · exact h_on_span _ h9
-  intro a m
-  conv_lhs => rw [alg_eq_sum_toAlg k a, Finset.sum_smul, map_sum]
-  conv_rhs => rw [alg_eq_sum_toAlg k a, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [smul_assoc, toAlg_shift, map_smul, smul_assoc]
-  have hgi : permTable i ∈ S := by rw [hS_top]; trivial
-  rw [hgi]
-
--- Submodule invariance helper
-private lemma submodule_of_gens {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (M : Submodule k P)
-    (h6 : ∀ x ∈ M, (MonoidAlgebra.single (permTable ⟨6, by decide⟩) (1 : k)) • x ∈ M)
-    (h9 : ∀ x ∈ M, (MonoidAlgebra.single (permTable ⟨9, by decide⟩) (1 : k)) • x ∈ M) :
-    ∀ (a : A4 k) (x : P), x ∈ M → a • x ∈ M := by
-  let S : Subgroup (Equiv.Perm (Fin 4)) := {
-    carrier := { g | ∀ x ∈ M, (MonoidAlgebra.single g (1 : k)) • x ∈ M }
-    one_mem' := fun x hx => by
-      have h1 : (MonoidAlgebra.single (1 : Equiv.Perm (Fin 4)) (1 : k)) = 1 := rfl
-      rw [h1, one_smul]; exact hx
-    mul_mem' := fun {g h} hg hh x hx => by
-      have hm : MonoidAlgebra.single (g * h) (1 : k) =
-          MonoidAlgebra.single g (1 : k) * MonoidAlgebra.single h (1 : k) := by
-        rw [MonoidAlgebra.single_mul_single, one_mul]
-      rw [hm, mul_smul]; exact hg _ (hh x hx)
-    inv_mem' := fun {g} hg x hx => by
-      have hord : g ^ 24 = 1 := by
-        have hp : g ^ (Fintype.card (Equiv.Perm (Fin 4))) = 1 := pow_card_eq_one
-        rw [Fintype.card_perm, Fintype.card_fin] at hp
-        exact hp
-      have hinv : g⁻¹ = g ^ 23 := by
-        rw [inv_eq_iff_mul_eq_one, ← pow_succ']
-        exact hord
-      rw [hinv]
-      have hpow (n : ℕ) : ∀ y ∈ M, (MonoidAlgebra.single (g ^ n) (1 : k)) • y ∈ M := by
-        intro y hy
-        induction n with
-        | zero =>
-          have h1 : (MonoidAlgebra.single ((1 : Equiv.Perm (Fin 4))) (1 : k)) = 1 := rfl
-          rw [pow_zero, h1, one_smul]; exact hy
-        | succ n ih =>
-          rw [pow_succ']
-          have hm : MonoidAlgebra.single (g * g ^ n) (1 : k) =
-              MonoidAlgebra.single g (1 : k) * MonoidAlgebra.single (g ^ n) (1 : k) := by
-            rw [MonoidAlgebra.single_mul_single, one_mul]
-          rw [hm, mul_smul]; exact hg _ ih
-      exact hpow 23 x hx
-  }
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← closure_tau01_c4, Subgroup.closure_le]
-    intro g hg; rcases hg with rfl | rfl <;> assumption
-  intro a x hx
-  rw [alg_eq_sum_toAlg k a, Finset.sum_smul]
-  refine M.sum_mem fun i _ => ?_
-  rw [smul_assoc, toAlg_shift]
-  refine M.smul_mem _ ?_
-  have hgi : permTable i ∈ S := by rw [hS]; trivial
-  exact hgi x hx
-
--- Build M1_r and M2_r submodules!
-private def idx1 (r : ℕ) : Set (Fin 8) := match r with | 0 => Set.univ | 1 => {i | 1 ≤ i.val} | 2 => {i | 4 ≤ i.val} | 3 => {i | 7 ≤ i.val} | _ => ∅
-private def idx2 (r : ℕ) : Set (Fin 8) := match r with | 0 => Set.univ | 1 => {i | 2 ≤ i.val} | 2 => {i | 5 ≤ i.val} | 3 => {i | 6 ≤ i.val} | _ => ∅
-
-private def dot8Loop : ℕ → BitVec 8 → BitVec 8 → Bool
-  | 0, _, _ => false
-  | n + 1, a, b => xor (dot8Loop n a b) (a.getLsbD n && b.getLsbD n)
-
-private def dot8 (a b : BitVec 8) : Bool := dot8Loop 8 a b
-
-private def xorTblLoop : ℕ → Vector (BitVec 8) 8 → BitVec 8 → BitVec 8
-  | 0, _, _ => 0#8
-  | n + 1, tbl, c =>
-    let rest := xorTblLoop n tbl c
-    if hn : n < 8 then
-      if c.getLsbD n then rest ^^^ tbl.get ⟨n, hn⟩ else rest
-    else rest
-
-private def xorTbl (tbl : Vector (BitVec 8) 8) (c : BitVec 8) : BitVec 8 :=
-  xorTblLoop 8 tbl c
-
-private def xorBoolLoop : ℕ → (ℕ → Bool) → Bool
-  | 0, _ => false
-  | n + 1, f => xor (xorBoolLoop n f) (f n)
-
-private lemma xorTblLoop_getLsbD (n : ℕ) (hn : n ≤ 8) (tbl : Vector (BitVec 8) 8) (c : BitVec 8) (m : Fin 8) :
-    (xorTblLoop n tbl c).getLsbD m.val =
-      xorBoolLoop n (fun i => if hi : i < 8 then c.getLsbD i && (tbl.get ⟨i, hi⟩).getLsbD m.val else false) := by
-  induction n with
-  | zero => simp [xorTblLoop, xorBoolLoop]
-  | succ n ih =>
-    dsimp only [xorTblLoop, xorBoolLoop]
-    rw [dif_pos (by omega), dif_pos (by omega)]
-    by_cases hcn : c.getLsbD n
-    · simp only [hcn, ite_true, BitVec.getLsbD_xor, Bool.true_and, ih (Nat.le_of_succ_le hn)]
-    · simp only [hcn, Bool.false_eq_true, ite_false, Bool.false_and, Bool.xor_false, ih (Nat.le_of_succ_le hn)]
-
-private lemma sum_if_bool_eq_xor {P : Type*} [AddCommGroup P] [Module k P]
-    (x : P) (n : ℕ) (hn : n ≤ 8) (f : ℕ → Bool) :
-    (∑ i : Fin n, if f i.val then x else 0) = if xorBoolLoop n f then x else 0 := by
-  induction n with
-  | zero => simp [xorBoolLoop]
-  | succ n ih =>
-    rw [Fin.sum_univ_castSucc, xorBoolLoop]
-    simp only [Fin.val_castSucc, Fin.val_last]
-    rw [ih (Nat.le_of_succ_le hn)]
-    have hx : x + x = 0 := by
-      calc x + x = (1 : k) • x + (1 : k) • x := by simp
-        _ = ((1 : k) + 1) • x := by rw [← add_smul]
-        _ = 0 := by rw [one_add_one_k, zero_smul]
-    by_cases h1 : xorBoolLoop n f <;> by_cases h2 : f n <;> simp [h1, h2, hx]
-
-private lemma sum_if_getLsbD_tbl {P : Type*} [AddCommGroup P] [Module k P]
-    (v : Fin 8 → P) (tbl : Vector (BitVec 8) 8) (c : BitVec 8) :
-    (∑ i : Fin 8, if c.getLsbD i.val then (∑ m : Fin 8, if (tbl.get i).getLsbD m.val then v m else 0) else 0) =
-      ∑ m : Fin 8, if (xorTbl tbl c).getLsbD m.val then v m else 0 := by
-  have h1 : (∑ i : Fin 8, if c.getLsbD i.val then (∑ m : Fin 8, if (tbl.get i).getLsbD m.val then v m else 0) else 0) =
-      ∑ i : Fin 8, ∑ m : Fin 8, if c.getLsbD i.val && (tbl.get i).getLsbD m.val then v m else 0 := by
-    refine Finset.sum_congr rfl fun i _ => ?_
-    cases c.getLsbD i.val <;> simp
-  rw [h1, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  have h2 := sum_if_bool_eq_xor (k := k) (v m) 8 le_rfl
-    (fun i => if hi : i < 8 then c.getLsbD i && (tbl.get ⟨i, hi⟩).getLsbD m.val else false)
-  have h3 := xorTblLoop_getLsbD 8 le_rfl tbl c m
-  dsimp only [Fin.eta] at h2
-  rw [← h3] at h2
-  exact h2
-
-private lemma sum_if_getLsbD_add {P : Type*} [AddCommGroup P] [Module k P]
-    (v : Fin 8 → P) (a b : BitVec 8) :
-    (∑ m : Fin 8, if a.getLsbD m.val then v m else 0) +
-      (∑ m : Fin 8, if b.getLsbD m.val then v m else 0) =
-      ∑ m : Fin 8, if (a ^^^ b).getLsbD m.val then v m else 0 := by
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  have hx : v m + v m = 0 := by
-    calc v m + v m = (1 : k) • v m + (1 : k) • v m := by simp
-      _ = ((1 : k) + 1) • v m := by rw [← add_smul]
-      _ = 0 := by rw [one_add_one_k, zero_smul]
-  rw [BitVec.getLsbD_xor]
-  cases a.getLsbD m.val <;> cases b.getLsbD m.val <;> simp [hx]
-
-private lemma sum_if_getLsbD_single {P : Type*} [AddCommGroup P]
-    (v : Fin 8 → P) (m : Fin 8) :
-    (∑ j : Fin 8, if (1#8 <<< m.val).getLsbD j.val then v j else 0) = v m := by
-  have hbit : ∀ j : Fin 8, (1#8 <<< m.val).getLsbD j.val = decide (j = m) := by
-    intro j
-    revert m j; decide
-  simp_rw [hbit]
-  rw [Finset.sum_eq_single m]
-  · simp
-  · intro j _ hj; simp [hj]
-  · intro hm; exact absurd (Finset.mem_univ m) hm
-
--- Uniform basis action helper for P1 (uVec, uP1) and P2 (pVec, pP2)
-private lemma mul_expand8_sub {eMask : BitVec 24} {vec : Vector (BitVec 24) 8}
-    (v : Fin 8 → ↥(pSub k (toAlg k eMask))) (hv : ∀ i, (v i).1 = toAlg k (vec.get i))
-    {a : BitVec 24} {c : BitVec 8} {i : Fin 8}
-    (h : mul24 a (vec.get i) = expand8 vec c) :
-    (toAlg k a) • v i = ∑ m : Fin 8, if c.getLsbD m.val then v m else 0 := by
-  apply Subtype.ext
-  change toAlg k a * (v i).1 = (∑ m : Fin 8, if c.getLsbD m.val then v m else 0).1
-  rw [hv i, ← toAlg_mul, h, toAlg_expand8]
-  simp only [Submodule.coe_sum]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  split_ifs with hm
-  · exact (hv m).symm
-  · rfl
-
-private lemma u_mul_basis_tbl :
-    (∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨6, by decide⟩) (1 : k)) • uP1 k i =
-      ∑ m : Fin 8, if (uTauTbl.get i).getLsbD m.val then uP1 k m else 0) ∧
-    (∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨9, by decide⟩) (1 : k)) • uP1 k i =
-      ∑ m : Fin 8, if (uC4Tbl.get i).getLsbD m.val then uP1 k m else 0) ∧
-    (∀ i : Fin 8, (toAlg k v1Mask) • uP1 k i =
-      ∑ m : Fin 8, if (uV1Tbl.get i).getLsbD m.val then uP1 k m else 0) ∧
-    (∀ i : Fin 8, (toAlg k v2Mask) • uP1 k i =
-      ∑ m : Fin 8, if (uV2Tbl.get i).getLsbD m.val then uP1 k m else 0) ∧
-    (∀ i : Fin 8, (toAlg k zMask) • uP1 k i =
-      ∑ m : Fin 8, if (uZTbl.get i).getLsbD m.val then uP1 k m else 0) := by
-  have hf := u_action_facts
-  refine ⟨fun i => ?_, fun i => ?_, fun i => ?_, fun i => ?_, fun i => ?_⟩
-  · rw [← toAlg_shift k ⟨6, by decide⟩]; exact mul_expand8_sub k (uP1 k) (fun _ => rfl) (hf.1 i)
-  · rw [← toAlg_shift k ⟨9, by decide⟩]; exact mul_expand8_sub k (uP1 k) (fun _ => rfl) (hf.2.1 i)
-  · exact mul_expand8_sub k (uP1 k) (fun _ => rfl) (hf.2.2.1 i)
-  · exact mul_expand8_sub k (uP1 k) (fun _ => rfl) (hf.2.2.2.1 i)
-  · exact mul_expand8_sub k (uP1 k) (fun _ => rfl) (hf.2.2.2.2 i)
-
-private lemma p_mul_basis_tbl :
-    (∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨6, by decide⟩) (1 : k)) • pP2 k i =
-      ∑ m : Fin 8, if (pTauTbl.get i).getLsbD m.val then pP2 k m else 0) ∧
-    (∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨9, by decide⟩) (1 : k)) • pP2 k i =
-      ∑ m : Fin 8, if (pC4Tbl.get i).getLsbD m.val then pP2 k m else 0) ∧
-    (∀ i : Fin 8, (toAlg k v1Mask) • pP2 k i =
-      ∑ m : Fin 8, if (pV1Tbl.get i).getLsbD m.val then pP2 k m else 0) ∧
-    (∀ i : Fin 8, (toAlg k v2Mask) • pP2 k i =
-      ∑ m : Fin 8, if (pV2Tbl.get i).getLsbD m.val then pP2 k m else 0) ∧
-    (∀ i : Fin 8, (toAlg k zMask) • pP2 k i =
-      ∑ m : Fin 8, if (pZTbl.get i).getLsbD m.val then pP2 k m else 0) := by
-  have hf := p_action_facts
-  refine ⟨fun i => ?_, fun i => ?_, fun i => ?_, fun i => ?_, fun i => ?_⟩
-  · rw [← toAlg_shift k ⟨6, by decide⟩]; exact mul_expand8_sub k (pP2 k) (fun _ => rfl) (hf.1 i)
-  · rw [← toAlg_shift k ⟨9, by decide⟩]; exact mul_expand8_sub k (pP2 k) (fun _ => rfl) (hf.2.1 i)
-  · exact mul_expand8_sub k (pP2 k) (fun _ => rfl) (hf.2.2.1 i)
-  · exact mul_expand8_sub k (pP2 k) (fun _ => rfl) (hf.2.2.2.1 i)
-  · exact mul_expand8_sub k (pP2 k) (fun _ => rfl) (hf.2.2.2.2 i)
-
--- Filtration submodules
-private noncomputable def makeKSub {P : Type*} [AddCommGroup P] [Module k P]
-    (v : Fin 8 → P) (cut : ℕ) : Submodule k P :=
-  Submodule.span k (Set.range (fun i : { i : Fin 8 // cut ≤ i.val } => v i.1))
-
-private lemma mem_makeKSub_of_mask {P : Type*} [AddCommGroup P] [Module k P]
-    (v : Fin 8 → P) (cut : ℕ) (mask : BitVec 8)
-    (hmask : ∀ m : Fin 8, m.val < cut → mask.getLsbD m.val = false) :
-    (∑ m : Fin 8, if mask.getLsbD m.val then v m else 0) ∈ makeKSub k v cut := by
-  refine Submodule.sum_mem _ fun m _ => ?_
-  by_cases hm : m.val < cut
-  · rw [hmask m hm]; simp
-  · split_ifs
-    · exact Submodule.subset_span ⟨⟨m, by omega⟩, rfl⟩
-    · exact zero_mem _
-
-private noncomputable def makeA4Sub {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) (cut : ℕ)
-    (htau : ∀ i : Fin 8, cut ≤ i.val →
-      (MonoidAlgebra.single (permTable ⟨6, by decide⟩) (1 : k)) • v i ∈ makeKSub k v cut)
-    (hc4 : ∀ i : Fin 8, cut ≤ i.val →
-      (MonoidAlgebra.single (permTable ⟨9, by decide⟩) (1 : k)) • v i ∈ makeKSub k v cut) :
-    Submodule (A4 k) P := {
-  toAddSubmonoid := (makeKSub k v cut).toAddSubmonoid
-  smul_mem' := fun a x hx => by
-    have hsc : ∀ (c : k) (g : A4 k) (q : P), g • (c • q) = c • (g • q) := by
-      intro c g q
-      calc g • (c • q) = g • ((algebraMap k (A4 k) c) • q) := by
-            rw [Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul]
-        _ = (g * algebraMap k (A4 k) c) • q := by rw [← mul_smul]
-        _ = (algebraMap k (A4 k) c * g) • q := by rw [Algebra.commutes]
-        _ = c • (g • q) := by
-            rw [mul_smul, Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul]
-    refine submodule_of_gens k (makeKSub k v cut) ?_ ?_ a x hx
-    · intro y hy
-      induction hy using Submodule.span_induction with
-      | mem z hz => obtain ⟨⟨i, hi⟩, rfl⟩ := hz; exact htau i hi
-      | zero => simp
-      | add x y _ _ ihx ihy => rw [smul_add]; exact (makeKSub k v cut).add_mem ihx ihy
-      | smul c x _ ihx =>
-        rw [hsc]
-        exact (makeKSub k v cut).smul_mem c ihx
-    · intro y hy
-      induction hy using Submodule.span_induction with
-      | mem z hz => obtain ⟨⟨i, hi⟩, rfl⟩ := hz; exact hc4 i hi
-      | zero => simp
-      | add x y _ _ ihx ihy => rw [smul_add]; exact (makeKSub k v cut).add_mem ihx ihy
-      | smul c x _ ihx =>
-        rw [hsc]
-        exact (makeKSub k v cut).smul_mem c ihx
-}
-
-private lemma makeA4Sub_mono {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) {c0 c1 : ℕ} (hc : c0 ≤ c1)
-    {htau0 hc40 htau1 hc41} :
-    makeA4Sub k v c1 htau1 hc41 ≤ makeA4Sub k v c0 htau0 hc40 := by
-  change (makeKSub k v c1 : Set P) ⊆ makeKSub k v c0
-  change makeKSub k v c1 ≤ makeKSub k v c0
-  rw [makeKSub, makeKSub, Submodule.span_le]
-  rintro _ ⟨⟨i, hi⟩, rfl⟩
-  exact Submodule.subset_span ⟨⟨i, le_trans hc hi⟩, rfl⟩
-
-private lemma makeA4Sub_zero_eq_top_of_span {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) (hsp_eq : Submodule.span k (Set.range v) = ⊤) {htau hc4} :
-    makeA4Sub k v 0 htau hc4 = ⊤ := by
-  rw [eq_top_iff]
-  intro x _
-  have hx : x ∈ makeKSub k v 0 := by
-    rw [makeKSub]
-    have hsp : Set.range (fun i : { i : Fin 8 // 0 ≤ i.val } => v i.1) = Set.range v := by
-      ext y; simp
-    rw [hsp, hsp_eq]
-    trivial
-  exact hx
-
-private lemma makeA4Sub_zero_eq_top {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (b : Module.Basis (Fin 8) k P) {htau hc4} :
-    makeA4Sub k b 0 htau hc4 = ⊤ :=
-  makeA4Sub_zero_eq_top_of_span k b b.span_eq
-
-private lemma makeA4Sub_eight_eq_bot {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) {htau hc4} :
-    makeA4Sub k v 8 htau hc4 = ⊥ := by
-  rw [eq_bot_iff]
-  intro x hx
-  have hx' : x ∈ makeKSub k v 8 := hx
-  rw [makeKSub] at hx'
-  have hemp : Set.range (fun i : { i : Fin 8 // 8 ≤ i.val } => v i.1) = ∅ := by
-    ext y; simp only [Set.mem_range, Set.mem_empty_iff_false, iff_false, not_exists]
-    rintro ⟨i, hi⟩; omega
-  rw [hemp, Submodule.span_empty] at hx'
-  exact hx'
-
-private lemma filtration_invar_bool :
-    (∀ i : Fin 8, 1 ≤ i.val → ∀ m : Fin 8, m.val < 1 → (uTauTbl.get i).getLsbD m.val = false ∧ (uC4Tbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 4 ≤ i.val → ∀ m : Fin 8, m.val < 4 → (uTauTbl.get i).getLsbD m.val = false ∧ (uC4Tbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 7 ≤ i.val → ∀ m : Fin 8, m.val < 7 → (uTauTbl.get i).getLsbD m.val = false ∧ (uC4Tbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 2 ≤ i.val → ∀ m : Fin 8, m.val < 2 → (pTauTbl.get i).getLsbD m.val = false ∧ (pC4Tbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 5 ≤ i.val → ∀ m : Fin 8, m.val < 5 → (pTauTbl.get i).getLsbD m.val = false ∧ (pC4Tbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 6 ≤ i.val → ∀ m : Fin 8, m.val < 6 → (pTauTbl.get i).getLsbD m.val = false ∧ (pC4Tbl.get i).getLsbD m.val = false) := by
-  decide
-
-private lemma filtration_drop_u_bool :
-    (∀ i : Fin 8, ∀ m : Fin 8, m.val < 1 → (uV1Tbl.get i).getLsbD m.val = false ∧ (uV2Tbl.get i).getLsbD m.val = false ∧ (uZTbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 1 ≤ i.val → ∀ m : Fin 8, m.val < 4 → (uV1Tbl.get i).getLsbD m.val = false ∧ (uV2Tbl.get i).getLsbD m.val = false ∧ (uZTbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 4 ≤ i.val → ∀ m : Fin 8, m.val < 7 → (uV1Tbl.get i).getLsbD m.val = false ∧ (uV2Tbl.get i).getLsbD m.val = false ∧ (uZTbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 7 ≤ i.val → ∀ m : Fin 8, m.val < 8 → (uV1Tbl.get i).getLsbD m.val = false ∧ (uV2Tbl.get i).getLsbD m.val = false ∧ (uZTbl.get i).getLsbD m.val = false) := by
-  decide
-
-private lemma filtration_drop_p_bool :
-    (∀ i : Fin 8, ∀ m : Fin 8, m.val < 2 → (pV1Tbl.get i).getLsbD m.val = false ∧ (pV2Tbl.get i).getLsbD m.val = false ∧ (pZTbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 2 ≤ i.val → ∀ m : Fin 8, m.val < 5 → (pV1Tbl.get i).getLsbD m.val = false ∧ (pV2Tbl.get i).getLsbD m.val = false ∧ (pZTbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 5 ≤ i.val → ∀ m : Fin 8, m.val < 6 → (pV1Tbl.get i).getLsbD m.val = false ∧ (pV2Tbl.get i).getLsbD m.val = false ∧ (pZTbl.get i).getLsbD m.val = false) ∧
-    (∀ i : Fin 8, 6 ≤ i.val → ∀ m : Fin 8, m.val < 8 → (pV1Tbl.get i).getLsbD m.val = false ∧ (pV2Tbl.get i).getLsbD m.val = false ∧ (pZTbl.get i).getLsbD m.val = false) := by
-  decide
-
-private noncomputable def M1 (r : ℕ) : Submodule (A4 k) (P1 k) :=
-  match r with
-  | 0 => makeA4Sub k (uP1 k) 0
-      (fun i _ => by rw [(u_mul_basis_tbl k).1 i]; exact mem_makeKSub_of_mask k _ 0 _ (fun _ hm => by omega))
-      (fun i _ => by rw [(u_mul_basis_tbl k).2.1 i]; exact mem_makeKSub_of_mask k _ 0 _ (fun _ hm => by omega))
-  | 1 => makeA4Sub k (uP1 k) 1
-      (fun i hi => by rw [(u_mul_basis_tbl k).1 i]; exact mem_makeKSub_of_mask k _ 1 _ fun m hm => (filtration_invar_bool.1 i hi m hm).1)
-      (fun i hi => by rw [(u_mul_basis_tbl k).2.1 i]; exact mem_makeKSub_of_mask k _ 1 _ fun m hm => (filtration_invar_bool.1 i hi m hm).2)
-  | 2 => makeA4Sub k (uP1 k) 4
-      (fun i hi => by rw [(u_mul_basis_tbl k).1 i]; exact mem_makeKSub_of_mask k _ 4 _ fun m hm => (filtration_invar_bool.2.1 i hi m hm).1)
-      (fun i hi => by rw [(u_mul_basis_tbl k).2.1 i]; exact mem_makeKSub_of_mask k _ 4 _ fun m hm => (filtration_invar_bool.2.1 i hi m hm).2)
-  | 3 => makeA4Sub k (uP1 k) 7
-      (fun i hi => by rw [(u_mul_basis_tbl k).1 i]; exact mem_makeKSub_of_mask k _ 7 _ fun m hm => (filtration_invar_bool.2.2.1 i hi m hm).1)
-      (fun i hi => by rw [(u_mul_basis_tbl k).2.1 i]; exact mem_makeKSub_of_mask k _ 7 _ fun m hm => (filtration_invar_bool.2.2.1 i hi m hm).2)
-  | _ => makeA4Sub k (uP1 k) 8
-      (fun i hi => by omega)
-      (fun i hi => by omega)
-
-private noncomputable def M2 (r : ℕ) : Submodule (A4 k) (P2 k) :=
-  match r with
-  | 0 => makeA4Sub k (pP2 k) 0
-      (fun i _ => by rw [(p_mul_basis_tbl k).1 i]; exact mem_makeKSub_of_mask k _ 0 _ (fun _ hm => by omega))
-      (fun i _ => by rw [(p_mul_basis_tbl k).2.1 i]; exact mem_makeKSub_of_mask k _ 0 _ (fun _ hm => by omega))
-  | 1 => makeA4Sub k (pP2 k) 2
-      (fun i hi => by rw [(p_mul_basis_tbl k).1 i]; exact mem_makeKSub_of_mask k _ 2 _ fun m hm => (filtration_invar_bool.2.2.2.1 i hi m hm).1)
-      (fun i hi => by rw [(p_mul_basis_tbl k).2.1 i]; exact mem_makeKSub_of_mask k _ 2 _ fun m hm => (filtration_invar_bool.2.2.2.1 i hi m hm).2)
-  | 2 => makeA4Sub k (pP2 k) 5
-      (fun i hi => by rw [(p_mul_basis_tbl k).1 i]; exact mem_makeKSub_of_mask k _ 5 _ fun m hm => (filtration_invar_bool.2.2.2.2.1 i hi m hm).1)
-      (fun i hi => by rw [(p_mul_basis_tbl k).2.1 i]; exact mem_makeKSub_of_mask k _ 5 _ fun m hm => (filtration_invar_bool.2.2.2.2.1 i hi m hm).2)
-  | 3 => makeA4Sub k (pP2 k) 6
-      (fun i hi => by rw [(p_mul_basis_tbl k).1 i]; exact mem_makeKSub_of_mask k _ 6 _ fun m hm => (filtration_invar_bool.2.2.2.2.2 i hi m hm).1)
-      (fun i hi => by rw [(p_mul_basis_tbl k).2.1 i]; exact mem_makeKSub_of_mask k _ 6 _ fun m hm => (filtration_invar_bool.2.2.2.2.2 i hi m hm).2)
-  | _ => makeA4Sub k (pP2 k) 8
-      (fun i hi => by omega)
-      (fun i hi => by omega)
-
-private lemma M1_ge4 (r : ℕ) (hr : 4 ≤ r) : M1 k r = ⊥ := by
-  have h : M1 k r = makeA4Sub k (uP1 k) 8 (fun i hi => by omega) (fun i hi => by omega) := by
-    rcases r with _ | _ | _ | _ | r <;> [omega; omega; omega; omega; rfl]
-  rw [h]; exact makeA4Sub_eight_eq_bot k (uP1 k)
-
-private lemma M2_ge4 (r : ℕ) (hr : 4 ≤ r) : M2 k r = ⊥ := by
-  have h : M2 k r = makeA4Sub k (pP2 k) 8 (fun i hi => by omega) (fun i hi => by omega) := by
-    rcases r with _ | _ | _ | _ | r <;> [omega; omega; omega; omega; rfl]
-  rw [h]; exact makeA4Sub_eight_eq_bot k (pP2 k)
-
-private lemma M1_4 : M1 k 4 = makeA4Sub k (uP1 k) 8 (fun _ hi => by omega) (fun _ hi => by omega) := rfl
-
-private lemma M2_4 : M2 k 4 = makeA4Sub k (pP2 k) 8 (fun _ hi => by omega) (fun _ hi => by omega) := rfl
-
-private def witnessTripleP1 (r : ℕ) (m : Fin 8) : BitVec 8 × BitVec 8 × BitVec 8 :=
-  match r, m.val with
-  | 0, 1 => (0x0#8, 0x0#8, 0x1#8)
-  | 0, 2 => (0x1#8, 0x0#8, 0x0#8)
-  | 0, 3 => (0x0#8, 0x1#8, 0x0#8)
-  | 0, 4 => (0x8#8, 0x0#8, 0x0#8)
-  | 0, 5 => (0x2#8, 0x0#8, 0x0#8)
-  | 0, 6 => (0x0#8, 0x2#8, 0x0#8)
-  | 0, 7 => (0x40#8, 0x0#8, 0x0#8)
-  | 1, 4 => (0x8#8, 0x0#8, 0x0#8)
-  | 1, 5 => (0x2#8, 0x0#8, 0x0#8)
-  | 1, 6 => (0x0#8, 0x2#8, 0x0#8)
-  | 1, 7 => (0x40#8, 0x0#8, 0x0#8)
-  | 2, 7 => (0x40#8, 0x0#8, 0x0#8)
-  | _, _ => (0x0#8, 0x0#8, 0x0#8)
-
-private def witnessTripleP2 (r : ℕ) (m : Fin 8) : BitVec 8 × BitVec 8 × BitVec 8 :=
-  match r, m.val with
-  | 0, 2 => (0x1#8, 0x0#8, 0x0#8)
-  | 0, 3 => (0x0#8, 0x1#8, 0x0#8)
-  | 0, 4 => (0x0#8, 0x2#8, 0x0#8)
-  | 0, 5 => (0x0#8, 0x0#8, 0x8#8)
-  | 0, 6 => (0x8#8, 0x0#8, 0x0#8)
-  | 0, 7 => (0x10#8, 0x0#8, 0x0#8)
-  | 1, 5 => (0x0#8, 0x0#8, 0x8#8)
-  | 1, 6 => (0x8#8, 0x0#8, 0x0#8)
-  | 1, 7 => (0x10#8, 0x0#8, 0x0#8)
-  | 2, 6 => (0x20#8, 0x0#8, 0x0#8)
-  | 2, 7 => (0x20#8, 0x20#8, 0x0#8)
-  | _, _ => (0x0#8, 0x0#8, 0x0#8)
-
-private lemma witness_u_bool :
-    (∀ m : Fin 8, 1 ≤ m.val →
-      let w := witnessTripleP1 0 m
-      (xorTbl uV1Tbl w.1 ^^^ xorTbl uV2Tbl w.2.1 ^^^ xorTbl uZTbl w.2.2) = 1#8 <<< m.val) ∧
-    (∀ m : Fin 8, 4 ≤ m.val →
-      let w := witnessTripleP1 1 m
-      (∀ i : Fin 8, i.val < 1 → w.1.getLsbD i.val = false ∧ w.2.1.getLsbD i.val = false ∧ w.2.2.getLsbD i.val = false) ∧
-      (xorTbl uV1Tbl w.1 ^^^ xorTbl uV2Tbl w.2.1 ^^^ xorTbl uZTbl w.2.2) = 1#8 <<< m.val) ∧
-    (∀ m : Fin 8, 7 ≤ m.val →
-      let w := witnessTripleP1 2 m
-      (∀ i : Fin 8, i.val < 4 → w.1.getLsbD i.val = false ∧ w.2.1.getLsbD i.val = false ∧ w.2.2.getLsbD i.val = false) ∧
-      (xorTbl uV1Tbl w.1 ^^^ xorTbl uV2Tbl w.2.1 ^^^ xorTbl uZTbl w.2.2) = 1#8 <<< m.val) := by
-  decide
-
-private lemma witness_p_bool :
-    (∀ m : Fin 8, 2 ≤ m.val →
-      let w := witnessTripleP2 0 m
-      (xorTbl pV1Tbl w.1 ^^^ xorTbl pV2Tbl w.2.1 ^^^ xorTbl pZTbl w.2.2) = 1#8 <<< m.val) ∧
-    (∀ m : Fin 8, 5 ≤ m.val →
-      let w := witnessTripleP2 1 m
-      (∀ i : Fin 8, i.val < 2 → w.1.getLsbD i.val = false ∧ w.2.1.getLsbD i.val = false ∧ w.2.2.getLsbD i.val = false) ∧
-      (xorTbl pV1Tbl w.1 ^^^ xorTbl pV2Tbl w.2.1 ^^^ xorTbl pZTbl w.2.2) = 1#8 <<< m.val) ∧
-    (∀ m : Fin 8, 6 ≤ m.val →
-      let w := witnessTripleP2 2 m
-      (∀ i : Fin 8, i.val < 5 → w.1.getLsbD i.val = false ∧ w.2.1.getLsbD i.val = false ∧ w.2.2.getLsbD i.val = false) ∧
-      (xorTbl pV1Tbl w.1 ^^^ xorTbl pV2Tbl w.2.1 ^^^ xorTbl pZTbl w.2.2) = 1#8 <<< m.val) := by
-  decide
-
-private lemma ker_Phi_smul_le_helper {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) {c0 c1 : ℕ}
-    {htau0 hc40 htau1 hc41}
-    (hv1 : ∀ i : Fin 8, c0 ≤ i.val → (toAlg k v1Mask) • v i ∈ makeKSub k v c1)
-    (hv2 : ∀ i : Fin 8, c0 ≤ i.val → (toAlg k v2Mask) • v i ∈ makeKSub k v c1)
-    (hz  : ∀ i : Fin 8, c0 ≤ i.val → (toAlg k zMask) • v i ∈ makeKSub k v c1) :
-    RingHom.ker (Phi k).toRingHom • makeA4Sub k v c0 htau0 hc40 ≤ makeA4Sub k v c1 htau1 hc41 := by
-  let M0 := makeA4Sub k v c0 htau0 hc40
-  let M1 := makeA4Sub k v c1 htau1 hc41
-  rw [Submodule.smul_le]
-  intro a ha x hx
-  rw [ker_Phi_eq_span k] at ha
-  have smul_set_in (mask : BitVec 24) (hgen : ∀ i : Fin 8, c0 ≤ i.val → (toAlg k mask) • v i ∈ makeKSub k v c1) :
-      ∀ y ∈ M0, (toAlg k mask) • y ∈ M1 := by
-    intro y (hy : y ∈ makeKSub k v c0)
-    induction hy using Submodule.span_induction with
-    | mem z hz' => obtain ⟨⟨i, hi⟩, rfl⟩ := hz'; exact hgen i hi
-    | zero => simp
-    | add y1 y2 _ _ ih1 ih2 => rw [smul_add]; exact M1.add_mem ih1 ih2
-    | smul c y1 _ ih1 =>
-      rw [smul_comm_k_A4 k c (toAlg k mask) y1]
-      exact (M1.restrictScalars k).smul_mem c ih1
-  change a ∈ (Submodule.span (A4 k) {toAlg k v1Mask, toAlg k v2Mask, toAlg k zMask} : Submodule (A4 k) (A4 k)) at ha
-  induction ha using Submodule.span_induction with
-  | mem g hg =>
-    rcases hg with h | h | h
-    · rw [h]; exact smul_set_in v1Mask hv1 x hx
-    · rw [h]; exact smul_set_in v2Mask hv2 x hx
-    · rw [h]; exact smul_set_in zMask hz x hx
-  | zero => simp
-  | add a1 a2 _ _ ih1 ih2 => rw [add_smul]; exact M1.add_mem ih1 ih2
-  | smul r a1 _ ih1 => rw [smul_eq_mul, mul_smul]; exact M1.smul_mem r ih1
-
-private lemma sub_le_ker_Phi_smul_helper {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) {c0 c1 : ℕ}
-    {htau0 hc40 htau1 hc41}
-    {v1Tbl v2Tbl zTbl : Vector (BitVec 8) 8}
-    (hv1 : ∀ i : Fin 8, (toAlg k v1Mask) • v i = ∑ m : Fin 8, if (v1Tbl.get i).getLsbD m.val then v m else 0)
-    (hv2 : ∀ i : Fin 8, (toAlg k v2Mask) • v i = ∑ m : Fin 8, if (v2Tbl.get i).getLsbD m.val then v m else 0)
-    (hz  : ∀ i : Fin 8, (toAlg k zMask) • v i = ∑ m : Fin 8, if (zTbl.get i).getLsbD m.val then v m else 0)
-    (w : Fin 8 → BitVec 8 × BitVec 8 × BitVec 8)
-    (hw : ∀ m : Fin 8, c1 ≤ m.val →
-      (∀ i : Fin 8, i.val < c0 → (w m).1.getLsbD i.val = false ∧ (w m).2.1.getLsbD i.val = false ∧ (w m).2.2.getLsbD i.val = false) ∧
-      (xorTbl v1Tbl (w m).1 ^^^ xorTbl v2Tbl (w m).2.1 ^^^ xorTbl zTbl (w m).2.2) = 1#8 <<< m.val) :
-    makeA4Sub k v c1 htau1 hc41 ≤ RingHom.ker (Phi k).toRingHom • makeA4Sub k v c0 htau0 hc40 := by
-  let J0 := RingHom.ker (Phi k).toRingHom
-  let M0 := makeA4Sub k v c0 htau0 hc40
-  let M1 := makeA4Sub k v c1 htau1 hc41
-  have hker_vz : toAlg k v1Mask ∈ J0 ∧ toAlg k v2Mask ∈ J0 ∧ toAlg k zMask ∈ J0 := by
-    have hsp : ∀ x ∈ ({toAlg k v1Mask, toAlg k v2Mask, toAlg k zMask} : Set (A4 k)), x ∈ J0 := by
-      intro x hx
-      dsimp only [J0]; rw [ker_Phi_eq_span k]
-      exact Ideal.subset_span hx
-    exact ⟨hsp _ (by simp), hsp _ (by simp), hsp _ (by simp)⟩
-  have hsub_k : (makeKSub k v c1 : Submodule k P) ≤ (J0 • M0).restrictScalars k := by
-    rw [makeKSub, Submodule.span_le]
-    rintro _ ⟨⟨m, hm⟩, rfl⟩
-    obtain ⟨hwlo, hwxor⟩ := hw m hm
-    have hmem_sum : ∀ (alg : A4 k) (halg : alg ∈ J0) (c : BitVec 8)
-        (hc_lo : ∀ i : Fin 8, i.val < c0 → c.getLsbD i.val = false)
-        (tbl : Vector (BitVec 8) 8)
-        (htbl : ∀ i : Fin 8, alg • v i = ∑ j : Fin 8, if (tbl.get i).getLsbD j.val then v j else 0),
-        (∑ j : Fin 8, if (xorTbl tbl c).getLsbD j.val then v j else 0) ∈ J0 • M0 := by
-      intro alg halg c hc_lo tbl htbl
-      rw [← sum_if_getLsbD_tbl k v tbl c]
-      refine (J0 • M0).sum_mem fun i _ => ?_
-      by_cases hi : i.val < c0
-      · rw [hc_lo i hi]; simp
-      · split_ifs
-        · rw [← htbl i]
-          have hvi : v i ∈ M0 := Submodule.subset_span ⟨⟨i, by omega⟩, rfl⟩
-          exact Submodule.smul_mem_smul halg hvi
-        · exact zero_mem _
-    have hs1 := hmem_sum (toAlg k v1Mask) hker_vz.1 (w m).1 (fun i hi => (hwlo i hi).1) v1Tbl hv1
-    have hs2 := hmem_sum (toAlg k v2Mask) hker_vz.2.1 (w m).2.1 (fun i hi => (hwlo i hi).2.1) v2Tbl hv2
-    have hs3 := hmem_sum (toAlg k zMask) hker_vz.2.2 (w m).2.2 (fun i hi => (hwlo i hi).2.2) zTbl hz
-    have hcomb := (J0 • M0).add_mem ((J0 • M0).add_mem hs1 hs2) hs3
-    rw [sum_if_getLsbD_add k, sum_if_getLsbD_add k, hwxor, sum_if_getLsbD_single] at hcomb
-    exact hcomb
-  intro x hx
-  exact hsub_k hx
-
-private lemma ker_Phi_smul_M1 (r : ℕ) :
-    RingHom.ker (Phi k).toRingHom • M1 k r = M1 k (r + 1) := by
-  have hd := filtration_drop_u_bool
-  have hw := witness_u_bool
-  have hu := u_mul_basis_tbl k
-  rcases r with _ | _ | _ | _ | r
-  · dsimp only [M1]
-    apply le_antisymm
-    · exact ker_Phi_smul_le_helper k (uP1 k)
-        (fun i _ => by rw [hu.2.2.1 i]; exact mem_makeKSub_of_mask k _ 1 _ fun m hm => (hd.1 i m hm).1)
-        (fun i _ => by rw [hu.2.2.2.1 i]; exact mem_makeKSub_of_mask k _ 1 _ fun m hm => (hd.1 i m hm).2.1)
-        (fun i _ => by rw [hu.2.2.2.2 i]; exact mem_makeKSub_of_mask k _ 1 _ fun m hm => (hd.1 i m hm).2.2)
-    · exact sub_le_ker_Phi_smul_helper k (uP1 k) hu.2.2.1 hu.2.2.2.1 hu.2.2.2.2
-        (witnessTripleP1 0) (fun m hm => ⟨fun _ hi => by omega, hw.1 m hm⟩)
-  · dsimp only [M1]
-    apply le_antisymm
-    · exact ker_Phi_smul_le_helper k (uP1 k)
-        (fun i hi => by rw [hu.2.2.1 i]; exact mem_makeKSub_of_mask k _ 4 _ fun m hm => (hd.2.1 i hi m hm).1)
-        (fun i hi => by rw [hu.2.2.2.1 i]; exact mem_makeKSub_of_mask k _ 4 _ fun m hm => (hd.2.1 i hi m hm).2.1)
-        (fun i hi => by rw [hu.2.2.2.2 i]; exact mem_makeKSub_of_mask k _ 4 _ fun m hm => (hd.2.1 i hi m hm).2.2)
-    · exact sub_le_ker_Phi_smul_helper k (uP1 k) hu.2.2.1 hu.2.2.2.1 hu.2.2.2.2
-        (witnessTripleP1 1) hw.2.1
-  · dsimp only [M1]
-    apply le_antisymm
-    · exact ker_Phi_smul_le_helper k (uP1 k)
-        (fun i hi => by rw [hu.2.2.1 i]; exact mem_makeKSub_of_mask k _ 7 _ fun m hm => (hd.2.2.1 i hi m hm).1)
-        (fun i hi => by rw [hu.2.2.2.1 i]; exact mem_makeKSub_of_mask k _ 7 _ fun m hm => (hd.2.2.1 i hi m hm).2.1)
-        (fun i hi => by rw [hu.2.2.2.2 i]; exact mem_makeKSub_of_mask k _ 7 _ fun m hm => (hd.2.2.1 i hi m hm).2.2)
-    · exact sub_le_ker_Phi_smul_helper k (uP1 k) hu.2.2.1 hu.2.2.2.1 hu.2.2.2.2
-        (witnessTripleP1 2) hw.2.2
-  · rw [show M1 k (0 + 1 + 1 + 1) = M1 k 3 from rfl, show M1 k (0 + 1 + 1 + 1 + 1) = M1 k 4 from rfl, M1_4]
-    dsimp only [M1]
-    apply le_antisymm
-    · exact ker_Phi_smul_le_helper k (uP1 k)
-        (fun i hi => by rw [hu.2.2.1 i]; exact mem_makeKSub_of_mask k _ 8 _ fun m hm => (hd.2.2.2 i hi m hm).1)
-        (fun i hi => by rw [hu.2.2.2.1 i]; exact mem_makeKSub_of_mask k _ 8 _ fun m hm => (hd.2.2.2 i hi m hm).2.1)
-        (fun i hi => by rw [hu.2.2.2.2 i]; exact mem_makeKSub_of_mask k _ 8 _ fun m hm => (hd.2.2.2 i hi m hm).2.2)
-    · rw [makeA4Sub_eight_eq_bot]; exact bot_le
-  · rw [M1_ge4 k (r + 4) (by omega), M1_ge4 k (r + 5) (by omega), Submodule.smul_bot]
-
-private lemma ker_Phi_smul_M2 (r : ℕ) :
-    RingHom.ker (Phi k).toRingHom • M2 k r = M2 k (r + 1) := by
-  have hd := filtration_drop_p_bool
-  have hw := witness_p_bool
-  have hp := p_mul_basis_tbl k
-  rcases r with _ | _ | _ | _ | r
-  · dsimp only [M2]
-    apply le_antisymm
-    · exact ker_Phi_smul_le_helper k (pP2 k)
-        (fun i _ => by rw [hp.2.2.1 i]; exact mem_makeKSub_of_mask k _ 2 _ fun m hm => (hd.1 i m hm).1)
-        (fun i _ => by rw [hp.2.2.2.1 i]; exact mem_makeKSub_of_mask k _ 2 _ fun m hm => (hd.1 i m hm).2.1)
-        (fun i _ => by rw [hp.2.2.2.2 i]; exact mem_makeKSub_of_mask k _ 2 _ fun m hm => (hd.1 i m hm).2.2)
-    · exact sub_le_ker_Phi_smul_helper k (pP2 k) hp.2.2.1 hp.2.2.2.1 hp.2.2.2.2
-        (witnessTripleP2 0) (fun m hm => ⟨fun _ hi => by omega, hw.1 m hm⟩)
-  · dsimp only [M2]
-    apply le_antisymm
-    · exact ker_Phi_smul_le_helper k (pP2 k)
-        (fun i hi => by rw [hp.2.2.1 i]; exact mem_makeKSub_of_mask k _ 5 _ fun m hm => (hd.2.1 i hi m hm).1)
-        (fun i hi => by rw [hp.2.2.2.1 i]; exact mem_makeKSub_of_mask k _ 5 _ fun m hm => (hd.2.1 i hi m hm).2.1)
-        (fun i hi => by rw [hp.2.2.2.2 i]; exact mem_makeKSub_of_mask k _ 5 _ fun m hm => (hd.2.1 i hi m hm).2.2)
-    · exact sub_le_ker_Phi_smul_helper k (pP2 k) hp.2.2.1 hp.2.2.2.1 hp.2.2.2.2
-        (witnessTripleP2 1) hw.2.1
-  · dsimp only [M2]
-    apply le_antisymm
-    · exact ker_Phi_smul_le_helper k (pP2 k)
-        (fun i hi => by rw [hp.2.2.1 i]; exact mem_makeKSub_of_mask k _ 6 _ fun m hm => (hd.2.2.1 i hi m hm).1)
-        (fun i hi => by rw [hp.2.2.2.1 i]; exact mem_makeKSub_of_mask k _ 6 _ fun m hm => (hd.2.2.1 i hi m hm).2.1)
-        (fun i hi => by rw [hp.2.2.2.2 i]; exact mem_makeKSub_of_mask k _ 6 _ fun m hm => (hd.2.2.1 i hi m hm).2.2)
-    · exact sub_le_ker_Phi_smul_helper k (pP2 k) hp.2.2.1 hp.2.2.2.1 hp.2.2.2.2
-        (witnessTripleP2 2) hw.2.2
-  · rw [show M2 k (0 + 1 + 1 + 1) = M2 k 3 from rfl, show M2 k (0 + 1 + 1 + 1 + 1) = M2 k 4 from rfl, M2_4]
-    dsimp only [M2]
-    apply le_antisymm
-    · exact ker_Phi_smul_le_helper k (pP2 k)
-        (fun i hi => by rw [hp.2.2.1 i]; exact mem_makeKSub_of_mask k _ 8 _ fun m hm => (hd.2.2.2 i hi m hm).1)
-        (fun i hi => by rw [hp.2.2.2.1 i]; exact mem_makeKSub_of_mask k _ 8 _ fun m hm => (hd.2.2.2 i hi m hm).2.1)
-        (fun i hi => by rw [hp.2.2.2.2 i]; exact mem_makeKSub_of_mask k _ 8 _ fun m hm => (hd.2.2.2 i hi m hm).2.2)
-    · rw [makeA4Sub_eight_eq_bot]; exact bot_le
-  · rw [M2_ge4 k (r + 4) (by omega), M2_ge4 k (r + 5) (by omega), Submodule.smul_bot]
-
-private lemma ker_Phi_pow_smul (r : ℕ) :
-    (RingHom.ker (Phi k).toRingHom ^ r) • (⊤ : Submodule (A4 k) (P1 k)) = M1 k r ∧
-    (RingHom.ker (Phi k).toRingHom ^ r) • (⊤ : Submodule (A4 k) (P2 k)) = M2 k r := by
-  have : (RingHom.ker (Phi k).toRingHom).IsTwoSided :=
-    ⟨fun {a} b ha => by rw [RingHom.mem_ker] at ha ⊢; rw [map_mul, ha, zero_mul]⟩
-  induction r with
-  | zero =>
-    exact ⟨by rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]
-              dsimp only [M1]
-              exact (makeA4Sub_zero_eq_top_of_span k (uP1 k) (upq_span_submodules k).1).symm,
-           by rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]
-              dsimp only [M2]
-              exact (makeA4Sub_zero_eq_top_of_span k (pP2 k) (upq_span_submodules k).2.1).symm⟩
-  | succ r ih =>
-    exact ⟨by rw [Ideal.IsTwoSided.pow_succ, Submodule.mul_smul, ih.1, ker_Phi_smul_M1],
-           by rw [Ideal.IsTwoSided.pow_succ, Submodule.mul_smul, ih.2, ker_Phi_smul_M2]⟩
-
-private lemma jacobson_eq_ker_Phi :
-    Ring.jacobson (A4 k) = RingHom.ker (Phi k).toRingHom := by
-  apply le_antisymm
-  · exact jacobson_le_ker_Phi k
-  · have hpow4 : RingHom.ker (Phi k).toRingHom ^ 4 = ⊥ := by
-      rw [eq_bot_iff]
-      intro a ha
-      rw [Submodule.mem_bot]
-      have hp1 : a * toAlg k e1Mask = 0 := by
-        have h1 : (⟨toAlg k e1Mask, (e_idem_alg k).1⟩ : P1 k) ∈ (⊤ : Submodule (A4 k) (P1 k)) := Submodule.mem_top
-        have h2 := Submodule.smul_mem_smul ha h1
-        rw [(ker_Phi_pow_smul k 4).1, M1_ge4 k 4 le_rfl, Submodule.mem_bot] at h2
-        exact congrArg Subtype.val h2
-      have hp2 : a * toAlg k e2Mask = 0 := by
-        have h1 : (⟨toAlg k e2Mask, (e_idem_alg k).2.1⟩ : P2 k) ∈ (⊤ : Submodule (A4 k) (P2 k)) := Submodule.mem_top
-        have h2 := Submodule.smul_mem_smul ha h1
-        rw [(ker_Phi_pow_smul k 4).2, M2_ge4 k 4 le_rfl, Submodule.mem_bot] at h2
-        exact congrArg Subtype.val h2
-      have hp3 : a * toAlg k e3Mask = 0 := by
-        have h1 : (⟨toAlg k x32Mask * toAlg k e2Mask, by
-            change (toAlg k x32Mask * toAlg k e2Mask) * toAlg k e2Mask = _
-            rw [mul_assoc, (e_idem_alg k).2.1]⟩ : P2 k) ∈ (⊤ : Submodule (A4 k) (P2 k)) := Submodule.mem_top
-        have h2 := Submodule.smul_mem_smul ha h1
-        rw [(ker_Phi_pow_smul k 4).2, M2_ge4 k 4 le_rfl, Submodule.mem_bot] at h2
-        have h3 := congrArg (fun z : P2 k => z.1 * toAlg k x23Mask) h2
-        change a * (toAlg k x32Mask * toAlg k e2Mask) * toAlg k x23Mask = 0 * toAlg k x23Mask at h3
-        rw [zero_mul, mul_assoc, (e_idem_alg k).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2,
-            (e_idem_alg k).2.2.2.2.2.2.2.2.2.2.2.1] at h3
-        exact h3
-      have hsum : a * (toAlg k e1Mask + toAlg k e2Mask + toAlg k e3Mask) = 0 := by
-        rw [mul_add, mul_add, hp1, hp2, hp3, add_zero, add_zero]
-      rwa [(e_idem_alg k).2.2.2.1, mul_one] at hsum
-    intro x hx
-    rw [← Ideal.jacobson_bot]
-    unfold Ideal.jacobson
-    rw [Ideal.mem_sInf]
-    rintro M ⟨_, hM⟩
-    by_contra hxM
-    have hM' := Ideal.isMaximal_iff.mp hM
-    have h1 : (1 : A4 k) ∈ Ideal.span {x} ⊔ M :=
-      hM'.2 (Ideal.span {x} ⊔ M) x le_sup_right hxM
-        (Submodule.mem_sup_left (Ideal.subset_span (Set.mem_singleton x)))
-    obtain ⟨s, y, hyM, hsxy⟩ := Ideal.mem_span_singleton_sup.mp h1
-    have hsx4 : (s * x) ^ 4 = 0 := by
-      have hsx : s * x ∈ RingHom.ker (Phi k).toRingHom :=
-        (RingHom.ker (Phi k).toRingHom).mul_mem_left s hx
-      have : (RingHom.ker (Phi k).toRingHom).IsTwoSided :=
-        ⟨fun {a} b ha => by rw [RingHom.mem_ker] at ha ⊢; rw [map_mul, ha, zero_mul]⟩
-      have hmem : (s * x) ^ 4 ∈ RingHom.ker (Phi k).toRingHom ^ 4 := by
-        change (s * x) ^ (3 + 1) ∈ RingHom.ker (Phi k).toRingHom ^ (3 + 1)
-        rw [pow_succ', Ideal.IsTwoSided.pow_succ]
-        refine Ideal.mul_mem_mul hsx ?_
-        change (s * x) ^ (2 + 1) ∈ RingHom.ker (Phi k).toRingHom ^ (2 + 1)
-        rw [pow_succ', Ideal.IsTwoSided.pow_succ]
-        refine Ideal.mul_mem_mul hsx ?_
-        change (s * x) ^ (1 + 1) ∈ RingHom.ker (Phi k).toRingHom ^ (1 + 1)
-        rw [pow_succ', Ideal.IsTwoSided.pow_succ, pow_one, Submodule.pow_one]
-        exact Ideal.mul_mem_mul hsx hsx
-      rw [hpow4, Submodule.mem_bot] at hmem
-      exact hmem
-    have hy1 : y = 1 - s * x := eq_sub_of_add_eq' (by simpa [smul_eq_mul] using hsxy)
-    have h1_mem : (1 : A4 k) ∈ M := by
-      have hprod : (1 + s * x + (s * x) ^ 2 + (s * x) ^ 3) * (1 - s * x) = 1 := by
-        have hsq : (s * x) ^ 2 = (s * x) * (s * x) := sq _
-        have hcu : (s * x) ^ 3 = (s * x) * ((s * x) * (s * x)) := by rw [pow_succ', hsq]
-        have hqu : (s * x) ^ 4 = (s * x) * ((s * x) * ((s * x) * (s * x))) := by rw [pow_succ', hcu]
-        calc (1 + s * x + (s * x) ^ 2 + (s * x) ^ 3) * (1 - s * x)
-            = 1 - (s * x) ^ 4 := by
-              rw [hsq, hcu, hqu]
-              simp only [mul_sub, add_mul, mul_one, one_mul, mul_assoc]
-              abel
-          _ = 1 := by rw [hsx4, sub_zero]
-      rw [← hprod, ← hy1]
-      exact M.mul_mem_left _ hyM
-    exact hM'.1 h1_mem
-
-private lemma jacobson_loewy_length :
-    Ring.jacobson (A4 k) ^ 4 = ⊥ ∧ Ring.jacobson (A4 k) ^ 3 ≠ ⊥ := by
-  rw [jacobson_eq_ker_Phi k]
-  refine ⟨?_, ?_⟩
-  · rw [eq_bot_iff]
-    intro a ha
-    rw [Submodule.mem_bot]
-    have hp1 := Submodule.smul_mem_smul ha (Submodule.mem_top : (⟨toAlg k e1Mask, (e_idem_alg k).1⟩ : P1 k) ∈ ⊤)
-    rw [(ker_Phi_pow_smul k 4).1, M1_ge4 k 4 le_rfl, Submodule.mem_bot] at hp1
-    have hp2 := Submodule.smul_mem_smul ha (Submodule.mem_top : (⟨toAlg k e2Mask, (e_idem_alg k).2.1⟩ : P2 k) ∈ ⊤)
-    rw [(ker_Phi_pow_smul k 4).2, M2_ge4 k 4 le_rfl, Submodule.mem_bot] at hp2
-    have hp3 := Submodule.smul_mem_smul ha (Submodule.mem_top :
-      (⟨toAlg k x32Mask * toAlg k e2Mask, by change (toAlg k x32Mask * toAlg k e2Mask) * toAlg k e2Mask = _; rw [mul_assoc, (e_idem_alg k).2.1]⟩ : P2 k) ∈ ⊤)
-    rw [(ker_Phi_pow_smul k 4).2, M2_ge4 k 4 le_rfl, Submodule.mem_bot] at hp3
-    have h1 : a * toAlg k e1Mask = 0 := congrArg Subtype.val hp1
-    have h2 : a * toAlg k e2Mask = 0 := congrArg Subtype.val hp2
-    have h3 : a * toAlg k e3Mask = 0 := by
-      have h3' := congrArg (fun z : P2 k => z.1 * toAlg k x23Mask) hp3
-      change a * (toAlg k x32Mask * toAlg k e2Mask) * toAlg k x23Mask = 0 * toAlg k x23Mask at h3'
-      rwa [zero_mul, mul_assoc, (e_idem_alg k).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2,
-          (e_idem_alg k).2.2.2.2.2.2.2.2.2.2.2.1] at h3'
-    have hsum : a * (toAlg k e1Mask + toAlg k e2Mask + toAlg k e3Mask) = 0 := by
-      rw [mul_add, mul_add, h1, h2, h3, add_zero, add_zero]
-    rwa [(e_idem_alg k).2.2.2.1, mul_one] at hsum
-  · intro h3
-    have hz : toAlg k zMask ∈ RingHom.ker (Phi k).toRingHom := by
-      rw [ker_Phi_eq_span k]; exact Ideal.subset_span (by simp)
-    have hv2 : toAlg k v2Mask ∈ RingHom.ker (Phi k).toRingHom := by
-      rw [ker_Phi_eq_span k]; exact Ideal.subset_span (by simp)
-    have hv1 : toAlg k v1Mask ∈ RingHom.ker (Phi k).toRingHom := by
-      rw [ker_Phi_eq_span k]; exact Ideal.subset_span (by simp)
-    have hprod : toAlg k zMask * toAlg k v2Mask * toAlg k v1Mask ∈ RingHom.ker (Phi k).toRingHom ^ 3 := by
-      have : (RingHom.ker (Phi k).toRingHom).IsTwoSided :=
-        ⟨fun {a} b ha => by rw [RingHom.mem_ker] at ha ⊢; rw [map_mul, ha, zero_mul]⟩
-      rw [Ideal.IsTwoSided.pow_succ, Ideal.IsTwoSided.pow_succ, Submodule.pow_one, mul_assoc]
-      exact Ideal.mul_mem_mul hz (Ideal.mul_mem_mul hv2 hv1)
-    rw [h3, Submodule.mem_bot] at hprod
-    have hact : (toAlg k zMask * toAlg k v2Mask * toAlg k v1Mask) • uP1 k 0 = uP1 k 7 := by
-      rw [mul_assoc, mul_smul, mul_smul]
-      have hu := u_mul_basis_tbl k
-      have hstep1 : (toAlg k v1Mask) • uP1 k 0 = uP1 k 2 := by
-        rw [hu.2.2.1 0]
-        have heq : uV1Tbl.get 0 = 1#8 <<< (⟨2, by decide⟩ : Fin 8).val := by decide
-        rw [heq, sum_if_getLsbD_single (uP1 k) ⟨2, by decide⟩]; rfl
-      have hstep2 : (toAlg k v2Mask) • uP1 k 2 = uP1 k 4 := by
-        rw [hu.2.2.2.1 2]
-        have heq : uV2Tbl.get 2 = 1#8 <<< (⟨4, by decide⟩ : Fin 8).val := by decide
-        rw [heq, sum_if_getLsbD_single (uP1 k) ⟨4, by decide⟩]; rfl
-      have hstep3 : (toAlg k zMask) • uP1 k 4 = uP1 k 7 := by
-        rw [hu.2.2.2.2 4]
-        have heq : uZTbl.get 4 = 1#8 <<< (⟨7, by decide⟩ : Fin 8).val := by decide
-        rw [heq, sum_if_getLsbD_single (uP1 k) ⟨7, by decide⟩]; rfl
-      rw [hstep1, hstep2, hstep3]
-    rw [hprod, zero_smul] at hact
-    have hne : uP1 k 7 ≠ 0 := by
-      intro h0
-      have h0' := congrArg (fun z : P1 k => z.1.coeff (permTable 0)) h0
-      have hu7 : (uP1 k 7).1 = toAlg k 0xffffff#24 := rfl
-      rw [hu7, toAlg_coeff] at h0'
-      have hb0 : (0xffffff#24 : BitVec 24).getLsbD 0 = true := by decide
-      change (if (0xffffff#24 : BitVec 24).getLsbD 0 = true then (1 : k) else 0) = (0 : A4 k).coeff (permTable 0) at h0'
-      rw [hb0, if_pos rfl] at h0'
-      simp at h0'
-    exact hne hact.symm
-
--- Loewy layer equivalence builders
-private noncomputable def coordFun {P : Type*} [AddCommGroup P] [Module k P]
-    (b : Module.Basis (Fin 8) k P) (mask : BitVec 8) : P →ₗ[k] k where
-  toFun x := ∑ i : Fin 8, if mask.getLsbD i.val then b.repr x i else 0
-  map_add' x y := by
-    simp only [map_add, Finsupp.coe_add, Pi.add_apply]
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    split_ifs <;> simp
-  map_smul' c x := by
-    simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    split_ifs <;> simp
-
-private lemma dot8_single (mask : BitVec 8) (i : Fin 8) :
-    dot8 mask (1#8 <<< i.val) = mask.getLsbD i.val := by
-  revert mask i; decide
-
-private lemma coordFun_basis {P : Type*} [AddCommGroup P] [Module k P]
-    (b : Module.Basis (Fin 8) k P) (mask : BitVec 8) (i : Fin 8) :
-    coordFun k b mask (b i) = if dot8 mask (1#8 <<< i.val) then (1 : k) else 0 := by
-  unfold coordFun
-  simp only [LinearMap.coe_mk, AddHom.coe_mk, Module.Basis.repr_self, Finsupp.single_apply, dot8_single]
-  have hterm : ∀ j : Fin 8,
-      (if mask.getLsbD j.val then (if i = j then (1 : k) else 0) else 0) =
-      if j = i then (if mask.getLsbD i.val then (1 : k) else 0) else 0 := by
-    intro j
-    by_cases hij : j = i
-    · subst hij; simp
-    · simp [hij, Ne.symm hij]
-  simp_rw [hterm]
-  rw [Finset.sum_eq_single i]
-  · simp
-  · intro j _ hij; simp [hij]
-  · intro hi; exact absurd (Finset.mem_univ i) hi
-
-private lemma xorBoolLoop_dot8Loop (n : ℕ) (mask tblMask : BitVec 8) :
-    xorBoolLoop n (fun i => if hi : i < 8 then mask.getLsbD i && tblMask.getLsbD i else false) =
-      dot8Loop n mask tblMask := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    dsimp only [xorBoolLoop, dot8Loop]
-    rw [ih]
-    by_cases hn : n < 8
-    · rw [dif_pos hn]
-    · rw [dif_neg hn]
-      have hm : mask.getLsbD n = false := BitVec.getLsbD_of_ge _ n (by omega)
-      simp [hm]
-
-private lemma coordFun_sum_tbl {P : Type*} [AddCommGroup P] [Module k P]
-    (b : Module.Basis (Fin 8) k P) (mask tblMask : BitVec 8) :
-    coordFun k b mask (∑ m : Fin 8, if tblMask.getLsbD m.val then b m else 0) =
-      if dot8 mask tblMask then (1 : k) else 0 := by
-  rw [map_sum]
-  have hsum : (∑ m : Fin 8, coordFun k b mask (if tblMask.getLsbD m.val then b m else 0)) =
-      ∑ m : Fin 8, if (if hm : m.val < 8 then mask.getLsbD m.val && tblMask.getLsbD m.val else false) then (1 : k) else 0 := by
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [dif_pos m.isLt]
-    by_cases hm : tblMask.getLsbD m.val
-    · rw [if_pos hm, coordFun_basis, dot8_single, hm, Bool.and_true]
-    · rw [if_neg hm, map_zero, Bool.eq_false_iff.mpr hm, Bool.and_false, if_neg Bool.false_ne_true]
-  rw [hsum]
-  exact (sum_if_bool_eq_xor (k := k) (1 : k) 8 le_rfl _).trans (by rw [xorBoolLoop_dot8Loop 8 mask tblMask])
-
-private noncomputable def makeKSub_basis {P : Type*} [AddCommGroup P] [Module k P]
-    (b : Module.Basis (Fin 8) k P) (cut : ℕ) :
-    Module.Basis { i : Fin 8 // cut ≤ i.val } k (makeKSub k b cut) :=
-  Module.Basis.span (b.linearIndependent.comp Subtype.val Subtype.coe_injective)
-
-private lemma makeKSub_basis_apply {P : Type*} [AddCommGroup P] [Module k P]
-    (b : Module.Basis (Fin 8) k P) (cut : ℕ) (i : { i : Fin 8 // cut ≤ i.val }) :
-    (makeKSub_basis k b cut i).1 = b i.1 :=
-  congrArg Subtype.val (Module.Basis.span_apply (b.linearIndependent.comp Subtype.val Subtype.coe_injective) i)
-
-private lemma finrank_makeA4Sub_quot {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) (b : Module.Basis (Fin 8) k P) (hbv : v = ⇑b) {c0 c1 : ℕ} (_hc : c0 ≤ c1)
-    {htau0 hc40 htau1 hc41}
-    (hle : makeA4Sub k v c1 htau1 hc41 ≤ makeA4Sub k v c0 htau0 hc40) :
-    Module.finrank k (↥(makeA4Sub k v c0 htau0 hc40) ⧸
-        (makeA4Sub k v c1 htau1 hc41).comap (makeA4Sub k v c0 htau0 hc40).subtype) +
-      Fintype.card { i : Fin 8 // c1 ≤ i.val } =
-      Fintype.card { i : Fin 8 // c0 ≤ i.val } := by
-  subst hbv
-  let M0 := makeA4Sub k b c0 htau0 hc40
-  let M1 := makeA4Sub k b c1 htau1 hc41
-  have : Module.Finite k ↥(M0.restrictScalars k) := Module.Finite.of_basis (makeKSub_basis k b c0)
-  have hq := Submodule.finrank_quotient_add_finrank ((M1.restrictScalars k).comap (M0.restrictScalars k).subtype)
-  have heq1 : Module.finrank k ↥(M0.restrictScalars k) = Fintype.card { i : Fin 8 // c0 ≤ i.val } :=
-    Module.finrank_eq_card_basis (makeKSub_basis k b c0)
-  have heq2 : Module.finrank k ↥(M1.restrictScalars k) = Fintype.card { i : Fin 8 // c1 ≤ i.val } :=
-    Module.finrank_eq_card_basis (makeKSub_basis k b c1)
-  have hcomap : ((M1.restrictScalars k).comap (M0.restrictScalars k).subtype) ≃ₗ[k] ↥(M1.restrictScalars k) :=
-    Submodule.comapSubtypeEquivOfLe hle
-  rw [hcomap.finrank_eq, heq1, heq2] at hq
-  exact hq
-
--- Helper: transport loewyLayer A P r to M_r / M_{r+1}
-private noncomputable def loewyLayer_equiv_sub {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P]
-    {r : ℕ} {M0 M1 : Submodule (A4 k) P}
-    (hr : (Ring.jacobson (A4 k) ^ r) • (⊤ : Submodule (A4 k) P) = M0)
-    (hr1 : (Ring.jacobson (A4 k) ^ (r + 1)) • (⊤ : Submodule (A4 k) P) = M1) :
-    OMA.S_mo_379026.loewyLayer (A4 k) P r ≃ₗ[A4 k] ↥M0 ⧸ M1.comap M0.subtype :=
-  Submodule.Quotient.equiv
-    (((Ring.jacobson (A4 k) ^ (r + 1)) • (⊤ : Submodule (A4 k) P)).comap _)
-    (M1.comap M0.subtype)
-    (LinearEquiv.ofEq _ _ hr)
-    (by
-      ext ⟨y, hy⟩
-      simp only [Submodule.mem_map, Submodule.mem_comap, LinearEquiv.coe_coe,
-        Submodule.coe_subtype]
-      constructor
-      · rintro ⟨⟨x, hx⟩, hx1, heq⟩
-        have hxy : x = y := congrArg Subtype.val heq
-        rw [← hxy, ← hr1]; exact hx1
-      · intro hy1
-        refine ⟨⟨y, hr.symm ▸ hy⟩, ?_, rfl⟩
-        rwa [hr1])
-
-private lemma makeA4Sub_span_eq_top {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) (cut : ℕ) {htau hc4} :
-    Submodule.span k (Set.range (fun i : { i : Fin 8 // cut ≤ i.val } =>
-        (⟨v i.1, Submodule.subset_span ⟨i, rfl⟩⟩ : makeA4Sub k v cut htau hc4))) = ⊤ := by
-  let M0 := makeA4Sub k v cut htau hc4
-  let vM0 : { i : Fin 8 // cut ≤ i.val } → ↥M0 := fun i => ⟨v i.1, Submodule.subset_span ⟨i, rfl⟩⟩
-  have hmem : ∀ y (hy : y ∈ makeKSub k v cut), (⟨y, hy⟩ : ↥M0) ∈ Submodule.span k (Set.range vM0) := by
-    intro y hy
-    rw [makeKSub] at hy
-    induction hy using Submodule.span_induction with
-    | mem _ hm =>
-      obtain ⟨⟨i, hi⟩, rfl⟩ := hm
-      exact Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
-    | zero => exact zero_mem _
-    | add _ _ hx' hy' ihx ihy =>
-      exact (Submodule.span k (Set.range vM0)).add_mem (ihx hx') (ihy hy')
-    | smul c _ hx' ihx =>
-      exact (Submodule.span k (Set.range vM0)).smul_mem c (ihx hx')
-  rw [eq_top_iff]
-  rintro ⟨x, hx⟩ _
-  exact hmem x hx
-
-private noncomputable def layer_S1_builder {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) (b : Module.Basis (Fin 8) k P) (hbv : v = ⇑b)
-    {c0 c1 : ℕ} (hc : c0 ≤ c1)
-    {htau0 hc40 htau1 hc41}
-    (tauTbl c4Tbl : Vector (BitVec 8) 8)
-    (htau : ∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨6, by decide⟩) (1 : k)) • v i =
-      ∑ m : Fin 8, if (tauTbl.get i).getLsbD m.val then v m else 0)
-    (hc4 : ∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨9, by decide⟩) (1 : k)) • v i =
-      ∑ m : Fin 8, if (c4Tbl.get i).getLsbD m.val then v m else 0)
-    (mask : BitVec 8)
-    (heq : ∀ i : Fin 8, c0 ≤ i.val →
-      dot8 mask (tauTbl.get i) = dot8 mask (1#8 <<< i.val) ∧
-      dot8 mask (c4Tbl.get i) = dot8 mask (1#8 <<< i.val))
-    (hvan : ∀ i : Fin 8, c1 ≤ i.val → dot8 mask (1#8 <<< i.val) = false)
-    (i0 : Fin 8) (hi0 : c0 ≤ i0.val) (hi0_hit : dot8 mask (1#8 <<< i0.val) = true)
-    (hcard : Fintype.card { i : Fin 8 // c0 ≤ i.val } = Fintype.card { i : Fin 8 // c1 ≤ i.val } + 1) :
-    (↥(makeA4Sub k v c0 htau0 hc40) ⧸
-      (makeA4Sub k v c1 htau1 hc41).comap (makeA4Sub k v c0 htau0 hc40).subtype) ≃ₗ[A4 k] S1 k := by
-  let M0 := makeA4Sub k v c0 htau0 hc40
-  let M1 := makeA4Sub k v c1 htau1 hc41
-  have : Module.Finite k ↥(makeKSub k b c0) := Module.Finite.of_basis (makeKSub_basis k b c0)
-  let eM0 : ↥(makeKSub k b c0) ≃ₗ[k] ↥M0 :=
-    { toFun := fun x => ⟨x.1, by change x.1 ∈ makeKSub k v c0; rw [hbv]; exact x.2⟩
-      invFun := fun x => ⟨x.1, by change x.1 ∈ makeKSub k b c0; rw [← hbv]; exact x.2⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  have : Module.Finite k ↥M0 := Module.Finite.equiv eM0
-  have : Module.Finite k (↥M0 ⧸ M1.comap M0.subtype) :=
-    Module.Finite.quotient k ((M1.comap M0.subtype).restrictScalars k)
-  have : Module.Finite k (S1 k) := Module.Finite.equiv (S1Equiv k).symm
-  let vM0 : { i : Fin 8 // c0 ≤ i.val } → ↥M0 := fun i => ⟨v i.1, Submodule.subset_span ⟨i, rfl⟩⟩
-  let f_k : ↥M0 →ₗ[k] S1 k := {
-    toFun := fun x => ⟨coordFun k b mask x.1⟩
-    map_add' := fun x y => by apply S1_val_inj k; exact (coordFun k b mask).map_add x.1 y.1
-    map_smul' := fun c x => by apply S1_val_inj k; exact (coordFun k b mask).map_smul c x.1
-  }
-  have hf_A4 : ∀ (a : A4 k) (x : ↥M0), f_k (a • x) = a • f_k x := by
-    refine linearMap_of_gens k f_k vM0 (makeA4Sub_span_eq_top k v c0) ?_ ?_
-    · intro ⟨i, hi⟩
-      apply S1_val_inj k
-      rw [smul_S1_val, aug_single, one_mul]
-      dsimp only [f_k, LinearMap.coe_mk, AddHom.coe_mk, vM0]
-      rw [Submodule.coe_smul, htau i]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_basis, (heq i hi).1]
-    · intro ⟨i, hi⟩
-      apply S1_val_inj k
-      rw [smul_S1_val, aug_single, one_mul]
-      dsimp only [f_k, LinearMap.coe_mk, AddHom.coe_mk, vM0]
-      rw [Submodule.coe_smul, hc4 i]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_basis, (heq i hi).2]
-  let f_A4 : ↥M0 →ₗ[A4 k] S1 k := {
-    toFun := f_k
-    map_add' := f_k.map_add
-    map_smul' := hf_A4
-  }
-  have hzero : ∀ y ∈ makeKSub k v c1, coordFun k b mask y = 0 := by
-    intro y hy
-    rw [makeKSub] at hy
-    induction hy using Submodule.span_induction with
-    | mem _ hm =>
-      obtain ⟨⟨i, hi⟩, rfl⟩ := hm
-      rw [hbv, coordFun_basis, hvan i hi]; simp
-    | zero => simp
-    | add _ _ _ _ ih1 ih2 => rw [map_add, ih1, ih2, add_zero]
-    | smul c _ _ ih => rw [map_smul, ih, smul_zero]
-  have hker : M1.comap M0.subtype ≤ LinearMap.ker f_A4 := by
-    intro ⟨x, hx⟩ hxm
-    rw [LinearMap.mem_ker]
-    apply S1_val_inj k
-    exact hzero x hxm
-  let q_A4 : (↥M0 ⧸ M1.comap M0.subtype) →ₗ[A4 k] S1 k :=
-    Submodule.liftQ (M1.comap M0.subtype) f_A4 hker
-  have hsurj : Function.Surjective q_A4 := by
-    intro ⟨c⟩
-    have hbi0 : v i0 ∈ M0 := show v i0 ∈ makeKSub k v c0 from by
-      rw [makeKSub]; exact Submodule.subset_span ⟨⟨i0, hi0⟩, rfl⟩
-    refine ⟨Submodule.Quotient.mk ⟨c • v i0, (M0.restrictScalars k).smul_mem c hbi0⟩, ?_⟩
-    apply S1_val_inj k
-    change coordFun k b mask (c • v i0) = c
-    rw [map_smul, hbv, coordFun_basis, hi0_hit, if_pos rfl, smul_eq_mul, mul_one]
-  have hfin : Module.finrank k (↥M0 ⧸ M1.comap M0.subtype) = Module.finrank k (S1 k) := by
-    have hle : M1 ≤ M0 := makeA4Sub_mono k v hc
-    have hq : Module.finrank k (↥M0 ⧸ M1.comap M0.subtype) +
-        Fintype.card { i : Fin 8 // c1 ≤ i.val } =
-        Fintype.card { i : Fin 8 // c0 ≤ i.val } :=
-      finrank_makeA4Sub_quot k v b hbv hc hle
-    rw [hcard] at hq
-    rw [finrank_S1 k]
-    omega
-  have hinj : Function.Injective q_A4 :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mpr
-      (show Function.Surjective (q_A4.restrictScalars k) from hsurj)
-  exact LinearEquiv.ofBijective q_A4 ⟨hinj, hsurj⟩
-
-private noncomputable def layer_S2_builder {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) (b : Module.Basis (Fin 8) k P) (hbv : v = ⇑b)
-    {c0 c1 : ℕ} (hc : c0 ≤ c1)
-    {htau0 hc40 htau1 hc41}
-    (tauTbl c4Tbl : Vector (BitVec 8) 8)
-    (htau : ∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨6, by decide⟩) (1 : k)) • v i =
-      ∑ m : Fin 8, if (tauTbl.get i).getLsbD m.val then v m else 0)
-    (hc4 : ∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨9, by decide⟩) (1 : k)) • v i =
-      ∑ m : Fin 8, if (c4Tbl.get i).getLsbD m.val then v m else 0)
-    (m0 m1 : BitVec 8)
-    (heq : ∀ i : Fin 8, c0 ≤ i.val →
-      dot8 m0 (tauTbl.get i) = dot8 m0 (1#8 <<< i.val) ∧
-      dot8 m1 (tauTbl.get i) = xor (dot8 m0 (1#8 <<< i.val)) (dot8 m1 (1#8 <<< i.val)) ∧
-      dot8 m0 (c4Tbl.get i) = dot8 m1 (1#8 <<< i.val) ∧
-      dot8 m1 (c4Tbl.get i) = dot8 m0 (1#8 <<< i.val))
-    (hvan : ∀ i : Fin 8, c1 ≤ i.val →
-      dot8 m0 (1#8 <<< i.val) = false ∧ dot8 m1 (1#8 <<< i.val) = false)
-    (i0 : Fin 8) (hi0 : c0 ≤ i0.val)
-    (hi0_hit : dot8 m0 (1#8 <<< i0.val) = true ∨ dot8 m1 (1#8 <<< i0.val) = true)
-    (hcard : Fintype.card { i : Fin 8 // c0 ≤ i.val } = Fintype.card { i : Fin 8 // c1 ≤ i.val } + 2) :
-    (↥(makeA4Sub k v c0 htau0 hc40) ⧸
-      (makeA4Sub k v c1 htau1 hc41).comap (makeA4Sub k v c0 htau0 hc40).subtype) ≃ₗ[A4 k] S2 k := by
-  let M0 := makeA4Sub k v c0 htau0 hc40
-  let M1 := makeA4Sub k v c1 htau1 hc41
-  have : Module.Finite k ↥(makeKSub k b c0) := Module.Finite.of_basis (makeKSub_basis k b c0)
-  let eM0 : ↥(makeKSub k b c0) ≃ₗ[k] ↥M0 :=
-    { toFun := fun x => ⟨x.1, by change x.1 ∈ makeKSub k v c0; rw [hbv]; exact x.2⟩
-      invFun := fun x => ⟨x.1, by change x.1 ∈ makeKSub k b c0; rw [← hbv]; exact x.2⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  have : Module.Finite k ↥M0 := Module.Finite.equiv eM0
-  have : Module.Finite k (↥M0 ⧸ M1.comap M0.subtype) :=
-    Module.Finite.quotient k ((M1.comap M0.subtype).restrictScalars k)
-  have : Module.Finite k (S2 k) := Module.Finite.equiv (eS2 k).symm
-  let vM0 : { i : Fin 8 // c0 ≤ i.val } → ↥M0 := fun i => ⟨v i.1, Submodule.subset_span ⟨i, rfl⟩⟩
-  let f_k : ↥M0 →ₗ[k] S2 k := {
-    toFun := fun x => (eS2 k).symm ![coordFun k b m0 x.1, coordFun k b m1 x.1]
-    map_add' := fun x y => by
-      rw [← map_add]; congr 1; ext j; fin_cases j <;> simp [map_add]
-    map_smul' := fun c x => by
-      rw [← map_smul]; congr 1; ext j; fin_cases j <;> simp [map_smul]
-  }
-  have hinv6 : invIdx ⟨6, by decide⟩ = ⟨6, by decide⟩ := by decide
-  have h6_0 : toS3Table ⟨6, by decide⟩ 0 = 0 := by decide
-  have h6_2 : toS3Table ⟨6, by decide⟩ 2 = 1 := by decide
-  have hinv9 : invIdx ⟨9, by decide⟩ = ⟨18, by decide⟩ := by decide
-  have h18_0 : toS3Table ⟨18, by decide⟩ 0 = 2 := by decide
-  have h18_2 : toS3Table ⟨18, by decide⟩ 2 = 0 := by decide
-  have hf_A4 : ∀ (a : A4 k) (x : ↥M0), f_k (a • x) = a • f_k x := by
-    refine linearMap_of_gens k f_k vM0 (makeA4Sub_span_eq_top k v c0) ?_ ?_
-    · intro ⟨i, hi⟩
-      dsimp only [f_k, LinearMap.coe_mk, AddHom.coe_mk, vM0]
-      rw [Submodule.coe_smul, htau i]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_sum_tbl,
-          coordFun_basis, coordFun_basis, (heq i hi).1, (heq i hi).2.1]
-      apply (eS2 k).injective
-      rw [LinearEquiv.apply_symm_apply, smul_single_S2]
-      have hx_add : ∀ a b : Bool, (if xor a b then (1 : k) else 0) =
-          (if a then (1 : k) else 0) + (if b then (1 : k) else 0) := by
-        intro a b; cases a <;> cases b <;> simp [one_add_one_k]
-      ext j
-      fin_cases j
-      · change _ = ((rep2Fun k (permTable ⟨6, by decide⟩)) ((eS2 k).symm _)).1 0
-        dsimp only [eS2, rep2Fun]
-        simp only [toS3_inv_permTable, hinv6, h6_0, LinearEquiv.coe_symm_mk,
-          LinearMap.coe_mk, AddHom.coe_mk, Subtype.coe_mk, Matrix.cons_val_zero]
-        rfl
-      · change _ = ((rep2Fun k (permTable ⟨6, by decide⟩)) ((eS2 k).symm _)).1 2
-        dsimp only [eS2, rep2Fun]
-        simp only [toS3_inv_permTable, hinv6, h6_2, LinearEquiv.coe_symm_mk,
-          LinearMap.coe_mk, AddHom.coe_mk, Subtype.coe_mk, Matrix.cons_val_one, Matrix.cons_val_zero,
-          hx_add]
-        rfl
-    · intro ⟨i, hi⟩
-      dsimp only [f_k, LinearMap.coe_mk, AddHom.coe_mk, vM0]
-      rw [Submodule.coe_smul, hc4 i]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_sum_tbl,
-          coordFun_basis, coordFun_basis, (heq i hi).2.2.1, (heq i hi).2.2.2]
-      apply (eS2 k).injective
-      rw [LinearEquiv.apply_symm_apply, smul_single_S2]
-      ext j
-      fin_cases j
-      · change _ = ((rep2Fun k (permTable ⟨9, by decide⟩)) ((eS2 k).symm _)).1 0
-        dsimp only [eS2, rep2Fun]
-        simp only [toS3_inv_permTable, hinv9, h18_0, LinearEquiv.coe_symm_mk,
-          LinearMap.coe_mk, AddHom.coe_mk, Subtype.coe_mk, Matrix.cons_val_one,
-          Matrix.cons_val_zero]
-        rfl
-      · change _ = ((rep2Fun k (permTable ⟨9, by decide⟩)) ((eS2 k).symm _)).1 2
-        dsimp only [eS2, rep2Fun]
-        simp only [toS3_inv_permTable, hinv9, h18_2, LinearEquiv.coe_symm_mk,
-          LinearMap.coe_mk, AddHom.coe_mk, Subtype.coe_mk, Matrix.cons_val_zero]
-        rfl
-  let f_A4 : ↥M0 →ₗ[A4 k] S2 k := {
-    toFun := f_k
-    map_add' := f_k.map_add
-    map_smul' := hf_A4
-  }
-  have hzero : ∀ y ∈ makeKSub k v c1, coordFun k b m0 y = 0 ∧ coordFun k b m1 y = 0 := by
-    intro y hy
-    rw [makeKSub] at hy
-    induction hy using Submodule.span_induction with
-    | mem _ hm =>
-      obtain ⟨⟨i, hi⟩, rfl⟩ := hm
-      rw [hbv, coordFun_basis, coordFun_basis, (hvan i hi).1, (hvan i hi).2]
-      simp
-    | zero => simp
-    | add _ _ _ _ ih1 ih2 => simp [map_add, ih1.1, ih1.2, ih2.1, ih2.2]
-    | smul c _ _ ih => simp [map_smul, ih.1, ih.2]
-  have hker : M1.comap M0.subtype ≤ LinearMap.ker f_A4 := by
-    intro ⟨x, hx⟩ hxm
-    rw [LinearMap.mem_ker]
-    change (eS2 k).symm ![coordFun k b m0 x, coordFun k b m1 x] = 0
-    have h0 := hzero x hxm
-    rw [h0.1, h0.2]
-    have hz : ![ (0 : k), 0 ] = 0 := by ext j; fin_cases j <;> rfl
-    rw [hz, map_zero]
-  let q_A4 : (↥M0 ⧸ M1.comap M0.subtype) →ₗ[A4 k] S2 k :=
-    Submodule.liftQ (M1.comap M0.subtype) f_A4 hker
-  have hsurj : Function.Surjective q_A4 := by
-    have hne : LinearMap.range q_A4 ≠ ⊥ := by
-      intro hbot
-      have hbi0 : v i0 ∈ M0 := show v i0 ∈ makeKSub k v c0 from by
-        rw [makeKSub]; exact Submodule.subset_span ⟨⟨i0, hi0⟩, rfl⟩
-      have hm : q_A4 (Submodule.Quotient.mk ⟨v i0, hbi0⟩) ∈ LinearMap.range q_A4 :=
-        LinearMap.mem_range.mpr ⟨Submodule.Quotient.mk ⟨v i0, hbi0⟩, rfl⟩
-      rw [hbot, Submodule.mem_bot] at hm
-      have hm' := congrArg (eS2 k) hm
-      rw [Submodule.liftQ_apply] at hm'
-      change (eS2 k) ((eS2 k).symm ![coordFun k b m0 (v i0), coordFun k b m1 (v i0)]) = (eS2 k) 0 at hm'
-      rw [LinearEquiv.apply_symm_apply, map_zero] at hm'
-      rcases hi0_hit with h | h
-      · have hv := congrFun hm' 0; simp [hbv, coordFun_basis, h] at hv
-      · have hv := congrFun hm' 1; simp [hbv, coordFun_basis, h] at hv
-    have htop : LinearMap.range q_A4 = ⊤ :=
-      ((isSimpleModule_iff (A4 k) (S2 k)).mp (isSimple_S2 k)).eq_bot_or_eq_top _ |>.resolve_left hne
-    intro y
-    have hy : y ∈ LinearMap.range q_A4 := by rw [htop]; trivial
-    exact LinearMap.mem_range.mp hy
-  have hfin : Module.finrank k (↥M0 ⧸ M1.comap M0.subtype) = Module.finrank k (S2 k) := by
-    have hle : M1 ≤ M0 := makeA4Sub_mono k v hc
-    have hq : Module.finrank k (↥M0 ⧸ M1.comap M0.subtype) +
-        Fintype.card { i : Fin 8 // c1 ≤ i.val } =
-        Fintype.card { i : Fin 8 // c0 ≤ i.val } :=
-      finrank_makeA4Sub_quot k v b hbv hc hle
-    rw [hcard] at hq
-    rw [finrank_S2 k]
-    omega
-  have hinj : Function.Injective q_A4 :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mpr
-      (show Function.Surjective (q_A4.restrictScalars k) from hsurj)
-  exact LinearEquiv.ofBijective q_A4 ⟨hinj, hsurj⟩
-
-private lemma p1_r0_dot8 :
-    (∀ i : Fin 8, dot8 0x01#8 (uTauTbl.get i) = dot8 0x01#8 (1#8 <<< i.val) ∧ dot8 0x01#8 (uC4Tbl.get i) = dot8 0x01#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 1 ≤ i.val → dot8 0x01#8 (1#8 <<< i.val) = false) := by
-  decide
-
-private lemma p1_r1_dot8 :
-    (∀ i : Fin 8, 1 ≤ i.val → dot8 0x02#8 (uTauTbl.get i) = dot8 0x02#8 (1#8 <<< i.val) ∧ dot8 0x02#8 (uC4Tbl.get i) = dot8 0x02#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 1 ≤ i.val → dot8 0x09#8 (uTauTbl.get i) = dot8 0x09#8 (1#8 <<< i.val) ∧
-      dot8 0x0c#8 (uTauTbl.get i) = xor (dot8 0x09#8 (1#8 <<< i.val)) (dot8 0x0c#8 (1#8 <<< i.val)) ∧
-      dot8 0x09#8 (uC4Tbl.get i) = dot8 0x0c#8 (1#8 <<< i.val) ∧ dot8 0x0c#8 (uC4Tbl.get i) = dot8 0x09#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 4 ≤ i.val → dot8 0x02#8 (1#8 <<< i.val) = false ∧ dot8 0x09#8 (1#8 <<< i.val) = false ∧ dot8 0x0c#8 (1#8 <<< i.val) = false) := by
-  decide
-
-private lemma p1_r2_dot8 :
-    (∀ i : Fin 8, 4 ≤ i.val → dot8 0x1d#8 (uTauTbl.get i) = dot8 0x1d#8 (1#8 <<< i.val) ∧ dot8 0x1d#8 (uC4Tbl.get i) = dot8 0x1d#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 4 ≤ i.val → dot8 0x42#8 (uTauTbl.get i) = dot8 0x42#8 (1#8 <<< i.val) ∧
-      dot8 0x60#8 (uTauTbl.get i) = xor (dot8 0x42#8 (1#8 <<< i.val)) (dot8 0x60#8 (1#8 <<< i.val)) ∧
-      dot8 0x42#8 (uC4Tbl.get i) = dot8 0x60#8 (1#8 <<< i.val) ∧ dot8 0x60#8 (uC4Tbl.get i) = dot8 0x42#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 7 ≤ i.val → dot8 0x1d#8 (1#8 <<< i.val) = false ∧ dot8 0x42#8 (1#8 <<< i.val) = false ∧ dot8 0x60#8 (1#8 <<< i.val) = false) := by
-  decide
-
-private lemma p1_r3_dot8 :
-    (∀ i : Fin 8, 7 ≤ i.val → dot8 0xff#8 (uTauTbl.get i) = dot8 0xff#8 (1#8 <<< i.val) ∧ dot8 0xff#8 (uC4Tbl.get i) = dot8 0xff#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 8 ≤ i.val → dot8 0xff#8 (1#8 <<< i.val) = false) := by
-  decide
-
-private lemma p2_r0_dot8 :
-    (∀ i : Fin 8, dot8 0x02#8 (pTauTbl.get i) = dot8 0x02#8 (1#8 <<< i.val) ∧
-      dot8 0x01#8 (pTauTbl.get i) = xor (dot8 0x02#8 (1#8 <<< i.val)) (dot8 0x01#8 (1#8 <<< i.val)) ∧
-      dot8 0x02#8 (pC4Tbl.get i) = dot8 0x01#8 (1#8 <<< i.val) ∧ dot8 0x01#8 (pC4Tbl.get i) = dot8 0x02#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 2 ≤ i.val → dot8 0x02#8 (1#8 <<< i.val) = false ∧ dot8 0x01#8 (1#8 <<< i.val) = false) := by
-  decide
-
-private lemma p2_r1_dot8 :
-    (∀ i : Fin 8, 2 ≤ i.val → dot8 0x19#8 (pTauTbl.get i) = dot8 0x19#8 (1#8 <<< i.val) ∧ dot8 0x19#8 (pC4Tbl.get i) = dot8 0x19#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 2 ≤ i.val → dot8 0x0b#8 (pTauTbl.get i) = dot8 0x0b#8 (1#8 <<< i.val) ∧
-      dot8 0x14#8 (pTauTbl.get i) = xor (dot8 0x0b#8 (1#8 <<< i.val)) (dot8 0x14#8 (1#8 <<< i.val)) ∧
-      dot8 0x0b#8 (pC4Tbl.get i) = dot8 0x14#8 (1#8 <<< i.val) ∧ dot8 0x14#8 (pC4Tbl.get i) = dot8 0x0b#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 5 ≤ i.val → dot8 0x19#8 (1#8 <<< i.val) = false ∧ dot8 0x0b#8 (1#8 <<< i.val) = false ∧ dot8 0x14#8 (1#8 <<< i.val) = false) := by
-  decide
-
-private lemma p2_r2_dot8 :
-    (∀ i : Fin 8, 5 ≤ i.val → dot8 0x3b#8 (pTauTbl.get i) = dot8 0x3b#8 (1#8 <<< i.val) ∧ dot8 0x3b#8 (pC4Tbl.get i) = dot8 0x3b#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 6 ≤ i.val → dot8 0x3b#8 (1#8 <<< i.val) = false) := by
-  decide
-
-private lemma p2_r3_dot8 :
-    (∀ i : Fin 8, 6 ≤ i.val → dot8 0xa9#8 (pTauTbl.get i) = dot8 0xa9#8 (1#8 <<< i.val) ∧
-      dot8 0x4d#8 (pTauTbl.get i) = xor (dot8 0xa9#8 (1#8 <<< i.val)) (dot8 0x4d#8 (1#8 <<< i.val)) ∧
-      dot8 0xa9#8 (pC4Tbl.get i) = dot8 0x4d#8 (1#8 <<< i.val) ∧ dot8 0x4d#8 (pC4Tbl.get i) = dot8 0xa9#8 (1#8 <<< i.val)) ∧
-    (∀ i : Fin 8, 8 ≤ i.val → dot8 0xa9#8 (1#8 <<< i.val) = false ∧ dot8 0x4d#8 (1#8 <<< i.val) = false) := by
-  decide
-
-private noncomputable def layer_S1S2_builder {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P] [Module k P] [IsScalarTower k (A4 k) P]
-    (v : Fin 8 → P) (b : Module.Basis (Fin 8) k P) (hbv : v = ⇑b)
-    {c0 c1 : ℕ} (hc : c0 ≤ c1)
-    {htau0 hc40 htau1 hc41}
-    (tauTbl c4Tbl : Vector (BitVec 8) 8)
-    (htau : ∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨6, by decide⟩) (1 : k)) • v i =
-      ∑ m : Fin 8, if (tauTbl.get i).getLsbD m.val then v m else 0)
-    (hc4 : ∀ i : Fin 8, (MonoidAlgebra.single (permTable ⟨9, by decide⟩) (1 : k)) • v i =
-      ∑ m : Fin 8, if (c4Tbl.get i).getLsbD m.val then v m else 0)
-    (ms1 m0 m1 : BitVec 8)
-    (heq1 : ∀ i : Fin 8, c0 ≤ i.val →
-      dot8 ms1 (tauTbl.get i) = dot8 ms1 (1#8 <<< i.val) ∧
-      dot8 ms1 (c4Tbl.get i) = dot8 ms1 (1#8 <<< i.val))
-    (heq2 : ∀ i : Fin 8, c0 ≤ i.val →
-      dot8 m0 (tauTbl.get i) = dot8 m0 (1#8 <<< i.val) ∧
-      dot8 m1 (tauTbl.get i) = xor (dot8 m0 (1#8 <<< i.val)) (dot8 m1 (1#8 <<< i.val)) ∧
-      dot8 m0 (c4Tbl.get i) = dot8 m1 (1#8 <<< i.val) ∧
-      dot8 m1 (c4Tbl.get i) = dot8 m0 (1#8 <<< i.val))
-    (hvan : ∀ i : Fin 8, c1 ≤ i.val →
-      dot8 ms1 (1#8 <<< i.val) = false ∧ dot8 m0 (1#8 <<< i.val) = false ∧ dot8 m1 (1#8 <<< i.val) = false)
-    (w0 w1 w2 : BitVec 8)
-    (hw :
-      (∀ i : Fin 8, i.val < c0 → w0.getLsbD i.val = false ∧ w1.getLsbD i.val = false ∧ w2.getLsbD i.val = false) ∧
-      dot8 ms1 w0 = true ∧ dot8 m0 w0 = false ∧ dot8 m1 w0 = false ∧
-      dot8 ms1 w1 = false ∧ dot8 m0 w1 = true ∧ dot8 m1 w1 = false ∧
-      dot8 ms1 w2 = false ∧ dot8 m0 w2 = false ∧ dot8 m1 w2 = true)
-    (hcard : Fintype.card { i : Fin 8 // c0 ≤ i.val } = Fintype.card { i : Fin 8 // c1 ≤ i.val } + 3) :
-    (↥(makeA4Sub k v c0 htau0 hc40) ⧸
-      (makeA4Sub k v c1 htau1 hc41).comap (makeA4Sub k v c0 htau0 hc40).subtype) ≃ₗ[A4 k] S1 k × S2 k := by
-  let M0 := makeA4Sub k v c0 htau0 hc40
-  let M1 := makeA4Sub k v c1 htau1 hc41
-  have : Module.Finite k ↥(makeKSub k b c0) := Module.Finite.of_basis (makeKSub_basis k b c0)
-  let eM0 : ↥(makeKSub k b c0) ≃ₗ[k] ↥M0 :=
-    { toFun := fun x => ⟨x.1, by change x.1 ∈ makeKSub k v c0; rw [hbv]; exact x.2⟩
-      invFun := fun x => ⟨x.1, by change x.1 ∈ makeKSub k b c0; rw [← hbv]; exact x.2⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  have : Module.Finite k ↥M0 := Module.Finite.equiv eM0
-  have : Module.Finite k (↥M0 ⧸ M1.comap M0.subtype) :=
-    Module.Finite.quotient k ((M1.comap M0.subtype).restrictScalars k)
-  have : Module.Finite k (S1 k) := Module.Finite.equiv (S1Equiv k).symm
-  have : Module.Finite k (S2 k) := Module.Finite.equiv (eS2 k).symm
-  let vM0 : { i : Fin 8 // c0 ≤ i.val } → ↥M0 := fun i => ⟨v i.1, Submodule.subset_span ⟨i, rfl⟩⟩
-  let f1_k : ↥M0 →ₗ[k] S1 k := {
-    toFun := fun x => ⟨coordFun k b ms1 x.1⟩
-    map_add' := fun x y => by apply S1_val_inj k; exact (coordFun k b ms1).map_add x.1 y.1
-    map_smul' := fun c x => by apply S1_val_inj k; exact (coordFun k b ms1).map_smul c x.1
-  }
-  have hf1_A4 : ∀ (a : A4 k) (x : ↥M0), f1_k (a • x) = a • f1_k x := by
-    refine linearMap_of_gens k f1_k vM0 (makeA4Sub_span_eq_top k v c0) ?_ ?_
-    · intro ⟨i, hi⟩
-      apply S1_val_inj k; rw [smul_S1_val, aug_single, one_mul]
-      dsimp only [f1_k, LinearMap.coe_mk, AddHom.coe_mk, vM0]
-      rw [Submodule.coe_smul, htau i]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_basis, (heq1 i hi).1]
-    · intro ⟨i, hi⟩
-      apply S1_val_inj k; rw [smul_S1_val, aug_single, one_mul]
-      dsimp only [f1_k, LinearMap.coe_mk, AddHom.coe_mk, vM0]
-      rw [Submodule.coe_smul, hc4 i]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_basis, (heq1 i hi).2]
-  let f2_k : ↥M0 →ₗ[k] S2 k := {
-    toFun := fun x => (eS2 k).symm ![coordFun k b m0 x.1, coordFun k b m1 x.1]
-    map_add' := fun x y => by rw [← map_add]; congr 1; ext j; fin_cases j <;> simp [map_add]
-    map_smul' := fun c x => by rw [← map_smul]; congr 1; ext j; fin_cases j <;> simp [map_smul]
-  }
-  have hinv6 : invIdx ⟨6, by decide⟩ = ⟨6, by decide⟩ := by decide
-  have h6_0 : toS3Table ⟨6, by decide⟩ 0 = 0 := by decide
-  have h6_2 : toS3Table ⟨6, by decide⟩ 2 = 1 := by decide
-  have hinv9 : invIdx ⟨9, by decide⟩ = ⟨18, by decide⟩ := by decide
-  have h18_0 : toS3Table ⟨18, by decide⟩ 0 = 2 := by decide
-  have h18_2 : toS3Table ⟨18, by decide⟩ 2 = 0 := by decide
-  have hf2_A4 : ∀ (a : A4 k) (x : ↥M0), f2_k (a • x) = a • f2_k x := by
-    refine linearMap_of_gens k f2_k vM0 (makeA4Sub_span_eq_top k v c0) ?_ ?_
-    · intro ⟨i, hi⟩
-      dsimp only [f2_k, LinearMap.coe_mk, AddHom.coe_mk, vM0]
-      rw [Submodule.coe_smul, htau i]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_sum_tbl,
-          coordFun_basis, coordFun_basis, (heq2 i hi).1, (heq2 i hi).2.1]
-      apply (eS2 k).injective
-      rw [LinearEquiv.apply_symm_apply, smul_single_S2]
-      have hx_add : ∀ a b : Bool, (if xor a b then (1 : k) else 0) =
-          (if a then (1 : k) else 0) + (if b then (1 : k) else 0) := by
-        intro a b; cases a <;> cases b <;> simp [one_add_one_k]
-      ext j
-      fin_cases j
-      · change _ = ((rep2Fun k (permTable ⟨6, by decide⟩)) ((eS2 k).symm _)).1 0
-        dsimp only [eS2, rep2Fun]
-        simp only [toS3_inv_permTable, hinv6, h6_0, LinearEquiv.coe_symm_mk,
-          LinearMap.coe_mk, AddHom.coe_mk, Subtype.coe_mk, Matrix.cons_val_zero]
-        rfl
-      · change _ = ((rep2Fun k (permTable ⟨6, by decide⟩)) ((eS2 k).symm _)).1 2
-        dsimp only [eS2, rep2Fun]
-        simp only [toS3_inv_permTable, hinv6, h6_2, LinearEquiv.coe_symm_mk,
-          LinearMap.coe_mk, AddHom.coe_mk, Subtype.coe_mk, Matrix.cons_val_one, Matrix.cons_val_zero,
-          hx_add]
-        rfl
-    · intro ⟨i, hi⟩
-      dsimp only [f2_k, LinearMap.coe_mk, AddHom.coe_mk, vM0]
-      rw [Submodule.coe_smul, hc4 i]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_sum_tbl,
-          coordFun_basis, coordFun_basis, (heq2 i hi).2.2.1, (heq2 i hi).2.2.2]
-      apply (eS2 k).injective
-      rw [LinearEquiv.apply_symm_apply, smul_single_S2]
-      ext j
-      fin_cases j
-      · change _ = ((rep2Fun k (permTable ⟨9, by decide⟩)) ((eS2 k).symm _)).1 0
-        dsimp only [eS2, rep2Fun]
-        simp only [toS3_inv_permTable, hinv9, h18_0, LinearEquiv.coe_symm_mk,
-          LinearMap.coe_mk, AddHom.coe_mk, Subtype.coe_mk, Matrix.cons_val_one,
-          Matrix.cons_val_zero]
-        rfl
-      · change _ = ((rep2Fun k (permTable ⟨9, by decide⟩)) ((eS2 k).symm _)).1 2
-        dsimp only [eS2, rep2Fun]
-        simp only [toS3_inv_permTable, hinv9, h18_2, LinearEquiv.coe_symm_mk,
-          LinearMap.coe_mk, AddHom.coe_mk, Subtype.coe_mk, Matrix.cons_val_zero]
-        rfl
-  let f1_A4 : ↥M0 →ₗ[A4 k] S1 k := { toFun := f1_k, map_add' := f1_k.map_add, map_smul' := hf1_A4 }
-  let f2_A4 : ↥M0 →ₗ[A4 k] S2 k := { toFun := f2_k, map_add' := f2_k.map_add, map_smul' := hf2_A4 }
-  let f_A4 : ↥M0 →ₗ[A4 k] S1 k × S2 k := LinearMap.prod f1_A4 f2_A4
-  have hzero : ∀ y ∈ makeKSub k v c1, coordFun k b ms1 y = 0 ∧ coordFun k b m0 y = 0 ∧ coordFun k b m1 y = 0 := by
-    intro y hy
-    rw [makeKSub] at hy
-    induction hy using Submodule.span_induction with
-    | mem _ hm =>
-      obtain ⟨⟨i, hi⟩, rfl⟩ := hm
-      rw [hbv, coordFun_basis, coordFun_basis, coordFun_basis, (hvan i hi).1, (hvan i hi).2.1, (hvan i hi).2.2]
-      simp
-    | zero => simp
-    | add _ _ _ _ ih1 ih2 => simp [map_add, ih1.1, ih1.2.1, ih1.2.2, ih2.1, ih2.2.1, ih2.2.2]
-    | smul c _ _ ih => simp [map_smul, ih.1, ih.2.1, ih.2.2]
-  have hker : M1.comap M0.subtype ≤ LinearMap.ker f_A4 := by
-    intro ⟨x, hx⟩ hxm
-    rw [LinearMap.mem_ker]
-    have hc0 := hzero x hxm
-    apply Prod.ext
-    · apply S1_val_inj k; exact hc0.1
-    · change (eS2 k).symm ![coordFun k b m0 x, coordFun k b m1 x] = 0
-      rw [hc0.2.1, hc0.2.2]
-      have hz : ![(0 : k), 0] = 0 := by ext j; fin_cases j <;> rfl
-      rw [hz, map_zero]
-  let q_A4 : (↥M0 ⧸ M1.comap M0.subtype) →ₗ[A4 k] S1 k × S2 k :=
-    Submodule.liftQ (M1.comap M0.subtype) f_A4 hker
-  have hsurj : Function.Surjective q_A4 := by
-    intro ⟨⟨c⟩, y⟩
-    let d0 := eS2 k y 0
-    let d1 := eS2 k y 1
-    have hy_eq : y = (eS2 k).symm ![d0, d1] := by
-      apply (eS2 k).injective; rw [LinearEquiv.apply_symm_apply]; ext j; fin_cases j <;> rfl
-    let x0 : ↥M0 := ⟨∑ i : Fin 8, if w0.getLsbD i.val then v i else 0,
-      mem_makeKSub_of_mask k v c0 w0 fun i hi => (hw.1 i hi).1⟩
-    let x1 : ↥M0 := ⟨∑ i : Fin 8, if w1.getLsbD i.val then v i else 0,
-      mem_makeKSub_of_mask k v c0 w1 fun i hi => (hw.1 i hi).2.1⟩
-    let x2 : ↥M0 := ⟨∑ i : Fin 8, if w2.getLsbD i.val then v i else 0,
-      mem_makeKSub_of_mask k v c0 w2 fun i hi => (hw.1 i hi).2.2⟩
-    refine ⟨Submodule.Quotient.mk (c • x0 + d0 • x1 + d1 • x2), ?_⟩
-    rw [Submodule.liftQ_apply]
-    change (f_A4.restrictScalars k) (c • x0 + d0 • x1 + d1 • x2) = (⟨c⟩, y)
-    rw [map_add, map_add, map_smul, map_smul, map_smul]
-    apply Prod.ext
-    · apply S1_val_inj k
-      change c * coordFun k b ms1 x0.1 + d0 * coordFun k b ms1 x1.1 + d1 * coordFun k b ms1 x2.1 = c
-      dsimp only [x0, x1, x2]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_sum_tbl, coordFun_sum_tbl,
-          hw.2.1, hw.2.2.2.2.1, hw.2.2.2.2.2.2.2.1]
-      simp
-    · change (c • f2_k x0 + d0 • f2_k x1 + d1 • f2_k x2) = y
-      rw [hy_eq]
-      apply (eS2 k).injective
-      simp only [map_add, map_smul, LinearEquiv.apply_symm_apply, f2_k, LinearMap.coe_mk, AddHom.coe_mk]
-      dsimp only [x0, x1, x2]; simp_rw [hbv]
-      rw [coordFun_sum_tbl, coordFun_sum_tbl, coordFun_sum_tbl,
-          coordFun_sum_tbl, coordFun_sum_tbl, coordFun_sum_tbl,
-          hw.2.2.1, hw.2.2.2.1, hw.2.2.2.2.2.1, hw.2.2.2.2.2.2.1,
-          hw.2.2.2.2.2.2.2.2.1, hw.2.2.2.2.2.2.2.2.2]
-      ext j; fin_cases j <;> simp
-  have hfin : Module.finrank k (↥M0 ⧸ M1.comap M0.subtype) = Module.finrank k (S1 k × S2 k) := by
-    have hle : M1 ≤ M0 := makeA4Sub_mono k v hc
-    have hq : Module.finrank k (↥M0 ⧸ M1.comap M0.subtype) +
-        Fintype.card { i : Fin 8 // c1 ≤ i.val } =
-        Fintype.card { i : Fin 8 // c0 ≤ i.val } :=
-      finrank_makeA4Sub_quot k v b hbv hc hle
-    rw [hcard] at hq
-    rw [Module.finrank_prod, finrank_S1 k, finrank_S2 k]
-    omega
-  have hinj : Function.Injective q_A4 :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mpr
-      (show Function.Surjective (q_A4.restrictScalars k) from hsurj)
-  exact LinearEquiv.ofBijective q_A4 ⟨hinj, hsurj⟩
-
-private lemma all_layers_P1_P2 :
-    Nonempty (OMA.S_mo_379026.loewyLayer (A4 k) (P1 k) 0 ≃ₗ[A4 k] S1 k) ∧
-    Nonempty (OMA.S_mo_379026.loewyLayer (A4 k) (P1 k) 1 ≃ₗ[A4 k] S1 k × S2 k) ∧
-    Nonempty (OMA.S_mo_379026.loewyLayer (A4 k) (P1 k) 2 ≃ₗ[A4 k] S1 k × S2 k) ∧
-    Nonempty (OMA.S_mo_379026.loewyLayer (A4 k) (P1 k) 3 ≃ₗ[A4 k] S1 k) ∧
-    (Ring.jacobson (A4 k) ^ 4) • (⊤ : Submodule (A4 k) (P1 k)) = ⊥ ∧
-    Nonempty (OMA.S_mo_379026.loewyLayer (A4 k) (P2 k) 0 ≃ₗ[A4 k] S2 k) ∧
-    Nonempty (OMA.S_mo_379026.loewyLayer (A4 k) (P2 k) 1 ≃ₗ[A4 k] S1 k × S2 k) ∧
-    Nonempty (OMA.S_mo_379026.loewyLayer (A4 k) (P2 k) 2 ≃ₗ[A4 k] S1 k) ∧
-    Nonempty (OMA.S_mo_379026.loewyLayer (A4 k) (P2 k) 3 ≃ₗ[A4 k] S2 k) ∧
-    (Ring.jacobson (A4 k) ^ 4) • (⊤ : Submodule (A4 k) (P2 k)) = ⊥ := by
-  have hjpow : ∀ r, (Ring.jacobson (A4 k) ^ r) • (⊤ : Submodule (A4 k) (P1 k)) = M1 k r ∧
-      (Ring.jacobson (A4 k) ^ r) • (⊤ : Submodule (A4 k) (P2 k)) = M2 k r := by
-    intro r; rw [jacobson_eq_ker_Phi k]; exact ker_Phi_pow_smul k r
-  have hu := u_mul_basis_tbl k
-  have hp := p_mul_basis_tbl k
-  have hc01 : Fintype.card { i : Fin 8 // 0 ≤ i.val } = Fintype.card { i : Fin 8 // 1 ≤ i.val } + 1 := by decide
-  have hc14 : Fintype.card { i : Fin 8 // 1 ≤ i.val } = Fintype.card { i : Fin 8 // 4 ≤ i.val } + 3 := by decide
-  have hc47 : Fintype.card { i : Fin 8 // 4 ≤ i.val } = Fintype.card { i : Fin 8 // 7 ≤ i.val } + 3 := by decide
-  have hc78 : Fintype.card { i : Fin 8 // 7 ≤ i.val } = Fintype.card { i : Fin 8 // 8 ≤ i.val } + 1 := by decide
-  have hc02 : Fintype.card { i : Fin 8 // 0 ≤ i.val } = Fintype.card { i : Fin 8 // 2 ≤ i.val } + 2 := by decide
-  have hc25 : Fintype.card { i : Fin 8 // 2 ≤ i.val } = Fintype.card { i : Fin 8 // 5 ≤ i.val } + 3 := by decide
-  have hc56 : Fintype.card { i : Fin 8 // 5 ≤ i.val } = Fintype.card { i : Fin 8 // 6 ≤ i.val } + 1 := by decide
-  have hc68 : Fintype.card { i : Fin 8 // 6 ≤ i.val } = Fintype.card { i : Fin 8 // 8 ≤ i.val } + 2 := by decide
-  have hu0 := (hjpow 0).1; dsimp only [M1] at hu0
-  have hu1 := (hjpow 1).1; dsimp only [M1] at hu1
-  have hu2 := (hjpow 2).1; dsimp only [M1] at hu2
-  have hu3 := (hjpow 3).1; dsimp only [M1] at hu3
-  have hu4 := (hjpow 4).1; rw [M1_4] at hu4
-  have hp0 := (hjpow 0).2; dsimp only [M2] at hp0
-  have hp1 := (hjpow 1).2; dsimp only [M2] at hp1
-  have hp2 := (hjpow 2).2; dsimp only [M2] at hp2
-  have hp3 := (hjpow 3).2; dsimp only [M2] at hp3
-  have hp4 := (hjpow 4).2; rw [M2_4] at hp4
-  refine ⟨⟨?_⟩, ⟨?_⟩, ⟨?_⟩, ⟨?_⟩, ?_, ⟨?_⟩, ⟨?_⟩, ⟨?_⟩, ⟨?_⟩, ?_⟩
-  · exact (loewyLayer_equiv_sub k hu0 hu1).trans
-      (layer_S1_builder k (uP1 k) (uBasis k) (uBasis_coe k).symm (by omega) uTauTbl uC4Tbl hu.1 hu.2.1
-        0x01#8 (fun i _ => p1_r0_dot8.1 i) p1_r0_dot8.2 0 (by omega) (by decide) hc01)
-  · exact (loewyLayer_equiv_sub k hu1 hu2).trans
-      (layer_S1S2_builder k (uP1 k) (uBasis k) (uBasis_coe k).symm (by omega) uTauTbl uC4Tbl hu.1 hu.2.1
-        0x02#8 0x09#8 0x0c#8 p1_r1_dot8.1 p1_r1_dot8.2.1 p1_r1_dot8.2.2
-        0x2#8 0xc#8 0x4#8 (by decide) hc14)
-  · exact (loewyLayer_equiv_sub k hu2 hu3).trans
-      (layer_S1S2_builder k (uP1 k) (uBasis k) (uBasis_coe k).symm (by omega) uTauTbl uC4Tbl hu.1 hu.2.1
-        0x1d#8 0x42#8 0x60#8 p1_r2_dot8.1 p1_r2_dot8.2.1 p1_r2_dot8.2.2
-        0x10#8 0x60#8 0x20#8 (by decide) hc47)
-  · exact (loewyLayer_equiv_sub k hu3 hu4).trans
-      (layer_S1_builder k (uP1 k) (uBasis k) (uBasis_coe k).symm (by omega) uTauTbl uC4Tbl hu.1 hu.2.1
-        0xff#8 p1_r3_dot8.1 p1_r3_dot8.2 7 (by omega) (by decide) hc78)
-  · rw [(hjpow 4).1, M1_ge4 k 4 le_rfl]
-  · exact (loewyLayer_equiv_sub k hp0 hp1).trans
-      (layer_S2_builder k (pP2 k) (pBasis k) (pBasis_coe k).symm (by omega) pTauTbl pC4Tbl hp.1 hp.2.1
-        0x02#8 0x01#8 (fun i _ => p2_r0_dot8.1 i) p2_r0_dot8.2 1 (by omega) (by decide) hc02)
-  · exact (loewyLayer_equiv_sub k hp1 hp2).trans
-      (layer_S1S2_builder k (pP2 k) (pBasis k) (pBasis_coe k).symm (by omega) pTauTbl pC4Tbl hp.1 hp.2.1
-        0x19#8 0x0b#8 0x14#8 p2_r1_dot8.1 p2_r1_dot8.2.1 p2_r1_dot8.2.2
-        0x14#8 0x1c#8 0x4#8 (by decide) hc25)
-  · exact (loewyLayer_equiv_sub k hp2 hp3).trans
-      (layer_S1_builder k (pP2 k) (pBasis k) (pBasis_coe k).symm (by omega) pTauTbl pC4Tbl hp.1 hp.2.1
-        0x3b#8 p2_r2_dot8.1 p2_r2_dot8.2 5 (by omega) (by decide) hc56)
-  · exact (loewyLayer_equiv_sub k hp3 hp4).trans
-      (layer_S2_builder k (pP2 k) (pBasis k) (pBasis_coe k).symm (by omega) pTauTbl pC4Tbl hp.1 hp.2.1
-        0xa9#8 0x4d#8 p2_r3_dot8.1 p2_r3_dot8.2 6 (by omega) (by decide) hc68)
-  · rw [(hjpow 4).2, M2_ge4 k 4 le_rfl]
-
-private lemma indecomp_of_simple_top {P : Type*}
-    [AddCommGroup P] [Module (A4 k) P]
-    {Q : Type*} [AddCommGroup Q] [Module (A4 k) Q]
-    (hsimple : IsSimpleModule (A4 k) Q)
-    (eQ : OMA.S_mo_379026.loewyLayer (A4 k) P 0 ≃ₗ[A4 k] Q)
-    (hnil : (Ring.jacobson (A4 k) ^ 4) • (⊤ : Submodule (A4 k) P) = ⊥) :
-    ∀ M N : Submodule (A4 k) P, M ⊔ N = ⊤ → M ⊓ N = ⊥ → M = ⊥ ∨ N = ⊥ := by
-  have : (Ring.jacobson (A4 k)).IsTwoSided := by
-    rw [jacobson_eq_ker_Phi k]
-    exact ⟨fun {a} b ha => by rw [RingHom.mem_ker] at ha ⊢; rw [map_mul, ha, zero_mul]⟩
-  let eTop : P ≃ₗ[A4 k] ↥((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) P)) :=
-    Submodule.topEquiv.symm.trans
-      (LinearEquiv.ofEq ((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) P)) ⊤
-        (by rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul])).symm
-  let qSub : Submodule (A4 k) ↥((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) P)) :=
-    ((Ring.jacobson (A4 k) ^ (0 + 1)) • (⊤ : Submodule (A4 k) P)).comap
-      ((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) P)).subtype
-  let pi : P →ₗ[A4 k] Q := eQ.toLinearMap.comp ((Submodule.mkQ qSub).comp eTop.toLinearMap)
-  have hpi_surj : Function.Surjective pi :=
-    eQ.surjective.comp ((Submodule.mkQ_surjective qSub).comp eTop.surjective)
-  have hker_pi : LinearMap.ker pi = Ring.jacobson (A4 k) • (⊤ : Submodule (A4 k) P) := by
-    ext x
-    simp only [pi, LinearMap.mem_ker, LinearMap.coe_comp, LinearEquiv.coe_coe,
-      Function.comp_apply, LinearEquiv.map_eq_zero_iff, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero, qSub, Submodule.mem_comap, Submodule.coe_subtype]
-    change ((eTop x : P) ∈ (Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) P)) ↔
-      x ∈ Ring.jacobson (A4 k) • (⊤ : Submodule (A4 k) P)
-    have hval : (eTop x : P) = x := rfl
-    rw [hval, Submodule.pow_one]
-  have hsup_eq_top : ∀ X : Submodule (A4 k) P,
-      X ⊔ Ring.jacobson (A4 k) • (⊤ : Submodule (A4 k) P) = ⊤ → X = ⊤ := by
-    intro X hX
-    have hpow : ∀ r : ℕ, X ⊔ (Ring.jacobson (A4 k) ^ r) • (⊤ : Submodule (A4 k) P) = ⊤ := by
-      intro r
-      induction r with
-      | zero => rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]; exact sup_top_eq X
-      | succ r ih =>
-        rw [Ideal.IsTwoSided.pow_succ]
-        have hstep : (Ring.jacobson (A4 k) ^ r) • (⊤ : Submodule (A4 k) P) =
-            (Ring.jacobson (A4 k) ^ r) • (X ⊔ Ring.jacobson (A4 k) • (⊤ : Submodule (A4 k) P)) := by
-          rw [hX]
-        rw [Submodule.smul_sup, ← Submodule.mul_smul] at hstep
-        have hcomm : Ring.jacobson (A4 k) ^ r * Ring.jacobson (A4 k) =
-            Ring.jacobson (A4 k) * Ring.jacobson (A4 k) ^ r := by
-          clear hstep ih
-          induction r with
-          | zero =>
-            have htopJ : (⊤ : Ideal (A4 k)) * Ring.jacobson (A4 k) = Ring.jacobson (A4 k) :=
-              le_antisymm Ideal.mul_le_right fun x hx => by
-                rw [← one_mul x]; exact Ideal.mul_mem_mul Submodule.mem_top hx
-            have hJtop : Ring.jacobson (A4 k) * (⊤ : Ideal (A4 k)) = Ring.jacobson (A4 k) :=
-              le_antisymm Ideal.mul_le_left fun x hx => by
-                rw [← mul_one x]; exact Ideal.mul_mem_mul hx Submodule.mem_top
-            rw [Submodule.pow_zero, Ideal.one_eq_top, htopJ, hJtop]
-          | succ m ihm =>
-            rw [Ideal.IsTwoSided.pow_succ, mul_assoc, ihm, ← mul_assoc]
-        rw [hcomm] at hstep
-        have h1 : (Ring.jacobson (A4 k) ^ r) • X ≤ X := Submodule.smul_le_right
-        have h2 : (Ring.jacobson (A4 k) ^ r) • (⊤ : Submodule (A4 k) P) ≤
-            X ⊔ (Ring.jacobson (A4 k) * Ring.jacobson (A4 k) ^ r) • (⊤ : Submodule (A4 k) P) := by
-          rw [hstep]
-          exact sup_le_sup_right h1 _
-        rw [← top_le_iff]
-        nth_rw 1 [← ih]
-        exact sup_le le_sup_left h2
-    have h4 := hpow 4
-    rwa [hnil, sup_bot_eq] at h4
-  intro M N hsup hinf
-  have himg : Submodule.map pi M ⊔ Submodule.map pi N = ⊤ := by
-    rw [← Submodule.map_sup, hsup, Submodule.map_top, LinearMap.range_eq_top.mpr hpi_surj]
-  have hbot_or_top := ((isSimpleModule_iff (A4 k) Q).mp hsimple).eq_bot_or_eq_top
-  rcases hbot_or_top (Submodule.map pi M) with hMbot | hMtop
-  · rcases hbot_or_top (Submodule.map pi N) with hNbot | hNtop
-    · rw [hMbot, hNbot, bot_sup_eq] at himg
-      have : IsSimpleOrder (Submodule (A4 k) Q) := (isSimpleModule_iff (A4 k) Q).mp hsimple
-      exact absurd himg bot_ne_top
-    · have hN_sup : N ⊔ LinearMap.ker pi = ⊤ := by
-        rw [eq_top_iff]
-        intro x _
-        have hx : pi x ∈ Submodule.map pi N := by rw [hNtop]; trivial
-        obtain ⟨n, hn, hnx⟩ := hx
-        have hdiff : x - n ∈ LinearMap.ker pi := by simp [LinearMap.mem_ker, hnx]
-        have hmem : n + (x - n) ∈ N ⊔ LinearMap.ker pi :=
-          (N ⊔ LinearMap.ker pi).add_mem (Submodule.mem_sup_left hn) (Submodule.mem_sup_right hdiff)
-        simpa using hmem
-      rw [hker_pi] at hN_sup
-      have hNtop' := hsup_eq_top N hN_sup
-      left; rw [← inf_top_eq M, ← hNtop']; exact hinf
-  · have hM_sup : M ⊔ LinearMap.ker pi = ⊤ := by
       rw [eq_top_iff]
       intro x _
-      have hx : pi x ∈ Submodule.map pi M := by rw [hMtop]; trivial
-      obtain ⟨m, hm, hmx⟩ := hx
-      have hdiff : x - m ∈ LinearMap.ker pi := by simp [LinearMap.mem_ker, hmx]
-      have hmem : m + (x - m) ∈ M ⊔ LinearMap.ker pi :=
-        (M ⊔ LinearMap.ker pi).add_mem (Submodule.mem_sup_left hm) (Submodule.mem_sup_right hdiff)
-      simpa using hmem
-    rw [hker_pi] at hM_sup
-    have hMtop' := hsup_eq_top M hM_sup
-    right; rw [← top_inf_eq N, ← hMtop']; exact hinf
+      obtain ⟨y, hyN, hy0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
+      have hyval : y.val ≠ 0 := fun h => hy0 (by cases y; exact congrArg S1.mk (h.trans (S1_zero_val (k := k)).symm))
+      have hx : x = (MonoidAlgebra.single (1 : G) (x.val * y.val⁻¹)) • y := by
+        cases x; cases y
+        change S1.mk _ = S1.mk (phi1 (MonoidAlgebra.single 1 _) * _)
+        rw [phi1_single, mul_assoc, inv_mul_cancel₀ hyval, mul_one]
+      rw [hx]
+      exact N.smul_mem _ hyN
 
-private lemma non_iso_P1_P2 : IsEmpty (P1 k ≃ₗ[A4 k] P2 k) := by
-  refine ⟨fun e => ?_⟩
-  let top0_1 : ↥((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) (P1 k))) ≃ₗ[A4 k] P1 k :=
-    (LinearEquiv.ofEq ((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) (P1 k))) ⊤
-      (by rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul])).trans Submodule.topEquiv
-  let top0_2 : ↥((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) (P2 k))) ≃ₗ[A4 k] P2 k :=
-    (LinearEquiv.ofEq ((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) (P2 k))) ⊤
-      (by rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul])).trans Submodule.topEquiv
-  let e0 : ↥((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) (P1 k))) ≃ₗ[A4 k]
-      ↥((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) (P2 k))) :=
-    top0_1.trans (e.trans top0_2.symm)
-  let f : OMA.S_mo_379026.loewyLayer (A4 k) (P1 k) 0 ≃ₗ[A4 k]
-      OMA.S_mo_379026.loewyLayer (A4 k) (P2 k) 0 := by
-    refine Submodule.Quotient.equiv _ _ e0 ?_
-    ext ⟨y, hy⟩
-    simp only [Submodule.mem_map, Submodule.mem_comap, LinearEquiv.coe_coe,
-      Submodule.coe_subtype]
-    constructor
-    · rintro ⟨⟨x, hx⟩, hx1, heq⟩
-      have hxy : e x = y := congrArg Subtype.val heq
-      rw [← hxy]
-      have hsmul : Submodule.map e.toLinearMap ((Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) (P1 k))) =
-          (Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) (P2 k)) := by
-        rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
-      rw [← hsmul]
-      exact ⟨x, hx1, rfl⟩
-    · intro hy1
-      refine ⟨⟨e.symm y, by rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]; trivial⟩, ?_,
-        Subtype.ext (by simp [e0, top0_1, top0_2])⟩
-      have hsmul : Submodule.map e.symm.toLinearMap ((Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) (P2 k))) =
-          (Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) (P1 k)) := by
-        rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
-      rw [← hsmul]
-      exact ⟨y, hy1, rfl⟩
-  have h1 := all_layers_P1_P2 k
-  obtain ⟨e1⟩ := h1.1
-  obtain ⟨e2⟩ := h1.2.2.2.2.2.1
-  let e12 : S1 k ≃ₗ[A4 k] S2 k := e1.symm.trans (f.trans e2)
-  let e12_k : S1 k ≃ₗ[k] S2 k := {
-    toFun := e12
-    invFun := e12.symm
-    left_inv := e12.left_inv
-    right_inv := e12.right_inv
-    map_add' := e12.map_add
-    map_smul' := fun c x => by
-      have hsc1 : ∀ m : S1 k, c • m = (algebraMap k (A4 k) c) • m := fun m => by
-        rw [Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul]
-      have hsc2 : ∀ m : S2 k, c • m = (algebraMap k (A4 k) c) • m := fun m => by
-        rw [Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul]
-      rw [hsc1 x, e12.map_smul, ← hsc2 (e12 x)]
-      rfl
-  }
-  have hrank := e12_k.finrank_eq
-  rw [finrank_S1 k, finrank_S2 k] at hrank
-  exact absurd hrank (by decide)
+structure S2 (k : Type*) where
+  val : Fin 2 → k
 
-private lemma lift_simple_from_PIM {S P T : Type*}
-    [AddCommGroup S] [Module (A4 k) S] [IsSimpleModule (A4 k) S]
-    [AddCommGroup P] [Module (A4 k) P]
-    [AddCommGroup T] [Module (A4 k) T] [IsSimpleModule (A4 k) T]
-    (g : P →ₗ[A4 k] S) (hg_ne : g ≠ 0)
-    (hker : (Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) P) ≤ LinearMap.ker g)
-    (eL : OMA.S_mo_379026.loewyLayer (A4 k) P 0 ≃ₗ[A4 k] T) :
-    Nonempty (S ≃ₗ[A4 k] T) := by
-  let eTop : ↥((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) P)) ≃ₗ[A4 k] P :=
-    (LinearEquiv.ofEq ((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) P)) ⊤
-      (by rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul])).trans Submodule.topEquiv
-  let g0 : ↥((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) P)) →ₗ[A4 k] S := g.comp eTop.toLinearMap
-  have hg0_ker : ((Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) P)).comap
-      ((Ring.jacobson (A4 k) ^ 0) • (⊤ : Submodule (A4 k) P)).subtype ≤ LinearMap.ker g0 := by
-    intro ⟨y, hy⟩ hym
-    rw [LinearMap.mem_ker]
-    exact hker hym
-  let q : OMA.S_mo_379026.loewyLayer (A4 k) P 0 →ₗ[A4 k] S := Submodule.liftQ _ g0 hg0_ker
-  let h_map : T →ₗ[A4 k] S := q.comp eL.symm.toLinearMap
-  have hh_ne : h_map ≠ 0 := by
-    intro h0
-    apply hg_ne
-    ext p
-    have hp0 := LinearMap.congr_fun h0 (eL (Submodule.Quotient.mk (eTop.symm p)))
-    simpa [h_map, q, g0, eTop] using hp0
-  have hbij := h_map.bijective_of_ne_zero hh_ne
-  exact ⟨(LinearEquiv.ofBijective h_map hbij).symm⟩
+def s2Equiv : S2 k ≃ (Fin 2 → k) where
+  toFun x := x.val
+  invFun v := ⟨v⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
-private lemma simple_classification (S : Type*) [AddCommGroup S] [Module (A4 k) S]
-    (hsimple : IsSimpleModule (A4 k) S) :
-    Nonempty (S ≃ₗ[A4 k] S1 k) ∨ Nonempty (S ≃ₗ[A4 k] S2 k) := by
-  have : IsSimpleModule (A4 k) S := hsimple
-  have : Nontrivial S := IsSimpleModule.nontrivial (A4 k) S
-  have hjS : ∀ a ∈ Ring.jacobson (A4 k), ∀ s : S, a • s = 0 := by
-    intro a ha s
-    have h1 := Ring.jacobson_smul_top_le (A4 k) S
-    have hsm := h1 (Submodule.smul_mem_smul ha (Submodule.mem_top : s ∈ ⊤))
-    rw [IsSimpleModule.jacobson_eq_bot, Submodule.mem_bot] at hsm
-    exact hsm
-  obtain ⟨x, hx0⟩ := exists_ne (0 : S)
-  have hsum : toAlg k e1Mask • x + toAlg k e2Mask • x + toAlg k e3Mask • x = x := by
-    rw [← add_smul, ← add_smul, (e_idem_alg k).2.2.2.1, one_smul]
-  have hlayers := all_layers_P1_P2 k
-  by_cases h1 : toAlg k e1Mask • x ≠ 0
+instance : AddCommGroup (S2 k) := (s2Equiv (k := k)).addCommGroup
+
+@[simp] lemma S2_add_val (x y : S2 k) : (x + y).val = x.val + y.val := by have _ := CharP.cast_eq_zero k 2; rfl
+@[simp] lemma S2_zero_val : (0 : S2 k).val = 0 := by have _ := CharP.cast_eq_zero k 2; rfl
+
+instance : Module k (S2 k) where
+  smul c x := ⟨c • x.val⟩
+  one_smul x := by cases x; exact congrArg S2.mk (one_smul k _)
+  mul_smul c d x := by cases x; exact congrArg S2.mk (mul_smul c d _)
+  smul_zero c := congrArg S2.mk (smul_zero c)
+  smul_add c x y := congrArg S2.mk (smul_add c x.val y.val)
+  add_smul c d x := congrArg S2.mk (add_smul c d x.val)
+  zero_smul x := congrArg S2.mk (zero_smul k x.val)
+
+noncomputable instance : Module (Alg k) (S2 k) where
+  smul a x := ⟨Matrix.mulVec (phi2 a) x.val⟩
+  one_smul x := by cases x; change S2.mk (Matrix.mulVec (phi2 1) _) = S2.mk _; rw [map_one, Matrix.one_mulVec]
+  mul_smul a b x := by cases x; change S2.mk (Matrix.mulVec (phi2 (a * b)) _) = S2.mk (Matrix.mulVec (phi2 a) (Matrix.mulVec (phi2 b) _)); rw [map_mul, Matrix.mulVec_mulVec]
+  smul_zero a := by
+    cases h0 : (0 : S2 k) with
+    | mk v =>
+      have hv : v = 0 := by rw [← S2_zero_val (k := k), h0]
+      subst hv
+      exact congrArg S2.mk (Matrix.mulVec_zero _)
+  smul_add a x y := by
+    have hadd : ∀ u v : S2 k, u + v = ⟨u.val + v.val⟩ := fun u v => by
+      cases h : u + v with
+      | mk w => exact congrArg S2.mk (by rw [← S2_add_val u v, h])
+    rw [hadd, hadd]
+    exact congrArg S2.mk (Matrix.mulVec_add _ _ _)
+  add_smul a b x := by
+    have hadd : ∀ u v : S2 k, u + v = ⟨u.val + v.val⟩ := fun u v => by
+      cases h : u + v with
+      | mk w => exact congrArg S2.mk (by rw [← S2_add_val u v, h])
+    rw [hadd]
+    exact congrArg S2.mk (by rw [map_add, Matrix.add_mulVec]; rfl)
+  zero_smul x := by
+    cases h0 : (0 : S2 k) with
+    | mk v =>
+      have hv : v = 0 := by rw [← S2_zero_val (k := k), h0]
+      subst hv
+      exact congrArg S2.mk (by rw [map_zero, Matrix.zero_mulVec])
+
+instance : IsScalarTower k (Alg k) (S2 k) where
+  smul_assoc c a x := by
+    cases x
+    change S2.mk (Matrix.mulVec (phi2 (c • a)) _) = S2.mk (c • Matrix.mulVec (phi2 a) _)
+    rw [phi2_smul, Matrix.smul_mulVec]
+
+def s2EquivFin2 : S2 k ≃ₗ[k] (Fin 2 → k) where
+  toFun x := x.val
+  invFun v := ⟨v⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' x y := S2_add_val x y
+  map_smul' _ _ := rfl
+
+lemma finrank_S2 : Module.finrank k (S2 k) = 2 := by
+  rw [s2EquivFin2.finrank_eq, Module.finrank_fin_fun]
+
+lemma isSimpleModule_S2 : IsSimpleModule (Alg k) (S2 k) := by
+  refine { exists_pair_ne := ⟨⊥, ⊤, ?_⟩, eq_bot_or_eq_top := ?_ }
+  · intro h
+    have : (⟨![1, 0]⟩ : S2 k) ∈ (⊥ : Submodule (Alg k) (S2 k)) := h ▸ Submodule.mem_top
+    simp only [Submodule.mem_bot] at this
+    have h0 := congrFun (congrArg S2.val this) 0
+    simp only [S2_zero_val, Pi.zero_apply, Matrix.cons_val_zero] at h0
+    exact one_ne_zero h0
+  · intro N
+    by_cases hN : N = ⊥
+    · exact Or.inl hN
+    · right
+      rw [eq_top_iff]
+      intro x _
+      obtain ⟨y, hyN, hy0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
+      have hyval : y.val ≠ 0 := fun h => hy0 (by cases y; exact congrArg S2.mk (h.trans (S2_zero_val (k := k)).symm))
+      obtain ⟨i, hi⟩ : ∃ i : Fin 2, y.val i ≠ 0 := Function.ne_iff.mp hyval
+      let M : Matrix (Fin 2) (Fin 2) k := fun r c => if c = i then x.val r * (y.val i)⁻¹ else 0
+      obtain ⟨a, ha⟩ := phi2_surjective (k := k) M
+      have hx : a • y = x := by
+        cases x; cases y
+        change S2.mk (Matrix.mulVec (phi2 a) _) = S2.mk _
+        congr 1
+        ext r
+        simp only [ha, Matrix.mulVec, dotProduct, M]
+        rw [Finset.sum_eq_single i]
+        · simp [mul_assoc, inv_mul_cancel₀ hi]
+        · intro j _ hji; simp [hji]
+        · intro hmem; exact absurd (Finset.mem_univ i) hmem
+      rw [← hx]
+      exact N.smul_mem a hyN
+
+-- Section 4: Jacobson radical J = Ideal.span {g0, g1, g2, s3}
+
+noncomputable def K0 : Ideal (Alg k) := Ideal.span {g0, g1, g2}
+noncomputable def J0 : Ideal (Alg k) := Ideal.span {g0, g1, g2, s3}
+
+lemma g0_mem_K0 : (g0 : Alg k) ∈ K0 := by have _ := CharP.cast_eq_zero k 2; exact Ideal.subset_span (by simp)
+lemma g1_mem_K0 : (g1 : Alg k) ∈ K0 := by have _ := CharP.cast_eq_zero k 2; exact Ideal.subset_span (by simp)
+lemma g2_mem_K0 : (g2 : Alg k) ∈ K0 := by have _ := CharP.cast_eq_zero k 2; exact Ideal.subset_span (by simp)
+
+lemma K0_le_J0 : (K0 : Ideal (Alg k)) ≤ J0 := by
+  have _ := CharP.cast_eq_zero k 2
+  exact Ideal.span_mono fun x hx => by rcases hx with rfl | rfl | rfl <;> simp
+
+lemma g0_mem_J0 : (g0 : Alg k) ∈ J0 := K0_le_J0 g0_mem_K0
+lemma g1_mem_J0 : (g1 : Alg k) ∈ J0 := K0_le_J0 g1_mem_K0
+lemma g2_mem_J0 : (g2 : Alg k) ∈ J0 := K0_le_J0 g2_mem_K0
+lemma s3_mem_J0 : (s3 : Alg k) ∈ J0 := by have _ := CharP.cast_eq_zero k 2; exact Ideal.subset_span (by simp)
+
+lemma g_comm_single (z : Alg k) (hz : z ∈ ({g0, g1, g2} : Set (Alg k))) (g : G) :
+    ∃ z' ∈ ({g0, g1, g2} : Set (Alg k)),
+      z * MonoidAlgebra.single g 1 = MonoidAlgebra.single g 1 * z' := by
+  have hdec : ∀ (b0 : BitVec 24), (b0 = bvG0 ∨ b0 = bvG1 ∨ b0 = bvG2) → ∀ (i0 : Fin 24),
+      bvMul b0 (bvSingle i0) = bvMul (bvSingle i0) bvG0 ∨
+      bvMul b0 (bvSingle i0) = bvMul (bvSingle i0) bvG1 ∨
+      bvMul b0 (bvSingle i0) = bvMul (bvSingle i0) bvG2 := by
+    intro b0 hb0
+    rcases hb0 with rfl | rfl | rfl <;> intro i0 <;> revert i0 <;> decide
+  rw [← permOfFin_finOfPerm g]
+  rcases hz with rfl | rfl | rfl
+  · rcases hdec bvG0 (Or.inl rfl) (finOfPerm g) with h | h | h
+    · exact ⟨g0, by simp, by simpa [g0, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h⟩
+    · exact ⟨g1, by simp, by simpa [g0, g1, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h⟩
+    · exact ⟨g2, by simp, by simpa [g0, g2, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h⟩
+  · rcases hdec bvG1 (Or.inr (Or.inl rfl)) (finOfPerm g) with h | h | h
+    · exact ⟨g0, by simp, by simpa [g1, g0, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h⟩
+    · exact ⟨g1, by simp, by simpa [g1, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h⟩
+    · exact ⟨g2, by simp, by simpa [g1, g2, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h⟩
+  · rcases hdec bvG2 (Or.inr (Or.inr rfl)) (finOfPerm g) with h | h | h
+    · exact ⟨g0, by simp, by simpa [g2, g0, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h⟩
+    · exact ⟨g1, by simp, by simpa [g2, g1, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h⟩
+    · exact ⟨g2, by simp, by simpa [g2, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h⟩
+
+lemma K0_mul_right {x : Alg k} (hx : x ∈ K0) (a : Alg k) : x * a ∈ K0 := by
+  have hsingle : ∀ (y : Alg k), y ∈ K0 → ∀ (g : G), y * MonoidAlgebra.single g 1 ∈ K0 := by
+    intro y hy g
+    induction hy using Submodule.span_induction with
+    | mem z hz =>
+      obtain ⟨z', hz', heq⟩ := g_comm_single z hz g
+      rw [heq]
+      exact Ideal.mul_mem_left K0 _ (Ideal.subset_span hz')
+    | zero => simp
+    | add u v _ _ hu hv => rw [add_mul]; exact K0.add_mem hu hv
+    | smul r u _ hu => rw [smul_mul_assoc]; exact K0.smul_mem r hu
+  induction a using MonoidAlgebra.induction_on with
+  | of g => exact hsingle x hx g
+  | add a b ha hb => rw [mul_add]; exact K0.add_mem ha hb
+  | smul c a ha => rw [mul_smul_comm]; exact Submodule.smul_of_tower_mem K0 c ha
+
+lemma sigV4_comm_single (i : Fin 24) :
+    (sigV4 : Alg k) * MonoidAlgebra.single (permOfFin i) 1 =
+      MonoidAlgebra.single (permOfFin i) 1 * sigV4 := by
+  have h : bvMul bvSigV4 (bvSingle i) = bvMul (bvSingle i) bvSigV4 := by revert i; decide
+  simpa [sigV4, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) h
+
+lemma sigV4_comm (a : Alg k) : (sigV4 : Alg k) * a = a * sigV4 := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g =>
+    rw [← permOfFin_finOfPerm g]
+    exact sigV4_comm_single (finOfPerm g)
+  | add a b ha hb => rw [mul_add, add_mul, ha, hb]
+  | smul c a ha => rw [mul_smul_comm, smul_mul_assoc, ha]
+
+lemma K0_mul_K0_le : ∀ x ∈ (K0 : Ideal (Alg k)), ∀ y ∈ K0, x * y ∈ Ideal.span {sigV4} := by
+  have hgen : ∀ y ∈ (K0 : Ideal (Alg k)), ∀ z ∈ ({g0, g1, g2} : Set (Alg k)),
+      z * y ∈ Ideal.span {sigV4} := by
+    intro y hy
+    induction hy using Submodule.span_induction with
+    | mem w hw =>
+      intro z hz
+      have hprod : z * w = 0 ∨ z * w = sigV4 := by
+        rcases hz with rfl | rfl | rfl <;> rcases hw with rfl | rfl | rfl
+        · left; simpa [g0, lift_mul, lift_zero] using congrArg (lift (k := k)) (by decide : bvMul bvG0 bvG0 = BitVec.ofNat 24 0)
+        · right; simpa [g0, g1, sigV4, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvG0 bvG1 = bvSigV4)
+        · right; simpa [g0, g2, sigV4, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvG0 bvG2 = bvSigV4)
+        · right; simpa [g0, g1, sigV4, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvG1 bvG0 = bvSigV4)
+        · left; simpa [g1, lift_mul, lift_zero] using congrArg (lift (k := k)) (by decide : bvMul bvG1 bvG1 = BitVec.ofNat 24 0)
+        · right; simpa [g1, g2, sigV4, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvG1 bvG2 = bvSigV4)
+        · right; simpa [g0, g2, sigV4, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvG2 bvG0 = bvSigV4)
+        · right; simpa [g1, g2, sigV4, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul bvG2 bvG1 = bvSigV4)
+        · left; simpa [g2, lift_mul, lift_zero] using congrArg (lift (k := k)) (by decide : bvMul bvG2 bvG2 = BitVec.ofNat 24 0)
+      rcases hprod with h0 | h1
+      · rw [h0]; exact zero_mem _
+      · rw [h1]; exact Ideal.subset_span rfl
+    | zero => intro z _; simp
+    | add u v _ _ hu hv => intro z hz; rw [mul_add]; exact Ideal.add_mem _ (hu z hz) (hv z hz)
+    | smul r u _ hu =>
+      intro z hz
+      change z * (r * u) ∈ Ideal.span {sigV4}
+      induction r using MonoidAlgebra.induction_on with
+      | of g =>
+        change z * (MonoidAlgebra.single g 1 * u) ∈ Ideal.span {sigV4}
+        rw [← mul_assoc]
+        obtain ⟨z', hz', heq⟩ := g_comm_single z hz g
+        rw [heq, mul_assoc]
+        exact Ideal.mul_mem_left _ _ (hu z' hz')
+      | add a b ha hb => rw [add_mul, mul_add]; exact Ideal.add_mem _ ha hb
+      | smul c a ha => rw [smul_mul_assoc, mul_smul_comm]; exact Submodule.smul_of_tower_mem _ c ha
+  intro x hx y hy
+  induction hx using Submodule.span_induction with
+  | mem z hz => exact hgen y hy z hz
+  | zero => simp
+  | add u v _ _ hu hv => rw [add_mul]; exact Ideal.add_mem _ hu hv
+  | smul r u _ hu => rw [smul_mul_assoc]; exact Ideal.mul_mem_left _ r hu
+
+lemma sigV4_mul_K0_eq_zero {z : Alg k} (hz : z ∈ K0) : (sigV4 : Alg k) * z = 0 := by
+  induction hz using Submodule.span_induction with
+  | mem w hw =>
+    rcases hw with rfl | rfl | rfl
+    · simpa [sigV4, g0, lift_mul, lift_zero] using congrArg (lift (k := k)) (by decide : bvMul bvSigV4 bvG0 = BitVec.ofNat 24 0)
+    · simpa [sigV4, g1, lift_mul, lift_zero] using congrArg (lift (k := k)) (by decide : bvMul bvSigV4 bvG1 = BitVec.ofNat 24 0)
+    · simpa [sigV4, g2, lift_mul, lift_zero] using congrArg (lift (k := k)) (by decide : bvMul bvSigV4 bvG2 = BitVec.ofNat 24 0)
+  | zero => simp
+  | add u v _ _ hu hv => rw [mul_add, hu, hv, add_zero]
+  | smul r u _ hu =>
+    change sigV4 * (r * u) = 0
+    rw [← mul_assoc, sigV4_comm r, mul_assoc, hu, mul_zero]
+
+lemma K0_mul_K0_mul_K0_eq_zero {x y z : Alg k} (hx : x ∈ K0) (hy : y ∈ K0) (hz : z ∈ K0) :
+    x * y * z = 0 := by
+  have hxy : x * y ∈ Ideal.span ({sigV4} : Set (Alg k)) := K0_mul_K0_le x hx y hy
+  generalize x * y = w at hxy ⊢
+  induction hxy using Submodule.span_induction with
+  | mem w hw =>
+    rw [Set.mem_singleton_iff] at hw
+    rw [hw]
+    exact sigV4_mul_K0_eq_zero hz
+  | zero => simp
+  | add u v _ _ hu hv => rw [add_mul, hu, hv, add_zero]
+  | smul r u _ hu => rw [smul_mul_assoc, hu, smul_zero]
+
+lemma s3_mul_any_mul_s3 (a : Alg k) : (s3 : Alg k) * a * s3 = 0 := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g =>
+    change s3 * MonoidAlgebra.single g 1 * s3 = 0
+    rw [← permOfFin_finOfPerm g]
+    have hdec : ∀ i : Fin 24, bvMul (bvMul bvS3 (bvSingle i)) bvS3 = BitVec.ofNat 24 0 := by
+      decide
+    simpa [s3, lift_bvSingle, lift_mul, lift_zero] using congrArg (lift (k := k)) (hdec (finOfPerm g))
+  | add a b ha hb => rw [mul_add, add_mul, ha, hb, add_zero]
+  | smul c a ha => rw [mul_smul_comm, smul_mul_assoc, ha, smul_zero]
+
+lemma single_mul_s3_sub_mem_K0 (g : G) :
+    MonoidAlgebra.single g (1 : k) * s3 - s3 ∈ K0 := by
+  rw [sub_eq_add_A, ← permOfFin_finOfPerm g, ← lift_bvSingle]
+  have hdec : ∀ i : Fin 24,
+      bvMul (bvSingle i) bvS3 ^^^ bvS3 = BitVec.ofNat 24 0 ∨
+      bvMul (bvSingle i) bvS3 ^^^ bvS3 = bvMul bvG0 bvS3 ∨
+      bvMul (bvSingle i) bvS3 ^^^ bvS3 = bvMul bvG1 bvS3 ∨
+      bvMul (bvSingle i) bvS3 ^^^ bvS3 = bvMul bvG2 bvS3 := by
+    decide
+  rw [s3, ← lift_mul, ← lift_xor]
+  rcases hdec (finOfPerm g) with h | h | h | h
+  · rw [h, lift_zero]; exact zero_mem K0
+  · rw [h, lift_mul]; exact K0_mul_right g0_mem_K0 _
+  · rw [h, lift_mul]; exact K0_mul_right g1_mem_K0 _
+  · rw [h, lift_mul]; exact K0_mul_right g2_mem_K0 _
+
+lemma mem_J0_decomp {x : Alg k} (hx : x ∈ J0) :
+    ∃ y ∈ (K0 : Ideal (Alg k)), ∃ c : k, x = y + c • s3 := by
+  induction hx using Submodule.span_induction with
+  | mem z hz =>
+    rcases hz with rfl | rfl | rfl | rfl
+    · exact ⟨g0, g0_mem_K0, 0, by simp⟩
+    · exact ⟨g1, g1_mem_K0, 0, by simp⟩
+    · exact ⟨g2, g2_mem_K0, 0, by simp⟩
+    · exact ⟨0, zero_mem K0, 1, by simp⟩
+  | zero => exact ⟨0, zero_mem K0, 0, by simp⟩
+  | add u v _ _ hu hv =>
+    obtain ⟨yu, hyu, cu, rfl⟩ := hu
+    obtain ⟨yv, hyv, cv, rfl⟩ := hv
+    exact ⟨yu + yv, K0.add_mem hyu hyv, cu + cv, by rw [add_smul]; abel⟩
+  | smul r u _ hu =>
+    obtain ⟨y, hy, c, rfl⟩ := hu
+    have hrs3 : ∃ y' ∈ (K0 : Ideal (Alg k)), ∃ d : k, r * s3 = y' + d • s3 := by
+      induction r using MonoidAlgebra.induction_on with
+      | of g =>
+        refine ⟨MonoidAlgebra.single g 1 * s3 - s3, single_mul_s3_sub_mem_K0 g, 1, ?_⟩
+        change MonoidAlgebra.single g 1 * s3 = _
+        simp
+      | add a b ha hb =>
+        obtain ⟨ya, hya, da, ha'⟩ := ha
+        obtain ⟨yb, hyb, db, hb'⟩ := hb
+        exact ⟨ya + yb, K0.add_mem hya hyb, da + db, by rw [add_mul, ha', hb', add_smul]; abel⟩
+      | smul d a ha =>
+        obtain ⟨ya, hya, da, ha'⟩ := ha
+        exact ⟨d • ya, Submodule.smul_of_tower_mem K0 d hya, d * da, by rw [smul_mul_assoc, ha', smul_add, mul_smul]⟩
+    obtain ⟨y', hy', d, hrs3'⟩ := hrs3
+    refine ⟨r * y + c • y', K0.add_mem (Ideal.mul_mem_left K0 r hy) (Submodule.smul_of_tower_mem K0 c hy'), c * d, ?_⟩
+    change r * (y + c • s3) = _
+    rw [mul_add, mul_smul_comm, hrs3', smul_add, mul_smul, add_assoc]
+
+lemma J0_mul4_eq_zero {a b c d : Alg k} (ha : a ∈ J0) (hb : b ∈ J0) (hc : c ∈ J0) (hd : d ∈ J0) :
+    a * b * c * d = 0 := by
+  obtain ⟨a', ha', ca, rfl⟩ := mem_J0_decomp ha
+  obtain ⟨b', hb', cb, rfl⟩ := mem_J0_decomp hb
+  obtain ⟨c', hc', cc, rfl⟩ := mem_J0_decomp hc
+  obtain ⟨d', hd', cd, rfl⟩ := mem_J0_decomp hd
+  have h1 : ∀ (x y z : Alg k), x ∈ K0 → y ∈ K0 → z ∈ K0 →
+      (x * y * z) * d' = 0 ∧ (x * y * z) * (cd • s3) = 0 := by
+    intro x y z hx hy hz
+    rw [K0_mul_K0_mul_K0_eq_zero hx hy hz]
+    simp
+  have h2 : ∀ (x y : Alg k), x ∈ K0 → y ∈ K0 →
+      x * (cb • s3) * y * d' = 0 := fun x y hx hy =>
+    K0_mul_K0_mul_K0_eq_zero (K0_mul_right hx _) hy hd'
+  have h3 : ∀ (x y : Alg k), x ∈ K0 → y ∈ K0 →
+      (ca • s3) * x * y * d' = 0 := by
+    intro x y hx hy
+    have : ca • s3 * x * y * d' = ca • (s3 * (x * y * d')) := by
+      simp [mul_assoc]
+    rw [this, K0_mul_K0_mul_K0_eq_zero hx hy hd', mul_zero, smul_zero]
+  have hs : ∀ (x y : Alg k), s3 * x * s3 * y = 0 := fun x y => by
+    rw [s3_mul_any_mul_s3, zero_mul]
+  have hs' : ∀ (x y : Alg k), x * s3 * y * s3 = 0 := fun x y => by
+    calc x * s3 * y * s3 = x * (s3 * y * s3) := by simp [mul_assoc]
+      _ = 0 := by rw [s3_mul_any_mul_s3, mul_zero]
+  have hs'' : ∀ (x y : Alg k), x * y * s3 * s3 = 0 := fun x y => by
+    have h0 : (s3 : Alg k) * s3 = 0 := by simpa using s3_mul_any_mul_s3 (1 : Alg k)
+    calc x * y * s3 * s3 = x * y * (s3 * s3) := by simp [mul_assoc]
+      _ = 0 := by rw [h0, mul_zero]
+  have hs3 : ∀ (x y : Alg k), s3 * s3 * x * y = 0 := fun x y => by
+    have h0 : (s3 : Alg k) * s3 = 0 := by simpa using s3_mul_any_mul_s3 (1 : Alg k)
+    rw [h0, zero_mul, zero_mul]
+  have hs4 : ∀ (x y : Alg k), x * s3 * s3 * y = 0 := fun x y => by
+    have h0 : (s3 : Alg k) * s3 = 0 := by simpa using s3_mul_any_mul_s3 (1 : Alg k)
+    calc x * s3 * s3 * y = x * (s3 * s3) * y := by simp [mul_assoc]
+      _ = 0 := by rw [h0, mul_zero, zero_mul]
+  have hs5 : ∀ (x y : Alg k), s3 * x * y * s3 = 0 := fun x y => by
+    calc s3 * x * y * s3 = s3 * (x * y) * s3 := by simp [mul_assoc]
+      _ = 0 := s3_mul_any_mul_s3 (x * y)
+  have h1a := (h1 a' b' c' ha' hb' hc').1
+  have h1b := (h1 a' b' c' ha' hb' hc').2
+  have h2a := h2 a' c' ha' hc'
+  have h2b : a' * b' * (cc • s3) * d' = 0 := by
+    rw [mul_assoc a' b']
+    exact K0_mul_K0_mul_K0_eq_zero ha' (K0_mul_right hb' _) hd'
+  have h3a := h3 b' c' hb' hc'
+  simp only [add_mul, mul_add]
+  simp only [smul_mul_assoc, mul_smul_comm] at h1b h2a h2b h3a ⊢
+  rw [h1a, h1b, h2a, h2b, h3a, hs, hs, hs', hs', hs'', hs'', hs3, hs3, hs4, hs4, hs5]
+  simp
+
+lemma J0_pow_four_eq_bot : (J0 : Ideal (Alg k)) ^ 4 = ⊥ := by
+  rw [eq_bot_iff, Submodule.pow_succ, Submodule.pow_succ, Submodule.pow_succ, Submodule.pow_one]
+  let S3 : Submodule (Alg k) (Alg k) :=
+    { carrier := {x : Alg k | ∀ d ∈ J0, x * d = 0}
+      add_mem' := fun hx hy d hd => by rw [add_mul, hx d hd, hy d hd, add_zero]
+      zero_mem' := fun d _ => zero_mul d
+      smul_mem' := fun r x hx d hd => by
+        change (r * x) * d = 0
+        rw [mul_assoc, hx d hd, mul_zero] }
+  let S2 : Submodule (Alg k) (Alg k) :=
+    { carrier := {y : Alg k | ∀ c ∈ J0, ∀ d ∈ J0, y * c * d = 0}
+      add_mem' := fun hx hy c hc d hd => by rw [add_mul, add_mul, hx c hc d hd, hy c hc d hd, add_zero]
+      zero_mem' := fun c _ d _ => by simp
+      smul_mem' := fun r y hy c hc d hd => by
+        change (r * y) * c * d = 0
+        rw [mul_assoc, mul_assoc, ← mul_assoc y c d, hy c hc d hd, mul_zero] }
+  have h2 : (J0 : Ideal (Alg k)) * J0 ≤ S2 :=
+    Submodule.mul_le.mpr fun a ha b hb c hc d hd => J0_mul4_eq_zero ha hb hc hd
+  have h3 : (J0 : Ideal (Alg k)) * J0 * J0 ≤ S3 :=
+    Submodule.mul_le.mpr fun y hy c hc d hd => h2 hy c hc d hd
+  exact Submodule.mul_le.mpr fun x hx d hd => h3 hx d hd
+
+lemma t1_eq_g0_g1_s3 : (t1 : Alg k) = g0 * g1 * s3 := by
+  simpa [t1, bvT1, g0, g1, s3, lift_mul] using
+    congrArg (lift (k := k)) (by decide : bvMul bvSigV4 bvS3 = bvMul (bvMul bvG0 bvG1) bvS3)
+
+lemma t1_ne_zero : (t1 : Alg k) ≠ 0 := by
+  rw [t1, ← lift_zero]
+  exact lift_injective.ne (by decide)
+
+lemma t1_mem_J0_pow_three : (t1 : Alg k) ∈ (J0 : Ideal (Alg k)) ^ 3 := by
+  rw [t1_eq_g0_g1_s3, Submodule.pow_succ, Submodule.pow_succ, Submodule.pow_one]
+  exact Submodule.mul_mem_mul (Submodule.mul_mem_mul g0_mem_J0 g1_mem_J0) s3_mem_J0
+
+lemma J0_pow_three_ne_bot : (J0 : Ideal (Alg k)) ^ 3 ≠ ⊥ := by
+  intro h
+  have : (t1 : Alg k) ∈ (⊥ : Ideal (Alg k)) := h ▸ t1_mem_J0_pow_three
+  exact t1_ne_zero this
+
+lemma J0_le_jacobson : (J0 : Ideal (Alg k)) ≤ Ring.jacobson (Alg k) := by
+  rw [Ring.jacobson_eq_sInf_isMaximal]
+  refine le_sInf fun m hm => ?_
+  intro x hx
+  by_contra hxm
+  have htop : m ⊔ Ideal.span {x} = ⊤ := by
+    by_contra hne
+    have hmeq : m = m ⊔ Ideal.span {x} := hm.eq_of_le hne le_sup_left
+    have hx' : x ∈ m ⊔ Ideal.span {x} := Submodule.mem_sup_right (Ideal.subset_span rfl)
+    rw [← hmeq] at hx'
+    exact hxm hx'
+  have h1 : (1 : Alg k) ∈ m ⊔ Ideal.span {x} := htop ▸ Submodule.mem_top
+  rw [Submodule.mem_sup] at h1
+  obtain ⟨y, hy, z, hz, hyz⟩ := h1
+  rw [Submodule.mem_span_singleton] at hz
+  obtain ⟨a, rfl⟩ := hz
+  change y + a * x = 1 at hyz
+  have hax : a * x ∈ J0 := Ideal.mul_mem_left J0 a hx
+  have hax4 : (a * x) ^ 4 = 0 := by
+    have : (a * x) ^ 4 = (a * x) * (a * x) * (a * x) * (a * x) := by noncomm_ring
+    rw [this]
+    exact J0_mul4_eq_zero hax hax hax hax
+  have hy_eq : y = 1 - a * x := eq_sub_of_add_eq hyz
+  have hinv : (1 + a * x + (a * x) ^ 2 + (a * x) ^ 3) * y = 1 := by
+    rw [hy_eq]
+    calc (1 + a * x + (a * x) ^ 2 + (a * x) ^ 3) * (1 - a * x)
+        = 1 - (a * x) ^ 4 := by noncomm_ring
+      _ = 1 := by rw [hax4, sub_zero]
+  have h1m : (1 : Alg k) ∈ m := by
+    rw [← hinv]
+    exact Ideal.mul_mem_left m _ hy
+  exact hm.ne_top (Ideal.eq_top_of_isUnit_mem m h1m isUnit_one)
+
+lemma jacobson_le_ker :
+    Ring.jacobson (Alg k) ≤ RingHom.ker (phi1 (k := k)) ⊓ RingHom.ker (phi2 (k := k)) := by
+  intro r hr
+  have : IsSimpleModule (Alg k) (S1 k) := isSimpleModule_S1
+  have : IsSimpleModule (Alg k) (S2 k) := isSimpleModule_S2
+  have h1 : r ∈ Module.annihilator (Alg k) (S1 k) :=
+    IsSemisimpleModule.jacobson_le_annihilator (Alg k) (S1 k) hr
+  have h2 : r ∈ Module.annihilator (Alg k) (S2 k) :=
+    IsSemisimpleModule.jacobson_le_annihilator (Alg k) (S2 k) hr
+  rw [Module.mem_annihilator] at h1 h2
+  refine ⟨?_, ?_⟩
+  · rw [SetLike.mem_coe, RingHom.mem_ker]
+    have h1' := congrArg S1.val (h1 ⟨1⟩)
+    rw [S1_zero_val] at h1'
+    change phi1 r * 1 = 0 at h1'
+    simpa using h1'
+  · rw [SetLike.mem_coe, RingHom.mem_ker]
+    ext i j
+    fin_cases j
+    · have h2' := congrFun (congrArg S2.val (h2 ⟨![1, 0]⟩)) i
+      rw [S2_zero_val] at h2'
+      change (Matrix.mulVec (phi2 r) ![1, 0]) i = 0 at h2'
+      simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two] using h2'
+    · have h2' := congrFun (congrArg S2.val (h2 ⟨![0, 1]⟩)) i
+      rw [S2_zero_val] at h2'
+      change (Matrix.mulVec (phi2 r) ![0, 1]) i = 0 at h2'
+      simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two] using h2'
+
+lemma single_sub_proj_mem_J0 (i : Fin 24) :
+    MonoidAlgebra.single (permOfFin i) (1 : k) - lift (projBv i) ∈ J0 := by
+  rw [sub_eq_add_A, ← lift_bvSingle i, ← lift_xor]
+  have h1 : bvSingle i ^^^ bvSingle (s3Part i) = BitVec.ofNat 24 0 ∨
+      bvSingle i ^^^ bvSingle (s3Part i) = bvMul bvG0 (bvSingle (s3Part i)) ∨
+      bvSingle i ^^^ bvSingle (s3Part i) = bvMul bvG1 (bvSingle (s3Part i)) ∨
+      bvSingle i ^^^ bvSingle (s3Part i) = bvMul bvG2 (bvSingle (s3Part i)) := by
+    revert i; decide
+  have h2 : bvSingle (s3Part i) ^^^ projBv i = BitVec.ofNat 24 0 ∨
+      bvSingle (s3Part i) ^^^ projBv i = bvS3 := by
+    revert i; decide
+  have hsplit : bvSingle i ^^^ projBv i =
+      (bvSingle i ^^^ bvSingle (s3Part i)) ^^^ (bvSingle (s3Part i) ^^^ projBv i) := by
+    revert i; decide
+  rw [hsplit, lift_xor]
+  refine J0.add_mem ?_ ?_
+  · rcases h1 with h | h | h | h
+    · rw [h, lift_zero]; exact zero_mem J0
+    · rw [h, lift_mul]; exact K0_le_J0 (K0_mul_right g0_mem_K0 _)
+    · rw [h, lift_mul]; exact K0_le_J0 (K0_mul_right g1_mem_K0 _)
+    · rw [h, lift_mul]; exact K0_le_J0 (K0_mul_right g2_mem_K0 _)
+  · rcases h2 with h | h
+    · rw [h, lift_zero]; exact zero_mem J0
+    · rw [h]; exact s3_mem_J0
+
+lemma lift_projBv (i : Fin 24) :
+    lift (k := k) (projBv i) =
+      phi1 (MonoidAlgebra.single (permOfFin i) (1 : k)) • e1 +
+      (phi2 (MonoidAlgebra.single (permOfFin i) (1 : k)) 0 0) • f1 +
+      (phi2 (MonoidAlgebra.single (permOfFin i) (1 : k)) 1 1) • f2 +
+      (phi2 (MonoidAlgebra.single (permOfFin i) (1 : k)) 0 1) • uA +
+      (phi2 (MonoidAlgebra.single (permOfFin i) (1 : k)) 1 0) • vA := by
+  unfold projBv
+  simp only [lift_xor, phi1_single, phi2_single, one_smul, rho, MonoidHom.coe_mk, OneHom.coe_mk,
+    finOfPerm_permOfFin, mat2OfBool, e1, f1, f2, uA, vA]
+  cases (mat2Bool i).1 <;> cases (mat2Bool i).2.1 <;>
+    cases (mat2Bool i).2.2.1 <;> cases (mat2Bool i).2.2.2 <;>
+    simp [lift_zero]
+
+lemma sub_proj_mem_J0 (a : Alg k) :
+    a - (phi1 a • e1 + (phi2 a 0 0) • f1 + (phi2 a 1 1) • f2 +
+      (phi2 a 0 1) • uA + (phi2 a 1 0) • vA) ∈ J0 := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g =>
+    simp only [MonoidAlgebra.of_apply]
+    rw [← permOfFin_finOfPerm g, ← lift_projBv]
+    exact single_sub_proj_mem_J0 (finOfPerm g)
+  | add a b ha hb =>
+    have heq :
+        (a + b) - (phi1 (a + b) • e1 + (phi2 (a + b) 0 0) • f1 + (phi2 (a + b) 1 1) • f2 +
+          (phi2 (a + b) 0 1) • uA + (phi2 (a + b) 1 0) • vA) =
+        (a - (phi1 a • e1 + (phi2 a 0 0) • f1 + (phi2 a 1 1) • f2 +
+          (phi2 a 0 1) • uA + (phi2 a 1 0) • vA)) +
+        (b - (phi1 b • e1 + (phi2 b 0 0) • f1 + (phi2 b 1 1) • f2 +
+          (phi2 b 0 1) • uA + (phi2 b 1 0) • vA)) := by
+      simp only [map_add, Matrix.add_apply, add_smul]
+      abel
+    rw [heq]
+    exact J0.add_mem ha hb
+  | smul c a ha =>
+    have heq :
+        (c • a) - (phi1 (c • a) • e1 + (phi2 (c • a) 0 0) • f1 + (phi2 (c • a) 1 1) • f2 +
+          (phi2 (c • a) 0 1) • uA + (phi2 (c • a) 1 0) • vA) =
+        c • (a - (phi1 a • e1 + (phi2 a 0 0) • f1 + (phi2 a 1 1) • f2 +
+          (phi2 a 0 1) • uA + (phi2 a 1 0) • vA)) := by
+      simp only [phi1_smul, phi2_smul, Matrix.smul_apply, smul_eq_mul, smul_sub, smul_add, mul_smul]
+    rw [heq]
+    exact Submodule.smul_of_tower_mem J0 c ha
+
+lemma ker_le_J0 :
+    RingHom.ker (phi1 (k := k)) ⊓ RingHom.ker (phi2 (k := k)) ≤ J0 := by
+  intro a ha
+  have h1 : phi1 a = 0 := ha.1
+  have h2 : phi2 a = 0 := ha.2
+  have hmem := sub_proj_mem_J0 a
+  simp only [h1, h2, Matrix.zero_apply, zero_smul, add_zero, sub_zero] at hmem
+  exact hmem
+
+lemma jacobson_eq_J0 : Ring.jacobson (Alg k) = J0 :=
+  le_antisymm (jacobson_le_ker.trans ker_le_J0) J0_le_jacobson
+
+lemma jacobson_eq_ker :
+    Ring.jacobson (Alg k) = RingHom.ker (phi1 (k := k)) ⊓ RingHom.ker (phi2 (k := k)) :=
+  le_antisymm jacobson_le_ker (ker_le_J0.trans J0_le_jacobson)
+
+lemma jacobson_pow_four_eq_bot : Ring.jacobson (Alg k) ^ 4 = ⊥ := by
+  rw [jacobson_eq_J0]; exact J0_pow_four_eq_bot
+
+lemma jacobson_pow_three_ne_bot : Ring.jacobson (Alg k) ^ 3 ≠ ⊥ := by
+  rw [jacobson_eq_J0]; exact J0_pow_three_ne_bot
+
+-- Section 5: Classification of all simple A-modules in any universe v
+
+lemma bijective_of_nonzero_simple {M N : Type*} [AddCommGroup M] [Module (Alg k) M]
+    [AddCommGroup N] [Module (Alg k) N] [IsSimpleModule (Alg k) M] [IsSimpleModule (Alg k) N]
+    (f : M →ₗ[Alg k] N) (hf : f ≠ 0) : Function.Bijective f := by
+  have _ := CharP.cast_eq_zero k 2
+  constructor
+  · rw [← LinearMap.ker_eq_bot]
+    rcases eq_bot_or_eq_top (LinearMap.ker f) with h | h
+    · exact h
+    · exfalso; apply hf; ext x
+      have hx : x ∈ LinearMap.ker f := h ▸ Submodule.mem_top
+      exact hx
+  · rw [← LinearMap.range_eq_top]
+    rcases eq_bot_or_eq_top (LinearMap.range f) with h | h
+    · exfalso; apply hf; ext x
+      have hx : f x ∈ LinearMap.range f := ⟨x, rfl⟩
+      rw [h] at hx
+      exact hx
+    · exact h
+
+lemma classify_simple {S : Type*} [AddCommGroup S] [Module (Alg k) S]
+    [IsSimpleModule (Alg k) S] :
+    Nonempty (S ≃ₗ[Alg k] S1 k) ∨ Nonempty (S ≃ₗ[Alg k] S2 k) := by
+  have : IsSimpleModule (Alg k) (S1 k) := isSimpleModule_S1
+  have : IsSimpleModule (Alg k) (S2 k) := isSimpleModule_S2
+  have hJ : RingHom.ker (phi1 (k := k)) ⊓ RingHom.ker (phi2 (k := k)) ≤
+      Module.annihilator (Alg k) S :=
+    jacobson_eq_ker (k := k) ▸ IsSemisimpleModule.jacobson_le_annihilator (Alg k) S
+  have hann : ∀ a : Alg k, phi1 a = 0 → phi2 a = 0 → ∀ x : S, a • x = 0 := fun a h1 h2 x =>
+    Module.mem_annihilator.mp (hJ ⟨h1, h2⟩) x
+  obtain ⟨s, _, hs⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (bot_ne_top (α := Submodule (Alg k) S)).symm
+  have hsum : (e1 : Alg k) • s + (f1 : Alg k) • s + (f2 : Alg k) • s = s := by
+    rw [← add_smul, ← add_smul, e1_add_f1_add_f2, one_smul]
+  by_cases he1 : (e1 : Alg k) • s ≠ 0
   · left
-    let g : P1 k →ₗ[A4 k] S := {
-      toFun := fun p => p.1 • x
-      map_add' := fun p q => add_smul p.1 q.1 x
-      map_smul' := fun a p => mul_smul a p.1 x
-    }
-    have hg_ne : g ≠ 0 := by
+    let φ : S1 k →ₗ[Alg k] S :=
+      { toFun := fun x => (MonoidAlgebra.single (1 : G) x.val) • ((e1 : Alg k) • s)
+        map_add' := fun x y => by
+          simp only [S1_add_val, MonoidAlgebra.single_add, add_smul]
+        map_smul' := fun a x => by
+          change (MonoidAlgebra.single 1 (phi1 a * x.val)) • ((e1 : Alg k) • s) =
+            a • ((MonoidAlgebra.single 1 x.val) • ((e1 : Alg k) • s))
+          rw [smul_smul, smul_smul, smul_smul]
+          have hker1 : phi1 (MonoidAlgebra.single (1 : G) (phi1 a * x.val) * e1 -
+              a * (MonoidAlgebra.single (1 : G) x.val * e1)) = 0 := by
+            simp [map_sub, map_mul, phi1_single, phi1_e1]
+          have hker2 : phi2 (MonoidAlgebra.single (1 : G) (phi1 a * x.val) * e1 -
+              a * (MonoidAlgebra.single (1 : G) x.val * e1)) = 0 := by
+            simp [map_sub, map_mul, phi2_e1]
+          have hz := hann _ hker1 hker2 s
+          rw [sub_smul, sub_eq_zero] at hz
+          rw [mul_assoc]
+          exact hz }
+    have hφ : φ ≠ 0 := by
       intro h0
-      have hval := LinearMap.congr_fun h0 ⟨toAlg k e1Mask, (e_idem_alg k).1⟩
-      exact h1 (by simpa [g] using hval)
-    have hker : (Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) (P1 k)) ≤ LinearMap.ker g := by
-      rw [Submodule.pow_one, Submodule.smul_le]
-      intro a ha p _
-      rw [LinearMap.mem_ker]
-      change (a * p.1) • x = 0
-      rw [mul_smul]
-      exact hjS a ha _
-    have : IsSimpleModule (A4 k) (S1 k) := isSimple_S1 k
-    exact lift_simple_from_PIM k g hg_ne hker hlayers.1.some
-  · by_cases h2 : toAlg k e2Mask • x ≠ 0
-    · right
-      let g : P2 k →ₗ[A4 k] S := {
-        toFun := fun p => p.1 • x
-        map_add' := fun p q => add_smul p.1 q.1 x
-        map_smul' := fun a p => mul_smul a p.1 x
-      }
-      have hg_ne : g ≠ 0 := by
-        intro h0
-        have hval := LinearMap.congr_fun h0 ⟨toAlg k e2Mask, (e_idem_alg k).2.1⟩
-        exact h2 (by simpa [g] using hval)
-      have hker : (Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) (P2 k)) ≤ LinearMap.ker g := by
-        rw [Submodule.pow_one, Submodule.smul_le]
-        intro a ha p _
-        rw [LinearMap.mem_ker]
-        change (a * p.1) • x = 0
-        rw [mul_smul]
-        exact hjS a ha _
-      have : IsSimpleModule (A4 k) (S2 k) := isSimple_S2 k
-      exact lift_simple_from_PIM k g hg_ne hker hlayers.2.2.2.2.2.1.some
-    · right
-      push Not at h1 h2
-      have h3 : toAlg k e3Mask • x ≠ 0 := by
-        intro h30
-        rw [h1, h2, h30, add_zero, add_zero] at hsum
-        exact hx0 hsum.symm
-      let g3 : P3 k →ₗ[A4 k] S := {
-        toFun := fun p => p.1 • x
-        map_add' := fun p q => add_smul p.1 q.1 x
-        map_smul' := fun a p => mul_smul a p.1 x
-      }
-      let g : P2 k →ₗ[A4 k] S := g3.comp (equivP2P3 k).toLinearMap
-      have hg_ne : g ≠ 0 := by
-        intro h0
-        have hval := LinearMap.congr_fun h0 ((equivP2P3 k).symm ⟨toAlg k e3Mask, (e_idem_alg k).2.2.1⟩)
-        simpa [g, g3] using h3 (by simpa [g, g3] using hval)
-      have hker : (Ring.jacobson (A4 k) ^ 1) • (⊤ : Submodule (A4 k) (P2 k)) ≤ LinearMap.ker g := by
-        rw [Submodule.pow_one, Submodule.smul_le]
-        intro a ha p _
-        rw [LinearMap.mem_ker]
-        dsimp only [g, g3, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
-          LinearMap.coe_mk, AddHom.coe_mk]
-        rw [map_smul]
-        change (a * (equivP2P3 k p).1) • x = 0
-        rw [mul_smul]
-        exact hjS a ha _
-      have : IsSimpleModule (A4 k) (S2 k) := isSimple_S2 k
-      exact lift_simple_from_PIM k g hg_ne hker hlayers.2.2.2.2.2.1.some
+      have := congrArg (fun f => f ⟨1⟩) h0
+      simp only [LinearMap.zero_apply, φ, LinearMap.coe_mk, AddHom.coe_mk] at this
+      have h1 : MonoidAlgebra.single (1 : G) (1 : k) = (1 : Alg k) := rfl
+      rw [h1, one_smul] at this
+      exact he1 this
+    exact ⟨(LinearEquiv.ofBijective φ (bijective_of_nonzero_simple φ hφ)).symm⟩
+  · right
+    push Not at he1
+    have ht_ex : ∃ t : S, t ≠ 0 ∧ (f1 : Alg k) • t = t := by
+      by_cases hf1 : (f1 : Alg k) • s ≠ 0
+      · exact ⟨f1 • s, hf1, by rw [smul_smul, f1_mul_f1]⟩
+      · push Not at hf1
+        have hf2 : (f2 : Alg k) • s ≠ 0 := by
+          intro h0
+          rw [he1, hf1, h0, zero_add, zero_add] at hsum
+          exact hs hsum.symm
+        refine ⟨(uA : Alg k) • ((f2 : Alg k) • s), ?_, ?_⟩
+        · intro h0
+          have := congrArg (fun x : S => (vA : Alg k) • x) h0
+          rw [smul_zero, smul_smul, vA_mul_uA, smul_smul, f2_mul_f2] at this
+          exact hf2 this
+        · rw [smul_smul, f1_mul_uA]
+    obtain ⟨t, ht0, hft⟩ := ht_ex
+    let φ : S2 k →ₗ[Alg k] S :=
+      { toFun := fun x =>
+          (MonoidAlgebra.single (1 : G) (x.val 0) * f1 +
+           MonoidAlgebra.single (1 : G) (x.val 1) * vA) • t
+        map_add' := fun x y => by
+          simp only [S2_add_val, Pi.add_apply, MonoidAlgebra.single_add, add_mul, add_smul]
+          abel
+        map_smul' := fun a x => by
+          change (MonoidAlgebra.single 1 ((Matrix.mulVec (phi2 a) x.val) 0) * f1 +
+            MonoidAlgebra.single 1 ((Matrix.mulVec (phi2 a) x.val) 1) * vA) • t =
+            a • ((MonoidAlgebra.single 1 (x.val 0) * f1 +
+              MonoidAlgebra.single 1 (x.val 1) * vA) • t)
+          rw [smul_smul]
+          have hker1 : phi1 ((MonoidAlgebra.single 1 ((Matrix.mulVec (phi2 a) x.val) 0) * f1 +
+              MonoidAlgebra.single 1 ((Matrix.mulVec (phi2 a) x.val) 1) * vA) -
+              a * (MonoidAlgebra.single 1 (x.val 0) * f1 +
+                MonoidAlgebra.single 1 (x.val 1) * vA)) = 0 := by
+            simp [map_sub, map_add, map_mul, phi1_f1, phi1_vA]
+          have hker2 : phi2 ((MonoidAlgebra.single 1 ((Matrix.mulVec (phi2 a) x.val) 0) * f1 +
+              MonoidAlgebra.single 1 ((Matrix.mulVec (phi2 a) x.val) 1) * vA) -
+              a * (MonoidAlgebra.single 1 (x.val 0) * f1 +
+                MonoidAlgebra.single 1 (x.val 1) * vA)) = 0 := by
+            simp only [map_sub, map_add, map_mul, phi2_single, map_one, phi2_f1, phi2_vA,
+              Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+            ext i j
+            fin_cases i <;> fin_cases j <;>
+              simp [Matrix.mul_apply, Fin.sum_univ_two]
+          have hz := hann _ hker1 hker2 t
+          rw [sub_smul, sub_eq_zero] at hz
+          exact hz }
+    have hφ : φ ≠ 0 := by
+      intro h0
+      have := congrArg (fun f => f ⟨![1, 0]⟩) h0
+      simp only [LinearMap.zero_apply, φ, LinearMap.coe_mk, AddHom.coe_mk,
+        Matrix.cons_val_zero, Matrix.cons_val_one,
+        MonoidAlgebra.single_zero, zero_mul, add_zero] at this
+      have h1 : MonoidAlgebra.single (1 : G) (1 : k) = (1 : Alg k) := rfl
+      rw [h1, one_mul, hft] at this
+      exact ht0 this
+    exact ⟨(LinearEquiv.ofBijective φ (bijective_of_nonzero_simple φ hφ)).symm⟩
 
-end
+-- Section 6: Projective modules P1, P2 and A ≃ₗ[A] P1 × P2 × P2
 
-end StructureAndLoewy
+noncomputable def P1Sub : Submodule (Alg k) (Alg k) := Submodule.span (Alg k) {e1}
+noncomputable def P2Sub : Submodule (Alg k) (Alg k) := Submodule.span (Alg k) {f1}
+
+abbrev P1 (k : Type*) [Field k] [CharP k 2] := ↥(P1Sub (k := k))
+abbrev P2 (k : Type*) [Field k] [CharP k 2] := ↥(P2Sub (k := k))
+
+lemma mem_P1Sub_iff {x : Alg k} : x ∈ P1Sub ↔ x * e1 = x := by
+  constructor
+  · intro hx
+    rw [P1Sub, Submodule.mem_span_singleton] at hx
+    obtain ⟨a, rfl⟩ := hx
+    change (a * e1) * e1 = a * e1
+    rw [mul_assoc, e1_mul_e1]
+  · intro hx
+    rw [P1Sub, Submodule.mem_span_singleton]
+    exact ⟨x, hx⟩
+
+lemma mem_P2Sub_iff {x : Alg k} : x ∈ P2Sub ↔ x * f1 = x := by
+  constructor
+  · intro hx
+    rw [P2Sub, Submodule.mem_span_singleton] at hx
+    obtain ⟨a, rfl⟩ := hx
+    change (a * f1) * f1 = a * f1
+    rw [mul_assoc, f1_mul_f1]
+  · intro hx
+    rw [P2Sub, Submodule.mem_span_singleton]
+    exact ⟨x, hx⟩
+
+lemma e1_mem_P1Sub : (e1 : Alg k) ∈ P1Sub := mem_P1Sub_iff.mpr e1_mul_e1
+lemma f1_mem_P2Sub : (f1 : Alg k) ∈ P2Sub := mem_P2Sub_iff.mpr f1_mul_f1
+
+noncomputable def algEquivProd : Alg k ≃ₗ[Alg k] P1 k × P2 k × P2 k where
+  toFun a :=
+    (⟨a * e1, mem_P1Sub_iff.mpr (by rw [mul_assoc, e1_mul_e1])⟩,
+     ⟨a * f1, mem_P2Sub_iff.mpr (by rw [mul_assoc, f1_mul_f1])⟩,
+     ⟨a * vA, mem_P2Sub_iff.mpr (by rw [mul_assoc, vA_mul_f1])⟩)
+  invFun p := p.1.1 + p.2.1.1 + p.2.2.1 * uA
+  left_inv a := by
+    simp only
+    calc a * e1 + a * f1 + a * vA * uA
+        = a * e1 + a * f1 + a * (vA * uA) := by rw [mul_assoc]
+      _ = a * (e1 + f1 + f2) := by rw [vA_mul_uA, mul_add, mul_add]
+      _ = a := by rw [e1_add_f1_add_f2, mul_one]
+  right_inv p := by
+    rcases p with ⟨⟨x, hx⟩, ⟨y, hy⟩, ⟨z, hz⟩⟩
+    rw [mem_P1Sub_iff] at hx
+    rw [mem_P2Sub_iff] at hy hz
+    ext
+    · simp only [add_mul, hx, mul_assoc, uA_mul_e1, mul_zero, add_zero]
+      rw [← hy, mul_assoc, f1_mul_e1, mul_zero, add_zero]
+    · simp only [add_mul, hy, mul_assoc, uA_mul_f1, mul_zero, add_zero]
+      rw [← hx, mul_assoc, e1_mul_f1, mul_zero, zero_add]
+    · simp only [add_mul, mul_assoc, uA_mul_vA, hz]
+      rw [← hx, ← hy, mul_assoc, mul_assoc, e1_mul_vA, f1_mul_vA, mul_zero, mul_zero,
+        zero_add, zero_add]
+  map_add' a b := by ext <;> simp [add_mul]
+  map_smul' r a := by ext <;> simp [smul_eq_mul, mul_assoc]
+
+lemma projective_P1 : Module.Projective (Alg k) (P1 k) := by
+  refine Module.Projective.of_split
+    (P1Sub.subtype)
+    ({ toFun := fun a => ⟨a * e1, mem_P1Sub_iff.mpr (by rw [mul_assoc, e1_mul_e1])⟩
+       map_add' := fun a b => by ext; simp [add_mul]
+       map_smul' := fun r a => by ext; simp [smul_eq_mul, mul_assoc] } : Alg k →ₗ[Alg k] P1 k)
+    ?_
+  apply LinearMap.ext
+  rintro ⟨x, hx⟩
+  apply Subtype.ext
+  exact mem_P1Sub_iff.mp hx
+
+lemma projective_P2 : Module.Projective (Alg k) (P2 k) := by
+  refine Module.Projective.of_split
+    (P2Sub.subtype)
+    ({ toFun := fun a => ⟨a * f1, mem_P2Sub_iff.mpr (by rw [mul_assoc, f1_mul_f1])⟩
+       map_add' := fun a b => by ext; simp [add_mul]
+       map_smul' := fun r a => by ext; simp [smul_eq_mul, mul_assoc] } : Alg k →ₗ[Alg k] P2 k)
+    ?_
+  apply LinearMap.ext
+  rintro ⟨x, hx⟩
+  apply Subtype.ext
+  exact mem_P2Sub_iff.mp hx
+
+-- Section 7: Socle submodules T1, T2
+
+noncomputable def T1Sub : Submodule (Alg k) (Alg k) := Submodule.span (Alg k) {t1}
+noncomputable def T2Sub : Submodule (Alg k) (Alg k) := Submodule.span (Alg k) {t20, t21}
+
+lemma single_mul_t1 (g : G) : MonoidAlgebra.single g (1 : k) * t1 = t1 := by
+  rw [← permOfFin_finOfPerm g, ← lift_bvSingle, t1, ← lift_mul]
+  have hdec : ∀ i : Fin 24, bvMul (bvSingle i) bvT1 = bvT1 := by decide
+  exact congrArg (lift (k := k)) (hdec (finOfPerm g))
+
+lemma mul_t1 (a : Alg k) : a * t1 = phi1 a • t1 := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g =>
+    change MonoidAlgebra.single g 1 * t1 = phi1 (MonoidAlgebra.single g 1) • t1
+    rw [single_mul_t1, phi1_single, one_smul]
+  | add a b ha hb => rw [add_mul, ha, hb, map_add, add_smul]
+  | smul c a ha => rw [smul_mul_assoc, ha, phi1_smul, mul_smul]
+
+set_option maxRecDepth 2000 in
+lemma single_mul_t20 (g : G) :
+    MonoidAlgebra.single g (1 : k) * t20 =
+      (rho (k := k) g 0 0) • t20 + (rho (k := k) g 1 0) • t21 := by
+  rw [← permOfFin_finOfPerm g, ← lift_bvSingle, t20, t21, ← lift_mul]
+  have hdec : ∀ i : Fin 24,
+      bvMul (bvSingle i) bvT20 =
+        (if (mat2Bool i).1 then bvT20 else BitVec.ofNat 24 0) ^^^
+        (if (mat2Bool i).2.2.1 then bvT21 else BitVec.ofNat 24 0) := by
+    decide
+  rw [hdec (finOfPerm g), lift_xor]
+  simp only [rho, MonoidHom.coe_mk, OneHom.coe_mk, finOfPerm_permOfFin, mat2OfBool]
+  cases (mat2Bool (finOfPerm g)).1 <;> cases (mat2Bool (finOfPerm g)).2.2.1 <;>
+    simp [lift_zero]
+
+set_option maxRecDepth 2000 in
+lemma single_mul_t21 (g : G) :
+    MonoidAlgebra.single g (1 : k) * t21 =
+      (rho (k := k) g 0 1) • t20 + (rho (k := k) g 1 1) • t21 := by
+  rw [← permOfFin_finOfPerm g, ← lift_bvSingle, t20, t21, ← lift_mul]
+  have hdec : ∀ i : Fin 24,
+      bvMul (bvSingle i) bvT21 =
+        (if (mat2Bool i).2.1 then bvT20 else BitVec.ofNat 24 0) ^^^
+        (if (mat2Bool i).2.2.2 then bvT21 else BitVec.ofNat 24 0) := by
+    decide
+  rw [hdec (finOfPerm g), lift_xor]
+  simp only [rho, MonoidHom.coe_mk, OneHom.coe_mk, finOfPerm_permOfFin, mat2OfBool]
+  cases (mat2Bool (finOfPerm g)).2.1 <;> cases (mat2Bool (finOfPerm g)).2.2.2 <;>
+    simp [lift_zero]
+
+lemma mul_t20 (a : Alg k) : a * t20 = (phi2 a 0 0) • t20 + (phi2 a 1 0) • t21 := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g =>
+    change MonoidAlgebra.single g 1 * t20 =
+      (phi2 (MonoidAlgebra.single g 1) 0 0) • t20 + (phi2 (MonoidAlgebra.single g 1) 1 0) • t21
+    simp [single_mul_t20, phi2_single]
+  | add a b ha hb => rw [add_mul, ha, hb, map_add]; simp [add_smul]; abel
+  | smul c a ha => rw [smul_mul_assoc, ha, phi2_smul]; simp [smul_add, mul_smul]
+
+lemma mul_t21 (a : Alg k) : a * t21 = (phi2 a 0 1) • t20 + (phi2 a 1 1) • t21 := by
+  induction a using MonoidAlgebra.induction_on with
+  | of g =>
+    change MonoidAlgebra.single g 1 * t21 =
+      (phi2 (MonoidAlgebra.single g 1) 0 1) • t20 + (phi2 (MonoidAlgebra.single g 1) 1 1) • t21
+    simp [single_mul_t21, phi2_single]
+  | add a b ha hb => rw [add_mul, ha, hb, map_add]; simp [add_smul]; abel
+  | smul c a ha => rw [smul_mul_assoc, ha, phi2_smul]; simp [smul_add, mul_smul]
+
+lemma t20_ne_zero : (t20 : Alg k) ≠ 0 := by
+  rw [t20, ← lift_zero]; exact lift_injective.ne (by decide)
+
+noncomputable def s1ToT1 : S1 k →ₗ[Alg k] T1Sub (k := k) where
+  toFun x := ⟨x.val • t1, Submodule.smul_of_tower_mem T1Sub x.val (Submodule.subset_span rfl)⟩
+  map_add' x y := by
+    apply Subtype.ext
+    simp only [S1_add_val, add_smul, Submodule.coe_add]
+  map_smul' a x := by
+    apply Subtype.ext
+    change (phi1 a * x.val) • t1 = a * (x.val • t1)
+    rw [mul_smul_comm, mul_t1, smul_smul, mul_comm]
+
+lemma s1ToT1_bijective : Function.Bijective (s1ToT1 (k := k)) := by
+  constructor
+  · intro x y hxy
+    have h := congrArg Subtype.val hxy
+    simp only [s1ToT1, LinearMap.coe_mk, AddHom.coe_mk] at h
+    have h0 : (x.val - y.val) • (t1 : Alg k) = 0 := by rw [sub_smul, h, sub_self]
+    rcases smul_eq_zero.mp h0 with hxy' | ht
+    · cases x; cases y; exact congrArg S1.mk (sub_eq_zero.mp hxy')
+    · exact absurd ht t1_ne_zero
+  · rintro ⟨y, hy⟩
+    rw [T1Sub, Submodule.mem_span_singleton] at hy
+    obtain ⟨a, rfl⟩ := hy
+    refine ⟨⟨phi1 a⟩, ?_⟩
+    apply Subtype.ext
+    change phi1 a • t1 = a * t1
+    exact (mul_t1 a).symm
+
+noncomputable def t1EquivS1 : T1Sub (k := k) ≃ₗ[Alg k] S1 k :=
+  (LinearEquiv.ofBijective s1ToT1 s1ToT1_bijective).symm
+
+noncomputable def s2ToT2 : S2 k →ₗ[Alg k] T2Sub (k := k) where
+  toFun x :=
+    ⟨x.val 0 • t20 + x.val 1 • t21,
+     T2Sub.add_mem (Submodule.smul_of_tower_mem T2Sub (x.val 0) (Submodule.subset_span (by simp)))
+       (Submodule.smul_of_tower_mem T2Sub (x.val 1) (Submodule.subset_span (by simp)))⟩
+  map_add' x y := by
+    apply Subtype.ext
+    simp only [S2_add_val, Pi.add_apply, add_smul, Submodule.coe_add]
+    abel
+  map_smul' a x := by
+    apply Subtype.ext
+    change (Matrix.mulVec (phi2 a) x.val 0) • t20 + (Matrix.mulVec (phi2 a) x.val 1) • t21 =
+      a * (x.val 0 • t20 + x.val 1 • t21)
+    rw [mul_add, mul_smul_comm, mul_smul_comm, mul_t20, mul_t21]
+    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, smul_add, add_smul, smul_smul]
+    have h0 : x.val 0 * phi2 a 0 0 = phi2 a 0 0 * x.val 0 := mul_comm _ _
+    have h1 : x.val 0 * phi2 a 1 0 = phi2 a 1 0 * x.val 0 := mul_comm _ _
+    have h2 : x.val 1 * phi2 a 0 1 = phi2 a 0 1 * x.val 1 := mul_comm _ _
+    have h3 : x.val 1 * phi2 a 1 1 = phi2 a 1 1 * x.val 1 := mul_comm _ _
+    rw [h0, h1, h2, h3]
+    abel
+
+lemma s2ToT2_bijective : Function.Bijective (s2ToT2 (k := k)) := by
+  have : IsSimpleModule (Alg k) (S2 k) := isSimpleModule_S2
+  constructor
+  · rw [← LinearMap.ker_eq_bot]
+    rcases eq_bot_or_eq_top (LinearMap.ker (s2ToT2 (k := k))) with h | h
+    · exact h
+    · exfalso
+      have hmem : (⟨![1, 0]⟩ : S2 k) ∈ LinearMap.ker (s2ToT2 (k := k)) := h ▸ Submodule.mem_top
+      rw [LinearMap.mem_ker] at hmem
+      have hv := congrArg Subtype.val hmem
+      simp [s2ToT2] at hv
+      exact t20_ne_zero (k := k) hv
+  · rintro ⟨y, hy⟩
+    induction hy using Submodule.span_induction with
+    | mem z hz =>
+      rcases hz with rfl | rfl
+      · exact ⟨⟨![1, 0]⟩, by apply Subtype.ext; simp [s2ToT2]⟩
+      · exact ⟨⟨![0, 1]⟩, by apply Subtype.ext; simp [s2ToT2]⟩
+    | zero => exact ⟨0, map_zero _⟩
+    | add u v _ _ hu hv =>
+      obtain ⟨xu, hxu⟩ := hu
+      obtain ⟨xv, hxv⟩ := hv
+      exact ⟨xu + xv, by rw [map_add, hxu, hxv]; rfl⟩
+    | smul a u _ hu =>
+      obtain ⟨xu, hxu⟩ := hu
+      exact ⟨a • xu, by rw [map_smul, hxu]; rfl⟩
+
+noncomputable def t2EquivS2 : T2Sub (k := k) ≃ₗ[Alg k] S2 k :=
+  (LinearEquiv.ofBijective s2ToT2 s2ToT2_bijective).symm
+
+-- Prove socle(A) ∩ P1 ≤ T1 and socle(A) ∩ P2 ≤ T2
+def s3FinList : List (Fin 24) := [0, 2, 6, 8, 12, 14]
+
+lemma mem_V4_eq_of_ann {y : Alg k} (h0 : g0 * y = 0) (h1 : g1 * y = 0) (h2 : g2 * y = 0) :
+    y = sigV4 * (s3FinList.map (fun j => y.coeff (permOfFin j) • MonoidAlgebra.single (permOfFin j) 1)).sum := by
+  have hv : ∀ (v : Fin 24), (v = ⟨0, by decide⟩ ∨ v = ⟨7, by decide⟩ ∨
+      v = ⟨16, by decide⟩ ∨ v = ⟨23, by decide⟩) →
+      MonoidAlgebra.single (permOfFin v) (1 : k) * y = y := by
+    intro v hv
+    rcases hv with rfl | rfl | rfl | rfl
+    · have h0' : permOfFin ⟨0, by decide⟩ = 1 := by decide
+      rw [h0']; change 1 * y = y; rw [one_mul]
+    · have hg : (g0 : Alg k) = 1 + MonoidAlgebra.single (permOfFin ⟨7, by decide⟩) 1 := by
+        simpa [g0, lift_xor, lift_one, lift_bvSingle] using
+          congrArg (lift (k := k)) (by decide : bvG0 = bvOne ^^^ bvSingle ⟨7, by decide⟩)
+      rw [hg, add_mul, one_mul] at h0
+      have := congrArg (fun z => z + y) h0
+      simp only [zero_add, add_comm y _, add_assoc, add_self_eq_zero_A, add_zero] at this
+      exact this
+    · have hg : (g1 : Alg k) = 1 + MonoidAlgebra.single (permOfFin ⟨16, by decide⟩) 1 := by
+        simpa [g1, lift_xor, lift_one, lift_bvSingle] using
+          congrArg (lift (k := k)) (by decide : bvG1 = bvOne ^^^ bvSingle ⟨16, by decide⟩)
+      rw [hg, add_mul, one_mul] at h1
+      have := congrArg (fun z => z + y) h1
+      simp only [zero_add, add_comm y _, add_assoc, add_self_eq_zero_A, add_zero] at this
+      exact this
+    · have hg : (g2 : Alg k) = 1 + MonoidAlgebra.single (permOfFin ⟨23, by decide⟩) 1 := by
+        simpa [g2, lift_xor, lift_one, lift_bvSingle] using
+          congrArg (lift (k := k)) (by decide : bvG2 = bvOne ^^^ bvSingle ⟨23, by decide⟩)
+      rw [hg, add_mul, one_mul] at h2
+      have := congrArg (fun z => z + y) h2
+      simp only [zero_add, add_comm y _, add_assoc, add_self_eq_zero_A, add_zero] at this
+      exact this
+  have hys : ∀ (i : Fin 24), y.coeff (permOfFin i) = y.coeff (permOfFin (s3Part i)) := by
+    intro i
+    have hdecomp : permOfFin i = permOfFin (s3Part i) ∨
+        permOfFin i = permOfFin ⟨7, by decide⟩ * permOfFin (s3Part i) ∨
+        permOfFin i = permOfFin ⟨16, by decide⟩ * permOfFin (s3Part i) ∨
+        permOfFin i = permOfFin ⟨23, by decide⟩ * permOfFin (s3Part i) := by
+      revert i; decide
+    have hcoeff : ∀ (v : Fin 24) (g : G),
+        (MonoidAlgebra.single (permOfFin v) (1 : k) * y).coeff (permOfFin v * g) = y.coeff g := by
+      intro v g
+      rw [MonoidAlgebra.coeff_single_mul_apply]
+      simp
+    rcases hdecomp with h | h | h | h
+    · rw [h]
+    · conv_lhs => rw [h, ← hv ⟨7, by decide⟩ (Or.inr (Or.inl rfl)), hcoeff]
+    · conv_lhs => rw [h, ← hv ⟨16, by decide⟩ (Or.inr (Or.inr (Or.inl rfl))), hcoeff]
+    · conv_lhs => rw [h, ← hv ⟨23, by decide⟩ (Or.inr (Or.inr (Or.inr rfl))), hcoeff]
+  ext g
+  rw [← permOfFin_finOfPerm g]
+  have hrhs : ∀ (i : Fin 24),
+      ((sigV4 : Alg k) * (s3FinList.map (fun j => y.coeff (permOfFin j) • MonoidAlgebra.single (permOfFin j) (1 : k))).sum).coeff
+        (permOfFin i) = y.coeff (permOfFin (s3Part i)) := by
+    intro i
+    simp only [s3FinList, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+      mul_add, mul_smul_comm, MonoidAlgebra.coeff_add, Finsupp.add_apply,
+      MonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+    simp only [sigV4, ← lift_bvSingle, ← lift_mul]
+    have hlift : ∀ (v : BitVec 24), (lift (k := k) v).coeff (permOfFin i) = if v.getLsbD i.1 then 1 else 0 :=
+      fun v => lift_apply v i
+    rw [hlift, hlift, hlift, hlift, hlift, hlift]
+    have h0' : (bvMul bvSigV4 (bvSingle (0 : Fin 24))).getLsbD i.1 = decide (s3Part i = 0) :=
+      (by decide : ∀ j : Fin 24, (bvMul bvSigV4 (bvSingle (0 : Fin 24))).getLsbD j.1 = decide (s3Part j = 0)) i
+    have h2' : (bvMul bvSigV4 (bvSingle (2 : Fin 24))).getLsbD i.1 = decide (s3Part i = 2) :=
+      (by decide : ∀ j : Fin 24, (bvMul bvSigV4 (bvSingle (2 : Fin 24))).getLsbD j.1 = decide (s3Part j = 2)) i
+    have h6' : (bvMul bvSigV4 (bvSingle (6 : Fin 24))).getLsbD i.1 = decide (s3Part i = 6) :=
+      (by decide : ∀ j : Fin 24, (bvMul bvSigV4 (bvSingle (6 : Fin 24))).getLsbD j.1 = decide (s3Part j = 6)) i
+    have h8' : (bvMul bvSigV4 (bvSingle (8 : Fin 24))).getLsbD i.1 = decide (s3Part i = 8) :=
+      (by decide : ∀ j : Fin 24, (bvMul bvSigV4 (bvSingle (8 : Fin 24))).getLsbD j.1 = decide (s3Part j = 8)) i
+    have h12' : (bvMul bvSigV4 (bvSingle (12 : Fin 24))).getLsbD i.1 = decide (s3Part i = 12) :=
+      (by decide : ∀ j : Fin 24, (bvMul bvSigV4 (bvSingle (12 : Fin 24))).getLsbD j.1 = decide (s3Part j = 12)) i
+    have h14' : (bvMul bvSigV4 (bvSingle (14 : Fin 24))).getLsbD i.1 = decide (s3Part i = 14) :=
+      (by decide : ∀ j : Fin 24, (bvMul bvSigV4 (bvSingle (14 : Fin 24))).getLsbD j.1 = decide (s3Part j = 14)) i
+    rw [h0', h2', h6', h8', h12', h14']
+    have hcases : s3Part i = 0 ∨ s3Part i = 2 ∨ s3Part i = 6 ∨
+        s3Part i = 8 ∨ s3Part i = 12 ∨ s3Part i = 14 :=
+      (by decide : ∀ j : Fin 24, s3Part j = 0 ∨ s3Part j = 2 ∨ s3Part j = 6 ∨
+        s3Part j = 8 ∨ s3Part j = 12 ∨ s3Part j = 14) i
+    rcases hcases with h | h | h | h | h | h <;> rw [h] <;> simp
+  rw [hrhs, hys]
+
+set_option maxRecDepth 2000 in
+lemma soc_P1_le_T1 {y : Alg k} (hy : y * e1 = y) (hJ : ∀ x ∈ J0, x * y = 0) :
+    y ∈ T1Sub := by
+  have hy_eq := mem_V4_eq_of_ann (hJ g0 g0_mem_J0) (hJ g1 g1_mem_J0) (hJ g2 g2_mem_J0)
+  have hmul : y = sigV4 * ((s3FinList.map (fun j =>
+      y.coeff (permOfFin j) • (MonoidAlgebra.single (permOfFin j) 1 * e1))).sum) := by
+    conv_lhs => rw [← hy, hy_eq, mul_assoc]
+    congr 1
+    simp only [s3FinList, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+      add_mul, smul_mul_assoc]
+  have h0 : MonoidAlgebra.single (permOfFin (0 : Fin 24)) (1 : k) * e1 = e1 := by
+    simpa [e1, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (0 : Fin 24)) bvE1 = bvE1)
+  have h2 : MonoidAlgebra.single (permOfFin (2 : Fin 24)) (1 : k) * e1 = e1 + s3 := by
+    simpa [e1, s3, lift_bvSingle, lift_mul, lift_xor] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (2 : Fin 24)) bvE1 = bvE1 ^^^ bvS3)
+  have h6 : MonoidAlgebra.single (permOfFin (6 : Fin 24)) (1 : k) * e1 = e1 + s3 := by
+    simpa [e1, s3, lift_bvSingle, lift_mul, lift_xor] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (6 : Fin 24)) bvE1 = bvE1 ^^^ bvS3)
+  have h8 : MonoidAlgebra.single (permOfFin (8 : Fin 24)) (1 : k) * e1 = e1 := by
+    simpa [e1, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (8 : Fin 24)) bvE1 = bvE1)
+  have h12 : MonoidAlgebra.single (permOfFin (12 : Fin 24)) (1 : k) * e1 = e1 := by
+    simpa [e1, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (12 : Fin 24)) bvE1 = bvE1)
+  have h14 : MonoidAlgebra.single (permOfFin (14 : Fin 24)) (1 : k) * e1 = e1 + s3 := by
+    simpa [e1, s3, lift_bvSingle, lift_mul, lift_xor] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (14 : Fin 24)) bvE1 = bvE1 ^^^ bvS3)
+  simp only [s3FinList, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+    h0, h2, h6, h8, h12, h14] at hmul
+  set c1 : k := y.coeff (permOfFin 0) + y.coeff (permOfFin 2) +
+    y.coeff (permOfFin 6) + y.coeff (permOfFin 8) +
+    y.coeff (permOfFin 12) + y.coeff (permOfFin 14)
+  set c2 : k := y.coeff (permOfFin 2) + y.coeff (permOfFin 6) +
+    y.coeff (permOfFin 14)
+  have hy_lin : y = c1 • (sigV4 * e1) + c2 • t1 := by
+    conv_lhs => rw [hmul]
+    have ht1 : (sigV4 : Alg k) * s3 = t1 := by
+      simp [sigV4, s3, t1, bvT1, lift_mul]
+    rw [← ht1]
+    simp only [smul_add, add_smul, mul_add, mul_smul_comm, c1, c2]
+    abel
+  have hs3y : s3 * y = 0 := hJ s3 s3_mem_J0
+  rw [hy_lin, mul_add, mul_smul_comm, mul_smul_comm] at hs3y
+  have hs3_sig_e1 : (s3 : Alg k) * (sigV4 * e1) = t1 := by
+    simpa [s3, sigV4, e1, t1, bvT1, lift_mul] using
+      congrArg (lift (k := k)) (by decide : bvMul bvS3 (bvMul bvSigV4 bvE1) = bvT1)
+  have hs3_t1 : (s3 : Alg k) * t1 = 0 := by
+    simpa [s3, t1, bvT1, lift_mul, lift_zero] using
+      congrArg (lift (k := k)) (by decide : bvMul bvS3 bvT1 = BitVec.ofNat 24 0)
+  rw [hs3_sig_e1, hs3_t1, smul_zero, add_zero] at hs3y
+  have hc1 : c1 = 0 := (smul_eq_zero.mp hs3y).resolve_right t1_ne_zero
+  rw [hy_lin, hc1, zero_smul, zero_add]
+  exact Submodule.smul_of_tower_mem T1Sub c2 (Submodule.subset_span rfl)
+
+lemma soc_P2_le_T2 {y : Alg k} (hy : y * f1 = y) (hJ : ∀ x ∈ J0, x * y = 0) :
+    y ∈ T2Sub := by
+  have hy_eq := mem_V4_eq_of_ann (hJ g0 g0_mem_J0) (hJ g1 g1_mem_J0) (hJ g2 g2_mem_J0)
+  have hmul : y = sigV4 * ((s3FinList.map (fun j =>
+      y.coeff (permOfFin j) • (MonoidAlgebra.single (permOfFin j) 1 * f1))).sum) := by
+    conv_lhs => rw [← hy, hy_eq, mul_assoc]
+    congr 1
+    simp only [s3FinList, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+      add_mul, smul_mul_assoc]
+  have h0 : MonoidAlgebra.single (permOfFin (0 : Fin 24)) (1 : k) * f1 = f1 := by
+    simpa [f1, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (0 : Fin 24)) bvF1 = bvF1)
+  have h2 : MonoidAlgebra.single (permOfFin (2 : Fin 24)) (1 : k) * f1 = vA := by
+    simpa [f1, vA, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (2 : Fin 24)) bvF1 = bvV)
+  have h6 : MonoidAlgebra.single (permOfFin (6 : Fin 24)) (1 : k) * f1 = f1 + vA := by
+    simpa [f1, vA, lift_bvSingle, lift_mul, lift_xor] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (6 : Fin 24)) bvF1 = bvF1 ^^^ bvV)
+  have h8 : MonoidAlgebra.single (permOfFin (8 : Fin 24)) (1 : k) * f1 = vA := by
+    simpa [f1, vA, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (8 : Fin 24)) bvF1 = bvV)
+  have h12 : MonoidAlgebra.single (permOfFin (12 : Fin 24)) (1 : k) * f1 = f1 + vA := by
+    simpa [f1, vA, lift_bvSingle, lift_mul, lift_xor] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (12 : Fin 24)) bvF1 = bvF1 ^^^ bvV)
+  have h14 : MonoidAlgebra.single (permOfFin (14 : Fin 24)) (1 : k) * f1 = f1 := by
+    simpa [f1, lift_bvSingle, lift_mul] using congrArg (lift (k := k)) (by decide : bvMul (bvSingle (14 : Fin 24)) bvF1 = bvF1)
+  simp only [s3FinList, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+    h0, h2, h6, h8, h12, h14] at hmul
+  set c0 : k := y.coeff (permOfFin 0) + y.coeff (permOfFin 6) +
+    y.coeff (permOfFin 12) + y.coeff (permOfFin 14)
+  set c1 : k := y.coeff (permOfFin 2) + y.coeff (permOfFin 6) +
+    y.coeff (permOfFin 8) + y.coeff (permOfFin 12)
+  have hy_lin : y = c0 • t20 + c1 • t21 := by
+    conv_lhs => rw [hmul]
+    have ht20 : (sigV4 : Alg k) * f1 = t20 := by simp [sigV4, f1, t20, bvT20, lift_mul]
+    have ht21 : (sigV4 : Alg k) * vA = t21 := by simp [sigV4, vA, t21, bvT21, lift_mul]
+    simp only [smul_add, add_smul, mul_add, mul_smul_comm, ht20, ht21, c0, c1]
+    abel
+  rw [hy_lin]
+  exact T2Sub.add_mem
+    (Submodule.smul_of_tower_mem T2Sub c0 (Submodule.subset_span (by simp)))
+    (Submodule.smul_of_tower_mem T2Sub c1 (Submodule.subset_span (by simp)))
+
+-- Section 8: Loewy layer surjections, dimension squeeze, and isomorphisms
+
+lemma jacobson_pow_mul_right (r : ℕ) {x : Alg k} (hx : x ∈ Ring.jacobson (Alg k) ^ r) (a : Alg k) :
+    x * a ∈ Ring.jacobson (Alg k) ^ r := by
+  have _ := CharP.cast_eq_zero k 2
+  induction r generalizing x with
+  | zero =>
+    rw [Submodule.pow_zero, Ideal.one_eq_top]
+    exact Submodule.mem_top
+  | succ r ih =>
+    rw [Submodule.pow_succ] at hx ⊢
+    have hle : Ring.jacobson (Alg k) ^ r * Ring.jacobson (Alg k) ≤
+        Submodule.comap (LinearMap.mulRight (Alg k) a)
+          (Ring.jacobson (Alg k) ^ r * Ring.jacobson (Alg k)) := by
+      refine Submodule.mul_le.mpr fun u hu v hv => ?_
+      change (u * v) * a ∈ Ring.jacobson (Alg k) ^ r * Ring.jacobson (Alg k)
+      rw [mul_assoc]
+      exact Submodule.mul_mem_mul hu (Ideal.IsTwoSided.mul_mem_of_left a hv)
+    exact hle hx
+
+lemma jacobson_pow_mul_one (r : ℕ) :
+    Ring.jacobson (Alg k) ^ r * (1 : Ideal (Alg k)) = Ring.jacobson (Alg k) ^ r := by
+  refine le_antisymm ?_ ?_
+  · refine Submodule.mul_le.mpr fun a ha b _ => jacobson_pow_mul_right r ha b
+  · intro a ha
+    have h1 : (1 : Alg k) ∈ (1 : Ideal (Alg k)) := by rw [Ideal.one_eq_top]; exact Submodule.mem_top
+    simpa only [mul_one] using Submodule.mul_mem_mul ha h1
+
+lemma jacobson_pow_succ' (r : ℕ) :
+    Ring.jacobson (Alg k) ^ (r + 1) = Ring.jacobson (Alg k) * Ring.jacobson (Alg k) ^ r := by
+  induction r with
+  | zero =>
+    rw [Submodule.pow_zero, Submodule.pow_one]
+    have h := jacobson_pow_mul_one (k := k) 1
+    rw [Submodule.pow_one] at h
+    exact h.symm
+  | succ r ih =>
+    calc Ring.jacobson (Alg k) ^ (r + 1 + 1)
+        = Ring.jacobson (Alg k) ^ (r + 1) * Ring.jacobson (Alg k) := Submodule.pow_succ _
+      _ = (Ring.jacobson (Alg k) * Ring.jacobson (Alg k) ^ r) * Ring.jacobson (Alg k) := by rw [ih]
+      _ = Ring.jacobson (Alg k) * (Ring.jacobson (Alg k) ^ r * Ring.jacobson (Alg k)) := mul_assoc _ _ _
+      _ = Ring.jacobson (Alg k) * Ring.jacobson (Alg k) ^ (r + 1) := by rw [← Submodule.pow_succ]
+
+lemma jacobson_pow_add (m n : ℕ) :
+    Ring.jacobson (Alg k) ^ (m + n) = Ring.jacobson (Alg k) ^ m * Ring.jacobson (Alg k) ^ n := by
+  induction n with
+  | zero =>
+    rw [Nat.add_zero, Submodule.pow_zero, jacobson_pow_mul_one]
+  | succ n ih =>
+    rw [← Nat.add_assoc, Submodule.pow_succ, ih, mul_assoc, ← Submodule.pow_succ]
+
+lemma J_pow_smul_P_iff (e : Alg k) (he : e * e = e) (r : ℕ)
+    (P : Submodule (Alg k) (Alg k)) (hP : ∀ x : Alg k, x ∈ P ↔ x * e = x)
+    (x : P) :
+    x ∈ (Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P) ↔
+      x.1 ∈ Ring.jacobson (Alg k) ^ r := by
+  constructor
+  · intro hx
+    have hle : (Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P) ≤
+        Submodule.comap P.subtype (Ring.jacobson (Alg k) ^ r) := by
+      refine Submodule.smul_le.mpr fun a ha p _ => ?_
+      change a * p.1 ∈ Ring.jacobson (Alg k) ^ r
+      exact jacobson_pow_mul_right r ha p.1
+    exact hle hx
+  · intro hx
+    have hxe : x = x.1 • (⟨e, (hP e).mpr he⟩ : P) := by
+      apply Subtype.ext
+      exact ((hP x.1).mp x.2).symm
+    rw [hxe]
+    exact Submodule.smul_mem_smul hx Submodule.mem_top
+
+lemma surj_of_nonzero_to_simple {R : Type*} [Ring R] {M N : Type*}
+    [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N]
+    (hN : IsSimpleModule R N) (f : M →ₗ[R] N) (hf : ∃ x : M, f x ≠ 0) :
+    Function.Surjective f := by
+  have : IsSimpleModule R N := hN
+  rw [← LinearMap.range_eq_top]
+  rcases eq_bot_or_eq_top (LinearMap.range f) with h | h
+  · exfalso
+    obtain ⟨x, hx⟩ := hf
+    have hmem : f x ∈ LinearMap.range f := ⟨x, rfl⟩
+    rw [h] at hmem
+    exact hx hmem
+  · exact h
+
+lemma surj_prod_S1_S2 {M : Type*} [AddCommMonoid M] [Module (Alg k) M]
+    (f1 : M →ₗ[Alg k] S1 k) (f2 : M →ₗ[Alg k] S2 k)
+    (hf1 : Function.Surjective f1) (hf2 : Function.Surjective f2) :
+    Function.Surjective (f1.prod f2) := by
+  have : IsSimpleModule (Alg k) (S1 k) := isSimpleModule_S1
+  have : IsSimpleModule (Alg k) (S2 k) := isSimpleModule_S2
+  rw [← LinearMap.range_eq_top]
+  set R := LinearMap.range (f1.prod f2)
+  have h1 : ∀ y : S1 k, ∃ z : S2 k, (y, z) ∈ R := fun y => by
+    obtain ⟨m, rfl⟩ := hf1 y; exact ⟨f2 m, m, rfl⟩
+  have h2 : ∀ z : S2 k, ∃ y : S1 k, (y, z) ∈ R := fun z => by
+    obtain ⟨m, rfl⟩ := hf2 z; exact ⟨f1 m, m, rfl⟩
+  let K2 : Submodule (Alg k) (S2 k) :=
+    R.comap (LinearMap.inr (Alg k) (S1 k) (S2 k))
+  rcases eq_bot_or_eq_top K2 with hK2 | hK2
+  · exfalso
+    -- K2 = ⊥ means R is the graph of an A-linear surjection S1 → S2, impossible by finrank
+    have huniq : ∀ y : S1 k, ∃! z : S2 k, (y, z) ∈ R := fun y => by
+      obtain ⟨z, hz⟩ := h1 y
+      refine ⟨z, hz, fun z' hz' => ?_⟩
+      have hdiff : ((0 : S1 k), z' - z) ∈ R := by
+        have := R.sub_mem hz' hz
+        simpa using this
+      have hmem : z' - z ∈ K2 := hdiff
+      rw [hK2] at hmem
+      exact sub_eq_zero.mp hmem
+    let g : S1 k →ₗ[Alg k] S2 k :=
+      { toFun := fun y => Classical.choose (h1 y)
+        map_add' := fun y1 y2 => by
+          have ha := Classical.choose_spec (h1 y1)
+          have hb := Classical.choose_spec (h1 y2)
+          have hab := Classical.choose_spec (h1 (y1 + y2))
+          exact (huniq (y1 + y2)).unique hab (R.add_mem ha hb)
+        map_smul' := fun a y => by
+          have ha := Classical.choose_spec (h1 y)
+          have hsm := Classical.choose_spec (h1 (a • y))
+          exact (huniq (a • y)).unique hsm (R.smul_mem a ha) }
+    have hg_surj : Function.Surjective g := fun z => by
+      obtain ⟨y, hy⟩ := h2 z
+      exact ⟨y, (huniq y).unique (Classical.choose_spec (h1 y)) hy⟩
+    have : Module.Finite k (S1 k) := s1EquivK.symm.finiteDimensional
+    have hle : Module.finrank k (S2 k) ≤ Module.finrank k (S1 k) :=
+      LinearMap.finrank_le_finrank_of_surjective (f := g.restrictScalars k) hg_surj
+    rw [finrank_S1, finrank_S2] at hle
+    omega
+  · rw [eq_top_iff]
+    rintro ⟨y, z⟩ _
+    obtain ⟨z', hz'⟩ := h1 y
+    have hdiff : ((0 : S1 k), z - z') ∈ R := by
+      have : z - z' ∈ K2 := hK2 ▸ Submodule.mem_top
+      exact this
+    have hsum := R.add_mem hz' hdiff
+    simpa using hsum
+
+lemma descend_to_loewyLayer {P M : Type*} [AddCommGroup P] [Module (Alg k) P]
+    [AddCommGroup M] [Module (Alg k) M]
+    (hJ : ∀ a ∈ Ring.jacobson (Alg k), ∀ m : M, a • m = 0)
+    (r : ℕ)
+    (f : ↥((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)) →ₗ[Alg k] M)
+    (hf : Function.Surjective f) :
+    ∃ g : loewyLayer (Alg k) P r →ₗ[Alg k] M, Function.Surjective g := by
+  have hle : ((Ring.jacobson (Alg k) ^ (r + 1)) • (⊤ : Submodule (Alg k) P)).comap
+      ((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)).subtype ≤ LinearMap.ker f := by
+    intro x hx
+    rw [LinearMap.mem_ker]
+    rw [Submodule.mem_comap] at hx
+    have hpow : Ring.jacobson (Alg k) ^ (r + 1) =
+        Ring.jacobson (Alg k) * Ring.jacobson (Alg k) ^ r := jacobson_pow_succ' r
+    rw [hpow, Submodule.mul_smul] at hx
+    have hle2 : (Ring.jacobson (Alg k)) •
+        ((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)) ≤
+        Submodule.map ((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)).subtype
+          (LinearMap.ker f) := by
+      refine Submodule.smul_le.mpr fun a ha q hq => ?_
+      refine ⟨a • ⟨q, hq⟩, ?_, rfl⟩
+      rw [SetLike.mem_coe, LinearMap.mem_ker, map_smul]
+      exact hJ a ha (f ⟨q, hq⟩)
+    obtain ⟨y, hyker, hyx⟩ := hle2 hx
+    have hyeq : y = x := Subtype.ext hyx
+    rw [← hyeq]
+    exact hyker
+  refine ⟨Submodule.liftQ _ f hle, ?_⟩
+  intro m
+  obtain ⟨x, rfl⟩ := hf m
+  exact ⟨Submodule.Quotient.mk x, rfl⟩
+
+lemma jacobson_ann_S1 (a : Alg k) (ha : a ∈ Ring.jacobson (Alg k)) (m : S1 k) : a • m = 0 := by
+  have : IsSimpleModule (Alg k) (S1 k) := isSimpleModule_S1
+  exact Module.mem_annihilator.mp (IsSemisimpleModule.jacobson_le_annihilator (Alg k) (S1 k) ha) m
+
+lemma jacobson_ann_S2 (a : Alg k) (ha : a ∈ Ring.jacobson (Alg k)) (m : S2 k) : a • m = 0 := by
+  have : IsSimpleModule (Alg k) (S2 k) := isSimpleModule_S2
+  exact Module.mem_annihilator.mp (IsSemisimpleModule.jacobson_le_annihilator (Alg k) (S2 k) ha) m
+
+lemma jacobson_ann_S1xS2 (a : Alg k) (ha : a ∈ Ring.jacobson (Alg k)) (m : S1 k × S2 k) :
+    a • m = 0 :=
+  Prod.ext (jacobson_ann_S1 a ha m.1) (jacobson_ann_S2 a ha m.2)
+
+-- Right-multiplication map from J^r P to S1 (or S2) via w ∈ J^(3-r) e_j
+lemma mul_right_mem_T1 {r : ℕ} {x w : Alg k}
+    (hx : x ∈ Ring.jacobson (Alg k) ^ r)
+    (hw : w ∈ Ring.jacobson (Alg k) ^ (3 - r))
+    (hr : r ≤ 3) (hwe : w * e1 = w) : x * w ∈ T1Sub := by
+  have hxw : x * w ∈ Ring.jacobson (Alg k) ^ 3 := by
+    have hadd : r + (3 - r) = 3 := Nat.add_sub_cancel' hr
+    rw [← hadd, jacobson_pow_add]
+    exact Submodule.mul_mem_mul hx hw
+  refine soc_P1_le_T1 (by rw [mul_assoc, hwe]) fun a ha => ?_
+  rw [← jacobson_eq_J0] at ha
+  have h4 : a * (x * w) ∈ Ring.jacobson (Alg k) ^ 4 := by
+    rw [jacobson_pow_succ' 3]
+    exact Submodule.mul_mem_mul ha hxw
+  rw [jacobson_pow_four_eq_bot] at h4
+  exact h4
+
+lemma mul_right_mem_T2 {r : ℕ} {x w : Alg k}
+    (hx : x ∈ Ring.jacobson (Alg k) ^ r)
+    (hw : w ∈ Ring.jacobson (Alg k) ^ (3 - r))
+    (hr : r ≤ 3) (hwf : w * f1 = w) : x * w ∈ T2Sub := by
+  have hxw : x * w ∈ Ring.jacobson (Alg k) ^ 3 := by
+    have hadd : r + (3 - r) = 3 := Nat.add_sub_cancel' hr
+    rw [← hadd, jacobson_pow_add]
+    exact Submodule.mul_mem_mul hx hw
+  refine soc_P2_le_T2 (by rw [mul_assoc, hwf]) fun a ha => ?_
+  rw [← jacobson_eq_J0] at ha
+  have h4 : a * (x * w) ∈ Ring.jacobson (Alg k) ^ 4 := by
+    rw [jacobson_pow_succ' 3]
+    exact Submodule.mul_mem_mul ha hxw
+  rw [jacobson_pow_four_eq_bot] at h4
+  exact h4
+
+noncomputable def mkSurjToS1 (e : Alg k) (he : e * e = e)
+    (P : Submodule (Alg k) (Alg k)) (hP : ∀ x : Alg k, x ∈ P ↔ x * e = x)
+    (r : ℕ) (hr : r ≤ 3)
+    (w : Alg k) (hw : w ∈ Ring.jacobson (Alg k) ^ (3 - r)) (hwe : w * e1 = w)
+    (x0 : Alg k) (hx0P : x0 ∈ P) (hx0J : x0 ∈ Ring.jacobson (Alg k) ^ r)
+    (hne : x0 * w ≠ 0) :
+    { f : ↥((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)) →ₗ[Alg k] S1 k //
+      Function.Surjective f } := by
+  let f : ↥((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)) →ₗ[Alg k] S1 k :=
+    { toFun := fun x =>
+        t1EquivS1 ⟨x.1.1 * w, mul_right_mem_T1
+          ((J_pow_smul_P_iff e he r P hP x.1).mp x.2) hw hr hwe⟩
+      map_add' := fun x y => by
+        rw [← map_add]; congr 1; apply Subtype.ext; exact add_mul _ _ _
+      map_smul' := fun a x => by
+        rw [← map_smul]; congr 1; apply Subtype.ext; exact mul_assoc _ _ _ }
+  refine ⟨f, surj_of_nonzero_to_simple isSimpleModule_S1 f ?_⟩
+  refine ⟨⟨⟨x0, hx0P⟩, (J_pow_smul_P_iff e he r P hP ⟨x0, hx0P⟩).mpr hx0J⟩, ?_⟩
+  intro h0
+  have h1 := congrArg t1EquivS1.symm h0
+  simp only [f, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.symm_apply_apply, map_zero] at h1
+  exact hne (congrArg Subtype.val h1)
+
+noncomputable def mkSurjToS2 (e : Alg k) (he : e * e = e)
+    (P : Submodule (Alg k) (Alg k)) (hP : ∀ x : Alg k, x ∈ P ↔ x * e = x)
+    (r : ℕ) (hr : r ≤ 3)
+    (w : Alg k) (hw : w ∈ Ring.jacobson (Alg k) ^ (3 - r)) (hwf : w * f1 = w)
+    (x0 : Alg k) (hx0P : x0 ∈ P) (hx0J : x0 ∈ Ring.jacobson (Alg k) ^ r)
+    (hne : x0 * w ≠ 0) :
+    { f : ↥((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)) →ₗ[Alg k] S2 k //
+      Function.Surjective f } := by
+  let f : ↥((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)) →ₗ[Alg k] S2 k :=
+    { toFun := fun x =>
+        t2EquivS2 ⟨x.1.1 * w, mul_right_mem_T2
+          ((J_pow_smul_P_iff e he r P hP x.1).mp x.2) hw hr hwf⟩
+      map_add' := fun x y => by
+        rw [← map_add]; congr 1; apply Subtype.ext; exact add_mul _ _ _
+      map_smul' := fun a x => by
+        rw [← map_smul]; congr 1; apply Subtype.ext; exact mul_assoc _ _ _ }
+  refine ⟨f, surj_of_nonzero_to_simple isSimpleModule_S2 f ?_⟩
+  refine ⟨⟨⟨x0, hx0P⟩, (J_pow_smul_P_iff e he r P hP ⟨x0, hx0P⟩).mpr hx0J⟩, ?_⟩
+  intro h0
+  have h1 := congrArg t2EquivS2.symm h0
+  simp only [f, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.symm_apply_apply, map_zero] at h1
+  exact hne (congrArg Subtype.val h1)
+
+-- Special map for P2 layer 1 -> S2 using w212 = f1 * g0 * f1
+lemma J_P2_mul_w212_mem_T2 {x : Alg k} (hxJ : x ∈ Ring.jacobson (Alg k)) (hxP : x * f1 = x) :
+    x * w212 ∈ T2Sub := by
+  rw [jacobson_eq_J0] at hxJ
+  have hw_f1 : (f1 : Alg k) * w212 = w212 := by
+    simpa [f1, w212, bvW212, lift_mul] using
+      congrArg (lift (k := k)) (by decide : bvMul bvF1 bvW212 = bvW212)
+  rw [← hxP, mul_assoc, hw_f1]
+  clear hxP
+  induction hxJ using Submodule.span_induction with
+  | mem z hz =>
+    rcases hz with rfl | rfl | rfl | rfl
+    · have h : (g0 : Alg k) * w212 = t20 + t21 := by
+        simpa [g0, w212, bvW212, t20, t21, lift_mul, lift_xor] using
+          congrArg (lift (k := k)) (by decide : bvMul bvG0 bvW212 = bvT20 ^^^ bvT21)
+      rw [h]; exact T2Sub.add_mem (Submodule.subset_span (by simp)) (Submodule.subset_span (by simp))
+    · have h : (g1 : Alg k) * w212 = t20 := by
+        simpa [g1, w212, bvW212, t20, lift_mul] using
+          congrArg (lift (k := k)) (by decide : bvMul bvG1 bvW212 = bvT20)
+      rw [h]; exact Submodule.subset_span (by simp)
+    · have h : (g2 : Alg k) * w212 = t21 := by
+        simpa [g2, w212, bvW212, t21, lift_mul] using
+          congrArg (lift (k := k)) (by decide : bvMul bvG2 bvW212 = bvT21)
+      rw [h]; exact Submodule.subset_span (by simp)
+    · have h : (s3 : Alg k) * w212 = 0 := by
+        simpa [s3, w212, bvW212, lift_mul, lift_zero] using
+          congrArg (lift (k := k)) (by decide : bvMul bvS3 bvW212 = BitVec.ofNat 24 0)
+      rw [h]; exact zero_mem T2Sub
+  | zero => simp
+  | add u v _ _ hu hv => rw [add_mul]; exact T2Sub.add_mem hu hv
+  | smul r u _ hu => rw [smul_mul_assoc]; exact T2Sub.smul_mem r hu
+
+-- Construct all 8 Loewy layer surjections!
+
+lemma loewy_P1_0_surj : ∃ f : loewyLayer (Alg k) (P1 k) 0 →ₗ[Alg k] S1 k, Function.Surjective f := by
+  let f0 : ↥((Ring.jacobson (Alg k) ^ 0) • (⊤ : Submodule (Alg k) (P1 k))) →ₗ[Alg k] S1 k :=
+    { toFun := fun x => ⟨phi1 x.1.1⟩
+      map_add' := fun x y => by
+        cases x; cases y
+        exact congrArg S1.mk (by simp only [Submodule.coe_add, map_add]; exact (S1_add_val (k := k) _ _).symm)
+      map_smul' := fun a x => by
+        cases x
+        exact congrArg S1.mk (by simp only [SetLike.val_smul, smul_eq_mul, map_mul]; rfl) }
+  refine descend_to_loewyLayer jacobson_ann_S1 0 f0 (surj_of_nonzero_to_simple isSimpleModule_S1 f0 ?_)
+  refine ⟨⟨⟨e1, e1_mem_P1Sub⟩, ?_⟩, ?_⟩
+  · rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]; exact Submodule.mem_top
+  · intro h0
+    have h1 := congrArg S1.val h0
+    simp only [f0, LinearMap.coe_mk, AddHom.coe_mk, phi1_e1, S1_zero_val] at h1
+    exact one_ne_zero h1
+
+lemma loewy_P1_1_surj :
+    ∃ f : loewyLayer (Alg k) (P1 k) 1 →ₗ[Alg k] S1 k × S2 k, Function.Surjective f := by
+  have h1 := mkSurjToS1 (k := k) e1 e1_mul_e1 P1Sub (fun _ => mem_P1Sub_iff) 1 (by omega)
+    (g0 * g1 * e1)
+    (jacobson_pow_mul_right 2
+      (by rw [jacobson_eq_J0, show (2 : ℕ) = 1 + 1 from rfl, Submodule.pow_succ, Submodule.pow_one]
+          exact Submodule.mul_mem_mul g0_mem_J0 g1_mem_J0) e1)
+    (by rw [mul_assoc, e1_mul_e1])
+    (s3 * e1)
+    (mem_P1Sub_iff.mpr (by rw [mul_assoc, e1_mul_e1]))
+    (jacobson_pow_mul_right 1 (by rw [jacobson_eq_J0, Submodule.pow_one]; exact s3_mem_J0) e1)
+    (by
+      have h : bvMul (bvMul bvS3 bvE1) (bvMul (bvMul bvG0 bvG1) bvE1) ≠ BitVec.ofNat 24 0 := by decide
+      simpa [s3, e1, g0, g1, lift_mul, lift_zero] using (lift_injective (k := k)).ne h)
+  have h2 := mkSurjToS2 (k := k) e1 e1_mul_e1 P1Sub (fun _ => mem_P1Sub_iff) 1 (by omega)
+    (s3 * g0 * f1)
+    (jacobson_pow_mul_right 2
+      (by rw [jacobson_eq_J0, show (2 : ℕ) = 1 + 1 from rfl, Submodule.pow_succ, Submodule.pow_one]
+          exact Submodule.mul_mem_mul s3_mem_J0 g0_mem_J0) f1)
+    (by rw [mul_assoc, f1_mul_f1])
+    (g0 * e1)
+    (mem_P1Sub_iff.mpr (by rw [mul_assoc, e1_mul_e1]))
+    (jacobson_pow_mul_right 1 (by rw [jacobson_eq_J0, Submodule.pow_one]; exact g0_mem_J0) e1)
+    (by
+      have h : bvMul (bvMul bvG0 bvE1) (bvMul (bvMul bvS3 bvG0) bvF1) ≠ BitVec.ofNat 24 0 := by decide
+      simpa [s3, e1, f1, g0, lift_mul, lift_zero] using (lift_injective (k := k)).ne h)
+  exact descend_to_loewyLayer jacobson_ann_S1xS2 1 (h1.1.prod h2.1)
+    (surj_prod_S1_S2 h1.1 h2.1 h1.2 h2.2)
+
+set_option maxRecDepth 2000 in
+lemma loewy_P1_2_surj :
+    ∃ f : loewyLayer (Alg k) (P1 k) 2 →ₗ[Alg k] S1 k × S2 k, Function.Surjective f := by
+  have h1 := mkSurjToS1 (k := k) e1 e1_mul_e1 P1Sub (fun _ => mem_P1Sub_iff) 2 (by omega)
+    (s3 * e1)
+    (jacobson_pow_mul_right 1 (by rw [jacobson_eq_J0, Submodule.pow_one]; exact s3_mem_J0) e1)
+    (by rw [mul_assoc, e1_mul_e1])
+    (g0 * g1 * e1)
+    (mem_P1Sub_iff.mpr (by rw [mul_assoc, e1_mul_e1]))
+    (jacobson_pow_mul_right 2
+      (by rw [jacobson_eq_J0, show (2 : ℕ) = 1 + 1 from rfl, Submodule.pow_succ, Submodule.pow_one]
+          exact Submodule.mul_mem_mul g0_mem_J0 g1_mem_J0) e1)
+    (by
+      have h : bvMul (bvMul (bvMul bvG0 bvG1) bvE1) (bvMul bvS3 bvE1) ≠ BitVec.ofNat 24 0 := by decide
+      simpa [s3, e1, g0, g1, lift_mul, lift_zero] using (lift_injective (k := k)).ne h)
+  have h2 := mkSurjToS2 (k := k) e1 e1_mul_e1 P1Sub (fun _ => mem_P1Sub_iff) 2 (by omega)
+    (g0 * f1)
+    (jacobson_pow_mul_right 1 (by rw [jacobson_eq_J0, Submodule.pow_one]; exact g0_mem_J0) f1)
+    (by rw [mul_assoc, f1_mul_f1])
+    (g0 * s3 * e1)
+    (mem_P1Sub_iff.mpr (by rw [mul_assoc, e1_mul_e1]))
+    (jacobson_pow_mul_right 2
+      (by rw [jacobson_eq_J0, show (2 : ℕ) = 1 + 1 from rfl, Submodule.pow_succ, Submodule.pow_one]
+          exact Submodule.mul_mem_mul g0_mem_J0 s3_mem_J0) e1)
+    (by
+      have h : bvMul (bvMul (bvMul bvG0 bvS3) bvE1) (bvMul bvG0 bvF1) ≠ BitVec.ofNat 24 0 := by decide
+      simpa [s3, e1, f1, g0, lift_mul, lift_zero] using (lift_injective (k := k)).ne h)
+  exact descend_to_loewyLayer jacobson_ann_S1xS2 2 (h1.1.prod h2.1)
+    (surj_prod_S1_S2 h1.1 h2.1 h1.2 h2.2)
+
+lemma loewy_P1_3_surj :
+    ∃ f : loewyLayer (Alg k) (P1 k) 3 →ₗ[Alg k] S1 k, Function.Surjective f := by
+  have h1 := mkSurjToS1 (k := k) e1 e1_mul_e1 P1Sub (fun _ => mem_P1Sub_iff) 3 (by omega)
+    e1
+    (by rw [show 3 - 3 = 0 from rfl, Submodule.pow_zero, Ideal.one_eq_top]; exact Submodule.mem_top)
+    e1_mul_e1
+    (t1 * e1)
+    (mem_P1Sub_iff.mpr (by rw [mul_assoc, e1_mul_e1]))
+    (jacobson_pow_mul_right 3 (by rw [jacobson_eq_J0]; exact t1_mem_J0_pow_three) e1)
+    (by
+      have h : bvMul (bvMul bvT1 bvE1) bvE1 ≠ BitVec.ofNat 24 0 := by decide
+      simpa [t1, e1, lift_mul, lift_zero] using (lift_injective (k := k)).ne h)
+  exact descend_to_loewyLayer jacobson_ann_S1 3 h1.1 h1.2
+
+lemma loewy_P2_0_surj : ∃ f : loewyLayer (Alg k) (P2 k) 0 →ₗ[Alg k] S2 k, Function.Surjective f := by
+  let f0 : ↥((Ring.jacobson (Alg k) ^ 0) • (⊤ : Submodule (Alg k) (P2 k))) →ₗ[Alg k] S2 k :=
+    { toFun := fun x => ⟨Matrix.mulVec (phi2 x.1.1) ![1, 0]⟩
+      map_add' := fun x y => by
+        cases x; cases y
+        exact congrArg S2.mk (by simp only [Submodule.coe_add, map_add, Matrix.add_mulVec]; exact (S2_add_val (k := k) ⟨_⟩ ⟨_⟩).symm)
+      map_smul' := fun a x => by
+        cases x
+        exact congrArg S2.mk (by simp only [SetLike.val_smul, smul_eq_mul, map_mul, Matrix.mulVec_mulVec]; rfl) }
+  refine descend_to_loewyLayer jacobson_ann_S2 0 f0 (surj_of_nonzero_to_simple isSimpleModule_S2 f0 ?_)
+  refine ⟨⟨⟨f1, f1_mem_P2Sub⟩, ?_⟩, ?_⟩
+  · rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]; exact Submodule.mem_top
+  · intro h0
+    have h1 := congrFun (congrArg S2.val h0) 0
+    simp [f0, phi2_f1] at h1
+
+set_option maxRecDepth 2000 in
+lemma loewy_P2_1_surj :
+    ∃ f : loewyLayer (Alg k) (P2 k) 1 →ₗ[Alg k] S1 k × S2 k, Function.Surjective f := by
+  have h1 := mkSurjToS1 (k := k) f1 f1_mul_f1 P2Sub (fun _ => mem_P2Sub_iff) 1 (by omega)
+    (g1 * s3 * e1)
+    (jacobson_pow_mul_right 2
+      (by rw [jacobson_eq_J0, show (2 : ℕ) = 1 + 1 from rfl, Submodule.pow_succ, Submodule.pow_one]
+          exact Submodule.mul_mem_mul g1_mem_J0 s3_mem_J0) e1)
+    (by rw [mul_assoc, e1_mul_e1])
+    (g0 * f1)
+    (mem_P2Sub_iff.mpr (by rw [mul_assoc, f1_mul_f1]))
+    (jacobson_pow_mul_right 1 (by rw [jacobson_eq_J0, Submodule.pow_one]; exact g0_mem_J0) f1)
+    (by
+      have h : bvMul (bvMul bvG0 bvF1) (bvMul (bvMul bvG1 bvS3) bvE1) ≠ BitVec.ofNat 24 0 := by decide
+      simpa [s3, e1, f1, g0, g1, lift_mul, lift_zero] using (lift_injective (k := k)).ne h)
+  let f2map : ↥((Ring.jacobson (Alg k) ^ 1) • (⊤ : Submodule (Alg k) (P2 k))) →ₗ[Alg k] S2 k :=
+    { toFun := fun x =>
+        t2EquivS2 ⟨x.1.1 * w212, J_P2_mul_w212_mem_T2
+          (by simpa [Submodule.pow_one] using (J_pow_smul_P_iff f1 f1_mul_f1 1 P2Sub (fun _ => mem_P2Sub_iff) x.1).mp x.2)
+          (mem_P2Sub_iff.mp x.1.2)⟩
+      map_add' := fun x y => by rw [← map_add]; congr 1; apply Subtype.ext; exact add_mul _ _ _
+      map_smul' := fun a x => by rw [← map_smul]; congr 1; apply Subtype.ext; exact mul_assoc _ _ _ }
+  have h2surj : Function.Surjective f2map := by
+    refine surj_of_nonzero_to_simple isSimpleModule_S2 f2map ?_
+    refine ⟨⟨⟨g0 * f1, mem_P2Sub_iff.mpr (by rw [mul_assoc, f1_mul_f1])⟩,
+      (J_pow_smul_P_iff f1 f1_mul_f1 1 P2Sub (fun _ => mem_P2Sub_iff) _).mpr
+        (jacobson_pow_mul_right 1 (by rw [jacobson_eq_J0, Submodule.pow_one]; exact g0_mem_J0) f1)⟩, ?_⟩
+    intro h0
+    have h1' := congrArg t2EquivS2.symm h0
+    simp only [f2map, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.symm_apply_apply, map_zero] at h1'
+    have hne : (g0 : Alg k) * f1 * w212 ≠ 0 := by
+      have h : bvMul (bvMul bvG0 bvF1) bvW212 ≠ BitVec.ofNat 24 0 := by decide
+      simpa [g0, f1, w212, lift_mul, lift_zero] using (lift_injective (k := k)).ne h
+    exact hne (congrArg Subtype.val h1')
+  exact descend_to_loewyLayer jacobson_ann_S1xS2 1 (h1.1.prod f2map)
+    (surj_prod_S1_S2 h1.1 f2map h1.2 h2surj)
+
+set_option maxRecDepth 2000 in
+lemma loewy_P2_2_surj :
+    ∃ f : loewyLayer (Alg k) (P2 k) 2 →ₗ[Alg k] S1 k, Function.Surjective f := by
+  have h1 := mkSurjToS1 (k := k) f1 f1_mul_f1 P2Sub (fun _ => mem_P2Sub_iff) 2 (by omega)
+    (g1 * e1)
+    (jacobson_pow_mul_right 1 (by rw [jacobson_eq_J0, Submodule.pow_one]; exact g1_mem_J0) e1)
+    (by rw [mul_assoc, e1_mul_e1])
+    (s3 * g0 * f1)
+    (mem_P2Sub_iff.mpr (by rw [mul_assoc, f1_mul_f1]))
+    (jacobson_pow_mul_right 2
+      (by rw [jacobson_eq_J0, show (2 : ℕ) = 1 + 1 from rfl, Submodule.pow_succ, Submodule.pow_one]
+          exact Submodule.mul_mem_mul s3_mem_J0 g0_mem_J0) f1)
+    (by
+      have h : bvMul (bvMul (bvMul bvS3 bvG0) bvF1) (bvMul bvG1 bvE1) ≠ BitVec.ofNat 24 0 := by decide
+      simpa [s3, e1, f1, g0, g1, lift_mul, lift_zero] using (lift_injective (k := k)).ne h)
+  exact descend_to_loewyLayer jacobson_ann_S1 2 h1.1 h1.2
+
+set_option maxRecDepth 2000 in
+lemma loewy_P2_3_surj :
+    ∃ f : loewyLayer (Alg k) (P2 k) 3 →ₗ[Alg k] S2 k, Function.Surjective f := by
+  have h1 := mkSurjToS2 (k := k) f1 f1_mul_f1 P2Sub (fun _ => mem_P2Sub_iff) 3 (by omega)
+    f1
+    (by rw [show 3 - 3 = 0 from rfl, Submodule.pow_zero, Ideal.one_eq_top]; exact Submodule.mem_top)
+    f1_mul_f1
+    (g0 * s3 * g0 * f1)
+    (mem_P2Sub_iff.mpr (by rw [mul_assoc, f1_mul_f1]))
+    (jacobson_pow_mul_right 3
+      (by rw [jacobson_eq_J0, show (3 : ℕ) = 2 + 1 from rfl, Submodule.pow_succ,
+            show (2 : ℕ) = 1 + 1 from rfl, Submodule.pow_succ, Submodule.pow_one]
+          exact Submodule.mul_mem_mul (Submodule.mul_mem_mul g0_mem_J0 s3_mem_J0) g0_mem_J0) f1)
+    (by
+      have h : bvMul (bvMul (bvMul (bvMul bvG0 bvS3) bvG0) bvF1) bvF1 ≠ BitVec.ofNat 24 0 := by decide
+      simpa [g0, s3, f1, lift_mul, lift_zero] using (lift_injective (k := k)).ne h)
+  exact descend_to_loewyLayer jacobson_ann_S2 3 h1.1 h1.2
+
+-- Telescoping finrank for Loewy layers
+
+lemma finrank_loewyLayer_add {P : Type*} [AddCommGroup P] [Module (Alg k) P]
+    [Module k P] [IsScalarTower k (Alg k) P] [FiniteDimensional k P] (r : ℕ) :
+    Module.finrank k (loewyLayer (Alg k) P r) +
+      Module.finrank k ↥((Ring.jacobson (Alg k) ^ (r + 1)) • (⊤ : Submodule (Alg k) P)) =
+    Module.finrank k ↥((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)) := by
+  have _ := CharP.cast_eq_zero k 2
+  let N1 : Submodule (Alg k) P := (Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)
+  let N2 : Submodule (Alg k) P := (Ring.jacobson (Alg k) ^ (r + 1)) • (⊤ : Submodule (Alg k) P)
+  have hle : N2 ≤ N1 := by
+    change (Ring.jacobson (Alg k) ^ (r + 1)) • (⊤ : Submodule (Alg k) P) ≤
+      (Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)
+    rw [Submodule.pow_succ, Submodule.mul_smul]
+    exact Submodule.smul_mono le_rfl le_top
+  have : FiniteDimensional k N1 :=
+    FiniteDimensional.of_injective (N1.subtype.restrictScalars k) Subtype.val_injective
+  let K : Submodule k N1 := (N2.comap N1.subtype).restrictScalars k
+  have hq : Module.finrank k (loewyLayer (Alg k) P r) = Module.finrank k (N1 ⧸ K) := rfl
+  have hadd := Submodule.finrank_quotient_add_finrank K
+  have hK : Module.finrank k K = Module.finrank k N2 := by
+    let e : K ≃ₗ[k] N2 :=
+      { toFun := fun x => ⟨x.1.1, x.2⟩
+        invFun := fun y => ⟨⟨y.1, hle y.2⟩, y.2⟩
+        left_inv := fun _ => rfl
+        right_inv := fun _ => rfl
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl }
+    exact e.finrank_eq
+  rw [hq, ← hK]
+  exact hadd
+
+lemma finrank_loewy_sum {P : Type*} [AddCommGroup P] [Module (Alg k) P]
+    [Module k P] [IsScalarTower k (Alg k) P] [FiniteDimensional k P] :
+    Module.finrank k (loewyLayer (Alg k) P 0) +
+    Module.finrank k (loewyLayer (Alg k) P 1) +
+    Module.finrank k (loewyLayer (Alg k) P 2) +
+    Module.finrank k (loewyLayer (Alg k) P 3) = Module.finrank k P := by
+  have h0 := finrank_loewyLayer_add (k := k) (P := P) 0
+  have h1 := finrank_loewyLayer_add (k := k) (P := P) 1
+  have h2 := finrank_loewyLayer_add (k := k) (P := P) 2
+  have h3 := finrank_loewyLayer_add (k := k) (P := P) 3
+  change Module.finrank k (loewyLayer (Alg k) P 0) +
+      Module.finrank k ↥((Ring.jacobson (Alg k) ^ 1) • (⊤ : Submodule (Alg k) P)) = _ at h0
+  change Module.finrank k (loewyLayer (Alg k) P 1) +
+      Module.finrank k ↥((Ring.jacobson (Alg k) ^ 2) • (⊤ : Submodule (Alg k) P)) = _ at h1
+  change Module.finrank k (loewyLayer (Alg k) P 2) +
+      Module.finrank k ↥((Ring.jacobson (Alg k) ^ 3) • (⊤ : Submodule (Alg k) P)) = _ at h2
+  change Module.finrank k (loewyLayer (Alg k) P 3) +
+      Module.finrank k ↥((Ring.jacobson (Alg k) ^ 4) • (⊤ : Submodule (Alg k) P)) = _ at h3
+  have htop : Module.finrank k ↥((Ring.jacobson (Alg k) ^ 0) • (⊤ : Submodule (Alg k) P)) =
+      Module.finrank k P := by
+    rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]
+    exact (Submodule.topEquiv (R := k) (M := P)).finrank_eq
+  have hbot : Module.finrank k ↥((Ring.jacobson (Alg k) ^ 4) • (⊤ : Submodule (Alg k) P)) = 0 := by
+    rw [jacobson_pow_four_eq_bot, Submodule.bot_smul]
+    exact finrank_bot k P
+  omega
+
+lemma finiteDimensional_loewyLayer {P : Type*} [AddCommGroup P] [Module (Alg k) P]
+    [Module k P] [IsScalarTower k (Alg k) P] [FiniteDimensional k P] (r : ℕ) :
+    FiniteDimensional k (loewyLayer (Alg k) P r) := by
+  have _ := CharP.cast_eq_zero k 2
+  let N1 : Submodule (Alg k) P := (Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) P)
+  have : FiniteDimensional k N1 :=
+    FiniteDimensional.of_injective (N1.subtype.restrictScalars k) Subtype.val_injective
+  exact Module.Finite.of_surjective ((Submodule.mkQ _).restrictScalars k)
+    (Submodule.Quotient.mk_surjective _)
+
+noncomputable def algEquivFun : Alg k ≃ₗ[k] (G → k) where
+  toFun a g := a.coeff g
+  invFun f := MonoidAlgebra.ofCoeff (Finsupp.equivFunOnFinite.symm f)
+  left_inv a := by ext g; simp
+  right_inv f := by ext g; simp
+  map_add' a b := by ext g; simp
+  map_smul' c a := by ext g; simp
+
+lemma finrank_Alg : Module.finrank k (Alg k) = 24 := by
+  have _ := CharP.cast_eq_zero k 2
+  rw [(algEquivFun (k := k)).finrank_eq, Module.finrank_fintype_fun_eq_card]
+  have : Fintype.card G = Fintype.card (Fin 24) := Fintype.card_congr permEquiv.symm
+  rw [this, Fintype.card_fin]
+
+lemma finiteDimensional_Alg : FiniteDimensional k (Alg k) := by
+  have _ := CharP.cast_eq_zero k 2
+  exact (algEquivFun (k := k)).symm.finiteDimensional
+
+lemma equiv_of_surj_of_finrank_eq {M N : Type*} [AddCommGroup M] [Module (Alg k) M]
+    [Module k M] [IsScalarTower k (Alg k) M] [FiniteDimensional k M]
+    [AddCommGroup N] [Module (Alg k) N]
+    [Module k N] [IsScalarTower k (Alg k) N] [FiniteDimensional k N]
+    (f : M →ₗ[Alg k] N) (hf : Function.Surjective f)
+    (hdim : Module.finrank k M = Module.finrank k N) :
+    Nonempty (M ≃ₗ[Alg k] N) := by
+  have _ := CharP.cast_eq_zero k 2
+  have hinj : Function.Injective f :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := f.restrictScalars k) hdim).mpr hf
+  exact ⟨LinearEquiv.ofBijective f ⟨hinj, hf⟩⟩
+
+-- Section 9: Indecomposability and non-isomorphism
+
+lemma indecomposable_of_simple_head {P : Type*} [AddCommGroup P] [Module (Alg k) P]
+    (hhead : IsSimpleModule (Alg k) (loewyLayer (Alg k) P 0)) :
+    ∀ M N : Submodule (Alg k) P, M ⊔ N = ⊤ → M ⊓ N = ⊥ → M = ⊥ ∨ N = ⊥ := by
+  intro M N hsup hinf
+  let J := Ring.jacobson (Alg k)
+  let N0 : Submodule (Alg k) P := (J ^ 0) • (⊤ : Submodule (Alg k) P)
+  let N1 : Submodule (Alg k) P := (J ^ 1) • (⊤ : Submodule (Alg k) P)
+  have hN0 : N0 = ⊤ := by simp [N0, Submodule.pow_zero, Ideal.one_eq_top]
+  have hN1 : N1 = J • (⊤ : Submodule (Alg k) P) := by simp [N1, Submodule.pow_one]
+  let toN0 : P →ₗ[Alg k] N0 :=
+    { toFun := fun x => ⟨x, hN0 ▸ Submodule.mem_top⟩
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  let π : P →ₗ[Alg k] loewyLayer (Alg k) P 0 := (Submodule.mkQ _).comp toN0
+  have hkerπ : LinearMap.ker π = J • (⊤ : Submodule (Alg k) P) := by
+    ext x
+    simp only [π, toN0, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk,
+      Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
+      Submodule.coe_subtype, zero_add]
+    rw [Submodule.pow_one]
+  have hJP : J • (⊤ : Submodule (Alg k) P) = J • M ⊔ J • N := by
+    rw [← hsup, Submodule.smul_sup]
+  have hnil : ∀ L : Submodule (Alg k) P, L ≤ J • L → L = ⊥ := by
+    intro L hL
+    have h4 : L ≤ (J ^ 4) • L := by
+      have h1 : L ≤ J • L := hL
+      have h2 : L ≤ J • (J • L) := h1.trans (Submodule.smul_mono le_rfl h1)
+      have h3 : L ≤ J • (J • (J • L)) := h1.trans (Submodule.smul_mono le_rfl h2)
+      have h4' : L ≤ J • (J • (J • (J • L))) := h1.trans (Submodule.smul_mono le_rfl h3)
+      rw [← Submodule.mul_smul, ← Submodule.mul_smul, ← Submodule.mul_smul] at h4'
+      have hJ4 : J * J * J * J = J ^ 4 := by
+        dsimp only [J]
+        rw [Submodule.pow_succ, Submodule.pow_succ, Submodule.pow_succ, Submodule.pow_one]
+      rwa [hJ4] at h4'
+    rw [jacobson_pow_four_eq_bot, Submodule.bot_smul] at h4
+    exact le_bot_iff.mp h4
+  have hM_bot_of_map : Submodule.map π M = ⊥ → M = ⊥ := by
+    intro hM
+    refine hnil M fun m hm => ?_
+    have hmp : m ∈ LinearMap.ker π := by
+      have : π m ∈ Submodule.map π M := ⟨m, hm, rfl⟩
+      rwa [hM, Submodule.mem_bot] at this
+    rw [hkerπ, hJP, Submodule.mem_sup] at hmp
+    obtain ⟨x, hx, y, hy, hxy⟩ := hmp
+    have hxM : x ∈ M := (Submodule.smul_le_right : J • M ≤ M) hx
+    have hyN : y ∈ N := (Submodule.smul_le_right : J • N ≤ N) hy
+    have hy0 : y = 0 := by
+      have hyM : y ∈ M := by
+        have : y = m - x := eq_sub_of_add_eq' hxy
+        rw [this]; exact M.sub_mem hm hxM
+      have : y ∈ M ⊓ N := ⟨hyM, hyN⟩
+      rwa [hinf, Submodule.mem_bot] at this
+    rw [hy0, add_zero] at hxy
+    rwa [← hxy]
+  have hN_bot_of_map : Submodule.map π N = ⊥ → N = ⊥ := by
+    intro hN
+    refine hnil N fun n hn => ?_
+    have hnp : n ∈ LinearMap.ker π := by
+      have : π n ∈ Submodule.map π N := ⟨n, hn, rfl⟩
+      rwa [hN, Submodule.mem_bot] at this
+    rw [hkerπ, hJP, Submodule.mem_sup] at hnp
+    obtain ⟨x, hx, y, hy, hxy⟩ := hnp
+    have hxM : x ∈ M := (Submodule.smul_le_right : J • M ≤ M) hx
+    have hyN : y ∈ N := (Submodule.smul_le_right : J • N ≤ N) hy
+    have hx0 : x = 0 := by
+      have hxN : x ∈ N := by
+        have : x = n - y := eq_sub_of_add_eq hxy
+        rw [this]; exact N.sub_mem hn hyN
+      have : x ∈ M ⊓ N := ⟨hxM, hxN⟩
+      rwa [hinf, Submodule.mem_bot] at this
+    rw [hx0, zero_add] at hxy
+    rwa [← hxy]
+  rcases eq_bot_or_eq_top (Submodule.map π M) with hM | hM
+  · exact Or.inl (hM_bot_of_map hM)
+  · right
+    refine hN_bot_of_map ?_
+    rcases eq_bot_or_eq_top (Submodule.map π N) with hN | hN
+    · exact hN
+    · exfalso
+      -- Both map π M = ⊤ and map π N = ⊤, wait: their intersection is ⊥!
+      have hdisj : Submodule.map π M ⊓ Submodule.map π N = ⊥ := by
+        rw [eq_bot_iff]
+        rintro z ⟨⟨m, hm, rfl⟩, ⟨n, hn, hmn⟩⟩
+        have hdiff : m - n ∈ LinearMap.ker π := by
+          rw [LinearMap.mem_ker, map_sub, hmn, sub_self]
+        rw [hkerπ, hJP, Submodule.mem_sup] at hdiff
+        obtain ⟨x, hx, y, hy, hxy⟩ := hdiff
+        have hxM : x ∈ M := (Submodule.smul_le_right : J • M ≤ M) hx
+        have hyN : y ∈ N := (Submodule.smul_le_right : J • N ≤ N) hy
+        have hmx : m - x = n + y := by
+          have hm' : m = x + y + n := eq_add_of_sub_eq hxy.symm
+          rw [hm']; abel
+        have hmx0 : m - x = 0 := by
+          have h1 : m - x ∈ M := M.sub_mem hm hxM
+          have h2 : m - x ∈ N := hmx ▸ N.add_mem hn hyN
+          have : m - x ∈ M ⊓ N := ⟨h1, h2⟩
+          rwa [hinf, Submodule.mem_bot] at this
+        have hmeq : m = x := sub_eq_zero.mp hmx0
+        have hmker : m ∈ LinearMap.ker π := by
+          rw [hkerπ, hJP, hmeq]
+          exact Submodule.mem_sup_left hx
+        exact hmker
+      rw [hM, hN, top_inf_eq] at hdisj
+      exact bot_ne_top hdisj.symm
+
+noncomputable def loewyLayer_equiv_of_equiv {M N : Type*} [AddCommGroup M] [Module (Alg k) M]
+    [AddCommGroup N] [Module (Alg k) N] (e : M ≃ₗ[Alg k] N) (r : ℕ) :
+    loewyLayer (Alg k) M r ≃ₗ[Alg k] loewyLayer (Alg k) N r := by
+  have hmap : ∀ n : ℕ,
+      Submodule.map e.toLinearMap ((Ring.jacobson (Alg k) ^ n) • (⊤ : Submodule (Alg k) M)) =
+        (Ring.jacobson (Alg k) ^ n) • (⊤ : Submodule (Alg k) N) := fun n => by
+    rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
+  have hmap_symm : ∀ n : ℕ,
+      Submodule.map e.symm.toLinearMap ((Ring.jacobson (Alg k) ^ n) • (⊤ : Submodule (Alg k) N)) =
+        (Ring.jacobson (Alg k) ^ n) • (⊤ : Submodule (Alg k) M) := fun n => by
+    rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
+  let e1 : ↥((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) M)) ≃ₗ[Alg k]
+      ↥((Ring.jacobson (Alg k) ^ r) • (⊤ : Submodule (Alg k) N)) :=
+    { toFun := fun x => ⟨e x.1, hmap r ▸ ⟨x.1, x.2, rfl⟩⟩
+      invFun := fun y => ⟨e.symm y.1, hmap_symm r ▸ ⟨y.1, y.2, rfl⟩⟩
+      left_inv := fun x => Subtype.ext (e.symm_apply_apply x.1)
+      right_inv := fun y => Subtype.ext (e.apply_symm_apply y.1)
+      map_add' := fun x y => Subtype.ext (e.map_add x.1 y.1)
+      map_smul' := fun a x => Subtype.ext (e.map_smul a x.1) }
+  let fwd : loewyLayer (Alg k) M r →ₗ[Alg k] loewyLayer (Alg k) N r :=
+    Submodule.mapQ _ _ e1.toLinearMap (fun x hx => by
+      rw [Submodule.mem_comap] at hx ⊢
+      change e x.1 ∈ (Ring.jacobson (Alg k) ^ (r + 1)) • (⊤ : Submodule (Alg k) N)
+      rw [← hmap (r + 1)]
+      exact ⟨x.1, hx, rfl⟩)
+  let bwd : loewyLayer (Alg k) N r →ₗ[Alg k] loewyLayer (Alg k) M r :=
+    Submodule.mapQ _ _ e1.symm.toLinearMap (fun y hy => by
+      rw [Submodule.mem_comap] at hy ⊢
+      change e.symm y.1 ∈ (Ring.jacobson (Alg k) ^ (r + 1)) • (⊤ : Submodule (Alg k) M)
+      rw [← hmap_symm (r + 1)]
+      exact ⟨y.1, hy, rfl⟩)
+  exact LinearEquiv.ofLinearMap fwd bwd
+    (by ext y; simp [fwd, bwd, e1])
+    (by ext x; simp [fwd, bwd, e1])
+
+end AlgebraOverK
+
+-- Master assembly for fixed k
+universe u v
+
+lemma main_for_k {k : Type u} [Field k] [CharP k 2] :
+    let A := Alg k
+    (Ring.jacobson A ^ 4 = ⊥ ∧ Ring.jacobson A ^ 3 ≠ ⊥) ∧
+    ∃ (S₁ S₂ P₁ P₂ : Type u)
+      (_ : AddCommGroup S₁) (_ : Module A S₁) (_ : Module k S₁) (_ : IsScalarTower k A S₁)
+      (_ : AddCommGroup S₂) (_ : Module A S₂) (_ : Module k S₂) (_ : IsScalarTower k A S₂)
+      (_ : AddCommGroup P₁) (_ : Module A P₁) (_ : Module k P₁) (_ : IsScalarTower k A P₁)
+      (_ : AddCommGroup P₂) (_ : Module A P₂) (_ : Module k P₂) (_ : IsScalarTower k A P₂),
+      IsSimpleModule A S₁ ∧ Module.finrank k S₁ = 1 ∧
+      IsSimpleModule A S₂ ∧ Module.finrank k S₂ = 2 ∧
+      (∀ (S : Type v) [AddCommGroup S] [Module A S],
+        IsSimpleModule A S → Nonempty (S ≃ₗ[A] S₁) ∨ Nonempty (S ≃ₗ[A] S₂)) ∧
+      Module.Projective A P₁ ∧ Module.Projective A P₂ ∧
+      (∀ M N : Submodule A P₁, M ⊔ N = ⊤ → M ⊓ N = ⊥ → M = ⊥ ∨ N = ⊥) ∧
+      (∀ M N : Submodule A P₂, M ⊔ N = ⊤ → M ⊓ N = ⊥ → M = ⊥ ∨ N = ⊥) ∧
+      Module.finrank k P₁ = 8 ∧ Module.finrank k P₂ = 8 ∧
+      IsEmpty (P₁ ≃ₗ[A] P₂) ∧
+      Nonempty (A ≃ₗ[A] P₁ × P₂ × P₂) ∧
+      Nonempty (loewyLayer A P₁ 0 ≃ₗ[A] S₁) ∧
+      Nonempty (loewyLayer A P₁ 1 ≃ₗ[A] S₁ × S₂) ∧
+      Nonempty (loewyLayer A P₁ 2 ≃ₗ[A] S₁ × S₂) ∧
+      Nonempty (loewyLayer A P₁ 3 ≃ₗ[A] S₁) ∧
+      (Ring.jacobson A ^ 4) • (⊤ : Submodule A P₁) = ⊥ ∧
+      Nonempty (loewyLayer A P₂ 0 ≃ₗ[A] S₂) ∧
+      Nonempty (loewyLayer A P₂ 1 ≃ₗ[A] S₁ × S₂) ∧
+      Nonempty (loewyLayer A P₂ 2 ≃ₗ[A] S₁) ∧
+      Nonempty (loewyLayer A P₂ 3 ≃ₗ[A] S₂) ∧
+      (Ring.jacobson A ^ 4) • (⊤ : Submodule A P₂) = ⊥ := by
+  have : FiniteDimensional k (Alg k) := finiteDimensional_Alg
+  have : FiniteDimensional k (P1 k) :=
+    FiniteDimensional.of_injective (P1Sub.subtype.restrictScalars k) Subtype.val_injective
+  have : FiniteDimensional k (P2 k) :=
+    FiniteDimensional.of_injective (P2Sub.subtype.restrictScalars k) Subtype.val_injective
+  have : FiniteDimensional k (S1 k) := s1EquivK.symm.finiteDimensional
+  have : FiniteDimensional k (S2 k) := s2EquivFin2.symm.finiteDimensional
+  have : ∀ r, FiniteDimensional k (loewyLayer (Alg k) (P1 k) r) :=
+    fun r => finiteDimensional_loewyLayer r
+  have : ∀ r, FiniteDimensional k (loewyLayer (Alg k) (P2 k) r) :=
+    fun r => finiteDimensional_loewyLayer r
+  have : IsSimpleModule (Alg k) (S1 k) := isSimpleModule_S1
+  have : IsSimpleModule (Alg k) (S2 k) := isSimpleModule_S2
+  obtain ⟨f10, hf10⟩ := loewy_P1_0_surj (k := k)
+  obtain ⟨f11, hf11⟩ := loewy_P1_1_surj (k := k)
+  obtain ⟨f12, hf12⟩ := loewy_P1_2_surj (k := k)
+  obtain ⟨f13, hf13⟩ := loewy_P1_3_surj (k := k)
+  obtain ⟨f20, hf20⟩ := loewy_P2_0_surj (k := k)
+  obtain ⟨f21, hf21⟩ := loewy_P2_1_surj (k := k)
+  obtain ⟨f22, hf22⟩ := loewy_P2_2_surj (k := k)
+  obtain ⟨f23, hf23⟩ := loewy_P2_3_surj (k := k)
+  have hS1xS2 : Module.finrank k (S1 k × S2 k) = 3 := by
+    rw [Module.finrank_prod, finrank_S1, finrank_S2]
+  have hd10 : 1 ≤ Module.finrank k (loewyLayer (Alg k) (P1 k) 0) :=
+    le_trans (le_of_eq (finrank_S1 (k := k)).symm)
+      (LinearMap.finrank_le_finrank_of_surjective (f := f10.restrictScalars k) hf10)
+  have hd11 : 3 ≤ Module.finrank k (loewyLayer (Alg k) (P1 k) 1) :=
+    le_trans (le_of_eq hS1xS2.symm)
+      (LinearMap.finrank_le_finrank_of_surjective (f := f11.restrictScalars k) hf11)
+  have hd12 : 3 ≤ Module.finrank k (loewyLayer (Alg k) (P1 k) 2) :=
+    le_trans (le_of_eq hS1xS2.symm)
+      (LinearMap.finrank_le_finrank_of_surjective (f := f12.restrictScalars k) hf12)
+  have hd13 : 1 ≤ Module.finrank k (loewyLayer (Alg k) (P1 k) 3) :=
+    le_trans (le_of_eq (finrank_S1 (k := k)).symm)
+      (LinearMap.finrank_le_finrank_of_surjective (f := f13.restrictScalars k) hf13)
+  have hd20 : 2 ≤ Module.finrank k (loewyLayer (Alg k) (P2 k) 0) :=
+    le_trans (le_of_eq (finrank_S2 (k := k)).symm)
+      (LinearMap.finrank_le_finrank_of_surjective (f := f20.restrictScalars k) hf20)
+  have hd21 : 3 ≤ Module.finrank k (loewyLayer (Alg k) (P2 k) 1) :=
+    le_trans (le_of_eq hS1xS2.symm)
+      (LinearMap.finrank_le_finrank_of_surjective (f := f21.restrictScalars k) hf21)
+  have hd22 : 1 ≤ Module.finrank k (loewyLayer (Alg k) (P2 k) 2) :=
+    le_trans (le_of_eq (finrank_S1 (k := k)).symm)
+      (LinearMap.finrank_le_finrank_of_surjective (f := f22.restrictScalars k) hf22)
+  have hd23 : 2 ≤ Module.finrank k (loewyLayer (Alg k) (P2 k) 3) :=
+    le_trans (le_of_eq (finrank_S2 (k := k)).symm)
+      (LinearMap.finrank_le_finrank_of_surjective (f := f23.restrictScalars k) hf23)
+  have hsum1 := finrank_loewy_sum (k := k) (P := P1 k)
+  have hsum2 := finrank_loewy_sum (k := k) (P := P2 k)
+  have htot : Module.finrank k (P1 k) + Module.finrank k (P2 k) + Module.finrank k (P2 k) = 24 := by
+    have heq := ((algEquivProd (k := k)).restrictScalars k).finrank_eq
+    rw [finrank_Alg, Module.finrank_prod, Module.finrank_prod] at heq
+    omega
+  have hP1dim : Module.finrank k (P1 k) = 8 := by omega
+  have hP2dim : Module.finrank k (P2 k) = 8 := by omega
+  have heq10 : Nonempty (loewyLayer (Alg k) (P1 k) 0 ≃ₗ[Alg k] S1 k) :=
+    equiv_of_surj_of_finrank_eq f10 hf10 (by rw [finrank_S1]; omega)
+  have heq11 : Nonempty (loewyLayer (Alg k) (P1 k) 1 ≃ₗ[Alg k] S1 k × S2 k) :=
+    equiv_of_surj_of_finrank_eq f11 hf11 (by rw [hS1xS2]; omega)
+  have heq12 : Nonempty (loewyLayer (Alg k) (P1 k) 2 ≃ₗ[Alg k] S1 k × S2 k) :=
+    equiv_of_surj_of_finrank_eq f12 hf12 (by rw [hS1xS2]; omega)
+  have heq13 : Nonempty (loewyLayer (Alg k) (P1 k) 3 ≃ₗ[Alg k] S1 k) :=
+    equiv_of_surj_of_finrank_eq f13 hf13 (by rw [finrank_S1]; omega)
+  have heq20 : Nonempty (loewyLayer (Alg k) (P2 k) 0 ≃ₗ[Alg k] S2 k) :=
+    equiv_of_surj_of_finrank_eq f20 hf20 (by rw [finrank_S2]; omega)
+  have heq21 : Nonempty (loewyLayer (Alg k) (P2 k) 1 ≃ₗ[Alg k] S1 k × S2 k) :=
+    equiv_of_surj_of_finrank_eq f21 hf21 (by rw [hS1xS2]; omega)
+  have heq22 : Nonempty (loewyLayer (Alg k) (P2 k) 2 ≃ₗ[Alg k] S1 k) :=
+    equiv_of_surj_of_finrank_eq f22 hf22 (by rw [finrank_S1]; omega)
+  have heq23 : Nonempty (loewyLayer (Alg k) (P2 k) 3 ≃ₗ[Alg k] S2 k) :=
+    equiv_of_surj_of_finrank_eq f23 hf23 (by rw [finrank_S2]; omega)
+  have hind1 : ∀ M N : Submodule (Alg k) (P1 k), M ⊔ N = ⊤ → M ⊓ N = ⊥ → M = ⊥ ∨ N = ⊥ := by
+    obtain ⟨e⟩ := heq10
+    have hsimp : IsSimpleModule (Alg k) (loewyLayer (Alg k) (P1 k) 0) :=
+      { exists_pair_ne := ⟨⊥, ⊤, fun h => by
+          have := congrArg (Submodule.orderIsoMapComap e) h
+          simp only [map_bot, map_top] at this
+          exact bot_ne_top this⟩
+        eq_bot_or_eq_top := fun N => by
+          rcases eq_bot_or_eq_top (Submodule.orderIsoMapComap e N) with h | h
+          · left; exact (Submodule.orderIsoMapComap e).injective (by simpa using h)
+          · right; exact (Submodule.orderIsoMapComap e).injective (by simpa using h) }
+    exact indecomposable_of_simple_head hsimp
+  have hind2 : ∀ M N : Submodule (Alg k) (P2 k), M ⊔ N = ⊤ → M ⊓ N = ⊥ → M = ⊥ ∨ N = ⊥ := by
+    obtain ⟨e⟩ := heq20
+    have hsimp : IsSimpleModule (Alg k) (loewyLayer (Alg k) (P2 k) 0) :=
+      { exists_pair_ne := ⟨⊥, ⊤, fun h => by
+          have := congrArg (Submodule.orderIsoMapComap e) h
+          simp only [map_bot, map_top] at this
+          exact bot_ne_top this⟩
+        eq_bot_or_eq_top := fun N => by
+          rcases eq_bot_or_eq_top (Submodule.orderIsoMapComap e N) with h | h
+          · left; exact (Submodule.orderIsoMapComap e).injective (by simpa using h)
+          · right; exact (Submodule.orderIsoMapComap e).injective (by simpa using h) }
+    exact indecomposable_of_simple_head hsimp
+  have hneP : IsEmpty (P1 k ≃ₗ[Alg k] P2 k) := by
+    refine ⟨fun e => ?_⟩
+    obtain ⟨e10⟩ := heq10
+    obtain ⟨e20⟩ := heq20
+    have eS : S1 k ≃ₗ[Alg k] S2 k :=
+      e10.symm ≪≫ₗ loewyLayer_equiv_of_equiv e 0 ≪≫ₗ e20
+    have hdim := (eS.restrictScalars k).finrank_eq
+    rw [finrank_S1, finrank_S2] at hdim
+    omega
+  refine ⟨⟨jacobson_pow_four_eq_bot, jacobson_pow_three_ne_bot⟩,
+    S1 k, S2 k, P1 k, P2 k,
+    inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance,
+    isSimpleModule_S1, finrank_S1,
+    isSimpleModule_S2, finrank_S2,
+    fun S _ _ hS => @classify_simple k _ _ S _ _ hS,
+    projective_P1, projective_P2,
+    hind1, hind2,
+    hP1dim, hP2dim,
+    hneP,
+    ⟨algEquivProd⟩,
+    heq10, heq11, heq12, heq13,
+    by rw [jacobson_pow_four_eq_bot, Submodule.bot_smul],
+    heq20, heq21, heq22, heq23,
+    by rw [jacobson_pow_four_eq_bot, Submodule.bot_smul]⟩
 
 end OMA.P_mo_379026
 
-open OMA.P_mo_379026 in
 theorem OMA.solution : type_of% @OMA.S_mo_379026.main := by
   intro k _ _
-  dsimp only
-  refine ⟨jacobson_loewy_length k, ?_⟩
-  refine ⟨S1 k, S2 k, P1 k, P2 k,
-    inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance,
-    ?_⟩
-  obtain ⟨hl1, hl2, hl3, hl4, hl5, hl6, hl7, hl8, hl9, hl10⟩ := all_layers_P1_P2 k
-  refine ⟨isSimple_S1 k, finrank_S1 k,
-    isSimple_S2 k, finrank_S2 k,
-    simple_classification k,
-    proj_P1 k, proj_P2 k,
-    indecomp_of_simple_top k (isSimple_S1 k) hl1.some hl5,
-    indecomp_of_simple_top k (isSimple_S2 k) hl6.some hl10,
-    (finrank_P123 k).1, (finrank_P123 k).2.1,
-    non_iso_P1_P2 k,
-    ⟨equivDecomp k⟩,
-    hl1, hl2, hl3, hl4, hl5,
-    hl6, hl7, hl8, hl9, hl10⟩
-
+  exact OMA.P_mo_379026.main_for_k

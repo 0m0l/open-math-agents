@@ -11,18 +11,14 @@ private theorem triangle_ramsey_succ (n : ℕ) : ∃ m : ℕ, ∀ C : Fin m × F
     ∃ a b c : Fin m, a < b ∧ b < c ∧ C (a,b) = C (a,c) ∧ C (a,b) = C (b,c) := by
   classical
   induction n with
-  | zero =>
-    have same (i j : Fin 1) : i = j := Fin.ext (by omega)
-    exact ⟨3,fun C => ⟨0,1,2,by decide,by decide,same _ _,same _ _⟩⟩
+  | zero => exact ⟨3,fun C => ⟨0,1,2,by decide,by decide,by omega⟩⟩
   | succ n ih =>
     obtain ⟨m,hm⟩ := ih
     let N := (n+2)*m
     refine ⟨N+1,?_⟩
     intro C
     let row (i : Fin N) := C (0,i.succ)
-    obtain ⟨q,_,hq⟩ := exists_le_card_fiber_of_mul_le_card_of_maps_to
-      (s := (univ : Finset (Fin N))) (t := (univ : Finset (Fin (n+2)))) (f := row)
-      (fun _ _ => mem_univ _) univ_nonempty (show _ * m ≤ _ by simp [N])
+    obtain ⟨q,hq⟩ := Fintype.exists_le_card_fiber_of_mul_le_card row (show _ * m ≤ _ by simp [N])
     obtain ⟨T,hT,hcard⟩ := exists_subset_card_eq hq
     let f (i : Fin m) : Fin (N+1) := (T.orderEmbOfFin hcard i).succ
     have hf : StrictMono f := fun _ _ h => Fin.succ_lt_succ_iff.mpr ((T.orderEmbOfFin hcard).strictMono h)
@@ -42,11 +38,6 @@ private theorem triangle_ramsey_succ (n : ℕ) : ∃ m : ℕ, ∀ C : Fin m × F
       obtain ⟨a,b,c,hab,hbc,h1,h2⟩ := hm fun ij => lower (C (f ij.1,f ij.2))
       exact ⟨f a,f b,f c,hf hab,hf hbc,decode (allowed hab) (allowed (hab.trans hbc)) h1,
         decode (allowed hab) (allowed hbc) h2⟩
-
-theorem triangle_ramsey {n : ℕ} (hn : 0 < n) : ∃ m : ℕ, ∀ C : Fin m × Fin m → Fin n,
-    ∃ a b c : Fin m, a < b ∧ b < c ∧ C (a,b) = C (a,c) ∧ C (a,b) = C (b,c) := by
-  obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  exact triangle_ramsey_succ n
 
 end OMA.Folkman
 
@@ -240,63 +231,31 @@ private def seeds (P : Type) [Finite P] : System P where
     symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
     loopless := ⟨fun _ h => h.2 rfl⟩ }
   proper := fun h => h.2
-  four := by
-    intro f hf
-    have inj : Function.Injective (fun i => (f i).2) := by
-      intro i j hij
-      by_contra hne
-      obtain ⟨ht,hv⟩ := hf i j hne
-      exact hv (congr ht hij)
-    have h := Fintype.card_le_of_injective _ inj
-    simp at h
-
-private theorem folkman_of_indices {n : ℕ} (hn : 0 < n) {m : ℕ}
-    (ramsey : ∀ C : Fin m × Fin m → Fin n, ∃ a b c, a < b ∧ b < c ∧
-      C (a,b) = C (a,c) ∧ C (a,b) = C (b,c)) :
-    ∃ (V : Type) (_ : Finite V) (H : SimpleGraph V), (completeGraph (Fin 4)).Free H ∧
-      ∀ K : Fin n → SimpleGraph V, H = ⨆ i, K i → ∃ i, completeGraph (Fin 3) ⊑ K i := by
-  classical
-  let S := seeds (Fin m)
-  obtain ⟨T,ht⟩ := canonical S hn Finset.univ
-  refine ⟨T.V,T.finite,T.G,?_,?_⟩
-  · rintro ⟨f⟩
-    exact T.four f (fun _ _ hij => f.toHom.map_adj hij)
-  intro K hK
-  have cover {x y} (h : T.G.Adj x y) : ∃ i, (K i).Adj x y := by
-    rwa [hK, SimpleGraph.iSup_adj] at h
-  let C (x y : T.V) : Fin n := if h : T.G.Adj x y then (cover h).choose else ⟨0,hn⟩
-  have covered {x y} (h : T.G.Adj x y) : (K (C x y)).Adj x y := by
-    simpa only [C,dif_pos h] using (cover h).choose_spec
-  obtain ⟨f,hf,d,hd⟩ := ht C
-  obtain ⟨a,b,c,hab,hbc,hac,hbc'⟩ := ramsey d
-  let t : Fin 3 → Fin m := ![a,b,c]
-  let u (i : Fin 3) : S.V := (t,i)
-  have g01 : S.G.Adj (u 0) (u 1) := ⟨rfl,hab.ne⟩
-  have g02 : S.G.Adj (u 0) (u 2) := ⟨rfl,(hab.trans hbc).ne⟩
-  have g12 : S.G.Adj (u 1) (u 2) := ⟨rfl,hbc.ne⟩
-  have edge {x y : S.V} (h : S.G.Adj x y) : (K (d (S.part x,S.part y))).Adj (f x) (f y) :=
-    (hd x y h (Finset.mem_univ _)) ▸ covered (hf.2 h)
-  have e01 : (K (d (a,b))).Adj (f (u 0)) (f (u 1)) := edge g01
-  have e02 : (K (d (a,b))).Adj (f (u 0)) (f (u 2)) := hac ▸ edge g02
-  have e12 : (K (d (a,b))).Adj (f (u 1)) (f (u 2)) := hbc' ▸ edge g12
-  have edges (i j : Fin 3) (hne : i ≠ j) : (K (d (a,b))).Adj (f (u i)) (f (u j)) := by
-    fin_cases i <;> fin_cases j <;> first
-      | exact (hne rfl).elim
-      | exact e01
-      | exact e02
-      | exact e12
-      | exact e01.symm
-      | exact e02.symm
-      | exact e12.symm
-  refine ⟨d (a,b), ⟨⟨⟨fun i => f (u i), fun h => edges _ _ h⟩, ?_⟩⟩⟩
-  intro i j hij
-  by_contra hne
-  exact (edges i j hne).ne hij
+  four f hf := by
+    simpa using Fintype.card_le_of_injective (fun i => (f i).2) fun i j hij =>
+      by_contra fun hne => (hf i j hne).2 (congr (hf i j hne).1 hij)
 
 end OMA.Folkman
 
 theorem OMA.solution : OMA.R_Erdos596_erdos_596_variants_K4_K3_exceptional_iff_R1.H1 := by
-  intro n hn
-  obtain ⟨m, hm⟩ := OMA.Folkman.triangle_ramsey hn
-  obtain ⟨V, _, G, free, mono⟩ := OMA.Folkman.folkman_of_indices hn hm
-  exact ⟨V, G, free, fun K hK => mono K hK.1⟩
+  rintro (_|n) hn
+  · omega
+  classical
+  obtain ⟨m, ramsey⟩ := OMA.Folkman.triangle_ramsey_succ n
+  let S := OMA.Folkman.seeds (Fin m)
+  obtain ⟨T,ht⟩ := OMA.Folkman.canonical S hn Finset.univ
+  refine ⟨T.V,T.G,fun ⟨f⟩ => T.four f fun _ _ hij => f.toHom.map_adj hij,fun K hK => ?_⟩
+  have cover {x y} (h : T.G.Adj x y) : ∃ i, (K i).Adj x y := by
+    rwa [hK.1, SimpleGraph.iSup_adj] at h
+  let C (x y : T.V) : Fin (n+1) := if h : T.G.Adj x y then (cover h).choose else 0
+  have covered {x y} (h : T.G.Adj x y) : (K (C x y)).Adj x y := by
+    simpa only [C,dif_pos h] using (cover h).choose_spec
+  obtain ⟨f,hf,d,hd⟩ := ht C
+  obtain ⟨a,b,c,hab,hbc,hac,hbc'⟩ := ramsey d
+  let u (i : Fin 3) : S.V := (![a,b,c],i)
+  have edge {x y : S.V} (h : S.G.Adj x y) : (K (d (S.part x,S.part y))).Adj (f x) (f y) :=
+    (hd x y h (Finset.mem_univ _)) ▸ covered (hf.2 h)
+  have e01 : (K (d (a,b))).Adj (f (u 0)) (f (u 1)) := edge (x := u 0) (y := u 1) ⟨rfl,hab.ne⟩
+  have e02 : (K (d (a,b))).Adj (f (u 0)) (f (u 2)) := hac ▸ edge (x := u 0) (y := u 2) ⟨rfl,(hab.trans hbc).ne⟩
+  have e12 : (K (d (a,b))).Adj (f (u 1)) (f (u 2)) := hbc' ▸ edge (x := u 1) (y := u 2) ⟨rfl,hbc.ne⟩
+  exact ⟨d (a,b), (SimpleGraph.not_cliqueFree_iff_top_isContained 3).1 fun h => h _ (SimpleGraph.is3Clique_triple_iff.2 ⟨e01, e02, e12⟩)⟩

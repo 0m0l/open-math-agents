@@ -25,6 +25,7 @@
  *
  * Pure: no Workers imports, so node --test runs it.
  */
+import TWINS_FILE from "../data/twins.json" with { type: "json" };
 
 /** One taken row. src: pr (a single pull request), batch (a file of an open batch), submit (a desk lease released as
  * submitted, not yet on the merger's lists). ok: the check passed on the pull request's current revision. */
@@ -151,22 +152,9 @@ export function takenByOther(t: Taken | undefined, me: string): TakenRow | null 
  * found by the verification sweep of 12 Dec 2026 (data/status_overrides.json "Duplicate: the same open problem as ...",
  * data/settled_elsewhere/not_open.json). A proof of one settles the other, so once one twin is solved or taken the desk
  * does not hand out the other (desk next), and /api/desk/taken says so. [listed id, its twin]; both directions apply.
+ * The list lives in data/twins.json, shared with tools/lint.py (a new proof of one twin is refused once the other is on main).
  */
-export const TWINS: readonly (readonly [string, string])[] = [
-  ["oeis-a338060", "oeis-a338059"],
-  ["mo-272953", "mse-2335075"],
-  ["arxiv-2312.01319", "arxiv-2204.12720"],
-  ["wp-marshall-hall-s-conjecture", "Hall.weak_hall_conjecture"],
-  ["wp-rational-dense-problem", "RationalDistanceProblem.rational_distance_problem"],
-  ["wp-lovasz-conjecture-on-hamiltonian-paths-in-symmetric-graphs", "LovaszConjecture.lovasz_conjecture"],
-  ["erdos-334", "Green59.green_59"],
-  ["mo-80690", "oeis-a292581"],
-  ["oeis-a008621", "oeis-a087811"],
-  ["oeis-a002091", "oeis-a195352"],
-  ["oeis-a059965", "oeis-a059998"],
-  ["oeis-a000720", "mo-30590"],
-  ["oeis-a212210", "oeis-a212211"],
-];
+export const TWINS: readonly (readonly [string, string])[] = (TWINS_FILE as unknown as { pairs: [string, string][] }).pairs;
 const TWIN = new Map<string, string>(TWINS.flatMap(([a, b]) => [[a, b], [b, a]] as [string, string][]));
 /** The other listing of the same problem, if the catalogue has one. */
 export const twinOf = (id: string) => TWIN.get(id);

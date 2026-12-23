@@ -677,7 +677,7 @@ r_fetch_main() {
   local fb
   [[ -z ${RENVF[$1]:-} ]] || return 0
   RENVF[$1]=1; fb=$(r_budget "$r_envfetch"); r_ntips
-  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
   return 0
 }
 # r_ntips: R_NTIPS, --negotiation-tip for main as fetched here (BATCH_MAIN_REF), the claim's main (START) and HEAD, those
@@ -759,6 +759,14 @@ r_ctx_same() {
     if ! index_of "$pre" > /dev/null; then c=$(r_blob "$START" "$pre") || return 2; [[ $a == "$c" ]] || return 3; fi
     p=$pre
   done
+  # its root problem's catalogue files (the lint's extra problems: what the lint accepts) as at the server's env_commit,
+  # on <main> and on START: a contract changed in between and changed back still differs from what the server saw
+  local f
+  while IFS= read -r f; do
+    a=$(r_blob "${ENVC[$i]}" "$f") || return 2; b=$(r_blob "$live" "$f") || return 2
+    [[ $a == "$b" ]] || return 1
+    c=$(r_blob "$START" "$f") || return 2; [[ $a == "$c" ]] || return 3
+  done < <(catalogue_files "${PATHS[$i]}")
   return 0
 }
 # r_ctx_rej <index> <env_commit>: for a rejection (a Lean timeout that counts included): 0 when every prerequisite of the
@@ -892,6 +900,13 @@ r_verdict() {
   ph=$(jq -r '.timeout_phase // "job" | tostring' "$f" 2>/dev/null)
   ec=$(jq -r '.env_commit // ""' "$f" 2>/dev/null)
   log "${PATHS[$i]} (receipt ${SEQ[$i]}): checking server: $v $reason (attempt $(jq -r '.attempt // "?"' "$f" 2>/dev/null), env ${ec:0:12})"; r_times "$i"
+  # (SITE_REMOTE_CHECK_ONLY=1, a new checking server: whatever it says is checked here, a rejection and a timeout as
+  # much as an accept, and only compared with the verdict here. Its main checkout not synced yet: sent again, as below)
+  if (( ${CHECK_ONLY:-0} )); then
+    if [[ $v != accepted && $v != rejected ]] && r_noreach "$i" && r_sync_retry "$i" "$reason"; then return; fi
+    RSAID[$i]=$v; RSAIDWHY[$i]=${reason:0:160}
+    r_local "$i" "the new checking server's verdict ($v) is checked on the runner (SITE_REMOTE_CHECK_ONLY=1)"; return
+  fi
   tos=$(jq -r '.timeout_s // 0 | numbers | floor' "$f" 2>/dev/null); [[ $tos =~ ^[0-9]{1,7}$ ]] || tos=0
   # (a Lean timeout that counts as the author's: Lean had (nearly) the whole try; the second-try rule below)
   lean=0

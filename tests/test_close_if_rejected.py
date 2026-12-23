@@ -31,6 +31,8 @@ case "$*" in
     jq -n --arg body "${*#*body=}" '[[],[{body:$body,user:{id:41898282}}]]' > "$GH_HISTORY"
     if [ "${FAIL:-}" = withdraw ]; then
       jq '.body=""' "$PR_JSON" > "$PR_JSON.new" && mv "$PR_JSON.new" "$PR_JSON"
+    elif [ "${FAIL:-}" = protect ]; then
+      jq '.title=" [Infra] held"' "$PR_JSON" > "$PR_JSON.new" && mv "$PR_JSON.new" "$PR_JSON"
     fi
     [ "${FAIL:-}" != lost ] || exit 1 ;;
   "api -X PATCH repos/example/test/pulls/7 -f state=closed")
@@ -231,6 +233,18 @@ ordered_verdict "$id" "$HEAD_SHA" 3 "$RUN_URL" 0 1 failure "batch #7" batch
         calls = run("withdraw")
         self.assertIn("/comments -f body=", calls)
         self.assertNotIn("state=closed", calls)
+
+    def test_protected_title_between_post_and_close_retires_retry(self):
+        run = self.merger()
+        pr = self.root / "pr.json"
+        original = pr.read_bytes()
+        calls = run("protect")
+        self.assertIn("/comments -f body=", calls)
+        self.assertNotIn("state=closed", calls)
+        self.assertFalse(self.row.exists())
+        self.assertFalse((self.slot / "rerun.flag").exists())
+        pr.write_bytes(original)
+        self.assertEqual(run(), "")
 
     def test_withdrawal_after_lost_post_neither_reposts_nor_closes(self):
         run = self.merger()

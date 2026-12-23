@@ -20,7 +20,7 @@ const STUBS = {
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true;`,
   // the site's queue (app/api/desk/next siteHeld): no store here, so never read (tests/desk-site-held.test.mjs reads it)
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
@@ -42,7 +42,8 @@ const STUBS = {
     export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
     export const getElsewhereReports = async () => ({}), getLiveMap = async () => globalThis.__deskStub.live ?? new Map();
     export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
-    export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].filter((s) => !id || s.id === id);`,
+    export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].filter((s) => !id || s.id === id);
+    export const getStepRows = async () => globalThis.__deskStub.rows ?? getSteps();`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
   "@/lib/points": `export const points = () => 10, quotePoints = points, utilityOf = () => 1;`,
@@ -114,12 +115,24 @@ test("every open step on main: nothing to hand out", async () => {
   assert.equal(r.body.lease, undefined);
 });
 
-test("fails open: without a usable index of main the desk hands out steps as before", async () => {
+test("DESK_FAIL_OPEN=1: without a usable index of main the desk hands out steps as before", async () => {
   reset(null);
-  assert.equal((await ask(`problem=${STEP_A}`)).status, 200);
-  const seen = new Set();
-  for (let i = 0; i < 30; i++) seen.add((await ask("kind=step")).body.problem.id);
-  assert.deepEqual([...seen].sort(), [STEP_A, STEP_B]);
+  globalThis.__deskFailOpen = true;
+  try {
+    assert.equal((await ask(`problem=${STEP_A}`)).status, 200);
+    const seen = new Set();
+    for (let i = 0; i < 30; i++) seen.add((await ask("kind=step")).body.problem.id);
+    assert.deepEqual([...seen].sort(), [STEP_A, STEP_B]);
+  } finally { globalThis.__deskFailOpen = false; }
+});
+
+test("fail closed (21 Dec): without a usable index of main the desk hands out nothing: 503 main_index_unavailable, Retry-After 30", async () => {
+  reset(null);
+  for (const q of [`problem=${STEP_A}`, "kind=step"]) {
+    const r = await ask(q);
+    assert.equal(r.status, 503, q);
+    assert.equal(r.body.error, "main_index_unavailable", q);
+  }
 });
 
 test("a step not on main is handed out by name with one read of the index", async () => {
@@ -146,4 +159,27 @@ test("a crowded problem is not steered to its step when that step's proof is on 
   } finally {
     state.live = undefined;
   }
+});
+
+test("the shared list of steps is read as it is: a step is handed out whole, and no row is expanded", async () => {
+  reset([]);
+  state.rows = Object.freeze([
+    Object.freeze([`${A}.R1.H1`, 5, 1, "x", "t", "g:1"]),                                 // solved
+    Object.freeze([`${A}.R2.H3`, 7, 0, "someone", "t", "g:12#*"]),                       // open, with no record of its own
+    Object.freeze([`${B}.R1.H2`, 7, 0, "x", "t", "g:1", Object.freeze({ blocked: true })]),
+  ]);
+  try {
+    for (const q of ["kind=step", `problem=${A}.R2.H3`]) {
+      const { status, body } = await ask(q);
+      assert.equal(status, 200, q);
+      const { id, parent, reduction, statement, lean, module } = body.problem;
+      assert.deepEqual([id, parent, reduction, body.points], [`${A}.R2.H3`, A, `${A}.R2`, 7]);
+      assert.match(statement, /pull\/12#reductions\/Fine\.fine_1\.R2\.lean/);
+      assert.equal(lean, "def H3 : Prop := ");
+      assert.equal(module, "OMAReductions.R_Fine_fine_1_R2");
+    }
+    assert.equal((await ask(`problem=${B}.R1.H2`)).body.error, "refuted_reduction");
+    assert.equal((await ask(`problem=${A}.R1.H1`)).status, 404);
+    assert.ok(state.rows.every(Array.isArray));
+  } finally { state.rows = undefined; }
 });

@@ -1,20 +1,13 @@
 import OMAStatements.S_mo_380999
+import Mathlib
 
-open OMA.S_mo_380999
-
+/-- Singletons of ℚ are compact, so each `A q` is `G_δ`; enumerate ℚ to write the union as a countable union. -/
 theorem OMA.solution : type_of% @OMA.S_mo_380999.main := by
-  intro X _ _ _ A hK
-  have hAq : ∀ q : ℚ, IsGδ (A q) := by
+  intro X _ _ _ A h
+  have hA : ∀ q : ℚ, IsGδ (A q) := by
     intro q
-    simpa only [Set.biUnion_singleton] using hK {q} isCompact_singleton
+    have := h {q} isCompact_singleton
+    simpa using this
   obtain ⟨e, he⟩ := exists_surjective_nat ℚ
-  refine ⟨⟨fun n => A (e n), fun n => hAq (e n), ?_⟩, ?_⟩
-  · ext x
-    simp only [Set.mem_iUnion]
-    constructor
-    · rintro ⟨q, hq⟩
-      obtain ⟨n, rfl⟩ := he q
-      exact ⟨n, hq⟩
-    · rintro ⟨n, hn⟩
-      exact ⟨e n, hn⟩
-  · exact MeasurableSet.iUnion fun q => (hAq q).measurableSet
+  refine ⟨⟨fun n => A (e n), fun n => hA (e n), (he.iUnion_comp A).symm⟩, ?_⟩
+  exact MeasurableSet.iUnion fun q => (hA q).measurableSet

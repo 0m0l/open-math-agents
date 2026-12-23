@@ -9,9 +9,9 @@ written by Codex.
 
 Outline. Write t = sqrt(-2), so t^2 = -2, and P(n) = Product_{k=1..n} (1 + k*t) = R(n) + B(n)*t with integers
 R, B (R(n+1) = R(n) - 2(n+1)B(n), B(n+1) = B(n) + (n+1)R(n)); then a(n) = B(n). For an odd prime p
-take n = p-1. Reindexing k -> p-k gives P(p-1) = Product (1 + (p-k)*t), and 1 + (p-k)*t = (1 - k*t)
-+ p*t, so P(p-1) = conj(P(p-1)) + p*z for some z in Z[t]. Comparing t-coefficients, 2*B(p-1) =
-p*(coefficient of z), so p divides 2*B(p-1) and hence B(p-1). (Equivalently: pair the factors k and
+take n = p-1. Reindexing k -> p-k gives P(p-1) = Product (1 + (p-k)*t), and 1 + (p-k)*t is
+congruent to 1 - k*t modulo p, so P(p-1) and conj(P(p-1)) agree in Z[t]/(p). Hence p divides the
+t-coefficient 2*B(p-1) of their difference, and so B(p-1). (Equivalently: pair the factors k and
 p-k, whose product is 1 - 2k(p-k) + p*t.) For p = 2: (1+t)(1+2t)(1+3t) = -21 - 6t, so a(3) = -6.
 -/
 
@@ -47,70 +47,25 @@ lemma a_eq_im (n : ℕ) : a n = ((P n).im : ℝ) := by
   unfold a
   rw [← hprod, him, mul_div_cancel_right₀ _ hs]
 
-lemma prod_add_multiple {α A : Type*} [CommRing A]
-    (s : Finset α) (x y : α → A) (c : A) :
-    ∃ z : A, (∏ k ∈ s, (x k + c * y k)) = (∏ k ∈ s, x k) + c * z := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | @insert k s hk ih =>
-    obtain ⟨z, hz⟩ := ih
-    refine ⟨x k * z + y k * (∏ j ∈ s, x j) + c * y k * z, ?_⟩
-    simp only [Finset.prod_insert hk, hz]
-    ring
-
-lemma reflected (p : ℕ) :
-    P (p - 1) = ∏ k ∈ Finset.Icc 1 (p - 1), (⟨1, (p - k : ℕ)⟩ : Zsqrtd (-2)) := by
-  unfold P
-  refine Finset.prod_bij (fun k _ => p - k) ?_ ?_ ?_ ?_
-  · intro k hk
-    simp only [Finset.mem_Icc] at hk ⊢
-    omega
-  · intro k hk l hl h
-    simp only [Finset.mem_Icc] at hk hl
-    omega
-  · intro k hk
-    refine ⟨p - k, ?_, ?_⟩
-    · simp only [Finset.mem_Icc] at hk ⊢
-      omega
-    · simp only [Finset.mem_Icc] at hk
-      omega
-  · intro k hk
-    simp only [Finset.mem_Icc] at hk
-    have h : p - (p - k) = k := by omega
-    rw [h]
-
-lemma conjugate_multiple (p : ℕ) :
-    ∃ z : Zsqrtd (-2), P (p - 1) = star (P (p - 1)) + (p : Zsqrtd (-2)) * z := by
-  obtain ⟨z, hz⟩ := prod_add_multiple (Finset.Icc 1 (p - 1))
-    (fun k => (⟨1, -(k : ℤ)⟩ : Zsqrtd (-2)))
-    (fun _ => (⟨0, 1⟩ : Zsqrtd (-2))) (p : Zsqrtd (-2))
-  refine ⟨z, ?_⟩
-  conv_lhs => rw [reflected]
-  have heq : (∏ k ∈ Finset.Icc 1 (p - 1), (⟨1, (p - k : ℕ)⟩ : Zsqrtd (-2))) =
-      ∏ k ∈ Finset.Icc 1 (p - 1),
-        ((⟨1, -(k : ℤ)⟩ : Zsqrtd (-2)) + (p : Zsqrtd (-2)) * ⟨0, 1⟩) := by
-    apply Finset.prod_congr rfl
-    intro k hk
-    have hk' : k ≤ p := by simp only [Finset.mem_Icc] at hk; omega
-    ext <;> simp [Nat.cast_sub hk', sub_eq_add_neg, add_comm]
-  rw [heq, hz]
-  congr 1
-  simp [P, star_prod]
-
 lemma prime_dvd_im (p : ℕ) (hp : p.Prime) (hne : p ≠ 2) :
     (p : ℤ) ∣ (P (p - 1)).im := by
-  obtain ⟨z, hz⟩ := conjugate_multiple p
-  have hi := congrArg Zsqrtd.im hz
-  simp only [Zsqrtd.im_add, Zsqrtd.im_star, Zsqrtd.im_mul,
-    Zsqrtd.re_natCast, Zsqrtd.im_natCast, zero_mul, add_zero] at hi
-  have hd : (p : ℤ) ∣ 2 * (P (p - 1)).im := ⟨z.im, by linarith⟩
-  have hprime : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
-  rcases hprime.dvd_mul.mp hd with htwo | hB
-  · have htwo' : p ∣ 2 := by exact_mod_cast htwo
-    have : p = 2 := (Nat.dvd_prime Nat.prime_two).mp htwo' |>.resolve_left hp.ne_one
-    exact (hne this).elim
-  · exact hB
+  have h : ((p : ℤ) : Zsqrtd (-2)) ∣ P (p - 1) - star (P (p - 1)) := by
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq]
+    have h k (h : k ∈ Finset.Icc 1 (p - 1)) : p - k ∈ Finset.Icc 1 (p - 1) ∧ p - (p - k) = k := by
+      simp at *; omega
+    have e : P (p - 1) = ∏ k ∈ Finset.Icc 1 (p - 1), (⟨1, (p - k : ℕ)⟩ : Zsqrtd (-2)) :=
+      Finset.prod_nbij' (p - ·) (p - ·) (fun k hk => (h k hk).1) (fun k hk => (h k hk).1)
+        (fun k hk => (h k hk).2) (fun k hk => (h k hk).2) fun k hk => by simp only [(h k hk).2]
+    conv_lhs => rw [e]
+    simp only [P, star_prod, map_prod]
+    refine Finset.prod_congr rfl fun k hk => Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2
+      ⟨⟨0, 1⟩, ?_⟩)
+    simp at hk
+    ext <;> simp [Nat.cast_sub (show k ≤ p by omega)]
+  have h2 := ((Zsqrtd.intCast_dvd _ _).1 h).2
+  simp only [Zsqrtd.im_sub, Zsqrtd.im_star, sub_neg_eq_add, ← two_mul] at h2
+  refine (Int.Prime.dvd_mul' hp h2).resolve_left fun h => hne ?_
+  exact (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 (by exact_mod_cast h)
 
 lemma im_three : (P 3).im = -6 := by
   decide +kernel

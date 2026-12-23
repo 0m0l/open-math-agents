@@ -1,70 +1,46 @@
 import OMAStatements.S_mo_188685
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 
-open OMA.S_mo_188685
+open MvPolynomial OMA.S_mo_188685
 
-namespace OMA.P_mo_188685
+namespace MatProof
 
-private lemma isHomogeneous_linear {R : Type} [CommRing R] (a b : R) :
-    (MvPolynomial.C a * MvPolynomial.X (0 : Fin 2) +
-      MvPolynomial.C b * MvPolynomial.X (1 : Fin 2)).IsHomogeneous 1 := by
-  have h0 : (MvPolynomial.C a * MvPolynomial.X (0 : Fin 2)).IsHomogeneous 1 := by
-    simpa using (MvPolynomial.isHomogeneous_C (Fin 2) a).mul (MvPolynomial.isHomogeneous_X R (0 : Fin 2))
-  have h1 : (MvPolynomial.C b * MvPolynomial.X (1 : Fin 2)).IsHomogeneous 1 := by
-    simpa using (MvPolynomial.isHomogeneous_C (Fin 2) b).mul (MvPolynomial.isHomogeneous_X R (1 : Fin 2))
-  exact h0.add h1
+private lemma subst_hom {R : Type} [CommRing R]
+    (f : Fin 2 → MvPolynomial (Fin 2) R) (hf : ∀ i, (f i).IsHomogeneous 1)
+    (d : ℕ) (P : MvPolynomial (Fin 2) R) (h : P.IsHomogeneous d) :
+    (aeval f P).IsHomogeneous d := by
+  induction h using IsWeightedHomogeneous.induction_on with
+  | zero => rw [map_zero]; exact isHomogeneous_zero ..
+  | add p q _ _ hp hq => rw [map_add]; exact hp.add hq
+  | monomial e r he =>
+    rw [aeval_monomial, algebraMap_eq, Finsupp.prod]
+    apply IsHomogeneous.C_mul
+    have hd : e.degree = d := by rwa [Finsupp.degree_eq_weight_one]
+    rw [← hd]
+    exact IsHomogeneous.prod e.support (fun i => f i ^ e i) (fun i => e i)
+      (fun i _ => by simpa using (hf i).pow (e i))
 
-private lemma matSubst_monomial {R : Type} [CommRing R] (M : Matrix (Fin 2) (Fin 2) R)
-    (m : Fin 2 →₀ ℕ) (c : R) :
-    matSubst M (MvPolynomial.monomial m c) =
-      MvPolynomial.C c *
-        (MvPolynomial.C (M 0 0) * MvPolynomial.X (0 : Fin 2) +
-          MvPolynomial.C (M 0 1) * MvPolynomial.X (1 : Fin 2)) ^ m 0 *
-        (MvPolynomial.C (M 1 0) * MvPolynomial.X (0 : Fin 2) +
-          MvPolynomial.C (M 1 1) * MvPolynomial.X (1 : Fin 2)) ^ m 1 := by
-  rw [MvPolynomial.monomial_eq, map_mul]
-  have hC : matSubst M (MvPolynomial.C c) = MvPolynomial.C c := by
-    simp [matSubst]
-  rw [hC, Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two,
-    map_mul, map_pow, map_pow]
-  simp only [matSubst, MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.head_cons, mul_assoc]
-
-end OMA.P_mo_188685
+end MatProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_188685.main := by
-  intro R _
+  intro R inst
   refine ⟨?_, ?_, ?_⟩
-  · intro M d P hP
-    rw [P.as_sum, map_sum]
-    refine MvPolynomial.IsHomogeneous.sum _ _ _ fun m hm => ?_
-    rw [OMA.P_mo_188685.matSubst_monomial]
-    have hdeg : m 0 + m 1 = d := by
-      have h := hP (MvPolynomial.mem_support_iff.1 hm)
-      rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ => by simp), Fin.sum_univ_two] at h
-      simpa using h
-    have hC : (MvPolynomial.C (P.coeff m) : MvPolynomial (Fin 2) R).IsHomogeneous 0 :=
-      MvPolynomial.isHomogeneous_C (Fin 2) _
-    have h0 :
-        ((MvPolynomial.C (M 0 0) * MvPolynomial.X (0 : Fin 2) +
-          MvPolynomial.C (M 0 1) * MvPolynomial.X (1 : Fin 2)) ^ m 0).IsHomogeneous (m 0) := by
-      simpa using (OMA.P_mo_188685.isHomogeneous_linear (M 0 0) (M 0 1)).pow (m 0)
-    have h1 :
-        ((MvPolynomial.C (M 1 0) * MvPolynomial.X (0 : Fin 2) +
-          MvPolynomial.C (M 1 1) * MvPolynomial.X (1 : Fin 2)) ^ m 1).IsHomogeneous (m 1) := by
-      simpa using (OMA.P_mo_188685.isHomogeneous_linear (M 1 0) (M 1 1)).pow (m 1)
-    have hprod := (hC.mul h0).mul h1
-    simpa [hdeg] using hprod
+  · intro M d P h
+    unfold matSubst
+    apply MatProof.subst_hom _ _ d P h
+    intro i
+    fin_cases i <;> exact (isHomogeneous_C_mul_X _ _).add (isHomogeneous_C_mul_X _ _)
   · intro P
-    have heq : matSubst (1 : Matrix (Fin 2) (Fin 2) R) = AlgHom.id R (MvPolynomial (Fin 2) R) := by
-      apply MvPolynomial.algHom_ext
-      intro i
+    have h : matSubst (1 : Matrix (Fin 2) (Fin 2) R) =
+        AlgHom.id R (MvPolynomial (Fin 2) R) := by
+      ext i : 1
       fin_cases i <;> simp [matSubst]
-    exact AlgHom.congr_fun heq P
-  · intro M₁ M₂ P
-    have heq : matSubst (M₁ * M₂) = (matSubst M₂).comp (matSubst M₁) := by
-      apply MvPolynomial.algHom_ext
-      intro i
-      fin_cases i <;>
-        simp [matSubst, Matrix.mul_apply, Fin.sum_univ_two, map_add, map_mul] <;> ring
-    exact AlgHom.congr_fun heq P
+    rw [h]
+    rfl
+  · intro A B P
+    have h : matSubst (A * B) = (matSubst B).comp (matSubst A) := by
+      ext i : 1
+      fin_cases i <;> simp [matSubst, Matrix.mul_apply, Fin.sum_univ_two, algebraMap_eq] <;> ring
+    rw [h]
+    rfl

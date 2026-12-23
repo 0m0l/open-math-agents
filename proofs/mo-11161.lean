@@ -1,102 +1,80 @@
 import OMAStatements.S_mo_11161
+import Mathlib.Data.Finite.Perm
 
 open OMA.S_mo_11161
 
-private lemma star_mul_root {ℓ : ℕ} [NeZero ℓ] (ζ : rootsOfUnity ℓ ℂ) :
-    star ((ζ : ℂˣ) : ℂ) * ((ζ : ℂˣ) : ℂ) = 1 := by
-  have hnorm : ‖((ζ : ℂˣ) : ℂ)‖ = 1 := Complex.norm_eq_one_of_mem_rootsOfUnity ζ.2
-  have h := Complex.conj_mul' ((ζ : ℂˣ) : ℂ)
-  rw [hnorm] at h
-  simpa using h
+namespace MonoProof
 
-private lemma monomialMat_mul {ℓ n : ℕ}
-    (d₁ d₂ : Fin n → rootsOfUnity ℓ ℂ) (σ₁ σ₂ : Equiv.Perm (Fin n)) :
-    monomialMat d₁ σ₁ * monomialMat d₂ σ₂ =
-      monomialMat (fun i => d₁ i * d₂ (σ₁ i)) (σ₂ * σ₁) := by
-  ext i k
-  simp only [Matrix.mul_apply, monomialMat, Subgroup.coe_mul, Units.val_mul]
-  rw [Finset.sum_eq_single (σ₁ i)]
-  · simp only [↓reduceIte]
-    by_cases h : k = σ₂ (σ₁ i)
-    · have h' : k = (σ₂ * σ₁) i := h
-      rw [if_pos h, if_pos h']
-    · have h' : k ≠ (σ₂ * σ₁) i := h
-      rw [if_neg h, if_neg h', mul_zero]
-  · intro j _ hj
-    simp [hj]
-  · intro h; exact absurd (Finset.mem_univ _) h
+variable {ℓ n : ℕ}
 
-private lemma monomialMat_conjTranspose {ℓ n : ℕ} [NeZero ℓ]
-    (d : Fin n → rootsOfUnity ℓ ℂ) (σ : Equiv.Perm (Fin n)) :
+lemma identity :
+    monomialMat (fun _ : Fin n => (1 : rootsOfUnity ℓ ℂ)) (Equiv.refl _) = 1 := by
+  ext i j
+  simp [monomialMat, Matrix.one_apply, eq_comm]
+
+lemma product (d e : Fin n → rootsOfUnity ℓ ℂ) (σ τ : Equiv.Perm (Fin n)) :
+    monomialMat d σ * monomialMat e τ =
+      monomialMat (fun i => d i * e (σ i)) (σ.trans τ) := by
+  ext i j
+  simp only [Matrix.mul_apply, monomialMat, ite_mul, zero_mul, Finset.sum_ite_eq',
+    Finset.mem_univ, if_true]
+  simp [mul_ite]
+  rfl
+
+lemma adjoint [NeZero ℓ] (d : Fin n → rootsOfUnity ℓ ℂ) (σ : Equiv.Perm (Fin n)) :
     (monomialMat d σ).conjTranspose =
-      monomialMat (fun i => (d (σ⁻¹ i))⁻¹) σ⁻¹ := by
+      monomialMat (fun i => (d (σ.symm i))⁻¹) σ.symm := by
   ext i j
-  simp only [Matrix.conjTranspose_apply, monomialMat, Subgroup.coe_inv]
-  have hinv : ∀ ζ : rootsOfUnity ℓ ℂ, star ((ζ : ℂˣ) : ℂ) = (((ζ : ℂˣ)⁻¹ : ℂˣ) : ℂ) := by
-    intro ζ
-    have hmul := star_mul_root ζ
-    have hinv_mul : (((ζ : ℂˣ)⁻¹ : ℂˣ) : ℂ) * ((ζ : ℂˣ) : ℂ) = 1 := by
-      exact_mod_cast Units.inv_mul (ζ : ℂˣ)
-    exact mul_right_cancel₀ (Units.ne_zero (ζ : ℂˣ)) (hmul.trans hinv_mul.symm)
-  by_cases h : j = σ⁻¹ i
-  · subst h
-    simp [hinv]
-  · have h' : ¬ i = σ j := by
-      intro hi
-      exact h (by rw [hi]; exact (Equiv.symm_apply_apply σ j).symm)
-    rw [if_neg h', if_neg h, star_zero]
+  rw [Matrix.conjTranspose_apply]
+  by_cases h : j = σ.symm i
+  · subst j
+    simp only [monomialMat, Equiv.apply_symm_apply, if_true]
+    exact Complex.conj_rootsOfUnity (d (σ.symm i)).property
+  · have h' : i ≠ σ j := fun he => h (by rw [he, σ.symm_apply_apply])
+    simp [monomialMat, h, h']
 
-private lemma monomialMat_one {ℓ n : ℕ} :
-    monomialMat (ℓ := ℓ) (n := n) (fun _ => 1) 1 = 1 := by
-  ext i j
-  simp only [monomialMat, Equiv.Perm.one_apply, OneMemClass.coe_one, Units.val_one,
-    Matrix.one_apply]
-  by_cases h : j = i
-  · subst h; simp
-  · simp [h, Ne.symm h]
-
-private lemma monomialMat_inj {ℓ n : ℕ}
-    {d₁ d₂ : Fin n → rootsOfUnity ℓ ℂ} {σ₁ σ₂ : Equiv.Perm (Fin n)}
-    (h : monomialMat d₁ σ₁ = monomialMat d₂ σ₂) : d₁ = d₂ ∧ σ₁ = σ₂ := by
-  have hσ : σ₁ = σ₂ := by
-    refine Equiv.ext fun i => ?_
-    have hi := congrFun (congrFun h i) (σ₁ i)
-    simp only [monomialMat, ↓reduceIte] at hi
-    by_contra hne
-    rw [if_neg hne] at hi
-    exact Units.ne_zero (d₁ i : ℂˣ) hi
-  subst hσ
+lemma uniqueData (d e : Fin n → rootsOfUnity ℓ ℂ) (σ τ : Equiv.Perm (Fin n))
+    (h : monomialMat d σ = monomialMat e τ) : d = e ∧ σ = τ := by
+  have he (i : Fin n) := congrArg (fun A : Matrix (Fin n) (Fin n) ℂ => A i (σ i)) h
+  have hs : σ = τ := by
+    apply Equiv.ext
+    intro i
+    by_contra hn
+    have hz := he i
+    simp only [monomialMat, if_true, if_neg hn] at hz
+    exact (d i).val.ne_zero hz
+  subst τ
   refine ⟨?_, rfl⟩
   funext i
-  have hi := congrFun (congrFun h i) (σ₁ i)
-  simp only [monomialMat, ↓reduceIte] at hi
-  exact Subtype.ext (Units.ext hi)
+  apply Subtype.ext
+  apply Units.ext
+  simpa only [monomialMat, if_true] using he i
+
+lemma count [NeZero ℓ] :
+    Nat.card (monomialGroup ℓ n) = ℓ ^ n * n.factorial := by
+  let f : ((Fin n → rootsOfUnity ℓ ℂ) × Equiv.Perm (Fin n)) → monomialGroup ℓ n :=
+    fun p => ⟨monomialMat p.1 p.2, p.1, p.2, rfl⟩
+  have hf : Function.Bijective f := by
+    constructor
+    · rintro ⟨d, σ⟩ ⟨e, τ⟩ h
+      obtain ⟨rfl, rfl⟩ := uniqueData d e σ τ (congrArg Subtype.val h)
+      rfl
+    · rintro ⟨A, d, σ, rfl⟩
+      exact ⟨(d, σ), rfl⟩
+  rw [← Nat.card_congr (Equiv.ofBijective f hf), Nat.card_prod, Nat.card_fun,
+    Nat.card_perm, Complex.card_rootsOfUnity, Nat.card_fin]
+
+end MonoProof
+
+open MonoProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_11161.main := by
-  intro ℓ n _
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  intro ℓ n inst
+  refine ⟨?_, ⟨_, _, (MonoProof.identity (ℓ := ℓ) (n := n)).symm⟩, ?_, ?_, MonoProof.count⟩
   · rintro A ⟨d, σ, rfl⟩
-    constructor
-    · rw [monomialMat_conjTranspose, monomialMat_mul]
-      have h1 : (fun i => (d (σ⁻¹ i))⁻¹ * d (σ⁻¹ i)) = fun _ => 1 := by
-        funext i; exact inv_mul_cancel _
-      rw [h1, mul_inv_cancel, monomialMat_one]
-    · rw [monomialMat_conjTranspose, monomialMat_mul]
-      have h1 : (fun i => d i * (d (σ⁻¹ (σ i)))⁻¹) = fun _ => 1 := by
-        funext i; simp
-      rw [h1, inv_mul_cancel, monomialMat_one]
-  · exact ⟨fun _ => 1, 1, monomialMat_one.symm⟩
-  · rintro A ⟨d₁, σ₁, rfl⟩ B ⟨d₂, σ₂, rfl⟩
-    exact ⟨fun i => d₁ i * d₂ (σ₁ i), σ₂ * σ₁, monomialMat_mul d₁ d₂ σ₁ σ₂⟩
+    rw [adjoint, product, product]
+    constructor <;> simpa using (MonoProof.identity (ℓ := ℓ) (n := n))
+  · rintro A ⟨d, σ, rfl⟩ B ⟨e, τ, rfl⟩
+    exact ⟨_, _, product d e σ τ⟩
   · rintro A ⟨d, σ, rfl⟩
-    exact ⟨fun i => (d (σ⁻¹ i))⁻¹, σ⁻¹, monomialMat_conjTranspose d σ⟩
-  · let e : (Fin n → rootsOfUnity ℓ ℂ) × Equiv.Perm (Fin n) ≃ monomialGroup ℓ n :=
-      Equiv.ofBijective
-        (fun p => ⟨monomialMat p.1 p.2, p.1, p.2, rfl⟩)
-        ⟨fun p q hpq => by
-            have := monomialMat_inj (congrArg Subtype.val hpq)
-            exact Prod.ext this.1 this.2,
-         fun ⟨A, d, σ, hA⟩ => ⟨(d, σ), Subtype.ext hA.symm⟩⟩
-    rw [← Nat.card_congr e, Nat.card_prod, Nat.card_fun, Complex.card_rootsOfUnity ℓ,
-      Nat.card_eq_fintype_card (α := Fin n), Fintype.card_fin,
-      Nat.card_eq_fintype_card (α := Equiv.Perm (Fin n)), Fintype.card_perm, Fintype.card_fin]
+    exact ⟨_, _, adjoint d σ⟩

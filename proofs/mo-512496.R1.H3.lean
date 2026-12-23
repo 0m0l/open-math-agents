@@ -4,191 +4,50 @@ namespace OMA.P_mo_512496_R1_H3
 
 open OMA.S_mo_512496 Matrix SimpleGraph
 
-private lemma det_sq_submatrix_equiv {M₁ M₂ N₁ N₂ : Type}
-    [Fintype M₁] [DecidableEq M₁] [Fintype M₂] [DecidableEq M₂]
-    [Fintype N₁] [DecidableEq N₁] [Fintype N₂] [DecidableEq N₂]
-    (e₁ : M₁ ≃ M₂) (e₂ : N₁ ≃ N₂) (A : Matrix M₂ N₂ ℚ) (f : M₁ ≃ N₁) :
-    ((A.submatrix e₁ (e₂ ∘ f)).det) ^ 2 =
-      ((A.submatrix id (e₂ ∘ f ∘ e₁.symm)).det) ^ 2 := by
-  have heq : A.submatrix e₁ (e₂ ∘ f) =
-      (A.submatrix id (e₂ ∘ f ∘ e₁.symm)).submatrix e₁ e₁ := by
-    ext i j
-    simp [Matrix.submatrix_apply]
-  rw [heq, Matrix.det_submatrix_equiv_self]
-
-private lemma det_sq_eq_of_equiv {M N : Type}
-    [Fintype M] [DecidableEq M] [Fintype N] [DecidableEq N]
+private lemma det_sq_eq_of_equiv {M N : Type} [Fintype M] [DecidableEq M]
     (A : Matrix M N ℚ) (g₁ g₂ : M ≃ N) :
-    ((A.submatrix id g₁).det) ^ 2 = ((A.submatrix id g₂).det) ^ 2 := by
-  have h1 : |(A.submatrix id g₁).det| = |(A.submatrix id g₂).det| := by
-    let σ : Equiv.Perm M := g₁.trans g₂.symm
-    have hg : (g₁ : M → N) = g₂ ∘ σ := by
-      funext i
-      simp [σ]
-    rw [hg]
-    change |((A.submatrix id g₂).submatrix id σ).det| = |(A.submatrix id g₂).det|
-    rw [Matrix.det_permute', abs_mul, abs_unit_intCast, one_mul]
-  rw [← sq_abs ((A.submatrix id g₁).det), ← sq_abs ((A.submatrix id g₂).det), h1]
+    (A.submatrix id g₁).det ^ 2 = (A.submatrix id g₂).det ^ 2 := by
+  rw [show A.submatrix id g₁ = (A.submatrix id g₂).submatrix id (g₁.trans g₂.symm) by ext; simp,
+    det_permute']
+  rcases Int.units_eq_one_or (Equiv.Perm.sign (g₁.trans g₂.symm)) with h | h <;> simp [h]
 
-private noncomputable def equivInsertZero {α : Type} [DecidableEq α] {d : ℕ}
-    (x₀ : α) (e : Fin d ≃ {x : α // x ≠ x₀}) : Fin (d + 1) ≃ α where
-  toFun := Fin.cases x₀ (fun j => (e j).val)
-  invFun x := if hx : x = x₀ then 0 else (e.symm ⟨x, hx⟩).succ
-  left_inv i := by
-    refine Fin.cases ?_ (fun j => ?_) i
-    · simp
-    · have hne : (e j).val ≠ x₀ := (e j).property
-      simp [hne]
-  right_inv x := by
-    by_cases hx : x = x₀
-    · subst hx; simp
-    · simp [hx]
+private noncomputable def edgeInc {W : Type} [DecidableEq W] (e : Sym2 W) (u : W) : ℚ :=
+  (if u = e.out.1 then 1 else 0) - if u = e.out.2 then 1 else 0
 
-private noncomputable def edgeInc {W : Type} [DecidableEq W]
-    (ord : W → ℕ) (e : Sym2 W) (u : W) : ℚ :=
-  if hu : u ∈ e then
-    if ord u < ord (Sym2.Mem.other hu) then 1
-    else if ord (Sym2.Mem.other hu) < ord u then -1
-    else 0
-  else 0
+private lemma out_mk {W : Type} (a b : W) : Quot.out s(a, b) = (a, b) ∨ Quot.out s(a, b) = (b, a) :=
+  (Sym2.mk_eq_mk_iff (p := Quot.out s(a, b)) (q := (a, b))).1 (Quot.out_eq _)
 
-private lemma edgeInc_eq_zero_of_notMem {W : Type} [DecidableEq W]
-    (ord : W → ℕ) {e : Sym2 W} {u : W} (hu : u ∉ e) :
-    edgeInc ord e u = 0 := by
-  simp [edgeInc, hu]
-
-private lemma edgeInc_mk {W : Type} [DecidableEq W]
-    (ord : W → ℕ) (hord : Function.Injective ord) {a b : W} (hab : a ≠ b) (u : W) :
-    edgeInc ord s(a, b) u =
-      (if ord a < ord b then (1 : ℚ) else -1) *
-        ((if u = a then 1 else 0) - (if u = b then 1 else 0)) := by
-  have hord_ne : ord a ≠ ord b := hord.ne hab
-  by_cases hua : u = a
-  · subst hua
-    have hmem : u ∈ s(u, b) := Sym2.mem_mk_left u b
-    have hother : Sym2.Mem.other hmem = b := by
-      have hsp := Sym2.other_spec hmem
-      rcases Sym2.eq_iff.mp hsp with ⟨_, h2⟩ | ⟨h1, _⟩
-      · exact h2
-      · exact False.elim (hab h1)
-    simp only [edgeInc, dif_pos hmem, hother, if_true, if_neg hab, sub_zero, mul_one]
-    by_cases hlt : ord u < ord b
-    · simp [hlt]
-    · have hgt : ord b < ord u := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hlt) hord_ne.symm
-      simp [hlt, hgt]
-  · by_cases hub : u = b
-    · subst hub
-      have hmem : u ∈ s(a, u) := Sym2.mem_mk_right a u
-      have hother : Sym2.Mem.other hmem = a := by
-        have hsp := Sym2.other_spec hmem
-        rcases Sym2.eq_iff.mp hsp with ⟨h1, _⟩ | ⟨_, h2⟩
-        · exact False.elim (hua h1)
-        · exact h2
-      simp only [edgeInc, dif_pos hmem, hother, if_neg hua, if_true, zero_sub, mul_neg, mul_one]
-      by_cases hlt : ord a < ord u
-      · have hnot : ¬ord u < ord a := Nat.not_lt.mpr hlt.le
-        simp [hlt, hnot]
-      · have hgt : ord u < ord a := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hlt) hord_ne.symm
-        simp [hlt, hgt]
-    · have hnotmem : u ∉ s(a, b) := by
-        rw [Sym2.mem_iff]
-        rintro (rfl | rfl)
-        · exact hua rfl
-        · exact hub rfl
-      simp [edgeInc, hnotmem, hua, hub]
-
-private lemma edgeInc_mul_self_or_other {W : Type} [DecidableEq W]
-    (ord : W → ℕ) (hord : Function.Injective ord) {a b : W} (hab : a ≠ b) (u w : W) :
-    edgeInc ord s(a, b) u * edgeInc ord s(a, b) w =
-      (if u = w then (if u ∈ s(a, b) then (1 : ℚ) else 0)
-       else -(if s(u, w) = s(a, b) then (1 : ℚ) else 0)) := by
-  rw [edgeInc_mk ord hord hab u, edgeInc_mk ord hord hab w]
-  have hsgn_sq : (if ord a < ord b then (1 : ℚ) else -1) *
-      (if ord a < ord b then (1 : ℚ) else -1) = 1 := by
-    split_ifs <;> norm_num
-  have hprod : ((if ord a < ord b then (1 : ℚ) else -1) *
-        ((if u = a then 1 else 0) - (if u = b then 1 else 0))) *
-      ((if ord a < ord b then (1 : ℚ) else -1) *
-        ((if w = a then 1 else 0) - (if w = b then 1 else 0))) =
-      ((if u = a then 1 else 0) - (if u = b then 1 else 0)) *
-        ((if w = a then 1 else 0) - (if w = b then 1 else 0)) := by
-    calc _ = ((if ord a < ord b then (1 : ℚ) else -1) *
-              (if ord a < ord b then (1 : ℚ) else -1)) *
-             (((if u = a then 1 else 0) - (if u = b then 1 else 0)) *
-              ((if w = a then 1 else 0) - (if w = b then 1 else 0))) := by ring
-      _ = _ := by rw [hsgn_sq, one_mul]
-  rw [hprod]
-  by_cases huw : u = w
-  · subst huw
-    rw [if_pos rfl]
-    by_cases hua : u = a
-    · subst hua
-      simp [Sym2.mem_iff, hab]
-    · by_cases hub : u = b
-      · subst hub
-        simp [Sym2.mem_iff, hua]
-      · simp [Sym2.mem_iff, hua, hub]
-  · rw [if_neg huw]
-    by_cases hua : u = a <;> by_cases hub : u = b <;>
-      by_cases hwa : w = a <;> by_cases hwb : w = b <;>
-      simp_all
+private lemma edgeInc_mk {W : Type} [DecidableEq W] {a b : W} (hab : a ≠ b) (u : W) :
+    edgeInc s(a, b) u = (if (Quot.out s(a, b)).1 = a then 1 else -1) *
+      ((if u = a then 1 else 0) - if u = b then 1 else 0) := by
+  rcases out_mk a b with h | h <;> simp [edgeInc, h, hab.symm]
 
 private lemma lapMatrix_eq_sum_edgeInc {W : Type} [Fintype W] [DecidableEq W]
-    (ord : W → ℕ) (hord : Function.Injective ord)
     (G : SimpleGraph W) [DecidableRel G.Adj] (u w : W) :
-    (G.lapMatrix ℚ) u w =
-      ∑ e ∈ G.edgeFinset, edgeInc ord e u * edgeInc ord e w := by
-  have hterm : ∀ e ∈ G.edgeFinset,
-      edgeInc ord e u * edgeInc ord e w =
-        (if u = w then (if u ∈ e then (1 : ℚ) else 0)
-         else -(if s(u, w) = e then (1 : ℚ) else 0)) := by
-    intro e he
-    induction e using Sym2.ind with
-    | _ a b =>
-      have hadj : G.Adj a b := by simpa [SimpleGraph.mem_edgeFinset] using he
-      exact edgeInc_mul_self_or_other ord hord (G.ne_of_adj hadj) u w
-  rw [Finset.sum_congr rfl hterm]
-  simp only [SimpleGraph.lapMatrix, Matrix.sub_apply, SimpleGraph.degMatrix,
-    Matrix.diagonal_apply, SimpleGraph.adjMatrix_apply]
+    G.lapMatrix ℚ u w = ∑ e ∈ G.edgeFinset, edgeInc e u * edgeInc e w := by
+  have h (e) (he : e ∈ G.edgeFinset) : edgeInc e u * edgeInc e w =
+      if u = w then (if u ∈ e then 1 else 0) else -(if s(u, w) = e then 1 else 0) := by
+    induction e using Sym2.ind with | _ a b => ?_
+    have := G.ne_of_adj (by simpa using he)
+    rcases out_mk a b with h | h <;> simp only [edgeInc, h] <;> clear h <;>
+      by_cases u = a <;> by_cases u = b <;> by_cases w = a <;> by_cases w = b <;> simp_all [eq_comm]
+  rw [Finset.sum_congr rfl h]
   by_cases huw : u = w
   · subst huw
-    have hnot : ¬G.Adj u u := G.loopless.irrefl u
-    simp only [if_true, if_neg hnot, sub_zero, Finset.sum_boole]
-    rw [← G.incidenceFinset_eq_filter u, G.card_incidenceFinset_eq_degree u]
-  · simp only [if_neg huw, zero_sub, Finset.sum_neg_distrib, neg_inj]
-    by_cases hadj : G.Adj u w
-    · have hmem : s(u, w) ∈ G.edgeFinset := by simpa [SimpleGraph.mem_edgeFinset] using hadj
-      rw [if_pos hadj]
-      have hsum : (∑ x ∈ G.edgeFinset, if s(u, w) = x then (1 : ℚ) else 0) = 1 := by
-        rw [Finset.sum_ite_eq G.edgeFinset s(u, w) (fun _ => (1 : ℚ)), if_pos hmem]
-      exact hsum.symm
-    · have hmem : s(u, w) ∉ G.edgeFinset := by simpa [SimpleGraph.mem_edgeFinset] using hadj
-      rw [if_neg hadj]
-      have hsum : (∑ x ∈ G.edgeFinset, if s(u, w) = x then (1 : ℚ) else 0) = 0 := by
-        rw [Finset.sum_ite_eq G.edgeFinset s(u, w) (fun _ => (1 : ℚ)), if_neg hmem]
-      exact hsum.symm
+    simp [lapMatrix, degMatrix, Finset.sum_boole, ← incidenceFinset_eq_filter, card_incidenceFinset_eq_degree]
+  · simp [lapMatrix, degMatrix, huw, Finset.sum_ite_eq]
 
-private noncomputable def minorSq {M N : Type}
-    [Fintype M] [DecidableEq M] [Fintype N] [DecidableEq N]
+private noncomputable def minorSq {M N : Type} [Fintype M] [DecidableEq M]
     (B : Matrix M N ℚ) (S : Finset N) : ℚ :=
   if h : S.card = Fintype.card M then
-    let g₀ : M ≃ S := Fintype.equivOfCardEq (by rw [Fintype.card_coe, h])
-    ((B.submatrix id (fun i : M => (g₀ i).val)).det) ^ 2
+    (B.submatrix id fun i => (Fintype.equivOfCardEq (by simp [h]) i : S).val).det ^ 2
   else 0
 
-private lemma minorSq_eq_of_equiv {M N : Type}
-    [Fintype M] [DecidableEq M] [Fintype N] [DecidableEq N]
+private lemma minorSq_eq_of_equiv {M N : Type} [Fintype M] [DecidableEq M]
     (B : Matrix M N ℚ) (S : Finset N) (g : M ≃ S) :
-    minorSq B S = ((B.submatrix id (fun i : M => (g i).val)).det) ^ 2 := by
-  have hcard : S.card = Fintype.card M := by
-    have hc := Fintype.card_congr g
-    rwa [Fintype.card_coe, eq_comm] at hc
-  dsimp only [minorSq]
-  rw [dif_pos hcard]
-  let g₀ : M ≃ S := Fintype.equivOfCardEq (by rw [Fintype.card_coe, hcard])
-  let B_S : Matrix M S ℚ := fun i e => B i e.val
-  change ((B_S.submatrix id g₀).det) ^ 2 = ((B_S.submatrix id g).det) ^ 2
-  exact det_sq_eq_of_equiv B_S g₀ g
+    minorSq B S = (B.submatrix id fun i => (g i).val).det ^ 2 := by
+  rw [minorSq, dif_pos (by simpa using (Fintype.card_congr g).symm)]
+  exact det_sq_eq_of_equiv (of fun i (e : S) => B i e) _ g
 
 private lemma det_mul_transpose_eq_sum_powersetCard {M N : Type}
     [Fintype M] [DecidableEq M] [Fintype N] [DecidableEq N]
@@ -312,199 +171,6 @@ private lemma det_mul_transpose_eq_sum_powersetCard {M N : Type}
     rw [← Matrix.det_transpose B₀, Matrix.det_apply']
   rw [hdetT, sq]
 
-private lemma tree_inc_det_sq :
-    ∀ (d : ℕ) {W : Type} [Fintype W] [DecidableEq W]
-      (ord : W → ℕ) (hord : Function.Injective ord)
-      (T : SimpleGraph W) [DecidableRel T.Adj]
-      (hT : T.IsTree) (root : W)
-      (hd : Fintype.card {u : W // u ≠ root} = d)
-      (g : {u : W // u ≠ root} ≃ {e : Sym2 W // e ∈ T.edgeFinset}),
-      ((Matrix.of fun (x y : {u : W // u ≠ root}) =>
-          edgeInc ord (g y).val x.val).det) ^ 2 = 1
-  | 0, W, _, _, ord, _, T, _, _, root, hd, g => by
-      have : IsEmpty {u : W // u ≠ root} := Fintype.card_eq_zero_iff.mp hd
-      simp [Matrix.det_isEmpty]
-  | d + 1, W, _, _, ord, hord, T, _, hT, root, hd, g => by
-      classical
-      have hne_sub : Nonempty {u : W // u ≠ root} :=
-        Fintype.card_pos_iff.mp (by omega)
-      obtain ⟨⟨u_some, hu_some⟩⟩ := hne_sub
-      have : Nontrivial W := ⟨⟨u_some, root, hu_some⟩⟩
-      obtain ⟨u₁, u₂, hne12, hdeg1, hdeg2⟩ := hT.exists_ne_and_degree_eq_one
-      have hex_leaf : ∃ leaf : W, leaf ≠ root ∧ T.degree leaf = 1 := by
-        by_cases h1 : u₁ = root
-        · exact ⟨u₂, fun h2 => hne12 (h1.trans h2.symm), hdeg2⟩
-        · exact ⟨u₁, h1, hdeg1⟩
-      obtain ⟨leaf, hleaf_ne, hleaf_deg⟩ := hex_leaf
-      obtain ⟨nbr, hadj_leaf, huniq_nbr⟩ :=
-        SimpleGraph.degree_eq_one_iff_existsUnique_adj.mp hleaf_deg
-      have hleaf_ne_nbr : leaf ≠ nbr := T.ne_of_adj hadj_leaf
-      let e_leaf : Sym2 W := s(leaf, nbr)
-      have he_leaf : e_leaf ∈ T.edgeFinset := SimpleGraph.mem_edgeFinset.mpr hadj_leaf
-      have hleaf_mem_iff : ∀ e : {e : Sym2 W // e ∈ T.edgeFinset},
-          leaf ∈ e.val ↔ e = ⟨e_leaf, he_leaf⟩ := by
-        intro ⟨e, he⟩
-        constructor
-        · intro hmem
-          apply Subtype.ext
-          dsimp only [e_leaf]
-          induction e using Sym2.ind with
-          | _ a b =>
-            have hadj : T.Adj a b := SimpleGraph.mem_edgeFinset.mp he
-            rcases Sym2.mem_iff.mp hmem with rfl | rfl
-            · rw [huniq_nbr b hadj]
-            · rw [huniq_nbr a hadj.symm, Sym2.eq_swap]
-        · intro h
-          rw [congrArg Subtype.val h]
-          exact Sym2.mem_mk_left leaf nbr
-      let V_nr := {u : W // u ≠ root}
-      let E_T := {e : Sym2 W // e ∈ T.edgeFinset}
-      let x₀ : V_nr := ⟨leaf, hleaf_ne⟩
-      let e₀ : E_T := ⟨e_leaf, he_leaf⟩
-      let W' := {w : W // w ∈ ({leaf}ᶜ : Set W)}
-      let T' : SimpleGraph W' := T.induce ({leaf}ᶜ : Set W)
-      have hT'_tree : T'.IsTree :=
-        ⟨hT.connected.induce_compl_singleton_of_degree_eq_one hleaf_deg,
-         hT.isAcyclic.induce ({leaf}ᶜ : Set W)⟩
-      let root' : W' := ⟨root, fun h => hleaf_ne (Set.mem_singleton_iff.mp h).symm⟩
-      let V'_nr := {u' : W' // u' ≠ root'}
-      let E_T' := {e' : Sym2 W' // e' ∈ T'.edgeFinset}
-      let eq_V : V'_nr ≃ {x : V_nr // x ≠ x₀} :=
-        { toFun := fun u' =>
-            ⟨⟨u'.val.val, fun h => u'.property (Subtype.ext h)⟩,
-             fun h => u'.val.property (Set.mem_singleton_iff.mpr (congrArg Subtype.val h))⟩
-          invFun := fun x =>
-            ⟨⟨x.val.val, fun h => x.property (Subtype.ext (Set.mem_singleton_iff.mp h))⟩,
-             fun h => x.val.property (congrArg Subtype.val h)⟩
-          left_inv := fun _ => rfl
-          right_inv := fun _ => rfl }
-      have hcard_rem_V : Fintype.card {x : V_nr // x ≠ x₀} = d := by
-        have hc := Fintype.card_subtype_compl (fun x : V_nr => x = x₀)
-        have h1 : Fintype.card {x : V_nr // x = x₀} = 1 := Fintype.card_unique
-        change Fintype.card {x : V_nr // ¬x = x₀} = d
-        rw [hc, hd, h1]
-        omega
-      have hcard_V'_nr : Fintype.card V'_nr = d := by
-        rw [Fintype.card_congr eq_V, hcard_rem_V]
-      have hcard_ET : Fintype.card E_T = d + 1 := by
-        rw [← Fintype.card_congr g, hd]
-      have hcard_rem_E : Fintype.card {e : E_T // e ≠ e₀} = d := by
-        have hc := Fintype.card_subtype_compl (fun e : E_T => e = e₀)
-        have h1 : Fintype.card {e : E_T // e = e₀} = 1 := Fintype.card_unique
-        change Fintype.card {e : E_T // ¬e = e₀} = d
-        rw [hc, hcard_ET, h1]
-        omega
-      have hcard_W' : Fintype.card W' = d + 1 := by
-        have hc := Fintype.card_subtype_compl (fun u' : W' => u' = root')
-        have h1 : Fintype.card {u' : W' // u' = root'} = 1 := Fintype.card_unique
-        have hpos : 1 ≤ Fintype.card W' := Fintype.card_pos_iff.mpr ⟨root'⟩
-        have hc' : Fintype.card {u' : W' // ¬u' = root'} = d := hcard_V'_nr
-        rw [hc, h1] at hc'
-        omega
-      have hcard_ET' : Fintype.card E_T' = d := by
-        have hce := hT'_tree.card_edgeFinset
-        rw [hcard_W'] at hce
-        have hcoe : Fintype.card E_T' = T'.edgeFinset.card := Fintype.card_coe _
-        omega
-      let mapE : E_T' → {e : E_T // e ≠ e₀} := fun e' =>
-        ⟨⟨Sym2.map Subtype.val e'.val, by
-            rcases e' with ⟨e'_val, he'_mem⟩
-            induction e'_val using Sym2.ind with
-            | _ a' b' =>
-              have hadj' : T'.Adj a' b' := SimpleGraph.mem_edgeFinset.mp he'_mem
-              exact SimpleGraph.mem_edgeFinset.mpr hadj'⟩,
-         by
-            intro heq
-            have hval : Sym2.map Subtype.val e'.val = e_leaf :=
-              congrArg (fun z : E_T => z.val) heq
-            have hmem : leaf ∈ Sym2.map Subtype.val e'.val := by
-              rw [hval]; exact Sym2.mem_mk_left leaf nbr
-            rcases e' with ⟨e'_val, _⟩
-            induction e'_val using Sym2.ind with
-            | _ a' b' =>
-              rcases Sym2.mem_iff.mp hmem with h1 | h2
-              · exact a'.property (Set.mem_singleton_iff.mpr h1.symm)
-              · exact b'.property (Set.mem_singleton_iff.mpr h2.symm)⟩
-      have hmapE_inj : Function.Injective mapE := by
-        intro e₁ e₂ h
-        have hv : Sym2.map Subtype.val e₁.val = Sym2.map Subtype.val e₂.val :=
-          congrArg (fun z : {e : E_T // e ≠ e₀} => z.val.val) h
-        exact Subtype.ext (Sym2.map.injective Subtype.val_injective hv)
-      have hmapE_bij : Function.Bijective mapE :=
-        (Fintype.bijective_iff_injective_and_card mapE).mpr
-          ⟨hmapE_inj, by rw [hcard_ET', hcard_rem_E]⟩
-      let eq_E : E_T' ≃ {e : E_T // e ≠ e₀} := Equiv.ofBijective mapE hmapE_bij
-      let e_fin_V : Fin d ≃ V'_nr := (Fintype.equivOfCardEq (by rw [Fintype.card_fin, hcard_V'_nr])).symm
-      let g' : V'_nr ≃ E_T' :=
-        Fintype.equivOfCardEq (by rw [hcard_V'_nr, hcard_ET'])
-      let e_row : Fin (d + 1) ≃ V_nr := equivInsertZero x₀ (e_fin_V.trans eq_V)
-      let e_col_E : Fin (d + 1) ≃ E_T := equivInsertZero e₀ ((e_fin_V.trans g').trans eq_E)
-      let A_raw : Matrix V_nr E_T ℚ := fun x e => edgeInc ord e.val x.val
-      have hdet_reroute :
-          ((Matrix.of fun x y : V_nr => edgeInc ord (g y).val x.val).det) ^ 2 =
-          ((A_raw.submatrix e_row e_col_E).det) ^ 2 := by
-        change ((A_raw.submatrix id g).det) ^ 2 = ((A_raw.submatrix e_row e_col_E).det) ^ 2
-        have h1 : ((A_raw.submatrix e_row e_col_E).det) ^ 2 =
-            ((A_raw.submatrix id (e_row.symm.trans e_col_E)).det) ^ 2 := by
-          have heq : A_raw.submatrix e_row e_col_E =
-              (A_raw.submatrix id (e_row.symm.trans e_col_E)).submatrix e_row e_row := by
-            ext i j
-            simp [Matrix.submatrix_apply]
-          rw [heq, Matrix.det_submatrix_equiv_self]
-        rw [h1]
-        exact det_sq_eq_of_equiv A_raw g (e_row.symm.trans e_col_E)
-      rw [hdet_reroute]
-      let M_fin : Matrix (Fin (d + 1)) (Fin (d + 1)) ℚ := A_raw.submatrix e_row e_col_E
-      change M_fin.det ^ 2 = 1
-      rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
-      have hrow0_succ : ∀ j : Fin d, M_fin 0 j.succ = 0 := by
-        intro j
-        change edgeInc ord (e_col_E j.succ).val (e_row 0).val = 0
-        have hr0 : (e_row 0).val = leaf := rfl
-        rw [hr0]
-        apply edgeInc_eq_zero_of_notMem
-        intro hmem
-        have heq := (hleaf_mem_iff (e_col_E j.succ)).mp hmem
-        exact (((e_fin_V.trans g').trans eq_E) j).property heq
-      have hsum_zero : (∑ j : Fin d, (-1 : ℚ) ^ (j.succ : ℕ) * M_fin 0 j.succ *
-          (M_fin.submatrix Fin.succ j.succ.succAbove).det) = 0 := by
-        refine Finset.sum_eq_zero fun j _ => ?_
-        rw [hrow0_succ j, mul_zero, zero_mul]
-      rw [hsum_zero, add_zero]
-      simp only [Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero]
-      have h00_sq : (M_fin 0 0) ^ 2 = 1 := by
-        change (edgeInc ord e_leaf leaf) ^ 2 = 1
-        dsimp only [e_leaf]
-        rw [edgeInc_mk ord hord hleaf_ne_nbr leaf]
-        simp only [if_true, if_neg hleaf_ne_nbr, sub_zero, mul_one]
-        split_ifs <;> norm_num
-      rw [mul_pow, h00_sq, one_mul]
-      let ord' : W' → ℕ := fun w' => ord w'.val
-      have hord' : Function.Injective ord' := hord.comp Subtype.val_injective
-      let M_sub : Matrix V'_nr V'_nr ℚ :=
-        Matrix.of fun x' y' => edgeInc ord' (g' y').val x'.val
-      have hsub_eq : M_fin.submatrix Fin.succ Fin.succ = M_sub.submatrix e_fin_V e_fin_V := by
-        ext i j
-        change edgeInc ord ((eq_E (g' (e_fin_V j))).val).val ((eq_V (e_fin_V i)).val).val =
-          edgeInc ord' (g' (e_fin_V j)).val (e_fin_V i).val
-        let x' := e_fin_V i
-        let e' := g' (e_fin_V j)
-        change edgeInc ord (Sym2.map Subtype.val e'.val) x'.val.val =
-          edgeInc ord' e'.val x'.val
-        rcases e' with ⟨e'_val, he'_mem⟩
-        induction e'_val using Sym2.ind with
-        | _ a' b' =>
-          have hadj' : T'.Adj a' b' := SimpleGraph.mem_edgeFinset.mp he'_mem
-          have hne' : a' ≠ b' := T'.ne_of_adj hadj'
-          have hne_val : a'.val ≠ b'.val := Subtype.val_injective.ne hne'
-          rw [Sym2.map_mk]
-          rw [edgeInc_mk ord hord hne_val x'.val.val, edgeInc_mk ord' hord' hne' x'.val]
-          have h1 : (x'.val.val = a'.val) ↔ (x'.val = a') := Subtype.ext_iff.symm
-          have h2 : (x'.val.val = b'.val) ↔ (x'.val = b') := Subtype.ext_iff.symm
-          simp only [ord', h1, h2]
-      rw [hsub_eq, Matrix.det_submatrix_equiv_self]
-      exact tree_inc_det_sq d ord' hord' T' hT'_tree root' hcard_V'_nr g'
-
 private def graphOfEdges {W : Type} (G : SimpleGraph W) [Fintype W] [DecidableEq W]
     [DecidableRel G.Adj] (S : Finset {e : Sym2 W // e ∈ G.edgeFinset}) : SimpleGraph W :=
   SimpleGraph.fromEdgeSet (Subtype.val '' (S : Set {e : Sym2 W // e ∈ G.edgeFinset}))
@@ -545,44 +211,57 @@ private lemma graphOfEdges_edgeFinset {W : Type} (G : SimpleGraph W) [Fintype W]
   | _ a b =>
     exact graphOfEdges_adj G S a b
 
+private lemma tree_minor {W : Type} [Fintype W] [DecidableEq W]
+    (G : SimpleGraph W) [DecidableRel G.Adj] (root : W)
+    (S : Finset {e : Sym2 W // e ∈ G.edgeFinset}) (hS : S.card = Fintype.card {u : W // u ≠ root})
+    (hT : (graphOfEdges G S).IsTree) :
+    minorSq (of fun (x : {u : W // u ≠ root}) (e : {e : Sym2 W // e ∈ G.edgeFinset}) =>
+      edgeInc e.val x.val) S = 1 := by
+  let H := graphOfEdges G S
+  have key (v : {u // u ≠ root}) : ∃ u, H.Adj v u ∧ H.dist u root < H.dist v root := by
+    obtain ⟨v, hv⟩ := v
+    obtain ⟨_ | ⟨h, q⟩, hp⟩ := hT.connected.exists_walk_length_eq_dist v root
+    · exact (hv rfl).elim
+    · exact ⟨_, h, by have := dist_le q; simp [H] at hp ⊢; omega⟩
+  choose par hadj hlt using key
+  choose q hq hq' using fun v => (graphOfEdges_adj G S _ _).1 (hadj v)
+  let p : {u // u ≠ root} → S := fun v => ⟨q v, hq v⟩
+  have hp : Function.Injective p := fun v w h => by
+    have := congrArg (fun z : S => z.1.1) h
+    simp only [p, hq'] at this
+    rcases Sym2.eq_iff.1 this with ⟨h, -⟩ | ⟨h1, h2⟩
+    · exact Subtype.ext h
+    · exact (lt_asymm (h2 ▸ hlt v) (h1 ▸ hlt w)).elim
+  let _ : LinearOrder {u // u ≠ root} := LinearOrder.lift' (fun v => toLex (H.dist v root, Fintype.equivFin _ v))
+    fun v w h => (Fintype.equivFin _).injective (Prod.ext_iff.1 h).2
+  rw [minorSq_eq_of_equiv _ S (Equiv.ofBijective p ((Fintype.bijective_iff_injective_and_card p).2
+    ⟨hp, by simp [hS]⟩)), det_of_isUpperTriangular fun i j (h : j < i) => ?_, ← Finset.prod_pow]
+  · exact Finset.prod_eq_one fun i _ => by
+      have := (hadj i).ne
+      simp [p, hq', edgeInc_mk this, this, ite_pow]
+  · have := (Prod.Lex.toLex_lt_toLex'.1 h).1
+    have h2 : ↑i ≠ par j := fun e => by have := hlt j; rw [← e] at this; omega
+    simp [p, hq', edgeInc_mk (hadj j).ne, h2, Subtype.coe_ne_coe.2 h.ne']
+
 private lemma minorSq_eq_zero_of_not_tree {W : Type} [Fintype W] [DecidableEq W]
-    (ord : W → ℕ) (hord : Function.Injective ord)
     (G : SimpleGraph W) [DecidableRel G.Adj] (root : W)
     (S : Finset {e : Sym2 W // e ∈ G.edgeFinset})
     (hScard : S.card = Fintype.card {u : W // u ≠ root})
     (hnot : ¬(graphOfEdges G S).IsTree) :
     minorSq (Matrix.of fun (x : {u : W // u ≠ root}) (e : {e : Sym2 W // e ∈ G.edgeFinset}) =>
-      edgeInc ord e.val x.val) S = 0 := by
+      edgeInc e.val x.val) S = 0 := by
   classical
   let V' := {u : W // u ≠ root}
   let E := {e : Sym2 W // e ∈ G.edgeFinset}
-  let B : Matrix V' E ℚ := Matrix.of fun x e => edgeInc ord e.val x.val
+  let B : Matrix V' E ℚ := Matrix.of fun x e => edgeInc e.val x.val
   let H := graphOfEdges G S
-  have hV_card : Fintype.card W = Fintype.card V' + 1 := by
-    have hc : Fintype.card {u : W // u ≠ root} = Fintype.card W - Fintype.card {u : W // u = root} :=
-      Fintype.card_subtype_compl (fun u : W => u = root)
-    have h1 : Fintype.card {u : W // u = root} = 1 := Fintype.card_unique
-    have hpos : 1 ≤ Fintype.card W := Fintype.card_pos_iff.mpr ⟨root⟩
-    change Fintype.card W = Fintype.card {u : W // u ≠ root} + 1
-    rw [hc, h1]
-    exact (Nat.sub_add_cancel hpos).symm
-  have hH_card : Nat.card H.edgeSet + 1 = Nat.card W := by
-    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← H.edgeFinset_card,
-      graphOfEdges_edgeFinset G S, Finset.card_map, hScard, hV_card]
-  have hnot_conn : ¬H.Connected := by
-    intro hconn
-    exact hnot (H.isTree_iff_connected_and_card.mpr ⟨hconn, hH_card⟩)
-  have hnot_pre : ¬H.Preconnected := by
-    intro hpre
-    exact hnot_conn { preconnected := hpre, nonempty := ⟨root⟩ }
-  unfold SimpleGraph.Preconnected at hnot_pre
-  push Not at hnot_pre
-  obtain ⟨u₁, u₂, hnot_reach12⟩ := hnot_pre
-  have hex_unreach : ∃ u₀ : W, ¬H.Reachable u₀ root := by
-    by_cases h1 : H.Reachable u₁ root
-    · refine ⟨u₂, fun h2 => hnot_reach12 (h1.trans h2.symm)⟩
-    · exact ⟨u₁, h1⟩
-  obtain ⟨u₀, hu₀_not_root⟩ := hex_unreach
+  have hV_card : Fintype.card W = Fintype.card V' + 1 :=
+    (Fintype.card_congr (Equiv.optionSubtypeNe root)).symm.trans Fintype.card_option
+  obtain ⟨u₀, hu₀_not_root⟩ : ∃ u₀, ¬H.Reachable u₀ root := by
+    by_contra! h
+    exact hnot (H.isTree_iff_connected_and_card.2 ⟨@Connected.mk _ _ (fun u v => (h u).trans (h v).symm) ⟨root⟩, by
+      rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← H.edgeFinset_card,
+        graphOfEdges_edgeFinset G S, Finset.card_map, hScard, hV_card]⟩)
   have hu₀_ne : u₀ ≠ root :=
     fun h => hu₀_not_root (h ▸ SimpleGraph.Reachable.refl (G := H) root)
   let g₀ : V' ≃ S := Fintype.equivOfCardEq (by rw [Fintype.card_coe, hScard])
@@ -616,10 +295,10 @@ private lemma minorSq_eq_zero_of_not_tree {W : Type} [Fintype W] [DecidableEq W]
       let xa : V' := ⟨a, ha_ne⟩
       let xb : V' := ⟨b, hb_ne⟩
       have hxab : xa ≠ xb := fun h => hab (congrArg Subtype.val h)
-      have hterm (x : V') : edgeInc ord s(a, b) x.val * w x =
-          (if ord a < ord b then (1 : ℚ) else -1) *
+      have hterm (x : V') : edgeInc s(a, b) x.val * w x =
+          (if (Quot.out s(a, b)).1 = a then (1 : ℚ) else -1) *
             ((if x = xa then 1 else 0) - (if x = xb then 1 else 0)) := by
-        rw [edgeInc_mk ord hord hab x.val]
+        rw [edgeInc_mk hab x.val]
         by_cases hxa : x = xa
         · subst hxa
           have hwa : w xa = 1 := if_pos hra
@@ -643,7 +322,7 @@ private lemma minorSq_eq_zero_of_not_tree {W : Type} [Fintype W] [DecidableEq W]
         if_pos (Finset.mem_univ xa), if_pos (Finset.mem_univ xb), sub_self, mul_zero]
     · have hrb : ¬H.Reachable b u₀ := fun hb => hra (hadj_H.reachable.trans hb)
       refine Finset.sum_eq_zero fun x _ => ?_
-      rw [edgeInc_mk ord hord hab x.val]
+      rw [edgeInc_mk hab x.val]
       by_cases hxa : x.val = a
       · have hw0 : w x = 0 := if_neg (hxa ▸ hra)
         rw [hw0, mul_zero]
@@ -658,18 +337,15 @@ theorem kirchhoff_general {W : Type} [Fintype W] [DecidableEq W]
     (trees G : ℚ) = ((G.lapMatrix ℚ).submatrix ι ι).det := by
   classical
   intro ι
-  let ord : W → ℕ := fun w => ((Fintype.equivFin W) w).val
-  have hord : Function.Injective ord :=
-    Fin.val_injective.comp (Fintype.equivFin W).injective
   let V' := {u : W // u ≠ root}
   let E := {e : Sym2 W // e ∈ G.edgeFinset}
-  let B : Matrix V' E ℚ := Matrix.of fun x e => edgeInc ord e.val x.val
+  let B : Matrix V' E ℚ := Matrix.of fun x e => edgeInc e.val x.val
   have hlap : (G.lapMatrix ℚ).submatrix ι ι = B * B.transpose := by
     ext x y
     simp only [Matrix.submatrix_apply, ι, Matrix.mul_apply, Matrix.transpose_apply, B,
-      Matrix.of_apply, lapMatrix_eq_sum_edgeInc ord hord G x.val y.val]
+      Matrix.of_apply, lapMatrix_eq_sum_edgeInc G x.val y.val]
     exact (Finset.sum_coe_sort G.edgeFinset
-      (fun e => edgeInc ord e x.val * edgeInc ord e y.val)).symm
+      (fun e => edgeInc e x.val * edgeInc e y.val)).symm
   rw [hlap, det_mul_transpose_eq_sum_powersetCard B]
   let P := (Finset.univ : Finset E).powersetCard (Fintype.card V')
   have hminor_eval : ∀ S ∈ P,
@@ -678,44 +354,15 @@ theorem kirchhoff_general {W : Type} [Fintype W] [DecidableEq W]
     have hScard : S.card = Fintype.card V' := (Finset.mem_powersetCard.mp hS).2
     by_cases htree : (graphOfEdges G S).IsTree
     · rw [if_pos htree]
-      let H := graphOfEdges G S
-      let g₀ : V' ≃ S := Fintype.equivOfCardEq (by rw [Fintype.card_coe, hScard])
-      rw [minorSq_eq_of_equiv B S g₀]
-      let e_map : S ≃ {e₀ : Sym2 W // e₀ ∈ H.edgeFinset} :=
-        { toFun := fun s =>
-            ⟨s.val.val, by
-              have hm : s.val.val ∈ S.map ⟨Subtype.val, Subtype.val_injective⟩ :=
-                Finset.mem_map.mpr ⟨s.val, s.property, rfl⟩
-              exact (graphOfEdges_edgeFinset G S).symm ▸ hm⟩
-          invFun := fun e₀ =>
-            ⟨⟨e₀.val, by
-                have hm : e₀.val ∈ S.map ⟨Subtype.val, Subtype.val_injective⟩ :=
-                  (graphOfEdges_edgeFinset G S) ▸ e₀.property
-                obtain ⟨e, _, heq⟩ := Finset.mem_map.mp hm
-                exact heq ▸ e.property⟩,
-             by
-                have hm : e₀.val ∈ S.map ⟨Subtype.val, Subtype.val_injective⟩ :=
-                  (graphOfEdges_edgeFinset G S) ▸ e₀.property
-                obtain ⟨e, heS, heq⟩ := Finset.mem_map.mp hm
-                have : e = ⟨e₀.val, heq ▸ e.property⟩ := Subtype.ext heq
-                rwa [← this]⟩
-          left_inv := fun _ => rfl
-          right_inv := fun _ => rfl }
-      exact tree_inc_det_sq (Fintype.card V') ord hord H htree root rfl (g₀.trans e_map)
+      exact tree_minor G root S hScard htree
     · rw [if_neg htree]
-      exact minorSq_eq_zero_of_not_tree ord hord G root S hScard htree
+      exact minorSq_eq_zero_of_not_tree G root S hScard htree
   rw [Finset.sum_congr rfl hminor_eval, Finset.sum_boole]
   congr 1
   unfold trees
   rw [Nat.card_eq_fintype_card]
-  have hV_card : Fintype.card W = Fintype.card V' + 1 := by
-    have hc : Fintype.card {u : W // u ≠ root} = Fintype.card W - Fintype.card {u : W // u = root} :=
-      Fintype.card_subtype_compl (fun u : W => u = root)
-    have h1 : Fintype.card {u : W // u = root} = 1 := Fintype.card_unique
-    have hpos : 1 ≤ Fintype.card W := Fintype.card_pos_iff.mpr ⟨root⟩
-    change Fintype.card W = Fintype.card {u : W // u ≠ root} + 1
-    rw [hc, h1]
-    exact (Nat.sub_add_cancel hpos).symm
+  have hV_card : Fintype.card W = Fintype.card V' + 1 :=
+    (Fintype.card_congr (Equiv.optionSubtypeNe root)).symm.trans Fintype.card_option
   let TreeSub := {T : SimpleGraph W // T ≤ G ∧ T.IsTree}
   let edgesOf (T : SimpleGraph W) : Finset E :=
     Finset.univ.filter (fun e : E => e.val ∈ T.edgeSet)
@@ -759,16 +406,8 @@ theorem kirchhoff_general {W : Type} [Fintype W] [DecidableEq W]
         ⟨graphOfEdges G S, graphOfEdges_le G S, hS_tree⟩
       left_inv := fun ⟨T, hTG, _⟩ => Subtype.ext (hgraph_edgesOf T hTG)
       right_inv := fun ⟨S, _, _⟩ => Subtype.ext (hedgesOf_graph S) }
-  rw [Fintype.card_congr eq_trees]
-  have hcoe_card : Fintype.card {S : Finset E // S ∈ P ∧ (graphOfEdges G S).IsTree} =
-      (P.filter (fun S => (graphOfEdges G S).IsTree)).card := by
-    rw [← Fintype.card_coe]
-    refine Fintype.card_congr
-      { toFun := fun x => ⟨x.val, Finset.mem_filter.mpr x.property⟩
-        invFun := fun x => ⟨x.val, Finset.mem_filter.mp x.property⟩
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl }
-  exact hcoe_card
+  rw [Fintype.card_congr eq_trees, Fintype.card_subtype]
+  congr 1; ext; simp
 
 end OMA.P_mo_512496_R1_H3
 

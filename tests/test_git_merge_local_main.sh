@@ -9,6 +9,19 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_A
 eval "$(sed -n '/^slot_batch_limit() {/,/^}/p;/^fetch_slot_batch() (/,/^)/p;/^local_main_limit() {/,/^}/p;/^copy_local_main() {/,/^}/p' "$ROOT/tools/git_merge.sh")"
 for f in slot_batch_limit fetch_slot_batch local_main_limit copy_local_main; do declare -F "$f" >/dev/null; done
 gm_tick() { echo "$1" >> "$W/ticks"; }
+expect_missing() {
+  local result
+  # A failed Git invocation is not evidence that the object is missing.
+  result=$($G --no-lazy-fetch cat-file --batch-check <<< "$1")
+  [[ $result == "$1 missing" ]] || { echo "unexpected leader object: $result" >&2; exit 1; }
+}
+expect_refusal() {
+  local rc=0 seen
+  : > ticks
+  copy_local_main "$1" || rc=$?
+  seen=$(cat ticks)
+  [[ $rc == 1 && $seen == "${2:-}" ]] || { echo "copy_local_main $1: exit $rc, ticks '$seen'" >&2; exit 1; }
+}
 # limit clamps
 [[ $(local_main_limit) == 20 ]]
 [[ $(OMA_LOCAL_MAIN_TIMEOUT=3 local_main_limit) == 5 ]]
@@ -30,17 +43,18 @@ m2=$(git -C up rev-parse HEAD)
 git clone -q "$W/up" "$GITHUB_WORKSPACE/base"
 ( cd up && echo c > proofs/c.lean && git add -A && git commit -qm m3 )
 m3=$(git -C up rev-parse HEAD)
-git clone -q --bare "$W/up" "$GITHUB_WORKSPACE/base_2/.git"
 MYREPO=$GITHUB_WORKSPACE/base_1/.git; G="git --git-dir=$MYREPO"
-! $G --no-lazy-fetch cat-file -e "$m2^{commit}" 2>/dev/null
+expect_missing "$m2"
 # switch off: nothing copied
-! OMA_LOCAL_MAIN_COPY=0 copy_local_main "$m2"
-! $G --no-lazy-fetch cat-file -e "$m2^{commit}" 2>/dev/null
-# from the runner base
+OMA_LOCAL_MAIN_COPY=0 expect_refusal "$m2"
+expect_missing "$m2"
+# Only the runner base has m2 until we create the other worker.
 : > ticks; copy_local_main "$m2"
 $G --no-lazy-fetch cat-file -e "$m2^{commit}"
 [[ $(cat ticks) == gmmainlocal ]]
 # from a worker slot (the base does not have it)
+git clone -q --bare "$W/up" "$GITHUB_WORKSPACE/base_2/.git"
+expect_missing "$m3"
 : > ticks; copy_local_main "$m3"
 $G --no-lazy-fetch cat-file -e "$m3^{commit}"
 $G --no-lazy-fetch cat-file -e "$m3:proofs/c.lean"
@@ -50,13 +64,17 @@ $G --no-lazy-fetch cat-file -e "$m3:proofs/c.lean"
 m4=$(git -C up rev-parse HEAD)
 git clone -q --bare "$W/up" "$GITHUB_WORKSPACE/base_3/.git"
 echo "$W/up/.git/objects" > "$GITHUB_WORKSPACE/base_3/.git/objects/info/alternates"
-: > ticks; ! copy_local_main "$m4"; [[ ! -s ticks ]]
-! copy_local_main 0123456789012345678901234567890123456789
-! copy_local_main not-a-sha
+expect_refusal "$m4"
+expect_missing "$m4"
+expect_refusal 0123456789012345678901234567890123456789
+expect_refusal not-a-sha
 # a copy that fails (limit hit) is reported and leaves the GitHub path to the caller
 rm -f "$GITHUB_WORKSPACE/base_3/.git/objects/info/alternates"
-timeout() { return 124; }
-: > ticks; ! copy_local_main "$m4"; [[ $(cat ticks) == gmmainlocalfail ]]
+timeout() { echo "$3" >> limits; return 124; }
+expect_refusal "$m4" gmmainlocalfail
+OMA_LOCAL_MAIN_TIMEOUT=11 expect_refusal "$m4" gmmainlocalfail
+[[ $(cat limits) == $'20\n11' ]]
+expect_missing "$m4"
 unset -f timeout
 # fetch_group uses it before adding main to the GitHub fetch
 grep -q 'if \[\[ -n $verified_main \]\] && copy_local_main "$verified_main"; then' "$ROOT/tools/git_merge.sh"

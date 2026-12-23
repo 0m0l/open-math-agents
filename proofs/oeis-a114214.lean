@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a114214
 import Mathlib
 
+-- Same argument as the merged proof by @roshanasingh4.
 namespace OMA.ShallowDiagonal114214
 
 open OMA.S_oeis_a114214
@@ -16,15 +17,9 @@ private theorem splitSum (g : ℕ → ℕ) (n : ℕ) :
     have h : (n+2+1)/2 = (n+1)/2+1 := by omega
     have h' : (n+2)/2 = n/2+1 := by omega
     rw [h,h',sum_range_succ, sum_range_succ, ih, sum_range_succ, sum_range_succ]
-    rcases Nat.mod_two_eq_zero_or_one n with e|e
-    · have u : 2*((n+1)/2) = n := by omega
-      have v : 2*(n/2)+1 = n+1 := by omega
-      rw [u,v]
+    obtain ⟨u, v⟩ | ⟨u, v⟩ : 2*((n+1)/2) = n ∧ 2*(n/2)+1 = n+1 ∨ 2*((n+1)/2) = n+1 ∧ 2*(n/2)+1 = n := by
       omega
-    · have u : 2*((n+1)/2) = n+1 := by omega
-      have v : 2*(n/2)+1 = n := by omega
-      rw [u,v]
-      omega
+    all_goals rw [u,v]; omega
 
 private theorem lucas (n k : ℕ) :
     n.choose k % 2 =
@@ -114,38 +109,16 @@ private theorem edge_eq (m : ℕ) : edge m = (stern m, stern (m+1)) := by
     cases m with
     | zero => decide +kernel
     | succ m =>
-      let k := (m+1)/2
-      have e := ih k (by dsimp [k]; omega)
-      rw [edge,e]
-      rcases Nat.mod_two_eq_zero_or_one (m+1) with h|h
-      · simp only [h, ↓reduceIte]
-        have hk : m+1 = 2*k := by dsimp [k]; omega
-        change (stern k, stern k + stern (k+1)) = (stern (m+1), stern (m+1+1))
-        rw [hk,stern_even,stern_odd]
-      · simp only [h, Nat.reduceEqDiff, ↓reduceIte]
-        have hk : m+1 = 2*k+1 := by dsimp [k]; omega
-        have hk' : m+1+1 = 2*(k+1) := by omega
-        change (stern k + stern (k+1), stern (k+1)) = (stern (m+1), stern (m+1+1))
-        rw [hk',hk,stern_even,stern_odd]
+      rw [edge, ih _ (by omega)]
+      obtain ⟨k, hk | hk⟩ := Nat.even_or_odd' (m+1) <;> rw [hk]
+      · simp [stern_even, stern_odd]
+      · simp [show (2*k+1)/2 = k by omega, show 2*k+1+1 = 2*(k+1) by ring, stern_even, stern_odd]
 
 private theorem diagonal_eq (n : ℕ) : diagonal n = stern (n/2+1) + stern (n/2) := by
   unfold diagonal
   rw [splitSum, stern_short (n/2+1), stern_short (n/2)]
-  congr 1
-  · apply sum_congr rfl
-    intro j hj
-    have := mem_range.mp hj
-    have h : (2*j)/2+(n-2*(2*j))/2 = n/2+1-1-j := by omega
-    rw [entry, ← Nat.choose_symm_add, h]
-    congr 2
-    omega
-  · apply sum_congr rfl
-    intro j hj
-    have := mem_range.mp hj
-    have h : (2*j+1)/2+(n-2*(2*j+1))/2 = n/2-1-j := by omega
-    rw [entry, ← Nat.choose_symm_add, h]
-    congr 2
-    omega
+  congr 1 <;> refine sum_congr rfl fun j hj => ?_ <;> have := mem_range.mp hj <;>
+    rw [entry, ← Nat.choose_symm_add] <;> congr 2 <;> omega
 
 theorem result (n : ℕ) : diagonal n = fareyDenominator (n/2) := by
   rw [diagonal_eq, fareyDenominator, edge_eq]

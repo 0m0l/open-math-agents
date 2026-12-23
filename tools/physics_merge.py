@@ -288,6 +288,12 @@ def decide(pr, problem, run, artifact, files, texts, results, main_keys, main_di
         return "wait", "unreadable author or head", None
     if problem is None:
         return "wait", f"{pid} is not a physics problem of the catalogue", None
+    if problem["verify"] == "lean":
+        # a Lean-contract problem is a mathematics extra problem (tools/lint.py): statements/<id>.lean, then
+        # proofs/<id>.lean, checked and merged by the mathematics lanes, never through a physics result
+        ns = "OMA.S_" + re.sub(r"[^A-Za-z0-9]", "_", pid)
+        return "hold", (f"the lean contract takes the mathematics path: statements/{pid}.lean (namespace {ns}), "
+                        f"then proofs/{pid}.lean, in a new pull request"), None
     if problem["verify"] not in CHECKED:
         return "hold", f"the {problem['verify']} contract has no automatic check yet", None
     if run is None:
@@ -442,6 +448,7 @@ class Budget(Exception):
 
 class GitHub:
     def __init__(self, repo, write_token, read_token=None, max_calls=400):
+        self.use_graphql_tree = True
         self.repo, self.wt, self.rt, self.left = repo, write_token, read_token or write_token, max_calls
 
     def _gh(self, args, token, data=None, binary=False):
@@ -546,17 +553,57 @@ class GitHub:
                 for f in r.get("files", [])] + ([{"filename": "(more files)", "status": "many", "sha": ""}]
                                                 if len(r.get("files", [])) >= 100 else [])
 
-    def tree_at(self, head, folder):
-        """{name: {mode, type, sha, size}} of one folder of the head commit, walked tree by tree (never recursive)."""
+    def folder_oid(self, head, folder):
+        """Locate the directory only. REST still supplies every entry, mode and size."""
+        if self.use_graphql_tree:
+            owner, repo = self.repo.split("/")
+            query = """query($owner:String!,$repo:String!,$head:GitObjectID!,$folder:String!){
+              repository(owner:$owner,name:$repo){object(oid:$head){... on Commit{oid file(path:$folder){oid type mode}}}}}"""
+            try:
+                r = self.read("graphql", data={"query": query, "variables": {
+                    "owner": owner, "repo": repo, "head": head, "folder": folder}})
+                commit = r["data"]["repository"]["object"]
+                entry = commit["file"]
+                if (not r.get("errors") and commit["oid"] == head and entry["type"] == "tree"
+                        and entry["mode"] == 0o40000 and SHA_RE.fullmatch(entry["oid"])):
+                    return entry["oid"]
+                raise ValueError("unverified folder")
+            except (RuntimeError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as e:
+                # One failed probe per pass. Respect throttling instead of immediately trying REST.
+                self.use_graphql_tree = False
+                if "HTTP 429" in str(e) or "rate limit" in str(e).lower():
+                    raise
+
         sha = self.read(f"repos/{self.repo}/git/commits/{head}")["tree"]["sha"]
         for part in folder.split("/"):
-            t = self.read(f"repos/{self.repo}/git/trees/{sha}")
-            e = next((e for e in t.get("tree", []) if e.get("path") == part and e.get("type") == "tree"), None)
-            if not e:
-                return None
+            e = self.tree_entries(sha).get(part)
+            if not e or e["type"] != "tree":
+                raise RuntimeError("could not resolve the evidence folder at the checked head")
             sha = e["sha"]
+        return sha
+
+    def tree_entries(self, sha):
+        # An incomplete response must defer the PR, not give it a persistent hold.
+        if not SHA_RE.fullmatch(sha):
+            raise RuntimeError("invalid Git tree id")
         t = self.read(f"repos/{self.repo}/git/trees/{sha}")
-        return {e["path"]: e for e in t.get("tree", []) if not t.get("truncated")}
+        entries = t["tree"]
+        if t["sha"] != sha or t["truncated"] is not False or not isinstance(entries, list) or not entries:
+            raise RuntimeError("incomplete or mismatched Git tree")
+        result = {}
+        for e in entries:
+            path = e["path"]
+            if (not isinstance(path, str) or not path or path in result or not re.fullmatch(r"[0-7]{6}", e["mode"])
+                    or e["type"] not in ("blob", "tree", "commit")
+                    or not SHA_RE.fullmatch(e["sha"])
+                    or (e["type"] == "blob" and (type(e["size"]) is not int or e["size"] < 0))):
+                raise RuntimeError("incomplete Git tree entry")
+            result[path] = e
+        return result
+
+    def tree_at(self, head, folder):
+        """{name: {mode, type, sha, size}} of one folder of the head commit (never recursive)."""
+        return self.tree_entries(self.folder_oid(head, folder))
 
     def blob(self, sha):
         r = self.read(f"repos/{self.repo}/git/blobs/{sha}")
@@ -637,10 +684,11 @@ def read_pr_files(gh, head):
         return listed, {}, None
     folder = folders.pop()
     tree = gh.tree_at(head, folder)
-    if tree is None:
-        return listed, {}, "the folder is not in the head commit's tree"
     names = {os.path.basename(f["filename"]): f for f in raw}
-    if set(tree) != set(names):
+    # An added file must exist at this head. Retry inconsistent reads before marking a hold.
+    if tree is None or names.keys() - tree.keys():
+        raise RuntimeError("evidence tree is missing a file added at this head")
+    if len(tree) != len(names):
         return listed, {}, "the head commit's folder does not hold exactly the files the pull request adds"
     total = 0
     for name, e in tree.items():

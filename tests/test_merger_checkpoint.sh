@@ -60,6 +60,7 @@ ls() {
   fi
   command ls "$@"
 }
+printf '{"7": {"t": "2026-12-22T00:00:00Z"}}' > "$ROOT/review_vote_state.json"
 state_save
 unset -f ls
 unset GITHUB_WORKSPACE
@@ -72,6 +73,7 @@ timeout() {
 }
 sleep() { :; }
 state_load
+cmp "$tmp/first/review_vote_state.json" "$ROOT/review_vote_state.json"   # which review reports were read
 cat "$tmp/first/review-rows/98.1" "$tmp/first/queue.tsv" > "$tmp/expected-queue"
 cmp "$tmp/expected-queue" "$ROOT/queue.tsv"
 cmp "$tmp/first/review-rows/.close/98.1" "$ORDER_ROWS/.close/98.1"

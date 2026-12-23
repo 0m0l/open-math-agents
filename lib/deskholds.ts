@@ -19,31 +19,54 @@ import { SITE_HOLD_MS, siteHolds } from "@/lib/taken-core";
  * answers from memory without a read, so the desk skips known holds before drawing (lib/deskonmain.ts pickOffMain).
  */
 export const QUEUE_BUDGET_MS = 1500;
-export const QUEUE_BUDGET_READS = 6;
+/** The same budget when the desk fails closed: a budget that runs out is then a 503 (nobody gets a problem), not an early
+ * handout, so waiting costs less than giving up. An isolate's first request makes about 7 reads one after the
+ * other, each a round trip to the database's region, while it may be busy with other requests (22 Dec: 13,000 answers
+ * 503 in a day). The client waits 30 s (tools/oma.sh next). */
+export const STRICT_BUDGET_MS = 5000;
+export const QUEUE_BUDGET_READS = 16;   // (10 in r3: 5 batches of 24 held paths spent it and gave a 503 on a healthy queue)
+export const _QUEUE_BUDGET_NOTE = 0;   // (6 until 21 Dec: fail closed, a spent budget is a 503, and 3 rounds + 3 extra batches read up to 8)
 export const FINAL_TTL_S = 60;
 export const PATH_TTL_MS = 30_000;
 const PATH_MAX = 50_000;
 const WINDOW_SEQ_STEP_MS = 10 * 60_000;
 
-export type Budget = { deadline: number; reads: number; spent: boolean; acc?: boolean; live?: boolean };
-export const queueBudget = (ms = QUEUE_BUDGET_MS, now = Date.now()): Budget => ({ deadline: now + ms, reads: 0, spent: false });
+/** maxDeadline: the end of the whole request's time (app/api/desk/next REQUEST_MS): the budget never runs past it, however
+ * late it starts. why: the first thing that kept the queue from answering, for the logs: "budget" (the clock ran out),
+ * "request" (the request's own time did), "reads" (QUEUE_BUDGET_READS), "failed" (a read threw), "truncated". */
+export type Budget = { deadline: number; reads: number; spent: boolean; acc?: boolean; live?: boolean; ms?: number; maxDeadline?: number;
+  why?: "budget" | "request" | "reads" | "failed" | "truncated" };
+/**
+ * A request's budget for the queue's reads. Its clock starts at the first queue check (startBudget), not when the
+ * request starts (desk-fail-closed review r1 P1-C: rate limiting, stats and routing before the first check spent it, and
+ * a healthy request then answered 503). `now` given: started then (tests).
+ */
+export const queueBudget = (ms = QUEUE_BUDGET_MS, now?: number, maxDeadline?: number): Budget =>
+  ({ deadline: now === undefined ? 0 : Math.min(now + ms, maxDeadline ?? Infinity), reads: 0, spent: false, ms, maxDeadline });
+/** Starts the budget's clock if it has not started; its deadline (never past maxDeadline). */
+export function startBudget(b: Budget, now = Date.now()): number {
+  if (!b.deadline) b.deadline = Math.min(now + (b.ms ?? QUEUE_BUDGET_MS), b.maxDeadline ?? Infinity);
+  return b.deadline;
+}
 
 /** f() within what is left of the budget; null when it is spent or runs out meanwhile (f then goes on unawaited). */
 async function within<T>(b: Budget, f: () => Promise<T>, counted = true): Promise<T | null> {
   if (b.spent) return null;
-  const left = b.deadline - Date.now();
-  if (left <= 0 || (counted && b.reads >= QUEUE_BUDGET_READS)) { b.spent = true; return null; }
+  const left = startBudget(b) - Date.now();
+  const outOfTime = () => { b.spent = true; b.why ??= b.maxDeadline !== undefined && b.deadline >= b.maxDeadline ? "request" : "budget"; };
+  if (left <= 0) { outOfTime(); return null; }
+  if (counted && b.reads >= QUEUE_BUDGET_READS) { b.spent = true; b.why ??= "reads"; return null; }
   if (counted) b.reads++;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const out = new Promise<null>((res) => { timer = setTimeout(() => { b.spent = true; res(null); }, left); });
+  const out = new Promise<null>((res) => { timer = setTimeout(() => { outOfTime(); res(null); }, left); });
   const work = f();
   work.catch(() => {});   // (a read that fails after the budget ran out is not an unhandled rejection)
-  try { return await Promise.race([work, out]); } finally { clearTimeout(timer); }
+  try { return await Promise.race([work, out]); } catch (e) { b.why ??= "failed"; throw e; } finally { clearTimeout(timer); }
 }
 
 type Win = { seq: number; handle: string; receivedAt: string };
 const WINDOW = new Map<string, { at: number; list: Win[] }>();
-let FINAL: { at: number; acc: boolean; holds: Record<string, DeskHold> } | null = null;
+let FINAL: { at: number; acc: boolean; holds: Record<string, DeskHold>; truncated?: boolean } | null = null;
 
 /** (tests) */
 export function forgetDeskHolds() { WINDOW.clear(); FINAL = null; }
@@ -65,11 +88,18 @@ export function knownHold(path: string, by: string, capped: ReadonlySet<string>,
  * The holds on these paths for `by` (siteHolds applied), reading what memory does not know within the budget. Without
  * `by`: final holds only. null when the queue cannot tell at all (no store, not live, nothing readable in the budget).
  */
-export async function readDeskHolds(paths: string[], by: string, capped: ReadonlySet<string>, b: Budget, now = Date.now()): Promise<Map<string, DeskHold> | null> {
+export async function readDeskHolds(paths: string[], by: string, capped: ReadonlySet<string>, b: Budget, now = Date.now(), strict = false): Promise<Map<string, DeskHold> | null> {
   const store = submitStore();
-  if (!store || !paths.length) return null;
+  // (strict: a site without the submission store has no queue, so nothing is held there: empty, not "cannot tell")
+  if (!paths.length) return null;
+  if (!store) return strict ? new Map() : null;
   // (the live switch and the acceptance holds read once per request, r2 P2: not again for every lookup)
-  b.live ??= (await within(b, () => submitLive(), false)) ?? undefined;
+  // (strict: a switch that could not be read is "cannot tell", not shadow mode: submitLive's fallback after a failed KV
+  // read is false, which strict would take as "nothing held"; the independent review of r4)
+  b.live ??= (await within(b, () => (strict ? submitLive({ strict: true }) : submitLive()), false)) ?? undefined;
+  // strict (the fail-closed desk, desk-fail-closed r1 P1-D): a site in SHADOW mode queues nothing, so it holds nothing
+  // (an empty answer, not "cannot tell"); the switch unreadable is still null
+  if (strict && b.live === false) return new Map();
   if (!b.live) return null;
   b.acc ??= (await within(b, () => acceptHolds(), false)) ?? undefined;
   const acc = b.acc ?? false;
@@ -79,11 +109,12 @@ export async function readDeskHolds(paths: string[], by: string, capped: Readonl
         const r = await store.deskFinalHolds(acc);
         return { at: Date.now(), holds: Object.fromEntries(r.holds), truncated: r.truncated };
       }));
-      if (v) FINAL = { at: Math.min(now, Number(v.at) || now), acc, holds: v.holds as Record<string, DeskHold> };
+      if (v) FINAL = { at: Math.min(now, Number(v.at) || now), acc, holds: v.holds as Record<string, DeskHold>, truncated: v.truncated === true };
     } catch { /* keep what is known */ }
   }
   const ps = [...new Set(paths)].slice(0, 200);
   const need = by ? ps.filter((p) => !finalHold(p, now) && windowHold(p, by, capped, now) === undefined) : [];
+  let windowRead = !need.length;
   if (need.length) {
     try {
       const since = new Date(now - SITE_HOLD_MS).toISOString();
@@ -93,10 +124,19 @@ export async function readDeskHolds(paths: string[], by: string, capped: Readonl
       if (rows) {
         if (WINDOW.size + need.length > PATH_MAX) WINDOW.clear();
         for (const p of need) WINDOW.set(p, { at: now, list: rows.get(p) ?? [] });
+        windowRead = true;
       }
     } catch { /* unknown: not held */ }
   }
   if (!FINAL && !ps.some((p) => WINDOW.has(p))) return null;   // (nothing could be read: the queue cannot tell)
+  // strict (r1 P1-D reverse): every part must be known: the final holds (within their use limit) and the window of each
+  // path asked about; a part that could not be read is "cannot tell", never "not held"
+  // strict (r4, Jannes's 20,001st pending mirror): the final holds are read up to a limit (submitstore deskFinalHolds,
+  // 20,000 rows of each kind); a truncated set may miss the hold of a path asked about, so it is "cannot tell" too
+  // (b.acc undefined: whether the acceptance holds are on could not be read, which is not "off": a final set kept from
+  // when they were off would then pass for the answer)
+  if (strict && FINAL?.truncated) b.why ??= "truncated";
+  if (strict && (!windowRead || b.acc === undefined || !FINAL || FINAL.truncated || FINAL.acc !== acc || now - FINAL.at > 5 * FINAL_TTL_S * 1000)) return null;
   const out = new Map<string, DeskHold>();
   for (const p of ps) {
     const e = knownHold(p, by, capped, now);

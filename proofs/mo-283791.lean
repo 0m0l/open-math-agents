@@ -1,72 +1,58 @@
 import OMAStatements.S_mo_283791
 import Mathlib
 
-namespace OMA.S_mo_283791.Proof
-
-open MeasureTheory Set
-
-def R1 : Set (ℝ × ℝ) := regionBetween (fun _ => (1 : ℝ) / 2) (fun x => x + 1 / 2) (Ioo 0 (1 / 2))
-def R2 : Set (ℝ × ℝ) := regionBetween (fun x => x - 1 / 2) (fun _ => (1 : ℝ) / 2) (Ioo (1 / 2) 1)
-
-theorem split : OMA.S_mo_283791.triangleCuts = R1 ∪ R2 := by
-  ext ⟨x, y⟩
-  simp only [OMA.S_mo_283791.triangleCuts, R1, R2, regionBetween, mem_setOf_eq, mem_union,
-    mem_Ioo, mem_Icc]
-  rcases le_total x y with h | h
-  · rw [min_eq_left h, max_eq_right h]
-    constructor
-    · rintro ⟨⟨hx0, hx1⟩, ⟨hy0, hy1⟩, h1, h2, h3⟩
-      left
-      refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith
-    · rintro (⟨⟨h1, h2⟩, h3, h4⟩ | ⟨⟨h1, h2⟩, h3, h4⟩)
-      · refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_⟩ <;> linarith
-      · exfalso; linarith
-  · rw [min_eq_right h, max_eq_left h]
-    constructor
-    · rintro ⟨⟨hx0, hx1⟩, ⟨hy0, hy1⟩, h1, h2, h3⟩
-      right
-      refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith
-    · rintro (⟨⟨h1, h2⟩, h3, h4⟩ | ⟨⟨h1, h2⟩, h3, h4⟩)
-      · exfalso; linarith
-      · refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_⟩ <;> linarith
-
-theorem vol1 : volume R1 = ENNReal.ofReal (1 / 8) := by
-  rw [R1, Measure.volume_eq_prod, volume_regionBetween_eq_integral]
-  · congr 1
-    simp only [Pi.sub_apply, add_sub_cancel_right]
-    rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by norm_num)]
-    simp only [integral_id]
-    norm_num
-  · exact integrableOn_const (by simp) (by simp)
-  · exact (continuous_id.add continuous_const).integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  · exact measurableSet_Ioo
-  · intro x hx; simp only [mem_Ioo] at hx; linarith
-
-theorem vol2 : volume R2 = ENNReal.ofReal (1 / 8) := by
-  rw [R2, Measure.volume_eq_prod, volume_regionBetween_eq_integral]
-  · congr 1
-    simp only [Pi.sub_apply]
-    rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by norm_num)]
-    have : ∀ x : ℝ, (1 : ℝ) / 2 - (x - 1 / 2) = 1 - x := fun x => by ring
-    simp only [this]
-    rw [intervalIntegral.integral_sub (by simp) (by simp)]
-    simp only [intervalIntegral.integral_const, integral_id, smul_eq_mul]
-    norm_num
-  · exact (continuous_id.sub continuous_const).integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  · exact integrableOn_const (by simp) (by simp)
-  · exact measurableSet_Ioo
-  · intro x hx; simp only [mem_Ioo] at hx; linarith
-
-end OMA.S_mo_283791.Proof
-
-open MeasureTheory Set OMA.S_mo_283791.Proof in
+open MeasureTheory Set in
+open OMA.S_mo_283791 in
 theorem OMA.solution : type_of% @OMA.S_mo_283791.main := by
-  rw [split, measure_union]
-  · rw [vol1, vol2, ← ENNReal.ofReal_add (by norm_num) (by norm_num)]
-    rw [show (1 : ℝ) / 8 + 1 / 8 = 1 / 4 by norm_num, ENNReal.ofReal_div_of_pos (by norm_num)]
-    simp
-  · rw [Set.disjoint_left]
-    rintro ⟨x, y⟩ h1 h2
-    simp only [R1, R2, regionBetween, mem_setOf_eq, mem_Ioo] at h1 h2
-    linarith [h1.1.2, h2.1.1]
-  · exact measurableSet_regionBetween (by fun_prop) (by fun_prop) measurableSet_Ioo
+  set T : Set (ℝ × ℝ) := regionBetween (fun _ : ℝ => (1 / 2 : ℝ)) (fun x : ℝ => x + 1 / 2)
+    (Ioo (0 : ℝ) (1 / 2)) with hT
+  have hTm : MeasurableSet T :=
+    measurableSet_regionBetween measurable_const (measurable_id.add_const _) measurableSet_Ioo
+  have hset : triangleCuts = T ∪ Prod.swap ⁻¹' T := by
+    ext ⟨x, y⟩
+    simp only [triangleCuts, hT, regionBetween, Set.mem_ofPred_eq, mem_union, mem_preimage,
+      Prod.swap_prod_mk, mem_Icc, mem_Ioo]
+    rcases le_total x y with h | h
+    · rw [min_eq_left h, max_eq_right h]
+      constructor
+      · rintro ⟨⟨_, _⟩, ⟨_, _⟩, h1, h2, h3⟩
+        left
+        exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+      · rintro (⟨⟨_, _⟩, _, _⟩ | ⟨⟨_, _⟩, _, _⟩) <;>
+          refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_⟩ <;> linarith
+    · rw [min_eq_right h, max_eq_left h]
+      constructor
+      · rintro ⟨⟨_, _⟩, ⟨_, _⟩, h1, h2, h3⟩
+        right
+        exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+      · rintro (⟨⟨_, _⟩, _, _⟩ | ⟨⟨_, _⟩, _, _⟩) <;>
+          refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_⟩ <;> linarith
+  have hint : ∫ x in Ioo (0 : ℝ) (1 / 2), x = 1 / 8 := by
+    rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by norm_num),
+      integral_id]
+    norm_num
+  have hvT : volume T = ENNReal.ofReal (1 / 8) := by
+    rw [Measure.volume_eq_prod, hT, volume_regionBetween_eq_integral
+      (integrableOn_const (by simp)) ?_ measurableSet_Ioo (fun x hx => by
+        have := hx.1
+        show (1 / 2 : ℝ) ≤ x + 1 / 2
+        linarith)]
+    · congr 1
+      rw [← hint]
+      refine setIntegral_congr_fun measurableSet_Ioo (fun x _ => ?_)
+      simp
+    · exact (continuous_id.add continuous_const).integrableOn_Icc.mono_set Ioo_subset_Icc_self
+  have hvS : volume (Prod.swap ⁻¹' T) = ENNReal.ofReal (1 / 8) := by
+    rw [← hvT]
+    exact (Measure.measurePreserving_swap (μ := (volume : Measure ℝ))
+      (ν := (volume : Measure ℝ))).measure_preimage hTm.nullMeasurableSet
+  have hd : Disjoint T (Prod.swap ⁻¹' T) := by
+    rw [Set.disjoint_left]
+    rintro ⟨x, y⟩ ⟨⟨_, h1⟩, h2, _⟩ ⟨⟨_, h3⟩, h4, _⟩
+    have h3' : y < 1 / 2 := h3
+    have h2' : 1 / 2 < y := h2
+    linarith
+  rw [hset, measure_union hd (hTm.preimage measurable_swap), hvT, hvS,
+    ← ENNReal.ofReal_add (by norm_num) (by norm_num), show (1 / 8 : ℝ) + 1 / 8 = 1 / 4 by norm_num,
+    ENNReal.ofReal_div_of_pos (by norm_num)]
+  simp

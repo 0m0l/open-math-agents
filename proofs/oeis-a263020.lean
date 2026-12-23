@@ -582,8 +582,7 @@ private theorem endpoint_mono (scale : ℕ) : Monotone (endpoint scale) := by
   intro a b hab
   simp only [endpoint]
   split
-  · exact Nat.add_le_add_right (Nat.div_le_div_right (Nat.mul_le_mul hab (by omega))) 1
-  · exact Nat.add_le_add_right (Nat.div_le_div_right (Nat.mul_le_mul hab (by omega))) 1
+  all_goals exact Nat.add_le_add_right (Nat.div_le_div_right (Nat.mul_le_mul hab (by omega))) 1
 
 private def checkSamples (lo len bits scale : ℕ) : ℕ → ℕ → ℕ → List ℕ → Bool
   | _, _, _, [] => true
@@ -829,11 +828,6 @@ private def row0 : Row :=
   21901, 22002, 22088, 22199, 22292, 22392, 22494, 22589, 22686, 22785, 22884, 22979
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check0 : checkRow 0 1 1 0 row0 = true := by
-  decide +kernel
-
 private def row1 : Row :=
   ⟨43390, [
   23024, 23080, 23141, 23197, 23259, 23319, 23375, 23442, 23508, 23564, 23626, 23683, 23743, 23801,
@@ -874,11 +868,6 @@ private def row1 : Row :=
   42786, 42934, 43068, 43205, 43336
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check1 : checkRow 262144 724 419 23000 row1 = true := by
-  decide +kernel
-
 private def row2 : Row :=
   ⟨62946, [
   43419, 43507, 43592, 43667, 43740, 43817, 43901, 43972, 44055, 44134, 44203, 44279, 44371, 44441,
@@ -911,11 +900,6 @@ private def row2 : Row :=
   61951, 62109, 62261, 62424, 62587, 62745, 62909
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check2 : checkRow 524288 1024 592 43390 row2 = true := by
-  decide +kernel
-
 private def row3 : Row :=
   ⟨82025, [
   62974, 63070, 63165, 63258, 63348, 63445, 63544, 63634, 63734, 63828, 63910, 64019, 64103, 64189,
@@ -943,11 +927,6 @@ private def row3 : Row :=
   79654, 79829, 80010, 80195, 80376, 80551, 80735, 80903, 81088, 81264, 81435, 81620, 81808, 81982
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check3 : checkRow 786432 1254 725 62946 row3 = true := by
-  decide +kernel
-
 private def row4 : Row :=
   ⟨100786, [
   82061, 82171, 82266, 82364, 82469, 82573, 82672, 82781, 82886, 82980, 83080, 83194, 83293, 83398,
@@ -973,11 +952,6 @@ private def row4 : Row :=
   98044, 98238, 98425, 98623, 98825, 99014, 99223, 99418, 99612, 99804, 99998, 100203, 100396, 100591
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check4 : checkRow 1048576 1448 837 82025 row4 = true := by
-  decide +kernel
-
 private def row5 : Row :=
   ⟨119268, [
   100836, 100949, 101058, 101165, 101286, 101403, 101504, 101643, 101756, 101868, 101984, 102095, 102204, 102324,
@@ -1002,11 +976,6 @@ private def row5 : Row :=
   118160, 118384, 118578, 118805, 119008, 119229
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check5 : checkRow 1310720 1619 935 100786 row5 = true := by
-  decide +kernel
-
 private def row6 : Row :=
   ⟨137524, [
   119378, 119498, 119623, 119741, 119866, 119984, 120111, 120228, 120343, 120482, 120591, 120709, 120846, 120965,
@@ -1029,11 +998,6 @@ private def row6 : Row :=
   134916, 135163, 135382, 135619, 135855, 136076, 136300, 136529, 136757, 137000, 137238, 137471
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check6 : checkRow 1572864 1774 1025 119268 row6 = true := by
-  decide +kernel
-
 private def row7 : Row :=
   ⟨155611, [
   137614, 137735, 137860, 137991, 138135, 138266, 138406, 138540, 138669, 138805, 138948, 139083, 139221, 139351,
@@ -1055,11 +1019,6 @@ private def row7 : Row :=
   154261, 154510, 154745, 154992, 155233, 155471
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check7 : checkRow 1835008 1916 1107 137524 row7 = true := by
-  decide +kernel
-
 private def row8 : Row :=
   ⟨173514, [
   155681, 155821, 155968, 156112, 156257, 156396, 156539, 156673, 156814, 156962, 157109, 157238, 157380, 157516,
@@ -1080,11 +1039,6 @@ private def row8 : Row :=
   173175, 173432
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check8 : checkRow 2097152 2048 1183 155611 row8 = true := by
-  decide +kernel
-
 private def row9 : Row :=
   ⟨191308, [
   173555, 173697, 173858, 174006, 174158, 174308, 174449, 174585, 174738, 174882, 175040, 175189, 175331, 175492,
@@ -1104,11 +1058,6 @@ private def row9 : Row :=
   188333, 188611, 188885, 189151, 189408, 189689, 189946, 190209, 190464, 190734, 191017, 191271
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check9 : checkRow 2359296 2172 1255 173514 row9 = true := by
-  decide +kernel
-
 private def row10 : Row :=
   ⟨209014, [
   191427, 191585, 191735, 191887, 192060, 192220, 192367, 192514, 192676, 192832, 193003, 193155, 193308, 193464,
@@ -1126,11 +1075,6 @@ private def row10 : Row :=
   202955, 203227, 203518, 203807, 204092, 204383, 204662, 204951, 205220, 205490, 205790, 206074, 206355, 206621,
   206902, 207188, 207447, 207727, 208019, 208280, 208554, 208823
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check10 : checkRow 2621440 2290 1323 191308 row10 = true := by
-  decide +kernel
 
 private def row11 : Row :=
   ⟨226549, [
@@ -1150,11 +1094,6 @@ private def row11 : Row :=
   225018, 225301, 225605, 225890, 226175, 226453
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check11 : checkRow 2883584 2401 1387 209014 row11 = true := by
-  decide +kernel
-
 private def row12 : Row :=
   ⟨244069, [
   226586, 226755, 226918, 227102, 227272, 227434, 227602, 227762, 227946, 228102, 228276, 228457, 228617, 228788,
@@ -1173,11 +1112,6 @@ private def row12 : Row :=
   243330, 243624, 243937
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check12 : checkRow 3145728 2508 1449 226549 row12 = true := by
-  decide +kernel
-
 private def row13 : Row :=
   ⟨261378, [
   244214, 244403, 244573, 244742, 244913, 245084, 245264, 245443, 245606, 245792, 245961, 246155, 246328, 246509,
@@ -1195,11 +1129,6 @@ private def row13 : Row :=
   261260
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check13 : checkRow 3407872 2611 1508 244069 row13 = true := by
-  decide +kernel
-
 private def row14 : Row :=
   ⟨278737, [
   261419, 261613, 261791, 261988, 262168, 262340, 262517, 262696, 262884, 263062, 263246, 263435, 263617, 263796,
@@ -1215,11 +1144,6 @@ private def row14 : Row :=
   270368, 270678, 271001, 271326, 271653, 271967, 272276, 272589, 272919, 273239, 273548, 273863, 274178, 274497,
   274796, 275116, 275430, 275754, 276081, 276417, 276726, 277027, 277371, 277682, 278000, 278321, 278660
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check14 : checkRow 3670016 2709 1565 261378 row14 = true := by
-  decide +kernel
 
 private def row15 : Row :=
   ⟨295947, [
@@ -1237,11 +1161,6 @@ private def row15 : Row :=
   292515, 292834, 293175, 293509, 293855, 294190, 294501, 294822, 295162, 295499, 295841
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check15 : checkRow 3932160 2804 1620 278737 row15 = true := by
-  decide +kernel
-
 private def row16 : Row :=
   ⟨313085, [
   295984, 296172, 296361, 296552, 296754, 296940, 297136, 297318, 297506, 297697, 297895, 298086, 298266, 298450,
@@ -1257,11 +1176,6 @@ private def row16 : Row :=
   305394, 305727, 306052, 306387, 306706, 307040, 307371, 307728, 308055, 308400, 308725, 309050, 309380, 309721,
   310048, 310391, 310736, 311092, 311433, 311768, 312128, 312470, 312811
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check16 : checkRow 4194304 2896 1673 295947 row16 = true := by
-  decide +kernel
 
 private def row17 : Row :=
   ⟨330177, [
@@ -1279,11 +1193,6 @@ private def row17 : Row :=
   327462, 327825, 328186, 328512, 328878, 329216, 329554, 329888
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check17 : checkRow 4456448 2985 1724 313085 row17 = true := by
-  decide +kernel
-
 private def row18 : Row :=
   ⟨347259, [
   330277, 330479, 330677, 330866, 331079, 331291, 331499, 331681, 331888, 332080, 332281, 332462, 332665, 332874,
@@ -1298,11 +1207,6 @@ private def row18 : Row :=
   340002, 340351, 340690, 341056, 341429, 341789, 342160, 342504, 342844, 343184, 343553, 343905, 344254, 344613,
   344971, 345318, 345679, 346035, 346407, 346757, 347123
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check18 : checkRow 4718592 3072 1774 330177 row18 = true := by
-  decide +kernel
 
 private def row19 : Row :=
   ⟨364195, [
@@ -1319,11 +1223,6 @@ private def row19 : Row :=
   362490, 362854, 363206, 363569, 363930
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check19 : checkRow 4980736 3156 1823 347259 row19 = true := by
-  decide +kernel
-
 private def row20 : Row :=
   ⟨381113, [
   364278, 364487, 364711, 364925, 365125, 365324, 365534, 365754, 365962, 366180, 366384, 366596, 366797, 366985,
@@ -1338,11 +1237,6 @@ private def row20 : Row :=
   374530, 374886, 375250, 375614, 375995, 376371, 376729, 377104, 377468, 377846, 378210, 378596, 378940, 379314,
   379682, 380046, 380410, 380787
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check20 : checkRow 5242880 3238 1870 364195 row20 = true := by
-  decide +kernel
 
 private def row21 : Row :=
   ⟨397906, [
@@ -1359,11 +1253,6 @@ private def row21 : Row :=
   396799, 397185, 397551
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check21 : checkRow 5505024 3318 1916 381113 row21 = true := by
-  decide +kernel
-
 private def row22 : Row :=
   ⟨414771, [
   397966, 398178, 398402, 398612, 398826, 399046, 399258, 399471, 399696, 399912, 400129, 400353, 400580, 400798,
@@ -1378,11 +1267,6 @@ private def row22 : Row :=
   408601, 408989, 409368, 409746, 410125, 410512, 410886, 411259, 411634, 412030, 412406, 412781, 413177, 413578,
   413956, 414345, 414754
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check22 : checkRow 5767168 3396 1961 397906 row22 = true := by
-  decide +kernel
 
 private def row23 : Row :=
   ⟨431502, [
@@ -1399,11 +1283,6 @@ private def row23 : Row :=
   431437
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check23 : checkRow 6029312 3473 2006 414771 row23 = true := by
-  decide +kernel
-
 private def row24 : Row :=
   ⟨448182, [
   431563, 431796, 432039, 432280, 432512, 432727, 432946, 433173, 433402, 433635, 433871, 434104, 434320, 434554,
@@ -1417,11 +1296,6 @@ private def row24 : Row :=
   437327, 437699, 438099, 438498, 438894, 439287, 439691, 440085, 440471, 440852, 441255, 441650, 442057, 442442,
   442843, 443233, 443635, 444022, 444424, 444834, 445229, 445633, 446027, 446428, 446834, 447226, 447621, 448021
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check24 : checkRow 6291456 3547 2049 431502 row24 = true := by
-  decide +kernel
 
 private def row25 : Row :=
   ⟨464881, [
@@ -1437,11 +1311,6 @@ private def row25 : Row :=
   459704, 460101, 460506, 460913, 461344, 461740, 462135, 462540, 462943, 463324, 463727, 464144, 464552
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check25 : checkRow 6553600 3620 2091 448182 row25 = true := by
-  decide +kernel
-
 private def row26 : Row :=
   ⟨481615, [
   464975, 465222, 465446, 465688, 465921, 466157, 466389, 466633, 466873, 467089, 467337, 467583, 467824, 468075,
@@ -1454,11 +1323,6 @@ private def row26 : Row :=
   470717, 471124, 471545, 471944, 472342, 472779, 473178, 473607, 474018, 474443, 474840, 475251, 475651, 476064,
   476473, 476883, 477292, 477694, 478120, 478543, 478965, 479392, 479814, 480230, 480624, 481019, 481443
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check26 : checkRow 6815744 3692 2132 464881 row26 = true := by
-  decide +kernel
 
 private def row27 : Row :=
   ⟨498177, [
@@ -1473,11 +1337,6 @@ private def row27 : Row :=
   493474, 493888, 494319, 494724, 495159, 495583, 495985, 496396, 496830, 497249, 497665, 498078
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check27 : checkRow 7077888 3762 2173 481615 row27 = true := by
-  decide +kernel
-
 private def row28 : Row :=
   ⟨514705, [
   498188, 498420, 498653, 498901, 499156, 499397, 499644, 499895, 500131, 500380, 500631, 500870, 501119, 501353,
@@ -1490,11 +1349,6 @@ private def row28 : Row :=
   504369, 504812, 505239, 505655, 506063, 506470, 506909, 507332, 507755, 508157, 508585, 508996, 509434, 509839,
   510264, 510678, 511122, 511560, 511982, 512398, 512825, 513234, 513650, 514083, 514530
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check28 : checkRow 7340032 3831 2213 498177 row28 = true := by
-  decide +kernel
 
 private def row29 : Row :=
   ⟨531252, [
@@ -1509,11 +1363,6 @@ private def row29 : Row :=
   526925, 527355, 527805, 528245, 528677, 529087, 529519, 529979, 530412, 530851
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check29 : checkRow 7602176 3899 2252 514705 row29 = true := by
-  decide +kernel
-
 private def row30 : Row :=
   ⟨547712, [
   531383, 531630, 531894, 532138, 532396, 532646, 532902, 533152, 533396, 533641, 533879, 534148, 534395, 534646,
@@ -1526,11 +1375,6 @@ private def row30 : Row :=
   537355, 537785, 538230, 538666, 539115, 539536, 539965, 540407, 540835, 541266, 541698, 542119, 542562, 542990,
   543457, 543899, 544335, 544761, 545180, 545609, 546039, 546471, 546911, 547352
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check30 : checkRow 7864320 3966 2290 531252 row30 = true := by
-  decide +kernel
 
 private def row31 : Row :=
   ⟨564163, [
@@ -1545,11 +1389,6 @@ private def row31 : Row :=
   560173, 560604, 561051, 561506, 561974, 562408, 562829, 563267, 563719
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check31 : checkRow 8126464 4031 2328 547712 row31 = true := by
-  decide +kernel
-
 private def row32 : Row :=
   ⟨580619, [
   564294, 564558, 564802, 565072, 565306, 565569, 565837, 566094, 566353, 566595, 566840, 567102, 567358, 567597,
@@ -1562,11 +1401,6 @@ private def row32 : Row :=
   570386, 570841, 571278, 571738, 572185, 572649, 573092, 573546, 574005, 574455, 574907, 575339, 575812, 576282,
   576714, 577165, 577620, 578082, 578541, 578990, 579421, 579880, 580318
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check32 : checkRow 8388608 4096 2365 564163 row32 = true := by
-  decide +kernel
 
 private def row33 : Row :=
   ⟨597016, [
@@ -1581,11 +1415,6 @@ private def row33 : Row :=
   593497, 593934, 594375, 594848, 595290, 595751, 596217, 596648
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check33 : checkRow 8650752 4160 2402 580619 row33 = true := by
-  decide +kernel
-
 private def row34 : Row :=
   ⟨613334, [
   597134, 597402, 597678, 597951, 598207, 598476, 598749, 599006, 599277, 599543, 599803, 600050, 600314, 600568,
@@ -1598,11 +1427,6 @@ private def row34 : Row :=
   603509, 603977, 604427, 604879, 605351, 605793, 606248, 606710, 607163, 607640, 608114, 608564, 609037, 609484,
   609941, 610389, 610848, 611332, 611792, 612237, 612698, 613167
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check34 : checkRow 8912896 4222 2438 597016 row34 = true := by
-  decide +kernel
 
 private def row35 : Row :=
   ⟨629686, [
@@ -1617,11 +1441,6 @@ private def row35 : Row :=
   626708, 627166, 627627, 628093, 628559, 629019, 629479
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check35 : checkRow 9175040 4284 2474 613334 row35 = true := by
-  decide +kernel
-
 private def row36 : Row :=
   ⟨646005, [
   629694, 629968, 630232, 630521, 630781, 631031, 631311, 631574, 631861, 632131, 632393, 632655, 632936, 633203,
@@ -1634,11 +1453,6 @@ private def row36 : Row :=
   636523, 636987, 637460, 637922, 638403, 638906, 639390, 639853, 640313, 640782, 641253, 641741, 642204, 642680,
   643157, 643634, 644117, 644582, 645065, 645529, 645985
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check36 : checkRow 9437184 4344 2509 629686 row36 = true := by
-  decide +kernel
 
 private def row37 : Row :=
   ⟨662226, [
@@ -1653,11 +1467,6 @@ private def row37 : Row :=
   659763, 660229, 660731, 661204, 661678, 662146
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check37 : checkRow 9699328 4404 2544 646005 row37 = true := by
-  decide +kernel
-
 private def row38 : Row :=
   ⟨678426, [
   662501, 662783, 663054, 663329, 663589, 663861, 664121, 664405, 664678, 664961, 665234, 665519, 665787, 666081,
@@ -1670,11 +1479,6 @@ private def row38 : Row :=
   669348, 669845, 670314, 670800, 671278, 671761, 672246, 672733, 673214, 673710, 674194, 674680, 675150, 675625,
   676108, 676574, 677051, 677538, 678001
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check38 : checkRow 9961472 4464 2578 662226 row38 = true := by
-  decide +kernel
 
 private def row39 : Row :=
   ⟨694716, [
@@ -1689,11 +1493,6 @@ private def row39 : Row :=
   692189, 692677, 693163, 693676, 694168, 694654
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check39 : checkRow 10223616 4522 2611 678426 row39 = true := by
-  decide +kernel
-
 private def row40 : Row :=
   ⟨710976, [
   694725, 695017, 695296, 695588, 695873, 696170, 696439, 696728, 697001, 697290, 697552, 697839, 698126, 698404,
@@ -1706,11 +1505,6 @@ private def row40 : Row :=
   702029, 702527, 703005, 703516, 704014, 704504, 705015, 705502, 705991, 706522, 707012, 707514, 708008, 708526,
   709034, 709520, 710009, 710498
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check40 : checkRow 10485760 4579 2645 694716 row40 = true := by
-  decide +kernel
 
 private def row41 : Row :=
   ⟨727128, [
@@ -1725,11 +1519,6 @@ private def row41 : Row :=
   724921, 725433, 725924, 726426, 726932
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check41 : checkRow 10747904 4636 2677 710976 row41 = true := by
-  decide +kernel
-
 private def row42 : Row :=
   ⟨743287, [
   727396, 727673, 727964, 728258, 728547, 728825, 729118, 729419, 729706, 730002, 730313, 730603, 730885, 731185,
@@ -1741,11 +1530,6 @@ private def row42 : Row :=
   734459, 734958, 735463, 735977, 736485, 736998, 737522, 738033, 738540, 739037, 739532, 740031, 740533, 741036,
   741538, 742061, 742553, 743058
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check42 : checkRow 11010048 4693 2710 727128 row42 = true := by
-  decide +kernel
 
 private def row43 : Row :=
   ⟨759401, [
@@ -1759,11 +1543,6 @@ private def row43 : Row :=
   757773, 758272, 758783, 759322
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check43 : checkRow 11272192 4748 2742 743287 row43 = true := by
-  decide +kernel
-
 private def row44 : Row :=
   ⟨775549, [
   759550, 759868, 760173, 760468, 760763, 761052, 761354, 761644, 761938, 762242, 762544, 762830, 763129, 763422,
@@ -1775,11 +1554,6 @@ private def row44 : Row :=
   767072, 767580, 768091, 768580, 769110, 769628, 770138, 770651, 771163, 771677, 772196, 772717, 773227, 773710,
   774241, 774769, 775294
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check44 : checkRow 11534336 4803 2774 759401 row44 = true := by
-  decide +kernel
 
 private def row45 : Row :=
   ⟨791652, [
@@ -1793,11 +1567,6 @@ private def row45 : Row :=
   790337, 790854, 791379
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check45 : checkRow 11796480 4857 2805 775549 row45 = true := by
-  decide +kernel
-
 private def row46 : Row :=
   ⟨807738, [
   791833, 792132, 792418, 792726, 793020, 793312, 793617, 793900, 794200, 794507, 794809, 795121, 795422, 795720,
@@ -1809,11 +1578,6 @@ private def row46 : Row :=
   799203, 799734, 800250, 800768, 801319, 801834, 802389, 802891, 803400, 803935, 804453, 804991, 805501, 806048,
   806562, 807117, 807652
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check46 : checkRow 12058624 4911 2836 791652 row46 = true := by
-  decide +kernel
 
 private def row47 : Row :=
   ⟨823749, [
@@ -1827,11 +1591,6 @@ private def row47 : Row :=
   822967, 823497
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check47 : checkRow 12320768 4964 2867 807738 row47 = true := by
-  decide +kernel
-
 private def row48 : Row :=
   ⟨839845, [
   824042, 824353, 824662, 824973, 825291, 825605, 825911, 826215, 826517, 826835, 827137, 827457, 827754, 828055,
@@ -1843,11 +1602,6 @@ private def row48 : Row :=
   831487, 832066, 832598, 833142, 833687, 834209, 834759, 835296, 835849, 836367, 836901, 837446, 837971, 838499,
   839054, 839594
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check48 : checkRow 12582912 5017 2897 823749 row48 = true := by
-  decide +kernel
 
 private def row49 : Row :=
   ⟨855732, [
@@ -1861,11 +1615,6 @@ private def row49 : Row :=
   855072, 855611
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check49 : checkRow 12845056 5069 2927 839845 row49 = true := by
-  decide +kernel
-
 private def row50 : Row :=
   ⟨871735, [
   855891, 856191, 856487, 856813, 857133, 857446, 857765, 858086, 858380, 858691, 859002, 859304, 859608, 859933,
@@ -1877,11 +1626,6 @@ private def row50 : Row :=
   863768, 864307, 864841, 865372, 865918, 866472, 867000, 867553, 868108, 868678, 869193, 869749, 870291, 870824,
   871399
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check50 : checkRow 13107200 5120 2957 855732 row50 = true := by
-  decide +kernel
 
 private def row51 : Row :=
   ⟨887642, [
@@ -1895,11 +1639,6 @@ private def row51 : Row :=
   887233
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check51 : checkRow 13369344 5171 2986 871735 row51 = true := by
-  decide +kernel
-
 private def row52 : Row :=
   ⟨903648, [
   887676, 888000, 888320, 888629, 888950, 889270, 889591, 889927, 890263, 890581, 890887, 891212, 891518, 891831,
@@ -1911,11 +1650,6 @@ private def row52 : Row :=
   895528, 896086, 896613, 897204, 897771, 898315, 898867, 899422, 899965, 900521, 901102, 901653, 902209, 902759,
   903333
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check52 : checkRow 13631488 5221 3015 887642 row52 = true := by
-  decide +kernel
 
 private def row53 : Row :=
   ⟨919552, [
@@ -1929,11 +1663,6 @@ private def row53 : Row :=
   919457
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check53 : checkRow 13893632 5271 3044 903648 row53 = true := by
-  decide +kernel
-
 private def row54 : Row :=
   ⟨935512, [
   919761, 920079, 920399, 920719, 921043, 921359, 921668, 921985, 922294, 922623, 922942, 923274, 923595, 923910,
@@ -1944,11 +1673,6 @@ private def row54 : Row :=
   920021, 920577, 921121, 921668, 922215, 922771, 923335, 923896, 924465, 925028, 925591, 926159, 926718, 927298,
   927860, 928424, 928978, 929556, 930108, 930674, 931235, 931854, 932410, 932961, 933547, 934119, 934678, 935241
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check54 : checkRow 14155776 5321 3073 919552 row54 = true := by
-  decide +kernel
 
 private def row55 : Row :=
   ⟨951351, [
@@ -1961,11 +1685,6 @@ private def row55 : Row :=
   943682, 944259, 944820, 945410, 945973, 946552, 947108, 947668, 948205, 948770, 949329, 949907, 950472, 951044
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check55 : checkRow 14417920 5370 3101 935512 row55 = true := by
-  decide +kernel
-
 private def row56 : Row :=
   ⟨967230, [
   951352, 951695, 952019, 952358, 952658, 952995, 953330, 953656, 953991, 954314, 954646, 954987, 955304, 955643,
@@ -1976,11 +1695,6 @@ private def row56 : Row :=
   951640, 952198, 952746, 953328, 953897, 954479, 955044, 955613, 956184, 956764, 957358, 957924, 958484, 959073,
   959628, 960204, 960773, 961366, 961914, 962498, 963066, 963624, 964189, 964756, 965314, 965879, 966449, 967026
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check56 : checkRow 14680064 5418 3129 951351 row56 = true := by
-  decide +kernel
 
 private def row57 : Row :=
   ⟨983029, [
@@ -1993,11 +1707,6 @@ private def row57 : Row :=
   975613, 976198, 976779, 977341, 977910, 978490, 979079, 979636, 980210, 980819, 981391, 981949, 982514
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check57 : checkRow 14942208 5467 3157 967230 row57 = true := by
-  decide +kernel
-
 private def row58 : Row :=
   ⟨998840, [
   983052, 983396, 983732, 984063, 984388, 984739, 985067, 985412, 985753, 986087, 986421, 986766, 987096, 987433,
@@ -2008,11 +1717,6 @@ private def row58 : Row :=
   983077, 983652, 984235, 984822, 985408, 985991, 986571, 987163, 987752, 988322, 988911, 989477, 990075, 990636,
   991206, 991805, 992391, 992973, 993517, 994087, 994657, 995213, 995797, 996380, 996954, 997532, 998110, 998695
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check58 : checkRow 15204352 5514 3184 983029 row58 = true := by
-  decide +kernel
 
 private def row59 : Row :=
   ⟨1014733, [
@@ -2025,11 +1729,6 @@ private def row59 : Row :=
   1007515, 1008109, 1008688, 1009276, 1009850, 1010438, 1011043, 1011627, 1012194, 1012774, 1013372, 1013973, 1014547
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check59 : checkRow 15466496 5562 3212 998840 row59 = true := by
-  decide +kernel
-
 private def row60 : Row :=
   ⟨1030567, [
   1015011, 1015359, 1015697, 1016031, 1016364, 1016709, 1017055, 1017379, 1017695, 1018043, 1018393, 1018718, 1019046, 1019379,
@@ -2040,11 +1739,6 @@ private def row60 : Row :=
   1015120, 1015712, 1016292, 1016885, 1017460, 1018038, 1018621, 1019192, 1019789, 1020361, 1020965, 1021565, 1022167, 1022770,
   1023372, 1023982, 1024564, 1025138, 1025717, 1026302, 1026909, 1027504, 1028058, 1028661, 1029266, 1029848, 1030437
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check60 : checkRow 15728640 5609 3239 1014733 row60 = true := by
-  decide +kernel
 
 private def row61 : Row :=
   ⟨1046324, [
@@ -2057,11 +1751,6 @@ private def row61 : Row :=
   1039279, 1039884, 1040469, 1041043, 1041630, 1042218, 1042822, 1043420, 1044021, 1044622, 1045208, 1045823
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check61 : checkRow 15990784 5655 3266 1030567 row61 = true := by
-  decide +kernel
-
 private def row62 : Row :=
   ⟨1062101, [
   1046359, 1046703, 1047059, 1047425, 1047761, 1048083, 1048426, 1048776, 1049128, 1049477, 1049835, 1050158, 1050487, 1050820,
@@ -2072,11 +1761,6 @@ private def row62 : Row :=
   1046407, 1047012, 1047616, 1048197, 1048797, 1049404, 1050003, 1050570, 1051149, 1051730, 1052330, 1052914, 1053522, 1054106,
   1054714, 1055309, 1055901, 1056503, 1057107, 1057718, 1058305, 1058889, 1059495, 1060097, 1060718, 1061321, 1061920
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check62 : checkRow 16252928 5701 3292 1046324 row62 = true := by
-  decide +kernel
 
 private def row63 : Row :=
   ⟨1077871, [
@@ -2089,11 +1773,6 @@ private def row63 : Row :=
   1070909, 1071511, 1072111, 1072721, 1073296, 1073903, 1074511, 1075109, 1075731, 1076334, 1076934, 1077544
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check63 : checkRow 16515072 5747 3319 1062101 row63 = true := by
-  decide +kernel
-
 private def row64 : Row :=
   ⟨1093705, [
   1078185, 1078516, 1078891, 1079248, 1079584, 1079934, 1080302, 1080652, 1080994, 1081328, 1081680, 1082039, 1082367, 1082709,
@@ -2104,11 +1783,6 @@ private def row64 : Row :=
   1078156, 1078770, 1079382, 1079976, 1080605, 1081181, 1081792, 1082384, 1082988, 1083592, 1084193, 1084786, 1085398, 1086005,
   1086614, 1087218, 1087819, 1088450, 1089089, 1089690, 1090314, 1090903, 1091515, 1092156, 1092748, 1093364
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check64 : checkRow 16777216 5793 3345 1077871 row64 = true := by
-  decide +kernel
 
 private def row65 : Row :=
   ⟨1109376, [
@@ -2121,11 +1795,6 @@ private def row65 : Row :=
   1102417, 1103017, 1103623, 1104212, 1104828, 1105465, 1106073, 1106670, 1107275, 1107887, 1108506, 1109136
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check65 : checkRow 17039360 5838 3371 1093705 row65 = true := by
-  decide +kernel
-
 private def row66 : Row :=
   ⟨1125209, [
   1109407, 1109762, 1110105, 1110484, 1110860, 1111229, 1111580, 1111938, 1112268, 1112620, 1112979, 1113313, 1113664, 1114024,
@@ -2136,11 +1805,6 @@ private def row66 : Row :=
   1109755, 1110375, 1111019, 1111627, 1112242, 1112845, 1113441, 1114066, 1114674, 1115295, 1115931, 1116555, 1117157, 1117775,
   1118390, 1118994, 1119614, 1120262, 1120879, 1121521, 1122133, 1122733, 1123344, 1123961, 1124596, 1125196
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check66 : checkRow 17301504 5882 3397 1109376 row66 = true := by
-  decide +kernel
 
 private def row67 : Row :=
   ⟨1140879, [
@@ -2153,11 +1817,6 @@ private def row67 : Row :=
   1134412, 1135028, 1135657, 1136245, 1136850, 1137461, 1138100, 1138741, 1139363, 1139993, 1140591
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check67 : checkRow 17563648 5927 3423 1125209 row67 = true := by
-  decide +kernel
-
 private def row68 : Row :=
   ⟨1156532, [
   1141085, 1141438, 1141785, 1142141, 1142494, 1142845, 1143233, 1143591, 1143952, 1144304, 1144656, 1145019, 1145380, 1145729,
@@ -2168,11 +1827,6 @@ private def row68 : Row :=
   1141203, 1141805, 1142417, 1143048, 1143681, 1144299, 1144913, 1145540, 1146138, 1146758, 1147377, 1148020, 1148685, 1149317,
   1149945, 1150582, 1151199, 1151811, 1152428, 1153034, 1153660, 1154251, 1154898, 1155495, 1156114
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check68 : checkRow 17825792 5971 3448 1140879 row68 = true := by
-  decide +kernel
 
 private def row69 : Row :=
   ⟨1172267, [
@@ -2185,11 +1839,6 @@ private def row69 : Row :=
   1165460, 1166099, 1166728, 1167380, 1167996, 1168626, 1169255, 1169899, 1170524, 1171177, 1171782
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check69 : checkRow 18087936 6015 3473 1156532 row69 = true := by
-  decide +kernel
-
 private def row70 : Row :=
   ⟨1187884, [
   1172434, 1172769, 1173118, 1173484, 1173844, 1174210, 1174567, 1174925, 1175288, 1175661, 1176033, 1176411, 1176754, 1177103,
@@ -2200,11 +1849,6 @@ private def row70 : Row :=
   1172403, 1172999, 1173621, 1174253, 1174867, 1175512, 1176156, 1176766, 1177381, 1178041, 1178648, 1179285, 1179883, 1180503,
   1181128, 1181750, 1182373, 1183005, 1183638, 1184272, 1184886, 1185532, 1186155, 1186813, 1187451
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check70 : checkRow 18350080 6058 3498 1172267 row70 = true := by
-  decide +kernel
 
 private def row71 : Row :=
   ⟨1203569, [
@@ -2217,11 +1861,6 @@ private def row71 : Row :=
   1196971, 1197606, 1198228, 1198850, 1199475, 1200100, 1200746, 1201394, 1202007, 1202658, 1203312
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check71 : checkRow 18612224 6101 3523 1187884 row71 = true := by
-  decide +kernel
-
 private def row72 : Row :=
   ⟨1219173, [
   1203747, 1204113, 1204457, 1204820, 1205181, 1205518, 1205895, 1206260, 1206638, 1207032, 1207397, 1207779, 1208160, 1208507,
@@ -2233,11 +1872,6 @@ private def row72 : Row :=
   1212813, 1213463, 1214111, 1214737, 1215369, 1216010, 1216654, 1217261, 1217883, 1218551
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check72 : checkRow 18874368 6144 3548 1203569 row72 = true := by
-  decide +kernel
-
 private def row73 : Row :=
   ⟨1234798, [
   1219519, 1219886, 1220256, 1220647, 1221005, 1221370, 1221717, 1222095, 1222472, 1222844, 1223229, 1223564, 1223929, 1224297,
@@ -2247,11 +1881,6 @@ private def row73 : Row :=
   1219206, 1219823, 1220483, 1221111, 1221724, 1222374, 1223039, 1223655, 1224279, 1224914, 1225547, 1226205, 1226858, 1227481,
   1228119, 1228760, 1229416, 1230054, 1230718, 1231350, 1231985, 1232645, 1233279, 1233932, 1234599
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check73 : checkRow 19136512 6187 3572 1219173 row73 = true := by
-  decide +kernel
 
 private def row74 : Row :=
   ⟨1250343, [
@@ -2263,11 +1892,6 @@ private def row74 : Row :=
   1244203, 1244836, 1245460, 1246090, 1246752, 1247413, 1248065, 1248716, 1249352, 1249989
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check74 : checkRow 19398656 6229 3597 1234798 row74 = true := by
-  decide +kernel
-
 private def row75 : Row :=
   ⟨1266011, [
   1250636, 1251026, 1251394, 1251758, 1252142, 1252526, 1252910, 1253287, 1253664, 1254021, 1254386, 1254757, 1255139, 1255525,
@@ -2277,11 +1901,6 @@ private def row75 : Row :=
   1250626, 1251279, 1251921, 1252586, 1253243, 1253888, 1254522, 1255172, 1255837, 1256485, 1257149, 1257780, 1258446, 1259124,
   1259749, 1260415, 1261035, 1261702, 1262360, 1262992, 1263649, 1264316, 1264939, 1265595
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check75 : checkRow 19660800 6271 3621 1250343 row75 = true := by
-  decide +kernel
 
 private def row76 : Row :=
   ⟨1281651, [
@@ -2293,11 +1912,6 @@ private def row76 : Row :=
   1275431, 1276082, 1276729, 1277390, 1278023, 1278674, 1279318, 1279967, 1280629, 1281318
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check76 : checkRow 19922944 6312 3645 1266011 row76 = true := by
-  decide +kernel
-
 private def row77 : Row :=
   ⟨1297106, [
   1281933, 1282285, 1282672, 1283039, 1283398, 1283764, 1284133, 1284521, 1284912, 1285295, 1285663, 1286040, 1286417, 1286776,
@@ -2307,11 +1921,6 @@ private def row77 : Row :=
   1281973, 1282609, 1283242, 1283876, 1284528, 1285208, 1285852, 1286506, 1287145, 1287811, 1288453, 1289112, 1289782, 1290408,
   1291064, 1291719, 1292408, 1293058, 1293730, 1294365, 1295004, 1295652, 1296313, 1296941
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check77 : checkRow 20185088 6354 3669 1281651 row77 = true := by
-  decide +kernel
 
 private def row78 : Row :=
   ⟨1312746, [
@@ -2323,11 +1932,6 @@ private def row78 : Row :=
   1306839, 1307495, 1308184, 1308825, 1309490, 1310132, 1310827, 1311515, 1312177
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check78 : checkRow 20447232 6395 3693 1297106 row78 = true := by
-  decide +kernel
-
 private def row79 : Row :=
   ⟨1328230, [
   1313054, 1313429, 1313817, 1314183, 1314574, 1314948, 1315340, 1315716, 1316103, 1316472, 1316870, 1317233, 1317625, 1317998,
@@ -2337,11 +1941,6 @@ private def row79 : Row :=
   1312856, 1313518, 1314175, 1314834, 1315514, 1316167, 1316836, 1317480, 1318157, 1318799, 1319444, 1320085, 1320784, 1321438,
   1322109, 1322777, 1323451, 1324107, 1324748, 1325421, 1326087, 1326723, 1327410, 1328062
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check79 : checkRow 20709376 6436 3716 1312746 row79 = true := by
-  decide +kernel
 
 private def row80 : Row :=
   ⟨1343756, [
@@ -2353,11 +1952,6 @@ private def row80 : Row :=
   1338080, 1338757, 1339380, 1340062, 1340736, 1341383, 1342059, 1342714, 1343371
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check80 : checkRow 20971520 6476 3740 1328230 row80 = true := by
-  decide +kernel
-
 private def row81 : Row :=
   ⟨1359382, [
   1344065, 1344435, 1344824, 1345218, 1345626, 1346020, 1346423, 1346815, 1347211, 1347598, 1347991, 1348369, 1348761, 1349136,
@@ -2367,11 +1961,6 @@ private def row81 : Row :=
   1344033, 1344692, 1345373, 1346059, 1346767, 1347434, 1348114, 1348773, 1349445, 1350101, 1350762, 1351432, 1352107, 1352787,
   1353459, 1354119, 1354793, 1355462, 1356125, 1356829, 1357526, 1358197, 1358896
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check81 : checkRow 21233664 6517 3763 1343756 row81 = true := by
-  decide +kernel
 
 private def row82 : Row :=
   ⟨1374873, [
@@ -2383,11 +1972,6 @@ private def row82 : Row :=
   1368936, 1369606, 1370300, 1370981, 1371653, 1372344, 1373015, 1373689, 1374382
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check82 : checkRow 21495808 6557 3786 1359382 row82 = true := by
-  decide +kernel
-
 private def row83 : Row :=
   ⟨1390439, [
   1375210, 1375605, 1375975, 1376400, 1376791, 1377182, 1377549, 1377945, 1378337, 1378732, 1379129, 1379514, 1379900, 1380307,
@@ -2397,11 +1981,6 @@ private def row83 : Row :=
   1375040, 1375724, 1376421, 1377097, 1377751, 1378431, 1379125, 1379798, 1380481, 1381157, 1381835, 1382526, 1383186, 1383875,
   1384560, 1385249, 1385965, 1386641, 1387306, 1387984, 1388677, 1389349, 1390027
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check83 : checkRow 21757952 6597 3809 1374873 row83 = true := by
-  decide +kernel
 
 private def row84 : Row :=
   ⟨1405839, [
@@ -2413,11 +1992,6 @@ private def row84 : Row :=
   1400202, 1400843, 1401525, 1402188, 1402857, 1403545, 1404224, 1404906, 1405591
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check84 : checkRow 22020096 6636 3832 1390439 row84 = true := by
-  decide +kernel
-
 private def row85 : Row :=
   ⟨1421284, [
   1406143, 1406546, 1406948, 1407344, 1407740, 1408150, 1408557, 1408933, 1409322, 1409702, 1410093, 1410485, 1410874, 1411289,
@@ -2427,11 +2001,6 @@ private def row85 : Row :=
   1406249, 1406946, 1407627, 1408351, 1409004, 1409670, 1410354, 1411035, 1411720, 1412381, 1413074, 1413766, 1414443, 1415117,
   1415779, 1416474, 1417156, 1417864, 1418548, 1419219, 1419918, 1420613
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check85 : checkRow 22282240 6676 3855 1405839 row85 = true := by
-  decide +kernel
 
 private def row86 : Row :=
   ⟨1436785, [
@@ -2443,11 +2012,6 @@ private def row86 : Row :=
   1430987, 1431678, 1432369, 1433064, 1433757, 1434439, 1435119, 1435815, 1436483
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check86 : checkRow 22544384 6715 3877 1421284 row86 = true := by
-  decide +kernel
-
 private def row87 : Row :=
   ⟨1452313, [
   1437096, 1437473, 1437880, 1438262, 1438664, 1439088, 1439497, 1439901, 1440296, 1440699, 1441087, 1441497, 1441897, 1442302,
@@ -2457,11 +2021,6 @@ private def row87 : Row :=
   1437178, 1437859, 1438542, 1439256, 1439951, 1440646, 1441338, 1442040, 1442733, 1443440, 1444126, 1444812, 1445503, 1446180,
   1446875, 1447556, 1448254, 1448988, 1449682, 1450385, 1451071, 1451780
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check87 : checkRow 22806528 6754 3900 1436785 row87 = true := by
-  decide +kernel
 
 private def row88 : Row :=
   ⟨1467772, [
@@ -2473,11 +2032,6 @@ private def row88 : Row :=
   1462147, 1462829, 1463531, 1464246, 1464968, 1465654, 1466362, 1467068, 1467769
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check88 : checkRow 23068672 6792 3922 1452313 row88 = true := by
-  decide +kernel
-
 private def row89 : Row :=
   ⟨1483173, [
   1467998, 1468392, 1468788, 1469223, 1469633, 1470031, 1470450, 1470827, 1471215, 1471602, 1471998, 1472399, 1472793, 1473193,
@@ -2487,11 +2041,6 @@ private def row89 : Row :=
   1468461, 1469177, 1469868, 1470584, 1471240, 1471921, 1472618, 1473315, 1473998, 1474718, 1475423, 1476137, 1476851, 1477531,
   1478220, 1478902, 1479619, 1480321, 1481030, 1481717, 1482426, 1483096
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check89 : checkRow 23330816 6831 3945 1467772 row89 = true := by
-  decide +kernel
 
 private def row90 : Row :=
   ⟨1498551, [
@@ -2503,11 +2052,6 @@ private def row90 : Row :=
   1493624, 1494339, 1495031, 1495730, 1496424, 1497142, 1497830, 1498496
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check90 : checkRow 23592960 6869 3967 1483173 row90 = true := by
-  decide +kernel
-
 private def row91 : Row :=
   ⟨1514022, [
   1498647, 1499055, 1499473, 1499873, 1500288, 1500716, 1501117, 1501526, 1501959, 1502371, 1502767, 1503180, 1503583, 1503985,
@@ -2517,11 +2061,6 @@ private def row91 : Row :=
   1499211, 1499910, 1500642, 1501341, 1502087, 1502774, 1503479, 1504190, 1504862, 1505578, 1506286, 1506994, 1507732, 1508428,
   1509116, 1509837, 1510549, 1511256, 1511957, 1512659, 1513359
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check91 : checkRow 23855104 6907 3989 1498551 row91 = true := by
-  decide +kernel
 
 private def row92 : Row :=
   ⟨1529497, [
@@ -2533,11 +2072,6 @@ private def row92 : Row :=
   1524054, 1524764, 1525489, 1526188, 1526897, 1527598, 1528326, 1529025
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check92 : checkRow 24117248 6945 4010 1514022 row92 = true := by
-  decide +kernel
-
 private def row93 : Row :=
   ⟨1544878, [
   1529818, 1530232, 1530641, 1531060, 1531476, 1531892, 1532291, 1532708, 1533105, 1533508, 1533913, 1534292, 1534723, 1535116,
@@ -2547,11 +2081,6 @@ private def row93 : Row :=
   1529748, 1530466, 1531192, 1531909, 1532618, 1533302, 1534002, 1534712, 1535422, 1536137, 1536851, 1537560, 1538277, 1539000,
   1539732, 1540431, 1541154, 1541845, 1542558, 1543250, 1543983, 1544685
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check93 : checkRow 24379392 6983 4032 1529497 row93 = true := by
-  decide +kernel
 
 private def row94 : Row :=
   ⟨1560304, [
@@ -2563,11 +2092,6 @@ private def row94 : Row :=
   1555473, 1556156, 1556859, 1557599, 1558318, 1559032, 1559749
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check94 : checkRow 24641536 7020 4054 1544878 row94 = true := by
-  decide +kernel
-
 private def row95 : Row :=
   ⟨1575661, [
   1560327, 1560751, 1561148, 1561547, 1561956, 1562364, 1562785, 1563197, 1563620, 1564043, 1564471, 1564890, 1565296, 1565708,
@@ -2577,11 +2101,6 @@ private def row95 : Row :=
   1560464, 1561162, 1561878, 1562576, 1563296, 1564034, 1564784, 1565482, 1566192, 1566931, 1567650, 1568326, 1569041, 1569785,
   1570511, 1571240, 1571960, 1572711, 1573434, 1574136, 1574819, 1575538
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check95 : checkRow 24903680 7057 4075 1560304 row95 = true := by
-  decide +kernel
 
 private def row96 : Row :=
   ⟨1590923, [
@@ -2593,11 +2112,6 @@ private def row96 : Row :=
   1586293, 1586997, 1587718, 1588451, 1589188, 1589909, 1590611
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check96 : checkRow 25165824 7094 4097 1575661 row96 = true := by
-  decide +kernel
-
 private def row97 : Row :=
   ⟨1606310, [
   1590983, 1591405, 1591820, 1592253, 1592680, 1593113, 1593551, 1593986, 1594392, 1594793, 1595209, 1595610, 1596017, 1596434,
@@ -2607,11 +2121,6 @@ private def row97 : Row :=
   1591332, 1592051, 1592799, 1593548, 1594259, 1594987, 1595679, 1596398, 1597143, 1597889, 1598607, 1599319, 1600067, 1600802,
   1601515, 1602222, 1602953, 1603713, 1604427, 1605126, 1605851
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check97 : checkRow 25427968 7131 4118 1590923 row97 = true := by
-  decide +kernel
 
 private def row98 : Row :=
   ⟨1621721, [
@@ -2623,11 +2132,6 @@ private def row98 : Row :=
   1616851, 1617562, 1618324, 1619027, 1619763, 1620498, 1621246
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check98 : checkRow 25690112 7168 4139 1606310 row98 = true := by
-  decide +kernel
-
 private def row99 : Row :=
   ⟨1637054, [
   1621726, 1622130, 1622558, 1622992, 1623424, 1623850, 1624290, 1624704, 1625113, 1625533, 1625945, 1626372, 1626789, 1627232,
@@ -2637,11 +2141,6 @@ private def row99 : Row :=
   1621954, 1622675, 1623424, 1624182, 1624901, 1625611, 1626342, 1627092, 1627811, 1628549, 1629261, 1630012, 1630741, 1631473,
   1632228, 1632957, 1633677, 1634419, 1635147, 1635861, 1636589
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check99 : checkRow 25952256 7204 4160 1621721 row99 = true := by
-  decide +kernel
 
 private def row100 : Row :=
   ⟨1652422, [
@@ -2653,11 +2152,6 @@ private def row100 : Row :=
   1647606, 1648387, 1649143, 1649876, 1650568, 1651303, 1652055
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check100 : checkRow 26214400 7241 4181 1637054 row100 = true := by
-  decide +kernel
-
 private def row101 : Row :=
   ⟨1667776, [
   1652663, 1653100, 1653524, 1653976, 1654425, 1654831, 1655247, 1655684, 1656113, 1656538, 1656974, 1657424, 1657842, 1658259,
@@ -2667,11 +2161,6 @@ private def row101 : Row :=
   1652785, 1653535, 1654308, 1655025, 1655778, 1656513, 1657286, 1658017, 1658751, 1659499, 1660209, 1660949, 1661699, 1662450,
   1663177, 1663939, 1664676, 1665402, 1666149, 1666885, 1667602
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check101 : checkRow 26476544 7277 4202 1652422 row101 = true := by
-  decide +kernel
 
 private def row102 : Row :=
   ⟨1683115, [
@@ -2683,11 +2172,6 @@ private def row102 : Row :=
   1678724, 1679469, 1680214, 1680973, 1681720, 1682444
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check102 : checkRow 26738688 7313 4223 1667776 row102 = true := by
-  decide +kernel
-
 private def row103 : Row :=
   ⟨1698416, [
   1683515, 1683933, 1684361, 1684799, 1685214, 1685626, 1686059, 1686499, 1686931, 1687361, 1687810, 1688245, 1688704, 1689137,
@@ -2697,11 +2181,6 @@ private def row103 : Row :=
   1683200, 1683951, 1684701, 1685417, 1686168, 1686909, 1687681, 1688444, 1689201, 1689927, 1690676, 1691430, 1692193, 1692931,
   1693685, 1694410, 1695153, 1695884, 1696646, 1697358, 1698112
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check103 : checkRow 27000832 7349 4243 1683115 row103 = true := by
-  decide +kernel
 
 private def row104 : Row :=
   ⟨1713701, [
@@ -2713,11 +2192,6 @@ private def row104 : Row :=
   1709332, 1710051, 1710814, 1711548, 1712265, 1713038
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check104 : checkRow 27262976 7384 4264 1698416 row104 = true := by
-  decide +kernel
-
 private def row105 : Row :=
   ⟨1729040, [
   1714097, 1714526, 1714967, 1715398, 1715834, 1716278, 1716697, 1717159, 1717604, 1718051, 1718516, 1718929, 1719340, 1719784,
@@ -2727,11 +2201,6 @@ private def row105 : Row :=
   1713796, 1714550, 1715303, 1716062, 1716809, 1717596, 1718391, 1719108, 1719856, 1720616, 1721349, 1722102, 1722838, 1723573,
   1724343, 1725070, 1725868, 1726649, 1727371, 1728134, 1728892
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check105 : checkRow 27525120 7420 4284 1713701 row105 = true := by
-  decide +kernel
 
 private def row106 : Row :=
   ⟨1744365, [
@@ -2743,11 +2212,6 @@ private def row106 : Row :=
   1740207, 1740942, 1741695, 1742467, 1743240, 1744003
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check106 : checkRow 27787264 7455 4305 1729040 row106 = true := by
-  decide +kernel
-
 private def row107 : Row :=
   ⟨1759651, [
   1744590, 1745013, 1745440, 1745884, 1746335, 1746770, 1747223, 1747642, 1748072, 1748502, 1748931, 1749373, 1749815, 1750279,
@@ -2757,11 +2221,6 @@ private def row107 : Row :=
   1744722, 1745468, 1746240, 1746995, 1747751, 1748496, 1749248, 1750034, 1750782, 1751537, 1752281, 1753005, 1753795, 1754553,
   1755328, 1756101, 1756847, 1757638, 1758377, 1759171
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check107 : checkRow 28049408 7490 4325 1744365 row107 = true := by
-  decide +kernel
 
 private def row108 : Row :=
   ⟨1774897, [
@@ -2773,11 +2232,6 @@ private def row108 : Row :=
   1770563, 1771336, 1772098, 1772852, 1773610, 1774377
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check108 : checkRow 28311552 7525 4345 1759651 row108 = true := by
-  decide +kernel
-
 private def row109 : Row :=
   ⟨1790108, [
   1775290, 1775752, 1776209, 1776611, 1777065, 1777502, 1777950, 1778407, 1778837, 1779289, 1779731, 1780167, 1780602, 1781053,
@@ -2787,11 +2241,6 @@ private def row109 : Row :=
   1775128, 1775907, 1776644, 1777413, 1778197, 1778959, 1779733, 1780494, 1781264, 1782009, 1782758, 1783519, 1784285, 1785063,
   1785814, 1786561, 1787316, 1788103, 1788825, 1789598
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check109 : checkRow 28573696 7560 4365 1774897 row109 = true := by
-  decide +kernel
 
 private def row110 : Row :=
   ⟨1805352, [
@@ -2803,11 +2252,6 @@ private def row110 : Row :=
   1801102, 1801878, 1802643, 1803394, 1804149, 1804926
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check110 : checkRow 28835840 7594 4385 1790108 row110 = true := by
-  decide +kernel
-
 private def row111 : Row :=
   ⟨1820645, [
   1805737, 1806189, 1806630, 1807077, 1807512, 1807950, 1808399, 1808829, 1809267, 1809706, 1810146, 1810596, 1811057, 1811486,
@@ -2817,11 +2261,6 @@ private def row111 : Row :=
   1805691, 1806479, 1807235, 1807995, 1808759, 1809505, 1810277, 1811062, 1811830, 1812586, 1813330, 1814076, 1814870, 1815657,
   1816442, 1817233, 1818005, 1818781, 1819552, 1820363
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check111 : checkRow 29097984 7629 4405 1805352 row111 = true := by
-  decide +kernel
 
 private def row112 : Row :=
   ⟨1835828, [
@@ -2833,11 +2272,6 @@ private def row112 : Row :=
   1831904, 1832651, 1833432, 1834213, 1834988, 1835772
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check112 : checkRow 29360128 7663 4425 1820645 row112 = true := by
-  decide +kernel
-
 private def row113 : Row :=
   ⟨1851080, [
   1836026, 1836450, 1836908, 1837342, 1837808, 1838255, 1838719, 1839158, 1839598, 1840067, 1840525, 1840956, 1841441, 1841905,
@@ -2847,11 +2281,6 @@ private def row113 : Row :=
   1836530, 1837307, 1838092, 1838883, 1839647, 1840444, 1841230, 1842039, 1842812, 1843545, 1844310, 1845075, 1845839, 1846610,
   1847376, 1848152, 1848941, 1849744, 1850541
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check113 : checkRow 29622272 7697 4445 1835828 row113 = true := by
-  decide +kernel
 
 private def row114 : Row :=
   ⟨1866444, [
@@ -2863,11 +2292,6 @@ private def row114 : Row :=
   1862331, 1863152, 1863920, 1864666, 1865467, 1866272
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check114 : checkRow 29884416 7731 4464 1851080 row114 = true := by
-  decide +kernel
-
 private def row115 : Row :=
   ⟨1881720, [
   1866729, 1867172, 1867601, 1868057, 1868510, 1868967, 1869422, 1869873, 1870330, 1870785, 1871244, 1871697, 1872152, 1872584,
@@ -2877,11 +2301,6 @@ private def row115 : Row :=
   1867053, 1867808, 1868595, 1869381, 1870178, 1870969, 1871753, 1872520, 1873301, 1874079, 1874866, 1875673, 1876455, 1877258,
   1878043, 1878836, 1879609, 1880399, 1881182
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check115 : checkRow 30146560 7765 4484 1866444 row115 = true := by
-  decide +kernel
 
 private def row116 : Row :=
   ⟨1896956, [
@@ -2893,11 +2312,6 @@ private def row116 : Row :=
   1892939, 1893726, 1894505, 1895309, 1896125, 1896940
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check116 : checkRow 30408704 7799 4503 1881720 row116 = true := by
-  decide +kernel
-
 private def row117 : Row :=
   ⟨1912154, [
   1897141, 1897585, 1898042, 1898484, 1898946, 1899404, 1899850, 1900307, 1900759, 1901218, 1901657, 1902107, 1902557, 1903004,
@@ -2907,11 +2321,6 @@ private def row117 : Row :=
   1897703, 1898487, 1899273, 1900059, 1900862, 1901628, 1902412, 1903196, 1903960, 1904759, 1905555, 1906360, 1907135, 1907953,
   1908733, 1909547, 1910331, 1911128, 1911913
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check117 : checkRow 30670848 7832 4523 1896956 row117 = true := by
-  decide +kernel
 
 private def row118 : Row :=
   ⟨1927204, [
@@ -2923,11 +2332,6 @@ private def row118 : Row :=
   1923657, 1924477, 1925255, 1926025, 1926809
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check118 : checkRow 30932992 7865 4542 1912154 row118 = true := by
-  decide +kernel
-
 private def row119 : Row :=
   ⟨1942384, [
   1927538, 1928016, 1928462, 1928918, 1929386, 1929858, 1930310, 1930749, 1931198, 1931649, 1932134, 1932616, 1933074, 1933532,
@@ -2937,11 +2341,6 @@ private def row119 : Row :=
   1927592, 1928386, 1929181, 1929988, 1930757, 1931541, 1932366, 1933169, 1933978, 1934757, 1935568, 1936366, 1937136, 1937933,
   1938738, 1939519, 1940318, 1941109, 1941894
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check119 : checkRow 31195136 7899 4561 1927204 row119 = true := by
-  decide +kernel
 
 private def row120 : Row :=
   ⟨1957543, [
@@ -2953,11 +2352,6 @@ private def row120 : Row :=
   1953812, 1954599, 1955418, 1956236, 1957022
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check120 : checkRow 31457280 7932 4580 1942384 row120 = true := by
-  decide +kernel
-
 private def row121 : Row :=
   ⟨1972741, [
   1957830, 1958300, 1958753, 1959230, 1959665, 1960123, 1960595, 1961059, 1961520, 1961965, 1962433, 1962915, 1963379, 1963841,
@@ -2967,11 +2361,6 @@ private def row121 : Row :=
   1957787, 1958597, 1959386, 1960176, 1960988, 1961785, 1962589, 1963403, 1964200, 1965017, 1965830, 1966635, 1967430, 1968205,
   1969020, 1969809, 1970612, 1971417, 1972224
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check121 : checkRow 31719424 7965 4599 1957543 row121 = true := by
-  decide +kernel
 
 private def row122 : Row :=
   ⟨1987890, [
@@ -2983,11 +2372,6 @@ private def row122 : Row :=
   1984273, 1985057, 1985858, 1986657, 1987435
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check122 : checkRow 31981568 7998 4618 1972741 row122 = true := by
-  decide +kernel
-
 private def row123 : Row :=
   ⟨2003091, [
   1987935, 1988385, 1988855, 1989310, 1989785, 1990242, 1990714, 1991208, 1991669, 1992130, 1992589, 1993047, 1993522, 1993986,
@@ -2997,11 +2381,6 @@ private def row123 : Row :=
   1988269, 1989058, 1989884, 1990684, 1991508, 1992316, 1993106, 1993916, 1994730, 1995539, 1996340, 1997159, 1997960, 1998765,
   1999551, 2000382, 2001191, 2002014, 2002817
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check123 : checkRow 32243712 8030 4637 1987890 row123 = true := by
-  decide +kernel
 
 private def row124 : Row :=
   ⟨2018258, [
@@ -3013,11 +2392,6 @@ private def row124 : Row :=
   2014965, 2015785, 2016589, 2017406, 2018203
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check124 : checkRow 32505856 8063 4656 2003091 row124 = true := by
-  decide +kernel
-
 private def row125 : Row :=
   ⟨2033399, [
   2018288, 2018738, 2019210, 2019688, 2020155, 2020619, 2021089, 2021534, 2021991, 2022470, 2022927, 2023402, 2023859, 2024326,
@@ -3027,11 +2401,6 @@ private def row125 : Row :=
   2018997, 2019826, 2020625, 2021412, 2022224, 2023018, 2023830, 2024638, 2025468, 2026282, 2027079, 2027913, 2028743, 2029578,
   2030386, 2031207, 2032012, 2032813
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check125 : checkRow 32768000 8095 4675 2018258 row125 = true := by
-  decide +kernel
 
 private def row126 : Row :=
   ⟨2048560, [
@@ -3043,11 +2412,6 @@ private def row126 : Row :=
   2045000, 2045816, 2046663, 2047463, 2048292
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check126 : checkRow 33030144 8128 4693 2033399 row126 = true := by
-  decide +kernel
-
 private def row127 : Row :=
   ⟨2063689, [
   2048797, 2049298, 2049760, 2050229, 2050713, 2051178, 2051668, 2052131, 2052595, 2053075, 2053556, 2054046, 2054520, 2054982,
@@ -3057,11 +2421,6 @@ private def row127 : Row :=
   2049113, 2049935, 2050766, 2051579, 2052389, 2053210, 2054062, 2054870, 2055697, 2056512, 2057326, 2058145, 2058977, 2059787,
   2060591, 2061400, 2062198, 2063020
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check127 : checkRow 33292288 8160 4712 2048560 row127 = true := by
-  decide +kernel
 
 private def row128 : Row :=
   ⟨2078843, [
@@ -3073,11 +2432,6 @@ private def row128 : Row :=
   2075314, 2076155, 2076987, 2077786, 2078612
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check128 : checkRow 33554432 8192 4730 2063689 row128 = true := by
-  decide +kernel
-
 private def row129 : Row :=
   ⟨2093862, [
   2079125, 2079595, 2080059, 2080540, 2081011, 2081502, 2081981, 2082443, 2082933, 2083412, 2083873, 2084344, 2084823, 2085297,
@@ -3087,11 +2441,6 @@ private def row129 : Row :=
   2079471, 2080292, 2081096, 2081939, 2082766, 2083586, 2084399, 2085221, 2086025, 2086815, 2087626, 2088446, 2089286, 2090114,
   2090909, 2091738, 2092544, 2093357
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check129 : checkRow 33816576 8224 4749 2078843 row129 = true := by
-  decide +kernel
 
 private def row130 : Row :=
   ⟨2108859, [
@@ -3103,11 +2452,6 @@ private def row130 : Row :=
   2105654, 2106481, 2107293, 2108105
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check130 : checkRow 34078720 8256 4767 2093862 row130 = true := by
-  decide +kernel
-
 private def row131 : Row :=
   ⟨2123972, [
   2108885, 2109337, 2109814, 2110282, 2110745, 2111226, 2111719, 2112178, 2112673, 2113164, 2113620, 2114111, 2114567, 2115035,
@@ -3117,11 +2461,6 @@ private def row131 : Row :=
   2108928, 2109704, 2110529, 2111350, 2112178, 2113034, 2113848, 2114664, 2115507, 2116343, 2117177, 2118004, 2118842, 2119693,
   2120518, 2121341, 2122162, 2123002, 2123832
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check131 : checkRow 34340864 8287 4785 2108859 row131 = true := by
-  decide +kernel
 
 private def row132 : Row :=
   ⟨2138970, [
@@ -3133,11 +2472,6 @@ private def row132 : Row :=
   2136224, 2137031, 2137845, 2138693
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check132 : checkRow 34603008 8319 4804 2123972 row132 = true := by
-  decide +kernel
-
 private def row133 : Row :=
   ⟨2154052, [
   2138989, 2139489, 2139984, 2140462, 2140952, 2141419, 2141907, 2142411, 2142896, 2143368, 2143833, 2144338, 2144811, 2145298,
@@ -3147,11 +2481,6 @@ private def row133 : Row :=
   2139574, 2140404, 2141244, 2142073, 2142934, 2143752, 2144605, 2145432, 2146250, 2147084, 2147910, 2148741, 2149567, 2150383,
   2151219, 2152046, 2152906, 2153719
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check133 : checkRow 34865152 8350 4822 2138970 row133 = true := by
-  decide +kernel
 
 private def row134 : Row :=
   ⟨2169168, [
@@ -3163,11 +2492,6 @@ private def row134 : Row :=
   2166302, 2167124, 2167943, 2168798
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check134 : checkRow 35127296 8382 4840 2154052 row134 = true := by
-  decide +kernel
-
 private def row135 : Row :=
   ⟨2184255, [
   2169408, 2169900, 2170385, 2170898, 2171366, 2171844, 2172316, 2172826, 2173301, 2173770, 2174235, 2174723, 2175210, 2175696,
@@ -3177,11 +2501,6 @@ private def row135 : Row :=
   2169654, 2170514, 2171353, 2172171, 2173038, 2173857, 2174676, 2175512, 2176352, 2177189, 2178062, 2178906, 2179730, 2180560,
   2181387, 2182233, 2183059, 2183935
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check135 : checkRow 35389440 8413 4858 2169168 row135 = true := by
-  decide +kernel
 
 private def row136 : Row :=
   ⟨2199279, [
@@ -3193,11 +2512,6 @@ private def row136 : Row :=
   2196564, 2197392, 2198220, 2199050
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check136 : checkRow 35651584 8444 4876 2184255 row136 = true := by
-  decide +kernel
-
 private def row137 : Row :=
   ⟨2214355, [
   2199469, 2199960, 2200452, 2200947, 2201411, 2201904, 2202394, 2202883, 2203356, 2203866, 2204352, 2204858, 2205360, 2205869,
@@ -3207,11 +2521,6 @@ private def row137 : Row :=
   2199892, 2200745, 2201586, 2202422, 2203253, 2204130, 2204991, 2205864, 2206697, 2207516, 2208351, 2209210, 2210077, 2210923,
   2211760, 2212598, 2213447, 2214279
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check137 : checkRow 35913728 8475 4894 2199279 row137 = true := by
-  decide +kernel
 
 private def row138 : Row :=
   ⟨2229453, [
@@ -3223,11 +2532,6 @@ private def row138 : Row :=
   2227039, 2227890, 2228720
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check138 : checkRow 36175872 8506 4912 2214355 row138 = true := by
-  decide +kernel
-
 private def row139 : Row :=
   ⟨2244481, [
   2229814, 2230302, 2230803, 2231311, 2231806, 2232304, 2232801, 2233265, 2233765, 2234257, 2234735, 2235236, 2235719, 2236218,
@@ -3237,11 +2541,6 @@ private def row139 : Row :=
   2229578, 2230421, 2231284, 2232140, 2232989, 2233838, 2234678, 2235525, 2236381, 2237202, 2238098, 2238952, 2239795, 2240641,
   2241467, 2242346, 2243177, 2244003
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check139 : checkRow 36438016 8537 4929 2229453 row139 = true := by
-  decide +kernel
 
 private def row140 : Row :=
   ⟨2259433, [
@@ -3253,11 +2552,6 @@ private def row140 : Row :=
   2256686, 2257553, 2258420, 2259272
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check140 : checkRow 36700160 8567 4947 2244481 row140 = true := by
-  decide +kernel
-
 private def row141 : Row :=
   ⟨2274583, [
   2259710, 2260221, 2260720, 2261234, 2261715, 2262214, 2262721, 2263201, 2263715, 2264198, 2264695, 2265200, 2265681, 2266176,
@@ -3267,11 +2561,6 @@ private def row141 : Row :=
   2260144, 2261013, 2261878, 2262734, 2263596, 2264454, 2265311, 2266159, 2267023, 2267907, 2268797, 2269684, 2270538, 2271370,
   2272227, 2273079, 2273950
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check141 : checkRow 36962304 8598 4965 2259433 row141 = true := by
-  decide +kernel
 
 private def row142 : Row :=
   ⟨2289574, [
@@ -3283,11 +2572,6 @@ private def row142 : Row :=
   2286763, 2287592, 2288462, 2289341
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check142 : checkRow 37224448 8628 4982 2274583 row142 = true := by
-  decide +kernel
-
 private def row143 : Row :=
   ⟨2304655, [
   2289984, 2290475, 2290986, 2291522, 2291985, 2292501, 2293006, 2293493, 2293985, 2294473, 2294955, 2295431, 2295948, 2296447,
@@ -3297,11 +2581,6 @@ private def row143 : Row :=
   2290202, 2291088, 2291951, 2292837, 2293686, 2294538, 2295364, 2296241, 2297119, 2297971, 2298850, 2299698, 2300587, 2301431,
   2302276, 2303147, 2304014
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check143 : checkRow 37486592 8659 5000 2289574 row143 = true := by
-  decide +kernel
 
 private def row144 : Row :=
   ⟨2319602, [
@@ -3313,11 +2592,6 @@ private def row144 : Row :=
   2316913, 2317779, 2318619, 2319492
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check144 : checkRow 37748736 8689 5017 2304655 row144 = true := by
-  decide +kernel
-
 private def row145 : Row :=
   ⟨2334718, [
   2319832, 2320344, 2320803, 2321315, 2321821, 2322336, 2322842, 2323357, 2323881, 2324351, 2324860, 2325346, 2325872, 2326367,
@@ -3327,11 +2601,6 @@ private def row145 : Row :=
   2320381, 2321215, 2322100, 2322987, 2323895, 2324723, 2325592, 2326471, 2327337, 2328207, 2329092, 2329988, 2330843, 2331708,
   2332581, 2333440, 2334335
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check145 : checkRow 38010880 8719 5035 2319602 row145 = true := by
-  decide +kernel
 
 private def row146 : Row :=
   ⟨2349759, [
@@ -3343,11 +2612,6 @@ private def row146 : Row :=
   2347377, 2348285, 2349159
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check146 : checkRow 38273024 8749 5052 2334718 row146 = true := by
-  decide +kernel
-
 private def row147 : Row :=
   ⟨2364789, [
   2350013, 2350515, 2351007, 2351501, 2352000, 2352485, 2353005, 2353514, 2354004, 2354507, 2355001, 2355495, 2355998, 2356504,
@@ -3357,11 +2621,6 @@ private def row147 : Row :=
   2350005, 2350861, 2351727, 2352572, 2353474, 2354320, 2355187, 2356048, 2356919, 2357778, 2358675, 2359553, 2360459, 2361339,
   2362217, 2363081, 2363947
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check147 : checkRow 38535168 8779 5069 2349759 row147 = true := by
-  decide +kernel
 
 private def row148 : Row :=
   ⟨2379786, [
@@ -3373,11 +2632,6 @@ private def row148 : Row :=
   2377113, 2377986, 2378862, 2379728
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check148 : checkRow 38797312 8809 5086 2364789 row148 = true := by
-  decide +kernel
-
 private def row149 : Row :=
   ⟨2394890, [
   2379788, 2380290, 2380794, 2381312, 2381845, 2382337, 2382829, 2383343, 2383844, 2384364, 2384879, 2385392, 2385905, 2386389,
@@ -3387,11 +2641,6 @@ private def row149 : Row :=
   2380598, 2381475, 2382365, 2383243, 2384108, 2385002, 2385900, 2386751, 2387630, 2388493, 2389395, 2390281, 2391140, 2392018,
   2392936, 2393843, 2394743
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check149 : checkRow 39059456 8838 5104 2379786 row149 = true := by
-  decide +kernel
 
 private def row150 : Row :=
   ⟨2409895, [
@@ -3403,11 +2652,6 @@ private def row150 : Row :=
   2407971, 2408846, 2409715
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check150 : checkRow 39321600 8868 5121 2394890 row150 = true := by
-  decide +kernel
-
 private def row151 : Row :=
   ⟨2424907, [
   2410350, 2410860, 2411391, 2411931, 2412448, 2412958, 2413462, 2413986, 2414475, 2415004, 2415520, 2416020, 2416529, 2417039,
@@ -3417,11 +2661,6 @@ private def row151 : Row :=
   2410607, 2411501, 2412421, 2413293, 2414183, 2415081, 2415967, 2416858, 2417695, 2418570, 2419449, 2420336, 2421233, 2422121,
   2422998, 2423855, 2424740
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check151 : checkRow 39583744 8898 5138 2409895 row151 = true := by
-  decide +kernel
 
 private def row152 : Row :=
   ⟨2439815, [
@@ -3433,11 +2672,6 @@ private def row152 : Row :=
   2437919, 2438806, 2439719
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check152 : checkRow 39845888 8927 5155 2424907 row152 = true := by
-  decide +kernel
-
 private def row153 : Row :=
   ⟨2454858, [
   2439901, 2440424, 2440941, 2441449, 2441969, 2442470, 2442977, 2443515, 2444000, 2444514, 2445022, 2445524, 2446026, 2446546,
@@ -3447,11 +2681,6 @@ private def row153 : Row :=
   2440632, 2441505, 2442382, 2443293, 2444156, 2445045, 2445915, 2446791, 2447689, 2448546, 2449483, 2450400, 2451289, 2452203,
   2453086, 2453982
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check153 : checkRow 40108032 8956 5172 2439815 row153 = true := by
-  decide +kernel
 
 private def row154 : Row :=
   ⟨2469725, [
@@ -3463,11 +2692,6 @@ private def row154 : Row :=
   2467255, 2468142, 2469042
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check154 : checkRow 40370176 8986 5188 2454858 row154 = true := by
-  decide +kernel
-
 private def row155 : Row :=
   ⟨2484775, [
   2470142, 2470661, 2471183, 2471700, 2472207, 2472709, 2473222, 2473758, 2474276, 2474813, 2475342, 2475878, 2476393, 2476913,
@@ -3477,11 +2701,6 @@ private def row155 : Row :=
   2469900, 2470810, 2471700, 2472575, 2473482, 2474382, 2475302, 2476221, 2477114, 2478021, 2478938, 2479814, 2480704, 2481627,
   2482507, 2483420, 2484299
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check155 : checkRow 40632320 9015 5205 2469725 row155 = true := by
-  decide +kernel
 
 private def row156 : Row :=
   ⟨2499710, [
@@ -3493,11 +2712,6 @@ private def row156 : Row :=
   2497685, 2498563, 2499479
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check156 : checkRow 40894464 9044 5222 2484775 row156 = true := by
-  decide +kernel
-
 private def row157 : Row :=
   ⟨2514594, [
   2500127, 2500663, 2501173, 2501718, 2502229, 2502726, 2503240, 2503780, 2504286, 2504795, 2505301, 2505812, 2506328, 2506836,
@@ -3508,11 +2722,6 @@ private def row157 : Row :=
   2512894, 2513785
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check157 : checkRow 41156608 9073 5239 2499710 row157 = true := by
-  decide +kernel
-
 private def row158 : Row :=
   ⟨2529470, [
   2515095, 2515632, 2516160, 2516686, 2517230, 2517734, 2518232, 2518761, 2519286, 2519809, 2520309, 2520823, 2521339, 2521879,
@@ -3521,11 +2730,6 @@ private def row158 : Row :=
   2514648, 2515558, 2516482, 2517393, 2518267, 2519176, 2520067, 2520956, 2521877, 2522785, 2523648, 2524533, 2525410, 2526299,
   2527172, 2528082, 2528993
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check158 : checkRow 41418752 9102 5255 2514594 row158 = true := by
-  decide +kernel
 
 private def row159 : Row :=
   ⟨2544401, [
@@ -3537,11 +2741,6 @@ private def row159 : Row :=
   2542588, 2543466, 2544331
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check159 : checkRow 41680896 9130 5272 2529470 row159 = true := by
-  decide +kernel
-
 private def row160 : Row :=
   ⟨2559336, [
   2544710, 2545238, 2545759, 2546257, 2546767, 2547280, 2547797, 2548324, 2548850, 2549345, 2549875, 2550413, 2550920, 2551419,
@@ -3552,11 +2751,6 @@ private def row160 : Row :=
   2557895, 2558784
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check160 : checkRow 41943040 9159 5289 2544401 row160 = true := by
-  decide +kernel
-
 private def row161 : Row :=
   ⟨2574297, [
   2559848, 2560373, 2560894, 2561419, 2561980, 2562483, 2563019, 2563549, 2564070, 2564609, 2565167, 2565702, 2566203, 2566727,
@@ -3566,11 +2760,6 @@ private def row161 : Row :=
   2572459, 2573377, 2574269
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check161 : checkRow 42205184 9188 5305 2559336 row161 = true := by
-  decide +kernel
-
 private def row162 : Row :=
   ⟨2589210, [
   2574582, 2575115, 2575654, 2576172, 2576689, 2577226, 2577752, 2578263, 2578775, 2579323, 2579835, 2580338, 2580857, 2581370,
@@ -3579,11 +2768,6 @@ private def row162 : Row :=
   2575224, 2576125, 2577048, 2577950, 2578835, 2579753, 2580641, 2581538, 2582465, 2583363, 2584262, 2585223, 2586111, 2587016,
   2587946, 2588840
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check162 : checkRow 42467328 9216 5322 2574297 row162 = true := by
-  decide +kernel
 
 private def row163 : Row :=
   ⟨2604053, [
@@ -3595,11 +2779,6 @@ private def row163 : Row :=
   2602456, 2603347
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check163 : checkRow 42729472 9244 5338 2589210 row163 = true := by
-  decide +kernel
-
 private def row164 : Row :=
   ⟨2618966, [
   2604472, 2604979, 2605489, 2606021, 2606566, 2607082, 2607598, 2608122, 2608653, 2609202, 2609751, 2610287, 2610814, 2611325,
@@ -3608,11 +2787,6 @@ private def row164 : Row :=
   2604268, 2605160, 2606058, 2606989, 2607868, 2608787, 2609753, 2610666, 2611566, 2612492, 2613385, 2614346, 2615265, 2616165,
   2617074, 2618002, 2618911
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check164 : checkRow 42991616 9273 5354 2604053 row164 = true := by
-  decide +kernel
 
 private def row165 : Row :=
   ⟨2633905, [
@@ -3623,11 +2797,6 @@ private def row165 : Row :=
   2632690, 2633630
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check165 : checkRow 43253760 9301 5371 2618966 row165 = true := by
-  decide +kernel
-
 private def row166 : Row :=
   ⟨2648744, [
   2634118, 2634658, 2635188, 2635735, 2636275, 2636818, 2637362, 2637888, 2638391, 2638925, 2639439, 2639959, 2640493, 2641004,
@@ -3636,11 +2805,6 @@ private def row166 : Row :=
   2634533, 2635459, 2636400, 2637342, 2638241, 2639141, 2640041, 2640946, 2641873, 2642750, 2643677, 2644570, 2645508, 2646429,
   2647332, 2648256
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check166 : checkRow 43515904 9329 5387 2633905 row166 = true := by
-  decide +kernel
 
 private def row167 : Row :=
   ⟨2663655, [
@@ -3651,11 +2815,6 @@ private def row167 : Row :=
   2662118, 2663020
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check167 : checkRow 43778048 9357 5403 2648744 row167 = true := by
-  decide +kernel
-
 private def row168 : Row :=
   ⟨2678553, [
   2663878, 2664412, 2664935, 2665468, 2666013, 2666527, 2667046, 2667573, 2668104, 2668620, 2669157, 2669684, 2670214, 2670762,
@@ -3664,11 +2823,6 @@ private def row168 : Row :=
   2663973, 2664901, 2665832, 2666719, 2667638, 2668543, 2669467, 2670395, 2671310, 2672233, 2673187, 2674099, 2675022, 2675942,
   2676890, 2677844
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check168 : checkRow 44040192 9385 5419 2663655 row168 = true := by
-  decide +kernel
 
 private def row169 : Row :=
   ⟨2693393, [
@@ -3679,11 +2833,6 @@ private def row169 : Row :=
   2691708, 2692627
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check169 : checkRow 44302336 9413 5435 2678553 row169 = true := by
-  decide +kernel
-
 private def row170 : Row :=
   ⟨2708355, [
   2693770, 2694320, 2694865, 2695400, 2695962, 2696515, 2697042, 2697551, 2698104, 2698648, 2699159, 2699686, 2700243, 2700784,
@@ -3692,11 +2841,6 @@ private def row170 : Row :=
   2693566, 2694514, 2695456, 2696411, 2697315, 2698249, 2699166, 2700098, 2701057, 2701999, 2702914, 2703855, 2704810, 2705735,
   2706666, 2707574
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check170 : checkRow 44564480 9441 5451 2693393 row170 = true := by
-  decide +kernel
 
 private def row171 : Row :=
   ⟨2723262, [
@@ -3707,11 +2851,6 @@ private def row171 : Row :=
   2721585, 2722527
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check171 : checkRow 44826624 9469 5467 2708355 row171 = true := by
-  decide +kernel
-
 private def row172 : Row :=
   ⟨2738200, [
   2723423, 2723955, 2724493, 2725037, 2725587, 2726109, 2726645, 2727169, 2727683, 2728232, 2728775, 2729297, 2729833, 2730370,
@@ -3720,11 +2859,6 @@ private def row172 : Row :=
   2723448, 2724370, 2725309, 2726237, 2727152, 2728064, 2729016, 2729924, 2730884, 2731834, 2732781, 2733715, 2734679, 2735611,
   2736584, 2737511
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check172 : checkRow 45088768 9496 5483 2723262 row172 = true := by
-  decide +kernel
 
 private def row173 : Row :=
   ⟨2753124, [
@@ -3735,11 +2869,6 @@ private def row173 : Row :=
   2751633, 2752574
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check173 : checkRow 45350912 9524 5499 2738200 row173 = true := by
-  decide +kernel
-
 private def row174 : Row :=
   ⟨2767974, [
   2753273, 2753818, 2754363, 2754889, 2755432, 2755960, 2756521, 2757057, 2757597, 2758142, 2758683, 2759221, 2759750, 2760295,
@@ -3748,11 +2877,6 @@ private def row174 : Row :=
   2753539, 2754470, 2755396, 2756337, 2757275, 2758212, 2759153, 2760064, 2761045, 2761995, 2762926, 2763813, 2764775, 2765679,
   2766633, 2767579
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check174 : checkRow 45613056 9551 5515 2753124 row174 = true := by
-  decide +kernel
 
 private def row175 : Row :=
   ⟨2782805, [
@@ -3763,11 +2887,6 @@ private def row175 : Row :=
   2781709, 2782637
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check175 : checkRow 45875200 9579 5531 2767974 row175 = true := by
-  decide +kernel
-
 private def row176 : Row :=
   ⟨2797625, [
   2783089, 2783637, 2784172, 2784716, 2785283, 2785808, 2786358, 2786928, 2787459, 2788010, 2788561, 2789082, 2789631, 2790168,
@@ -3776,11 +2895,6 @@ private def row176 : Row :=
   2783590, 2784514, 2785476, 2786415, 2787365, 2788310, 2789247, 2790179, 2791095, 2792032, 2792986, 2793944, 2794883, 2795816,
   2796781
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check176 : checkRow 46137344 9606 5547 2782805 row176 = true := by
-  decide +kernel
 
 private def row177 : Row :=
   ⟨2812509, [
@@ -3791,11 +2905,6 @@ private def row177 : Row :=
   2810997, 2811943
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check177 : checkRow 46399488 9633 5562 2797625 row177 = true := by
-  decide +kernel
-
 private def row178 : Row :=
   ⟨2827371, [
   2812568, 2813116, 2813675, 2814215, 2814774, 2815329, 2815851, 2816381, 2816928, 2817496, 2818037, 2818567, 2819137, 2819685,
@@ -3804,11 +2913,6 @@ private def row178 : Row :=
   2812905, 2813851, 2814801, 2815751, 2816666, 2817618, 2818556, 2819532, 2820487, 2821434, 2822383, 2823320, 2824270, 2825213,
   2826203, 2827142
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check178 : checkRow 46661632 9660 5578 2812509 row178 = true := by
-  decide +kernel
 
 private def row179 : Row :=
   ⟨2842191, [
@@ -3819,11 +2923,6 @@ private def row179 : Row :=
   2841385
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check179 : checkRow 46923776 9687 5594 2827371 row179 = true := by
-  decide +kernel
-
 private def row180 : Row :=
   ⟨2856983, [
   2842742, 2843292, 2843843, 2844375, 2844912, 2845465, 2846007, 2846546, 2847125, 2847667, 2848224, 2848773, 2849340, 2849889,
@@ -3832,11 +2931,6 @@ private def row180 : Row :=
   2842335, 2843303, 2844234, 2845174, 2846120, 2847095, 2848048, 2849004, 2849971, 2850920, 2851839, 2852810, 2853776, 2854711,
   2855672, 2856620
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check180 : checkRow 47185920 9715 5609 2842191 row180 = true := by
-  decide +kernel
 
 private def row181 : Row :=
   ⟨2871770, [
@@ -3847,11 +2941,6 @@ private def row181 : Row :=
   2870910
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check181 : checkRow 47448064 9741 5625 2856983 row181 = true := by
-  decide +kernel
-
 private def row182 : Row :=
   ⟨2886618, [
   2871847, 2872409, 2872986, 2873529, 2874063, 2874612, 2875185, 2875740, 2876269, 2876812, 2877383, 2877934, 2878503, 2879045,
@@ -3860,11 +2949,6 @@ private def row182 : Row :=
   2871836, 2872822, 2873757, 2874712, 2875684, 2876624, 2877589, 2878550, 2879513, 2880491, 2881499, 2882429, 2883376, 2884328,
   2885272, 2886233
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check182 : checkRow 47710208 9768 5640 2871770 row182 = true := by
-  decide +kernel
 
 private def row183 : Row :=
   ⟨2901307, [
@@ -3875,11 +2959,6 @@ private def row183 : Row :=
   2900557
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check183 : checkRow 47972352 9795 5656 2886618 row183 = true := by
-  decide +kernel
-
 private def row184 : Row :=
   ⟨2916148, [
   2901667, 2902225, 2902773, 2903348, 2903895, 2904461, 2905010, 2905569, 2906147, 2906690, 2907253, 2907828, 2908381, 2908907,
@@ -3888,11 +2967,6 @@ private def row184 : Row :=
   2901480, 2902435, 2903429, 2904391, 2905350, 2906327, 2907288, 2908270, 2909197, 2910188, 2911163, 2912099, 2913027, 2913977,
   2914967, 2915943
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check184 : checkRow 48234496 9822 5671 2901307 row184 = true := by
-  decide +kernel
 
 private def row185 : Row :=
   ⟨2930883, [
@@ -3903,22 +2977,12 @@ private def row185 : Row :=
   2930360
 ]⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check185 : checkRow 48496640 9849 5687 2916148 row185 = true := by
-  decide +kernel
-
 private def row186 : Row :=
   ⟨2945718, [
   2931100, 2931644, 2932212, 2932779, 2933337
 ], [
   2931304, 2932261, 2933237
 ]⟩
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem check186 : checkRow 48758784 9875 5702 2930883 row186 = true := by
-  decide +kernel
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 0 in
@@ -3943,22 +3007,22 @@ set_option maxRecDepth 50000 in
 set_option maxHeartbeats 0 in
 private theorem certified : Certificate 0 1 1 0 rows := by
   exact ⟨
-    check0, check1, check2, check3, check4, check5, check6, check7, check8, check9, check10, check11,
-    check12, check13, check14, check15, check16, check17, check18, check19, check20, check21, check22, check23,
-    check24, check25, check26, check27, check28, check29, check30, check31, check32, check33, check34, check35,
-    check36, check37, check38, check39, check40, check41, check42, check43, check44, check45, check46, check47,
-    check48, check49, check50, check51, check52, check53, check54, check55, check56, check57, check58, check59,
-    check60, check61, check62, check63, check64, check65, check66, check67, check68, check69, check70, check71,
-    check72, check73, check74, check75, check76, check77, check78, check79, check80, check81, check82, check83,
-    check84, check85, check86, check87, check88, check89, check90, check91, check92, check93, check94, check95,
-    check96, check97, check98, check99, check100, check101, check102, check103, check104, check105, check106, check107,
-    check108, check109, check110, check111, check112, check113, check114, check115, check116, check117, check118, check119,
-    check120, check121, check122, check123, check124, check125, check126, check127, check128, check129, check130, check131,
-    check132, check133, check134, check135, check136, check137, check138, check139, check140, check141, check142, check143,
-    check144, check145, check146, check147, check148, check149, check150, check151, check152, check153, check154, check155,
-    check156, check157, check158, check159, check160, check161, check162, check163, check164, check165, check166, check167,
-    check168, check169, check170, check171, check172, check173, check174, check175, check176, check177, check178, check179,
-    check180, check181, check182, check183, check184, check185, check186,
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
+    (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel),
     True.intro⟩
 
 set_option maxRecDepth 50000 in
@@ -3997,9 +3061,6 @@ private theorem last_b : Nat.primeCounting' (endpoint 3 5704) = 2933237 := by
 
 set_option maxRecDepth 50000 in
 set_option maxHeartbeats 0 in
-private theorem no_hits : noSum 2933100 15584 (aValues rows) (bValues rows).reverse = true := by
-  decide +kernel
-
 private theorem no_representation (k m : ℕ) (hk : 0 < k) (hm : 0 < m) :
     Nat.primeCounting' (endpoint 1 k) + Nat.primeCounting' (endpoint 3 m) ≠ 2933100 := by
   intro h
@@ -4022,7 +3083,7 @@ private theorem no_representation (k m : ℕ) (hk : 0 < k) (hm : 0 < m) :
   have sa : (aValues rows).Pairwise (· ≤ ·) := checked_values.1 ▸ values_sorted 1 1 9879
   have sb : (bValues rows).Pairwise (· ≤ ·) := checked_values.2 ▸ values_sorted 1 3 5704
   have sr : (bValues rows).reverse.Pairwise (· ≥ ·) := List.pairwise_reverse.mpr sb
-  exact noSum_sound sa sr no_hits _ hA _ (List.mem_reverse.mpr hB) h
+  exact noSum_sound sa sr (by decide +kernel : noSum 2933100 15584 (aValues rows) (bValues rows).reverse = true) _ hA _ (List.mem_reverse.mpr hB) h
 
 theorem counterexample : OMA.S_oeis_a263020.a 2933100 = 0 := by
   unfold OMA.S_oeis_a263020.a

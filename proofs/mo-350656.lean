@@ -7,10 +7,12 @@ namespace OMA.S_mo_350656
 
 open Function
 
-private theorem toAdd_injective {A : Type*} : Injective (@Multiplicative.toAdd A) :=
+abbrev CS {I : Type*} (M : CoxeterMatrix I) := M.toCoxeterSystem
+
+theorem toAdd_injective {A : Type*} : Injective (@Multiplicative.toAdd A) :=
   fun _ _ h => h
 
-private theorem lifts_mk {I J : Type*} (M : CoxeterMatrix I) (N : CoxeterMatrix J)
+theorem lifts_mk {I J : Type*} (M : CoxeterMatrix I) (N : CoxeterMatrix J)
     (f : N.Group →* M.Group) (w : J → FreeGroup I) (i : J → I)
     (h : ∀ j, f (N.simple j) =
       PresentedGroup.mk M.relationsSet (substitution w i (FreeGroup.of j))) :
@@ -19,8 +21,8 @@ private theorem lifts_mk {I J : Type*} (M : CoxeterMatrix I) (N : CoxeterMatrix 
   ext j
   exact h j
 
-private theorem mk_conjugates {I : Type*} (M : CoxeterMatrix I) (t : M.Group) :
-    M.toCoxeterSystem.IsReflection t ↔
+theorem mk_conjugates {I : Type*} (M : CoxeterMatrix I) (t : M.Group) :
+    (CS M).IsReflection t ↔
       ∃ (v : FreeGroup I) (a : I), t = wordReflection M v a := by
   constructor
   · rintro ⟨u, a, rfl⟩
@@ -29,10 +31,10 @@ private theorem mk_conjugates {I : Type*} (M : CoxeterMatrix I) (t : M.Group) :
   · rintro ⟨v, a, rfl⟩
     exact ⟨PresentedGroup.mk M.relationsSet v, a, by simp [wordReflection]; rfl⟩
 
-private theorem generated_by_reflections {I J : Type*} (M : CoxeterMatrix I)
+theorem generated_by_reflections {I J : Type*} (M : CoxeterMatrix I)
     (N : CoxeterMatrix J) (H : Subgroup M.Group) (e : N.Group ≃* H)
-    (he : ∀ j, M.toCoxeterSystem.IsReflection (e (N.simple j) : M.Group)) :
-    Subgroup.closure {t | t ∈ H ∧ M.toCoxeterSystem.IsReflection t} = H := by
+    (he : ∀ j, (CS M).IsReflection (e (N.simple j) : M.Group)) :
+    Subgroup.closure {t | t ∈ H ∧ (CS M).IsReflection t} = H := by
   let f := H.subtype.comp e.toMonoidHom
   have hgen : Subgroup.closure (Set.range (fun j => f (N.simple j))) = H := by
     change Subgroup.closure (Set.range (f ∘ N.toCoxeterSystem.simple)) = H
@@ -47,11 +49,11 @@ private theorem generated_by_reflections {I J : Type*} (M : CoxeterMatrix I)
   apply le_antisymm
   · exact (Subgroup.closure_le H).mpr fun _ ht => ht.1
   · have hle : Subgroup.closure (Set.range (fun j => f (N.simple j))) ≤
-        Subgroup.closure {t : M.Group | t ∈ H ∧ M.toCoxeterSystem.IsReflection t} :=
+        Subgroup.closure {t : M.Group | t ∈ H ∧ (CS M).IsReflection t} :=
       Subgroup.closure_mono (by rintro _ ⟨j, rfl⟩; exact ⟨(e (N.simple j)).property, he j⟩)
     exact hgen ▸ hle
 
-private theorem word_canonical_iff {I J : Type*} (M : CoxeterMatrix I)
+theorem word_canonical_iff {I J : Type*} (M : CoxeterMatrix I)
     (H : Subgroup M.Group) (sub : FreeGroup J →* FreeGroup I)
     (hm : ∀ x : M.Group, (∃ z, PresentedGroup.mk M.relationsSet (sub z) = x) ↔ x ∈ H)
     (v : FreeGroup I) (a : I) :
@@ -69,7 +71,7 @@ private theorem word_canonical_iff {I J : Type*} (M : CoxeterMatrix I)
     intro v' a' ht hl
     exact hr.2.2 _ ((hm _).mp ht) ⟨(mk_conjugates M _).mpr ⟨v', a', rfl⟩, hl⟩
 
-private theorem word_recognition {I J : Type*} (M : CoxeterMatrix I)
+theorem word_recognition {I J : Type*} (M : CoxeterMatrix I)
     (N : CoxeterMatrix J) : HasReflectionSubgroup M N ↔ WordCriterion M N := by
   classical
   let mk := PresentedGroup.mk M.relationsSet
@@ -161,9 +163,9 @@ section Inversions
 
 variable {W : Type*} [Group W]
 
-private abbrev Signs (W : Type*) := Multiplicative (W → ZMod 2)
+abbrev Signs (W : Type*) := Multiplicative (W → ZMod 2)
 
-private def signAction (W : Type*) [Group W] : W →* MulAut (Signs W) where
+def signAction (W : Type*) [Group W] : W →* MulAut (Signs W) where
   toFun w :=
     { toFun := fun f => Multiplicative.ofAdd (fun x => f.toAdd (w⁻¹ * x * w))
       invFun := fun f => Multiplicative.ofAdd (fun x => f.toAdd (w * x * w⁻¹))
@@ -173,11 +175,11 @@ private def signAction (W : Type*) [Group W] : W →* MulAut (Signs W) where
   map_one' := by ext f x; simp
   map_mul' := by intros; ext f x; simp [mul_assoc]
 
-private noncomputable def sign (r : W) : Signs W := by
+noncomputable def sign (r : W) : Signs W := by
   classical
   exact Multiplicative.ofAdd fun x => if x = r then 1 else 0
 
-private theorem signAction_sign (g r : W) :
+theorem signAction_sign (g r : W) :
     signAction W g (sign r) = sign (g * r * g⁻¹) := by
   classical
   apply toAdd_injective
@@ -192,12 +194,12 @@ private theorem signAction_sign (g r : W) :
       group
   rw [h]
 
-private abbrev Signed (W : Type*) [Group W] := SemidirectProduct (Signs W) W (signAction W)
+abbrev Signed (W : Type*) [Group W] := SemidirectProduct (Signs W) W (signAction W)
 
-private noncomputable def signedLetter (r : W) : Signed W :=
+noncomputable def signedLetter (r : W) : Signed W :=
   ⟨sign r, r⟩
 
-private theorem conjugate_steps (s t : W) (hs : s * s = 1) (ht : t * t = 1)
+theorem conjugate_steps (s t : W) (hs : s * s = 1) (ht : t * t = 1)
     (i : ℕ) :
     (s * t) ^ i * s * ((s * t) ^ i)⁻¹ = (s * t) ^ (i + i) * s ∧
     (s * t) ^ i * s * t * s⁻¹ * ((s * t) ^ i)⁻¹ =
@@ -219,7 +221,7 @@ private theorem conjugate_steps (s t : W) (hs : s * s = 1) (ht : t * t = 1)
     congr 2
     omega
 
-private theorem signed_pair_pow (s t : W) (hs : s * s = 1) (ht : t * t = 1)
+theorem signed_pair_pow (s t : W) (hs : s * s = 1) (ht : t * t = 1)
     (m : ℕ) (hm : (s * t) ^ m = 1) :
     (signedLetter s * signedLetter t) ^ m = 1 := by
   classical
@@ -257,16 +259,16 @@ private theorem signed_pair_pow (s t : W) (hs : s * s = 1) (ht : t * t = 1)
 
 variable {I : Type*} {M : CoxeterMatrix I}
 
-private noncomputable def signedHom (cs : CoxeterSystem M W) : W →* Signed W :=
+noncomputable def signedHom (cs : CoxeterSystem M W) : W →* Signed W :=
   cs.lift ⟨fun i => signedLetter (cs.simple i), fun i j =>
     signed_pair_pow _ _ (cs.simple_mul_simple_self i) (cs.simple_mul_simple_self j)
       _ (cs.simple_mul_simple_pow i j)⟩
 
-private theorem signedHom_simple (cs : CoxeterSystem M W) (i : I) :
+theorem signedHom_simple (cs : CoxeterSystem M W) (i : I) :
     signedHom cs (cs.simple i) = signedLetter (cs.simple i) :=
   cs.lift_apply_simple _ i
 
-private theorem signedHom_right (cs : CoxeterSystem M W) (w : W) :
+theorem signedHom_right (cs : CoxeterSystem M W) (w : W) :
     (signedHom cs w).right = w := by
   change ((SemidirectProduct.rightHom (φ := signAction W)).comp (signedHom cs)) w = _
   rw [show (SemidirectProduct.rightHom (φ := signAction W)).comp (signedHom cs) =
@@ -276,12 +278,12 @@ private theorem signedHom_right (cs : CoxeterSystem M W) (w : W) :
     simp [signedHom_simple, signedLetter]]
   rfl
 
-private def reflectionSequence (cs : CoxeterSystem M W) : List I → List W
+def reflectionSequence (cs : CoxeterSystem M W) : List I → List W
   | [] => []
   | i :: w => cs.simple i ::
       (reflectionSequence cs w).map (fun t => cs.simple i * t * cs.simple i)
 
-private theorem signedHom_support (cs : CoxeterSystem M W) (w : List I) (t : W)
+theorem signedHom_support (cs : CoxeterSystem M W) (w : List I) (t : W)
     (ht : t ∉ reflectionSequence cs w) : (signedHom cs (cs.wordProd w)).left.toAdd t = 0 := by
   classical
   induction w generalizing t with
@@ -299,7 +301,7 @@ private theorem signedHom_support (cs : CoxeterSystem M W) (w : List I) (t : W)
     refine ⟨_, h, ?_⟩
     simp [mul_assoc]
 
-private theorem deletion_of_mem (cs : CoxeterSystem M W) (w : List I) (t : W)
+theorem deletion_of_mem (cs : CoxeterSystem M W) (w : List I) (t : W)
     (ht : t ∈ reflectionSequence cs w) :
     ∃ v : List I, v.length + 1 = w.length ∧ cs.wordProd v = t * cs.wordProd w := by
   induction w generalizing t with
@@ -314,7 +316,7 @@ private theorem deletion_of_mem (cs : CoxeterSystem M W) (w : List I) (t : W)
       refine ⟨i :: v, by simp; omega, ?_⟩
       simp only [cs.wordProd_cons, hp, mul_assoc, cs.simple_mul_simple_cancel_left]
 
-private theorem signedHom_reflection (cs : CoxeterSystem M W) (t : W)
+theorem signedHom_reflection (cs : CoxeterSystem M W) (t : W)
     (ht : cs.IsReflection t) : (signedHom cs t).left.toAdd t = 1 := by
   classical
   obtain ⟨w, i, rfl⟩ := ht
@@ -335,7 +337,7 @@ private theorem signedHom_reflection (cs : CoxeterSystem M W) (t : W)
   rw [if_pos rfl, hfix]
   abel
 
-private theorem inversion_mem (cs : CoxeterSystem M W) (w : List I) (t : W)
+theorem inversion_mem (cs : CoxeterSystem M W) (w : List I) (t : W)
     (ht : cs.IsLeftInversion (cs.wordProd w) t) :
     t ∈ reflectionSequence cs w := by
   classical
@@ -364,24 +366,24 @@ end Inversions
 
 section Halving
 
-private abbrev Two := Multiplicative (ZMod 2)
+abbrev Two := Multiplicative (ZMod 2)
 
-private def flip : Two := Multiplicative.ofAdd 1
+def flip : Two := Multiplicative.ofAdd 1
 
-private theorem flip_ne_one : flip ≠ 1 := by decide
+theorem flip_ne_one : flip ≠ 1 := by decide
 
 @[simp] private theorem flip_mul_flip : flip * flip = 1 := by decide
 
 @[simp] private theorem flip_inv : flip⁻¹ = flip :=
   (eq_inv_of_mul_eq_one_right flip_mul_flip).symm
 
-private theorem one_or_flip (q : Two) : q = 1 ∨ q = flip := by
+theorem one_or_flip (q : Two) : q = 1 ∨ q = flip := by
   have h := (show Fin 2 from q.toAdd).isLt
   have hv : (show Fin 2 from q.toAdd).val = 0 ∨ (show Fin 2 from q.toAdd).val = 1 := by omega
   exact hv.imp (fun h => toAdd_injective (Fin.ext h))
     (fun h => toAdd_injective (Fin.ext h))
 
-private def byFlip {G : Type*} [Group G] (x : G) (hx : x * x = 1) : Two →* G where
+def byFlip {G : Type*} [Group G] (x : G) (hx : x * x = 1) : Two →* G where
   toFun q := if q = 1 then 1 else x
   map_one' := if_pos rfl
   map_mul' q r := by
@@ -393,7 +395,7 @@ private def byFlip {G : Type*} [Group G] (x : G) (hx : x * x = 1) : Two →* G w
   change (if flip = 1 then 1 else x) = x
   exact if_neg flip_ne_one
 
-private def twin {I : Type*} [DecidableEq I] (a : I) : Equiv.Perm (Option I) :=
+def twin {I : Type*} [DecidableEq I] (a : I) : Equiv.Perm (Option I) :=
   Equiv.swap none (some a)
 
 @[simp] private theorem twin_none {I : Type*} [DecidableEq I] (a : I) :
@@ -402,13 +404,13 @@ private def twin {I : Type*} [DecidableEq I] (a : I) : Equiv.Perm (Option I) :=
 @[simp] private theorem twin_some_self {I : Type*} [DecidableEq I] (a : I) :
     twin a (some a) = none := Equiv.swap_apply_right _ _
 
-private theorem twin_some {I : Type*} [DecidableEq I] {a i : I} (h : i ≠ a) :
+theorem twin_some {I : Type*} [DecidableEq I] {a i : I} (h : i ≠ a) :
     twin a (some i) = some i := Equiv.swap_apply_of_ne_of_ne (by simp) (by simpa using h)
 
-private theorem twin_involutive {I : Type*} [DecidableEq I] (a : I) :
+theorem twin_involutive {I : Type*} [DecidableEq I] (a : I) :
     Involutive (twin a) := (Equiv.swap none (some a)).symm_apply_apply
 
-private theorem twin_preserves {I : Type*} [DecidableEq I] (M : CoxeterMatrix (Option I))
+theorem twin_preserves {I : Type*} [DecidableEq I] (M : CoxeterMatrix (Option I))
     (a : I) (k : ℕ) (hk : k ≠ 1) (i j : Option I) :
     half M a k hk (twin a i) (twin a j) = half M a k hk i j := by
   cases i with
@@ -442,46 +444,46 @@ private theorem twin_preserves {I : Type*} [DecidableEq I] (M : CoxeterMatrix (O
 variable {I : Type*} [DecidableEq I] (M : CoxeterMatrix (Option I))
   (a : I) (k : ℕ) (hk : k ≠ 1)
 
-private def twinHom : (half M a k hk).Group →* (half M a k hk).Group :=
-  (half M a k hk).toCoxeterSystem.lift ⟨fun i => (half M a k hk).toCoxeterSystem.simple (twin a i), fun i j => by
+def twinHom : (half M a k hk).Group →* (half M a k hk).Group :=
+  (CS (half M a k hk)).lift ⟨fun i => (CS (half M a k hk)).simple (twin a i), fun i j => by
     rw [← twin_preserves M a k hk i j]
-    exact (half M a k hk).toCoxeterSystem.simple_mul_simple_pow _ _⟩
+    exact (CS (half M a k hk)).simple_mul_simple_pow _ _⟩
 
 @[simp] private theorem twinHom_simple (i : Option I) :
-    twinHom M a k hk ((half M a k hk).toCoxeterSystem.simple i) = (half M a k hk).toCoxeterSystem.simple (twin a i) := (half M a k hk).toCoxeterSystem.lift_apply_simple _ _
+    twinHom M a k hk ((CS (half M a k hk)).simple i) = (CS (half M a k hk)).simple (twin a i) := (CS (half M a k hk)).lift_apply_simple _ _
 
-private theorem twinHom_sq : (twinHom M a k hk).comp (twinHom M a k hk) =
+theorem twinHom_sq : (twinHom M a k hk).comp (twinHom M a k hk) =
     MonoidHom.id _ := by
-  apply (half M a k hk).toCoxeterSystem.ext_simple
+  apply (CS (half M a k hk)).ext_simple
   intro i
-  change twinHom M a k hk (twinHom M a k hk ((half M a k hk).toCoxeterSystem.simple i)) = _
+  change twinHom M a k hk (twinHom M a k hk ((CS (half M a k hk)).simple i)) = _
   rw [twinHom_simple, twinHom_simple, twin_involutive a i]
   rfl
 
-private def twinAut : MulAut (half M a k hk).Group :=
+def twinAut : MulAut (half M a k hk).Group :=
   { twinHom M a k hk with
     invFun := twinHom M a k hk
     left_inv := DFunLike.congr_fun (twinHom_sq M a k hk)
     right_inv := DFunLike.congr_fun (twinHom_sq M a k hk) }
 
 @[simp] private theorem twinAut_simple (i : Option I) :
-    twinAut M a k hk ((half M a k hk).toCoxeterSystem.simple i) = (half M a k hk).toCoxeterSystem.simple (twin a i) := twinHom_simple M a k hk i
+    twinAut M a k hk ((CS (half M a k hk)).simple i) = (CS (half M a k hk)).simple (twin a i) := twinHom_simple M a k hk i
 
-private theorem twinAut_mul_self : twinAut M a k hk * twinAut M a k hk = 1 := by
+theorem twinAut_mul_self : twinAut M a k hk * twinAut M a k hk = 1 := by
   ext x
   exact DFunLike.congr_fun (twinHom_sq M a k hk) x
 
-private def twinAction : Two →* MulAut (half M a k hk).Group :=
+def twinAction : Two →* MulAut (half M a k hk).Group :=
   byFlip (twinAut M a k hk) (twinAut_mul_self M a k hk)
 
 @[simp] private theorem twinAction_flip :
     twinAction M a k hk flip = twinAut M a k hk := byFlip_flip _ _
 
-private def intoSemidirect : Option I → (SemidirectProduct (half M a k hk).Group Two (twinAction M a k hk))
+def intoSemidirect : Option I → (SemidirectProduct (half M a k hk).Group Two (twinAction M a k hk))
   | none => SemidirectProduct.inr flip
-  | some i => SemidirectProduct.inl ((half M a k hk).toCoxeterSystem.simple (some i))
+  | some i => SemidirectProduct.inl ((CS (half M a k hk)).simple (some i))
 
-private theorem commute_of_square {G : Type*} [Group G] {x y : G}
+theorem commute_of_square {G : Type*} [Group G] {x y : G}
     (hx : x * x = 1) (hy : y * y = 1) (h : (x * y) ^ 2 = 1) : Commute x y := by
   show x * y = y * x
   calc
@@ -490,14 +492,14 @@ private theorem commute_of_square {G : Type*} [Group G] {x y : G}
       ← eq_inv_of_mul_eq_one_right hy]
 
 omit [DecidableEq I] in
-private theorem commute_simple (i : I) (h : M none (some i) = 2) :
-    Commute (M.toCoxeterSystem.simple none) (M.toCoxeterSystem.simple (some i)) := by
-  have hp := M.toCoxeterSystem.simple_mul_simple_pow none (some i)
+theorem commute_simple (i : I) (h : M none (some i) = 2) :
+    Commute ((CS M).simple none) ((CS M).simple (some i)) := by
+  have hp := (CS M).simple_mul_simple_pow none (some i)
   rw [h] at hp
-  exact commute_of_square (M.toCoxeterSystem.simple_mul_simple_self _)
-    (M.toCoxeterSystem.simple_mul_simple_self _) hp
+  exact commute_of_square ((CS M).simple_mul_simple_self _)
+    ((CS M).simple_mul_simple_self _) hp
 
-private theorem rev_pow_eq_one {G : Type*} [Group G] (x y : G) (n : ℕ)
+theorem rev_pow_eq_one {G : Type*} [Group G] (x y : G) (n : ℕ)
     (h : (x * y) ^ n = 1) : (y * x) ^ n = 1 := by
   have hconj : y * (x * y) * y⁻¹ = y * x := by group
   rw [← hconj, conj_pow, h]
@@ -507,15 +509,15 @@ variable (hm : M none (some a) = 2 * k)
   (hc : ∀ i, i ≠ a → M none (some i) = 2)
 
 include hm hc in
-private theorem liftable_into : M.IsLiftable (intoSemidirect M a k hk) := by
+theorem liftable_into : M.IsLiftable (intoSemidirect M a k hk) := by
   have hpair (i : I) :
       (intoSemidirect M a k hk none * intoSemidirect M a k hk (some i)) ^ 2 =
-        SemidirectProduct.inl ((half M a k hk).toCoxeterSystem.simple (twin a (some i)) * (half M a k hk).toCoxeterSystem.simple (some i)) := by
+        SemidirectProduct.inl ((CS (half M a k hk)).simple (twin a (some i)) * (CS (half M a k hk)).simple (some i)) := by
     rw [pow_two]
     apply SemidirectProduct.ext
-    · change ((1 : (half M a k hk).Group) * twinAction M a k hk flip ((half M a k hk).toCoxeterSystem.simple (some i))) *
+    · change ((1 : (half M a k hk).Group) * twinAction M a k hk flip ((CS (half M a k hk)).simple (some i))) *
         twinAction M a k hk (flip * 1)
-          ((1 : (half M a k hk).Group) * twinAction M a k hk flip ((half M a k hk).toCoxeterSystem.simple (some i))) = _
+          ((1 : (half M a k hk).Group) * twinAction M a k hk flip ((CS (half M a k hk)).simple (some i))) = _
       simp only [one_mul, mul_one, twinAction_flip, twinAut_simple,
         SemidirectProduct.left_inl]
       rw [twin_involutive a (some i)]
@@ -527,11 +529,11 @@ private theorem liftable_into : M.IsLiftable (intoSemidirect M a k hk) := by
     by_cases hi : i = a
     · subst i
       rw [hm, pow_mul, hpair, twin_some_self]
-      have hN := (half M a k hk).toCoxeterSystem.simple_mul_simple_pow none (some a)
-      change ((half M a k hk).toCoxeterSystem.simple none * (half M a k hk).toCoxeterSystem.simple (some a)) ^ (if a = a then k else M (some a) (some a)) = 1 at hN
+      have hN := (CS (half M a k hk)).simple_mul_simple_pow none (some a)
+      change ((CS (half M a k hk)).simple none * (CS (half M a k hk)).simple (some a)) ^ (if a = a then k else M (some a) (some a)) = 1 at hN
       simp only [if_true] at hN
       rw [← map_pow, hN, map_one]
-    · rw [hc i hi, hpair, twin_some hi, (half M a k hk).toCoxeterSystem.simple_mul_simple_self, map_one]
+    · rw [hc i hi, hpair, twin_some hi, (CS (half M a k hk)).simple_mul_simple_self, map_one]
   intro i j
   cases i with
   | none =>
@@ -548,49 +550,49 @@ private theorem liftable_into : M.IsLiftable (intoSemidirect M a k hk) := by
       rw [M.symmetric (some i) none]
       exact rev_pow_eq_one _ _ _ (hpairs i)
     | some j =>
-      change (SemidirectProduct.inl (φ := twinAction M a k hk) ((half M a k hk).toCoxeterSystem.simple (some i)) *
-        SemidirectProduct.inl ((half M a k hk).toCoxeterSystem.simple (some j))) ^ M (some i) (some j) = 1
+      change (SemidirectProduct.inl (φ := twinAction M a k hk) ((CS (half M a k hk)).simple (some i)) *
+        SemidirectProduct.inl ((CS (half M a k hk)).simple (some j))) ^ M (some i) (some j) = 1
       rw [← map_mul, ← map_pow]
-      exact congrArg SemidirectProduct.inl ((half M a k hk).toCoxeterSystem.simple_mul_simple_pow _ _)
+      exact congrArg SemidirectProduct.inl ((CS (half M a k hk)).simple_mul_simple_pow _ _)
 
-private def toSemidirect : M.Group →* (SemidirectProduct (half M a k hk).Group Two (twinAction M a k hk)) :=
-  M.toCoxeterSystem.lift ⟨intoSemidirect M a k hk, liftable_into M a k hk hm hc⟩
+def toSemidirect : M.Group →* (SemidirectProduct (half M a k hk).Group Two (twinAction M a k hk)) :=
+  (CS M).lift ⟨intoSemidirect M a k hk, liftable_into M a k hk hm hc⟩
 
 @[simp] private theorem toSemidirect_simple (i : Option I) :
-    toSemidirect M a k hk hm hc (M.toCoxeterSystem.simple i) = intoSemidirect M a k hk i :=
-  M.toCoxeterSystem.lift_apply_simple _ _
+    toSemidirect M a k hk hm hc ((CS M).simple i) = intoSemidirect M a k hk i :=
+  (CS M).lift_apply_simple _ _
 
-private def halvedLetter : Option I → M.Group
-  | none => M.toCoxeterSystem.simple none * M.toCoxeterSystem.simple (some a) * M.toCoxeterSystem.simple none
-  | some i => M.toCoxeterSystem.simple (some i)
+def halvedLetter : Option I → M.Group
+  | none => (CS M).simple none * (CS M).simple (some a) * (CS M).simple none
+  | some i => (CS M).simple (some i)
 
 omit [DecidableEq I] in
-private theorem halvedLetter_reflection (i : Option I) :
-    M.toCoxeterSystem.IsReflection (halvedLetter M a i) := by
+theorem halvedLetter_reflection (i : Option I) :
+    (CS M).IsReflection (halvedLetter M a i) := by
   cases i with
-  | none => exact ⟨M.toCoxeterSystem.simple none, some a, by rw [M.toCoxeterSystem.inv_simple]; rfl⟩
-  | some i => exact M.toCoxeterSystem.isReflection_simple (some i)
+  | none => exact ⟨(CS M).simple none, some a, by rw [(CS M).inv_simple]; rfl⟩
+  | some i => exact (CS M).isReflection_simple (some i)
 
 include hm hc in
-private theorem liftable_halved : (half M a k hk).IsLiftable (halvedLetter M a) := by
+theorem liftable_halved : (half M a k hk).IsLiftable (halvedLetter M a) := by
   have hpairs (i : I) :
       (halvedLetter M a none * halvedLetter M a (some i)) ^ (half M a k hk) none (some i) = 1 := by
     by_cases hi : i = a
     · subst i
-      change (M.toCoxeterSystem.simple none * M.toCoxeterSystem.simple (some a) * M.toCoxeterSystem.simple none * M.toCoxeterSystem.simple (some a)) ^
+      change ((CS M).simple none * (CS M).simple (some a) * (CS M).simple none * (CS M).simple (some a)) ^
         (if a = a then k else M (some a) (some a)) = 1
       simp only [if_true]
-      rw [mul_assoc (M.toCoxeterSystem.simple none * M.toCoxeterSystem.simple (some a)), ← pow_two, ← pow_mul, ← hm]
-      exact M.toCoxeterSystem.simple_mul_simple_pow _ _
+      rw [mul_assoc ((CS M).simple none * (CS M).simple (some a)), ← pow_two, ← pow_mul, ← hm]
+      exact (CS M).simple_mul_simple_pow _ _
     · have he := (commute_simple M i (hc i hi)).eq
-      change (M.toCoxeterSystem.simple none * M.toCoxeterSystem.simple (some a) * M.toCoxeterSystem.simple none * M.toCoxeterSystem.simple (some i)) ^
+      change ((CS M).simple none * (CS M).simple (some a) * (CS M).simple none * (CS M).simple (some i)) ^
         (if i = a then k else M (some a) (some i)) = 1
-      rw [if_neg hi, mul_assoc (M.toCoxeterSystem.simple none * M.toCoxeterSystem.simple (some a)), he, ← mul_assoc,
-        mul_assoc (M.toCoxeterSystem.simple none) (M.toCoxeterSystem.simple (some a))]
-      have he' : M.toCoxeterSystem.simple none =
-          (M.toCoxeterSystem.simple none)⁻¹ := (M.toCoxeterSystem.inv_simple none).symm
+      rw [if_neg hi, mul_assoc ((CS M).simple none * (CS M).simple (some a)), he, ← mul_assoc,
+        mul_assoc ((CS M).simple none) ((CS M).simple (some a))]
+      have he' : (CS M).simple none =
+          ((CS M).simple none)⁻¹ := ((CS M).inv_simple none).symm
       nth_rw 2 [he']
-      rw [conj_pow, M.toCoxeterSystem.simple_mul_simple_pow, mul_one, mul_inv_cancel]
+      rw [conj_pow, (CS M).simple_mul_simple_pow, mul_one, mul_inv_cancel]
   intro i j
   cases i with
   | none =>
@@ -604,19 +606,19 @@ private theorem liftable_halved : (half M a k hk).IsLiftable (halvedLetter M a) 
     | none =>
       rw [(half M a k hk).symmetric (some i) none]
       exact rev_pow_eq_one _ _ _ (hpairs i)
-    | some j => exact M.toCoxeterSystem.simple_mul_simple_pow _ _
+    | some j => exact (CS M).simple_mul_simple_pow _ _
 
-private def embedHalf : (half M a k hk).Group →* M.Group :=
-  (half M a k hk).toCoxeterSystem.lift ⟨halvedLetter M a, liftable_halved M a k hk hm hc⟩
+def embedHalf : (half M a k hk).Group →* M.Group :=
+  (CS (half M a k hk)).lift ⟨halvedLetter M a, liftable_halved M a k hk hm hc⟩
 
 @[simp] private theorem embedHalf_simple (i : Option I) :
-    embedHalf M a k hk hm hc ((half M a k hk).toCoxeterSystem.simple i) = halvedLetter M a i :=
-  (half M a k hk).toCoxeterSystem.lift_apply_simple _ _
+    embedHalf M a k hk hm hc ((CS (half M a k hk)).simple i) = halvedLetter M a i :=
+  (CS (half M a k hk)).lift_apply_simple _ _
 
-private theorem semidirect_embed :
+theorem semidirect_embed :
     (toSemidirect M a k hk hm hc).comp (embedHalf M a k hk hm hc) =
       SemidirectProduct.inl := by
-  apply (half M a k hk).toCoxeterSystem.ext_simple
+  apply (CS (half M a k hk)).ext_simple
   intro i
   cases i with
   | none =>
@@ -628,24 +630,24 @@ private theorem semidirect_embed :
     simp only [MonoidHom.comp_apply, embedHalf_simple, halvedLetter, toSemidirect_simple,
       intoSemidirect]
 
-private theorem embedHalf_injective : Injective (embedHalf M a k hk hm hc) := by
+theorem embedHalf_injective : Injective (embedHalf M a k hk hm hc) := by
   intro x y h
   apply (SemidirectProduct.inl_injective (φ := twinAction M a k hk))
   have hh := DFunLike.congr_fun (semidirect_embed M a k hk hm hc)
   exact (hh x).symm.trans ((congrArg (toSemidirect M a k hk hm hc) h).trans (hh y))
 
-private def leafParity : M.Group →* Two :=
+def leafParity : M.Group →* Two :=
   (SemidirectProduct.rightHom (φ := twinAction M a k hk)).comp (toSemidirect M a k hk hm hc)
 
-@[simp] private theorem leafParity_none : leafParity M a k hk hm hc (M.toCoxeterSystem.simple none) = flip := by
+@[simp] private theorem leafParity_none : leafParity M a k hk hm hc ((CS M).simple none) = flip := by
   simp only [leafParity, MonoidHom.comp_apply, toSemidirect_simple, intoSemidirect,
     SemidirectProduct.rightHom_eq_right, SemidirectProduct.right_inr]
 
-@[simp] private theorem leafParity_some (i : I) : leafParity M a k hk hm hc (M.toCoxeterSystem.simple (some i)) = 1 := by
+@[simp] private theorem leafParity_some (i : I) : leafParity M a k hk hm hc ((CS M).simple (some i)) = 1 := by
   simp only [leafParity, MonoidHom.comp_apply, toSemidirect_simple, intoSemidirect,
     SemidirectProduct.rightHom_eq_right, SemidirectProduct.right_inl]
 
-private theorem range_parity_one {x : M.Group} (h : x ∈ (embedHalf M a k hk hm hc).range) :
+theorem range_parity_one {x : M.Group} (h : x ∈ (embedHalf M a k hk hm hc).range) :
     leafParity M a k hk hm hc x = 1 := by
   obtain ⟨z, rfl⟩ := h
   change (SemidirectProduct.rightHom (φ := twinAction M a k hk))
@@ -653,24 +655,24 @@ private theorem range_parity_one {x : M.Group} (h : x ∈ (embedHalf M a k hk hm
   rw [semidirect_embed, SemidirectProduct.rightHom_inl]
 
 
-private theorem halvedLetter_mem (i : Option I) :
+theorem halvedLetter_mem (i : Option I) :
     halvedLetter M a i ∈ (embedHalf M a k hk hm hc).range :=
-  ⟨(half M a k hk).toCoxeterSystem.simple i, embedHalf_simple M a k hk hm hc i⟩
+  ⟨(CS (half M a k hk)).simple i, embedHalf_simple M a k hk hm hc i⟩
 
-private theorem halvedLetter_canonical (i : Option I) :
+theorem halvedLetter_canonical (i : Option I) :
     halvedLetter M a i ∈ canonical M (embedHalf M a k hk hm hc).range := by
   refine ⟨halvedLetter_mem M a k hk hm hc i, halvedLetter_reflection M a i, ?_⟩
   intro t ht hinv
   cases i with
   | some i =>
-    change M.toCoxeterSystem.IsLeftInversion (M.toCoxeterSystem.simple (some i)) t at hinv
+    change (CS M).IsLeftInversion ((CS M).simple (some i)) t at hinv
     have hlt := hinv.2
-    rw [M.toCoxeterSystem.length_simple] at hlt
-    exact eq_inv_of_mul_eq_one_left (M.toCoxeterSystem.length_eq_zero_iff.mp
+    rw [(CS M).length_simple] at hlt
+    exact eq_inv_of_mul_eq_one_left ((CS M).length_eq_zero_iff.mp
       (Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ hlt))) |>.trans
-      (M.toCoxeterSystem.inv_simple _)
+      ((CS M).inv_simple _)
   | none =>
-    have hmem := inversion_mem M.toCoxeterSystem [none, some a, none] t
+    have hmem := inversion_mem (CS M) [none, some a, none] t
       (by simpa [CoxeterSystem.wordProd_cons, halvedLetter, mul_assoc] using hinv)
     simp only [reflectionSequence, List.map_cons, List.map_nil, List.mem_cons,
       List.not_mem_nil, or_false] at hmem
@@ -685,17 +687,17 @@ private theorem halvedLetter_canonical (i : Option I) :
         flip_mul_flip] at hp
       exact (flip_ne_one hp).elim
 
-private theorem canonical_is_halvedLetter {r : M.Group}
+theorem canonical_is_halvedLetter {r : M.Group}
     (hr : r ∈ canonical M (embedHalf M a k hk hm hc).range) :
     ∃ i, halvedLetter M a i = r := by
-  obtain ⟨w, hw, hprod⟩ := M.toCoxeterSystem.exists_isReduced r
+  obtain ⟨w, hw, hprod⟩ := (CS M).exists_isReduced r
   have htest (i : Option I) (v : List (Option I))
-      (hv : halvedLetter M a i * r = M.toCoxeterSystem.wordProd v)
+      (hv : halvedLetter M a i * r = (CS M).wordProd v)
       (hl : v.length < w.length) : halvedLetter M a i = r := by
     apply hr.2.2 _ (halvedLetter_mem M a k hk hm hc i)
     refine ⟨halvedLetter_reflection M a i, ?_⟩
     rw [hv, hprod, hw.eq]
-    exact (M.toCoxeterSystem.length_wordProd_le v).trans_lt hl
+    exact ((CS M).length_wordProd_le v).trans_lt hl
   cases w with
   | nil =>
     have hodd := hr.2.1.odd_length
@@ -705,21 +707,21 @@ private theorem canonical_is_halvedLetter {r : M.Group}
     cases first with
     | some i =>
       refine ⟨some i, htest _ rest ?_ (by simp)⟩
-      rw [hprod, M.toCoxeterSystem.wordProd_cons]
-      exact M.toCoxeterSystem.simple_mul_simple_cancel_left _
+      rw [hprod, (CS M).wordProd_cons]
+      exact (CS M).simple_mul_simple_cancel_left _
     | none =>
       cases rest with
       | nil =>
         have hp := range_parity_one M a k hk hm hc hr.1
-        rw [hprod, M.toCoxeterSystem.wordProd_singleton, leafParity_none] at hp
+        rw [hprod, (CS M).wordProd_singleton, leafParity_none] at hp
         exact (flip_ne_one hp).elim
       | cons next rest =>
         cases next with
         | none =>
-          have hs : r = M.toCoxeterSystem.wordProd rest := by
-            rw [hprod, M.toCoxeterSystem.wordProd_cons, M.toCoxeterSystem.wordProd_cons,
-              M.toCoxeterSystem.simple_mul_simple_cancel_left]
-          have hb := M.toCoxeterSystem.length_wordProd_le rest
+          have hs : r = (CS M).wordProd rest := by
+            rw [hprod, (CS M).wordProd_cons, (CS M).wordProd_cons,
+              (CS M).simple_mul_simple_cancel_left]
+          have hb := (CS M).length_wordProd_le rest
           rw [← hs, hprod, hw.eq] at hb
           simp at hb
         | some j =>
@@ -728,15 +730,15 @@ private theorem canonical_is_halvedLetter {r : M.Group}
             refine ⟨none, htest _ (none :: rest) ?_ (by simp)⟩
             rw [hprod]
             simp only [CoxeterSystem.wordProd_cons, halvedLetter, mul_assoc,
-              M.toCoxeterSystem.simple_mul_simple_cancel_left]
+              (CS M).simple_mul_simple_cancel_left]
           · refine ⟨some j, htest _ (none :: rest) ?_ (by simp)⟩
             have hh := (commute_simple M j (hc j hj)).eq.symm
             rw [hprod]
             simp only [CoxeterSystem.wordProd_cons, halvedLetter, ← mul_assoc, hh,
-              M.toCoxeterSystem.simple_mul_simple_cancel_right]
+              (CS M).simple_mul_simple_cancel_right]
 
 include hm hc in
-private theorem halving :
+theorem halving :
     HasReflectionSubgroup M (half M a k hk) := by
   let H := (embedHalf M a k hk hm hc).range
   let e : (half M a k hk).Group ≃* H := MonoidHom.ofInjective (embedHalf_injective M a k hk hm hc)
@@ -758,7 +760,7 @@ private theorem halving :
 
 end Halving
 
-private theorem typeB_leaf (n : ℕ) (j : Fin (n + 1)) :
+theorem typeB_leaf (n : ℕ) (j : Fin (n + 1)) :
     typeB n none (some j) = if j = Fin.last n then 4 else 2 := by
   have hj := j.isLt
   simp only [typeB, CoxeterMatrix.reindex_apply,
@@ -769,7 +771,7 @@ private theorem typeB_leaf (n : ℕ) (j : Fin (n + 1)) :
   · rw [if_pos (by omega)]
   · rw [if_neg (by omega), if_neg (by omega)]
 
-private theorem typeB_ordinary (n : ℕ) (i j : Fin (n + 1)) :
+theorem typeB_ordinary (n : ℕ) (i j : Fin (n + 1)) :
     typeB n (some i) (some j) = CoxeterMatrix.A (n + 1) i j := by
   have hi := i.isLt
   have hj := j.isLt
@@ -780,7 +782,7 @@ private theorem typeB_ordinary (n : ℕ) (i j : Fin (n + 1)) :
   · rfl
   · rw [if_neg (by omega)]
 
-private theorem typeD_is_half (n : ℕ) :
+theorem typeD_is_half (n : ℕ) :
     half (typeB n) (Fin.last n) 2 (by decide) = typeD n := by
   apply CoxeterMatrix.ext
   ext i j
@@ -814,7 +816,7 @@ private theorem typeD_is_half (n : ℕ) :
         simp only [if_neg hne, hrev, or_false]
     | some j => exact typeB_ordinary n i j
 
-private theorem D_in_B (n : ℕ) : HasReflectionSubgroup (typeB n) (typeD n) := by
+theorem D_in_B (n : ℕ) : HasReflectionSubgroup (typeB n) (typeD n) := by
   rw [← typeD_is_half]
   apply halving
   · rw [typeB_leaf, if_pos rfl]

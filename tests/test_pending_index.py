@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -57,6 +58,77 @@ class PendingIndexTest(unittest.TestCase):
     def rows(self):
         index.write_rows(self.db, self.output)
         return [json.loads(s) for s in self.output.read_text().splitlines()]
+
+    def test_graphql_census_and_delta(self):
+        # Exercise the query builder that the Pages fixture bypasses.
+        api = index.GitHub("example/test", Path(self.temp.name))
+        rows = page([pr(1)])
+        reply = {"data": {"repository": {"pullRequests": rows}, "rateLimit": {"remaining": 120}}}
+        for full, order in [(True, "CREATED_AT"), (False, "UPDATED_AT")]:
+            api.request = Mock(return_value=reply)
+            self.assertEqual(api.page(full, "next"), rows)
+            api.request.assert_called_once()
+            self.assertEqual(api.request.call_args.args, ("graphql", "--input", "-"))
+            body = json.loads(api.request.call_args.kwargs["body"])
+            self.assertEqual(body["variables"], {"owner": "example", "repo": "test", "after": "next"})
+            query = body["query"]
+            self.assertRegex(query, r"\bowner\s*:\s*\$owner\b")
+            self.assertRegex(query, r"\bname\s*:\s*\$repo\b")
+            args = re.search(r"\bpullRequests\s*\(([^)]*)\)", query)[1]
+            self.assertRegex(args, r"after\s*:\s*\$after\b")
+            self.assertRegex(args, rf"field\s*:\s*{order}\b")
+            self.assertRegex(args, r"direction\s*:\s*DESC\b")
+            if full:
+                self.assertRegex(args, r"states\s*:\s*OPEN\b")
+            else:
+                self.assertNotIn("states", args)  # closed and merged PRs must reach the delta
+            fields = re.sub(r"\([^)]*\)", "", query)  # repository's name argument isn't the label field
+            for field in ("id", "number", "fullDatabaseId", "state", "title", "headRefOid", "baseRefName",
+                          "createdAt", "updatedAt", "author", "login", "__typename", "labels", "name",
+                          "endCursor", "hasNextPage", "remaining"):
+                self.assertRegex(fields, rf"\b{field}\b")
+        self.assertEqual(api.remaining, 120)
+        api.request.return_value = dict(reply, errors=[{"message": "partial result"}])
+        with self.assertRaises(index.Deferred):
+            api.page(False, None)
+        reply["data"]["rateLimit"]["remaining"] = 119
+        api.request.return_value = reply
+        with self.assertRaises(index.Deferred):
+            api.page(False, None)
+
+    def test_optional_file_lookup_budget(self):
+        # Simultaneous filings with GitHub IDs in reverse PR order. Leave each lookup
+        # unresolved so each scenario starts with all 301 candidates.
+        rows = [dict(pr(n), id=str(n), fullDatabaseId=302-n, title="unnamed", baseRefName="main")
+                for n in range(1, 302)]
+        index.apply_page(self.db, "live", None, page(rows))
+        api = index.GitHub("example/test", Path(self.temp.name))
+
+        def lookups(start, remaining, elapsed=0):
+            batches = []
+
+            def request(*args, body, timeout, attempts):
+                self.assertEqual(args, ("graphql", "--input", "-"))
+                self.assertEqual((timeout, attempts), (8, 1))
+                payload = json.loads(body)
+                self.assertRegex(payload["query"], r"\bnodes\s*\(\s*ids\s*:\s*\$ids\b")
+                ids = payload["variables"]["ids"]
+                batches.append([int(node) for node in ids])
+                clock.return_value = elapsed
+                return {"data": {"nodes": [None] * len(ids), "rateLimit": {"remaining": remaining}}}
+
+            api.remaining = start
+            api.request = request
+            with unittest.mock.patch.object(index.time, "monotonic", return_value=0) as clock:
+                index.refresh_file_titles(self.db, api)
+            return batches
+
+        oldest = list(range(301, 266, -1))
+        newest = [list(range(n, n+35)) for n in range(1, 246, 35)]
+        self.assertEqual(lookups(199, 199), [])
+        self.assertEqual(lookups(200, 199), [oldest])
+        self.assertEqual(lookups(200, 200, elapsed=18), [oldest])  # under 8 seconds left
+        self.assertEqual(lookups(200, 200), [oldest, *newest])
 
     def test_resume_and_catch_up(self):
         api = Pages((True, None, page([pr(1), pr(2), pr(3)], "p2")),
