@@ -16,14 +16,14 @@ lemma signed (n k : ℕ) : triangle n k = (-1:ℤ)^k * M n k := by
       simp [mul_sum, Nat.stirlingSecond_succ_succ, pow_succ, mul_add, sum_add_distrib, mul_left_comm]
       ring
 
+-- Outside the smaller row range every Stirling number vanishes.
 theorem OMA.solution : type_of% @OMA.S_oeis_a159881.main := by
   intro n
   simp [signed, Int.natAbs_mul]
-  unfold M; rw [sum_comm]
+  unfold M
+  rw [sum_comm]
   refine sum_congr rfl fun m hm => ?_
   rw [← mul_sum, bellCount]
   congr 1
   symm
-  apply sum_subset (range_mono (by simp at hm; omega))
-  intro k _ hk
-  exact Nat.stirlingSecond_eq_zero_of_lt (by simp at hk; omega)
+  apply sum_subset <;> grind [Nat.stirlingSecond_eq_zero_of_lt]
