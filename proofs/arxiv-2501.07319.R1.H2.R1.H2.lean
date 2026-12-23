@@ -7,13 +7,13 @@ open OMA.S_arxiv_2501_07319 MvPolynomial Finset
 
 namespace EdgeShift
 
-variable {n k : ℕ} {G : SimpleGraph (Fin n)} {u v a f : Exponent n}
+variable {n k : ℕ} {G H : SimpleGraph (Fin n)} {u v a f : Exponent n}
   {x y z w : Fin n} {K : Type} [Field K]
 
-private noncomputable def pt (x : Fin n) : Exponent n := Finsupp.single x 1
-private noncomputable def pair (x y : Fin n) := pt x + pt y
+noncomputable def pt (x : Fin n) : Exponent n := Finsupp.single x 1
+noncomputable def pair (x y : Fin n) := pt x + pt y
 
-private lemma room : u + pt x ≤ a ↔ u ≤ a ∧ u x < a x := by
+lemma room : u + pt x ≤ a ↔ u ≤ a ∧ u x < a x := by
   refine ⟨fun h => ⟨le_self_add.trans h, ?_⟩, ?_⟩
   · have e := h x
     rw [Finsupp.add_apply, pt, Finsupp.single_eq_same] at e
@@ -25,32 +25,24 @@ private lemma room : u + pt x ≤ a ↔ u ≤ a ∧ u x < a x := by
       exact hx
     · simpa [pt, Finsupp.single_apply, hi] using h i
 
-private lemma rooms (h : x ≠ y) :
+lemma rooms (h : x ≠ y) :
     u + pair x y ≤ a ↔ u ≤ a ∧ u x < a x ∧ u y < a y := by
   rw [pair, ← add_assoc, room, room]
   simp [pt, h, and_assoc]
 
-private lemma coord (h : ¬ u ≤ v) : ∃ i, v i < u i := by
+lemma coord (h : ¬ u ≤ v) : ∃ i, v i < u i := by
   by_contra! hn
   exact h hn
 
-private lemma deg_lt (h : u < v) : u.degree < v.degree := by
-  obtain ⟨d, rfl⟩ := le_iff_exists_add.mp h.le
-  have hd : d ≠ 0 := by
-    rintro rfl
-    simp at h
-  rw [map_add]
-  exact lt_add_of_pos_right _ (Nat.pos_of_ne_zero (mt (Finsupp.degree_eq_zero_iff d).mp hd))
-
 -- An exponent vector of a product of exactly k edges.
-private def Pack (G : SimpleGraph (Fin n)) : ℕ → Exponent n → Prop
+def Pack (G : SimpleGraph (Fin n)) : ℕ → Exponent n → Prop
   | 0, u => u = 0
   | k + 1, u => ∃ v x y, Pack G k v ∧ G.Adj x y ∧ u = v + pair x y
 
-private lemma Pack.step (hu : Pack G k u) (h : G.Adj x y) :
+lemma Pack.step (hu : Pack G k u) (h : G.Adj x y) :
     Pack G (k+1) (u + pair x y) := ⟨u, x, y, hu, h, rfl⟩
 
-private lemma Pack.deg (hu : Pack G k u) : u.degree = 2*k := by
+lemma Pack.deg (hu : Pack G k u) : u.degree = 2*k := by
   induction k generalizing u with
   | zero => simp [show u = 0 from hu]
   | succ k ih =>
@@ -58,11 +50,13 @@ private lemma Pack.deg (hu : Pack G k u) : u.degree = 2*k := by
     simp only [pair, pt, map_add, Finsupp.degree_single, ih hv]
     omega
 
-private lemma Pack.eq (hu : Pack G k u) (hv : Pack G k v) (h : u ≤ v) : u = v := by
-  by_contra hn
-  exact (deg_lt (lt_of_le_of_ne h hn)).ne (hu.deg.trans hv.deg.symm)
+lemma Pack.eq (hu : Pack G k u) (hv : Pack H k v) (h : u ≤ v) : u = v := by
+  obtain ⟨d, rfl⟩ := le_iff_exists_add.mp h
+  have := hu.deg
+  have := hv.deg
+  simp_all [Finsupp.degree_eq_zero_iff]
 
-private lemma Pack.peel (hu : Pack G (k+1) u) (hx : 0 < u x) :
+lemma Pack.peel (hu : Pack G (k+1) u) (hx : 0 < u x) :
     ∃ v y, Pack G k v ∧ G.Adj x y ∧ u = v + pair x y := by
   induction k generalizing u
   all_goals
@@ -74,21 +68,20 @@ private lemma Pack.peel (hu : Pack G (k+1) u) (hx : 0 < u x) :
     · subst j
       exact ⟨b, i, hb, hij.symm, by rw [pair, pair, add_comm (pt i)]⟩
     have hp : 0 < b x := by simpa [pair, pt, Finsupp.single_apply, hi, hj] using hx
-  · rw [show b = 0 from hb] at hp
-    exact (lt_irrefl _ hp).elim
+  · simp [show b = 0 from hb] at hp
   · rename_i k ih
     obtain ⟨c, y, hc, hy, he⟩ := ih hb hp
     exact ⟨c + pair i j, y, hc.step hij, hy, by rw [he, add_right_comm]⟩
 
-private def Fits (G : SimpleGraph (Fin n)) (k : ℕ) (a : Exponent n) :=
+def Fits (G : SimpleGraph (Fin n)) (k : ℕ) (a : Exponent n) :=
   ∃ u, Pack G k u ∧ u ≤ a
 
-private def Free (G : SimpleGraph (Fin n)) (k : ℕ) (a d : Exponent n) :=
+def Free (G : SimpleGraph (Fin n)) (k : ℕ) (a d : Exponent n) :=
   ∃ u, Pack G k u ∧ u + d ≤ a
 
 -- Exchange one unused vertex for one of two others. Remove the first
 -- two edges of the alternating path and recurse on the remaining capacity.
-private lemma exchange (hn : ¬ Fits G (k+1) a) (hx : Free G k a (pt x))
+lemma exchange (hn : ¬ Fits G (k+1) a) (hx : Free G k a (pt x))
     (hzw : Free G k a (pair z w)) :
     Free G k a (pair x z) ∨ Free G k a (pair x w) := by
   induction k generalizing a x
@@ -108,13 +101,12 @@ private lemma exchange (hn : ¬ Fits G (k+1) a) (hx : Free G k a (pt x))
       exact Or.inl ⟨v, hv, (rooms he).mpr ⟨(room.mp hz).1, h, (room.mp hz).2⟩⟩
     have hux := (room.mp ha).2
     have hvx : 0 < v x := by omega
-  · rw [show v = 0 from hv] at hvx
-    exact (lt_irrefl _ hvx).elim
+  · simp [show v = 0 from hv] at hvx
   · rename_i k ih
     obtain ⟨b, p, hb', hxp, rfl⟩ := hv.peel hvx
     have hpa : 0 < a p := by
       have hle := (le_self_add.trans hb : b + pair x p ≤ a)
-      exact lt_of_le_of_lt (Nat.zero_le _) ((rooms hxp.ne).mp hle).2.2
+      exact ((rooms hxp.ne).mp hle).2.2.pos
     have hup : 0 < u p := by
       by_contra! hzero
       exact hn ⟨_, hu.step hxp, (rooms hxp.ne).mpr ⟨(room.mp ha).1, hux,
@@ -139,7 +131,7 @@ private lemma exchange (hn : ¬ Fits G (k+1) a) (hx : Free G k a (pt x))
         add_le_add_right ht' (pair x p)
     exact (ih hd' hq hzw').imp (lift z) (lift w)
 
-private lemma stripPoint (hu : Pack G (k+1) u) (h : u + f ≤ a + pt x)
+lemma stripPoint (hu : Pack G (k+1) u) (h : u + f ≤ a + pt x)
     (hn : ¬ Fits G (k+1) a) :
     ∃ y, G.Adj x y ∧ Free G k a (pt y + f) := by
   obtain ⟨i, hi⟩ := coord (show ¬ u ≤ a from fun e => hn ⟨u, hu, e⟩)
@@ -148,11 +140,11 @@ private lemma stripPoint (hu : Pack G (k+1) u) (h : u + f ≤ a + pt x)
     by_contra ne
     exact hi.not_ge (by simpa [pt, Finsupp.single_apply, ne] using h')
   subst i
-  obtain ⟨v, y, hv, hy, rfl⟩ := hu.peel (lt_of_le_of_lt (Nat.zero_le _) hi)
+  obtain ⟨v, y, hv, hy, rfl⟩ := hu.peel hi.pos
   refine ⟨y, hy, v, hv, (add_le_add_iff_right (pt x)).mp ?_⟩
   simpa only [pair, add_assoc, add_comm, add_left_comm] using h
 
-private lemma dropPoint (h : Fits G (k+1) (a + pt x)) : Fits G k a := by
+lemma dropPoint (h : Fits G (k+1) (a + pt x)) : Fits G k a := by
   by_cases hn : Fits G (k+1) a
   · obtain ⟨_, ⟨v, i, j, hv, _, rfl⟩, e⟩ := hn
     exact ⟨v, hv, le_self_add.trans e⟩
@@ -160,7 +152,7 @@ private lemma dropPoint (h : Fits G (k+1) (a + pt x)) : Fits G k a := by
   obtain ⟨_, _, v, hv, hle⟩ := stripPoint hu (x := x) (f := 0) (by rwa [add_zero]) hn
   exact ⟨v, hv, le_self_add.trans hle⟩
 
-private lemma powerCancel (hg : G ≠ ⊥)
+lemma powerCancel (hg : G ≠ ⊥)
     (h : ∀ i j, G.Adj i j → Fits G (k+2) (a + pair i j)) : Fits G (k+1) a := by
   by_contra hn
   have neighbor : ∀ i j, G.Adj i j → ∃ t, G.Adj i t ∧ Free G k a (pt t) := by
@@ -185,15 +177,15 @@ private lemma powerCancel (hg : G ≠ ⊥)
   have hxw := (exchange hn hx hzw).resolve_left (forbid _ _ hxz)
   exact (exchange hn hy hxw).elim (forbid _ _ hxy.symm) (forbid _ _ hyw)
 
-private def Two (G : SimpleGraph (Fin n)) (k : ℕ) (a : Exponent n) :=
+def Two (G : SimpleGraph (Fin n)) (k : ℕ) (a : Exponent n) :=
   ∃ u v, Pack G k u ∧ Pack G k v ∧ u ≤ a ∧ v ≤ a ∧ u ≠ v
 
-private lemma Two.mono (h : Two G k a) (e : a ≤ f) : Two G k f := by
+lemma Two.mono (h : Two G k a) (e : a ≤ f) : Two G k f := by
   obtain ⟨u, v, hu, hv, h1, h2, ne⟩ := h
   exact ⟨u, v, hu, hv, h1.trans e, h2.trans e, ne⟩
 
 -- Keep the edges which cannot be replaced using the unused variables f.
-private def fixedEdges (G : SimpleGraph (Fin n)) (f : Exponent n) : SimpleGraph (Fin n) where
+def fixedEdges (G : SimpleGraph (Fin n)) (f : Exponent n) : SimpleGraph (Fin n) where
   Adj i j := G.Adj i j ∧ ∀ p q, G.Adj p q → pair p q ≤ pair i j + f → pair p q = pair i j
   symm := by
     constructor
@@ -203,7 +195,7 @@ private def fixedEdges (G : SimpleGraph (Fin n)) (f : Exponent n) : SimpleGraph 
     exact e
   loopless := ⟨fun i h => h.1.ne rfl⟩
 
-private lemma fixed_of_unique (hu : Pack G k u) (hn : ¬ Two G k (u + f)) :
+lemma fixed_of_unique (hu : Pack G k u) (hn : ¬ Two G k (u + f)) :
     Pack (fixedEdges G f) k u := by
   induction k generalizing u with
   | zero => exact show u = 0 from hu
@@ -221,20 +213,19 @@ private lemma fixed_of_unique (hu : Pack G k u) (hn : ¬ Two G k (u + f)) :
     exact hn ⟨_, _, hb.step hpq, hb.step hij, by rw [add_assoc]; exact add_le_add_right e _,
       le_self_add, fun he => ne (add_left_cancel he)⟩
 
-private lemma unique_of_fixed (hu : Pack (fixedEdges G f) k u) (hv : Pack G k v)
+lemma unique_of_fixed (hu : Pack (fixedEdges G f) k u) (hv : Pack G k v)
     (hle : v ≤ u + f) : v = u := by
   induction k generalizing u v with
   | zero => exact (show v = 0 from hv).trans (show u = 0 from hu).symm
   | succ k ih =>
     by_cases h : v ≤ u
-    · by_contra ne
-      exact (deg_lt (lt_of_le_of_ne h ne)).ne (hv.deg.trans hu.deg.symm)
+    · exact hv.eq hu h
     obtain ⟨p, hp⟩ := coord h
     have hfp : 0 < f p := by
       have e := hle p
       rw [Finsupp.add_apply] at e
       omega
-    obtain ⟨t, q, ht, hpq, rfl⟩ := hv.peel (lt_of_le_of_lt (Nat.zero_le _) hp)
+    obtain ⟨t, q, ht, hpq, rfl⟩ := hv.peel hp.pos
     have hq : 0 < u q ∨ 0 < f q := by
       have e := ((rooms hpq.ne).mp hle).2.2
       rw [Finsupp.add_apply] at e
@@ -256,7 +247,7 @@ private lemma unique_of_fixed (hu : Pack (fixedEdges G f) k u) (hv : Pack G k v)
     rw [add_right_comm, add_le_add_iff_right] at hle
     rw [ih hb ht hle]
 
-private lemma twoCancel (hg : G ≠ ⊥) (hk : 1 ≤ k) :
+lemma twoCancel (hg : G ≠ ⊥) (hk : 1 ≤ k) :
     Two G k a ↔ ∀ i j, G.Adj i j → Two G (k+1) (a + pair i j) := by
   constructor
   · rintro ⟨u, v, hu, hv, eu, ev, ne⟩ i j hij
@@ -281,14 +272,14 @@ private lemma twoCancel (hg : G ≠ ⊥) (hk : 1 ≤ k) :
     rw [add_right_comm] at es et
     exact ne ((unique_of_fixed full hs es).trans (unique_of_fixed full ht et).symm)
 
-private noncomputable def monoK (K : Type) [Field K] (a : Exponent n) :=
+noncomputable def monoK (K : Type) [Field K] (a : Exponent n) :=
   monomial a (1 : K)
 
-private lemma mono_mul (K : Type) [Field K] (u v : Exponent n) :
+lemma mono_mul (K : Type) [Field K] (u v : Exponent n) :
     monoK K u * monoK K v = monoK K (u + v) := by
   rw [monoK, monoK, monomial_mul, mul_one, monoK]
 
-private lemma power_span (K : Type) [Field K] (G : SimpleGraph (Fin n)) (k : ℕ) :
+lemma power_span (K : Type) [Field K] (G : SimpleGraph (Fin n)) (k : ℕ) :
     edgeIdeal K G ^ k = Ideal.span (monoK K '' {u | Pack G k u}) := by
   induction k with
   | zero =>
@@ -306,14 +297,14 @@ private lemma power_span (K : Type) [Field K] (G : SimpleGraph (Fin n)) (k : ℕ
     · rintro ⟨_, ⟨u, i, j, hu, hij, rfl⟩, rfl⟩
       exact ⟨_, ⟨u, hu, rfl⟩, _, ⟨i, j, hij, rfl⟩, by simp [monoK, pair, pt, X, monomial_mul]⟩
 
-private lemma power_mem : monoK K a ∈ edgeIdeal K G ^ k ↔ Fits G k a := by
+lemma power_mem : monoK K a ∈ edgeIdeal K G ^ k ↔ Fits G k a := by
   classical
   rw [power_span]
   unfold monoK
   rw [mem_ideal_span_monomial_image]
   simp [support_monomial, Fits]
 
-private lemma vertex :
+lemma vertex :
     KoszulFace (edgeIdeal K G ^ k) a {x} ↔ Free G k a (pt x) := by
   simp only [KoszulFace, mem_singleton, forall_eq, sum_singleton]
   change 0 < a x ∧ monoK K (a - pt x) ∈ _ ↔ _
@@ -322,10 +313,10 @@ private lemma vertex :
   · rintro ⟨h, u, hu, he⟩
     exact ⟨u, hu, (le_tsub_iff_right (Finsupp.single_le_iff.mpr h)).mp he⟩
   · rintro ⟨u, hu, he⟩
-    exact ⟨lt_of_le_of_lt (Nat.zero_le _) (room.mp he).2, u, hu,
+    exact ⟨(room.mp he).2.pos, u, hu,
       (le_tsub_iff_right (le_add_self.trans he)).mpr he⟩
 
-private lemma segment (h : x ≠ y) :
+lemma segment (h : x ≠ y) :
     KoszulFace (edgeIdeal K G ^ k) a {x, y} ↔ Free G k a (pair x y) := by
   simp only [KoszulFace, mem_insert, mem_singleton, forall_eq_or_imp, forall_eq,
     sum_insert (notMem_singleton.mpr h), sum_singleton]
@@ -339,12 +330,12 @@ private lemma segment (h : x ≠ y) :
     exact ⟨u, hu, (le_tsub_iff_right e).mp he⟩
   · rintro ⟨u, hu, he⟩
     obtain ⟨_, hx, hy⟩ := (rooms h).mp he
-    exact ⟨⟨lt_of_le_of_lt (Nat.zero_le _) hx, lt_of_le_of_lt (Nat.zero_le _) hy⟩,
+    exact ⟨⟨hx.pos, hy.pos⟩,
       u, hu, (le_tsub_iff_right (le_add_self.trans he)).mpr he⟩
 
 variable {J : Ideal (MvPolynomial (Fin n) K)} {c : Support n → K}
 
-private lemma boundary_off {d : ℕ} (hc : IsKoszulChain J a (d+1) c)
+lemma boundary_off {d : ℕ} (hc : IsKoszulChain J a (d+1) c)
     {s : Support n} (h : s.card ≠ d) : boundary c s = 0 := by
   apply sum_eq_zero
   intro i hi
@@ -355,13 +346,13 @@ private lemma boundary_off {d : ℕ} (hc : IsKoszulChain J a (d+1) c)
     exact h (Nat.succ.inj e)
   rw [hz, mul_zero]
 
-private lemma at_empty (c : Support n → K) :
+lemma at_empty (c : Support n → K) :
     boundary c ∅ = ∑ i, c {i} := by simp [boundary]
 
-private def flow (c : Support n → K) (i j : Fin n) :=
+def flow (c : Support n → K) (i j : Fin n) :=
   if i < j then -c {j, i} else if j < i then c {j, i} else 0
 
-private lemma at_vertex (c : Support n → K) (i : Fin n) :
+lemma at_vertex (c : Support n → K) (i : Fin n) :
     boundary c {i} = ∑ j, flow c i j := by
   rw [boundary, sum_filter]
   apply sum_congr rfl
@@ -372,7 +363,7 @@ private lemma at_vertex (c : Support n → K) (i : Fin n) :
     simp [flow]
   · simp [flow, filter_singleton, h, h.ne, h.not_gt]
 
-private lemma flow_zero (c : Support n → K) (s : Finset (Fin n)) :
+lemma flow_zero (c : Support n → K) (s : Finset (Fin n)) :
     ∑ i ∈ s, ∑ j ∈ s, flow c i j = 0 := by
   rw [← sum_product']
   apply sum_involution (fun p _ => Prod.swap p)
@@ -391,12 +382,12 @@ private lemma flow_zero (c : Support n → K) (s : Finset (Fin n)) :
   · intros
     rfl
 
-private def cone (r : Fin n) (c : Support n → K) (s : Support n) :=
+def cone (r : Fin n) (c : Support n → K) (s : Support n) :=
   if r ∈ s then
     if ∃ i ∈ s, i < r then -c (s.erase r) else c (s.erase r)
   else 0
 
-private lemma cone_at (r i : Fin n) (h : i ≠ r) (c : Support n → K) :
+lemma cone_at (r i : Fin n) (h : i ≠ r) (c : Support n → K) :
     boundary (cone r c) {i} = c {i} := by
   rw [at_vertex, sum_eq_single r]
   · rcases lt_or_gt_of_ne h with e | e
@@ -406,7 +397,7 @@ private lemma cone_at (r i : Fin n) (h : i ≠ r) (c : Support n → K) :
     simp [flow, cone, h.symm, hj.symm]
   · simp
 
-private lemma cone_chain (hc : IsKoszulChain J a 1 c) (r : Fin n)
+lemma cone_chain (hc : IsKoszulChain J a 1 c) (r : Fin n)
     (he : ∀ i, r ≠ i → c {i} ≠ 0 → KoszulFace J a {r, i}) :
     IsKoszulChain J a 2 (cone r c) := by
   intro s hs
@@ -425,7 +416,7 @@ private lemma cone_chain (hc : IsKoszulChain J a 1 c) (r : Fin n)
   rw [eq]
   exact ⟨by simp [ne], he i ne hn⟩
 
-private lemma cone_boundary (hc : IsKoszulChain J a 1 c) (hz : boundary c ∅ = 0)
+lemma cone_boundary (hc : IsKoszulChain J a 1 c) (hz : boundary c ∅ = 0)
     {r : Fin n} (hw : IsKoszulChain J a 2 (cone r c)) :
     ∀ s, boundary (cone r c) s = c s := by
   intro s
@@ -447,7 +438,7 @@ private lemma cone_boundary (hc : IsKoszulChain J a 1 c) (hz : boundary c ∅ = 
   exact h (hc _ hn).1
 
 -- If at most one product divides a, all supported vertices share a cone.
-private lemma hom_two (h : HasKoszulHomology (edgeIdeal K G ^ k) a 1) : Two G k a := by
+lemma hom_two (h : HasKoszulHomology (edgeIdeal K G ^ k) a 1) : Two G k a := by
   obtain ⟨c, hc, hz, hn⟩ := h
   by_contra ht
   apply hn
@@ -473,7 +464,7 @@ private lemma hom_two (h : HasKoszulHomology (edgeIdeal K G ^ k) a 1) : Two G k 
     exact hex ⟨i, ne⟩
   simp [boundary, hs]
 
-private lemma separated (s : Finset (Fin n)) (hx : KoszulFace J a {x})
+lemma separated (s : Finset (Fin n)) (hx : KoszulFace J a {x})
     (hy : KoszulFace J a {y}) (ex : x ∈ s) (ey : y ∉ s)
     (sep : ∀ i ∈ s, ∀ j ∉ s, ¬ KoszulFace J a {j, i}) : HasKoszulHomology J a 1 := by
   let d : Support n → K := fun t =>
@@ -508,20 +499,14 @@ private lemma separated (s : Finset (Fin n)) (hx : KoszulFace J a {x})
       simp [flow, hz]
     simp [d, sum_sub_distrib, ex, ey] at zero
 
-private lemma minimal_two (h : Two G k a) :
+lemma minimal_two (h : Two G k a) :
     ∃ b ≤ a, Two G k b ∧ ∀ t < b, ¬ Two G k t := by
-  classical
-  have ex : ∃ m : ℕ, ∃ b ≤ a, Two G k b ∧ b.degree = m :=
-    ⟨_, a, le_rfl, h, rfl⟩
-  obtain ⟨b, he, ht, hd⟩ := Nat.find_spec ex
-  refine ⟨b, he, ht, fun t htb h' => ?_⟩
-  have e := Nat.find_min' ex (show ∃ b ≤ a, Two G k b ∧ b.degree = t.degree from
-    ⟨t, htb.le.trans he, h', rfl⟩)
-  exact (deg_lt htb).not_ge (hd.le.trans e)
+  obtain ⟨b, ⟨e, hb⟩, hm⟩ := (Finsupp.lt_wf _).has_min {b | b ≤ a ∧ Two G k b} ⟨a, le_rfl, h⟩
+  exact ⟨b, e, hb, fun t ht h' => hm t ⟨ht.le.trans e, h'⟩ ht⟩
 
 -- In a minimal multidegree with two products, a vertex determines
 -- its dividing product uniquely, so no segment can join the two sides.
-private lemma minimal_hom (K : Type) [Field K] (h : Two G k a)
+lemma minimal_hom (K : Type) [Field K] (h : Two G k a)
     (hm : ∀ t < a, ¬ Two G k t) : HasKoszulHomology (edgeIdeal K G ^ k) a 1 := by
   have unique : ∀ {p q : Exponent n} {i : Fin n}, Pack G k p → Pack G k q →
       p + pt i ≤ a → q + pt i ≤ a → p = q := by
@@ -553,7 +538,7 @@ private lemma minimal_hom (K : Type) [Field K] (h : Two G k a)
   subst b
   exact ht (mem_filter.mpr ⟨mem_univ t, et⟩)
 
-private lemma shift_mem (p : MvPolynomial (Fin n) K) :
+lemma shift_mem (p : MvPolynomial (Fin n) K) :
     p ∈ shiftIdeal (edgeIdeal K G ^ k) 1 ↔ ∀ a ∈ p.support, Two G k a := by
   have span : shiftIdeal (edgeIdeal K G ^ k) 1 =
       Ideal.span ((fun s => monomial s (1 : K)) ''
@@ -571,7 +556,7 @@ private lemma shift_mem (p : MvPolynomial (Fin n) K) :
     obtain ⟨b, e, hb, hm⟩ := minimal_two (h a ha)
     exact ⟨b, minimal_hom K hb hm, e⟩
 
-private lemma shiftCancel (hg : G ≠ ⊥) (hk : 1 ≤ k) (p : MvPolynomial (Fin n) K) :
+lemma shiftCancel (hg : G ≠ ⊥) (hk : 1 ≤ k) (p : MvPolynomial (Fin n) K) :
     p ∈ shiftIdeal (edgeIdeal K G ^ k) 1 ↔
       ∀ i j, G.Adj i j → p * monoK K (pair i j) ∈ shiftIdeal (edgeIdeal K G ^ (k+1)) 1 := by
   rw [shift_mem]
@@ -597,7 +582,7 @@ section Primes
 
 variable {R : Type} [CommRing R] [IsNoetherianRing R] {I L P : Ideal R}
 
-private lemma assoc_iff :
+lemma assoc_iff :
     P ∈ associatedPrimes R (R ⧸ I) ↔ P.IsPrime ∧ ∃ b : R, ∀ r : R, r ∈ P ↔ r * b ∈ I := by
   change IsAssociatedPrime P (R ⧸ I) ↔ _
   rw [isAssociatedPrime_iff]
@@ -615,7 +600,7 @@ private lemma assoc_iff :
     exact (e r).trans (test r b).symm
 
 -- A prime which is a finite intersection of annihilators equals one of them.
-private lemma transfer {ι : Type} [Fintype ι] (m : ι → R)
+lemma transfer {ι : Type} [Fintype ι] (m : ι → R)
     (h : ∀ p : R, p ∈ I ↔ ∀ i, p * m i ∈ L) :
     associatedPrimes R (R ⧸ I) ⊆ associatedPrimes R (R ⧸ L) := by
   classical
