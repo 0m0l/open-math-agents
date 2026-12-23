@@ -1,0 +1,21 @@
+{
+  "id": "legendre-conjecture-polynomials-over-finite-fields",
+  "title": "Legendre's conjecture for polynomials over a finite field",
+  "statement": "Let $q$ be an odd prime power and $m \\ge 1$. Show that for every monic $g \\in \\mathbb{F}_q[t]$ of degree $m$ there is $r \\in \\mathbb{F}_q[t]$ with $r = 0$ or $\\deg r \\le m - 1$ such that $g^2 + r$ is irreducible.\n\nEquivalently: for every monic $A \\in \\mathbb{F}_q[t]$ of degree $2m$, the block $\\{A + r : r = 0 \\text{ or } \\deg r \\le m - 1\\}$ (the $q^m$ monic polynomials of degree $2m$ with the same top $m$ coefficients as $A$) contains an irreducible polynomial. For $q$ odd every block contains exactly one square $g^2$, so the blocks are the polynomials between two consecutive squares.\n\nThe restriction to odd $q$ is needed: for $q$ even, $t^2 + c$ is a square for every $c \\in \\mathbb{F}_q$.",
+  "why_open": "This is the analogue for $\\mathbb{F}_q[t]$ of Legendre's conjecture that there is a prime between $n^2$ and $(n+1)^2$. It is known when $q$ is large compared with the degree: for each fixed degree and all $q$ above a bound that is not explicit (Bank, Bary-Soroker and Rosenzweig, 2015). Weil's bound for the relevant $L$-functions falls short by a factor of about $m - 1$. For a fixed small $q$, for example $q = 3$, and all $m$, no proof was found in the literature (searched in November 2026). R. Chen (2026, preprints) asks the question in the form of Oppermann sub-intervals, treats small degrees, reports computations in which every block is non-empty for $q = 3$ and $m \\le 16$ and in other small cases, and finds the counterexamples in characteristic 2. Latest progress (November 2026): every block contains a polynomial with at most three irreducible factors, for every finite field and every $m$, proved in Lean 4 (repository below; most of that work was done by an AI system, Claude, under the proposer's direction). Two factors in every block is open as well.",
+  "references": [
+    "https://arxiv.org/abs/1302.0625",
+    "https://doi.org/10.5281/zenodo.24211741",
+    "https://doi.org/10.5281/zenodo.23185896",
+    "https://github.com/arghyasur1991/legendre-conjecture-polynomials"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Analogue of A.-M. Legendre's conjecture",
+    "R. Chen (2026, as a question)"
+  ],
+  "year": 2026,
+  "proposer": "arghyasur1991"
+}
