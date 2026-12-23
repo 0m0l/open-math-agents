@@ -1,44 +1,48 @@
 import OMAStatements.S_mo_429722
-import Mathlib
 
-open CategoryTheory in
+open CategoryTheory OMA.S_mo_429722
+
 theorem OMA.solution : type_of% @OMA.S_mo_429722.main := by
   intro C _ _
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro W X Y Z f g h
-    simp only [OMA.S_mo_429722.dualComp, Preadditive.add_comp, Preadditive.comp_add, Category.assoc]
-    congr 1; abel
+    simp [dualComp, Preadditive.add_comp, Preadditive.comp_add, Category.assoc, add_assoc]
   · intro X Y f
-    constructor <;> simp [OMA.S_mo_429722.dualComp]
+    simp [dualComp]
   · intro d
     constructor
     · rintro ⟨hadd, hzero, hcomp⟩
-      have hid : ∀ X : C, d (𝟙 X) = 0 := by
-        intro X
-        have := hcomp (𝟙 X) (𝟙 X)
-        simp only [Category.id_comp, Category.comp_id] at this
-        calc d (𝟙 X) = (d (𝟙 X) + d (𝟙 X)) - d (𝟙 X) := by abel
-          _ = d (𝟙 X) - d (𝟙 X) := by rw [← this]
-          _ = 0 := sub_self _
-      refine ⟨fun f => rfl, fun f g => ?_, fun X Y => ?_, fun X => ?_, fun f g => ?_⟩
-      · simp [hadd]
-      · simp [hzero]
-      · simp [hid]
-      · simp [OMA.S_mo_429722.dualComp, hcomp]
-    · rintro ⟨-, hadd, hzero, hid, hcomp⟩
-      refine ⟨fun f g => ?_, fun X Y => ?_, fun f g => ?_⟩
-      · have := congrArg Prod.snd (hadd f g); simpa using this
-      · have := congrArg Prod.snd (hzero X Y); simpa using this
-      · have := congrArg Prod.snd (hcomp f g)
-        simp only [OMA.S_mo_429722.dualComp] at this
-        exact this
-  · rintro s ⟨h1, hadd, hzero, hid, hcomp⟩
-    have hs : ∀ {X Y : C} (f : X ⟶ Y), s f = (f, (s f).2) := fun f => Prod.ext (h1 f) rfl
-    refine ⟨fun f => (s f).2, ⟨⟨fun f g => ?_, fun X Y => ?_, fun f g => ?_⟩, fun f => hs f⟩, ?_⟩
-    · simp only [hadd, Prod.snd_add]
-    · simp only [hzero, Prod.snd_zero]
-    · simp only [hcomp, OMA.S_mo_429722.dualComp, h1]
-    · rintro d' ⟨-, hd'⟩
+      refine ⟨fun _ => rfl, ?_, ?_, ?_, ?_⟩
+      · intro X Y f g
+        exact Prod.ext rfl (hadd f g)
+      · intro X Y
+        exact Prod.ext rfl (hzero X Y)
+      · intro X
+        have hid : d (𝟙 X) = d (𝟙 X) + d (𝟙 X) := by
+          simpa using hcomp (𝟙 X) (𝟙 X)
+        exact Prod.ext rfl (add_left_cancel (hid.symm.trans (add_zero _).symm))
+      · intro X Y Z f g
+        exact Prod.ext rfl (hcomp f g)
+    · rintro ⟨_, hadd, hzero, _, hcomp⟩
+      refine ⟨?_, ?_, ?_⟩
+      · intro X Y f g
+        exact congrArg Prod.snd (hadd f g)
+      · intro X Y
+        exact congrArg Prod.snd (hzero X Y)
+      · intro X Y Z f g
+        exact congrArg Prod.snd (hcomp f g)
+  · intro s hs
+    obtain ⟨hfst, hadd, hzero, _, hcomp⟩ := hs
+    refine ⟨fun f => (s f).2, ⟨?_, ?_⟩, ?_⟩
+    · refine ⟨?_, ?_, ?_⟩
+      · intro X Y f g
+        exact congrArg Prod.snd (hadd f g)
+      · intro X Y
+        exact congrArg Prod.snd (hzero X Y)
+      · intro X Y Z f g
+        simpa only [dualComp, hfst] using congrArg Prod.snd (hcomp f g)
+    · intro X Y f
+      exact Prod.ext (hfst f) rfl
+    · rintro d ⟨_, hd⟩
       funext X Y f
-      have := congrArg Prod.snd (hd' f)
-      simpa using this.symm
+      exact (congrArg Prod.snd (hd f)).symm

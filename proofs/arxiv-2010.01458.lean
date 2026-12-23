@@ -1,45 +1,27 @@
 import OMAStatements.S_arxiv_2010_01458
 
+open OMA.S_arxiv_2010_01458 MeasureTheory
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2010_01458.main := by
-  intro σ a ξ ha hF
-  have hpi : (2 : ℂ) * (Real.pi : ℂ) ≠ 0 := by
-    simp [Real.pi_ne_zero]
-  have hI0 : (∫ t : ℝ, σ t * Complex.exp (-(a : ℂ) * t * Complex.I)) ≠ 0 := by
-    intro h0
-    apply hF
-    unfold OMA.S_arxiv_2010_01458.activationFourier
-    rw [h0, mul_zero]
-  have hact : (2 * (Real.pi : ℂ) * OMA.S_arxiv_2010_01458.activationFourier σ a) =
-      ∫ t : ℝ, σ t * Complex.exp (-(a : ℂ) * t * Complex.I) := by
-    unfold OMA.S_arxiv_2010_01458.activationFourier
-    rw [← mul_assoc, mul_inv_cancel₀ hpi, one_mul]
-  have hshift :
-      (∫ b : ℝ, σ (a⁻¹ * ξ + b) * Complex.exp (-(a : ℂ) * b * Complex.I)) =
-        ∫ t : ℝ, σ t * Complex.exp (-(a : ℂ) * (t - a⁻¹ * ξ) * Complex.I) := by
-    have h1 := MeasureTheory.integral_add_left_eq_self
-      (fun t : ℝ => σ t * Complex.exp (-(a : ℂ) * (t - a⁻¹ * ξ) * Complex.I))
-      (μ := MeasureTheory.volume) (a⁻¹ * ξ)
-    convert h1 using 2
-    ext b
-    simp [add_sub_cancel_left]
-  have hmul :
-      (∫ t : ℝ, σ t * Complex.exp (-(a : ℂ) * (t - a⁻¹ * ξ) * Complex.I)) =
+  intro σ a ξ ha hfour
+  have haC : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ha
+  have hpiC : (2 * (Real.pi : ℂ)) ≠ 0 :=
+    mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne')
+  have hdenom : 2 * (Real.pi : ℂ) * activationFourier σ a =
+      ∫ t : ℝ, σ t * Complex.exp (-(a : ℂ) * (t : ℂ) * Complex.I) := by
+    rw [activationFourier, ← mul_assoc, mul_inv_cancel₀ hpiC, one_mul]
+  have hfactor : ∀ b : ℝ,
+      σ (a⁻¹ * ξ + b) * Complex.exp (-(a : ℂ) * (b : ℂ) * Complex.I) =
         Complex.exp ((ξ : ℂ) * Complex.I) *
-          ∫ t : ℝ, σ t * Complex.exp (-(a : ℂ) * t * Complex.I) := by
-    rw [← MeasureTheory.integral_const_mul]
-    congr 1
-    ext t
-    have haC : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ha
-    have hexp : Complex.exp (-(a : ℂ) * ((t : ℂ) - ((a⁻¹ * ξ : ℝ) : ℂ)) * Complex.I) =
-        Complex.exp ((ξ : ℂ) * Complex.I) * Complex.exp (-(a : ℂ) * t * Complex.I) := by
-      rw [← Complex.exp_add]
-      congr 1
-      push_cast
-      field_simp [haC]
-      ring
-    have hexp' : Complex.exp (-(a : ℂ) * (↑t - ↑a⁻¹ * ↑ξ) * Complex.I) =
-        Complex.exp ((ξ : ℂ) * Complex.I) * Complex.exp (-(a : ℂ) * t * Complex.I) := by
-      simpa using hexp
-    rw [hexp']
+          (σ (a⁻¹ * ξ + b) *
+            Complex.exp (-(a : ℂ) * ((a⁻¹ * ξ + b : ℝ) : ℂ) * Complex.I)) := by
+    intro b
+    rw [mul_left_comm, ← Complex.exp_add]
+    congr 2
+    push_cast
+    field_simp [haC]
     ring
-  rw [hact, hshift, hmul, mul_left_comm, inv_mul_cancel₀ hI0, mul_one]
+  simp_rw [hfactor]
+  rw [integral_const_mul, integral_add_left_eq_self
+    (fun t : ℝ => σ t * Complex.exp (-(a : ℂ) * (t : ℂ) * Complex.I)) (a⁻¹ * ξ),
+    ← hdenom, mul_left_comm, inv_mul_cancel₀ (mul_ne_zero hpiC hfour), mul_one]

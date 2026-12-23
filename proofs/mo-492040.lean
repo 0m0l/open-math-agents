@@ -1,56 +1,38 @@
 import OMAStatements.S_mo_492040
 import Mathlib
 
+-- Credit: @menelikbaye-digitalmethod
+
 open OMA.S_mo_492040
 
-lemma h492_hasDeriv (w x : ℝ) :
-    HasDerivAt (loss (fun x => x ^ 2) (fun x => -(x ^ 2 - 1) ^ 2) w)
-      (4 * w * x * (x ^ 2 - 1) - 2 * x) x := by
-  have hl : loss (fun x => x ^ 2) (fun x => -(x ^ 2 - 1) ^ 2) w =
-      fun y => w * (y ^ 4 - 2 * y ^ 2 + 1) - y ^ 2 := by
-    funext y
-    unfold loss
-    ring
-  rw [hl]
-  have h := ((((hasDerivAt_pow 4 x).sub ((hasDerivAt_pow 2 x).const_mul 2)).add_const 1).const_mul
-    w).sub (hasDerivAt_pow 2 x)
-  have h2 : HasDerivAt (fun y => w * (y ^ 4 - 2 * y ^ 2 + 1) - y ^ 2)
-      (w * ((4 : ℕ) * x ^ (4 - 1) - 2 * ((2 : ℕ) * x ^ (2 - 1))) - (2 : ℕ) * x ^ (2 - 1)) x := h
-  refine h2.congr_deriv ?_
-  norm_num
-  ring
+private theorem penaltyDerivative (w x : ℝ) :
+    deriv (loss (fun t => t^2) (fun t => -((t^2-1)^2)) w) x =
+      4*w*x*(x^2-1)-2*x := by
+  have h := (hasDerivAt_id x).pow 2
+  have h' := ((((h.sub_const 1).pow 2).neg).const_mul (-w)).sub h
+  exact h'.deriv.trans (by dsimp; ring)
 
 theorem OMA.solution : type_of% @OMA.S_mo_492040.main := by
-  refine ⟨fun x => x ^ 2, fun x => -(x ^ 2 - 1) ^ 2, 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact contDiff_id.pow 2
-  · exact ((contDiff_id.pow 2).sub contDiff_const).pow 2 |>.neg
-  · intro x; positivity
-  · intro x; have := sq_nonneg (x ^ 2 - 1); linarith
-  · refine ⟨1, by norm_num, fun y hy => ?_⟩
-    have : (y ^ 2 - 1) ^ 2 = 0 := by linarith
-    have h : y ^ 2 = 1 := by nlinarith [sq_nonneg (y ^ 2 - 1), pow_eq_zero_iff (n := 2) (a := y ^ 2 - 1) two_ne_zero |>.1 this]
-    simp [h]
-  · intro w hw z hz hmin
-    have hz2 : z ^ 2 = 1 := by
-      have : (z ^ 2 - 1) ^ 2 = 0 := by linarith
-      have := pow_eq_zero_iff (n := 2) (a := z ^ 2 - 1) two_ne_zero |>.1 this
-      linarith
-    have hd := hmin.hasDerivAt_eq_zero (h492_hasDeriv w z)
-    rw [hz2] at hd
+  refine ⟨fun x => x^2, fun x => -((x^2-1)^2), 0, by fun_prop, by fun_prop,
+    fun x => sq_nonneg x, fun x => neg_nonpos.mpr (sq_nonneg _), ?_, ?_, ?_⟩
+  · refine ⟨1, by norm_num, ?_⟩
+    intro y hy
+    have h : y^2-1 = 0 := by simpa using hy
+    linarith
+  · intro w _ z hz localMin
+    have h : z^2-1 = 0 := by simpa using hz
+    have d := localMin.deriv_eq_zero
+    rw [penaltyDerivative, h] at d
     have : z = 0 := by linarith
-    rw [this] at hz2
-    norm_num at hz2
-  · intro w η x hw hη hx0 hstep
-    have hconst : ∀ k, x k = 0 := by
-      intro k
-      induction k with
-      | zero => exact hx0
-      | succ k ih =>
-        rw [hstep k, ih, (h492_hasDeriv (w k) 0).deriv]
-        ring
-    rintro ⟨z, hz, ht⟩
-    have : x = fun _ => (0 : ℝ) := funext hconst
-    rw [this] at ht
-    have hz0 : z = 0 := tendsto_nhds_unique ht tendsto_const_nhds
-    rw [hz0] at hz
-    norm_num at hz
+    norm_num [this] at h
+  · intro w η x _ _ init step
+    have fixed (n : ℕ) : x n = 0 := by
+      induction n with
+      | zero => exact init
+      | succ n ih => rw [step, ih, penaltyDerivative]; ring
+    rintro ⟨z, hz, lim⟩
+    have hzero : Filter.Tendsto x Filter.atTop (nhds 0) := by
+      simpa only [funext fixed] using
+        (tendsto_const_nhds : Filter.Tendsto (fun _ : ℕ => (0 : ℝ)) Filter.atTop (nhds 0))
+    have eq := tendsto_nhds_unique lim hzero
+    norm_num [eq] at hz

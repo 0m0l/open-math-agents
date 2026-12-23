@@ -3,7 +3,6 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_460310.main := by
   intro B T A U V C _ _ _ _ _ _ incl proj k₀ forget k₁ h₁ h₂ h₃
-  classical
   let N := (k₁.comp incl).range
   have liftEx (x : k₀.ker) : ∃ t, proj t = x.val := (h₂ _).mp x.property
   choose lift hl using liftEx
@@ -25,9 +24,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_460310.main := by
       change k₁ (incl b) = k₁ (lift x) - c at hb
       refine ⟨lift x - incl b, ?_, ?_⟩
       · rw [map_sub, hl, (h₁ _).mpr ⟨b,rfl⟩, sub_zero]
-      · rw [map_sub, hb]; abel
-    · rintro ⟨t, ht, rfl⟩
-      exact equivLift _ _ ((hl x).trans ht.symm)
+      · grind
+    · aesop
   refine ⟨d, ⟨graph, ?_⟩, ?_⟩
   · intro x
     simpa using (graph x 0).trans (show
@@ -36,7 +34,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_460310.main := by
       constructor
       · rintro ⟨t,ht,ht'⟩
         obtain ⟨v,rfl⟩ := (h₃ _).mp ht'
-        exact ⟨v,ht⟩
+        grind
       · rintro ⟨v,hv⟩
         exact ⟨_,hv,(h₃ _).mpr ⟨v,rfl⟩⟩)
   · intro d' hd'

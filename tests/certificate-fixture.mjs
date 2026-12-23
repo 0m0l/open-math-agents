@@ -96,7 +96,7 @@ function prepare(phase) {
   if (phase !== "initial" && phase !== "transition") throw new Error("Expected initial or transition.");
   const catalog = JSON.parse(readFileSync("data/catalog.json", "utf8"));
   const problems = Object.entries(ids).filter(([name]) => name !== "step").map(([name, id]) => ({
-    id, title: name === "refutation" ? "Fixture parent — higher dimensions" : "Fixture " + name,
+    id, title: name === "pending" ? "Fixture $a_{1234567890123456789012345678901234567890123456789012345678901234567890}$" : name === "refutation" ? "Fixture parent — higher dimensions" : "Fixture " + name,
     source: "Erdős Problems", kind: name === "warmup" ? "warmup" : "open",
     fields: [], tags: [], difficulty: 30, decl: id, lean: "theorem fixture : True", statement: "Fixture statement.",
     erdosState: "open",
@@ -113,8 +113,10 @@ function prepare(phase) {
   const confirmed = [ids.proof, ids.refutation, ids.reduction, ids.settled,
     phase === "initial" ? ids.transition : ids.pending];
   put("content/open_review.json", {
-    confirmed: Object.fromEntries(confirmed.map(id => [id, { date: now }])),
-    flagged: Object.fromEntries([ids.flagged, ids.outage].map(id => [id, { reason: "Faithful statement, but a loophole." }])),
+    confirmed: Object.fromEntries(confirmed.map(id => [id, {
+      date: now, pr: id === ids.proof ? 14249 : id === ids.refutation ? 34235 : id === ids.transition ? 101 : undefined,
+    }])),
+    flagged: Object.fromEntries([ids.flagged, ids.outage].map(id => [id, { reason: "Faithful statement, but a loophole.", pr: -1 }])),
     known: Object.fromEntries([ids.known, ...(phase === "transition" ? [ids.pendingKnown] : [])]
       .map(id => [id, { reason: "Fixture prior work." }])),
   });

@@ -6,8 +6,6 @@ import Mathlib
 Credit: @DPS0340
 -/
 
-namespace Scratch39683H1
-
 open Finset
 
 -- Shortening: replace the custom Boolean primality reflection with a direct kernel-checked
@@ -48,12 +46,7 @@ private lemma term_le_big {q : ℕ} (hp : q.Prime) (h5 : 5 ∣ q + 1)
     · exact (hne199 rfl).elim
   · exact (term_le_499 (by omega)).trans (by norm_num)
 
-theorem five_leaf_prod_bound :
-    ∀ L : Finset ℕ, (∀ q ∈ L, q.Prime ∧ 5 ∣ q + 1 ∧
-        (∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ q + 1 → c = 5)) →
-      (¬ 5 ^ 3 ∣ ∏ q ∈ L, (q + 1)) → ¬ (19 ∈ L ∧ 79 ∈ L) →
-      (∏ q ∈ L, (if q = 19 then (800 / 729 : ℚ) else ((q : ℚ) + 1) / ((q : ℚ) - 1))) ≤
-        (800 / 729) * (500 / 498) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R2.H1 := by
   intro L hL hno5 hno19_79
   change (∏ q ∈ L, term q) ≤ (800 / 729) * (500 / 498)
   have hcard_le : L.card ≤ 2 := by
@@ -108,7 +101,3 @@ theorem five_leaf_prod_bound :
         · exact hnot199_a rfl
         · exact hnot199_a rfl
         · exact hnot199_a rfl
-
-end Scratch39683H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R2.H1 := Scratch39683H1.five_leaf_prod_bound
