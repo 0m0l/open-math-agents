@@ -2,150 +2,76 @@ import OMAStatements.S_mo_145657
 
 open OMA.S_mo_145657
 
-namespace OMA.P_mo_145657
-
-def tri (u v w : Fin 3 → ℝ) : ℝ :=
-  u 0 * (v 1 * w 2 - v 2 * w 1) - u 1 * (v 0 * w 2 - v 2 * w 0) + u 2 * (v 0 * w 1 - v 1 * w 0)
-
-def dt (u v : Fin 3 → ℝ) : ℝ := u 0 * v 0 + u 1 * v 1 + u 2 * v 2
-
-lemma dot_eq (u v : Fin 3 → ℝ) : u ⬝ᵥ v = dt u v := by
-  simp [dotProduct, Fin.sum_univ_three, dt]
-
-lemma li_iff (u v w : Fin 3 → ℝ) : LinearIndependent ℝ ![u, v, w] ↔ tri u v w ≠ 0 := by
-  have h := Matrix.linearIndependent_rows_iff_isUnit (K := ℝ)
-    (A := (Matrix.of ![u, v, w] : Matrix (Fin 3) (Fin 3) ℝ))
-  rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero] at h
-  have e : tri u v w = (Matrix.of ![u, v, w] : Matrix (Fin 3) (Fin 3) ℝ).det := by
-    rw [Matrix.det_fin_three]
-    simp only [tri, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Matrix.vecHead, Matrix.vecTail]
-    simp
-    ring
-  rw [e]
-  exact h
-
-lemma tri_smul (a b c : ℝ) (u v w : Fin 3 → ℝ) :
-    tri (a • u) (b • v) (c • w) = a * b * c * tri u v w := by
-  simp [tri]; ring
-
-lemma tri_left (u v w : Fin 3 → ℝ) (h : tri u v w ≠ 0) : dt u u ≠ 0 := by
-  intro hu
-  unfold dt at hu
-  have h0 : u 0 = 0 := by nlinarith [sq_nonneg (u 0), sq_nonneg (u 1), sq_nonneg (u 2)]
-  have h1 : u 1 = 0 := by nlinarith [sq_nonneg (u 0), sq_nonneg (u 1), sq_nonneg (u 2)]
-  have h2 : u 2 = 0 := by nlinarith [sq_nonneg (u 0), sq_nonneg (u 1), sq_nonneg (u 2)]
-  apply h
-  simp [tri, h0, h1, h2]
-
-lemma tri_rot (u v w : Fin 3 → ℝ) : tri u v w = tri v w u := by
-  simp [tri]; ring
-
-end OMA.P_mo_145657
-
-open OMA.P_mo_145657 in
+open Matrix in
 theorem OMA.solution : type_of% @OMA.S_mo_145657.main := by
   rintro ⟨F, hperp, hind⟩
-  have hnorm : ∀ v : Fin 3 → ℝ, dt v v ≠ 0 →
-      ((1 / Real.sqrt (dt v v)) • v) ⬝ᵥ ((1 / Real.sqrt (dt v v)) • v) = 1 := by
+  have li : ∀ u v w : Fin 3 → ℝ, LinearIndependent ℝ ![u, v, w] ↔ det ![u, v, w] ≠ 0 := by
+    intro u v w
+    rw [← isUnit_iff_ne_zero]
+    exact linearIndependent_rows_iff_isUnit.trans (isUnit_iff_isUnit_det (of ![u, v, w]))
+  let c : (Fin 3 → ℝ) → ℝ := fun v => (Real.sqrt (v ⬝ᵥ v))⁻¹
+  have hc : ∀ v : Fin 3 → ℝ, v ≠ 0 → c v ≠ 0 ∧ (c v • v) ⬝ᵥ (c v • v) = 1 := by
     intro v hv
-    have hpos : 0 < dt v v := lt_of_le_of_ne (by unfold dt; nlinarith [mul_self_nonneg (v 0), mul_self_nonneg (v 1), mul_self_nonneg (v 2)]) (Ne.symm hv)
-    rw [dotProduct_smul, smul_dotProduct, dot_eq, smul_eq_mul, smul_eq_mul]
-    have hs := Real.mul_self_sqrt hpos.le
-    have hs' : 0 < Real.sqrt (dt v v) := Real.sqrt_pos.mpr hpos
-    field_simp
-    linarith
-  have hcpos : ∀ v : Fin 3 → ℝ, dt v v ≠ 0 → (1 / Real.sqrt (dt v v)) ≠ 0 := by
-    intro v hv
-    have hpos : 0 < dt v v := lt_of_le_of_ne (by unfold dt; nlinarith [mul_self_nonneg (v 0), mul_self_nonneg (v 1), mul_self_nonneg (v 2)]) (Ne.symm hv)
-    have hs' : 0 < Real.sqrt (dt v v) := Real.sqrt_pos.mpr hpos
-    positivity
+    have hpos : 0 < v ⬝ᵥ v := (Finset.sum_nonneg fun i _ => mul_self_nonneg (v i)).lt_of_ne'
+      (mt dotProduct_self_eq_zero.1 hv)
+    have hs := Real.sqrt_pos.2 hpos
+    refine ⟨inv_ne_zero hs.ne', ?_⟩
+    simp only [c, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+    rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
   classical
-  obtain ⟨G, hG1, hG2, hG3⟩ : ∃ G : (Fin 3 → ℝ) → (Fin 3 → ℝ),
-      (∀ v, dt (G v) v = 0) ∧ (∀ v, dt v v ≠ 0 → dt (G v) (G v) = 1) ∧
-      (∀ u v w, tri u v w ≠ 0 → tri (G u) (G v) (G w) ≠ 0) := by
-    refine ⟨fun v => if h : dt v v = 0 then 0 else
-      (F ⟨(1 / Real.sqrt (dt v v)) • v, hnorm v h⟩).1, ?_, ?_, ?_⟩
-    · intro v
-      by_cases h : dt v v = 0
-      · dsimp only; rw [dif_pos h]; simp [dt]
-      · dsimp only; rw [dif_neg h]
-        have := hperp ⟨(1 / Real.sqrt (dt v v)) • v, hnorm v h⟩
-        rw [dotProduct_smul, dot_eq, smul_eq_mul] at this
-        rcases mul_eq_zero.mp this with h' | h'
-        · exact absurd h' (hcpos v h)
-        · exact h'
-    · intro v h
-      dsimp only; rw [dif_neg h]
-      rw [← dot_eq]
-      exact (F _).2
-    · intro u v w H
-      have hu := tri_left u v w H
-      have hv := tri_left v w u (by rw [← tri_rot]; exact H)
-      have hw := tri_left w u v (by rw [← tri_rot, ← tri_rot]; exact H)
-      dsimp only; rw [dif_neg hu, dif_neg hv, dif_neg hw]
-      rw [← li_iff]
-      apply hind
-      rw [li_iff]
-      simp only
-      rw [tri_smul]
-      exact mul_ne_zero (mul_ne_zero (mul_ne_zero (hcpos u hu) (hcpos v hv)) (hcpos w hw)) H
-  -- key lemma
-  have L : ∀ x1 x2, dt x1 (G x2) * dt x2 (G x1) = 0 := by
-    intro x1 x2
-    by_contra hne
-    set a := G x1 with ha
-    set b := G x2 with hb
-    let n : Fin 3 → ℝ := ![a 1 * b 2 - a 2 * b 1, a 2 * b 0 - a 0 * b 2, a 0 * b 1 - a 1 * b 0]
-    have h1 := hG1 x1
-    have h2 := hG1 x2
-    have key : tri n x1 x2 = dt a x1 * dt b x2 - dt x2 a * dt x1 b := by
-      simp [tri, dt, n]; ring
-    have hk : tri n x1 x2 ≠ 0 := by
-      rw [key, ← ha, ← hb] at *
-      rw [h1, h2]; intro hh; apply hne; linarith
-    have := hG3 n x1 x2 hk
-    apply this
-    have := hG1 n
-    rw [← ha, ← hb]
-    have e : tri (G n) a b = dt (G n) n := by simp [tri, dt, n]; ring
-    rw [e, this]
-  -- chain
-  obtain ⟨y, hy⟩ : ∃ y, G ![1, 0, 0] = y := ⟨_, rfl⟩
-  have hy0 : y 0 = 0 := by have := hG1 ![1, 0, 0]; rw [hy] at this; simp [dt] at this; linarith
-  have hyy : y 1 ^ 2 + y 2 ^ 2 = 1 := by
-    have := hG2 ![1, 0, 0] (by simp [dt]); rw [hy] at this; simp [dt] at this
-    rw [hy0] at this; nlinarith
-  obtain ⟨u, hu⟩ : ∃ u, G ![1, y 1, y 2] = u := ⟨_, rfl⟩
-  have hu0 : u 0 = 0 := by
-    have := L ![1, 0, 0] ![1, y 1, y 2]
-    have h2 : dt ![1, y 1, y 2] (G ![1, 0, 0]) = 1 := by rw [hy]; simp [dt]; nlinarith
-    rw [h2, mul_one, hu] at this
-    simp [dt] at this; exact this
-  have hu1 : u 1 * y 1 + u 2 * y 2 = 0 := by
-    have := hG1 ![1, y 1, y 2]; rw [hu] at this; simp [dt, hu0] at this; linarith
-  have huu : u 1 ^ 2 + u 2 ^ 2 = 1 := by
-    have := hG2 ![1, y 1, y 2] (by simp [dt]; nlinarith); rw [hu] at this
-    simp [dt, hu0] at this; nlinarith
-  obtain ⟨v, hv⟩ : ∃ v, G ![1, y 1 - y 2, y 2 + y 1] = v := ⟨_, rfl⟩
-  have hv0 : v 0 = 0 := by
-    have := L ![1, 0, 0] ![1, y 1 - y 2, y 2 + y 1]
-    have h2 : dt ![1, y 1 - y 2, y 2 + y 1] (G ![1, 0, 0]) = 1 := by
-      rw [hy]; simp [dt, hy0]; nlinarith
-    rw [h2, mul_one, hv] at this
-    simp [dt] at this; exact this
-  have hs : (-(y 2) * u 1 + y 1 * u 2) ^ 2 = 1 := by nlinarith
-  have hv1 : v 1 * y 1 + v 2 * y 2 = 0 := by
-    have := L ![1, y 1, y 2] ![1, y 1 - y 2, y 2 + y 1]
-    have h2 : dt ![1, y 1 - y 2, y 2 + y 1] (G ![1, y 1, y 2]) ≠ 0 := by
-      rw [hu]; simp [dt, hu0]; intro hh; nlinarith
-    rcases mul_eq_zero.mp this with h | h
-    · rw [hv] at h; simp [dt, hv0] at h; linarith
-    · exact absurd h h2
-  have hv2 : -(y 2) * v 1 + y 1 * v 2 = 0 := by
-    have := hG1 ![1, y 1 - y 2, y 2 + y 1]; rw [hv] at this; simp [dt, hv0] at this; linarith
-  have hvv : v 1 ^ 2 + v 2 ^ 2 = 1 := by
-    have := hG2 ![1, y 1 - y 2, y 2 + y 1]
-      (by simp [dt]; nlinarith [sq_nonneg (y 1 - y 2), sq_nonneg (y 2 + y 1)])
-    rw [hv] at this; simp [dt, hv0] at this; nlinarith
-  nlinarith [sq_nonneg (v 1 * y 1 + v 2 * y 2), sq_nonneg (-(y 2) * v 1 + y 1 * v 2)]
+  let G : (Fin 3 → ℝ) → (Fin 3 → ℝ) := fun v =>
+    if h : v = 0 then 0 else (F ⟨c v • v, (hc v h).2⟩).1
+  have h1 : ∀ v, G v ⬝ᵥ v = 0 := by
+    intro v
+    by_cases h : v = 0
+    · simp [h]
+    · have := hperp ⟨c v • v, (hc v h).2⟩
+      simp only [dotProduct_smul, smul_eq_mul, mul_eq_zero, (hc v h).1, false_or] at this
+      simpa [G, h] using this
+  have h3 : ∀ u v w : Fin 3 → ℝ, det ![u, v, w] ≠ 0 → det ![G u, G v, G w] ≠ 0 := by
+    intro u v w H
+    have hu : u ≠ 0 := fun h => H (det_eq_zero_of_row_eq_zero 0 (by simp [h]))
+    have hv : v ≠ 0 := fun h => H (det_eq_zero_of_row_eq_zero 1 (by simp [h]))
+    have hw : w ≠ 0 := fun h => H (det_eq_zero_of_row_eq_zero 2 (by simp [h]))
+    simp only [G, dif_neg hu, dif_neg hv, dif_neg hw, ← li]
+    apply hind
+    have e : ![c u • u, c v • v, c w • w] =
+        of fun i j => ![c u, c v, c w] i * ![u, v, w] i j := by
+      ext i j
+      fin_cases i <;> rfl
+    rw [li, e]
+    erw [det_mul_column]
+    simp [Fin.prod_univ_three, H, (hc u hu).1, (hc v hv).1, (hc w hw).1]
+  have L : ∀ a b, G a ⬝ᵥ b ≠ 0 → G b ⬝ᵥ a = 0 := by
+    intro a b hab
+    by_contra hba
+    refine h3 (G a ⨯₃ G b) a b ?_ ?_
+    · rw [← triple_product_eq_det, cross_dot_cross, h1, zero_mul, zero_sub, neg_ne_zero]
+      exact mul_ne_zero hab hba
+    · rw [← triple_product_eq_det, h1]
+  let e : Fin 3 → ℝ := ![1, 0, 0]
+  have he : e ≠ 0 := fun h => by simpa [e] using congrFun h 0
+  have hee : e ⬝ᵥ e = 1 := by simp [e, vec3_dotProduct]
+  let y := G e
+  have hye : y ⬝ᵥ e = 0 := h1 e
+  have hyy : y ⬝ᵥ y = 1 := by
+    simp only [y, G, dif_neg he]
+    exact (F _).2
+  let z := e ⨯₃ y
+  have hzz : z ⬝ᵥ z = 1 := by
+    rw [cross_dot_cross, hee, hyy, dotProduct_comm e, hye]; ring
+  have key : ∀ x, y ⬝ᵥ x = 1 → G x ⬝ᵥ e = 0 := fun x hx => L e x (by
+    change y ⬝ᵥ x ≠ 0
+    simp [hx])
+  have hx : G (e + y) ⬝ᵥ e = 0 := key _ (by rw [dotProduct_add, hye, hyy, zero_add])
+  have hw : G (e + y + z) ⬝ᵥ e = 0 := key _ (by
+    rw [dotProduct_add, dotProduct_add, hye, hyy, dot_cross_self]; ring)
+  apply h3 e (e + y) (e + y + z)
+  · rw [← triple_product_eq_det, map_add _ (e + y), cross_self, zero_add, map_add,
+      LinearMap.add_apply, dotProduct_add, dot_self_cross, zero_add,
+      triple_product_permutation, triple_product_permutation, hzz]
+    exact one_ne_zero
+  · refine exists_mulVec_eq_zero_iff.1 ⟨e, he, ?_⟩
+    ext i
+    fin_cases i
+    exacts [hye, hx, hw]

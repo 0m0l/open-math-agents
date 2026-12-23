@@ -1,120 +1,87 @@
 import OMAStatements.S_mo_408626
 import Mathlib
 
-namespace OMA.P_mo_408626
+-- Problem: mo-408626
+-- Upstream: https://mathoverflow.net/questions/408626
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
 open OMA.S_mo_408626
 
-theorem p1 (q X : ℝ) (hq : 0 < q) (hX : |X| < 1) :
-    HasSum (fun m => splitShellVol q m * (X / q) ^ m) ((1 - X / q) / (1 - X)) := by
-  have hX1 : 1 - X ≠ 0 := by have := (abs_lt.1 hX).2; intro h; linarith
-  have hq0 : q ≠ 0 := hq.ne'
-  have h1 := (hasSum_geometric_of_abs_lt_one hX).mul_left (1 - 1 / q)
-  have h2 := hasSum_ite_eq (0 : ℕ) (1 / q)
-  have h := h1.add h2
-  have e1 : (fun m => splitShellVol q m * (X / q) ^ m) =
-      (fun b => (1 - 1 / q) * X ^ b + if b = 0 then 1 / q else 0) := by
-    funext m
-    cases m with
-    | zero => simp [splitShellVol]
-    | succ m =>
-      simp only [splitShellVol, Nat.succ_ne_zero, if_false, add_zero, div_pow]
-      field_simp
-      ring
-  have e2 : (1 - X / q) / (1 - X) = (1 - 1 / q) * (1 - X)⁻¹ + 1 / q := by
-    field_simp
-    ring
-  rw [e1, e2]
-  exact h
+namespace OMA.Aux_mo_408626
 
-theorem p2 (q X : ℝ) (hq : 0 < q) (hX : |X| < 1) :
+lemma shells (b s : ℕ → ℝ) (r a : ℝ) (h0 : s 0 = b 0)
+    (hs : ∀ n, s (n+1) = b (n+1) - b n)
+    (h : HasSum (fun n => b n * r ^ n) a) :
+    HasSum (fun n => s n * r ^ n) ((1-r)*a) := by
+  apply (hasSum_nat_add_iff' 1).mp
+  have ht := ((hasSum_nat_add_iff' 1).mpr h).sub (h.mul_right r)
+  simp only [Finset.sum_range_one, pow_zero, mul_one, h0] at ht ⊢
+  rw [show (1-r)*a - b 0 = a - b 0 - a*r by ring]
+  exact ht.congr_fun fun n => by rw [hs, pow_succ]; ring
+
+lemma splitSum (q X : ℝ) (hq : 0 < q) (hx : |X| < 1) :
+    HasSum (fun m => splitShellVol q m * (X / q) ^ m) ((1 - X / q) / (1 - X)) := by
+  rw [div_eq_mul_inv (1 - X / q)]
+  apply shells (fun n => q ^ n) _ _ _ (by simp [splitShellVol]) (by intro n; rfl)
+  exact (hasSum_geometric_of_abs_lt_one hx).congr_fun fun n => by
+    rw [← mul_pow, mul_div_cancel₀ _ hq.ne']
+
+lemma unitarySum (q X : ℝ) (hq : 0 < q) (hx : |X| < 1) :
     HasSum (fun m => su3ShellVol q m * (X / q ^ 2) ^ m)
       (((1 - X / q ^ 2) / (1 - X)) * ((1 + X / q) / (1 + X))) := by
-  have hX1 : 1 - X ≠ 0 := by have := (abs_lt.1 hX).2; intro h; linarith
-  have hX2 : 1 + X ≠ 0 := by have := (abs_lt.1 hX).1; intro h; linarith
-  have hq0 : q ≠ 0 := hq.ne'
-  have hXn : |(-X)| < 1 := by rwa [abs_neg]
-  set α : ℝ := (1 - 1 / q ^ 3 + 1 / q - 1 / q ^ 2) / 2
-  set β : ℝ := (1 - 1 / q ^ 3 - 1 / q + 1 / q ^ 2) / 2
-  have h1 := (hasSum_geometric_of_abs_lt_one hX).mul_left α
-  have h2 := (hasSum_geometric_of_abs_lt_one hXn).mul_left β
-  have h3 := hasSum_ite_eq (0 : ℕ) (1 / q ^ 3)
-  have h := (h1.add h2).add h3
-  have e0 : (fun m => su3ShellVol q m * (X / q ^ 2) ^ m) =
-      (fun b => α * X ^ b + β * (-X) ^ b + if b = 0 then 1 / q ^ 3 else 0) := by
-    funext m
-    rcases Nat.even_or_odd' m with ⟨j, rfl | rfl⟩
-    · cases j with
-      | zero =>
-        simp [su3ShellVol, su3BallVol, α, β]
-        field_simp
-        ring
-      | succ j =>
-        have e : 2 * (j + 1) = (2 * j + 1) + 1 := by ring
-        rw [e]
-        have e1 : 2 * (2 * j + 1 + 1) - (2 * j + 1 + 1) % 2 = 4 * j + 4 := by omega
-        have e2 : 2 * (2 * j + 1) - (2 * j + 1) % 2 = 4 * j + 1 := by omega
-        have hn : (-X) ^ (2 * j + 1 + 1) = X ^ (2 * j + 1 + 1) :=
-          Even.neg_pow ⟨j + 1, by ring⟩ X
-        simp only [su3ShellVol, su3BallVol, e1, e2, hn, Nat.succ_ne_zero, if_false, add_zero, α, β, div_pow]
-        field_simp
-        ring
-    · have e1 : 2 * (2 * j + 1) - (2 * j + 1) % 2 = 4 * j + 1 := by omega
-      have e2 : 2 * (2 * j) - (2 * j) % 2 = 4 * j := by omega
-      have hn : (-X) ^ (2 * j + 1) = -X ^ (2 * j + 1) := Odd.neg_pow ⟨j, rfl⟩ X
-      simp only [su3ShellVol, su3BallVol, e1, e2, hn, Nat.succ_ne_zero, if_false, add_zero, α, β, div_pow]
-      field_simp
-      ring
-  have e3 : ((1 - X / q ^ 2) / (1 - X)) * ((1 + X / q) / (1 + X)) =
-      α * (1 - X)⁻¹ + β * (1 - -X)⁻¹ + 1 / q ^ 3 := by
-    simp only [α, β, sub_neg_eq_add]
+  have hg := hasSum_geometric_of_abs_lt_one (r := X^2) (by
+    rw [abs_pow]
+    nlinarith [abs_nonneg X])
+  have ha : 1-X ≠ 0 := by linarith [(abs_lt.mp hx).2]
+  have hb : 1+X ≠ 0 := by linarith [(abs_lt.mp hx).1]
+  rw [show ((1-X/q^2)/(1-X))*((1+X/q)/(1+X)) =
+      (1-X/q^2)*((1-X^2)⁻¹ + (1-X^2)⁻¹*(X/q)) by
+        rw [show 1-X^2 = (1-X)*(1+X) by ring]
+        field_simp]
+  apply shells (su3BallVol q) _ _ _ (by simp [su3ShellVol, su3BallVol]) (by intro n; rfl)
+  apply HasSum.even_add_odd
+  · apply hg.congr_fun
+    intro n
+    unfold su3BallVol
+    rw [show 2*(2*n) - (2*n)%2 = 2*(2*n) by omega, pow_mul q, ← mul_pow,
+      mul_div_cancel₀ _ (pow_ne_zero 2 hq.ne'), pow_mul]
+  · apply (hg.mul_right (X/q)).congr_fun
+    intro n
+    unfold su3BallVol
+    rw [show 2*(2*n+1) - (2*n+1)%2 = 2*(2*n)+1 by omega, pow_succ q,
+      pow_mul q, pow_succ (X/q^2), div_pow, pow_mul X 2 n]
     field_simp
-    ring
-  rw [e0, e3]
-  exact h
 
-theorem p3 (K k : Type) [AddCommGroup K] [AddCommGroup k] [Fintype K] [Fintype k]
-    [DecidableEq k] (Tr : K →+ k) (Nm : K → k) (hs : Function.Surjective Tr) :
-    Fintype.card { p : K × K // Nm p.1 + Tr p.2 = 0 } * Fintype.card k =
-      Fintype.card K * Fintype.card K := by
-  have fib : ∀ c : k, Fintype.card {v : K // Tr v = c} = Fintype.card {v : K // Tr v = 0} := by
-    intro c
-    obtain ⟨v0, hv0⟩ := hs c
-    apply Fintype.card_congr
-    exact
-      { toFun := fun v => ⟨v.1 - v0, by rw [map_sub, v.2, hv0, sub_self]⟩
-        invFun := fun w => ⟨w.1 + v0, by rw [map_add, w.2, hv0, zero_add]⟩
-        left_inv := fun v => by ext; simp
-        right_inv := fun w => by ext; simp }
-  have hK : Fintype.card K = Fintype.card k * Fintype.card {v : K // Tr v = 0} := by
-    rw [← Fintype.card_congr (Equiv.sigmaFiberEquiv Tr), Fintype.card_sigma]
-    simp only [fib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
-  have hS : Fintype.card { p : K × K // Nm p.1 + Tr p.2 = 0 } =
-      Fintype.card K * Fintype.card {v : K // Tr v = 0} := by
-    have e : { p : K × K // Nm p.1 + Tr p.2 = 0 } ≃ Σ u : K, {v : K // Tr v = -Nm u} :=
-      { toFun := fun p => ⟨p.1.1, p.1.2, by rw [eq_neg_iff_add_eq_zero, add_comm]; exact p.2⟩
-        invFun := fun s => ⟨(s.1, s.2.1), by
-          show Nm s.1 + Tr s.2.1 = 0
-          rw [s.2.2, add_neg_cancel]⟩
-        left_inv := fun p => rfl
-        right_inv := fun s => rfl }
-    rw [Fintype.card_congr e, Fintype.card_sigma]
-    simp only [fib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
-  rw [hS, hK]
-  ring
+end OMA.Aux_mo_408626
 
-theorem p4 (f : RootFactor) (h : 0 < f.q ∧ |f.X| < 1) :
-    HasSum (rootShellTerm f) (gkFactor f) := by
-  rcases f with ⟨kind, q, X⟩
-  cases kind
-  · exact p1 q X h.1 h.2
-  · exact p2 q X h.1 h.2
+open OMA.Aux_mo_408626
 
-end OMA.P_mo_408626
-
-open OMA.S_mo_408626 OMA.P_mo_408626 in
-/-- Shell volumes telescope into geometric series in X and -X; the finite-field count sums
-fibre cardinalities of the surjective trace; the product formula is the rank-one case factorwise. -/
 theorem OMA.solution : type_of% @OMA.S_mo_408626.main := by
-  refine ⟨p1, p2, fun K k _ _ _ _ _ Tr Nm hs => p3 K k Tr Nm hs, ?_⟩
-  intro ι _ spec h
-  exact Finset.prod_congr rfl fun i _ => (p4 (spec i) (h i)).tsum_eq
+  refine ⟨splitSum, unitarySum, ?_, ?_⟩
+  · intro K k _ _ _ _ _ Tr Nm h
+    choose s hs using h
+    rw [← Fintype.card_prod, ← Fintype.card_prod]
+    apply Fintype.card_congr
+    let t := fun p : K × K => Nm p.1 + Tr p.2
+    refine {
+      toFun := fun p => (p.1.val.1, p.1.val.2 + s p.2)
+      invFun := fun p => (⟨(p.1, p.2 - s (t p)), by
+        simp only [map_sub, hs, t]
+        abel⟩, t p)
+      left_inv := ?_
+      right_inv := ?_ }
+    · rintro ⟨⟨⟨u,v⟩, hv⟩, y⟩
+      change Nm u + Tr v = 0 at hv
+      simp [t, map_add, ← add_assoc, hs, hv]
+    · intro p
+      simp
+  · intro ι _ spec h
+    apply Finset.prod_congr rfl
+    intro i _
+    obtain ⟨hq,hx⟩ := h i
+    unfold rootShellTerm gkFactor
+    cases (spec i).kind
+    · exact (splitSum _ _ hq hx).tsum_eq
+    · exact (unitarySum _ _ hq hx).tsum_eq

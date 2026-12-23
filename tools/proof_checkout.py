@@ -70,7 +70,8 @@ def prefetch(*sources):
         return
     # Match Git's own lazy fetch. Negotiating commits can omit blobs we lack.
     subprocess.run([
-        "git", "-c", "fetch.negotiationAlgorithm=noop", "fetch", "origin",
+        os.environ.get("OMA_PREFETCH_GIT") or "git", "-c", "fetch.negotiationAlgorithm=noop",
+        "fetch", "origin",
         "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no",
         "--filter=blob:none", "--stdin"
     ], input=b"\n".join(objects) + b"\n", check=True)
