@@ -24,6 +24,10 @@ The queue thresholds are five passed PRs and 50 website files. A recovery messag
 after the alert. Pausing intake or reducing the backlog alone cannot trigger recovery. A refused message is retried
 at the next qualifying sample.
 
+A merge is a line ending "exit 0 merged by git" in the merger's log. If merging moves to another way (removing
+`tools/merge_by_git`, or `.github/merger-publisher` set to `use`), those lines stop and this page would call the merger
+stopped while it lands work: change `newMerges` in `lib/opsstatus-core.ts` with the switch, or set `OPS_SAMPLES` to `"0"`.
+
 The collector adds no index to the submission queue. Its history query can use the existing partial index when available,
 and otherwise reads landed rows once per sample. The name `sub_queue_landed_at` belongs to `migrations/submissions/0021`, which `tools/reject_causes.py` names in
 its query and which the owner applies by hand: the Worker must not create an index under that name.

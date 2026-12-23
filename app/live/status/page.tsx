@@ -2,7 +2,7 @@ import Link from "@/components/Link";
 import AutoRefresh from "@/components/AutoRefresh";
 import LiveTabs from "@/components/LiveTabs";
 import { opsView, type OpsView } from "@/lib/opsstatus";
-import { assess, downMinutes, headline, LEVEL_TEXT, SAMPLE_STALE_MS, spell, type Day } from "@/lib/opsstatus-core";
+import { assess, downMinutes, headline, LEVEL_TEXT, LIMITS, SAMPLE_STALE_MS, spell, type Day } from "@/lib/opsstatus-core";
 
 export const dynamic = "force-dynamic"; // (stored for a minute by worker/entry.ts, never served older)
 export const metadata = { title: "Status", description: "Whether the bots that check, merge and credit submissions to Left to Solve are working right now." };
@@ -14,7 +14,7 @@ function Bars({ days }: { days: Day[] }) {
       <div className="s-bars" role="img" aria-label={`${stopped} minutes stopped in the ${seen} days recorded`}>
         {days.map((d) => <i key={d.day} className={!d.seen ? "none" : downMinutes(d) >= 60 ? "down" : d.down ? "slow" : "ok"} title={`${d.day}: ${!d.seen ? "not recorded" : d.down ? `stopped for about ${downMinutes(d)} minutes` : "no stop seen"}`} />)}
       </div>
-      <div className="s-ends"><span>{days.length} days ago</span><span>today</span></div>
+      <div className="s-ends"><span>{days.length - 1} days ago</span><span>today</span></div>
     </>
   );
 }
@@ -49,7 +49,7 @@ export default async function Status() {
               </ul>
             </section>
           ))}
-          <p className="q-note">Read every five minutes. A route counts as stopped when work is waiting and nothing has landed for 30 minutes (pull requests) or an hour (website files).
+          <p className="q-note">Read every five minutes. {`A route counts as stopped when at least ${LIMITS.merger.waiting} pull requests that passed are waiting and none has merged for ${LIMITS.merger.down} minutes, or at least ${LIMITS.site.waiting} website files are waiting and none has landed for ${LIMITS.site.down}. `}
             Not covered yet: the batch checker, the physics merger, voting, cleanup and deploys. <Link href="/live/queue">See the queue →</Link></p>
         </>
       )}

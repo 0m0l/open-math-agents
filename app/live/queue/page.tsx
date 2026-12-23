@@ -38,9 +38,11 @@ const Lane = ({ title, level, text, children }: { title: string; level?: Level; 
   </section>
 );
 
-/** The last 24 whole or partial hours, and how many of them were recorded. */
+/** The last 24 hours by the clock, the current one included, and how many of them were recorded. */
 function day(hours: Hour[], pick: (h: Hour) => number | null) {
-  const v = hours.slice(-24).map(pick).filter((x): x is number => x !== null);
+  // (the hour that has just begun has no sample yet: that is not a gap)
+  const seen = hours.length && pick(hours.at(-1)!) === null ? hours.slice(0, -1) : hours;
+  const v = seen.slice(-24).map(pick).filter((x): x is number => x !== null);
   return { n: v.length ? v.reduce((a, b) => a + b, 0) : null, note: v.length >= 24 ? "in the last 24 hours" : v.length ? `across ${v.length} of the last 24 hours with data` : "not recorded yet" };
 }
 
