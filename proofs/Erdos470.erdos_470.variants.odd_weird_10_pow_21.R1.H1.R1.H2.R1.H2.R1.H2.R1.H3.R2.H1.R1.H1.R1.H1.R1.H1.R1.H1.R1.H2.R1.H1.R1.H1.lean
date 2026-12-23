@@ -10,7 +10,7 @@ Research by Maurizio Parton with Codex. Uses the coordinate lemmas from
 #15985 and the arithmetic and central interval criteria of the direct ancestors.
 -/
 
-namespace OddWeirdSevenCertificateCoordinates
+namespace OddWeirdSevenCertificate
 
 open Finset
 
@@ -33,26 +33,9 @@ private def index (p e : ℕ) : ℚ := (powerSum p e : ℚ) / (p : ℚ) ^ e
 
 private def limitingIndex (p : ℕ) : ℚ := (p : ℚ) / ((p : ℚ) - 1)
 
-private structure Slot where
-  prime : ℕ
-  exponent : ℕ
-  fixed : Bool
-
-private def Slot.Fits (s : Slot) (x : ℕ × ℕ) : Prop :=
-  x.1.Prime ∧ s.prime = x.1 ∧ s.exponent ≤ x.2 ∧ (s.fixed = true → s.exponent = x.2)
-
-private def Slot.upper (s : Slot) : ℚ :=
-  if s.fixed then index s.prime s.exponent else limitingIndex s.prime
-
-private def Slot.minimum (s : Slot) : ℕ × ℕ := (s.prime, s.exponent)
-
 private def TailFits : ℕ → Coordinates → Prop
   | _, [] => True
   | p, (q, e) :: qs => p ≤ q ∧ 2 < q ∧ q.Prime ∧ Odd q ∧ 0 < e ∧ TailFits (q + 2) qs
-
-private def tailUpper : ℕ → ℕ → ℚ
-  | _, 0 => 1
-  | p, r + 1 => limitingIndex p * tailUpper (p + 2) r
 
 theorem index_le_limitingIndex {p e : ℕ} (hp : 1 < p) :
     index p e ≤ limitingIndex p := by
@@ -65,25 +48,12 @@ theorem index_le_limitingIndex {p e : ℕ} (hp : 1 < p) :
   linarith
 
 theorem limitingIndex_antitone {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) :
-    limitingIndex q ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
-  have hpq' : (p : ℚ) ≤ q := by exact_mod_cast hpq
-  unfold limitingIndex
-  rw [div_le_div_iff₀ (sub_pos.mpr (hp'.trans_le hpq')) (sub_pos.mpr hp')]
-  nlinarith
-
-theorem slot_index_le {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) :
-    index x.1 x.2 ≤ s.upper := by
-  obtain ⟨hp, hs, _, he⟩ := h
-  cases hf : s.fixed
-  · simpa [Slot.upper, hf, hs] using (index_le_limitingIndex (e := x.2) hp.one_lt)
-  · simp [Slot.upper, hf, hs, he hf]
+    limitingIndex q ≤ limitingIndex p := OddHighExponent.limitingIndex_antitone hp hpq
 
 theorem index_nonneg (p e : ℕ) : 0 ≤ index p e := by unfold index; positivity
 
-theorem limitingIndex_nonneg {p : ℕ} (hp : 1 < p) : 0 ≤ limitingIndex p := by
-  have hp' : (1 : ℚ) < p := by exact_mod_cast hp
-  exact div_nonneg (by positivity) (sub_nonneg.mpr hp'.le)
+theorem limitingIndex_nonneg {p : ℕ} (hp : 1 < p) : 0 ≤ limitingIndex p :=
+  OddHighExponent.limitingIndex_nonneg hp
 
 theorem coordinate_index_eq (xs : Coordinates) :
     (xs.map fun x => index x.1 x.2).prod = (divisorSum xs : ℚ) / (number xs : ℚ) := by
@@ -100,42 +70,6 @@ theorem coordinate_prod_nonneg (xs : Coordinates) :
   induction xs with
   | nil => norm_num
   | cons x xs ih => exact mul_nonneg (index_nonneg _ _) ih
-
-theorem slot_prod_upper {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) :
-    (xs.map fun x => index x.1 x.2).prod ≤ (ss.map Slot.upper).prod := by
-  induction h with
-  | nil => simp
-  | cons h₁ _ ih =>
-    simp only [List.map_cons, List.prod_cons]
-    refine mul_le_mul (slot_index_le h₁) ih ?_ ((index_nonneg _ _).trans (slot_index_le h₁))
-    exact coordinate_prod_nonneg _
-
-theorem tailUpper_nonneg {p : ℕ} (hp : 1 < p) (r : ℕ) : 0 ≤ tailUpper p r := by
-  induction r generalizing p with
-  | zero => simp [tailUpper]
-  | succ r ih => exact mul_nonneg (limitingIndex_nonneg hp) (ih (by omega))
-
-theorem tailUpper_antitone {p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) (r : ℕ) :
-    tailUpper q r ≤ tailUpper p r := by
-  induction r generalizing p q with
-  | zero => simp [tailUpper]
-  | succ r ih =>
-    exact mul_le_mul (limitingIndex_antitone hp hpq) (ih (by omega) (by omega))
-      (tailUpper_nonneg (show 1 < q + 2 by omega) r) (limitingIndex_nonneg hp)
-
-theorem tail_prod_upper {p : ℕ} {xs : Coordinates} (hp : 1 < p) (h : TailFits p xs) :
-    (xs.map fun x => index x.1 x.2).prod ≤ tailUpper p xs.length := by
-  induction xs generalizing p with
-  | nil => simp [tailUpper]
-  | cons x xs ih =>
-    rcases x with ⟨q, e⟩
-    obtain ⟨hpq, _, hq, _, _, ht⟩ := h
-    simp only [List.map_cons, List.prod_cons, List.length_cons, tailUpper]
-    exact mul_le_mul ((index_le_limitingIndex hq.one_lt).trans (limitingIndex_antitone hp hpq))
-      ((ih (show 1 < q + 2 by omega) ht).trans
-        (tailUpper_antitone (show 1 < p + 2 by omega) (by omega) xs.length))
-      (coordinate_prod_nonneg xs) (limitingIndex_nonneg hp)
 
 theorem tailFits_of_sorted {xs : Coordinates} {p : ℕ}
     (hp : 2 < p)
@@ -200,117 +134,15 @@ theorem divisorSum_eq {xs : Coordinates} (hs : PrimeCoordinates xs) :
     change powerSum x.1 x.2 * divisorSum xs = _
     rw [powerSum_eq_sum]
 
-theorem deficient_iff_divisorSum_lt {xs : Coordinates} (hs : PrimeCoordinates xs) :
-    (number xs).Deficient ↔ divisorSum xs < 2 * number xs := by
-  rw [divisorSum_eq hs, Nat.sum_divisors_eq_sum_properDivisors_add_self]
-  unfold Nat.Deficient
-  omega
-
-theorem slot_fits_split {s : Slot} {x : ℕ × ℕ} (h : s.Fits x) (hf : s.fixed = false) :
-    ({s with fixed := true} : Slot).Fits x ∨ ({s with exponent := s.exponent + 1} : Slot).Fits x := by
-  obtain ⟨hp, hq, he, _⟩ := h
-  by_cases eq : s.exponent = x.2
-  · exact Or.inl ⟨hp, hq, he, fun _ => eq⟩
-  · exact Or.inr ⟨hp, hq, by dsimp; omega, by simp [hf]⟩
-
-theorem minimum_dvd {ss : List Slot} {xs : Coordinates} (h : List.Forall₂ Slot.Fits ss xs) :
-    number (ss.map Slot.minimum) ∣ number xs := by
-  induction h with
-  | nil => exact dvd_rfl
-  | @cons s x ss xs hfit _ ih =>
-    simp only [List.map_cons, number_cons, Slot.minimum, hfit.2.1]
-    exact Nat.mul_dvd_mul (pow_dvd_pow _ hfit.2.2.1) ih
-
-theorem exists_fit_of_mem {s : Slot} {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) (hm : s ∈ ss) : ∃ x ∈ xs, s.Fits x := by
-  induction h with
-  | nil => simp at hm
-  | @cons t x ts xs hfit ht ih =>
-    rcases List.mem_cons.mp hm with rfl | hm
-    · exact ⟨x, by simp, hfit⟩
-    · obtain ⟨y, hy, hsy⟩ := ih hm
-      exact ⟨y, List.mem_cons_of_mem _ hy, hsy⟩
-
-theorem minimum_valid {ss : List Slot} {xs : Coordinates}
-    (h : List.Forall₂ Slot.Fits ss xs) (hxs : PrimeCoordinates xs) :
-    PrimeCoordinates (ss.map Slot.minimum) := by
-  induction h with
-  | nil => simp [PrimeCoordinates]
-  | @cons s x ss xs hfit ht ih =>
-    obtain ⟨hp, hpw⟩ := hxs
-    obtain ⟨horder, htail⟩ := List.pairwise_cons.mp hpw
-    obtain ⟨htp, htw⟩ := ih ⟨fun y hy => hp y (List.mem_cons_of_mem _ hy), htail⟩
-    constructor
-    · simp only [List.map_cons, List.mem_cons, forall_eq_or_imp]
-      exact ⟨by simpa only [Slot.minimum, hfit.2.1] using hfit.1, htp⟩
-    · simp only [List.map_cons, List.pairwise_cons]
-      refine ⟨?_, htw⟩
-      intro y hy
-      obtain ⟨t, htmem, rfl⟩ := List.mem_map.mp hy
-      obtain ⟨z, hzmem, hzfit⟩ := exists_fit_of_mem ht htmem
-      simpa only [Slot.minimum, hfit.2.1, hzfit.2.1] using horder z hzmem
-
-
-end OddWeirdSevenCertificateCoordinates
-
-namespace OddWeirdSevenCertificateCoordinates
-
-open Finset
-
 private def LastRepeated : Coordinates → Prop
   | [] => True
   | [x] => 2 ≤ x.2
   | _ :: y :: ys => LastRepeated (y :: ys)
 
-private def tailMinimum : ℕ → ℕ → ℕ
-  | _, 0 => 1
-  | p, 1 => p * p
-  | p, r + 2 => p * tailMinimum (p + 2) (r + 1)
-
-theorem tailMinimum_mono {p q : ℕ} (h : p ≤ q) (r : ℕ) :
-    tailMinimum p r ≤ tailMinimum q r := by
-  induction r using Nat.twoStepInduction generalizing p q with
-  | zero => simp [tailMinimum]
-  | one => exact Nat.mul_le_mul h h
-  | more r ih₁ ih₂ =>
-    exact Nat.mul_le_mul h (ih₂ (by omega))
-
-theorem tailMinimum_le_number {p : ℕ} {xs : Coordinates}
-    (h : TailFits p xs) (rep : LastRepeated xs) : tailMinimum p xs.length ≤ number xs := by
-  induction xs generalizing p with
-  | nil => simp [tailMinimum,number]
-  | cons x xs ih =>
-    rcases x with ⟨q,e⟩
-    obtain ⟨hpq,hq,hprime,hodd,he,ht⟩ := h
-    cases xs with
-    | nil =>
-      have hx : p^2 ≤ q^e :=
-        (Nat.pow_le_pow_left hpq 2).trans (Nat.pow_le_pow_right (by omega) rep)
-      simpa [tailMinimum, number, pow_two] using hx
-    | cons y ys =>
-      have first : p ≤ q^e := hpq.trans (Nat.le_self_pow he.ne' q)
-      have rest := (tailMinimum_mono (p:=p+2) (q:=q+2) (by omega) (y::ys).length).trans (ih ht rep)
-      exact Nat.mul_le_mul first rest
-
 theorem powerSum_ge_pow (p e : ℕ) : p^e ≤ powerSum p e := by
   cases e with
   | zero => simp [powerSum]
   | succ e => rw [powerSum]; omega
-
-theorem index_one_le {p : ℕ} (hp : 0<p) (e : ℕ) : (1:ℚ) ≤ index p e := by
-  have pos : (0:ℚ)<(p:ℚ)^e := pow_pos (by exact_mod_cast hp) _
-  rw [index,le_div_iff₀ pos,one_mul]
-  exact_mod_cast powerSum_ge_pow p e
-
-theorem coordinate_one_le {xs : Coordinates} (h : ∀ x ∈ xs, 0<x.1) :
-    (1:ℚ) ≤ (xs.map fun x => index x.1 x.2).prod := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih =>
-    simpa only [List.map_cons,List.prod_cons,one_mul] using
-      mul_le_mul (index_one_le (h x (by simp)) x.2)
-        (ih (fun y hy => h y (by simp [hy]))) (by norm_num : (0:ℚ)≤1)
-        (index_nonneg x.1 x.2)
 
 theorem tail_primes {p : ℕ} {xs : Coordinates} (h : TailFits p xs) :
     ∀ x ∈ xs, x.1.Prime := by
@@ -331,200 +163,40 @@ theorem powerSum_succ_mul (p e : ℕ) : powerSum p (e+1)=p*powerSum p e+1 := by
       _=p*(powerSum p e+p^(e+1))+1 := by ring
       _=p*powerSum p (e+1)+1 := rfl
 
-theorem index_mono_exponent {p : ℕ} (hp : 0<p) : Monotone (index p) := by
-  apply monotone_nat_of_le_succ
-  intro e
-  have hpow : (0:ℚ)<(p:ℚ)^e := pow_pos (by exact_mod_cast hp) _
-  have hpq : (0:ℚ)<p := by exact_mod_cast hp
-  rw [index,index,powerSum_succ_mul]
-  push_cast
-  rw [pow_succ,div_le_div_iff₀ hpow (mul_pos hpow hpq)]
-  nlinarith
-
-theorem index_antitone_base {p q e : ℕ} (hp : 0<p) (hpq : p≤q) :
-    index q e ≤ index p e := by
-  have hpq' : (p:ℚ)≤q := by exact_mod_cast hpq
-  have pp : (0:ℚ)<p := by exact_mod_cast hp
-  have qq : (0:ℚ)<q := lt_of_lt_of_le pp hpq'
-  have asSum (p e : ℕ) (hp : (0:ℚ)<p) :
-      index p e = ∑ j ∈ range (e+1), (1/(p:ℚ))^j := by
-    induction e with
-    | zero => simp [index,powerSum]
-    | succ e ih =>
-      rw [sum_range_succ,←ih]
-      dsimp [index]
-      rw [powerSum_succ_mul]
-      push_cast
-      have hp0 : (p:ℚ)≠0 := ne_of_gt hp
-      rw [one_div_pow,pow_succ]
-      field_simp
-  rw [asSum p e pp,asSum q e qq]
-  apply sum_le_sum
-  intro j hj
-  exact pow_le_pow_left₀ (by positivity) (one_div_le_one_div_of_le pp hpq') _
-
-private def tailNum : ℕ → ℕ → ℕ
-  | _,0 => 1
-  | p,r+1 => p*tailNum (p+2) r
-
-private def tailDen : ℕ → ℕ → ℕ
-  | _,0 => 1
-  | p,r+1 => (p-1)*tailDen (p+2) r
-
-theorem tailDen_pos {p : ℕ} (hp : 1<p) (r : ℕ) : 0<tailDen p r := by
-  induction r generalizing p with
-  | zero => simp [tailDen]
-  | succ r ih => exact Nat.mul_pos (by omega) (ih (by omega))
-
-theorem tailUpper_eq {p : ℕ} (hp : 1<p) (r : ℕ) :
-    tailUpper p r = (tailNum p r:ℚ)/(tailDen p r:ℚ) := by
-  induction r generalizing p with
-  | zero => simp [tailUpper,tailNum,tailDen]
-  | succ r ih =>
-    rw [tailUpper,ih (by omega)]
-    simp only [limitingIndex,tailNum,tailDen,Nat.cast_mul,Nat.cast_sub (by omega : 1≤p),Nat.cast_one,
-      div_mul_div_comm]
-
-end OddWeirdSevenCertificateCoordinates
-
-
-/-
-Exception classification for the valuation-15 odd primitive-abundant slice.
-Prepared for Maurizio Parton, 2026-11-30. Apache-2.0.
-
-The sound search calculus is adapted from the verified OddWeirdSevenCertificateCoordinates.Core
-module (itself extending H4, PR #149992). Here the rejected predicate excludes
-the listed cofactor values, and a new terminal rule recognizes those values.
-The generator remains untrusted; each finite certificate is checked in Lean.
--/
-
-namespace OddWeirdSevenCertificateCoordinates
-theorem tailMinimum_mono_length {p : ℕ} (hp : 1≤p) : Monotone (tailMinimum p) := by
-  apply monotone_nat_of_le_succ
-  intro r
-  induction r using Nat.twoStepInduction generalizing p with
-  | zero => simp only [tailMinimum]; nlinarith
-  | one => simp only [tailMinimum]; nlinarith
-  | more r ih₁ ih₂ => exact Nat.mul_le_mul_left p (ih₂ (by omega))
-
-end OddWeirdSevenCertificateCoordinates
-
-namespace OddWeirdSevenCertificateCoordinates
-open Finset
 private def primeCoordinates (n : ℕ) : List (ℕ × ℕ) :=
   n.primeFactors.sort.map (fun p => (p, n.factorization p))
 
 theorem mem_primeCoordinates {n p a : ℕ} :
-    (p, a) ∈ primeCoordinates n ↔ p ∈ n.primeFactors ∧ a = n.factorization p := by
-  simp only [primeCoordinates, List.mem_map, Finset.mem_sort, Prod.mk.injEq]
-  constructor
-  · rintro ⟨q, hq, rfl, rfl⟩
-    exact ⟨hq, rfl⟩
-  · rintro ⟨hp, rfl⟩
-    exact ⟨p, hp, rfl, rfl⟩
+    (p, a) ∈ primeCoordinates n ↔ p ∈ n.primeFactors ∧ a = n.factorization p :=
+  OddHighExponent.mem_primeCoordinates
 
 theorem primeCoordinates_pairwise (n : ℕ) :
-    (primeCoordinates n).Pairwise (fun x y => x.1 < y.1) := by
-  simpa only [primeCoordinates, List.pairwise_map] using n.primeFactors.sortedLT_sort.pairwise
+    (primeCoordinates n).Pairwise (fun x y => x.1 < y.1) :=
+  OddHighExponent.primeCoordinates_pairwise n
 
 theorem primeCoordinates_length (n : ℕ) :
     (primeCoordinates n).length = n.primeFactors.card := by
   simp [primeCoordinates, Finset.length_sort]
 
 theorem primeCoordinates_prime_pos {n : ℕ} {x : ℕ × ℕ}
-    (hx : x ∈ primeCoordinates n) : x.1.Prime ∧ 0 < x.2 := by
-  obtain ⟨p, a⟩ := x
-  obtain ⟨hp, rfl⟩ := mem_primeCoordinates.mp hx
-  exact ⟨Nat.prime_of_mem_primeFactors hp, by
-    rw [Nat.pos_iff_ne_zero, ← Finsupp.mem_support_iff, Nat.support_factorization]
-    exact hp⟩
+    (hx : x ∈ primeCoordinates n) : x.1.Prime ∧ 0 < x.2 :=
+  OddHighExponent.primeCoordinates_prime_pos hx
 
 theorem primeCoordinates_odd {n : ℕ} (hn : Odd n) {x : ℕ × ℕ}
-    (hx : x ∈ primeCoordinates n) : Odd x.1 := by
-  obtain ⟨p, a⟩ := x
-  exact hn.of_dvd_nat (Nat.dvd_of_mem_primeFactors (mem_primeCoordinates.mp hx).1)
-
-theorem primeCoordinates_prod_map (n : ℕ) (f : ℕ × ℕ → ℕ) :
-    ((primeCoordinates n).map f).prod =
-      ∏ p ∈ n.primeFactors, f (p, n.factorization p) := by
-  rw [primeCoordinates, List.map_map, ← List.prod_toFinset _ (Finset.sort_nodup _ _),
-    Finset.sort_toFinset]
-  rfl
+    (hx : x ∈ primeCoordinates n) : Odd x.1 :=
+  OddHighExponent.primeCoordinates_odd hn hx
 
 theorem primeCoordinates_prod {n : ℕ} (hn : n ≠ 0) :
-    ((primeCoordinates n).map (fun x => x.1 ^ x.2)).prod = n := by
-  rw [primeCoordinates_prod_map]
-  exact (Nat.prod_primeFactors_pow_factorization hn).symm
+    ((primeCoordinates n).map (fun x => x.1 ^ x.2)).prod = n :=
+  OddHighExponent.primeCoordinates_prod hn
 
 theorem primeCoordinates_three {n : ℕ} (hodd : Odd n) (hthree : 3 ∣ n) :
     ∃ xs : List (ℕ × ℕ), primeCoordinates n = (3, n.factorization 3) :: xs ∧
-      ∀ x ∈ xs, 5 ≤ x.1 := by
-  have hp : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨by decide, hthree, hodd.pos.ne'⟩
-  let tail := n.primeFactors.erase 3
-  have htail (p : ℕ) (hp' : p ∈ tail) : 5 ≤ p := by
-    obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp hp'
-    have hmin := (Nat.prime_of_mem_primeFactors hmem).one_lt
-    obtain ⟨k, hk⟩ := hodd.of_dvd_nat (Nat.dvd_of_mem_primeFactors hmem)
-    omega
-  have hlo : ∀ p ∈ tail, 3 ≤ p := fun p hp' => (show 3 ≤ 5 by decide).trans (htail p hp')
-  have hn3 : 3 ∉ tail := Finset.notMem_erase _ _
-  refine ⟨tail.sort.map (fun p => (p, n.factorization p)), ?_, ?_⟩
-  · rw [primeCoordinates, ← Finset.insert_erase hp, Finset.sort_insert (· ≤ ·) hlo hn3]
-    rfl
-  · intro x hx
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hx
-    exact htail p ((Finset.mem_sort (· ≤ ·)).mp hp)
-
-end OddWeirdSevenCertificateCoordinates
-
-namespace OddWeirdSevenCertificateCoordinates
-open Finset
-
-theorem lastRepeated_of_max {xs : Coordinates} {q e : ℕ}
-    (ho : xs.Pairwise (fun x y => x.1<y.1)) (mem : (q,e)∈xs)
-    (max : ∀ x∈xs, x.1≤q) (rep : 2≤e) : LastRepeated xs := by
-  induction xs with
-  | nil => simp at mem
-  | cons x xs ih =>
-    cases xs with
-    | nil =>
-      have h : (q,e)=x := by simpa using mem
-      simpa [LastRepeated,←h] using rep
-    | cons y ys =>
-      obtain ⟨head,tail⟩ := List.pairwise_cons.mp ho
-      have rest : (q,e)∈y::ys := by
-        rcases List.mem_cons.mp mem with eq|h
-        · have a := head y (by simp)
-          have b := max y (by simp)
-          rw [←eq] at a
-          omega
-        · exact h
-      exact ih tail rest (fun z hz => max z (by simp [hz]))
-
-theorem powerSum_three (a : ℕ) : 2*powerSum 3 a+1=3^(a+1) := by
-  induction a with
-  | zero => decide
-  | succ a ih =>
-    rw [powerSum_succ_mul,pow_succ]
-    omega
-
-end OddWeirdSevenCertificateCoordinates
-
-
-
-
-
-
-namespace OddWeirdSevenCertificateIntervals
-
-open Finset
+      ∀ x ∈ xs, 5 ≤ x.1 :=
+  OddHighExponent.primeCoordinates_three hodd hthree
 
 private def represented (D : Finset ℕ) (u : ℕ) : Prop :=
   ∃ S ⊆ D, ∑ d ∈ S, d = u
-
-private def central (D : Finset ℕ) (L : ℕ) : Prop :=
-  ∀ u, L ≤ u → u + L ≤ ∑ d ∈ D, d → represented D u
 
 private def subsetBits : List ℕ → ℕ
   | [] => 1
@@ -552,13 +224,6 @@ theorem represented_of_testBit {D : List ℕ} (distinct : D.Nodup) {u : ℕ}
       refine ⟨insert d S,insert_subset_insert d sub,?_⟩
       rw [sum_insert freshS,total]
       omega
-
-
-end OddWeirdSevenCertificateIntervals
-
-namespace OddWeirdSevenCertificateResidues
-
-open OddWeirdSevenCertificateIntervals Finset
 
 private def prefixDivisors (n : ℕ) : List ℕ :=
   (List.range 147).filter (fun d => decide (0<d ∧ d∣n))
@@ -604,25 +269,6 @@ theorem closed_sound {n s b E : ℕ} (checked : closed n s=true) (prefixDivides 
     have recorded : d∈prefixDivisors n := List.mem_toFinset.mp (sub mem)
     have dvd : d∣n := (decide_eq_true_eq.mp (List.mem_filter.mp recorded).2).2
     exact Nat.mem_divisors.mpr ⟨dvd.trans prefixDivides,bPos.ne'⟩
-
-end OddWeirdSevenCertificateResidues
-
-
-namespace OddWeirdSevenCertificateTerminal
-
-private def powerSum (p : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | e+1 => powerSum p e + p^(e+1)
-
-theorem powerSum_succ_mul (p e : ℕ) : powerSum p (e+1) = p*powerSum p e+1 := by
-  induction e with
-  | zero => simp [powerSum,Nat.add_comm]
-  | succ e ih =>
-    calc
-      powerSum p (e+1+1) = powerSum p (e+1)+p^(e+1+1) := rfl
-      _ = p*powerSum p e+1+p^(e+1)*p := by rw [ih,pow_succ]
-      _ = p*(powerSum p e+p^(e+1))+1 := by ring
-      _ = p*powerSum p (e+1)+1 := rfl
 
 private def Tiny (cap b s q e : ℕ) : Prop :=
   b*q^e < cap ∧ 2*(b*q^e) < s*powerSum q e ∧ s*powerSum q e < 2*(b*q^e)+147
@@ -721,10 +367,6 @@ theorem checkTerminal_sound {cap b s p q e : ℕ} (check : checkTerminal cap b s
       exact Nat.zero_lt_succ _
     exact checkPowers_sound positive powers e exponent
 
-end OddWeirdSevenCertificateTerminal
-
-namespace OddWeirdSevenCertificateArithmetic
-
 private def trial (n : ℕ) : ℕ → ℕ → Bool
   | 0, _ => true
   | fuel+1, p => decide (n%p ≠ 0) && trial n fuel (p+1)
@@ -755,15 +397,9 @@ theorem primeTest_true (n : ℕ) : primeTest n = true ↔ n.Prime := by
   · exact fun ⟨minimum,trialPass⟩ => ⟨minimum,fun d lo hi => trialPass d lo (by omega)⟩
   · exact fun ⟨minimum,noDivisor⟩ => ⟨minimum,fun d lo hi => noDivisor d lo (by omega)⟩
 
-end OddWeirdSevenCertificateArithmetic
-
-namespace OddWeirdSevenCertificateFloors
-
-open OddWeirdSevenCertificateCoordinates
-
 private def advance : ℕ → ℕ → ℕ
   | 0, p => p
-  | fuel+1, p => if OddWeirdSevenCertificateArithmetic.primeTest p then p else advance fuel (p+1)
+  | fuel+1, p => if primeTest p then p else advance fuel (p+1)
 
 private theorem advance_ge (p fuel : ℕ) : p ≤ advance fuel p := by
   induction fuel generalizing p with
@@ -785,7 +421,7 @@ private theorem advance_le {p q : ℕ} (bound : p ≤ q) (prime : Nat.Prime q) (
     · rename_i composite
       have different : p ≠ q := by
         rintro rfl
-        exact composite ((OddWeirdSevenCertificateArithmetic.primeTest_true p).mpr prime)
+        exact composite ((primeTest_true p).mpr prime)
       exact ih (by omega)
 
 private theorem weaken {p q : ℕ} {xs : Coordinates} (bound : p ≤ q) (fit : TailFits q xs) :
@@ -805,21 +441,6 @@ private def ceiling : ℕ → ℕ → ℚ
   | _, 0 => 1
   | p, r+1 => let q := advance 32 p; limitingIndex q*ceiling (q+1) r
 
-theorem minimum_mono_length {p : ℕ} (positive : 1 ≤ p) : Monotone (minimum p) := by
-  apply monotone_nat_of_le_succ
-  intro r
-  induction r using Nat.twoStepInduction generalizing p with
-  | zero =>
-    have qpos := positive.trans (advance_ge p 32)
-    simpa only [minimum,one_pow] using Nat.pow_le_pow_left qpos 2
-  | one =>
-    have near := advance_ge (advance 32 p+1) 32
-    have after : advance 32 p ≤ (advance 32 (advance 32 p+1))^2 :=
-      (Nat.le_succ _).trans (near.trans (Nat.le_self_pow (by decide) _))
-    simpa only [minimum,pow_two] using Nat.mul_le_mul_left (advance 32 p) after
-  | more r _ ih =>
-    simpa only [minimum] using Nat.mul_le_mul_left (advance 32 p) (ih (p:=advance 32 p+1) (by omega))
-
 theorem minimum_le {p : ℕ} {xs : Coordinates} (fit : TailFits p xs) (rep : LastRepeated xs) :
     minimum p xs.length ≤ number xs := by
   induction xs generalizing p with
@@ -837,13 +458,6 @@ theorem minimum_le {p : ℕ} {xs : Coordinates} (fit : TailFits p xs) (rep : Las
       have tail := ih (weaken (by omega : advance 32 p+1 ≤ q+2) rest) rep
       exact Nat.mul_le_mul base tail
 
-theorem ceiling_nonneg {p : ℕ} (positive : 1 < p) (r : ℕ) : 0 ≤ ceiling p r := by
-  induction r generalizing p with
-  | zero => simp [ceiling]
-  | succ r ih =>
-    have qpos := positive.trans_le (advance_ge p 32)
-    exact mul_nonneg (limitingIndex_nonneg qpos) (ih (by omega))
-
 theorem prod_le_ceiling {p : ℕ} {xs : Coordinates} (positive : 1 < p) (fit : TailFits p xs) :
     (xs.map fun x => index x.1 x.2).prod ≤ ceiling p xs.length := by
   induction xs generalizing p with
@@ -856,80 +470,6 @@ theorem prod_le_ceiling {p : ℕ} {xs : Coordinates} (positive : 1 < p) (fit : T
     have first := (index_le_limitingIndex (e:=e) prime.one_lt).trans (limitingIndex_antitone qpos lower)
     have tail := ih (by omega : 1 < advance 32 p+1) (weaken (by omega : advance 32 p+1 ≤ q+2) rest)
     exact mul_le_mul first tail (coordinate_prod_nonneg xs) (limitingIndex_nonneg qpos)
-
-theorem feasible {m s p : ℕ} {xs : Coordinates} {C : ℚ} (mPos : 0 < m) (pPos : 1 < p)
-    (cover : (s:ℚ)/m ≤ C) (fit : TailFits p xs) (rep : LastRepeated xs)
-    (size : m*number xs < 10^21) (abundant : 2*(m*number xs) < s*divisorSum xs) :
-    m*minimum p xs.length < 10^21 ∧ 2 < C*ceiling p xs.length := by
-  refine ⟨(Nat.mul_le_mul_left m (minimum_le fit rep)).trans_lt size,?_⟩
-  have positive : 0 < m*number xs := Nat.mul_pos mPos (number_pos (tail_primes fit))
-  have ratio : (2:ℚ) < ((s*divisorSum xs:ℕ):ℚ)/((m*number xs:ℕ):ℚ) := by
-    rw [lt_div_iff₀ (by exact_mod_cast positive)]
-    exact_mod_cast abundant
-  have rearranged : ((s*divisorSum xs:ℕ):ℚ)/((m*number xs:ℕ):ℚ) =
-      (s:ℚ)/m * (xs.map fun x => index x.1 x.2).prod := by
-    rw [coordinate_index_eq]
-    push_cast
-    rw [div_mul_div_comm]
-  rw [rearranged] at ratio
-  exact ratio.trans_le (mul_le_mul cover (prod_le_ceiling pPos fit)
-    (coordinate_prod_nonneg xs) (le_trans (by positivity) cover))
-
-private def possible (base p r : ℕ) (upper : ℚ) : Prop :=
-  base*minimum p r < 10^21 ∧ 2 < upper*ceiling p r
-
-private instance (base p r : ℕ) (upper : ℚ) : Decidable (possible base p r upper) :=
-  inferInstanceAs (Decidable (_ ∧ _))
-
-theorem firstPrimeBelowNineteen (r : ℕ) (rLo : 5 ≤ r) (rHi : r ≤ 12) :
-    ¬ possible (3^8) 19 r (3/2) := by
-  interval_cases r <;> decide +kernel
-
-theorem afterFiveBelowOneHundredFive (r : ℕ) (rLo : 4 ≤ r) (rHi : r ≤ 13) :
-    ¬ possible (3^5*5) 105 r (15/8) := by
-  interval_cases r <;> decide +kernel
-
-theorem boundSecondPrime (p r : ℕ) (pCases : p = 7 ∨ p = 11 ∨ p = 13 ∨ p = 17)
-    (rLo : 4 ≤ r) (rHi : r ≤ 11) :
-    let cutoff := if p=7 then 47 else if p=11 then 31 else 29
-    ¬ possible (3^8*p) cutoff r ((3/2)*(p:ℚ)/(p-1)) := by
-  rcases pCases with rfl | rfl | rfl | rfl <;> interval_cases r <;> decide +kernel
-
-theorem specialPairLength (r : ℕ) (rLo : 3 ≤ r) (rHi : r ≤ 11) :
-    possible (3^8*17*23) 25 r ((3/2)*(17/16)*(23/22)) → r = 7 := by
-  interval_cases r <;> decide +kernel
-
-theorem specialPairThirdPrime : ¬ possible (3^8*17*23) 31 7 ((3/2)*(17/16)*(23/22)) := by
-  decide +kernel
-
-theorem specialPairImpossible (a b c : ℕ) (ap : 0 < a) (bp : 0 < b) (cp : 0 < c)
-    (size : 3^8*17^a*23^b*29^c*minimum 31 6 < 10^21)
-    (abundance : 2 < (3/2)*index 17 a*index 23 b*index 29 c*ceiling 31 6) : False := by
-  have excludes (a0 b0 c0 : ℕ) (ha : a0 ≤ a) (hb : b0 ≤ b) (hc : c0 ≤ c)
-      (large : 10^21 ≤ 3^8*17^a0*23^b0*29^c0*minimum 31 6) : False := by
-    exact size.not_ge (large.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul
-      (Nat.mul_le_mul (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) ha))
-        (Nat.pow_le_pow_right (by decide) hb)) (Nat.pow_le_pow_right (by decide) hc))))
-  have aSmall : a ≤ 2 := by
-    by_contra! h
-    exact excludes 3 1 1 (by omega) bp cp (by decide +kernel)
-  have bSmall : b ≤ 2 := by
-    by_contra! h
-    exact excludes 1 3 1 ap (by omega) cp (by decide +kernel)
-  have cSmall : c ≤ 2 := by
-    by_contra! h
-    exact excludes 1 1 3 ap bp (by omega) (by decide +kernel)
-  interval_cases a <;> interval_cases b <;> interval_cases c
-  all_goals
-    first
-    | exact abundance.not_ge (by decide +kernel)
-    | exact size.not_ge (by decide +kernel)
-
-end OddWeirdSevenCertificateFloors
-
-namespace OddWeirdSevenCertificateFloors
-
-open OddWeirdSevenCertificateCoordinates
 
 private def numerator : ℕ → ℕ → ℕ
   | _, 0 => 1
@@ -956,10 +496,6 @@ theorem ceiling_eq {p : ℕ} (pPos : 1<p) (r : ℕ) :
     rw [ih (by omega), limitingIndex, div_mul_div_comm]
     push_cast [Nat.cast_sub (show 1 ≤ advance 32 p by omega)] <;> rfl
 
-end OddWeirdSevenCertificateFloors
-
-namespace OddWeirdSevenCertificateFloors
-
 private def encodedAdvances : ℕ := 3191625899939981136322454631748419334970917974506736574612983370178193977180316812787976688361892203146826282547449566601237215519168548374386683986351410594246259041121277553776543614676147861983572849396882957225696403213078033900601724017588416118087027517633111768191950734066320479457603099103851293676033297127083704932050177099802495045704163485761763530689597527492571039449919010766292961213442506238901305382749968191918150216368681407441160353745903501121333304440922561516675446816816340987786730079781180766964051102891873232044308343197117818737724411904283879287784282348372704147310924898002130280660216044620948028370320944927170764284921758026975504426010964334919836093549803816800716531037651880919521199481947762079018442382984163559382449317971546686795680806606428611315329915833458761406074432668596550864685543662426377033924760229771272852677240689761123636706199990503145825684750324642252531871762161692943033346688180245916746927623476475798360689874775086762598150635357794252980780728464747741668622827104147474666806212222535700624144631309950898997052824903437944370757470172802943932193612781031804565991559021350898103088121474206549514838227124359365079418430352575673032762014869985921921435158173540578157847318414599326319831566840541138818358987531435208764160557243893568432748560648733536231330542902921304017647770750550935048655787982039293862675053401083272952212467721132966399142165839252874688241656038780232145835483835555884030312328496915496788277591286968855450297186788870957225188263908663855268119592359019536436894758291327802631678557987586903350854065089027466882006639617364450450038471548389601535327409089085956217628639482327957473119021120226339051702972138093564257192972813700722784176915414096961320971856797608432835468445089428283676195502871178353955178391364100130591232549176684680747986529006278912770429618405340817970907196346367770820679272711332359516871679731404343398543020420372881850172609919125705991267982040246152488447235809729234441984568282197709326325245057792603681629111078023457221366579960091297371520731497362572140565008431817190879448281923218454861994318379920707062658787611324717625453955606795881526006623170764896070833153499092386555780282576003788358354130478817295290077791903899733564144501186777822775874311737682711752467251979011724055525121318046672217823458788119585782085484285733663049957682401471491878177901719302236821414108704703136061888870929746091154493018935504335702359275662892903556217272445469456011320285679791990695068251062492956821815628917585976830916156630569826988996034376833897290139013583779254605085550299226133625675010192011094047968016689340279763218129277334974264078249733827801751985163962075761622913979256079766459183446695020730676708174822123921655997166937905205707997100022919895533306833391941382717557095952686906663386539523901990743705227517833372735952518943312076177625014010432364590603918333941628919719170855935655385045358218291038988959118784896024102902242133346570130982742449637442067858455281772728083564501966378679617505148086494935408403269004230805247236301980564419246719060268749797349868210980116197477524876738336554782402778529049099351234365311139526068582580985116312358916565990947915065959096133117532227666375531650156660741940002698049355997566684093244777297777735898213442696576979619575130536800323461138970841090
 
 private def tableAdvance (p : ℕ) : ℕ := (encodedAdvances >>> (11*p)) % 2048
@@ -979,22 +515,22 @@ private theorem cachedAdvance_eq (p : ℕ) : cachedAdvance p = advance 32 p := b
     exact decide_eq_true_eq.mp (List.all_eq_true.mp tableChecked p (List.mem_range.mpr small))
   · rfl
 
-private theorem advance_eq_self (p : ℕ) : advance 32 p = p ↔ OddWeirdSevenCertificateArithmetic.primeTest p = true := by
-  change (if OddWeirdSevenCertificateArithmetic.primeTest p then p else advance 31 (p+1)) = p ↔
-    OddWeirdSevenCertificateArithmetic.primeTest p = true
-  by_cases test : OddWeirdSevenCertificateArithmetic.primeTest p = true
+private theorem advance_eq_self (p : ℕ) : advance 32 p = p ↔ primeTest p = true := by
+  change (if primeTest p then p else advance 31 (p+1)) = p ↔
+    primeTest p = true
+  by_cases test : primeTest p = true
   · simp [test]
   · have notEqual : advance 31 (p+1) ≠ p := by have lower := advance_ge (p+1) 31; omega
     simp [test,notEqual]
 
 private def primeFast (p : ℕ) : Bool :=
-  if p < 1024 then decide (cachedAdvance p = p) else OddWeirdSevenCertificateArithmetic.primeTest p
+  if p < 1024 then decide (cachedAdvance p = p) else primeTest p
 
 theorem primeFast_true (p : ℕ) : primeFast p = true ↔ p.Prime := by
   unfold primeFast
   split
-  · rw [decide_eq_true_eq,cachedAdvance_eq,advance_eq_self,OddWeirdSevenCertificateArithmetic.primeTest_true]
-  · exact OddWeirdSevenCertificateArithmetic.primeTest_true p
+  · rw [decide_eq_true_eq,cachedAdvance_eq,advance_eq_self,primeTest_true]
+  · exact primeTest_true p
 
 private def cachedMinimum : ℕ → ℕ → ℕ
   | _, 0 => 1
@@ -1025,16 +561,10 @@ theorem cachedDenominator_eq (p r : ℕ) : cachedDenominator p r = denominator p
   | zero => rfl
   | succ r ih => simp only [cachedDenominator,denominator,cachedAdvance_eq,ih]
 
-end OddWeirdSevenCertificateFloors
-
-namespace OddWeirdSevenCertificateArithmetic
-
-open OddWeirdSevenCertificateCoordinates OddWeirdSevenCertificateFloors Finset
-
 private def Candidate (b s q e : ℕ) : Prop :=
-  (¬ ∃ S⊆b.divisors,∑ d∈S,d = s*OddWeirdSevenCertificateTerminal.powerSum q e-2*(b*q^e)) ∧
+  (¬ ∃ S⊆b.divisors,∑ d∈S,d = s*powerSum q e-2*(b*q^e)) ∧
   b ≤ s ∧ s < 2*b ∧ (q : ℤ) = 2*((s:ℤ)-b)/(2*(b:ℤ)-s)+2 ∧
-    OddWeirdSevenCertificateTerminal.Tiny (10^21) b s q e
+    Tiny (10^21) b s q e
 
 /-- The first `r` remaining factors belong to the base. The last factor is repeated. -/
 private def Search (n s p r : ℕ) : Prop :=
@@ -1053,19 +583,14 @@ private theorem last_repeated (xs : Coordinates) {q e : ℕ} (rep : 2 ≤ e) :
     | nil => simpa [LastRepeated] using rep
     | cons y ys => simpa [LastRepeated] using ih
 
-private theorem samePowerSum (q e : ℕ) : OddWeirdSevenCertificateTerminal.powerSum q e = powerSum q e := by
-  induction e with
-  | zero => rfl
-  | succ e ih => simp only [OddWeirdSevenCertificateTerminal.powerSum,powerSum,ih]
-
 private theorem totalNumber (xs : Coordinates) (q e : ℕ) :
     number (xs ++ [(q,e)]) = number xs*q^e := by
   rw [number_append]
   simp [number]
 
 private theorem totalSigma (xs : Coordinates) (q e : ℕ) :
-    divisorSum (xs ++ [(q,e)]) = divisorSum xs*OddWeirdSevenCertificateTerminal.powerSum q e := by
-  rw [divisorSum_append,samePowerSum]
+    divisorSum (xs ++ [(q,e)]) = divisorSum xs*powerSum q e := by
+  rw [divisorSum_append]
   simp [divisorSum]
 
 theorem close_size {n s p r : ℕ} (bound : 10^21 ≤ n*minimum p (r+1)) :
@@ -1091,14 +616,14 @@ theorem close_high {n s p r : ℕ} (bound : 2*n ≤ s) : Search n s p r := by
   simp only [Nat.mul_assoc] at le
   exact (not_le_of_gt candidate.2.2.1) le
 
-private theorem close_common {a b n s p r : ℕ} (check : OddWeirdSevenCertificateResidues.closed a b=true)
+private theorem close_common {a b n s p r : ℕ} (check : closed a b=true)
     (first : a∣n) (second : b∣s) : Search n s p r := by
   intro xs _ q e _ _ candidate
   let g := a.gcd b
   let base := n*number xs
   let sigma := s*divisorSum xs
   let twice := 2*(base*q^e)
-  let total := sigma*OddWeirdSevenCertificateTerminal.powerSum q e
+  let total := sigma*powerSum q e
   have lt : twice<total := candidate.2.2.2.2.2.1
   have cap : total<twice+147 := candidate.2.2.2.2.2.2
   have basePos : 0<base := by have := candidate.2.2.1; omega
@@ -1109,13 +634,13 @@ private theorem close_common {a b n s p r : ℕ} (check : OddWeirdSevenCertifica
   have gTotal : g∣total := gSum.trans (dvd_mul_right _ _)
   have positive : 0<total-twice := by omega
   have small : total-twice<147 := by omega
-  exact candidate.1 (OddWeirdSevenCertificateResidues.closed_sound check intoBase basePos positive small
+  exact candidate.1 (closed_sound check intoBase basePos positive small
     (Nat.dvd_sub gTotal gTwice))
 
-private theorem close_gcd {n s p r : ℕ} (check : OddWeirdSevenCertificateResidues.closed n s=true) : Search n s p r :=
+private theorem close_gcd {n s p r : ℕ} (check : closed n s=true) : Search n s p r :=
   close_common check (dvd_refl _) (dvd_refl _)
 
-private theorem close_power_gcd {n s p e r : ℕ} (check : OddWeirdSevenCertificateResidues.closed n s=true) : Power n s p e r := by
+private theorem close_power_gcd {n s p e r : ℕ} (check : closed n s=true) : Power n s p e r := by
   intro a _
   exact close_common check (dvd_mul_right _ _) (dvd_mul_right _ _)
 
@@ -1148,7 +673,7 @@ theorem close_low {n s p r : ℕ} (positive : 1 < p)
   rw [length] at ratio
   have limit := (mul_le_mul_of_nonneg_left ratio (show 0≤(s:ℚ)/n by positivity)).trans upper
   have actual := candidate.2.2.2.2.2.1
-  change 2*((n*number xs)*q^e) < (s*divisorSum xs)*OddWeirdSevenCertificateTerminal.powerSum q e at actual
+  change 2*((n*number xs)*q^e) < (s*divisorSum xs)*powerSum q e at actual
   have full : 2*(n*number tail) < s*divisorSum tail := by
     simpa only [tail,totalNumber,totalSigma,Nat.mul_assoc] using actual
   have nTail : 0<n*number tail := Nat.mul_pos hn (number_pos (tail_primes fits))
@@ -1207,14 +732,14 @@ theorem close_power_low {n s p e r : ℕ} (positive : 1 < p)
       _ = _ := by ac_rfl
   exact Nat.le_of_mul_le_mul_right le (by omega : 0 < p-1)
 
-theorem close_terminal {n s p : ℕ} (check : OddWeirdSevenCertificateTerminal.checkTerminal (10^21) n s p = true) :
+theorem close_terminal {n s p : ℕ} (check : checkTerminal (10^21) n s p = true) :
     Search n s p 0 := by
   intro xs count q e repeated fits candidate
   have empty : xs=[] := List.eq_nil_iff_length_eq_zero.mpr count
   subst xs
   have lower : p ≤ q := fits.1
   have current : Candidate n s q e := by simpa [number,divisorSum] using candidate
-  exact OddWeirdSevenCertificateTerminal.checkTerminal_sound check current.2.1 current.2.2.1.le
+  exact checkTerminal_sound check current.2.1 current.2.2.1.le
     current.2.2.2.1 lower repeated current.2.2.2.2
 
 theorem split_power {n s p e r : ℕ}
@@ -1278,7 +803,7 @@ theorem split_jump {n s p r B : ℕ} (oddB : Odd B) (bound : 2*n*B ≤ s*(1+B))
         exact after ((p',a)::xs) length q e repeated ⟨separated,primeBound,prime,odd',positive,rest⟩ candidate
 
 private def terminal (n s p : ℕ) : Bool :=
-  OddWeirdSevenCertificateResidues.closed n s || OddWeirdSevenCertificateTerminal.checkTerminal (10^21) n s p || !(primeFast (OddWeirdSevenCertificateTerminal.lastPrime n s))
+  closed n s || checkTerminal (10^21) n s p || !(primeFast (lastPrime n s))
 
 theorem terminal_sound {n s p : ℕ} (verified : terminal n s p = true) : Search n s p 0 := by
   simp only [terminal,Bool.or_eq_true,decide_eq_true_eq] at verified
@@ -1289,7 +814,7 @@ theorem terminal_sound {n s p : ℕ} (verified : terminal n s p = true) : Search
     have empty : xs=[] := List.eq_nil_iff_length_eq_zero.mpr count
     subst xs
     have current : Candidate n s q e := by simpa [number,divisorSum] using candidate
-    have eq := OddWeirdSevenCertificateTerminal.lastPrime_eq current.2.1 current.2.2.1.le current.2.2.2.1
+    have eq := lastPrime_eq current.2.1 current.2.2.1.le current.2.2.2.1
     have prime : q.Prime := fits.2.2.1
     have result := (primeFast_true q).mpr prime
     simp [←eq,result] at composite
@@ -1305,10 +830,10 @@ private def State.Closed : State → Prop
 
 private def simpleBounds : State → Bool
   | .scan n s p r =>
-      OddWeirdSevenCertificateResidues.closed n s || decide (10^21 ≤ n*cachedMinimum p (r+1)) || decide (2*n ≤ s) ||
+      closed n s || decide (10^21 ≤ n*cachedMinimum p (r+1)) || decide (2*n ≤ s) ||
       decide (1<p ∧ s*cachedNumerator p (r+1) ≤ 2*n*cachedDenominator p (r+1))
   | .power n s p e r =>
-      OddWeirdSevenCertificateResidues.closed n s || decide (0<p ∧ 10^21 ≤ (n*p^e)*cachedMinimum (p+2) (r+1)) ||
+      closed n s || decide (0<p ∧ 10^21 ≤ (n*p^e)*cachedMinimum (p+2) (r+1)) ||
       decide (2*(n*p^e) ≤ s*powerSum p e) ||
       decide (1<p ∧ s*p*cachedNumerator (p+2) (r+1) ≤ 2*n*(p-1)*cachedDenominator (p+2) (r+1))
 
@@ -1459,153 +984,6 @@ theorem checkCertificate_sound (cert : Certificate) (st : State) (available : Li
         simp only [checkCertificate,Bool.and_eq_true,prefixHigh,decide_eq_true_eq] at verified
         exact split_jump verified.1.1 verified.1.2 (ih _ verified.2)
 
-end OddWeirdSevenCertificateArithmetic
-
-
-namespace OddWeirdSevenCertificateArithmetic
-
-open OddWeirdSevenCertificateCoordinates OddWeirdSevenCertificateFloors ArithmeticFunction Finset
-
-private theorem noFiveBase {b q e : ℕ} (three : 3 ∣ b) (noFive : ¬ 5 ∣ b)
-    (prime : q.Prime) (largest : ∀ p ∈ b.primeFactors, p < q) (repeatPower : 2 ≤ e)
-    (odd : Odd (b*q^e)) (many : 5 < (b*q^e).primeFactors.card) :
-    ∃ ys : Coordinates, primeCoordinates b = (3,b.factorization 3)::ys ∧
-      4 ≤ ys.length ∧ TailFits 7 (ys++[(q,e)]) ∧
-      PrimeCoordinates ((3,b.factorization 3)::(ys++[(q,e)])) := by
-  have oddB : Odd b := odd.of_dvd_nat (dvd_mul_right _ _)
-  have oddQ : Odd q := odd.of_dvd_nat ((dvd_pow_self _ (by omega)).trans (dvd_mul_left _ _))
-  obtain ⟨ys,coords,minimum⟩ := primeCoordinates_three oddB three
-  have cardinal : (b*q^e).primeFactors.card = b.primeFactors.card+1 := by
-    rw [Nat.primeFactors_mul oddB.pos.ne' (pow_ne_zero _ prime.ne_zero),
-      Nat.primeFactors_prime_pow (by omega : e ≠ 0) prime, Finset.union_singleton]
-    exact Finset.card_insert_of_notMem fun mem => (Nat.lt_irrefl _) (largest q mem)
-  have baseCard := primeCoordinates_length b
-  rw [coords,List.length_cons] at baseCard
-  have slotsLo : 4 ≤ ys.length := by omega
-  have inBase (x : ℕ×ℕ) (mem : x∈ys) : x∈primeCoordinates b := by rw [coords]; simp [mem]
-  have lower x (mem : x∈ys) : 7≤x.1 := by
-    have five := minimum x mem
-    have xOdd := primeCoordinates_odd oddB (inBase x mem)
-    have neq : x.1 ≠ 5 := by
-      intro eq
-      have divides := (Nat.mem_primeFactors.mp (mem_primeCoordinates.mp (inBase x mem)).1).2.1
-      exact noFive (by simpa only [eq] using divides)
-    obtain ⟨k,hk⟩ := xOdd
-    omega
-  have qLarge : 7≤q := by
-    cases ys with
-    | nil => simp at slotsLo
-    | cons x ys =>
-      have mem := inBase x (by simp)
-      have below := largest x.1 (mem_primeCoordinates.mp mem).1
-      exact (lower x (by simp)).trans below.le
-  have sorted := primeCoordinates_pairwise b
-  rw [coords] at sorted
-  have suffixOrder : (ys++[(q,e)]).Pairwise (fun a z => a.1<z.1) := by
-    refine List.pairwise_append.mpr ⟨(List.pairwise_cons.mp sorted).2,by simp,?_⟩
-    intro x hx y hy
-    rw [List.mem_singleton.mp hy]
-    exact largest x.1 (mem_primeCoordinates.mp (inBase x hx)).1
-  have factors (x : ℕ×ℕ) (mem : x∈ys++[(q,e)]) : x.1.Prime ∧ Odd x.1 ∧ 0<x.2 := by
-    rcases List.mem_append.mp mem with left | right
-    · have h := inBase x left
-      exact ⟨(primeCoordinates_prime_pos h).1,primeCoordinates_odd oddB h,(primeCoordinates_prime_pos h).2⟩
-    · rw [List.mem_singleton.mp right]
-      exact ⟨prime,oddQ,by omega⟩
-  have fit : TailFits 7 (ys++[(q,e)]) := by
-    refine tailFits_of_sorted (by decide) (fun x mem => ?_) factors suffixOrder
-    rcases List.mem_append.mp mem with left | right
-    · exact lower x left
-    · simpa only [List.mem_singleton.mp right] using qLarge
-  refine ⟨ys,coords,slotsLo,fit,fun x mem => ?_,List.pairwise_cons.mpr ⟨?_,suffixOrder⟩⟩
-  · rcases List.mem_cons.mp mem with rfl | rest
-    · exact Nat.prime_three
-    · exact (factors x rest).1
-  · intro x mem
-    rcases List.mem_append.mp mem with left | right
-    · have low := lower x left
-      omega
-    · rw [List.mem_singleton.mp right]
-      omega
-
-theorem prefixTinyImpossible {b q e v : ℕ} {allowed : ℕ → Prop}
-    (branches : ∀ r : ℕ, 4≤r → r≤11 → allowed (r+2) → Search (3^v) (powerSum 3 v) 7 r)
-    (value : b.factorization 3=v) (lower : 3≤v) (noFive : ¬ 5 ∣ b)
-    (base : 1 < b) (prime : q.Prime) (coprime : b.Coprime q)
-    (largest : ∀ p ∈ b.primeFactors, p < q) (repeatPower : 2 ≤ e)
-    (odd : Odd (b*q^e)) (many : 5 < (b*q^e).primeFactors.card)
-    (count : allowed (b*q^e).primeFactors.card)
-    (smallDeficiency : 0 < (b : ℤ) - ∑ d ∈ b.properDivisors, (d : ℤ))
-    (primeEq : (q : ℤ) = 2*(∑ d ∈ b.properDivisors, (d : ℤ))/
-      ((b : ℤ) - ∑ d ∈ b.properDivisors, (d : ℤ))+2)
-    (bound : b*q^e < 10^21)
-    (excessPositive : 0 < (sigma 1 (b*q^e) : ℤ)-2*((b*q^e:ℕ):ℤ))
-    (noSubset : ¬∃ S⊆b.divisors,∑ d∈S,(d:ℤ)=(sigma 1 (b*q^e):ℤ)-2*((b*q^e:ℕ):ℤ))
-    (excessSmall : (sigma 1 (b*q^e) : ℤ)-2*((b*q^e:ℕ):ℤ) < 147) : False := by
-  have bPos : 0 < b := by omega
-  have three : 3 ∣ b := (Nat.prime_three.dvd_iff_one_le_factorization bPos.ne').mpr (by omega)
-  obtain ⟨ys,coords,slotsLo,fits,_⟩ := noFiveBase three noFive prime largest repeatPower odd many
-  have numCoordinates : number (primeCoordinates b) = b := primeCoordinates_prod bPos.ne'
-  have num : 3^v*number ys=b := by
-    simpa only [coords,number_cons,value] using numCoordinates
-  have cardinal : (b*q^e).primeFactors.card = b.primeFactors.card+1 := by
-    rw [Nat.primeFactors_mul bPos.ne' (pow_ne_zero _ prime.ne_zero),
-      Nat.primeFactors_prime_pow (by omega : e≠0) prime,Finset.union_singleton]
-    exact Finset.card_insert_of_notMem fun mem => (Nat.lt_irrefl _) (largest q mem)
-  have exactCount : (b*q^e).primeFactors.card=ys.length+2 := by
-    have baseCard := primeCoordinates_length b
-    rw [coords,List.length_cons] at baseCard
-    omega
-  have allowedHere : allowed (ys.length+2) := exactCount ▸ count
-  have slotsHi : ys.length ≤ 11 := by
-    by_contra! above
-    have right := minimum_le fits (last_repeated ys repeatPower)
-    simp only [List.length_append,List.length_singleton,totalNumber] at right
-    have minTail := (minimum_mono_length (p:=7) (by decide)) (show 13≤ys.length+1 by omega)
-    have huge : 10^21≤3^3*minimum 7 13 := by decide +kernel
-    have scale := Nat.pow_le_pow_right (by decide : 0 < 3) lower
-    have final : 3^3*minimum 7 13≤b*q^e := by
-      calc
-        _ ≤ 3^v*(number ys*q^e) := Nat.mul_le_mul scale (minTail.trans right)
-        _ = _ := by rw [← Nat.mul_assoc, num]
-    exact bound.not_ge (huge.trans final)
-  have isCoordinates : PrimeCoordinates (primeCoordinates b) :=
-    ⟨fun _ mem => (primeCoordinates_prime_pos mem).1, primeCoordinates_pairwise b⟩
-  have sumB : divisorSum (primeCoordinates b) = sigma 1 b := by
-    rw [divisorSum_eq isCoordinates,numCoordinates,sigma_one_apply]
-  rw [coords,divisorSum,List.map_cons,List.prod_cons] at sumB
-  change powerSum 3 (b.factorization 3)*divisorSum ys = _ at sumB
-  rw [value] at sumB
-  have sumMul : sigma 1 (b*q^e) = sigma 1 b*OddWeirdSevenCertificateTerminal.powerSum q e := by
-    rw [isMultiplicative_sigma.map_mul_of_coprime (coprime.pow_right _),sigma_one_apply_prime_pow prime,
-      samePowerSum,powerSum_eq_sum]
-  have partNat : sigma 1 b = (∑ d ∈ b.properDivisors,d)+b := by
-    rw [sigma_one_apply,Nat.sum_divisors_eq_sum_properDivisors_add_self]
-  have part := congrArg (fun x : ℕ => (x:ℤ)) partNat
-  push_cast at part
-  have candidate : Candidate b (sigma 1 b) q e := by
-    refine ⟨?_,?_,?_,?_,bound,?_,?_⟩
-    · rintro ⟨S,sub,total⟩
-      apply noSubset
-      refine ⟨S,sub,?_⟩
-      have order : 2*(b*q^e) ≤ sigma 1 (b*q^e) := by
-        exact_mod_cast (show 2*((b*q^e:ℕ):ℤ)≤(sigma 1 (b*q^e):ℤ) by omega)
-      rw [← Nat.cast_sum,total,← sumMul,Int.ofNat_sub order]
-      push_cast <;> rfl
-    · omega
-    · exact_mod_cast (show (sigma 1 b : ℤ) < 2*(b:ℤ) by linarith)
-    · convert primeEq using 2 <;> congr 1 <;> linarith
-    · exact_mod_cast (show 2*((b*q^e:ℕ):ℤ) < ((sigma 1 b*OddWeirdSevenCertificateTerminal.powerSum q e:ℕ):ℤ)
-        by rw [← sumMul]; linarith)
-    · exact_mod_cast (show ((sigma 1 b*OddWeirdSevenCertificateTerminal.powerSum q e:ℕ):ℤ) < 2*((b*q^e:ℕ):ℤ)+147
-        by rw [← sumMul]; linarith)
-  apply branches _ slotsLo slotsHi allowedHere ys rfl q e repeatPower fits
-  simpa only [num,sumB] using candidate
-
-end OddWeirdSevenCertificateArithmetic
-
-namespace OddWeirdSevenCertificateArithmetic
-open OddWeirdSevenCertificateCoordinates
 private def readPositive : ℕ → ℕ → ℕ × ℕ
   | 0, code => (1, code)
   | fuel+1, code =>
@@ -1720,79 +1098,154 @@ private def s24 : State := .power 2187 3280 11 4 3
 private def z24 : Certificate := (decode 4096 (inflate 10 0xebd5eaf57aed76bb5daeb)).1
 private def s25 : State := .power 2187 3280 11 1 3
 private def z25 : Certificate := (decode 4096 (inflate 18 0xfae756bb5daed759edb6d9759e9bcf67b3d8f4cb)).1
-private def s26 : State := .scan 2187 3280 7 4
 private def z26 : Certificate := (decode 4096 (inflate 13 0xd7e2fd5a3f560fd5a7e58be99e95)).1
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-private theorem allRoots : s26.Closed := by
+private theorem allRoots : Search (3^7) (powerSum 3 7) 7 4 := by
   have h0 :=
-    checkCertificate_sound z0 s0 [] True.intro (by decide +kernel)
+    checkCertificate_sound z0 s0 [] ⟨⟩ (by decide +kernel)
   have h1 :=
-    checkCertificate_sound z1 s1 [] True.intro (by decide +kernel)
+    checkCertificate_sound z1 s1 [] ⟨⟩ (by decide +kernel)
   have h2 :=
-    checkCertificate_sound z2 s2 [] True.intro (by decide +kernel)
+    checkCertificate_sound z2 s2 [] ⟨⟩ (by decide +kernel)
   have h3 :=
-    checkCertificate_sound z3 s3 [] True.intro (by decide +kernel)
+    checkCertificate_sound z3 s3 [] ⟨⟩ (by decide +kernel)
   have h4 :=
-    checkCertificate_sound z4 s4 [] True.intro (by decide +kernel)
+    checkCertificate_sound z4 s4 [] ⟨⟩ (by decide +kernel)
   have h5 :=
-    checkCertificate_sound z5 s5 [s4,s3,s0,s1,s2] ⟨h4,⟨h3,⟨h0,⟨h1,⟨h2,True.intro⟩⟩⟩⟩⟩ (by decide +kernel)
+    checkCertificate_sound z5 s5 [s4,s3,s0,s1,s2] ⟨h4,h3,h0,h1,h2,⟨⟩⟩ (by decide +kernel)
   have h6 :=
-    checkCertificate_sound z6 s6 [] True.intro (by decide +kernel)
+    checkCertificate_sound z6 s6 [] ⟨⟩ (by decide +kernel)
   have h7 :=
-    checkCertificate_sound z7 s7 [s6] ⟨h6,True.intro⟩ (by decide +kernel)
+    checkCertificate_sound z7 s7 [s6] ⟨h6,⟨⟩⟩ (by decide +kernel)
   have h8 :=
-    checkCertificate_sound z8 s8 [] True.intro (by decide +kernel)
+    checkCertificate_sound z8 s8 [] ⟨⟩ (by decide +kernel)
   have h9 :=
-    checkCertificate_sound z9 s9 [s8] ⟨h8,True.intro⟩ (by decide +kernel)
+    checkCertificate_sound z9 s9 [s8] ⟨h8,⟨⟩⟩ (by decide +kernel)
   have h10 :=
-    checkCertificate_sound z10 s10 [] True.intro (by decide +kernel)
+    checkCertificate_sound z10 s10 [] ⟨⟩ (by decide +kernel)
   have h11 :=
-    checkCertificate_sound z11 s11 [] True.intro (by decide +kernel)
+    checkCertificate_sound z11 s11 [] ⟨⟩ (by decide +kernel)
   have h12 :=
-    checkCertificate_sound z12 s12 [] True.intro (by decide +kernel)
+    checkCertificate_sound z12 s12 [] ⟨⟩ (by decide +kernel)
   have h13 :=
-    checkCertificate_sound z13 s13 [] True.intro (by decide +kernel)
+    checkCertificate_sound z13 s13 [] ⟨⟩ (by decide +kernel)
   have h14 :=
-    checkCertificate_sound z14 s14 [s13,s12,s10,s11,s9] ⟨h13,⟨h12,⟨h10,⟨h11,⟨h9,True.intro⟩⟩⟩⟩⟩ (by decide +kernel)
+    checkCertificate_sound z14 s14 [s13,s12,s10,s11,s9] ⟨h13,h12,h10,h11,h9,⟨⟩⟩ (by decide +kernel)
   have h15 :=
-    checkCertificate_sound z15 s15 [] True.intro (by decide +kernel)
+    checkCertificate_sound z15 s15 [] ⟨⟩ (by decide +kernel)
   have h16 :=
-    checkCertificate_sound z16 s16 [] True.intro (by decide +kernel)
+    checkCertificate_sound z16 s16 [] ⟨⟩ (by decide +kernel)
   have h17 :=
-    checkCertificate_sound z17 s17 [] True.intro (by decide +kernel)
+    checkCertificate_sound z17 s17 [] ⟨⟩ (by decide +kernel)
   have h18 :=
-    checkCertificate_sound z18 s18 [s17,s16,s15] ⟨h17,⟨h16,⟨h15,True.intro⟩⟩⟩ (by decide +kernel)
+    checkCertificate_sound z18 s18 [s17,s16,s15] ⟨h17,h16,h15,⟨⟩⟩ (by decide +kernel)
   have h19 :=
-    checkCertificate_sound z19 s19 [] True.intro (by decide +kernel)
+    checkCertificate_sound z19 s19 [] ⟨⟩ (by decide +kernel)
   have h20 :=
-    checkCertificate_sound z20 s20 [] True.intro (by decide +kernel)
+    checkCertificate_sound z20 s20 [] ⟨⟩ (by decide +kernel)
   have h21 :=
-    checkCertificate_sound z21 s21 [] True.intro (by decide +kernel)
+    checkCertificate_sound z21 s21 [] ⟨⟩ (by decide +kernel)
   have h22 :=
-    checkCertificate_sound z22 s22 [] True.intro (by decide +kernel)
+    checkCertificate_sound z22 s22 [] ⟨⟩ (by decide +kernel)
   have h23 :=
-    checkCertificate_sound z23 s23 [s20,s21,s22] ⟨h20,⟨h21,⟨h22,True.intro⟩⟩⟩ (by decide +kernel)
+    checkCertificate_sound z23 s23 [s20,s21,s22] ⟨h20,h21,h22,⟨⟩⟩ (by decide +kernel)
   have h24 :=
-    checkCertificate_sound z24 s24 [] True.intro (by decide +kernel)
+    checkCertificate_sound z24 s24 [] ⟨⟩ (by decide +kernel)
   have h25 :=
-    checkCertificate_sound z25 s25 [s24] ⟨h24,True.intro⟩ (by decide +kernel)
-  have h26 :=
-    checkCertificate_sound z26 s26 [s25,s5,s7,s14,s18,s19,s23] ⟨h25,⟨h5,⟨h7,⟨h14,⟨h18,⟨h19,⟨h23,True.intro⟩⟩⟩⟩⟩⟩⟩ (by decide +kernel)
-  exact h26
+    checkCertificate_sound z25 s25 [s24] ⟨h24,⟨⟩⟩ (by decide +kernel)
+  exact checkCertificate_sound z26 (.scan 2187 3280 7 4) [s25,s5,s7,s14,s18,s19,s23] ⟨h25,h5,h7,h14,h18,h19,h23,⟨⟩⟩ (by decide +kernel)
 
-private theorem close0 : (State.scan 2187 3280 7 4).Closed := allRoots
-private theorem allBranches (r : ℕ) (lo : 4≤r) (hi : r≤11) (count : (fun n => n=6) (r+2)) :
-    Search (3^7) (powerSum 3 7) 7 r := by
-  interval_cases r <;> first | exact close0 | omega
-
-end OddWeirdSevenCertificateArithmetic
-
-theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1_H2_R1_H3_R2_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1.H1 := by
+open ArithmeticFunction in
+private theorem main : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1_H2_R1_H3_R2_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1.H1 := by
   intro b q j value noFive base prime coprime largest
   dsimp only
-  intro bound odd many count deficiency primeEq positive small noSubset
-  exact OddWeirdSevenCertificateArithmetic.prefixTinyImpossible (allowed:=fun n => n=6)
-    OddWeirdSevenCertificateArithmetic.allBranches value (by decide) noFive base prime coprime largest (by omega) odd many count
-    deficiency primeEq bound positive noSubset small
+  intro bound odd _ count deficiency primeEq positive small noSubset
+  have bPos : 0 < b := by omega
+  have three : 3 ∣ b := (Nat.prime_three.dvd_iff_one_le_factorization bPos.ne').mpr (by omega)
+  have oddB : Odd b := odd.of_dvd_nat (dvd_mul_right _ _)
+  have oddQ : Odd q := odd.of_dvd_nat ((dvd_pow_self _ (by omega)).trans (dvd_mul_left _ _))
+  obtain ⟨ys,coords,minimum⟩ := primeCoordinates_three oddB three
+  have cardinal : (b*q^(j+2)).primeFactors.card = b.primeFactors.card+1 := by
+    rw [Nat.primeFactors_mul oddB.pos.ne' (pow_ne_zero _ prime.ne_zero),
+      Nat.primeFactors_prime_pow (by omega : j+2 ≠ 0) prime, Finset.union_singleton]
+    exact Finset.card_insert_of_notMem fun mem => (Nat.lt_irrefl _) (largest q mem)
+  have baseCard := primeCoordinates_length b
+  rw [coords,List.length_cons] at baseCard
+  have slotsLo : ys.length = 4 := by omega
+  have inBase (x : ℕ×ℕ) (mem : x∈ys) : x∈primeCoordinates b := by rw [coords]; simp [mem]
+  have lower x (mem : x∈ys) : 7≤x.1 := by
+    have five := minimum x mem
+    have xOdd := primeCoordinates_odd oddB (inBase x mem)
+    have neq : x.1 ≠ 5 := by
+      intro eq
+      have divides := (Nat.mem_primeFactors.mp (mem_primeCoordinates.mp (inBase x mem)).1).2.1
+      exact noFive (by simpa only [eq] using divides)
+    obtain ⟨k,hk⟩ := xOdd
+    omega
+  have qLarge : 7≤q := by
+    cases ys with
+    | nil => simp at slotsLo
+    | cons x ys =>
+      have mem := inBase x (by simp)
+      have below := largest x.1 (mem_primeCoordinates.mp mem).1
+      exact (lower x (by simp)).trans below.le
+  have sorted := primeCoordinates_pairwise b
+  rw [coords] at sorted
+  have suffixOrder : (ys++[(q,j+2)]).Pairwise (fun a z => a.1<z.1) := by
+    refine List.pairwise_append.mpr ⟨(List.pairwise_cons.mp sorted).2,by simp,?_⟩
+    intro x hx y hy
+    rw [List.mem_singleton.mp hy]
+    exact largest x.1 (mem_primeCoordinates.mp (inBase x hx)).1
+  have factors (x : ℕ×ℕ) (mem : x∈ys++[(q,j+2)]) : x.1.Prime ∧ Odd x.1 ∧ 0<x.2 := by
+    rcases List.mem_append.mp mem with left | right
+    · have h := inBase x left
+      exact ⟨(primeCoordinates_prime_pos h).1,primeCoordinates_odd oddB h,(primeCoordinates_prime_pos h).2⟩
+    · rw [List.mem_singleton.mp right]
+      exact ⟨prime,oddQ,by omega⟩
+  have fit : TailFits 7 (ys++[(q,j+2)]) := by
+    refine tailFits_of_sorted (by decide) (fun x mem => ?_) factors suffixOrder
+    rcases List.mem_append.mp mem with left | right
+    · exact lower x left
+    · simpa only [List.mem_singleton.mp right] using qLarge
+  have numCoordinates : number (primeCoordinates b) = b := primeCoordinates_prod bPos.ne'
+  have num : 3^7*number ys=b := by
+    simpa only [coords,number_cons,value] using numCoordinates
+  have isCoordinates : PrimeCoordinates (primeCoordinates b) :=
+    ⟨fun _ mem => (primeCoordinates_prime_pos mem).1, primeCoordinates_pairwise b⟩
+  have sumB : divisorSum (primeCoordinates b) = sigma 1 b := by
+    rw [divisorSum_eq isCoordinates,numCoordinates,sigma_one_apply]
+  rw [coords,divisorSum,List.map_cons,List.prod_cons] at sumB
+  change powerSum 3 (b.factorization 3)*divisorSum ys = _ at sumB
+  rw [value] at sumB
+  have sumMul : sigma 1 (b*q^(j+2)) = sigma 1 b*powerSum q (j+2) := by
+    rw [isMultiplicative_sigma.map_mul_of_coprime (coprime.pow_right _),sigma_one_apply_prime_pow prime,
+      powerSum_eq_sum]
+  have partNat : sigma 1 b = (∑ d ∈ b.properDivisors,d)+b := by
+    rw [sigma_one_apply,Nat.sum_divisors_eq_sum_properDivisors_add_self]
+  have part := congrArg (fun x : ℕ => (x:ℤ)) partNat
+  push_cast at part
+  have candidate : Candidate b (sigma 1 b) q (j+2) := by
+    refine ⟨?_,?_,?_,?_,bound,?_,?_⟩
+    · rintro ⟨S,sub,total⟩
+      apply noSubset
+      refine ⟨S,sub,?_⟩
+      have order : 2*(b*q^(j+2)) ≤ sigma 1 (b*q^(j+2)) := by
+        exact_mod_cast (show 2*((b*q^(j+2):ℕ):ℤ)≤(sigma 1 (b*q^(j+2)):ℤ) by omega)
+      rw [← Nat.cast_sum,total,← sumMul,Int.ofNat_sub order]
+      push_cast <;> rfl
+    · omega
+    · exact_mod_cast (show (sigma 1 b : ℤ) < 2*(b:ℤ) by linarith)
+    · convert primeEq using 2 <;> congr 1 <;> linarith
+    · exact_mod_cast (show 2*((b*q^(j+2):ℕ):ℤ) < ((sigma 1 b*powerSum q (j+2):ℕ):ℤ)
+        by rw [← sumMul]; linarith)
+    · exact_mod_cast (show ((sigma 1 b*powerSum q (j+2):ℕ):ℤ) < 2*((b*q^(j+2):ℕ):ℤ)+147
+        by rw [← sumMul]; linarith)
+  apply allRoots ys slotsLo q (j+2) (by omega) fit
+  rwa [num,sumB]
+
+end OddWeirdSevenCertificate
+
+theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R1_H2_R1_H2_R1_H2_R1_H3_R2_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1.H1 := by
+  exact OddWeirdSevenCertificate.main
