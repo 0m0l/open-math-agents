@@ -147,7 +147,7 @@ jobs:
       - name: GitHub read retries and gone-PR detection
         run: bash tests/test_gh_get.sh && bash tests/test_merger_gone.sh
       - name: Trusted review queue
-        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh && bash tests/test_merger_same_file.sh
+        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh && bash tests/test_merger_same_file.sh && python3 -I tests/test_merger_oldest_first.py
       - name: Review worker watchdog and process cleanup
         timeout-minutes: 5
         run: bash tests/test_verdict_prepath.sh

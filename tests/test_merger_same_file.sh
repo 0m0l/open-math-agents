@@ -10,7 +10,8 @@ trap 'kill $live 2>/dev/null || :; rm -rf "$D"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 O="$D/merger-order.x"; R="$D/review-rows"; W="$D/writer-turns"
 head=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-reset() { kill $live 2>/dev/null || :; wait 2>/dev/null || :; live=""; rm -rf "$D"/*; mkdir -p "$O" "$R" "$D/spool" "$D/done"; }
+reset() { kill $live 2>/dev/null || :; wait 2>/dev/null || :; live=""; rm -rf "$D"/*; mkdir -p "$O" "$R" "$D/spool" "$D/done" "$D/base/.github"
+  echo off > "$D/base/.github/merger-keep-turn"; }   # (on, a turn has its own limit: tests/test_merger_oldest_first.sh)
 row() { printf '%s\t%s\t1\tlink\twhen\tsuccess\tcheck-proof #%s\n' "$1" "$head" "$1" > "$R/$1.1"; touch "$D/done/$1.1"; }
 review() {  # $1 ticket, $2 pull request, $3 file ("": not known yet): a review running in a slot
   local lease; printf -v lease '%s/%012d.lock' "$O" "$1"
