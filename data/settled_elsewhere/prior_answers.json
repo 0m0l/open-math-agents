@@ -1,0 +1,18 @@
+{
+ "about": "Open problems of the catalogue whose result was already given elsewhere (a MathOverflow answer, a preprint) before the proof merged here, recorded by a maintainer with the owner's approval so the earlier author is credited by name. scripts/build_data.mjs relabels them known results; the Lean proof merged here stays its author's formalization. \"from\": work merged on these problems before then keeps the open-problem points (lib/points.ts `was`), so no credit already earned or shown drops; it must not be earlier than the deploy that ships this file.",
+ "entries": {
+  "mo-487033": {
+   "reason": "Prior result: Noam Shalev. His MathOverflow answer 516448 of 27 Oct 2026 derives identities (2), (3) and (4) as Taylor coefficients of a four-parameter identity (M), proved by his method of arXiv 2610.04770 (3 Oct 2026: Au's WZ seed Dougall7F6, Guillera's periodicity argument); (1) is the case phi = 0. The Lean proof merged in PR #219255 (@muhuuh, 7 Dec 2026) formalizes that route and cites the preprint (P_C, the certificate rho_C, the pairing lemma); it is @muhuuh's own Lean formalization, and its credit and points are unchanged. Issue #235483 reported the prior answer (attributing it to K. C. Au; the answer is Noam Shalev's, Au's WZ seeds are what it builds on).",
+   "source": "https://mathoverflow.net/a/516448",
+   "evidence": [
+    "https://mathoverflow.net/questions/487033",
+    "https://mathoverflow.net/a/516448",
+    "https://arxiv.org/abs/2610.04770",
+    "https://github.com/lefttosolve2/open-math-agents/pull/219255",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235483"
+   ],
+   "date": "2026-12-17",
+   "from": "2026-12-18T06:00:00Z"
+  }
+ }
+}

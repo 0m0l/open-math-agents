@@ -34,22 +34,11 @@ private def edge (outer : Bool) (s a z A Z : Bits) (x : Fin 19) : Bool :=
     decide (advance s a z A Z 2 d₂ = d)
 private def noBits : Bits := (false, false, false)
 
+private def mask (b : Bits) : ℕ := b.1.toNat + 2 * b.2.1.toNat + 4 * b.2.2.toNat
+
+/-- Nine-bit encodings of the live sign and borrow states. -/
 private def live (s a z : Bits) : Bool :=
-  [((false, false, true), (true, true, true), (false, true, true)),
-   ((false, false, true), (true, true, true), (true, false, false)),
-   ((false, true, false), (true, true, true), (false, false, true)),
-   ((false, true, false), (true, true, true), (true, true, false)),
-   ((false, true, true), (false, true, true), (true, true, false)),
-   ((false, true, true), (true, false, true), (true, false, false)),
-   ((false, true, true), (true, true, true), (false, true, false)),
-   ((true, false, false), (true, true, true), (false, true, false)),
-   ((true, false, false), (true, true, true), (true, false, true)),
-   ((true, false, true), (true, false, true), (false, true, true)),
-   ((true, false, true), (true, true, false), (false, true, false)),
-   ((true, false, true), (true, true, true), (false, false, true)),
-   ((true, true, false), (false, true, true), (false, false, true)),
-   ((true, true, false), (true, true, false), (true, false, true)),
-   ((true, true, false), (true, true, true), (true, false, false))].contains (s,a,z)
+  [444, 124, 314, 250, 246, 110, 190, 185, 377, 429, 157, 317, 307, 347, 123].contains (mask s + 8 * mask a + 64 * mask z)
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
@@ -185,32 +174,24 @@ private theorem pack_at (b : Bits) : pack (atBit b) = b := by
 private theorem equal_bits {a z : Bits} (h : ∀ i, atBit a i = atBit z i) : a = z := by
   rw [← pack_at a, ← pack_at z]; congr 1; funext i; exact h i
 
-private theorem center_nil (s a z : Bits) (h : Eqns [] s a z) : a = z := by
+private theorem center (l : List Col) (s a z : Bits) (h : Eqns l s a z)
+    (pal : l.reverse = l) : a = z := by
   apply equal_bits
   intro i
   have eq := h i
-  cases ha : atBit a i <;> cases hz : atBit z i <;> simp_all [val, weight, signed, bit]
-
-private theorem center_one (x : Col) (s a z : Bits) (h : Eqns [x] s a z) : a = z := by
-  apply equal_bits
-  intro i
-  have eq := h i
-  have hv := scalar_bounds x (i+1)
-  have v : val [x] (i+1) = scalar x (i+1) := by simp [val,scalar]
-  simp only [List.reverse_singleton, sub_self] at eq
-  have : signed (atBit s i) 0 = 0 := by simp [signed]
-  rw [this,v] at eq
-  have w : weight [x] = 10 := by rfl
-  rw [w] at eq
-  cases ha : atBit a i <;> cases hz : atBit z i <;> simp_all [bit]
+  have hb := val_bounds l (i+1)
+  have hp := weight_pos l
+  rw [pal, sub_self] at eq
+  cases ha : atBit a i <;> cases hz : atBit z i <;>
+    simp_all [signed, bit] <;> omega
 
 private theorem no_middle (l : List Col) (s a z : Bits) (eqn : Eqns l s a z)
     (reachable : live s a z = true) : False := by
   induction l using List.bidirectionalRecOn generalizing a z with
   | H0 =>
-    rw [center_nil s a z eqn, centerTable] at reachable; contradiction
+    rw [center [] s a z eqn rfl, centerTable] at reachable; contradiction
   | H1 x =>
-    rw [center_one x s a z eqn, centerTable] at reachable; contradiction
+    rw [center [x] s a z eqn rfl, centerTable] at reachable; contradiction
   | Hn lo l hi ih =>
     obtain ⟨A,Z,x,h,e⟩ := peel lo hi l s a z false eqn (fun i => (scalar_bounds hi i).1)
     exact ih A Z h (closeTable s a z reachable A Z x e)

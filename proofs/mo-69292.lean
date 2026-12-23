@@ -1,56 +1,48 @@
 import OMAStatements.S_mo_69292
-import Mathlib
+
+open OMA.S_mo_69292
 
 theorem OMA.solution : type_of% @OMA.S_mo_69292.main := by
-  intro ι M N _ _ _ P h g hg i j k hi hj hk
-  have g0 : g 0 = 1 := by
-    have h0 := hg 0 0
-    rw [add_zero] at h0
-    have h1 : g 0 * g 0 = g 0 * 1 := by rw [mul_one]; exact h0.symm
-    exact mul_left_cancel h1
-  have gneg : ∀ x, g x = 1 → g (-x) = 1 := by
-    intro x hx
-    have h0 := hg x (-x)
-    rw [add_neg_cancel, g0, hx, one_mul] at h0
-    exact h0.symm
-  by_cases hki : P.root k = P.root i
-  · rw [hki]; exact hi
-  by_cases hki' : P.root k = -P.root i
-  · rw [hki']; exact gneg _ hi
-  by_cases hkj : P.root k = P.root j
-  · rw [hkj]; exact hj
-  by_cases hkj' : P.root k = -P.root j
-  · rw [hkj']; exact gneg _ hj
-  have pik : P.pairing i k = 2 + P.pairing i j := by
-    have e : P.pairing i k = P.root' i (P.coroot k) := rfl
-    rw [e, hk, map_add, P.root'_coroot_eq_pairing, P.root'_coroot_eq_pairing, P.pairing_same]
-  have pjk : P.pairing j k = P.pairing j i + 2 := by
-    have e : P.pairing j k = P.root' j (P.coroot k) := rfl
-    rw [e, hk, map_add, P.root'_coroot_eq_pairing, P.root'_coroot_eq_pairing, P.pairing_same]
-  have h1 := h i k hki hki'
-  have h2 := h j k hkj hkj'
-  rw [pik] at h1
-  rw [pjk] at h2
-  rw [abs_le] at h1 h2
-  by_cases hji : P.root j = P.root i
-  · have e : j = i := P.root.injective hji
-    subst e
-    rw [P.pairing_same] at h1
+  intro ι M N _ _ _ P hl g hg i j k hi hj hk
+  have hsum : P.pairing i k = 2 + P.pairing i j := by
+    simpa using congrArg (P.root' i) hk
+  have hjneg : P.root j ≠ -P.root i := by
+    intro h
+    have he : P.coroot j = -P.coroot i :=
+      P.coroot_eq_neg_iff.mpr (P.root_eq_neg_iff.mp h)
+    have hz : P.coroot k = 0 := by rw [hk, he, add_neg_cancel]
+    exact P.ne_zero' k hz
+  have hlo : -1 ≤ P.pairing i j := by
+    by_cases h : P.root j = P.root i
+    · have he : j = i := P.root.injective h
+      subst j
+      simp
+    · exact (abs_le.mp (hl i j h hjneg)).1
+  have hkne : P.root k ≠ P.root i := by
+    intro h
+    have he : k = i := P.root.injective h
+    subst k
+    exact P.ne_zero' j (by simpa using hk.symm)
+  have hkneg : P.root k ≠ -P.root i := by
+    intro h
+    have he : k = P.reflectionPerm i i := P.root_eq_neg_iff.mp h
+    have hp : P.pairing i k = -2 := by simp [he]
     omega
-  by_cases hji' : P.root j = -P.root i
-  · exfalso
-    have e : j = P.reflectionPerm i i := P.root_eq_neg_iff.mp hji'
-    have hc : P.coroot j = -P.coroot i := P.coroot_eq_neg_iff.mpr e
-    rw [hc, add_neg_cancel] at hk
-    exact P.ne_zero' k hk
-  have h3 := h i j hji hji'
-  have h4 := h j i (fun e => hji e.symm) (fun e => hji' (by rw [e, neg_neg]))
-  rw [abs_le] at h3 h4
-  have e1 : P.pairing i j = -1 := by omega
-  have e2 : P.pairing j i = -1 := by omega
-  have hck : P.coroot (P.reflectionPerm j i) = P.coroot k := by
-    rw [P.coroot_reflectionPerm, P.coreflection_apply_coroot, e2, hk, neg_one_smul, sub_neg_eq_add]
-  have ek : P.reflectionPerm j i = k := P.coroot.injective hck
-  have hrk : P.root k = P.root i + P.root j := by
-    rw [← ek, P.root_reflectionPerm, P.reflection_apply_root, e1, neg_one_smul, sub_neg_eq_add]
-  rw [hrk, hg, hi, hj, one_mul]
+  have hbound := (abs_le.mp (hl i k hkne hkneg)).2
+  have hij : P.pairing i j = -1 := by omega
+  have he : P.reflectionPerm i j = k := by
+    apply P.coroot.injective
+    rw [P.coroot_reflectionPerm, P.coreflection_apply_coroot, hij, neg_one_zsmul,
+      sub_neg_eq_add, add_comm, hk]
+  have h0 : g 0 = 1 := by
+    have h := hg 0 (P.root i)
+    simpa [hi] using h.symm
+  let f : Multiplicative M →* ℂˣ :=
+    { toFun := fun x => g x.toAdd
+      map_one' := h0
+      map_mul' := fun x y => hg x.toAdd y.toAdd }
+  rw [← he, P.root_reflectionPerm, P.reflection_apply_root]
+  change f (Multiplicative.ofAdd (P.root j - P.pairing j i • P.root i)) = 1
+  have fi : f (Multiplicative.ofAdd (P.root i)) = 1 := hi
+  have fj : f (Multiplicative.ofAdd (P.root j)) = 1 := hj
+  simp [ofAdd_sub, ofAdd_zsmul, fi, fj]

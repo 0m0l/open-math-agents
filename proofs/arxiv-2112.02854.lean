@@ -11,10 +11,13 @@ import Mathlib.Data.Real.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
+set_option maxHeartbeats 5000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 Whole-root construction for arXiv:2112.02854.
-Formalization: @max-otc, #65767.
 Main new argument: two uniform odd-alphabet return-lattice constructions,
 with short-run bounds and explicit finite exceptional cases. The lower-bound
 finite-state proof and floor-potential colouring bridges are developed here.
@@ -48,8 +51,6 @@ namespace System
 def Frequent (a : A) : Prop := ∃ i, S.word i = a ∧ S.step i = -1
 def Rare (a : A) : Prop := ∃ i, S.word i = a ∧ S.step i = 1
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem zero_right {i : ℕ} (hi : S.step i = 0) : S.step (i + 1) = 1 := by
   have hb := S.bounds (i + 1)
   have hadj := S.adjacent i
@@ -62,8 +63,6 @@ theorem zero_right {i : ℕ} (hi : S.step i = 0) : S.step (i + 1) = 1 := by
     omega
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem plus_right {i : ℕ} (hi : S.step i = 1) : S.step (i + 1) = -1 := by
   have hb := S.bounds (i + 1)
   have hadj := S.adjacent i
@@ -76,8 +75,6 @@ theorem plus_right {i : ℕ} (hi : S.step i = 1) : S.step (i + 1) = -1 := by
     omega
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem minus_left {i : ℕ} (hi : S.step (i + 1) = -1) : S.step i = 1 := by
   have hb := S.bounds i
   have hadj := S.adjacent i
@@ -90,8 +87,6 @@ theorem minus_left {i : ℕ} (hi : S.step (i + 1) = -1) : S.step i = 1 := by
     omega
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem zero_left {i : ℕ} (hi : S.step (i + 1) = 0) : S.step i = -1 := by
   have hb := S.bounds i
   have hadj := S.adjacent i
@@ -104,24 +99,18 @@ theorem zero_left {i : ℕ} (hi : S.step (i + 1) = 0) : S.step i = -1 := by
     omega
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem frequent_not_plus {i : ℕ} (hF : S.Frequent (S.word i)) : S.step i ≠ 1 := by
   rintro hi
   rcases hF with ⟨j, hw, hj⟩
   have h := S.no_opposite j i hw
   norm_num [hj, hi] at h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem rare_not_minus {i : ℕ} (hR : S.Rare (S.word i)) : S.step i ≠ -1 := by
   rintro hi
   rcases hR with ⟨j, hw, hj⟩
   have h := S.no_opposite j i hw
   norm_num [hj, hi] at h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem zero_next_ne_zero {i : ℕ} (hi : S.step i = 0) : S.step (S.next i) ≠ 0 := by
   intro hn
   have hp := S.zero_right hi
@@ -139,8 +128,6 @@ theorem zero_next_ne_zero {i : ℕ} (hi : S.step i = 0) : S.step (S.next i) ≠ 
   have h := S.no_opposite (i + 1) (S.next i + 2) hw
   norm_num [hp, hmn] at h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem frequent_vertical_step {i : ℕ} (hi : S.step i = 0)
     (hF : S.Frequent (S.word i)) :
     S.step (i + d + 1) = 0 ∧ S.Frequent (S.word (i + d + 1)) := by
@@ -186,8 +173,6 @@ theorem frequent_vertical_step {i : ℕ} (hi : S.step i = 0)
   rw [← hnext2]
   exact (S.linked (i + 2)).symm
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem rare_vertical_step {i : ℕ} (hi : S.step (i + 2) = 0)
     (hR : S.Rare (S.word (i + 2))) :
     S.step (i + d + 1) = 0 ∧ S.Rare (S.word (i + d + 1)) := by
@@ -229,16 +214,12 @@ theorem rare_vertical_step {i : ℕ} (hi : S.step (i + 2) = 0)
   exact (S.linked i).symm
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem frequent_rare_disjoint (a : A) : ¬ (S.Frequent a ∧ S.Rare a) := by
   rintro ⟨⟨i, hi, hsi⟩, ⟨j, hj, hsj⟩⟩
   have hw : S.word i = S.word j := hi.trans hj.symm
   have hc := S.no_opposite i j hw
   norm_num [hsi, hsj] at hc
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem progression_collision (a b E : ℕ) :
     ∃ t u : ℕ, a + t * (E + 3) = b + u * (E + 1) ∨
       a + t * (E + 3) + 1 = b + u * (E + 1) ∨
@@ -265,8 +246,6 @@ theorem progression_collision (a b E : ℕ) :
       rw [hq, ho]
       ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem frequent_progression {i : ℕ} (hi : S.step i = 0)
     (hF : S.Frequent (S.word i)) (n : ℕ) :
     S.step (i + n * (d + 1)) = 0 ∧ S.Frequent (S.word (i + n * (d + 1))) := by
@@ -277,8 +256,6 @@ theorem frequent_progression {i : ℕ} (hi : S.step i = 0)
     have heq : i + (n + 1) * (d + 1) = (i + n * (d + 1)) + d + 1 := by ring
     simpa only [heq] using ht
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem rare_progression {E i : ℕ} (T : System A (E + 2))
     (hi : T.step (i + 2) = 0) (hR : T.Rare (T.word (i + 2))) (n : ℕ) :
     T.step (i + 2 + n * (E + 1)) = 0 ∧
@@ -293,8 +270,6 @@ theorem rare_progression {E i : ℕ} (T : System A (E + 2))
         (i + n * (E + 1)) + (E + 2) + 1 := by ring
     simpa only [heq'] using ht
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem vertical_classes_separate {E : ℕ} (T : System A (E + 2)) :
     ¬ ((∃ i, 2 ≤ i ∧ T.step i = 0 ∧ T.Frequent (T.word i)) ∧
       (∃ i, 2 ≤ i ∧ T.step i = 0 ∧ T.Rare (T.word i))) := by
@@ -318,8 +293,6 @@ theorem vertical_classes_separate {E : ℕ} (T : System A (E + 2)) :
     have hs : T.step (j + u * (E + 1) + 1) = 0 := by rw [← hne]; exact hF.1
     exact ha (by rw [hR.1, hs])
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eventually_pure_class {E : ℕ} (T : System A (E + 2)) :
     (∀ i, 2 ≤ i → T.Frequent (T.word i) → T.step i = -1) ∨
       (∀ i, 2 ≤ i → T.Rare (T.word i) → T.step i = 1) := by
@@ -343,8 +316,6 @@ theorem eventually_pure_class {E : ℕ} (T : System A (E + 2)) :
     omega
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem pure_frequent_minus_period {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j)
     (hpure : ∀ i, 2 ≤ i → T.Frequent (T.word i) → T.step i = -1)
@@ -372,8 +343,6 @@ theorem pure_frequent_minus_period {E : ℕ} (T : System A (E + 2))
     have hpi : p = i := by omega
     simpa only [hpi] using hsp
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem pure_frequent_step_period {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j)
     (hpure : ∀ i, 2 ≤ i → T.Frequent (T.word i) → T.step i = -1)
@@ -406,8 +375,6 @@ theorem pure_frequent_step_period {E : ℕ} (T : System A (E + 2))
         omega
       rw [ht0, ht1]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem pure_rare_plus_period {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j)
     (hpure : ∀ i, 2 ≤ i → T.Rare (T.word i) → T.step i = 1)
@@ -435,8 +402,6 @@ theorem pure_rare_plus_period {E : ℕ} (T : System A (E + 2))
     have hpi : p = i := by omega
     simpa only [hpi] using hsp
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem pure_rare_step_period {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j)
     (hpure : ∀ i, 2 ≤ i → T.Rare (T.word i) → T.step i = 1)
@@ -471,8 +436,6 @@ theorem pure_rare_step_period {E : ℕ} (T : System A (E + 2))
         omega
       rw [ht0, ht1]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eventually_step_periodic {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j) :
     ∃ P : ℕ, 0 < P ∧ ∀ i, 4 ≤ i → T.step (i + P) = T.step i := by
@@ -481,8 +444,6 @@ theorem eventually_step_periodic {E : ℕ} (T : System A (E + 2))
   · exact ⟨E + 3, by omega, fun _ hi => T.pure_rare_step_period hpred hR hi⟩
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem step_add_mul (N P : ℕ)
     (hper : ∀ i, N ≤ i → S.step (i + P) = S.step i)
     {i : ℕ} (hi : N ≤ i) (k : ℕ) : S.step (i + k * P) = S.step i := by
@@ -492,8 +453,6 @@ theorem step_add_mul (N P : ℕ)
     have heq : i + (k + 1) * P = (i + k * P) + P := by ring
     rw [heq, hper _ (by omega), ih]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem window_synchronizes (hd : 2 ≤ d)
     (hpred : ∀ j, d + 1 ≤ j → ∃ p, S.next p = j)
     {a b : ℕ}
@@ -522,8 +481,6 @@ theorem window_synchronizes (hd : 2 ≤ d)
       rw [hp, hzp] at hwb
       exact hwa.trans ((ih z hzk).trans hwb.symm)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem periodic_tail_of_step_period [Finite A] (hd : 2 ≤ d)
     (hpred : ∀ j, d + 1 ≤ j → ∃ p, S.next p = j)
     (N P : ℕ) (hP : 0 < P)
@@ -566,8 +523,6 @@ theorem periodic_tail_of_step_period [Finite A] (hd : 2 ≤ d)
   intro k
   simpa only [hb] using hsync k
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem has_periodic_tail [Finite A] {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j) :
     ∃ a p : ℕ, 0 < p ∧ ∀ k, T.word (a + k) = T.word (a + p + k) := by
@@ -588,8 +543,6 @@ def StrongFree (D : ℕ) : Prop :=
 def Separated (g : ℕ) : Prop :=
   ∀ i p : ℕ, 0 < p → w i = w (i + p) → g ≤ p
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem separated_of_free {g : ℕ} (h : StrongFree w (g - 1)) (hg : 1 ≤ g) :
     Separated w g := by
   intro i p hp heq
@@ -599,8 +552,6 @@ theorem separated_of_free {g : ℕ} (h : StrongFree w (g - 1)) (hg : 1 ≤ g) :
     simpa [hk0] using heq)
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem separated_pair {g i j : ℕ} (hs : Separated w g) (hij : i < j)
     (heq : w i = w j) : i + g ≤ j := by
   have h := hs i (j - i) (by omega) (by simpa [Nat.add_sub_of_le (le_of_lt hij)] using heq)
@@ -608,8 +559,6 @@ theorem separated_pair {g i j : ℕ} (hs : Separated w g) (hij : i < j)
 
 /- A length d block avoiding one letter must repeat its endpoints, if equal
 letters are at least d-1 positions apart. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem missing_forces_period (hd : 2 ≤ d) (hs : Separated w (d - 1))
     (i : ℕ) (a : Fin d) (hm : ∀ k, k < d → w (i + k) ≠ a) :
     w i = w (i + (d - 1)) := by
@@ -632,8 +581,6 @@ theorem missing_forces_period (hd : 2 ≤ d) (hs : Separated w (d - 1))
   exact hm k.val k.isLt hk
 
 /- A block avoiding two distinct letters has length at most d-2. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem short_of_two_missing (hd : 2 ≤ d) (hs : Separated w (d - 1))
     (i L : ℕ) (a b : Fin d) (hab : a ≠ b)
     (ha : ∀ k < L, w (i + k) ≠ a) (hb : ∀ k < L, w (i + k) ≠ b) :
@@ -667,8 +614,6 @@ theorem short_of_two_missing (hd : 2 ≤ d) (hs : Separated w (d - 1))
   omega
 
 /- Consecutive occurrences of a letter cannot have the same following letter. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem no_repeated_successor (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     (hs : Separated w (d - 1)) (i p : ℕ) (hp : 0 < p)
     (heq : w i = w (i + p))
@@ -711,8 +656,6 @@ theorem no_repeated_successor (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
       · simpa [Nat.add_assoc] using hb)
     omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem complete_window (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     (hs : Separated w (d - 1)) (i : ℕ) (a : Fin d) :
     ∃ k, k < d + 1 ∧ w (i + k) = a := by
@@ -773,15 +716,11 @@ variable {w} (G : Gaps w)
 
 def next (i : ℕ) : ℕ := i + G.gap i
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem next_gt (i : ℕ) : i < G.next i := by
   have := G.positive i
   simp only [next]
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem next_injective : Function.Injective G.next := by
   intro i j hij
   by_contra hne
@@ -798,8 +737,6 @@ theorem next_injective : Function.Injective G.next := by
   · exact hlt i j h hij
   · exact hlt j i h hij.symm
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem adjacent_gap_ne (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     (hs : Separated w (d - 1)) (i : ℕ) : G.gap i ≠ G.gap (i + 1) := by
   intro heq
@@ -810,8 +747,6 @@ theorem adjacent_gap_ne (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
   rw [← heq] at h
   simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using h.symm
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem predecessor_of_previous {j : ℕ} (hprev : ∃ i, i < j ∧ w i = w j) :
     ∃ p, G.next p = j := by
   classical
@@ -837,8 +772,6 @@ theorem predecessor_of_previous {j : ℕ} (hprev : ∃ i, i < j ∧ w i = w j) :
     have hgt := G.next_gt p
     omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem predecessor (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     (hs : Separated w (d - 1)) (j : ℕ) (hj : d + 1 ≤ j) :
     ∃ p, G.next p = j := by
@@ -857,8 +790,6 @@ def Balanced (w : ℕ → Fin d) : Prop :=
 namespace Gaps
 variable {w} (G : Gaps w)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem not_opposite_gaps (hd : 3 ≤ d) (hB : Balanced w)
     (i j : ℕ) (hw : w i = w j) (hi : G.gap i = d - 1) : G.gap j ≠ d + 1 := by
   classical
@@ -941,8 +872,6 @@ noncomputable def critical (w : ℕ → Fin d) : ENNReal :=
   ⨆ (i : ℕ) (n : ℕ) (p : ℕ) (_ : 0 < p ∧ ∀ k, k + p < n → w (i + k) = w (i + k + p)),
     ((n : ENNReal) / (p : ENNReal))
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem matched_ratio_le (w : ℕ → Fin d) (i p r : ℕ) (hp : 0 < p)
     (hrun : ∀ k < r, w (i + k) = w (i + p + k)) :
     (((p + r : ℕ) : ENNReal) / (p : ENNReal)) ≤ critical w := by
@@ -952,8 +881,6 @@ theorem matched_ratio_le (w : ℕ → Fin d) (i p r : ℕ) (hp : 0 < p)
     simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hrun k (by omega)
   exact le_iSup_of_le i (le_iSup_of_le (p + r) (le_iSup_of_le p (le_iSup_of_le hper le_rfl)))
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem ratio_bound_of_nat {D p r : ℕ} (hD : 0 < D) (hp : 0 < p) (hr : p ≤ D * r) :
     (((D + 1 : ℕ) : ENNReal) / (D : ENNReal)) ≤
       (((p + r : ℕ) : ENNReal) / (p : ENNReal)) := by
@@ -969,8 +896,6 @@ theorem ratio_bound_of_nat {D p r : ℕ} (hD : 0 < D) (hp : 0 < p) (hr : p ≤ D
   have hn : (D + 1) * p ≤ (p + r) * D := by nlinarith
   exact_mod_cast hn
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem free_of_critical_lt (w : ℕ → Fin d) {D : ℕ} (hD : 0 < D)
     (hcrit : critical w < (((D + 1 : ℕ) : ENNReal) / (D : ENNReal))) :
     StrongFree w D := by
@@ -980,8 +905,6 @@ theorem free_of_critical_lt (w : ℕ → Fin d) {D : ℕ} (hD : 0 < D)
   have hle := matched_ratio_le w i p r hp hrun
   exact (not_lt_of_ge (hrat.trans hle)) hcrit
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem periodic_tail_critical_ge_two (w : ℕ → Fin d)
     (hper : ∃ a p : ℕ, 0 < p ∧ ∀ k, w (a + k) = w (a + p + k)) :
     2 ≤ critical w := by
@@ -994,8 +917,6 @@ theorem periodic_tail_critical_ge_two (w : ℕ → Fin d)
   rwa [heq] at hle
 
 /- Whole lower-bound component, independent of any construction of an extremizer. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem critical_lower_bound {E : ℕ} (hE : 3 ≤ E) (w : ℕ → Fin (E + 2))
     (hB : Balanced w) :
     (((E + 1 : ℕ) : ENNReal) / (E : ENNReal)) ≤ critical w := by
@@ -1030,8 +951,6 @@ noncomputable def mechanical (α : ℝ) (n : ℕ) : Bool := by
   classical
   exact decide (1 - α ≤ Int.fract (((n + 1 : ℕ) : ℝ) * α))
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem mechanical_iff_fract {α : ℝ} (_hα1 : α < 1) (n : ℕ) :
     mechanical α n = true ↔ 1 - α ≤ Int.fract (((n + 1 : ℕ) : ℝ) * α) := by
   classical
@@ -1052,28 +971,20 @@ def prefixA (u : ℕ → Bool) : ℕ → ℕ
 
 def prefixB (u : ℕ → Bool) (n : ℕ) : ℕ := n - prefixA u n
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefixA_le (u : ℕ → Bool) (n : ℕ) : prefixA u n ≤ n := by
   induction n with
   | zero => simp [prefixA]
   | succ n ih => simp only [prefixA]; split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefixA_succ (u : ℕ → Bool) (n : ℕ) :
     prefixA u (n + 1) = prefixA u n + if u n = true then 1 else 0 := rfl
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefixB_succ (u : ℕ → Bool) (n : ℕ) :
     prefixB u (n + 1) = prefixB u n + if u n = true then 0 else 1 := by
   have h := prefixA_le u n
   simp only [prefixB, prefixA_succ]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem mechanical_floor_step {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (n : ℕ) :
     ⌊((n + 2 : ℕ) : ℝ) * alpha⌋ = ⌊((n + 1 : ℕ) : ℝ) * alpha⌋ +
       (if mechanical alpha n = true then 1 else 0 : ℤ) := by
@@ -1098,8 +1009,6 @@ theorem mechanical_floor_step {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) 
     apply Int.floor_eq_iff.mpr
     constructor <;> linarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefixA_floor {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (n : ℕ) :
     (prefixA (mechanical alpha) n : ℤ) = ⌊((n + 1 : ℕ) : ℝ) * alpha⌋ := by
   induction n with
@@ -1113,8 +1022,6 @@ theorem prefixA_floor {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (n : ℕ
     have h := mechanical_floor_step ha0 ha1 n
     convert h.symm using 1 <;> push_cast <;> ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefixB_floor {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (n : ℕ) :
     (prefixB (mechanical alpha) n : ℤ) = ⌊((n + 1 : ℕ) : ℝ) * (1 - alpha)⌋ := by
@@ -1143,8 +1050,6 @@ def FloorModel (w : ℕ → Fin d) : Prop :=
     ⌊((n + 1 : ℕ) : ℝ) * rho + x⌋ - ⌊(n : ℝ) * rho + x⌋ =
       (if w n = a then 1 else 0 : ℤ)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem count_succ (w : ℕ → Fin d) (i n : ℕ) (a : Fin d) :
     count w i (n + 1) a = count w i n a + (if w (i + n) = a then 1 else 0 : ℤ) := by
   classical
@@ -1152,8 +1057,6 @@ theorem count_succ (w : ℕ → Fin d) (i n : ℕ) (a : Fin d) :
   · simp [count, Finset.range_add_one, Finset.filter_insert, h, Finset.mem_filter, Finset.mem_range]
   · simp [count, Finset.range_add_one, Finset.filter_insert, h]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem count_eq_potential (w : ℕ → Fin d) (a : Fin d) (rho x : ℝ)
     (hpot : ∀ n : ℕ, ⌊((n + 1 : ℕ) : ℝ) * rho + x⌋ - ⌊(n : ℝ) * rho + x⌋ =
       (if w n = a then 1 else 0 : ℤ)) (i L : ℕ) :
@@ -1167,8 +1070,6 @@ theorem count_eq_potential (w : ℕ → Fin d) (a : Fin d) (rho x : ℝ)
     rw [hidx] at h
     omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem floor_difference_bounds (x y : ℝ) :
     ⌊y⌋ ≤ ⌊x + y⌋ - ⌊x⌋ ∧ ⌊x + y⌋ - ⌊x⌋ ≤ ⌊y⌋ + 1 := by
   have h0 : (⌊x⌋ : ℝ) ≤ x := Int.floor_le x
@@ -1183,8 +1084,6 @@ theorem floor_difference_bounds (x y : ℝ) :
   have hhiZ : ⌊x + y⌋ < ⌊x⌋ + ⌊y⌋ + 2 := by exact_mod_cast hhi
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem balanced_of_floorModel (w : ℕ → Fin d) (hF : FloorModel w) : Balanced w := by
   intro i j L a
   obtain ⟨rho, x, hrho, hp⟩ := hF a
@@ -1196,8 +1095,6 @@ theorem balanced_of_floorModel (w : ℕ → Fin d) (hF : FloorModel w) : Balance
   rw [hei, hej]
   exact abs_le.mpr ⟨by omega, by omega⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem surjective_of_floorModel (w : ℕ → Fin d) (hF : FloorModel w) : Function.Surjective w := by
   intro a
   obtain ⟨rho, x, hrho, hp⟩ := hF a
@@ -1226,8 +1123,6 @@ namespace D7BalancedWord
 
 open D7BalancedRotation
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem ediv_residue_step (t g c : ℤ) (hg : 0 < g) (hc0 : 0 ≤ c) (hc1 : c < g) :
     (t + g - c) / g - (t + g - 1 - c) / g = if t % g = c then 1 else 0 := by
   have hr0 := Int.emod_nonneg t (ne_of_gt hg)
@@ -1263,8 +1158,6 @@ theorem ediv_residue_step (t g c : ℤ) (hg : 0 < g) (hc0 : 0 ≤ c) (hc1 : c < 
 noncomputable def residuePotential (beta : ℝ) (g : ℕ) (c : ℤ) (n : ℕ) : ℤ :=
   ⌊((((n + 1 : ℕ) : ℝ) * beta) + (((g : ℤ) - 1 - c : ℤ) : ℝ)) / g⌋
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem residuePotential_quotient {beta : ℝ} (hb0 : 0 < beta) (hb1 : beta < 1)
     (g : ℕ) (c : ℤ) (n : ℕ) :
     residuePotential beta g c n = ((prefixA (mechanical beta) n : ℤ) + g - 1 - c) / g := by
@@ -1272,8 +1165,6 @@ theorem residuePotential_quotient {beta : ℝ} (hb0 : 0 < beta) (hb1 : beta < 1)
   congr 1
   ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem residuePotential_step {beta : ℝ} (hb0 : 0 < beta) (hb1 : beta < 1)
     {g : ℕ} (hg : 0 < g) {c : ℤ} (hc0 : 0 ≤ c) (hc1 : c < g) (n : ℕ) :
     residuePotential beta g c (n + 1) - residuePotential beta g c n =
@@ -1288,8 +1179,6 @@ theorem residuePotential_step {beta : ℝ} (hb0 : 0 < beta) (hb1 : beta < 1)
     exact ediv_residue_step _ _ _ hgZ hc0 hc1
   · simp [hb]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem floorModel_of_residue_coding {d : ℕ} (w : ℕ → Fin d)
     (hcode : ∀ a, ∃ beta : ℝ, ∃ g : ℕ, ∃ c : ℤ,
       0 < beta ∧ beta < 1 ∧ 0 < g ∧ 0 ≤ c ∧ c < g ∧
@@ -1326,8 +1215,6 @@ open D7BalancedRotation
 def color {d : ℕ} (u : ℕ → Bool) (y z : ℕ → Fin d) (n : ℕ) : Fin d :=
   if u n = true then y (prefixA u n) else z (prefixB u n)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem complement_prefix {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (n : ℕ) :
     prefixA (mechanical (1 - alpha)) n = prefixB (mechanical alpha) n := by
@@ -1337,8 +1224,6 @@ theorem complement_prefix {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
   have hB := prefixB_floor ha0 ha1 hi n
   exact_mod_cast hA.trans hB.symm
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem mechanical_complement {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (n : ℕ) :
     mechanical (1 - alpha) n = true ↔ mechanical alpha n ≠ true := by
@@ -1348,23 +1233,17 @@ theorem mechanical_complement {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
   by_cases hA : mechanical alpha n = true <;>
     by_cases hB : mechanical (1 - alpha) n = true <;> simp_all
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem color_true_iff {d : ℕ} (u : ℕ → Bool) (y z : ℕ → Fin d) (a : Fin d)
     (hz : ∀ t, z t ≠ a) (n : ℕ) :
     color u y z n = a ↔ u n = true ∧ y (prefixA u n) = a := by
   by_cases h : u n = true <;> simp [color, h, hz]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem color_false_iff {d : ℕ} (u : ℕ → Bool) (y z : ℕ → Fin d) (a : Fin d)
     (hy : ∀ t, y t ≠ a) (n : ℕ) :
     color u y z n = a ↔ u n ≠ true ∧ z (prefixB u n) = a := by
   by_cases h : u n = true <;> simp [color, h, hy]
 
 /- Elementary floor-count proof of the constant-gap coloring principle. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem color_floorModel {d : ℕ} {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (y z : ℕ → Fin d)
     (hpart : ∀ a : Fin d,
@@ -1384,31 +1263,23 @@ theorem color_floorModel {d : ℕ} {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha 
     rw [color_false_iff _ _ _ _ hy, hz, mechanical_complement ha0 ha1 hi,
       complement_prefix ha0 ha1 hi]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefixA_mono (u : ℕ → Bool) : Monotone (prefixA u) := by
   apply monotone_nat_of_le_succ
   intro n
   rw [prefixA_succ]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefixB_mono (u : ℕ → Bool) : Monotone (prefixB u) := by
   apply monotone_nat_of_le_succ
   intro n
   rw [prefixB_succ]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefix_sum (u : ℕ → Bool) (n : ℕ) : prefixA u n + prefixB u n = n := by
   have h := prefixA_le u n
   dsimp [prefixB]
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem binary_match_of_color_match {d : ℕ} (u : ℕ → Bool) (y z : ℕ → Fin d)
     (hdis : ∀ a b, y a ≠ z b) {i j : ℕ} (h : color u y z i = color u y z j) : u i = u j := by
   by_cases hi : u i = true <;> by_cases hj : u j = true
@@ -1419,8 +1290,6 @@ theorem binary_match_of_color_match {d : ℕ} (u : ℕ → Bool) (y z : ℕ → 
     exact False.elim (hdis _ _ h.symm)
   · cases hui : u i <;> cases huj : u j <;> simp_all
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefixA_match_shift (u : ℕ → Bool) (i p r : ℕ)
     (hmatch : ∀ k < r, u (i + k) = u (i + p + k)) :
     ∀ k, k ≤ r → prefixA u (i + p + k) + prefixA u i =
@@ -1438,8 +1307,6 @@ theorem prefixA_match_shift (u : ℕ → Bool) (i p r : ℕ)
     rw [hidx1, hidx2, prefixA_succ, prefixA_succ, ← hm]
     omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem matching_prefix_counts (u : ℕ → Bool) (i p r : ℕ)
     (hmatch : ∀ k < r, u (i + k) = u (i + p + k)) :
     ∃ a b : ℕ, p = a + b ∧ ∀ k, k ≤ r →
@@ -1485,26 +1352,18 @@ def cycleB (r m : ℕ) (hm : 2 ≤ m) (t : ℕ) : Fin (alphabetSize r m) :=
       dsimp [alphabetSize]
       omega⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycleB_ge (r m : ℕ) (hm : 2 ≤ m) (t : ℕ) : r ≤ (cycleB r m hm t).val := by
   simp only [cycleB]
   split_ifs <;> simp only <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem mod_two_even (t g c : ℕ) : t % (2 * g) = 2 * c ↔ t % 2 = 0 ∧ (t / 2) % g = c := by
   rw [Nat.mod_mul]
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem mod_two_odd (t g c : ℕ) : t % (2 * g) = 2 * c + 1 ↔ t % 2 ≠ 0 ∧ (t / 2) % g = c := by
   rw [Nat.mod_mul]
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycleB_even_iff (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
     (ha0 : r ≤ a.val) (ha1 : a.val < r + (m - 1)) (t : ℕ) :
     cycleB r m hm t = a ↔ t % (2 * (m - 1)) = 2 * (a.val - r) := by
@@ -1514,8 +1373,6 @@ theorem cycleB_even_iff (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
   · have hmod := Nat.mod_lt (t / 2) (by omega : 0 < m)
     simp [cycleB, ht, Fin.ext_iff] <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycleB_odd_iff (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
     (ha0 : r + (m - 1) ≤ a.val) (t : ℕ) :
     cycleB r m hm t = a ↔ t % (2 * m) = 2 * (a.val - (r + (m - 1))) + 1 := by
@@ -1525,13 +1382,9 @@ theorem cycleB_odd_iff (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
     simp [cycleB, ht, Fin.ext_iff] <;> omega
   · simp [cycleB, ht, Fin.ext_iff] <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem int_mod_nat_iff (t g c : ℕ) : (t : ℤ) % (g : ℤ) = (c : ℤ) ↔ t % g = c := by
   norm_cast
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_partition (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
     ∀ a : Fin (alphabetSize r m),
       (∃ g : ℕ, ∃ c : ℤ, 0 < g ∧ 0 ≤ c ∧ c < g ∧
@@ -1577,8 +1430,6 @@ theorem cycle_partition (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
         change t % r = a.val at hv
         omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_disjoint (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
     ∀ a b, cycleA r m hr a ≠ cycleB r m hm b := by
   intro a b h
@@ -1591,8 +1442,6 @@ theorem cycle_disjoint (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
 noncomputable def cycleWord (alpha : ℝ) (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
     ℕ → Fin (alphabetSize r m) := color (mechanical alpha) (cycleA r m hr) (cycleB r m hm)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycleWord_floorModel {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
     D7BalancedLower.FloorModel (cycleWord alpha r m hr hm) :=
@@ -1606,8 +1455,6 @@ namespace D7BalancedWord
 
 open D7BalancedRotation
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem prefixA_flat (u : ℕ → Bool) (i L : ℕ)
     (hn : ∀ k < L, u (i + k) ≠ true) : prefixA u (i + L) = prefixA u i := by
   induction L with
@@ -1618,8 +1465,6 @@ theorem prefixA_flat (u : ℕ → Bool) (i L : ℕ)
     have hidx : i + (L + 1) = (i + L) + 1 := by omega
     rw [hidx, prefixA_succ, if_neg hlast, Nat.add_zero, h0]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem mechanical_match_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (i p a : ℕ) (hi : mechanical alpha i = true) (hip : mechanical alpha (i + p) = true)
     (hshift : prefixA (mechanical alpha) (i + p) = prefixA (mechanical alpha) i + a) :
@@ -1644,8 +1489,6 @@ theorem mechanical_match_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
   apply abs_lt.mpr
   constructor <;> nlinarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem all_false_match_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (i p r a : ℕ)
     (hleft : ∀ k < r, mechanical alpha (i + k) ≠ true)
@@ -1674,8 +1517,6 @@ theorem all_false_match_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
   apply abs_lt.mpr
   constructor <;> nlinarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem true_gap_at_least_three {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (i p : ℕ) (hp : 0 < p) (hi : mechanical alpha i = true) (hip : mechanical alpha (i + p) = true) :
     3 ≤ p := by
@@ -1720,15 +1561,11 @@ License: https://www.apache.org/licenses/LICENSE-2.0
 
 namespace D7BalancedRotation
 -- Same generic floor helper as Hughes, used solely by the selected lemma.
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fract_eq_of_int_add {x y : ℝ} (k : ℤ) (h : x = (k : ℝ) + y)
     (hy0 : 0 ≤ y) (hy1 : y < 1) : Int.fract x = y := by
   rw [Int.fract_eq_iff]
   exact ⟨hy0, hy1, k, by linarith⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
     {p i r a b : ℕ} {m pa pb : ℤ}
     (hr : 1 ≤ r)
@@ -2032,27 +1869,17 @@ def convQPrev (a : ℕ → ℕ) (k : ℕ) : ℕ := (convPQ a k).2.2.2
 noncomputable def eta (a : ℕ → ℕ) (α : ℝ) (k : ℕ) : ℝ :=
   (-1 : ℝ) ^ k * ((convQ a k : ℝ) * α - (convP a k : ℝ))
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem convP_succ (a : ℕ → ℕ) (k : ℕ) :
     convP a (k + 1) = a (k + 1) * convP a k + convPPrev a k := rfl
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem convQ_succ (a : ℕ → ℕ) (k : ℕ) :
     convQ a (k + 1) = a (k + 1) * convQ a k + convQPrev a k := rfl
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem convPPrev_succ (a : ℕ → ℕ) (k : ℕ) : convPPrev a (k + 1) = convP a k := rfl
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem convQPrev_succ (a : ℕ → ℕ) (k : ℕ) : convQPrev a (k + 1) = convQ a k := rfl
 
 /- Unimodular determinant identity: `q_k p_{k-1} - p_k q_{k-1} = (-1)^k`. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem conv_det (a : ℕ → ℕ) (k : ℕ) :
     (convQ a k : ℤ) * (convPPrev a k : ℤ) - (convP a k : ℤ) * (convQPrev a k : ℤ) = (-1 : ℤ) ^ k := by
   induction k with
@@ -2064,8 +1891,6 @@ theorem conv_det (a : ℕ → ℕ) (k : ℕ) :
     linarith
 
 /- `0 < q_k` for all `k` when `∀ j ≥ 1, 1 ≤ a j`. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem convQ_pos {a : ℕ → ℕ} (ha : ∀ j, 1 ≤ j → 1 ≤ a j) (k : ℕ) : 0 < convQ a k := by
   induction k with
   | zero => simp [convQ, convPQ]
@@ -2075,8 +1900,6 @@ theorem convQ_pos {a : ℕ → ℕ} (ha : ∀ j, 1 ≤ j → 1 ≤ a j) (k : ℕ
     nlinarith
 
 /- `0 < q_{k-1}` and `q_{k-1} ≤ q_k` for all `k ≥ 1`. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem convQPrev_bounds {a : ℕ → ℕ} (ha : ∀ j, 1 ≤ j → 1 ≤ a j) {k : ℕ} (hk : 1 ≤ k) :
     0 < convQPrev a k ∧ convQPrev a k ≤ convQ a k := by
   cases k with
@@ -2088,8 +1911,6 @@ theorem convQPrev_bounds {a : ℕ → ℕ} (ha : ∀ j, 1 ≤ j → 1 ≤ a j) {
     exact ⟨hpos, by nlinarith⟩
 
 /- Exact recurrence for unsigned approximation errors: `η_{k+1} = η_{k-1} - a_{k+1} η_k` for `k ≥ 1`. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eta_recurrence (a : ℕ → ℕ) (α : ℝ) {k : ℕ} (hk : 1 ≤ k) :
     eta a α (k + 1) = eta a α (k - 1) - (a (k + 1) : ℝ) * eta a α k := by
   cases k with
@@ -2104,8 +1925,6 @@ theorem eta_recurrence (a : ℕ → ℕ) (α : ℝ) {k : ℕ} (hk : 1 ≤ k) :
     rw [hp1, hp2]
     ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem level_basis_decomp {a : ℕ → ℕ} {α : ℝ} (ha : ∀ j, 1 ≤ j → 1 ≤ a j) {k : ℕ} (hk : 1 ≤ k)
     (hηk : 0 < eta a α k) (hηk1 : 0 < eta a α (k - 1)) (hηlt : eta a α k < eta a α (k - 1))
     {p : ℕ} (hp : 0 < p) {m : ℤ} (hδ : |(p : ℝ) * α - (m : ℝ)| < eta a α (k - 1)) :
@@ -2220,8 +2039,6 @@ namespace D7BalancedCF
 
 /- Own generic level lemma: a geometrically contracting positive error sequence
 crosses every positive scale. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem error_level {E R : ℕ → ℝ} {M delta : ℝ}
     (h0 : 0 < E 0) (hr : ∀ n, E (n + 1) = R n * E n)
     (hR : ∀ n, 0 < R n ∧ R n ≤ M) (hM : M < 1)
@@ -2262,8 +2079,6 @@ noncomputable def tailInv (u : ℕ) : ℝ := 1 / ((u : ℝ) + epsilon u)
 noncomputable def prefixInv (u : ℕ) : ℝ := 1 / ((u : ℝ) + 2 + tailInv u)
 noncomputable def slope (u : ℕ) : ℝ := 1 / ((u : ℝ) + 4 + prefixInv u)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem epsilon_bounds {u : ℕ} (hu : 1 ≤ u) :
     0 < epsilon u ∧ epsilon u < 1 / 2 ∧
       2 * (u : ℝ) * epsilon u + 2 * epsilon u ^ 2 = u := by
@@ -2280,8 +2095,6 @@ theorem epsilon_bounds {u : ℕ} (hu : 1 ≤ u) :
   · linarith
   · nlinarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem epsilon_irrational {u : ℕ} (hu : 1 ≤ u) : Irrational (epsilon u) := by
   have hns : ¬IsSquare (u * (u + 2)) := by
     rintro ⟨x, hx⟩
@@ -2293,8 +2106,6 @@ theorem epsilon_irrational {u : ℕ} (hu : 1 ≤ u) : Irrational (epsilon u) := 
     (hi.sub_natCast u).div_natCast (by omega)
   simpa [epsilon, Nat.cast_mul, Nat.cast_add] using h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem parameters_irrational {u : ℕ} (hu : 1 ≤ u) :
     Irrational (tailInv u) ∧ Irrational (prefixInv u) ∧ Irrational (slope u) := by
   have he := epsilon_irrational hu
@@ -2308,8 +2119,6 @@ theorem parameters_irrational {u : ℕ} (hu : 1 ≤ u) :
     simpa [slope, one_div, Nat.cast_add, add_assoc, add_comm, add_left_comm] using h
   exact ⟨ht, hq, ha⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem parameter_relations {u : ℕ} (hu : 4 ≤ u) :
     0 < tailInv u ∧ tailInv u < 1 / 4 ∧
     0 < prefixInv u ∧ prefixInv u < 1 / 2 ∧
@@ -2359,15 +2168,11 @@ noncomputable def ratio (u n : ℕ) : ℝ :=
   if n = 0 then prefixInv u else if n = 1 then tailInv u
     else if n % 2 = 0 then epsilon u else tailInv u
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem digits_positive {u : ℕ} (hu : 4 ≤ u) : ∀ n, 1 ≤ n → 1 ≤ digits u n := by
   intro n hn
   simp only [digits]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem ratio_bounds {u : ℕ} (hu : 4 ≤ u) : ∀ n, 0 < ratio u n ∧ ratio u n ≤ 1 / 2 := by
   obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, hrest⟩ := parameter_relations hu
   obtain ⟨he0, he1, heq⟩ := epsilon_bounds (by omega : 1 ≤ u)
@@ -2380,8 +2185,6 @@ end D7BalancedCF
 -- Component: BalancedCFRatios-v1-extra.lean
 namespace D7BalancedCF
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem ratio_algebra {u : ℕ} (hu : 4 ≤ u) (n : ℕ) (hn : 1 ≤ n) :
     1 - (digits u (n + 1) : ℝ) * ratio u (n - 1) = ratio u (n - 1) * ratio u n := by
   obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := parameter_relations hu
@@ -2413,8 +2216,6 @@ theorem ratio_algebra {u : ℕ} (hu : 4 ≤ u) (n : ℕ) (hn : 1 ≤ n) :
     norm_num only [Nat.cast_ofNat]
     nlinarith [he]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eta_ratio {u : ℕ} (hu : 4 ≤ u) :
     ∀ n, eta (digits u) (slope u) (n + 1) = ratio u n * eta (digits u) (slope u) n := by
   intro n
@@ -2435,8 +2236,6 @@ theorem eta_ratio {u : ℕ} (hu : 4 ≤ u) :
       _ = ratio u (n + 1) * (ratio u n * eta (digits u) (slope u) n) := by rw [halg]; ring
       _ = ratio u (n + 1) * eta (digits u) (slope u) (n + 1) := by rw [ih]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eta_level {u : ℕ} (hu : 4 ≤ u) {delta : ℝ}
     (hd0 : 0 < delta) (hd : delta < slope u) :
     (∀ n, 0 < eta (digits u) (slope u) n) ∧
@@ -2458,8 +2257,6 @@ end D7BalancedCF
 namespace D7BalancedCF
 
 /- Integer linear independence of 1 and an irrational slope. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem integer_linear_zero {alpha : ℝ} (hi : Irrational alpha) (x y : ℤ)
     (h : (x : ℝ) * alpha = y) : x = 0 ∧ y = 0 := by
   by_cases hx : x = 0
@@ -2471,8 +2268,6 @@ theorem integer_linear_zero {alpha : ℝ} (hi : Irrational alpha) (x y : ℤ)
     exact False.elim (hi.ne_rational y x heq)
 
 /- Consecutive convergent errors are linearly independent over the integers. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eta_integer_independent (a : ℕ → ℕ) {alpha : ℝ} (hi : Irrational alpha)
     {n : ℕ} (hn : 1 ≤ n) (x y : ℤ)
     (h : (x : ℝ) * eta a alpha n + (y : ℝ) * eta a alpha (n - 1) = 0) :
@@ -2506,8 +2301,6 @@ theorem eta_integer_independent (a : ℕ → ℕ) {alpha : ℝ} (hi : Irrational
     omega
 
 /- A common divisor of both shift counts divides their unimodular coefficients. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem coefficients_divisible (a : ℕ → ℕ) (n r p c d : ℕ) (m : ℤ)
     (hp : p = c * convQ a n + d * convQPrev a n)
     (hm : m = (c : ℤ) * convP a n + (d : ℤ) * convPPrev a n)
@@ -2548,8 +2341,6 @@ namespace D7BalancedCF
 
 /- Independence excludes a primitive semiconvergent error when the second
 coefficient is even. This also handles all endpoints of branch selection. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem error_ne_cut (eta E delta : ℝ) (c d : ℕ)
     (hind : ∀ x y : ℤ, (x : ℝ) * eta + (y : ℝ) * E = 0 → x = 0 ∧ y = 0)
     (hd : d ≠ 1) (herr : delta = |(c : ℝ) * eta - (d : ℝ) * E|) (j : ℤ) :
@@ -2564,8 +2355,6 @@ theorem error_ne_cut (eta E delta : ℝ) (c d : ℕ)
     have h := hind (-(c : ℤ) + j) ((d : ℤ) - 1) (by push_cast; nlinarith)
     omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem error_ne_current (eta E delta : ℝ) (c d : ℕ)
     (hind : ∀ x y : ℤ, (x : ℝ) * eta + (y : ℝ) * E = 0 → x = 0 ∧ y = 0)
     (hc : c ≠ 1) (herr : delta = |(c : ℝ) * eta - (d : ℝ) * E|) : delta ≠ eta := by
@@ -2579,8 +2368,6 @@ theorem error_ne_current (eta E delta : ℝ) (c d : ℕ)
     have h := hind ((c : ℤ) + 1) (-(d : ℤ)) (by push_cast; nlinarith)
     omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem select_branch (eta E delta : ℝ) (A c d : ℕ)
     (heta : 0 < eta) (hA : 1 ≤ A)
     (hElo : (A : ℝ) * eta < E) (hEhi : E < ((A : ℝ) + 1) * eta)
@@ -2612,8 +2399,6 @@ theorem select_branch (eta E delta : ℝ) (A c d : ℕ)
     linarith
 
 /- Nonnegative return coefficients after passing to a semiconvergent basis. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem nonnegative_branch_coefficient (eta E delta : ℝ) (c d j : ℕ)
     (heta : 0 < eta) (hc : 1 ≤ c) (hd : d ≠ 1)
     (hnu : 0 < E - (j : ℝ) * eta)
@@ -2649,8 +2434,6 @@ def GapPrinciple (alpha : ℝ) : Prop :=
     (0 < (pb : ℝ) - (b : ℝ) * alpha ∧ (pb : ℝ) - (b : ℝ) * alpha < |(p : ℝ) * alpha - m|) →
     (∀ k < R, mechanical alpha (i + k) = mechanical alpha (i + k + p)) → R + 2 ≤ a + b
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem convergent_run_bound {a : ℕ → ℕ} {alpha : ℝ}
     (ha : ∀ j, 1 ≤ j → 1 ≤ a j) (hGap : GapPrinciple alpha)
     {n j i p R : ℕ} {m : ℤ} (hn : 1 ≤ n) (hR : 1 ≤ R)
@@ -2715,8 +2498,6 @@ theorem convergent_run_bound {a : ℕ → ℕ} {alpha : ℝ}
         (j + 1) * convQ a n + convQPrev a n := by ring
     rwa [hsum'] at h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem branch_derived_condition (eta E delta : ℝ) (c d j k : ℕ)
     (heta : 0 < eta) (hcoef : c = k + j * d)
     (herr : delta = |(c : ℝ) * eta - (d : ℝ) * E|)
@@ -2762,8 +2543,6 @@ def SemiconvergentBound (a : ℕ → ℕ) (alpha : ℝ) (D ma mb : ℕ) : Prop :
     (((c - j * d : ℕ) : ℝ) < ((d : ℝ) + 1) * (eta a alpha (n - 1) / eta a alpha n - j) + 1) →
     D * ((j + 1) * convQ a n + convQPrev a n - 2) ≤ c * convQ a n + d * convQPrev a n
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem ne_one_of_divisor (r c : ℕ) (hr : 2 ≤ r) (hc : (r : ℤ) ∣ (c : ℤ)) : c ≠ 1 := by
   intro h
   subst c
@@ -2773,8 +2552,6 @@ theorem ne_one_of_divisor (r c : ℕ) (hr : 2 ≤ r) (hc : (r : ℤ) ∣ (c : �
 
 /- Direct conversion from a proved semiconvergent lattice bound to a bound on
 any matched run. No bispecial-factor classification is assumed. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem run_bound_of_semiconvergents {a : ℕ → ℕ} {alpha : ℝ}
     (ha : ∀ j, 1 ≤ j → 1 ≤ a j) (hi : Irrational alpha)
     (hsc : ErrorScales a alpha) (hGap : GapPrinciple alpha)
@@ -2829,8 +2606,6 @@ theorem run_bound_of_semiconvergents {a : ℕ → ℕ} {alpha : ℝ}
   have hrun := convergent_run_bound ha hGap hn hR hd0 hdA (hsc.positive n) held hjpos hjcut hmatch
   exact (Nat.mul_le_mul_left D (show R ≤ (j + 1) * convQ a n + convQPrev a n - 2 by omega)).trans hperiod
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem family_error_scales {u : ℕ} (hu : 4 ≤ u) : ErrorScales (digits u) (slope u) := by
   have hpos : ∀ n, 0 < eta (digits u) (slope u) n := by
     have ha0 := (parameter_relations hu).2.2.2.2.1
@@ -2860,8 +2635,6 @@ def LatticeBound (a : ℕ → ℕ) (alpha : ℝ) (D ma mb : ℕ) : Prop :=
     D * ((m + 1) * convQ a n + convQPrev a n - 2) ≤
       k * convQ a n + l * (m * convQ a n + convQPrev a n)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem swap_derived (v : ℝ) (k l : ℕ) (hv : 0 < v)
     (hlo : ((l : ℝ) - 1) * v - 1 < k)
     (hhi : (k : ℝ) < ((l : ℝ) + 1) * v + 1) :
@@ -2872,8 +2645,6 @@ theorem swap_derived (v : ℝ) (k l : ℕ) (hv : 0 < v)
   simp only [div_eq_mul_inv, one_mul] at h0 h1 ⊢
   constructor <;> linarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem semiconvergentBound_of_lattice {a : ℕ → ℕ} {alpha : ℝ} {D ma mb : ℕ}
     (ha : ∀ n, 1 ≤ n → 1 ≤ a n) (hsc : ErrorScales a alpha)
     (hB : LatticeBound a alpha D ma mb) : SemiconvergentBound a alpha D ma mb := by
@@ -2957,8 +2728,6 @@ end D7BalancedCF
 -- Component: BalancedLatticeUtilities-v1-extra.lean
 namespace D7BalancedCF
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem return_coefficients_divisible (a : ℕ → ℕ) (n m k l ma mb : ℕ) (hmab : ma ∣ mb)
     (hA : (ma : ℤ) ∣ ((k : ℤ) * convP a n + (l : ℤ) * ((m : ℤ) * convP a n + convPPrev a n)))
     (hB : (mb : ℤ) ∣ ((k : ℤ) * ((convQ a n : ℤ) - convP a n) +
@@ -2989,8 +2758,6 @@ theorem return_coefficients_divisible (a : ℕ → ℕ) (n m k l ma mb : ℕ) (h
   · exact_mod_cast hkDiv
   · exact_mod_cast hCDiv.2
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem factor_bound_of_normalized (D m k l Q P : ℕ) (hQ : 0 < Q)
     (h : (D : ℝ) * ((m : ℝ) + 1 + (P : ℝ) / Q) ≤
       (k : ℝ) + (l : ℝ) * ((m : ℝ) + (P : ℝ) / Q)) :
@@ -3005,8 +2772,6 @@ theorem factor_bound_of_normalized (D m k l Q P : ℕ) (hQ : 0 < Q)
     exact_mod_cast hR
   exact (Nat.mul_le_mul_left D (Nat.sub_le _ 2)).trans hfull
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem complete_quotient_of_step {a : ℕ → ℕ} {alpha : ℝ} {R : ℕ → ℝ}
     (hstep : ∀ n, eta a alpha (n + 1) = R n * eta a alpha n)
     {n : ℕ} (hn : 1 ≤ n) (hpos : 0 < eta a alpha n) :
@@ -3022,8 +2787,6 @@ end D7BalancedCF
 namespace D7BalancedCF
 
 /- Generic ratio-to-error bridge for an eventually periodic continued fraction. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scales_of_ratio_algebra (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ) (M : ℝ)
     (ha0 : 0 < alpha) (hbase : ((a 1 : ℝ) + R 0) * alpha = 1)
     (halg : ∀ n, 1 ≤ n → 1 - (a (n + 1) : ℝ) * R (n - 1) = R (n - 1) * R n)
@@ -3059,8 +2822,6 @@ theorem scales_of_ratio_algebra (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ
 
 noncomputable def fibSlope : ℝ := (Real.sqrt 5 - 1) / 2
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fibSlope_facts : 3 / 5 < fibSlope ∧ fibSlope < 5 / 8 ∧ fibSlope ^ 2 + fibSlope = 1 := by
   have hs : Real.sqrt 5 ^ 2 = (5 : ℝ) := Real.sq_sqrt (by norm_num)
   have hn : 0 ≤ Real.sqrt 5 := Real.sqrt_nonneg _
@@ -3071,8 +2832,6 @@ theorem fibSlope_facts : 3 / 5 < fibSlope ∧ fibSlope < 5 / 8 ∧ fibSlope ^ 2 
   · nlinarith
   · nlinarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fibSlope_irrational : Irrational fibSlope := by
   have hi := Nat.Prime.irrational_sqrt (show Nat.Prime 5 by norm_num)
   have h := (hi.sub_ratCast 1).div_ratCast (show (2 : ℚ) ≠ 0 by norm_num)
@@ -3084,8 +2843,6 @@ noncomputable def evenAlpha (h : ℕ) : ℝ := 1 / (2 + evenQ h)
 def evenDigits (h n : ℕ) : ℕ := if n = 0 then 0 else if n = 1 then 2 else if n = 2 then h else 1
 noncomputable def evenRatio (h n : ℕ) : ℝ := if n = 0 then evenQ h else fibSlope
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_parameter_facts {h : ℕ} (hh : 3 ≤ h) :
     0 < evenQ h ∧ evenQ h < 1 / 2 ∧ 1 / 3 < evenAlpha h ∧ evenAlpha h < 1 / 2 ∧
       ((h : ℝ) + fibSlope) * evenQ h = 1 ∧ (2 + evenQ h) * evenAlpha h = 1 := by
@@ -3107,21 +2864,15 @@ theorem even_parameter_facts {h : ℕ} (hh : 3 ≤ h) :
   have ha3 : 1 / 3 < evenAlpha h := by nlinarith
   exact ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_irrational (h : ℕ) : Irrational (evenAlpha h) := by
   have hq : Irrational (evenQ h) := by simpa only [evenQ, one_div] using (fibSlope_irrational.natCast_add h).inv
   simpa only [evenAlpha, one_div, Nat.cast_ofNat] using (hq.natCast_add 2).inv
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_digits_positive {h : ℕ} (hh : 3 ≤ h) : ∀ n, 1 ≤ n → 1 ≤ evenDigits h n := by
   intro n hn
   simp only [evenDigits]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_error_scales {h : ℕ} (hh : 3 ≤ h) : ErrorScales (evenDigits h) (evenAlpha h) := by
   obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := even_parameter_facts hh
   obtain ⟨hp0, hp1, hpoly⟩ := fibSlope_facts
@@ -3151,8 +2902,6 @@ end D7BalancedCF
 -- Component: BalancedEvenEta-v1-extra.lean
 namespace D7BalancedCF
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eta_step_of_algebra (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ)
     (hbase : ((a 1 : ℝ) + R 0) * alpha = 1)
     (halg : ∀ n, 1 ≤ n → 1 - (a (n + 1) : ℝ) * R (n - 1) = R (n - 1) * R n) :
@@ -3172,8 +2921,6 @@ theorem eta_step_of_algebra (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ)
       _ = R (n + 1) * (R n * eta a alpha n) := by rw [hid]; ring
       _ = R (n + 1) * eta a alpha (n + 1) := by rw [ih]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_ratio_algebra {h : ℕ} (hh : 3 ≤ h) (n : ℕ) (hn : 1 ≤ n) :
     1 - (evenDigits h (n + 1) : ℝ) * evenRatio h (n - 1) =
       evenRatio h (n - 1) * evenRatio h n := by
@@ -3193,8 +2940,6 @@ theorem even_ratio_algebra {h : ℕ} (hh : 3 ≤ h) (n : ℕ) (hn : 1 ≤ n) :
       if_neg hprev0, if_neg hn0, Nat.cast_one, one_mul]
     nlinarith [hpoly]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_eta_step {h : ℕ} (hh : 3 ≤ h) :
     ∀ n, eta (evenDigits h) (evenAlpha h) (n + 1) = evenRatio h n * eta (evenDigits h) (evenAlpha h) n := by
   apply eta_step_of_algebra
@@ -3202,8 +2947,6 @@ theorem even_eta_step {h : ℕ} (hh : 3 ≤ h) :
     simpa [evenDigits, evenRatio] using harel
   · exact even_ratio_algebra hh
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_complete_quotient {h n : ℕ} (hh : 3 ≤ h) (hn : 1 ≤ n) :
     eta (evenDigits h) (evenAlpha h) (n - 1) / eta (evenDigits h) (evenAlpha h) n =
       (evenDigits h (n + 1) : ℝ) + evenRatio h n :=
@@ -3216,8 +2959,6 @@ namespace D7BalancedArithmetic
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem branch_half_index (u m h k j : ℕ) (e : ℝ)
     (hu : 4 ≤ u) (hm : m < u) (hh : 0 < h) (hhb : h ≤ u + 1)
     (he : 0 < e) (heb : e < 1 / 2)
@@ -3268,8 +3009,6 @@ theorem branch_half_index (u m h k j : ℕ) (e : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_large_return (u m k l : ℕ) (e rho : ℝ)
     (hu : 4 ≤ u) (hm : m < u) (hl : 2 * u + 4 ≤ l)
     (he : 0 < e) (hrho : 0 ≤ rho)
@@ -3289,8 +3028,6 @@ theorem half_large_return (u m k l : ℕ) (e rho : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_boundary_return (u m k : ℕ) (rho : ℝ)
     (hu : 4 ≤ u) (hm : m < u) (hrho : 0 ≤ rho) (hrho1 : rho ≤ 1)
     (hk : k + (m + 1) * (2 * u + 2) = 2 * (u + 2) * (u + 1)) :
@@ -3307,8 +3044,6 @@ theorem half_boundary_return (u m k : ℕ) (rho : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_large_return (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 2 < n) (hl : 8 * n ≤ l)
     (he : 2 / 3 ≤ e) (hrho : 0 ≤ rho)
@@ -3333,8 +3068,6 @@ theorem scaled_large_return (n m k l : ℕ) (e rho : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_residue_divisor (g h l K : ℕ) (hodd : Odd g)
     (hl : l = 2 * h) (hK : K = g * l)
     (hmod : ((g : ℤ) ∣ 3 * (K : ℤ) + 2 * l) ∨ ((g : ℤ) ∣ (K : ℤ) - l)) : g ∣ h := by
@@ -3355,8 +3088,6 @@ theorem half_residue_divisor (g h l K : ℕ) (hodd : Odd g)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_even_phase_return (u m k l : ℕ) (e rho : ℝ)
     (hu : 4 ≤ u) (hodd : Odd (u + 1)) (hm : m < u)
     (hl2 : 2 ≤ l) (hlEven : Even l)
@@ -3403,8 +3134,6 @@ theorem half_even_phase_return (u m k l : ℕ) (e rho : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem multiple_two_le {r x : ℕ} (hr : 0 < r) (hx : 0 < x) (hd : r ∣ x) (hne : x ≠ r) : 2 * r ≤ x := by
   obtain ⟨q, hq⟩ := hd
   have hq2 : 2 ≤ q := by
@@ -3415,8 +3144,6 @@ theorem multiple_two_le {r x : ℕ} (hr : 0 < r) (hx : 0 < x) (hd : r ∣ x) (hn
   omega
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem multiple_three_le {r x : ℕ} (hr : 0 < r) (hx : 0 < x) (hd : r ∣ x)
     (hne : x ≠ r) (hne2 : x ≠ 2 * r) : 3 * r ≤ x := by
   obtain ⟨q, hq⟩ := hd
@@ -3428,8 +3155,6 @@ theorem multiple_three_le {r x : ℕ} (hr : 0 < r) (hx : 0 < x) (hd : r ∣ x)
   omega
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem return_k_ge_l {delta k l : ℕ} {T : ℝ} (hd : 3 ≤ delta) (hl : 1 ≤ l)
     (hdk : delta ∣ k) (hdl : delta ∣ l) (hT : 1 ≤ T)
     (hlo : ((l : ℝ) - 1) * T - 1 < k) : l ≤ k := by
@@ -3444,8 +3169,6 @@ theorem return_k_ge_l {delta k l : ℕ} {T : ℝ} (hd : 3 ≤ delta) (hl : 1 ≤
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_tail_return (delta k l : ℕ) (T rho : ℝ)
     (hd : 7 ≤ delta) (hpos : 1 ≤ k + l) (hdk : delta ∣ k) (hdl : delta ∣ l)
     (hT0 : 8 / 5 ≤ T) (hT1 : T ≤ 13 / 8) (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1)
@@ -3490,8 +3213,6 @@ theorem even_tail_return (delta k l : ℕ) (T rho : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_prefix_return (delta h m k l : ℕ) (phi : ℝ)
     (hd : 7 ≤ delta) (hh : h = delta / 2) (hm0 : 1 ≤ m) (hm : m < h)
     (hpos : 1 ≤ k + l) (hdk : delta ∣ k) (hdl : delta ∣ l)
@@ -3563,8 +3284,6 @@ theorem even_prefix_return (delta h m k l : ℕ) (phi : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem period_lower_from_count (P g p b : ℕ) (beta : ℝ) (hb : 0 < beta)
     (hg : g ≤ b) (hdensity : (P : ℝ) * beta < g)
     (herr : |(p : ℝ) * beta - b| < beta) : P ≤ p := by
@@ -3578,8 +3297,6 @@ theorem period_lower_from_count (P g p b : ℕ) (beta : ℝ) (hb : 0 < beta)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem no_uniform_BB_half_period (delta a : ℕ) (q : ℝ)
     (hd : 3 ≤ delta) (hq0 : 0 < q)
     (hqlo : 1 < ((delta : ℝ) - 2) * q) (hqhi : ((delta : ℝ) - 1) * q < 2) :
@@ -3605,8 +3322,6 @@ theorem no_uniform_BB_half_period (delta a : ℕ) (q : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_densities (delta : ℕ) (alpha q : ℝ) (hd : 3 ≤ delta)
     (ha0 : 0 < alpha) (ha2 : alpha < 1 / 2) (hq0 : 0 < q)
     (hrel : (2 + q) * alpha = 1) (hupper : ((delta : ℝ) - 1) * q < 2) :
@@ -3631,8 +3346,6 @@ theorem uniform_densities (delta : ℕ) (alpha q : ℝ) (hd : 3 ≤ delta)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem BB_error_to_q (delta p a : ℕ) (alpha q : ℝ) (hq : 0 < q)
     (hrel : (2 + q) * alpha = 1) (hp : p = a + delta)
     (herr : |(p : ℝ) * alpha - a| < 1 - 2 * alpha) :
@@ -3649,8 +3362,6 @@ theorem BB_error_to_q (delta p a : ℕ) (alpha q : ℝ) (hq : 0 < q)
   rwa [← habs, hrhs] at hmul
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_prefix_short_parameters (delta h : ℕ) (phi q : ℝ)
     (hd : 6 ≤ delta) (hh : h = delta / 2) (hp0 : 0 < phi) (hp1 : phi < 1)
     (hq0 : 0 < q) (hrel : ((h : ℝ) + phi) * q = 1) :
@@ -3669,8 +3380,6 @@ theorem uniform_prefix_short_parameters (delta h : ℕ) (phi q : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_half_index (n m h k j : ℕ) (e : ℝ)
     (hn : 4 ≤ n) (hm : m + 2 < n) (hh : 0 < h) (hhb : h ≤ 2 * n - 1)
     (he : 2 / 3 ≤ e) (he1 : e < 1)
@@ -3709,8 +3418,6 @@ theorem scaled_half_index (n m h k j : ℕ) (e : ℝ)
   omega
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_boundary_return (n m k : ℕ) (rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 2 < n) (hrho : 0 ≤ rho)
     (hindex : k + (m + 1) * (8 * n - 4) = 4 * n * (2 * n - 1)) :
@@ -3733,8 +3440,6 @@ theorem scaled_boundary_return (n m k : ℕ) (rho : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_residue_divisor (n h l K : ℕ) (hn : 1 ≤ n)
     (hl : l = 4 * h) (hK : K = (n - 1) * l)
     (hmod : (((2 * n - 1 : ℕ) : ℤ) ∣ 3 * (K : ℤ) + ((n : ℤ) + 2) * l) ∨
@@ -3775,8 +3480,6 @@ theorem scaled_residue_divisor (n h l K : ℕ) (hn : 1 ≤ n)
   exact hg2.dvd_of_dvd_mul_left (hg2.dvd_of_dvd_mul_left hlN)
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_large_phase_return (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 2 < n) (hpos : 1 ≤ k + l) (hl4 : 4 ∣ l)
     (he : 2 / 3 ≤ e) (he1 : e < 1) (hrho : 0 ≤ rho)
@@ -3841,8 +3544,6 @@ theorem scaled_large_phase_return (n m k l : ℕ) (e rho : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem odd_ge_five_not_dvd_small (g : ℕ) (hg : 5 ≤ g) (hodd : Odd g) :
     ¬g ∣ 2 ∧ ¬g ∣ 4 ∧ ¬g ∣ 6 := by
   have hn2 : ¬g ∣ 2 := by
@@ -3863,8 +3564,6 @@ theorem odd_ge_five_not_dvd_small (g : ℕ) (hg : 5 ≤ g) (hodd : Odd g) :
   exact ⟨hn2, hn4, hn6⟩
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_odd_j_one_impossible (u k l : ℕ) (t : ℝ)
     (hu : 4 ≤ u) (hodd : Odd (u + 1)) (hlEven : Even l)
     (ht0 : 0 < t) (ht1 : (u : ℝ) * t < 1)
@@ -3940,8 +3639,6 @@ theorem half_odd_j_one_impossible (u k l : ℕ) (t : ℝ)
     exact hsmall (-6) (by simp) hd'
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_odd_phase_return (u m k l : ℕ) (t rho : ℝ)
     (hu : 4 ≤ u) (hodd : Odd (u + 1)) (hm : m < 2)
     (hpos : 1 ≤ k + l) (hlEven : Even l)
@@ -4040,8 +3737,6 @@ theorem half_odd_phase_return (u m k l : ℕ) (t rho : ℝ)
 
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem six_return_multiples (k l : ℕ) (T : ℝ)
     (hpos : 1 ≤ k + l) (hk : 6 ∣ k) (hl : 6 ∣ l)
     (hT0 : 7 / 5 < T) (hT1 : T ≤ 9 / 2)
@@ -4068,8 +3763,6 @@ theorem six_return_multiples (k l : ℕ) (T : ℝ)
   exact ⟨multiple_two_le (by norm_num : 0 < 6) hkpos hk hkne, hlbig⟩
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_tail_return (m k l : ℕ) (phi rho : ℝ)
     (hm : m < 2) (hpos : 1 ≤ k + l) (hk : 6 ∣ k) (hl : 6 ∣ l)
     (hp0 : 2 / 5 < phi) (hp1 : phi < 1 / 2) (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1 / 2)
@@ -4103,8 +3796,6 @@ theorem twelve_tail_return (m k l : ℕ) (phi rho : ℝ)
     nlinarith
 
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_prefix_return (m k l : ℕ) (phi : ℝ)
     (hm : m < 3) (hpos : 1 ≤ k + l) (hk : 6 ∣ k) (hl : 6 ∣ l)
     (hp0 : 2 / 5 < phi) (hp1 : phi < 1 / 2)
@@ -4147,8 +3838,6 @@ def tableFour (R : Type*) [Ring R] (n : ℕ) : R × R :=
   | 2 => (-1, -1)
   | _ => (1, -1)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem tableEight_step (R : Type*) [Ring R] (n : ℕ) :
     tableEight R (n + 1) =
       ((if n % 2 = 0 then -1 else 2) * (tableEight R n).1 + (tableEight R n).2,
@@ -4162,8 +3851,6 @@ theorem tableEight_step (R : Type*) [Ring R] (n : ℕ) :
     norm_num at hnext hpar
     norm_num [tableEight, hr, hnext, hpar]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem tableFour_step (R : Type*) [Ring R] (n : ℕ) :
     tableFour R (n + 1) =
       ((if n % 2 = 0 then -2 else 2) * (tableFour R n).1 + (tableFour R n).2,
@@ -4179,20 +3866,14 @@ theorem tableFour_step (R : Type*) [Ring R] (n : ℕ) :
 
 def Bval (u n : ℕ) : ℤ := (convQ (digits u) n : ℤ) - convP (digits u) n
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem Bval_one (u : ℕ) : Bval u 1 = (u : ℤ) + 3 := by
   norm_num [Bval, convQ, convP, convPQ, digits]
   ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem Bval_two (u : ℕ) : Bval u 2 = ((u : ℤ) + 2) * ((u : ℤ) + 3) + 1 := by
   norm_num [Bval, convQ, convP, convPQ, digits]
   ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem Bval_recurrence (u n : ℕ) :
     Bval u (n + 2) = (digits u (n + 2) : ℤ) * Bval u (n + 1) + Bval u n := by
   unfold Bval
@@ -4200,8 +3881,6 @@ theorem Bval_recurrence (u n : ℕ) :
   push_cast
   ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem tail_digit_cast {R : Type*} [Ring R] (u n : ℕ) :
     (digits u (n + 3) : R) = if n % 2 = 0 then (u : R) else 2 := by
   have hn0 : n + 3 ≠ 0 := by omega
@@ -4213,8 +3892,6 @@ theorem tail_digit_cast {R : Type*} [Ring R] (u n : ℕ) :
   · have hp' : (n + 3) % 2 = 0 := by omega
     simp [digits, hn0, hn1, hn2, hp, hp']
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem family_B_mod_g (u n : ℕ) :
     ((Bval u (n + 2) : ZMod (u + 1)), (Bval u (n + 1) : ZMod (u + 1))) =
       tableEight (ZMod (u + 1)) n := by
@@ -4242,8 +3919,6 @@ theorem family_B_mod_g (u n : ℕ) :
       exact hrec
     · exact congrArg Prod.fst ih
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem family_B_mod_delta (u n : ℕ) :
     ((Bval u (n + 2) : ZMod (u + 2)), (Bval u (n + 1) : ZMod (u + 2))) =
       tableFour (ZMod (u + 2)) n := by
@@ -4278,8 +3953,6 @@ namespace D7BalancedArithmetic
 
 /- Prefix return inequality for the two-colour family. K is the coefficient
 after absorbing the branch multiple, and n indexes the B-period. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_prefix_return (d m K l n : ℕ) (t : ℝ)
     (hd : 6 ≤ d) (hm : m < d) (hn : 1 ≤ n) (hKeven : Even K) (hleven : Even l)
     (ht0 : 0 < t) (ht1 : ((d : ℝ) - 2) * t < 1)
@@ -4425,8 +4098,6 @@ end D7BalancedArithmetic
 -- Component: BalancedFirstResidues-v47-extra.lean
 namespace D7BalancedCF
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem divided_B_lattice (r d g k l m a b : ℕ) (B Bp : ℤ) (hr : 0 < r)
     (hk : k = r * a) (hl : l = r * b)
     (hdiv : (((r * d * g : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) * B + (l : ℤ) * Bp) :
@@ -4440,8 +4111,6 @@ theorem divided_B_lattice (r d g k l m a b : ℕ) (B Bp : ℤ) (hr : 0 < r)
     linear_combination hz
   exact sub_eq_zero.mp ((mul_eq_zero.mp hzero).resolve_left hrZ)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem residue_linear_map (d : ℕ) (A L B Bp x y : ℤ)
     (hdiv : (d : ℤ) ∣ A * B + L * Bp)
     (hB : (B : ZMod d) = x) (hBp : (Bp : ZMod d) = y) : (d : ℤ) ∣ A * x + L * y := by
@@ -4451,8 +4120,6 @@ theorem residue_linear_map (d : ℕ) (A L B Bp x y : ℤ)
   rw [← hB, ← hBp]
   exact hz
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem doubled_divisor (d : ℕ) (X : ℤ) (h : (d : ℤ) ∣ X) :
     (((2 * d : ℕ) : ℤ)) ∣ 2 * X := by
   obtain ⟨z, hz⟩ := h
@@ -4461,8 +4128,6 @@ theorem doubled_divisor (d : ℕ) (X : ℤ) (h : (d : ℤ) ∣ X) :
   push_cast
   ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
     (hdiv : (((2 * (u + 2) * (u + 1) : ℕ) : ℤ)) ∣
       ((k : ℤ) + m * l) * Bval u (s + 2) + (l : ℤ) * Bval u (s + 1)) :
@@ -4653,8 +4318,6 @@ end D7BalancedCF
 -- Component: BalancedFirstLattice-v48-extra.lean
 namespace D7BalancedCF
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem convQ_digit_lower (a : ℕ → ℕ) {n : ℕ} (hn : 1 ≤ n) :
     a n * convQPrev a n ≤ convQ a n := by
   cases n with
@@ -4663,23 +4326,17 @@ theorem convQ_digit_lower (a : ℕ → ℕ) {n : ℕ} (hn : 1 ≤ n) :
     rw [convQPrev_succ, convQ_succ]
     omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem family_complete_quotient {u n : ℕ} (hu : 4 ≤ u) (hn : 1 ≤ n) :
     eta (digits u) (slope u) (n - 1) / eta (digits u) (slope u) n =
       (digits u (n + 1) : ℝ) + ratio u n :=
   complete_quotient_of_step (eta_ratio hu) hn ((family_error_scales hu).positive n)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem family_tail_product {u : ℕ} (hu : 4 ≤ u) : (u : ℝ) * tailInv u < 1 := by
   obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := parameter_relations hu
   have he0 := (epsilon_bounds (by omega : 1 ≤ u)).1
   have hp : 0 < epsilon u * tailInv u := mul_pos he0 ht0
   nlinarith only [ht, hp]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem family_lattice_bound (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
     LatticeBound (digits u) (slope u) (2 * u + 3) 2 (2 * (u + 2) * (u + 1)) := by
   intro n m k l hn hm hpos hA hB hlo hhi
@@ -4899,8 +4556,6 @@ instance (D M b bp digit : ℕ) (lo hi rlo rhi : ℤ) (k l m : ℕ) :
   unfold LargeOK
   infer_instance
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem lower_excluded_false (lo : ℤ) (k l m : ℕ) (T : ℝ)
     (hT : (lo : ℝ) ≤ (den : ℝ) * T)
     (hlo : ((l : ℝ) - 1) * (T - m) - 1 < k)
@@ -4914,8 +4569,6 @@ theorem lower_excluded_false (lo : ℤ) (k l m : ℕ) (T : ℝ)
   have hscale := mul_lt_mul_of_pos_left hlo (show (0 : ℝ) < den by norm_num [den])
   nlinarith only [hcR, hprod, hscale]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem upper_excluded_false (hi : ℤ) (k l m : ℕ) (T : ℝ)
     (hT : (den : ℝ) * T ≤ hi)
     (hhi : (k : ℝ) < ((l : ℝ) + 1) * (T - m) + 1)
@@ -4927,8 +4580,6 @@ theorem upper_excluded_false (hi : ℤ) (k l m : ℕ) (T : ℝ)
   have hscale := mul_lt_mul_of_pos_left hhi (show (0 : ℝ) < den by norm_num [den])
   nlinarith only [hcR, hprod, hscale]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem small_sound (D M Q P b bp digit : ℕ) (lo hi : ℤ) (k l m : ℕ) (T : ℝ)
     (hcert : SmallOK D M Q P b bp digit lo hi k l m)
     (hm : m < digit) (hpos : 0 < k + l) (hmod : ((k + m * l) * b + l * bp) % M = 0)
@@ -4941,8 +4592,6 @@ theorem small_sound (D M Q P b bp digit : ℕ) (lo hi : ℤ) (k l m : ℕ) (T : 
   · exact False.elim (upper_excluded_false hi k l m T hThi hhi h)
   · exact h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem large_sound (D M b bp digit : ℕ) (lo hi rlo rhi : ℤ) (k l m : ℕ) (T rho : ℝ)
     (hcert : LargeOK D M b bp digit lo hi rlo rhi k l m)
     (hm : m < digit) (hpos : 0 < k + l) (hmod : ((k + m * l) * b + l * bp) % M = 0)
@@ -4973,8 +4622,6 @@ theorem large_sound (D M b bp digit : ℕ) (lo hi rlo rhi : ℤ) (k l m : ℕ) (
       nlinarith only [hcR, hprod]
 
 /- Pure integer interval propagation for denominator ratios. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem rho_interval_step (Q P a lo hi lo' hi' : ℕ)
     (hlo : lo * Q ≤ den * P) (hhi : den * P ≤ hi * Q)
     (hc0 : lo' * (a * den + hi) ≤ den ^ 2)
@@ -4991,316 +4638,160 @@ end D7BalancedCertificate
 
 -- Component: BalancedFixedData-v27-extra.lean
 namespace D7BalancedCertificate
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_1 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 6 1 5 1 1 1632991 1632996 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_2 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 7 6 6 5 1 1579793 1579798 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_3 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 13 7 11 6 1 1724742 1724747 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_4 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 20 13 17 11 1 1379793 1379798 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_5 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 33 20 28 17 2 2632991 2632996 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_6 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 86 33 33 28 1 1579793 1579798 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_7 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 119 86 21 33 1 1724742 1724747 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_8 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 205 119 14 21 1 1379793 1379798 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_9 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 324 205 35 14 2 2632991 2632996 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_10 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 853 324 4 35 1 1579793 1579798 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_11 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 1177 853 39 4 1 1724742 1724747 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_12 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 2030 1177 3 39 1 1379793 1379798 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_13 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 3207 2030 2 3 2 2632991 2632996 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_14 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 8444 3207 7 2 1 1579793 1579798 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_small_15 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     SmallOK 9 40 11651 8444 9 7 1 1724742 1724747 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_0 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 16 9 1 1379793 1379798 579785 579806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_1 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 25 16 2 2632991 2632996 632983 633004 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_2 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 26 25 1 1579793 1579798 379785 379806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_3 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 11 26 1 1724742 1724747 724734 724755 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_4 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 37 11 1 1379793 1379798 579785 579806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_5 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 8 37 2 2632991 2632996 632983 633004 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_6 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 13 8 1 1579793 1579798 379785 379806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_7 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 21 13 1 1724742 1724747 724734 724755 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_8 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 34 21 1 1379793 1379798 579785 579806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_9 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 15 34 2 2632991 2632996 632983 633004 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_10 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 24 15 1 1579793 1579798 379785 379806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_11 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 39 24 1 1724742 1724747 724734 724755 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_12 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 23 39 1 1379793 1379798 579785 579806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_13 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 22 23 2 2632991 2632996 632983 633004 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_14 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 27 22 1 1579793 1579798 379785 379806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_15 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 9 27 1 1724742 1724747 724734 724755 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_16 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 36 9 1 1379793 1379798 579785 579806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_17 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 5 36 2 2632991 2632996 632983 633004 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_18 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 6 5 1 1579793 1579798 379785 379806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_19 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 11 6 1 1724742 1724747 724734 724755 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_20 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 17 11 1 1379793 1379798 579785 579806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_21 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 28 17 2 2632991 2632996 632983 633004 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_22 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 33 28 1 1579793 1579798 379785 379806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_23 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 21 33 1 1724742 1724747 724734 724755 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_24 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 14 21 1 1379793 1379798 579785 579806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_25 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 35 14 2 2632991 2632996 632983 633004 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_26 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 4 35 1 1579793 1579798 379785 379806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_27 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 39 4 1 1724742 1724747 724734 724755 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_28 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 3 39 1 1379793 1379798 579785 579806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_29 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 2 3 2 2632991 2632996 632983 633004 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_30 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 7 2 1 1579793 1579798 379785 379806 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_large_31 : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     LargeOK 9 40 9 7 1 1724742 1724747 724734 724755 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_1 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 8 1 7 1 1 1366023 1366028 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_2 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 9 8 8 7 2 2732048 2732053 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_3 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 26 9 23 8 1 1366023 1366028 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_4 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 35 26 31 23 2 2732048 2732053 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_5 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 96 35 1 31 1 1366023 1366028 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_6 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 131 96 32 1 2 2732048 2732053 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_7 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 358 131 65 32 1 1366023 1366028 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_8 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 489 358 13 65 2 2732048 2732053 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_9 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 1336 489 7 13 1 1366023 1366028 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_10 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 1825 1336 20 7 2 2732048 2732053 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_11 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 4986 1825 47 20 1 1366023 1366028 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_12 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 6811 4986 67 47 2 2732048 2732053 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_13 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 18608 6811 13 67 1 1366023 1366028 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_14 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 25419 18608 80 13 2 2732048 2732053 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_small_15 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     SmallOK 13 84 69446 25419 5 80 1 1366023 1366028 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_0 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 1 5 2 2732048 2732053 732040 732061 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_1 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 7 1 1 1366023 1366028 366015 366036 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_2 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 8 7 2 2732048 2732053 732040 732061 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_3 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 23 8 1 1366023 1366028 366015 366036 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_4 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 31 23 2 2732048 2732053 732040 732061 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_5 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 1 31 1 1366023 1366028 366015 366036 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_6 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 32 1 2 2732048 2732053 732040 732061 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_7 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 65 32 1 1366023 1366028 366015 366036 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_8 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 13 65 2 2732048 2732053 732040 732061 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_9 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 7 13 1 1366023 1366028 366015 366036 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_10 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 20 7 2 2732048 2732053 732040 732061 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_11 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 47 20 1 1366023 1366028 366015 366036 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_12 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 67 47 2 2732048 2732053 732040 732061 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_13 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 13 67 1 1366023 1366028 366015 366036 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_14 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 80 13 2 2732048 2732053 732040 732061 (2 * i.val) (2 * j.val) m.val := by decide
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_large_15 : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     LargeOK 13 84 5 80 1 1366023 1366028 366015 366036 (2 * i.val) (2 * j.val) m.val := by decide
 end D7BalancedCertificate
@@ -5375,16 +4866,10 @@ def small9 (n : ℕ) : SmallState := match n with
   | 14 => ⟨8444, 3207, 7, 2, 1, 1579793, 1579798⟩
   | 15 => ⟨11651, 8444, 9, 7, 1, 1724742, 1724747⟩
   | _ => default
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem state9_mod (s : ℕ) : state9 (s % 32) = state9 s := by simp [state9]
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem state9_succ_mod (s : ℕ) : state9 ((s % 32 + 1) % 32) = state9 (s + 1) := by
   have heq : ((s % 32 + 1) % 32) % 32 = (s + 1) % 32 := by omega
   simp only [state9, heq]
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem state9_step_finite : ∀ s : Fin 32,
     let c := state9 s.val
     let z := state9 ((s.val + 1) % 32)
@@ -5392,8 +4877,6 @@ theorem state9_step_finite : ∀ s : Fin 32,
       ((c.digit : ZMod 40) * c.b + c.bp, (c.b : ZMod 40)) ∧
     z.rlo * (c.digit * den + c.rhi) ≤ den ^ 2 ∧
       den ^ 2 ≤ z.rhi * (c.digit * den + c.rlo) := by decide
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem large9_all (s : ℕ) : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
     let c := state9 s
     LargeOK 9 40 c.b c.bp c.digit c.lo c.hi c.rlo c.rhi (2 * i.val) (2 * j.val) m.val := by
@@ -5434,8 +4917,6 @@ theorem large9_all (s : ℕ) : ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
   · exact fixed9_large_29
   · exact fixed9_large_30
   · exact fixed9_large_31
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem small9_all (n : ℕ) (hn0 : 1 ≤ n) (hn1 : n < 16) :
     ∀ i : Fin 14, ∀ j : Fin 15, ∀ m : Fin 2,
       let c := small9 n
@@ -5490,16 +4971,10 @@ def small13 (n : ℕ) : SmallState := match n with
   | 14 => ⟨25419, 18608, 80, 13, 2, 2732048, 2732053⟩
   | 15 => ⟨69446, 25419, 5, 80, 1, 1366023, 1366028⟩
   | _ => default
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem state13_mod (s : ℕ) : state13 (s % 16) = state13 s := by simp [state13]
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem state13_succ_mod (s : ℕ) : state13 ((s % 16 + 1) % 16) = state13 (s + 1) := by
   have heq : ((s % 16 + 1) % 16) % 16 = (s + 1) % 16 := by omega
   simp only [state13, heq]
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem state13_step_finite : ∀ s : Fin 16,
     let c := state13 s.val
     let z := state13 ((s.val + 1) % 16)
@@ -5507,8 +4982,6 @@ theorem state13_step_finite : ∀ s : Fin 16,
       ((c.digit : ZMod 84) * c.b + c.bp, (c.b : ZMod 84)) ∧
     z.rlo * (c.digit * den + c.rhi) ≤ den ^ 2 ∧
       den ^ 2 ≤ z.rhi * (c.digit * den + c.rlo) := by decide
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem large13_all (s : ℕ) : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
     let c := state13 s
     LargeOK 13 84 c.b c.bp c.digit c.lo c.hi c.rlo c.rhi (2 * i.val) (2 * j.val) m.val := by
@@ -5533,8 +5006,6 @@ theorem large13_all (s : ℕ) : ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
   · exact fixed13_large_13
   · exact fixed13_large_14
   · exact fixed13_large_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem small13_all (n : ℕ) (hn0 : 1 ≤ n) (hn1 : n < 16) :
     ∀ i : Fin 20, ∀ j : Fin 21, ∀ m : Fin 2,
       let c := small13 n
@@ -5584,8 +5055,6 @@ noncomputable def elevenRatio (j : ℕ) : ℝ :=
 noncomputable def fifteenRatio (j : ℕ) : ℝ :=
   if j % 2 = 0 then 2 * fifteenR else fifteenR
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_r_facts :
     632993 / 1000000 < elevenR ∧ elevenR < 632994 / 1000000 ∧
       3 * elevenR ^ 2 + 6 * elevenR - 5 = 0 := by
@@ -5596,8 +5065,6 @@ theorem eleven_r_facts :
   · nlinarith
   constructor <;> nlinarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_r_facts :
     366025 / 1000000 < fifteenR ∧ fifteenR < 366026 / 1000000 ∧
       2 * fifteenR ^ 2 + 2 * fifteenR - 1 = 0 := by
@@ -5608,8 +5075,6 @@ theorem fifteen_r_facts :
   · nlinarith
   constructor <;> nlinarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_r_irrational : Irrational elevenR := by
   have hs : ¬IsSquare (6 : ℕ) := by
     rintro ⟨x, hx⟩
@@ -5621,15 +5086,11 @@ theorem eleven_r_irrational : Irrational elevenR := by
     (show (3 : ℕ) ≠ 0 by norm_num)).sub_natCast 1
   simpa only [elevenR, Nat.cast_ofNat, Nat.cast_one, mul_comm] using h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_r_irrational : Irrational fifteenR := by
   have hi := Nat.Prime.irrational_sqrt (show Nat.Prime 3 by norm_num)
   simpa only [fifteenR, Nat.cast_ofNat, Nat.cast_one] using
     (hi.sub_natCast 1).div_natCast (show (2 : ℕ) ≠ 0 by norm_num)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_irrational : Irrational elevenAlpha := by
   have hr0 : Irrational elevenR0 := by
     have h := ((eleven_r_irrational.mul_natCast (show (3 : ℕ) ≠ 0 by norm_num)).add_natCast 3).div_natCast
@@ -5637,16 +5098,12 @@ theorem eleven_irrational : Irrational elevenAlpha := by
     simpa only [elevenR0, Nat.cast_ofNat, mul_comm] using h
   simpa only [elevenAlpha, one_div, Nat.cast_ofNat] using (hr0.natCast_add 6).inv
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_irrational : Irrational fifteenAlpha := by
   have hr0 : Irrational (2 * fifteenR) := by
     simpa only [Nat.cast_ofNat, mul_comm] using
       fifteen_r_irrational.mul_natCast (show (2 : ℕ) ≠ 0 by norm_num)
   simpa only [fifteenAlpha, one_div, Nat.cast_ofNat] using (hr0.natCast_add 8).inv
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_parameter_facts :
     0 < elevenAlpha ∧ elevenAlpha < 1 / 3 ∧ (6 + elevenR0) * elevenAlpha = 1 := by
   obtain ⟨hr0, hr1, hpoly⟩ := eleven_r_facts
@@ -5657,8 +5114,6 @@ theorem eleven_parameter_facts :
   have hprod := mul_pos hr ha0
   exact ⟨ha0, by nlinarith, hrel⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_parameter_facts :
     0 < fifteenAlpha ∧ fifteenAlpha < 1 / 3 ∧ (8 + 2 * fifteenR) * fifteenAlpha = 1 := by
   obtain ⟨hr0, hr1, hpoly⟩ := fifteen_r_facts
@@ -5669,38 +5124,28 @@ theorem fifteen_parameter_facts :
   have hprod := mul_pos hr ha0
   exact ⟨ha0, by nlinarith, hrel⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_digits_positive : ∀ j, 1 ≤ j → 1 ≤ elevenDigits j := by
   intro j hj
   simp only [elevenDigits]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_digits_positive : ∀ j, 1 ≤ j → 1 ≤ fifteenDigits j := by
   intro j hj
   simp only [fifteenDigits]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_digits_le_two {j : ℕ} (hj : 2 ≤ j) : elevenDigits j ≤ 2 := by
   have hj0 : j ≠ 0 := by omega
   have hj1 : j ≠ 1 := by omega
   simp only [elevenDigits, if_neg hj0, if_neg hj1]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_digits_le_two {j : ℕ} (hj : 2 ≤ j) : fifteenDigits j ≤ 2 := by
   have hj0 : j ≠ 0 := by omega
   have hj1 : j ≠ 1 := by omega
   simp only [fifteenDigits, if_neg hj0, if_neg hj1]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_ratio_algebra (j : ℕ) (hj : 1 ≤ j) :
     1 - (elevenDigits (j + 1) : ℝ) * elevenRatio (j - 1) =
       elevenRatio (j - 1) * elevenRatio j := by
@@ -5725,8 +5170,6 @@ theorem eleven_ratio_algebra (j : ℕ) (hj : 1 ≤ j) :
       norm_num [elevenDigits, elevenRatio, hj0, hprev0, hnext0, hnext1, hnext2, heq, hp, hn]
       nlinarith only [hpoly]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_ratio_algebra (j : ℕ) (hj : 1 ≤ j) :
     1 - (fifteenDigits (j + 1) : ℝ) * fifteenRatio (j - 1) =
       fifteenRatio (j - 1) * fifteenRatio j := by
@@ -5750,8 +5193,6 @@ theorem fifteen_ratio_algebra (j : ℕ) (hj : 1 ≤ j) :
       norm_num [fifteenDigits, fifteenRatio, hnext0, hnext1, hnext2, hj0, heq, hp, hn]
       nlinarith only [hpoly]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_ratio_bounds (j : ℕ) : 0 < elevenRatio j ∧ elevenRatio j ≤ 4 / 5 := by
   obtain ⟨hr0, hr1, hpoly⟩ := eleven_r_facts
   unfold elevenRatio
@@ -5760,15 +5201,11 @@ theorem eleven_ratio_bounds (j : ℕ) : 0 < elevenRatio j ∧ elevenRatio j ≤ 
     constructor <;> linarith
   · split <;> constructor <;> linarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_ratio_bounds (j : ℕ) : 0 < fifteenRatio j ∧ fifteenRatio j ≤ 4 / 5 := by
   obtain ⟨hr0, hr1, hpoly⟩ := fifteen_r_facts
   unfold fifteenRatio
   split_ifs <;> constructor <;> linarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_error_scales : ErrorScales elevenDigits elevenAlpha := by
   apply scales_of_ratio_algebra elevenDigits elevenAlpha elevenRatio (4 / 5) eleven_parameter_facts.1
   · simpa [elevenDigits, elevenRatio] using eleven_parameter_facts.2.2
@@ -5776,8 +5213,6 @@ theorem eleven_error_scales : ErrorScales elevenDigits elevenAlpha := by
   · exact eleven_ratio_bounds
   · norm_num
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_error_scales : ErrorScales fifteenDigits fifteenAlpha := by
   apply scales_of_ratio_algebra fifteenDigits fifteenAlpha fifteenRatio (4 / 5) fifteen_parameter_facts.1
   · simpa [fifteenDigits, fifteenRatio] using fifteen_parameter_facts.2.2
@@ -5785,16 +5220,12 @@ theorem fifteen_error_scales : ErrorScales fifteenDigits fifteenAlpha := by
   · exact fifteen_ratio_bounds
   · norm_num
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_eta_step :
     ∀ j, eta elevenDigits elevenAlpha (j + 1) = elevenRatio j * eta elevenDigits elevenAlpha j := by
   apply eta_step_of_algebra
   · simpa [elevenDigits, elevenRatio] using eleven_parameter_facts.2.2
   · exact eleven_ratio_algebra
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_eta_step :
     ∀ j, eta fifteenDigits fifteenAlpha (j + 1) = fifteenRatio j * eta fifteenDigits fifteenAlpha j := by
   apply eta_step_of_algebra
@@ -5805,714 +5236,374 @@ end D7BalancedCF
 
 -- Component: BalancedFixedPrefix-v50-extra.lean
 namespace D7BalancedCF
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_0 : convPQ elevenDigits 0 = (0, 1, 1, 0) := rfl
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_0 : convP elevenDigits 0 = 0 :=
   congrArg (Prod.fst) eleven_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_0 : convQ elevenDigits 0 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_0 : convPPrev elevenDigits 0 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_0 : convQPrev elevenDigits 0 = 0 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_1 : convPQ elevenDigits 1 = (1, 6, 0, 1) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (6 * t.1 + t.2.2.1, 6 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_1 : convP elevenDigits 1 = 1 :=
   congrArg (Prod.fst) eleven_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_1 : convQ elevenDigits 1 = 6 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_1 : convPPrev elevenDigits 1 = 0 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_1 : convQPrev elevenDigits 1 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_2 : convPQ elevenDigits 2 = (1, 7, 1, 6) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_2 : convP elevenDigits 2 = 1 :=
   congrArg (Prod.fst) eleven_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_2 : convQ elevenDigits 2 = 7 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_2 : convPPrev elevenDigits 2 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_2 : convQPrev elevenDigits 2 = 6 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_3 : convPQ elevenDigits 3 = (2, 13, 1, 7) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_3 : convP elevenDigits 3 = 2 :=
   congrArg (Prod.fst) eleven_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_3 : convQ elevenDigits 3 = 13 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_3 : convPPrev elevenDigits 3 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_3 : convQPrev elevenDigits 3 = 7 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_4 : convPQ elevenDigits 4 = (3, 20, 2, 13) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_4 : convP elevenDigits 4 = 3 :=
   congrArg (Prod.fst) eleven_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_4 : convQ elevenDigits 4 = 20 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_4 : convPPrev elevenDigits 4 = 2 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_4 : convQPrev elevenDigits 4 = 13 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_5 : convPQ elevenDigits 5 = (5, 33, 3, 20) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_5 : convP elevenDigits 5 = 5 :=
   congrArg (Prod.fst) eleven_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_5 : convQ elevenDigits 5 = 33 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_5 : convPPrev elevenDigits 5 = 3 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_5 : convQPrev elevenDigits 5 = 20 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_6 : convPQ elevenDigits 6 = (13, 86, 5, 33) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_6 : convP elevenDigits 6 = 13 :=
   congrArg (Prod.fst) eleven_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_6 : convQ elevenDigits 6 = 86 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_6 : convPPrev elevenDigits 6 = 5 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_6 : convQPrev elevenDigits 6 = 33 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_7 : convPQ elevenDigits 7 = (18, 119, 13, 86) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_7 : convP elevenDigits 7 = 18 :=
   congrArg (Prod.fst) eleven_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_7 : convQ elevenDigits 7 = 119 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_7 : convPPrev elevenDigits 7 = 13 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_7 : convQPrev elevenDigits 7 = 86 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_8 : convPQ elevenDigits 8 = (31, 205, 18, 119) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_8 : convP elevenDigits 8 = 31 :=
   congrArg (Prod.fst) eleven_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_8 : convQ elevenDigits 8 = 205 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_8 : convPPrev elevenDigits 8 = 18 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_8 : convQPrev elevenDigits 8 = 119 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_9 : convPQ elevenDigits 9 = (49, 324, 31, 205) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_9 : convP elevenDigits 9 = 49 :=
   congrArg (Prod.fst) eleven_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_9 : convQ elevenDigits 9 = 324 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_9 : convPPrev elevenDigits 9 = 31 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_9 : convQPrev elevenDigits 9 = 205 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_10 : convPQ elevenDigits 10 = (129, 853, 49, 324) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_10 : convP elevenDigits 10 = 129 :=
   congrArg (Prod.fst) eleven_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_10 : convQ elevenDigits 10 = 853 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_10 : convPPrev elevenDigits 10 = 49 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_10 : convQPrev elevenDigits 10 = 324 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_11 : convPQ elevenDigits 11 = (178, 1177, 129, 853) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_11 : convP elevenDigits 11 = 178 :=
   congrArg (Prod.fst) eleven_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_11 : convQ elevenDigits 11 = 1177 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_11 : convPPrev elevenDigits 11 = 129 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_11 : convQPrev elevenDigits 11 = 853 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_12 : convPQ elevenDigits 12 = (307, 2030, 178, 1177) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_12 : convP elevenDigits 12 = 307 :=
   congrArg (Prod.fst) eleven_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_12 : convQ elevenDigits 12 = 2030 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_12 : convPPrev elevenDigits 12 = 178 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_12 : convQPrev elevenDigits 12 = 1177 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_13 : convPQ elevenDigits 13 = (485, 3207, 307, 2030) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_13 : convP elevenDigits 13 = 485 :=
   congrArg (Prod.fst) eleven_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_13 : convQ elevenDigits 13 = 3207 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_13 : convPPrev elevenDigits 13 = 307 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_13 : convQPrev elevenDigits 13 = 2030 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_14 : convPQ elevenDigits 14 = (1277, 8444, 485, 3207) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_14 : convP elevenDigits 14 = 1277 :=
   congrArg (Prod.fst) eleven_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_14 : convQ elevenDigits 14 = 8444 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_14 : convPPrev elevenDigits 14 = 485 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_14 : convQPrev elevenDigits 14 = 3207 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_15 : convPQ elevenDigits 15 = (1762, 11651, 1277, 8444) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_15 : convP elevenDigits 15 = 1762 :=
   congrArg (Prod.fst) eleven_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_15 : convQ elevenDigits 15 = 11651 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_15 : convPPrev elevenDigits 15 = 1277 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_15 : convQPrev elevenDigits 15 = 8444 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_conv_16 : convPQ elevenDigits 16 = (3039, 20095, 1762, 11651) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convP_16 : convP elevenDigits 16 = 3039 :=
   congrArg (Prod.fst) eleven_conv_16
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQ_16 : convQ elevenDigits 16 = 20095 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_16
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_16 : convPPrev elevenDigits 16 = 1762 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_16
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_16 : convQPrev elevenDigits 16 = 11651 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_16
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_0 : convPQ fifteenDigits 0 = (0, 1, 1, 0) := rfl
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_0 : convP fifteenDigits 0 = 0 :=
   congrArg (Prod.fst) fifteen_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_0 : convQ fifteenDigits 0 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_0 : convPPrev fifteenDigits 0 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_0 : convQPrev fifteenDigits 0 = 0 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_1 : convPQ fifteenDigits 1 = (1, 8, 0, 1) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (8 * t.1 + t.2.2.1, 8 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_0
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_1 : convP fifteenDigits 1 = 1 :=
   congrArg (Prod.fst) fifteen_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_1 : convQ fifteenDigits 1 = 8 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_1 : convPPrev fifteenDigits 1 = 0 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_1 : convQPrev fifteenDigits 1 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_2 : convPQ fifteenDigits 2 = (1, 9, 1, 8) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_2 : convP fifteenDigits 2 = 1 :=
   congrArg (Prod.fst) fifteen_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_2 : convQ fifteenDigits 2 = 9 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_2 : convPPrev fifteenDigits 2 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_2 : convQPrev fifteenDigits 2 = 8 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_3 : convPQ fifteenDigits 3 = (3, 26, 1, 9) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_2
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_3 : convP fifteenDigits 3 = 3 :=
   congrArg (Prod.fst) fifteen_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_3 : convQ fifteenDigits 3 = 26 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_3 : convPPrev fifteenDigits 3 = 1 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_3 : convQPrev fifteenDigits 3 = 9 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_4 : convPQ fifteenDigits 4 = (4, 35, 3, 26) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_3
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_4 : convP fifteenDigits 4 = 4 :=
   congrArg (Prod.fst) fifteen_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_4 : convQ fifteenDigits 4 = 35 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_4 : convPPrev fifteenDigits 4 = 3 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_4 : convQPrev fifteenDigits 4 = 26 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_5 : convPQ fifteenDigits 5 = (11, 96, 4, 35) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_4
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_5 : convP fifteenDigits 5 = 11 :=
   congrArg (Prod.fst) fifteen_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_5 : convQ fifteenDigits 5 = 96 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_5 : convPPrev fifteenDigits 5 = 4 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_5 : convQPrev fifteenDigits 5 = 35 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_6 : convPQ fifteenDigits 6 = (15, 131, 11, 96) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_5
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_6 : convP fifteenDigits 6 = 15 :=
   congrArg (Prod.fst) fifteen_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_6 : convQ fifteenDigits 6 = 131 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_6 : convPPrev fifteenDigits 6 = 11 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_6 : convQPrev fifteenDigits 6 = 96 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_7 : convPQ fifteenDigits 7 = (41, 358, 15, 131) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_6
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_7 : convP fifteenDigits 7 = 41 :=
   congrArg (Prod.fst) fifteen_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_7 : convQ fifteenDigits 7 = 358 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_7 : convPPrev fifteenDigits 7 = 15 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_7 : convQPrev fifteenDigits 7 = 131 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_8 : convPQ fifteenDigits 8 = (56, 489, 41, 358) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_7
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_8 : convP fifteenDigits 8 = 56 :=
   congrArg (Prod.fst) fifteen_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_8 : convQ fifteenDigits 8 = 489 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_8 : convPPrev fifteenDigits 8 = 41 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_8 : convQPrev fifteenDigits 8 = 358 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_9 : convPQ fifteenDigits 9 = (153, 1336, 56, 489) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_8
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_9 : convP fifteenDigits 9 = 153 :=
   congrArg (Prod.fst) fifteen_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_9 : convQ fifteenDigits 9 = 1336 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_9 : convPPrev fifteenDigits 9 = 56 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_9 : convQPrev fifteenDigits 9 = 489 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_10 : convPQ fifteenDigits 10 = (209, 1825, 153, 1336) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_9
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_10 : convP fifteenDigits 10 = 209 :=
   congrArg (Prod.fst) fifteen_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_10 : convQ fifteenDigits 10 = 1825 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_10 : convPPrev fifteenDigits 10 = 153 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_10 : convQPrev fifteenDigits 10 = 1336 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_11 : convPQ fifteenDigits 11 = (571, 4986, 209, 1825) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_10
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_11 : convP fifteenDigits 11 = 571 :=
   congrArg (Prod.fst) fifteen_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_11 : convQ fifteenDigits 11 = 4986 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_11 : convPPrev fifteenDigits 11 = 209 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_11 : convQPrev fifteenDigits 11 = 1825 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_12 : convPQ fifteenDigits 12 = (780, 6811, 571, 4986) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_11
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_12 : convP fifteenDigits 12 = 780 :=
   congrArg (Prod.fst) fifteen_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_12 : convQ fifteenDigits 12 = 6811 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_12 : convPPrev fifteenDigits 12 = 571 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_12 : convQPrev fifteenDigits 12 = 4986 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_13 : convPQ fifteenDigits 13 = (2131, 18608, 780, 6811) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_12
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_13 : convP fifteenDigits 13 = 2131 :=
   congrArg (Prod.fst) fifteen_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_13 : convQ fifteenDigits 13 = 18608 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_13 : convPPrev fifteenDigits 13 = 780 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_13 : convQPrev fifteenDigits 13 = 6811 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_14 : convPQ fifteenDigits 14 = (2911, 25419, 2131, 18608) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_13
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_14 : convP fifteenDigits 14 = 2911 :=
   congrArg (Prod.fst) fifteen_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_14 : convQ fifteenDigits 14 = 25419 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_14 : convPPrev fifteenDigits 14 = 2131 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_14 : convQPrev fifteenDigits 14 = 18608 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_15 : convPQ fifteenDigits 15 = (7953, 69446, 2911, 25419) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_14
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_15 : convP fifteenDigits 15 = 7953 :=
   congrArg (Prod.fst) fifteen_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_15 : convQ fifteenDigits 15 = 69446 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_15 : convPPrev fifteenDigits 15 = 2911 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_15 : convQPrev fifteenDigits 15 = 25419 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_conv_16 : convPQ fifteenDigits 16 = (10864, 94865, 7953, 69446) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
     (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_15
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convP_16 : convP fifteenDigits 16 = 10864 :=
   congrArg (Prod.fst) fifteen_conv_16
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQ_16 : convQ fifteenDigits 16 = 94865 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_16
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_16 : convPPrev fifteenDigits 16 = 7953 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_16
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_16 : convQPrev fifteenDigits 16 = 69446 :=
   congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_16
 end D7BalancedCF
@@ -6524,8 +5615,6 @@ open D7BalancedCertificate
 
 def Bdata (a : ℕ → ℕ) (n : ℕ) : ℤ := (convQ a n : ℤ) - convP a n
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem Bdata_recurrence (a : ℕ → ℕ) (n : ℕ) :
     Bdata a (n + 2) = (a (n + 2) : ℤ) * Bdata a (n + 1) + Bdata a n := by
   unfold Bdata
@@ -6533,16 +5622,12 @@ theorem Bdata_recurrence (a : ℕ → ℕ) (n : ℕ) :
   push_cast
   ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem Bdata_prev (a : ℕ → ℕ) {n : ℕ} (hn : 1 ≤ n) :
     (convQPrev a n : ℤ) - convPPrev a n = Bdata a (n - 1) := by
   cases n with
   | zero => omega
   | succ n => rfl
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem Bdata_mod_condition (M k l m b bp : ℕ) (B Bp : ℤ)
     (hB : (M : ℤ) ∣ (k : ℤ) * B + (l : ℤ) * ((m : ℤ) * B + Bp))
     (hcur : (B : ZMod M) = b) (hprev : (Bp : ZMod M) = bp) :
@@ -6555,8 +5640,6 @@ theorem Bdata_mod_condition (M k l m b bp : ℕ) (B Bp : ℤ)
     linear_combination hz
   exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ M).mp hz')
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_state_digit (s : ℕ) : elevenDigits (s + 17) = (state9 s).digit := by
   have hperiod : elevenDigits (s + 17) = elevenDigits (s % 32 + 17) := by
     have hp : (s + 17) % 4 = (s % 32 + 17) % 4 := by omega
@@ -6566,8 +5649,6 @@ theorem eleven_state_digit (s : ℕ) : elevenDigits (s + 17) = (state9 s).digit 
   rw [hperiod]
   simpa only [state9_mod] using hfinite ⟨s % 32, Nat.mod_lt _ (by norm_num)⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_state_step (s : ℕ) :
     (( (state9 (s + 1)).b : ZMod 40), ((state9 (s + 1)).bp : ZMod 40)) =
       (((state9 s).digit : ZMod 40) * (state9 s).b + (state9 s).bp,
@@ -6579,8 +5660,6 @@ theorem eleven_state_step (s : ℕ) :
   simp only [state9_succ_mod] at ht
   simpa only [state9_mod] using ht
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_B_state (s : ℕ) :
     ((Bdata elevenDigits (s + 16) : ZMod 40), (Bdata elevenDigits (s + 15) : ZMod 40)) =
       (((state9 s).b : ZMod 40), ((state9 s).bp : ZMod 40)) := by
@@ -6602,8 +5681,6 @@ theorem eleven_B_state (s : ℕ) :
       simp only [Prod.snd] at ht
       exact hfst.trans ht.symm
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_rho_state (s : ℕ) :
     (state9 s).rlo * convQ elevenDigits (s + 16) ≤ den * convQPrev elevenDigits (s + 16) ∧
       den * convQPrev elevenDigits (s + 16) ≤ (state9 s).rhi * convQ elevenDigits (s + 16) := by
@@ -6622,8 +5699,6 @@ theorem eleven_rho_state (s : ℕ) :
     rw [hQ, hP]
     exact h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_small_data : ∀ i : Fin 15,
     let n := i.val + 1
     let c := small9 n
@@ -6633,15 +5708,11 @@ theorem eleven_small_data : ∀ i : Fin 15,
   intro i
   fin_cases i <;> simp only [Bdata, eleven_convP_0, eleven_convQ_0, eleven_convPPrev_0, eleven_convQPrev_0, eleven_convP_1, eleven_convQ_1, eleven_convPPrev_1, eleven_convQPrev_1, eleven_convP_2, eleven_convQ_2, eleven_convPPrev_2, eleven_convQPrev_2, eleven_convP_3, eleven_convQ_3, eleven_convPPrev_3, eleven_convQPrev_3, eleven_convP_4, eleven_convQ_4, eleven_convPPrev_4, eleven_convQPrev_4, eleven_convP_5, eleven_convQ_5, eleven_convPPrev_5, eleven_convQPrev_5, eleven_convP_6, eleven_convQ_6, eleven_convPPrev_6, eleven_convQPrev_6, eleven_convP_7, eleven_convQ_7, eleven_convPPrev_7, eleven_convQPrev_7, eleven_convP_8, eleven_convQ_8, eleven_convPPrev_8, eleven_convQPrev_8, eleven_convP_9, eleven_convQ_9, eleven_convPPrev_9, eleven_convQPrev_9, eleven_convP_10, eleven_convQ_10, eleven_convPPrev_10, eleven_convQPrev_10, eleven_convP_11, eleven_convQ_11, eleven_convPPrev_11, eleven_convQPrev_11, eleven_convP_12, eleven_convQ_12, eleven_convPPrev_12, eleven_convQPrev_12, eleven_convP_13, eleven_convQ_13, eleven_convPPrev_13, eleven_convQPrev_13, eleven_convP_14, eleven_convQ_14, eleven_convPPrev_14, eleven_convQPrev_14, eleven_convP_15, eleven_convQ_15, eleven_convPPrev_15, eleven_convQPrev_15, eleven_convP_16, eleven_convQ_16, eleven_convPPrev_16, eleven_convQPrev_16] <;> decide
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_complete_quotient {n : ℕ} (hn : 1 ≤ n) :
     eta elevenDigits elevenAlpha (n - 1) / eta elevenDigits elevenAlpha n =
       (elevenDigits (n + 1) : ℝ) + elevenRatio n :=
   complete_quotient_of_step eleven_eta_step hn (eleven_error_scales.positive n)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_small_T (n : ℕ) (hn : 1 ≤ n) (hn16 : n < 16) :
     ((small9 n).lo : ℝ) ≤ (den : ℝ) * (eta elevenDigits elevenAlpha (n - 1) / eta elevenDigits elevenAlpha n) ∧
       (den : ℝ) * (eta elevenDigits elevenAlpha (n - 1) / eta elevenDigits elevenAlpha n) ≤ (small9 n).hi := by
@@ -6652,8 +5723,6 @@ theorem eleven_small_T (n : ℕ) (hn : 1 ≤ n) (hn16 : n < 16) :
     norm_num [small9, elevenDigits, elevenRatio, den]
     constructor <;> linarith only [hr0, hr1]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_large_T_finite (s : Fin 32) :
     ((state9 s.val).lo : ℝ) ≤ (den : ℝ) * ((elevenDigits (s.val + 17) : ℝ) + elevenRatio (s.val + 16)) ∧
       (den : ℝ) * ((elevenDigits (s.val + 17) : ℝ) + elevenRatio (s.val + 16)) ≤ (state9 s.val).hi := by
@@ -6663,8 +5732,6 @@ theorem eleven_large_T_finite (s : Fin 32) :
     norm_num [state9, elevenDigits, elevenRatio, den]
     constructor <;> linarith only [hr0, hr1]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_large_T (s : ℕ) :
     ((state9 s).lo : ℝ) ≤ (den : ℝ) * (eta elevenDigits elevenAlpha (s + 16 - 1) / eta elevenDigits elevenAlpha (s + 16)) ∧
       (den : ℝ) * (eta elevenDigits elevenAlpha (s + 16 - 1) / eta elevenDigits elevenAlpha (s + 16)) ≤ (state9 s).hi := by
@@ -6680,8 +5747,6 @@ theorem eleven_large_T (s : ℕ) :
   rw [eleven_complete_quotient (by omega), hperiodD, hperiodR]
   simpa only [state9_mod] using eleven_large_T_finite ⟨s % 32, Nat.mod_lt _ (by norm_num)⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_state_digit (s : ℕ) : fifteenDigits (s + 17) = (state13 s).digit := by
   have hperiod : fifteenDigits (s + 17) = fifteenDigits (s % 16 + 17) := by
     have hp : (s + 17) % 2 = (s % 16 + 17) % 2 := by omega
@@ -6691,8 +5756,6 @@ theorem fifteen_state_digit (s : ℕ) : fifteenDigits (s + 17) = (state13 s).dig
   rw [hperiod]
   simpa only [state13_mod] using hfinite ⟨s % 16, Nat.mod_lt _ (by norm_num)⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_state_step (s : ℕ) :
     (( (state13 (s + 1)).b : ZMod 84), ((state13 (s + 1)).bp : ZMod 84)) =
       (((state13 s).digit : ZMod 84) * (state13 s).b + (state13 s).bp,
@@ -6704,8 +5767,6 @@ theorem fifteen_state_step (s : ℕ) :
   simp only [state13_succ_mod] at ht
   simpa only [state13_mod] using ht
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_B_state (s : ℕ) :
     ((Bdata fifteenDigits (s + 16) : ZMod 84), (Bdata fifteenDigits (s + 15) : ZMod 84)) =
       (((state13 s).b : ZMod 84), ((state13 s).bp : ZMod 84)) := by
@@ -6727,8 +5788,6 @@ theorem fifteen_B_state (s : ℕ) :
       simp only [Prod.snd] at ht
       exact hfst.trans ht.symm
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_rho_state (s : ℕ) :
     (state13 s).rlo * convQ fifteenDigits (s + 16) ≤ den * convQPrev fifteenDigits (s + 16) ∧
       den * convQPrev fifteenDigits (s + 16) ≤ (state13 s).rhi * convQ fifteenDigits (s + 16) := by
@@ -6747,8 +5806,6 @@ theorem fifteen_rho_state (s : ℕ) :
     rw [hQ, hP]
     exact h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_small_data : ∀ i : Fin 15,
     let n := i.val + 1
     let c := small13 n
@@ -6758,15 +5815,11 @@ theorem fifteen_small_data : ∀ i : Fin 15,
   intro i
   fin_cases i <;> simp only [Bdata, fifteen_convP_0, fifteen_convQ_0, fifteen_convPPrev_0, fifteen_convQPrev_0, fifteen_convP_1, fifteen_convQ_1, fifteen_convPPrev_1, fifteen_convQPrev_1, fifteen_convP_2, fifteen_convQ_2, fifteen_convPPrev_2, fifteen_convQPrev_2, fifteen_convP_3, fifteen_convQ_3, fifteen_convPPrev_3, fifteen_convQPrev_3, fifteen_convP_4, fifteen_convQ_4, fifteen_convPPrev_4, fifteen_convQPrev_4, fifteen_convP_5, fifteen_convQ_5, fifteen_convPPrev_5, fifteen_convQPrev_5, fifteen_convP_6, fifteen_convQ_6, fifteen_convPPrev_6, fifteen_convQPrev_6, fifteen_convP_7, fifteen_convQ_7, fifteen_convPPrev_7, fifteen_convQPrev_7, fifteen_convP_8, fifteen_convQ_8, fifteen_convPPrev_8, fifteen_convQPrev_8, fifteen_convP_9, fifteen_convQ_9, fifteen_convPPrev_9, fifteen_convQPrev_9, fifteen_convP_10, fifteen_convQ_10, fifteen_convPPrev_10, fifteen_convQPrev_10, fifteen_convP_11, fifteen_convQ_11, fifteen_convPPrev_11, fifteen_convQPrev_11, fifteen_convP_12, fifteen_convQ_12, fifteen_convPPrev_12, fifteen_convQPrev_12, fifteen_convP_13, fifteen_convQ_13, fifteen_convPPrev_13, fifteen_convQPrev_13, fifteen_convP_14, fifteen_convQ_14, fifteen_convPPrev_14, fifteen_convQPrev_14, fifteen_convP_15, fifteen_convQ_15, fifteen_convPPrev_15, fifteen_convQPrev_15, fifteen_convP_16, fifteen_convQ_16, fifteen_convPPrev_16, fifteen_convQPrev_16] <;> decide
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_complete_quotient {n : ℕ} (hn : 1 ≤ n) :
     eta fifteenDigits fifteenAlpha (n - 1) / eta fifteenDigits fifteenAlpha n =
       (fifteenDigits (n + 1) : ℝ) + fifteenRatio n :=
   complete_quotient_of_step fifteen_eta_step hn (fifteen_error_scales.positive n)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_small_T (n : ℕ) (hn : 1 ≤ n) (hn16 : n < 16) :
     ((small13 n).lo : ℝ) ≤ (den : ℝ) * (eta fifteenDigits fifteenAlpha (n - 1) / eta fifteenDigits fifteenAlpha n) ∧
       (den : ℝ) * (eta fifteenDigits fifteenAlpha (n - 1) / eta fifteenDigits fifteenAlpha n) ≤ (small13 n).hi := by
@@ -6777,8 +5830,6 @@ theorem fifteen_small_T (n : ℕ) (hn : 1 ≤ n) (hn16 : n < 16) :
     norm_num [small13, fifteenDigits, fifteenRatio, den]
     constructor <;> linarith only [hr0, hr1]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_large_T_finite (s : Fin 16) :
     ((state13 s.val).lo : ℝ) ≤ (den : ℝ) * ((fifteenDigits (s.val + 17) : ℝ) + fifteenRatio (s.val + 16)) ∧
       (den : ℝ) * ((fifteenDigits (s.val + 17) : ℝ) + fifteenRatio (s.val + 16)) ≤ (state13 s.val).hi := by
@@ -6788,8 +5839,6 @@ theorem fifteen_large_T_finite (s : Fin 16) :
     norm_num [state13, fifteenDigits, fifteenRatio, den]
     constructor <;> linarith only [hr0, hr1]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_large_T (s : ℕ) :
     ((state13 s).lo : ℝ) ≤ (den : ℝ) * (eta fifteenDigits fifteenAlpha (s + 16 - 1) / eta fifteenDigits fifteenAlpha (s + 16)) ∧
       (den : ℝ) * (eta fifteenDigits fifteenAlpha (s + 16 - 1) / eta fifteenDigits fifteenAlpha (s + 16)) ≤ (state13 s).hi := by
@@ -6810,8 +5859,6 @@ namespace D7BalancedCF
 
 open D7BalancedCertificate
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fixed_lattice_reduction (a : ℕ → ℕ) (alpha : ℝ) (D M : ℕ)
     (hD : 0 < D) (hM : 2 ∣ M) (ha : ∀ n, 1 ≤ n → 1 ≤ a n)
     (ha2 : ∀ n, 2 ≤ n → a n ≤ 2)
@@ -6860,8 +5907,6 @@ theorem fixed_lattice_reduction (a : ℕ → ℕ) (alpha : ℝ) (D M : ℕ)
       nlinarith only [hlo, hp, hlR, hkR]
     exact hbounded n m k l hn hm hpos hdiv.1 hdiv.2 hksmall hlsmall hB hlo hhi
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_lattice_bound : LatticeBound elevenDigits elevenAlpha 9 2 40 := by
   apply fixed_lattice_reduction elevenDigits elevenAlpha 9 40 (by norm_num) (by norm_num)
     eleven_digits_positive (fun n hn => eleven_digits_le_two hn)
@@ -6932,8 +5977,6 @@ theorem eleven_lattice_bound : LatticeBound elevenDigits elevenAlpha 9 2 40 := b
       exact factor_bound_of_normalized 9 m (2 * i) (2 * j) (convQ elevenDigits (s + 16))
         (convQPrev elevenDigits (s + 16)) hQpos hret
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_lattice_bound : LatticeBound fifteenDigits fifteenAlpha 13 2 84 := by
   apply fixed_lattice_reduction fifteenDigits fifteenAlpha 13 84 (by norm_num) (by norm_num)
     fifteen_digits_positive (fun n hn => fifteen_digits_le_two hn)
@@ -7026,8 +6069,6 @@ instance (D M : ℕ) (lo hi : ℤ) (R a : ℕ) : Decidable (AllBShortOK D M lo h
   unfold AllBShortOK
   infer_instance
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem mixed_short_sound (D m a b : ℕ) (lo hi : ℤ) (alpha : ℝ)
     (hc : MixedShortOK D m lo hi a b) (ha : 0 < a) (hb : 0 < b)
     (had : 2 ∣ a) (hbd : 2 * (m - 1) ∣ b ∨ 2 * m ∣ b)
@@ -7052,8 +6093,6 @@ theorem mixed_short_sound (D m a b : ℕ) (lo hi : ℤ) (alpha : ℝ)
     push_cast at hs
     nlinarith only [hR, hp, hs]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem allB_short_sound (D M R a : ℕ) (lo hi : ℤ) (alpha : ℝ)
     (hc : AllBShortOK D M lo hi R a) (hR : R ≤ a + M)
     (hlo : (lo : ℝ) ≤ (den : ℝ) * alpha) (hhi : (den : ℝ) * alpha ≤ hi)
@@ -7077,28 +6116,18 @@ theorem allB_short_sound (D M R a : ℕ) (lo hi : ℤ) (alpha : ℝ)
     push_cast at hs
     nlinarith only [hnum, hp, hs]
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_mixed_short : ∀ a b : Fin 18, MixedShortOK 9 5 151230 151233 a.val b.val := by decide
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_mixed_short : ∀ a b : Fin 26, MixedShortOK 13 7 114519 114522 a.val b.val := by decide
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed9_allB_short : ∀ R : Fin 7, ∀ a : Fin 54, AllBShortOK 9 40 151230 151233 R.val a.val := by decide
 
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 100000 in
 theorem fixed13_allB_short : ∀ R : Fin 9, ∀ a : Fin 104, AllBShortOK 13 84 114519 114522 R.val a.val := by decide
 
 end D7BalancedCertificate
 
 namespace D7BalancedCF
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_alpha_bounds :
     (151230 : ℝ) ≤ 1000000 * elevenAlpha ∧ 1000000 * elevenAlpha ≤ 151233 := by
   obtain ⟨hr0, hr1, hpoly⟩ := eleven_r_facts
@@ -7112,8 +6141,6 @@ theorem eleven_alpha_bounds :
     mul_nonneg (by linarith) (le_of_lt ha0)
   constructor <;> nlinarith only [hrel, hp0, hp1]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_alpha_bounds :
     (114519 : ℝ) ≤ 1000000 * fifteenAlpha ∧ 1000000 * fifteenAlpha ≤ 114522 := by
   obtain ⟨hr0, hr1, hpoly⟩ := fifteen_r_facts
@@ -7158,8 +6185,6 @@ noncomputable def scaledRatio (n j : ℕ) : ℝ :=
   | 2 => scaledT2 n
   | _ => scaledT3 n
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_x_facts {n : ℕ} (hn : 4 ≤ n) :
     2 / 3 < scaledX n ∧ scaledX n < 1 - 1 / (n : ℝ) ∧
       (n : ℝ) * scaledX n ^ 2 + 2 * n * scaledX n - 3 * n + 4 = 0 := by
@@ -7185,8 +6210,6 @@ theorem scaled_x_facts {n : ℕ} (hn : 4 ≤ n) :
       linear_combination ((n : ℝ) * scaledX n + n + 2 * Real.sqrt ((n : ℝ) * (n - 1))) * hid + 4 * hs
     exact (mul_eq_zero.mp hpoly).resolve_left hn0
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_x_irrational {n : ℕ} (hn : 4 ≤ n) : Irrational (scaledX n) := by
   have hnm : n - 1 + 1 = n := by omega
   have hns : ¬IsSquare (n * (n - 1)) := by
@@ -7201,8 +6224,6 @@ theorem scaled_x_irrational {n : ℕ} (hn : 4 ≤ n) : Irrational (scaledX n) :=
     (show n ≠ 0 by omega)
   simpa only [scaledX, Nat.cast_ofNat, mul_comm] using h
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_tail_facts {n : ℕ} (hn : 4 ≤ n) :
     1 / 3 < scaledT3 n ∧ scaledT3 n < 3 / 8 ∧
       2 / 3 < scaledT2 n ∧ scaledT2 n < 3 / 4 ∧
@@ -7249,8 +6270,6 @@ theorem scaled_tail_facts {n : ℕ} (hn : 4 ≤ n) :
     linear_combination hpoly
   exact ⟨ht31, ht32, ht21, ht22, ht10, ht11, ht3eq, ht2eq, ht1eq, hxrel⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_prefix_facts {n : ℕ} (hn : 4 ≤ n) :
     1 / 2 < scaledP3 n ∧ scaledP3 n < 3 / 5 ∧
       0 < scaledP2 n ∧ scaledP2 n < 1 / 3 ∧
@@ -7285,8 +6304,6 @@ theorem scaled_prefix_facts {n : ℕ} (hn : 4 ≤ n) :
   have hp02 : scaledP0 n < 4 / 7 := by nlinarith only [hp0eq, hp00, hp11]
   exact ⟨hp31, hp32, hp20, hp21, hp11, hp12, hp01, hp02, hp3eq, hp2eq, hp1eq, hp0eq⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_irrational {n : ℕ} (hn : 4 ≤ n) : Irrational (scaledAlpha n) := by
   have hx := scaled_x_irrational hn
   have hp3 : Irrational (scaledP3 n) := by
@@ -7301,8 +6318,6 @@ theorem scaled_irrational {n : ℕ} (hn : 4 ≤ n) : Irrational (scaledAlpha n) 
   have ha := (hp0.natCast_add (n + 1)).inv
   simpa only [scaledAlpha, one_div, Nat.cast_add, Nat.cast_one] using ha
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_digits_positive {n : ℕ} (hn : 4 ≤ n) : ∀ j, 1 ≤ j → 1 ≤ scaledDigits n j := by
   intro j hj
   simp only [scaledDigits]
@@ -7341,8 +6356,6 @@ def scaledTableG (R : Type*) [Ring R] (n s : ℕ) : R := match s % 16 with
   | _ => -(n : R) + 1
 def scaledCoeff (R : Type*) [Ring R] (n s : ℕ) : R :=
   if s % 4 = 1 then (n : R) - 2 else if s % 4 = 3 then 2 else 1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_digit_cast (R : Type*) [Ring R] (n s : ℕ) (hn : 4 ≤ n) :
     (scaledDigits n (s + 6) : R) = scaledCoeff R n s := by
   have h0 : s + 6 ≠ 0 := by omega
@@ -7355,8 +6368,6 @@ theorem scaled_digit_cast (R : Type*) [Ring R] (n s : ℕ) (hn : 4 ≤ n) :
   have hs : s % 4 < 4 := Nat.mod_lt _ (by norm_num)
   generalize heq : s % 4 = r at hs
   interval_cases r <;> norm_num [scaledDigits, scaledCoeff, h0, h1, h2, h3, h4, h5, Nat.add_sub_cancel, heq, Nat.cast_sub hn2]
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_tableN_step (R : Type*) [CommRing R] (n s : ℕ) (hN : (n : R) = 0) :
     scaledTableN R (s + 1) = scaledCoeff R n s * scaledTableN R s + scaledTableN R (s + 7) := by
   have hnext : (s + 1) % 8 = (s % 8 + 1) % 8 := by omega
@@ -7381,8 +6392,6 @@ theorem scaled_tableN_step (R : Type*) [CommRing R] (n s : ℕ) (hN : (n : R) = 
     norm_num [scaledTableN, scaledCoeff, heq, hnext, hprev, hphase, hN]
   · norm_num at hnext hprev hphase
     norm_num [scaledTableN, scaledCoeff, heq, hnext, hprev, hphase, hN]
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_tableG_step (R : Type*) [CommRing R] (n s : ℕ) (hG : 2 * (n : R) = 1) :
     scaledTableG R n (s + 1) = scaledCoeff R n s * scaledTableG R n s + scaledTableG R n (s + 15) := by
   have hnext : (s + 1) % 16 = (s % 16 + 1) % 16 := by omega
@@ -7423,18 +6432,12 @@ theorem scaled_tableG_step (R : Type*) [CommRing R] (n s : ℕ) (hG : 2 * (n : R
     norm_num [scaledTableG, scaledCoeff, heq, hnext, hprev, hphase] <;> linear_combination (0 : R) * hG
   · norm_num at hnext hprev hphase
     norm_num [scaledTableG, scaledCoeff, heq, hnext, hprev, hphase] <;> linear_combination (2 : R) * hG
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_B_four (n : ℕ) (hn : 4 ≤ n) : Bdata (scaledDigits n) 4 = 2 * (n : ℤ) ^ 2 := by
   have hn1 : 1 ≤ n := by omega
   norm_num [Bdata, convP, convQ, convPQ, scaledDigits, Nat.cast_sub hn1] <;> ring
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_B_five (n : ℕ) (hn : 4 ≤ n) : Bdata (scaledDigits n) 5 = 2 * (n : ℤ) ^ 2 + 2 * n + 1 := by
   have hn1 : 1 ≤ n := by omega
   norm_num [Bdata, convP, convQ, convPQ, scaledDigits, Nat.cast_sub hn1] <;> ring
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_B_mod_N (n s : ℕ) (hn : 4 ≤ n) :
     (Bdata (scaledDigits n) (s + 5) : ZMod n) = scaledTableN (ZMod n) s ∧
       (Bdata (scaledDigits n) (s + 4) : ZMod n) = scaledTableN (ZMod n) (s + 7) := by
@@ -7456,8 +6459,6 @@ theorem scaled_B_mod_N (n s : ℕ) (hn : 4 ≤ n) :
         simp only [scaledTableN, heq]
       rw [hp]
       exact ih.1
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_B_mod_G (n s : ℕ) (hn : 4 ≤ n) :
     (Bdata (scaledDigits n) (s + 5) : ZMod (2 * n - 1)) = scaledTableG (ZMod (2 * n - 1)) n s ∧
       (Bdata (scaledDigits n) (s + 4) : ZMod (2 * n - 1)) = scaledTableG (ZMod (2 * n - 1)) n (s + 15) := by
@@ -7493,8 +6494,6 @@ end D7BalancedCF
 -- Component: BalancedScaledRatios-v43-extra.lean
 namespace D7BalancedCF
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_ratio_tail (n j : ℕ) (hj : 4 ≤ j) :
     scaledRatio n j = match j % 4 with
       | 0 => scaledX n
@@ -7508,8 +6507,6 @@ theorem scaled_ratio_tail (n j : ℕ) (hj : 4 ≤ j) :
   have hp : (j - 4) % 4 = j % 4 := by omega
   simp only [scaledRatio, if_neg h0, if_neg h1, if_neg h2, if_neg h3, hp]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_ratio_algebra {n : ℕ} (hn : 4 ≤ n) (j : ℕ) (hj : 1 ≤ j) :
     1 - (scaledDigits n (j + 1) : ℝ) * scaledRatio n (j - 1) =
       scaledRatio n (j - 1) * scaledRatio n j := by
@@ -7535,8 +6532,6 @@ theorem scaled_ratio_algebra {n : ℕ} (hn : 4 ≤ n) (j : ℕ) (hj : 1 ≤ j) :
       norm_num [scaledCoeff, heq, hprev, hsmod]
       nlinarith only [ht3eq, ht2eq, ht1eq, hxrel]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_ratio_bounds {n : ℕ} (hn : 4 ≤ n) (j : ℕ) :
     0 < scaledRatio n j ∧ scaledRatio n j ≤ ((n : ℝ) + 1) / (n + 2) := by
   obtain ⟨hx0, hx1, hpoly⟩ := scaled_x_facts hn
@@ -7575,8 +6570,6 @@ theorem scaled_ratio_bounds {n : ℕ} (hn : 4 ≤ n) (j : ℕ) :
     · exact ⟨by linarith, (by linarith : scaledT2 n ≤ 4 / 5).trans hM⟩
     · exact ⟨by linarith, (by linarith : scaledT3 n ≤ 4 / 5).trans hM⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_alpha_q_facts {n : ℕ} (hn : 4 ≤ n) :
     0 < scaledAlpha n ∧ scaledAlpha n < 1 / 3 ∧
       0 < scaledQ n ∧ 2 * (n : ℝ) * scaledQ n < 1 ∧
@@ -7603,8 +6596,6 @@ theorem scaled_alpha_q_facts {n : ℕ} (hn : 4 ≤ n) :
   dsimp [scaledQ]
   linear_combination 2 * harel
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_error_scales {n : ℕ} (hn : 4 ≤ n) :
     ErrorScales (scaledDigits n) (scaledAlpha n) := by
   obtain ⟨ha0, ha3, hq0, hq1, hrel⟩ := scaled_alpha_q_facts hn
@@ -7621,8 +6612,6 @@ theorem scaled_error_scales {n : ℕ} (hn : 4 ≤ n) :
   · apply (div_lt_iff₀ (show (0 : ℝ) < (n : ℝ) + 2 by positivity)).mpr
     linarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_eta_step {n : ℕ} (hn : 4 ≤ n) :
     ∀ j, eta (scaledDigits n) (scaledAlpha n) (j + 1) =
       scaledRatio n j * eta (scaledDigits n) (scaledAlpha n) j := by
@@ -7635,8 +6624,6 @@ theorem scaled_eta_step {n : ℕ} (hn : 4 ≤ n) :
     field_simp
   · exact scaled_ratio_algebra hn
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_complete_quotient {n j : ℕ} (hn : 4 ≤ n) (hj : 1 ≤ j) :
     eta (scaledDigits n) (scaledAlpha n) (j - 1) / eta (scaledDigits n) (scaledAlpha n) j =
       (scaledDigits n (j + 1) : ℝ) + scaledRatio n j :=
@@ -7649,8 +6636,6 @@ namespace D7BalancedArithmetic
 
 /- In a small-quotient phase, a return with first index 4n has its other
 coefficient within one four-unit interval of the complete quotient bound. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_near_index (n t l : ℕ) (T : ℝ)
     (hn : 4 ≤ n) (ht : 2 ≤ t) (htn : t < n) (hl4 : 4 ∣ l)
     (hT0 : 1 < T) (hT1 : (t : ℝ) * (T - 1) < 1)
@@ -7680,8 +6665,6 @@ theorem scaled_near_index (n t l : ℕ) (T : ℝ)
     nlinarith only [hp, hq, hs, hnprod, htR]
   exact ⟨hllow, hlup⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_first_phase_easy (n k l : ℕ) (rho : ℝ)
     (hn : 4 ≤ n) (hk : 8 * n ≤ k) (hl : 4 ≤ l)
     (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1) :
@@ -7695,8 +6678,6 @@ theorem scaled_first_phase_easy (n k l : ℕ) (rho : ℝ)
 
 /- The third tail phase has a small denominator ratio because its preceding
 partial quotient is n-2. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_third_phase_easy (n k l : ℕ) (rho : ℝ)
     (hn : 4 ≤ n) (hkl : 4 * n + l ≤ k) (hl : 8 ≤ l)
     (hr0 : 0 ≤ rho) (hr1 : ((n : ℝ) - 2) * rho ≤ 1) :
@@ -7709,8 +6690,6 @@ theorem scaled_third_phase_easy (n k l : ℕ) (rho : ℝ)
   have hrhalf : rho ≤ 1 / 2 := by nlinarith only [hr1, hq]
   nlinarith only [hkR, hp, hr1, hrhalf]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_zero_phase_return (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m < 2) (hl : 4 * n ≤ l)
     (he : 2 / 3 ≤ e) (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1)
@@ -7725,8 +6704,6 @@ theorem scaled_zero_phase_return (n m k l : ℕ) (e rho : ℝ)
   have heprod : 0 ≤ (4 * (n : ℝ) - 1) * (e - 2 / 3) := mul_nonneg (by linarith) (by linarith)
   nlinarith only [hlo, hp, hq, heprod, hnR, hr1]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_prefix_third_return (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 1 < n) (hl : 8 * n - 12 ≤ l)
     (he : 1 / 2 ≤ e) (hr0 : 0 ≤ rho)
@@ -7751,24 +6728,18 @@ end D7BalancedArithmetic
 -- Component: BalancedScaledFirst-v44-extra.lean
 namespace D7BalancedArithmetic
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem int_remainder_dvd (g a q r : ℤ) (h : g ∣ a) (heq : a = g * q + r) : g ∣ r := by
   have hq : g ∣ g * q := ⟨q, rfl⟩
   have hs := dvd_sub h hq
   rw [heq] at hs
   simpa only [add_sub_cancel_left] using hs
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem small_remainder_false (g r : ℕ) (hg : 7 ≤ g) (hr : 0 < r) (hr6 : r ≤ 6)
     (hd : (g : ℤ) ∣ (r : ℤ)) : False := by
   have hdN : g ∣ r := by exact_mod_cast hd
   have hle := Nat.le_of_dvd hr hdN
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_tail_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
     (hk : k = 4 * n) (hl0 : 4 * n - 8 ≤ l) (hl1 : l ≤ 4 * n) (hl4 : 4 ∣ l)
     (hmod : (((2 * n - 1 : ℕ) : ℤ) ∣ ((n : ℤ) + 2) * k + (1 - (n : ℤ)) * l) ∨
@@ -7827,8 +6798,6 @@ theorem scaled_tail_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
         ring
       have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (2) (2) hmod heq
       exact small_remainder_false (2 * n - 1) 2 hg (by norm_num) (by norm_num) hd
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_prefix_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
     (hk : k = 4 * n) (hl0 : 4 * n - 4 ≤ l) (hl1 : l ≤ 4 * n) (hl4 : 4 ∣ l)
     (hmod : (((2 * n - 1 : ℕ) : ℤ) ∣ ((n : ℤ) + 1) * k + (n : ℤ) * l)) : False := by
@@ -7858,8 +6827,6 @@ theorem scaled_prefix_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
     have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (4 * (n : ℤ) + 4) (4) hmod heq
     exact small_remainder_false (2 * n - 1) 4 hg (by norm_num) (by norm_num) hd
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_first_phase_reduce (n k l : ℕ) (T rho : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk : 4 * n ∣ k) (hl : 4 ∣ l)
     (hT0 : 1 < T) (hT1 : T < 3 / 2) (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1)
@@ -7884,8 +6851,6 @@ theorem scaled_first_phase_reduce (n k l : ℕ) (T rho : ℝ)
   have hk8 : 8 * n ≤ k := by omega
   exact scaled_first_phase_easy n k l rho hn hk8 hlbig hr0 hr1
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_tail_first_return (n k l : ℕ) (T rho : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk : 4 * n ∣ k) (hl : 4 ∣ l)
     (hT0 : 1 < T) (hT1 : ((n : ℝ) - 2) * (T - 1) < 1)
@@ -7908,8 +6873,6 @@ theorem scaled_tail_first_return (n k l : ℕ) (T rho : ℝ)
     (by simpa only [hkEq, Nat.cast_mul, Nat.cast_ofNat] using hhi)
   apply scaled_tail_first_index_false n k l hn hkEq _ hnear.2 hl hmod
   omega
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_prefix_first_return (n k l : ℕ) (T rho : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk : 4 * n ∣ k) (hl : 4 ∣ l)
     (hT0 : 1 < T) (hT1 : ((n : ℝ) - 1) * (T - 1) < 1)
@@ -7936,8 +6899,6 @@ end D7BalancedArithmetic
 -- Component: BalancedScaledOther-v45-extra.lean
 namespace D7BalancedArithmetic
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_l_positive (k l : ℕ) (T : ℝ) (hpos : 1 ≤ k + l) (hk4 : 4 ∣ k)
     (hT : T < 3) (hhi : (k : ℝ) < ((l : ℝ) + 1) * T + 1) : 0 < l := by
   by_contra hz
@@ -7948,8 +6909,6 @@ theorem scaled_l_positive (k l : ℕ) (T : ℝ) (hpos : 1 ≤ k + l) (hk4 : 4 �
   norm_num at hhi
   linarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_third_phase_return (n k l : ℕ) (T rho : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk4 : 4 ∣ k) (hl4 : 4 ∣ l)
     (hT0 : 4 / 3 < T) (hT1 : T < 3 / 2)
@@ -8008,8 +6967,6 @@ theorem scaled_third_phase_return (n k l : ℕ) (T rho : ℝ)
   have hl8 := multiple_two_le (by norm_num : 0 < 4) hlpos hl4 hlne
   exact scaled_third_phase_easy n k l rho hn hklarge hl8 hr0 hr1
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_single_large_return (n k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hl : 4 * n ≤ l) (he : 2 / 3 ≤ e) (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1)
     (hlo : ((l : ℝ) - 1) * (1 + e) - 1 < k) :
@@ -8020,8 +6977,6 @@ theorem scaled_single_large_return (n k l : ℕ) (e rho : ℝ)
   have heprod : 0 ≤ (4 * (n : ℝ) - 1) * (e - 2 / 3) := mul_nonneg (by linarith) (by linarith)
   nlinarith only [hlo, hp, heprod, hnR, hr1]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_prefix_initial_return (n k l : ℕ) (T : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk4 : 4 ∣ k) (hl4 : 4 ∣ l)
     (hlN : 4 * n ∣ l) (hT0 : 1 < T) (hT1 : T < 2)
@@ -8040,8 +6995,6 @@ end D7BalancedArithmetic
 -- Component: BalancedScaledInputs-v54-extra.lean
 namespace D7BalancedCF
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem multiple_divisor (r d : ℕ) (X : ℤ) (h : (d : ℤ) ∣ X) :
     (((r * d : ℕ) : ℤ)) ∣ (r : ℤ) * X := by
   obtain ⟨z, hz⟩ := h
@@ -8050,8 +7003,6 @@ theorem multiple_divisor (r d : ℕ) (X : ℤ) (h : (d : ℤ) ∣ X) :
   push_cast
   ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem residue_lift (r d g m k l : ℕ) (B Bp x y : ℤ) (hr : 0 < r)
     (hkr : r ∣ k) (hlr : r ∣ l)
     (hdiv : (((r * d * g : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) * B + (l : ℤ) * Bp)
@@ -8071,8 +7022,6 @@ theorem residue_lift (r d g m k l : ℕ) (B Bp x y : ℤ) (hr : 0 < r)
     ring
   rwa [heq] at hmult
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) (hl4 : 4 ∣ l)
     (hdiv : (((4 * n * (2 * n - 1) : ℕ) : ℤ)) ∣
       ((k : ℤ) + m * l) * Bdata (scaledDigits n) (s + 5) +
@@ -8432,8 +7381,6 @@ end D7BalancedCF
 -- Component: BalancedScaledPrefix-v55-extra.lean
 namespace D7BalancedArithmetic
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_prefix_index (n m h k j : ℕ) (e : ℝ)
     (hn : 4 ≤ n) (hh : 0 < h) (hh1 : h + 2 ≤ 2 * n)
     (he0 : 1 / 2 ≤ e) (he1 : e ≤ 3 / 5)
@@ -8467,8 +7414,6 @@ theorem scaled_prefix_index (n m h k j : ℕ) (e : ℝ)
   have hJHiN : j < h + 2 := by exact_mod_cast hJHi
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_prefix_third_full (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 1 < n) (hpos : 1 ≤ k + l) (hl4 : 4 ∣ l)
     (he0 : 1 / 2 ≤ e) (he1 : e ≤ 3 / 5) (hr0 : 0 ≤ rho)
@@ -8530,8 +7475,6 @@ namespace D7BalancedCF
 
 def scaledNext (n s : ℕ) : ℕ := if s % 4 = 1 then n - 2 else if s % 4 = 3 then 2 else 1
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_next_digit (n s : ℕ) : scaledDigits n (s + 6) = scaledNext n s := by
   have h0 : s + 6 ≠ 0 := by omega
   have h1 : s + 6 ≠ 1 := by omega
@@ -8543,25 +7486,15 @@ theorem scaled_next_digit (n s : ℕ) : scaledDigits n (s + 6) = scaledNext n s 
   generalize heq : s % 4 = t at hs
   interval_cases t <;> norm_num [scaledDigits, scaledNext, h0, h1, h2, h3, h4, h5, Nat.add_sub_cancel, heq]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_B_zero (n : ℕ) : Bdata (scaledDigits n) 0 = 1 := by
   norm_num [Bdata, convQ, convP, convPQ]
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_B_one (n : ℕ) : Bdata (scaledDigits n) 1 = (n : ℤ) := by
   norm_num [Bdata, convQ, convP, convPQ, scaledDigits]
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_B_two (n : ℕ) : Bdata (scaledDigits n) 2 = (n : ℤ) + 1 := by
   norm_num [Bdata, convQ, convP, convPQ, scaledDigits]
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_B_three (n : ℕ) : Bdata (scaledDigits n) 3 = 2 * (n : ℤ) + 1 := by
   norm_num [Bdata, convQ, convP, convPQ, scaledDigits] <;> ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_prefix_modN (n N : ℕ) (hn : 4 ≤ n) (hN0 : 1 ≤ N) (hN1 : N ≤ 4) :
     ((Bdata (scaledDigits n) N : ZMod n), (Bdata (scaledDigits n) (N - 1) : ZMod n)) =
       match N with
@@ -8590,8 +7523,6 @@ namespace D7BalancedCF
 
 open D7BalancedArithmetic
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
     LatticeBound (scaledDigits n) (scaledAlpha n) (4 * n + 1) 4 (4 * n * (2 * n - 1)) := by
   intro N m k l hN hm hpos hA hB hlo hhi
@@ -8810,8 +7741,6 @@ end D7BalancedCF
 -- Component: BalancedOddShort-v42-extra.lean
 namespace D7BalancedArithmetic
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem match_error_scale (c p a : ℕ) (alpha S : ℝ) (hS : 0 < S)
     (hrel : S * alpha = c) (herr : |(p : ℝ) * alpha - a| < alpha) :
     |(c : ℝ) * p - (a : ℝ) * S| < c := by
@@ -8825,8 +7754,6 @@ theorem match_error_scale (c p a : ℕ) (alpha S : ℝ) (hS : 0 < S)
       _ = |(c : ℝ) * p - (a : ℝ) * S| := congrArg abs hid
   rwa [habs, hrel] at hs
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem false_error_scale (c p a R : ℕ) (alpha S : ℝ) (hS : 0 < S)
     (hrel : S * alpha = c) (herr : |(p : ℝ) * alpha - a| < 1 - (R : ℝ) * alpha) :
     |(c : ℝ) * p - (a : ℝ) * S| < S - (c : ℝ) * R := by
@@ -8842,8 +7769,6 @@ theorem false_error_scale (c p a R : ℕ) (alpha S : ℝ) (hS : 0 < S)
       _ = |(c : ℝ) * p - (a : ℝ) * S| := congrArg abs hid
   rwa [habs, hrhs] at hs
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_B_run_short (m a R : ℕ) (q : ℝ)
     (hm : 6 ≤ m) (hq0 : 0 < q) (hq1 : (m : ℝ) * q < 1)
     (herr : |((2 * m * (m - 1) : ℕ) : ℝ) - (a : ℝ) * ((m : ℝ) + 1 + q)| <
@@ -8872,8 +7797,6 @@ theorem half_B_run_short (m a R : ℕ) (q : ℝ)
     have hq : 0 ≤ (2 * (m : ℝ) - 4) * q := mul_nonneg (by linarith) (le_of_lt hq0)
     nlinarith only [he.1, hp, hq, hmR, hRR]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_mixed_two_impossible (m a b : ℕ) (q : ℝ)
     (hm : 6 ≤ m) (ha : 2 ≤ a) (hb : 0 < b) (hq : 0 < q)
     (hdiv : 2 * (m - 1) ∣ b ∨ 2 * m ∣ b) (hp : a + b < 2 * (2 * m - 1))
@@ -8895,8 +7818,6 @@ theorem half_mixed_two_impossible (m a b : ℕ) (q : ℝ)
   have he := (abs_lt.mp herr).1
   nlinarith only [hp, hbR, he, hq]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_mixed_two_impossible (n a b : ℕ) (q : ℝ)
     (hn : 4 ≤ n) (ha : 0 < a) (ha4 : 4 ∣ a) (hb : 0 < b)
     (hq0 : 0 < q) (hq1 : 2 * (n : ℝ) * q < 1)
@@ -8955,8 +7876,6 @@ noncomputable def twelveAlpha : ℝ := 1 / (2 + twelveQ)
 def twelveDigits (n : ℕ) : ℕ := if n = 0 then 0 else if n = 1 then 2 else if n = 2 then 3 else 2
 noncomputable def twelveRatio (n : ℕ) : ℝ := if n = 0 then twelveQ else twelvePhi
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_phi_facts :
     2 / 5 < twelvePhi ∧ twelvePhi < 1 / 2 ∧ twelvePhi ^ 2 + 2 * twelvePhi = 1 := by
   have hs : Real.sqrt 2 ^ 2 = (2 : ℝ) := Real.sq_sqrt (by norm_num)
@@ -8966,8 +7885,6 @@ theorem twelve_phi_facts :
   · nlinarith
   constructor <;> nlinarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_parameter_facts :
     0 < twelveQ ∧ twelveQ < 1 / 2 ∧ 1 / 3 < twelveAlpha ∧ twelveAlpha < 1 / 2 ∧
       (3 + twelvePhi) * twelveQ = 1 ∧ (2 + twelveQ) * twelveAlpha = 1 := by
@@ -8985,23 +7902,17 @@ theorem twelve_parameter_facts :
   have hprod1 : 0 < (1 - twelveQ) * twelveAlpha := mul_pos (by linarith) ha0
   exact ⟨hq0, hq1, by nlinarith, by nlinarith, hqrel, harel⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_irrational : Irrational twelveAlpha := by
   have hi := Nat.Prime.irrational_sqrt (show Nat.Prime 2 by norm_num)
   have hp : Irrational twelvePhi := by simpa [twelvePhi] using hi.sub_natCast 1
   have hq : Irrational twelveQ := by simpa only [twelveQ, one_div, Nat.cast_ofNat] using (hp.natCast_add 3).inv
   simpa only [twelveAlpha, one_div, Nat.cast_ofNat] using (hq.natCast_add 2).inv
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_digits_positive : ∀ n, 1 ≤ n → 1 ≤ twelveDigits n := by
   intro n hn
   simp only [twelveDigits]
   split_ifs <;> omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_ratio_algebra (n : ℕ) (hn : 1 ≤ n) :
     1 - (twelveDigits (n + 1) : ℝ) * twelveRatio (n - 1) =
       twelveRatio (n - 1) * twelveRatio n := by
@@ -9020,8 +7931,6 @@ theorem twelve_ratio_algebra (n : ℕ) (hn : 1 ≤ n) :
       if_neg hnext0, if_neg hnext1, if_neg hnext2, Nat.cast_ofNat]
     nlinarith [hpoly]
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_error_scales : ErrorScales twelveDigits twelveAlpha := by
   obtain ⟨hp0, hp1, hpoly⟩ := twelve_phi_facts
   obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := twelve_parameter_facts
@@ -9033,8 +7942,6 @@ theorem twelve_error_scales : ErrorScales twelveDigits twelveAlpha := by
     split_ifs <;> constructor <;> linarith
   · norm_num
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_eta_step :
     ∀ n, eta twelveDigits twelveAlpha (n + 1) = twelveRatio n * eta twelveDigits twelveAlpha n := by
   apply eta_step_of_algebra
@@ -9042,15 +7949,11 @@ theorem twelve_eta_step :
     simpa [twelveDigits, twelveRatio] using harel
   · exact twelve_ratio_algebra
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_complete_quotient {n : ℕ} (hn : 1 ≤ n) :
     eta twelveDigits twelveAlpha (n - 1) / eta twelveDigits twelveAlpha n =
       (twelveDigits (n + 1) : ℝ) + twelveRatio n :=
   complete_quotient_of_step twelve_eta_step hn (twelve_error_scales.positive n)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_Q_ratio {n : ℕ} (hn : 2 ≤ n) :
     (convQPrev twelveDigits n : ℝ) / convQ twelveDigits n ≤ 1 / 2 := by
   have hQpos := convQ_pos twelve_digits_positive n
@@ -9067,8 +7970,6 @@ theorem twelve_Q_ratio {n : ℕ} (hn : 2 ≤ n) :
   have hQR : 2 * (convQPrev twelveDigits n : ℝ) ≤ convQ twelveDigits n := by exact_mod_cast hQ
   linarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem twelve_lattice_bound : LatticeBound twelveDigits twelveAlpha 10 6 6 := by
   intro n m k l hn hm hpos hA hB hlo hhi
   have hdiv := return_coefficients_divisible twelveDigits n m k l 6 6 (dvd_refl _) hA hB
@@ -9121,8 +8022,6 @@ namespace D7BalancedCF
 
 /- Full lattice bound for the published even family delta>=7. This is an
 internal component of the whole-root attempt, not a submitted reduction. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_lattice_bound (delta : ℕ) (hd : 7 ≤ delta) :
     LatticeBound (evenDigits (delta / 2)) (evenAlpha (delta / 2)) (2 * delta - 2) delta delta := by
   let h := delta / 2
@@ -9203,22 +8102,16 @@ namespace D7BalancedWord
 
 open D7BalancedRotation
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem divisor_of_add_mod_eq (t b g : ℕ) (h : (t + b) % g = t % g) : g ∣ b := by
   have heq : Nat.ModEq g t (t + b) := h.symm
   have hd := (Nat.modEq_iff_dvd' (show t ≤ t + b by omega)).mp heq
   simpa using hd
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycleA_match_divisor (r m : ℕ) (hr : 0 < r) (t a : ℕ)
     (h : cycleA r m hr (t + a) = cycleA r m hr t) : r ∣ a := by
   have hv := congrArg Fin.val h
   exact divisor_of_add_mod_eq t a r hv
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycleB_even_divisor (r m : ℕ) (hm : 2 ≤ m) (t b : ℕ) (ht : t % 2 = 0)
     (h : cycleB r m hm (t + b) = cycleB r m hm t) : 2 * (m - 1) ∣ b := by
   let a := cycleB r m hm t
@@ -9231,8 +8124,6 @@ theorem cycleB_even_divisor (r m : ℕ) (hm : 2 ≤ m) (t b : ℕ) (ht : t % 2 =
   have h1 := (cycleB_even_iff r m hm a ha0 ha1 (t + b)).mp h
   exact divisor_of_add_mod_eq t b (2 * (m - 1)) (h1.trans h0.symm)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycleB_odd_divisor (r m : ℕ) (hm : 2 ≤ m) (t b : ℕ) (ht : t % 2 ≠ 0)
     (h : cycleB r m hm (t + b) = cycleB r m hm t) : 2 * m ∣ b := by
   let a := cycleB r m hm t
@@ -9241,8 +8132,6 @@ theorem cycleB_odd_divisor (r m : ℕ) (hm : 2 ≤ m) (t b : ℕ) (ht : t % 2 �
   have h1 := (cycleB_odd_iff r m hm a ha0 (t + b)).mp h
   exact divisor_of_add_mod_eq t b (2 * m) (h1.trans h0.symm)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem false_both_phases {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (i R : ℕ) (hR : 3 ≤ R) :
     ∃ ke ko : ℕ, ke < R ∧ ko < R ∧ mechanical alpha (i + ke) ≠ true ∧
@@ -9286,8 +8175,6 @@ theorem false_both_phases {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     change prefixB u (i + l) % 2 = 0
     omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_match_counts {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
     (i p R : ℕ) (hmatch : ∀ k < R,
       cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k)) :
@@ -9298,8 +8185,6 @@ theorem cycle_match_counts {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
   intro k hk
   exact binary_match_of_color_match _ _ _ (cycle_disjoint r m hr hm) (hmatch k hk)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_true_shift_divisor {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
     (i p R a : ℕ) (hmatch : ∀ k < R,
       cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
@@ -9315,8 +8200,6 @@ theorem cycle_true_shift_divisor {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 
   rw [hshift k (by omega)] at hw
   exact cycleA_match_divisor r m hr _ a hw.symm
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_false_shift_divisors {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) (i p R b : ℕ) (hR : 3 ≤ R)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
@@ -9345,8 +8228,6 @@ namespace D7BalancedWord
 
 open D7BalancedRotation
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem combine_B_periods (m b : ℕ) (hm : 2 ≤ m)
     (h0 : 2 * (m - 1) ∣ b) (h1 : 2 * m ∣ b) : 2 * m * (m - 1) ∣ b := by
   have htwo : 2 ∣ b := dvd_trans (show 2 ∣ 2 * (m - 1) from ⟨m - 1, rfl⟩) h0
@@ -9363,8 +8244,6 @@ theorem combine_B_periods (m b : ℕ) (hm : 2 ≤ m)
   rw [hB, hq]
   ring
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_long_lattice {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) (i p R : ℕ) (hR : 3 ≤ R)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
@@ -9378,8 +8257,6 @@ theorem cycle_long_lattice {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
   have hBd := cycle_false_shift_divisors ha0 ha3 r m hr hm i p R b hR hmatch (fun k hk => (hshift k hk).2)
   exact ⟨a, b, hp, hAd, combine_B_periods m b hm hBd.1 hBd.2, hshift⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_run_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) (i p R a : ℕ)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
@@ -9409,8 +8286,6 @@ def uniformA (delta : ℕ) (hd : 0 < delta) (t : ℕ) : Fin (2 * delta) :=
 def uniformB (delta : ℕ) (hd : 0 < delta) (t : ℕ) : Fin (2 * delta) :=
   ⟨delta + t % delta, by have := Nat.mod_lt t hd; omega⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_disjoint (delta : ℕ) (hd : 0 < delta) :
     ∀ a b, uniformA delta hd a ≠ uniformB delta hd b := by
   intro a b heq
@@ -9419,8 +8294,6 @@ theorem uniform_disjoint (delta : ℕ) (hd : 0 < delta) :
   change a % delta = delta + b % delta at hv
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_partition (delta : ℕ) (hd : 0 < delta) :
     ∀ a : Fin (2 * delta),
       (∃ g : ℕ, ∃ c : ℤ, 0 < g ∧ 0 ≤ c ∧ c < g ∧
@@ -9456,23 +8329,17 @@ theorem uniform_partition (delta : ℕ) (hd : 0 < delta) :
 noncomputable def uniformWord (alpha : ℝ) (delta : ℕ) (hd : 0 < delta) : ℕ → Fin (2 * delta) :=
   color (mechanical alpha) (uniformA delta hd) (uniformB delta hd)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_floorModel {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (delta : ℕ) (hd : 0 < delta) :
     D7BalancedLower.FloorModel (uniformWord alpha delta hd) :=
   color_floorModel ha0 ha1 hi _ _ (uniform_partition delta hd)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem all_false_length {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (i R : ℕ)
     (hF : ∀ k < R, mechanical alpha (i + k) ≠ true) : (R : ℝ) * alpha < 1 := by
   have h := all_false_match_error ha0 ha1 i 0 R 0 hF (by simpa using hF) (by simp)
   norm_num at h
   linarith
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem all_true_length {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (i R : ℕ) (hT : ∀ k < R, mechanical alpha (i + k) = true) :
     (R : ℝ) * (1 - alpha) < 1 := by
@@ -9488,8 +8355,6 @@ namespace D7BalancedWord
 
 open D7BalancedRotation
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_match_counts {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
     (i p R : ℕ) (hmatch : ∀ k < R,
       uniformWord alpha delta hd (i + k) = uniformWord alpha delta hd (i + p + k)) :
@@ -9500,8 +8365,6 @@ theorem uniform_match_counts {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
   intro k hk
   exact binary_match_of_color_match _ _ _ (uniform_disjoint delta hd) (hmatch k hk)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_true_divisor {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
     (i p R a : ℕ) (hmatch : ∀ k < R,
       uniformWord alpha delta hd (i + k) = uniformWord alpha delta hd (i + p + k))
@@ -9518,8 +8381,6 @@ theorem uniform_true_divisor {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
   have hmod := congrArg Fin.val hw.symm
   exact divisor_of_add_mod_eq _ a delta hmod
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_false_divisor {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
     (i p R b : ℕ) (hmatch : ∀ k < R,
       uniformWord alpha delta hd (i + k) = uniformWord alpha delta hd (i + p + k))
@@ -9539,24 +8400,18 @@ theorem uniform_false_divisor {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
   have heq := Nat.add_left_cancel hmod
   exact divisor_of_add_mod_eq _ b delta heq
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem true_count_positive (u : ℕ → Bool) (i p a : ℕ) (hp : 0 < p) (hi : u i = true)
     (hs : prefixA u (i + p) = prefixA u i + a) : 0 < a := by
   have hm := prefixA_mono u (show i + 1 ≤ i + p by omega)
   rw [prefixA_succ, if_pos hi] at hm
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem false_count_positive (u : ℕ → Bool) (i p b : ℕ) (hp : 0 < p) (hi : u i ≠ true)
     (hs : prefixB u (i + p) = prefixB u i + b) : 0 < b := by
   have hm := prefixB_mono u (show i + 1 ≤ i + p by omega)
   rw [prefixB_succ, if_neg hi] at hm
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem false_endpoint_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (i p b : ℕ)
     (hiB : mechanical alpha i ≠ true) (hipB : mechanical alpha (i + p) ≠ true)
@@ -9576,8 +8431,6 @@ open D7BalancedRotation D7BalancedArithmetic
 
 /- Reduction of arbitrary matching runs in uniform colorings to the mixed
 case, with all one-letter and monochromatic runs discharged by floor bounds. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_run_of_mixed (delta : ℕ) (hd : 3 ≤ delta) (alpha q : ℝ)
     (ha0 : 0 < alpha) (ha3 : 1 / 3 < alpha) (ha2 : alpha < 1 / 2)
     (hi : Irrational alpha) (hq0 : 0 < q) (hrel : (2 + q) * alpha = 1)
@@ -9677,8 +8530,6 @@ namespace D7BalancedWord
 
 open D7BalancedRotation D7BalancedCF
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_mixed_bound {aCF : ℕ → ℕ} {alpha : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (hsc : ErrorScales aCF alpha) (hGap : GapPrinciple alpha)
@@ -9727,8 +8578,6 @@ namespace D7BalancedWord
 
 open D7BalancedCF D7BalancedRotation
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_false_match_at {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
     (i p R b k : ℕ) (hk : k < R)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
@@ -9746,8 +8595,6 @@ theorem cycle_false_match_at {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ 
   · exact cycleB_even_divisor r m hm _ b he hw.symm
   · exact cycleB_odd_divisor r m hm _ b he hw.symm
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_all_false_shift_period {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
     (i p R b : ℕ) (hR : 2 ≤ R)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
@@ -9771,8 +8618,6 @@ theorem cycle_all_false_shift_period {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm 
     simp only [if_pos he1] at hd1
     exact combine_B_periods m b hm hd1 hd0
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_long_run_bound {aCF : ℕ → ℕ} {alpha : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (hi : Irrational alpha) (hsc : ErrorScales aCF alpha) (hGap : GapPrinciple alpha)
@@ -9812,8 +8657,6 @@ end D7BalancedWord
 namespace D7BalancedWord
 open D7BalancedRotation D7BalancedCF D7BalancedArithmetic
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_run_of_short_bounds {aCF : ℕ → ℕ} {alpha : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (hi : Irrational alpha) (hsc : ErrorScales aCF alpha)
@@ -9907,8 +8750,6 @@ namespace D7BalancedWord
 
 open D7BalancedRotation D7BalancedCF D7BalancedArithmetic D7BalancedCertificate
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_all_false_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (D m Rmax : ℕ) (hm : 2 ≤ m) (lo hi : ℤ)
     (hloA : (lo : ℝ) ≤ (den : ℝ) * alpha) (hhiA : (den : ℝ) * alpha ≤ hi)
@@ -9959,8 +8800,6 @@ theorem cycle_all_false_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hcert R a hRmax habound) hRle hloA hhiA herr
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_two_mixed_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (D m : ℕ) (hm : 2 ≤ m) (lo hi : ℤ)
     (hloA : (lo : ℝ) ≤ (den : ℝ) * alpha) (hhiA : (den : ℝ) * alpha ≤ hi)
@@ -9995,8 +8834,6 @@ theorem cycle_two_mixed_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     hApos hBpos hAd hBdiv hloA hhiA (by simpa only [hpab] using herr)
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fixed_cycle_full_run {aCF : ℕ → ℕ} {alpha : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (hi : Irrational alpha) (hsc : ErrorScales aCF alpha)
@@ -10088,8 +8925,6 @@ end D7BalancedWord
 -- Component: BalancedOddWord-v59-extra.lean
 namespace D7BalancedArithmetic
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_all_B_bound (m a b R : ℕ) (alpha q : ℝ)
     (hm : 6 ≤ m) (ha0 : 0 < alpha) (hq0 : 0 < q) (hq1 : (m : ℝ) * q < 1)
     (hrel : ((m : ℝ) + 2 + q) * alpha = 1)
@@ -10132,8 +8967,6 @@ theorem half_all_B_bound (m a b R : ℕ) (alpha q : ℝ)
   have hbase := Nat.mul_le_mul_right (m - 1) (show 2 * m - 1 ≤ 2 * m by omega)
   omega
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_all_B_bound (n a b R : ℕ) (alpha q : ℝ)
     (hn : 4 ≤ n) (hq0 : 0 < q) (hq1 : 2 * (n : ℝ) * q < 1)
     (hrel : (2 * (n : ℝ) + 3 + q) * alpha = 2)
@@ -10163,8 +8996,6 @@ end D7BalancedArithmetic
 namespace D7BalancedWord
 open D7BalancedRotation D7BalancedArithmetic
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_all_false_data {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) (i p R : ℕ) (hp : 0 < p) (hR : 2 ≤ R)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
@@ -10187,8 +9018,6 @@ theorem cycle_all_false_data {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
   exact ⟨a, b, hpab, hbpos, hbdiv, all_false_length ha0 ha1 i R hall,
     all_false_match_error ha0 ha1 i p R a hall hright hSA⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem cycle_two_mixed_data {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) (i p : ℕ) (hp : 0 < p)
     (hmatch : ∀ k < 2, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
@@ -10223,8 +9052,6 @@ namespace D7BalancedWord
 
 open D7BalancedCF D7BalancedRotation D7BalancedLower
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem uniform_full_run {aCF : ℕ → ℕ} {alpha q : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha)
     (ha3 : 1 / 3 < alpha) (ha2 : alpha < 1 / 2)
@@ -10244,8 +9071,6 @@ theorem uniform_full_run {aCF : ℕ → ℕ} {alpha q : ℝ}
   exact uniform_mixed_bound haCF ha0 (by linarith) hi hsc hGap
     (2 * delta - 2) delta (by omega) hLattice i p R hp hmatch hA hB
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_construction_large (delta : ℕ) (hd : 7 ≤ delta) :
     ∃ w : ℕ → Fin (2 * delta), Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) →
@@ -10264,8 +9089,6 @@ theorem even_construction_large (delta : ℕ) (hd : 7 ≤ delta) :
   exact uniform_full_run (even_digits_positive hh) ha0 ha3 ha2 hi (even_error_scales hh)
     delta (by omega) hq0 harel hqs0 hqs1 (even_lattice_bound delta hd)
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem even_construction_twelve :
     ∃ w : ℕ → Fin 12, Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) → 10 * R ≤ p := by
@@ -10286,8 +9109,6 @@ end D7BalancedWord
 -- Component: BalancedFixedConstruction-v40-extra.lean
 namespace D7BalancedWord
 open D7BalancedCF D7BalancedLower D7BalancedCertificate
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem eleven_construction :
     ∃ w : ℕ → Fin 11, Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) → 9 * R ≤ p := by
@@ -10311,8 +9132,6 @@ theorem eleven_construction :
     exact fixed9_mixed_short ⟨a, ha⟩ ⟨b, hb⟩
   · intro R a hR ha
     exact fixed9_allB_short ⟨R, by omega⟩ ⟨a, ha⟩
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem fifteen_construction :
     ∃ w : ℕ → Fin 15, Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) → 13 * R ≤ p := by
@@ -10342,8 +9161,6 @@ end D7BalancedWord
 namespace D7BalancedWord
 open D7BalancedRotation D7BalancedCF D7BalancedArithmetic D7BalancedLower
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_word_parameters {u : ℕ} (hu : 4 ≤ u) :
     0 < slope u ∧ slope u < 1 / 3 ∧ 0 < prefixInv u ∧
       ((u : ℝ) + 2) * prefixInv u < 1 ∧
@@ -10363,8 +9180,6 @@ theorem half_word_parameters {u : ℕ} (hu : 4 ≤ u) :
     nlinarith only [ha, hdif]
   exact ⟨ha0, ha3, hq0, hmq, ha, hDA, hDB⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem half_construction (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
     ∃ w : ℕ → Fin (2 * u + 5), Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) →
@@ -10419,8 +9234,6 @@ theorem half_construction (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
   rw [hsize] at hex
   exact hex
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_word_densities {n : ℕ} (hn : 4 ≤ n) :
     (4 * (n : ℝ) + 1) * scaledAlpha n < 4 ∧
       (4 * (n : ℝ) + 1) * (1 - scaledAlpha n) < 4 * n - 2 := by
@@ -10436,8 +9249,6 @@ theorem scaled_word_densities {n : ℕ} (hn : 4 ≤ n) :
     nlinarith only [hrel, hdif]
   exact ⟨hDA, hDB⟩
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem scaled_construction (n : ℕ) (hn : 4 ≤ n) :
     ∃ w : ℕ → Fin (4 * n + 3), Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) →
@@ -10500,8 +9311,6 @@ variable {d : ℕ}
 def RunBound (w : ℕ → Fin d) (D : ℕ) : Prop :=
   ∀ i p r : ℕ, 0 < p → (∀ k < r, w (i + k) = w (i + p + k)) → D * r ≤ p
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem ratio_upper_of_nat {D n p : ℕ} (hD : 0 < D) (hp : 0 < p)
     (h : D * n ≤ (D + 1) * p) :
     ((n : ENNReal) / (p : ENNReal)) ≤ (((D + 1 : ℕ) : ENNReal) / (D : ENNReal)) := by
@@ -10517,8 +9326,6 @@ theorem ratio_upper_of_nat {D n p : ℕ} (hD : 0 < D) (hp : 0 < p)
   have hn : n * D ≤ (D + 1) * p := by nlinarith
   exact_mod_cast hn
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem critical_upper_bound (w : ℕ → Fin d) {D : ℕ} (hD : 0 < D) (hB : RunBound w D) :
     critical w ≤ (((D + 1 : ℕ) : ENNReal) / (D : ENNReal)) := by
   refine iSup_le fun i => iSup_le fun n => iSup_le fun p => iSup_le fun hper => ?_
@@ -10542,8 +9349,6 @@ namespace D7BalancedLower
 
 /- Assembly interface for the exact least-critical-exponent convention. The
 construction hypothesis is not discharged by this generic support lemma. -/
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem least_of_construction {E : ℕ} (hE : 3 ≤ E)
     (hc : ∃ w : ℕ → Fin (E + 2), Function.Surjective w ∧ Balanced w ∧ RunBound w E) :
     IsLeast {e : ENNReal | ∃ w : ℕ → Fin (E + 2),
@@ -10563,8 +9368,6 @@ end D7BalancedLower
 namespace D7BalancedWord
 open D7BalancedLower
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem whole_construction (d : ℕ) (hd : 11 ≤ d) :
     ∃ w : ℕ → Fin d, Function.Surjective w ∧ Balanced w ∧ RunBound w (d - 2) := by
   by_cases h11 : d = 11
@@ -10608,8 +9411,6 @@ end D7BalancedWord
 
 namespace D7BalancedLower
 
-set_option maxHeartbeats 200000 in
-set_option maxRecDepth 100000 in
 theorem balanced_root (d : ℕ) (hd : 11 ≤ d) :
     IsLeast {e : ENNReal | ∃ w : ℕ → Fin d, Function.Surjective w ∧ Balanced w ∧ e = critical w}
       (((d - 1 : ℕ) : ENNReal) / ((d - 2 : ℕ) : ENNReal)) := by
@@ -10624,7 +9425,6 @@ theorem balanced_root (d : ℕ) (hd : 11 ≤ d) :
 
 end D7BalancedLower
 
-set_option maxHeartbeats 200000 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2112_02854.main := by
   intro d hd
   exact D7BalancedLower.balanced_root d hd

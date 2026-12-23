@@ -7,9 +7,8 @@ theorem OMA.solution : OMA.R_Singmaster_singmaster_R1.H1 := by
   intro t _
   apply (Set.finite_Iic (2*t, t)).subset
   rintro ⟨n, k⟩ ⟨hk, hkn, h⟩
-  have bound (j : ℕ) (hj : j < n) : j + 1 ≤ n.choose j := by
-    simpa only [Nat.choose_succ_self_right] using Nat.choose_le_choose j hj
-  have h₁ := bound k hkn
-  have h₂ := bound (n-k) (by omega)
+  have b (j) (hj : j < n) : j + 1 ≤ n.choose j := by simpa using Nat.choose_le_choose j hj
+  have h₁ := b k hkn
+  have h₂ := b (n-k) (by omega)
   rw [Nat.choose_symm hkn.le] at h₂
   exact ⟨by omega, by omega⟩

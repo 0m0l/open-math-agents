@@ -1,147 +1,136 @@
 import OMAStatements.S_mo_501555
-open Cardinal Ordinal Set
 
-namespace OMA.Aux_mo501555
 open OMA.S_mo_501555
+open Cardinal Ordinal Set
+open scoped Cardinal
 
-lemma kappa_gt : (2 : Cardinal.{0}) ^ Cardinal.aleph0 < cSucc := by
-  unfold cSucc; exact Order.lt_succ _
+namespace OMA.P_mo_501555
 
-lemma kappa_inf : Cardinal.aleph0 ≤ cSucc := by
-  have : Cardinal.aleph0 < (2 : Cardinal.{0}) ^ Cardinal.aleph0 := Cardinal.cantor _
-  exact (this.trans kappa_gt).le
+lemma kinf : Cardinal.aleph0 ≤ cSucc := by
+  unfold cSucc
+  rw [Cardinal.two_power_aleph0]
+  exact Cardinal.aleph0_le_continuum.trans (Order.le_succ _)
 
-lemma noAD (γ : Ordinal.{0}) (hγ : γ ≠ 0) (hc : γ.cof ≤ Cardinal.aleph0)
-    (hlt : γ < cSucc.ord) : ¬ HasAlmostDisjointCofinal γ := by
-  rintro ⟨X, hX1, hX2⟩
-  have hcof : Order.cof (Set.Iio γ) ≤ Cardinal.aleph0 := by
-    rw [Ordinal.cof_Iio, ← Ordinal.lift_cof]
-    exact Cardinal.lift_le_aleph0.mpr hc
-  obtain ⟨s, hs, hsc⟩ := Order.exists_cof_eq (Set.Iio γ)
-  have hcount : s.Countable := (Cardinal.le_aleph0_iff_set_countable).mp (hsc ▸ hcof)
-  have hpos : (0 : Ordinal) < γ := pos_iff_ne_zero.mpr hγ
-  obtain ⟨b, hb, -⟩ := hs (⟨0, hpos⟩ : Set.Iio γ)
-  obtain ⟨f, hf⟩ := hcount.exists_eq_range ⟨b, hb⟩
-  have hfc : ∀ a : Set.Iio γ, ∃ n, a ≤ f n := by
-    intro a
-    obtain ⟨c, hc, hac⟩ := hs a
-    rw [hf] at hc
-    obtain ⟨n, rfl⟩ := hc
-    exact ⟨n, hac⟩
-  have key : ∀ i : Set.Iio cSucc.ord, ∀ n : ℕ, ∃ y : Set.Iio γ, y.1 ∈ X i.1 ∧ (f n).1 ≤ y.1 := by
-    intro i n
-    obtain ⟨hsub, hcf⟩ := hX1 i.1 i.2
-    obtain ⟨x, hx, hle⟩ := hcf (f n).1 (f n).2
-    exact ⟨⟨x, hsub hx⟩, hx, hle⟩
-  choose g hg1 hg2 using key
-  have hnotinj : ¬ Function.Injective g := by
-    intro hinj
-    have h1 := Cardinal.mk_le_of_injective hinj
-    have hcard : γ.card ≤ 2 ^ Cardinal.aleph0 := by
-      have := Cardinal.lt_ord.mp hlt
-      exact Order.lt_succ_iff.mp this
-    have h2 : Cardinal.lift.{1, 0} γ.card ≤ Cardinal.lift.{1, 0} (2 ^ Cardinal.aleph0) :=
-      Cardinal.lift_le.mpr hcard
-    have h3 : #(ℕ → Set.Iio γ) ≤ Cardinal.lift.{1, 0} (2 ^ Cardinal.aleph0) := by
-      rw [Cardinal.mk_arrow]
-      simp only [Cardinal.mk_Iio_ordinal, Cardinal.lift_id',
-        Cardinal.mk_nat, Cardinal.lift_aleph0]
-      calc (Cardinal.lift.{1, 0} γ.card) ^ Cardinal.aleph0
-          ≤ (Cardinal.lift.{1, 0} (2 ^ Cardinal.aleph0)) ^ Cardinal.aleph0 :=
-            Cardinal.power_le_power_right h2
-        _ = Cardinal.lift.{1, 0} (2 ^ Cardinal.aleph0) := by
-            rw [← Cardinal.lift_aleph0.{1,0}, ← Cardinal.lift_power, ← Cardinal.power_mul,
-              Cardinal.aleph0_mul_aleph0]
-    have h4 : Cardinal.lift.{1, 0} cSucc ≤ Cardinal.lift.{1, 0} (2 ^ Cardinal.aleph0) := by
-      rw [Cardinal.mk_Iio_ordinal, Cardinal.card_ord] at h1
-      exact h1.trans h3
-    exact absurd (Cardinal.lift_le.mp h4) (not_le.mpr kappa_gt)
-  simp only [Function.Injective, not_forall] at hnotinj
-  obtain ⟨i, j, hij, hne⟩ := hnotinj
-  have main : ∀ i j : Set.Iio cSucc.ord, i.1 < j.1 → g i = g j → False := by
-    intro i j hlt' heq
-    obtain ⟨δ, hδ, hδ'⟩ := hX2 i.1 j.1 hlt' j.2
-    obtain ⟨n, hn⟩ := hfc ⟨δ, hδ⟩
-    have e1 := hg1 i n
-    have e2 := hg1 j n
-    rw [← heq] at e2
-    have := hδ' _ ⟨e1, e2⟩
-    have h5 := hg2 i n
-    have h6 : δ ≤ (f n).1 := hn
-    exact absurd (this.trans_le (h6.trans h5)) (lt_irrefl _)
-  rcases lt_trichotomy i.1 j.1 with h | h | h
-  · exact main i j h hij
-  · exact hne (Subtype.ext h)
-  · exact main j i h hij.symm
+lemma kbig : Cardinal.continuum < cSucc := by
+  unfold cSucc
+  rw [Cardinal.two_power_aleph0]
+  exact Order.lt_succ _
 
+lemma kreg : Cardinal.IsRegular cSucc := by
+  unfold cSucc
+  rw [Cardinal.two_power_aleph0]
+  exact Cardinal.isRegular_succ Cardinal.aleph0_le_continuum
 
-lemma exists_ad : HasAlmostDisjointCofinal cSucc.ord := by
-  set S := Set.Iio cSucc.ord with hS
-  have hSc : #S = Cardinal.lift.{1, 0} cSucc := by
-    rw [hS, Cardinal.mk_Iio_ordinal, Cardinal.card_ord]
-  have hinf : Cardinal.aleph0 ≤ Cardinal.lift.{1, 0} cSucc := by
-    rw [← Cardinal.lift_aleph0.{1, 0}]
-    exact Cardinal.lift_le.mpr kappa_inf
-  have hmul : #(S × S) = #S := by
-    rw [Cardinal.mk_prod, Cardinal.lift_id, hSc]
-    exact Cardinal.mul_eq_self hinf
-  obtain ⟨e⟩ := Cardinal.eq.mp hmul
-  refine ⟨fun i => if h : i < cSucc.ord then {x | ∃ ξ : S, x = (e (⟨i, h⟩, ξ)).1} else ∅, ?_, ?_⟩
+lemma exists_family : HasAlmostDisjointCofinal cSucc.ord := by
+  classical
+  let T := cSucc.ord.ToType
+  have hT : Cardinal.mk T = cSucc := Cardinal.mk_ord_toType _
+  have hp : Cardinal.mk (T × T) = Cardinal.mk T := by
+    rw [Cardinal.mk_prod, Cardinal.lift_id, hT, Cardinal.mul_eq_self kinf]
+  let e : T × T ≃ T := (Cardinal.eq.mp hp).some
+  let X : Ordinal.{0} → Set Ordinal.{0} := fun i =>
+    {x | ∃ hi : i < cSucc.ord, ∃ y : T,
+      x = (e (Ordinal.ToType.mk ⟨i, hi⟩, y)).toOrd.val}
+  refine ⟨X, ?_, ?_⟩
   · intro i hi
-    simp only [hi, dite_true]
-    refine ⟨?_, ?_⟩
-    · rintro x ⟨ξ, rfl⟩
-      exact (e (⟨i, hi⟩, ξ)).2
+    constructor
+    · rintro x ⟨hi', y, rfl⟩
+      exact (e (Ordinal.ToType.mk ⟨i, hi'⟩, y)).toOrd.property
     · intro β hβ
-      by_contra hcon
-      push Not at hcon
-      let F : S → Set.Iio β := fun ξ => ⟨(e (⟨i, hi⟩, ξ)).1, hcon _ ⟨ξ, rfl⟩⟩
-      have hF : Function.Injective F := by
-        intro a b hab
-        have hab' : (F a).1 = (F b).1 := congrArg Subtype.val hab
-        have : (e (⟨i, hi⟩, a)) = e (⟨i, hi⟩, b) := Subtype.ext hab'
-        have := e.injective this
-        simpa using this
-      have := Cardinal.mk_le_of_injective hF
-      rw [hSc, Cardinal.mk_Iio_ordinal] at this
-      have h2 := Cardinal.lift_le.mp this
-      have h3 := Cardinal.lt_ord.mp hβ
-      exact absurd h2 (not_le.mpr h3)
+      by_contra! hb
+      let b : T := Ordinal.ToType.mk ⟨β, hβ⟩
+      let g : T → Set.Iio b := fun y =>
+        ⟨e (Ordinal.ToType.mk ⟨i, hi⟩, y), by
+          have h := hb _ ⟨hi, y, rfl⟩
+          apply (Ordinal.ToType.mk.symm.lt_iff_lt).mp
+          change (e (Ordinal.ToType.mk ⟨i, hi⟩, y)).toOrd.val < (Ordinal.ToType.mk.symm b).val
+          rw [show Ordinal.ToType.mk.symm b = ⟨β, hβ⟩ from OrderIso.symm_apply_apply _ _]
+          exact h⟩
+      have hg : Function.Injective g := by
+        intro a a' ha
+        exact congrArg Prod.snd (e.injective (congrArg Subtype.val ha))
+      have hc := Cardinal.mk_le_of_injective hg
+      rw [hT] at hc
+      exact (not_lt_of_ge hc) (Cardinal.mk_Iio_toType_ord_lt b)
   · intro i j hij hj
     refine ⟨0, ?_, ?_⟩
-    · exact lt_of_le_of_lt (by simp : (0 : Ordinal.{0}) ≤ i) (hij.trans hj)
-    · rintro x ⟨hx1, hx2⟩
-      exfalso
-      have hi : i < cSucc.ord := hij.trans hj
-      simp only [hi, hj, dite_true] at hx1 hx2
-      obtain ⟨a, rfl⟩ := hx1
-      obtain ⟨b, hb⟩ := hx2
-      have := e.injective (Subtype.ext hb.symm)
-      have h7 := congrArg (fun p => p.1.1) this
-      simp at h7
-      exact hij.ne h7.symm
+    · rw [Cardinal.lt_ord, Ordinal.card_zero]
+      exact Cardinal.aleph0_pos.trans_le kinf
+    · rintro x ⟨⟨hi, y, hy⟩, ⟨hj', z, hz⟩⟩
+      have h : e (Ordinal.ToType.mk ⟨i, hi⟩, y) =
+          e (Ordinal.ToType.mk ⟨j, hj'⟩, z) := by
+        apply Ordinal.ToType.mk.symm.injective
+        apply Subtype.ext
+        exact hy.symm.trans hz
+      have h' := congrArg Prod.fst (e.injective h)
+      have h'' := congrArg Subtype.val (Ordinal.ToType.mk.injective h')
+      exact (hij.ne h'').elim
 
-end OMA.Aux_mo501555
+lemma not_small_cof {α : Ordinal.{0}} (ha : α < cSucc.ord)
+    (hf : HasAlmostDisjointCofinal α) : ¬ α.cof ≤ Cardinal.aleph0 := by
+  classical
+  intro hc
+  obtain ⟨s, hs, hcard⟩ := Order.exists_cof_eq α.ToType
+  rw [Ordinal.cof_toType] at hcard
+  obtain ⟨X, hX, hdis⟩ := hf
+  let T := cSucc.ord.ToType
+  have hT : Cardinal.mk T = cSucc := Cardinal.mk_ord_toType _
+  have hex : ∀ (i : T) (t : s), ∃ x : α.ToType,
+      x.toOrd.val ∈ X i.toOrd.val ∧ t.val.toOrd.val ≤ x.toOrd.val := by
+    intro i t
+    obtain ⟨x, hx, hle⟩ := (hX i.toOrd.val i.toOrd.property).2 t.val.toOrd.val t.val.toOrd.property
+    refine ⟨Ordinal.ToType.mk ⟨x, (hX i.toOrd.val i.toOrd.property).1 hx⟩, ?_, ?_⟩
+    · change (Ordinal.ToType.mk.symm (Ordinal.ToType.mk _)).val ∈ _
+      simpa only [OrderIso.symm_apply_apply] using hx
+    · change _ ≤ (Ordinal.ToType.mk.symm (Ordinal.ToType.mk _)).val
+      simpa only [OrderIso.symm_apply_apply] using hle
+  choose f hfmem hfle using hex
+  have hne : ∀ i j : T, i < j → f i ≠ f j := by
+    intro i j hij heq
+    have hij' : i.toOrd.val < j.toOrd.val := Ordinal.ToType.mk.symm.strictMono hij
+    obtain ⟨δ, hδ, hbound⟩ := hdis _ _ hij' j.toOrd.property
+    obtain ⟨t, ht, hle⟩ := hs (Ordinal.ToType.mk ⟨δ, hδ⟩)
+    let u : s := ⟨t, ht⟩
+    have hd : δ ≤ u.val.toOrd.val := by
+      have h := Ordinal.ToType.mk.symm.monotone hle
+      rw [OrderIso.symm_apply_apply] at h
+      exact h
+    have hx := hfmem i u
+    have hy := hfmem j u
+    rw [← heq] at hy
+    exact (not_lt_of_ge (hd.trans (hfle i u))) (hbound _ ⟨hx, hy⟩)
+  have hinj : Function.Injective f := by
+    intro i j h
+    rcases lt_trichotomy i j with hij | hij | hij
+    · exact (hne i j hij h).elim
+    · exact hij
+    · exact (hne j i hij h.symm).elim
+  have hle : α.card ≤ Cardinal.continuum := by
+    apply Order.lt_succ_iff.mp
+    rw [← Cardinal.two_power_aleph0, ← cSucc, ← Cardinal.lt_ord]
+    exact ha
+  have h := Cardinal.mk_le_of_injective hinj
+  simp only [hT, Cardinal.mk_arrow, Cardinal.lift_id, Cardinal.mk_toType] at h
+  have hpow : α.card ^ Cardinal.mk s ≤ Cardinal.continuum := by
+    calc
+      _ ≤ Cardinal.continuum ^ Cardinal.mk s := Cardinal.power_le_power_right hle
+      _ ≤ Cardinal.continuum ^ Cardinal.aleph0 :=
+        Cardinal.power_le_power_left Cardinal.continuum_ne_zero (hcard.trans_le hc)
+      _ = Cardinal.continuum := Cardinal.continuum_power_aleph0
+  exact kbig.not_ge (h.trans hpow)
+
+end OMA.P_mo_501555
+
+open OMA.P_mo_501555
 
 theorem OMA.solution : type_of% @OMA.S_mo_501555.main := by
-  open OMA.S_mo_501555 OMA.Aux_mo501555 in
-  have hlimit : Order.IsSuccLimit cSucc.ord := Cardinal.isSuccLimit_ord kappa_inf
-  have hne : {γ : Ordinal.{0} | Order.IsSuccLimit γ ∧ HasAlmostDisjointCofinal γ}.Nonempty :=
-    ⟨_, hlimit, exists_ad⟩
-  have hleast := (⟨csInf_mem hne, fun x hx => csInf_le' hx⟩ :
-    IsLeast {γ : Ordinal.{0} | Order.IsSuccLimit γ ∧ HasAlmostDisjointCofinal γ}
-      (sInf {γ : Ordinal.{0} | Order.IsSuccLimit γ ∧ HasAlmostDisjointCofinal γ}))
-  refine ⟨_, hleast, ?_⟩
-  set α := sInf {γ : Ordinal.{0} | Order.IsSuccLimit γ ∧ HasAlmostDisjointCofinal γ} with hα
-  have hle : α ≤ cSucc.ord := hleast.2 ⟨hlimit, exists_ad⟩
-  obtain ⟨hαl, hαa⟩ := hleast.1
-  by_contra hcon
-  push Not at hcon
-  have hα0 : α ≠ 0 := hαl.ne_bot
-  rcases hle.lt_or_eq with h | h
-  · exact noAD α hα0 (by simpa using hcon) h hαa
-  · have h0 : Cardinal.aleph0 < (2 : Cardinal.{0}) ^ Cardinal.aleph0 := Cardinal.cantor _
-    have hreg : Cardinal.IsRegular cSucc := Cardinal.isRegular_succ h0.le
-    have hc : α.cof = cSucc := by rw [h]; exact hreg.cof_ord
-    rw [hc] at hcon
-    exact absurd (h0.trans kappa_gt) (not_lt.mpr hcon)
+  have hmem : cSucc.ord ∈ {γ : Ordinal.{0} | Order.IsSuccLimit γ ∧ HasAlmostDisjointCofinal γ} :=
+    ⟨Cardinal.isSuccLimit_ord kinf, exists_family⟩
+  obtain ⟨α, ha, hmin⟩ := wellFounded_lt.has_min _ ⟨_, hmem⟩
+  have hl : IsLeast {γ : Ordinal.{0} | Order.IsSuccLimit γ ∧ HasAlmostDisjointCofinal γ} α :=
+    ⟨ha, fun x hx => le_of_not_gt (hmin x hx)⟩
+  refine ⟨α, hl, ?_⟩
+  rcases lt_or_eq_of_le (hl.2 hmem) with hlt | heq
+  · exact lt_of_not_ge (not_small_cof hlt ha.2)
+  · rw [heq, kreg.cof_ord]
+    exact Cardinal.aleph0_le_continuum.trans_lt kbig
