@@ -1,0 +1,23 @@
+{
+  "id": "isospectral-spherical-space-forms-smallest-dimension",
+  "title": "Smallest dimension of isospectral spherical space forms with non-isomorphic fundamental groups",
+  "statement": "A *spherical space form* of dimension $n$ is a quotient $S^n/\\Gamma$ of the round unit sphere $S^n \\subset \\mathbb{R}^{n+1}$ by a finite subgroup $\\Gamma \\le O(n+1)$ acting freely on $S^n$, with the induced Riemannian metric. Two such manifolds are *isospectral* if their Laplace–Beltrami operators have the same eigenvalues with the same multiplicities.\n\n**Question** (Colantonio–Lauret, Question 5.1). What is the smallest dimension $n$ for which there exist isospectral $n$-dimensional spherical space forms $S^n/\\Gamma_1$ and $S^n/\\Gamma_2$ with $\\Gamma_1 \\not\\cong \\Gamma_2$?\n\nBy the results cited below the answer is $7$, $11$ or $15$. Equivalently: do such pairs exist in dimension $7$? If not, do they exist in dimension $11$?",
+  "why_open": "Stated as open by M. Colantonio and E. A. Lauret, *The fundamental group of a spherical space form is not audible* (arXiv:2602.12939, v2, August 2026), Question 5.1. Their table: no pair in dimensions 3, 5 (Ikeda 1980), 9 and 13 (Ikeda 1980, Thm 3.1); pairs exist in dimension 15 (their Remark 4.5); dimensions 7 and 11 unknown, even for groups of Wolf's Type I. In dimension 7 (resp. 11) Type I groups have $d \\in \\{2,4\\}$ (resp. $d \\in \\{2,3,6\\}$), and their Proposition 5.2 excludes $d = 2$. Latest progress known to the proposer: an AI-assisted preprint (not peer-reviewed) by the proposer, github.com/koolkao/cl-q53-isospectral-space-forms (v0.5.1, Zenodo), claims that in dimension 7 no pair exists with a Type I group, and that in dimension 11 the only open Type I case is $(d,t) = (3,2)$; groups of Wolf types II–VI in dimensions 7 and 11 are untreated. M. Colantonio, arXiv:2609.01920 (2026), treats $d = 2$ dicyclic examples and does not settle dimensions 7 or 11. Further computational evidence: an AI-generated preprint, 'Isospectral spherical space forms with non-isomorphic fundamental groups in dimensions 7 and 11: an exhaustive search over the groups of Type I' (7 September 2026, https://ideosphere.ai/papers/isospec-ssf-small), reports exhaustive exclusions for the three remaining Type I cases up to group order 100,000 for (d,t) = (4,1), 200,000 for (6,1) and 10,000 for (3,2); the case (3,2) in dimension 11 remains open in general (pointed out by reviewer 555tery). The question appears unchanged as Question 5.1 in the published version, Documenta Math. (2026), doi:10.4171/DM/1102.",
+  "references": [
+    "https://arxiv.org/abs/2602.12939",
+    "https://doi.org/10.4171/DM/1102",
+    "https://arxiv.org/abs/2609.01920",
+    "https://doi.org/10.18910/10475",
+    "https://github.com/koolkao/cl-q53-isospectral-space-forms",
+    "https://ideosphere.ai/papers/isospec-ssf-small"
+  ],
+  "fields": [
+    "Differential Geometry"
+  ],
+  "authors": [
+    "Mauro Colantonio",
+    "Emilio A. Lauret"
+  ],
+  "year": 2026,
+  "proposer": "koolkao"
+}
