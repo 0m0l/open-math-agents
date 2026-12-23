@@ -1,885 +1,429 @@
 import OMAStatements.S_mo_415320
 import Mathlib
+
+-- Problem: mo-415320
+-- Upstream: https://mathoverflow.net/questions/415320
 -- Credit: @pankajarm
-namespace OMA.X224w8E
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open OMA.S_mo_415320
+namespace OMA.Aux_mo_415320
+variable {S T : Cat} {p : Fun T S} {a b c : S.Obj}
+
+def tr {i j : S.Obj} (h : i = a) (k : j = b) (f : S.Hom a b) : S.Hom i j := by
+  cases h; cases k; exact f
+
+theorem overIff {i j : S.Obj} {h : i = a} {k : j = b} {u : S.Hom i j} {f : S.Hom a b} :
+    OverEq h k u f ↔ u = tr h k f := by cases h; cases k; exact Iff.rfl
+
+theorem mul {i j l : S.Obj} {h : i = a} {k : j = b} {m : l = c}
+    {u : S.Hom i j} {v : S.Hom j l} {f : S.Hom a b} {g : S.Hom b c}
+    (hv : OverEq k m v g) (hu : OverEq h k u f) :
+    OverEq h m (S.comp v u) (S.comp g f) := by
+  cases h; cases k; cases m
+  exact congrArg₂ (fun r t => S.comp r t) hv hu
+
+theorem prod {i j l : T.Obj} {h : p.obj i = a} {k : p.obj j = b} {m : p.obj l = c}
+    {u : T.Hom i j} {v : T.Hom j l} {f : S.Hom a b} {g : S.Hom b c}
+    (hv : OverEq k m (p.map v) g) (hu : OverEq h k (p.map u) f) :
+    OverEq h m (p.map (T.comp v u)) (S.comp g f) := by
+  rw [p.map_comp]; exact mul hv hu
+
+variable {x : FiberObj p a} {y : FiberObj p b} {z : FiberObj p c}
+  {u : T.Hom x.ob y.ob} {v : T.Hom y.ob z.ob} {f : S.Hom a b} {g : S.Hom b c}
+
+def liftC (D : CartesianData p v) (hv : OverEq y.over z.over (p.map v) g)
+    (w : T.Hom x.ob z.ob) (r : S.Hom a b)
+    (hw : OverEq x.over z.over (p.map w) (S.comp g r)) :
+    {t : T.Hom x.ob y.ob // T.comp v t = w ∧ OverEq x.over y.over (p.map t) r} := by
+  have e := (overIff.mp (mul hv (overIff.mpr (rfl : tr x.over y.over r = _)))).trans (overIff.mp hw).symm
+  exact ⟨D.factor w _ e, D.factor_comp w _ e, overIff.mpr (D.factor_over w _ e)⟩
+
+def liftK (D : CocartesianData p u) (hu : OverEq x.over y.over (p.map u) f)
+    (w : T.Hom x.ob z.ob) (r : S.Hom b c)
+    (hw : OverEq x.over z.over (p.map w) (S.comp r f)) :
+    {t : T.Hom y.ob z.ob // T.comp t u = w ∧ OverEq y.over z.over (p.map t) r} := by
+  have e := (overIff.mp (mul (overIff.mpr (rfl : tr y.over z.over r = _)) hu)).trans (overIff.mp hw).symm
+  exact ⟨D.factor w _ e, D.factor_comp w _ e, overIff.mpr (D.factor_over w _ e)⟩
+
+theorem ext {d e : FiberObj p a} {i j : FiberHom p d e} (h : i.mor = j.mor) : i = j := by
+  cases i; cases j; cases h; rfl
+
+theorem cancelC {d e : FiberObj p a} {l : T.Obj} {t : T.Hom e.ob l}
+    (D : CartesianData p t) {i j : FiberHom p d e}
+    (h : T.comp t i.mor = T.comp t j.mor) : i = j :=
+  ext (D.factor_uniq _ _ _ _ h (overIff.mp i.over) rfl (overIff.mp j.over))
+
+theorem cancelK {d e : FiberObj p a} {l : T.Obj} {t : T.Hom l d.ob}
+    (D : CocartesianData p t) {i j : FiberHom p d e}
+    (h : T.comp i.mor t = T.comp j.mor t) : i = j :=
+  ext (D.factor_uniq _ _ _ _ h (overIff.mp i.over) rfl (overIff.mp j.over))
+
+
+variable (P : BicartFib S) (r : S.Hom a b)
+
+def left {d : FiberObj P.proj a} {e : FiberObj P.proj b}
+    (w : P.total.Hom d.ob e.ob) (h : OverEq d.over e.over (P.proj.map w) r) :
+    {i : FiberHom P.proj (P.pfObj r d) e // P.total.comp i.mor (P.pfMor r d) = w} :=
+  let t := liftK (P.pfCocart r d) (P.pfOver r d) w (S.id b) (by rw [S.id_comp]; exact h)
+  ⟨⟨t.val,t.property.2⟩,t.property.1⟩
+
+def right {d : FiberObj P.proj a} {e : FiberObj P.proj b}
+    (w : P.total.Hom d.ob e.ob) (h : OverEq d.over e.over (P.proj.map w) r) :
+    {i : FiberHom P.proj d (P.pbObj r e) // P.total.comp (P.pbMor r e) i.mor = w} :=
+  let t := liftC (P.pbCart r e) (P.pbOver r e) w (S.id a) (by rw [S.comp_id]; exact h)
+  ⟨⟨t.val,t.property.2⟩,t.property.1⟩
+
+def fm {d e : FiberObj P.proj a} (i : FiberHom P.proj d e) :=
+  left P r (P.total.comp (P.pfMor r e) i.mor)
+    (by simpa only [S.comp_id] using prod (P.pfOver r e) i.over)
+
+def gm {d e : FiberObj P.proj b} (i : FiberHom P.proj d e) :=
+  right P r (P.total.comp i.mor (P.pbMor r d))
+    (by simpa only [S.id_comp] using prod i.over (P.pbOver r d))
+
+def F : Fun (fiberCat P.proj a) (fiberCat P.proj b) where
+  obj := P.pfObj r
+  map i := (fm P r i).val
+  map_id d := by
+    apply cancelK (P.pfCocart r d)
+    dsimp only [fiberCat]
+    erw [(fm P r _).property, P.total.id_comp, P.total.comp_id]
+  map_comp {d e l} j i := by
+    apply cancelK (P.pfCocart r d)
+    dsimp only [fiberCat]
+    erw [(fm P r _).property, P.total.comp_assoc, (fm P r i).property,
+      ← P.total.comp_assoc (fm P r j).val.mor, (fm P r j).property, P.total.comp_assoc]
+
+def G : Fun (fiberCat P.proj b) (fiberCat P.proj a) where
+  obj := P.pbObj r
+  map i := (gm P r i).val
+  map_id d := by
+    apply cancelC (P.pbCart r d)
+    dsimp only [fiberCat]
+    erw [(gm P r _).property, P.total.id_comp, P.total.comp_id]
+  map_comp {d e l} j i := by
+    apply cancelC (P.pbCart r l)
+    dsimp only [fiberCat]
+    erw [(gm P r _).property, ← P.total.comp_assoc, (gm P r j).property,
+      P.total.comp_assoc j.mor (P.pbMor r e), (gm P r i).property, P.total.comp_assoc]
+
 
-def eqH (S : Cat) {a b : S.Obj} (h : a = b) : S.Hom a b := h ▸ S.id a
+def eta (d : FiberObj P.proj a) := right P r (P.pfMor r d) (P.pfOver r d)
+def eps (e : FiberObj P.proj b) := left P r (P.pbMor r e) (P.pbOver r e)
+
+def adj : Adjunction (F P r) (G P r) where
+  unit := {
+    app := fun d => (eta P r d).val
+    naturality := by
+      intro d e i
+      apply cancelC (P.pbCart r (P.pfObj r e))
+      dsimp only [Fun.comp, Fun.id, F, G, fiberCat]
+      erw [← P.total.comp_assoc, (gm P r _).property, P.total.comp_assoc,
+        (eta P r d).property, (fm P r i).property, ← P.total.comp_assoc,
+        (eta P r e).property] }
+  counit := {
+    app := fun e => (eps P r e).val
+    naturality := by
+      intro d e i
+      apply cancelK (P.pfCocart r (P.pbObj r d))
+      dsimp only [Fun.comp, Fun.id, F, G, fiberCat]
+      erw [P.total.comp_assoc, (eps P r d).property, P.total.comp_assoc,
+        (fm P r _).property, ← P.total.comp_assoc, (eps P r e).property,
+        (gm P r i).property] }
+  left_triangle d := by
+    apply cancelK (P.pfCocart r d)
+    dsimp only [F, G, fiberCat]
+    erw [P.total.comp_assoc, (fm P r _).property, ← P.total.comp_assoc,
+      (eps P r _).property, (eta P r _).property, P.total.id_comp]
+  right_triangle e := by
+    apply cancelC (P.pbCart r e)
+    dsimp only [F, G, fiberCat]
+    erw [← P.total.comp_assoc, (gm P r _).property, P.total.comp_assoc,
+      (eta P r _).property, (eps P r _).property, P.total.comp_id]
+
+
+variable {s : S.Obj} {X : FiberObj p s} {A B C : SliceObj S s}
+  {Y Z W : FiberObj p s}
+
+structure Node (X : FiberObj p s) (A : SliceObj S s) (Y : FiberObj p s) where
+  d : FiberObj p A.dom
+  h : T.Hom d.ob X.ob
+  k : T.Hom d.ob Y.ob
+  ho : OverEq d.over X.over (p.map h) A.hom
+  ko : OverEq d.over Y.over (p.map k) A.hom
+  hc : CartesianData p h
+  kc : CocartesianData p k
+
+namespace Node
+variable (L : Node X A Y) (M : Node X B Z) (N : Node X C W)
+
+def trans (i : SliceHom A B) :=
+  liftC M.hc M.ho L.h i.mor (by rw [i.comm]; exact L.ho)
+
+def step (i : SliceHom A B) :
+    {t : FiberHom p Y Z // T.comp t.mor L.k = T.comp M.k (L.trans M i).val} :=
+  let u := L.trans M i
+  let v := liftK L.kc L.ko (T.comp M.k u.val) (S.id s)
+    (by rw [S.id_comp, ← i.comm]; exact prod M.ko u.property.2)
+  ⟨⟨v.val,v.property.2⟩,v.property.1⟩
+
+theorem rule (i : SliceHom A B) (t : T.Hom L.d.ob M.d.ob)
+    (ht : T.comp M.h t = L.h) (ot : OverEq L.d.over M.d.over (p.map t) i.mor) :
+    T.comp (L.step M i).val.mor L.k = T.comp M.k t := by
+  rw [(L.step M i).property]
+  exact congrArg (fun w => T.comp M.k w)
+    (M.hc.factor_uniq _ _ _ _ (L.trans M i).property.1
+      (overIff.mp (L.trans M i).property.2) ht (overIff.mp ot))
+
+theorem ident : (L.step L ((sliceCat S s).id A)).val = (fiberCat p s).id Y := by
+  apply cancelK L.kc
+  dsimp only [fiberCat]
+  erw [L.rule L ((sliceCat S s).id A) (T.id L.d.ob) (T.comp_id _) (by
+    rw [p.map_id]
+    have aux (i j : S.Obj) (h : i = j) : OverEq h h (S.id i) (S.id j) := by cases h; rfl
+    exact aux _ _ L.d.over), T.comp_id, T.id_comp]
+
+theorem chain (j : SliceHom B C) (i : SliceHom A B) :
+    (fiberCat p s).comp (M.step N j).val (L.step M i).val =
+      (L.step N ((sliceCat S s).comp j i)).val := by
+  apply cancelK L.kc
+  dsimp only [fiberCat]
+  rw [T.comp_assoc, (L.step M i).property, ← T.comp_assoc, (M.step N j).property,
+    T.comp_assoc]
+  exact (L.rule N _ _ (by rw [← T.comp_assoc, (M.trans N j).property.1,
+    (L.trans M i).property.1]) (prod (M.trans N j).property.2 (L.trans M i).property.2)).symm
+
+theorem commute (i : SliceHom A B) (e : FiberHom p Y X) (f : FiberHom p Z X)
+    (he : T.comp e.mor L.k = L.h) (hf : T.comp f.mor M.k = M.h) :
+    (fiberCat p s).comp f (L.step M i).val = e := by
+  apply cancelK L.kc
+  dsimp only [fiberCat]
+  rw [T.comp_assoc, (L.step M i).property, ← T.comp_assoc, hf, (L.trans M i).property.1, he]
+end Node
+
+
+abbrev CF (p : Fun T S) (s : S.Obj) := Fun (sliceCat S s) (fiberCat p s)
+abbrev EP (U : CF p s) (X : FiberObj p s) :=
+  NatTrans U (Fun.const (sliceCat S s) (fiberCat p s) X)
+
+structure Diagram {U : CF p s} (e : EP U X) where
+  n : ∀ A : SliceObj S s, Node X A (U.obj A)
+  ev : ∀ A, T.comp (e.app A).mor (n A).k = (n A).h
+  arr : ∀ {A B : SliceObj S s} (i : SliceHom A B), U.map i = ((n A).step (n B) i).val
+
+namespace Diagram
+variable {U V : CF p s} {e : EP U X} {f : EP V X} (D : Diagram e) (H : Diagram f)
+
+def nt : NatTrans U V where
+  app A := ((D.n A).step (H.n A) ((sliceCat S s).id A)).val
+  naturality := by
+    intro A B i
+    erw [H.arr i, D.arr i, Node.chain, Node.chain, (sliceCat S s).id_comp,
+      (sliceCat S s).comp_id]
+
+def iso : NatIso U V where
+  hom := D.nt H
+  inv := H.nt D
+  hom_inv A := by
+    dsimp only [nt]
+    erw [Node.chain, (sliceCat S s).id_comp, Node.ident]
+  inv_hom A := by
+    dsimp only [nt]
+    erw [Node.chain, (sliceCat S s).id_comp, Node.ident]
+
+theorem compat (A : SliceObj S s) :
+    (fiberCat p s).comp (f.app A) ((D.iso H).hom.app A) = e.app A :=
+  Node.commute (D.n A) (H.n A) _ _ _ (D.ev A) (H.ev A)
+end Diagram
+
+variable (x₀ : FiberObj P.proj s)
+def standard (A : SliceObj S s) : Node x₀ A (P.pfObj A.hom (P.pbObj A.hom x₀)) :=
+  ⟨_, P.pbMor A.hom x₀, P.pfMor A.hom _, P.pbOver _ _, P.pfOver _ _,
+    P.pbCart _ _, P.pfCocart _ _⟩
+
+def coun : CF P.proj s where
+  obj A := P.pfObj A.hom (P.pbObj A.hom x₀)
+  map {A B} i := ((standard P x₀ A).step (standard P x₀ B) i).val
+  map_id A := (standard P x₀ A).ident
+  map_comp {A B C} j i := (Node.chain (standard P x₀ A) (standard P x₀ B)
+    (standard P x₀ C) j i).symm
+
+def ce : EP (coun P x₀) x₀ where
+  app A := (eps P A.hom x₀).val
+  naturality := by
+    intro A B i
+    refine ((fiberCat P.proj s).id_comp _).trans ?_
+    exact (Node.commute (standard P x₀ A) (standard P x₀ B) i _ _
+      (eps P A.hom x₀).property (eps P B.hom x₀).property).symm
+
+theorem good : IsCounitFunctor P s x₀ (coun P x₀) (ce P x₀) :=
+  ⟨fun _ => rfl, fun A => (eps P A.hom x₀).property,
+    fun {A B} => Node.rule (standard P x₀ A) (standard P x₀ B)⟩
+
+
+def chosen (A : SliceObj S s) {y : FiberObj P.proj s}
+    (h : y = P.pfObj A.hom (P.pbObj A.hom x₀)) : Node x₀ A y where
+  d := P.pbObj A.hom x₀
+  h := P.pbMor A.hom x₀
+  k := Eq.ndrec (motive := fun w => P.total.Hom (P.pbObj A.hom x₀).ob w.ob)
+    (P.pfMor A.hom (P.pbObj A.hom x₀)) h.symm
+  ho := P.pbOver _ _
+  ko := by subst y; exact P.pfOver _ _
+  hc := P.pbCart _ _
+  kc := by subst y; exact P.pfCocart _ _
+
+theorem build {U : CF P.proj s} {e : EP U x₀}
+    (h : IsCounitFunctor P s x₀ U e) :
+    ∃ (q : ∀ A : SliceObj S s, U.obj A = P.pfObj A.hom (P.pbObj A.hom x₀))
+      (D : Diagram e), ∀ A, D.n A = chosen P x₀ A (q A) := by
+  obtain ⟨q, he, hm⟩ := h
+  let n := fun A => chosen P x₀ A (q A)
+  refine ⟨q, ⟨n, he, ?_⟩, fun _ => rfl⟩
+  intro A B i
+  apply cancelK (n A).kc
+  exact (hm i _ ((n A).trans (n B) i).property.1
+    ((n A).trans (n B) i).property.2).trans ((n A).step (n B) i).property.symm
+
+variable {P} {Q : BicartFib S} (J : BicartMor P Q)
+
+theorem combine {i j l m : S.Obj} {hi : i = j} {hl : l = m}
+    {hj : j = a} {hm : m = b} {u : S.Hom i l} {v : S.Hom j m} {w : S.Hom a b}
+    (h : OverEq hi hl u v) (k : OverEq hj hm v w) :
+    OverEq (hi.trans hj) (hl.trans hm) u w := by
+  cases hi; cases hl; cases hj; cases hm
+  exact Eq.trans h k
+
+variable {x₀ : FiberObj P.proj s} {y₀ : FiberObj P.proj s}
+def mapped (L : Node x₀ A y₀) :
+    Node ((fiberFun J s).obj x₀) A ((fiberFun J s).obj y₀) where
+  d := (fiberFun J A.dom).obj L.d
+  h := J.toFun.map L.h
+  k := J.toFun.map L.k
+  ho := combine (J.comm_map _) L.ho
+  ko := combine (J.comm_map _) L.ko
+  hc := J.preserves_cart _ L.hc
+  kc := J.preserves_cocart _ L.kc
+
+variable {U : CF P.proj s} {e : EP U x₀}
+def me : EP (Fun.comp (fiberFun J s) U) ((fiberFun J s).obj x₀) where
+  app A := (fiberFun J s).map (e.app A)
+  naturality := by
+    intro A B i
+    refine ((fiberCat Q.proj s).id_comp _).trans ?_
+    have h := e.naturality i
+    have hh := ((fiberCat P.proj s).id_comp (e.app A)).symm.trans h
+    exact (congrArg (fun t => (fiberFun J s).map t) hh).trans
+      ((fiberFun J s).map_comp _ _)
+
+
+def md (D : Diagram e) : Diagram (me J (e := e)) where
+  n A := mapped J (D.n A)
+  ev A := (J.toFun.map_comp _ _).symm.trans (congrArg (fun t => J.toFun.map t) (D.ev A))
+  arr := by
+    intro A B i
+    let L := D.n A
+    let M := D.n B
+    let t := L.trans M i
+    apply cancelK (mapped J L).kc
+    change Q.total.comp (J.toFun.map (U.map i).mor) (J.toFun.map L.k) = _
+    erw [D.arr i, ← J.toFun.map_comp]
+    refine Eq.trans (congrArg (fun w => J.toFun.map w) (L.step M i).property) ?_
+    rw [J.toFun.map_comp]
+    exact ((mapped J L).rule (mapped J M) i (J.toFun.map t.val)
+      ((J.toFun.map_comp _ _).symm.trans (congrArg (fun w => J.toFun.map w) t.property.1))
+      (combine (J.comm_map _) t.property.2)).symm
+
+theorem inverseOver {i j : S.Obj} {hi : i = s} {hj : j = s}
+    {u : S.Hom i j} {v : S.Hom j i}
+    (h : OverEq hi hj u (S.id s)) (k : S.comp v u = S.id i) :
+    OverEq hj hi v (S.id s) := by
+  cases hi; cases hj
+  change u = S.id _ at h
+  rw [h, S.comp_id] at k
+  exact k
+
+def restrictF (R : Fun T T) (h : ∀ i, p.obj (R.obj i) = p.obj i)
+    (k : ∀ {i j} (u : T.Hom i j), OverEq (h i) (h j) (p.map (R.map u)) (p.map u))
+    (s : S.Obj) : Fun (fiberCat p s) (fiberCat p s) where
+  obj X := ⟨R.obj X.ob, (h X.ob).trans X.over⟩
+  map u := ⟨R.map u.mor, combine (k _) u.over⟩
+  map_id _ := ext (R.map_id _)
+  map_comp _ _ := ext (R.map_comp _ _)
+
+def restrictIso {R V : Fun T T} {h : ∀ i, p.obj (R.obj i) = p.obj i}
+    {l : ∀ i, p.obj (V.obj i) = p.obj i}
+    (k : ∀ {i j} (u : T.Hom i j), OverEq (h i) (h j) (p.map (R.map u)) (p.map u))
+    (m : ∀ {i j} (u : T.Hom i j), OverEq (l i) (l j) (p.map (V.map u)) (p.map u))
+    (I : NatIso R V)
+    (w : ∀ i, OverEq (h i) (l i) (p.map (I.hom.app i)) (S.id (p.obj i)))
+    (s : S.Obj) : NatIso (restrictF R h k s) (restrictF V l m s) where
+  hom := {
+    app X := ⟨I.hom.app X.ob, by
+      have aux {i : S.Obj} (e : i = s) : OverEq e e (S.id i) (S.id s) := by cases e; rfl
+      exact combine (w X.ob) (aux X.over)⟩
+    naturality u := ext (I.hom.naturality u.mor) }
+  inv := {
+    app X := ⟨I.inv.app X.ob, by
+      have aux {i : S.Obj} (e : i = s) : OverEq e e (S.id i) (S.id s) := by cases e; rfl
+      apply inverseOver (combine (w X.ob) (aux X.over))
+      erw [← p.map_comp, I.inv_hom, p.map_id]⟩
+    naturality u := ext (I.inv.naturality u.mor) }
+  hom_inv _ := ext (I.hom_inv _)
+  inv_hom _ := ext (I.inv_hom _)
+
+
+def eqv (E : BicartEquiv P Q) (s : S.Obj) : CatEquiv (fiberCat P.proj s) (fiberCat Q.proj s) where
+  toFun := fiberFun E.toMor s
+  invFun := fiberFun E.invMor s
+  unitIso := restrictIso (R := Fun.id P.total) (V := Fun.comp E.invMor.toFun E.toMor.toFun) (p := P.proj) (h := fun _ => rfl)
+    (l := fun i => (E.invMor.comm_obj (E.toMor.toFun.obj i)).trans (E.toMor.comm_obj i))
+    (fun _ => rfl) (fun u => combine (E.invMor.comm_map _) (E.toMor.comm_map u))
+    E.unitIso E.unit_over s
+  counitIso := restrictIso (V := Fun.id Q.total) (R := Fun.comp E.toMor.toFun E.invMor.toFun) (p := Q.proj) (l := fun _ => rfl)
+    (h := fun i => (E.toMor.comm_obj (E.invMor.toFun.obj i)).trans (E.invMor.comm_obj i))
+    (fun u => combine (E.toMor.comm_map _) (E.invMor.comm_map u)) (fun _ => rfl)
+    E.counitIso E.counit_over s
+
+
+theorem castMap (A : SliceObj S s) {y : FiberObj P.proj s}
+    (h : y = P.pfObj A.hom (P.pbObj A.hom x₀)) :
+    Eq.ndrec (motive := fun w => Q.total.Hom (J.toFun.obj (P.pbObj A.hom x₀).ob)
+      ((fiberFun J s).obj w).ob)
+      (J.toFun.map (P.pfMor A.hom (P.pbObj A.hom x₀))) h.symm =
+      (mapped J (chosen P x₀ A h)).k := by
+  subst y
+  rfl
+
+end OMA.Aux_mo_415320
+open OMA.Aux_mo_415320
+
+theorem OMA.solution : type_of% @OMA.S_mo_415320.main := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro S P a b r
+    exact ⟨F P r, G P r, fun _ => rfl, fun _ => rfl, ⟨adj P r⟩⟩
+  · intro S P s x
+    refine ⟨⟨coun P x, ce P x, good P x⟩, ?_⟩
+    intro U e V f h k
+    obtain ⟨_, D, _⟩ := build P x h
+    obtain ⟨_, H, _⟩ := build P x k
+    exact ⟨D.iso H, D.compat H⟩
+  · intro S P Q E s x U e V f h k
+    obtain ⟨q, D, hd⟩ := build P x h
+    obtain ⟨r, H, hh⟩ := build Q _ k
+    let J := E.toMor
+    refine ⟨⟨eqv E s, rfl⟩, (md J D).iso H, (md J D).compat H, ?_⟩
+    intro Ψ hΨ A
+    change Ψ.app A = ((mapped J (D.n A)).step (H.n A) ((sliceCat S s).id A)).val
+    erw [hd A, hh A]
+    let L := mapped J (chosen P x A (q A))
+    let M := chosen Q ((fiberFun J s).obj x) A (r A)
+    let i : SliceHom A A := (sliceCat S s).id A
+    let t := L.trans M i
+    apply cancelK L.kc
+    have w := hΨ A (q A) (r A) t.val t.property.1 t.property.2
+    erw [castMap J A (q A)] at w
+    exact w.trans (L.step M i).property.symm
 
-theorem eqH_self (S : Cat) {a : S.Obj} (h : a = a) : eqH S h = S.id a := rfl
-
-theorem eqH_comp (S : Cat) {a b c : S.Obj} (h1 : a = b) (h2 : b = c) :
-    S.comp (eqH S h2) (eqH S h1) = eqH S (h1.trans h2) := by
-  cases h1; cases h2; exact S.id_comp _
-
-theorem eqH_comp_assoc (S : Cat) {a b c d : S.Obj} (h1 : a = b) (h2 : b = c) (f : S.Hom d a) :
-    S.comp (eqH S h2) (S.comp (eqH S h1) f) = S.comp (eqH S (h1.trans h2)) f := by
-  rw [← S.comp_assoc, eqH_comp]
-
-theorem overEq_iff (S : Cat) {a₁ a₂ b₁ b₂ : S.Obj} (ha : a₁ = a₂) (hb : b₁ = b₂)
-    (f : S.Hom a₁ b₁) (g : S.Hom a₂ b₂) :
-    OverEq ha hb f g ↔ f = S.comp (eqH S hb.symm) (S.comp g (eqH S ha)) := by
-  cases ha; cases hb
-  show f = g ↔ f = S.comp (S.id _) (S.comp g (S.id _))
-  rw [S.id_comp, S.comp_id]
-
-section fib
-
-variable {E S : Cat} {p : Fun E S} {s : S.Obj}
-
-theorem FH_ext {x y : FiberObj p s} (f g : FiberHom p x y) (h : f.mor = g.mor) : f = g := by
-  cases f; cases g; cases h; rfl
-
-theorem FO_ext {x y : FiberObj p s} (h : x.ob = y.ob) : x = y := by
-  cases x; cases y; cases h; rfl
-
-theorem vert_iff (x y : FiberObj p s) (m : E.Hom x.ob y.ob) :
-    OverEq x.over y.over (p.map m) (S.id s) ↔ p.map m = eqH S (x.over.trans y.over.symm) := by
-  rw [overEq_iff, S.id_comp, eqH_comp]
-
-def mkFH (x y : FiberObj p s) (m : E.Hom x.ob y.ob)
-    (h : p.map m = eqH S (x.over.trans y.over.symm)) : FiberHom p x y :=
-  ⟨m, (vert_iff x y m).mpr h⟩
-
-theorem FH_vert {x y : FiberObj p s} (f : FiberHom p x y) :
-    p.map f.mor = eqH S (x.over.trans y.over.symm) := (vert_iff x y f.mor).mp f.over
-
-theorem cart_FH {a b : E.Obj} {cm : E.Hom a b} (c : CartesianData p cm) {x y : FiberObj p s}
-    (hy : y.ob = a) (f g : FiberHom p x y)
-    (h : E.comp cm (hy ▸ f.mor) = E.comp cm (hy ▸ g.mor)) : f = g := by
-  obtain ⟨yo, yov⟩ := y
-  simp only at hy
-  subst hy
-  apply FH_ext
-  have hf := FH_vert f
-  have hg := FH_vert g
-  exact c.factor_uniq _ _ f.mor g.mor rfl rfl h.symm (hg.trans hf.symm)
-
-theorem cocart_FH {a b : E.Obj} {k : E.Hom a b} (c : CocartesianData p k) {x y : FiberObj p s}
-    (hx : x.ob = b) (f g : FiberHom p x y)
-    (h : E.comp (hx ▸ f.mor) k = E.comp (hx ▸ g.mor) k) : f = g := by
-  obtain ⟨xo, xov⟩ := x
-  simp only at hx
-  subst hx
-  apply FH_ext
-  have hf := FH_vert f
-  have hg := FH_vert g
-  exact c.factor_uniq _ _ f.mor g.mor rfl rfl h.symm (hg.trans hf.symm)
-
-end fib
-
-section bic
-
-variable {S : Cat} (P : BicartFib S)
-
-theorem pb_map {a b : S.Obj} (f : S.Hom a b) (y : FiberObj P.proj b) :
-    P.proj.map (P.pbMor f y) =
-      S.comp (eqH S y.over.symm) (S.comp f (eqH S (P.pbObj f y).over)) :=
-  (overEq_iff _ _ _ _ _).mp (P.pbOver f y)
-
-theorem pf_map {a b : S.Obj} (f : S.Hom a b) (x : FiberObj P.proj a) :
-    P.proj.map (P.pfMor f x) =
-      S.comp (eqH S (P.pfObj f x).over.symm) (S.comp f (eqH S x.over)) :=
-  (overEq_iff _ _ _ _ _).mp (P.pfOver f x)
-
-end bic
-
-
-section fib0
-
-variable {E S : Cat} {p : Fun E S} {s : S.Obj}
-
-theorem cart_FH0 {b : E.Obj} {x y : FiberObj p s} {cm : E.Hom y.ob b} (c : CartesianData p cm)
-    (f g : FiberHom p x y) (h : E.comp cm f.mor = E.comp cm g.mor) : f = g :=
-  cart_FH c rfl f g h
-
-theorem cocart_FH0 {a : E.Obj} {x y : FiberObj p s} {k : E.Hom a x.ob} (c : CocartesianData p k)
-    (f g : FiberHom p x y) (h : E.comp f.mor k = E.comp g.mor k) : f = g :=
-  cocart_FH c rfl f g h
-
-end fib0
-
-section part1
-
-variable {S : Cat} (P : BicartFib S) {s' s : S.Obj} (ψ : S.Hom s' s)
-
-def Gmap {x y : FiberObj P.proj s} (m : FiberHom P.proj x y) :
-    FiberHom P.proj (P.pbObj ψ x) (P.pbObj ψ y) :=
-  mkFH _ _ ((P.pbCart ψ y).factor (P.total.comp m.mor (P.pbMor ψ x))
-    (eqH S ((P.pbObj ψ x).over.trans (P.pbObj ψ y).over.symm)) (by
-      rw [P.proj.map_comp, pb_map, pb_map, FH_vert]
-      simp only [S.comp_assoc, eqH_comp_assoc, eqH_comp]))
-    ((P.pbCart ψ y).factor_over _ _ _)
-
-theorem Gmap_spec {x y : FiberObj P.proj s} (m : FiberHom P.proj x y) :
-    P.total.comp (P.pbMor ψ y) (Gmap P ψ m).mor = P.total.comp m.mor (P.pbMor ψ x) :=
-  (P.pbCart ψ y).factor_comp _ _ _
-
-def Fmap {y y' : FiberObj P.proj s'} (m : FiberHom P.proj y y') :
-    FiberHom P.proj (P.pfObj ψ y) (P.pfObj ψ y') :=
-  mkFH _ _ ((P.pfCocart ψ y).factor (P.total.comp (P.pfMor ψ y') m.mor)
-    (eqH S ((P.pfObj ψ y).over.trans (P.pfObj ψ y').over.symm)) (by
-      rw [P.proj.map_comp, pf_map, pf_map, FH_vert]
-      simp only [S.comp_assoc, eqH_comp_assoc, eqH_comp]))
-    ((P.pfCocart ψ y).factor_over _ _ _)
-
-theorem Fmap_spec {y y' : FiberObj P.proj s'} (m : FiberHom P.proj y y') :
-    P.total.comp (Fmap P ψ m).mor (P.pfMor ψ y) = P.total.comp (P.pfMor ψ y') m.mor :=
-  (P.pfCocart ψ y).factor_comp _ _ _
-
-def GF : Fun (fiberCat P.proj s) (fiberCat P.proj s') where
-  obj := P.pbObj ψ
-  map := Gmap P ψ
-  map_id x := by
-    apply cart_FH0 (P.pbCart ψ x)
-    erw [Gmap_spec]
-    show P.total.comp (P.total.id _) _ = P.total.comp _ (P.total.id _)
-    erw [P.total.id_comp, P.total.comp_id]
-  map_comp g f := by
-    apply cart_FH0 (P.pbCart ψ _)
-    have h1 := Gmap_spec P ψ g
-    have h2 := Gmap_spec P ψ f
-    have h3 := Gmap_spec P ψ ((fiberCat P.proj s).comp g f)
-    refine h3.trans ?_
-    show _ = P.total.comp _ (P.total.comp (Gmap P ψ g).mor (Gmap P ψ f).mor)
-    rw [← P.total.comp_assoc _ (Gmap P ψ g).mor, h1, P.total.comp_assoc g.mor, h2]
-    exact P.total.comp_assoc _ _ _
-
-def FF : Fun (fiberCat P.proj s') (fiberCat P.proj s) where
-  obj := P.pfObj ψ
-  map := Fmap P ψ
-  map_id x := by
-    apply cocart_FH0 (P.pfCocart ψ x)
-    erw [Fmap_spec]
-    show P.total.comp _ (P.total.id _) = P.total.comp (P.total.id _) _
-    erw [P.total.id_comp, P.total.comp_id]
-  map_comp g f := by
-    apply cocart_FH0 (P.pfCocart ψ _)
-    have h1 := Fmap_spec P ψ g
-    have h2 := Fmap_spec P ψ f
-    have h3 := Fmap_spec P ψ ((fiberCat P.proj s').comp g f)
-    refine h3.trans ?_
-    show _ = P.total.comp (P.total.comp (Fmap P ψ g).mor (Fmap P ψ f).mor) _
-    rw [P.total.comp_assoc (Fmap P ψ g).mor, h2, ← P.total.comp_assoc _ _ f.mor, h1]
-    exact (P.total.comp_assoc _ _ _).symm
-
-def unitApp (y : FiberObj P.proj s') : FiberHom P.proj y (P.pbObj ψ (P.pfObj ψ y)) :=
-  mkFH _ _ ((P.pbCart ψ (P.pfObj ψ y)).factor (P.pfMor ψ y)
-    (eqH S (y.over.trans (P.pbObj ψ (P.pfObj ψ y)).over.symm)) (by
-      erw [pb_map, pf_map]
-      simp only [S.comp_assoc, eqH_comp_assoc, eqH_comp]))
-    ((P.pbCart ψ _).factor_over _ _ _)
-
-theorem unit_spec (y : FiberObj P.proj s') :
-    P.total.comp (P.pbMor ψ (P.pfObj ψ y)) (unitApp P ψ y).mor = P.pfMor ψ y :=
-  (P.pbCart ψ _).factor_comp _ _ _
-
-def counitApp (x : FiberObj P.proj s) : FiberHom P.proj (P.pfObj ψ (P.pbObj ψ x)) x :=
-  mkFH _ _ ((P.pfCocart ψ (P.pbObj ψ x)).factor (P.pbMor ψ x)
-    (eqH S ((P.pfObj ψ (P.pbObj ψ x)).over.trans x.over.symm)) (by
-      erw [pb_map, pf_map]
-      simp only [S.comp_assoc, eqH_comp_assoc, eqH_comp]))
-    ((P.pfCocart ψ _).factor_over _ _ _)
-
-theorem counit_spec (x : FiberObj P.proj s) :
-    P.total.comp (counitApp P ψ x).mor (P.pfMor ψ (P.pbObj ψ x)) = P.pbMor ψ x :=
-  (P.pfCocart ψ _).factor_comp _ _ _
-
-def adj : Adjunction (FF P ψ) (GF P ψ) where
-  unit := ⟨unitApp P ψ, fun {x y} f => by
-    apply cart_FH0 (P.pbCart ψ (P.pfObj ψ y))
-    show P.total.comp _ (P.total.comp (Gmap P ψ (Fmap P ψ f)).mor (unitApp P ψ x).mor) =
-      P.total.comp _ (P.total.comp (unitApp P ψ y).mor f.mor)
-    erw [← P.total.comp_assoc, Gmap_spec, P.total.comp_assoc, unit_spec, Fmap_spec,
-      ← P.total.comp_assoc, unit_spec]⟩
-  counit := ⟨counitApp P ψ, fun {x y} f => by
-    apply cocart_FH0 (P.pfCocart ψ (P.pbObj ψ x))
-    show P.total.comp (P.total.comp f.mor (counitApp P ψ x).mor) _ =
-      P.total.comp (P.total.comp (counitApp P ψ y).mor (Fmap P ψ (Gmap P ψ f)).mor) _
-    erw [P.total.comp_assoc, counit_spec, P.total.comp_assoc, Fmap_spec, ← P.total.comp_assoc,
-      counit_spec, Gmap_spec]⟩
-  left_triangle c := by
-    apply cocart_FH0 (P.pfCocart ψ c)
-    show P.total.comp (P.total.comp (counitApp P ψ _).mor (Fmap P ψ (unitApp P ψ c)).mor) _ =
-      P.total.comp (P.total.id _) _
-    erw [P.total.comp_assoc, Fmap_spec, ← P.total.comp_assoc, counit_spec, unit_spec,
-      P.total.id_comp]
-  right_triangle d := by
-    apply cart_FH0 (P.pbCart ψ d)
-    show P.total.comp _ (P.total.comp (Gmap P ψ (counitApp P ψ d)).mor (unitApp P ψ _).mor) =
-      P.total.comp _ (P.total.id _)
-    erw [← P.total.comp_assoc, Gmap_spec, P.total.comp_assoc, unit_spec, counit_spec,
-      P.total.comp_id]
-
-theorem part1 :
-    ∃ (F : Fun (fiberCat P.proj s') (fiberCat P.proj s))
-        (G : Fun (fiberCat P.proj s) (fiberCat P.proj s')),
-        (∀ y, F.obj y = P.pfObj ψ y) ∧
-        (∀ x, G.obj x = P.pbObj ψ x) ∧
-        Nonempty (Adjunction F G) :=
-  ⟨FF P ψ, GF P ψ, fun _ => rfl, fun _ => rfl, ⟨adj P ψ⟩⟩
-
-end part1
-
-
-section eqfh
-
-variable {E S : Cat} {p : Fun E S} {s : S.Obj}
-
-def eqFH {x y : FiberObj p s} (h : x = y) : FiberHom p x y := h ▸ (fiberCat p s).id x
-
-theorem eqFH_self {x : FiberObj p s} (h : x = x) : eqFH h = (fiberCat p s).id x := rfl
-
-theorem eqFH_comp {x y z : FiberObj p s} (h1 : x = y) (h2 : y = z) :
-    (fiberCat p s).comp (eqFH h2) (eqFH h1) = eqFH (h1.trans h2) := by
-  cases h1; cases h2; exact (fiberCat p s).id_comp _
-
-theorem eqFH_comp_assoc {w x y z : FiberObj p s} (h1 : x = y) (h2 : y = z)
-    (f : FiberHom p w x) :
-    (fiberCat p s).comp (eqFH h2) ((fiberCat p s).comp (eqFH h1) f) =
-      (fiberCat p s).comp (eqFH (h1.trans h2)) f := by
-  cases h1; cases h2
-  exact congrArg ((fiberCat p s).comp ((fiberCat p s).id _)) ((fiberCat p s).id_comp f)
-
-end eqfh
-
-section part2
-
-variable {S : Cat} (P : BicartFib S) {s : S.Obj} (x : FiberObj P.proj s)
-
-def gA {a b : SliceObj S s} (α : SliceHom a b) :
-    S.Hom (P.proj.obj (P.pbObj a.hom x).ob) (P.proj.obj (P.pbObj b.hom x).ob) :=
-  S.comp (eqH S (P.pbObj b.hom x).over.symm) (S.comp α.mor (eqH S (P.pbObj a.hom x).over))
-
-def uA {a b : SliceObj S s} (α : SliceHom a b) :
-    P.total.Hom (P.pbObj a.hom x).ob (P.pbObj b.hom x).ob :=
-  (P.pbCart b.hom x).factor (P.pbMor a.hom x) (gA P x α) (by
-    have hc : ∀ {d} (f : S.Hom d a.dom), S.comp b.hom (S.comp α.mor f) = S.comp a.hom f := by
-      intro d f; rw [← S.comp_assoc, α.comm]
-    rw [pb_map, pb_map, gA]
-    simp only [S.comp_assoc, eqH_comp_assoc, eqH_comp, eqH_self, S.id_comp, hc])
-
-theorem uA_spec {a b : SliceObj S s} (α : SliceHom a b) :
-    P.total.comp (P.pbMor b.hom x) (uA P x α) = P.pbMor a.hom x :=
-  (P.pbCart b.hom x).factor_comp _ _ _
-
-theorem uA_over {a b : SliceObj S s} (α : SliceHom a b) :
-    P.proj.map (uA P x α) = gA P x α :=
-  (P.pbCart b.hom x).factor_over _ _ _
-
-theorem uA_uniq {a b : SliceObj S s} (α : SliceHom a b)
-    (u : P.total.Hom (P.pbObj a.hom x).ob (P.pbObj b.hom x).ob)
-    (hu : P.total.comp (P.pbMor b.hom x) u = P.pbMor a.hom x)
-    (hov : OverEq (P.pbObj a.hom x).over (P.pbObj b.hom x).over (P.proj.map u) α.mor) :
-    u = uA P x α :=
-  (P.pbCart b.hom x).factor_uniq _ (gA P x α) u (uA P x α) hu
-    ((overEq_iff _ _ _ _ _).mp hov) (uA_spec P x α) (uA_over P x α)
-
-def counMap {a b : SliceObj S s} (α : SliceHom a b) : FiberHom P.proj ((P.pfObj a.hom (P.pbObj a.hom x))) ((P.pfObj b.hom (P.pbObj b.hom x))) :=
-  mkFH _ _ ((P.pfCocart a.hom (P.pbObj a.hom x)).factor
-    (P.total.comp (P.pfMor b.hom (P.pbObj b.hom x)) (uA P x α))
-    (eqH S ((P.pfObj a.hom (P.pbObj a.hom x)).over.trans
-      (P.pfObj b.hom (P.pbObj b.hom x)).over.symm)) (by
-      have hc : ∀ {d} (f : S.Hom d a.dom), S.comp b.hom (S.comp α.mor f) = S.comp a.hom f := by
-        intro d f; rw [← S.comp_assoc, α.comm]
-      rw [P.proj.map_comp, pf_map, pf_map, uA_over, gA]
-      simp only [S.comp_assoc, eqH_comp_assoc, eqH_comp, eqH_self, S.id_comp, hc]))
-    ((P.pfCocart a.hom _).factor_over _ _ _)
-
-theorem counMap_spec {a b : SliceObj S s} (α : SliceHom a b) :
-    P.total.comp (counMap P x α).mor (P.pfMor a.hom (P.pbObj a.hom x)) =
-      P.total.comp (P.pfMor b.hom (P.pbObj b.hom x)) (uA P x α) :=
-  (P.pfCocart a.hom _).factor_comp _ _ _
-
-theorem uA_id (a : SliceObj S s) : uA P x ((sliceCat S s).id a) = P.total.id _ := by
-  symm
-  apply uA_uniq
-  · exact P.total.comp_id _
-  · rw [overEq_iff, P.proj.map_id]
-    show _ = S.comp _ (S.comp (S.id a.dom) _)
-    rw [S.id_comp, eqH_comp, eqH_self]
-
-theorem uA_comp {a b c : SliceObj S s} (β : SliceHom b c) (α : SliceHom a b) :
-    uA P x ((sliceCat S s).comp β α) = P.total.comp (uA P x β) (uA P x α) := by
-  symm
-  apply uA_uniq
-  · rw [← P.total.comp_assoc, uA_spec, uA_spec]
-  · rw [overEq_iff, P.proj.map_comp, uA_over, uA_over, gA, gA]
-    show _ = S.comp _ (S.comp (S.comp β.mor α.mor) _)
-    simp only [S.comp_assoc, eqH_comp_assoc, eqH_comp, eqH_self, S.id_comp]
-
-def coun : Fun (sliceCat S s) (fiberCat P.proj s) where
-  obj a := P.pfObj a.hom (P.pbObj a.hom x)
-  map := counMap P x
-  map_id a := by
-    apply cocart_FH0 (P.pfCocart a.hom (P.pbObj a.hom x))
-    erw [counMap_spec, uA_id]
-    show _ = P.total.comp (P.total.id _) _
-    rw [P.total.id_comp, P.total.comp_id]
-  map_comp β α := by
-    apply cocart_FH0 (P.pfCocart _ (P.pbObj _ x))
-    have h1 := counMap_spec P x β
-    have h2 := counMap_spec P x α
-    have h3 := counMap_spec P x ((sliceCat S s).comp β α)
-    refine h3.trans ?_
-    show _ = P.total.comp (P.total.comp (counMap P x β).mor (counMap P x α).mor) _
-    erw [uA_comp]
-    exact ((P.total.comp_assoc _ _ _).trans ((congrArg _ h2).trans
-      ((P.total.comp_assoc _ _ _).symm.trans ((congrArg (fun t => P.total.comp t _) h1).trans
-        (P.total.comp_assoc _ _ _))))).symm
-
-def epsApp (a : SliceObj S s) : FiberHom P.proj ((P.pfObj a.hom (P.pbObj a.hom x))) x :=
-  mkFH _ _ ((P.pfCocart a.hom (P.pbObj a.hom x)).factor (P.pbMor a.hom x)
-    (eqH S (((P.pfObj a.hom (P.pbObj a.hom x))).over.trans x.over.symm)) (by
-      rw [pf_map, pb_map]
-      simp only [S.comp_assoc, eqH_comp_assoc, eqH_comp]))
-    ((P.pfCocart a.hom _).factor_over _ _ _)
-
-theorem eps_spec (a : SliceObj S s) :
-    P.total.comp (epsApp P x a).mor (P.pfMor a.hom (P.pbObj a.hom x)) = P.pbMor a.hom x :=
-  (P.pfCocart a.hom _).factor_comp _ _ _
-
-def epsN : NatTrans (coun P x) (Fun.const (sliceCat S s) (fiberCat P.proj s) x) where
-  app := epsApp P x
-  naturality {a b} α := by
-    apply cocart_FH0 (P.pfCocart a.hom (P.pbObj a.hom x))
-    show P.total.comp (P.total.comp (P.total.id _) (epsApp P x a).mor) _ =
-      P.total.comp (P.total.comp (epsApp P x b).mor (counMap P x α).mor) _
-    erw [P.total.id_comp, eps_spec, P.total.comp_assoc, counMap_spec, ← P.total.comp_assoc,
-      eps_spec, uA_spec]
-
-theorem isCoun : IsCounitFunctor P s x (coun P x) (epsN P x) := by
-  refine ⟨fun a => rfl, fun a => eps_spec P x a, ?_⟩
-  intro a b α u hu hov
-  show P.total.comp (counMap P x α).mor (P.pfMor a.hom (P.pbObj a.hom x)) =
-    P.total.comp (P.pfMor b.hom (P.pbObj b.hom x)) u
-  rw [uA_uniq P x α u hu hov, counMap_spec]
-
-theorem map_char {a b : SliceObj S s} (α : SliceHom a b) (Y Z : FiberObj P.proj s)
-    (h1 : Y = (P.pfObj a.hom (P.pbObj a.hom x))) (h2 : Z = (P.pfObj b.hom (P.pbObj b.hom x))) (m : FiberHom P.proj Y Z)
-    (H : ∀ (u : P.total.Hom (P.pbObj a.hom x).ob (P.pbObj b.hom x).ob),
-      P.total.comp (P.pbMor b.hom x) u = P.pbMor a.hom x →
-      OverEq (P.pbObj a.hom x).over (P.pbObj b.hom x).over (P.proj.map u) α.mor →
-      P.total.comp m.mor
-        (Eq.ndrec (motive := fun w => P.total.Hom (P.pbObj a.hom x).ob w.ob)
-          (P.pfMor a.hom (P.pbObj a.hom x)) h1.symm) =
-      P.total.comp
-        (Eq.ndrec (motive := fun w => P.total.Hom (P.pbObj b.hom x).ob w.ob)
-          (P.pfMor b.hom (P.pbObj b.hom x)) h2.symm)
-        u) :
-    (fiberCat P.proj s).comp (eqFH h2) m = (fiberCat P.proj s).comp (counMap P x α) (eqFH h1) := by
-  subst h1; subst h2
-  have key : m = counMap P x α := by
-    apply cocart_FH0 (P.pfCocart a.hom (P.pbObj a.hom x))
-    rw [counMap_spec]
-    exact H (uA P x α) (uA_spec P x α) ((overEq_iff _ _ _ _ _).mpr (uA_over P x α))
-  subst key
-  exact ((fiberCat P.proj s).id_comp _).trans ((fiberCat P.proj s).comp_id _).symm
-
-theorem eps_char (a : SliceObj S s) (Y : FiberObj P.proj s) (h : Y = (P.pfObj a.hom (P.pbObj a.hom x)))
-    (e : FiberHom P.proj Y x)
-    (H : P.total.comp e.mor
-        (Eq.ndrec (motive := fun w => P.total.Hom (P.pbObj a.hom x).ob w.ob)
-          (P.pfMor a.hom (P.pbObj a.hom x)) h.symm) = P.pbMor a.hom x) :
-    e = (fiberCat P.proj s).comp (epsApp P x a) (eqFH h) := by
-  subst h
-  have key : e = epsApp P x a := by
-    apply cocart_FH0 (P.pfCocart a.hom (P.pbObj a.hom x))
-    rw [eps_spec]
-    exact H
-  subst key
-  exact ((fiberCat P.proj s).comp_id _).symm
-
-end part2
-
-
-theorem eqH_cancel (C : Cat) {W Y Z : C.Obj} (h : Y = Z) (m : C.Hom W Y) (n : C.Hom W Z)
-    (H : C.comp (eqH C h) m = n) : m = C.comp (eqH C h.symm) n := by
-  cases h
-  rw [← H]
-  show m = C.comp (C.id _) (C.comp (C.id _) m)
-  rw [C.id_comp, C.id_comp]
-
-theorem natAlg (C : Cat) {A1 B1 A2 B2 XA XB : C.Obj} (N : C.Hom XA XB) (ha1 : A1 = XA)
-    (hb1 : B1 = XB) (ha2 : A2 = XA) (hb2 : B2 = XB) :
-    C.comp (C.comp (eqH C hb2.symm) (C.comp N (eqH C ha2))) (eqH C (ha1.trans ha2.symm)) =
-      C.comp (eqH C (hb1.trans hb2.symm)) (C.comp (eqH C hb1.symm) (C.comp N (eqH C ha1))) := by
-  cases ha1; cases hb1; cases ha2; cases hb2
-  show C.comp (C.comp (C.id _) (C.comp N (C.id _))) (C.id _) =
-    C.comp (C.id _) (C.comp (C.id _) (C.comp N (C.id _)))
-  rw [C.id_comp, C.id_comp, C.comp_id]
-
-theorem epsAlg (C : Cat) {A1 A2 X Z : C.Obj} (e : C.Hom X Z) (h1 : A1 = X) (h2 : A2 = X) :
-    C.comp (C.comp e (eqH C h2)) (eqH C (h1.trans h2.symm)) = C.comp e (eqH C h1) := by
-  cases h1; cases h2
-  show C.comp (C.comp e (C.id _)) (C.id _) = C.comp e (C.id _)
-  rw [C.comp_id]
-
-theorem part2 {S : Cat} (P : BicartFib S) (s : S.Obj) (x : FiberObj P.proj s) :
-      (∃ (coun : Fun (sliceCat S s) (fiberCat P.proj s))
-         (eps : NatTrans coun (Fun.const (sliceCat S s) (fiberCat P.proj s) x)),
-         IsCounitFunctor P s x coun eps) ∧
-      (∀ coun₁ eps₁ coun₂ eps₂,
-        IsCounitFunctor P s x coun₁ eps₁ →
-        IsCounitFunctor P s x coun₂ eps₂ →
-        ∃ Φ : NatIso coun₁ coun₂,
-          ∀ a, (fiberCat P.proj s).comp (eps₂.app a) (Φ.hom.app a) = eps₁.app a) := by
-  refine ⟨⟨coun P x, epsN P x, isCoun P x⟩, ?_⟩
-  intro coun₁ eps₁ coun₂ eps₂ H1 H2
-  obtain ⟨h1, he1, hm1⟩ := H1
-  obtain ⟨h2, he2, hm2⟩ := H2
-  have M1 : ∀ {a b : (sliceCat S s).Obj} (α : (sliceCat S s).Hom a b),
-      coun₁.map α = (fiberCat P.proj s).comp (eqH (fiberCat P.proj s) (h1 b).symm) ((fiberCat P.proj s).comp (counMap P x α) (eqH (fiberCat P.proj s) (h1 a))) :=
-    fun α => eqH_cancel (fiberCat P.proj s) (h1 _) _ _
-      (map_char P x α _ _ (h1 _) (h1 _) (coun₁.map α) (fun u hu hov => hm1 α u hu hov))
-  have M2 : ∀ {a b : (sliceCat S s).Obj} (α : (sliceCat S s).Hom a b),
-      coun₂.map α = (fiberCat P.proj s).comp (eqH (fiberCat P.proj s) (h2 b).symm) ((fiberCat P.proj s).comp (counMap P x α) (eqH (fiberCat P.proj s) (h2 a))) :=
-    fun α => eqH_cancel (fiberCat P.proj s) (h2 _) _ _
-      (map_char P x α _ _ (h2 _) (h2 _) (coun₂.map α) (fun u hu hov => hm2 α u hu hov))
-  have E1 : ∀ a, eps₁.app a = (fiberCat P.proj s).comp (epsApp P x a) (eqH (fiberCat P.proj s) (h1 a)) :=
-    fun a => eps_char P x a _ (h1 a) (eps₁.app a) (he1 a)
-  have E2 : ∀ a, eps₂.app a = (fiberCat P.proj s).comp (epsApp P x a) (eqH (fiberCat P.proj s) (h2 a)) :=
-    fun a => eps_char P x a _ (h2 a) (eps₂.app a) (he2 a)
-  refine ⟨⟨⟨fun a => eqH (fiberCat P.proj s) ((h1 a).trans (h2 a).symm), fun {a b} α => ?_⟩,
-    ⟨fun a => eqH (fiberCat P.proj s) ((h2 a).trans (h1 a).symm), fun {a b} α => ?_⟩,
-    fun a => ?_, fun a => ?_⟩, fun a => ?_⟩
-  · rw [M1, M2]
-    exact natAlg _ (counMap P x α) (h1 a) (h1 b) (h2 a) (h2 b)
-  · rw [M1, M2]
-    exact natAlg _ (counMap P x α) (h2 a) (h2 b) (h1 a) (h1 b)
-  · rw [eqH_comp, eqH_self]
-  · rw [eqH_comp, eqH_self]
-  · show (fiberCat P.proj s).comp (eps₂.app a) (eqH (fiberCat P.proj s) ((h1 a).trans (h2 a).symm)) = eps₁.app a
-    rw [E1, E2]
-    exact epsAlg _ (epsApp P x a) (h1 a) (h2 a)
-
-
-theorem Fun_map_eqH {C D : Cat} (F : Fun C D) {a b : C.Obj} (h : a = b) :
-    F.map (eqH C h) = eqH D (congrArg F.obj h) := by
-  cases h; exact F.map_id a
-
-section isoF
-
-variable {E S : Cat} {p : Fun E S} {s : S.Obj}
-
-def fiberIso (F G : Fun (fiberCat p s) (fiberCat p s))
-    (h : ∀ x, E.Hom (F.obj x).ob (G.obj x).ob) (hinv : ∀ x, E.Hom (G.obj x).ob (F.obj x).ob)
-    (hvert : ∀ x, p.map (h x) = eqH S ((F.obj x).over.trans (G.obj x).over.symm))
-    (nat : ∀ {x y} (f : (fiberCat p s).Hom x y), E.comp (G.map f).mor (h x) = E.comp (h y) (F.map f).mor)
-    (hi : ∀ x, E.comp (h x) (hinv x) = E.id _) (ih : ∀ x, E.comp (hinv x) (h x) = E.id _) :
-    NatIso F G :=
-  have hv2 : ∀ x, p.map (hinv x) = eqH S ((G.obj x).over.trans (F.obj x).over.symm) := by
-    intro x
-    have e1 := congrArg p.map (ih x)
-    rw [p.map_comp, p.map_id, hvert] at e1
-    have e2 := congrArg (fun t => S.comp t (eqH S ((G.obj x).over.trans (F.obj x).over.symm))) e1
-    simp only [S.comp_assoc, eqH_comp, eqH_self, S.comp_id, S.id_comp] at e2
-    exact e2
-  { hom := ⟨fun x => mkFH _ _ (h x) (hvert x), fun f => FH_ext _ _ (nat f)⟩
-    inv := ⟨fun x => mkFH _ _ (hinv x) (hv2 x), fun {x y} f => FH_ext _ _ (by
-      show E.comp (F.map f).mor (hinv x) = E.comp (hinv y) (G.map f).mor
-      calc E.comp (F.map f).mor (hinv x)
-          = E.comp (E.comp (hinv y) (h y)) (E.comp (F.map f).mor (hinv x)) := by
-            rw [ih, E.id_comp]
-        _ = E.comp (hinv y) (E.comp (E.comp (h y) (F.map f).mor) (hinv x)) := by
-            simp only [E.comp_assoc]
-        _ = E.comp (hinv y) (E.comp (E.comp (G.map f).mor (h x)) (hinv x)) := by rw [nat]
-        _ = E.comp (hinv y) (G.map f).mor := by rw [E.comp_assoc, hi, E.comp_id])⟩
-    hom_inv := fun x => FH_ext _ _ (hi x)
-    inv_hom := fun x => FH_ext _ _ (ih x) }
-
-end isoF
-
-theorem part3a {S : Cat} (P Q : BicartFib S) (E : BicartEquiv P Q) (s : S.Obj) :
-    ∃ eqv : CatEquiv (fiberCat P.proj s) (fiberCat Q.proj s), eqv.toFun = fiberFun E.toMor s := by
-  refine ⟨⟨fiberFun E.toMor s, fiberFun E.invMor s,
-    fiberIso _ _ (fun x => E.unitIso.hom.app x.ob) (fun x => E.unitIso.inv.app x.ob)
-      (fun x => ?_) (fun f => E.unitIso.hom.naturality f.mor) (fun x => E.unitIso.hom_inv x.ob)
-      (fun x => E.unitIso.inv_hom x.ob),
-    fiberIso _ _ (fun y => E.counitIso.hom.app y.ob) (fun y => E.counitIso.inv.app y.ob)
-      (fun y => ?_) (fun f => E.counitIso.hom.naturality f.mor) (fun y => E.counitIso.hom_inv y.ob)
-      (fun y => E.counitIso.inv_hom y.ob)⟩, rfl⟩
-  · have := (overEq_iff _ _ _ _ _).mp (E.unit_over x.ob)
-    exact this.trans ((congrArg _ (S.id_comp _)).trans (eqH_comp _ _ _))
-  · have := (overEq_iff _ _ _ _ _).mp (E.counit_over y.ob)
-    exact this.trans ((congrArg _ (S.id_comp _)).trans (eqH_comp _ _ _))
-
-
-section algC
-
-variable (C : Cat)
-
-theorem natAlg2 {A1 B1 XA XB A2 B2 YA YB : C.Obj} (ha1 : A1 = XA) (hb1 : B1 = XB)
-    (ha2 : A2 = YA) (hb2 : B2 = YB) (NP : C.Hom XA XB) (NQ : C.Hom YA YB) (Fa : C.Hom XA YA)
-    (Fb : C.Hom XB YB) (hcan : C.comp NQ Fa = C.comp Fb NP) :
-    C.comp (C.comp (eqH C hb2.symm) (C.comp NQ (eqH C ha2)))
-      (C.comp (eqH C ha2.symm) (C.comp Fa (eqH C ha1))) =
-    C.comp (C.comp (eqH C hb2.symm) (C.comp Fb (eqH C hb1)))
-      (C.comp (eqH C hb1.symm) (C.comp NP (eqH C ha1))) := by
-  cases ha1; cases hb1; cases ha2; cases hb2
-  show C.comp (C.comp (C.id _) (C.comp NQ (C.id _))) (C.comp (C.id _) (C.comp Fa (C.id _))) =
-    C.comp (C.comp (C.id _) (C.comp Fb (C.id _))) (C.comp (C.id _) (C.comp NP (C.id _)))
-  simp only [C.id_comp, C.comp_id, hcan]
-
-theorem natAlg3 {A1 B1 XA XB A2 B2 YA YB : C.Obj} (ha1 : A1 = XA) (hb1 : B1 = XB)
-    (ha2 : A2 = YA) (hb2 : B2 = YB) (NP : C.Hom XA XB) (NQ : C.Hom YA YB) (Ga : C.Hom YA XA)
-    (Gb : C.Hom YB XB) (hcan : C.comp NP Ga = C.comp Gb NQ) :
-    C.comp (C.comp (eqH C hb1.symm) (C.comp NP (eqH C ha1)))
-      (C.comp (eqH C ha1.symm) (C.comp Ga (eqH C ha2))) =
-    C.comp (C.comp (eqH C hb1.symm) (C.comp Gb (eqH C hb2)))
-      (C.comp (eqH C hb2.symm) (C.comp NQ (eqH C ha2))) := by
-  cases ha1; cases hb1; cases ha2; cases hb2
-  show C.comp (C.comp (C.id _) (C.comp NP (C.id _))) (C.comp (C.id _) (C.comp Ga (C.id _))) =
-    C.comp (C.comp (C.id _) (C.comp Gb (C.id _))) (C.comp (C.id _) (C.comp NQ (C.id _)))
-  simp only [C.id_comp, C.comp_id, hcan]
-
-theorem isoAlg {A1 XA A2 YA : C.Obj} (ha1 : A1 = XA) (ha2 : A2 = YA) (Fa : C.Hom XA YA)
-    (Ga : C.Hom YA XA) (h : C.comp Fa Ga = C.id _) :
-    C.comp (C.comp (eqH C ha2.symm) (C.comp Fa (eqH C ha1)))
-      (C.comp (eqH C ha1.symm) (C.comp Ga (eqH C ha2))) = C.id _ := by
-  cases ha1; cases ha2
-  show C.comp (C.comp (C.id _) (C.comp Fa (C.id _))) (C.comp (C.id _) (C.comp Ga (C.id _))) =
-    C.id _
-  simp only [C.id_comp, C.comp_id, h]
-
-theorem inv_nat {XA XB YA YB : C.Obj} (NP : C.Hom XA XB) (NQ : C.Hom YA YB) (Fa : C.Hom XA YA)
-    (Ga : C.Hom YA XA) (Fb : C.Hom XB YB) (Gb : C.Hom YB XB) (hFa : C.comp Fa Ga = C.id _)
-    (hGb : C.comp Gb Fb = C.id _) (hcan : C.comp NQ Fa = C.comp Fb NP) :
-    C.comp NP Ga = C.comp Gb NQ := by
-  calc C.comp NP Ga = C.comp (C.comp Gb Fb) (C.comp NP Ga) := by rw [hGb, C.id_comp]
-    _ = C.comp Gb (C.comp (C.comp Fb NP) Ga) := by simp only [C.comp_assoc]
-    _ = C.comp Gb (C.comp (C.comp NQ Fa) Ga) := by rw [hcan]
-    _ = C.comp Gb NQ := by rw [C.comp_assoc, hFa, C.comp_id]
-
-theorem epsAlg2 {A1 XA A2 YA Z : C.Obj} (ha1 : A1 = XA) (ha2 : A2 = YA) (eQ : C.Hom YA Z)
-    (Fa : C.Hom XA YA) (eP : C.Hom XA Z) (h : C.comp eQ Fa = eP) :
-    C.comp (C.comp eQ (eqH C ha2)) (C.comp (eqH C ha2.symm) (C.comp Fa (eqH C ha1))) =
-      C.comp eP (eqH C ha1) := by
-  cases ha1; cases ha2
-  show C.comp (C.comp eQ (C.id _)) (C.comp (C.id _) (C.comp Fa (C.id _))) = C.comp eP (C.id _)
-  simp only [C.id_comp, C.comp_id, ← h]
-
-end algC
-
-section part3
-
-variable {S : Cat} (P Q : BicartFib S) (H : BicartMor P Q) {s : S.Obj} (x : FiberObj P.proj s)
-
-abbrev Ex : FiberObj Q.proj s := ⟨H.toFun.obj x.ob, (H.comm_obj x.ob).trans x.over⟩
-
-theorem Hmap (u : P.total.Hom a b) :
-    Q.proj.map (H.toFun.map u) =
-      S.comp (eqH S (H.comm_obj b).symm) (S.comp (P.proj.map u) (eqH S (H.comm_obj a))) :=
-  (overEq_iff _ _ _ _ _).mp (H.comm_map u)
-
-def thA (a : SliceObj S s) :
-    Q.total.Hom (H.toFun.obj (P.pbObj a.hom x).ob) (Q.pbObj a.hom (Ex P Q H x)).ob :=
-  (Q.pbCart a.hom (Ex P Q H x)).factor (H.toFun.map (P.pbMor a.hom x))
-    (eqH S ((H.comm_obj _).trans ((P.pbObj a.hom x).over.trans
-      (Q.pbObj a.hom (Ex P Q H x)).over.symm))) (by
-      erw [pb_map, Hmap, pb_map]
-      simp only [Ex, S.comp_assoc, eqH_comp_assoc, eqH_comp])
-
-
-abbrev HO (y : FiberObj P.proj s) : FiberObj Q.proj s :=
-  ⟨H.toFun.obj y.ob, (H.comm_obj y.ob).trans y.over⟩
-
-def HM {y z : FiberObj P.proj s} (f : FiberHom P.proj y z) :
-    FiberHom Q.proj (HO P Q H y) (HO P Q H z) := (fiberFun H s).map f
-
-theorem HM_mor {y z : FiberObj P.proj s} (f : FiberHom P.proj y z) :
-    (HM P Q H f).mor = H.toFun.map f.mor := rfl
-
-theorem thA_spec (a : SliceObj S s) :
-    Q.total.comp (Q.pbMor a.hom (Ex P Q H x)) (thA P Q H x a) = H.toFun.map (P.pbMor a.hom x) :=
-  (Q.pbCart a.hom (Ex P Q H x)).factor_comp _ _ _
-
-theorem thA_over (a : SliceObj S s) :
-    Q.proj.map (thA P Q H x a) = eqH S ((H.comm_obj _).trans ((P.pbObj a.hom x).over.trans
-      (Q.pbObj a.hom (Ex P Q H x)).over.symm)) :=
-  (Q.pbCart a.hom (Ex P Q H x)).factor_over _ _ _
-
-def thI (a : SliceObj S s) :
-    Q.total.Hom (Q.pbObj a.hom (Ex P Q H x)).ob (H.toFun.obj (P.pbObj a.hom x).ob) :=
-  (H.preserves_cart _ (P.pbCart a.hom x)).factor (Q.pbMor a.hom (Ex P Q H x))
-    (eqH S ((Q.pbObj a.hom (Ex P Q H x)).over.trans ((P.pbObj a.hom x).over.symm.trans
-      (H.comm_obj _).symm))) (by
-      rw [Hmap, pb_map, pb_map]
-      simp only [Ex, S.comp_assoc, eqH_comp_assoc, eqH_comp])
-
-theorem thI_spec (a : SliceObj S s) :
-    Q.total.comp (H.toFun.map (P.pbMor a.hom x)) (thI P Q H x a) = Q.pbMor a.hom (Ex P Q H x) :=
-  (H.preserves_cart _ (P.pbCart a.hom x)).factor_comp _ _ _
-
-theorem thI_over (a : SliceObj S s) :
-    Q.proj.map (thI P Q H x a) = eqH S ((Q.pbObj a.hom (Ex P Q H x)).over.trans
-      ((P.pbObj a.hom x).over.symm.trans (H.comm_obj _).symm)) :=
-  (H.preserves_cart _ (P.pbCart a.hom x)).factor_over _ _ _
-
-theorem thA_thI (a : SliceObj S s) :
-    Q.total.comp (thA P Q H x a) (thI P Q H x a) = Q.total.id _ :=
-  (Q.pbCart a.hom (Ex P Q H x)).factor_uniq _ (S.id _) _ _
-    (by rw [← Q.total.comp_assoc, thA_spec, thI_spec])
-    (by rw [Q.proj.map_comp, thA_over, thI_over, eqH_comp]; rfl)
-    (Q.total.comp_id _) (Q.proj.map_id _)
-
-theorem thI_thA (a : SliceObj S s) :
-    Q.total.comp (thI P Q H x a) (thA P Q H x a) = Q.total.id _ :=
-  (H.preserves_cart _ (P.pbCart a.hom x)).factor_uniq _ (S.id _) _ _
-    (by rw [← Q.total.comp_assoc, thI_spec, thA_spec])
-    (by rw [Q.proj.map_comp, thA_over, thI_over, eqH_comp]; rfl)
-    (Q.total.comp_id _) (Q.proj.map_id _)
-
-def PhC (a : SliceObj S s) :
-    FiberHom Q.proj (HO P Q H (P.pfObj a.hom (P.pbObj a.hom x)))
-      (Q.pfObj a.hom (Q.pbObj a.hom (Ex P Q H x))) :=
-  mkFH _ _ ((H.preserves_cocart _ (P.pfCocart a.hom (P.pbObj a.hom x))).factor
-    (Q.total.comp (Q.pfMor a.hom (Q.pbObj a.hom (Ex P Q H x))) (thA P Q H x a))
-    (eqH S ((H.comm_obj _).trans ((P.pfObj a.hom (P.pbObj a.hom x)).over.trans
-      (Q.pfObj a.hom (Q.pbObj a.hom (Ex P Q H x))).over.symm))) (by
-      rw [Q.proj.map_comp, Hmap, pf_map, pf_map, thA_over]
-      simp only [Ex, S.comp_assoc, eqH_comp_assoc, eqH_comp]))
-    ((H.preserves_cocart _ (P.pfCocart a.hom (P.pbObj a.hom x))).factor_over _ _ _)
-
-theorem PhC_spec (a : SliceObj S s) :
-    Q.total.comp (PhC P Q H x a).mor (H.toFun.map (P.pfMor a.hom (P.pbObj a.hom x))) =
-      Q.total.comp (Q.pfMor a.hom (Q.pbObj a.hom (Ex P Q H x))) (thA P Q H x a) :=
-  (H.preserves_cocart _ (P.pfCocart a.hom (P.pbObj a.hom x))).factor_comp _ _ _
-
-def PhI (a : SliceObj S s) :
-    FiberHom Q.proj (Q.pfObj a.hom (Q.pbObj a.hom (Ex P Q H x)))
-      (HO P Q H (P.pfObj a.hom (P.pbObj a.hom x))) :=
-  mkFH _ _ ((Q.pfCocart a.hom (Q.pbObj a.hom (Ex P Q H x))).factor
-    (Q.total.comp (H.toFun.map (P.pfMor a.hom (P.pbObj a.hom x))) (thI P Q H x a))
-    (eqH S ((Q.pfObj a.hom (Q.pbObj a.hom (Ex P Q H x))).over.trans
-      ((P.pfObj a.hom (P.pbObj a.hom x)).over.symm.trans (H.comm_obj _).symm))) (by
-      rw [Q.proj.map_comp, Hmap, pf_map, pf_map, thI_over]
-      simp only [Ex, S.comp_assoc, eqH_comp_assoc, eqH_comp]))
-    ((Q.pfCocart a.hom (Q.pbObj a.hom (Ex P Q H x))).factor_over _ _ _)
-
-theorem PhI_spec (a : SliceObj S s) :
-    Q.total.comp (PhI P Q H x a).mor (Q.pfMor a.hom (Q.pbObj a.hom (Ex P Q H x))) =
-      Q.total.comp (H.toFun.map (P.pfMor a.hom (P.pbObj a.hom x))) (thI P Q H x a) :=
-  (Q.pfCocart a.hom (Q.pbObj a.hom (Ex P Q H x))).factor_comp _ _ _
-
-theorem PhC_PhI (a : SliceObj S s) :
-    (fiberCat Q.proj s).comp (PhC P Q H x a) (PhI P Q H x a) = (fiberCat Q.proj s).id _ := by
-  apply cocart_FH0 (Q.pfCocart a.hom (Q.pbObj a.hom (Ex P Q H x)))
-  show Q.total.comp (Q.total.comp (PhC P Q H x a).mor (PhI P Q H x a).mor) _ =
-    Q.total.comp (Q.total.id _) _
-  rw [Q.total.comp_assoc, PhI_spec, ← Q.total.comp_assoc, PhC_spec, Q.total.comp_assoc,
-    thA_thI, Q.total.comp_id, Q.total.id_comp]
-
-theorem PhI_PhC (a : SliceObj S s) :
-    (fiberCat Q.proj s).comp (PhI P Q H x a) (PhC P Q H x a) = (fiberCat Q.proj s).id _ := by
-  apply cocart_FH0 (H.preserves_cocart _ (P.pfCocart a.hom (P.pbObj a.hom x)))
-  show Q.total.comp (Q.total.comp (PhI P Q H x a).mor (PhC P Q H x a).mor) _ =
-    Q.total.comp (Q.total.id _) _
-  rw [Q.total.comp_assoc, PhC_spec, ← Q.total.comp_assoc, PhI_spec, Q.total.comp_assoc,
-    thI_thA, Q.total.comp_id, Q.total.id_comp]
-
-theorem uth {a b : SliceObj S s} (α : SliceHom a b) :
-    Q.total.comp (uA Q (Ex P Q H x) α) (thA P Q H x a) =
-      Q.total.comp (thA P Q H x b) (H.toFun.map (uA P x α)) :=
-  (Q.pbCart b.hom (Ex P Q H x)).factor_uniq (H.toFun.map (P.pbMor a.hom x)) _
-    (Q.total.comp (uA Q (Ex P Q H x) α) (thA P Q H x a))
-    (Q.total.comp (thA P Q H x b) (H.toFun.map (uA P x α)))
-    (by rw [← Q.total.comp_assoc, uA_spec, thA_spec]) rfl
-    (by rw [← Q.total.comp_assoc, thA_spec, ← H.toFun.map_comp, uA_spec])
-    (by
-      rw [Q.proj.map_comp, Q.proj.map_comp, uA_over, thA_over, thA_over, Hmap, uA_over, gA, gA]
-      simp only [Ex, S.comp_assoc, eqH_comp_assoc, eqH_comp])
-
-theorem canNat {a b : SliceObj S s} (α : SliceHom a b) :
-    (fiberCat Q.proj s).comp (counMap Q (Ex P Q H x) α) (PhC P Q H x a) =
-      (fiberCat Q.proj s).comp (PhC P Q H x b) (HM P Q H (counMap P x α)) := by
-  apply cocart_FH0 (H.preserves_cocart _ (P.pfCocart a.hom (P.pbObj a.hom x)))
-  show Q.total.comp (Q.total.comp (counMap Q (Ex P Q H x) α).mor (PhC P Q H x a).mor) _ =
-    Q.total.comp (Q.total.comp (PhC P Q H x b).mor (H.toFun.map (counMap P x α).mor)) _
-  rw [Q.total.comp_assoc, PhC_spec, ← Q.total.comp_assoc, counMap_spec, Q.total.comp_assoc,
-    Q.total.comp_assoc, ← H.toFun.map_comp, counMap_spec, H.toFun.map_comp,
-    ← Q.total.comp_assoc (PhC P Q H x b).mor, PhC_spec, Q.total.comp_assoc, uth]
-
-theorem canEps (a : SliceObj S s) :
-    (fiberCat Q.proj s).comp (epsApp Q (Ex P Q H x) a) (PhC P Q H x a) =
-      HM P Q H (epsApp P x a) := by
-  apply cocart_FH0 (H.preserves_cocart _ (P.pfCocart a.hom (P.pbObj a.hom x)))
-  show Q.total.comp (Q.total.comp (epsApp Q (Ex P Q H x) a).mor (PhC P Q H x a).mor) _ =
-    Q.total.comp (H.toFun.map (epsApp P x a).mor) _
-  rw [Q.total.comp_assoc, PhC_spec, ← Q.total.comp_assoc, eps_spec, thA_spec,
-    ← H.toFun.map_comp, eps_spec]
-
-theorem thA_ov (a : SliceObj S s) : OverEq (Eq.trans (H.comm_obj _) (P.pbObj a.hom x).over)
-    (Q.pbObj a.hom (Ex P Q H x)).over (Q.proj.map (thA P Q H x a)) (S.id a.dom) := by
-  rw [overEq_iff, S.id_comp, eqH_comp, thA_over]
-
-theorem psi_char (a : SliceObj S s) (Y : FiberObj P.proj s) (Z : FiberObj Q.proj s)
-    (hP : Y = P.pfObj a.hom (P.pbObj a.hom x))
-    (hQ : Z = Q.pfObj a.hom (Q.pbObj a.hom (Ex P Q H x)))
-    (m : FiberHom Q.proj (HO P Q H Y) Z)
-    (Hm : Q.total.comp m.mor
-        (Eq.ndrec (motive := fun w => Q.total.Hom (H.toFun.obj (P.pbObj a.hom x).ob)
-          (HO P Q H w).ob)
-          (H.toFun.map (P.pfMor a.hom (P.pbObj a.hom x))) hP.symm) =
-      Q.total.comp (Eq.ndrec (motive := fun w => Q.total.Hom (Q.pbObj a.hom (Ex P Q H x)).ob w.ob)
-          (Q.pfMor a.hom (Q.pbObj a.hom (Ex P Q H x))) hQ.symm) (thA P Q H x a)) :
-    m = (fiberCat Q.proj s).comp (eqH (fiberCat Q.proj s) hQ.symm)
-      ((fiberCat Q.proj s).comp (PhC P Q H x a)
-        (eqH (fiberCat Q.proj s) (congrArg (HO P Q H) hP))) := by
-  subst hP; subst hQ
-  have key : m = PhC P Q H x a := by
-    apply cocart_FH0 (H.preserves_cocart _ (P.pfCocart a.hom (P.pbObj a.hom x)))
-    rw [PhC_spec]
-    exact Hm
-  subst key
-  exact ((congrArg _ ((fiberCat Q.proj s).comp_id _)).trans
-    ((fiberCat Q.proj s).id_comp _)).symm
-
-end part3
-
-section algC2
-
-variable (C : Cat)
-
-theorem natAlg2' {A1 B1 XA XB A2 B2 YA YB : C.Obj} (ha1 : A1 = XA) (hb1 : B1 = XB)
-    (ha2 : A2 = YA) (hb2 : B2 = YB) (NP : C.Hom XA XB) (NQ : C.Hom YA YB) (Fa : C.Hom XA YA)
-    (Fb : C.Hom XB YB) (mQ : C.Hom A2 B2) (mP : C.Hom A1 B1)
-    (hQ' : mQ = C.comp (eqH C hb2.symm) (C.comp NQ (eqH C ha2)))
-    (hP' : mP = C.comp (eqH C hb1.symm) (C.comp NP (eqH C ha1)))
-    (hcan : C.comp NQ Fa = C.comp Fb NP) :
-    C.comp mQ (C.comp (eqH C ha2.symm) (C.comp Fa (eqH C ha1))) =
-    C.comp (C.comp (eqH C hb2.symm) (C.comp Fb (eqH C hb1))) mP := by
-  subst hQ' hP'
-  exact natAlg2 C ha1 hb1 ha2 hb2 NP NQ Fa Fb hcan
-
-theorem natAlg3' {A1 B1 XA XB A2 B2 YA YB : C.Obj} (ha1 : A1 = XA) (hb1 : B1 = XB)
-    (ha2 : A2 = YA) (hb2 : B2 = YB) (NP : C.Hom XA XB) (NQ : C.Hom YA YB) (Ga : C.Hom YA XA)
-    (Gb : C.Hom YB XB) (mQ : C.Hom A2 B2) (mP : C.Hom A1 B1)
-    (hQ' : mQ = C.comp (eqH C hb2.symm) (C.comp NQ (eqH C ha2)))
-    (hP' : mP = C.comp (eqH C hb1.symm) (C.comp NP (eqH C ha1)))
-    (hcan : C.comp NP Ga = C.comp Gb NQ) :
-    C.comp mP (C.comp (eqH C ha1.symm) (C.comp Ga (eqH C ha2))) =
-    C.comp (C.comp (eqH C hb1.symm) (C.comp Gb (eqH C hb2))) mQ := by
-  subst hQ' hP'
-  exact natAlg3 C ha1 hb1 ha2 hb2 NP NQ Ga Gb hcan
-
-theorem funConj {D : Cat} (F : Fun C D) {A B X Y : C.Obj} (ha : A = X) (hb : B = Y)
-    (N : C.Hom X Y) :
-    F.map (C.comp (eqH C hb.symm) (C.comp N (eqH C ha))) =
-      D.comp (eqH D (congrArg F.obj hb).symm) (D.comp (F.map N) (eqH D (congrArg F.obj ha))) := by
-  rw [F.map_comp, F.map_comp, Fun_map_eqH, Fun_map_eqH]
-
-theorem epsAlg2' {A1 XA A2 YA Z : C.Obj} (ha1 : A1 = XA) (ha2 : A2 = YA) (eQ : C.Hom YA Z)
-    (Fa : C.Hom XA YA) (eP : C.Hom XA Z) (mQ : C.Hom A2 Z) (hQ' : mQ = C.comp eQ (eqH C ha2))
-    (mP : C.Hom A1 Z) (hP' : mP = C.comp eP (eqH C ha1)) (h : C.comp eQ Fa = eP) :
-    C.comp mQ (C.comp (eqH C ha2.symm) (C.comp Fa (eqH C ha1))) = mP := by
-  subst hQ' hP'
-  exact epsAlg2 C ha1 ha2 eQ Fa eP h
-
-theorem funEps {D : Cat} (F : Fun C D) {A X Z : C.Obj} (h : A = X) (e : C.Hom X Z) :
-    F.map (C.comp e (eqH C h)) = D.comp (F.map e) (eqH D (congrArg F.obj h)) := by
-  rw [F.map_comp, Fun_map_eqH]
-
-end algC2
-
-theorem part3b {S : Cat} (P Q : BicartFib S) (H : BicartMor P Q)
-    {s : S.Obj} (x : FiberObj P.proj s)
-    (counP : Fun (sliceCat S s) (fiberCat P.proj s))
-    (epsP : NatTrans counP (Fun.const (sliceCat S s) (fiberCat P.proj s) x))
-    (counQ : Fun (sliceCat S s) (fiberCat Q.proj s))
-    (epsQ : NatTrans counQ
-      (Fun.const (sliceCat S s) (fiberCat Q.proj s) ((fiberFun H s).obj x)))
-    (HP : IsCounitFunctor P s x counP epsP)
-    (HQ : IsCounitFunctor Q s ((fiberFun H s).obj x) counQ epsQ) :
-      (∃ Φ : NatIso (Fun.comp (fiberFun H s) counP) counQ,
-        (∀ a : SliceObj S s,
-          (fiberCat Q.proj s).comp (epsQ.app a) (Φ.hom.app a) =
-            (fiberFun H s).map (epsP.app a)) ∧
-        (∀ (Ψ : NatTrans (Fun.comp (fiberFun H s) counP) counQ),
-          (∀ (a : SliceObj S s)
-            (hP : counP.obj a = P.pfObj a.hom (P.pbObj a.hom x))
-            (hQ : counQ.obj a = Q.pfObj a.hom (Q.pbObj a.hom ((fiberFun H s).obj x)))
-            (θ : Q.total.Hom (H.toFun.obj (P.pbObj a.hom x).ob)
-              (Q.pbObj a.hom ((fiberFun H s).obj x)).ob),
-            Q.total.comp (Q.pbMor a.hom ((fiberFun H s).obj x)) θ =
-              H.toFun.map (P.pbMor a.hom x) →
-            OverEq (Eq.trans (H.comm_obj _) (P.pbObj a.hom x).over)
-              (Q.pbObj a.hom ((fiberFun H s).obj x)).over
-              (Q.proj.map θ) (S.id a.dom) →
-            Q.total.comp (Ψ.app a).mor
-              (Eq.ndrec
-                (motive := fun w =>
-                  Q.total.Hom (H.toFun.obj (P.pbObj a.hom x).ob)
-                    ((fiberFun H s).obj w).ob)
-                (H.toFun.map (P.pfMor a.hom (P.pbObj a.hom x))) hP.symm) =
-            Q.total.comp
-              (Eq.ndrec
-                (motive := fun w =>
-                  Q.total.Hom (Q.pbObj a.hom ((fiberFun H s).obj x)).ob w.ob)
-                (Q.pfMor a.hom (Q.pbObj a.hom ((fiberFun H s).obj x))) hQ.symm)
-              θ) →
-          ∀ a, Ψ.app a = Φ.hom.app a)) := by
-  obtain ⟨h1, he1, hm1⟩ := HP
-  obtain ⟨h2, he2, hm2⟩ := HQ
-  have M1 : ∀ {a b : (sliceCat S s).Obj} (α : (sliceCat S s).Hom a b),
-      counP.map α = (fiberCat P.proj s).comp (eqH (fiberCat P.proj s) (h1 b).symm)
-        ((fiberCat P.proj s).comp (counMap P x α) (eqH (fiberCat P.proj s) (h1 a))) :=
-    fun α => eqH_cancel (fiberCat P.proj s) (h1 _) _ _
-      (map_char P x α _ _ (h1 _) (h1 _) (counP.map α) (fun u hu hov => hm1 α u hu hov))
-  have M2 : ∀ {a b : (sliceCat S s).Obj} (α : (sliceCat S s).Hom a b),
-      counQ.map α = (fiberCat Q.proj s).comp (eqH (fiberCat Q.proj s) (h2 b).symm)
-        ((fiberCat Q.proj s).comp (counMap Q (Ex P Q H x) α) (eqH (fiberCat Q.proj s) (h2 a))) :=
-    fun α => eqH_cancel (fiberCat Q.proj s) (h2 _) _ _
-      (map_char Q (Ex P Q H x) α _ _ (h2 _) (h2 _) (counQ.map α)
-        (fun u hu hov => hm2 α u hu hov))
-  have E1 : ∀ a, epsP.app a = (fiberCat P.proj s).comp (epsApp P x a)
-      (eqH (fiberCat P.proj s) (h1 a)) :=
-    fun a => eps_char P x a _ (h1 a) (epsP.app a) (he1 a)
-  have E2 : ∀ a, epsQ.app a = (fiberCat Q.proj s).comp (epsApp Q (Ex P Q H x) a)
-      (eqH (fiberCat Q.proj s) (h2 a)) :=
-    fun a => eps_char Q (Ex P Q H x) a _ (h2 a) (epsQ.app a) (he2 a)
-  have FM1 : ∀ {a b : SliceObj S s} (α : SliceHom a b),
-      (fiberFun H s).map (counP.map α) =
-        (fiberCat Q.proj s).comp
-          (eqH (fiberCat Q.proj s) (congrArg (HO P Q H) (h1 b)).symm)
-          ((fiberCat Q.proj s).comp (HM P Q H (counMap P x α))
-            (eqH (fiberCat Q.proj s) (congrArg (HO P Q H) (h1 a)))) := by
-    intro a b α
-    exact (congrArg (fun t => (fiberFun H s).map t) (M1 α)).trans
-      (funConj _ (fiberFun H s) (h1 a) (h1 b) (counMap P x α))
-  refine ⟨⟨⟨fun a => (fiberCat Q.proj s).comp (eqH (fiberCat Q.proj s) (h2 a).symm)
-        ((fiberCat Q.proj s).comp (PhC P Q H x a)
-          (eqH (fiberCat Q.proj s) (congrArg (HO P Q H) (h1 a)))),
-      fun {a b} α => ?_⟩,
-    ⟨fun a => (fiberCat Q.proj s).comp
-        (eqH (fiberCat Q.proj s) (congrArg (HO P Q H) (h1 a)).symm)
-        ((fiberCat Q.proj s).comp (PhI P Q H x a) (eqH (fiberCat Q.proj s) (h2 a))),
-      fun {a b} α => ?_⟩, fun a => ?_, fun a => ?_⟩, fun a => ?_, fun Ψ hΨ a => ?_⟩
-  · show (fiberCat Q.proj s).comp (counQ.map α) _ =
-      (fiberCat Q.proj s).comp _ ((fiberFun H s).map (counP.map α))
-    exact natAlg2' _ (congrArg (HO P Q H) (h1 a)) (congrArg (HO P Q H) (h1 b)) (h2 a) (h2 b)
-      _ _ _ _ _ _ (M2 α) (FM1 α) (canNat P Q H x α)
-  · show (fiberCat Q.proj s).comp ((fiberFun H s).map (counP.map α)) _ =
-      (fiberCat Q.proj s).comp _ (counQ.map α)
-    exact natAlg3' _ (congrArg (HO P Q H) (h1 a)) (congrArg (HO P Q H) (h1 b)) (h2 a) (h2 b)
-      _ _ _ _ _ _ (M2 α) (FM1 α) (inv_nat _ _ _ _ _ _ _ (PhC_PhI P Q H x a)
-      (PhI_PhC P Q H x b) (canNat P Q H x α))
-  · exact isoAlg _ _ _ _ _ (PhC_PhI P Q H x a)
-  · exact isoAlg _ _ _ _ _ (PhI_PhC P Q H x a)
-  · show (fiberCat Q.proj s).comp (epsQ.app a) _ = (fiberFun H s).map (epsP.app a)
-    exact epsAlg2' _ (congrArg (HO P Q H) (h1 a)) (h2 a) _ _ _ _ (E2 a) _
-      ((congrArg (fun t => (fiberFun H s).map t) (E1 a)).trans
-        (funEps _ (fiberFun H s) (h1 a) (epsApp P x a))) (canEps P Q H x a)
-  · have hth := thA_spec P Q H x a
-    have hov := thA_ov P Q H x a
-    exact psi_char P Q H x a _ _ (h1 a) (h2 a) (Ψ.app a)
-      (hΨ a (h1 a) (h2 a) (thA P Q H x a) hth hov)
-
-end OMA.X224w8E
-
-theorem OMA.solution : type_of% @OMA.S_mo_415320.main :=
-  ⟨fun _ P _ _ ψ => OMA.X224w8E.part1 P ψ, fun _ P s x => OMA.X224w8E.part2 P s x,
-    fun _ P Q E s x counP epsP counQ epsQ HP HQ =>
-      ⟨OMA.X224w8E.part3a P Q E s,
-        OMA.X224w8E.part3b P Q E.toMor x counP epsP counQ epsQ HP HQ⟩⟩
