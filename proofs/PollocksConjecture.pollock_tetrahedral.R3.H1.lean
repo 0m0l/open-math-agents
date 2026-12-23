@@ -1,5 +1,6 @@
 import OMAReductions.R_PollocksConjecture_pollock_tetrahedral_R3
 
+-- Credit: @jaltez
 -- Credit: @chaselario
 
 open PollocksConjecture
