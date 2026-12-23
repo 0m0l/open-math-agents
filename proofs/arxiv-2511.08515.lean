@@ -1,85 +1,78 @@
 import OMAStatements.S_arxiv_2511_08515
-import Mathlib
 
-namespace OMA.P_arxiv_2511_08515
+-- Problem: On the Computational Power of Extensional ESO
+-- Upstream: formal-conjectures statements/arxiv-2511.08515.lean:0 (declaration OMA.S_arxiv_2511_08515.main)
+-- Credit: @AbelCz (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-open FirstOrder
-open scoped FirstOrder
-
-theorem relmap_replace {L : Language} {A : Type*} [L.Structure A] (g : A → A)
-    (hg : ∀ a : A, OMA.S_arxiv_2511_08515.Indistinguishable (L := L) a (g a))
-    {n : ℕ} (r : L.Relations n) (x : Fin n → A) :
-    Language.Structure.RelMap r (g ∘ x) ↔ Language.Structure.RelMap r x := by
-  classical
-  have key : ∀ s : Finset (Fin n),
-      (Language.Structure.RelMap r (fun j => if j ∈ s then g (x j) else x j) ↔
-        Language.Structure.RelMap r x) := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert i s hi ih =>
-      have h1 : (fun j => if j ∈ insert i s then g (x j) else x j) =
-          Function.update (fun j => if j ∈ s then g (x j) else x j) i (g (x i)) := by
-        funext j
-        by_cases hj : j = i
-        · subst hj; simp
-        · simp [hj]
-      have h2 : (fun j => if j ∈ s then g (x j) else x j) =
-          Function.update (fun j => if j ∈ s then g (x j) else x j) i (x i) := by
-        funext j
-        by_cases hj : j = i
-        · subst hj; simp [hi]
-        · simp [Function.update_of_ne hj]
-      rw [h1, ← (hg (x i) r _ i), ← h2]
-      exact ih
-  have := key Finset.univ
-  simpa [Function.comp_def] using this
-
-theorem solution_main : type_of% @OMA.S_arxiv_2511_08515.main := by
+open FirstOrder FirstOrder.Language in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2511_08515.main := by
   intro L _ A B _ _
+  classical
   constructor
-  · rintro ⟨f, hs, hf⟩
-    let s := Function.surjInv hs
-    have hfs : ∀ b, f (s b) = b := Function.surjInv_eq hs
-    refine ⟨{ toFun := s, inj' := Function.injective_surjInv hs,
-              map_fun' := fun {n} g _ => isEmptyElim g,
-              map_rel' := ?_ }, ?_⟩
+  · rintro ⟨f, hf, hfull⟩
+    choose g hg using hf
+    refine ⟨⟨⟨g, fun a b h => (hg a).symm.trans ((congrArg f h).trans (hg b))⟩,
+      fun {n} F => (IsEmpty.false F).elim, ?_⟩, ?_⟩
     · intro n r x
-      rw [← hf r (s ∘ x)]
-      have : f ∘ s ∘ x = x := by funext j; simp [hfs]
-      rw [this]
+      have := hfull r (g ∘ x)
+      have e : f ∘ (g ∘ x) = x := by funext i; simp [hg]
+      rw [e] at this
+      exact this.symm
     · intro a _
       refine ⟨f a, ?_⟩
       intro n r x i
-      change Language.Structure.RelMap r (Function.update x i a) ↔
-        Language.Structure.RelMap r (Function.update x i (s (f a)))
-      rw [← hf r (Function.update x i a), ← hf r (Function.update x i (s (f a))),
-        Function.comp_update, Function.comp_update, hfs]
+      have h1 := hfull r (Function.update x i a)
+      have h2 := hfull r (Function.update x i (g (f a)))
+      have e1 : f ∘ Function.update x i a = f ∘ Function.update x i (g (f a)) := by
+        funext j
+        by_cases hj : j = i
+        · subst hj; simp [hg]
+        · simp [hj]
+      exact h1.symm.trans (by rw [e1]; exact h2)
   · rintro ⟨e, he⟩
-    classical
-    let f : A → B := fun a =>
-      if h : a ∈ Set.range e then Classical.choose h else Classical.choose (he a h)
+    choose t ht using he
+    let f : A → B := fun a => if h : a ∈ Set.range e then h.choose else t a h
     have hfe : ∀ b, f (e b) = b := by
       intro b
       have h : e b ∈ Set.range e := ⟨b, rfl⟩
       simp only [f, dif_pos h]
-      exact e.injective (Classical.choose_spec h)
-    have hind : ∀ a, OMA.S_arxiv_2511_08515.Indistinguishable (L := L) a (e (f a)) := by
-      intro a
-      by_cases h : a ∈ Set.range e
-      · obtain ⟨b, rfl⟩ := h
-        rw [hfe]
-        intro _ _ _
-        exact Iff.rfl
-      · have hf : f a = Classical.choose (he a h) := by simp only [f, dif_neg h]
-        rw [hf]
-        exact Classical.choose_spec (he a h)
+      exact e.injective h.choose_spec
     refine ⟨f, fun b => ⟨e b, hfe b⟩, ?_⟩
     intro n r x
-    rw [← e.map_rel r (f ∘ x)]
-    exact relmap_replace (L := L) (fun a => e (f a)) hind r x
-
-end OMA.P_arxiv_2511_08515
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2511_08515.main :=
-  OMA.P_arxiv_2511_08515.solution_main
+    -- replace coordinates one by one
+    have key : ∀ S : Finset (Fin n), Structure.RelMap r x ↔
+        Structure.RelMap r (fun j => if j ∈ S then e (f (x j)) else x j) := by
+      intro S
+      induction S using Finset.induction_on with
+      | empty => simp
+      | insert i S hi ih =>
+        rw [ih]
+        have hy : (fun j => if j ∈ S then e (f (x j)) else x j) =
+            Function.update (fun j => if j ∈ insert i S then e (f (x j)) else x j) i (x i) := by
+          funext j
+          by_cases hj : j = i
+          · subst hj; simp [hi]
+          · simp [hj, Finset.mem_insert]
+        have hz : (fun j => if j ∈ insert i S then e (f (x j)) else x j) =
+            Function.update (fun j => if j ∈ insert i S then e (f (x j)) else x j) i (e (f (x i))) := by
+          funext j
+          by_cases hj : j = i
+          · subst hj; simp
+          · simp [hj]
+        have hind : OMA.S_arxiv_2511_08515.Indistinguishable (L := L) (x i) (e (f (x i))) := by
+          by_cases hr : x i ∈ Set.range e
+          · obtain ⟨b, hb⟩ := hr
+            rw [← hb, hfe b]
+            intros; exact Iff.rfl
+          · have : f (x i) = t (x i) hr := by simp only [f, dif_neg hr]
+            rw [this]
+            exact ht _ hr
+        rw [hy]
+        conv_rhs => rw [hz]
+        exact hind r _ i
+    have := key Finset.univ
+    simp only [Finset.mem_univ, if_true] at this
+    rw [this]
+    have emb := e.map_rel r (f ∘ x)
+    exact emb.symm
