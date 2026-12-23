@@ -1,676 +1,412 @@
 import OMAStatements.S_mo_341439
+import Mathlib.Data.Fintype.Basic
 
-namespace OMA.S_mo_341439
+namespace OMA.S_mo_341439.Proof
 
-/-! ### Constructive Membership & Basic `AbGrp` / `RAlg` / `RAlgHom` Lemmas -/
-
-private def memDec {α : Type} (decEq : ∀ a b : α, Decidable (a = b)) (x : α) :
-    (L : List α) → Decidable (x ∈ L)
-  | [] => isFalse (fun h => by cases h)
-  | y :: ys =>
-    match decEq x y with
-    | isTrue hxy => isTrue (by rw [hxy]; exact List.Mem.head ys)
-    | isFalse hne =>
-      match memDec decEq x ys with
-      | isTrue hmem => isTrue (List.Mem.tail y hmem)
-      | isFalse hnmem => isFalse (fun h => by
-          cases h with
-          | head => exact hne rfl
-          | tail _ hm => exact hnmem hm)
-
-private theorem ab_add_zero (M : AbGrp) (a : M.carrier) : M.add a M.zero = a := by
-  rw [M.add_comm, M.zero_add]
-
-private theorem ab_add_right_neg (M : AbGrp) (a : M.carrier) : M.add a (M.neg a) = M.zero := by
-  rw [M.add_comm, M.add_left_neg]
-
-private theorem ab_add_left_cancel (M : AbGrp) {a b c : M.carrier}
-    (h : M.add a b = M.add a c) : b = c := by
-  have h2 := congrArg (M.add (M.neg a)) h
-  rw [← M.add_assoc, ← M.add_assoc, M.add_left_neg, M.zero_add, M.zero_add] at h2
-  exact h2
-
-private theorem ab_sub_eq_iff (M : AbGrp) (a b c : M.carrier) :
-    M.add a (M.neg b) = c ↔ a = M.add b c := by
-  constructor
-  · intro h
-    have h2 := congrArg (M.add b) h
-    rw [M.add_comm b (M.add a (M.neg b)), M.add_assoc, M.add_left_neg, ab_add_zero] at h2
-    exact h2
-  · intro h
-    rw [h, M.add_comm b c, M.add_assoc, ab_add_right_neg, ab_add_zero]
-
-private theorem abHom_neg {M1 M2 : AbGrp} (f : AbHom M1 M2) (a : M1.carrier) :
-    f.fn (M1.neg a) = M2.neg (f.fn a) := by
-  apply ab_add_left_cancel M2 (a := f.fn a)
-  rw [← f.map_add, ab_add_right_neg, f.map_zero, ab_add_right_neg]
-
-private theorem alg_add_zero {R : CRing} (A : RAlg R) (a : A.carrier) : A.add a A.zero = a := by
+private lemma addZero {R : CRing} (A : RAlg R) (a : A.carrier) :
+    A.add a A.zero = a := by
   rw [A.add_comm, A.zero_add]
 
-private theorem alg_add_right_neg {R : CRing} (A : RAlg R) (a : A.carrier) :
-    A.add a (A.neg a) = A.zero := by
-  rw [A.add_comm, A.add_left_neg]
-
-private theorem alg_add_left_cancel {R : CRing} (A : RAlg R) {a b c : A.carrier}
+private lemma addCancel {R : CRing} (A : RAlg R) {a b c : A.carrier}
     (h : A.add a b = A.add a c) : b = c := by
-  have h2 := congrArg (A.add (A.neg a)) h
-  rw [← A.add_assoc, ← A.add_assoc, A.add_left_neg, A.zero_add, A.zero_add] at h2
-  exact h2
+  have h' := congrArg (A.add (A.neg a)) h
+  simpa only [← A.add_assoc, A.add_left_neg, A.zero_add] using h'
 
-private theorem alg_neg_unique {R : CRing} (A : RAlg R) {a b : A.carrier}
-    (h : A.add a b = A.zero) : b = A.neg a := by
-  apply alg_add_left_cancel A (a := a)
-  rw [h, alg_add_right_neg]
+private lemma mapZero {R S : CRing} {A : RAlg R} {B : RAlg S}
+    (f : A.carrier → B.carrier) (hf : ∀ a b, f (A.add a b) = B.add (f a) (f b)) :
+    f A.zero = B.zero := by
+  apply addCancel B (a := f A.zero)
+  rw [addZero, ← hf, A.zero_add]
 
-private theorem alg_mul_one {R : CRing} (A : RAlg R) (a : A.carrier) : A.mul a A.one = a := by
+private lemma mapNeg {R S : CRing} {A : RAlg R} {B : RAlg S}
+    (f : A.carrier → B.carrier) (hf : ∀ a b, f (A.add a b) = B.add (f a) (f b))
+    (a : A.carrier) : f (A.neg a) = B.neg (f a) := by
+  apply addCancel B (a := f a)
+  rw [B.add_comm (f a) (f (A.neg a)), ← hf, A.add_left_neg, mapZero f hf,
+    B.add_comm (f a), B.add_left_neg]
+
+private lemma mulZero {R : CRing} (A : RAlg R) (a : A.carrier) :
+    A.mul a A.zero = A.zero :=
+  mapZero (A.mul a) (A.left_distrib a)
+
+private lemma zeroMul {R : CRing} (A : RAlg R) (a : A.carrier) :
+    A.mul A.zero a = A.zero := by
+  rw [A.mul_comm, mulZero]
+
+private lemma mulOne {R : CRing} (A : RAlg R) (a : A.carrier) :
+    A.mul a A.one = a := by
   rw [A.mul_comm, A.one_mul]
 
-private theorem alg_right_distrib {R : CRing} (A : RAlg R) (a b c : A.carrier) :
-    A.mul (A.add a b) c = A.add (A.mul a c) (A.mul b c) := by
-  rw [A.mul_comm, A.left_distrib, A.mul_comm c a, A.mul_comm c b]
-
-private theorem alg_mul_zero {R : CRing} (A : RAlg R) (a : A.carrier) : A.mul a A.zero = A.zero := by
-  apply alg_add_left_cancel A (a := A.mul a A.zero)
-  rw [← A.left_distrib, A.zero_add, alg_add_zero]
-
-private theorem alg_zero_mul {R : CRing} (A : RAlg R) (a : A.carrier) : A.mul A.zero a = A.zero := by
-  rw [A.mul_comm, alg_mul_zero]
-
-private theorem alg_zero_smul {R : CRing} (A : RAlg R) (a : A.carrier) :
+private lemma zeroSmul {R : CRing} (A : RAlg R) (a : A.carrier) :
     A.smul R.zero a = A.zero := by
-  apply alg_add_left_cancel A (a := A.smul R.zero a)
-  rw [← A.add_smul, R.zero_add, alg_add_zero]
+  apply addCancel A (a := A.smul R.zero a)
+  rw [addZero, ← A.add_smul, R.zero_add]
 
-private theorem alg_smul_zero {R : CRing} (A : RAlg R) (r : R.carrier) :
-    A.smul r A.zero = A.zero := by
-  apply alg_add_left_cancel A (a := A.smul r A.zero)
-  rw [← A.smul_add, A.zero_add, alg_add_zero]
+private lemma mapSums {R S : CRing} {A : RAlg R} {B : RAlg S}
+    (f : A.carrier → B.carrier) (hf : ∀ a b, f (A.add a b) = B.add (f a) (f b))
+    (L : List A.carrier) : f (algListSum A L) = algListSum B (L.map f) := by
+  induction L with
+  | nil => exact mapZero f hf
+  | cons a L ih => simp only [algListSum, List.map_cons, hf, ih]
 
-private theorem alg_smul_eq_mul_one {R : CRing} (A : RAlg R) (r : R.carrier) (a : A.carrier) :
-    A.smul r a = A.mul (A.smul r A.one) a := by
-  rw [A.smul_mul_left, A.one_mul]
-
-private theorem alg_add_neg_eq_zero {R : CRing} (A : RAlg R) {a b : A.carrier}
-    (h : A.add a (A.neg b) = A.zero) : a = b := by
-  have h2 := congrArg (fun t => A.add t b) h
-  rw [A.add_assoc, A.add_left_neg, alg_add_zero, A.zero_add] at h2
-  exact h2
-
-private theorem algHom_zero {R : CRing} {A B : RAlg R} (π : RAlgHom A B) :
-    π.fn A.zero = B.zero := by
-  apply alg_add_left_cancel B (a := π.fn A.zero)
-  rw [← π.map_add, A.zero_add, alg_add_zero]
-
-private theorem algHom_neg {R : CRing} {A B : RAlg R} (π : RAlgHom A B) (a : A.carrier) :
-    π.fn (A.neg a) = B.neg (π.fn a) := by
-  apply alg_neg_unique B
-  rw [← π.map_add, alg_add_right_neg, algHom_zero]
-
-/-! ### `algListSum` & Coaction Helper Lemmas -/
-
-private theorem algListSum_map_zero {R : CRing} {α : Type} (A : RAlg R)
-    (L : List α) (f : α → A.carrier) (h : ∀ x ∈ L, f x = A.zero) :
+private lemma sumOff {R : CRing} {A : RAlg R} {ι : Type} (L : List ι)
+    (f : ι → A.carrier) (h : ∀ i ∈ L, f i = A.zero) :
     algListSum A (L.map f) = A.zero := by
   induction L with
   | nil => rfl
-  | cons y ys ih =>
-    simp only [List.map, algListSum]
-    rw [h y (List.Mem.head ys), ih (fun x hx => h x (List.Mem.tail y hx)), A.zero_add]
+  | cons i L ih =>
+      rw [List.map_cons, algListSum, h i (by simp), A.zero_add]
+      exact ih (fun j hj => h j (by simp [hj]))
 
-private theorem algListSum_single {R : CRing} {α : Type} (A : RAlg R)
-    (L : List α) (hND : NoDup L) (f : α → A.carrier) (x : α) (hx : x ∈ L)
-    (hZero : ∀ y ∈ L, y ≠ x → f y = A.zero) :
-    algListSum A (L.map f) = f x := by
-  induction L with
-  | nil => cases hx
-  | cons y ys ih =>
-    rcases hND with _ | ⟨hNotMem, hNDys⟩
-    simp only [List.map, algListSum]
-    rcases hx with _ | ⟨_, hxys⟩
-    · have hTail : algListSum A (ys.map f) = A.zero := by
-        apply algListSum_map_zero A ys f
-        intro z hz
-        apply hZero z (List.Mem.tail _ hz)
-        intro hzy
-        rw [hzy] at hz
-        exact hNotMem hz
-      rw [hTail, alg_add_zero]
-    · have hyne : y ≠ x := by
-        intro hyx
-        rw [hyx] at hNotMem
-        exact hNotMem hxys
-      rw [hZero y (List.Mem.head ys) hyne, A.zero_add]
-      exact ih hNDys hxys (fun z hz hzx => hZero z (List.Mem.tail y hz) hzx)
+private lemma sumAt {R : CRing} {A : RAlg R} {ι : Type} (L : List ι)
+    (hL : NoDup L) (i : ι) (hi : i ∈ L) (f : ι → A.carrier)
+    (h : ∀ j ∈ L, j ≠ i → f j = A.zero) : algListSum A (L.map f) = f i := by
+  induction hL with
+  | nil => cases hi
+  | @cons j L hj hL ih =>
+      rw [List.map_cons, algListSum]
+      rcases List.mem_cons.mp hi with rfl | hi
+      · rw [sumOff L f (fun k hk => h k (List.mem_cons_of_mem _ hk)
+            (fun he => hj (he ▸ hk))), addZero]
+      · rw [h j (by simp) (fun he => hj (he.symm ▸ hi)), A.zero_add]
+        exact ih hi (fun k hk => h k (List.mem_cons_of_mem _ hk))
 
-private theorem algListSum_map_add {R : CRing} {A B : RAlg R}
-    (g : A.carrier → B.carrier) (hZero : g A.zero = B.zero)
-    (hAdd : ∀ x y, g (A.add x y) = B.add (g x) (g y)) :
-    ∀ (L : List A.carrier), g (algListSum A L) = algListSum B (L.map g)
-  | [] => hZero
-  | x :: xs => by
-    simp only [algListSum, List.map]
-    rw [hAdd, algListSum_map_add g hZero hAdd xs]
+private lemma eigenAt {R : CRing} {M : AbGrp} {A : RAlg R} {C : DiagCoaction M A}
+    {i : M.carrier} {a : A.carrier} (h : IsEigen C i a) : C.coeff a i = a := by
+  have he := h i
+  split at he
+  · exact he
+  · contradiction
 
-private theorem algListSum_mul_left {R : CRing} (A : RAlg R) (a : A.carrier) :
-    ∀ (L : List A.carrier), A.mul a (algListSum A L) = algListSum A (L.map (A.mul a))
-  | [] => alg_mul_zero A a
-  | x :: xs => by
-    simp only [algListSum, List.map]
-    rw [A.left_distrib, algListSum_mul_left A a xs]
+private lemma eigenOff {R : CRing} {M : AbGrp} {A : RAlg R} {C : DiagCoaction M A}
+    {i j : M.carrier} {a : A.carrier} (h : IsEigen C i a) (hne : j ≠ i) :
+    C.coeff a j = A.zero := by
+  have he := h j
+  split at he
+  · contradiction
+  · exact he
 
-private theorem coeff_zero {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    (χ : M.carrier) : C.coeff A.zero χ = A.zero := by
-  apply alg_add_left_cancel A (a := C.coeff A.zero χ)
-  rw [← C.coeff_add, A.zero_add, alg_add_zero]
+private lemma eigenIntro {R : CRing} {M : AbGrp} {A : RAlg R} {C : DiagCoaction M A}
+    {i : M.carrier} {a : A.carrier} (hi : C.coeff a i = a)
+    (ho : ∀ j, j ≠ i → C.coeff a j = A.zero) : IsEigen C i a := by
+  intro j
+  split
+  · subst j
+    exact hi
+  · exact ho j (by assumption)
 
-private theorem coeff_neg {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    (a : A.carrier) (χ : M.carrier) : C.coeff (A.neg a) χ = A.neg (C.coeff a χ) := by
-  apply alg_neg_unique A
-  rw [← C.coeff_add, alg_add_right_neg, coeff_zero]
+private lemma eigenSum {R : CRing} {M : AbGrp} {A B : RAlg R} {C : DiagCoaction M A}
+    {i : M.carrier} {a : A.carrier} (ha : IsEigen C i a)
+    (f : M.carrier → A.carrier → B.carrier) (hf : ∀ j, f j A.zero = B.zero) :
+    algListSum B ((C.supp a).map (fun j => f j (C.coeff a j))) = f i a := by
+  by_cases hm : i ∈ C.supp a
+  · rw [sumAt (C.supp a) (C.supp_nodup a) i hm
+      (fun j => f j (C.coeff a j)) (fun j _ hj => by rw [eigenOff ha hj, hf]), eigenAt ha]
+  · have hz : a = A.zero := (eigenAt ha).symm.trans (C.supp_spec a i hm)
+    rw [sumOff (C.supp a) (fun j => f j (C.coeff a j))
+      (fun j hj => by rw [eigenOff ha (fun h => hm (h ▸ hj)), hf])]
+    rw [hz, hf]
 
-private theorem eigen_zero {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    (χ : M.carrier) : IsEigen C χ A.zero := by
-  intro ψ
-  rw [coeff_zero]
-  cases M.decEq ψ χ <;> rfl
-
-private theorem eigen_add {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    {χ : M.carrier} {a b : A.carrier} (ha : IsEigen C χ a) (hb : IsEigen C χ b) :
-    IsEigen C χ (A.add a b) := by
-  intro ψ
-  rw [C.coeff_add, ha ψ, hb ψ]
-  cases M.decEq ψ χ with
-  | isTrue _ => rfl
-  | isFalse _ => exact A.zero_add A.zero
-
-private theorem eigen_neg {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    {χ : M.carrier} {a : A.carrier} (ha : IsEigen C χ a) :
-    IsEigen C χ (A.neg a) := by
-  intro ψ
-  rw [coeff_neg, ha ψ]
-  cases M.decEq ψ χ with
-  | isTrue _ => rfl
-  | isFalse _ =>
-    symm
-    apply alg_neg_unique A
-    exact A.zero_add A.zero
-
-private theorem eigen_smul {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    {χ : M.carrier} (r : R.carrier) {a : A.carrier} (ha : IsEigen C χ a) :
-    IsEigen C χ (A.smul r a) := by
-  intro ψ
-  rw [C.coeff_smul, ha ψ]
-  cases M.decEq ψ χ with
-  | isTrue _ => rfl
-  | isFalse _ => exact alg_smul_zero A r
-
-private theorem eigen_self {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    {χ : M.carrier} {a : A.carrier} (ha : IsEigen C χ a) : C.coeff a χ = a := by
-  have h := ha χ
-  cases hdec : M.decEq χ χ with
-  | isTrue _ => rw [hdec] at h; exact h
-  | isFalse hne => exact False.elim (hne rfl)
-
-private theorem eigen_ne {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    {χ ψ : M.carrier} {a : A.carrier} (ha : IsEigen C χ a) (hne : ψ ≠ χ) :
-    C.coeff a ψ = A.zero := by
-  have h := ha ψ
-  cases hdec : M.decEq ψ χ with
-  | isTrue heq => exact False.elim (hne heq)
-  | isFalse _ => rw [hdec] at h; exact h
-
-private theorem eigen_not_mem_supp_zero {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    {χ : M.carrier} {a : A.carrier} (ha : IsEigen C χ a) (hNot : χ ∉ C.supp a) :
-    a = A.zero := by
-  rw [← C.counit a]
-  apply algListSum_map_zero A (C.supp a) (C.coeff a)
-  intro ψ hψ
-  apply eigen_ne C ha
-  intro heq
-  rw [heq] at hψ
-  exact hNot hψ
-
-/-! ### Part 1: Character Eigenspace Direct-Sum Graded-Algebra Decomposition -/
-
-private theorem eigen_mul {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
-    {χ ψ : M.carrier} {a b : A.carrier} (ha : IsEigen C χ a) (hb : IsEigen C ψ b) :
-    IsEigen C (M.add χ ψ) (A.mul a b) := by
-  match memDec M.decEq χ (C.supp a) with
-  | isFalse hNot =>
-    have ha0 : a = A.zero := eigen_not_mem_supp_zero C ha hNot
-    rw [ha0, alg_zero_mul]
-    exact eigen_zero C (M.add χ ψ)
-  | isTrue hMem =>
-    intro δ
-    rw [C.coeff_mul a b δ]
-    have hSingle := algListSum_single A (C.supp a) (C.supp_nodup a)
-      (fun γ => A.mul (C.coeff a γ) (C.coeff b (M.add δ (M.neg γ)))) χ hMem
-      (fun γ _ hne => by rw [eigen_ne C ha hne, alg_zero_mul])
-    rw [hSingle, eigen_self C ha, hb (M.add δ (M.neg χ))]
-    cases h1 : M.decEq (M.add δ (M.neg χ)) ψ with
-    | isTrue heq1 =>
-      have heq2 : δ = M.add χ ψ := (ab_sub_eq_iff M δ χ ψ).mp heq1
-      cases h2 : M.decEq δ (M.add χ ψ) with
-      | isTrue _ => rfl
-      | isFalse hne2 => exact False.elim (hne2 heq2)
-    | isFalse hne1 =>
-      have hne2 : δ ≠ M.add χ ψ := fun heq2 => hne1 ((ab_sub_eq_iff M δ χ ψ).mpr heq2)
-      cases h2 : M.decEq δ (M.add χ ψ) with
-      | isTrue heq2 => exact False.elim (hne2 heq2)
-      | isFalse _ => exact alg_mul_zero A a
-
-theorem part1 {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A) :
-    (∀ a χ, IsEigen C χ (C.coeff a χ)) ∧
-    (∀ (L : List M.carrier) (f : M.carrier → A.carrier),
-       NoDup L →
-       (∀ χ ∈ L, IsEigen C χ (f χ)) →
-       (∀ χ ∈ L, C.coeff (algListSum A (L.map f)) χ = f χ) ∧
-       (∀ χ, χ ∉ L → C.coeff (algListSum A (L.map f)) χ = A.zero)) ∧
-    IsEigen C M.zero A.one ∧
-    (∀ χ ψ a b, IsEigen C χ a → IsEigen C ψ b → IsEigen C (M.add χ ψ) (A.mul a b)) := by
-  refine ⟨fun a χ ψ => by rw [C.coassoc a ψ χ]; cases M.decEq ψ χ <;> rfl, ?_,
-          fun ψ => by rw [C.coeff_one ψ]; cases M.decEq ψ M.zero <;> rfl,
-          fun _ _ _ _ ha hb => eigen_mul C ha hb⟩
-  intro L f hND hEig
-  have hMapCoeff : ∀ γ : M.carrier,
-      C.coeff (algListSum A (L.map f)) γ = algListSum A (L.map (fun χ => C.coeff (f χ) γ)) := by
-    intro γ
-    rw [algListSum_map_add (fun x => C.coeff x γ) (coeff_zero C γ) (fun x y => C.coeff_add x y γ),
-        List.map_map]
-    rfl
+private lemma subEq {M : AbGrp} {i j k : M.carrier} :
+    M.add k (M.neg i) = j ↔ k = M.add i j := by
   constructor
-  · intro γ hγ
-    rw [hMapCoeff γ]
-    have hS := algListSum_single A L hND (fun χ => C.coeff (f χ) γ) γ hγ
-      (fun χ hχ hne => eigen_ne C (hEig χ hχ) (fun heq => hne heq.symm))
-    rw [hS, eigen_self C (hEig γ hγ)]
-  · intro γ hNot
-    rw [hMapCoeff γ]
-    apply algListSum_map_zero A L (fun χ => C.coeff (f χ) γ)
-    intro χ hχ
-    apply eigen_ne C (hEig χ hχ)
-    intro heq
-    rw [heq] at hNot
-    exact hNot hχ
-
-/-! ### Part 2: Sub-Torsor Compatibility & Recovery of `L` and `L^{⊗ n}` -/
-
-private theorem equivariant_eigen {R : CRing} {M1 M2 : AbGrp} {A1 A2 : RAlg R}
-    (C1 : DiagCoaction M1 A1) (C2 : DiagCoaction M2 A2)
-    (χ0 : AbHom M1 M2) (π : RAlgHom A1 A2)
-    (hEq : IsEquivariantHom C1 C2 χ0 π)
-    {χ : M1.carrier} {a : A1.carrier} (ha : IsEigen C1 χ a) :
-    IsEigen C2 (χ0.fn χ) (π.fn a) := by
-  match memDec M1.decEq χ (C1.supp a) with
-  | isFalse hNot =>
-    have ha0 : a = A1.zero := eigen_not_mem_supp_zero C1 ha hNot
-    rw [ha0, algHom_zero]
-    exact eigen_zero C2 (χ0.fn χ)
-  | isTrue hMem =>
-    intro ψ
-    rw [hEq a ψ]
-    refine Eq.trans (algListSum_single A2 (C1.supp a) (C1.supp_nodup a) _ χ hMem ?_) ?_
-    · intro γ _ hne
-      rw [eigen_ne C1 ha hne, algHom_zero]
-      cases M2.decEq (χ0.fn γ) ψ <;> rfl
-    · rw [eigen_self C1 ha]
-      cases h1 : M2.decEq (χ0.fn χ) ψ with
-      | isTrue heq1 =>
-        cases h2 : M2.decEq ψ (χ0.fn χ) with
-        | isTrue _ => rfl
-        | isFalse hne2 => exact False.elim (hne2 heq1.symm)
-      | isFalse hne1 =>
-        cases h2 : M2.decEq ψ (χ0.fn χ) with
-        | isTrue heq2 => exact False.elim (hne1 heq2.symm)
-        | isFalse _ => rfl
-
-private theorem torsor_surj_aux {R : CRing} {M : AbGrp} {AT AS : RAlg R}
-    (CT : DiagCoaction intAbGrp AT) (CS : DiagCoaction M AS)
-    (χ0 : AbHom intAbGrp M) (π : RAlgHom AT AS)
-    (hEq : IsEquivariantHom CT CS χ0 π)
-    (hCS0 : ∀ b : AS.carrier, IsEigen CS M.zero b → ∃ r : R.carrier, b = AS.smul r AS.one)
-    (n : Int) (b : AS.carrier) (hb : IsEigen CS (χ0.fn n) b) :
-    ∀ (L : List (AT.carrier × AT.carrier)),
-      (∀ p ∈ L, IsEigen CT n p.1 ∧ IsEigen CT (intAbGrp.neg n) p.2) →
-      ∃ a : AT.carrier, IsEigen CT n a ∧
-        π.fn a = AS.mul b (π.fn (algListSum AT (L.map (fun p => AT.mul p.1 p.2))))
-  | [], _ => ⟨AT.zero, eigen_zero CT n, by
-      simp only [List.map, algListSum]
-      rw [algHom_zero, alg_mul_zero]⟩
-  | p :: ps, hL => by
-    have hp : IsEigen CT n p.1 ∧ IsEigen CT (intAbGrp.neg n) p.2 := hL p (List.Mem.head ps)
-    have hps : ∀ q ∈ ps, IsEigen CT n q.1 ∧ IsEigen CT (intAbGrp.neg n) q.2 :=
-      fun q hq => hL q (List.Mem.tail p hq)
-    rcases torsor_surj_aux CT CS χ0 π hEq hCS0 n b hb ps hps with ⟨a', ha', hπ'⟩
-    have hp2S : IsEigen CS (M.neg (χ0.fn n)) (π.fn p.2) := by
-      have h := equivariant_eigen CT CS χ0 π hEq hp.2
-      rw [abHom_neg χ0 n] at h
-      exact h
-    have hbp2 : IsEigen CS M.zero (AS.mul b (π.fn p.2)) := by
-      have h := eigen_mul CS hb hp2S
-      rw [ab_add_right_neg M (χ0.fn n)] at h
-      exact h
-    rcases hCS0 (AS.mul b (π.fn p.2)) hbp2 with ⟨r, hr⟩
-    refine ⟨AT.add (AT.smul r p.1) a', eigen_add CT (eigen_smul CT r hp.1) ha', ?_⟩
-    simp only [List.map, algListSum]
-    rw [π.map_add, π.map_smul, hπ', π.map_add, AS.left_distrib, π.map_mul]
-    have hHead : AS.smul r (π.fn p.1) = AS.mul b (AS.mul (π.fn p.1) (π.fn p.2)) := by
-      rw [alg_smul_eq_mul_one AS r (π.fn p.1), ← hr,
-          AS.mul_assoc, AS.mul_comm (π.fn p.2) (π.fn p.1)]
-    rw [hHead]
-
-theorem part2 {R : CRing} {M : AbGrp} {AT AS : RAlg R}
-    (CT : DiagCoaction intAbGrp AT) (CS : DiagCoaction M AS)
-    (χ0 : AbHom intAbGrp M) (π : RAlgHom AT AS)
-    (hEq : IsEquivariantHom CT CS χ0 π)
-    (hT : IsTorsor CT) (hS : IsTorsor CS) (n : Int) :
-    (∀ a, IsEigen CT n a → IsEigen CS (χ0.fn n) (π.fn a)) ∧
-    (∀ a1 a2, IsEigen CT n a1 → IsEigen CT n a2 → π.fn a1 = π.fn a2 → a1 = a2) ∧
-    (∀ b, IsEigen CS (χ0.fn n) b → ∃ a, IsEigen CT n a ∧ π.fn a = b) := by
-  refine ⟨fun _ ha => equivariant_eigen CT CS χ0 π hEq ha, ?_, ?_⟩
-  · intro a1 a2 ha1 ha2 hπEq
-    let a : AT.carrier := AT.add a1 (AT.neg a2)
-    have ha : IsEigen CT n a := eigen_add CT ha1 (eigen_neg CT ha2)
-    have hπa : π.fn a = AS.zero := by
-      simp only [a]
-      rw [π.map_add, algHom_neg, hπEq, alg_add_right_neg]
-    rcases hT.2.2 n with ⟨pairs, hPairs, hSumOne⟩
-    have hKill : ∀ p ∈ pairs, AT.mul a (AT.mul p.1 p.2) = AT.zero := by
-      intro p hp
-      have hp2 : IsEigen CT (intAbGrp.neg n) p.2 := (hPairs p hp).2
-      have hap2 : IsEigen CT intAbGrp.zero (AT.mul a p.2) := by
-        have h := eigen_mul CT ha hp2
-        rw [ab_add_right_neg intAbGrp n] at h
-        exact h
-      rcases hT.2.1 (AT.mul a p.2) hap2 with ⟨r, hr⟩
-      have hr0 : r = R.zero := by
-        apply hS.1 r
-        have h1 := congrArg π.fn hr
-        rw [π.map_mul, hπa, alg_zero_mul, π.map_smul, π.map_one] at h1
-        exact h1.symm
-      rw [hr0, alg_zero_smul] at hr
-      rw [AT.mul_comm p.1 p.2, ← AT.mul_assoc, hr, alg_zero_mul]
-    have ha0 : a = AT.zero := by
-      rw [← alg_mul_one AT a, ← hSumOne, algListSum_mul_left, List.map_map]
-      exact algListSum_map_zero AT pairs (fun p => AT.mul a (AT.mul p.1 p.2)) hKill
-    exact alg_add_neg_eq_zero AT ha0
-  · intro b hb
-    rcases hT.2.2 n with ⟨pairs, hPairs, hSumOne⟩
-    rcases torsor_surj_aux CT CS χ0 π hEq hS.2.1 n b hb pairs hPairs with ⟨a, ha, hπa⟩
-    rw [hSumOne, π.map_one, alg_mul_one] at hπa
-    exact ⟨a, ha, hπa⟩
-
-/-! ### Part 3: Homogeneous Function Law `(λ · α)(s) = λ(χ) · α(s)` on `B`-Points -/
-
-theorem part3 {R : CRing} {M : AbGrp} {A B : RAlg R} (C : DiagCoaction M A)
-    (lam : GroupPoint M B) (α : RAlgHom A B) (χ : M.carrier) (s : A.carrier)
-    (hs : IsEigen C χ s) :
-    actEval C lam α s = B.mul (lam.val χ) (α.fn s) := by
-  unfold actEval
-  match memDec M.decEq χ (C.supp s) with
-  | isFalse hNot =>
-    have hs0 : s = A.zero := eigen_not_mem_supp_zero C hs hNot
-    rw [hs0, algHom_zero, alg_mul_zero]
-    apply algListSum_map_zero B (C.supp A.zero) (fun ψ => B.mul (lam.val ψ) (α.fn (C.coeff A.zero ψ)))
-    intro ψ _
-    rw [coeff_zero, algHom_zero, alg_mul_zero]
-  | isTrue hMem =>
-    have hS := algListSum_single B (C.supp s) (C.supp_nodup s)
-      (fun ψ => B.mul (lam.val ψ) (α.fn (C.coeff s ψ))) χ hMem
-      (fun ψ _ hne => by rw [eigen_ne C hs hne, algHom_zero, alg_mul_zero])
-    rw [hS, eigen_self C hs]
-
-/-! ### Part 4a: Concrete `μ_2`-Torsor `S = Spec F_3[t]/(t^2 - 1)` over `F_3` -/
-
-private def f3Add (a b : Fin 3) : Fin 3 := ⟨(a.val + b.val) % 3, Nat.mod_lt _ (by decide)⟩
-private def f3Neg (a : Fin 3) : Fin 3 := ⟨(3 - a.val) % 3, Nat.mod_lt _ (by decide)⟩
-private def f3Mul (a b : Fin 3) : Fin 3 := ⟨(a.val * b.val) % 3, Nat.mod_lt _ (by decide)⟩
-
-private def mu2Alg : RAlg f3Ring where
-  carrier := Fin 3 × Fin 3
-  zero := (⟨0, by decide⟩, ⟨0, by decide⟩)
-  one := (⟨1, by decide⟩, ⟨0, by decide⟩)
-  add := fun x y => (f3Add x.1 y.1, f3Add x.2 y.2)
-  neg := fun x => (f3Neg x.1, f3Neg x.2)
-  mul := fun x y => (f3Add (f3Mul x.1 y.1) (f3Mul x.2 y.2), f3Add (f3Mul x.1 y.2) (f3Mul x.2 y.1))
-  smul := fun r x => (f3Mul r x.1, f3Mul r x.2)
-  add_assoc := fun x y z => Prod.ext (f3Ring.add_assoc x.1 y.1 z.1) (f3Ring.add_assoc x.2 y.2 z.2)
-  add_comm := fun x y => Prod.ext (f3Ring.add_comm x.1 y.1) (f3Ring.add_comm x.2 y.2)
-  zero_add := fun x => Prod.ext (f3Ring.zero_add x.1) (f3Ring.zero_add x.2)
-  add_left_neg := fun x => Prod.ext (f3Ring.add_left_neg x.1) (f3Ring.add_left_neg x.2)
-  mul_assoc := fun x y z => by
-    have h : ∀ a1 a2 b1 b2 c1 c2 : Fin 3,
-        (f3Add (f3Mul (f3Add (f3Mul a1 b1) (f3Mul a2 b2)) c1) (f3Mul (f3Add (f3Mul a1 b2) (f3Mul a2 b1)) c2),
-         f3Add (f3Mul (f3Add (f3Mul a1 b1) (f3Mul a2 b2)) c2) (f3Mul (f3Add (f3Mul a1 b2) (f3Mul a2 b1)) c1)) =
-        (f3Add (f3Mul a1 (f3Add (f3Mul b1 c1) (f3Mul b2 c2))) (f3Mul a2 (f3Add (f3Mul b1 c2) (f3Mul b2 c1))),
-         f3Add (f3Mul a1 (f3Add (f3Mul b1 c2) (f3Mul b2 c1))) (f3Mul a2 (f3Add (f3Mul b1 c1) (f3Mul b2 c2)))) := by
-      decide
-    exact h x.1 x.2 y.1 y.2 z.1 z.2
-  mul_comm := fun x y => by
-    have h : ∀ a1 a2 b1 b2 : Fin 3,
-        (f3Add (f3Mul a1 b1) (f3Mul a2 b2), f3Add (f3Mul a1 b2) (f3Mul a2 b1)) =
-        (f3Add (f3Mul b1 a1) (f3Mul b2 a2), f3Add (f3Mul b1 a2) (f3Mul b2 a1)) := by decide
-    exact h x.1 x.2 y.1 y.2
-  one_mul := fun x => by
-    have h : ∀ a1 a2 : Fin 3,
-        (f3Add (f3Mul ⟨1, by decide⟩ a1) (f3Mul ⟨0, by decide⟩ a2),
-         f3Add (f3Mul ⟨1, by decide⟩ a2) (f3Mul ⟨0, by decide⟩ a1)) = (a1, a2) := by decide
-    exact h x.1 x.2
-  left_distrib := fun x y z => by
-    have h : ∀ a1 a2 b1 b2 c1 c2 : Fin 3,
-        (f3Add (f3Mul a1 (f3Add b1 c1)) (f3Mul a2 (f3Add b2 c2)),
-         f3Add (f3Mul a1 (f3Add b2 c2)) (f3Mul a2 (f3Add b1 c1))) =
-        (f3Add (f3Add (f3Mul a1 b1) (f3Mul a2 b2)) (f3Add (f3Mul a1 c1) (f3Mul a2 c2)),
-         f3Add (f3Add (f3Mul a1 b2) (f3Mul a2 b1)) (f3Add (f3Mul a1 c2) (f3Mul a2 c1))) := by
-      decide
-    exact h x.1 x.2 y.1 y.2 z.1 z.2
-  one_smul := fun x => Prod.ext (f3Ring.one_mul x.1) (f3Ring.one_mul x.2)
-  mul_smul := fun r s x => Prod.ext (f3Ring.mul_assoc r s x.1) (f3Ring.mul_assoc r s x.2)
-  smul_add := fun r x y => Prod.ext (f3Ring.left_distrib r x.1 y.1) (f3Ring.left_distrib r x.2 y.2)
-  add_smul := fun r s x => by
-    have h : ∀ r s a : Fin 3, f3Mul (f3Add r s) a = f3Add (f3Mul r a) (f3Mul s a) := by decide
-    exact Prod.ext (h r s x.1) (h r s x.2)
-  smul_mul_left := fun r x y => by
-    have h : ∀ r a1 a2 b1 b2 : Fin 3,
-        (f3Add (f3Mul (f3Mul r a1) b1) (f3Mul (f3Mul r a2) b2),
-         f3Add (f3Mul (f3Mul r a1) b2) (f3Mul (f3Mul r a2) b1)) =
-        (f3Mul r (f3Add (f3Mul a1 b1) (f3Mul a2 b2)),
-         f3Mul r (f3Add (f3Mul a1 b2) (f3Mul a2 b1))) := by decide
-    exact h r x.1 x.2 y.1 y.2
-
-private def mu2Coaction : DiagCoaction z2AbGrp mu2Alg where
-  coeff := fun x g => if g.val = 0 then (x.1, ⟨0, by decide⟩) else (⟨0, by decide⟩, x.2)
-  supp := fun _ => [⟨0, by decide⟩, ⟨1, by decide⟩]
-  supp_nodup := fun _ =>
-    NoDup.cons (fun h => by
-      cases h with
-      | tail _ h2 => cases h2)
-      (NoDup.cons (fun h => by cases h) NoDup.nil)
-  supp_spec := fun _ χ hNot => by
-    rcases χ with ⟨cv, hcv⟩
-    match cv with
-    | 0 => exact False.elim (hNot (List.Mem.head _))
-    | 1 => exact False.elim (hNot (List.Mem.tail _ (List.Mem.head _)))
-    | _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hcv)))
-  counit := fun x => by
-    have h : ∀ a1 a2 : Fin 3,
-        (f3Add a1 (f3Add ⟨0, by decide⟩ ⟨0, by decide⟩),
-         f3Add ⟨0, by decide⟩ (f3Add a2 ⟨0, by decide⟩)) = (a1, a2) := by decide
-    exact h x.1 x.2
-  coassoc := fun x χ ψ => by
-    rcases χ with ⟨cv, hcv⟩
-    rcases ψ with ⟨pv, hpv⟩
-    match cv, pv with
-    | 0, 0 => rfl
-    | 0, 1 => rfl
-    | 1, 0 => rfl
-    | 1, 1 => rfl
-    | _ + 2, _ => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hcv)))
-    | _, _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hpv)))
-  coeff_add := fun x y χ => by
-    rcases χ with ⟨cv, hcv⟩
-    match cv with
-    | 0 => rfl
-    | 1 => rfl
-    | _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hcv)))
-  coeff_smul := fun r x χ => by
-    have h : ∀ r : Fin 3, f3Mul r ⟨0, by decide⟩ = ⟨0, by decide⟩ := by decide
-    rcases χ with ⟨cv, hcv⟩
-    match cv with
-    | 0 => exact Prod.ext rfl (h r).symm
-    | 1 => exact Prod.ext (h r).symm rfl
-    | _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hcv)))
-  coeff_one := fun χ => by
-    rcases χ with ⟨cv, hcv⟩
-    match cv with
-    | 0 => rfl
-    | 1 => rfl
-    | _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hcv)))
-  coeff_mul := fun x y χ => by
-    have h0 : ∀ a1 a2 b1 b2 : Fin 3,
-        (f3Add (f3Mul a1 b1) (f3Mul a2 b2), (⟨0, by decide⟩ : Fin 3)) =
-        (f3Add (f3Add (f3Mul a1 b1) (f3Mul ⟨0, by decide⟩ ⟨0, by decide⟩))
-               (f3Add (f3Add (f3Mul ⟨0, by decide⟩ ⟨0, by decide⟩) (f3Mul a2 b2)) ⟨0, by decide⟩),
-         f3Add (f3Add (f3Mul a1 ⟨0, by decide⟩) (f3Mul ⟨0, by decide⟩ b1))
-               (f3Add (f3Add (f3Mul ⟨0, by decide⟩ b2) (f3Mul a2 ⟨0, by decide⟩)) ⟨0, by decide⟩)) := by
-      decide
-    have h1 : ∀ a1 a2 b1 b2 : Fin 3,
-        ((⟨0, by decide⟩ : Fin 3), f3Add (f3Mul a1 b2) (f3Mul a2 b1)) =
-        (f3Add (f3Add (f3Mul a1 ⟨0, by decide⟩) (f3Mul ⟨0, by decide⟩ b2))
-               (f3Add (f3Add (f3Mul ⟨0, by decide⟩ b1) (f3Mul a2 ⟨0, by decide⟩)) ⟨0, by decide⟩),
-         f3Add (f3Add (f3Mul a1 b2) (f3Mul ⟨0, by decide⟩ ⟨0, by decide⟩))
-               (f3Add (f3Add (f3Mul ⟨0, by decide⟩ ⟨0, by decide⟩) (f3Mul a2 b1)) ⟨0, by decide⟩)) := by
-      decide
-    rcases χ with ⟨cv, hcv⟩
-    match cv with
-    | 0 =>
-      change (f3Add (f3Mul x.1 y.1) (f3Mul x.2 y.2), (⟨0, by decide⟩ : Fin 3)) = _
-      exact h0 x.1 x.2 y.1 y.2
-    | 1 =>
-      have h1eq : (⟨1, hcv⟩ : Fin 2) = ⟨1, by decide⟩ := rfl
-      change _ = algListSum mu2Alg (List.map (fun ψ => mu2Alg.mul _ (if (z2AbGrp.add ⟨1, by decide⟩ (z2AbGrp.neg ψ)).val = 0 then _ else _)) [⟨0, by decide⟩, ⟨1, by decide⟩])
-      exact h1 x.1 x.2 y.1 y.2
-    | _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hcv)))
-
-theorem part4a :
-    ∃ (A : RAlg f3Ring) (C : DiagCoaction z2AbGrp A),
-      IsTorsor C ∧
-      ∃ t : A.carrier, IsEigen C ⟨1, by decide⟩ t ∧ t ≠ A.zero ∧ A.mul t t = A.one := by
-  refine ⟨mu2Alg, mu2Coaction, ?_, (⟨0, by decide⟩, ⟨1, by decide⟩), ?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_⟩
-    · intro r hr
-      have h : ∀ r : Fin 3, (f3Mul r ⟨1, by decide⟩, f3Mul r ⟨0, by decide⟩) = (⟨0, by decide⟩, ⟨0, by decide⟩) →
-          r = ⟨0, by decide⟩ := by decide
-      exact h r hr
-    · intro x hx
-      have hx1 := hx ⟨1, by decide⟩
-      have h2 : x.2 = ⟨0, by decide⟩ := congrArg Prod.snd hx1
-      refine ⟨x.1, ?_⟩
-      have h : ∀ a : Fin 3, (a, (⟨0, by decide⟩ : Fin 3)) = (f3Mul a ⟨1, by decide⟩, f3Mul a ⟨0, by decide⟩) := by
-        decide
-      have hxEq : x = (x.1, ⟨0, by decide⟩) := Prod.ext rfl h2
-      rw [hxEq]
-      exact h x.1
-    · intro χ
-      rcases χ with ⟨cv, hcv⟩
-      match cv with
-      | 0 =>
-        refine ⟨[((⟨1, by decide⟩, ⟨0, by decide⟩), (⟨1, by decide⟩, ⟨0, by decide⟩))], ?_, ?_⟩
-        · intro p hp
-          cases hp with
-          | head =>
-            constructor <;> (intro ψ; rcases ψ with ⟨pv, hpv⟩; match pv with
-              | 0 => rfl
-              | 1 => rfl
-              | _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hpv))))
-          | tail _ h2 => cases h2
-        · rfl
-      | 1 =>
-        refine ⟨[((⟨0, by decide⟩, ⟨1, by decide⟩), (⟨0, by decide⟩, ⟨1, by decide⟩))], ?_, ?_⟩
-        · intro p hp
-          cases hp with
-          | head =>
-            constructor <;> (intro ψ; rcases ψ with ⟨pv, hpv⟩; match pv with
-              | 0 => rfl
-              | 1 => rfl
-              | _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hpv))))
-          | tail _ h2 => cases h2
-        · rfl
-      | _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hcv)))
-  · intro ψ
-    rcases ψ with ⟨pv, hpv⟩
-    match pv with
-    | 0 => rfl
-    | 1 => rfl
-    | _ + 2 => exact False.elim (Nat.not_lt_zero _ (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hpv)))
   · intro h
-    have h2 : (⟨1, by decide⟩ : Fin 3) = ⟨0, by decide⟩ := congrArg Prod.snd h
-    exact absurd h2 (by decide)
-  · rfl
+    calc
+      k = M.add k M.zero := by rw [M.add_comm, M.zero_add]
+      _ = M.add (M.add k (M.neg i)) i := by rw [M.add_assoc, M.add_left_neg]
+      _ = M.add i j := by rw [h, M.add_comm]
+  · rintro rfl
+    rw [M.add_comm i j, M.add_assoc, M.add_comm i (M.neg i), M.add_left_neg,
+      M.add_comm, M.zero_add]
 
-/-! ### Part 4b: Non-Diagonalizability of the Abelian Group Scheme `G_a = Spec F_3[x]` -/
+private lemma eigenMul {R : CRing} {M : AbGrp} {A : RAlg R} {C : DiagCoaction M A}
+    {i j : M.carrier} {a b : A.carrier} (ha : IsEigen C i a) (hb : IsEigen C j b) :
+    IsEigen C (M.add i j) (A.mul a b) := by
+  have h (k : M.carrier) :
+      C.coeff (A.mul a b) k = A.mul a (C.coeff b (M.add k (M.neg i))) :=
+    (C.coeff_mul a b k).trans (eigenSum ha (fun η x => A.mul x (C.coeff b (M.add k (M.neg η))))
+      (fun _ => zeroMul A _))
+  apply eigenIntro
+  · rw [h, show M.add (M.add i j) (M.neg i) = j from subEq.mpr rfl, eigenAt hb]
+  · intro k hk
+    rw [h, eigenOff hb (fun he => hk (subEq.mp he)), mulZero]
 
-private theorem ga_groupLike_vanish_aux (f : PolyF3) (hf : IsGaGroupLike f) :
-    ∀ N : Nat, (∀ k : Nat, N < k → f.coeff k = f3Ring.zero) →
-      ∀ k : Nat, 0 < k → f.coeff k = f3Ring.zero
-  | 0, hVan, k, hk => hVan k hk
-  | N + 1, hVan, k, hk => by
-    have hTop : f.coeff (N + 1) = f3Ring.zero := by
-      have hGL := hf (N + 1) (N + 1)
-      have hGt : N + 1 < (N + 1) + (N + 1) := Nat.lt_add_of_pos_right (Nat.succ_pos N)
-      have h2 := hVan ((N + 1) + (N + 1)) hGt
-      rw [h2] at hGL
-      have hZeroVal : (f3Ring.zero : Fin 3).val = 0 := rfl
-      rw [hZeroVal, Nat.mul_zero, Nat.zero_mod] at hGL
-      have hCheck : ∀ x : Fin 3, 0 = (x.val * x.val) % 3 → x = ⟨0, by decide⟩ := by decide
-      exact hCheck (f.coeff (N + 1)) hGL
-    have hVanN : ∀ m : Nat, N < m → f.coeff m = f3Ring.zero := by
-      intro m hm
-      match Nat.decEq m (N + 1) with
-      | isTrue heq => rw [heq]; exact hTop
-      | isFalse hne =>
-        have hgt : N + 1 < m := Nat.lt_of_le_of_ne (Nat.succ_le_of_lt hm) (fun h => hne h.symm)
-        exact hVan m hgt
-    exact ga_groupLike_vanish_aux f hf N hVanN k hk
+private lemma eigenAdd {R : CRing} {M : AbGrp} {A : RAlg R} {C : DiagCoaction M A}
+    {i : M.carrier} {a b : A.carrier} (ha : IsEigen C i a) (hb : IsEigen C i b) :
+    IsEigen C i (A.add a b) := by
+  apply eigenIntro
+  · rw [C.coeff_add, eigenAt ha, eigenAt hb]
+  · intro j hj
+    rw [C.coeff_add, eigenOff ha hj, eigenOff hb hj, A.zero_add]
 
-private theorem ga_linComb_coeff_one (terms : List (Fin 3 × PolyF3))
-    (hGL : ∀ p ∈ terms, IsGaGroupLike p.2) :
-    polyLinCombCoeff terms 1 = f3Ring.zero := by
-  induction terms with
+private lemma eigenNeg {R : CRing} {M : AbGrp} {A : RAlg R} {C : DiagCoaction M A}
+    {i : M.carrier} {a : A.carrier} (ha : IsEigen C i a) :
+    IsEigen C i (A.neg a) := by
+  have h (j : M.carrier) := mapNeg (fun b => C.coeff b j) (fun x y => C.coeff_add x y j) a
+  apply eigenIntro
+  · rw [h, eigenAt ha]
+  · intro j hj
+    rw [h, eigenOff ha hj, ← addZero A (A.neg A.zero), A.add_left_neg]
+
+private lemma eigenSmul {R : CRing} {M : AbGrp} {A : RAlg R} {C : DiagCoaction M A}
+    {i : M.carrier} {a : A.carrier} (r : R.carrier) (ha : IsEigen C i a) :
+    IsEigen C i (A.smul r a) := by
+  apply eigenIntro
+  · rw [C.coeff_smul, eigenAt ha]
+  · intro j hj
+    rw [C.coeff_smul, eigenOff ha hj]
+    exact mapZero (A.smul r) (A.smul_add r)
+
+private lemma eigenZero {R : CRing} {M : AbGrp} {A : RAlg R} (C : DiagCoaction M A)
+    (i : M.carrier) : IsEigen C i A.zero := by
+  have h (j : M.carrier) := mapZero (fun a => C.coeff a j) (fun a b => C.coeff_add a b j)
+  exact eigenIntro (h i) (fun j _ => h j)
+
+private lemma eigenMap {R : CRing} {M N : AbGrp} {A B : RAlg R}
+    {C : DiagCoaction M A} {D : DiagCoaction N B} {φ : AbHom M N} {π : RAlgHom A B}
+    (he : IsEquivariantHom C D φ π) {i : M.carrier} {a : A.carrier} (ha : IsEigen C i a) :
+    IsEigen D (φ.fn i) (π.fn a) := by
+  have h (j : N.carrier) :
+      D.coeff (π.fn a) j =
+        match N.decEq (φ.fn i) j with
+        | isTrue _ => π.fn a
+        | isFalse _ => B.zero := by
+    let g (k : M.carrier) (b : A.carrier) : B.carrier :=
+      match N.decEq (φ.fn k) j with
+      | isTrue _ => π.fn b
+      | isFalse _ => B.zero
+    have hg (k : M.carrier) : g k A.zero = B.zero := by
+      unfold g
+      split
+      · exact mapZero π.fn π.map_add
+      · rfl
+    rw [he a j]
+    calc
+      _ = algListSum B ((C.supp a).map (fun k => g k (C.coeff a k))) := by
+        apply congrArg (algListSum B)
+        apply List.map_congr_left
+        intro k _
+        unfold g
+        cases N.decEq (φ.fn k) j <;> rfl
+      _ = g i a := eigenSum ha g hg
+      _ = _ := by
+        unfold g
+        cases N.decEq (φ.fn i) j <;> rfl
+  apply eigenIntro
+  · rw [h]
+    split <;> first | rfl | contradiction
+  · intro j hj
+    rw [h]
+    split
+    · exact False.elim (hj (Eq.symm (by assumption)))
+    · rfl
+
+private lemma torsorMap {R : CRing} {M N : AbGrp} {A B : RAlg R}
+    {C : DiagCoaction M A} {D : DiagCoaction N B} {φ : AbHom M N} {π : RAlgHom A B}
+    (he : IsEquivariantHom C D φ π) (hA : IsTorsor C) (hB : IsTorsor D) (i : M.carrier) :
+    (∀ a, IsEigen C i a → IsEigen D (φ.fn i) (π.fn a)) ∧
+    (∀ a₁ a₂, IsEigen C i a₁ → IsEigen C i a₂ → π.fn a₁ = π.fn a₂ → a₁ = a₂) ∧
+    (∀ b, IsEigen D (φ.fn i) b → ∃ a, IsEigen C i a ∧ π.fn a = b) := by
+  have hi : M.add i (M.neg i) = M.zero := by rw [M.add_comm, M.add_left_neg]
+  have hφ : N.add (φ.fn i) (φ.fn (M.neg i)) = N.zero := by
+    rw [← φ.map_add, hi, φ.map_zero]
+  obtain ⟨L, hL, hsum⟩ := hA.2.2 i
+  refine ⟨fun _ h => eigenMap he h, ?_, ?_⟩
+  · intro a₁ a₂ ha₁ ha₂ hπ
+    let a := A.add a₁ (A.neg a₂)
+    have ha : IsEigen C i a := eigenAdd ha₁ (eigenNeg ha₂)
+    have hz : π.fn a = B.zero := by
+      dsimp [a]
+      rw [π.map_add, mapNeg π.fn π.map_add, hπ, B.add_comm, B.add_left_neg]
+    have hprod (p : A.carrier × A.carrier) (hp : p ∈ L) : A.mul a p.2 = A.zero := by
+      have hh := eigenMul ha (hL p hp).2
+      rw [hi] at hh
+      obtain ⟨r, hr⟩ := hA.2.1 _ hh
+      have hrz : B.smul r B.one = B.zero := by
+        rw [← π.map_one, ← π.map_smul, ← hr, π.map_mul, hz, zeroMul]
+      rw [hr, hB.1 r hrz, zeroSmul]
+    have hza : a = A.zero := by
+      calc
+        a = A.mul a A.one := (mulOne A a).symm
+        _ = A.mul a (algListSum A (L.map (fun p => A.mul p.1 p.2))) := by rw [hsum]
+        _ = algListSum A (L.map (fun p => A.mul a (A.mul p.1 p.2))) := by
+          rw [mapSums (A.mul a) (A.left_distrib a), List.map_map]
+          rfl
+        _ = A.zero := by
+          apply sumOff
+          intro p hp
+          rw [A.mul_comm p.1 p.2, ← A.mul_assoc, hprod p hp, zeroMul]
+    apply addCancel A (a := A.neg a₂)
+    rw [← A.add_comm a₁ (A.neg a₂), A.add_left_neg]
+    exact hza
+  · intro b hb
+    have lift (K : List (A.carrier × A.carrier))
+        (hK : ∀ p ∈ K, IsEigen C i p.1 ∧ IsEigen C (M.neg i) p.2) :
+        ∃ a, IsEigen C i a ∧
+          π.fn a = B.mul b (π.fn (algListSum A (K.map (fun p => A.mul p.1 p.2)))) := by
+      induction K with
+      | nil =>
+          refine ⟨A.zero, eigenZero C i, ?_⟩
+          rw [List.map_nil, algListSum, mapZero π.fn π.map_add, mulZero]
+      | cons p K ih =>
+          obtain ⟨a, ha, hea⟩ := ih (fun q hq => hK q (by simp [hq]))
+          have hp := hK p (by simp)
+          have hh := eigenMul hb (eigenMap he hp.2)
+          rw [hφ] at hh
+          obtain ⟨r, hr⟩ := hB.2.1 _ hh
+          have hr' : B.smul r (π.fn p.1) = B.mul b (B.mul (π.fn p.1) (π.fn p.2)) := by
+            calc
+              B.smul r (π.fn p.1) = B.mul (B.smul r B.one) (π.fn p.1) := by
+                rw [B.smul_mul_left, B.one_mul]
+              _ = B.mul b (B.mul (π.fn p.1) (π.fn p.2)) := by
+                rw [← hr, B.mul_assoc, B.mul_comm (π.fn p.2) (π.fn p.1)]
+          refine ⟨A.add (A.smul r p.1) a, eigenAdd (eigenSmul r hp.1) ha, ?_⟩
+          simp only [List.map_cons, algListSum, π.map_add, π.map_smul, π.map_mul,
+            B.left_distrib, hea, hr']
+    obtain ⟨a, ha, h⟩ := lift L hL
+    exact ⟨a, ha, by rw [h, hsum, π.map_one, mulOne]⟩
+
+private def f3SqAlg : RAlg f3Ring where
+  carrier := Fin 3 × Fin 3
+  zero := (f3Ring.zero, f3Ring.zero)
+  one := (f3Ring.one, f3Ring.zero)
+  add p q := (f3Ring.add p.1 q.1, f3Ring.add p.2 q.2)
+  neg p := (f3Ring.neg p.1, f3Ring.neg p.2)
+  mul p q := (f3Ring.add (f3Ring.mul p.1 q.1) (f3Ring.mul p.2 q.2),
+              f3Ring.add (f3Ring.mul p.1 q.2) (f3Ring.mul p.2 q.1))
+  smul r p := (f3Ring.mul r p.1, f3Ring.mul r p.2)
+  add_assoc := fun ⟨a, b⟩ ⟨c, d⟩ ⟨e, f⟩ => by revert a b c d e f; dsimp only [f3Ring]; decide
+  add_comm := fun ⟨a, b⟩ ⟨c, d⟩ => by revert a b c d; dsimp only [f3Ring]; decide
+  zero_add := fun ⟨a, b⟩ => by revert a b; dsimp only [f3Ring]; decide
+  add_left_neg := fun ⟨a, b⟩ => by revert a b; dsimp only [f3Ring]; decide
+  mul_assoc := fun ⟨a, b⟩ ⟨c, d⟩ ⟨e, f⟩ => by revert a b c d e f; dsimp only [f3Ring]; decide
+  mul_comm := fun ⟨a, b⟩ ⟨c, d⟩ => by revert a b c d; dsimp only [f3Ring]; decide
+  one_mul := fun ⟨a, b⟩ => by revert a b; dsimp only [f3Ring]; decide
+  left_distrib := fun ⟨a, b⟩ ⟨c, d⟩ ⟨e, f⟩ => by revert a b c d e f; dsimp only [f3Ring]; decide
+  one_smul := fun ⟨a, b⟩ => by revert a b; dsimp only [f3Ring]; decide
+  mul_smul := fun r s ⟨a, b⟩ => by revert r s a b; dsimp only [f3Ring]; decide
+  smul_add := fun r ⟨a, b⟩ ⟨c, d⟩ => by revert r a b c d; dsimp only [f3Ring]; decide
+  add_smul := fun r s ⟨a, b⟩ => by revert r s a b; dsimp only [f3Ring]; decide
+  smul_mul_left := fun r ⟨a, b⟩ ⟨c, d⟩ => by revert r a b c d; dsimp only [f3Ring]; decide
+
+private def f3SqCoaction : DiagCoaction z2AbGrp f3SqAlg where
+  coeff p i := if i.val = 0 then (p.1, f3Ring.zero) else (f3Ring.zero, p.2)
+  supp _ := [(0 : Fin 2), (1 : Fin 2)]
+  supp_nodup _ := NoDup.cons (by decide : (0 : Fin 2) ∉ [1])
+    (NoDup.cons (by decide : (1 : Fin 2) ∉ []) NoDup.nil)
+  supp_spec _ i h := by
+    have hall : ∀ j : Fin 2, j ∉ [0, 1] → False := by decide
+    exact (hall i h).elim
+  counit := fun ⟨a, b⟩ => by revert a b; dsimp only [z2AbGrp, f3SqAlg, f3Ring]; decide
+  coassoc := fun ⟨a, b⟩ i j => by revert a b i j; dsimp only [z2AbGrp, f3SqAlg, f3Ring]; decide
+  coeff_add := fun ⟨a, b⟩ ⟨c, d⟩ i => by revert a b c d i; dsimp only [z2AbGrp, f3SqAlg, f3Ring]; decide
+  coeff_smul := fun r ⟨a, b⟩ i => by revert r a b i; dsimp only [z2AbGrp, f3SqAlg, f3Ring]; decide
+  coeff_one := fun i => by revert i; dsimp only [z2AbGrp, f3SqAlg, f3Ring]; decide
+  coeff_mul := fun ⟨a, b⟩ ⟨c, d⟩ i => by revert a b c d i; dsimp only [z2AbGrp, f3SqAlg, f3Ring]; decide
+
+private def t : f3SqAlg.carrier := (f3Ring.zero, f3Ring.one)
+
+private def basis (i : Fin 2) : f3SqAlg.carrier :=
+  if i.val = 0 then f3SqAlg.one else t
+
+private lemma basisEigen (i : Fin 2) : IsEigen f3SqCoaction i (basis i) := by
+  intro j
+  revert i j
+  dsimp only [f3SqCoaction, f3SqAlg, f3Ring, z2AbGrp, basis, t]
+  decide
+
+private lemma basisSq : ∀ i : Fin 2, f3SqAlg.mul (basis i) (basis i) = f3SqAlg.one := by
+  dsimp only [f3SqAlg, f3Ring, basis, t]
+  decide
+
+private lemma muTwo :
+    ∃ (A : RAlg f3Ring) (C : DiagCoaction z2AbGrp A), IsTorsor C ∧
+      ∃ s : A.carrier, IsEigen C ⟨1, by decide⟩ s ∧ s ≠ A.zero ∧ A.mul s s = A.one := by
+  refine ⟨f3SqAlg, f3SqCoaction, ⟨?_, ?_, ?_⟩, t, basisEigen 1, ?_, basisSq 1⟩
+  · intro r hr
+    have h := congrArg (fun p : f3SqAlg.carrier => p.1) hr
+    change f3Ring.mul r f3Ring.one = f3Ring.zero at h
+    rwa [f3Ring.mul_comm, f3Ring.one_mul] at h
+  · intro ⟨a, b⟩ ha
+    have hn : (1 : Fin 2) ≠ z2AbGrp.zero := by
+      change (1 : Fin 2) ≠ 0
+      decide
+    have h := eigenOff (C := f3SqCoaction) ha hn
+    have hb : b = f3Ring.zero := congrArg (fun p : f3SqAlg.carrier => p.2) h
+    refine ⟨a, Prod.ext ?_ ?_⟩
+    · exact (f3Ring.one_mul a).symm.trans (f3Ring.mul_comm f3Ring.one a)
+    · exact hb.trans (by rfl)
+  · intro i
+    refine ⟨[(basis i, basis i)], ?_, ?_⟩
+    · intro p hp
+      rcases List.mem_singleton.mp hp with rfl
+      exact ⟨basisEigen i, basisEigen i⟩
+    · change f3SqAlg.add (f3SqAlg.mul (basis i) (basis i)) f3SqAlg.zero = f3SqAlg.one
+      exact (congrArg (fun z => f3SqAlg.add z f3SqAlg.zero) (basisSq i)).trans
+        (addZero f3SqAlg _)
+  · change (f3Ring.zero, f3Ring.one) ≠ (f3Ring.zero, f3Ring.zero)
+    intro h
+    exact (by decide : (1 : Fin 3) ≠ 0) (congrArg Prod.snd h)
+
+private lemma groupLikeVanish (f : PolyF3) (hf : IsGaGroupLike f)
+    (k : Nat) (hk : 0 < k) : f.coeff k = f3Ring.zero := by
+  have hs : ∀ x : Fin 3, (x.val * x.val) % 3 = 0 → x = f3Ring.zero := by
+    change ∀ x : Fin 3, (x.val * x.val) % 3 = 0 → x = 0
+    decide
+  have h (d : Nat) : ∀ j, f.bound - d < j → 0 < j → f.coeff j = f3Ring.zero := by
+    induction d with
+    | zero => exact fun j hj _ => f.vanish j hj
+    | succ d ih =>
+        intro j hj hjpos
+        have hjj : f.bound - d < j + j := by omega
+        have hz := hf j j
+        rw [ih (j + j) hjj (by omega)] at hz
+        exact hs (f.coeff j) hz.symm
+  exact h f.bound k (by omega) hk
+
+private lemma groupLikeSum (L : List (Fin 3 × PolyF3))
+    (hL : ∀ p ∈ L, IsGaGroupLike p.2) : polyLinCombCoeff L 1 = f3Ring.zero := by
+  induction L with
   | nil => rfl
-  | cons p rest ih =>
-    simp only [polyLinCombCoeff]
-    have hp1 : p.2.coeff 1 = f3Ring.zero :=
-      ga_groupLike_vanish_aux p.2 (hGL p (List.Mem.head rest)) p.2.bound p.2.vanish 1 (Nat.succ_pos 0)
-    have hRest : polyLinCombCoeff rest 1 = f3Ring.zero :=
-      ih (fun q hq => hGL q (List.Mem.tail p hq))
-    rw [hp1, hRest]
-    have hCheck : ∀ c : Fin 3, f3Ring.add (f3Ring.mul c f3Ring.zero) f3Ring.zero = f3Ring.zero := by
-      intro c
-      have h0 : f3Add (f3Mul c ⟨0, by decide⟩) ⟨0, by decide⟩ = ⟨0, by decide⟩ := by
-        have hAll : ∀ x : Fin 3, f3Add (f3Mul x ⟨0, by decide⟩) ⟨0, by decide⟩ = ⟨0, by decide⟩ := by decide
-        exact hAll c
-      exact h0
-    exact hCheck p.1
+  | cons p L ih =>
+      rcases p with ⟨c, f⟩
+      change f3Ring.add (f3Ring.mul c (f.coeff 1)) (polyLinCombCoeff L 1) = f3Ring.zero
+      rw [groupLikeVanish f (hL (c, f) (by simp)) 1 (by decide),
+        ih (fun q hq => hL q (by simp [hq]))]
+      rfl
 
-theorem part4b :
-    (∀ f : PolyF3, IsGaGroupLike f → ∀ k : Nat, 0 < k → f.coeff k = f3Ring.zero) ∧
-    (∀ terms : List (Fin 3 × PolyF3),
-       (∀ p ∈ terms, IsGaGroupLike p.2) →
-       ¬ (∀ k : Nat, polyLinCombCoeff terms k = polyX.coeff k)) := by
-  refine ⟨fun f hf k hk => ga_groupLike_vanish_aux f hf f.bound f.vanish k hk, ?_⟩
-  intro terms hGL hEq
-  have h1 := hEq 1
-  rw [ga_linComb_coeff_one terms hGL] at h1
-  have hNe : (⟨0, by decide⟩ : Fin 3) ≠ ⟨1, by decide⟩ := by decide
-  exact hNe h1
+end OMA.S_mo_341439.Proof
 
-end OMA.S_mo_341439
+open OMA.S_mo_341439 OMA.S_mo_341439.Proof
 
-theorem OMA.solution : type_of% @OMA.S_mo_341439.main :=
-  ⟨fun C => OMA.S_mo_341439.part1 C,
-   fun CT CS χ0 π hEq hT hS n => OMA.S_mo_341439.part2 CT CS χ0 π hEq hT hS n,
-   fun C lam α χ s hs => OMA.S_mo_341439.part3 C lam α χ s hs,
-   OMA.S_mo_341439.part4a,
-   OMA.S_mo_341439.part4b⟩
+theorem OMA.solution : type_of% @OMA.S_mo_341439.main := by
+  refine ⟨?_, ?_, ?_, muTwo, groupLikeVanish, ?_⟩
+  · intro R M A C
+    refine ⟨?_, ?_, ?_, fun _ _ _ _ => eigenMul⟩
+    · intro a i j
+      have h := C.coassoc a j i
+      cases hd : M.decEq j i <;> simpa only [hd] using h
+    · intro L f hL hf
+      have h (i : M.carrier) :
+          C.coeff (algListSum A (L.map f)) i = algListSum A (L.map (fun j => C.coeff (f j) i)) := by
+        rw [mapSums (fun a => C.coeff a i) (fun a b => C.coeff_add a b i), List.map_map]
+        rfl
+      constructor
+      · intro i hi
+        rw [h, sumAt L hL i hi (fun j => C.coeff (f j) i)
+          (fun j hj hji => eigenOff (hf j hj) (fun hij => hji hij.symm)), eigenAt (hf i hi)]
+      · intro i hi
+        rw [h]
+        exact sumOff L _ (fun j hj => eigenOff (hf j hj) (fun he => hi (he.symm ▸ hj)))
+    · intro j
+      have h := C.coeff_one j
+      cases hd : M.decEq j M.zero <;> simpa only [hd] using h
+  · intro R M AT AS CT CS χ₀ π he hT hS n
+    exact torsorMap he hT hS n
+  · intro R M A B C lam α i s hs
+    exact eigenSum hs (fun j z => B.mul (lam.val j) (α.fn z))
+      (fun j => by rw [mapZero α.fn α.map_add, mulZero])
+  · intro L hL h
+    have hx := h 1
+    rw [groupLikeSum L hL] at hx
+    exact (by decide : (0 : Fin 3) ≠ 1) hx

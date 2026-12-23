@@ -1,558 +1,495 @@
 import OMAStatements.S_mo_167541
+import Mathlib
 
-open OMA.S_mo_167541
-open scoped unitInterval
+theorem OMA.W227.intConstAux (f : ℝ → ℝ) (hf : Continuous f) (hint : ∀ x, ∃ n : ℤ, f x = n)
+    (a b : ℝ) (hab : a ≤ b) (hle : f a ≤ f b) : f a = f b := by
+  by_contra hne
+  have hlt : f a < f b := lt_of_le_of_ne hle hne
+  obtain ⟨na, hna⟩ := hint a
+  obtain ⟨nb, hnb⟩ := hint b
+  have hn : na < nb := by
+    have : (na : ℝ) < nb := by rw [← hna, ← hnb]; exact hlt
+    exact_mod_cast this
+  have hmem : (na : ℝ) + 1 / 2 ∈ Set.Icc (f a) (f b) := by
+    rw [hna, hnb]
+    have : (na : ℝ) + 1 ≤ nb := by exact_mod_cast hn
+    constructor <;> linarith
+  obtain ⟨c, _, hc⟩ := intermediate_value_Icc hab hf.continuousOn hmem
+  obtain ⟨nc, hnc⟩ := hint c
+  rw [hnc] at hc
+  have h2 : ((2 * nc : ℤ) : ℝ) = ((2 * na + 1 : ℤ) : ℝ) := by push_cast; linarith
+  have h3 : 2 * nc = 2 * na + 1 := by exact_mod_cast h2
+  omega
 
-namespace OMA.P_mo_167541
+theorem OMA.W227.intConst (f : ℝ → ℝ) (hf : Continuous f) (hint : ∀ x, ∃ n : ℤ, f x = n)
+    (a b : ℝ) : f a = f b := by
+  have hneg : ∀ x, ∃ n : ℤ, -f x = n := fun x => by
+    obtain ⟨n, hn⟩ := hint x; exact ⟨-n, by rw [hn]; push_cast; ring⟩
+  have key2 : ∀ a b, a ≤ b → f a = f b := by
+    intro a b hab
+    rcases le_total (f a) (f b) with h | h
+    · exact OMA.W227.intConstAux f hf hint a b hab h
+    · have := OMA.W227.intConstAux (fun x => -f x) hf.neg hneg a b hab (by linarith)
+      linarith
+  rcases le_total a b with h | h
+  · exact key2 a b h
+  · exact (key2 b a h).symm
 
-noncomputable section
+theorem OMA.W227.expConst (c : ℝ → ℂ) (hc : Continuous c) (h1 : ∀ x, Complex.exp (c x) = 1)
+    (a b : ℝ) : c a = c b := by
+  have hn : ∀ x, ∃ n : ℤ, c x = n * (2 * Real.pi * Complex.I) := fun x =>
+    Complex.exp_eq_one_iff.1 (h1 x)
+  have hre : ∀ x, (c x).re = 0 := by
+    intro x; obtain ⟨n, hn⟩ := hn x; rw [hn]; simp
+  have him : ∀ x, ∃ n : ℤ, (c x).im / (2 * Real.pi) = n := by
+    intro x; obtain ⟨n, hn⟩ := hn x; refine ⟨n, ?_⟩; rw [hn]; simp
+  have := OMA.W227.intConst (fun x => (c x).im / (2 * Real.pi))
+    ((Complex.continuous_im.comp hc).div_const _) him a b
+  apply Complex.ext
+  · rw [hre, hre]
+  · have hpi : (2 * Real.pi) ≠ 0 := by positivity
+    field_simp at this
+    exact this
 
-private lemma continuous_tube : Continuous tube := by
-  unfold tube
-  refine Continuous.prodMk (continuous_subtype_val.comp continuous_fst) ?_
-  refine Continuous.mul ?_ (continuous_subtype_val.comp continuous_snd)
-  refine Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp ?_)
-  exact (continuous_subtype_val.comp continuous_fst).mul
-    (continuous_const.sub (continuous_subtype_val.comp continuous_fst))
+theorem OMA.W227.logLift (h : ℝ × ℝ → ℂ) (_hc : Continuous h) (hne : ∀ p, h p ≠ 0) :
+    ∃ L : ℝ × ℝ → ℂ, Continuous L ∧ ∀ p, Complex.exp (L p) = h p := by
+  let f : C(ℝ × ℝ, {z : ℂ // z ≠ 0}) := ⟨fun p => ⟨h p, hne p⟩, by fun_prop⟩
+  obtain ⟨F, ⟨_, hF⟩, _⟩ := Complex.isCoveringMap_exp.existsUnique_continuousMap_lifts f 0
+    (Complex.log (h 0)) (Subtype.ext (Complex.exp_log (hne 0)))
+  refine ⟨F, F.continuous, fun p => ?_⟩
+  have := congrArg (fun g => (g p : ℂ)) hF
+  simpa [f] using this
 
-private lemma nonempty_X : Nonempty X :=
-  ⟨⟨tube (0, 1), ⟨(0, 1), rfl⟩⟩⟩
+/-- The winding of a nonvanishing function on a strip, constant in the angle at a = 1, vanishes. -/
+theorem OMA.W227.windZero (h : ℝ × ℝ → ℂ) (hc : Continuous h) (hne : ∀ p, h p ≠ 0)
+    (hper : ∀ a, h (a, 2 * Real.pi) = h (a, 0)) (a0 : ℝ) (hconst : ∀ θ, h (a0, θ) = h (a0, 0))
+    (L : ℝ × ℝ → ℂ) (hL : Continuous L) (hLe : ∀ p, Complex.exp (L p) = h p) :
+    ∀ a, L (a, 2 * Real.pi) = L (a, 0) := by
+  have k1 : ∀ a, Complex.exp (L (a, 2 * Real.pi) - L (a, 0)) = 1 := by
+    intro a; rw [Complex.exp_sub, hLe, hLe, hper, div_self (hne _)]
+  have kc : Continuous fun a => L (a, 2 * Real.pi) - L (a, 0) := by fun_prop
+  have k0 : L (a0, 2 * Real.pi) - L (a0, 0) = 0 := by
+    have := OMA.W227.expConst (fun θ => L (a0, θ) - L (a0, 0)) (by fun_prop)
+      (fun θ => by rw [Complex.exp_sub, hLe, hLe, hconst, div_self (hne _)]) (2 * Real.pi) 0
+    simpa using this
+  intro a
+  have := OMA.W227.expConst _ kc k1 a a0
+  rw [k0] at this
+  exact sub_eq_zero.1 this
 
-private lemma compactSpace_X : CompactSpace X :=
-  isCompact_iff_compactSpace.mp (isCompact_range continuous_tube)
+theorem OMA.W227.contTube : Continuous OMA.S_mo_167541.tube := by
+  unfold OMA.S_mo_167541.tube
+  have : Continuous fun r : unitInterval => Real.sqrt ((r : ℝ) * (1 - (r : ℝ))) :=
+    Real.continuous_sqrt.comp (by fun_prop)
+  fun_prop
 
-private lemma connectedSpace_X : ConnectedSpace X :=
-  isConnected_iff_connectedSpace.mp (isConnected_range continuous_tube)
+noncomputable def OMA.W227.pt (r : unitInterval) (θ : ℝ) : OMA.S_mo_167541.X :=
+  ⟨OMA.S_mo_167541.tube (r, Circle.exp θ), ⟨(r, Circle.exp θ), rfl⟩⟩
 
-private lemma conjEq_refl {R : Type*} [Monoid R] [StarMul R] (p : R) : ConjEq p p :=
-  ⟨1, by simp⟩
+theorem OMA.W227.contPt (g : ℝ → unitInterval) (hg : Continuous g) :
+    Continuous fun p : ℝ × ℝ => OMA.W227.pt (g p.1) p.2 := by
+  unfold OMA.W227.pt
+  apply Continuous.subtype_mk
+  exact OMA.W227.contTube.comp ((hg.comp continuous_fst).prodMk (Circle.exp.continuous.comp continuous_snd))
 
-private lemma conjEq_symm {R : Type*} [Monoid R] [StarMul R] {p q : R}
-    (h : ConjEq p q) : ConjEq q p := by
-  rcases h with ⟨u, rfl⟩
+theorem OMA.W227.pt_fst (r : unitInterval) (θ : ℝ) : (OMA.W227.pt r θ).1.1 = r := rfl
+
+theorem OMA.W227.pt_snd (r : unitInterval) (θ : ℝ) : (OMA.W227.pt r θ).1.2 =
+    (Real.sqrt ((r : ℝ) * (1 - (r : ℝ))) : ℂ) * Complex.exp (θ * Complex.I) := by
+  simp [OMA.W227.pt, OMA.S_mo_167541.tube, Circle.coe_exp]
+
+theorem OMA.W227.noSection (s1 s2 : OMA.S_mo_167541.X → ℂ) (h1c : Continuous s1)
+    (h2c : Continuous s2) (hnz : ∀ x, s1 x ≠ 0 ∨ s2 x ≠ 0)
+    (e1 : ∀ x : OMA.S_mo_167541.X, (starRingEnd ℂ) x.1.2 * s2 x = (1 - (x.1.1 : ℂ)) * s1 x)
+    (e2 : ∀ x : OMA.S_mo_167541.X, x.1.2 * s1 x = (x.1.1 : ℂ) * s2 x) : False := by
+  let up : ℝ → unitInterval := fun a => Set.projIcc 0 1 zero_le_one (max (1/2) a)
+  let lo : ℝ → unitInterval := fun a => Set.projIcc 0 1 zero_le_one (min (1/2) a)
+  have upc : Continuous up := continuous_projIcc.comp (by fun_prop)
+  have loc : Continuous lo := continuous_projIcc.comp (by fun_prop)
+  have up_ge : ∀ a, (1/2 : ℝ) ≤ (up a : ℝ) := by
+    intro a
+    simp only [up, Set.coe_projIcc]
+    apply le_max_of_le_right
+    apply le_min (by norm_num) (le_max_left _ _)
+  have lo_le : ∀ a, (lo a : ℝ) ≤ 1/2 := by
+    intro a
+    simp only [lo, Set.coe_projIcc]
+    apply max_le (by norm_num)
+    exact (min_le_right _ _).trans (min_le_left _ _)
+  have up1 : (up 1 : ℝ) = 1 := by simp [up]
+  have lo0 : (lo 0 : ℝ) = 0 := by simp [lo]
+  have uphalf : up (1/2) = lo (1/2) := by
+    apply Subtype.ext; simp [up, lo]
+  have uphalfv : (up (1/2) : ℝ) = 1/2 := by
+    simp only [up, Set.coe_projIcc, max_self]; norm_num
+  let H1 : ℝ × ℝ → ℂ := fun p => s1 (OMA.W227.pt (up p.1) p.2)
+  let H2 : ℝ × ℝ → ℂ := fun p => s2 (OMA.W227.pt (lo p.1) p.2)
+  have H1c : Continuous H1 := h1c.comp (OMA.W227.contPt up upc)
+  have H2c : Continuous H2 := h2c.comp (OMA.W227.contPt lo loc)
+  have H1ne : ∀ p, H1 p ≠ 0 := by
+    intro p h0
+    have hs2 := e2 (OMA.W227.pt (up p.1) p.2)
+    simp only [H1] at h0
+    rw [h0, mul_zero, OMA.W227.pt_fst] at hs2
+    have hne : ((up p.1 : ℝ) : ℂ) ≠ 0 := by
+      have := up_ge p.1
+      exact_mod_cast (show (up p.1 : ℝ) ≠ 0 by linarith)
+    have : s2 (OMA.W227.pt (up p.1) p.2) = 0 := by
+      rcases mul_eq_zero.1 hs2.symm with h | h
+      · exact absurd h hne
+      · exact h
+    rcases hnz (OMA.W227.pt (up p.1) p.2) with h | h
+    · exact h h0
+    · exact h this
+  have H2ne : ∀ p, H2 p ≠ 0 := by
+    intro p h0
+    have hs1 := e1 (OMA.W227.pt (lo p.1) p.2)
+    simp only [H2] at h0
+    rw [h0, mul_zero, OMA.W227.pt_fst] at hs1
+    have hne : (1 - ((lo p.1 : ℝ) : ℂ)) ≠ 0 := by
+      have := lo_le p.1
+      have : (1 - (lo p.1 : ℝ)) ≠ 0 := by linarith
+      exact_mod_cast this
+    have : s1 (OMA.W227.pt (lo p.1) p.2) = 0 := by
+      rcases mul_eq_zero.1 hs1.symm with h | h
+      · exact absurd h hne
+      · exact h
+    rcases hnz (OMA.W227.pt (lo p.1) p.2) with h | h
+    · exact h this
+    · exact h h0
+  have ptper : ∀ r : unitInterval, OMA.W227.pt r (2 * Real.pi) = OMA.W227.pt r 0 := by
+    intro r; simp [OMA.W227.pt]
+  have H1per : ∀ a, H1 (a, 2 * Real.pi) = H1 (a, 0) := by
+    intro a; simp only [H1]; rw [ptper]
+  have H2per : ∀ a, H2 (a, 2 * Real.pi) = H2 (a, 0) := by
+    intro a; simp only [H2]; rw [ptper]
+  have H1const : ∀ θ, H1 (1, θ) = H1 (1, 0) := by
+    intro θ; simp only [H1]
+    congr 1
+    apply Subtype.ext
+    apply Prod.ext
+    · rfl
+    · rw [OMA.W227.pt_snd, OMA.W227.pt_snd, up1]; simp
+  have H2const : ∀ θ, H2 (0, θ) = H2 (0, 0) := by
+    intro θ; simp only [H2]
+    congr 1
+    apply Subtype.ext
+    apply Prod.ext
+    · rfl
+    · rw [OMA.W227.pt_snd, OMA.W227.pt_snd, lo0]; simp
+  have Hhalf : ∀ θ, H2 (1/2, θ) = Complex.exp (θ * Complex.I) * H1 (1/2, θ) := by
+    intro θ
+    simp only [H1, H2]
+    rw [← uphalf]
+    have := e2 (OMA.W227.pt (up (1/2)) θ)
+    rw [OMA.W227.pt_snd, OMA.W227.pt_fst, uphalfv] at this
+    have hs : Real.sqrt ((1/2 : ℝ) * (1 - 1/2)) = 1/2 := by
+      rw [show (1/2 : ℝ) * (1 - 1/2) = (1/2)^2 by norm_num]
+      exact Real.sqrt_sq (by norm_num)
+    rw [hs] at this
+    push_cast at this
+    linear_combination (-2 : ℂ) * this
+  obtain ⟨L1, L1c, L1e⟩ := OMA.W227.logLift H1 H1c H1ne
+  obtain ⟨L2, L2c, L2e⟩ := OMA.W227.logLift H2 H2c H2ne
+  have w1 := OMA.W227.windZero H1 H1c H1ne H1per 1 H1const L1 L1c L1e (1/2)
+  have w2 := OMA.W227.windZero H2 H2c H2ne H2per 0 H2const L2 L2c L2e (1/2)
+  have hc := OMA.W227.expConst (fun θ => L2 (1/2, θ) - θ * Complex.I - L1 (1/2, θ))
+    (by fun_prop)
+    (fun θ => by
+      rw [Complex.exp_sub, Complex.exp_sub, L1e, L2e, Hhalf]
+      field_simp [H1ne (1/2, θ)]
+      exact div_self (H1ne _))
+    (2 * Real.pi) 0
+  rw [w1, w2] at hc
+  have : (2 * Real.pi : ℂ) * Complex.I = 0 := by push_cast at hc ⊢; linear_combination -hc
+  simp [Real.pi_ne_zero, Complex.I_ne_zero] at this
+
+theorem OMA.W227.conjSymm {R : Type*} [Monoid R] [StarMul R] {p q : R}
+    (h : OMA.S_mo_167541.ConjEq p q) : OMA.S_mo_167541.ConjEq q p := by
+  obtain ⟨u, rfl⟩ := h
   refine ⟨star u, ?_⟩
-  simp only [Unitary.coe_star, star_star, mul_assoc]
-  rw [Unitary.coe_star_mul_self, mul_one, ← mul_assoc, Unitary.coe_star_mul_self, one_mul]
+  rw [Unitary.coe_star, star_star]
+  calc p = (star (u : R) * u) * p * (star (u : R) * u) := by
+        rw [Unitary.coe_star_mul_self]; simp
+    _ = star (u : R) * (u * p * star (u : R)) * u := by simp only [mul_assoc]
 
-private lemma conjEq_trans {R : Type*} [Monoid R] [StarMul R] {p q r : R}
-    (hpq : ConjEq p q) (hqr : ConjEq q r) : ConjEq p r := by
-  rcases hpq with ⟨u, rfl⟩
-  rcases hqr with ⟨v, rfl⟩
+theorem OMA.W227.conjTrans {R : Type*} [Monoid R] [StarMul R] {p q r : R}
+    (h1 : OMA.S_mo_167541.ConjEq p q) (h2 : OMA.S_mo_167541.ConjEq q r) :
+    OMA.S_mo_167541.ConjEq p r := by
+  obtain ⟨u, rfl⟩ := h1
+  obtain ⟨v, rfl⟩ := h2
   refine ⟨v * u, ?_⟩
   simp only [Submonoid.coe_mul, star_mul, mul_assoc]
 
-private lemma atMostClasses_C_X_Complex : AtMostClasses C(X, ℂ) 2 := by
-  haveI : ConnectedSpace X := connectedSpace_X
+theorem OMA.W227.conjZero {R : Type*} [Ring R] [StarMul R] {q : R}
+    (h : OMA.S_mo_167541.ConjEq 0 q) : q = 0 := by
+  obtain ⟨u, rfl⟩ := h; simp
+
+theorem OMA.W227.conjOne {R : Type*} [Ring R] [StarMul R] {q : R}
+    (h : OMA.S_mo_167541.ConjEq 1 q) : q = 1 := by
+  obtain ⟨u, rfl⟩ := h; simp
+
+theorem OMA.W227.pigeon {R : Type*} [Monoid R] [StarMul R] (c : Fin 4 → R)
+    (hc : ∀ j, IsStarProjection (c j))
+    (hn : ∀ j k : Fin 4, j < k → ¬ OMA.S_mo_167541.ConjEq (c j) (c k)) :
+    ¬ OMA.S_mo_167541.AtMostClasses R 3 := by
+  rintro ⟨reps, _, h⟩
+  choose f hf using fun j => h (c j) (hc j)
+  have hinj : Function.Injective f := by
+    intro j k hjk
+    have hjk' : OMA.S_mo_167541.ConjEq (c j) (c k) :=
+      OMA.W227.conjTrans (OMA.W227.conjSymm (hf j)) (hjk ▸ hf k)
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hlt
+    · exact hn j k hlt hjk'
+    · exact hn k j hlt (OMA.W227.conjSymm hjk')
+  have := Fintype.card_le_of_injective f hinj
+  simp at this
+
+theorem OMA.W227.normX (x : OMA.S_mo_167541.X) :
+    (starRingEnd ℂ) x.1.2 * x.1.2 = (x.1.1 : ℂ) * (1 - (x.1.1 : ℂ)) := by
+  obtain ⟨⟨r, z⟩, hx⟩ := x.2
+  rw [← hx]
+  simp only [OMA.S_mo_167541.tube]
+  have hz : (starRingEnd ℂ) (z : ℂ) * (z : ℂ) = 1 := by
+    rw [mul_comm, Complex.mul_conj, Circle.normSq_coe]; simp
+  have hs : (Real.sqrt ((r : ℝ) * (1 - (r : ℝ))))^2 = (r : ℝ) * (1 - (r : ℝ)) :=
+    Real.sq_sqrt (mul_nonneg r.2.1 (sub_nonneg.2 r.2.2))
+  rw [map_mul, Complex.conj_ofReal]
+  have hs' : ((Real.sqrt ((r : ℝ) * (1 - (r : ℝ))) : ℂ))^2 = (r : ℂ) * (1 - (r : ℂ)) := by
+    exact_mod_cast hs
+  linear_combination (Real.sqrt ((r : ℝ) * (1 - (r : ℝ))) : ℂ)^2 * hz + hs'
+
+noncomputable def OMA.W227.Pm : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat) :=
+  ⟨fun x => Matrix.of ![![(x.1.1 : ℂ), (starRingEnd ℂ) x.1.2], ![x.1.2, 1 - (x.1.1 : ℂ)]], by
+    apply continuous_pi; intro i; apply continuous_pi; intro j
+    fin_cases i <;> fin_cases j <;> simp <;> fun_prop⟩
+
+theorem OMA.W227.Pm_apply (x : OMA.S_mo_167541.X) : OMA.W227.Pm x =
+    Matrix.of ![![(x.1.1 : ℂ), (starRingEnd ℂ) x.1.2], ![x.1.2, 1 - (x.1.1 : ℂ)]] := rfl
+
+theorem OMA.W227.Pm_proj : IsStarProjection OMA.W227.Pm := by
+  constructor
+  · show OMA.W227.Pm * OMA.W227.Pm = OMA.W227.Pm
+    ext x i j
+    have h := OMA.W227.normX x
+    rw [ContinuousMap.mul_apply, OMA.W227.Pm_apply, Matrix.mul_apply, Fin.sum_univ_two]
+    fin_cases i <;> fin_cases j <;> simp <;> first | linear_combination h | linear_combination -h | ring
+  · show star OMA.W227.Pm = OMA.W227.Pm
+    ext x i j
+    rw [ContinuousMap.star_apply, OMA.W227.Pm_apply, Matrix.star_apply]
+    fin_cases i <;> fin_cases j <;> simp
+
+theorem OMA.W227.notConjEP :
+    ¬ OMA.S_mo_167541.ConjEq (ContinuousMap.const OMA.S_mo_167541.X (Matrix.of ![![(1 : ℂ), 0], ![0, 0]]))
+      OMA.W227.Pm := by
+  rintro ⟨u, hu⟩
+  have hPu : OMA.W227.Pm * (u : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat)) =
+      (u : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat)) *
+        ContinuousMap.const OMA.S_mo_167541.X (Matrix.of ![![(1 : ℂ), 0], ![0, 0]]) := by
+    rw [hu, mul_assoc, Unitary.coe_star_mul_self, mul_one]
+  have hsu := Unitary.coe_star_mul_self u
+  let U : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat) := u
+  have Uc : ∀ i j, Continuous fun x => U x i j := fun i j =>
+    (continuous_apply j).comp ((continuous_apply i).comp U.continuous)
+  apply OMA.W227.noSection (fun x => U x 0 0) (fun x => U x 1 0) (Uc 0 0) (Uc 1 0)
+  · intro x
+    by_contra hcon
+    push_neg at hcon
+    have := congrArg (fun f : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat) => f x 0 0) hsu
+    simp only [ContinuousMap.mul_apply, ContinuousMap.star_apply, Matrix.mul_apply,
+      Fin.sum_univ_two, Matrix.star_apply, ContinuousMap.one_apply] at this
+    change star (U x 0 0) * U x 0 0 + star (U x 1 0) * U x 1 0 = (1 : OMA.S_mo_167541.Mat) 0 0 at this
+    rw [hcon.1, hcon.2] at this
+    simp at this
+  · intro x
+    have := congrArg (fun f : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat) => f x 0 0) hPu
+    simp only [ContinuousMap.mul_apply, OMA.W227.Pm_apply, Matrix.mul_apply, Fin.sum_univ_two,
+      ContinuousMap.const_apply] at this
+    simp at this
+    change _ = U x 0 0 at this
+    linear_combination this
+  · intro x
+    have := congrArg (fun f : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat) => f x 1 0) hPu
+    simp only [ContinuousMap.mul_apply, OMA.W227.Pm_apply, Matrix.mul_apply, Fin.sum_univ_two,
+      ContinuousMap.const_apply] at this
+    simp at this
+    change _ = U x 1 0 at this
+    linear_combination this
+
+theorem OMA.W227.matDiag (p : OMA.S_mo_167541.Mat) (hp : IsStarProjection p) :
+    ∃ U : unitary OMA.S_mo_167541.Mat, ∃ μ : Fin 2 → ℂ, (∀ i, μ i = 0 ∨ μ i = 1) ∧
+      p = (U : OMA.S_mo_167541.Mat) * Matrix.diagonal μ * star (U : OMA.S_mo_167541.Mat) := by
+  have hA : p.IsHermitian := hp.isSelfAdjoint
+  let U : unitary OMA.S_mo_167541.Mat := hA.eigenvectorUnitary
+  let μ : Fin 2 → ℂ := RCLike.ofReal ∘ hA.eigenvalues
+  have hspec : p = (U : OMA.S_mo_167541.Mat) * Matrix.diagonal μ * star (U : OMA.S_mo_167541.Mat) := by
+    have := hA.spectral_theorem
+    rw [Unitary.conjStarAlgAut_apply] at this
+    exact this
+  refine ⟨U, μ, ?_, hspec⟩
+  have hD : Matrix.diagonal μ = star (U : OMA.S_mo_167541.Mat) * p * U := by
+    rw [hspec]
+    have h1 : star (U : OMA.S_mo_167541.Mat) * (U : OMA.S_mo_167541.Mat) = 1 :=
+      Unitary.star_mul_self_of_mem U.2
+    calc Matrix.diagonal μ = (star (U : OMA.S_mo_167541.Mat) * U) * Matrix.diagonal μ *
+          (star (U : OMA.S_mo_167541.Mat) * U) := by rw [h1]; simp
+      _ = _ := by simp only [mul_assoc]
+  have hDD : Matrix.diagonal μ * Matrix.diagonal μ = Matrix.diagonal μ := by
+    rw [hD]
+    have h1 : (U : OMA.S_mo_167541.Mat) * star (U : OMA.S_mo_167541.Mat) = 1 :=
+      Unitary.mul_star_self_of_mem U.2
+    have hpp : p * p = p := hp.isIdempotentElem
+    calc star (U : OMA.S_mo_167541.Mat) * p * U * (star (U : OMA.S_mo_167541.Mat) * p * U)
+        = star (U : OMA.S_mo_167541.Mat) * p * ((U : OMA.S_mo_167541.Mat) * star (U : OMA.S_mo_167541.Mat)) * p * U := by
+          simp only [mul_assoc]
+      _ = star (U : OMA.S_mo_167541.Mat) * p * U := by rw [h1, mul_one, mul_assoc _ p p, hpp]
+  intro i
+  have := congrArg (fun M : OMA.S_mo_167541.Mat => M i i) hDD
+  simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq] at this
+  have h2 : μ i * (μ i - 1) = 0 := by linear_combination this
+  rcases mul_eq_zero.1 h2 with h | h
+  · exact Or.inl h
+  · exact Or.inr (sub_eq_zero.1 h)
+
+noncomputable def OMA.W227.Em : OMA.S_mo_167541.Mat := Matrix.of ![![(1 : ℂ), 0], ![0, 0]]
+
+theorem OMA.W227.Em_proj : IsStarProjection OMA.W227.Em := by
+  constructor
+  · show OMA.W227.Em * OMA.W227.Em = OMA.W227.Em
+    ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_two]
+    fin_cases i <;> fin_cases j <;> simp [OMA.W227.Em]
+  · show star OMA.W227.Em = OMA.W227.Em
+    ext i j
+    rw [Matrix.star_apply]
+    fin_cases i <;> fin_cases j <;> simp [OMA.W227.Em]
+
+theorem OMA.W227.matClasses : OMA.S_mo_167541.AtMostClasses OMA.S_mo_167541.Mat 3 := by
+  refine ⟨![0, 1, OMA.W227.Em], ?_, ?_⟩
+  · intro i
+    fin_cases i
+    · exact IsStarProjection.zero _
+    · exact IsStarProjection.one _
+    · exact OMA.W227.Em_proj
+  · intro p hp
+    obtain ⟨U, μ, hμ, hpU⟩ := OMA.W227.matDiag p hp
+    rcases hμ 0 with h0 | h0 <;> rcases hμ 1 with h1 | h1
+    · refine ⟨0, U, ?_⟩
+      rw [hpU]; congr 2
+      ext i j; fin_cases i <;> fin_cases j <;> simp [h0, h1]
+    · let S : OMA.S_mo_167541.Mat := Matrix.of ![![(0 : ℂ), 1], ![1, 0]]
+      have hS : S ∈ unitary OMA.S_mo_167541.Mat := by
+        rw [Unitary.mem_iff]
+        constructor <;>
+        · ext i j
+          rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.star_apply]
+          fin_cases i <;> fin_cases j <;> simp [S]
+      refine ⟨2, U * ⟨S, hS⟩, ?_⟩
+      rw [hpU]
+      simp only [Submonoid.coe_mul, star_mul, mul_assoc]
+      congr 1
+      rw [← mul_assoc, ← mul_assoc]
+      congr 1
+      rw [mul_assoc]
+      ext i j
+      simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply]
+      fin_cases i <;> fin_cases j <;> simp [S, OMA.W227.Em, h0, h1]
+    · refine ⟨2, U, ?_⟩
+      rw [hpU]; congr 2
+      ext i j; fin_cases i <;> fin_cases j <;> simp [h0, h1, OMA.W227.Em]
+    · refine ⟨1, U, ?_⟩
+      rw [hpU]; congr 2
+      ext i j; fin_cases i <;> fin_cases j <;> simp [h0, h1]
+
+theorem OMA.W227.scalarClasses [ConnectedSpace OMA.S_mo_167541.X] :
+    OMA.S_mo_167541.AtMostClasses C(OMA.S_mo_167541.X, ℂ) 2 := by
   refine ⟨![0, 1], ?_, ?_⟩
   · intro i
     fin_cases i
     · exact IsStarProjection.zero _
     · exact IsStarProjection.one _
   · intro p hp
-    have hmul : p * p = p := hp.isIdempotentElem
-    have hpt : ∀ x : X, p x = 0 ∨ p x = 1 := by
+    have hpp : p * p = p := hp.isIdempotentElem
+    have h01 : ∀ x, p x = 0 ∨ p x = 1 := by
       intro x
-      have hx : p x * p x = p x := by
-        simpa [ContinuousMap.mul_apply] using congrArg (fun f : C(X, ℂ) => f x) hmul
-      have hfac : p x * (p x - 1) = 0 := by linear_combination hx
-      rcases mul_eq_zero.mp hfac with h0 | h1
-      · exact Or.inl h0
-      · exact Or.inr (sub_eq_zero.mp h1)
-    have hcl0 : IsClosed (p ⁻¹' ({0} : Set ℂ)) := isClosed_singleton.preimage p.continuous
-    have hcl1 : IsClosed (p ⁻¹' ({1} : Set ℂ)) := isClosed_singleton.preimage p.continuous
-    have hcompl : (p ⁻¹' ({0} : Set ℂ))ᶜ = p ⁻¹' ({1} : Set ℂ) := by
-      ext x
-      simp only [Set.mem_compl_iff, Set.mem_preimage, Set.mem_singleton_iff]
+      have := congrArg (fun f : C(OMA.S_mo_167541.X, ℂ) => f x) hpp
+      simp only [ContinuousMap.mul_apply] at this
+      have h2 : p x * (p x - 1) = 0 := by linear_combination this
+      rcases mul_eq_zero.1 h2 with h | h
+      · exact Or.inl h
+      · exact Or.inr (sub_eq_zero.1 h)
+    have hcl : IsClopen {x | p x = 1} := by
       constructor
-      · intro hne
-        rcases hpt x with h0 | h1
-        · exact absurd h0 hne
-        · exact h1
-      · intro h1 h0
-        exact zero_ne_one (h0.symm.trans h1)
-    have hclopen : IsClopen (p ⁻¹' ({0} : Set ℂ)) :=
-      ⟨hcl0, isClosed_compl_iff.mp (hcompl.symm ▸ hcl1)⟩
-    rcases isClopen_iff.mp hclopen with hemp | huniv
-    · refine ⟨1, ?_⟩
-      have hp1 : p = 1 := by
-        ext x
-        rcases hpt x with h0 | h1
-        · have hx : x ∈ p ⁻¹' ({0} : Set ℂ) := h0
-          rw [hemp] at hx
-          exact hx.elim
-        · exact h1
-      rw [hp1]
-      exact conjEq_refl 1
-    · refine ⟨0, ?_⟩
-      have hp0 : p = 0 := by
-        ext x
-        have hx : x ∈ p ⁻¹' ({0} : Set ℂ) := by rw [huniv]; trivial
-        exact hx
-      rw [hp0]
-      exact conjEq_refl 0
+      · exact isClosed_eq p.continuous continuous_const
+      · have : {x | p x = 1} = {x | p x = 0}ᶜ := by
+          ext x
+          simp only [Set.mem_setOf_eq, Set.mem_compl_iff]
+          rcases h01 x with h | h <;> simp [h]
+        rw [this]
+        exact (isClosed_eq p.continuous continuous_const).isOpen_compl
+    rcases isClopen_iff.1 hcl with h | h
+    · refine ⟨0, 1, ?_⟩
+      ext x
+      have hx : x ∉ {x | p x = 1} := by rw [h]; exact fun h => h
+      rcases h01 x with h' | h'
+      · simp [h']
+      · exact absurd h' hx
+    · refine ⟨1, 1, ?_⟩
+      ext x
+      have hx : x ∈ {x | p x = 1} := by rw [h]; trivial
+      simp only [Set.mem_setOf_eq] at hx
+      simp [hx]
 
-private def e00 : Mat := !![1, 0; 0, 0]
-
-private lemma isStarProjection_e00 : IsStarProjection e00 := by
-  rw [isStarProjection_iff']
-  constructor
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [e00, Matrix.mul_apply, Fin.sum_univ_two]
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [e00, Matrix.star_eq_conjTranspose]
-
-private lemma atMostClasses_Mat : AtMostClasses Mat 3 := by
-  refine ⟨![0, e00, 1], ?_, ?_⟩
-  · intro i
-    fin_cases i
-    · exact IsStarProjection.zero _
-    · exact isStarProjection_e00
-    · exact IsStarProjection.one _
-  · intro p hp
-    have hmul : p * p = p := hp.isIdempotentElem
-    have hstar : star p = p := hp.isSelfAdjoint
-    have hp10 : p 1 0 = star (p 0 1) := by
-      have := congrArg (fun M : Mat => M 1 0) hstar
-      simpa [Matrix.star_eq_conjTranspose] using this.symm
-    have ha_star : star (p 0 0) = p 0 0 := by
-      have := congrArg (fun M : Mat => M 0 0) hstar
-      simpa [Matrix.star_eq_conjTranspose] using this
-    have hd_star : star (p 1 1) = p 1 1 := by
-      have := congrArg (fun M : Mat => M 1 1) hstar
-      simpa [Matrix.star_eq_conjTranspose] using this
-    have h00 : p 0 0 * p 0 0 + p 0 1 * p 1 0 = p 0 0 := by
-      have := congrArg (fun M : Mat => M 0 0) hmul
-      simpa [Matrix.mul_apply, Fin.sum_univ_two] using this
-    have h01 : p 0 0 * p 0 1 + p 0 1 * p 1 1 = p 0 1 := by
-      have := congrArg (fun M : Mat => M 0 1) hmul
-      simpa [Matrix.mul_apply, Fin.sum_univ_two] using this
-    have h11 : p 1 0 * p 0 1 + p 1 1 * p 1 1 = p 1 1 := by
-      have := congrArg (fun M : Mat => M 1 1) hmul
-      simpa [Matrix.mul_apply, Fin.sum_univ_two] using this
-    by_cases hb : p 0 1 = 0
-    · have hc : p 1 0 = 0 := by simp [hp10, hb]
-      have ha2 : p 0 0 * p 0 0 = p 0 0 := by simpa [hb] using h00
-      have hd2 : p 1 1 * p 1 1 = p 1 1 := by simpa [hb] using h11
-      have ha01 : p 0 0 = 0 ∨ p 0 0 = 1 := by
-        have : p 0 0 * (p 0 0 - 1) = 0 := by linear_combination ha2
-        rcases mul_eq_zero.mp this with h | h
-        · exact Or.inl h
-        · exact Or.inr (sub_eq_zero.mp h)
-      have hd01 : p 1 1 = 0 ∨ p 1 1 = 1 := by
-        have : p 1 1 * (p 1 1 - 1) = 0 := by linear_combination hd2
-        rcases mul_eq_zero.mp this with h | h
-        · exact Or.inl h
-        · exact Or.inr (sub_eq_zero.mp h)
-      rcases ha01 with ha0 | ha1 <;> rcases hd01 with hd0 | hd1
-      · refine ⟨0, ?_⟩
-        have hp_eq : p = 0 := by
-          ext i j; fin_cases i <;> fin_cases j <;> simp [ha0, hb, hc, hd0]
-        rw [hp_eq]
-        exact conjEq_refl 0
-      · refine ⟨1, ?_⟩
-        let U : Mat := !![0, 1; 1, 0]
-        have hU : U ∈ unitary Mat := by
-          rw [Unitary.mem_iff]
-          constructor <;>
-          · ext i j
-            fin_cases i <;> fin_cases j <;> simp [U, Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_eq_conjTranspose]
-        refine ⟨⟨U, hU⟩, ?_⟩
-        ext i j
-        fin_cases i <;> fin_cases j <;>
-          simp [U, e00, ha0, hb, hc, hd1, Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_eq_conjTranspose]
-      · refine ⟨1, ?_⟩
-        have hp_eq : p = e00 := by
-          ext i j; fin_cases i <;> fin_cases j <;> simp [e00, ha1, hb, hc, hd0]
-        rw [hp_eq]
-        exact conjEq_refl e00
-      · refine ⟨2, ?_⟩
-        have hp_eq : p = 1 := by
-          ext i j; fin_cases i <;> fin_cases j <;> simp [ha1, hb, hc, hd1]
-        rw [hp_eq]
-        exact conjEq_refl 1
-    · have hsum : p 0 0 + p 1 1 = 1 := by
-        have hfac : p 0 1 * (p 0 0 + p 1 1 - 1) = 0 := by linear_combination h01
-        rcases mul_eq_zero.mp hfac with h | h
-        · exact absurd h hb
-        · exact sub_eq_zero.mp h
-      have hd_eq : p 1 1 = 1 - p 0 0 := eq_sub_of_add_eq' hsum
-      have ha_im : (p 0 0).im = 0 := by
-        have := congrArg Complex.im ha_star
-        simp only [Complex.star_def, Complex.conj_im] at this
-        linarith
-      have ha_real : ((p 0 0).re : ℂ) = p 0 0 := by
-        apply Complex.ext <;> simp [ha_im]
-      set a : ℝ := (p 0 0).re
-      have hb_mul : p 0 1 * star (p 0 1) = ((‖p 0 1‖ ^ 2 : ℝ) : ℂ) := by
-        rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-      have ha_eq : a * (1 - a) = ‖p 0 1‖ ^ 2 := by
-        have h00' : (a : ℂ) * (a : ℂ) + ((‖p 0 1‖ ^ 2 : ℝ) : ℂ) = (a : ℂ) := by
-          rw [ha_real, ← hb_mul, ← hp10]
-          exact h00
-        have hre := congrArg Complex.re h00'
-        simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-          mul_zero, sub_zero] at hre
-        linarith
-      have hb_pos : 0 < ‖p 0 1‖ ^ 2 := by positivity
-      have ha_pos : 0 < a := by
-        by_contra h
-        push_neg at h
-        have h1 : 0 ≤ 1 - a := by linarith
-        have : a * (1 - a) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg h h1
-        linarith
-      have ha_lt1 : a < 1 := by
-        by_contra h
-        push_neg at h
-        have h1 : 1 - a ≤ 0 := by linarith
-        have : a * (1 - a) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos ha_pos.le h1
-        linarith
-      set r : ℝ := Real.sqrt a
-      set s : ℝ := Real.sqrt (1 - a)
-      have hr2 : r ^ 2 = a := Real.sq_sqrt ha_pos.le
-      have hs2 : s ^ 2 = 1 - a := Real.sq_sqrt (by linarith)
-      have hr_pos : 0 < r := Real.sqrt_pos.mpr ha_pos
-      have hs_pos : 0 < s := Real.sqrt_pos.mpr (by linarith)
-      have hrs_pos : 0 < r * s := mul_pos hr_pos hs_pos
-      have hrs_eq : r * s = ‖p 0 1‖ := by
-        have hsq : (r * s) ^ 2 = ‖p 0 1‖ ^ 2 := by
-          calc (r * s) ^ 2 = r ^ 2 * s ^ 2 := by ring
-            _ = a * (1 - a) := by rw [hr2, hs2]
-            _ = ‖p 0 1‖ ^ 2 := ha_eq
-        nlinarith [norm_nonneg (p 0 1)]
-      set z : ℂ := p 0 1 / ((r * s : ℝ) : ℂ)
-      have hz_mul : ((r : ℂ) * (s : ℂ)) * z = p 0 1 := by
-        have hne : ((r * s : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hrs_pos.ne'
-        simp only [z]
-        rw [← Complex.ofReal_mul]
-        exact mul_div_cancel₀ _ hne
-      have hz_norm : z * (starRingEnd ℂ) z = 1 := by
-        rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-        have hnz : ‖z‖ = 1 := by
-          simp only [z, norm_div, Complex.norm_real]
-          rw [Real.norm_of_nonneg hrs_pos.le, hrs_eq]
-          exact div_self (norm_pos_iff.mpr hb).ne'
-        simp [hnz]
-      have hrs_sum : (r : ℂ) * (r : ℂ) + (s : ℂ) * (s : ℂ) = 1 := by
-        have : (r : ℝ) * r + s * s = 1 := by
-          have : r ^ 2 + s ^ 2 = 1 := by linarith
-          linarith [sq r, sq s]
-        exact_mod_cast this
-      let U : Mat := !![(r : ℂ), -(s : ℂ) * z; (s : ℂ) * (starRingEnd ℂ) z, (r : ℂ)]
-      have hU : U ∈ unitary Mat := by
-        rw [Unitary.mem_iff]
-        constructor
-        · ext i j
-          fin_cases i <;> fin_cases j <;>
-            simp [U, Matrix.mul_apply, Fin.sum_univ_two]
-          · linear_combination (s : ℂ) * (s : ℂ) * hz_norm + hrs_sum
-          · ring
-          · ring
-          · linear_combination (s : ℂ) * (s : ℂ) * hz_norm + hrs_sum
-        · ext i j
-          fin_cases i <;> fin_cases j <;>
-            simp [U, Matrix.mul_apply, Fin.sum_univ_two]
-          · linear_combination (s : ℂ) * (s : ℂ) * hz_norm + hrs_sum
-          · ring
-          · ring
-          · linear_combination (s : ℂ) * (s : ℂ) * hz_norm + hrs_sum
-      refine ⟨1, ⟨U, hU⟩, ?_⟩
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [U, e00, Matrix.mul_apply, Fin.sum_univ_two]
-      · rw [← ha_real, ← hr2]
-        push_cast
-        ring
-      · linear_combination -hz_mul
-      · rw [hp10, ← hz_mul]
-        simp only [Complex.star_def, map_mul, Complex.conj_ofReal]
-        ring
-      · rw [hd_eq, ← ha_real]
-        have hs2' : (s : ℂ) * (s : ℂ) = 1 - (a : ℂ) := by
-          have : (s : ℝ) * s = 1 - a := by linarith [sq s]
-          exact_mod_cast this
-        linear_combination -hs2' - (s : ℂ) * (s : ℂ) * hz_norm
-
-private def pTriv : C(X, Mat) := ContinuousMap.const X e00
-
-private lemma isStarProjection_pTriv : IsStarProjection pTriv := by
-  rw [isStarProjection_iff']
-  constructor <;>
-  · ext x i j
-    have h := isStarProjection_e00
-    rw [isStarProjection_iff'] at h
-    first
-    | exact congrArg (fun M : Mat => M i j) h.1
-    | exact congrArg (fun M : Mat => M i j) h.2
-
-private def pHopfFun (x : X) : Mat :=
-  !![(x.1.1 : ℂ), x.1.2; star x.1.2, ((1 - x.1.1 : ℝ) : ℂ)]
-
-private def pHopf : C(X, Mat) where
-  toFun := pHopfFun
-  continuous_toFun := by
-    refine continuous_matrix fun i j => ?_
-    fin_cases i <;> fin_cases j
-    · exact Complex.continuous_ofReal.comp (continuous_fst.comp continuous_subtype_val)
-    · exact continuous_snd.comp continuous_subtype_val
-    · exact continuous_star.comp (continuous_snd.comp continuous_subtype_val)
-    · exact Complex.continuous_ofReal.comp
-        (continuous_const.sub (continuous_fst.comp continuous_subtype_val))
-
-private lemma isStarProjection_pHopf : IsStarProjection pHopf := by
-  rw [isStarProjection_iff']
-  constructor
-  · ext x i j
-    rcases x with ⟨_, ⟨⟨t, z⟩, rfl⟩⟩
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
-    have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
-    have hprod : 0 ≤ (t : ℝ) * (1 - (t : ℝ)) := mul_nonneg ht0 ht1
-    have hz : (z : ℂ) * star (z : ℂ) = 1 := by
-      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-      simp [Circle.norm_coe]
-    have hb : (tube (t, z)).2 * (starRingEnd ℂ) (tube (t, z)).2 =
-        ((t : ℝ) : ℂ) * ((1 - (t : ℝ) : ℝ) : ℂ) := by
-      simp only [tube, map_mul, Complex.conj_ofReal]
-      have hsq : ((Real.sqrt ((t : ℝ) * (1 - (t : ℝ))) : ℂ) *
-          (Real.sqrt ((t : ℝ) * (1 - (t : ℝ))) : ℂ)) =
-          (((t : ℝ) * (1 - (t : ℝ)) : ℝ) : ℂ) := by
-        rw [← Complex.ofReal_mul, Real.mul_self_sqrt hprod]
-      have hz' : (z : ℂ) * (starRingEnd ℂ) (z : ℂ) = 1 := by
-        simpa [Complex.star_def] using hz
-      calc (Real.sqrt ((t : ℝ) * (1 - (t : ℝ))) : ℂ) * (z : ℂ) *
-            ((Real.sqrt ((t : ℝ) * (1 - (t : ℝ))) : ℂ) * (starRingEnd ℂ) (z : ℂ))
-          = ((Real.sqrt ((t : ℝ) * (1 - (t : ℝ))) : ℂ) *
-              (Real.sqrt ((t : ℝ) * (1 - (t : ℝ))) : ℂ)) * ((z : ℂ) * (starRingEnd ℂ) (z : ℂ)) := by ring
-        _ = (((t : ℝ) * (1 - (t : ℝ)) : ℝ) : ℂ) * 1 := by rw [hsq, hz']
-        _ = ((t : ℝ) : ℂ) * ((1 - (t : ℝ) : ℝ) : ℂ) := by push_cast; ring
-    fin_cases i <;> fin_cases j <;>
-      simp [ContinuousMap.mul_apply, pHopf, pHopfFun, Matrix.mul_apply, Fin.sum_univ_two]
-    · rw [hb]
-      simp only [tube, Complex.ofReal_sub, Complex.ofReal_one]
-      ring
-    · simp only [tube, Complex.ofReal_sub, Complex.ofReal_one]
-      ring
-    · simp only [tube, Complex.ofReal_sub, Complex.ofReal_one]
-      ring
-    · rw [mul_comm ((starRingEnd ℂ) _), hb]
-      simp only [tube, Complex.ofReal_sub, Complex.ofReal_one]
-      ring
-  · ext x i j
-    fin_cases i <;> fin_cases j <;>
-      simp [pHopf, pHopfFun, Matrix.star_eq_conjTranspose]
-
-private lemma trace_eq_of_conjEq {p q : C(X, Mat)} (h : ConjEq p q) (x : X) :
-    Matrix.trace (q x) = Matrix.trace (p x) := by
-  rcases h with ⟨u, rfl⟩
-  have hu : star ((u : C(X, Mat)) x) * (u : C(X, Mat)) x = 1 :=
-    congrArg (fun f : C(X, Mat) => f x) (Unitary.coe_star_mul_self u)
-  change Matrix.trace ((u : C(X, Mat)) x * p x * star ((u : C(X, Mat)) x)) = Matrix.trace (p x)
-  rw [Matrix.trace_mul_cycle, hu, one_mul]
-
-private lemma not_nullhomotopic_id_circle :
-    ¬ ∃ (H : C(I × Circle, Circle)) (c : Circle),
-      (∀ z : Circle, H (0, z) = c) ∧ (∀ z : Circle, H (1, z) = z) := by
-  rintro ⟨H, c, h0, h1⟩
-  let f : C(Circle, ℝ) := ContinuousMap.const Circle (Complex.arg c)
-  have hf : ∀ z : Circle, H (0, z) = Circle.exp (f z) := by
-    intro z
-    simp [f, h0]
-  let G : C(I × Circle, ℝ) := Circle.isCoveringMap_exp.liftHomotopy H f hf
-  have hG : ∀ s z, Circle.exp (G (s, z)) = H (s, z) := by
-    intro s z
-    exact congrFun (Circle.isCoveringMap_exp.liftHomotopy_lifts H f hf) (s, z)
-  let h : ℝ → ℝ := fun θ => G (1, Circle.exp θ) - θ
-  have hh_cont : Continuous h :=
-    (G.continuous.comp (continuous_const.prodMk Circle.exp.continuous)).sub continuous_id
-  have hh_exp : ∀ θ : ℝ, Circle.exp (h θ) = 1 := by
-    intro θ
-    simp only [h, Circle.exp_sub, hG, h1, div_self']
-  have hh_2pi : h (2 * Real.pi) = h 0 - 2 * Real.pi := by
-    simp only [h, Circle.exp_two_pi, Circle.exp_zero]
-    ring
-  have hmem : h 0 - Real.pi ∈ Set.Icc (h (2 * Real.pi)) (h 0) := by
-    rw [hh_2pi]
-    constructor <;> linarith [Real.pi_pos]
-  have hpi_nonneg : (0 : ℝ) ≤ 2 * Real.pi := by positivity
-  obtain ⟨θ, _, hθ⟩ := intermediate_value_Icc' hpi_nonneg hh_cont.continuousOn hmem
-  have h1' : Circle.exp (h θ) = 1 := hh_exp θ
-  rw [hθ, Circle.exp_sub, hh_exp 0, one_div, inv_eq_one] at h1'
-  exact Circle.exp_pi_ne_one h1'
-
-private lemma not_conjEq_pTriv_pHopf : ¬ ConjEq pTriv pHopf := by
-  rintro ⟨u, hu⟩
-  let tubeX : I × Circle → X := fun tz => ⟨tube tz, ⟨tz, rfl⟩⟩
-  have htubeX : Continuous tubeX := continuous_tube.subtype_mk _
-  let f : I × Circle → ℂ := fun tz => (u : C(X, Mat)) (tubeX tz) 0 0
-  let g : I × Circle → ℂ := fun tz => (u : C(X, Mat)) (tubeX tz) 1 0
-  have hf_cont : Continuous f :=
-    ((continuous_apply 0).comp ((continuous_apply 0).comp (u : C(X, Mat)).continuous)).comp htubeX
-  have hg_cont : Continuous g :=
-    ((continuous_apply 0).comp ((continuous_apply 1).comp (u : C(X, Mat)).continuous)).comp htubeX
-  have hentry : ∀ tz : I × Circle,
-      f tz * star (f tz) = ((tz.1 : ℝ) : ℂ) ∧
-      g tz * star (g tz) = ((1 - (tz.1 : ℝ) : ℝ) : ℂ) ∧
-      f tz * star (g tz) = (Real.sqrt ((tz.1 : ℝ) * (1 - (tz.1 : ℝ))) : ℂ) * (tz.2 : ℂ) := by
-    intro tz
-    have hM := congrArg (fun F : C(X, Mat) => F (tubeX tz)) hu
-    refine ⟨?_, ?_, ?_⟩
-    · have h00 := congrArg (fun M : Mat => M 0 0) hM
-      simpa [pHopf, pHopfFun, pTriv, e00, tubeX, tube, f, ContinuousMap.mul_apply,
-        ContinuousMap.star_apply, Matrix.mul_apply, Fin.sum_univ_two,
-        Matrix.star_eq_conjTranspose] using h00.symm
-    · have h11 := congrArg (fun M : Mat => M 1 1) hM
-      simpa [pHopf, pHopfFun, pTriv, e00, tubeX, tube, g, ContinuousMap.mul_apply,
-        ContinuousMap.star_apply, Matrix.mul_apply, Fin.sum_univ_two,
-        Matrix.star_eq_conjTranspose] using h11.symm
-    · have h01 := congrArg (fun M : Mat => M 0 1) hM
-      simpa [pHopf, pHopfFun, pTriv, e00, tubeX, tube, f, g, ContinuousMap.mul_apply,
-        ContinuousMap.star_apply, Matrix.mul_apply, Fin.sum_univ_two,
-        Matrix.star_eq_conjTranspose] using h01.symm
-  have hnorm_f : ∀ tz : I × Circle, ‖f tz‖ = Real.sqrt (tz.1 : ℝ) := by
-    intro tz
-    have h1 := (hentry tz).1
-    rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq] at h1
-    have h2 : ‖f tz‖ ^ 2 = (tz.1 : ℝ) := by exact_mod_cast h1
-    rw [← h2, Real.sqrt_sq (norm_nonneg _)]
-  have hnorm_g : ∀ tz : I × Circle, ‖g tz‖ = Real.sqrt (1 - (tz.1 : ℝ)) := by
-    intro tz
-    have h1 := (hentry tz).2.1
-    rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq] at h1
-    have h2 : ‖g tz‖ ^ 2 = 1 - (tz.1 : ℝ) := by exact_mod_cast h1
-    rw [← h2, Real.sqrt_sq (norm_nonneg _)]
-  let t1 : I → I := fun s => ⟨1 - (s : ℝ) / 2, by constructor <;> linarith [s.2.1, s.2.2]⟩
-  let t2 : I → I := fun s => ⟨(s : ℝ) / 2, by constructor <;> linarith [s.2.1, s.2.2]⟩
-  have ht1_cont : Continuous t1 :=
-    (continuous_const.sub ((continuous_subtype_val).div_const 2)).subtype_mk _
-  have ht2_cont : Continuous t2 :=
-    ((continuous_subtype_val).div_const 2).subtype_mk _
-  have ht1_pos : ∀ s : I, 0 < Real.sqrt (t1 s : ℝ) := fun s =>
-    Real.sqrt_pos.mpr (by dsimp [t1]; linarith [s.2.2])
-  have ht2_pos : ∀ s : I, 0 < Real.sqrt (1 - (t2 s : ℝ)) := fun s =>
-    Real.sqrt_pos.mpr (by dsimp [t2]; linarith [s.2.2])
-  let phi1 : I × Circle → ℂ := fun sz => f (t1 sz.1, sz.2) / (Real.sqrt (t1 sz.1 : ℝ) : ℂ)
-  let phi2 : I × Circle → ℂ := fun sz => g (t2 sz.1, sz.2) / (Real.sqrt (1 - (t2 sz.1 : ℝ)) : ℂ)
-  let HC : I × Circle → ℂ := fun sz => phi1 sz * star (phi2 sz)
-  have hphi1_cont : Continuous phi1 := by
-    refine Continuous.div (hf_cont.comp ((ht1_cont.comp continuous_fst).prodMk continuous_snd))
-      (Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp
-        (continuous_subtype_val.comp (ht1_cont.comp continuous_fst)))) ?_
-    intro sz
-    exact Complex.ofReal_ne_zero.mpr (ht1_pos sz.1).ne'
-  have hphi2_cont : Continuous phi2 := by
-    refine Continuous.div (hg_cont.comp ((ht2_cont.comp continuous_fst).prodMk continuous_snd))
-      (Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp
-        (continuous_const.sub (continuous_subtype_val.comp (ht2_cont.comp continuous_fst))))) ?_
-    intro sz
-    exact Complex.ofReal_ne_zero.mpr (ht2_pos sz.1).ne'
-  have hHC_cont : Continuous HC := hphi1_cont.mul (continuous_star.comp hphi2_cont)
-  have hHC_norm : ∀ sz : I × Circle, HC sz ∈ Metric.sphere (0 : ℂ) 1 := by
-    intro sz
-    rw [Metric.mem_sphere, dist_zero_right]
-    have h1 : ‖phi1 sz‖ = 1 := by
-      simp only [phi1, norm_div, Complex.norm_real, Real.norm_of_nonneg (ht1_pos sz.1).le,
-        hnorm_f]
-      exact div_self (ht1_pos sz.1).ne'
-    have h2 : ‖phi2 sz‖ = 1 := by
-      simp only [phi2, norm_div, Complex.norm_real, Real.norm_of_nonneg (ht2_pos sz.1).le,
-        hnorm_g]
-      exact div_self (ht2_pos sz.1).ne'
-    simp [HC, h1, h2]
-  let H : C(I × Circle, Circle) :=
-    ⟨fun sz => ⟨HC sz, hHC_norm sz⟩, hHC_cont.subtype_mk _⟩
-  apply not_nullhomotopic_id_circle
-  refine ⟨H, H (0, 1), ?_, ?_⟩
-  · intro z
-    apply Subtype.ext
-    change HC (0, z) = HC (0, 1)
-    have htube1 : tubeX (t1 0, z) = tubeX (t1 0, 1) := by
-      apply Subtype.ext
-      simp [tubeX, tube, t1]
-    have htube0 : tubeX (t2 0, z) = tubeX (t2 0, 1) := by
-      apply Subtype.ext
-      simp [tubeX, tube, t2]
-    have hf_eq : f (t1 0, z) = f (t1 0, 1) := by simp [f, htube1]
-    have hg_eq : g (t2 0, z) = g (t2 0, 1) := by simp [g, htube0]
-    simp [HC, phi1, phi2, hf_eq, hg_eq]
-  · intro z
-    apply Subtype.ext
-    change HC (1, z) = (z : ℂ)
-    have ht1_1 : t1 1 = t2 1 := by
-      apply Subtype.ext
-      simp [t1, t2]
-      norm_num
-    have hval1 : (t1 1 : ℝ) = 1 / 2 := by simp [t1]; norm_num
-    have hfg := (hentry (t1 1, z)).2.2
-    simp only [HC, phi1, phi2, ht1_1, star_div₀]
-    rw [← ht1_1]
-    have hconj_real : star (Real.sqrt (1 - (t1 1 : ℝ)) : ℂ) = (Real.sqrt (1 - (t1 1 : ℝ)) : ℂ) := by
-      simp [Complex.star_def]
-    rw [hconj_real]
-    have hfg' : f (t1 1, z) * star (g (t1 1, z)) = ((1 / 2 : ℝ) : ℂ) * (z : ℂ) := by
-      rw [hfg, hval1]
-      have : Real.sqrt (1 / 2 * (1 - 1 / 2)) = 1 / 2 := by
-        rw [show (1 / 2 : ℝ) * (1 - 1 / 2) = (1 / 2) ^ 2 by norm_num,
-          Real.sqrt_sq (by norm_num)]
-      rw [this]
-    have hsq : (Real.sqrt (1 / 2 : ℝ) : ℂ) * (Real.sqrt (1 / 2 : ℝ) : ℂ) = ((1 / 2 : ℝ) : ℂ) := by
-      rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-    rw [div_mul_div_comm, hval1, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, hsq, hfg']
-    have hne : ((1 / 2 : ℝ) : ℂ) ≠ 0 := by norm_num
-    exact mul_div_cancel_left₀ (z : ℂ) hne
-
-private lemma not_atMostClasses_C_X_Mat : ¬ AtMostClasses C(X, Mat) 3 := by
-  rintro ⟨reps, _, hreps⟩
-  let P : Fin 4 → C(X, Mat)
-    | 0 => 0
-    | 1 => 1
-    | 2 => pTriv
-    | 3 => pHopf
-  have hP_proj : ∀ i : Fin 4, IsStarProjection (P i) := by
-    intro i
-    fin_cases i
+theorem OMA.W227.final167541 : Nonempty OMA.S_mo_167541.X ∧ CompactSpace OMA.S_mo_167541.X ∧
+    ConnectedSpace OMA.S_mo_167541.X ∧
+    OMA.S_mo_167541.AtMostClasses C(OMA.S_mo_167541.X, ℂ) 2 ∧
+    OMA.S_mo_167541.AtMostClasses OMA.S_mo_167541.Mat 3 ∧
+    ¬ OMA.S_mo_167541.AtMostClasses C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat) 3 := by
+  have hcomp : CompactSpace OMA.S_mo_167541.X :=
+    isCompact_iff_compactSpace.1 (isCompact_range OMA.W227.contTube)
+  have hconn : ConnectedSpace OMA.S_mo_167541.X :=
+    isConnected_iff_connectedSpace.1 (isConnected_range OMA.W227.contTube)
+  refine ⟨⟨OMA.W227.pt 0 0⟩, hcomp, hconn, OMA.W227.scalarClasses, OMA.W227.matClasses, ?_⟩
+  let E : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat) :=
+    ContinuousMap.const OMA.S_mo_167541.X (Matrix.of ![![(1 : ℂ), 0], ![0, 0]])
+  have hE : IsStarProjection E := by
+    constructor
+    · show E * E = E
+      ext x i j
+      rw [ContinuousMap.mul_apply, Matrix.mul_apply, Fin.sum_univ_two]
+      fin_cases i <;> fin_cases j <;> simp [E]
+    · show star E = E
+      ext x i j
+      rw [ContinuousMap.star_apply, Matrix.star_apply]
+      fin_cases i <;> fin_cases j <;> simp [E]
+  let x0 := OMA.W227.pt 0 0
+  have hx0 : OMA.W227.Pm x0 = Matrix.of ![![(0 : ℂ), 0], ![0, 1]] := by
+    rw [OMA.W227.Pm_apply]
+    have h1 : x0.1.1 = 0 := rfl
+    have h2 : x0.1.2 = 0 := by rw [OMA.W227.pt_snd]; simp
+    rw [h1, h2]
+    ext i j; fin_cases i <;> fin_cases j <;> simp
+  have ev : ∀ (f g : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat)) (i j : Fin 2),
+      f x0 i j ≠ g x0 i j → f ≠ g := by
+    intro f g i j h hfg; exact h (by rw [hfg])
+  have hP1 : OMA.W227.Pm x0 0 0 = 0 := by rw [hx0]; simp
+  have hP2 : OMA.W227.Pm x0 1 1 = 1 := by rw [hx0]; simp
+  apply OMA.W227.pigeon ![0, 1, E, OMA.W227.Pm]
+  · intro j
+    fin_cases j
     · exact IsStarProjection.zero _
     · exact IsStarProjection.one _
-    · exact isStarProjection_pTriv
-    · exact isStarProjection_pHopf
-  choose idx hidx using fun i : Fin 4 => hreps (P i) (hP_proj i)
-  have hcard : Fintype.card (Fin 3) < Fintype.card (Fin 4) := by simp
-  obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt idx hcard
-  have hconj : ConjEq (P i) (P j) :=
-    conjEq_trans (conjEq_symm (hidx i)) (heq ▸ hidx j)
-  let x0 : X := ⟨tube (0, 1), ⟨(0, 1), rfl⟩⟩
-  have htr : Matrix.trace (P j x0) = Matrix.trace (P i x0) := trace_eq_of_conjEq hconj x0
-  have htr0 : Matrix.trace (0 : Mat) = 0 := by simp [Matrix.trace]
-  have htr1 : Matrix.trace (1 : Mat) = 2 := by
-    simp [Matrix.trace, Fin.sum_univ_two]
-  have htr2 : Matrix.trace (pTriv x0) = 1 := by
-    simp [pTriv, e00, Matrix.trace, Fin.sum_univ_two]
-  have htr3 : Matrix.trace (pHopf x0) = 1 := by
-    simp [pHopf, pHopfFun, x0, tube, Matrix.trace, Fin.sum_univ_two]
-  fin_cases i <;> fin_cases j <;> dsimp [P] at hconj htr hij
-  · exact hij rfl
-  · rw [htr0, htr1] at htr; norm_num at htr
-  · rw [htr0, htr2] at htr; norm_num at htr
-  · rw [htr0, htr3] at htr; norm_num at htr
-  · rw [htr1, htr0] at htr; norm_num at htr
-  · exact hij rfl
-  · rw [htr1, htr2] at htr; norm_num at htr
-  · rw [htr1, htr3] at htr; norm_num at htr
-  · rw [htr2, htr0] at htr; norm_num at htr
-  · rw [htr2, htr1] at htr; norm_num at htr
-  · exact hij rfl
-  · exact not_conjEq_pTriv_pHopf hconj
-  · rw [htr3, htr0] at htr; norm_num at htr
-  · rw [htr3, htr1] at htr; norm_num at htr
-  · exact not_conjEq_pTriv_pHopf (conjEq_symm hconj)
-  · exact hij rfl
+    · exact hE
+    · exact OMA.W227.Pm_proj
+  · intro j k hjk
+    fin_cases j <;> fin_cases k <;> simp at hjk <;> intro hc
+    · exact ev (1 : C(OMA.S_mo_167541.X, OMA.S_mo_167541.Mat)) 0 0 0 (by simp)
+        (OMA.W227.conjZero hc)
+    · exact ev E 0 0 0 (by simp [E]) (OMA.W227.conjZero hc)
+    · exact ev OMA.W227.Pm 0 1 1 (by rw [hP2]; simp) (OMA.W227.conjZero hc)
+    · exact ev E 1 1 1 (by simp [E]) (OMA.W227.conjOne hc)
+    · exact ev OMA.W227.Pm 1 0 0 (by rw [hP1]; simp) (OMA.W227.conjOne hc)
+    · exact OMA.W227.notConjEP hc
 
-end
-
-end OMA.P_mo_167541
-
-theorem OMA.solution : type_of% @OMA.S_mo_167541.main :=
-  ⟨OMA.P_mo_167541.nonempty_X,
-   OMA.P_mo_167541.compactSpace_X,
-   OMA.P_mo_167541.connectedSpace_X,
-   OMA.P_mo_167541.atMostClasses_C_X_Complex,
-   OMA.P_mo_167541.atMostClasses_Mat,
-   OMA.P_mo_167541.not_atMostClasses_C_X_Mat⟩
+theorem OMA.solution : type_of% @OMA.S_mo_167541.main := OMA.W227.final167541

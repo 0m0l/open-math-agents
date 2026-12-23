@@ -34,7 +34,7 @@ private lemma gaussian_hasSubgaussianMGF {Ω : Type*} [MeasurableSpace Ω] {P : 
   integrable_exp_mul t := by
     have hsub : P.map (fun ω => X ω - m) = gaussianReal 0 1 := by
       simpa using gaussian_map_sub (c := m) hX_meas hX
-    have hint : Integrable (fun x => Real.exp (t * x)) (P.map (fun ω => X ω - m)) := by
+    have hint : Integrable (fun x => exp (t * x)) (P.map (fun ω => X ω - m)) := by
       rw [hsub]
       exact integrable_exp_mul_gaussianReal t
     exact (integrable_map_measure hint.aestronglyMeasurable
@@ -73,15 +73,15 @@ private lemma sup'_integrable {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure 
 private lemma gaussian_tail_lower {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {X : Ω → ℝ} (hX_meas : Measurable X)
     (hX : P.map X = gaussianReal 0 1) {a : ℝ} (ha : 0 ≤ a) :
-    (1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2) ≤ (P {ω | a < X ω}).toReal := by
+    (1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2) ≤ (P {ω | a < X ω}).toReal := by
   have hset : {ω | a < X ω} = X ⁻¹' Set.Ioi a := rfl
   rw [hset, ← Measure.map_apply hX_meas measurableSet_Ioi, hX,
     gaussianReal_apply_eq_integral _ one_ne_zero (Set.Ioi a),
     ENNReal.toReal_ofReal (integral_nonneg fun _ => gaussianPDFReal_nonneg _ _ _)]
   have hsqrt_lt : Real.sqrt (2 * Real.pi) < 3 := by
-    rw [Real.sqrt_lt' (by norm_num)]
+    rw [sqrt_lt' (by norm_num)]
     linarith [Real.pi_lt_four]
-  have hc_le : (1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2) ≤
+  have hc_le : (1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2) ≤
       (Real.sqrt (2 * Real.pi))⁻¹ * Real.exp (-(a + 1) ^ 2 / 2) := by
     gcongr
     rw [one_div]
@@ -90,7 +90,7 @@ private lemma gaussian_tail_lower {Ω : Type*} [MeasurableSpace Ω] {P : Measure
   have hconst_int : ∫ x in Set.Ioc a (a + 1),
       (Real.sqrt (2 * Real.pi))⁻¹ * Real.exp (-(a + 1) ^ 2 / 2) =
       (Real.sqrt (2 * Real.pi))⁻¹ * Real.exp (-(a + 1) ^ 2 / 2) := by
-    rw [setIntegral_const, Real.volume_real_Ioc_of_le (by linarith)]
+    rw [setIntegral_const, volume_real_Ioc_of_le (by linarith)]
     simp
   rw [← hconst_int]
   have h_le_Ioc : ∫ x in Set.Ioc a (a + 1),
@@ -103,7 +103,7 @@ private lemma gaussian_tail_lower {Ω : Type*} [MeasurableSpace Ω] {P : Measure
       have hx_nonneg : 0 ≤ x := ha.trans hx.1.le
       have hx_sq : x ^ 2 ≤ (a + 1) ^ 2 := by nlinarith [hx.1, hx.2]
       have hexp : -(a + 1) ^ 2 / 2 ≤ -x ^ 2 / 2 := by linarith
-      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) (by positivity)
+      exact mul_le_mul_of_nonneg_left (exp_le_exp.mpr hexp) (by positivity)
   refine h_le_Ioc.trans ?_
   exact setIntegral_mono_set (integrable_gaussianPDFReal 0 1).integrableOn
     (ae_of_all _ (gaussianPDFReal_nonneg _ _))
@@ -129,56 +129,56 @@ theorem OMA.solution : type_of% @OMA.S_mo_347081.main := by
     rw [hk₀, ← hX_mean k₀]
     exact integral_mono (hX_int k₀) hZ_int fun ω => Finset.le_sup' (fun k => X k ω) (Finset.mem_univ k₀)
   have h_pisier : ∀ lam : ℝ, 0 < lam →
-      ∫ ω, Z ω ∂P ≤ Real.log (∑ k : Fin n, Real.exp (lam * μ k)) / lam + lam / 2 := by
+      ∫ ω, Z ω ∂P ≤ log (∑ k : Fin n, exp (lam * μ k)) / lam + lam / 2 := by
     intro lam hlam
-    have hexp_k_int : ∀ k : Fin n, Integrable (fun ω => Real.exp (lam * X k ω)) P := by
+    have hexp_k_int : ∀ k : Fin n, Integrable (fun ω => exp (lam * X k ω)) P := by
       intro k
-      have hint : Integrable (fun x => Real.exp (lam * x)) (P.map (X k)) := by
+      have hint : Integrable (fun x => exp (lam * x)) (P.map (X k)) := by
         rw [hX_law k]
         exact integrable_exp_mul_gaussianReal lam
       exact (integrable_map_measure hint.aestronglyMeasurable
         (hX_meas k).aemeasurable).mp hint
-    have hexp_Z_le : ∀ ω, Real.exp (lam * Z ω) ≤ ∑ k : Fin n, Real.exp (lam * X k ω) := by
+    have hexp_Z_le : ∀ ω, exp (lam * Z ω) ≤ ∑ k : Fin n, exp (lam * X k ω) := by
       intro ω
       obtain ⟨k₀, _, hk₀⟩ := Finset.exists_mem_eq_sup' hne (fun k => X k ω)
       dsimp only [Z]
       rw [hk₀]
-      exact Finset.single_le_sum (fun k _ => (Real.exp_pos (lam * X k ω)).le) (Finset.mem_univ k₀)
-    have hexp_Z_int : Integrable (fun ω => Real.exp (lam * Z ω)) P := by
+      exact Finset.single_le_sum (fun k _ => (exp_pos (lam * X k ω)).le) (Finset.mem_univ k₀)
+    have hexp_Z_int : Integrable (fun ω => exp (lam * Z ω)) P := by
       refine Integrable.mono' (integrable_finsetSum Finset.univ fun k _ => hexp_k_int k)
         (hZ_meas.const_mul lam).exp.aestronglyMeasurable (ae_of_all P fun ω => ?_)
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      rw [norm_of_nonneg (exp_pos _).le]
       exact hexp_Z_le ω
-    have hjensen : Real.exp (∫ ω, lam * Z ω ∂P) ≤ ∫ ω, Real.exp (lam * Z ω) ∂P :=
+    have hjensen : exp (∫ ω, lam * Z ω ∂P) ≤ ∫ ω, exp (lam * Z ω) ∂P :=
       convexOn_exp.map_integral_le continuousOn_exp isClosed_univ (ae_of_all P fun _ => trivial)
         (hZ_int.const_mul lam) hexp_Z_int
-    have hsum_int : ∫ ω, Real.exp (lam * Z ω) ∂P ≤
-        (∑ k : Fin n, Real.exp (lam * μ k)) * Real.exp (lam ^ 2 / 2) := by
-      calc ∫ ω, Real.exp (lam * Z ω) ∂P
-        _ ≤ ∫ ω, ∑ k : Fin n, Real.exp (lam * X k ω) ∂P :=
+    have hsum_int : ∫ ω, exp (lam * Z ω) ∂P ≤
+        (∑ k : Fin n, exp (lam * μ k)) * exp (lam ^ 2 / 2) := by
+      calc ∫ ω, exp (lam * Z ω) ∂P
+        _ ≤ ∫ ω, ∑ k : Fin n, exp (lam * X k ω) ∂P :=
             integral_mono hexp_Z_int (integrable_finsetSum Finset.univ fun k _ => hexp_k_int k)
               hexp_Z_le
-        _ = ∑ k : Fin n, ∫ ω, Real.exp (lam * X k ω) ∂P :=
+        _ = ∑ k : Fin n, ∫ ω, exp (lam * X k ω) ∂P :=
             integral_finsetSum Finset.univ fun k _ => hexp_k_int k
-        _ = ∑ k : Fin n, Real.exp (lam * μ k + lam ^ 2 / 2) := by
+        _ = ∑ k : Fin n, exp (lam * μ k + lam ^ 2 / 2) := by
             refine Finset.sum_congr rfl fun k _ => ?_
             have hmgf := mgf_gaussianReal (hX_law k) lam
             simpa [mgf, mul_comm (μ k) lam] using hmgf
-        _ = (∑ k : Fin n, Real.exp (lam * μ k)) * Real.exp (lam ^ 2 / 2) := by
-            simp_rw [Real.exp_add, ← Finset.sum_mul]
-    have h_pos_sum : 0 < ∑ k : Fin n, Real.exp (lam * μ k) :=
-      Finset.sum_pos (fun k _ => Real.exp_pos _) hne
-    have h_exp_le : Real.exp (lam * ∫ ω, Z ω ∂P) ≤
-        (∑ k : Fin n, Real.exp (lam * μ k)) * Real.exp (lam ^ 2 / 2) := by
+        _ = (∑ k : Fin n, exp (lam * μ k)) * exp (lam ^ 2 / 2) := by
+            simp_rw [exp_add, ← Finset.sum_mul]
+    have h_pos_sum : 0 < ∑ k : Fin n, exp (lam * μ k) :=
+      Finset.sum_pos (fun k _ => exp_pos _) hne
+    have h_exp_le : exp (lam * ∫ ω, Z ω ∂P) ≤
+        (∑ k : Fin n, exp (lam * μ k)) * exp (lam ^ 2 / 2) := by
       rw [← integral_const_mul]
       exact hjensen.trans hsum_int
-    have h_log_le := Real.log_le_log (Real.exp_pos _) h_exp_le
-    rw [Real.log_exp, Real.log_mul h_pos_sum.ne' (Real.exp_pos _).ne', Real.log_exp] at h_log_le
-    have h_div : ∫ ω, Z ω ∂P ≤ (Real.log (∑ k : Fin n, Real.exp (lam * μ k)) + lam ^ 2 / 2) / lam :=
+    have h_log_le := log_le_log (exp_pos _) h_exp_le
+    rw [log_exp, log_mul h_pos_sum.ne' (exp_pos _).ne', log_exp] at h_log_le
+    have h_div : ∫ ω, Z ω ∂P ≤ (log (∑ k : Fin n, exp (lam * μ k)) + lam ^ 2 / 2) / lam :=
       (le_div_iff₀ hlam).mpr (by linarith)
     refine h_div.trans_eq ?_
     field_simp [hlam.ne']
-  have h_upper : ∫ ω, Z ω ∂P ≤ M + Real.sqrt (2 * Real.log n) := by
+  have h_upper : ∫ ω, Z ω ∂P ≤ M + sqrt (2 * log n) := by
     by_cases hn1 : n = 1
     · subst hn1
       have hZ_eq : ∀ ω, Z ω = X ⟨0, hn⟩ ω := by
@@ -201,81 +201,81 @@ theorem OMA.solution : type_of% @OMA.S_mo_347081.main := by
       simp
     · have hn2 : (1 : ℝ) < n := by
         exact_mod_cast (show 1 < n by omega)
-      have hlog_pos : 0 < Real.log n := Real.log_pos hn2
-      let lam : ℝ := Real.sqrt (2 * Real.log n)
-      have hlam_pos : 0 < lam := Real.sqrt_pos.mpr (by positivity)
+      have hlog_pos : 0 < log n := log_pos hn2
+      let lam : ℝ := sqrt (2 * log n)
+      have hlam_pos : 0 < lam := sqrt_pos.mpr (by positivity)
       have hp := h_pisier lam hlam_pos
-      have hsum_le : ∑ k : Fin n, Real.exp (lam * μ k) ≤ (n : ℝ) * Real.exp (lam * M) := by
-        calc ∑ k : Fin n, Real.exp (lam * μ k)
-          _ ≤ ∑ _k : Fin n, Real.exp (lam * M) := by
-              refine Finset.sum_le_sum fun k _ => Real.exp_le_exp.mpr ?_
+      have hsum_le : ∑ k : Fin n, exp (lam * μ k) ≤ (n : ℝ) * exp (lam * M) := by
+        calc ∑ k : Fin n, exp (lam * μ k)
+          _ ≤ ∑ _k : Fin n, exp (lam * M) := by
+              refine Finset.sum_le_sum fun k _ => exp_le_exp.mpr ?_
               exact mul_le_mul_of_nonneg_left (Finset.le_sup' μ (Finset.mem_univ k)) hlam_pos.le
-          _ = (n : ℝ) * Real.exp (lam * M) := by simp
-      have h_pos_sum : 0 < ∑ k : Fin n, Real.exp (lam * μ k) :=
-        Finset.sum_pos (fun k _ => Real.exp_pos _) hne
-      have hlog_sum : Real.log (∑ k : Fin n, Real.exp (lam * μ k)) ≤
-          Real.log n + lam * M := by
-        calc Real.log (∑ k : Fin n, Real.exp (lam * μ k))
-          _ ≤ Real.log ((n : ℝ) * Real.exp (lam * M)) := Real.log_le_log h_pos_sum hsum_le
-          _ = Real.log n + lam * M := by
-              rw [Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_exp]
-      have hlam_sq : lam ^ 2 = 2 * Real.log n := Real.sq_sqrt (by positivity)
+          _ = (n : ℝ) * exp (lam * M) := by simp
+      have h_pos_sum : 0 < ∑ k : Fin n, exp (lam * μ k) :=
+        Finset.sum_pos (fun k _ => exp_pos _) hne
+      have hlog_sum : log (∑ k : Fin n, exp (lam * μ k)) ≤
+          log n + lam * M := by
+        calc log (∑ k : Fin n, exp (lam * μ k))
+          _ ≤ log ((n : ℝ) * exp (lam * M)) := log_le_log h_pos_sum hsum_le
+          _ = log n + lam * M := by
+              rw [log_mul (by positivity) (exp_pos _).ne', log_exp]
+      have hlam_sq : lam ^ 2 = 2 * log n := sq_sqrt (by positivity)
       calc ∫ ω, Z ω ∂P
-        _ ≤ Real.log (∑ k : Fin n, Real.exp (lam * μ k)) / lam + lam / 2 := hp
-        _ ≤ (Real.log n + lam * M) / lam + lam / 2 := by gcongr
+        _ ≤ log (∑ k : Fin n, exp (lam * μ k)) / lam + lam / 2 := hp
+        _ ≤ (log n + lam * M) / lam + lam / 2 := by gcongr
         _ = M + lam := by
             field_simp [hlam_pos.ne']
             linarith [hlam_sq]
   have h_upper_tail : ∀ t : ℝ, 0 ≤ t →
-      (P {ω | M + Real.sqrt (2 * Real.log n) + t ≤ Z ω}).toReal ≤ Real.exp (-t ^ 2 / 2) := by
+      (P {ω | M + sqrt (2 * log n) + t ≤ Z ω}).toReal ≤ exp (-t ^ 2 / 2) := by
     intro t ht
-    have hlog_nn : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast hn)
-    have hs_nn : 0 ≤ Real.sqrt (2 * Real.log n) + t := by positivity
-    have h_sub : {ω | M + Real.sqrt (2 * Real.log n) + t ≤ Z ω} ⊆
-        ⋃ k : Fin n, {ω | Real.sqrt (2 * Real.log n) + t ≤ X k ω - μ k} := by
+    have hlog_nn : 0 ≤ log n := log_nonneg (by exact_mod_cast hn)
+    have hs_nn : 0 ≤ sqrt (2 * log n) + t := by positivity
+    have h_sub : {ω | M + sqrt (2 * log n) + t ≤ Z ω} ⊆
+        ⋃ k : Fin n, {ω | sqrt (2 * log n) + t ≤ X k ω - μ k} := by
       intro ω hω
       obtain ⟨k₀, _, hk₀⟩ := Finset.exists_mem_eq_sup' hne (fun k => X k ω)
-      rw [Set.mem_iUnion]
+      rw [mem_iUnion]
       refine ⟨k₀, ?_⟩
       have hμ_le : μ k₀ ≤ M := Finset.le_sup' μ (Finset.mem_univ k₀)
       have hZ_eq : Z ω = X k₀ ω := hk₀
-      change Real.sqrt (2 * Real.log n) + t ≤ X k₀ ω - μ k₀
-      linarith [show M + Real.sqrt (2 * Real.log n) + t ≤ Z ω from hω]
-    have h_union : P {ω | M + Real.sqrt (2 * Real.log n) + t ≤ Z ω} ≤
-        ∑ k : Fin n, P {ω | Real.sqrt (2 * Real.log n) + t ≤ X k ω - μ k} :=
+      change sqrt (2 * log n) + t ≤ X k₀ ω - μ k₀
+      linarith [show M + sqrt (2 * log n) + t ≤ Z ω from hω]
+    have h_union : P {ω | M + sqrt (2 * log n) + t ≤ Z ω} ≤
+        ∑ k : Fin n, P {ω | sqrt (2 * log n) + t ≤ X k ω - μ k} :=
       (measure_mono h_sub).trans (measure_iUnion_fintype_le P _)
-    have h_sum_ne_top : (∑ k : Fin n, P {ω | Real.sqrt (2 * Real.log n) + t ≤ X k ω - μ k}) ≠ ⊤ :=
+    have h_sum_ne_top : (∑ k : Fin n, P {ω | sqrt (2 * log n) + t ≤ X k ω - μ k}) ≠ ⊤ :=
       ENNReal.sum_ne_top.mpr fun k _ => measure_ne_top P _
-    have h_toReal_le : (P {ω | M + Real.sqrt (2 * Real.log n) + t ≤ Z ω}).toReal ≤
-        ∑ k : Fin n, (P {ω | Real.sqrt (2 * Real.log n) + t ≤ X k ω - μ k}).toReal := by
+    have h_toReal_le : (P {ω | M + sqrt (2 * log n) + t ≤ Z ω}).toReal ≤
+        ∑ k : Fin n, (P {ω | sqrt (2 * log n) + t ≤ X k ω - μ k}).toReal := by
       rw [← ENNReal.toReal_sum fun k _ => measure_ne_top P _]
       exact ENNReal.toReal_mono h_sum_ne_top h_union
     have h_each : ∀ k : Fin n,
-        (P {ω | Real.sqrt (2 * Real.log n) + t ≤ X k ω - μ k}).toReal ≤
-          (n : ℝ)⁻¹ * Real.exp (-t ^ 2 / 2) := by
+        (P {ω | sqrt (2 * log n) + t ≤ X k ω - μ k}).toReal ≤
+          (n : ℝ)⁻¹ * exp (-t ^ 2 / 2) := by
       intro k
       have hch := (gaussian_hasSubgaussianMGF (hX_meas k) (hX_law k)).measure_ge_le hs_nn
       simp only [Measure.real, NNReal.coe_one, mul_one] at hch
       refine hch.trans ?_
-      have hsq : Real.sqrt (2 * Real.log n) ^ 2 = 2 * Real.log n :=
-        Real.sq_sqrt (by positivity)
-      have h_exp_bound : -(Real.sqrt (2 * Real.log n) + t) ^ 2 / 2 ≤ -Real.log n - t ^ 2 / 2 := by
-        have hcross : 0 ≤ Real.sqrt (2 * Real.log n) * t := mul_nonneg (Real.sqrt_nonneg _) ht
+      have hsq : sqrt (2 * log n) ^ 2 = 2 * log n :=
+        sq_sqrt (by positivity)
+      have h_exp_bound : -(sqrt (2 * log n) + t) ^ 2 / 2 ≤ -log n - t ^ 2 / 2 := by
+        have hcross : 0 ≤ sqrt (2 * log n) * t := mul_nonneg (sqrt_nonneg _) ht
         nlinarith [hsq]
-      calc Real.exp (-(Real.sqrt (2 * Real.log n) + t) ^ 2 / 2)
-        _ ≤ Real.exp (-Real.log n - t ^ 2 / 2) := Real.exp_le_exp.mpr h_exp_bound
-        _ = Real.exp (-Real.log n) * Real.exp (-t ^ 2 / 2) := by
-            rw [sub_eq_add_neg, Real.exp_add, neg_div]
-        _ = (n : ℝ)⁻¹ * Real.exp (-t ^ 2 / 2) := by
-            rw [Real.exp_neg, Real.exp_log (by exact_mod_cast hn)]
-    calc (P {ω | M + Real.sqrt (2 * Real.log n) + t ≤ Z ω}).toReal
-      _ ≤ ∑ k : Fin n, (P {ω | Real.sqrt (2 * Real.log n) + t ≤ X k ω - μ k}).toReal := h_toReal_le
-      _ ≤ ∑ _k : Fin n, (n : ℝ)⁻¹ * Real.exp (-t ^ 2 / 2) := Finset.sum_le_sum fun k _ => h_each k
-      _ = Real.exp (-t ^ 2 / 2) := by
+      calc exp (-(sqrt (2 * log n) + t) ^ 2 / 2)
+        _ ≤ exp (-log n - t ^ 2 / 2) := exp_le_exp.mpr h_exp_bound
+        _ = exp (-log n) * exp (-t ^ 2 / 2) := by
+            rw [sub_eq_add_neg, exp_add, neg_div]
+        _ = (n : ℝ)⁻¹ * exp (-t ^ 2 / 2) := by
+            rw [exp_neg, exp_log (by exact_mod_cast hn)]
+    calc (P {ω | M + sqrt (2 * log n) + t ≤ Z ω}).toReal
+      _ ≤ ∑ k : Fin n, (P {ω | sqrt (2 * log n) + t ≤ X k ω - μ k}).toReal := h_toReal_le
+      _ ≤ ∑ _k : Fin n, (n : ℝ)⁻¹ * exp (-t ^ 2 / 2) := Finset.sum_le_sum fun k _ => h_each k
+      _ = exp (-t ^ 2 / 2) := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
             mul_inv_cancel₀ (by exact_mod_cast hn.ne'), one_mul]
   have h_lower_tail : ∀ t : ℝ, 0 ≤ t →
-      (P {ω | Z ω ≤ M - t}).toReal ≤ Real.exp (-t ^ 2 / 2) := by
+      (P {ω | Z ω ≤ M - t}).toReal ≤ exp (-t ^ 2 / 2) := by
     intro t ht
     obtain ⟨k₀, _, hk₀⟩ := Finset.exists_mem_eq_sup' hne μ
     have h_sub : {ω | Z ω ≤ M - t} ⊆ {ω | t ≤ -(X k₀ ω - μ k₀)} := by
@@ -343,8 +343,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_347081.main := by
     omega
   let W : Ω → ℝ := fun ω => S.sup' hS_ne (fun k => X k ω)
   have hW_meas : Measurable W := measurable_sup' hS_ne fun k _ => hX_meas k
-  let a : ℝ := Real.sqrt (Real.log (n - 1 : ℝ) / 2)
-  have ha_nn : 0 ≤ a := Real.sqrt_nonneg _
+  let a : ℝ := sqrt (log (n - 1 : ℝ) / 2)
+  have ha_nn : 0 ≤ a := sqrt_nonneg _
   let E₁ : Set Ω := {ω | a - μₙ ≤ Y last ω}
   let E₂ : Set Ω := {ω | W ω ≤ a}
   have hE₁_meas : MeasurableSet E₁ := (hY_meas last) measurableSet_Ici
@@ -352,9 +352,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_347081.main := by
   have hpt_ind : ∀ ω, Z ω - Z₀ ω ≤ (E₁ ∪ E₂).indicator (fun _ => μₙ) ω := by
     intro ω
     by_cases hmem : ω ∈ E₁ ∪ E₂
-    · rw [Set.indicator_of_mem hmem]
+    · rw [indicator_of_mem hmem]
       exact hZ_diff_le ω
-    · rw [Set.indicator_of_notMem hmem]
+    · rw [indicator_of_notMem hmem]
       have h1 : Y last ω < a - μₙ := by
         by_contra hc
         exact hmem (Or.inl (not_lt.mp hc))
@@ -395,7 +395,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_347081.main := by
           exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨measure_ne_top P E₁, measure_ne_top P E₂⟩)
             (measure_union_le E₁ E₂)
       _ = μₙ * ((P E₁).toReal + (P E₂).toReal) := mul_comm _ _
-  have hE₁_bound : (P E₁).toReal ≤ Real.exp (-(a - μₙ) ^ 2 / 2) := by
+  have hE₁_bound : (P E₁).toReal ≤ exp (-(a - μₙ) ^ 2 / 2) := by
     have hch := (gaussian_hasSubgaussianMGF (hY_meas last) (hY_law last)).measure_ge_le
       (sub_nonneg.mpr hμₙ_le)
     simp only [Measure.real, NNReal.coe_one, mul_one, sub_zero] at hch
@@ -407,7 +407,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_347081.main := by
     rw [hE₂_eq, hX_indep.measure_inter_preimage_eq_mul S (fun _ _ => measurableSet_Iic),
       ENNReal.toReal_prod]
   have h_each_le : ∀ k ∈ S,
-      (P (X k ⁻¹' Set.Iic a)).toReal ≤ Real.exp (-(1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2)) := by
+      (P (X k ⁻¹' Set.Iic a)).toReal ≤ exp (-(1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2)) := by
     intro k hk
     have hk_ne : k ≠ last := (Finset.mem_erase.mp hk).1
     have hk_lt : k.val + 1 < n := (hk_lt_iff k).mpr hk_ne
@@ -423,39 +423,39 @@ theorem OMA.solution : type_of% @OMA.S_mo_347081.main := by
         rw [← ENNReal.toReal_add (measure_ne_top P _) (measure_ne_top P _), h_comp, ENNReal.toReal_one]
       linarith
     have h_tail := gaussian_tail_lower (hX_meas k) hXk_law ha_nn
-    have h1_sub : 1 - (P {ω | a < X k ω}).toReal ≤ 1 - (1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2) := by
+    have h1_sub : 1 - (P {ω | a < X k ω}).toReal ≤ 1 - (1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2) := by
       linarith
-    have h_exp : 1 - (1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2) ≤
-        Real.exp (-(1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2)) := by
-      linarith [Real.add_one_le_exp (-(1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2))]
+    have h_exp : 1 - (1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2) ≤
+        exp (-(1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2)) := by
+      linarith [add_one_le_exp (-(1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2))]
     linarith
-  have hE₂_bound : (P E₂).toReal ≤ Real.exp (-Real.sqrt (n - 1 : ℝ) / (3 * Real.exp 1)) := by
+  have hE₂_bound : (P E₂).toReal ≤ exp (-sqrt (n - 1 : ℝ) / (3 * exp 1)) := by
     have h_prod_le : (P E₂).toReal ≤
-        (Real.exp (-(1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2))) ^ (n - 1) := by
+        (exp (-(1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2))) ^ (n - 1) := by
       rw [hE₂_prod]
       calc ∏ k ∈ S, (P (X k ⁻¹' Set.Iic a)).toReal
-        _ ≤ ∏ _k ∈ S, Real.exp (-(1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2)) :=
+        _ ≤ ∏ _k ∈ S, exp (-(1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2)) :=
             Finset.prod_le_prod (fun k _ => ENNReal.toReal_nonneg) h_each_le
-        _ = (Real.exp (-(1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2))) ^ (n - 1) := by
+        _ = (exp (-(1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2))) ^ (n - 1) := by
             rw [Finset.prod_const, hS_card]
     refine h_prod_le.trans ?_
-    rw [← Real.exp_nat_mul, Real.exp_le_exp]
+    rw [← exp_nat_mul, exp_le_exp]
     have hm1 : (1 : ℝ) ≤ (n - 1 : ℝ) := by
       have : (2 : ℝ) ≤ n := by exact_mod_cast hn2
       linarith
-    have hlog_nn : 0 ≤ Real.log (n - 1 : ℝ) := Real.log_nonneg hm1
-    have ha_sq : a ^ 2 = Real.log (n - 1 : ℝ) / 2 := Real.sq_sqrt (by positivity)
-    have h_poly : (a + 1) ^ 2 / 2 ≤ Real.log (n - 1 : ℝ) / 2 + 1 := by
+    have hlog_nn : 0 ≤ log (n - 1 : ℝ) := log_nonneg hm1
+    have ha_sq : a ^ 2 = log (n - 1 : ℝ) / 2 := sq_sqrt (by positivity)
+    have h_poly : (a + 1) ^ 2 / 2 ≤ log (n - 1 : ℝ) / 2 + 1 := by
       have : 0 ≤ (a - 1) ^ 2 := sq_nonneg (a - 1)
       linarith [ha_sq]
-    have h_exp_lower : (Real.exp 1)⁻¹ * (Real.sqrt (n - 1 : ℝ))⁻¹ ≤ Real.exp (-(a + 1) ^ 2 / 2) := by
-      have h1 : Real.exp (-(Real.log (n - 1 : ℝ) / 2 + 1)) ≤ Real.exp (-(a + 1) ^ 2 / 2) :=
-        Real.exp_le_exp.mpr (by linarith)
-      have h_eq_sqrt : (Real.sqrt (n - 1 : ℝ))⁻¹ * (Real.exp 1)⁻¹ =
-          Real.exp (-(Real.log (n - 1 : ℝ) / 2 + 1)) := by
-        rw [neg_add, Real.exp_add, Real.exp_neg, Real.exp_neg]
+    have h_exp_lower : (exp 1)⁻¹ * (sqrt (n - 1 : ℝ))⁻¹ ≤ exp (-(a + 1) ^ 2 / 2) := by
+      have h1 : exp (-(log (n - 1 : ℝ) / 2 + 1)) ≤ exp (-(a + 1) ^ 2 / 2) :=
+        exp_le_exp.mpr (by linarith)
+      have h_eq_sqrt : (sqrt (n - 1 : ℝ))⁻¹ * (exp 1)⁻¹ =
+          exp (-(log (n - 1 : ℝ) / 2 + 1)) := by
+        rw [neg_add, exp_add, exp_neg, exp_neg]
         congr 2
-        rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos (by linarith)]
+        rw [sqrt_eq_rpow, rpow_def_of_pos (by linarith)]
         ring_nf
       rw [mul_comm, h_eq_sqrt]
       exact h1
@@ -463,26 +463,26 @@ theorem OMA.solution : type_of% @OMA.S_mo_347081.main := by
       have : 1 ≤ n := by omega
       simp [Nat.cast_sub this]
     rw [hm_sub]
-    have h_mul : Real.sqrt (n - 1 : ℝ) / (3 * Real.exp 1) ≤
-        (n - 1 : ℝ) * ((1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2)) := by
-      have hsq_pos : 0 < Real.sqrt (n - 1 : ℝ) := Real.sqrt_pos.mpr (by linarith)
-      have hexp_pos : 0 < Real.exp 1 := Real.exp_pos 1
-      calc Real.sqrt (n - 1 : ℝ) / (3 * Real.exp 1)
-        _ = (n - 1 : ℝ) * ((1 / 3 : ℝ) * ((Real.exp 1)⁻¹ * (Real.sqrt (n - 1 : ℝ))⁻¹)) := by
+    have h_mul : sqrt (n - 1 : ℝ) / (3 * exp 1) ≤
+        (n - 1 : ℝ) * ((1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2)) := by
+      have hsq_pos : 0 < sqrt (n - 1 : ℝ) := sqrt_pos.mpr (by linarith)
+      have hexp_pos : 0 < exp 1 := exp_pos 1
+      calc sqrt (n - 1 : ℝ) / (3 * exp 1)
+        _ = (n - 1 : ℝ) * ((1 / 3 : ℝ) * ((exp 1)⁻¹ * (sqrt (n - 1 : ℝ))⁻¹)) := by
             field_simp [hsq_pos.ne', hexp_pos.ne']
-            rw [Real.sq_sqrt (by linarith)]
-        _ ≤ (n - 1 : ℝ) * ((1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2)) := by
+            rw [sq_sqrt (by linarith)]
+        _ ≤ (n - 1 : ℝ) * ((1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2)) := by
             gcongr
-    have h_neg : (n - 1 : ℝ) * (-(1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2)) =
-        -((n - 1 : ℝ) * ((1 / 3 : ℝ) * Real.exp (-(a + 1) ^ 2 / 2))) := by ring
+    have h_neg : (n - 1 : ℝ) * (-(1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2)) =
+        -((n - 1 : ℝ) * ((1 / 3 : ℝ) * exp (-(a + 1) ^ 2 / 2))) := by ring
     rw [h_neg]
     conv_rhs => rw [neg_div]
     rw [neg_le_neg_iff]
     exact h_mul
   calc ∫ ω, Z ω ∂P - ∫ ω, Z₀ ω ∂P
     _ ≤ μₙ * ((P E₁).toReal + (P E₂).toReal) := h_gap_int_le
-    _ ≤ μₙ * (Real.exp (-(a - μₙ) ^ 2 / 2) + Real.exp (-Real.sqrt (n - 1 : ℝ) / (3 * Real.exp 1))) := by
+    _ ≤ μₙ * (exp (-(a - μₙ) ^ 2 / 2) + exp (-sqrt (n - 1 : ℝ) / (3 * exp 1))) := by
         gcongr
-    _ = μₙ * (Real.exp (-Real.sqrt (n - 1 : ℝ) / (3 * Real.exp 1)) +
-          Real.exp (-(Real.sqrt (Real.log (n - 1 : ℝ) / 2) - μₙ) ^ 2 / 2)) := by
+    _ = μₙ * (exp (-sqrt (n - 1 : ℝ) / (3 * exp 1)) +
+          exp (-(sqrt (log (n - 1 : ℝ) / 2) - μₙ) ^ 2 / 2)) := by
         rw [add_comm]

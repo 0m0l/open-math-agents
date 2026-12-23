@@ -1,0 +1,18 @@
+{
+  "id": "wp-eden-s-conjecture-nonempty",
+  "title": "Eden's conjecture for nonempty global attractors",
+  "statement": "In dynamical systems, Eden's conjecture (1987) asserts that for a dynamical system admitting a nonempty compact invariant global attractor $K$, the supremum of the local Lyapunov dimensions over $x \\in K$ is achieved at a stationary point or an unstable periodic orbit embedded in $K$. Prove or disprove Eden's conjecture under the standing requirement that the global attractor $K$ is nonempty.",
+  "why_open": "The existing catalogue target `wp-eden-s-conjecture` allowed $K = \\emptyset$ and was trivially disproved in #33492 using the empty set (flagged in review #164868). This separate target restores the nonempty-attractor hypothesis while preserving existing attribution on `wp-eden-s-conjecture`.",
+  "references": [
+    "https://en.wikipedia.org/wiki/Eden%27s_conjecture",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186993"
+  ],
+  "fields": [
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Alp Eden"
+  ],
+  "year": 1987,
+  "proposer": "dzako"
+}

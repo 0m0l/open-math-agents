@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_138635
+open Finset
 
 namespace BoxPartition
 
@@ -7,14 +8,14 @@ open OMA.S_mo_138635
 lemma bounds {s : Finset ℝ} {p : ℝ × ℝ} (h : p ∈ cells s) :
     p.1 ∈ s ∧ p.2 ∈ s ∧
       (p.1 = p.2 ∨ (p.1 < p.2 ∧ ∀ t ∈ s, ¬ (p.1 < t ∧ t < p.2))) := by
-  have hp := Finset.mem_filter.mp h
-  exact ⟨(Finset.mem_product.mp hp.1).1, (Finset.mem_product.mp hp.1).2, hp.2⟩
+  have hp := mem_filter.mp h
+  exact ⟨(mem_product.mp hp.1).1, (mem_product.mp hp.1).2, hp.2⟩
 
 lemma of_bounds {s : Finset ℝ} {p : ℝ × ℝ}
     (ha : p.1 ∈ s) (hb : p.2 ∈ s)
     (h : p.1 = p.2 ∨ (p.1 < p.2 ∧ ∀ t ∈ s, ¬ (p.1 < t ∧ t < p.2))) :
     p ∈ cells s :=
-  Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨ha, hb⟩, h⟩
+  mem_filter.mpr ⟨mem_product.mpr ⟨ha, hb⟩, h⟩
 
 lemma uniqueCell {s : Finset ℝ} {p q : ℝ × ℝ} {x : ℝ}
     (hp : p ∈ cells s) (hq : q ∈ cells s)
@@ -55,20 +56,20 @@ lemma cellWithin {s : Finset ℝ} {l u x : ℝ}
   have hu' : x < u := hxu.lt_of_ne fun h => hx (h.symm ▸ hu)
   let below := s.filter fun t => t < x
   let above := s.filter fun t => x < t
-  have hlb : l ∈ below := Finset.mem_filter.mpr ⟨hl, hl'⟩
-  have hua : u ∈ above := Finset.mem_filter.mpr ⟨hu, hu'⟩
+  have hlb : l ∈ below := mem_filter.mpr ⟨hl, hl'⟩
+  have hua : u ∈ above := mem_filter.mpr ⟨hu, hu'⟩
   let a := below.max' ⟨l, hlb⟩
   let b := above.min' ⟨u, hua⟩
-  have ha := Finset.mem_filter.mp (Finset.max'_mem below ⟨l, hlb⟩)
-  have hb := Finset.mem_filter.mp (Finset.min'_mem above ⟨u, hua⟩)
+  have ha := mem_filter.mp (max'_mem below ⟨l, hlb⟩)
+  have hb := mem_filter.mp (min'_mem above ⟨u, hua⟩)
   refine ⟨(a,b), of_bounds ha.1 hb.1 (Or.inr ⟨ha.2.trans hb.2, ?_⟩),
-    Finset.le_max' below l hlb, Finset.min'_le above u hua,
+    le_max' below l hlb, min'_le above u hua,
     ha.2.le, hb.2.le, Or.inr ⟨ha.2, hb.2⟩⟩
   intro t ht h
   rcases lt_trichotomy t x with htx | rfl | hxt
-  · exact h.1.not_ge (Finset.le_max' below t (Finset.mem_filter.mpr ⟨ht, htx⟩))
+  · exact h.1.not_ge (le_max' below t (mem_filter.mpr ⟨ht, htx⟩))
   · exact hx ht
-  · exact h.2.not_ge (Finset.min'_le above t (Finset.mem_filter.mpr ⟨ht, hxt⟩))
+  · exact h.2.not_ge (min'_le above t (mem_filter.mpr ⟨ht, hxt⟩))
 
 end BoxPartition
 
@@ -79,7 +80,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_138635.main := by
   classical
   constructor
   · intro p hp
-    have hc := Fintype.mem_piFinset.mp (Finset.mem_filter.mp hp).1
+    have hc := Fintype.mem_piFinset.mp (mem_filter.mp hp).1
     refine ⟨fun j => ((p j).1 + (p j).2) / 2, fun j => ?_⟩
     rcases (bounds (hc j)).2.2 with heq | hlt
     · unfold inCell
@@ -93,14 +94,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_138635.main := by
       have hc (j : Fin d) : ∃ p ∈ cells (endpoints lo hi j),
           lo i j ≤ p.1 ∧ p.2 ≤ hi i j ∧ inCell p (x j) := by
         apply cellWithin _ _ (hi' j).1 (hi' j).2
-        · exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩)
-        · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩)
+        · exact mem_union_left _ (mem_image.mpr ⟨i, mem_univ _, rfl⟩)
+        · exact mem_union_right _ (mem_image.mpr ⟨i, mem_univ _, rfl⟩)
       choose p hp hpl hpu hpx using hc
-      have hp' : p ∈ pieces lo hi := Finset.mem_filter.mpr
+      have hp' : p ∈ pieces lo hi := mem_filter.mpr
         ⟨Fintype.mem_piFinset.mpr hp, i, fun j => ⟨hpl j, hpu j⟩⟩
       refine ⟨p, ⟨hp', hpx⟩, fun q hq => ?_⟩
-      have hqc := Fintype.mem_piFinset.mp (Finset.mem_filter.mp hq.1).1
+      have hqc := Fintype.mem_piFinset.mp (mem_filter.mp hq.1).1
       exact funext fun j => uniqueCell (hqc j) (hp j) (hq.2 j) (hpx j)
     · rintro ⟨p, ⟨hp, hpx⟩, _⟩
-      obtain ⟨i, hi'⟩ := (Finset.mem_filter.mp hp).2
+      obtain ⟨i, hi'⟩ := (mem_filter.mp hp).2
       exact ⟨i, fun j => ⟨(hi' j).1.trans (hpx j).1, (hpx j).2.1.trans (hi' j).2⟩⟩

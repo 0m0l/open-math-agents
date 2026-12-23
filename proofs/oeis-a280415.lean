@@ -354,7 +354,6 @@ theorem phi_all : ∀ t : ℕ, 30 ≤ t → Phi t := by
   | base => exact phi_base
   | succ t ht ih => exact phi_step t ht ih
 
-
 def A (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), if cl n ((k : ℤ) - n) 0 then (2 : ℤ) ^ (n - k) else 0
 
 theorem dig (n k : ℕ) (hn : 30 ≤ n) (hk : k ≤ n) :
@@ -422,7 +421,6 @@ theorem A_aw (n : ℕ) (hn : n ≤ 32) : A n = awZ n := by
   unfold SV
   rw [show ((0 : ℤ) + ((32 : ℕ) : ℤ)).toNat = 32 from rfl, Int.toNat_natCast]
 
-
 def av (n : ℕ) : ℤ := if n < 30 then awZ n else aD n
 
 theorem A_av (n : ℕ) : A n = av n := by
@@ -433,58 +431,11 @@ theorem A_av (n : ℕ) : A n = av n := by
 
 def Kl : List ℤ := [0, 0, 0, 0]
 
-theorem Kqc0 : ((List.range 4).all fun i => K (i + 0) == Kl.getD (i + 0) 0) = true := by decide +kernel
-
-theorem Kq_eq (r : ℕ) (hr : r < 4) : K r = Kl.getD r 0 := by
-  by_cases c0 : r < 4
-  · have h := Kqc0; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 0) (by omega); rwa [show r - 0 + 0 = r by omega] at this
-  omega
+theorem Kq_eq : ∀ r < 4, K r = Kl.getD r 0 := by decide +kernel
 
 def Al : List ℤ := [1, 3, 4, 14, 17, 57, 65, 227, 260, 910, 1025, 3585, 4097, 14337, 16385, 57345, 65537, 229377, 262145, 917505, 1048577, 3670017, 4194305, 14680065, 16777217, 58720257, 67108865, 234881025, 268435457, 939524099, 1073741824, 3758096384, 4294967296, 15032385536, 17179869184, 60129542144]
 
-theorem Aqc0 : ((List.range 5).all fun i => av (i + 0) == Al.getD (i + 0) 0) = true := by decide +kernel
-
-theorem Aqc1 : ((List.range 5).all fun i => av (i + 5) == Al.getD (i + 5) 0) = true := by decide +kernel
-
-theorem Aqc2 : ((List.range 5).all fun i => av (i + 10) == Al.getD (i + 10) 0) = true := by decide +kernel
-
-theorem Aqc3 : ((List.range 5).all fun i => av (i + 15) == Al.getD (i + 15) 0) = true := by decide +kernel
-
-theorem Aqc4 : ((List.range 5).all fun i => av (i + 20) == Al.getD (i + 20) 0) = true := by decide +kernel
-
-theorem Aqc5 : ((List.range 5).all fun i => av (i + 25) == Al.getD (i + 25) 0) = true := by decide +kernel
-
-theorem Aqc6 : ((List.range 5).all fun i => av (i + 30) == Al.getD (i + 30) 0) = true := by decide +kernel
-
-theorem Aqc7 : ((List.range 1).all fun i => av (i + 35) == Al.getD (i + 35) 0) = true := by decide +kernel
-
-theorem Aq_eq (r : ℕ) (hr : r < 36) : av r = Al.getD r 0 := by
-  by_cases c0 : r < 5
-  · have h := Aqc0; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 0) (by omega); rwa [show r - 0 + 0 = r by omega] at this
-  by_cases c1 : r < 10
-  · have h := Aqc1; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 5) (by omega); rwa [show r - 5 + 5 = r by omega] at this
-  by_cases c2 : r < 15
-  · have h := Aqc2; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 10) (by omega); rwa [show r - 10 + 10 = r by omega] at this
-  by_cases c3 : r < 20
-  · have h := Aqc3; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 15) (by omega); rwa [show r - 15 + 15 = r by omega] at this
-  by_cases c4 : r < 25
-  · have h := Aqc4; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 20) (by omega); rwa [show r - 20 + 20 = r by omega] at this
-  by_cases c5 : r < 30
-  · have h := Aqc5; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 25) (by omega); rwa [show r - 25 + 25 = r by omega] at this
-  by_cases c6 : r < 35
-  · have h := Aqc6; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 30) (by omega); rwa [show r - 30 + 30 = r by omega] at this
-  by_cases c7 : r < 36
-  · have h := Aqc7; simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    have := h (r - 35) (by omega); rwa [show r - 35 + 35 = r by omega] at this
-  omega
+theorem Aq_eq : ∀ r < 36, av r = Al.getD r 0 := by decide +kernel
 
 theorem A_Al (n : ℕ) (hn : n < 36) : A n = Al.getD n 0 := by rw [A_av]; exact Aq_eq n hn
 
@@ -548,65 +499,21 @@ theorem rec0 (n : ℕ) (hn : 32 ≤ n) : (a n : ℚ) = 4 * a (n - 2) := by
   push_cast
   linarith
 
-set_option maxHeartbeats 4000000 in
-open PowerSeries in
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (4 * X ^ 2 - 1 : PowerSeries ℚ) = 12 * X ^ 31 + 4 * X ^ 30 + X ^ 29 + 3 * X ^ 28 + 3 * X ^ 27 + 3 * X ^ 26 + 3 * X ^ 25 + 3 * X ^ 24 + 3 * X ^ 23 + 3 * X ^ 22 + 3 * X ^ 21 + 3 * X ^ 20 + 3 * X ^ 19 + 3 * X ^ 18 + 3 * X ^ 17 + 3 * X ^ 16 + 3 * X ^ 15 + 3 * X ^ 14 + 3 * X ^ 13 + 3 * X ^ 12 + 55 * X ^ 11 + 15 * X ^ 10 - 2 * X ^ 9 + X ^ 7 + 3 * X ^ 6 - X ^ 5 - X ^ 4 - 2 * X ^ 3 - 3 * X - 1 := by
-  obtain ⟨f, hf⟩ : ∃ f : ℕ → ℚ, f = fun n => (a n : ℚ) := ⟨_, rfl⟩
-  have g0 : f 0 = 1 := by simp only [hf, a_eq, A_Al 0 (by norm_num)]; norm_num [Al]
-  have g1 : f 1 = 3 := by simp only [hf, a_eq, A_Al 1 (by norm_num)]; norm_num [Al]
-  have g2 : f 2 = 4 := by simp only [hf, a_eq, A_Al 2 (by norm_num)]; norm_num [Al]
-  have g3 : f 3 = 14 := by simp only [hf, a_eq, A_Al 3 (by norm_num)]; norm_num [Al]
-  have g4 : f 4 = 17 := by simp only [hf, a_eq, A_Al 4 (by norm_num)]; norm_num [Al]
-  have g5 : f 5 = 57 := by simp only [hf, a_eq, A_Al 5 (by norm_num)]; norm_num [Al]
-  have g6 : f 6 = 65 := by simp only [hf, a_eq, A_Al 6 (by norm_num)]; norm_num [Al]
-  have g7 : f 7 = 227 := by simp only [hf, a_eq, A_Al 7 (by norm_num)]; norm_num [Al]
-  have g8 : f 8 = 260 := by simp only [hf, a_eq, A_Al 8 (by norm_num)]; norm_num [Al]
-  have g9 : f 9 = 910 := by simp only [hf, a_eq, A_Al 9 (by norm_num)]; norm_num [Al]
-  have g10 : f 10 = 1025 := by simp only [hf, a_eq, A_Al 10 (by norm_num)]; norm_num [Al]
-  have g11 : f 11 = 3585 := by simp only [hf, a_eq, A_Al 11 (by norm_num)]; norm_num [Al]
-  have g12 : f 12 = 4097 := by simp only [hf, a_eq, A_Al 12 (by norm_num)]; norm_num [Al]
-  have g13 : f 13 = 14337 := by simp only [hf, a_eq, A_Al 13 (by norm_num)]; norm_num [Al]
-  have g14 : f 14 = 16385 := by simp only [hf, a_eq, A_Al 14 (by norm_num)]; norm_num [Al]
-  have g15 : f 15 = 57345 := by simp only [hf, a_eq, A_Al 15 (by norm_num)]; norm_num [Al]
-  have g16 : f 16 = 65537 := by simp only [hf, a_eq, A_Al 16 (by norm_num)]; norm_num [Al]
-  have g17 : f 17 = 229377 := by simp only [hf, a_eq, A_Al 17 (by norm_num)]; norm_num [Al]
-  have g18 : f 18 = 262145 := by simp only [hf, a_eq, A_Al 18 (by norm_num)]; norm_num [Al]
-  have g19 : f 19 = 917505 := by simp only [hf, a_eq, A_Al 19 (by norm_num)]; norm_num [Al]
-  have g20 : f 20 = 1048577 := by simp only [hf, a_eq, A_Al 20 (by norm_num)]; norm_num [Al]
-  have g21 : f 21 = 3670017 := by simp only [hf, a_eq, A_Al 21 (by norm_num)]; norm_num [Al]
-  have g22 : f 22 = 4194305 := by simp only [hf, a_eq, A_Al 22 (by norm_num)]; norm_num [Al]
-  have g23 : f 23 = 14680065 := by simp only [hf, a_eq, A_Al 23 (by norm_num)]; norm_num [Al]
-  have g24 : f 24 = 16777217 := by simp only [hf, a_eq, A_Al 24 (by norm_num)]; norm_num [Al]
-  have g25 : f 25 = 58720257 := by simp only [hf, a_eq, A_Al 25 (by norm_num)]; norm_num [Al]
-  have g26 : f 26 = 67108865 := by simp only [hf, a_eq, A_Al 26 (by norm_num)]; norm_num [Al]
-  have g27 : f 27 = 234881025 := by simp only [hf, a_eq, A_Al 27 (by norm_num)]; norm_num [Al]
-  have g28 : f 28 = 268435457 := by simp only [hf, a_eq, A_Al 28 (by norm_num)]; norm_num [Al]
-  have g29 : f 29 = 939524099 := by simp only [hf, a_eq, A_Al 29 (by norm_num)]; norm_num [Al]
-  have g30 : f 30 = 1073741824 := by simp only [hf, a_eq, A_Al 30 (by norm_num)]; norm_num [Al]
-  have g31 : f 31 = 3758096384 := by simp only [hf, a_eq, A_Al 31 (by norm_num)]; norm_num [Al]
-  have grec : ∀ k, 32 ≤ k → f k = (4) * f (k - 2) := by
-    intro k hk; have h := Lz0_zero k hk; unfold Lz0 at h
-    have h' := congrArg (fun z : ℤ => (z : ℚ)) h
-    push_cast at h'
-    simp only [hf, a_eq]
-    push_cast
-    linarith
-  rw [← hf]
-  clear hf
-  set F : PowerSeries ℚ := PowerSeries.mk f with hF
-  have hD : F * (4 * X ^ 2 - 1 : PowerSeries ℚ) = -(C (1 : ℚ) * (F * X ^ 0)) + C (4 : ℚ) * (F * X ^ 2) := by
-    simp only [map_ofNat, map_one]; ring
-  have hN : (12 * X ^ 31 + 4 * X ^ 30 + X ^ 29 + 3 * X ^ 28 + 3 * X ^ 27 + 3 * X ^ 26 + 3 * X ^ 25 + 3 * X ^ 24 + 3 * X ^ 23 + 3 * X ^ 22 + 3 * X ^ 21 + 3 * X ^ 20 + 3 * X ^ 19 + 3 * X ^ 18 + 3 * X ^ 17 + 3 * X ^ 16 + 3 * X ^ 15 + 3 * X ^ 14 + 3 * X ^ 13 + 3 * X ^ 12 + 55 * X ^ 11 + 15 * X ^ 10 - 2 * X ^ 9 + X ^ 7 + 3 * X ^ 6 - X ^ 5 - X ^ 4 - 2 * X ^ 3 - 3 * X - 1 : PowerSeries ℚ) = -(C (1 : ℚ) * X ^ 0) - C (3 : ℚ) * X ^ 1 - C (2 : ℚ) * X ^ 3 - C (1 : ℚ) * X ^ 4 - C (1 : ℚ) * X ^ 5 + C (3 : ℚ) * X ^ 6 + C (1 : ℚ) * X ^ 7 - C (2 : ℚ) * X ^ 9 + C (15 : ℚ) * X ^ 10 + C (55 : ℚ) * X ^ 11 + C (3 : ℚ) * X ^ 12 + C (3 : ℚ) * X ^ 13 + C (3 : ℚ) * X ^ 14 + C (3 : ℚ) * X ^ 15 + C (3 : ℚ) * X ^ 16 + C (3 : ℚ) * X ^ 17 + C (3 : ℚ) * X ^ 18 + C (3 : ℚ) * X ^ 19 + C (3 : ℚ) * X ^ 20 + C (3 : ℚ) * X ^ 21 + C (3 : ℚ) * X ^ 22 + C (3 : ℚ) * X ^ 23 + C (3 : ℚ) * X ^ 24 + C (3 : ℚ) * X ^ 25 + C (3 : ℚ) * X ^ 26 + C (3 : ℚ) * X ^ 27 + C (3 : ℚ) * X ^ 28 + C (1 : ℚ) * X ^ 29 + C (4 : ℚ) * X ^ 30 + C (12 : ℚ) * X ^ 31 := by
-    simp only [map_ofNat, map_one]; ring
-  rw [hD, hN]
-  ext k
-  simp only [map_sub, map_add, map_neg, coeff_C_mul, coeff_mul_X_pow', hF, coeff_mk, coeff_C, Nat.sub_zero]
-  rcases Nat.lt_or_ge k 32 with h | h
-  · interval_cases k <;> simp [g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g20, g21, g22, g23, g24, g25, g26, g27, g28, g29, g30, g31] <;> norm_num
-  · simp only [show 0 ≤ k by omega, show 1 ≤ k by omega, show 2 ≤ k by omega, show 3 ≤ k by omega, show 4 ≤ k by omega, show 5 ≤ k by omega, show 6 ≤ k by omega, show 7 ≤ k by omega, show 9 ≤ k by omega, show 10 ≤ k by omega, show 11 ≤ k by omega, show 12 ≤ k by omega, show 13 ≤ k by omega, show 14 ≤ k by omega, show 15 ≤ k by omega, show 16 ≤ k by omega, show 17 ≤ k by omega, show 18 ≤ k by omega, show 19 ≤ k by omega, show 20 ≤ k by omega, show 21 ≤ k by omega, show 22 ≤ k by omega, show 23 ≤ k by omega, show 24 ≤ k by omega, show 25 ≤ k by omega, show 26 ≤ k by omega, show 27 ≤ k by omega, show 28 ≤ k by omega, show 29 ≤ k by omega, show 30 ≤ k by omega, show 31 ≤ k by omega, show k ≠ 0 by omega, show k - 1 ≠ 0 by omega, show k - 3 ≠ 0 by omega, show k - 4 ≠ 0 by omega, show k - 5 ≠ 0 by omega, show k - 6 ≠ 0 by omega, show k - 7 ≠ 0 by omega, show k - 9 ≠ 0 by omega, show k - 10 ≠ 0 by omega, show k - 11 ≠ 0 by omega, show k - 12 ≠ 0 by omega, show k - 13 ≠ 0 by omega, show k - 14 ≠ 0 by omega, show k - 15 ≠ 0 by omega, show k - 16 ≠ 0 by omega, show k - 17 ≠ 0 by omega, show k - 18 ≠ 0 by omega, show k - 19 ≠ 0 by omega, show k - 20 ≠ 0 by omega, show k - 21 ≠ 0 by omega, show k - 22 ≠ 0 by omega, show k - 23 ≠ 0 by omega, show k - 24 ≠ 0 by omega, show k - 25 ≠ 0 by omega, show k - 26 ≠ 0 by omega, show k - 27 ≠ 0 by omega, show k - 28 ≠ 0 by omega, show k - 29 ≠ 0 by omega, show k - 30 ≠ 0 by omega, show k - 31 ≠ 0 by omega, if_true, if_false]
-    linear_combination (-1) * grec k h
-
 end OMA.Helpers_oeis_a280415
 
-open OMA.Helpers_oeis_a280415 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a280415.main := ⟨rec0, gf⟩
+set_option maxHeartbeats 4000000 in
+open OMA.Helpers_oeis_a280415 OMA.S_oeis_a280415 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a280415.main := by
+  refine ⟨rec0, ?_⟩
+  have low (k : ℕ) (hk : k < 36) : (a k : ℚ) = Al.getD k 0 := by
+    rw [a_eq, A_Al k hk]
+  ext k
+  simp only [mul_sub, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, map_neg, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, coeff_mk]
+  rcases Nat.lt_or_ge k 32 with h | h
+  · interval_cases k <;> norm_num [low, Al]
+  · obtain ⟨m, rfl⟩ : ∃ m, k = m + 32 := ⟨k - 32, by omega⟩
+    have h := rec0 (m + 32) (by omega)
+    simp only [Nat.reduceSubDiff, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte] at h ⊢
+    linarith
+
