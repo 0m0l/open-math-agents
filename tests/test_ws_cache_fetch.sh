@@ -14,7 +14,8 @@
 # Run: bash tests/test_ws_cache_fetch.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+T=$(mktemp -d) || exit 1
+trap 'rm -rf "$T"' EXIT
 FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 REAL=$(command -v git)
@@ -135,16 +136,28 @@ PREP='for i in $(seq 31); do : > "$T/ws/.git/objects/pack/x$i.pack"; done' run
 # 6. the workflow: the cache step runs the tool within its 17 minutes; the cache save skips a clone kept stale; the
 #    clone step clones only when the cache step's ok is not 1
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$T" <<'PY' || fail "6: batch-pr.yml"
-import sys, yaml
-steps = {s.get("name"): s for s in yaml.safe_load(open(sys.argv[1]))["jobs"]["batch"]["steps"]}
+import re, sys
+text = open(sys.argv[1]).read().split("  batch:\n", 1)[1].split("  setup_retry:\n", 1)[0]
+# Inspect only this workflow's fixed indentation, as test_batch_setup.sh does; no YAML dependency.
+steps = {}
+for block in re.split(r"^      - ", text, flags=re.M)[1:]:
+    if block.startswith("name: "):
+        name, _, rest = block.partition("\n")
+        steps[name[6:]] = rest
 reuse, clone = steps["Main's clone from the cache"], steps["Main with history, for the checks and the batch commit"]
 names = list(steps)
 assert names.index("Main's clone from the cache") + 1 == names.index("Main with history, for the checks and the batch commit"), names
-assert reuse["id"] == "ws_reuse" and reuse["continue-on-error"] is True and reuse["timeout-minutes"] == 17, reuse
-assert reuse["env"]["URL"] == "https://github.com/${{ github.repository }}" and reuse["run"].strip() == "bash tools/ws_cache_fetch.sh", reuse
-assert clone["env"] == {"REUSED": "${{ steps.ws_reuse.outputs.ok }}", "SHARD": "${{ matrix.shard }}", "STEP": "${{ vars.BATCH_STAGGER_SECONDS || '60' }}"} and 'if [[ $REUSED != 1 ]]' in clone["run"], clone
-assert "steps.ws_reuse.outputs.stale != '1'" in steps["Room for main's cached clone"]["if"], steps["Room for main's cached clone"]["if"]
-open(f"{sys.argv[2]}/clone.sh", "w").write(clone["run"].replace("${{ github.repository }}", "o/r"))
+for line in ("id: ws_reuse", "continue-on-error: true", "timeout-minutes: 17", "URL: https://github.com/${{ github.repository }}", "run: bash tools/ws_cache_fetch.sh"):
+    assert line in reuse, reuse
+assert "REUSED: ${{ steps.mirror.outputs.ok || steps.mirror_cache_use.outputs.ws_ok || steps.ws_reuse.outputs.ok }}" in clone
+for line in ("SHARD: ${{ matrix.shard }}", "STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}"):
+    assert "          " + line + "\n" in clone, line
+assert 'if [[ $REUSED != 1 ]]' in clone
+assert "steps.ws_reuse.outputs.stale != '1'" in steps["Room for main's cached clone"]
+assert "steps.mirror_cache_use.outputs.stale != '1'" in steps["Room for main's cached clone"]
+run = clone.split("        run: |\n", 1)[1]
+run = "\n".join(line[10:] for line in run.splitlines() if line.startswith("          "))
+open(f"{sys.argv[2]}/clone.sh", "w").write(run.replace("${{ github.repository }}", "o/r"))
 PY
 # (the tool's budget and its reads fit the step's 17 minutes: 90 + 150 s of reads before the fetches, each cut off with
 #  10 s more to die; the fetches within 540 s, no try starting with under 30 s left and none cut off past the budget's
