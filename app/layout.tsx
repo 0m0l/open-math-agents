@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { preload } from "react-dom";
 import Link from "@/components/Link";
 import Nav from "@/components/Nav";
+import { THEME_SCRIPT } from "@/lib/theme";
 // Newsreader, Inter and JetBrains Mono, self-hosted from app/fonts (the files next/font/google downloaded, same
 // @font-face rules, --font-serif/--font-sans/--font-mono set on :root), plus a 2 KB file per family for ő/ű: with
 // next/font every page fetched Inter's 85 KB latin-ext file for the "ő" of "Erdős" in the footer.
@@ -36,7 +37,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   for (const href of [serifLatin, sansLatin, monoLatin]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
-    <html lang="en">
+    // data-theme and data-in are set by scripts before React starts: differences React must leave alone.
+    <html lang="en" suppressHydrationWarning>
+      {/* Before the first paint, so a dark page never flashes white. The same text for everyone: pages stay cacheable. */}
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body>
         <a href="#main" className="skip">Skip to content</a>
         <header className="top">

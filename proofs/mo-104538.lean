@@ -1,32 +1,35 @@
 import OMAStatements.S_mo_104538
+import Mathlib
 
+/-- Direct cone algebra: D - (1/h)E = (1 - k/h)D + (1/h)A is nef plus ample; the equivalence rescales by 1/k resp. 1/ε; pullback is linear and preserves the three cones. -/
 theorem OMA.solution : type_of% @OMA.S_mo_104538.main := by
-  intro V W _ _ _ _ NefV AmpleV EffV NefW AmpleW EffW
-    nef_smul ample_smul nef_add_ample _ _ pull pull_nef pull_ample pull_eff
-  have ample_sub (D A E : V) (k h : ℚ)
-      (hD : D ∈ NefV) (hA : A ∈ AmpleV) (hk : 0 < k) (hkh : k < h)
-      (heq : k • D = A + E) : D - (1 / h) • E ∈ AmpleV := by
-    have hh : 0 < h := lt_trans hk hkh
-    have hs : h • D = (h - k) • D + (A + E) := by
-      rw [← heq, ← add_smul, sub_add_cancel]
-    have hm : h • D - E ∈ AmpleV := by
-      rw [hs, ← add_assoc, add_sub_cancel_right]
-      exact nef_add_ample _ _ (nef_smul _ _ (sub_nonneg.mpr hkh.le) hD) hA
-    have he : (1 / h : ℚ) • (h • D - E) = D - (1 / h) • E := by
-      rw [smul_sub, smul_smul, one_div, inv_mul_cancel₀ hh.ne', one_smul]
-    rw [← he]
-    exact ample_smul _ _ (one_div_pos.mpr hh) hm
-  refine ⟨?_, ample_sub, ?_⟩
+  intro V W _ _ _ _ NefV AmpleV EffV NefW AmpleW EffW hNs hAs hNA hAWs hEWs pull hpN hpA hpE
+  have key : ∀ (D A E : V) (k h : ℚ), D ∈ NefV → A ∈ AmpleV → 0 < k → k < h →
+      k • D = A + E → D - (1 / h) • E ∈ AmpleV := by
+    intro D A E k h hD hA hk hkh heq
+    have hh : 0 < h := hk.trans hkh
+    have hE : E = k • D - A := by rw [heq]; abel
+    have h3 : D - (1 / h) • E = (1 - k / h) • D + (1 / h) • A := by
+      rw [hE, smul_sub, sub_smul, smul_smul, one_smul]
+      have h4 : (1 / h) * k = k / h := by ring
+      rw [h4]; abel
+    rw [h3]
+    exact hNA _ _ (hNs _ _ (by rw [sub_nonneg, div_le_one hh]; exact hkh.le) hD)
+      (hAs _ _ (by positivity) hA)
+  refine ⟨?_, key, ?_⟩
   · intro D hD
     constructor
     · rintro ⟨k, A, E, hk, hA, hE, heq⟩
-      have hkh : k < k + 1 := lt_add_of_pos_right k zero_lt_one
-      exact ⟨1 / (k + 1), E, one_div_pos.mpr (lt_trans hk hkh), hE,
-        ample_sub D A E k (k + 1) hD hA hk hkh heq⟩
+      refine ⟨1 / k, E, by positivity, hE, ?_⟩
+      have h3 : D - (1 / k) • E = (1 / k) • A := by
+        have h4 : D = (1 / k) • (k • D) := by
+          rw [smul_smul, one_div, inv_mul_cancel₀ hk.ne', one_smul]
+        rw [heq, smul_add] at h4
+        rw [sub_eq_iff_eq_add]; exact h4
+      rw [h3]; exact hAs _ _ (by positivity) hA
     · rintro ⟨ε, E, hε, hE, hA⟩
-      refine ⟨ε⁻¹, ε⁻¹ • (D - ε • E), E, inv_pos.mpr hε,
-        ample_smul _ _ (inv_pos.mpr hε) hA, hE, ?_⟩
-      rw [smul_sub, smul_smul, inv_mul_cancel₀ hε.ne', one_smul, sub_add_cancel]
+      refine ⟨1 / ε, (1 / ε) • (D - ε • E), E, by positivity, hAs _ _ (by positivity) hA, hE, ?_⟩
+      rw [smul_sub, smul_smul, one_div, inv_mul_cancel₀ hε.ne', one_smul]; abel
   · rintro D hD ⟨k, A, E, hk, hA, hE, heq⟩
-    refine ⟨pull_nef D hD, k, pull A, pull E, hk, pull_ample A hA, pull_eff E hE, ?_⟩
-    simpa only [map_smul, map_add] using congrArg (fun x : V => pull x) heq
+    refine ⟨hpN D hD, k, pull A, pull E, hk, hpA A hA, hpE E hE, ?_⟩
+    rw [← map_smul, heq, map_add]

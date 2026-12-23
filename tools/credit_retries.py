@@ -76,7 +76,12 @@ def pending(root):
 def without_held(root, waiting):
     """waiting less the pull requests listed in .github/merger-credit-hold (one number a line): not sent now, and
     still in the list and in every checkpoint, since `snapshot` does not call this."""
-    held = {line.strip() for line in records(root / "base/.github/merger-credit-hold")}
+    # Unlike the append-only journals, this checked-in list can end without a newline.
+    try:
+        with (root / "base/.github/merger-credit-hold").open("rb") as stream:
+            held = {line.strip() for line in stream}
+    except FileNotFoundError:
+        return waiting
     return {record: tries for record, tries in waiting.items() if record.split(b" ")[0] not in held}
 
 

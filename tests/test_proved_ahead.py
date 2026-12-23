@@ -19,7 +19,10 @@ class ProvedAheadTest(unittest.TestCase):
             rows.flush()
             done = subprocess.run([sys.executable, "-I", str(REPO / "tools/proved_ahead.py"), str(twins), rows.name],
                                   input="".join(p + "\0" for p in proved).encode(), capture_output=True)
-        return done.returncode, dict(line.split("\t") for line in done.stdout.decode().splitlines())
+        lines = done.stdout.decode().splitlines()
+        answers = dict(line.split("\t") for line in lines)
+        self.assertEqual(len(answers), len(lines), "duplicate answer for a request")
+        return done.returncode, answers
 
     def test_same_paths_as_the_lint(self):
         a, b = TWINS[0]
@@ -50,10 +53,20 @@ class ProvedAheadTest(unittest.TestCase):
         self.assertEqual(self.ask(two, ["proofs/x.lean"]), (0, {"1": "x", "2": "x"}))   # (2: for x, not for the step sent back)
         self.assertEqual(self.ask(two, ["proofs/z.lean"]), (0, {"2": "x.R1.H1"}))
 
+    def test_nearest_reason_follows_the_request_id(self):
+        # The merger routes each answer by its spool key.
+        rows = [("1700.8.43", "proofs/x.R1.H1.R2.H2.lean", "new", "8"),
+                ("1701.9.48", "reductions/x.R1.lean", "new", "9")]
+        self.assertEqual(self.ask(rows, ["proofs/x.lean", "proofs/x.R1.H1.lean"]),
+                         (0, {"1700.8.43": "x.R1.H1", "1701.9.48": "x"}))
+
     def test_no_answer(self):
         row = [("1", "proofs/x.R1.H1.lean", "new")]
         for proved, twins in (([], REPO / "data/twins.json"), (["fatal"], REPO / "data/twins.json"), (["proofs/z.lean"], "/nonexistent")):
             self.assertNotEqual(self.ask(row, proved, twins)[0], 0)
+        rc, answers = self.ask(row, ["proofs/x.lean", "fatal"])
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(answers, {})
         self.assertNotEqual(self.ask([("1", "proofs/x.lean")], ["proofs/z.lean"])[0], 0)   # (a field is missing)
         self.assertNotEqual(self.ask([("1", "proofs/x.lean", "new", "")], ["proofs/z.lean"])[0], 0)
 

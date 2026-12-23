@@ -170,7 +170,7 @@ export default function ProfileCharts({ s, handle, own }: { s: ProfileStats; han
       )}
       {s.heat.total > 0 && (
         <figure className="pchart">
-          <figcaption><h3 className="ph">{own ? "When you work" : "When they work"}</h3><p className="sub">Available desk events by {s.heat.mode === "date" ? "day" : "day of the week"} and hour of the day, UTC; darker is busier. {n(s.heat.total)} events, busiest hour {String(peakHour).padStart(2, "0")}:00 UTC.</p></figcaption>
+          <figcaption><h3 className="ph">{own ? "When you work" : "When they work"}</h3><p className="sub">Available desk events by {s.heat.mode === "date" ? "day" : "day of the week"} and hour of the day, UTC; <span className="light-only">darker</span><span className="dark-only">brighter</span> is busier. {n(s.heat.total)} events, busiest hour {String(peakHour).padStart(2, "0")}:00 UTC.</p></figcaption>
           <Both lg={<HeatSvg h={s.heat} W={1060} small={false} />} sm={<HeatSvg h={s.heat} W={340} small />} />
           <div className="heatkey" aria-hidden="true"><span>Fewer</span>{[0.14, 0.35, 0.57, 0.78, 1].map((o) => <i key={o} style={{ opacity: o }} />)}<span>More</span></div>
         </figure>

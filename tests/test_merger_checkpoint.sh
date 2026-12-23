@@ -53,6 +53,7 @@ ls() {
   command ls "$@"
 }
 printf '{"7": {"t": "2026-12-22T00:00:00Z"}}' > "$ROOT/review_vote_state.json"
+printf '{"8": {"t": "2026-12-22T00:01:00Z", "a": 1}}' > "$ROOT/proposal_vote_state.json"
 state_save
 unset -f ls
 unset GITHUB_WORKSPACE
@@ -66,6 +67,7 @@ timeout() {
 sleep() { :; }
 state_load
 cmp "$tmp/first/review_vote_state.json" "$ROOT/review_vote_state.json"   # which review reports were read
+cmp "$tmp/first/proposal_vote_state.json" "$ROOT/proposal_vote_state.json"
 cmp "$tmp/first/queue.tsv" "$ROOT/queue.tsv"
 cmp "$tmp/first/review-rows/.credit/99.1" "$ORDER_ROWS/.credit/99.1"
 for i in {1..12}; do printf '%040d\treductions/p%d.R1.lean\n' "$i" "$i"; done > "$tmp/expected"
@@ -109,6 +111,7 @@ legacy_tree=$(git -C "$tmp/remote" ls-tree "$saved" -- done.list queue.tsv saved
 legacy=$(git -C "$tmp/remote" -c user.name=test -c user.email=test@localhost commit-tree "$legacy_tree" -m legacy)
 git -C "$tmp/remote" update-ref refs/heads/merger-state "$legacy" "$saved"
 state_load
+test ! -e "$ROOT/proposal_vote_state.json"; test ! -e "$ROOT/review_vote_state.json"
 cmp "$tmp/first/queue.tsv" "$ROOT/queue.tsv"; test -f "$ROOT/done/pr.101.head"
 test ! -s "$ROOT/publications.tsv"
 test ! -s "$CREDIT_RETRY_FILE"; test ! -e "$ROOT/writer-receipt.cursor"

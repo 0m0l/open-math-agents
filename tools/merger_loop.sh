@@ -202,6 +202,7 @@ if (( END > JOB_END )); then END=$JOB_END; fi
 echo "merger: job deadline $(date -u -d "@$END" +%FT%TZ)"
 touch "$ROOT/queue.tsv"
 SLOTS=${SLOTS:-16}; declare -A SPID; LAST_REFRESH=0; LAST_OLD=0; OLDJOBS=1; LAST_CREDIT=0; REQ_SHA=""; CPID=""
+# (merger_workers.sh is read here only: a running merger takes a change to it when this script changes too, 23 Dec)
 source "$ROOT/base/tools/merger_workers.sh" || exit 1
 source "$ROOT/base/tools/merger_handoff.sh" || exit 1
 source "$ROOT/base/tools/merger_step_read.sh" || exit 1
@@ -658,18 +659,17 @@ for line in sys.stdin.buffer:
   if [[ -f "$ROOT/writer-selection.json" ]]; then
     cp "$ROOT/writer-selection.json" "$D/writer-selection.json" || return 1
   else : > "$D/writer-selection.json" || return 1; fi
-  # Which review reports tools/review_vote.py has read (REVIEW_VOTE_STATE): without it a new merger read them all again.
-  # Optional: absent until a review pass has run; a lost copy only costs reads.
-  local RV_STATE=()
-  if [[ -s "$ROOT/review_vote_state.json" ]] && cp "$ROOT/review_vote_state.json" "$D/review_vote_state.json"; then
-    RV_STATE=(review_vote_state.json)
-  fi
+  # Both vote passes can resume after a runner change. Older checkpoints may have neither cache.
+  local VOTE_STATE=()
+  for F in review_vote_state.json proposal_vote_state.json; do
+    if [[ -s "$ROOT/$F" ]] && cp "$ROOT/$F" "$D/$F"; then VOTE_STATE+=("$F"); fi
+  done
   # Intake (tools/merger_intake.sh): heads whose reviews gave up their record; the file exists only when there are any
   # (so with the switch off the checkpoint is the same as without it).
   INTAKE_OFF=()
   if declare -F intake_off_save >/dev/null; then intake_off_save "$D" || :; fi
   [[ ! -s "$D/intake-off.tsv" ]] || INTAKE_OFF=(intake-off.tsv)
-  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}" "${RV_STATE[@]}"; do
+  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}" "${VOTE_STATE[@]}"; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 1
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 1
   # Round 8: a failed push is a failed save (it returned 0, so no caller's "could not save" line ever fired). The
@@ -738,10 +738,10 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
     $G show "$ref:intake-off.tsv" > "$D/intake-off.tsv" && intake_off_load "$D/intake-off.tsv" ||
       echo "merger: intake markers not restored" >&2
   fi
-  if grep -Fqx review_vote_state.json <<< "$files"; then
-    $G show "$ref:review_vote_state.json" > "$D/review_vote_state.json" &&
-      mv "$D/review_vote_state.json" "$ROOT/review_vote_state.json" || echo "merger: review-vote state not restored" >&2
-  fi
+  for F in review_vote_state.json proposal_vote_state.json; do
+    grep -Fqx "$F" <<< "$files" || continue
+    $G show "$ref:$F" > "$D/$F" && mv "$D/$F" "$ROOT/$F" || echo "merger: $F not restored" >&2
+  done
   if [[ -s "$D/writer-receipt.cursor" ]]; then
     mv "$D/writer-receipt.cursor" "$ROOT/writer-receipt.cursor" || return 1
   fi
@@ -1265,7 +1265,10 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
   # the site shows each contributor where their submissions stand (/a/<handle>, /api/pending?handle=). Same single
   # listing of the open pull requests as before, plus one call for the number of queued checks.
   local CUT PID reply; CUT=$(iso $(( $(date -u +%s) - 129600 )))
-  PID='def pid: .title | sub("^(proof|disproof|statement|reduction|reduce|step|formalize|Proof)\\s*:\\s*"; "") | gsub("^\\s+|\\s+$"; "");'
+  # Fold only the ASCII prefix. Slice the original title to keep the exact id.
+  PID='def pid: .title | index(":") as $colon |
+    (if $colon and (.[:$colon] | ascii_downcase | test("^(proof|disproof|statement|reduction|reduce|step|formalize)\\s*$"))
+     then .[$colon+1:] else . end) | gsub("^\\s+|\\s+$"; "");'
   list_pending_pulls || { echo "$(date -u +%H:%M:%S) pending: incomplete GitHub listing, retaining published snapshot" >> "$ROOT/merger_out.txt"; return 1; }
   local OIDC=""
   if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
@@ -2008,7 +2011,7 @@ slow_poll() {
       ( GH_TOKEN="$GH_TOKEN_BASE" REPO="$REPO" PYTHONUNBUFFERED=1 RV_RUN=$RV_RUN RV_MAX=$RV_MAX timeout 1560 flock -n "$ROOT/proposals.lock" sh -c '
           [ "$RV_RUN" = 1 ] && [ -f "$0/base/tools/review_vote.py" ] && REVIEW_VOTE_STATE="$0/review_vote_state.json" MAX_SECONDS=$RV_MAX timeout $(( RV_MAX + 60 )) python3 -I -u "$0/base/tools/review_vote.py" 2>&1 | sed -u "s/^/reviews: /"
           timeout 300 sh -c '"'"'
-            python3 -I -u "$0/base/tools/proposal_vote.py" 2>&1 | sed -u "s/^/proposals: /"'"'"' "$0"' "$ROOT" ) &
+            PROPOSAL_VOTE_STATE="$0/proposal_vote_state.json" MAX_SECONDS=270 MAX_WRITES=25 python3 -I -u "$0/base/tools/proposal_vote.py" 2>&1 | sed -u "s/^/proposals: /"'"'"' "$0"' "$ROOT" ) &
     fi
     # backlog: only when no pass is running and with budget to spare for the verdicts; every 15 minutes while the
     # verdict queue is empty, and at least once an hour otherwise (29 Nov: the queue never empties at ~14,000 pull

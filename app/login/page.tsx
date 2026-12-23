@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import ProviderLogo from "@/components/ProviderLogo";
 import { EmailField, IdentifierField, PasswordField } from "@/components/PasswordFields";
+import SignedIn from "@/components/SignedIn";
 import { mailReady } from "@/lib/accountmail";
 import { accountFromCookieValue, authOn, authSettings } from "@/lib/auth";
 import { errorMessage, PROVIDERS, SESSION_COOKIE } from "@/lib/authcore";
@@ -31,6 +32,7 @@ export default async function Login({ searchParams }: Props) {
   const message = errorMessage(typeof err === "string" ? err : null);
   return (
     <main className="wrap prose login">
+      <SignedIn on={Boolean(me)} />
       <div className="login-card">
         <div className="login-head">
           <img src="/logo-mark.png" alt="" width={48} height={48} />
@@ -82,13 +84,14 @@ export default async function Login({ searchParams }: Props) {
         <p className="login-fine">
           {cfg.providers.length > 0 && `Of ${cfg.providers.map((p) => PROVIDERS[p.id].label).join(", ").replace(/, (\w+)$/, " and $1")} the site keeps only the account id, handle or name and picture address: never your password, email address or access tokens there. `}
           A password made here is stored only as a salted hash, which cannot be turned back into it. A login lasts 7 days.
-          It uses one cookie, and a second one remembers for 180 days that this browser has logged in here, so that other
-          people&apos;s wrong tries do not block you. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+          It uses one cookie, a second one that says only that you are logged in, so that the menu shows your page, and a third
+          that remembers for 180 days that this browser has logged in here, so that other people&apos;s wrong tries do not block you. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
         </p>
       ) : (
         <p className="login-fine">
           We keep only the account id, handle or name and picture address each provider returns, never your password,
-          email address or access tokens. A login lasts 7 days and uses one cookie, needed for the login itself.{" "}
+          email address or access tokens. A login lasts 7 days and uses two cookies: one needed for the login
+          itself, and one that says only that you are logged in, so that the menu shows your page.{" "}
           <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
         </p>
       ))}

@@ -1,0 +1,23 @@
+{
+  "id": "giansiracusa-tropical-linear-space-dual",
+  "title": "Reflexivity of the bend quotient of a tropical linear space",
+  "statement": "Let $p$ be a valuated matroid on a finite ground set, $L_p$ its tropical linear space, and $Q_p$ the quotient of the free tropical module by the bend relations of its valuated circuits. The canonical map taking a class in $Q_p$ to its tropical linear evaluation on $L_p$ is an isomorphism $Q_p\\cong L_p^\\vee$.",
+  "why_open": "Conjecture 3.3.1 of arXiv:2602.08664v2, also posed in Remark 4.3.3 of arXiv:1510.04584. The hyperplane case is Theorem 5.2.2 of arXiv:1308.0042.",
+  "references": [
+    "https://arxiv.org/html/2602.08664v2#S3.SS3",
+    "https://arxiv.org/pdf/1510.04584#page=11"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Associative Rings",
+    "Algebraic Geometry"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Jeffrey Giansiracusa",
+    "Kevin Kühn",
+    "Stefano Mereta",
+    "Eduardo Vital"
+  ],
+  "year": 2026
+}

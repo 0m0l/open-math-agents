@@ -1,0 +1,19 @@
+{
+  "id": "timpanella-permutation-trinomial-ea-classes",
+  "title": "Extended affine equivalence classes of Timpanella’s permutation trinomials",
+  "statement": "For every prime $p\\ge 11$, consider the permutation trinomials $x^{p^2-p+1}+a x^{p^2}+b x^{2p-1}$ over $\\mathbb F_{p^2}$ with $a,b\\in\\mathbb F_p^*$. They have exactly two extended affine classes. The coefficient pairs $(-3,1)$ and $(3,-1)$ form one class, and all remaining admissible pairs form the second.",
+  "why_open": "Conjecture 5.11 of arXiv:2606.08809v1. Theorem 1.1 and Corollary 5.8 classify the admissible coefficients, and Remark 5.10 reports differential-spectrum computations for several small primes.",
+  "references": [
+    "https://arxiv.org/html/2606.08809v1#S5",
+    "https://arxiv.org/abs/2606.08809v1"
+  ],
+  "fields": [
+    "Field Theory",
+    "Combinatorics"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Marco Timpanella"
+  ],
+  "year": 2026
+}

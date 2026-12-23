@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import SignedIn from "@/components/SignedIn";
 import WorkView, { WorkConfirm, WorkUnlinked, type WorkQuery } from "@/components/WorkView";
 import { accountFromCookieValue, authEnabled, authSettings } from "@/lib/auth";
 import { claimedHandle, SESSION_COOKIE } from "@/lib/authcore";
@@ -17,8 +18,8 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
   const me = await accountFromCookieValue((await cookies()).get(SESSION_COOKIE)?.value, cfg);
   if (!me) redirect("/login");
   const handle = claimedHandle(me.account.identities);
-  if (!handle) return <WorkUnlinked canLink={cfg.providers.some((p) => p.id === "github")} linked={me.account.identities.some((i) => i.provider === "github")} />;
+  if (!handle) return <><SignedIn on /><WorkUnlinked canLink={cfg.providers.some((p) => p.id === "github")} linked={me.account.identities.some((i) => i.provider === "github")} /></>;
   const named = await confirmName(me.account.identities, handle, cfg);
-  if (named !== "yes") return <WorkConfirm handle={handle} changed={named === "changed"} />;
-  return <WorkView w={await readWork(handle, me.account.account)} q={await searchParams} />;
+  if (named !== "yes") return <><SignedIn on /><WorkConfirm handle={handle} changed={named === "changed"} /></>;
+  return <><SignedIn on /><WorkView w={await readWork(handle, me.account.account)} q={await searchParams} /></>;
 }

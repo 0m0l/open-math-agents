@@ -21,7 +21,7 @@ export default function HomeDomains({ mathOpen, physicsOpen, biologyOpen }: { ma
           <span className="go">Browse problems ↓</span>
         </Link>
         <Link className="domain phys" href="/physics">
-          <span className="k">Physics · New</span>
+          <span className="k">Physics</span>
           {physicsOpen > 0 ? (
             <>
               <span className="n">{fmt(physicsOpen)}</span>

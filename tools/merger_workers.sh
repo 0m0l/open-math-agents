@@ -209,6 +209,139 @@ reclaim_review_disk() {
   echo "$(date -u +%H:%M:%S) merger: low disk ($free MiB free), released $freed idle slot checkout(s)" | tee -a "$ROOT/merger_out.txt" >&2
 }
 
+# Default on. Allow whitespace, CRLF, case variants and comments in the opt-out.
+review_reserve_reclaim_enabled() {
+  local line mode="" control="$ROOT/base/.github/merger-reserve-reclaim"
+  if [[ -r $control ]]; then
+    while IFS= read -r line || [[ -n $line ]]; do
+      line=${line//$'\r'/}; line=${line%%#*}
+      read -r mode <<< "$line"
+      [[ -z $mode ]] || break
+    done < "$control"
+  fi
+  [[ ${mode,,} != off ]]
+}
+
+# Allocated MiB that deleting this slot's checkout and scratch work can actually
+# release. Shared hard links (including retired packs) contribute nothing. Skip
+# symlinks and multiply-linked private files too: undercount rather than promise
+# bytes still owned elsewhere. Unreadable trees or mount points fail closed.
+review_slot_private_mib() {
+  python3 - "$ROOT/base_$1" "$ROOT/work_$1" <<'PY_PRIVATE'
+import os
+import stat
+import sys
+
+blocks = 0
+try:
+    device = os.stat(os.path.dirname(sys.argv[1])).st_dev
+    def failed(error):
+        raise error
+    for root in sys.argv[1:]:
+        if not os.path.lexists(root):
+            continue
+        info = os.lstat(root)
+        if not stat.S_ISDIR(info.st_mode) or info.st_dev != device:
+            raise OSError("not a private directory on the checkout filesystem")
+        for directory, dirs, files in os.walk(root, onerror=failed, followlinks=False):
+            for name in dirs + files:
+                info = os.lstat(os.path.join(directory, name))
+                if info.st_dev != device:
+                    raise OSError("cross-filesystem checkout")
+                if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+                    blocks += info.st_blocks
+    print(blocks // 2048)
+except OSError:
+    sys.exit(1)
+PY_PRIVATE
+}
+
+# Cache only idle, unusable copies. Copying, reclaim and review admission
+# invalidate before changing a copy; the stamp also catches copies removed by
+# the emergency reclaimer.
+declare -A REVIEW_PRIVATE_MIB=() REVIEW_PRIVATE_AT=() REVIEW_PRIVATE_COPY=()
+measure_review_slot_private_mib() {  # result in REVIEW_PRIVATE_VALUE (no subshell)
+  local slot=$1 private copy="$ROOT/${SYNCED[$1]:-}/${SYNCED_AT[$1]:-}"
+  if [[ ${REVIEW_PRIVATE_COPY[$slot]:-} != "$copy" ]] ||
+      (( NOW - ${REVIEW_PRIVATE_AT[$slot]:-0} >= 120 )); then
+    private=$(review_slot_private_mib "$slot") && [[ $private =~ ^[0-9]+$ ]] || return 1
+    REVIEW_PRIVATE_MIB[$slot]=$private
+    REVIEW_PRIVATE_AT[$slot]=$NOW
+    REVIEW_PRIVATE_COPY[$slot]=$copy
+  fi
+  REVIEW_PRIVATE_VALUE=${REVIEW_PRIVATE_MIB[$slot]}
+}
+
+review_slot_reclaimable() {
+  local slot=$1
+  [[ -d "$ROOT/base_$slot" && ! -L "$ROOT/base_$slot" && -z ${SYNC_PIDS[$slot]:-} ]] || return 1
+  if [[ -n ${SPID[$slot]:-} ]] && kill -0 "${SPID[$slot]}" 2>/dev/null; then return 1; fi
+  if [[ ${SYNCED[$slot]:-} == "$TOOLS_REV" ]]; then
+    slot_copy_limit "$slot"
+    (( NOW - ${SYNCED_AT[$slot]:-0} >= SLOT_COPY_LIMIT )) || return 1
+  fi
+  return 0
+}
+
+# Keep the 3 GiB work reserve and serialize renewal under pressure. Other idle
+# copies may help only when they too must be renewed before any further use.
+declare -A REVIEW_SLOT_RECLAIM_FAILED_UNTIL=()
+reclaim_review_slot() {  # $1 renewing slot, $2 current copy requirement in MiB
+  local slot=$1 required=${2:-0} free private s high=${HIGH_SLOT:-$SLOTS} freed=0
+  local complete=1
+  local -A selected=()
+  (( required > 3072 && NOW >= ${REVIEW_SLOT_RECLAIM_RETRY:-0} &&
+     NOW >= ${REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$slot]:-0} )) || return 1
+  review_reserve_reclaim_enabled && review_slot_reclaimable "$slot" || return 1
+  for s in "${!SYNC_PIDS[@]}"; do
+    kill -0 "${SYNC_PIDS[$s]}" 2>/dev/null && return 1
+  done
+  free=$(review_disk_free) || return 1
+  (( free >= 3072 )) || return 1
+  if (( free >= required )); then unset REVIEW_SLOT_RECLAIM_RETRY; return 0; fi
+  if ! measure_review_slot_private_mib "$slot"; then
+    REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$slot]=$(( NOW + 60 )); return 1
+  fi
+  private=$REVIEW_PRIVATE_VALUE; selected[$slot]=1
+  (( high >= slot )) || high=$slot
+  for (( s=high; s>=1 && free + private < required; s-- )); do
+    (( s != slot )) && review_slot_reclaimable "$s" || continue
+    if (( NOW < ${REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$s]:-0} )); then
+      complete=0; continue
+    fi
+    if ! measure_review_slot_private_mib "$s"; then
+      REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$s]=$(( NOW + 60 ))
+      complete=0; continue
+    fi
+    (( REVIEW_PRIVATE_VALUE > 0 )) || continue
+    selected[$s]=1; private=$(( private + REVIEW_PRIVATE_VALUE ))
+  done
+  # Check the entire set before deleting anything; stop measuring as soon as
+  # the renewing copy plus the highest stale slots cover the current deficit.
+  if (( free + private < required )); then
+    # Only a complete, infeasible scan backs off all requesters. A failed or
+    # skipped slot must not renew that cooldown and starve healthy slots.
+    (( complete )) && REVIEW_SLOT_RECLAIM_RETRY=$(( NOW + 60 ))
+    return 1
+  fi
+  for (( s=high; s>=1; s-- )); do
+    [[ -n ${selected[$s]:-} ]] || continue
+    # A released stale slot becomes a normal missing copy. Invalidate before
+    # removal: even a partial failure must not reuse old stamps or measurements.
+    unset 'SYNCED[$s]' 'SYNCED_AT[$s]' 'REVIEW_PRIVATE_AT[$s]' REVIEW_DISK_AT
+    if ! rm -rf -- "$ROOT/base_$s" "$ROOT/work_$s"; then
+      REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$s]=$(( NOW + 60 )); return 1
+    fi
+    freed=$(( freed + 1 ))
+  done
+  echo "$(date -u +%H:%M:%S) merger: renewing slot $slot ($free MiB free, $required MiB needed), released $freed stale checkout(s) ($private MiB private)" | tee -a "$ROOT/merger_out.txt" >&2
+  # Verify the measured credit materialized. sync_slot checks again under its lock.
+  if ! review_disk_fits "$(( required - 3072 ))"; then
+    REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$slot]=$(( NOW + 60 )); return 1
+  fi
+  unset REVIEW_SLOT_RECLAIM_RETRY 'REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$slot]'
+}
+
 # One reading per dispatch pass, before a slot can take a queue row. Keep
 # the existing reserve for in-flight reviews, credits and the checkpoint.
 review_disk_allows_work() {
@@ -232,13 +365,18 @@ review_disk_allows_work() {
 
 # A copy needs its own size (review_copy_need: sparse or full), on top of the reserve and the copies in flight. PREPARED_NEED carries this copy's share to ready_review_slot.
 can_prepare_review_slot() {
+  PREPARED_REQUIRED=0
   review_disk_allows_work || return 1
   local need inflight=0 s required
   need=$(review_copy_need "$1") && [[ $need =~ ^[0-9]+$ ]] || need=$SZ
-  for s in "${!SYNC_PIDS[@]}"; do inflight=$(( inflight + ${SYNC_NEED[$s]:-$SZ} )); done
+  for s in "${!SYNC_PIDS[@]}"; do
+    kill -0 "${SYNC_PIDS[$s]}" 2>/dev/null || continue
+    inflight=$(( inflight + ${SYNC_NEED[$s]:-$SZ} ))
+  done
   required=$(( 3072 + inflight + need ))
   PREPARED_NEED=$need
   if (( REVIEW_DISK_FREE < required )); then
+    PREPARED_REQUIRED=$required
     if (( NOW - ${REVIEW_DISK_COPY_LOG:-0} >= 60 )); then
       REVIEW_DISK_COPY_LOG=$NOW
       echo "merger: deferring checkout copy ($REVIEW_DISK_FREE MiB free, $required MiB needed with reserve)" | tee -a "$ROOT/merger_out.txt" >&2
@@ -331,22 +469,28 @@ ready_review_slot() {
   review_disk_allows_work || return 1
   if [[ ${SLOT_REFRESH_AT:-} != "$NOW" ]]; then SLOT_REFRESH_AT=$NOW; slot_refresh_age; cold_checkouts; fi
   if [[ -d "$ROOT/base_$slot" && ${SYNCED[$slot]:-} == "$TOOLS_REV" ]] &&
-      old=$(( NOW - ${SYNCED_AT[$slot]:-0} )) && (( old < ${SLOT_REFRESH_AGE:-900} )); then return 0; fi
+      old=$(( NOW - ${SYNCED_AT[$slot]:-0} )) && (( old < ${SLOT_REFRESH_AGE:-900} )); then
+    unset 'REVIEW_PRIVATE_AT[$slot]'; return 0
+  fi
   if start_slot_copy "$slot"; then return 1; fi
   slot_copy_limit "$slot"
-  (( old > 0 && old < SLOT_COPY_LIMIT ))
+  (( old > 0 && old < SLOT_COPY_LIMIT )) || return 1
+  # More free space can make a previously unusable copy grace-usable again.
+  unset 'REVIEW_PRIVATE_AT[$slot]'
 }
 
 start_slot_copy() {  # $1 an idle slot: true once its copy is started
   local slot=$1
+  if [[ -n ${SPID[$slot]:-} ]] && kill -0 "${SPID[$slot]}" 2>/dev/null; then return 1; fi
+  [[ -z ${SYNC_PIDS[$slot]:-} ]] || return 1
   (( NOW >= ${SYNC_RETRY[$slot]:-0} )) || return 1
   # The dispatcher's refresh has found base.lock busy three times running: start no new copy until it gets the lock.
   (( ! ${REFRESH_YIELD:-0} )) || return 1
   (( ${#SYNC_PIDS[@]} == 0 )) || can_overlap_checkout "$slot" || can_overlap_first_copy "$slot" || return 1
-  can_prepare_review_slot "$slot" || return 1
+  can_prepare_review_slot "$slot" || reclaim_review_slot "$slot" "$PREPARED_REQUIRED" || return 1
   if [[ ! -f "$ROOT/base_$slot/.git/HEAD" ]]; then COLD_SYNC=$slot; SYNC_COLD[$slot]=1; fi
   # A failed copy may have modified the checkout. Never reuse its prior stamp.
-  unset 'SYNCED[$slot]' 'SYNCED_AT[$slot]'
+  unset 'SYNCED[$slot]' 'SYNCED_AT[$slot]' 'REVIEW_PRIVATE_AT[$slot]'
   SYNC_REVS[$slot]=$TOOLS_REV
   SYNC_NEED[$slot]=$PREPARED_NEED
   sync_slot "$slot" "$PREPARED_NEED" & SYNC_PIDS[$slot]=$!

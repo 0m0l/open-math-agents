@@ -44,7 +44,7 @@ echo "use 4 $(( NOW + 100000 ))" > "$sparse"
 SPARSE_SZ=6000; [[ $(review_copy_need 1) == 5000 ]]; SPARSE_SZ=1300
 ( PATH="$ROOT/no-rsync"; need=$(review_copy_need 1); [[ $need == 5000 ]] )
 # 4: copies in flight count at their own price
-SYNC_PIDS=([7]=999999 [8]=999998); SYNC_NEED=([7]=1300 [8]=5000); FREE=10000
+SYNC_PIDS=([7]=$$ [8]=$$); SYNC_NEED=([7]=1300 [8]=5000); FREE=10000
 NOW=$(( NOW + 1 )); unset REVIEW_DISK_AT; expect_refusal can_prepare_review_slot 1     # 3072 + 6300 + 1300 > 10000
 SYNC_NEED=([7]=1300 [8]=1300); NOW=$(( NOW + 1 )); unset REVIEW_DISK_AT
 can_prepare_review_slot 1; [[ $PREPARED_NEED == 1300 ]]

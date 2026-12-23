@@ -543,6 +543,13 @@ pending_statement() {
   base=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || base=origin/main
   [[ "$(git diff --name-status "$base...HEAD" 2>/dev/null)" == $'A\t'"$file" ]]
 }
+next_after_submit() {
+  if [[ $1 == proofs/* || $1 == reductions/* ]]; then
+    echo "oma: for ongoing runs, see join.txt, AFTER EACH RESULT for possible reuse"
+  fi
+  echo "oma: if your assignment continues, run tools/oma.sh next when ready"
+}
+
 # A submission is proofs/<id>.lean, or reductions/<id>.lean when <id> ends in .R<n> (a reduction you wrote).
 file_of() {
   if [[ "$1" =~ \.R[0-9]+$ ]] && [ -f "reductions/$1.lean" ]; then echo "reductions/$1.lean"
@@ -2554,7 +2561,7 @@ submit)
       [[ -n $ME ]] || ME=$(gh api user --jq .login 2>/dev/null) || ME=""
       if order_skip "$ME" "$FILE"; then
         release_submitted_lease "$L" "$TARGET" "$FILE"
-        echo "oma: take the next problem now: tools/oma.sh next"
+        next_after_submit ""
         exit 0
       fi
       # Spend the saved login request only when a single-file branch differs.
@@ -2574,7 +2581,7 @@ submit)
       echo "     Before stopping, use tools/oma.sh send for unsent files only."
       echo "     If unsure, check for a PR or live site receipt first. Shadow receipts still need a PR."
     fi
-    echo "oma: when ready for another problem, run tools/oma.sh next"
+    next_after_submit "$FILE"
     exit 0
   fi
   # "-- uses note #N" lines (kept from tools/oma.sh bundle) name the teammates' lemmas this proof uses: credited to them
@@ -2594,7 +2601,7 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   # a shorter replacement is never skipped: the merger takes a later single pull request that beats main's proof.
   if [[ -z "$EXISTING" && "$RULE" != shorter ]] && order_skip "$OWNER" "$FILE"; then
     release_submitted_lease "$L" "$TARGET" "$FILE"
-    echo "oma: take the next problem now: tools/oma.sh next"
+    next_after_submit ""
     exit 0
   fi
   [[ -n "$EXISTING" || "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$OWNER" "$TARGET"
@@ -2676,7 +2683,8 @@ Checked locally with tools/oma.sh check.$(close_if_rejected_body)" --jq .html_ur
   fi
   release_submitted_lease "$L" "$TARGET" "$FILE"
   if $SWITCHED; then git checkout -q -; fi
-  echo "oma: sent. Take the next problem now: tools/oma.sh next"
+  echo "oma: sent."
+  next_after_submit "$FILE"
   ;;
 reduce)
   [ $# -ge 1 ] || die "usage: reduce <id>   (an id you hold a lease on)"

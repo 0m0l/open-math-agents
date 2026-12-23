@@ -1,6 +1,7 @@
 import { accountFromCookies, authEnabled, authSettings, notFound } from "@/lib/auth";
 import { claimedHandle } from "@/lib/authcore";
 import { confirmName, readWork, workEnabled } from "@/lib/work";
+import { statementUnderReview } from "@/lib/outcome";
 import { exportCsv, exportOf } from "@/lib/workcore";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   const named = await confirmName(me.account.identities, handle, authSettings());
   if (named !== "yes") return refuse(named === "changed" ? "github_name_changed" : "github_not_answering", 403);
   const csv = new URL(req.url).searchParams.get("format") === "csv";
-  const data = exportOf(await readWork(handle, me.account.account));
+  const data = exportOf(await readWork(handle, me.account.account), statementUnderReview);
   const name = `left-to-solve-${handle}-${data.generated.slice(0, 10)}.${csv ? "csv" : "json"}`;
   return new Response(csv ? "\uFEFF" + exportCsv(data) : JSON.stringify(data, null, 2) + "\n", {
     headers: { ...PRIVATE, "Content-Type": csv ? "text/csv; charset=utf-8" : "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"` },

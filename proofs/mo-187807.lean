@@ -1,54 +1,44 @@
 import OMAStatements.S_mo_187807
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
+import Mathlib
 
 open OMA.S_mo_187807
 
-private lemma int_add_half_sq_ge (m : ℤ) : (1 / 4 : ℝ) ≤ ((m : ℝ) + 1 / 2) ^ 2 := by
-  rcases le_or_gt 0 m with hm | hm
-  · have hm' : (0 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-    nlinarith
-  · have hm' : (m : ℝ) ≤ -1 := by exact_mod_cast (Int.le_sub_one_of_lt hm)
-    nlinarith
-
 theorem OMA.solution : type_of% @OMA.S_mo_187807.main := by
-  have hgap : ∀ (α : Fin 3 → Bool) (k : Fin 3 → ℤ),
-      (∃ i : Fin 3, α i = false) → (1 / 4 : ℝ) ≤ diracEigSq α k := by
-    rintro α k ⟨i, hi⟩
+  have bound (α : Fin 3 → Bool) (k : Fin 3 → ℤ) (i : Fin 3) :
+      (shiftedMom α k i) ^ 2 ≤ diracEigSq α k := by
     unfold diracEigSq
-    have hle : (shiftedMom α k i) ^ 2 ≤ ∑ j : Fin 3, (shiftedMom α k j) ^ 2 :=
-      Finset.single_le_sum (fun j _ => sq_nonneg (shiftedMom α k j)) (Finset.mem_univ i)
-    have hi_val : shiftedMom α k i = (k i : ℝ) + 1 / 2 := by
-      simp [shiftedMom, hi]
-    rw [hi_val] at hle
-    linarith [int_add_half_sq_ge (k i)]
-  have htriv : ∀ k : Fin 3 → ℤ, diracEigSq (fun _ => true) k = 0 ↔ k = 0 := by
-    intro k
+    exact Finset.single_le_sum (f := fun j => (shiftedMom α k j) ^ 2)
+      (fun j _ => sq_nonneg _) (Finset.mem_univ i)
+  have gap (α : Fin 3 → Bool) (k : Fin 3 → ℤ)
+      (h : ∃ i, α i = false) : (1 / 4 : ℝ) ≤ diracEigSq α k := by
+    obtain ⟨i, hi⟩ := h
+    apply le_trans _ (bound α k i)
+    simp only [shiftedMom, hi, Bool.false_eq_true, if_false]
+    by_cases hk : 0 ≤ k i
+    · have h0 : (0 : ℝ) ≤ k i := by exact_mod_cast hk
+      nlinarith [sq_nonneg (k i : ℝ)]
+    · have hn : k i ≤ -1 := by omega
+      have h1 : (k i : ℝ) ≤ -1 := by exact_mod_cast hn
+      nlinarith [sq_nonneg ((k i : ℝ) + 1)]
+  refine ⟨gap, ?_, ?_⟩
+  · intro k
     constructor
-    · intro h0
-      ext i
-      unfold diracEigSq at h0
-      have hle : (shiftedMom (fun _ => true) k i) ^ 2 ≤
-          ∑ j : Fin 3, (shiftedMom (fun _ => true) k j) ^ 2 :=
-        Finset.single_le_sum (fun j _ => sq_nonneg _) (Finset.mem_univ i)
-      have hsq0 : (shiftedMom (fun _ => true) k i) ^ 2 = 0 :=
-        le_antisymm (hle.trans_eq h0) (sq_nonneg _)
-      have hm0 : shiftedMom (fun _ => true) k i = 0 := sq_eq_zero_iff.mp hsq0
-      simp only [shiftedMom, ↓reduceIte, add_zero] at hm0
-      exact_mod_cast hm0
+    · intro h
+      funext i
+      have hi := bound (fun _ => true) k i
+      rw [h] at hi
+      have hz := le_antisymm hi (sq_nonneg _)
+      simpa [shiftedMom] using hz
     · rintro rfl
       simp [diracEigSq, shiftedMom]
-  refine ⟨hgap, htriv, ?_⟩
-  intro α
-  constructor
-  · rintro ⟨k, hk⟩
-    by_contra hall
-    push Not at hall
-    obtain ⟨i, hi⟩ := hall
-    have hfalse : α i = false := Bool.eq_false_iff.mpr hi
-    have hge := hgap α k ⟨i, hfalse⟩
-    linarith
-  · intro hall
-    have hα : α = fun _ => true := funext hall
-    rw [hα]
-    exact ⟨0, (htriv 0).mpr rfl⟩
+  · intro α
+    constructor
+    · rintro ⟨k, hk⟩ i
+      cases hi : α i with
+      | true => rfl
+      | false =>
+        have h := gap α k ⟨i, hi⟩
+        rw [hk] at h
+        norm_num at h
+    · intro h
+      exact ⟨0, by simp [diracEigSq, shiftedMom, h]⟩

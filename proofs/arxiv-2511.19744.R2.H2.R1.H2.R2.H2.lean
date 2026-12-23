@@ -1,8 +1,8 @@
 import OMAReductions.R_arxiv_2511_19744_R2_H2_R1_H2_R2
 import Mathlib
 
--- Step arxiv-2511.19744.R2.H2.R1.H2.R2.H2: hypothesis H2 of reduction arxiv-2511.19744.R2.H2.R1.H2.R2
 -- Credit: @granaria
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/16ff4a0e4fba9ae38cd5ce422e571e47f07e73af/proofs/AgohGiuga.agoh_giuga.variants.isStrongGiuga_growth.lean
 
 namespace OMA.Proof_arxiv_2511_19744_R2_H2_R1_H2_R2_H2
 
@@ -12,45 +12,22 @@ private def sup4 (a : ℕ) : Prop :=
 private def adm (a : ℕ) : Prop :=
   Squarefree a ∧ Odd a ∧ ¬ 5 ∣ a ∧ sup4 a
 
-private lemma prod_primeFactors_eq_of_squarefree {a : ℕ} (ha : Squarefree a) :
-    ∏ r ∈ a.primeFactors, r = a := by
-  have ha0 : a ≠ 0 := ha.ne_zero
-  have hfac := Nat.prod_factorization_pow_eq_self ha0
-  rw [Finsupp.prod] at hfac
-  have hsupp : a.factorization.support = a.primeFactors := rfl
-  rw [hsupp] at hfac
-  have hpow : ∀ r ∈ a.primeFactors, r ^ (a.factorization r) = r := by
-    intro r hr
-    have hrp : r.Prime := Nat.prime_of_mem_primeFactors hr
-    have hrdvd : r ∣ a := Nat.dvd_of_mem_primeFactors hr
-    have h1 : 1 ≤ a.factorization r := Nat.Prime.dvd_iff_one_le_factorization hrp ha0 |>.mp hrdvd
-    have h2 : ¬ 2 ≤ a.factorization r := by
-      intro hge
-      have hsq : r ^ 2 ∣ a := (hrp.pow_dvd_iff_le_factorization ha0).mpr hge
-      have hrr : r * r ∣ a := by simpa [sq] using hsq
-      exact hrp.ne_one (Nat.isUnit_iff.mp (ha r hrr))
-    have heq : a.factorization r = 1 := by omega
-    rw [heq, pow_one]
-  calc
-    ∏ r ∈ a.primeFactors, r = ∏ r ∈ a.primeFactors, r ^ (a.factorization r) :=
-      Finset.prod_congr rfl (fun r hr => (hpow r hr).symm)
-    _ = a := hfac
+open Finset in
+open scoped Classical in
+private lemma prod_primeFactors_eq_of_squarefree {n : ℕ} (hsq : Squarefree n) :
+    ∏ p ∈ n.primeFactors, p = n := by
+  exact Nat.prod_primeFactors_of_squarefree hsq
 
-private lemma squarefree_prod_primes (P : Finset ℕ) (hP : ∀ r ∈ P, r.Prime) :
-    Squarefree (∏ r ∈ P, r) := by
-  classical
-  induction P using Finset.induction with
+open Finset in
+open scoped Classical in
+private lemma squarefree_prod_primes (S : Finset ℕ) (h : ∀ p ∈ S, p.Prime) : Squarefree (∏ p ∈ S, p) := by
+  induction S using Finset.induction_on with
   | empty => simp
-  | @insert x s hxs ih =>
-    rw [Finset.prod_insert hxs]
-    have hx : x.Prime := hP x (Finset.mem_insert_self x s)
-    have hs : ∀ r ∈ s, r.Prime := fun r hr => hP r (Finset.mem_insert_of_mem hr)
-    have hcop : Nat.Coprime x (∏ r ∈ s, r) := by
-      refine Nat.Coprime.prod_right fun r hr => ?_
-      have hrp : r.Prime := hs r hr
-      have hne : x ≠ r := fun h => hxs (h ▸ hr)
-      exact (Nat.coprime_primes hx hrp).mpr hne
-    exact (Nat.squarefree_mul hcop).mpr ⟨hx.squarefree, ih hs⟩
+  | insert x s hx ih =>
+    rw [prod_insert hx, Nat.squarefree_mul_iff]
+    have q := h x (mem_insert_self x s)
+    exact ⟨Nat.Coprime.prod_right fun p hp => (Nat.coprime_primes q (h p (mem_insert_of_mem hp))).mpr
+      fun r => hx (r ▸ hp), q.squarefree, ih fun p hp => h p (mem_insert_of_mem hp)⟩
 
 private lemma odd_prod (P : Finset ℕ) (hP : ∀ r ∈ P, Odd r) :
     Odd (∏ r ∈ P, r) := by

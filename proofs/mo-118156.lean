@@ -1,64 +1,33 @@
 import OMAStatements.S_mo_118156
 import Mathlib
 
-namespace OMA.MO118156
+namespace EisensteinDescent
 
-open OMA.S_mo_118156
+private lemma even_pair (a b t : ℤ)
+    (h : a ^ 2 - a * b + b ^ 2 = 2 * t) : 2 ∣ a ∧ 2 ∣ b := by
+  have test : ∀ x y : ZMod 2, x ^ 2 - x * y + y ^ 2 = 0 → x = 0 ∧ y = 0 := by
+    decide
+  have e := congrArg (fun z : ℤ => (z : ZMod 2)) h
+  push_cast at e
+  rw [show (2 : ZMod 2) = 0 by decide, zero_mul] at e
+  simpa only [ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat] using test a b e
 
-open OMA.S_mo_118156
-
-theorem par (x y z : ℤ) (h : x ^ 2 - x * y + y ^ 2 = 2 * z) : Even x ∧ Even y := by
-  have hev : Even (x ^ 2 - x * y + y ^ 2) := ⟨z, by rw [h]; ring⟩
-  have e2 : (2 : ℕ) ≠ 0 := by norm_num
-  simp only [Int.even_add, Int.even_sub, Int.even_mul, Int.even_pow] at hev
-  tauto
-
-theorem zf (c d : ℤ) (h : c ^ 2 - c * d + d ^ 2 = 0) : c = 0 ∧ d = 0 := by
-  have hd2 : d ^ 2 ≤ 0 := by nlinarith [sq_nonneg (2 * c - d)]
-  have hd : d = 0 := (pow_eq_zero_iff two_ne_zero).mp (le_antisymm hd2 (sq_nonneg d))
-  subst hd
-  have hc : c ^ 2 = 0 := by linarith
-  exact ⟨(pow_eq_zero_iff two_ne_zero).mp hc, rfl⟩
-
-theorem desc : ∀ n : ℕ, ∀ a b c d : ℤ, a.natAbs + b.natAbs ≤ n →
-    a ^ 2 - a * b + b ^ 2 = 2 * (c ^ 2 - c * d + d ^ 2) → a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 := by
-  intro n
-  induction n with
-  | zero =>
-    intro a b c d hn h
-    have ha : a = 0 := by omega
-    have hb : b = 0 := by omega
-    subst ha
-    subst hb
-    have hc := zf c d (by linarith)
-    exact ⟨rfl, rfl, hc.1, hc.2⟩
-  | succ n ih =>
-    intro a b c d hn h
-    obtain ⟨⟨a', ha⟩, ⟨b', hb⟩⟩ := par a b _ h
-    subst ha
-    subst hb
-    have h' : c ^ 2 - c * d + d ^ 2 = 2 * (a' ^ 2 - a' * b' + b' ^ 2) := by linarith
-    obtain ⟨⟨c', hc⟩, ⟨d', hd⟩⟩ := par c d _ h'
-    subst hc
-    subst hd
-    have h'' : a' ^ 2 - a' * b' + b' ^ 2 = 2 * (c' ^ 2 - c' * d' + d' ^ 2) := by linarith
-    by_cases hz : a' = 0 ∧ b' = 0
-    · obtain ⟨rfl, rfl⟩ := hz
-      obtain ⟨rfl, rfl⟩ := zf c' d' (by linarith)
-      simp
-    · have hm : a'.natAbs + b'.natAbs ≤ n := by omega
-      obtain ⟨rfl, rfl, rfl, rfl⟩ := ih a' b' c' d' hm h''
-      simp
-
-theorem main' : 
-    ∀ a b c d : ℤ,
-      a ^ 2 - a * b + b ^ 2 = 2 * (c ^ 2 - c * d + d ^ 2) →
-      a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0
-    := by
-  intro a b c d h
-  exact desc (a.natAbs + b.natAbs) a b c d le_rfl h
-
-end OMA.MO118156
+end EisensteinDescent
 
 theorem OMA.solution : type_of% @OMA.S_mo_118156.main := by
-  exact OMA.MO118156.main'
+  intro a b c d
+  induction hn : a.natAbs + b.natAbs + c.natAbs + d.natAbs using Nat.strong_induction_on
+      generalizing a b c d with
+  | h n ih =>
+    intro h
+    obtain ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩ := EisensteinDescent.even_pair a b _ h
+    have e : c ^ 2 - c * d + d ^ 2 = 2 * (x ^ 2 - x * y + y ^ 2) := by
+      linarith
+    obtain ⟨⟨u, rfl⟩, ⟨v, rfl⟩⟩ := EisensteinDescent.even_pair c d _ e
+    have f : x ^ 2 - x * y + y ^ 2 = 2 * (u ^ 2 - u * v + v ^ 2) := by
+      linarith
+    simp only [Int.natAbs_mul, show (2 : ℤ).natAbs = 2 by rfl] at hn
+    by_cases hz : n = 0
+    · omega
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := ih (x.natAbs + y.natAbs + u.natAbs + v.natAbs) (by omega) x y u v rfl f
+    simp

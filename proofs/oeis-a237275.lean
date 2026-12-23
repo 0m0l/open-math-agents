@@ -34,21 +34,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a237275.main := by
   have hwS : w ∈ S := ⟨hw, by omega, by rwa [hwmod]⟩
   obtain ⟨ha, hd, hdiv⟩ : a n ∈ S := Nat.sInf_mem ⟨w, hwS⟩
   have hpow := Nat.le_of_dvd ha hdiv
+  have hmin : a n ≤ w := Nat.sInf_le hwS
+  have hb := hmin.trans hw4
+  generalize a n = m at *
+  by_contra hne
   by_cases hn : 4 ≤ n
-  · have hmin : a n ≤ w := Nat.sInf_le hwS
-    by_contra hne
-    have hlarge := Nat.pow_le_pow_left (show 3 ≤ a n % 10 by omega) n
-    have hgap := gap n hn
+  · have := Nat.pow_le_pow_left (show 3 ≤ m % 10 by omega) n
+    have := gap n hn
     omega
-  · by_contra hne
-    have db : 3 ≤ a n % 10 := by omega
-    have dm : a n % 10 < 10 := Nat.mod_lt _ (by decide)
-    interval_cases n
-    · have hmin : a 0 ≤ 2 := Nat.sInf_le ⟨by norm_num, by norm_num, by norm_num⟩
-      omega
-    · have hmin : a 1 ≤ 2 := Nat.sInf_le ⟨by norm_num, by norm_num, by norm_num⟩
-      omega
-    · have hmin : a 2 ≤ 12 := Nat.sInf_le ⟨by norm_num, by norm_num, by norm_num⟩
-      interval_cases h : a 2 % 10 <;> norm_num at hdiv hpow <;> omega
-    · have hmin : a 3 ≤ 32 := Nat.sInf_le ⟨by norm_num, by norm_num, by norm_num⟩
-      interval_cases h : a 3 % 10 <;> norm_num at hdiv hpow <;> omega
+  · interval_cases n <;> norm_num at hb hpow <;> interval_cases m <;> simp_all <;> omega

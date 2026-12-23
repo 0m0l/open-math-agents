@@ -4,8 +4,8 @@
 # during the review counts, never for a replacement, and a result already written always wins.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-D=$(mktemp -d); Q=/tmp/oma-merge-spool; holder=""
-trap '[[ -z $holder ]] || kill "$holder" 2>/dev/null || :; rm -rf "$D" "$Q"' EXIT
+D=$(mktemp -d); Q=/tmp/oma-merge-spool
+trap 'rm -rf "$D" "$Q"' EXIT
 rm -rf "$Q"; mkdir -p "$Q"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 unset GITHUB_WORKSPACE OMA_WRITER_SPACING OMA_MERGE_ALONE OMA_VERDICT_T0 || :
@@ -33,14 +33,16 @@ run() {  # $1 slot, $2 PR, $3 head, $4 file, $5 mode, $6 when the review began
   rm -f "$D/rc$1"
   ( set +e; cd "$D/work_$1"; rm -f ticks
     REPO=o/r PR=$2 HEAD_SHA=$3 FPATH=$4 MODE=$5 TITLE="p$2" OMA_VERDICT_T0=$6 OMA_GM_TICKS="$PWD/ticks" \
-      bash "$here/tools/git_merge.sh" > "$D/out$1" 2> "$D/err$1"; echo $? > "$D/rc$1" ) &
+      bash "$here/tools/git_merge.sh" > "$D/out$1" 2> "$D/err$1"; echo $? > "$D/rc$1" ) 8>&- &
 }
 ended() {  # $1 slot, $2 seconds
-  local i; for (( i = 0; i < $2 * 10; i++ )); do [[ ! -e $D/rc$1 ]] || return 0; command sleep 0.1; done; return 1
+  local i; for (( i = 0; i < $2 * 10; i++ )); do [[ ! -s $D/rc$1 ]] || return 0; command sleep 0.1; done; return 1
 }
 requested() { local i; for (( i = 0; i < 100; i++ )); do [[ -z $(ls "$Q/req" 2>/dev/null) ]] || return 0; command sleep 0.1; done; fail "no request"; }
-hold() { ( exec 8> /tmp/oma-git-merge-main.lock; flock 8; exec sleep 90 ) & holder=$!; command sleep 1; }
-free() { kill "$holder" 2>/dev/null || :; wait "$holder" 2>/dev/null || :; holder=""; }
+# The test owns the lock synchronously. Each worker closes its copy in run().
+exec 8> /tmp/oma-git-merge-main.lock
+hold() { flock -w 10 8 || fail "main lock unavailable"; }
+free() { flock -u 8; }
 now() { date +%s; }
 
 # 1. The leader notes the commit it landed, when its push began, and a repository that can read its tree.
@@ -115,9 +117,13 @@ ended 4 15 || fail "its result was not read"; is "own landing" "$(cat "$D/rc4") 
 free
 # 7. A group whose push GitHub refuses is not noted.
 rm -f "$Q/landed"
+prior=$(git --git-dir="$D/origin.git" rev-parse main)
 printf '#!/bin/sh\necho refused by a rule >&2; exit 1\n' > "$D/origin.git/hooks/pre-receive"; chmod +x "$D/origin.git/hooks/pre-receive"
 run 1 13 "$h13" proofs/p13.lean new "$(now)"; ended 1 100 || fail "the refused merge did not end"
-[[ $(cat "$D/rc1") != 0 && ! -e $Q/landed ]] || fail "a refused group was noted: rc $(cat "$D/rc1"), $(cat "$Q/landed" 2>/dev/null)"
+is "refused push" "$(cat "$D/rc1")" 1
+grep -q 'group push refused:.*refused by a rule' "$D/err1" || fail "missing hook refusal: $(tail -5 "$D/err1")"
+is "main after refusal" "$(git --git-dir="$D/origin.git" rev-parse main)" "$prior"
+[[ ! -e $Q/landed ]] || fail "a refused group was noted"
 rm "$D/origin.git/hooks/pre-receive"
 
 # 8. The review itself (tools/verdict_one.sh): before the file-order wait, and after it.
@@ -132,6 +138,7 @@ review() {  # VAR=value…: what the review decides before the wait, and on whic
     lint_main=$recent lint_main_live=0 review_live_main="" NOTE=now
     for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
     [[ $NOTE == now ]] || mv "$Q/landed" "$D/later"
+    live_main_api() { return 1; }  # isolate the local decision from the API fallback tested in test_merger_early_on_main.sh
     source "$D/early.sh"
     [[ $NOTE == now ]] || mv "$D/later" "$Q/landed"
     (( EARLY_ON_MAIN )) || source "$D/post.sh"   # (the wait is skipped for one decided early)
@@ -212,8 +219,9 @@ own() {  # PR, HEAD_SHA, FPATH, then GIT=ok|refused|graph, PULL=, COMMIT=, BASE=
     [[ -z ${CTL:-} ]] || { mkdir -p base/.github; echo "$CTL" > base/.github/merger-landed-tip; }; [[ -z ${LOW:-} ]] || : > budget_low
     [[ $GIT != refused ]] || git -C base remote set-url origin "$O/none.git"
     gh() { echo "$2" >> "$O/calls"; case $2 in
-      repos/o/r/pulls/*) [[ -n $PULL ]] && printf '%b\n' "$PULL" ;; repos/o/r/commits/*) [[ -n $COMMIT ]] && printf '%b\n' "$COMMIT" ;;
-      "repos/o/r/compare/$HEAD_SHA...main?"*) [[ -n $BASE ]] && echo "$BASE" ;; *) false ;; esac; }
+      "repos/o/r/pulls/$PR") [[ -n $PULL ]] && printf '%b\n' "$PULL" ;;
+      "repos/o/r/commits/${PULL#true\\t}") [[ -n $COMMIT ]] && printf '%b\n' "$COMMIT" ;;
+      "repos/o/r/compare/$HEAD_SHA...main?per_page=1&page=2") [[ -n $BASE ]] && echo "$BASE" ;; *) false ;; esac; }
     export -f gh; source "$D/own.fn"
     [[ $GIT != graph ]] || main_graph() { return 1; }
     trap 'rc=$?; echo "${LANDED:--} $MERGED $rc $(cat "$O/calls" 2>/dev/null | wc -l | tr -d " ")" >&3' EXIT
