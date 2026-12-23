@@ -1,137 +1,131 @@
 import OMAStatements.S_mo_277317
 import Mathlib
 
-namespace OMA.P_mo_277317
+-- Problem: mo-277317
+-- Upstream: https://mathoverflow.net/questions/277317
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_277317
 open OMA.S_mo_277317
 
-instance zz (R : CommRingF2) : Zero R.Carrier := ⟨R.zero⟩
-instance aa (R : CommRingF2) : Add R.Carrier := ⟨R.add⟩
-instance nn (R : CommRingF2) : Neg R.Carrier := ⟨id⟩
+variable (R : CommRingF2)
 
-instance acg (R : CommRingF2) : AddCommGroup R.Carrier where
-  add_assoc := R.add_assoc
-  zero_add := R.zero_add
-  add_zero := R.add_zero
-  add_comm := R.add_comm
-  neg_add_cancel := R.add_self
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-
-theorem sum_eq (R : CommRingF2) (F : ℕ → R.Carrier) (n : ℕ) :
-    sumUpToR R F n = ∑ k ∈ Finset.range (n + 1), F k := by
-  induction n with
-  | zero => simp [sumUpToR]
-  | succ n ih => rw [Finset.sum_range_succ, ← ih]; rfl
-
-theorem mul_zero' (R : CommRingF2) (x : R.Carrier) : R.mul x R.zero = R.zero := by
+lemma rightZero (x : R.Carrier) : R.mul x R.zero = R.zero := by
   rw [R.mul_comm, R.zero_mul]
 
-theorem frob (R : CommRingF2) (p : ℕ → R.Carrier) (k : ℕ) :
-    polyMul R p p (2 * k + 1) = R.zero ∧ polyMul R p p (2 * k) = R.mul (p k) (p k) := by
-  constructor
-  · rw [polyMul, sum_eq, show 2 * k + 1 + 1 = (k + 1) + (k + 1) by ring, Finset.sum_range_add]
-    have : ∑ x ∈ Finset.range (k + 1), R.mul (p (k + 1 + x)) (p (2 * k + 1 - (k + 1 + x))) =
-        ∑ x ∈ Finset.range (k + 1), R.mul (p x) (p (2 * k + 1 - x)) := by
-      rw [← Finset.sum_range_reflect]
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [Finset.mem_range] at hj
-      rw [R.mul_comm]
-      congr 2 <;> omega
-    rw [this]
-    exact R.add_self _
-  · rw [polyMul, sum_eq, show 2 * k + 1 = k + (k + 1) by ring, Finset.sum_range_add,
-      Finset.sum_range_succ']
-    have : ∑ x ∈ Finset.range k, R.mul (p (k + (x + 1))) (p (k + (k + 1) - 1 - (k + (x + 1)))) =
-        ∑ x ∈ Finset.range k, R.mul (p x) (p (k + (k + 1) - 1 - x)) := by
-      rw [← Finset.sum_range_reflect]
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [Finset.mem_range] at hj
-      rw [R.mul_comm]
-      congr 2 <;> omega
-    have e1 : k + (k + 1) - 1 = 2 * k := by omega
-    rw [e1] at this
-    rw [this, Nat.add_zero, show 2 * k - k = k by omega]
-    show R.add (∑ x ∈ Finset.range k, R.mul (p x) (p (2 * k - x)))
-      (R.add (∑ x ∈ Finset.range k, R.mul (p x) (p (2 * k - x))) (R.mul (p k) (p k))) = _
-    rw [← R.add_assoc, R.add_self, R.zero_add]
+lemma shift (f : Nat → R.Carrier) (n : Nat) :
+    sumUpToR R f (n+1) = R.add (f 0) (sumUpToR R (fun j => f (j+1)) n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [sumUpToR, ih, R.add_assoc, sumUpToR]
 
-theorem notpow (m d : ℕ) (h1 : 2 ^ m < d) (h2 : d < 2 ^ (m + 1)) : ¬ IsPow2 d := by
-  rintro ⟨j, rfl⟩
-  have a := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).1 h1
-  have b := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).1 h2
-  omega
+lemma peel (p : Nat → R.Carrier) (n : Nat) :
+    polyMul R p p (n+2) = polyMul R (fun j => p (j+1)) (fun j => p (j+1)) n := by
+  unfold polyMul
+  rw [sumUpToR, shift, Nat.sub_zero, Nat.sub_self, R.mul_comm (p (n+2)),
+    R.add_assoc, R.add_comm _ (R.mul (p 0) (p (n+2))), ← R.add_assoc,
+    R.add_self, R.zero_add]
+  suffices h : ∀ (f g : Nat → R.Carrier) (m : Nat), (∀ j ≤ m, f j = g j) →
+      sumUpToR R f m = sumUpToR R g m by
+    apply h
+    intro j hj
+    dsimp
+    rw [show n + 2 - (j + 1) = n - j + 1 by omega]
+  intro f g m
+  induction m with
+  | zero => exact fun h => h 0 le_rfl
+  | succ m ih =>
+    intro h
+    rw [sumUpToR, sumUpToR, ih (fun j hj => h j (by omega)), h _ le_rfl]
 
-theorem moore (R : CommRingF2) (xs : List R.Carrier) :
-    ∀ d, ¬ IsPow2 d → moorePoly R xs d = R.zero := by
-  induction xs with
+lemma square (p : Nat → R.Carrier) (k : Nat) :
+    polyMul R p p (2*k+1) = R.zero ∧ polyMul R p p (2*k) = R.mul (p k) (p k) := by
+  induction k generalizing p with
+  | zero =>
+    refine ⟨?_, rfl⟩
+    change R.add (R.mul (p 0) (p 1)) (R.mul (p 1) (p 0)) = R.zero
+    rw [R.mul_comm (p 1), R.add_self]
+  | succ k ih =>
+    rw [show 2 * (k+1) + 1 = 2*k+1+2 by omega, peel, Nat.mul_succ, peel]
+    exact ih (fun j => p (j+1))
+
+lemma support (xs : List R.Carrier) (d : Nat) (hd : ¬ IsPow2 d) :
+    moorePoly R xs d = R.zero := by
+  induction xs generalizing d with
   | nil =>
-    intro d hd
-    have : d ≠ 1 := fun h => hd ⟨0, by simp [h]⟩
-    simp [moorePoly, this]
+    have h : d ≠ 1 := fun e => hd ⟨0,e⟩
+    simp [moorePoly, h]
   | cons a xs ih =>
-    intro d hd
-    simp only [moorePoly, polyAdd, polyScale]
-    rw [ih d hd, mul_zero']
-    obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' d
-    · rw [(frob R _ k).2, ih k (fun ⟨j, hj⟩ => hd ⟨j + 1, by rw [hj]; ring⟩), R.zero_mul,
-        R.add_zero]
-    · rw [(frob R _ k).1, R.add_zero]
+    simp only [moorePoly, polyAdd, polyScale, ih d hd, rightZero, R.add_zero]
+    obtain ⟨k, hk⟩ : ∃ k, d = 2*k ∨ d = 2*k+1 := ⟨d/2, by omega⟩
+    rcases hk with rfl | rfl
+    · have h : ¬ IsPow2 k := by
+        rintro ⟨j,rfl⟩
+        exact hd ⟨j+1, by rw [pow_succ, Nat.mul_comm]⟩
+      rw [(square R _ k).2, ih k h, R.zero_mul]
+    · exact (square R _ k).1
 
-def Good (R : CommRingF2) (r : ℕ) (W : ℕ → R.Carrier) : Prop :=
-  ∀ i, (0 < i ∧ i < 2 ^ r) ∨ (2 ^ r < i ∧ i < 2 ^ r + 2 ^ (r - 1)) → W i = R.zero
+lemma between (r d : Nat) (lo : 2^r < d) (hi : d < 2^(r+1)) : ¬ IsPow2 d := by
+  rintro ⟨j,rfl⟩
+  rcases le_or_gt j r with h | h
+  · exact lo.not_ge (Nat.pow_le_pow_right (by decide) h)
+  · exact hi.not_ge (Nat.pow_le_pow_right (by decide) h)
 
-theorem block (R : CommRingF2) (r : ℕ) (xs : List R.Carrier) (hl : xs.length = r + 1) :
-    (∀ i : Nat, 0 < i → i < 2 ^ r → swBlock R xs i = R.zero) ∧
-    (2 ≤ r → ∀ i : Nat, 2 ^ r < i → i < 2 ^ r + 2 ^ (r - 1) → swBlock R xs i = R.zero) := by
-  have hp : 2 ^ (r + 1) = 2 * 2 ^ r := by ring
-  refine ⟨fun i h1 h2 => ?_, fun hr i h1 h2 => ?_⟩
-  · rw [swBlock, hl]
-    exact moore R xs _ (notpow r _ (by omega) (by omega))
-  · rw [swBlock, hl]
-    obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
-    have hq : 2 ^ (s + 1) = 2 * 2 ^ s := by ring
-    simp only [Nat.add_sub_cancel] at h2
-    exact moore R xs _ (notpow s _ (by omega) (by omega))
+lemma low (r : Nat) (xs : List R.Carrier) (len : xs.length = r+1)
+    (i : Nat) (pos : 0 < i) (hi : i < 2^r) : swBlock R xs i = R.zero := by
+  unfold swBlock
+  rw [len]
+  apply support
+  apply between r <;> rw [pow_succ] <;> omega
 
-theorem good_mul (R : CommRingF2) (r : ℕ) (w W : ℕ → R.Carrier) (hw : Good R r w)
-    (hW : Good R r W) : Good R r (polyMul R w W) := by
-  intro i hi
-  have hle : 2 ^ (r - 1) ≤ 2 ^ r := Nat.pow_le_pow_right (by norm_num) (by omega)
-  rw [polyMul, sum_eq]
-  apply Finset.sum_eq_zero
-  intro k hk
-  rw [Finset.mem_range] at hk
-  by_cases hk2 : (0 < k ∧ k < 2 ^ r) ∨ (2 ^ r < k ∧ k < 2 ^ r + 2 ^ (r - 1))
-  · rw [hw k hk2, R.zero_mul]; rfl
-  · rw [hW (i - k) (by omega), mul_zero']; rfl
+lemma gap (r : Nat) (xs : List R.Carrier) (len : xs.length = r+1)
+    (hr : 2 ≤ r) (i : Nat) (lo : 2^r < i) (hi : i < 2^r + 2^(r-1)) :
+    swBlock R xs i = R.zero := by
+  unfold swBlock
+  rw [len, pow_succ]
+  have e : 2^(r-1+1) = 2^r := by rw [Nat.sub_add_cancel (by omega)]
+  have e' := e
+  rw [pow_succ] at e'
+  apply support
+  apply between (r-1) <;> omega
 
-end OMA.P_mo_277317
+lemma vanish (f : Nat → R.Carrier) (n : Nat) (h : ∀ j ≤ n, f j = R.zero) :
+    sumUpToR R f n = R.zero := by
+  induction n with
+  | zero => exact h 0 le_rfl
+  | succ n ih =>
+    rw [sumUpToR, ih (fun j hj => h j (by omega)), h _ le_rfl, R.add_zero]
 
-open OMA.S_mo_277317 OMA.P_mo_277317 in
-/-- Model the char-2 ring additively as a Mathlib group, prove Frobenius by pairing reflected terms, Dickson support on powers of two by induction, and gap vanishing of Whitney products since two nonzero degrees ≥ 2^r overshoot the gap. -/
+lemma productGap (r : Nat) (hr : 2 ≤ r) (blocks : List (List R.Carrier))
+    (len : ∀ xs ∈ blocks, xs.length = r+1) (i : Nat) (pos : 0 < i)
+    (ne : i ≠ 2^r) (hi : i < 2^r + 2^(r-1)) :
+    whitneyProd R (blocks.map (swBlock R)) i = R.zero := by
+  induction blocks generalizing i with
+  | nil => simp [whitneyProd, pos.ne']
+  | cons xs bs ih =>
+    have hx := len xs (by simp)
+    have hb := fun ys (hy : ys ∈ bs) => len ys (List.mem_cons_of_mem _ hy)
+    simp only [List.map_cons, whitneyProd, polyMul]
+    apply vanish
+    intro j hj
+    by_cases hz : j = 0
+    · subst j
+      rw [Nat.sub_zero, ih hb i pos ne hi, rightZero]
+    rcases lt_trichotomy j (2^r) with h | h | h
+    · rw [low R r xs hx j (by omega) h, R.zero_mul]
+    · have hle : 2^(r-1) ≤ 2^r := Nat.pow_le_pow_right (by decide) (by omega)
+      rw [ih hb (i-j) (by omega) (by omega) (by omega), rightZero]
+    · rw [gap R r xs hx hr j h (by omega), R.zero_mul]
+
+end OMA.Aux_mo_277317
+
+open OMA.Aux_mo_277317 in
 theorem OMA.solution : type_of% @OMA.S_mo_277317.main := by
-  refine ⟨frob, moore, block, ?_⟩
-  intro R r hr blocks hb i hi1 hi2
-  have hgood : ∀ bs : List (List R.Carrier), (∀ xs ∈ bs, xs.length = r + 1) →
-      Good R r (whitneyProd R (bs.map (swBlock R))) := by
-    intro bs
-    induction bs with
-    | nil =>
-      intro _ j hj
-      have : 0 < 2 ^ r := by positivity
-      have : j ≠ 0 := by omega
-      simp [whitneyProd, this]
-    | cons xs bs ih =>
-      intro h
-      simp only [List.map_cons, whitneyProd]
-      apply good_mul
-      · have hbk := block R r xs (h xs (by simp))
-        intro j hj
-        rcases hj with hj | hj
-        · exact hbk.1 j hj.1 hj.2
-        · exact hbk.2 hr j hj.1 hj.2
-      · exact ih (fun ys hys => h ys (by simp [hys]))
-  have h0 := hgood blocks hb i (Or.inr ⟨hi1, hi2⟩)
-  refine ⟨h0, fun HX zX fstar hinj hz wE hwE => hinj _ _ (by rw [hwE, h0, hz])⟩
+  refine ⟨square, support, fun R r xs len => ⟨low R r xs len, gap R r xs len⟩, ?_⟩
+  intro R r hr blocks len i lo hi
+  have h := productGap R r hr blocks len i (Nat.zero_lt_of_lt lo) lo.ne' hi
+  refine ⟨h, ?_⟩
+  intro HX zX fstar inj hz wE hw
+  exact inj _ _ (hw.trans (h.trans hz.symm))
