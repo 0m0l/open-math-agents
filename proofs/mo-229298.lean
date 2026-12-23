@@ -4,8 +4,8 @@ open OMA.S_mo_229298 MeasureTheory
 theorem OMA.solution : type_of% @OMA.S_mo_229298.main := by
   intro C hC M
   obtain ⟨k,hk⟩ := exists_nat_gt (3*C + M + 2)
-  have hk1 : (1:ℝ) ≤ k := by linarith [Nat.cast_nonneg (α := ℝ) M]
-  have hk0 : 0 < k := by exact_mod_cast (show (0:ℝ) < k by linarith)
+  have hk1 : (1:ℝ) ≤ k := by grind
+  have hk0 : 0 < k := by aesop
   let N := k^4
   have hkN : k ≤ N := Nat.le_self_pow (by decide) k
   have hN : (1:ℝ) ≤ N := le_trans hk1 (by exact_mod_cast hkN)
@@ -35,7 +35,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_229298.main := by
         _ ≤ ∫ x in (0:ℝ)..(N:ℝ), (3:ℝ) := by
           apply intervalIntegral.integral_mono_on hn.le
           · apply Continuous.intervalIntegrable; fun_prop
-          · exact continuous_const.intervalIntegrable ..
+          · simp
           · intro x hx
             have hx1 : a*x ≤ 1 := calc
               _ ≤ a*(N:ℝ) := by gcongr; exact hx.2
@@ -54,7 +54,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_229298.main := by
     have hd := (div_le_iff₀ hn).2 hl
     have hkbig : C*((k:ℝ)^3 + 3) < (k:ℝ)^4 := by
       have : (k:ℝ)^3 ≥ k := by nlinarith [mul_nonneg (sub_nonneg.mpr hk1) (show 0 ≤ (k:ℝ)^2+k by positivity)]
-      nlinarith [mul_pos (show 0 < (k:ℝ)-C-1 by linarith [Nat.cast_nonneg (α := ℝ) M]) (show 0 < (k:ℝ)^3 by positivity)]
+      nlinarith
     have hd' : (k:ℝ)^3 + length a N / (N:ℝ) ≤ (k:ℝ)^3 + 3 := by linarith
     apply lt_of_le_of_lt (mul_le_mul_of_nonneg_left hd' hC.le)
     simpa only [N, Nat.cast_pow] using hkbig

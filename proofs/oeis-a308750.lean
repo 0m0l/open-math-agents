@@ -1,5 +1,12 @@
 import OMAStatements.S_oeis_a308750
 import Mathlib
+open Function renaming Injective → 𝓵
+open List renaming append_assoc → 𝒜,nodup_append → 𝒞,getElem_mem → 𝒢,getElem_append_left → 𝒥,getElem_append_right → 𝒦,mem_append → 𝒩,exists_cons_of_ne_nil → 𝒬,takeWhile_append_dropWhile → 𝒯,range → 𝒰,pairwise_iff_getElem → 𝒱,mem_singleton → 𝒲,flatMap_cons → 𝒳,mem_append_left → 𝒴,mem_range → 𝒵,mem_iff_getElem → 𝒶,getElem_reverse → 𝒷,getLast?_eq_some_getLast → 𝒸,perm_append_comm → 𝒹,length_append → 𝒻,cons_append → 𝒽,mem_cons_of_mem → 𝒾,reverse_perm → 𝓀,take_append_drop → 𝓁,mem_append_right → 𝓂,getElem?_eq_getElem → 𝓃,mem_takeWhile_imp → 𝓅,nodup_range → 𝓆,mem_map → 𝓇,getLast?_append_of_ne_nil → 𝓈,length_map → 𝓌,append_nil → 𝓍,getElem_drop → 𝓎,length_drop → 𝓐,length_cons → 𝓑,getElem_map → 𝓒,map_cons → 𝓓,length → 𝓖,reverse_reverse → 𝓗,nil_append → 𝓘,head?_cons → 𝓙,mergeSort_perm → 𝓚,length_pos_of_ne_nil → 𝓜,getElem_take → 𝓠,getLast_mem → 𝓢,flatMap_nil → 𝓣,mem_filter → 𝓥,takeWhile_prefix → 𝓦,reverse_append → 𝓧,filter_append → 𝓨,reverse → 𝓩,length_range → 𝓪,mem_flatMap → 𝓫,of_mem_zip → 𝓬,mem_cons → 𝓭,head_dropWhile_not → 𝓯,getLast_eq_getElem → 𝓰,getElem_cons_zero → 𝓲,getElem_cons_succ → 𝓳,filter_eq_nil_iff → 𝓴,length_reverse → 𝓷,zip_cons_cons → 𝓸,head?_reverse → 𝓹,getElem_range → 𝓺,flatten_cons → 𝓻,length_take → 𝓼,map_nil → 𝓽,take_take → 𝔂,take_append_of_le_length → 𝔃,prefix_append → 𝔄,perm_ext_iff_of_nodup → 𝔅,pairwise_reverse → 𝔇,pairwise_mergeSort → 𝔈,pairwise_append → 𝔉,nodup_iff_injective_getElem → 𝔊,nodup_finRange → 𝔍,nodup_cons → 𝔎,ne_nil_iff_length_pos → 𝔏,mem_reverse → 𝔐,mem_of_mem_take → 𝔑,mem_of_getLast? → 𝔒,mem_finRange → 𝔓,map_take → 𝔔,map_snd_zip → 𝔖,map_fst_zip → 𝔗,length_zip → 𝔘,head_eq_getElem_zero → 𝔙,getLast?_reverse → 𝔚,getElem_zip → 𝔛,getElem?_append_right → 𝔜,getElem?_append_left → 𝔞,flatten_append → 𝔟,flatMap_append → 𝔡,finRange → 𝔢,filter_cons → 𝔣,ext_getElem → 𝔤,drop_eq_getElem_cons → 𝔥,drop_append → 𝔦,dropLast_append_getLast → 𝔧,cons_ne_nil → 𝔨,append_of_mem → 𝔩
+open List.Perm renaming refl → 𝒪
+open List.cons renaming injEq → 𝒿
+open Nat renaming lt_succ_of_lt → 𝓊,le_add_right → 𝓋,le_of_lt → 𝓏,lt_succ_self → 𝓔,add_lt_add_iff_right → 𝓮,strong_induction_on → 𝓱,not_even_iff_odd → 𝓶,zero_le → 𝓾
+open Option.some renaming injEq → 𝓉,inj → 𝓛
+
 
 /-!
 # Proof of OEIS A308750 (Burstein–Jones Conjecture)
@@ -35,17 +42,17 @@ def Before (l : List ℕ) (x y : ℕ) : Prop :=
 
 lemma Before.mem_left {l : List ℕ} {x y : ℕ} (h : Before l x y) : x ∈ l := by
   rcases h with ⟨p, _, hp, _, _, rfl, _⟩
-  exact List.getElem_mem hp
+  exact 𝒢                hp
 
 lemma Before.mem_right {l : List ℕ} {x y : ℕ} (h : Before l x y) : y ∈ l := by
   rcases h with ⟨_, q, _, hq, _, _, rfl⟩
-  exact List.getElem_mem hq
+  exact 𝒢                hq
 
 lemma getElem_eq_iff_of_nodup {l : List ℕ} (hl : l.Nodup) {p q : ℕ}
     (hp : p < l.length) (hq : q < l.length) : l[p] = l[q] ↔ p = q := by
   constructor
   · intro h
-    have hinj := List.nodup_iff_injective_getElem.mp hl
+    have hinj := 𝔊.mp                                hl
     have := hinj (a₁ := ⟨p, hp⟩) (a₂ := ⟨q, hq⟩) h
     simpa using this
   · rintro rfl; rfl
@@ -79,7 +86,7 @@ lemma Before.trans {l : List ℕ} (hl : l.Nodup) {x y z : ℕ}
 
 lemma Before.total {l : List ℕ} {x y : ℕ} (hx : x ∈ l) (hy : y ∈ l) (hne : x ≠ y) :
     Before l x y ∨ Before l y x := by
-  rw [List.mem_iff_getElem] at hx hy
+  rw [𝒶                   ] at hx hy
   rcases hx with ⟨p, hp, rfl⟩
   rcases hy with ⟨q, hq, rfl⟩
   rcases lt_trichotomy p q with h | rfl | h
@@ -91,83 +98,83 @@ lemma before_append_iff {l₁ l₂ : List ℕ} (_hnd : (l₁ ++ l₂).Nodup) {x 
     Before (l₁ ++ l₂) x y ↔ Before l₁ x y ∨ Before l₂ x y ∨ (x ∈ l₁ ∧ y ∈ l₂) := by
   constructor
   · rintro ⟨p, q, hp, hq, hpq, hx, hy⟩
-    rw [List.length_append] at hp hq
+    rw [𝒻                 ] at hp hq
     by_cases hp1 : p < l₁.length
     · by_cases hq1 : q < l₁.length
       · left
         refine ⟨p, q, hp1, hq1, hpq, ?_, ?_⟩
-        · simpa [List.getElem_append_left hp1] using hx
-        · simpa [List.getElem_append_left hq1] using hy
+        · simpa [𝒥                        hp1] using hx
+        · simpa [𝒥                        hq1] using hy
       · right; right
         have hq2 : q - l₁.length < l₂.length := by omega
         constructor
-        · rw [← hx, List.getElem_append_left hp1]; exact List.getElem_mem hp1
-        · rw [← hy, List.getElem_append_right (by omega)]; exact List.getElem_mem hq2
+        · rw [← hx, 𝒥                        hp1]; exact 𝒢                hp1
+        · rw [← hy, 𝒦                         (by omega)]; exact 𝒢                hq2
     · right; left
       have hp2 : p - l₁.length < l₂.length := by omega
       have hq2 : q - l₁.length < l₂.length := by omega
       have hgep : l₁.length ≤ p := by omega
       have hgeq : l₁.length ≤ q := by omega
       refine ⟨p - l₁.length, q - l₁.length, hp2, hq2, by omega, ?_, ?_⟩
-      · rw [List.getElem_append_right hgep] at hx; exact hx
-      · rw [List.getElem_append_right hgeq] at hy; exact hy
+      · rw [𝒦                         hgep] at hx; exact hx
+      · rw [𝒦                         hgeq] at hy; exact hy
   · rintro (⟨p, q, hp, hq, hpq, hx, hy⟩ | ⟨p, q, hp, hq, hpq, hx, hy⟩ | ⟨hx, hy⟩)
     · refine ⟨p, q, by simp; omega, by simp; omega, hpq, ?_, ?_⟩
-      · simp [List.getElem_append_left hp, hx]
-      · simp [List.getElem_append_left hq, hy]
+      · simp [𝒥                        hp, hx]
+      · simp [𝒥                        hq, hy]
     · refine ⟨l₁.length + p, l₁.length + q, by simp; omega, by simp; omega, by omega, ?_, ?_⟩
-      · simp [List.getElem_append_right (Nat.le_add_right _ _), hx]
-      · simp [List.getElem_append_right (Nat.le_add_right _ _), hy]
-    · rw [List.mem_iff_getElem] at hx hy
+      · simp [𝒦                         (𝓋                _ _), hx]
+      · simp [𝒦                         (𝓋                _ _), hy]
+    · rw [𝒶                   ] at hx hy
       rcases hx with ⟨p, hp, rfl⟩
       rcases hy with ⟨q, hq, rfl⟩
       refine ⟨p, l₁.length + q, by simp; omega, by simp; omega, by omega, ?_, ?_⟩
-      · simp [List.getElem_append_left hp]
-      · simp [List.getElem_append_right (Nat.le_add_right _ _)]
+      · simp [𝒥                        hp]
+      · simp [𝒦                         (𝓋                _ _)]
 
 lemma before_append_left {l₁ l₂ : List ℕ} {x y : ℕ} (h : Before l₁ x y) :
     Before (l₁ ++ l₂) x y := by
   rcases h with ⟨p, q, hp, hq, hpq, hx, hy⟩
   exact ⟨p, q, by simp; omega, by simp; omega, hpq,
-    by simp [List.getElem_append_left hp, hx],
-    by simp [List.getElem_append_left hq, hy]⟩
+    by simp [𝒥                        hp, hx],
+    by simp [𝒥                        hq, hy]⟩
 
 lemma before_append_right {l₁ l₂ : List ℕ} {x y : ℕ} (h : Before l₂ x y) :
     Before (l₁ ++ l₂) x y := by
   rcases h with ⟨p, q, hp, hq, hpq, hx, hy⟩
   exact ⟨l₁.length + p, l₁.length + q, by simp; omega, by simp; omega, by omega,
-    by simp [List.getElem_append_right (Nat.le_add_right _ _), hx],
-    by simp [List.getElem_append_right (Nat.le_add_right _ _), hy]⟩
+    by simp [𝒦                         (𝓋                _ _), hx],
+    by simp [𝒦                         (𝓋                _ _), hy]⟩
 
 lemma before_append_cross {l₁ l₂ : List ℕ} {x y : ℕ} (hx : x ∈ l₁) (hy : y ∈ l₂) :
     Before (l₁ ++ l₂) x y := by
-  rw [List.mem_iff_getElem] at hx hy
+  rw [𝒶                   ] at hx hy
   rcases hx with ⟨p, hp, rfl⟩
   rcases hy with ⟨q, hq, rfl⟩
   exact ⟨p, l₁.length + q, by simp; omega, by simp; omega, by omega,
-    by simp [List.getElem_append_left hp],
-    by simp [List.getElem_append_right (Nat.le_add_right _ _)]⟩
+    by simp [𝒥                        hp],
+    by simp [𝒦                         (𝓋                _ _)]⟩
 
 lemma before_reverse_iff {l : List ℕ} {x y : ℕ} :
     Before l.reverse x y ↔ Before l y x := by
   constructor
   · rintro ⟨p, q, hp, hq, hpq, hx, hy⟩
-    rw [List.length_reverse] at hp hq
+    rw [𝓷                  ] at hp hq
     refine ⟨l.length - 1 - q, l.length - 1 - p, by omega, by omega, by omega, ?_, ?_⟩
-    · simpa [List.getElem_reverse] using hy
-    · simpa [List.getElem_reverse] using hx
+    · simpa [𝒷                   ] using hy
+    · simpa [𝒷                   ] using hx
   · rintro ⟨p, q, hp, hq, hpq, hy, hx⟩
     refine ⟨l.length - 1 - q, l.length - 1 - p, by simp; omega, by simp; omega, by omega, ?_, ?_⟩
-    · simp only [List.getElem_reverse]
+    · simp only [𝒷                   ]
       have heq : l.length - 1 - (l.length - 1 - q) = q := by omega
       simpa [heq] using hx
-    · simp only [List.getElem_reverse]
+    · simp only [𝒷                   ]
       have heq : l.length - 1 - (l.length - 1 - p) = p := by omega
       simpa [heq] using hy
 
 lemma pairwise_iff_before {l : List ℕ} {R : ℕ → ℕ → Prop} :
     l.Pairwise R ↔ ∀ x y, Before l x y → R x y := by
-  rw [List.pairwise_iff_getElem]
+  rw [𝒱                        ]
   constructor
   · intro h x y ⟨p, q, hp, hq, hpq, hx, hy⟩
     rw [← hx, ← hy]
@@ -196,21 +203,21 @@ def Atop (l : List ℕ) (x : ℕ) : Prop :=
 lemma dtop_reverse_iff {l : List ℕ} {x : ℕ} : Dtop l.reverse x ↔ Atop l x := by
   constructor
   · rintro ⟨p, hp, hx, hlt⟩
-    rw [List.length_reverse] at hp
+    rw [𝓷                  ] at hp
     have hq : l.length - 2 - p + 1 < l.length := by omega
     have heq1 : l[l.length - 2 - p + 1]'hq = l[l.length - 1 - p]'(by omega) := by
       congr 1; omega
     have heq2 : l[l.length - 2 - p]'(by omega) = l[l.length - 1 - (p + 1)]'(by omega) := by
       congr 1; omega
     refine ⟨l.length - 2 - p, hq, ?_, ?_⟩
-    · rw [heq1]; simpa [List.getElem_reverse] using hx
-    · rw [heq1, heq2]; simpa [List.getElem_reverse] using hlt
+    · rw [heq1]; simpa [𝒷                   ] using hx
+    · rw [heq1, heq2]; simpa [𝒷                   ] using hlt
   · rintro ⟨p, hp, hx, hlt⟩
     have hq : l.length - 2 - p + 1 < l.reverse.length := by simp; omega
     have heq1 : l.reverse[l.length - 2 - p]'(by omega) = l[p + 1]'hp := by
-      rw [List.getElem_reverse]; congr 1; omega
+      rw [𝒷                   ]; congr 1; omega
     have heq2 : l.reverse[l.length - 2 - p + 1]'hq = l[p]'(by omega) := by
-      rw [List.getElem_reverse]; congr 1; omega
+      rw [𝒷                   ]; congr 1; omega
     refine ⟨l.length - 2 - p, hq, ?_, ?_⟩
     · rw [heq1]; exact hx
     · rw [heq1, heq2]; exact hlt
@@ -259,14 +266,14 @@ termination_by l => l.length
 decreasing_by
   change r2.length < (a :: rest).length
   have h1 : a1.length + r1.length = (a :: rest).length := by
-    have h := congrArg List.length
-      (List.takeWhile_append_dropWhile (p := fun x => decide (x ≤ i)) (l := a :: rest))
-    rw [List.length_append] at h
+    have h := congrArg 𝓖          
+      (𝒯                               (p := fun x => decide (x ≤ i)) (l := a :: rest))
+    rw [𝒻                 ] at h
     exact h
   have h2 : b1.length + r2.length = r1.length := by
-    have h := congrArg List.length
-      (List.takeWhile_append_dropWhile (p := fun x => decide (i < x)) (l := r1))
-    rw [List.length_append] at h
+    have h := congrArg 𝓖          
+      (𝒯                               (p := fun x => decide (i < x)) (l := r1))
+    rw [𝒻                 ] at h
     exact h
   by_cases ha : a ≤ i
   · have hpos : 0 < a1.length := by simp [a1, ha]
@@ -278,26 +285,26 @@ decreasing_by
 
 lemma splitPairs_flatMap (i : ℕ) (l : List ℕ) :
     ((splitPairs i l).flatMap fun ab => ab.1 ++ ab.2) = l := by
-  induction hn : l.length using Nat.strong_induction_on generalizing l with
+  induction hn : l.length using 𝓱                       generalizing l with
   | _ n ih =>
     cases l with
     | nil => simp [splitPairs]
     | cons a rest =>
-      rw [splitPairs, List.flatMap_cons]
+      rw [splitPairs, 𝒳                ]
       set a1 := (a :: rest).takeWhile (fun x => decide (x ≤ i))
       set r1 := (a :: rest).dropWhile (fun x => decide (x ≤ i))
       set b1 := r1.takeWhile (fun x => decide (i < x))
       set r2 := r1.dropWhile (fun x => decide (i < x))
-      have h1 : a1 ++ r1 = a :: rest := List.takeWhile_append_dropWhile
-      have h2 : b1 ++ r2 = r1 := List.takeWhile_append_dropWhile
+      have h1 : a1 ++ r1 = a :: rest := 𝒯                              
+      have h2 : b1 ++ r2 = r1 := 𝒯                              
       have hlen1 : a1.length + r1.length = rest.length + 1 := by
-        have h := congrArg List.length h1
-        simpa [List.length_append] using h
+        have h := congrArg 𝓖           h1
+        simpa [𝒻                 ] using h
       have hlen2 : b1.length + r2.length = r1.length := by
-        have h := congrArg List.length h2
-        simpa [List.length_append] using h
+        have h := congrArg 𝓖           h2
+        simpa [𝒻                 ] using h
       have hlt : r2.length < n := by
-        rw [← hn]; simp only [List.length_cons]
+        rw [← hn]; simp only [𝓑               ]
         by_cases ha : a ≤ i
         · have : 0 < a1.length := by simp [a1, ha]
           omega
@@ -305,18 +312,18 @@ lemma splitPairs_flatMap (i : ℕ) (l : List ℕ) :
           have hr1 : r1 = a :: rest := by simp [r1, ha]
           have : 0 < b1.length := by simp [b1, hr1, hgt]
           omega
-      rw [ih r2.length hlt r2 rfl, List.append_assoc, h2, h1]
+      rw [ih r2.length hlt r2 rfl, 𝒜                , h2, h1]
 
 lemma head_dropWhile_false {p : ℕ → Bool} {l : List ℕ} {a : ℕ} {rest : List ℕ}
     (h : l.dropWhile p = a :: rest) : p a = false := by
   have hne : l.dropWhile p ≠ [] := by simp [h]
-  have := List.head_dropWhile_not p hne
+  have := 𝓯                       p hne
   simpa [h] using this
 
 lemma splitPairs_props (i : ℕ) (l : List ℕ) (hhead : ∀ a rest, l = a :: rest → a ≤ i) :
     (∀ ab ∈ splitPairs i l, ab.1 ≠ [] ∧ (∀ x ∈ ab.1, x ≤ i) ∧ (∀ x ∈ ab.2, i < x)) ∧
     (∀ (t : ℕ) (ht : t + 1 < (splitPairs i l).length), ((splitPairs i l)[t]).2 ≠ []) := by
-  induction hn : l.length using Nat.strong_induction_on generalizing l with
+  induction hn : l.length using 𝓱                       generalizing l with
   | _ n ih =>
     cases l with
     | nil => simp [splitPairs]
@@ -328,25 +335,25 @@ lemma splitPairs_props (i : ℕ) (l : List ℕ) (hhead : ∀ a rest, l = a :: re
       set r2 := r1.dropWhile (fun x => decide (i < x))
       have ha1_ne : a1 ≠ [] := by simp [a1, ha]
       have ha1_le : ∀ x ∈ a1, x ≤ i := fun x hx => by
-        simpa using List.mem_takeWhile_imp hx
+        simpa using 𝓅                      hx
       have hb1_gt : ∀ x ∈ b1, i < x := fun x hx => by
-        simpa using List.mem_takeWhile_imp hx
+        simpa using 𝓅                      hx
       have hr2_head : ∀ b rest', r2 = b :: rest' → b ≤ i := by
         intro b rest' hcons
         have hf := head_dropWhile_false hcons
         simp only [decide_eq_false_iff_not] at hf
         omega
-      have h1 : a1 ++ r1 = a :: rest := List.takeWhile_append_dropWhile
-      have h2 : b1 ++ r2 = r1 := List.takeWhile_append_dropWhile
+      have h1 : a1 ++ r1 = a :: rest := 𝒯                              
+      have h2 : b1 ++ r2 = r1 := 𝒯                              
       have hlen1 : a1.length + r1.length = rest.length + 1 := by
-        have h := congrArg List.length h1
-        simpa [List.length_append] using h
+        have h := congrArg 𝓖           h1
+        simpa [𝒻                 ] using h
       have hlen2 : b1.length + r2.length = r1.length := by
-        have h := congrArg List.length h2
-        simpa [List.length_append] using h
+        have h := congrArg 𝓖           h2
+        simpa [𝒻                 ] using h
       have hlt : r2.length < n := by
-        rw [← hn]; simp only [List.length_cons]
-        have : 0 < a1.length := List.length_pos_of_ne_nil ha1_ne
+        rw [← hn]; simp only [𝓑               ]
+        have : 0 < a1.length := 𝓜                         ha1_ne
         omega
       have ih' := ih r2.length hlt r2 hr2_head rfl
       have hb1_ne_of_r2 : r2 ≠ [] → b1 ≠ [] := by
@@ -363,39 +370,39 @@ lemma splitPairs_props (i : ℕ) (l : List ℕ) (hhead : ∀ a rest, l = a :: re
       simp only [hsp]
       constructor
       · intro ab hab
-        simp only [List.mem_cons] at hab
+        simp only [𝓭            ] at hab
         rcases hab with rfl | hab
         · exact ⟨ha1_ne, ha1_le, hb1_gt⟩
         · exact ih'.1 ab hab
       · intro t ht
         cases t with
         | zero =>
-          simp only [List.length_cons, Nat.add_lt_add_iff_right] at ht
+          simp only [𝓑               , 𝓮                       ] at ht
           have hne : r2 ≠ [] := by intro heq; simp [heq, splitPairs] at ht
           simpa using hb1_ne_of_r2 hne
         | succ t' =>
-          simp only [List.length_cons, Nat.add_lt_add_iff_right] at ht
+          simp only [𝓑               , 𝓮                       ] at ht
           simpa using ih'.2 t' ht
 
 lemma decomp_exists {i : ℕ} {l : List ℕ} (hnd : l.Nodup) (hi : i ∈ l) :
     ∃ d : Decomp i, d.Valid ∧ d.toList = l := by
-  obtain ⟨pre, suf, rfl⟩ := List.append_of_mem hi
-  have hi_not_pre : i ∉ pre := fun h => (List.nodup_append.mp hnd).2.2 i h i (by simp) rfl
-  have hi_not_suf : i ∉ suf := (List.nodup_cons.mp (List.nodup_append.mp hnd).2.1).1
+  obtain ⟨pre, suf, rfl⟩ := 𝔩                  hi
+  have hi_not_pre : i ∉ pre := fun h => (𝒞.mp                 hnd).2.2 i h i (by simp) rfl
+  have hi_not_suf : i ∉ suf := (𝔎.mp               (𝒞.mp                 hnd).2.1).1
   set Lr := pre.reverse.takeWhile (fun x => decide (x ≤ i))
   set Pr := pre.reverse.dropWhile (fun x => decide (x ≤ i))
   set P := Pr.reverse
   set L := Lr.reverse
   have hPL : P ++ L = pre := by
-    have h : Lr ++ Pr = pre.reverse := List.takeWhile_append_dropWhile
-    have hrev := congrArg List.reverse h
-    simpa [P, L, List.reverse_append] using hrev
+    have h : Lr ++ Pr = pre.reverse := 𝒯                              
+    have hrev := congrArg 𝓩            h
+    simpa [P, L, 𝓧                  ] using hrev
   have hL_lt : ∀ x ∈ L, x < i := by
     intro x hx
-    have hx_pre : x ∈ pre := by rw [← hPL]; exact List.mem_append_right _ hx
+    have hx_pre : x ∈ pre := by rw [← hPL]; exact 𝓂                     _ hx
     have hne : x ≠ i := fun h => hi_not_pre (h ▸ hx_pre)
     have hmem : x ∈ Lr := by simpa [L] using hx
-    have hle : x ≤ i := by simpa using List.mem_takeWhile_imp hmem
+    have hle : x ≤ i := by simpa using 𝓅                      hmem
     omega
   have hP_last : P = [] ∨ ∃ p, P.getLast? = some p ∧ i < p := by
     cases hPr : Pr with
@@ -410,16 +417,16 @@ lemma decomp_exists {i : ℕ} {l : List ℕ} (hnd : l.Nodup) (hi : i ∈ l) :
   set rest1 := suf.dropWhile (fun x => decide (x ≤ i))
   set B0 := rest1.takeWhile (fun x => decide (i < x))
   set tail := rest1.dropWhile (fun x => decide (i < x))
-  have hR_app : R ++ rest1 = suf := List.takeWhile_append_dropWhile
-  have hB_app : B0 ++ tail = rest1 := List.takeWhile_append_dropWhile
+  have hR_app : R ++ rest1 = suf := 𝒯                              
+  have hB_app : B0 ++ tail = rest1 := 𝒯                              
   have hR_lt : ∀ x ∈ R, x < i := by
     intro x hx
-    have hx_suf : x ∈ suf := by rw [← hR_app]; exact List.mem_append_left _ hx
+    have hx_suf : x ∈ suf := by rw [← hR_app]; exact 𝒴                    _ hx
     have hne : x ≠ i := fun h => hi_not_suf (h ▸ hx_suf)
-    have hle : x ≤ i := by simpa using List.mem_takeWhile_imp hx
+    have hle : x ≤ i := by simpa using 𝓅                      hx
     omega
   have hB0_gt : ∀ x ∈ B0, i < x := fun x hx => by
-    simpa using List.mem_takeWhile_imp hx
+    simpa using 𝓅                      hx
   have htail_head : ∀ a rest, tail = a :: rest → a ≤ i := by
     intro a rest hcons
     have hf := head_dropWhile_false hcons
@@ -444,16 +451,16 @@ lemma decomp_exists {i : ℕ} {l : List ℕ} (hnd : l.Nodup) (hi : i ∈ l) :
       have hle := (hp.1 ab hab).2.1 x hx
       have hx_tail : x ∈ tail := by
         rw [← splitPairs_flatMap i tail]
-        exact List.mem_flatMap.mpr ⟨ab, hab, List.mem_append_left _ hx⟩
+        exact 𝓫.mpr                ⟨ab, hab, 𝒴                    _ hx⟩
       have hx_suf : x ∈ suf := by
         rw [← hR_app, ← hB_app]
-        exact List.mem_append_right _ (List.mem_append_right _ hx_tail)
+        exact 𝓂                     _ (𝓂                     _ hx_tail)
       have hne : x ≠ i := fun h => hi_not_suf (h ▸ hx_suf)
       omega
     · intro ab hab; exact (hp.1 ab hab).2.2
   · simp only [Decomp.toList, Decomp.A0, Decomp.tailList, splitPairs_flatMap]
     calc P ++ (L ++ [i] ++ R) ++ B0 ++ tail
-        = (P ++ L) ++ (i :: (R ++ (B0 ++ tail))) := by simp [List.append_assoc]
+        = (P ++ L) ++ (i :: (R ++ (B0 ++ tail))) := by simp [𝒜                ]
       _ = pre ++ i :: suf := by rw [hPL, hB_app, hR_app]
 
 /-- Two lists split by a predicate `(≤ i)` vs `(> i)` agree if their maximal prefixes agree. -/
@@ -468,15 +475,15 @@ lemma split_pred_eq {p : ℕ → Prop} {a1 b1 a2 b2 : List ℕ}
     cases a2 with
     | nil => exact ⟨rfl, heq⟩
     | cons y ys =>
-      simp only [List.nil_append, List.cons_append] at heq
+      simp only [𝓘              , 𝒽               ] at heq
       exact (hb1 y (ys ++ b2) heq (ha2 y (by simp))).elim
   | cons x xs ih =>
     cases a2 with
     | nil =>
-      simp only [List.nil_append, List.cons_append] at heq
+      simp only [𝓘              , 𝒽               ] at heq
       exact (hb2 x (xs ++ b1) heq.symm (ha1 x (by simp))).elim
     | cons y ys =>
-      simp only [List.cons_append, List.cons.injEq] at heq
+      simp only [𝒽               , 𝒿              ] at heq
       rcases heq with ⟨rfl, htail⟩
       have ⟨h1, h2⟩ := ih htail (fun z hz => ha1 z (by simp [hz])) (fun z hz => ha2 z (by simp [hz]))
       exact ⟨congrArg (x :: ·) h1, h2⟩
@@ -492,7 +499,7 @@ lemma pairs_unique {i : ℕ} :
   | [], [], _, _, _, _, _ => rfl
   | [], (a, b) :: rest, heq, _, _, h2, _ => by
     have hne := (h2 (a, b) (by simp)).1
-    simp only [List.flatMap_nil, List.flatMap_cons] at heq
+    simp only [𝓣               , 𝒳                ] at heq
     have : a = [] := by
       cases a with
       | nil => rfl
@@ -500,14 +507,14 @@ lemma pairs_unique {i : ℕ} :
     exact (hne this).elim
   | (a, b) :: rest, [], heq, h1, _, _, _ => by
     have hne := (h1 (a, b) (by simp)).1
-    simp only [List.flatMap_nil, List.flatMap_cons] at heq
+    simp only [𝓣               , 𝒳                ] at heq
     have : a = [] := by
       cases a with
       | nil => rfl
       | cons _ _ => simp at heq
     exact (hne this).elim
   | (a1, b1) :: r1, (a2, b2) :: r2, heq, h1, hb1, h2, hb2 => by
-    simp only [List.flatMap_cons, List.append_assoc] at heq
+    simp only [𝒳                , 𝒜                ] at heq
     have head_gt1 : ∀ x rest, b1 ++ r1.flatMap (fun ab => ab.1 ++ ab.2) = x :: rest → ¬ (x < i) := by
       intro x rest hcons
       cases hb1_e : b1 with
@@ -518,7 +525,7 @@ lemma pairs_unique {i : ℕ} :
           have := hb1 0 (by simp)
           simp [hb1_e] at this
       | cons y ys =>
-        rw [hb1_e, List.cons_append, List.cons.injEq] at hcons
+        rw [hb1_e, 𝒽               , 𝒿              ] at hcons
         have hy := (h1 (a1, b1) (by simp)).2.2 y (by simp [hb1_e])
         omega
     have head_gt2 : ∀ x rest, b2 ++ r2.flatMap (fun ab => ab.1 ++ ab.2) = x :: rest → ¬ (x < i) := by
@@ -531,7 +538,7 @@ lemma pairs_unique {i : ℕ} :
           have := hb2 0 (by simp)
           simp [hb2_e] at this
       | cons y ys =>
-        rw [hb2_e, List.cons_append, List.cons.injEq] at hcons
+        rw [hb2_e, 𝒽               , 𝒿              ] at hcons
         have hy := (h2 (a2, b2) (by simp)).2.2 y (by simp [hb2_e])
         omega
     have ⟨ha_eq, hrest1⟩ := split_pred_eq (p := (· < i)) heq
@@ -541,11 +548,11 @@ lemma pairs_unique {i : ℕ} :
       cases r1 with
       | nil => simp at hcons
       | cons p1 ps1' =>
-        simp only [List.flatMap_cons] at hcons
+        simp only [𝒳                ] at hcons
         cases ha : p1.1 with
         | nil => exact ((h1 p1 (by simp)).1 ha).elim
         | cons y ys =>
-          rw [ha, List.append_assoc, List.cons_append, List.cons.injEq] at hcons
+          rw [ha, 𝒜                , 𝒽               , 𝒿              ] at hcons
           have hy := (h1 p1 (by simp)).2.1 y (by simp [ha])
           omega
     have head_lt2 : ∀ x rest, r2.flatMap (fun ab => ab.1 ++ ab.2) = x :: rest → ¬ (i < x) := by
@@ -553,11 +560,11 @@ lemma pairs_unique {i : ℕ} :
       cases r2 with
       | nil => simp at hcons
       | cons p2 ps2' =>
-        simp only [List.flatMap_cons] at hcons
+        simp only [𝒳                ] at hcons
         cases ha : p2.1 with
         | nil => exact ((h2 p2 (by simp)).1 ha).elim
         | cons y ys =>
-          rw [ha, List.append_assoc, List.cons_append, List.cons.injEq] at hcons
+          rw [ha, 𝒜                , 𝒽               , 𝒿              ] at hcons
           have hy := (h2 p2 (by simp)).2.1 y (by simp [ha])
           omega
     have ⟨hb_eq, hrest2⟩ := split_pred_eq (p := (i < ·)) hrest1
@@ -575,46 +582,46 @@ lemma decomp_unique {i : ℕ} {d1 d2 : Decomp i} (hv1 : d1.Valid) (hv2 : d2.Vali
   -- Split around the unique occurrence of `i`
   have hi_not_pre1 : i ∉ d1.P ++ d1.L := by
     have h1 : d1.toList = (d1.P ++ d1.L) ++ i :: (d1.R ++ d1.B0 ++ d1.tailList) := by
-      simp [Decomp.toList, Decomp.A0, List.append_assoc]
+      simp [Decomp.toList, Decomp.A0, 𝒜                ]
     rw [h1] at hnd
     intro hm
-    exact (List.nodup_append.mp hnd).2.2 i hm i (by simp) rfl
+    exact (𝒞.mp                 hnd).2.2 i hm i (by simp) rfl
   have hi_not_pre2 : i ∉ d2.P ++ d2.L := by
     have h2 : d2.toList = (d2.P ++ d2.L) ++ i :: (d2.R ++ d2.B0 ++ d2.tailList) := by
-      simp [Decomp.toList, Decomp.A0, List.append_assoc]
+      simp [Decomp.toList, Decomp.A0, 𝒜                ]
     rw [heq, h2] at hnd
     intro hm
-    exact (List.nodup_append.mp hnd).2.2 i hm i (by simp) rfl
+    exact (𝒞.mp                 hnd).2.2 i hm i (by simp) rfl
   have hsplit : (d1.P ++ d1.L) ++ i :: (d1.R ++ d1.B0 ++ d1.tailList) =
       (d2.P ++ d2.L) ++ i :: (d2.R ++ d2.B0 ++ d2.tailList) := by
-    simpa [Decomp.toList, Decomp.A0, List.append_assoc] using heq
+    simpa [Decomp.toList, Decomp.A0, 𝒜                ] using heq
   have ⟨hpre_eq, hsuf_eq⟩ := split_pred_eq (p := (· ≠ i)) hsplit
     (fun x hx hxi => hi_not_pre1 (hxi ▸ hx))
     (fun x hx hxi => hi_not_pre2 (hxi ▸ hx))
-    (fun x _ hc => by simp only [List.cons.injEq] at hc; exact not_not.mpr hc.1.symm)
-    (fun x _ hc => by simp only [List.cons.injEq] at hc; exact not_not.mpr hc.1.symm)
-  simp only [List.cons.injEq, true_and] at hsuf_eq
+    (fun x _ hc => by simp only [𝒿              ] at hc; exact not_not.mpr hc.1.symm)
+    (fun x _ hc => by simp only [𝒿              ] at hc; exact not_not.mpr hc.1.symm)
+  simp only [𝒿              , true_and] at hsuf_eq
   -- Reverse `P ++ L` to get `L.reverse ++ P.reverse` and split by `(< i)`
   have hrev_eq : d1.L.reverse ++ d1.P.reverse = d2.L.reverse ++ d2.P.reverse := by
-    have := congrArg List.reverse hpre_eq
-    simpa [List.reverse_append] using this
+    have := congrArg 𝓩            hpre_eq
+    simpa [𝓧                  ] using this
   have hPr_head : ∀ (d : Decomp i), d.Valid → ∀ x rest, d.P.reverse = x :: rest → ¬ (x < i) := by
     intro d hv x rest hc
     rcases hv.hP with hPe | ⟨p, hp, hgt⟩
     · simp [hPe] at hc
-    · have : d.P.reverse.head? = some p := by simpa [List.head?_reverse] using hp
+    · have : d.P.reverse.head? = some p := by simpa [𝓹                 ] using hp
       rw [hc] at this
-      simp only [List.head?_cons, Option.some.injEq] at this
+      simp only [𝓙              , 𝓉                ] at this
       omega
   have ⟨hLr_eq, hPr_eq⟩ := split_pred_eq (p := (· < i)) hrev_eq
     (fun x hx => hv1.hL x (by simpa using hx))
     (fun x hx => hv2.hL x (by simpa using hx))
     (hPr_head d1 hv1) (hPr_head d2 hv2)
-  have hL_eq : d1.L = d2.L := by simpa using congrArg List.reverse hLr_eq
-  have hP_eq : d1.P = d2.P := by simpa using congrArg List.reverse hPr_eq
+  have hL_eq : d1.L = d2.L := by simpa using congrArg 𝓩            hLr_eq
+  have hP_eq : d1.P = d2.P := by simpa using congrArg 𝓩            hPr_eq
   -- Split `R ++ (B0 ++ tailList)` by `(< i)`
   have hsuf_eq' : d1.R ++ (d1.B0 ++ d1.tailList) = d2.R ++ (d2.B0 ++ d2.tailList) := by
-    simpa [List.append_assoc] using hsuf_eq
+    simpa [𝒜                ] using hsuf_eq
   have hBtail_head : ∀ (d : Decomp i), d.Valid → ∀ x rest, d.B0 ++ d.tailList = x :: rest → ¬ (x < i) := by
     intro d hv x rest hc
     cases hB0 : d.B0 with
@@ -622,7 +629,7 @@ lemma decomp_unique {i : ℕ} {d1 d2 : Decomp i} (hv1 : d1.Valid) (hv2 : d2.Vali
       have hp := hv.hB0_empty hB0
       simp [hB0, Decomp.tailList, hp] at hc
     | cons y ys =>
-      rw [hB0, List.cons_append, List.cons.injEq] at hc
+      rw [hB0, 𝒽               , 𝒿              ] at hc
       have := hv.hB0_gt y (by simp [hB0])
       omega
   have ⟨hR_eq, hBt_eq⟩ := split_pred_eq (p := (· < i)) hsuf_eq'
@@ -633,11 +640,11 @@ lemma decomp_unique {i : ℕ} {d1 d2 : Decomp i} (hv1 : d1.Valid) (hv2 : d2.Vali
     cases hp : d.pairs with
     | nil => simp [Decomp.tailList, hp] at hc
     | cons ab restp =>
-      simp only [Decomp.tailList, hp, List.flatMap_cons] at hc
+      simp only [Decomp.tailList, hp, 𝒳                ] at hc
       cases ha : ab.1 with
       | nil => exact (hv.hpairs_A_ne ab (by simp [hp]) ha).elim
       | cons y ys =>
-        rw [ha, List.append_assoc, List.cons_append, List.cons.injEq] at hc
+        rw [ha, 𝒜                , 𝒽               , 𝒿              ] at hc
         have := hv.hpairs_A_lt ab (by simp [hp]) y (by simp [ha])
         omega
   have ⟨hB0_eq, htail_eq⟩ := split_pred_eq (p := (i < ·)) hBt_eq
@@ -656,7 +663,7 @@ lemma decomp_unique {i : ℕ} {d1 d2 : Decomp i} (hv1 : d1.Valid) (hv2 : d2.Vali
 
 lemma Decomp.toList_eq_parts {i : ℕ} (d : Decomp i) :
     d.toList = d.P ++ d.L ++ [i] ++ d.R ++ (d.B0 ++ d.tailList) := by
-  simp [Decomp.toList, Decomp.A0, List.append_assoc]
+  simp [Decomp.toList, Decomp.A0, 𝒜                ]
 
 lemma Decomp.Valid.P_last_sep {i : ℕ} {d : Decomp i} (hv : d.Valid)
     {x y : ℕ} (hx : x ∈ d.P) (hxlt : x < i)
@@ -664,15 +671,15 @@ lemma Decomp.Valid.P_last_sep {i : ℕ} {d : Decomp i} (hv : d.Valid)
     ∃ p ∈ d.P, i < p ∧ Before d.toList x p ∧ Before d.toList p y := by
   rcases hv.hP with hPe | ⟨p, hp, hpgt⟩
   · simp [hPe] at hx
-  · have hp_mem : p ∈ d.P := List.mem_of_getLast? hp
+  · have hp_mem : p ∈ d.P := 𝔒                    hp
     have hP_split : d.P = d.P.dropLast ++ [p] := by
       have hne : d.P ≠ [] := by intro h; simp [h] at hp
       have hlast : d.P.getLast hne = p := by
-        rw [List.getLast?_eq_some_getLast hne] at hp
-        exact Option.some.inj hp
-      simpa [hlast] using (List.dropLast_append_getLast hne).symm
+        rw [𝒸                             hne] at hp
+        exact 𝓛               hp
+      simpa [hlast] using (𝔧                            hne).symm
     have hx_drop : x ∈ d.P.dropLast := by
-      rw [hP_split, List.mem_append, List.mem_singleton] at hx
+      rw [hP_split, 𝒩              , 𝒲                 ] at hx
       rcases hx with h | rfl
       · exact h
       · omega
@@ -680,7 +687,7 @@ lemma Decomp.Valid.P_last_sep {i : ℕ} {d : Decomp i} (hv : d.Valid)
       rw [hP_split]
       exact before_append_cross hx_drop (by simp)
     have hto : d.toList = d.P ++ (d.A0 ++ d.B0 ++ d.tailList) := by
-      simp [Decomp.toList, List.append_assoc]
+      simp [Decomp.toList, 𝒜                ]
     refine ⟨p, hp_mem, hpgt, ?_, ?_⟩
     · rw [hto]; exact before_append_left hxp
     · rw [hto]; exact before_append_cross hp_mem hy
@@ -693,7 +700,7 @@ lemma Decomp.Valid.B0_nonempty_of_tail {i : ℕ} {d : Decomp i} (hv : d.Valid)
 
 lemma Decomp.Valid.mem_B0_or_tail {i : ℕ} {d : Decomp i} (hv : d.Valid)
     {x : ℕ} (hx : x ∈ d.B0 ++ d.tailList) (hxlt : x < i) : x ∈ d.tailList := by
-  rw [List.mem_append] at hx
+  rw [𝒩              ] at hx
   rcases hx with hB | hT
   · have := hv.hB0_gt x hB; omega
   · exact hT
@@ -702,15 +709,15 @@ lemma Decomp.Valid.mem_tail_of_B0_ne {i : ℕ} {d : Decomp i} (hv : d.Valid)
     {x y : ℕ} (hx : x ∈ d.P ++ d.A0) (hy : y ∈ d.tailList) :
     ∃ b ∈ d.B0, i < b ∧ Before d.toList x b ∧ Before d.toList b y := by
   have hne := hv.B0_nonempty_of_tail hy
-  obtain ⟨b, bs, hB0⟩ := List.exists_cons_of_ne_nil hne
+  obtain ⟨b, bs, hB0⟩ := 𝒬                          hne
   have hb : b ∈ d.B0 := by simp [hB0]
   refine ⟨b, hb, hv.hB0_gt b hb, ?_, ?_⟩
   · have h1 : d.toList = ((d.P ++ d.A0) ++ d.B0) ++ d.tailList := by
-      simp [Decomp.toList, List.append_assoc]
+      simp [Decomp.toList, 𝒜                ]
     rw [h1]; exact before_append_left (before_append_cross hx hb)
   · have h1 : d.toList = (d.P ++ d.A0 ++ d.B0) ++ d.tailList := by
-      simp [Decomp.toList, List.append_assoc]
-    rw [h1]; exact before_append_cross (List.mem_append_right _ hb) hy
+      simp [Decomp.toList, 𝒜                ]
+    rw [h1]; exact before_append_cross (𝓂                     _ hb) hy
 
 def Decomp.applyE {i : ℕ} (d : Decomp i) : Decomp i :=
   if d.L ≠ [] ∧ d.R = [] then { d with L := [], R := d.L }
@@ -735,12 +742,12 @@ lemma Decomp.applyE_toList_perm {i : ℕ} (d : Decomp i) : d.applyE.toList.Perm 
   unfold Decomp.applyE
   split_ifs with h1 h2
   · rcases h1 with ⟨_, hR⟩
-    simp only [Decomp.toList, Decomp.A0, hR, List.append_nil, List.nil_append]
-    exact ((List.Perm.refl d.P).append (List.perm_append_comm)).append (List.Perm.refl _) |>.append (List.Perm.refl _)
+    simp only [Decomp.toList, Decomp.A0, hR, 𝓍              , 𝓘              ]
+    exact ((𝒪              d.P).append (𝒹                    )).append (𝒪              _) |>.append (𝒪              _)
   · rcases h2 with ⟨hL, _⟩
-    simp only [Decomp.toList, Decomp.A0, hL, List.append_nil, List.nil_append]
-    exact ((List.Perm.refl d.P).append (List.perm_append_comm)).append (List.Perm.refl _) |>.append (List.Perm.refl _)
-  · exact List.Perm.refl _
+    simp only [Decomp.toList, Decomp.A0, hL, 𝓍              , 𝓘              ]
+    exact ((𝒪              d.P).append (𝒹                    )).append (𝒪              _) |>.append (𝒪              _)
+  · exact 𝒪              _
 
 lemma Decomp.applyE_toList_nodup {i : ℕ} {d : Decomp i} (hnd : d.toList.Nodup) :
     d.applyE.toList.Nodup :=
@@ -750,23 +757,23 @@ lemma before_move_singleton {u v w : List ℕ} {i x y : ℕ}
     (hnd : (u ++ v ++ [i] ++ w).Nodup) (hx : x ≠ i) (hy : y ≠ i) :
     Before (u ++ [i] ++ v ++ w) x y ↔ Before (u ++ v ++ [i] ++ w) x y := by
   have hperm : (u ++ [i] ++ v ++ w).Perm (u ++ v ++ [i] ++ w) := by
-    have h1 : ([i] ++ v).Perm (v ++ [i]) := List.perm_append_comm
-    simpa [List.append_assoc] using ((List.Perm.refl u).append h1).append (List.Perm.refl w)
+    have h1 : ([i] ++ v).Perm (v ++ [i]) := 𝒹                    
+    simpa [𝒜                ] using ((𝒪              u).append h1).append (𝒪              w)
   have hnd' : (u ++ [i] ++ v ++ w).Nodup := hperm.nodup_iff.mpr hnd
-  have h1 : u ++ [i] ++ v ++ w = (u ++ [i]) ++ (v ++ w) := by simp [List.append_assoc]
-  have h2 : u ++ v ++ [i] ++ w = u ++ (v ++ ([i] ++ w)) := by simp [List.append_assoc]
+  have h1 : u ++ [i] ++ v ++ w = (u ++ [i]) ++ (v ++ w) := by simp [𝒜                ]
+  have h2 : u ++ v ++ [i] ++ w = u ++ (v ++ ([i] ++ w)) := by simp [𝒜                ]
   have hnd1' : ((u ++ [i]) ++ (v ++ w)).Nodup := by rwa [← h1]
   have hnd2' : (u ++ (v ++ ([i] ++ w))).Nodup := by rwa [← h2]
-  have hnd_ui : (u ++ [i]).Nodup := (List.nodup_append.mp hnd1').1
-  have hnd_vw : (v ++ w).Nodup := (List.nodup_append.mp hnd1').2.1
-  have hnd_viw : (v ++ ([i] ++ w)).Nodup := (List.nodup_append.mp hnd2').2.1
-  have hnd_iw : ([i] ++ w).Nodup := (List.nodup_append.mp hnd_viw).2.1
+  have hnd_ui : (u ++ [i]).Nodup := (𝒞.mp                 hnd1').1
+  have hnd_vw : (v ++ w).Nodup := (𝒞.mp                 hnd1').2.1
+  have hnd_viw : (v ++ ([i] ++ w)).Nodup := (𝒞.mp                 hnd2').2.1
+  have hnd_iw : ([i] ++ w).Nodup := (𝒞.mp                 hnd_viw).2.1
   rw [h1, h2, before_append_iff hnd1', before_append_iff hnd2',
       before_append_iff hnd_ui, before_append_iff hnd_vw,
       before_append_iff hnd_viw, before_append_iff hnd_iw]
   have hbi : ¬ Before [i] x y := by
     rintro ⟨p, q, hp, hq, hpq, _, _⟩; simp at hp hq; omega
-  simp only [List.mem_append, List.mem_singleton, hx, hy, or_false, false_or, and_false,
+  simp only [𝒩              , 𝒲                 , hx, hy, or_false, false_or, and_false,
     false_and, hbi]
 
 lemma Decomp.before_applyE_of_ne {i : ℕ} {d : Decomp i} (hnd : d.toList.Nodup)
@@ -776,25 +783,25 @@ lemma Decomp.before_applyE_of_ne {i : ℕ} {d : Decomp i} (hnd : d.toList.Nodup)
   split_ifs with h1 h2
   · rcases h1 with ⟨_, hR⟩
     have hA : d.toList = d.P ++ d.L ++ [i] ++ (d.B0 ++ d.tailList) := by
-      simp [Decomp.toList, Decomp.A0, hR, List.append_assoc]
+      simp [Decomp.toList, Decomp.A0, hR, 𝒜                ]
     have hB : ({ d with L := [], R := d.L } : Decomp i).toList =
         d.P ++ [i] ++ d.L ++ (d.B0 ++ d.tailList) := by
-      simp [Decomp.toList, Decomp.A0, Decomp.tailList, List.append_assoc]
+      simp [Decomp.toList, Decomp.A0, Decomp.tailList, 𝒜                ]
     rw [hA] at hnd
     rw [hA, hB]
     exact before_move_singleton hnd hx hy
   · rcases h2 with ⟨hL, _⟩
     have hA : d.toList = d.P ++ [i] ++ d.R ++ (d.B0 ++ d.tailList) := by
-      simp [Decomp.toList, Decomp.A0, hL, List.append_assoc]
+      simp [Decomp.toList, Decomp.A0, hL, 𝒜                ]
     have hB : ({ d with L := d.R, R := [] } : Decomp i).toList =
         d.P ++ d.R ++ [i] ++ (d.B0 ++ d.tailList) := by
-      simp [Decomp.toList, Decomp.A0, Decomp.tailList, List.append_assoc]
+      simp [Decomp.toList, Decomp.A0, Decomp.tailList, 𝒜                ]
     have hndB : (d.P ++ d.R ++ [i] ++ (d.B0 ++ d.tailList)).Nodup := by
       have hperm : (d.P ++ d.R ++ [i] ++ (d.B0 ++ d.tailList)).Perm
           (d.P ++ [i] ++ d.R ++ (d.B0 ++ d.tailList)) := by
-        simpa [List.append_assoc] using
-          ((List.Perm.refl d.P).append (List.perm_append_comm (l₁ := d.R) (l₂ := [i]))).append
-            (List.Perm.refl (d.B0 ++ d.tailList))
+        simpa [𝒜                ] using
+          ((𝒪              d.P).append (𝒹                     (l₁ := d.R) (l₂ := [i]))).append
+            (𝒪              (d.B0 ++ d.tailList))
       rw [hA] at hnd
       exact hperm.nodup_iff.mpr hnd
     rw [hA, hB]
@@ -813,14 +820,14 @@ lemma Decomp.before_i_iff_of_not_LR {i : ℕ} {d : Decomp i} (hnd : d.toList.Nod
     have hx' : x ∉ d'.L ++ d'.R := fun h => hx (hLR.mem_iff.mp h)
     have htail : d'.tailList = d.tailList := by simp [Decomp.tailList, hp]
     have hsplit : d'.toList = (d.P ++ d'.L) ++ [i] ++ (d'.R ++ (d.B0 ++ d.tailList)) := by
-      simp [Decomp.toList, Decomp.A0, hP, hB, htail, List.append_assoc]
+      simp [Decomp.toList, Decomp.A0, hP, hB, htail, 𝒜                ]
     have hnd1 : ((d.P ++ d'.L) ++ [i]).Nodup := by
-      rw [hsplit] at hnd'; exact (List.nodup_append.mp hnd').1
+      rw [hsplit] at hnd'; exact (𝒞.mp                 hnd').1
     have hi_not_L : i ∉ d.P ++ d'.L := fun hm =>
-      (List.nodup_append.mp hnd1).2.2 i hm i (by simp) rfl
+      (𝒞.mp                 hnd1).2.2 i hm i (by simp) rfl
     have hi_not_R : i ∉ d'.R ++ (d.B0 ++ d.tailList) := fun hm => by
       rw [hsplit] at hnd'
-      exact (List.nodup_append.mp hnd').2.2 i (by simp) i hm rfl
+      exact (𝒞.mp                 hnd').2.2 i (by simp) i hm rfl
     have hbi : ¬ Before [i] x i := by rintro ⟨p, q, hp, hq, hpq, _, _⟩; simp at hp hq; omega
     have hbi' : ¬ Before [i] i x := by rintro ⟨p, q, hp, hq, hpq, _, _⟩; simp at hp hq; omega
     constructor
@@ -831,14 +838,14 @@ lemma Decomp.before_i_iff_of_not_LR {i : ℕ} {d : Decomp i} (hnd : d.toList.Nod
       · rintro ((hPL | hbi0 | ⟨hxPL, _⟩) | hR | ⟨_, hiR⟩)
         · exact (h1 hPL).elim
         · exact (hbi hbi0).elim
-        · rw [List.mem_append] at hxPL
+        · rw [𝒩              ] at hxPL
           rcases hxPL with h | h
           · exact h
-          · exact (hx' (List.mem_append_left _ h)).elim
+          · exact (hx' (𝒴                    _ h)).elim
         · exact (h2 hR).elim
         · exact (hi_not_R hiR).elim
       · intro hxP
-        exact Or.inl (Or.inr (Or.inr ⟨List.mem_append_left _ hxP, by simp⟩))
+        exact Or.inl (Or.inr (Or.inr ⟨𝒴                    _ hxP, by simp⟩))
     · rw [hsplit, before_append_iff (by simpa [hsplit] using hnd'), before_append_iff hnd1]
       have h1 : ¬ Before (d.P ++ d'.L) i x := fun h => hi_not_L h.mem_left
       have h2 : ¬ Before (d'.R ++ (d.B0 ++ d.tailList)) i x := fun h => hi_not_R h.mem_left
@@ -848,13 +855,13 @@ lemma Decomp.before_i_iff_of_not_LR {i : ℕ} {d : Decomp i} (hnd : d.toList.Nod
         · exact (hbi' hbi0).elim
         · exact (hi_not_L hiPL).elim
         · exact (h2 hR).elim
-        · rw [List.mem_append] at hxR
+        · rw [𝒩              ] at hxR
           rcases hxR with h | h
-          · exact (hx' (List.mem_append_right _ h)).elim
+          · exact (hx' (𝓂                     _ h)).elim
           · exact h
       · intro hxB
-        exact Or.inr (Or.inr ⟨by simp, List.mem_append_right _ hxB⟩)
-  have hd0 := hne_LR d rfl rfl rfl (List.Perm.refl _) hnd
+        exact Or.inr (Or.inr ⟨by simp, 𝓂                     _ hxB⟩)
+  have hd0 := hne_LR d rfl rfl rfl (𝒪              _) hnd
   have hdE : (Before d.applyE.toList x i ↔ x ∈ d.P) ∧
       (Before d.applyE.toList i x ↔ x ∈ d.B0 ++ d.tailList) := by
     apply hne_LR d.applyE
@@ -864,7 +871,7 @@ lemma Decomp.before_i_iff_of_not_LR {i : ℕ} {d : Decomp i} (hnd : d.toList.Nod
     · unfold Decomp.applyE; split_ifs with h1 h2
       · simp [h1.2]
       · simp [h2.1]
-      · exact List.Perm.refl _
+      · exact 𝒪              _
     · exact hndE
   exact ⟨hdE.1.trans hd0.1.symm, hdE.2.trans hd0.2.symm⟩
 
@@ -875,7 +882,7 @@ lemma Decomp.hasBigAscBefore_applyE {i : ℕ} {d : Decomp i} (hv : d.Valid)
   · have hui : u ≠ i := by omega
     have hvi : v ≠ i := by omega
     have hv_not_LR : v ∉ d.L ++ d.R := by
-      intro hm; rw [List.mem_append] at hm
+      intro hm; rw [𝒩              ] at hm
       rcases hm with h | h
       · have := hv.hL v h; omega
       · have := hv.hR v h; omega
@@ -886,7 +893,7 @@ lemma Decomp.hasBigAscBefore_applyE {i : ℕ} {d : Decomp i} (hv : d.Valid)
   · have hui : u ≠ i := by omega
     have hvi : v ≠ i := by omega
     have hv_not_LR : v ∉ d.L ++ d.R := by
-      intro hm; rw [List.mem_append] at hm
+      intro hm; rw [𝒩              ] at hm
       rcases hm with h | h
       · have := hv.hL v h; omega
       · have := hv.hR v h; omega
@@ -912,42 +919,42 @@ lemma Decomp.separated_applyE_of_ne {i : ℕ} {d : Decomp i} (hv : d.Valid)
       · -- L ≠ [], R = []: d1 = P ++ L ++ [i] ++ (B0 ++ tail), y ∈ B0 ++ tail, so y ∈ tail, B0 separates!
         have hy_bt : y ∈ d1.B0 ++ d1.tailList := by
           have hsplit : d1.toList = (d1.P ++ d1.L ++ [i]) ++ (d1.B0 ++ d1.tailList) := by
-            simp [Decomp.toList, Decomp.A0, h1.2, List.append_assoc]
+            simp [Decomp.toList, Decomp.A0, h1.2, 𝒜                ]
           rw [hsplit, before_append_iff (by simpa [hsplit] using hnd1)] at hwy
           rcases hwy with hpre | hpost | ⟨_, hpost⟩
           · exfalso
             have hndp : (d1.P ++ d1.L ++ [i]).Nodup := by
-              rw [hsplit] at hnd1; exact (List.nodup_append.mp hnd1).1
+              rw [hsplit] at hnd1; exact (𝒞.mp                 hnd1).1
             rw [before_append_iff hndp] at hpre
             rcases hpre with hPL | hi1 | ⟨_, hyi1⟩
             · have hi_not : i ∉ d1.P ++ d1.L := fun hm =>
-                (List.nodup_append.mp hndp).2.2 i hm i (by simp) rfl
+                (𝒞.mp                 hndp).2.2 i hm i (by simp) rfl
               exact hi_not hPL.mem_left
             · exact hi1.not_singleton
-            · simp only [List.mem_singleton] at hyi1; exact hy hyi1
+            · simp only [𝒲                 ] at hyi1; exact hy hyi1
           · exfalso
             have hi_not : i ∉ d1.B0 ++ d1.tailList := fun hm => by
               rw [hsplit] at hnd1
-              exact (List.nodup_append.mp hnd1).2.2 i (by simp) i hm rfl
+              exact (𝒞.mp                 hnd1).2.2 i (by simp) i hm rfl
             exact hi_not hpost.mem_left
           · exact hpost
         have hy_tail : y ∈ d1.tailList := hv1.mem_B0_or_tail hy_bt hyi
         have hc_pre : c ∈ d1.P ++ d1.A0 := by
           have hsplit : d1.toList = (d1.P ++ d1.L ++ [i]) ++ (d1.B0 ++ d1.tailList) := by
-            simp [Decomp.toList, Decomp.A0, h1.2, List.append_assoc]
+            simp [Decomp.toList, Decomp.A0, h1.2, 𝒜                ]
           rw [hsplit, before_append_iff (by simpa [hsplit] using hnd1)] at hcw
           rcases hcw with hpre | hpost | ⟨_, hi_post⟩
           · have : c ∈ d1.P ++ d1.L ++ [i] := hpre.mem_left
-            simpa [Decomp.A0, h1.2, List.append_assoc] using this
+            simpa [Decomp.A0, h1.2, 𝒜                ] using this
           · exfalso
             have hi_not : i ∉ d1.B0 ++ d1.tailList := fun hm => by
               rw [hsplit] at hnd1
-              exact (List.nodup_append.mp hnd1).2.2 i (by simp) i hm rfl
+              exact (𝒞.mp                 hnd1).2.2 i (by simp) i hm rfl
             exact hi_not hpost.mem_right
           · exfalso
             have hi_not : i ∉ d1.B0 ++ d1.tailList := fun hm => by
               rw [hsplit] at hnd1
-              exact (List.nodup_append.mp hnd1).2.2 i (by simp) i hm rfl
+              exact (𝒞.mp                 hnd1).2.2 i (by simp) i hm rfl
             exact hi_not hi_post
         obtain ⟨b, _, hbgt, hcb, hby⟩ := hv1.mem_tail_of_B0_ne hc_pre hy_tail
         have hbi : b ≠ i := by omega
@@ -959,37 +966,37 @@ lemma Decomp.separated_applyE_of_ne {i : ℕ} {d : Decomp i} (hv : d.Valid)
       · -- L = [], R ≠ []: d1 = P ++ [i] ++ R ++ (B0 ++ tail), c ∈ P, P.getLast separates!
         have hc_P : c ∈ d1.P := by
           have hsplit : d1.toList = d1.P ++ ([i] ++ d1.R ++ d1.B0 ++ d1.tailList) := by
-            simp [Decomp.toList, Decomp.A0, h2.1, List.append_assoc]
+            simp [Decomp.toList, Decomp.A0, h2.1, 𝒜                ]
           rw [hsplit, before_append_iff (by simpa [hsplit] using hnd1)] at hcw
           rcases hcw with hP | hrest | ⟨hP, _⟩
           · exfalso
             have hi_not : i ∉ d1.P := fun hm => by
               rw [hsplit] at hnd1
-              exact (List.nodup_append.mp hnd1).2.2 i hm i (by simp) rfl
+              exact (𝒞.mp                 hnd1).2.2 i hm i (by simp) rfl
             exact hi_not hP.mem_right
           · exfalso
             have hndR : ([i] ++ (d1.R ++ d1.B0 ++ d1.tailList)).Nodup := by
               rw [hsplit] at hnd1
-              simpa [List.append_assoc] using (List.nodup_append.mp hnd1).2.1
+              simpa [𝒜                ] using (𝒞.mp                 hnd1).2.1
             have hrest' : Before ([i] ++ (d1.R ++ d1.B0 ++ d1.tailList)) c i := by
-              simpa [List.append_assoc] using hrest
+              simpa [𝒜                ] using hrest
             rw [before_append_iff hndR] at hrest'
             rcases hrest' with h1' | h2' | ⟨hc1, _⟩
             · exact h1'.not_singleton
             · have hi_not : i ∉ d1.R ++ d1.B0 ++ d1.tailList := fun hm =>
-                (List.nodup_append.mp hndR).2.2 i (by simp) i hm rfl
+                (𝒞.mp                 hndR).2.2 i (by simp) i hm rfl
               exact hi_not h2'.mem_right
-            · simp only [List.mem_singleton] at hc1; exact hc hc1
+            · simp only [𝒲                 ] at hc1; exact hc hc1
           · exact hP
         have hy_after : y ∈ d1.A0 ++ d1.B0 ++ d1.tailList := by
           have hsplit : d1.toList = d1.P ++ (d1.A0 ++ d1.B0 ++ d1.tailList) := by
-            simp [Decomp.toList, List.append_assoc]
+            simp [Decomp.toList, 𝒜                ]
           rw [hsplit, before_append_iff (by simpa [hsplit] using hnd1)] at hwy
           rcases hwy with hP | hA | ⟨_, hA⟩
           · exfalso
             have hi_not : i ∉ d1.P := fun hm => by
               rw [hsplit] at hnd1
-              exact (List.nodup_append.mp hnd1).2.2 i hm i (by simp [Decomp.A0]) rfl
+              exact (𝒞.mp                 hnd1).2.2 i hm i (by simp [Decomp.A0]) rfl
             exact hi_not hP.mem_left
           · exact hA.mem_right
           · exact hA
@@ -1019,32 +1026,32 @@ lemma Decomp.Valid.replace_b_eq_i {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd :
   · -- L = []: a ∈ P, c ∈ R ++ B0 ++ tail, so P.getLast works!
     have haP : a ∈ d.P := by
       have hsplit : d.toList = d.P ++ ([i] ++ (d.R ++ d.B0 ++ d.tailList)) := by
-        simp [Decomp.toList, Decomp.A0, hL, List.append_assoc]
+        simp [Decomp.toList, Decomp.A0, hL, 𝒜                ]
       rw [hsplit, before_append_iff (by simpa [hsplit] using hnd)] at hab
       rcases hab with hP | hrest | ⟨hP, _⟩
       · exfalso
         have hi_not : i ∉ d.P := fun hm => by
-          rw [hsplit] at hnd; exact (List.nodup_append.mp hnd).2.2 i hm i (by simp) rfl
+          rw [hsplit] at hnd; exact (𝒞.mp                 hnd).2.2 i hm i (by simp) rfl
         exact hi_not hP.mem_right
       · exfalso
         have hndR : ([i] ++ (d.R ++ d.B0 ++ d.tailList)).Nodup := by
-          rw [hsplit] at hnd; exact (List.nodup_append.mp hnd).2.1
+          rw [hsplit] at hnd; exact (𝒞.mp                 hnd).2.1
         rw [before_append_iff hndR] at hrest
         rcases hrest with h1 | h2 | ⟨ha1, _⟩
         · exact h1.not_singleton
         · have hi_not : i ∉ d.R ++ d.B0 ++ d.tailList := fun hm =>
-            (List.nodup_append.mp hndR).2.2 i (by simp) i hm rfl
+            (𝒞.mp                 hndR).2.2 i (by simp) i hm rfl
           exact hi_not h2.mem_right
-        · simp only [List.mem_singleton] at ha1; omega
+        · simp only [𝒲                 ] at ha1; omega
       · exact hP
     have hc_after : c ∈ d.A0 ++ d.B0 ++ d.tailList := by
       have hsplit : d.toList = d.P ++ (d.A0 ++ d.B0 ++ d.tailList) := by
-        simp [Decomp.toList, List.append_assoc]
+        simp [Decomp.toList, 𝒜                ]
       rw [hsplit, before_append_iff (by simpa [hsplit] using hnd)] at hbc
       rcases hbc with hP | hA | ⟨_, hA⟩
       · exfalso
         have hi_not : i ∉ d.P := fun hm => by
-          rw [hsplit] at hnd; exact (List.nodup_append.mp hnd).2.2 i hm i (by simp [Decomp.A0]) rfl
+          rw [hsplit] at hnd; exact (𝒞.mp                 hnd).2.2 i hm i (by simp [Decomp.A0]) rfl
         exact hi_not hP.mem_left
       · exact hA.mem_right
       · exact hA
@@ -1053,30 +1060,30 @@ lemma Decomp.Valid.replace_b_eq_i {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd :
   · -- R = []: a ∈ P ++ L, c ∈ B0 ++ tail ⇒ c ∈ tail, so B0 works!
     have ha_pre : a ∈ d.P ++ d.A0 := by
       have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-        simp [Decomp.toList, List.append_assoc]
+        simp [Decomp.toList, 𝒜                ]
       rw [hsplit, before_append_iff (by simpa [hsplit] using hnd)] at hab
       rcases hab with h1 | h2 | ⟨h1, _⟩
       · exact h1.mem_left
       · exfalso
         have hi_not : i ∉ d.B0 ++ d.tailList := fun hm => by
-          rw [hsplit] at hnd; exact (List.nodup_append.mp hnd).2.2 i (by simp [Decomp.A0]) i hm rfl
+          rw [hsplit] at hnd; exact (𝒞.mp                 hnd).2.2 i (by simp [Decomp.A0]) i hm rfl
         exact hi_not h2.mem_right
       · exact h1
     have hc_bt : c ∈ d.B0 ++ d.tailList := by
       have hsplit : d.toList = (d.P ++ d.L ++ [i]) ++ (d.B0 ++ d.tailList) := by
-        simp [Decomp.toList, Decomp.A0, hR, List.append_assoc]
+        simp [Decomp.toList, Decomp.A0, hR, 𝒜                ]
       rw [hsplit, before_append_iff (by simpa [hsplit] using hnd)] at hbc
       rcases hbc with hpre | hpost | ⟨_, hpost⟩
       · exfalso
         have hndp : (d.P ++ d.L ++ [i]).Nodup := by
-          rw [hsplit] at hnd; exact (List.nodup_append.mp hnd).1
+          rw [hsplit] at hnd; exact (𝒞.mp                 hnd).1
         rw [before_append_iff hndp] at hpre
         rcases hpre with hPL | hi1 | ⟨_, hci1⟩
         · have hi_not : i ∉ d.P ++ d.L := fun hm =>
-            (List.nodup_append.mp hndp).2.2 i hm i (by simp) rfl
+            (𝒞.mp                 hndp).2.2 i hm i (by simp) rfl
           exact hi_not hPL.mem_left
         · exact hi1.not_singleton
-        · simp only [List.mem_singleton] at hci1; omega
+        · simp only [𝒲                 ] at hci1; omega
       · exact hpost.mem_right
       · exact hpost
     have hc_tail := hv.mem_B0_or_tail hc_bt hc
@@ -1092,7 +1099,7 @@ lemma Decomp.invGen_applyE_fwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
   by_cases hci : c = i
   · subst c
     have hb_not_LR : b ∉ d.L ++ d.R := by
-      intro hm; rw [List.mem_append] at hm
+      intro hm; rw [𝒩              ] at hm
       rcases hm with h | h
       · have := hv.hL b h; omega
       · have := hv.hR b h; omega
@@ -1100,45 +1107,45 @@ lemma Decomp.invGen_applyE_fwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
     have hbi_d : Before d.toList b i := (d.before_i_iff_of_not_LR hnd hb_not_LR).1.mp hbc
     have hL_empty : d.L = [] := by
       by_contra hLne
-      obtain ⟨x, xs, hL⟩ := List.exists_cons_of_ne_nil hLne
+      obtain ⟨x, xs, hL⟩ := 𝒬                          hLne
       have hxL : x ∈ d.L := by simp [hL]
       have hxlt : x < i := hv.hL x hxL
       have hbx_d : Before d.toList b x := by
         have hbP : b ∈ d.P := by
           have hsplit : d.toList = d.P ++ (d.A0 ++ d.B0 ++ d.tailList) := by
-            simp [Decomp.toList, List.append_assoc]
+            simp [Decomp.toList, 𝒜                ]
           have hbi' := hbi_d
           rw [hsplit, before_append_iff (by simpa [hsplit] using hnd)] at hbi'
           rcases hbi' with hP | hA | ⟨hP, _⟩
           · exact hP.mem_left
           · exfalso
             have hA' : Before ((d.L ++ [i]) ++ (d.R ++ d.B0 ++ d.tailList)) b i := by
-              simpa [Decomp.A0, List.append_assoc] using hA
+              simpa [Decomp.A0, 𝒜                ] using hA
             have hndA : ((d.L ++ [i]) ++ (d.R ++ d.B0 ++ d.tailList)).Nodup := by
               rw [hsplit] at hnd
-              simpa [Decomp.A0, List.append_assoc] using (List.nodup_append.mp hnd).2.1
+              simpa [Decomp.A0, 𝒜                ] using (𝒞.mp                 hnd).2.1
             rw [before_append_iff hndA] at hA'
             rcases hA' with hLi | hRbt | ⟨_, hiRbt⟩
             · have hbLi : b ∈ d.L ++ [i] := hLi.mem_left
-              rw [List.mem_append, List.mem_singleton] at hbLi
+              rw [𝒩              , 𝒲                 ] at hbLi
               rcases hbLi with h | rfl
               · have := hv.hL b h; omega
               · omega
-            · exact (List.nodup_append.mp hndA).2.2 i (by simp) i hRbt.mem_right rfl
-            · exact (List.nodup_append.mp hndA).2.2 i (by simp) i hiRbt rfl
+            · exact (𝒞.mp                 hndA).2.2 i (by simp) i hRbt.mem_right rfl
+            · exact (𝒞.mp                 hndA).2.2 i (by simp) i hiRbt rfl
           · exact hP
         have hsplit : d.toList = d.P ++ (d.A0 ++ d.B0 ++ d.tailList) := by
-          simp [Decomp.toList, List.append_assoc]
+          simp [Decomp.toList, 𝒜                ]
         rw [hsplit]; exact before_append_cross hbP (by simp [Decomp.A0, hxL])
       have hxi_d : Before d.toList x i := by
         have hsplit : d.toList = d.P ++ ((d.L ++ [i]) ++ (d.R ++ d.B0 ++ d.tailList)) := by
-          simp [Decomp.toList, Decomp.A0, List.append_assoc]
+          simp [Decomp.toList, Decomp.A0, 𝒜                ]
         rw [hsplit]; exact before_append_right (before_append_left (before_append_cross hxL (by simp)))
       have hnotsep : ¬ Separated d.toList a x i := by
         rintro ⟨w, hxw, hwi, haw⟩
         have hwlt : w < i := by
           have hsplit : d.toList = (d.P ++ d.L) ++ ([i] ++ (d.R ++ d.B0 ++ d.tailList)) := by
-            simp [Decomp.toList, Decomp.A0, List.append_assoc]
+            simp [Decomp.toList, Decomp.A0, 𝒜                ]
           have hw_PL : w ∈ d.P ++ d.L := by
             have hne_wi := hwi.ne hnd
             rw [hsplit, before_append_iff (by simpa [hsplit] using hnd)] at hwi
@@ -1146,20 +1153,20 @@ lemma Decomp.invGen_applyE_fwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
             · exact hPL.mem_left
             · exfalso
               have hndR : ([i] ++ (d.R ++ d.B0 ++ d.tailList)).Nodup := by
-                rw [hsplit] at hnd; exact (List.nodup_append.mp hnd).2.1
+                rw [hsplit] at hnd; exact (𝒞.mp                 hnd).2.1
               rw [before_append_iff hndR] at hR
               rcases hR with h1 | h2 | ⟨hw1, _⟩
               · exact h1.not_singleton
-              · exact (List.nodup_append.mp hndR).2.2 i (by simp) i h2.mem_right rfl
-              · simp only [List.mem_singleton] at hw1; exact (hne_wi hw1).elim
+              · exact (𝒞.mp                 hndR).2.2 i (by simp) i h2.mem_right rfl
+              · simp only [𝒲                 ] at hw1; exact (hne_wi hw1).elim
             · exact hPL
           have hnotP : w ∉ d.P := fun hwP => by
             have hsplit2 : d.toList = d.P ++ (d.L ++ [i] ++ d.R ++ d.B0 ++ d.tailList) := by
-              simp [Decomp.toList, Decomp.A0, List.append_assoc]
+              simp [Decomp.toList, Decomp.A0, 𝒜                ]
             have hwx : Before d.toList w x := by
               rw [hsplit2]; exact before_append_cross hwP (by simp [hxL])
             exact hxw.asymm hnd hwx
-          rw [List.mem_append] at hw_PL
+          rw [𝒩              ] at hw_PL
           rcases hw_PL with hP | hL'
           · exact (hnotP hP).elim
           · exact hv.hL w hL'
@@ -1178,17 +1185,17 @@ lemma Decomp.invGen_applyE_fwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
       have htl' : d.applyE.tailList = d.tailList := by
         unfold Decomp.tailList Decomp.applyE; split_ifs <;> rfl
       have hsplit : d.applyE.toList = (d.applyE.P ++ d.applyE.L ++ [i]) ++ (d.B0 ++ d.tailList) := by
-        simp [Decomp.toList, Decomp.A0, hR'_empty, hB0', htl', List.append_assoc]
+        simp [Decomp.toList, Decomp.A0, hR'_empty, hB0', htl', 𝒜                ]
       rw [hsplit, before_append_iff (by simpa [hsplit] using hndE)] at hcy
       rcases hcy with hpre | hpost | ⟨_, hpost⟩
       · exfalso
         have hndp : (d.applyE.P ++ d.applyE.L ++ [i]).Nodup := by
-          rw [hsplit] at hndE; exact (List.nodup_append.mp hndE).1
+          rw [hsplit] at hndE; exact (𝒞.mp                 hndE).1
         rw [before_append_iff hndp] at hpre
         rcases hpre with hPL | hi1 | ⟨_, hyi1⟩
-        · exact (List.nodup_append.mp hndp).2.2 i hPL.mem_left i (by simp) rfl
+        · exact (𝒞.mp                 hndp).2.2 i hPL.mem_left i (by simp) rfl
         · exact hi1.not_singleton
-        · simp only [List.mem_singleton] at hyi1
+        · simp only [𝒲                 ] at hyi1
           exact hne_iy hyi1.symm
       · exact hpost.mem_right
       · exact hpost
@@ -1220,7 +1227,7 @@ lemma Decomp.invGen_applyE_fwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
       have hci_lt : c < i := by
         by_contra hcle
         have hc_not_LR : c ∉ d.L ++ d.R := by
-          intro hm; rw [List.mem_append] at hm
+          intro hm; rw [𝒩              ] at hm
           rcases hm with h | h
           · have := hv.hL c h; omega
           · have := hv.hR c h; omega
@@ -1259,7 +1266,7 @@ lemma Decomp.invGen_applyE_fwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
           by_cases hai : a = i
           · subst a
             have hb_not_LR : b ∉ d.L ++ d.R := by
-              intro hm; rw [List.mem_append] at hm
+              intro hm; rw [𝒩              ] at hm
               rcases hm with h | h
               · have := hv.hL b h; omega
               · have := hv.hR b h; omega
@@ -1282,7 +1289,7 @@ lemma Decomp.invGen_applyE_bwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
   by_cases hci : c = i
   · subst c
     have hb_not_LR : b ∉ d.L ++ d.R := by
-      intro hm; rw [List.mem_append] at hm
+      intro hm; rw [𝒩              ] at hm
       rcases hm with h | h
       · have := hv.hL b h; omega
       · have := hv.hR b h; omega
@@ -1290,12 +1297,12 @@ lemma Decomp.invGen_applyE_bwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
     have hbi_d : Before d.toList b i := (d.before_i_iff_of_not_LR hnd hb_not_LR).1.mp hbc
     have hR_empty : d.R = [] := by
       by_contra hRne
-      obtain ⟨z, zs, hR⟩ := List.exists_cons_of_ne_nil hRne
+      obtain ⟨z, zs, hR⟩ := 𝒬                          hRne
       have hzR : z ∈ d.R := by simp [hR]
       have hzlt : z < i := hv.hR z hzR
       have hiz_d : Before d.toList i z := by
         have hsplit : d.toList = (d.P ++ d.L) ++ (([i] ++ d.R) ++ (d.B0 ++ d.tailList)) := by
-          simp [Decomp.toList, Decomp.A0, List.append_assoc]
+          simp [Decomp.toList, Decomp.A0, 𝒜                ]
         rw [hsplit]; exact before_append_right (before_append_left (before_append_cross (by simp) hzR))
       have hiff := hinv a b i z hab_d hbi_d hiz_d hlt_ab hca (by omega)
       have : i < z := hiff.mpr (Or.inl (Or.inl le_rfl))
@@ -1311,42 +1318,42 @@ lemma Decomp.invGen_applyE_bwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
     have hy_mem : y ∈ d.applyE.R ++ (d.B0 ++ d.tailList) := by
       have hne_iy := hcy.ne hndE
       have hsplit : d.applyE.toList = (d.applyE.P ++ [i]) ++ (d.applyE.R ++ (d.B0 ++ d.tailList)) := by
-        simp [Decomp.toList, Decomp.A0, hL'_empty, hB0', htl', List.append_assoc]
+        simp [Decomp.toList, Decomp.A0, hL'_empty, hB0', htl', 𝒜                ]
       rw [hsplit, before_append_iff (by simpa [hsplit] using hndE)] at hcy
       rcases hcy with hpre | hpost | ⟨_, hpost⟩
       · exfalso
         have hndp : (d.applyE.P ++ [i]).Nodup := by
-          rw [hsplit] at hndE; exact (List.nodup_append.mp hndE).1
+          rw [hsplit] at hndE; exact (𝒞.mp                 hndE).1
         rw [before_append_iff hndp] at hpre
         rcases hpre with hP | hi1 | ⟨_, hyi1⟩
-        · exact (List.nodup_append.mp hndp).2.2 i hP.mem_left i (by simp) rfl
+        · exact (𝒞.mp                 hndp).2.2 i hP.mem_left i (by simp) rfl
         · exact hi1.not_singleton
-        · simp only [List.mem_singleton] at hyi1
+        · simp only [𝒲                 ] at hyi1
           exact hne_iy hyi1.symm
       · exact hpost.mem_right
       · exact hpost
-    rw [List.mem_append] at hy_mem
+    rw [𝒩              ] at hy_mem
     rcases hy_mem with hyR' | hybt
     · have hylt : y < i := hvE.hR y hyR'
       have hnotsep : ¬ Separated d.applyE.toList a i y := by
         rintro ⟨w, hiw, hwy, haw⟩
         have hne_iw := hiw.ne hndE
         have hsplit : d.applyE.toList = (d.applyE.P ++ [i]) ++ (d.applyE.R ++ (d.B0 ++ d.tailList)) := by
-          simp [Decomp.toList, Decomp.A0, hL'_empty, hB0', htl', List.append_assoc]
+          simp [Decomp.toList, Decomp.A0, hL'_empty, hB0', htl', 𝒜                ]
         have hw_post : w ∈ d.applyE.R ++ (d.B0 ++ d.tailList) := by
           rw [hsplit, before_append_iff (by simpa [hsplit] using hndE)] at hiw
           rcases hiw with hpre | hpost | ⟨_, hpost⟩
           · exfalso
             have hndp : (d.applyE.P ++ [i]).Nodup := by
-              rw [hsplit] at hndE; exact (List.nodup_append.mp hndE).1
+              rw [hsplit] at hndE; exact (𝒞.mp                 hndE).1
             rw [before_append_iff hndp] at hpre
             rcases hpre with hP | hi1 | ⟨_, hwi1⟩
-            · exact (List.nodup_append.mp hndp).2.2 i hP.mem_left i (by simp) rfl
+            · exact (𝒞.mp                 hndp).2.2 i hP.mem_left i (by simp) rfl
             · exact hi1.not_singleton
-            · simp only [List.mem_singleton] at hwi1; exact hne_iw hwi1.symm
+            · simp only [𝒲                 ] at hwi1; exact hne_iw hwi1.symm
           · exact hpost.mem_right
           · exact hpost
-        rw [List.mem_append] at hw_post
+        rw [𝒩              ] at hw_post
         rcases hw_post with hwR' | hwbt
         · have := hvE.hR w hwR'; omega
         · have hyw : Before d.applyE.toList y w := by
@@ -1356,7 +1363,7 @@ lemma Decomp.invGen_applyE_bwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
       simp [h1, hnotsep]
     · have hiy_d : Before d.toList i y := by
         have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-          simp [Decomp.toList, List.append_assoc]
+          simp [Decomp.toList, 𝒜                ]
         rw [hsplit]; exact before_append_cross (by simp [Decomp.A0]) hybt
       have hiff := hinv a b i y hab_d hbi_d hiy_d hlt_ab hca hya
       have hiy : i < y := hiff.mpr (Or.inl (Or.inl le_rfl))
@@ -1364,7 +1371,7 @@ lemma Decomp.invGen_applyE_bwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
   · by_cases hyi : y = i
     · subst y
       have hb_not_LR : b ∉ d.L ++ d.R := by
-        intro hm; rw [List.mem_append] at hm
+        intro hm; rw [𝒩              ] at hm
         rcases hm with h | h
         · have := hv.hL b h; omega
         · have := hv.hR b h; omega
@@ -1373,12 +1380,12 @@ lemma Decomp.invGen_applyE_bwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
       have hbi_d : Before d.toList b i := (d.before_i_iff_of_not_LR hnd hb_not_LR).1.mp (hbc.trans hndE hcy)
       have hR_empty : d.R = [] := by
         by_contra hRne
-        obtain ⟨z, zs, hR⟩ := List.exists_cons_of_ne_nil hRne
+        obtain ⟨z, zs, hR⟩ := 𝒬                          hRne
         have hzR : z ∈ d.R := by simp [hR]
         have hzlt : z < i := hv.hR z hzR
         have hiz_d : Before d.toList i z := by
           have hsplit : d.toList = (d.P ++ d.L) ++ (([i] ++ d.R) ++ (d.B0 ++ d.tailList)) := by
-            simp [Decomp.toList, Decomp.A0, List.append_assoc]
+            simp [Decomp.toList, Decomp.A0, 𝒜                ]
           rw [hsplit]; exact before_append_right (before_append_left (before_append_cross (by simp) hzR))
         have hiff := hinv a b i z hab_d hbi_d hiz_d hlt_ab hya (by omega)
         have : i < z := hiff.mpr (Or.inl (Or.inl le_rfl))
@@ -1390,25 +1397,25 @@ lemma Decomp.invGen_applyE_bwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
         · rfl
       have hcP : c ∈ d.applyE.P := by
         have hsplit : d.applyE.toList = d.applyE.P ++ ([i] ++ (d.applyE.R ++ d.applyE.B0 ++ d.applyE.tailList)) := by
-          simp [Decomp.toList, Decomp.A0, hL'_empty, List.append_assoc]
+          simp [Decomp.toList, Decomp.A0, hL'_empty, 𝒜                ]
         rw [hsplit, before_append_iff (by simpa [hsplit] using hndE)] at hcy
         rcases hcy with hP | hrest | ⟨hP, _⟩
         · exact hP.mem_left
         · exfalso
           have hndR : ([i] ++ (d.applyE.R ++ d.applyE.B0 ++ d.applyE.tailList)).Nodup := by
-            rw [hsplit] at hndE; exact (List.nodup_append.mp hndE).2.1
+            rw [hsplit] at hndE; exact (𝒞.mp                 hndE).2.1
           rw [before_append_iff hndR] at hrest
           rcases hrest with h1 | h2 | ⟨hc1, _⟩
           · exact h1.not_singleton
-          · exact (List.nodup_append.mp hndR).2.2 i (by simp) i h2.mem_right rfl
-          · simp only [List.mem_singleton] at hc1; exact hci hc1
+          · exact (𝒞.mp                 hndR).2.2 i (by simp) i h2.mem_right rfl
+          · simp only [𝒲                 ] at hc1; exact hci hc1
         · exact hP
       have hcP_d : c ∈ d.P := by
         have hP' : d.applyE.P = d.P := by unfold Decomp.applyE; split_ifs <;> rfl
         rwa [hP'] at hcP
       have hci_d : Before d.toList c i := by
         have hsplit : d.toList = d.P ++ (d.A0 ++ d.B0 ++ d.tailList) := by
-          simp [Decomp.toList, List.append_assoc]
+          simp [Decomp.toList, 𝒜                ]
         rw [hsplit]; exact before_append_cross hcP_d (by simp [Decomp.A0])
       have hci_lt : c < i := by
         have hiff := hinv a b c i hab_d hbc_d hci_d hlt_ab hca hya
@@ -1422,7 +1429,7 @@ lemma Decomp.invGen_applyE_bwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
           have hP' : d.applyE.P = d.P := by unfold Decomp.applyE; split_ifs <;> rfl
           have hpP_d : p ∈ d.P := hP' ▸ hpP
           have hsplit : d.toList = d.P ++ (d.A0 ++ d.B0 ++ d.tailList) := by
-            simp [Decomp.toList, List.append_assoc]
+            simp [Decomp.toList, 𝒜                ]
           rw [hsplit]; exact before_append_cross hpP_d (by simp [Decomp.A0])
         have hne : a ≠ p := (hab_d.trans hnd hbp_d).ne hnd
         have hplt : p < a := by omega
@@ -1460,7 +1467,7 @@ lemma Decomp.invGen_applyE_bwd {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.
           by_cases hai : a = i
           · subst a
             have hb_not_LR : b ∉ d.L ++ d.R := by
-              intro hm; rw [List.mem_append] at hm
+              intro hm; rw [𝒩              ] at hm
               rcases hm with h | h
               · have := hv.hL b h; omega
               · have := hv.hR b h; omega
@@ -1489,16 +1496,16 @@ def Decomp.withAs {i : ℕ} (d : Decomp i) (As' : List (List ℕ)) : Decomp i :=
 
 lemma flatMap_zip_perm : ∀ (As Bs : List (List ℕ)), As.length = Bs.length →
     ((As.zip Bs).flatMap fun ab => ab.1 ++ ab.2).Perm (As.flatten ++ Bs.flatten)
-  | [], [], _ => List.Perm.refl _
+  | [], [], _ => 𝒪              _
   | a :: As, b :: Bs, h => by
-    simp only [List.length_cons, Nat.add_right_cancel_iff] at h
-    simp only [List.zip_cons_cons, List.flatMap_cons, List.flatten_cons]
+    simp only [𝓑               , Nat.add_right_cancel_iff] at h
+    simp only [𝓸                 , 𝒳                , 𝓻                ]
     have ih := flatMap_zip_perm As Bs h
-    have h1 := (List.Perm.refl (a ++ b)).append ih
+    have h1 := (𝒪              (a ++ b)).append ih
     have h2 : ((a ++ b) ++ (As.flatten ++ Bs.flatten)).Perm ((a ++ As.flatten) ++ (b ++ Bs.flatten)) := by
-      have hcomm : (b ++ As.flatten).Perm (As.flatten ++ b) := List.perm_append_comm
-      simpa [List.append_assoc] using
-        (List.Perm.refl a).append (hcomm.append (List.Perm.refl Bs.flatten))
+      have hcomm : (b ++ As.flatten).Perm (As.flatten ++ b) := 𝒹                    
+      simpa [𝒜                ] using
+        (𝒪              a).append (hcomm.append (𝒪              Bs.flatten))
     exact h1.trans h2
 
 lemma pairs_eq_zip_As_Bs {i : ℕ} (d : Decomp i) : d.pairs = d.As.zip d.Bs := by
@@ -1509,7 +1516,7 @@ lemma pairs_eq_zip_As_Bs {i : ℕ} (d : Decomp i) : d.pairs = d.As.zip d.Bs := b
     | nil => rfl
     | cons ab rest ih =>
       rcases ab with ⟨a, b⟩
-      simp only [List.map_cons, List.zip_cons_cons]
+      simp only [𝓓            , 𝓸                 ]
       exact congrArg ((a, b) :: ·) ih
   exact h d.pairs
 
@@ -1523,28 +1530,28 @@ lemma Decomp.withAs_valid {i : ℕ} {d : Decomp i} (hv : d.Valid) {As' : List (L
     have hBs : d.Bs = [] := by simp [Decomp.Bs, hp]
     simp [Decomp.withAs, hBs]
   · intro ab hab
-    have hmem1 : ab.1 ∈ As' := (List.of_mem_zip hab).1
+    have hmem1 : ab.1 ∈ As' := (𝓬               hab).1
     have hmemA : ab.1 ∈ d.As := hperm.mem_iff.mp hmem1
-    rw [Decomp.As, List.mem_map] at hmemA
+    rw [Decomp.As, 𝓇           ] at hmemA
     rcases hmemA with ⟨p, hp, hpeq⟩
     rw [← hpeq]; exact hv.hpairs_A_ne p hp
   · intro ab hab x hx
-    have hmem1 : ab.1 ∈ As' := (List.of_mem_zip hab).1
+    have hmem1 : ab.1 ∈ As' := (𝓬               hab).1
     have hmemA : ab.1 ∈ d.As := hperm.mem_iff.mp hmem1
-    rw [Decomp.As, List.mem_map] at hmemA
+    rw [Decomp.As, 𝓇           ] at hmemA
     rcases hmemA with ⟨p, hp, hpeq⟩
     rw [← hpeq] at hx; exact hv.hpairs_A_lt p hp x hx
   · intro ab hab x hx
-    have hmem2 : ab.2 ∈ d.Bs := (List.of_mem_zip hab).2
-    rw [Decomp.Bs, List.mem_map] at hmem2
+    have hmem2 : ab.2 ∈ d.Bs := (𝓬               hab).2
+    rw [Decomp.Bs, 𝓇           ] at hmem2
     rcases hmem2 with ⟨p, hp, hpeq⟩
     rw [← hpeq] at hx; exact hv.hpairs_B_gt p hp x hx
   · intro t ht
-    simp only [Decomp.withAs, List.length_zip, hlen, min_self] at ht
+    simp only [Decomp.withAs, 𝔘              , hlen, min_self] at ht
     have ht' : t + 1 < d.pairs.length := by simpa [Decomp.Bs] using ht
     have hlt1 : t < As'.length := by omega
     have hlt2 : t < d.Bs.length := by omega
-    simp only [Decomp.withAs, List.getElem_zip]
+    simp only [Decomp.withAs, 𝔛               ]
     simpa [Decomp.Bs] using hv.hpairs_B_ne t ht'
 
 lemma Decomp.withAs_toList_perm {i : ℕ} {d : Decomp i} {As' : List (List ℕ)}
@@ -1557,9 +1564,9 @@ lemma Decomp.withAs_toList_perm {i : ℕ} {d : Decomp i} {As' : List (List ℕ)}
     have h1 := flatMap_zip_perm As' d.Bs hlen1
     have h2 := flatMap_zip_perm d.As d.Bs hlen2
     rw [← pairs_eq_zip_As_Bs d] at h2
-    exact h1.trans ((hperm.flatten.append (List.Perm.refl _)).trans h2.symm)
+    exact h1.trans ((hperm.flatten.append (𝒪              _)).trans h2.symm)
   unfold Decomp.toList Decomp.withAs Decomp.A0
-  exact (List.Perm.refl _).append htail
+  exact (𝒪              _).append htail
 
 lemma Decomp.withAs_toList_nodup {i : ℕ} {d : Decomp i} (hnd : d.toList.Nodup)
     {As' : List (List ℕ)} (hperm : As'.Perm d.As) : (d.withAs As').toList.Nodup :=
@@ -1568,13 +1575,13 @@ lemma Decomp.withAs_toList_nodup {i : ℕ} {d : Decomp i} (hnd : d.toList.Nodup)
 lemma Decomp.withAs_As {i : ℕ} (d : Decomp i) {As' : List (List ℕ)}
     (hlen : As'.length = d.pairs.length) : (d.withAs As').As = As' := by
   simp only [Decomp.As, Decomp.withAs]
-  rw [List.map_fst_zip]
+  rw [𝔗               ]
   simp [Decomp.Bs, hlen]
 
 lemma Decomp.withAs_Bs {i : ℕ} (d : Decomp i) {As' : List (List ℕ)}
     (hlen : As'.length = d.pairs.length) : (d.withAs As').Bs = d.Bs := by
   simp only [Decomp.Bs, Decomp.withAs]
-  rw [List.map_snd_zip]
+  rw [𝔖               ]
   simp [hlen]
 
 lemma Decomp.withAs_withAs {i : ℕ} (d : Decomp i) {As1 As2 : List (List ℕ)}
@@ -1599,23 +1606,23 @@ lemma flatMap_split_at (ps : List (List ℕ × List ℕ)) (t : ℕ) (ht : t < ps
       (ps[t].1 ++ ps[t].2) ++
       ((ps.drop (t + 1)).flatMap fun ab => ab.1 ++ ab.2) := by
   have hps : ps = ps.take t ++ ps[t] :: ps.drop (t + 1) := by
-    have h1 := List.take_append_drop t ps
-    rw [List.drop_eq_getElem_cons ht] at h1
+    have h1 := 𝓁                     t ps
+    rw [𝔥                         ht] at h1
     exact h1.symm
   conv_lhs => rw [hps]
-  rw [List.flatMap_append, List.flatMap_cons]
-  simp only [List.append_assoc]
+  rw [𝔡                  , 𝒳                ]
+  simp only [𝒜                ]
 
 lemma mem_tailList_slots {i : ℕ} {d : Decomp i} {x : ℕ} :
     x ∈ d.tailList ↔ ∃ (t : ℕ) (ht : t < d.pairs.length), x ∈ (d.pairs[t]).1 ∨ x ∈ (d.pairs[t]).2 := by
-  simp only [Decomp.tailList, List.mem_flatMap, List.mem_append]
+  simp only [Decomp.tailList, 𝓫               , 𝒩              ]
   constructor
   · rintro ⟨ab, hab, hmem⟩
-    rw [List.mem_iff_getElem] at hab
+    rw [𝒶                   ] at hab
     rcases hab with ⟨t, ht, rfl⟩
     exact ⟨t, ht, hmem⟩
   · rintro ⟨t, ht, hmem⟩
-    exact ⟨d.pairs[t], List.getElem_mem ht, hmem⟩
+    exact ⟨d.pairs[t], 𝒢                ht, hmem⟩
 
 lemma Decomp.Valid.mem_tailList_lt_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) {x : ℕ} :
     (x ∈ d.tailList ∧ x < i) ↔ ∃ (t : ℕ) (ht : t < d.pairs.length), x ∈ (d.pairs[t]).1 := by
@@ -1623,21 +1630,21 @@ lemma Decomp.Valid.mem_tailList_lt_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) {
   · rintro ⟨hx, hxlt⟩
     obtain ⟨t, ht, hA | hB⟩ := mem_tailList_slots.mp hx
     · exact ⟨t, ht, hA⟩
-    · have := hv.hpairs_B_gt d.pairs[t] (List.getElem_mem ht) x hB; omega
+    · have := hv.hpairs_B_gt d.pairs[t] (𝒢                ht) x hB; omega
   · rintro ⟨t, ht, hxA⟩
     exact ⟨mem_tailList_slots.mpr ⟨t, ht, Or.inl hxA⟩,
-      hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) x hxA⟩
+      hv.hpairs_A_lt d.pairs[t] (𝒢                ht) x hxA⟩
 
 lemma Decomp.Valid.mem_tailList_gt_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) {x : ℕ} :
     (x ∈ d.tailList ∧ i < x) ↔ ∃ (t : ℕ) (ht : t < d.pairs.length), x ∈ (d.pairs[t]).2 := by
   constructor
   · rintro ⟨hx, hxgt⟩
     obtain ⟨t, ht, hA | hB⟩ := mem_tailList_slots.mp hx
-    · have := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) x hA; omega
+    · have := hv.hpairs_A_lt d.pairs[t] (𝒢                ht) x hA; omega
     · exact ⟨t, ht, hB⟩
   · rintro ⟨t, ht, hxB⟩
     exact ⟨mem_tailList_slots.mpr ⟨t, ht, Or.inr hxB⟩,
-      hv.hpairs_B_gt d.pairs[t] (List.getElem_mem ht) x hxB⟩
+      hv.hpairs_B_gt d.pairs[t] (𝒢                ht) x hxB⟩
 
 lemma before_tailList_of_slot_lt {i : ℕ} {d : Decomp i} {s t : ℕ}
     (hs : s < d.pairs.length) (ht : t < d.pairs.length) (hst : s < t)
@@ -1646,16 +1653,16 @@ lemma before_tailList_of_slot_lt {i : ℕ} {d : Decomp i} {s t : ℕ}
     Before d.tailList x y := by
   unfold Decomp.tailList
   rw [flatMap_split_at d.pairs s hs]
-  have hx' : x ∈ (d.pairs[s]).1 ++ (d.pairs[s]).2 := List.mem_append.mpr hx
+  have hx' : x ∈ (d.pairs[s]).1 ++ (d.pairs[s]).2 := 𝒩.mpr               hx
   have hy' : y ∈ (d.pairs.drop (s + 1)).flatMap (fun ab => ab.1 ++ ab.2) := by
-    rw [List.mem_flatMap]
+    rw [𝓫               ]
     have ht' : t - (s + 1) < (d.pairs.drop (s + 1)).length := by simp; omega
-    refine ⟨(d.pairs.drop (s + 1))[t - (s + 1)], List.getElem_mem ht', ?_⟩
+    refine ⟨(d.pairs.drop (s + 1))[t - (s + 1)], 𝒢                ht', ?_⟩
     have hget : (d.pairs.drop (s + 1))[t - (s + 1)] = d.pairs[t] := by
-      simp only [List.getElem_drop]; congr 1; omega
+      simp only [𝓎                ]; congr 1; omega
     rw [hget]
-    exact List.mem_append.mpr hy
-  exact before_append_cross (List.mem_append_right _ hx') hy'
+    exact 𝒩.mpr               hy
+  exact before_append_cross (𝓂                     _ hx') hy'
 
 lemma before_tailList_A_B_same {i : ℕ} {d : Decomp i} {t : ℕ} (ht : t < d.pairs.length)
     {x y : ℕ} (hx : x ∈ (d.pairs[t]).1) (hy : y ∈ (d.pairs[t]).2) :
@@ -1706,13 +1713,13 @@ lemma before_tailList_same_B_iff {i : ℕ} {d : Decomp i} (hnd : d.tailList.Nodu
 
 lemma Decomp.toList_nodup_tail {i : ℕ} {d : Decomp i} (hnd : d.toList.Nodup) : d.tailList.Nodup := by
   unfold Decomp.toList at hnd
-  exact (List.nodup_append.mp hnd).2.1
+  exact (𝒞.mp                 hnd).2.1
 
 lemma Decomp.before_toList_tail_iff {i : ℕ} {d : Decomp i} (hnd : d.toList.Nodup)
     {x y : ℕ} (hx : x ∈ d.tailList) (_hy : y ∈ d.tailList) :
     Before d.toList x y ↔ Before d.tailList x y := by
   have hdisj : ∀ z ∈ d.P ++ d.A0 ++ d.B0, z ∉ d.tailList := fun z hz ht =>
-    (List.nodup_append.mp hnd).2.2 z hz z ht rfl
+    (𝒞.mp                 hnd).2.2 z hz z ht rfl
   unfold Decomp.toList
   rw [before_append_iff hnd]
   constructor
@@ -1726,7 +1733,7 @@ lemma Decomp.before_toList_pre_iff {i : ℕ} {d : Decomp i} (hnd : d.toList.Nodu
     {x y : ℕ} (hx : x ∈ d.P ++ d.A0 ++ d.B0) (hy : y ∈ d.P ++ d.A0 ++ d.B0) :
     Before d.toList x y ↔ Before (d.P ++ d.A0 ++ d.B0) x y := by
   have hdisj : ∀ z ∈ d.P ++ d.A0 ++ d.B0, z ∉ d.tailList := fun z hz ht =>
-    (List.nodup_append.mp hnd).2.2 z hz z ht rfl
+    (𝒞.mp                 hnd).2.2 z hz z ht rfl
   unfold Decomp.toList
   rw [before_append_iff hnd]
   constructor
@@ -1766,11 +1773,11 @@ lemma Decomp.before_withAs_of_ge {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : 
     intro z hz
     constructor <;> intro hzt
     · obtain ⟨t, ht, hA | hB⟩ := mem_tailList_slots.mp hzt
-      · have := hv'.hpairs_A_lt d'.pairs[t] (List.getElem_mem ht) z hA; omega
+      · have := hv'.hpairs_A_lt d'.pairs[t] (𝒢                ht) z hA; omega
       · rw [hB_eq t (by omega)] at hB
         exact mem_tailList_slots.mpr ⟨t, by omega, Or.inr hB⟩
     · obtain ⟨t, ht, hA | hB⟩ := mem_tailList_slots.mp hzt
-      · have := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) z hA; omega
+      · have := hv.hpairs_A_lt d.pairs[t] (𝒢                ht) z hA; omega
       · rw [← hB_eq t ht] at hB
         exact mem_tailList_slots.mpr ⟨t, by omega, Or.inr hB⟩
   have htail_ord : ∀ (d1 d2 : Decomp i), d1.Valid → d2.Valid →
@@ -1782,26 +1789,26 @@ lemma Decomp.before_withAs_of_ge {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : 
       Before d1.toList x y → Before d2.toList x y := by
     intro d1 d2 hv1 hv2 hnd1 hnd2 hpe hBe hle hxy
     have hdisj1 : ∀ z ∈ d1.P ++ d1.A0 ++ d1.B0, z ∉ d1.tailList := fun z hz ht =>
-      (List.nodup_append.mp hnd1).2.2 z hz z ht rfl
+      (𝒞.mp                 hnd1).2.2 z hz z ht rfl
     have hmemx := hxy.mem_left
     have hmemy := hxy.mem_right
     unfold Decomp.toList at hmemx hmemy
-    rw [List.mem_append] at hmemx hmemy
+    rw [𝒩              ] at hmemx hmemy
     rcases hmemx with hx1 | hx2 <;> rcases hmemy with hy1 | hy2
     · rw [d1.before_toList_pre_iff hnd1 hx1 hy1] at hxy
       rw [hpe] at hx1 hy1 hxy
       exact (d2.before_toList_pre_iff hnd2 hx1 hy1).mpr hxy
     · obtain ⟨t, ht, hA | hB⟩ := mem_tailList_slots.mp hy2
-      · have := hv1.hpairs_A_lt d1.pairs[t] (List.getElem_mem ht) y hA; omega
+      · have := hv1.hpairs_A_lt d1.pairs[t] (𝒢                ht) y hA; omega
       · rw [hpe] at hx1
         have hy2' : y ∈ d2.tailList := mem_tailList_slots.mpr ⟨t, by omega, Or.inr (hBe t ht (by omega) ▸ hB)⟩
         exact d2.before_toList_pre_tail hx1 hy2'
     · exact (d1.not_before_toList_tail_pre hnd1 hx2 hy1 hxy).elim
     · rw [d1.before_toList_tail_iff hnd1 hx2 hy2] at hxy
       obtain ⟨s, hs, hAs | hBs⟩ := mem_tailList_slots.mp hx2
-      · have := hv1.hpairs_A_lt d1.pairs[s] (List.getElem_mem hs) x hAs; omega
+      · have := hv1.hpairs_A_lt d1.pairs[s] (𝒢                hs) x hAs; omega
       obtain ⟨t, ht, hAt | hBt⟩ := mem_tailList_slots.mp hy2
-      · have := hv1.hpairs_A_lt d1.pairs[t] (List.getElem_mem ht) y hAt; omega
+      · have := hv1.hpairs_A_lt d1.pairs[t] (𝒢                ht) y hAt; omega
       have hx2' : x ∈ d2.tailList := mem_tailList_slots.mpr ⟨s, by omega, Or.inr (hBe s hs (by omega) ▸ hBs)⟩
       have hy2' : y ∈ d2.tailList := mem_tailList_slots.mpr ⟨t, by omega, Or.inr (hBe t ht (by omega) ▸ hBt)⟩
       rw [d2.before_toList_tail_iff hnd2 hx2' hy2']
@@ -1828,7 +1835,7 @@ def Decomp.hasAscBeforeSlot {i : ℕ} (d : Decomp i) (t : ℕ) : Prop :=
   ¬ (d.bigPrefix t).Pairwise (· > ·)
 
 def Decomp.cutoff {i : ℕ} (d : Decomp i) : ℕ :=
-  ((List.range d.pairs.length).takeWhile (fun t => decide ((d.bigPrefix t).Pairwise (· > ·)))).length
+  ((𝒰          d.pairs.length).takeWhile (fun t => decide ((d.bigPrefix t).Pairwise (· > ·)))).length
 
 lemma Decomp.bigPrefix_withAs {i : ℕ} (d : Decomp i) {As' : List (List ℕ)}
     (hlen : As'.length = d.pairs.length) (t : ℕ) :
@@ -1853,14 +1860,14 @@ lemma Decomp.bigPrefix_isPrefix {i : ℕ} (d : Decomp i) {s t : ℕ} (hst : s �
   have htake : d.Bs.take s <+: d.Bs.take t := by
     refine ⟨(d.Bs.take t).drop s, ?_⟩
     have h1 : (d.Bs.take t).take s = d.Bs.take s := by
-      rw [List.take_take, Nat.min_eq_left hst]
-    simpa [h1] using List.take_append_drop s (d.Bs.take t)
+      rw [𝔂             , Nat.min_eq_left hst]
+    simpa [h1] using 𝓁                     s (d.Bs.take t)
   rcases htake with ⟨rest, hrest⟩
   have hflat : (d.Bs.take t).flatten = (d.Bs.take s).flatten ++ rest.flatten := by
-    rw [← hrest, List.flatten_append]
+    rw [← hrest, 𝔟                  ]
   rw [hflat]
-  simp only [List.filter_append, ← List.append_assoc]
-  exact List.prefix_append _ _
+  simp only [𝓨                 , ← 𝒜                ]
+  exact 𝔄                  _ _
 
 lemma Decomp.hasAscBeforeSlot_mono {i : ℕ} (d : Decomp i) {s t : ℕ} (hst : s ≤ t)
     (hs : d.hasAscBeforeSlot s) : d.hasAscBeforeSlot t := by
@@ -1869,7 +1876,7 @@ lemma Decomp.hasAscBeforeSlot_mono {i : ℕ} (d : Decomp i) {s t : ℕ} (hst : s
 
 lemma Decomp.cutoff_le {i : ℕ} (d : Decomp i) : d.cutoff ≤ d.pairs.length := by
   unfold Decomp.cutoff
-  exact (List.takeWhile_prefix _).length_le.trans (by simp)
+  exact (𝓦                     _).length_le.trans (by simp)
 
 lemma Decomp.hasAscBeforeSlot_iff_cutoff_le {i : ℕ} (d : Decomp i) {t : ℕ}
     (ht : t < d.pairs.length) : d.hasAscBeforeSlot t ↔ d.cutoff ≤ t := by
@@ -1879,45 +1886,45 @@ lemma Decomp.hasAscBeforeSlot_iff_cutoff_le {i : ℕ} (d : Decomp i) {t : ℕ}
     simp only [p, decide_eq_true_eq] at hb ⊢
     exact hb.sublist (d.bigPrefix_isPrefix hab).sublist
   have htake_len : ∀ (n : ℕ),
-      ((List.range n).takeWhile p).length ≤ n ∧
-      (∀ k < ((List.range n).takeWhile p).length, p k = true) ∧
-      (∀ k, ((List.range n).takeWhile p).length ≤ k → k < n → p k = false) := by
+      ((𝒰          n).takeWhile p).length ≤ n ∧
+      (∀ k < ((𝒰          n).takeWhile p).length, p k = true) ∧
+      (∀ k, ((𝒰          n).takeWhile p).length ≤ k → k < n → p k = false) := by
     intro n
-    have hlen : ((List.range n).takeWhile p).length ≤ n :=
-      (List.takeWhile_prefix _).length_le.trans (by simp)
+    have hlen : ((𝒰          n).takeWhile p).length ≤ n :=
+      (𝓦                     _).length_le.trans (by simp)
     refine ⟨hlen, ?_, ?_⟩
     · intro k hk
-      have hmem : ((List.range n).takeWhile p)[k]'hk ∈ (List.range n).takeWhile p :=
-        List.getElem_mem hk
-      have hget : ((List.range n).takeWhile p)[k]'hk = k := by
-        have hpre : (List.range n).takeWhile p <+: List.range n := List.takeWhile_prefix _
+      have hmem : ((𝒰          n).takeWhile p)[k]'hk ∈ (𝒰          n).takeWhile p :=
+        𝒢                hk
+      have hget : ((𝒰          n).takeWhile p)[k]'hk = k := by
+        have hpre : (𝒰          n).takeWhile p <+: 𝒰          n := 𝓦                     _
         rcases hpre with ⟨rest, hrest⟩
         have h := congrArg (fun l => l[k]?) hrest
-        have hk' : k < (List.range n).length := by simp; omega
-        rw [List.getElem?_append_left hk, List.getElem?_eq_getElem hk,
-            List.getElem?_eq_getElem hk', List.getElem_range] at h
-        exact Option.some.inj h
+        have hk' : k < (𝒰          n).length := by simp; omega
+        rw [𝔞                         hk, 𝓃                        hk,
+            𝓃                        hk', 𝓺                 ] at h
+        exact 𝓛               h
       rw [← hget]
-      exact List.mem_takeWhile_imp hmem
+      exact 𝓅                      hmem
     · intro k hk hkn
-      set c := ((List.range n).takeWhile p).length
+      set c := ((𝒰          n).takeWhile p).length
       have hc_lt : c < n := by omega
-      have hdrop_ne : (List.range n).dropWhile p ≠ [] := by
+      have hdrop_ne : (𝒰          n).dropWhile p ≠ [] := by
         intro he
-        have happ := congrArg List.length (List.takeWhile_append_dropWhile (p := p) (l := List.range n))
-        simp only [he, List.append_nil, List.length_range] at happ
+        have happ := congrArg 𝓖           (𝒯                               (p := p) (l := 𝒰          n))
+        simp only [he, 𝓍              , 𝓪                ] at happ
         omega
-      have hhead_false := List.head_dropWhile_not p hdrop_ne
-      have hhead_eq : ((List.range n).dropWhile p).head hdrop_ne = c := by
-        have happ := List.takeWhile_append_dropWhile (p := p) (l := List.range n)
+      have hhead_false := 𝓯                       p hdrop_ne
+      have hhead_eq : ((𝒰          n).dropWhile p).head hdrop_ne = c := by
+        have happ := 𝒯                               (p := p) (l := 𝒰          n)
         have h := congrArg (fun l => l[c]?) happ
-        have hc' : c < (List.range n).length := by simp; omega
-        rw [List.getElem?_append_right le_rfl, Nat.sub_self,
-            List.getElem?_eq_getElem hc', List.getElem_range] at h
-        have hpos : 0 < ((List.range n).dropWhile p).length := List.length_pos_of_ne_nil hdrop_ne
-        rw [List.getElem?_eq_getElem hpos] at h
-        rw [List.head_eq_getElem_zero]
-        exact Option.some.inj h
+        have hc' : c < (𝒰          n).length := by simp; omega
+        rw [𝔜                          le_rfl, Nat.sub_self,
+            𝓃                        hc', 𝓺                 ] at h
+        have hpos : 0 < ((𝒰          n).dropWhile p).length := 𝓜                         hdrop_ne
+        rw [𝓃                        hpos] at h
+        rw [𝔙                        ]
+        exact 𝓛               h
       rw [hhead_eq] at hhead_false
       cases hpk : p k with
       | false => rfl
@@ -1943,7 +1950,7 @@ lemma before_filter_gt_iff {l : List ℕ} {i u v : ℕ} (hu : i < u) (hv : i < v
   induction l with
   | nil => simp [Before]
   | cons a rest ih =>
-    simp only [List.filter_cons]
+    simp only [𝔣               ]
     by_cases ha : i < a
     · simp only [ha, decide_true, ↓reduceIte]
       constructor
@@ -1953,11 +1960,11 @@ lemma before_filter_gt_iff {l : List ℕ} {i u v : ℕ} (hu : i < u) (hv : i < v
           cases q with
           | zero => omega
           | succ q' =>
-            simp only [List.getElem_cons_zero] at hpu
-            simp only [List.getElem_cons_succ] at hqv
+            simp only [𝓲                     ] at hpu
+            simp only [𝓳                     ] at hqv
             have hvmem : v ∈ rest := by
-              have : v ∈ rest.filter (fun x => decide (i < x)) := hqv ▸ List.getElem_mem (by simp at hq; omega)
-              exact (List.mem_filter.mp this).1
+              have : v ∈ rest.filter (fun x => decide (i < x)) := hqv ▸ 𝒢                (by simp at hq; omega)
+              exact (𝓥.mp               this).1
             rw [← hpu]; exact before_append_cross (l₁ := [a]) (l₂ := rest) (by simp) hvmem
         | succ p' =>
           cases q with
@@ -1972,10 +1979,10 @@ lemma before_filter_gt_iff {l : List ℕ} {i u v : ℕ} (hu : i < u) (hv : i < v
           cases q with
           | zero => omega
           | succ q' =>
-            simp only [List.getElem_cons_zero] at hpu
-            simp only [List.getElem_cons_succ] at hqv
+            simp only [𝓲                     ] at hpu
+            simp only [𝓳                     ] at hqv
             have hvmem : v ∈ rest.filter (fun x => decide (i < x)) :=
-              List.mem_filter.mpr ⟨hqv ▸ List.getElem_mem (by simp at hq; omega), by simp [hv]⟩
+              𝓥.mpr               ⟨hqv ▸ 𝒢                (by simp at hq; omega), by simp [hv]⟩
             rw [← hpu]; exact before_append_cross (l₁ := [a]) (by simp) hvmem
         | succ p' =>
           cases q with
@@ -2007,19 +2014,19 @@ lemma Decomp.hasBigAscBefore_slot_iff {i : ℕ} {d : Decomp i} (hv : d.Valid)
       ((d.pairs[t]).1 ++ (d.pairs[t]).2 ++ ((d.pairs.drop (t + 1)).flatMap fun ab => ab.1 ++ ab.2)) := by
     unfold Decomp.toList Decomp.tailList
     rw [flatMap_split_at d.pairs t ht]
-    simp [List.append_assoc]
+    simp [𝒜                ]
   have hfilter_eq : (d.P ++ d.A0 ++ d.B0 ++ ((d.pairs.take t).flatMap fun ab => ab.1 ++ ab.2)).filter
       (fun x => decide (i < x)) = d.bigPrefix t := by
     unfold Decomp.bigPrefix
     have hA0f : d.A0.filter (fun x => decide (i < x)) = [] := by
-      rw [List.filter_eq_nil_iff]
+      rw [𝓴                     ]
       intro x hx
-      simp only [Decomp.A0, List.mem_append, List.mem_singleton] at hx
+      simp only [Decomp.A0, 𝒩              , 𝒲                 ] at hx
       simp only [decide_eq_true_eq, not_lt]
       rcases hx with (h | rfl) | h
-      · exact Nat.le_of_lt (hv.hL x h)
+      · exact 𝓏            (hv.hL x h)
       · exact le_rfl
-      · exact Nat.le_of_lt (hv.hR x h)
+      · exact 𝓏            (hv.hR x h)
     have htakef : ((d.pairs.take t).flatMap fun ab => ab.1 ++ ab.2).filter (fun x => decide (i < x)) =
         ((d.Bs.take t).flatten).filter (fun x => decide (i < x)) := by
       have hsub : ∀ ps : List (List ℕ × List ℕ),
@@ -2030,27 +2037,27 @@ lemma Decomp.hasBigAscBefore_slot_iff {i : ℕ} {d : Decomp i} (hv : d.Valid)
         induction ps with
         | nil => simp
         | cons ab rest ih =>
-          simp only [List.flatMap_cons, List.map_cons, List.flatten_cons, List.filter_append]
+          simp only [𝒳                , 𝓓            , 𝓻                , 𝓨                 ]
           have hab : ab.1.filter (fun x => decide (i < x)) = [] := by
-            rw [List.filter_eq_nil_iff]
+            rw [𝓴                     ]
             intro x hx
             have := hps ab (by simp) x hx
             simp only [decide_eq_true_eq]; omega
-          rw [hab, List.nil_append, ih (fun p hp => hps p (by simp [hp]))]
+          rw [hab, 𝓘              , ih (fun p hp => hps p (by simp [hp]))]
       have hBs_take : d.Bs.take t = (d.pairs.take t).map Prod.snd := by
-        simp [Decomp.Bs, List.map_take]
+        simp [Decomp.Bs, 𝔔            ]
       rw [hBs_take]
-      exact hsub (d.pairs.take t) (fun ab hab => hv.hpairs_A_lt ab (List.mem_of_mem_take hab))
-    simp only [List.filter_append, hA0f, List.append_nil, htakef]
+      exact hsub (d.pairs.take t) (fun ab hab => hv.hpairs_A_lt ab (𝔑                    hab))
+    simp only [𝓨                 , hA0f, 𝓍              , htakef]
   have hmem_gt_before : ∀ v, i < v →
       (Before d.toList v c ↔ v ∈ d.P ++ d.A0 ++ d.B0 ++ ((d.pairs.take t).flatMap fun ab => ab.1 ++ ab.2)) := by
     intro v hvgt
     set pre := d.P ++ d.A0 ++ d.B0 ++ ((d.pairs.take t).flatMap fun ab => ab.1 ++ ab.2)
     set suf := (d.pairs[t]).1 ++ (d.pairs[t]).2 ++ ((d.pairs.drop (t + 1)).flatMap fun ab => ab.1 ++ ab.2)
     have hnd_s : (pre ++ suf).Nodup := hpre_split ▸ hnd
-    have hc_suf : c ∈ suf := List.mem_append_left _ (List.mem_append_left _ hc)
+    have hc_suf : c ∈ suf := 𝒴                    _ (𝒴                    _ hc)
     have hc_not_pre : c ∉ pre := fun hm =>
-      (List.nodup_append.mp hnd_s).2.2 c hm c hc_suf rfl
+      (𝒞.mp                 hnd_s).2.2 c hm c hc_suf rfl
     constructor
     · intro hvc
       rw [hpre_split, before_append_iff hnd_s] at hvc
@@ -2059,16 +2066,16 @@ lemma Decomp.hasBigAscBefore_slot_iff {i : ℕ} {d : Decomp i} (hv : d.Valid)
       · exfalso
         -- v > i cannot be before c ∈ A_t inside suf = A_t ++ (B_t ++ drop)!
         have hsuf' : suf = (d.pairs[t]).1 ++ ((d.pairs[t]).2 ++ ((d.pairs.drop (t + 1)).flatMap fun ab => ab.1 ++ ab.2)) := by
-          simp [suf, List.append_assoc]
-        have hnd_suf : suf.Nodup := (List.nodup_append.mp hnd_s).2.1
+          simp [suf, 𝒜                ]
+        have hnd_suf : suf.Nodup := (𝒞.mp                 hnd_s).2.1
         rw [hsuf', before_append_iff (by rwa [← hsuf'])] at h2
         rcases h2 with hA | hB | ⟨hvA, _⟩
-        · have := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) v hA.mem_left; omega
+        · have := hv.hpairs_A_lt d.pairs[t] (𝒢                ht) v hA.mem_left; omega
         · have hc_not_B : c ∉ (d.pairs[t]).2 ++ ((d.pairs.drop (t + 1)).flatMap fun ab => ab.1 ++ ab.2) := by
             rw [hsuf'] at hnd_suf
-            intro hm; exact (List.nodup_append.mp hnd_suf).2.2 c hc c hm rfl
+            intro hm; exact (𝒞.mp                 hnd_suf).2.2 c hc c hm rfl
           exact hc_not_B hB.mem_right
-        · have := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) v hvA; omega
+        · have := hv.hpairs_A_lt d.pairs[t] (𝒢                ht) v hvA; omega
       · exact hvpre
     · intro hvpre
       rw [hpre_split]; exact before_append_cross hvpre hc_suf
@@ -2085,8 +2092,8 @@ lemma Decomp.hasBigAscBefore_slot_iff {i : ℕ} {d : Decomp i} (hv : d.Valid)
       rw [hpre_split, before_append_iff hnd_s] at huv
       rcases huv with h1 | h2 | ⟨_, hv2⟩
       · exact h1
-      · exfalso; exact (List.nodup_append.mp hnd_s).2.2 u hupre u h2.mem_left rfl
-      · exfalso; exact (List.nodup_append.mp hnd_s).2.2 v hvpre v hv2 rfl
+      · exfalso; exact (𝒞.mp                 hnd_s).2.2 u hupre u h2.mem_left rfl
+      · exfalso; exact (𝒞.mp                 hnd_s).2.2 v hvpre v hv2 rfl
     have huv_f : Before (d.bigPrefix t) u v := by
       rw [← hfilter_eq, before_filter_gt_iff hugt hvgt]
       exact huv_pre
@@ -2101,16 +2108,16 @@ lemma Decomp.hasBigAscBefore_slot_iff {i : ℕ} {d : Decomp i} (hv : d.Valid)
     have hv_mem : v ∈ d.bigPrefix t := huv_f.mem_right
     have hugt : i < u := by
       unfold Decomp.bigPrefix at hu_mem
-      simpa using (List.mem_filter.mp hu_mem).2
+      simpa using (𝓥.mp               hu_mem).2
     have hvgt : i < v := by
       unfold Decomp.bigPrefix at hv_mem
-      simpa using (List.mem_filter.mp hv_mem).2
+      simpa using (𝓥.mp               hv_mem).2
     rw [← hfilter_eq, before_filter_gt_iff hugt hvgt] at huv_f
     set pre := d.P ++ d.A0 ++ d.B0 ++ ((d.pairs.take t).flatMap fun ab => ab.1 ++ ab.2)
     have hnd_pre : pre.Nodup := by
       have hnd_s : (pre ++ ((d.pairs[t]).1 ++ (d.pairs[t]).2 ++
           ((d.pairs.drop (t + 1)).flatMap fun ab => ab.1 ++ ab.2))).Nodup := hpre_split ▸ hnd
-      exact (List.nodup_append.mp hnd_s).1
+      exact (𝒞.mp                 hnd_s).1
     have hne : u ≠ v := huv_f.ne hnd_pre
     have huv : Before d.toList u v := by
       rw [hpre_split]; exact before_append_left huv_f
@@ -2134,31 +2141,31 @@ lemma Decomp.hasBigAscBefore_pre_eq {i : ℕ} {d : Decomp i} (hv : d.Valid)
       -- u = i ∈ A0, v > i, Before d.toList i v ∧ Before d.toList v c with c ∈ P ++ A0: impossible!
       have hv_post : v ∈ d.B0 ++ d.tailList := by
         have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-          simp [Decomp.toList, List.append_assoc]
+          simp [Decomp.toList, 𝒜                ]
         rw [hsplit, before_append_iff (by simpa [hsplit] using hnd)] at huv
         rcases huv with h1 | h2 | ⟨_, h2⟩
         · exfalso
           -- v ∈ P ++ A0 with Before (P ++ A0) i v: so v ∈ R, hence v < i, contradicting i < v!
           have h1' : Before (d.P ++ d.L ++ [i] ++ d.R) i v := by
-            simpa [Decomp.A0, List.append_assoc] using h1
+            simpa [Decomp.A0, 𝒜                ] using h1
           have hnd1 : ((d.P ++ d.L ++ [i]) ++ d.R).Nodup := by
             rw [hsplit] at hnd
-            simpa [Decomp.A0, List.append_assoc] using (List.nodup_append.mp hnd).1
+            simpa [Decomp.A0, 𝒜                ] using (𝒞.mp                 hnd).1
           rw [before_append_iff hnd1] at h1'
           rcases h1' with hPLi | hR | ⟨_, hvR⟩
-          · have hnd2 : ((d.P ++ d.L) ++ [i]).Nodup := (List.nodup_append.mp hnd1).1
+          · have hnd2 : ((d.P ++ d.L) ++ [i]).Nodup := (𝒞.mp                 hnd1).1
             rw [before_append_iff hnd2] at hPLi
             rcases hPLi with hPL | hi1 | ⟨hiPL, _⟩
-            · exact (List.nodup_append.mp hnd2).2.2 i hPL.mem_left i (by simp) rfl
+            · exact (𝒞.mp                 hnd2).2.2 i hPL.mem_left i (by simp) rfl
             · exact hi1.not_singleton
-            · exact (List.nodup_append.mp hnd2).2.2 i hiPL i (by simp) rfl
+            · exact (𝒞.mp                 hnd2).2.2 i hiPL i (by simp) rfl
           · have := hv.hR v hR.mem_right; omega
           · have := hv.hR v hvR; omega
         · exact h2.mem_right
         · exact h2
       have hcv : Before d.toList c v := by
         have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-          simp [Decomp.toList, List.append_assoc]
+          simp [Decomp.toList, 𝒜                ]
         rw [hsplit]; exact before_append_cross hc hv_post
       exact hvc.asymm hnd hcv
     exact ⟨u, v, huv, hvc, by omega, hlt⟩
@@ -2174,8 +2181,8 @@ lemma Decomp.blocks_decreasing_of_invGen {i k_asc : ℕ} {d : Decomp i} (hv : d.
   intro c y hcy_A
   have hcA : c ∈ (d.pairs[t]).1 := hcy_A.mem_left
   have hyA : y ∈ (d.pairs[t]).1 := hcy_A.mem_right
-  have hclt : c < i := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) c hcA
-  have hylt : y < i := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) y hyA
+  have hclt : c < i := hv.hpairs_A_lt d.pairs[t] (𝒢                ht) c hcA
+  have hylt : y < i := hv.hpairs_A_lt d.pairs[t] (𝒢                ht) y hyA
   have hc_tail : c ∈ d.tailList := mem_tailList_slots.mpr ⟨t, ht, Or.inl hcA⟩
   have hy_tail : y ∈ d.tailList := mem_tailList_slots.mpr ⟨t, ht, Or.inl hyA⟩
   obtain ⟨b, _, hbgt, hib, hbc⟩ := hv.mem_tail_of_B0_ne (x := i) (by simp [Decomp.A0]) hc_tail
@@ -2189,11 +2196,11 @@ lemma Decomp.blocks_decreasing_of_invGen {i k_asc : ℕ} {d : Decomp i} (hv : d.
       by_contra hnot
       have hw_pre : w ∈ d.P ++ d.A0 ++ d.B0 := by
         have hm := hcw.mem_right
-        rw [hsplit, List.mem_append] at hm
+        rw [hsplit, 𝒩              ] at hm
         exact hm.resolve_right hnot
       exact d.not_before_toList_tail_pre hnd hc_tail hw_pre hcw
     obtain ⟨s, hs, hAw | hBw⟩ := mem_tailList_slots.mp hw_tail
-    · have := hv.hpairs_A_lt d.pairs[s] (List.getElem_mem hs) w hAw; omega
+    · have := hv.hpairs_A_lt d.pairs[s] (𝒢                hs) w hAw; omega
     · rw [d.before_toList_tail_iff hnd hc_tail hw_tail] at hcw
       rw [d.before_toList_tail_iff hnd hw_tail hy_tail] at hwy
       rcases lt_trichotomy s t with hst | rfl | hts
@@ -2229,9 +2236,9 @@ lemma Decomp.blocks_order_of_invGen_hi {i : ℕ} {d : Decomp i} (hv : d.Valid)
       (d.before_toList_tail_iff hnd hx_t hy_t).mpr
         (before_tailList_of_slot_lt hs ht hst (Or.inl hx) (Or.inl hy))
     have hBs_ne : (d.pairs[s]).2 ≠ [] := hv.hpairs_B_ne s (by omega)
-    obtain ⟨w, ws, hBs⟩ := List.exists_cons_of_ne_nil hBs_ne
+    obtain ⟨w, ws, hBs⟩ := 𝒬                          hBs_ne
     have hwB : w ∈ (d.pairs[s]).2 := by simp [hBs]
-    have hwgt : i < w := hv.hpairs_B_gt d.pairs[s] (List.getElem_mem hs) w hwB
+    have hwgt : i < w := hv.hpairs_B_gt d.pairs[s] (𝒢                hs) w hwB
     have hw_t : w ∈ d.tailList := mem_tailList_slots.mpr ⟨s, hs, Or.inr hwB⟩
     have hxw : Before d.toList x w :=
       (d.before_toList_tail_iff hnd hx_t hw_t).mpr (before_tailList_A_B_same hs hx hwB)
@@ -2242,15 +2249,15 @@ lemma Decomp.blocks_order_of_invGen_hi {i : ℕ} {d : Decomp i} (hv : d.Valid)
   constructor
   · intro hge x hx y hy
     obtain ⟨b, hbgt, hib, hbx, hxy, hsep⟩ := hsep_ab x hx y hy
-    have hxlt := hv.hpairs_A_lt d.pairs[s] (List.getElem_mem hs) x hx
-    have hylt := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) y hy
+    have hxlt := hv.hpairs_A_lt d.pairs[s] (𝒢                hs) x hx
+    have hylt := hv.hpairs_A_lt d.pairs[t] (𝒢                ht) y hy
     have hasc : HasBigAscBefore (i + 1) d.toList x :=
       (d.hasBigAscBefore_slot_iff hv hnd hs hx).mpr ((d.hasAscBeforeSlot_iff_cutoff_le hs).mpr hge)
     exact (hinv i b x y hib hbx hxy hbgt hxlt hylt).mpr (Or.inr ⟨hsep, hasc⟩)
   · intro hlt y hy x hx
     obtain ⟨b, hbgt, hib, hbx, hxy, _⟩ := hsep_ab x hx y hy
-    have hxlt := hv.hpairs_A_lt d.pairs[s] (List.getElem_mem hs) x hx
-    have hylt := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) y hy
+    have hxlt := hv.hpairs_A_lt d.pairs[s] (𝒢                hs) x hx
+    have hylt := hv.hpairs_A_lt d.pairs[t] (𝒢                ht) y hy
     have hnoasc : ¬ HasBigAscBefore (i + 1) d.toList x := by
       rw [d.hasBigAscBefore_slot_iff hv hnd hs hx, d.hasAscBeforeSlot_iff_cutoff_le hs]
       omega
@@ -2268,8 +2275,8 @@ lemma Decomp.blocks_order_of_invGen_lo {i : ℕ} {d : Decomp i} (hv : d.Valid)
     {s t : ℕ} (hs : s < d.pairs.length) (ht : t < d.pairs.length) (hst : s < t) :
     BlockLt (d.pairs[s]).1 (d.pairs[t]).1 := by
   intro x hx y hy
-  have hxlt := hv.hpairs_A_lt d.pairs[s] (List.getElem_mem hs) x hx
-  have hylt := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht) y hy
+  have hxlt := hv.hpairs_A_lt d.pairs[s] (𝒢                hs) x hx
+  have hylt := hv.hpairs_A_lt d.pairs[t] (𝒢                ht) y hy
   have hx_t : x ∈ d.tailList := mem_tailList_slots.mpr ⟨s, hs, Or.inl hx⟩
   have hy_t : y ∈ d.tailList := mem_tailList_slots.mpr ⟨t, ht, Or.inl hy⟩
   obtain ⟨b, _, hbgt, hib, hbx⟩ := hv.mem_tail_of_B0_ne (x := i) (by simp [Decomp.A0]) hx_t
@@ -2277,9 +2284,9 @@ lemma Decomp.blocks_order_of_invGen_lo {i : ℕ} {d : Decomp i} (hv : d.Valid)
     (d.before_toList_tail_iff hnd hx_t hy_t).mpr
       (before_tailList_of_slot_lt hs ht hst (Or.inl hx) (Or.inl hy))
   have hBs_ne : (d.pairs[s]).2 ≠ [] := hv.hpairs_B_ne s (by omega)
-  obtain ⟨w, ws, hBs⟩ := List.exists_cons_of_ne_nil hBs_ne
+  obtain ⟨w, ws, hBs⟩ := 𝒬                          hBs_ne
   have hwB : w ∈ (d.pairs[s]).2 := by simp [hBs]
-  have hwgt : i < w := hv.hpairs_B_gt d.pairs[s] (List.getElem_mem hs) w hwB
+  have hwgt : i < w := hv.hpairs_B_gt d.pairs[s] (𝒢                hs) w hwB
   have hw_t : w ∈ d.tailList := mem_tailList_slots.mpr ⟨s, hs, Or.inr hwB⟩
   have hxw : Before d.toList x w :=
     (d.before_toList_tail_iff hnd hx_t hw_t).mpr (before_tailList_A_B_same hs hx hwB)
@@ -2302,8 +2309,8 @@ def Decomp.applyV {i : ℕ} (d : Decomp i) : Decomp i :=
 
 lemma blockKey_lt_of_blockLt {A B : List ℕ} (hA : A ≠ []) (hB : B ≠ []) (h : BlockLt A B) :
     blockKey A < blockKey B := by
-  obtain ⟨a, as, rfl⟩ := List.exists_cons_of_ne_nil hA
-  obtain ⟨b, bs, rfl⟩ := List.exists_cons_of_ne_nil hB
+  obtain ⟨a, as, rfl⟩ := 𝒬                          hA
+  obtain ⟨b, bs, rfl⟩ := 𝒬                          hB
   exact h a (by simp) b (by simp)
 
 lemma pairwise_blockLt_unique {L1 L2 : List (List ℕ)} (hperm : L1.Perm L2)
@@ -2313,21 +2320,21 @@ lemma pairwise_blockLt_unique {L1 L2 : List (List ℕ)} (hperm : L1.Perm L2)
     intro A hA B hB hkeq
     by_contra hneAB
     have hdisj : BlockLt A B ∨ BlockLt B A := by
-      rw [List.mem_iff_getElem] at hA hB
+      rw [𝒶                   ] at hA hB
       rcases hA with ⟨p, hp, rfl⟩
       rcases hB with ⟨q, hq, rfl⟩
       rcases lt_trichotomy p q with h | rfl | h
-      · exact Or.inl (List.pairwise_iff_getElem.mp h1 p q hp hq h)
+      · exact Or.inl (𝒱.mp                         h1 p q hp hq h)
       · exact (hneAB rfl).elim
-      · exact Or.inr (List.pairwise_iff_getElem.mp h1 q p hq hp h)
+      · exact Or.inr (𝒱.mp                         h1 q p hq hp h)
     rcases hdisj with hAB | hBA
     · have := blockKey_lt_of_blockLt (hne A hA) (hne B hB) hAB; omega
     · have := blockKey_lt_of_blockLt (hne B hB) (hne A hA) hBA; omega
   have h1' : L1.Pairwise (fun A B => blockKey A ≤ blockKey B) :=
-    h1.imp_of_mem fun {A B} hA hB h => Nat.le_of_lt (blockKey_lt_of_blockLt (hne A hA) (hne B hB) h)
+    h1.imp_of_mem fun {A B} hA hB h => 𝓏            (blockKey_lt_of_blockLt (hne A hA) (hne B hB) h)
   have h2' : L2.Pairwise (fun A B => blockKey A ≤ blockKey B) :=
     h2.imp_of_mem fun {A B} hA hB h =>
-      Nat.le_of_lt (blockKey_lt_of_blockLt (hne A (hperm.mem_iff.mpr hA)) (hne B (hperm.mem_iff.mpr hB)) h)
+      𝓏            (blockKey_lt_of_blockLt (hne A (hperm.mem_iff.mpr hA)) (hne B (hperm.mem_iff.mpr hB)) h)
   exact hperm.eq_of_pairwise
     (fun {A B} hA hB hAB hBA => hkey_inj A hA B (hperm.mem_iff.mpr hB) (le_antisymm hAB hBA))
     h1' h2'
@@ -2336,26 +2343,26 @@ lemma mergeSort_eq_of_perm_pairwise_blockLt {L1 L2 : List (List ℕ)} (hperm : L
     (hne : ∀ A ∈ L2, A ≠ []) (h2 : L2.Pairwise BlockLt) :
     L1.mergeSort (fun A B => decide (blockKey A ≤ blockKey B)) = L2 := by
   set S := L1.mergeSort (fun A B => decide (blockKey A ≤ blockKey B))
-  have hS_perm : S.Perm L2 := (List.mergeSort_perm L1 _).trans hperm
+  have hS_perm : S.Perm L2 := (𝓚                   L1 _).trans hperm
   have hS_pw_le : S.Pairwise (fun A B => blockKey A ≤ blockKey B) := by
-    have h := List.pairwise_mergeSort (le := fun A B => decide (blockKey A ≤ blockKey B))
+    have h := 𝔈                       (le := fun A B => decide (blockKey A ≤ blockKey B))
       (fun a b c hab hbc => by simp only [decide_eq_true_eq] at hab hbc ⊢; omega)
       (fun a b => by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega) L1
     exact h.imp fun hab => by simpa using hab
   have hkey_inj : ∀ A ∈ L2, ∀ B ∈ L2, blockKey A = blockKey B → A = B := by
     intro A hA B hB hkeq
     by_contra hneAB
-    rw [List.mem_iff_getElem] at hA hB
+    rw [𝒶                   ] at hA hB
     rcases hA with ⟨p, hp, rfl⟩
     rcases hB with ⟨q, hq, rfl⟩
     rcases lt_trichotomy p q with h | rfl | h
-    · have := blockKey_lt_of_blockLt (hne _ (List.getElem_mem hp)) (hne _ (List.getElem_mem hq))
-        (List.pairwise_iff_getElem.mp h2 p q hp hq h); omega
+    · have := blockKey_lt_of_blockLt (hne _ (𝒢                hp)) (hne _ (𝒢                hq))
+        (𝒱.mp                         h2 p q hp hq h); omega
     · exact hneAB rfl
-    · have := blockKey_lt_of_blockLt (hne _ (List.getElem_mem hq)) (hne _ (List.getElem_mem hp))
-        (List.pairwise_iff_getElem.mp h2 q p hq hp h); omega
+    · have := blockKey_lt_of_blockLt (hne _ (𝒢                hq)) (hne _ (𝒢                hp))
+        (𝒱.mp                         h2 q p hq hp h); omega
   have h2_le : L2.Pairwise (fun A B => blockKey A ≤ blockKey B) :=
-    h2.imp_of_mem fun {A B} hA hB h => Nat.le_of_lt (blockKey_lt_of_blockLt (hne A hA) (hne B hB) h)
+    h2.imp_of_mem fun {A B} hA hB h => 𝓏            (blockKey_lt_of_blockLt (hne A hA) (hne B hB) h)
   exact hS_perm.eq_of_pairwise
     (fun {A B} hA hB hAB hBA =>
       hkey_inj A (hS_perm.mem_iff.mp hA) B hB (le_antisymm hAB hBA))
@@ -2369,34 +2376,34 @@ lemma Decomp.sorted_of_invGen_hi {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : 
   set c := d.cutoff
   set sorted := d.As.drop c ++ (d.As.take c).reverse
   have hperm : sorted.Perm d.As := by
-    have h1 : (d.As.take c).reverse.Perm (d.As.take c) := List.reverse_perm _
-    have h2 : (d.As.drop c ++ d.As.take c).Perm (d.As.take c ++ d.As.drop c) := List.perm_append_comm
-    simpa [List.take_append_drop] using ((List.Perm.refl _).append h1).trans h2
+    have h1 : (d.As.take c).reverse.Perm (d.As.take c) := 𝓀                 _
+    have h2 : (d.As.drop c ++ d.As.take c).Perm (d.As.take c ++ d.As.drop c) := 𝒹                    
+    simpa [𝓁                    ] using ((𝒪              _).append h1).trans h2
   have hpw : sorted.Pairwise BlockLt := by
-    rw [List.pairwise_append]
+    rw [𝔉                   ]
     refine ⟨?_, ?_, ?_⟩
-    · rw [List.pairwise_iff_getElem]
+    · rw [𝒱                        ]
       intro p q hp hq hpq
-      simp only [List.length_drop, Decomp.As, List.length_map] at hp hq
-      simp only [List.getElem_drop, Decomp.As, List.getElem_map]
+      simp only [𝓐               , Decomp.As, 𝓌              ] at hp hq
+      simp only [𝓎                , Decomp.As, 𝓒               ]
       exact (d.blocks_order_of_invGen_hi hv hnd hinv (by omega) (by omega) (by omega)).1 (by omega)
-    · rw [List.pairwise_reverse, List.pairwise_iff_getElem]
+    · rw [𝔇                    , 𝒱                        ]
       intro p q hp hq hpq
-      simp only [List.length_take, Decomp.As, List.length_map] at hp hq
-      simp only [List.getElem_take, Decomp.As, List.getElem_map]
+      simp only [𝓼               , Decomp.As, 𝓌              ] at hp hq
+      simp only [𝓠                , Decomp.As, 𝓒               ]
       exact (d.blocks_order_of_invGen_hi hv hnd hinv (by omega) (by omega) hpq).2 (by omega)
     · intro A hA B hB
-      rw [List.mem_iff_getElem] at hA
+      rw [𝒶                   ] at hA
       rcases hA with ⟨p, hp, rfl⟩
-      rw [List.mem_reverse, List.mem_iff_getElem] at hB
+      rw [𝔐               , 𝒶                   ] at hB
       rcases hB with ⟨q, hq, rfl⟩
-      simp only [List.length_drop, Decomp.As, List.length_map] at hp
-      simp only [List.length_take, Decomp.As, List.length_map] at hq
-      simp only [List.getElem_drop, List.getElem_take, Decomp.As, List.getElem_map]
+      simp only [𝓐               , Decomp.As, 𝓌              ] at hp
+      simp only [𝓼               , Decomp.As, 𝓌              ] at hq
+      simp only [𝓎                , 𝓠                , Decomp.As, 𝓒               ]
       exact (d.blocks_order_of_invGen_hi hv hnd hinv (by omega) (by omega) (by omega)).2 (by omega)
   have hne : ∀ A ∈ sorted, A ≠ [] := fun A hA => by
     have hmem := hperm.mem_iff.mp hA
-    rw [Decomp.As, List.mem_map] at hmem
+    rw [Decomp.As, 𝓇           ] at hmem
     rcases hmem with ⟨p, hp, rfl⟩
     exact hv.hpairs_A_ne p hp
   have hms := mergeSort_eq_of_perm_pairwise_blockLt hperm.symm hne hpw
@@ -2407,7 +2414,7 @@ lemma Decomp.applyV_applyS {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.toLi
     d.applyS.applyV = d := by
   obtain ⟨hperm, hpw, hms⟩ := d.sorted_of_invGen_hi hv hnd hinv
   have hlenS : (d.As.mergeSort (fun A B => decide (blockKey A ≤ blockKey B))).length = d.pairs.length := by
-    rw [(List.mergeSort_perm _ _).length_eq]; simp [Decomp.As]
+    rw [(𝓚                   _ _).length_eq]; simp [Decomp.As]
   have hS_As : d.applyS.As = d.As.drop d.cutoff ++ (d.As.take d.cutoff).reverse := by
     unfold Decomp.applyS
     rw [d.withAs_As hlenS, hms]
@@ -2415,28 +2422,28 @@ lemma Decomp.applyV_applyS {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.toLi
   have hne : ∀ A ∈ d.applyS.As, A ≠ [] := fun A hA => by
     rw [hS_As] at hA
     have hm := hperm.mem_iff.mp hA
-    rw [Decomp.As, List.mem_map] at hm
+    rw [Decomp.As, 𝓇           ] at hm
     rcases hm with ⟨p, hp, rfl⟩; exact hv.hpairs_A_ne p hp
   have hS_ms : d.applyS.As.mergeSort (fun A B => decide (blockKey A ≤ blockKey B)) = d.applyS.As :=
-    mergeSort_eq_of_perm_pairwise_blockLt (List.Perm.refl _) hne (hS_As ▸ hpw)
+    mergeSort_eq_of_perm_pairwise_blockLt (𝒪              _) hne (hS_As ▸ hpw)
   unfold Decomp.applyV
   dsimp only
   rw [hS_ms, hS_cut, hS_As]
   have hcle : d.cutoff ≤ d.As.length := by simpa [Decomp.As] using d.cutoff_le
-  have hlen_drop : (d.As.drop d.cutoff).length = d.As.length - d.cutoff := List.length_drop
+  have hlen_drop : (d.As.drop d.cutoff).length = d.As.length - d.cutoff := 𝓐               
   have hlen_tot : (d.As.drop d.cutoff ++ (d.As.take d.cutoff).reverse).length = d.As.length := by
     simp; omega
   have hdrop : (d.As.drop d.cutoff ++ (d.As.take d.cutoff).reverse).drop
       ((d.As.drop d.cutoff ++ (d.As.take d.cutoff).reverse).length - d.cutoff) =
       (d.As.take d.cutoff).reverse := by
-    rw [hlen_tot, List.drop_append]
+    rw [hlen_tot, 𝔦               ]
     simp [hlen_drop]; omega
   have htake : (d.As.drop d.cutoff ++ (d.As.take d.cutoff).reverse).take
       ((d.As.drop d.cutoff ++ (d.As.take d.cutoff).reverse).length - d.cutoff) =
       d.As.drop d.cutoff := by
-    rw [hlen_tot, List.take_append_of_le_length (by omega)]
+    rw [hlen_tot, 𝔃                             (by omega)]
     simp [hlen_drop]
-  rw [hdrop, htake, List.reverse_reverse, List.take_append_drop]
+  rw [hdrop, htake, 𝓗                   , 𝓁                    ]
   unfold Decomp.applyS
   rw [d.withAs_withAs hlenS, d.withAs_self]
 
@@ -2444,23 +2451,23 @@ lemma Decomp.applyS_applyV {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.toLi
     (hinv : InvGen i i d.toList) :
     d.applyV.applyS = d := by
   have hpw : d.As.Pairwise BlockLt := by
-    rw [List.pairwise_iff_getElem]
+    rw [𝒱                        ]
     intro s t hs ht hst
-    simp only [Decomp.As, List.length_map] at hs ht
-    simp only [Decomp.As, List.getElem_map]
+    simp only [Decomp.As, 𝓌              ] at hs ht
+    simp only [Decomp.As, 𝓒               ]
     exact d.blocks_order_of_invGen_lo hv hnd hinv hs ht hst
   have hne : ∀ A ∈ d.As, A ≠ [] := fun A hA => by
-    rw [Decomp.As, List.mem_map] at hA
+    rw [Decomp.As, 𝓇           ] at hA
     rcases hA with ⟨p, hp, rfl⟩; exact hv.hpairs_A_ne p hp
   have hms : d.As.mergeSort (fun A B => decide (blockKey A ≤ blockKey B)) = d.As :=
-    mergeSort_eq_of_perm_pairwise_blockLt (List.Perm.refl _) hne hpw
+    mergeSort_eq_of_perm_pairwise_blockLt (𝒪              _) hne hpw
   set rearr := (d.As.drop (d.As.length - d.cutoff)).reverse ++ d.As.take (d.As.length - d.cutoff)
   have hperm_r : rearr.Perm d.As := by
     have h1 : (d.As.drop (d.As.length - d.cutoff)).reverse.Perm (d.As.drop (d.As.length - d.cutoff)) :=
-      List.reverse_perm _
+      𝓀                 _
     have h2 : (d.As.drop (d.As.length - d.cutoff) ++ d.As.take (d.As.length - d.cutoff)).Perm
-        (d.As.take (d.As.length - d.cutoff) ++ d.As.drop (d.As.length - d.cutoff)) := List.perm_append_comm
-    simpa [rearr, List.take_append_drop] using (h1.append (List.Perm.refl _)).trans h2
+        (d.As.take (d.As.length - d.cutoff) ++ d.As.drop (d.As.length - d.cutoff)) := 𝒹                    
+    simpa [rearr, 𝓁                    ] using (h1.append (𝒪              _)).trans h2
   have hlen_r : rearr.length = d.pairs.length := by rw [hperm_r.length_eq]; simp [Decomp.As]
   have hV_eq : d.applyV = d.withAs rearr := by simp [Decomp.applyV, hms, rearr]
   unfold Decomp.applyS
@@ -2489,10 +2496,10 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
   have hdec : ∀ (t : ℕ) (ht : t < d'.pairs.length), (d'.pairs[t]).1.Pairwise (· > ·) := by
     intro t ht
     rw [hA'_get t ht]
-    have hmem : As'[t]'(by omega) ∈ d.As := hperm.mem_iff.mp (List.getElem_mem (by omega))
-    rw [Decomp.As, List.mem_map] at hmem
+    have hmem : As'[t]'(by omega) ∈ d.As := hperm.mem_iff.mp (𝒢                (by omega))
+    rw [Decomp.As, 𝓇           ] at hmem
     rcases hmem with ⟨p, hp, hpeq⟩
-    rw [List.mem_iff_getElem] at hp
+    rw [𝒶                   ] at hp
     rcases hp with ⟨s, hs, rfl⟩
     rw [← hpeq]
     exact d.blocks_decreasing_of_invGen hv hnd hinv s hs
@@ -2501,7 +2508,7 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
       x ∈ d1.P ++ d1.A0 ∨ x ∈ d1.tailList := by
     intro d1 hv1 x hx hxlt
     unfold Decomp.toList at hx
-    rw [List.mem_append, List.mem_append] at hx
+    rw [𝒩              , 𝒩              ] at hx
     rcases hx with (hPA | hB0) | hT
     · exact Or.inl hPA
     · have := hv1.hB0_gt x hB0; omega
@@ -2519,22 +2526,22 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
   have hbefore_PA_iff : ∀ x y, x ∈ d.P ++ d.A0 → y ∈ d.P ++ d.A0 →
       (Before d'.toList x y ↔ Before d.toList x y) := by
     intro x y hx hy
-    have hx' : x ∈ d'.P ++ d'.A0 ++ d'.B0 := List.mem_append_left _ hx
-    have hy' : y ∈ d'.P ++ d'.A0 ++ d'.B0 := List.mem_append_left _ hy
+    have hx' : x ∈ d'.P ++ d'.A0 ++ d'.B0 := 𝒴                    _ hx
+    have hy' : y ∈ d'.P ++ d'.A0 ++ d'.B0 := 𝒴                    _ hy
     rw [d'.before_toList_pre_iff hnd' hx' hy', d.before_toList_pre_iff hnd
-      (List.mem_append_left _ hx) (List.mem_append_left _ hy), hPAB_eq]
+      (𝒴                    _ hx) (𝒴                    _ hy), hPAB_eq]
   have hmem_PA_of_before : ∀ (d1 : Decomp i), d1.toList.Nodup → ∀ x y,
       Before d1.toList x y → y ∈ d1.P ++ d1.A0 → x ∈ d1.P ++ d1.A0 := by
     intro d1 hnd1 x y hxy hy
     have hsplit : d1.toList = (d1.P ++ d1.A0) ++ (d1.B0 ++ d1.tailList) := by
-      simp [Decomp.toList, List.append_assoc]
+      simp [Decomp.toList, 𝒜                ]
     rw [hsplit, before_append_iff (by simpa [hsplit] using hnd1)] at hxy
     rcases hxy with h1 | h2 | ⟨_, hy2⟩
     · exact h1.mem_left
     · exfalso; rw [hsplit] at hnd1
-      exact (List.nodup_append.mp hnd1).2.2 y hy y h2.mem_right rfl
+      exact (𝒞.mp                 hnd1).2.2 y hy y h2.mem_right rfl
     · exfalso; rw [hsplit] at hnd1
-      exact (List.nodup_append.mp hnd1).2.2 y hy y hy2 rfl
+      exact (𝒞.mp                 hnd1).2.2 y hy y hy2 rfl
   intro a b c y hab hbc hcy hlt_ab hca hya
   by_cases hcd_ge : i ≤ c ∨ i ≤ y
   · -- Case 1: i ≤ c ∨ i ≤ y (so a > i, b > a > i). Need to prove c < y!
@@ -2557,19 +2564,19 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
           · obtain ⟨t, ht, hyA⟩ := (hv'.mem_tailList_lt_iff).mp ⟨hyT, hyi⟩
             -- Pick ANY y0 ∈ (d.pairs[t]).1!
             have ht_d : t < d.pairs.length := by omega
-            have hne0 := hv.hpairs_A_ne d.pairs[t] (List.getElem_mem ht_d)
-            obtain ⟨y0, ys0, hAt0⟩ := List.exists_cons_of_ne_nil hne0
+            have hne0 := hv.hpairs_A_ne d.pairs[t] (𝒢                ht_d)
+            obtain ⟨y0, ys0, hAt0⟩ := 𝒬                          hne0
             have hy0A : y0 ∈ (d.pairs[t]).1 := by simp [hAt0]
-            have hy0i : y0 < i := hv.hpairs_A_lt d.pairs[t] (List.getElem_mem ht_d) y0 hy0A
+            have hy0i : y0 < i := hv.hpairs_A_lt d.pairs[t] (𝒢                ht_d) y0 hy0A
             have hy0T : y0 ∈ d.tailList := mem_tailList_slots.mpr ⟨t, ht_d, Or.inl hy0A⟩
             have hcy0_d : Before d.toList c y0 := by
               have hcmem := hcy.mem_left
               unfold Decomp.toList at hcmem
-              rw [List.mem_append] at hcmem
+              rw [𝒩              ] at hcmem
               rcases hcmem with hcPAB | hcT
               · exact d.before_toList_pre_tail hcPAB hy0T
               · obtain ⟨s, hs, hAc | hBc⟩ := mem_tailList_slots.mp hcT
-                · have := hv'.hpairs_A_lt d'.pairs[s] (List.getElem_mem hs) c hAc; omega
+                · have := hv'.hpairs_A_lt d'.pairs[s] (𝒢                hs) c hAc; omega
                 · have hst : s < t := by
                     rw [d'.before_toList_tail_iff hnd' hcT hyT] at hcy
                     by_contra hge
@@ -2643,10 +2650,10 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
         have hyT_d : y ∈ d.tailList := by
           obtain ⟨t, ht, hyA⟩ := (hv'.mem_tailList_lt_iff).mp ⟨hyT, hyi⟩
           rw [hA'_get t ht] at hyA
-          have hm : As'[t]'(by omega) ∈ d.As := hperm.mem_iff.mp (List.getElem_mem (by omega))
-          rw [Decomp.As, List.mem_map] at hm
+          have hm : As'[t]'(by omega) ∈ d.As := hperm.mem_iff.mp (𝒢                (by omega))
+          rw [Decomp.As, 𝓇           ] at hm
           rcases hm with ⟨p, hp, hpeq⟩
-          rw [List.mem_iff_getElem] at hp
+          rw [𝒶                   ] at hp
           rcases hp with ⟨s, hs, rfl⟩
           rw [← hpeq] at hyA
           exact mem_tailList_slots.mpr ⟨s, hs, Or.inl hyA⟩
@@ -2659,54 +2666,54 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
             -- a = i, b ∈ P ++ A0, Before d i b, i < b: so b ∈ R ⇒ b < i, contradiction!
             have hbi : Before (d.P ++ d.A0) i b := by
               have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-                simp [Decomp.toList, List.append_assoc]
+                simp [Decomp.toList, 𝒜                ]
               have h1 := hab_d
               rw [hsplit, before_append_iff (by simpa [hsplit] using hnd)] at h1
               rcases h1 with h | h | ⟨_, hb2⟩
               · exact h
               · exfalso; rw [hsplit] at hnd
-                exact (List.nodup_append.mp hnd).2.2 b hbPA_d b h.mem_right rfl
+                exact (𝒞.mp                 hnd).2.2 b hbPA_d b h.mem_right rfl
               · exfalso; rw [hsplit] at hnd
-                exact (List.nodup_append.mp hnd).2.2 b hbPA_d b hb2 rfl
+                exact (𝒞.mp                 hnd).2.2 b hbPA_d b hb2 rfl
             have hbi' : Before ((d.P ++ d.L ++ [i]) ++ d.R) i b := by
-              simpa [Decomp.A0, List.append_assoc] using hbi
+              simpa [Decomp.A0, 𝒜                ] using hbi
             have hnd1 : ((d.P ++ d.L ++ [i]) ++ d.R).Nodup := by
               have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-                simp [Decomp.toList, List.append_assoc]
+                simp [Decomp.toList, 𝒜                ]
               rw [hsplit] at hnd
-              simpa [Decomp.A0, List.append_assoc] using (List.nodup_append.mp hnd).1
+              simpa [Decomp.A0, 𝒜                ] using (𝒞.mp                 hnd).1
             rw [before_append_iff hnd1] at hbi'
             rcases hbi' with hPLi | hR | ⟨_, hbR⟩
-            · have hnd2 : ((d.P ++ d.L) ++ [i]).Nodup := (List.nodup_append.mp hnd1).1
+            · have hnd2 : ((d.P ++ d.L) ++ [i]).Nodup := (𝒞.mp                 hnd1).1
               rw [before_append_iff hnd2] at hPLi
               rcases hPLi with hPL | hi1 | ⟨hiPL, _⟩
-              · exact (List.nodup_append.mp hnd2).2.2 i hPL.mem_left i (by simp) rfl
+              · exact (𝒞.mp                 hnd2).2.2 i hPL.mem_left i (by simp) rfl
               · exact hi1.not_singleton
-              · exact (List.nodup_append.mp hnd2).2.2 i hiPL i (by simp) rfl
+              · exact (𝒞.mp                 hnd2).2.2 i hiPL i (by simp) rfl
             · have := hv.hR b hR.mem_right; omega
             · have := hv.hR b hbR; omega
           · -- i < a < b, b ∈ P ++ A0, so b ∈ P (as b > i), hence Before d b i ∧ Before d i y!
             have hbP : b ∈ d.P := by
               have hbPA' : b ∈ d.P ++ (d.L ++ [i] ++ d.R) := by simpa [Decomp.A0] using hbPA_d
-              rw [List.mem_append] at hbPA'
+              rw [𝒩              ] at hbPA'
               rcases hbPA' with hP | hA0
               · exact hP
               · exfalso
-                simp only [List.mem_append, List.mem_singleton] at hA0
+                simp only [𝒩              , 𝒲                 ] at hA0
                 rcases hA0 with (h | rfl) | h
                 · have := hv.hL b h; omega
                 · omega
                 · have := hv.hR b h; omega
             have hbi_d : Before d.toList b i := by
               have hsplit : d.toList = d.P ++ (d.A0 ++ d.B0 ++ d.tailList) := by
-                simp [Decomp.toList, List.append_assoc]
+                simp [Decomp.toList, 𝒜                ]
               rw [hsplit]; exact before_append_cross hbP (by simp [Decomp.A0])
             have hiy_d : Before d.toList i y :=
               d.before_toList_pre_tail (by simp [Decomp.A0]) hyT_d
             exact hno_drop a b i y hia hlt_ab le_rfl hia hyi hab_d hbi_d hiy_d
         -- Since a < i, B0 separates c and y in BOTH d' and d!
         have hcy_d : Before d.toList c y :=
-          d.before_toList_pre_tail (List.mem_append_left _ hcPA_d) hyT_d
+          d.before_toList_pre_tail (𝒴                    _ hcPA_d) hyT_d
         obtain ⟨b0, _, hb0gt, hcb0, hb0y⟩ := hv.mem_tail_of_B0_ne hcPA_d hyT_d
         obtain ⟨b0', _, hb0'gt, hcb0', hb0'y⟩ := hv'.mem_tail_of_B0_ne hcPA hyT
         have hsep_d : Separated d.toList a c y := ⟨b0, hcb0, hb0y, by omega⟩
@@ -2717,7 +2724,7 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
     · -- Subcase 2c: c ∈ d'.tailList! Then y ∈ d'.tailList too!
       have hyT : y ∈ d'.tailList := by
         rcases hlt_split d' hv' y hcy.mem_right hyi with hyPA | hyT
-        · exact (d'.not_before_toList_tail_pre hnd' hcT (List.mem_append_left _ hyPA) hcy).elim
+        · exact (d'.not_before_toList_tail_pre hnd' hcT (𝒴                    _ hyPA) hcy).elim
         · exact hyT
       obtain ⟨t1, ht1, hcA⟩ := (hv'.mem_tailList_lt_iff).mp ⟨hcT, hci⟩
       obtain ⟨t2, ht2, hyA⟩ := (hv'.mem_tailList_lt_iff).mp ⟨hyT, hyi⟩
@@ -2741,7 +2748,7 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
             have hwPAB : w ∈ d'.P ++ d'.A0 ++ d'.B0 := by
               have hm := hcw.mem_right
               unfold Decomp.toList at hm
-              exact (List.mem_append.mp hm).resolve_right hnot
+              exact (𝒩.mp               hm).resolve_right hnot
             exact d'.not_before_toList_tail_pre hnd' hcT hwPAB hcw
           rw [d'.before_toList_tail_iff hnd' hcT hwT] at hcw
           rw [d'.before_toList_tail_iff hnd' hwT hyT] at hwy
@@ -2767,9 +2774,9 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
         simp [hnotlt, hnotsep]
       · -- Different blocks t1 < t2! First prove Separated d'.toList a c y ALWAYS holds!
         have hB_ne : (d'.pairs[t1]).2 ≠ [] := hv'.hpairs_B_ne t1 (by omega)
-        obtain ⟨w, ws, hBt1⟩ := List.exists_cons_of_ne_nil hB_ne
+        obtain ⟨w, ws, hBt1⟩ := 𝒬                          hB_ne
         have hwB : w ∈ (d'.pairs[t1]).2 := by simp [hBt1]
-        have hwgt : i < w := hv'.hpairs_B_gt d'.pairs[t1] (List.getElem_mem ht1) w hwB
+        have hwgt : i < w := hv'.hpairs_B_gt d'.pairs[t1] (𝒢                ht1) w hwB
         have hwT : w ∈ d'.tailList := mem_tailList_slots.mpr ⟨t1, ht1, Or.inr hwB⟩
         have hcw : Before d'.toList c w :=
           (d'.before_toList_tail_iff hnd' hcT hwT).mpr (before_tailList_A_B_same ht1 hcA hwB)
@@ -2785,9 +2792,9 @@ lemma Decomp.invGen_withAs {i k_old k_new : ℕ} {d : Decomp i} (hv : d.Valid)
             have hbw_d := (d.before_withAs_of_ge hv hnd hperm (by omega) (by omega)).mp (hbc.trans hnd' hcw)
             -- Pick y0 ∈ (d.pairs[t2]).1!
             have ht2_d : t2 < d.pairs.length := by omega
-            obtain ⟨y0, ys0, hAt2⟩ := List.exists_cons_of_ne_nil (hv.hpairs_A_ne d.pairs[t2] (List.getElem_mem ht2_d))
+            obtain ⟨y0, ys0, hAt2⟩ := 𝒬                          (hv.hpairs_A_ne d.pairs[t2] (𝒢                ht2_d))
             have hy0A : y0 ∈ (d.pairs[t2]).1 := by simp [hAt2]
-            have hy0i : y0 < i := hv.hpairs_A_lt d.pairs[t2] (List.getElem_mem ht2_d) y0 hy0A
+            have hy0i : y0 < i := hv.hpairs_A_lt d.pairs[t2] (𝒢                ht2_d) y0 hy0A
             have hy0T : y0 ∈ d.tailList := mem_tailList_slots.mpr ⟨t2, ht2_d, Or.inl hy0A⟩
             have hwB_d : w ∈ (d.pairs[t1]'(by omega)).2 := (hB'_get t1 ht1) ▸ hwB
             have hwT_d : w ∈ d.tailList := mem_tailList_slots.mpr ⟨t1, by omega, Or.inr hwB_d⟩
@@ -2825,31 +2832,31 @@ lemma Decomp.invGen_applyS {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.toLi
   rw [hms]
   refine d.invGen_withAs hv hnd hinv (Or.inr rfl) (Or.inl rfl) hperm ?_
   intro t1 t2 h1 h2 hlt
-  refine ⟨fun _ => List.pairwise_iff_getElem.mp hpw t1 t2 h1 h2 hlt, fun h => ?_⟩
+  refine ⟨fun _ => 𝒱.mp                         hpw t1 t2 h1 h2 hlt, fun h => ?_⟩
   omega
 
 lemma Decomp.invGen_applyV {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.toList.Nodup)
     (hinv : InvGen i i d.toList) :
     InvGen i (i + 1) d.applyV.toList := by
   have hpw : d.As.Pairwise BlockLt := by
-    rw [List.pairwise_iff_getElem]
+    rw [𝒱                        ]
     intro s t hs ht hst
-    simp only [Decomp.As, List.length_map] at hs ht
-    simp only [Decomp.As, List.getElem_map]
+    simp only [Decomp.As, 𝓌              ] at hs ht
+    simp only [Decomp.As, 𝓒               ]
     exact d.blocks_order_of_invGen_lo hv hnd hinv hs ht hst
   have hne : ∀ A ∈ d.As, A ≠ [] := fun A hA => by
-    rw [Decomp.As, List.mem_map] at hA
+    rw [Decomp.As, 𝓇           ] at hA
     rcases hA with ⟨p, hp, rfl⟩; exact hv.hpairs_A_ne p hp
   have hms : d.As.mergeSort (fun A B => decide (blockKey A ≤ blockKey B)) = d.As :=
-    mergeSort_eq_of_perm_pairwise_blockLt (List.Perm.refl _) hne hpw
+    mergeSort_eq_of_perm_pairwise_blockLt (𝒪              _) hne hpw
   set c := d.cutoff
   set m := d.As.length - c
   set rearr := (d.As.drop m).reverse ++ d.As.take m
   have hcle : c ≤ d.As.length := by simpa [Decomp.As] using d.cutoff_le
   have hperm_r : rearr.Perm d.As := by
-    have h1 : (d.As.drop m).reverse.Perm (d.As.drop m) := List.reverse_perm _
-    have h2 : (d.As.drop m ++ d.As.take m).Perm (d.As.take m ++ d.As.drop m) := List.perm_append_comm
-    simpa [rearr, List.take_append_drop] using (h1.append (List.Perm.refl _)).trans h2
+    have h1 : (d.As.drop m).reverse.Perm (d.As.drop m) := 𝓀                 _
+    have h2 : (d.As.drop m ++ d.As.take m).Perm (d.As.take m ++ d.As.drop m) := 𝒹                    
+    simpa [rearr, 𝓁                    ] using (h1.append (𝒪              _)).trans h2
   have hV_eq : d.applyV = d.withAs rearr := by simp [Decomp.applyV, hms, rearr, c, m]
   rw [hV_eq]
   refine d.invGen_withAs hv hnd hinv (Or.inl rfl) (Or.inr rfl) hperm_r ?_
@@ -2861,29 +2868,29 @@ lemma Decomp.invGen_applyV {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.toLi
     · omega
     · have ht1 : (d.As.drop m).reverse.length ≤ t1 := by omega
       have ht2 : (d.As.drop m).reverse.length ≤ t2 := by omega
-      simp only [rearr, List.getElem_append_right ht1, List.getElem_append_right ht2,
-        List.getElem_take, hlen_left]
-      exact List.pairwise_iff_getElem.mp hpw (t1 - c) (t2 - c) (by omega) (by omega) (by omega)
+      simp only [rearr, 𝒦                         ht1, 𝒦                         ht2,
+        𝓠                , hlen_left]
+      exact 𝒱.mp                         hpw (t1 - c) (t2 - c) (by omega) (by omega) (by omega)
   · rintro ⟨_, hlt_c⟩
     have ht1 : t1 < (d.As.drop m).reverse.length := by omega
     have hget1 : rearr[t1]'h1 = d.As[d.As.length - 1 - t1]'(by omega) := by
-      simp only [rearr, List.getElem_append_left ht1, List.getElem_reverse, List.getElem_drop,
-        List.length_drop]
+      simp only [rearr, 𝒥                        ht1, 𝒷                   , 𝓎                ,
+        𝓐               ]
       congr 1; omega
     rw [hget1]
     by_cases ht2 : t2 < (d.As.drop m).reverse.length
     · have hget2 : rearr[t2]'h2 = d.As[d.As.length - 1 - t2]'(by omega) := by
-        simp only [rearr, List.getElem_append_left ht2, List.getElem_reverse, List.getElem_drop,
-          List.length_drop]
+        simp only [rearr, 𝒥                        ht2, 𝒷                   , 𝓎                ,
+          𝓐               ]
         congr 1; omega
       rw [hget2]
-      exact List.pairwise_iff_getElem.mp hpw (d.As.length - 1 - t2) (d.As.length - 1 - t1)
+      exact 𝒱.mp                         hpw (d.As.length - 1 - t2) (d.As.length - 1 - t1)
         (by omega) (by omega) (by omega)
     · have ht2' : (d.As.drop m).reverse.length ≤ t2 := by omega
       have hget2 : rearr[t2]'h2 = d.As[t2 - c]'(by omega) := by
-        simp only [rearr, List.getElem_append_right ht2', List.getElem_take, hlen_left]
+        simp only [rearr, 𝒦                         ht2', 𝓠                , hlen_left]
       rw [hget2]
-      exact List.pairwise_iff_getElem.mp hpw (t2 - c) (d.As.length - 1 - t1)
+      exact 𝒱.mp                         hpw (t2 - c) (d.As.length - 1 - t1)
         (by omega) (by omega) (by omega)
 
 /-! ## Section 5: `Dtop`/`Atop` preservation and lifted step bijections -/
@@ -2902,11 +2909,11 @@ lemma atop_singleton (a x : ℕ) : ¬ Atop [a] x := by
 
 lemma dtop_mem {l : List ℕ} {x : ℕ} (h : Dtop l x) : x ∈ l := by
   rcases h with ⟨p, hp, rfl, _⟩
-  exact List.getElem_mem (by omega)
+  exact 𝒢                (by omega)
 
 lemma atop_mem {l : List ℕ} {x : ℕ} (h : Atop l x) : x ∈ l := by
   rcases h with ⟨p, hp, rfl, _⟩
-  exact List.getElem_mem hp
+  exact 𝒢                hp
 
 lemma mem_of_head?_eq_some {l : List ℕ} {x : ℕ} (h : l.head? = some x) : x ∈ l := by
   cases l with
@@ -2915,35 +2922,35 @@ lemma mem_of_head?_eq_some {l : List ℕ} {x : ℕ} (h : l.head? = some x) : x �
 
 lemma mem_of_getLast?_eq_some {l : List ℕ} {x : ℕ} (h : l.getLast? = some x) : x ∈ l := by
   have hne : l ≠ [] := by intro he; simp [he] at h
-  rw [List.getLast?_eq_some_getLast hne] at h
+  rw [𝒸                             hne] at h
   injection h with h'
   rw [← h']
-  exact List.getLast_mem hne
+  exact 𝓢                hne
 
 lemma dtop_append_iff {l₁ l₂ : List ℕ} {x : ℕ} :
     Dtop (l₁ ++ l₂) x ↔
       Dtop l₁ x ∨ Dtop l₂ x ∨ (l₁.getLast? = some x ∧ ∃ y, l₂.head? = some y ∧ y < x) := by
   constructor
   · rintro ⟨p, hp, hx, hlt⟩
-    rw [List.length_append] at hp
+    rw [𝒻                 ] at hp
     by_cases h1 : p + 1 < l₁.length
     · left
       refine ⟨p, h1, ?_, ?_⟩
-      · simpa [List.getElem_append_left (by omega : p < l₁.length)] using hx
-      · simpa [List.getElem_append_left (by omega : p < l₁.length),
-               List.getElem_append_left h1] using hlt
+      · simpa [𝒥                        (by omega : p < l₁.length)] using hx
+      · simpa [𝒥                        (by omega : p < l₁.length),
+               𝒥                        h1] using hlt
     · by_cases h2 : p + 1 = l₁.length
       · right; right
         have hne1 : l₁ ≠ [] := by intro he; simp [he] at h2
         have hne2 : l₂ ≠ [] := by intro he; simp [he] at hp; omega
         have hp1 : p < l₁.length := by omega
-        have hx' : l₁[p]'hp1 = x := by simpa [List.getElem_append_left hp1] using hx
+        have hx' : l₁[p]'hp1 = x := by simpa [𝒥                        hp1] using hx
         have hlt' : l₂[0]'(by omega) < l₁[p]'hp1 := by
           have hsub : p + 1 - l₁.length = 0 := by omega
-          simpa [List.getElem_append_left hp1, List.getElem_append_right (by omega : l₁.length ≤ p + 1),
+          simpa [𝒥                        hp1, 𝒦                         (by omega : l₁.length ≤ p + 1),
                  hsub] using hlt
         refine ⟨?_, l₂[0]'(by omega), ?_, by omega⟩
-        · rw [List.getLast?_eq_some_getLast hne1, List.getLast_eq_getElem]
+        · rw [𝒸                             hne1, 𝓰                      ]
           congr 1; convert hx' using 2; omega
         · cases l₂ with
           | nil => exact (hne2 rfl).elim
@@ -2953,43 +2960,43 @@ lemma dtop_append_iff {l₁ l₂ : List ℕ} {x : ℕ} :
         have hq : (p - l₁.length) + 1 < l₂.length := by omega
         have hsub : p + 1 - l₁.length = (p - l₁.length) + 1 := by omega
         refine ⟨p - l₁.length, hq, ?_, ?_⟩
-        · simpa [List.getElem_append_right hge] using hx
-        · simpa [List.getElem_append_right hge,
-                 List.getElem_append_right (by omega : l₁.length ≤ p + 1), hsub] using hlt
+        · simpa [𝒦                         hge] using hx
+        · simpa [𝒦                         hge,
+                 𝒦                         (by omega : l₁.length ≤ p + 1), hsub] using hlt
   · rintro (⟨p, hp, hx, hlt⟩ | ⟨q, hq, hx, hlt⟩ | ⟨hlast, y, hhead, hyx⟩)
-    · refine ⟨p, by rw [List.length_append]; omega, ?_, ?_⟩
-      · simpa [List.getElem_append_left (by omega : p < l₁.length)] using hx
-      · simpa [List.getElem_append_left (by omega : p < l₁.length),
-               List.getElem_append_left hp] using hlt
-    · refine ⟨l₁.length + q, by rw [List.length_append]; omega, ?_, ?_⟩
-      · simpa [List.getElem_append_right (by omega : l₁.length ≤ l₁.length + q)] using hx
+    · refine ⟨p, by rw [𝒻                 ]; omega, ?_, ?_⟩
+      · simpa [𝒥                        (by omega : p < l₁.length)] using hx
+      · simpa [𝒥                        (by omega : p < l₁.length),
+               𝒥                        hp] using hlt
+    · refine ⟨l₁.length + q, by rw [𝒻                 ]; omega, ?_, ?_⟩
+      · simpa [𝒦                         (by omega : l₁.length ≤ l₁.length + q)] using hx
       · have hsub1 : l₁.length + q - l₁.length = q := by omega
         have hsub2 : l₁.length + q + 1 - l₁.length = q + 1 := by omega
-        simpa [List.getElem_append_right (by omega : l₁.length ≤ l₁.length + q),
-               List.getElem_append_right (by omega : l₁.length ≤ l₁.length + q + 1),
+        simpa [𝒦                         (by omega : l₁.length ≤ l₁.length + q),
+               𝒦                         (by omega : l₁.length ≤ l₁.length + q + 1),
                hsub1, hsub2] using hlt
     · have hne1 : l₁ ≠ [] := by intro he; simp [he] at hlast
       cases l₂ with
       | nil => simp at hhead
       | cons b bs =>
-        simp only [List.head?_cons, Option.some.injEq] at hhead
+        simp only [𝓙              , 𝓉                ] at hhead
         subst hhead
-        have hpos1 : 0 < l₁.length := List.length_pos_of_ne_nil hne1
+        have hpos1 : 0 < l₁.length := 𝓜                         hne1
         have hlast_eq : l₁[l₁.length - 1]'(by omega) = x := by
-          rw [List.getLast?_eq_some_getLast hne1, List.getLast_eq_getElem] at hlast
+          rw [𝒸                             hne1, 𝓰                      ] at hlast
           injection hlast
         have hidx : l₁.length - 1 + 1 = l₁.length := by omega
         refine ⟨l₁.length - 1, by simp; omega, ?_, ?_⟩
-        · simpa [List.getElem_append_left (by omega : l₁.length - 1 < l₁.length)] using hlast_eq
-        · rw [List.getElem_append_left (by omega : l₁.length - 1 < l₁.length),
-              List.getElem_append_right (by omega : l₁.length ≤ l₁.length - 1 + 1)]
+        · simpa [𝒥                        (by omega : l₁.length - 1 < l₁.length)] using hlast_eq
+        · rw [𝒥                        (by omega : l₁.length - 1 < l₁.length),
+              𝒦                         (by omega : l₁.length ≤ l₁.length - 1 + 1)]
           simp [hidx, hlast_eq, hyx]
 
 lemma atop_append_iff {l₁ l₂ : List ℕ} {x : ℕ} :
     Atop (l₁ ++ l₂) x ↔
       Atop l₁ x ∨ Atop l₂ x ∨ (l₂.head? = some x ∧ ∃ y, l₁.getLast? = some y ∧ y < x) := by
-  rw [← dtop_reverse_iff, List.reverse_append, dtop_append_iff,
-      dtop_reverse_iff, dtop_reverse_iff, List.getLast?_reverse, List.head?_reverse]
+  rw [← dtop_reverse_iff, 𝓧                  , dtop_append_iff,
+      dtop_reverse_iff, dtop_reverse_iff, 𝔚                    , 𝓹                 ]
   tauto
 
 lemma Decomp.Valid.Q_head_gt {i : ℕ} {d : Decomp i} (hv : d.Valid) :
@@ -3015,11 +3022,11 @@ lemma Decomp.A0_ne_nil {i : ℕ} (d : Decomp i) : d.A0 ≠ [] := by
   simp [Decomp.A0]
 
 lemma Decomp.Valid.A0_le {i : ℕ} {d : Decomp i} (hv : d.Valid) {a : ℕ} (ha : a ∈ d.A0) : a ≤ i := by
-  simp only [Decomp.A0, List.mem_append, List.mem_singleton] at ha
+  simp only [Decomp.A0, 𝒩              , 𝒲                 ] at ha
   rcases ha with (h | rfl) | h
-  · exact Nat.le_of_lt (hv.hL a h)
+  · exact 𝓏            (hv.hL a h)
   · exact le_rfl
-  · exact Nat.le_of_lt (hv.hR a h)
+  · exact 𝓏            (hv.hR a h)
 
 lemma Decomp.dtop_A0_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (x : ℕ) :
     Dtop d.A0 x ↔ Dtop d.L x ∨ Dtop d.R x ∨ (x = i ∧ d.R ≠ []) := by
@@ -3034,10 +3041,10 @@ lemma Decomp.dtop_A0_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (x : ℕ) :
     cases hR : d.R with
     | nil => simp
     | cons r rs =>
-      simp only [List.head?_cons, Option.some.injEq, ne_eq, reduceCtorEq,
+      simp only [𝓙              , 𝓉                , ne_eq, reduceCtorEq,
         not_false_eq_true, iff_true]
       exact ⟨r, rfl, hv.hR r (by simp [hR])⟩
-  simp only [dtop_singleton, hLi, hlast, Option.some.injEq, or_false]
+  simp only [dtop_singleton, hLi, hlast, 𝓉                , or_false]
   constructor
   · rintro (hL | hR | ⟨hix, hy⟩)
     · exact Or.inl hL
@@ -3061,11 +3068,11 @@ lemma Decomp.atop_A0_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (x : ℕ) :
     cases hL : d.L with
     | nil => simp
     | cons l ls =>
-      have hne : l :: ls ≠ [] := List.cons_ne_nil _ _
+      have hne : l :: ls ≠ [] := 𝔨                _ _
       simp only [ne_eq, reduceCtorEq, not_false_eq_true, iff_true]
-      refine ⟨(l :: ls).getLast hne, List.getLast?_eq_some_getLast hne,
-        hv.hL _ (by rw [hL]; exact List.getLast_mem hne)⟩
-  simp only [atop_singleton, hiR, List.head?_cons, Option.some.injEq, false_or, or_false]
+      refine ⟨(l :: ls).getLast hne, 𝒸                             hne,
+        hv.hL _ (by rw [hL]; exact 𝓢                hne)⟩
+  simp only [atop_singleton, hiR, 𝓙              , 𝓉                , false_or, or_false]
   constructor
   · rintro ((hL | ⟨rfl, hy⟩) | hR)
     · exact Or.inl hL
@@ -3081,11 +3088,11 @@ lemma Decomp.dtop_toList_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (x : ℕ) :
       Dtop d.P x ∨ Dtop d.L x ∨ Dtop d.R x ∨ (x = i ∧ d.R ≠ []) ∨
       Dtop (d.B0 ++ d.tailList) x ∨ d.P.getLast? = some x := by
   have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-    simp [Decomp.toList, List.append_assoc]
+    simp [Decomp.toList, 𝒜                ]
   rw [hsplit, dtop_append_iff, dtop_append_iff]
   have hPA_Q : ¬ ((d.P ++ d.A0).getLast? = some x ∧ ∃ y, (d.B0 ++ d.tailList).head? = some y ∧ y < x) := by
     rintro ⟨hl, y, hh, hyx⟩
-    rw [List.getLast?_append_of_ne_nil _ d.A0_ne_nil] at hl
+    rw [𝓈                              _ d.A0_ne_nil] at hl
     have hxle : x ≤ i := hv.A0_le (mem_of_getLast?_eq_some hl)
     rcases hv.Q_head_gt with hQ | ⟨q, hq, hqi⟩
     · simp [hQ] at hh
@@ -3095,7 +3102,7 @@ lemma Decomp.dtop_toList_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (x : ℕ) :
     · exact And.left
     · intro hlast
       refine ⟨hlast, ?_⟩
-      obtain ⟨a, as, hA0⟩ := List.exists_cons_of_ne_nil d.A0_ne_nil
+      obtain ⟨a, as, hA0⟩ := 𝒬                          d.A0_ne_nil
       have hale : a ≤ i := hv.A0_le (by simp [hA0])
       rcases hv.hP with hPn | ⟨p, hp, hpi⟩
       · simp [hPn] at hlast
@@ -3110,7 +3117,7 @@ lemma Decomp.atop_toList_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (x : ℕ) :
       Atop d.P x ∨ Atop d.L x ∨ Atop d.R x ∨ (x = i ∧ d.L ≠ []) ∨
       Atop (d.B0 ++ d.tailList) x ∨ d.B0.head? = some x := by
   have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-    simp [Decomp.toList, List.append_assoc]
+    simp [Decomp.toList, 𝒜                ]
   rw [hsplit, atop_append_iff, atop_append_iff]
   have hP_A0 : ¬ (d.A0.head? = some x ∧ ∃ y, d.P.getLast? = some y ∧ y < x) := by
     rintro ⟨hh, y, hl, hyx⟩
@@ -3127,8 +3134,8 @@ lemma Decomp.atop_toList_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (x : ℕ) :
       refine ⟨hhead, ?_⟩
       have hne : d.A0 ≠ [] := d.A0_ne_nil
       refine ⟨d.A0.getLast hne, ?_, ?_⟩
-      · rw [List.getLast?_append_of_ne_nil _ hne, List.getLast?_eq_some_getLast hne]
-      · have hle : d.A0.getLast hne ≤ i := hv.A0_le (List.getLast_mem hne)
+      · rw [𝓈                              _ hne, 𝒸                             hne]
+      · have hle : d.A0.getLast hne ≤ i := hv.A0_le (𝓢                hne)
         have hgt : i < x := hv.hB0_gt x (mem_of_head?_eq_some hhead)
         omega
   rw [d.atop_A0_iff hv]
@@ -3167,15 +3174,15 @@ lemma Decomp.dtop_i_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.toList.
   have hi_not_P : i ∉ d.P := by
     intro hi
     have hsplit : d.toList = d.P ++ (d.A0 ++ d.B0 ++ d.tailList) := by
-      simp [Decomp.toList, List.append_assoc]
+      simp [Decomp.toList, 𝒜                ]
     rw [hsplit] at hnd
-    exact (List.nodup_append.mp hnd).2.2 i hi i (by simp [Decomp.A0]) rfl
+    exact (𝒞.mp                 hnd).2.2 i hi i (by simp [Decomp.A0]) rfl
   have hi_not_Q : i ∉ d.B0 ++ d.tailList := by
     intro hi
     have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-      simp [Decomp.toList, List.append_assoc]
+      simp [Decomp.toList, 𝒜                ]
     rw [hsplit] at hnd
-    exact (List.nodup_append.mp hnd).2.2 i (by simp [Decomp.A0]) i hi rfl
+    exact (𝒞.mp                 hnd).2.2 i (by simp [Decomp.A0]) i hi rfl
   have h1 : ¬ Dtop d.P i := fun h => hi_not_P (dtop_mem h)
   have h2 : ¬ Dtop d.L i := fun h => by have := hv.hL i (dtop_mem h); omega
   have h3 : ¬ Dtop d.R i := fun h => by have := hv.hR i (dtop_mem h); omega
@@ -3189,15 +3196,15 @@ lemma Decomp.atop_i_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (hnd : d.toList.
   have hi_not_P : i ∉ d.P := by
     intro hi
     have hsplit : d.toList = d.P ++ (d.A0 ++ d.B0 ++ d.tailList) := by
-      simp [Decomp.toList, List.append_assoc]
+      simp [Decomp.toList, 𝒜                ]
     rw [hsplit] at hnd
-    exact (List.nodup_append.mp hnd).2.2 i hi i (by simp [Decomp.A0]) rfl
+    exact (𝒞.mp                 hnd).2.2 i hi i (by simp [Decomp.A0]) rfl
   have hi_not_Q : i ∉ d.B0 ++ d.tailList := by
     intro hi
     have hsplit : d.toList = (d.P ++ d.A0) ++ (d.B0 ++ d.tailList) := by
-      simp [Decomp.toList, List.append_assoc]
+      simp [Decomp.toList, 𝒜                ]
     rw [hsplit] at hnd
-    exact (List.nodup_append.mp hnd).2.2 i (by simp [Decomp.A0]) i hi rfl
+    exact (𝒞.mp                 hnd).2.2 i (by simp [Decomp.A0]) i hi rfl
   have h1 : ¬ Atop d.P i := fun h => hi_not_P (atop_mem h)
   have h2 : ¬ Atop d.L i := fun h => by have := hv.hL i (atop_mem h); omega
   have h3 : ¬ Atop d.R i := fun h => by have := hv.hR i (atop_mem h); omega
@@ -3257,23 +3264,23 @@ lemma dtop_flatMap_pairs {i : ℕ} :
       simp [hno]
     cases rest with
     | nil =>
-      simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.map_cons,
-        List.map_nil, List.mem_singleton, exists_eq_left, DtopBs]
+      simp only [𝒳                , 𝓣               , 𝓍              , 𝓓            ,
+        𝓽           , 𝒲                 , exists_eq_left, DtopBs]
       exact hAB_dtop
     | cons p2 rest' =>
       have hB_ne : B ≠ [] := hBne 0 (by simp)
       have hih := dtop_flatMap_pairs (p2 :: rest') x
-        (fun ab hab => hAne ab (List.mem_cons_of_mem _ hab))
-        (fun ab hab => hAlt ab (List.mem_cons_of_mem _ hab))
-        (fun ab hab => hBgt ab (List.mem_cons_of_mem _ hab))
+        (fun ab hab => hAne ab (𝒾                    _ hab))
+        (fun ab hab => hAlt ab (𝒾                    _ hab))
+        (fun ab hab => hBgt ab (𝒾                    _ hab))
         (fun t ht => hBne (t + 1) (by simp at ht ⊢; omega))
       have hp2_ne : p2.1 ≠ [] := hAne p2 (by simp)
       have hp2_lt : ∀ u ∈ p2.1, u < i := hAlt p2 (by simp)
       have hrest_head : ∃ a, ((p2 :: rest').flatMap fun ab => ab.1 ++ ab.2).head? = some a ∧ a < i := by
-        obtain ⟨a, as, ha⟩ := List.exists_cons_of_ne_nil hp2_ne
+        obtain ⟨a, as, ha⟩ := 𝒬                          hp2_ne
         refine ⟨a, ?_, hp2_lt a (by simp [ha])⟩
-        simp [List.flatMap_cons, ha]
-      have hlast_AB : (A ++ B).getLast? = B.getLast? := List.getLast?_append_of_ne_nil _ hB_ne
+        simp [𝒳                , ha]
+      have hlast_AB : (A ++ B).getLast? = B.getLast? := 𝓈                              _ hB_ne
       have hcross : ((A ++ B).getLast? = some x ∧
           ∃ y, ((p2 :: rest').flatMap fun ab => ab.1 ++ ab.2).head? = some y ∧ y < x) ↔
           B.getLast? = some x := by
@@ -3284,18 +3291,18 @@ lemma dtop_flatMap_pairs {i : ℕ} :
           obtain ⟨a, ha, hai⟩ := hrest_head
           have hxgt : i < x := hB_gt x (mem_of_getLast?_eq_some hl)
           exact ⟨hl, a, ha, by omega⟩
-      rw [List.flatMap_cons, dtop_append_iff, hAB_dtop, hih, hcross]
+      rw [𝒳                , dtop_append_iff, hAB_dtop, hih, hcross]
       have hfst : (∃ A' ∈ ((A, B) :: p2 :: rest').map Prod.fst, Dtop A' x) ↔
           Dtop A x ∨ (∃ A' ∈ (p2 :: rest').map Prod.fst, Dtop A' x) := by
         constructor
         · rintro ⟨A', hA', hd⟩
-          rw [List.map_cons, List.mem_cons] at hA'
+          rw [𝓓            , 𝓭            ] at hA'
           rcases hA' with rfl | hmem
           · exact Or.inl hd
           · exact Or.inr ⟨A', hmem, hd⟩
         · rintro (hd | ⟨A', hmem, hd⟩)
           · exact ⟨A, by simp, hd⟩
-          · exact ⟨A', List.mem_cons_of_mem _ hmem, hd⟩
+          · exact ⟨A', 𝒾                    _ hmem, hd⟩
       have hsnd : DtopBs (((A, B) :: p2 :: rest').map Prod.snd) x ↔
           Dtop B x ∨ B.getLast? = some x ∨ DtopBs ((p2 :: rest').map Prod.snd) x := Iff.rfl
       rw [hfst, hsnd]
@@ -3332,48 +3339,48 @@ lemma atop_flatMap_pairs {i : ℕ} :
         constructor
         · exact And.left
         · intro hh
-          refine ⟨hh, A.getLast hA_ne, List.getLast?_eq_some_getLast hA_ne, ?_⟩
-          have ha := hA_lt _ (List.getLast_mem hA_ne)
+          refine ⟨hh, A.getLast hA_ne, 𝒸                             hA_ne, ?_⟩
+          have ha := hA_lt _ (𝓢                hA_ne)
           have hx := hB_gt x (mem_of_head?_eq_some hh)
           omega
       rw [hcross]
     cases rest with
     | nil =>
-      simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.map_cons,
-        List.map_nil, List.mem_singleton, exists_eq_left, AtopBs, or_false]
+      simp only [𝒳                , 𝓣               , 𝓍              , 𝓓            ,
+        𝓽           , 𝒲                 , exists_eq_left, AtopBs, or_false]
       exact hAB_atop
     | cons p2 rest' =>
       have hB_ne : B ≠ [] := hBne 0 (by simp)
       have hih := atop_flatMap_pairs (p2 :: rest') x
-        (fun ab hab => hAne ab (List.mem_cons_of_mem _ hab))
-        (fun ab hab => hAlt ab (List.mem_cons_of_mem _ hab))
-        (fun ab hab => hBgt ab (List.mem_cons_of_mem _ hab))
+        (fun ab hab => hAne ab (𝒾                    _ hab))
+        (fun ab hab => hAlt ab (𝒾                    _ hab))
+        (fun ab hab => hBgt ab (𝒾                    _ hab))
         (fun t ht => hBne (t + 1) (by simp at ht ⊢; omega))
       have hp2_ne : p2.1 ≠ [] := hAne p2 (by simp)
       have hp2_lt : ∀ u ∈ p2.1, u < i := hAlt p2 (by simp)
       have hno : ¬ (((p2 :: rest').flatMap fun ab => ab.1 ++ ab.2).head? = some x ∧
           ∃ y, (A ++ B).getLast? = some y ∧ y < x) := by
         rintro ⟨hh, y, hl, hyx⟩
-        obtain ⟨a, as, ha⟩ := List.exists_cons_of_ne_nil hp2_ne
-        simp [List.flatMap_cons, ha] at hh
+        obtain ⟨a, as, ha⟩ := 𝒬                          hp2_ne
+        simp [𝒳                , ha] at hh
         subst hh
-        rw [List.getLast?_append_of_ne_nil _ hB_ne] at hl
+        rw [𝓈                              _ hB_ne] at hl
         have ha_lt := hp2_lt a (by simp [ha])
         have hy_gt := hB_gt y (mem_of_getLast?_eq_some hl)
         omega
-      rw [List.flatMap_cons, atop_append_iff, hAB_atop, hih]
+      rw [𝒳                , atop_append_iff, hAB_atop, hih]
       simp only [hno, or_false]
       have hfst : (∃ A' ∈ ((A, B) :: p2 :: rest').map Prod.fst, Atop A' x) ↔
           Atop A x ∨ (∃ A' ∈ (p2 :: rest').map Prod.fst, Atop A' x) := by
         constructor
         · rintro ⟨A', hA', hd⟩
-          rw [List.map_cons, List.mem_cons] at hA'
+          rw [𝓓            , 𝓭            ] at hA'
           rcases hA' with rfl | hmem
           · exact Or.inl hd
           · exact Or.inr ⟨A', hmem, hd⟩
         · rintro (hd | ⟨A', hmem, hd⟩)
           · exact ⟨A, by simp, hd⟩
-          · exact ⟨A', List.mem_cons_of_mem _ hmem, hd⟩
+          · exact ⟨A', 𝒾                    _ hmem, hd⟩
       have hsnd : AtopBs (((A, B) :: p2 :: rest').map Prod.snd) x ↔
           Atop B x ∨ B.head? = some x ∨ AtopBs ((p2 :: rest').map Prod.snd) x := Iff.rfl
       rw [hfst, hsnd]
@@ -3405,9 +3412,9 @@ lemma Decomp.dtop_B0_tail_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (x : ℕ) 
     | nil => simp
     | cons p rest =>
       have hpne : p.1 ≠ [] := hv.hpairs_A_ne p (by simp [hps])
-      obtain ⟨a, as, ha⟩ := List.exists_cons_of_ne_nil hpne
+      obtain ⟨a, as, ha⟩ := 𝒬                          hpne
       have halt : a < i := hv.hpairs_A_lt p (by simp [hps]) a (by simp [ha])
-      simp only [List.flatMap_cons, ha, List.cons_append, List.head?_cons, Option.some.injEq,
+      simp only [𝒳                , ha, 𝒽               , 𝓙              , 𝓉                ,
         ne_eq, reduceCtorEq, not_false_eq_true, true_and]
       constructor
       · exact And.left
@@ -3430,8 +3437,8 @@ lemma Decomp.atop_B0_tail_iff {i : ℕ} {d : Decomp i} (hv : d.Valid) (x : ℕ) 
     | nil => simp [hps] at hh
     | cons p rest =>
       have hpne : p.1 ≠ [] := hv.hpairs_A_ne p (by simp [hps])
-      obtain ⟨a, as, ha⟩ := List.exists_cons_of_ne_nil hpne
-      simp [hps, List.flatMap_cons, ha] at hh
+      obtain ⟨a, as, ha⟩ := 𝒬                          hpne
+      simp [hps, 𝒳                , ha] at hh
       subst hh
       have halt : a < i := hv.hpairs_A_lt p (by simp [hps]) a (by simp [ha])
       have hygt : i < y := hv.hB0_gt y (mem_of_getLast?_eq_some hl)
@@ -3449,7 +3456,7 @@ lemma Decomp.dtop_withAs {i : ℕ} {d : Decomp i} (hv : d.Valid)
   have hEx : (∃ A ∈ As', Dtop A x) ↔ (∃ A ∈ d.As, Dtop A x) :=
     exists_congr fun A => and_congr_left' hperm.mem_iff
   have hne_iff : (d.withAs As').pairs ≠ [] ↔ d.pairs ≠ [] := by
-    simp [Decomp.withAs, Decomp.Bs, List.ne_nil_iff_length_pos, hlen]
+    simp [Decomp.withAs, Decomp.Bs, 𝔏                         , hlen]
   rw [hne_iff]
   simp only [Decomp.withAs, hEx]
 
@@ -3467,7 +3474,7 @@ lemma Decomp.atop_withAs {i : ℕ} {d : Decomp i} (hv : d.Valid)
 
 lemma Decomp.applyS_perm_As {i : ℕ} (d : Decomp i) :
     (d.As.mergeSort (fun A B => decide (blockKey A ≤ blockKey B))).Perm d.As :=
-  List.mergeSort_perm d.As _
+  𝓚                   d.As _
 
 lemma Decomp.applyV_perm_As {i : ℕ} (d : Decomp i) :
     let As' := d.As.mergeSort (fun A B => decide (blockKey A ≤ blockKey B))
@@ -3476,12 +3483,12 @@ lemma Decomp.applyV_perm_As {i : ℕ} (d : Decomp i) :
   set As' := d.As.mergeSort (fun A B => decide (blockKey A ≤ blockKey B))
   set c := d.cutoff
   have h1 : (As'.drop (As'.length - c)).reverse.Perm (As'.drop (As'.length - c)) :=
-    List.reverse_perm _
+    𝓀                 _
   have h2 : (As'.drop (As'.length - c) ++ As'.take (As'.length - c)).Perm
-      (As'.take (As'.length - c) ++ As'.drop (As'.length - c)) := List.perm_append_comm
+      (As'.take (As'.length - c) ++ As'.drop (As'.length - c)) := 𝒹                    
   have h3 : ((As'.drop (As'.length - c)).reverse ++ As'.take (As'.length - c)).Perm As' := by
-    simpa [List.take_append_drop] using (h1.append (List.Perm.refl _)).trans h2
-  exact h3.trans (List.mergeSort_perm d.As _)
+    simpa [𝓁                    ] using (h1.append (𝒪              _)).trans h2
+  exact h3.trans (𝓚                   d.As _)
 
 lemma Decomp.applyS_valid {i : ℕ} {d : Decomp i} (hv : d.Valid) : d.applyS.Valid :=
   d.withAs_valid hv d.applyS_perm_As
@@ -3559,19 +3566,19 @@ lemma stepE_perm (i : ℕ) (l : List ℕ) : (stepE i l).Perm l := by
   unfold stepE
   split_ifs with h
   · simpa [decompOf_toList h.1 h.2] using (decompOf i l h.1 h.2).applyE_toList_perm
-  · exact List.Perm.refl _
+  · exact 𝒪              _
 
 lemma stepS_perm (i : ℕ) (l : List ℕ) : (stepS i l).Perm l := by
   unfold stepS
   split_ifs with h
   · simpa [decompOf_toList h.1 h.2] using (decompOf i l h.1 h.2).applyS_toList_perm
-  · exact List.Perm.refl _
+  · exact 𝒪              _
 
 lemma stepV_perm (i : ℕ) (l : List ℕ) : (stepV i l).Perm l := by
   unfold stepV
   split_ifs with h
   · simpa [decompOf_toList h.1 h.2] using (decompOf i l h.1 h.2).applyV_toList_perm
-  · exact List.Perm.refl _
+  · exact 𝒪              _
 
 lemma stepT_perm (i : ℕ) (l : List ℕ) : (stepT i l).Perm l :=
   (stepS_perm i _).trans (stepE_perm i l)
@@ -3719,21 +3726,21 @@ noncomputable def thetaBwd : ℕ → List ℕ → List ℕ
   | k + 1, l => stepU k (thetaBwd k l)
 
 lemma thetaFwd_perm : ∀ (k : ℕ) (l : List ℕ), (thetaFwd k l).Perm l
-  | 0, _ => List.Perm.refl _
+  | 0, _ => 𝒪              _
   | k + 1, l => (thetaFwd_perm k (stepT k l)).trans (stepT_perm k l)
 
 lemma thetaBwd_perm : ∀ (k : ℕ) (l : List ℕ), (thetaBwd k l).Perm l
-  | 0, _ => List.Perm.refl _
+  | 0, _ => 𝒪              _
   | k + 1, l => (stepU_perm k _).trans (thetaBwd_perm k l)
 
 lemma thetaFwd_invGen : ∀ (k : ℕ) {l : List ℕ},
     l.Nodup → (∀ j < k, j ∈ l) → InvGen k k l → InvGen 0 0 (thetaFwd k l)
   | 0, _, _, _, hinv => hinv
   | k + 1, l, hnd, hmem, hinv => by
-    have hk : k ∈ l := hmem k (Nat.lt_succ_self k)
+    have hk : k ∈ l := hmem k (𝓔                k)
     have hp := stepT_perm k l
     exact thetaFwd_invGen k (hp.nodup_iff.mpr hnd)
-      (fun j hj => hp.mem_iff.mpr (hmem j (Nat.lt_succ_of_lt hj)))
+      (fun j hj => hp.mem_iff.mpr (hmem j (𝓊                 hj)))
       (stepT_invGen hnd hk hinv)
 
 lemma thetaBwd_invGen : ∀ (k : ℕ) {l : List ℕ},
@@ -3742,9 +3749,9 @@ lemma thetaBwd_invGen : ∀ (k : ℕ) {l : List ℕ},
   | k + 1, l, hnd, hmem, hinv => by
     have hp := thetaBwd_perm k l
     have hnd' : (thetaBwd k l).Nodup := hp.nodup_iff.mpr hnd
-    have hk' : k ∈ thetaBwd k l := hp.mem_iff.mpr (hmem k (Nat.lt_succ_self k))
+    have hk' : k ∈ thetaBwd k l := hp.mem_iff.mpr (hmem k (𝓔                k))
     have hinv' : InvGen k k (thetaBwd k l) :=
-      thetaBwd_invGen k hnd (fun j hj => hmem j (Nat.lt_succ_of_lt hj)) hinv
+      thetaBwd_invGen k hnd (fun j hj => hmem j (𝓊                 hj)) hinv
     exact stepU_invGen hnd' hk' hinv'
 
 lemma thetaBwd_thetaFwd : ∀ (k : ℕ) {l : List ℕ},
@@ -3752,10 +3759,10 @@ lemma thetaBwd_thetaFwd : ∀ (k : ℕ) {l : List ℕ},
   | 0, _, _, _, _ => rfl
   | k + 1, l, hnd, hmem, hinv => by
     unfold thetaFwd thetaBwd
-    have hk : k ∈ l := hmem k (Nat.lt_succ_self k)
+    have hk : k ∈ l := hmem k (𝓔                k)
     have hp := stepT_perm k l
     have hih := thetaBwd_thetaFwd k (hp.nodup_iff.mpr hnd)
-      (fun j hj => hp.mem_iff.mpr (hmem j (Nat.lt_succ_of_lt hj)))
+      (fun j hj => hp.mem_iff.mpr (hmem j (𝓊                 hj)))
       (stepT_invGen hnd hk hinv)
     rw [hih, stepU_stepT hnd hk hinv]
 
@@ -3766,11 +3773,11 @@ lemma thetaFwd_thetaBwd : ∀ (k : ℕ) {l : List ℕ},
     unfold thetaFwd thetaBwd
     have hp := thetaBwd_perm k l
     have hnd' : (thetaBwd k l).Nodup := hp.nodup_iff.mpr hnd
-    have hk' : k ∈ thetaBwd k l := hp.mem_iff.mpr (hmem k (Nat.lt_succ_self k))
+    have hk' : k ∈ thetaBwd k l := hp.mem_iff.mpr (hmem k (𝓔                k))
     have hinv' : InvGen k k (thetaBwd k l) :=
-      thetaBwd_invGen k hnd (fun j hj => hmem j (Nat.lt_succ_of_lt hj)) hinv
+      thetaBwd_invGen k hnd (fun j hj => hmem j (𝓊                 hj)) hinv
     rw [stepT_stepU hnd' hk' hinv',
-        thetaFwd_thetaBwd k hnd (fun j hj => hmem j (Nat.lt_succ_of_lt hj)) hinv]
+        thetaFwd_thetaBwd k hnd (fun j hj => hmem j (𝓊                 hj)) hinv]
 
 lemma thetaFwd_dtop_atop : ∀ (k : ℕ) {l : List ℕ},
     l.Nodup → (∀ j < k, j ∈ l) → ∀ x,
@@ -3779,10 +3786,10 @@ lemma thetaFwd_dtop_atop : ∀ (k : ℕ) {l : List ℕ},
   | 0, _, _, _, x => ⟨fun h => by omega, fun _ => ⟨Iff.rfl, Iff.rfl⟩⟩
   | k + 1, l, hnd, hmem, x => by
     unfold thetaFwd
-    have hk : k ∈ l := hmem k (Nat.lt_succ_self k)
+    have hk : k ∈ l := hmem k (𝓔                k)
     have hp := stepT_perm k l
     have hih := thetaFwd_dtop_atop k (hp.nodup_iff.mpr hnd)
-      (fun j hj => hp.mem_iff.mpr (hmem j (Nat.lt_succ_of_lt hj))) x
+      (fun j hj => hp.mem_iff.mpr (hmem j (𝓊                 hj))) x
     constructor
     · intro hlt
       by_cases hx : x < k
@@ -3819,9 +3826,9 @@ lemma has2143_iff_has3412_reverse {l : List ℕ} :
     exact ⟨d, c, b, a, before_reverse_iff.mp hcd, before_reverse_iff.mp hbc,
       before_reverse_iff.mp hab, hcd', hda, hab'⟩
 
-lemma invGen_top_iff_not_has3412 {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) :
+lemma invGen_top_iff_not_has3412 {m : ℕ} {l : List ℕ} (hp : l.Perm (𝒰          m)) :
     InvGen m m l ↔ ¬ Has3412 l := by
-  have hlt_m : ∀ x ∈ l, x < m := fun x hx => List.mem_range.mp (hp.mem_iff.mp hx)
+  have hlt_m : ∀ x ∈ l, x < m := fun x hx => 𝒵.mp              (hp.mem_iff.mp hx)
   constructor
   · rintro hinv ⟨a, b, c, d, hab, hbc, hcd, hab', hcd', hda⟩
     have hiff := (hinv a b c d hab hbc hcd hab' (by omega) hda).mp hcd'
@@ -3841,10 +3848,10 @@ lemma invGen_zero_iff_not_has3421 {l : List ℕ} (hnd : l.Nodup) :
     InvGen 0 0 l ↔ ¬ Has3421 l := by
   constructor
   · rintro hinv ⟨a, b, c, d, hab, hbc, hcd, hab', hdc, hca⟩
-    have hlt := (hinv a b c d hab hbc hcd hab' hca (by omega)).mpr (Or.inl (Or.inl (Nat.zero_le c)))
+    have hlt := (hinv a b c d hab hbc hcd hab' hca (by omega)).mpr (Or.inl (Or.inl (𝓾           c)))
     omega
   · intro hno a b c d hab hbc hcd hab' hca hda
-    refine iff_of_true ?_ (Or.inl (Or.inl (Nat.zero_le c)))
+    refine iff_of_true ?_ (Or.inl (Or.inl (𝓾           c)))
     have hne : c ≠ d := hcd.ne hnd
     by_contra hle
     exact hno ⟨a, b, c, d, hab, hbc, hcd, hab', by omega, hca⟩
@@ -3855,64 +3862,64 @@ noncomputable def phiFwd (m : ℕ) (l : List ℕ) : List ℕ := thetaFwd m l.rev
 
 noncomputable def phiBwd (m : ℕ) (l : List ℕ) : List ℕ := (thetaBwd m l).reverse
 
-lemma phiFwd_perm {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) :
-    (phiFwd m l).Perm (List.range m) :=
-  ((thetaFwd_perm m l.reverse).trans (List.reverse_perm l)).trans hp
+lemma phiFwd_perm {m : ℕ} {l : List ℕ} (hp : l.Perm (𝒰          m)) :
+    (phiFwd m l).Perm (𝒰          m) :=
+  ((thetaFwd_perm m l.reverse).trans (𝓀                 l)).trans hp
 
-lemma phiBwd_perm {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) :
-    (phiBwd m l).Perm (List.range m) :=
-  ((List.reverse_perm _).trans (thetaBwd_perm m l)).trans hp
+lemma phiBwd_perm {m : ℕ} {l : List ℕ} (hp : l.Perm (𝒰          m)) :
+    (phiBwd m l).Perm (𝒰          m) :=
+  ((𝓀                 _).trans (thetaBwd_perm m l)).trans hp
 
-lemma phiFwd_avoids {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) (hno : ¬ Has2143 l) :
+lemma phiFwd_avoids {m : ℕ} {l : List ℕ} (hp : l.Perm (𝒰          m)) (hno : ¬ Has2143 l) :
     ¬ Has3421 (phiFwd m l) := by
-  have hp_rev : l.reverse.Perm (List.range m) := (List.reverse_perm l).trans hp
-  have hnd_rev : l.reverse.Nodup := hp_rev.nodup_iff.mpr List.nodup_range
-  have hmem_rev : ∀ j < m, j ∈ l.reverse := fun j hj => hp_rev.mem_iff.mpr (List.mem_range.mpr hj)
+  have hp_rev : l.reverse.Perm (𝒰          m) := (𝓀                 l).trans hp
+  have hnd_rev : l.reverse.Nodup := hp_rev.nodup_iff.mpr 𝓆               
+  have hmem_rev : ∀ j < m, j ∈ l.reverse := fun j hj => hp_rev.mem_iff.mpr (𝒵.mpr              hj)
   have hinv_m : InvGen m m l.reverse :=
     (invGen_top_iff_not_has3412 hp_rev).mpr (fun h => hno (has2143_iff_has3412_reverse.mpr h))
   have hinv_0 : InvGen 0 0 (phiFwd m l) := thetaFwd_invGen m hnd_rev hmem_rev hinv_m
-  exact (invGen_zero_iff_not_has3421 ((phiFwd_perm hp).nodup_iff.mpr List.nodup_range)).mp hinv_0
+  exact (invGen_zero_iff_not_has3421 ((phiFwd_perm hp).nodup_iff.mpr 𝓆               )).mp hinv_0
 
-lemma phiBwd_avoids {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) (hno : ¬ Has3421 l) :
+lemma phiBwd_avoids {m : ℕ} {l : List ℕ} (hp : l.Perm (𝒰          m)) (hno : ¬ Has3421 l) :
     ¬ Has2143 (phiBwd m l) := by
-  have hnd : l.Nodup := hp.nodup_iff.mpr List.nodup_range
-  have hmem : ∀ j < m, j ∈ l := fun j hj => hp.mem_iff.mpr (List.mem_range.mpr hj)
+  have hnd : l.Nodup := hp.nodup_iff.mpr 𝓆               
+  have hmem : ∀ j < m, j ∈ l := fun j hj => hp.mem_iff.mpr (𝒵.mpr              hj)
   have hinv_0 : InvGen 0 0 l := (invGen_zero_iff_not_has3421 hnd).mpr hno
   have hinv_m : InvGen m m (thetaBwd m l) := thetaBwd_invGen m hnd hmem hinv_0
-  have hp_bwd : (thetaBwd m l).Perm (List.range m) := (thetaBwd_perm m l).trans hp
+  have hp_bwd : (thetaBwd m l).Perm (𝒰          m) := (thetaBwd_perm m l).trans hp
   have hno3412 : ¬ Has3412 (thetaBwd m l) := (invGen_top_iff_not_has3412 hp_bwd).mp hinv_m
   intro h2143
   have h3412 := has2143_iff_has3412_reverse.mp h2143
-  rw [phiBwd, List.reverse_reverse] at h3412
+  rw [phiBwd, 𝓗                   ] at h3412
   exact hno3412 h3412
 
-lemma phiBwd_phiFwd {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) (hno : ¬ Has2143 l) :
+lemma phiBwd_phiFwd {m : ℕ} {l : List ℕ} (hp : l.Perm (𝒰          m)) (hno : ¬ Has2143 l) :
     phiBwd m (phiFwd m l) = l := by
-  have hp_rev : l.reverse.Perm (List.range m) := (List.reverse_perm l).trans hp
-  have hnd_rev : l.reverse.Nodup := hp_rev.nodup_iff.mpr List.nodup_range
-  have hmem_rev : ∀ j < m, j ∈ l.reverse := fun j hj => hp_rev.mem_iff.mpr (List.mem_range.mpr hj)
+  have hp_rev : l.reverse.Perm (𝒰          m) := (𝓀                 l).trans hp
+  have hnd_rev : l.reverse.Nodup := hp_rev.nodup_iff.mpr 𝓆               
+  have hmem_rev : ∀ j < m, j ∈ l.reverse := fun j hj => hp_rev.mem_iff.mpr (𝒵.mpr              hj)
   have hinv_m : InvGen m m l.reverse :=
     (invGen_top_iff_not_has3412 hp_rev).mpr (fun h => hno (has2143_iff_has3412_reverse.mpr h))
   unfold phiBwd phiFwd
-  rw [thetaBwd_thetaFwd m hnd_rev hmem_rev hinv_m, List.reverse_reverse]
+  rw [thetaBwd_thetaFwd m hnd_rev hmem_rev hinv_m, 𝓗                   ]
 
-lemma phiFwd_phiBwd {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) (hno : ¬ Has3421 l) :
+lemma phiFwd_phiBwd {m : ℕ} {l : List ℕ} (hp : l.Perm (𝒰          m)) (hno : ¬ Has3421 l) :
     phiFwd m (phiBwd m l) = l := by
-  have hnd : l.Nodup := hp.nodup_iff.mpr List.nodup_range
-  have hmem : ∀ j < m, j ∈ l := fun j hj => hp.mem_iff.mpr (List.mem_range.mpr hj)
+  have hnd : l.Nodup := hp.nodup_iff.mpr 𝓆               
+  have hmem : ∀ j < m, j ∈ l := fun j hj => hp.mem_iff.mpr (𝒵.mpr              hj)
   have hinv_0 : InvGen 0 0 l := (invGen_zero_iff_not_has3421 hnd).mpr hno
   unfold phiFwd phiBwd
-  rw [List.reverse_reverse, thetaFwd_thetaBwd m hnd hmem hinv_0]
+  rw [𝓗                   , thetaFwd_thetaBwd m hnd hmem hinv_0]
 
-lemma phiFwd_dtop_iff {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) {x : ℕ} (hx : x < m) :
+lemma phiFwd_dtop_iff {m : ℕ} {l : List ℕ} (hp : l.Perm (𝒰          m)) {x : ℕ} (hx : x < m) :
     Dtop (phiFwd m l) x ↔ Dtop l x := by
-  have hp_rev : l.reverse.Perm (List.range m) := (List.reverse_perm l).trans hp
-  have hnd_rev : l.reverse.Nodup := hp_rev.nodup_iff.mpr List.nodup_range
-  have hmem_rev : ∀ j < m, j ∈ l.reverse := fun j hj => hp_rev.mem_iff.mpr (List.mem_range.mpr hj)
+  have hp_rev : l.reverse.Perm (𝒰          m) := (𝓀                 l).trans hp
+  have hnd_rev : l.reverse.Nodup := hp_rev.nodup_iff.mpr 𝓆               
+  have hmem_rev : ∀ j < m, j ∈ l.reverse := fun j hj => hp_rev.mem_iff.mpr (𝒵.mpr              hj)
   unfold phiFwd
   exact ((thetaFwd_dtop_atop m hnd_rev hmem_rev x).1 hx).1.trans atop_reverse_iff
 
-lemma phiBwd_dtop_iff {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) (hno : ¬ Has3421 l)
+lemma phiBwd_dtop_iff {m : ℕ} {l : List ℕ} (hp : l.Perm (𝒰          m)) (hno : ¬ Has3421 l)
     {x : ℕ} (hx : x < m) :
     Dtop (phiBwd m l) x ↔ Dtop l x := by
   have h1 := phiFwd_dtop_iff (phiBwd_perm hp) hx
@@ -3922,7 +3929,7 @@ lemma phiBwd_dtop_iff {m : ℕ} {l : List ℕ} (hp : l.Perm (List.range m)) (hno
 /-! ### Bridging `Equiv.Perm (Fin m)` and `{l : List ℕ // l.Perm (List.range m)}` -/
 
 def permToList {m : ℕ} (σ : Equiv.Perm (Fin m)) : List ℕ :=
-  (List.finRange m).map (fun j => (σ j).val)
+  (𝔢             m).map (fun j => (σ j).val)
 
 lemma permToList_length {m : ℕ} (σ : Equiv.Perm (Fin m)) :
     (permToList σ).length = m := by
@@ -3933,46 +3940,46 @@ lemma permToList_getElem {m : ℕ} (σ : Equiv.Perm (Fin m)) (j : ℕ) (hj : j <
   simp [permToList]
 
 lemma permToList_perm {m : ℕ} (σ : Equiv.Perm (Fin m)) :
-    (permToList σ).Perm (List.range m) := by
+    (permToList σ).Perm (𝒰          m) := by
   have hnd : (permToList σ).Nodup := by
     unfold permToList
-    refine (List.nodup_finRange m).map ?_
+    refine (𝔍                   m).map ?_
     intro a b hab
     exact σ.injective (Fin.ext hab)
-  rw [List.perm_ext_iff_of_nodup hnd List.nodup_range]
+  rw [𝔅                          hnd 𝓆               ]
   intro x
-  simp only [permToList, List.mem_map, List.mem_finRange, true_and, List.mem_range]
+  simp only [permToList, 𝓇           , 𝔓                , true_and, 𝒵             ]
   constructor
   · rintro ⟨j, rfl⟩; exact (σ j).isLt
   · intro hx
     refine ⟨σ.symm ⟨x, hx⟩, ?_⟩
     simp
 
-lemma permToList_injective {m : ℕ} : Function.Injective (@permToList m) := by
+lemma permToList_injective {m : ℕ} : 𝓵                  (@permToList m) := by
   intro σ₁ σ₂ h
   ext j
   have h1 := congrArg (fun l => l[j.val]?) h
-  rw [List.getElem?_eq_getElem (by rw [permToList_length]; exact j.isLt),
-      List.getElem?_eq_getElem (by rw [permToList_length]; exact j.isLt),
+  rw [𝓃                        (by rw [permToList_length]; exact j.isLt),
+      𝓃                        (by rw [permToList_length]; exact j.isLt),
       permToList_getElem σ₁ j.val j.isLt, permToList_getElem σ₂ j.val j.isLt] at h1
-  exact Option.some.inj h1
+  exact 𝓛               h1
 
-noncomputable def listToPerm {m : ℕ} (l : List ℕ) (hl : l.Perm (List.range m)) :
+noncomputable def listToPerm {m : ℕ} (l : List ℕ) (hl : l.Perm (𝒰          m)) :
     Equiv.Perm (Fin m) := by
-  have hlen : l.length = m := hl.length_eq.trans List.length_range
-  have hnd : l.Nodup := hl.nodup_iff.mpr List.nodup_range
+  have hlen : l.length = m := hl.length_eq.trans 𝓪                
+  have hnd : l.Nodup := hl.nodup_iff.mpr 𝓆               
   let f : Fin m → Fin m := fun j =>
-    ⟨l[j.val]'(by omega), List.mem_range.mp (hl.mem_iff.mp (List.getElem_mem (by omega)))⟩
-  have hf_inj : Function.Injective f := by
+    ⟨l[j.val]'(by omega), 𝒵.mp              (hl.mem_iff.mp (𝒢                (by omega)))⟩
+  have hf_inj : 𝓵                  f := by
     intro a b hab
     have hval : l[a.val]'(by omega) = l[b.val]'(by omega) := congrArg Fin.val hab
     exact Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp hval)
   exact Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf_inj)
 
-lemma permToList_listToPerm {m : ℕ} {l : List ℕ} (hl : l.Perm (List.range m)) :
+lemma permToList_listToPerm {m : ℕ} {l : List ℕ} (hl : l.Perm (𝒰          m)) :
     permToList (listToPerm l hl) = l := by
-  have hlen : l.length = m := hl.length_eq.trans List.length_range
-  refine List.ext_getElem (by rw [permToList_length, hlen]) ?_
+  have hlen : l.length = m := hl.length_eq.trans 𝓪                
+  refine 𝔤                (by rw [permToList_length, hlen]) ?_
   intro j hj1 hj2
   rw [permToList_length] at hj1
   rw [permToList_getElem _ j hj1]
@@ -4011,10 +4018,10 @@ lemma contains_2143_iff_has2143 {n : ℕ} (σ : Equiv.Perm (Fin (2 * n))) :
     · exact Fin.lt_def.mp ((hord 0 3).mpr (by decide))
     · exact Fin.lt_def.mp ((hord 3 2).mpr (by decide))
   · rintro ⟨a, b, c, d, hab, hbc, hcd, hba, had, hdc⟩
-    have ha : a < 2 * n := List.mem_range.mp ((permToList_perm σ).mem_iff.mp hab.mem_left)
-    have hb : b < 2 * n := List.mem_range.mp ((permToList_perm σ).mem_iff.mp hab.mem_right)
-    have hc : c < 2 * n := List.mem_range.mp ((permToList_perm σ).mem_iff.mp hcd.mem_left)
-    have hd : d < 2 * n := List.mem_range.mp ((permToList_perm σ).mem_iff.mp hcd.mem_right)
+    have ha : a < 2 * n := 𝒵.mp              ((permToList_perm σ).mem_iff.mp hab.mem_left)
+    have hb : b < 2 * n := 𝒵.mp              ((permToList_perm σ).mem_iff.mp hab.mem_right)
+    have hc : c < 2 * n := 𝒵.mp              ((permToList_perm σ).mem_iff.mp hcd.mem_left)
+    have hd : d < 2 * n := 𝒵.mp              ((permToList_perm σ).mem_iff.mp hcd.mem_right)
     set j0 := σ.symm ⟨a, ha⟩
     set j1 := σ.symm ⟨b, hb⟩
     set j2 := σ.symm ⟨c, hc⟩
@@ -4043,10 +4050,10 @@ lemma contains_3421_iff_has3421 {n : ℕ} (σ : Equiv.Perm (Fin (2 * n))) :
     · exact Fin.lt_def.mp ((hord 3 2).mpr (by decide))
     · exact Fin.lt_def.mp ((hord 2 0).mpr (by decide))
   · rintro ⟨a, b, c, d, hab, hbc, hcd, hab', hdc, hca⟩
-    have ha : a < 2 * n := List.mem_range.mp ((permToList_perm σ).mem_iff.mp hab.mem_left)
-    have hb : b < 2 * n := List.mem_range.mp ((permToList_perm σ).mem_iff.mp hab.mem_right)
-    have hc : c < 2 * n := List.mem_range.mp ((permToList_perm σ).mem_iff.mp hcd.mem_left)
-    have hd : d < 2 * n := List.mem_range.mp ((permToList_perm σ).mem_iff.mp hcd.mem_right)
+    have ha : a < 2 * n := 𝒵.mp              ((permToList_perm σ).mem_iff.mp hab.mem_left)
+    have hb : b < 2 * n := 𝒵.mp              ((permToList_perm σ).mem_iff.mp hab.mem_right)
+    have hc : c < 2 * n := 𝒵.mp              ((permToList_perm σ).mem_iff.mp hcd.mem_left)
+    have hd : d < 2 * n := 𝒵.mp              ((permToList_perm σ).mem_iff.mp hcd.mem_right)
     set j0 := σ.symm ⟨a, ha⟩
     set j1 := σ.symm ⟨b, hb⟩
     set j2 := σ.symm ⟨c, hc⟩
@@ -4096,7 +4103,7 @@ lemma isDumont1_iff_dtop {n : ℕ} (σ : Equiv.Perm (Fin (2 * n))) :
     · exact (hd i).1
     · rintro ⟨j, hj, hlt⟩
       by_contra hne
-      have hodd : Odd ((σ i : ℕ) + 1) := Nat.not_even_iff_odd.mp hne
+      have hodd : Odd ((σ i : ℕ) + 1) := 𝓶.mp                    hne
       have hgt := (hd i).2 hodd j hj
       exact lt_asymm hlt hgt
   · intro h i
@@ -4104,7 +4111,7 @@ lemma isDumont1_iff_dtop {n : ℕ} (σ : Equiv.Perm (Fin (2 * n))) :
     rw [dtop_permToList_iff σ i] at hiff
     refine ⟨hiff.mp, ?_⟩
     intro hodd j hj
-    have hne : ¬ Even ((σ i : ℕ) + 1) := Nat.not_even_iff_odd.mpr hodd
+    have hne : ¬ Even ((σ i : ℕ) + 1) := 𝓶.mpr                    hodd
     have hnot : ¬ ∃ j' : Fin (2 * n), (j' : ℕ) = (i : ℕ) + 1 ∧ σ j' < σ i :=
       fun he => hne (hiff.mpr he)
     have hnotlt : ¬ (σ j < σ i) := fun hlt => hnot ⟨j, hj, hlt⟩

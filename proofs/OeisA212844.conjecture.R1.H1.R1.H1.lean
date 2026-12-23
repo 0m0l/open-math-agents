@@ -26,8 +26,8 @@ private theorem binaryModPow_correct (n l e : ℕ) (he : e < 2 ^ l) :
     conv_rhs => rw [show e = (e / 2 + e / 2) + e % 2 by omega, pow_add, pow_add]
     exact (hmod.mul hmod).mul_right _
 
-private theorem witness (n h l : ℕ) (hn : h < n) (hl : n + 2 < 2 ^ l)
-    (hcalc : binaryModPow n l (n + 2) = h) : ∃ m : ℕ, 1 ≤ m ∧ a m = h := by
+private theorem witness (n h l : ℕ) (hn : h < n := by decide) (hl : n + 2 < 2 ^ l := by decide)
+    (hcalc : binaryModPow n l (n + 2) = h := by decide +kernel) : ∃ m : ℕ, 1 ≤ m ∧ a m = h := by
   refine ⟨n, by omega, Nat.mod_eq_of_modEq ?_ hn⟩
   have hmod := binaryModPow_correct n l (n + 2) hl
   rw [hcalc] at hmod
@@ -37,8 +37,8 @@ theorem OMA.solution : OMA.R_OeisA212844_conjecture_R1_H1_R1.H1 := by
   intro h hm _ _
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl
-  · exact witness 248470753627423 69 48 (by decide) (by decide) (by decide +kernel)
-  · exact witness 384480474673 91 39 (by decide) (by decide) (by decide +kernel)
-  · exact witness 16647865799 157 34 (by decide) (by decide) (by decide +kernel)
-  · exact witness 72737443202759 175 47 (by decide) (by decide) (by decide +kernel)
-  · exact witness 9995439539 195 34 (by decide) (by decide) (by decide +kernel)
+  · exact witness 248470753627423 69 48
+  · exact witness 384480474673 91 39
+  · exact witness 16647865799 157 34
+  · exact witness 72737443202759 175 47
+  · exact witness 9995439539 195 34

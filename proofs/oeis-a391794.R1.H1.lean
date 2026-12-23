@@ -15,12 +15,6 @@ lemma geom_coeff (m n : ℕ) : coeff n (geom m) = if m ∣ n then 1 else 0 := by
   simp [geom]
 
 /-- `geom 0` is the constant series `1` (since `0 ∣ n ↔ n = 0`). -/
-lemma geom_zero : geom 0 = 1 := by
-  apply PowerSeries.ext
-  intro r
-  simp [geom_coeff]
-
-/-- For `m ≤ r`, divisibility by `m` is unaffected by subtracting `m`. -/
 lemma geom_dvd_sub (m r : ℕ) (h : m ≤ r) : m ∣ r ↔ m ∣ r - m := by
   have hrw : r = m + (r - m) := by omega
   constructor
@@ -272,16 +266,6 @@ lemma coeff_U_nonneg (k r : ℕ) : 0 ≤ coeff r (U k) := by
       (geom_coeff_nonneg (2 * k + 2)) r
 
 /-- All coefficients of `B k` are non-negative. -/
-lemma coeff_B_nonneg (k r : ℕ) : 0 ≤ coeff r (B k) := by
-  induction k generalizing r with
-  | zero => simp [B]; split <;> omega
-  | succ k ih =>
-    rw [B_succ]
-    exact coeff_mul_nonneg
-      (fun i => coeff_mul_nonneg ih (geom_coeff_nonneg (k + 1)) i)
-      (geom_coeff_nonneg (2 * k + 2)) r
-
-/-- All coefficients of `P k` are non-negative. -/
 lemma coeff_P_nonneg (k r : ℕ) : 0 ≤ coeff r (P k) := by
   induction k generalizing r with
   | zero => simp [P]; split <;> omega
@@ -393,14 +377,6 @@ lemma P2_sub_one (k : ℕ) : P2 k - 1 = ∑ s ∈ range k, X ^ (s + 2) * P2 (s +
     rw [hrexp, hstep]
 
 /-- One-step difference of `P2`. -/
-lemma P2_succ_sub (t : ℕ) : P2 (t + 1) - P2 t = X ^ (t + 2) * P2 (t + 1) := by
-  have hg : geom (t + 2) - 1 = X ^ (t + 2) * geom (t + 2) := geom_sub_one (t + 2) (by omega)
-  rw [P2_succ]
-  calc P2 t * geom (t + 2) - P2 t = P2 t * (geom (t + 2) - 1) := by ring
-    _ = P2 t * (X ^ (t + 2) * geom (t + 2)) := by rw [hg]
-    _ = X ^ (t + 2) * (P2 t * geom (t + 2)) := by ring
-
-/-- Multiplying by `X ^ m` preserves the coefficientwise order. -/
 lemma coeff_Xpow_mul_le {A B : PowerSeries ℤ} {m r : ℕ}
     (hAB : ∀ i, coeff i A ≤ coeff i B) : coeff r (X ^ m * A) ≤ coeff r (X ^ m * B) := by
   rw [coeff_X_pow_mul', coeff_X_pow_mul']
@@ -745,65 +721,6 @@ def lgetD : ℕ → List ℤ → ℤ
   | _, _ => 0
 
 /-- `colSum m s q xs = ∑_{j<q} xs (s + j*m)`: the column sum of a residue class. -/
-def colSum (m s : ℕ) : ℕ → List ℤ → ℤ
-  | 0, _ => 0
-  | q + 1, xs => colSum m s q xs + lgetD (s + q * m) xs
-
-/-- One geometric-multiplication step on coefficient lists:
-`(mulGeomList m xs)[r] = xs[r] + ∑_{1 ≤ j, jm ≤ r} xs[r - j*m]`.
-Implemented by recursion over the output positions, keeping `xs` for lookups. -/
-def mulGeomListGo (m : ℕ) (xs : List ℤ) : ℕ → List ℤ → List ℤ
-  | _, [] => []
-  | off, _ :: t =>
-      (lgetD off xs + colSum m (off % m) (off / m) xs) :: mulGeomListGo m xs (off + 1) t
-
-def mulGeomList (m : ℕ) (xs : List ℤ) : List ℤ := mulGeomListGo m xs 0 xs
-
-lemma lgetD_nil (n : ℕ) : lgetD n ([] : List ℤ) = 0 := by
-  cases n with
-  | zero => rfl
-  | succ n => show lgetD (n + 1) [] = 0; rfl
-
-lemma lgetD_mulGeomListGo (m : ℕ) (xs : List ℤ) : ∀ (off : ℕ) (t : List ℤ) (r : ℕ),
-    lgetD r (mulGeomListGo m xs off t) =
-      if r < t.length then lgetD (off + r) xs + colSum m ((off + r) % m) ((off + r) / m) xs else 0 := by
-  intro off t
-  induction t generalizing off with
-  | nil => intro r; simp [mulGeomListGo, lgetD_nil]
-  | cons x t' ih =>
-    intro r
-    cases r with
-    | zero => simp [mulGeomListGo, lgetD]
-    | succ r =>
-      have h := ih (off + 1) r
-      simp [mulGeomListGo, lgetD] at h ⊢
-      have e1 : off + (r + 1) = off + 1 + r := by omega
-      simp only [e1]
-      exact h
-
-lemma length_mulGeomListGo (m : ℕ) (xs : List ℤ) : ∀ (off : ℕ) (t : List ℤ),
-    (mulGeomListGo m xs off t).length = t.length := by
-  intro off t
-  induction t generalizing off with
-  | nil => rfl
-  | cons x t' ih => simp [mulGeomListGo, ih]
-
-lemma length_mulGeomList (m : ℕ) (xs : List ℤ) : (mulGeomList m xs).length = xs.length :=
-  length_mulGeomListGo m xs 0 xs
-
-/-- Subtraction identities for the DP index arithmetic. -/
-lemma sub_div_self (m r : ℕ) (hm : 0 < m) (h : m ≤ r) : (r - m) / m = r / m - 1 := by
-  have h2 : (r - m) + 1 * m = r := by rw [Nat.one_mul]; exact Nat.sub_add_cancel h
-  have h3 : ((r - m) + 1 * m) / m = (r - m) / m + 1 := Nat.add_mul_div_right _ _ hm
-  have e1 : r / m = (r - m) / m + 1 := by rw [← h3, h2]
-  rw [e1]
-  exact (Nat.add_sub_cancel _ _).symm
-
-lemma sub_mod_self (m r : ℕ) (h : m ≤ r) : (r - m) % m = r % m := by
-  have e1 : r % m = ((r - m) + m) % m := by rw [Nat.sub_add_cancel h]
-  rw [e1, Nat.add_mod, Nat.mod_self, add_zero, Nat.mod_mod]
-
-/-- Series-level recurrence behind the DP (ite form), via `geom m = 1 + X^m * geom m`. -/
 lemma coeff_mul_geom_ite (Q : PowerSeries ℤ) (m r : ℕ) (hm : 0 < m) :
     coeff r (Q * geom m) = coeff r Q + if m ≤ r then coeff (r - m) (Q * geom m) else 0 := by
   have e : Q * geom m = Q + X ^ m * (Q * geom m) := by
@@ -824,75 +741,6 @@ lemma coeff_mul_geom_add (Q : PowerSeries ℤ) (m r : ℕ) (hm : 0 < m) :
 lemma coeff_mul_geom_rec (Q : PowerSeries ℤ) (m r : ℕ) (hm : 0 < m) (h : m ≤ r) :
     coeff r (Q * geom m) = coeff r Q + coeff (r - m) (Q * geom m) := by
   rw [coeff_mul_geom_ite Q m r hm, if_pos h]
-
-lemma lgetD_mulGeomList (m : ℕ) (xs : List ℤ) (r : ℕ) :
-    lgetD r (mulGeomList m xs) =
-      if r < xs.length then lgetD r xs + colSum m (r % m) (r / m) xs else 0 := by
-  have h := lgetD_mulGeomListGo m xs 0 xs r
-  simp only [mulGeomList, Nat.zero_add] at h ⊢
-  exact h
-
-/-- Unfolding identity for column sums: peeling one term off the top of a column. -/
-lemma colSum_decomp (m : ℕ) (hm : 0 < m) (r : ℕ) (h : m ≤ r) (xs : List ℤ) :
-    colSum m (r % m) (r / m) xs = lgetD (r - m) xs + colSum m ((r - m) % m) ((r - m) / m) xs := by
-  rw [sub_mod_self m r h, sub_div_self m r hm h]
-  have hq : 1 ≤ r / m := by
-    rw [Nat.le_div_iff_mul_le hm]
-    simpa using h
-  obtain ⟨q', hq'⟩ : ∃ q', r / m = q' + 1 := ⟨r / m - 1, by omega⟩
-  rw [hq', Nat.add_sub_cancel]
-  have hd : colSum m (r % m) (q' + 1) xs = colSum m (r % m) q' xs + lgetD ((r % m) + q' * m) xs := rfl
-  rw [hd]
-  have hi : (r % m) + q' * m = r - m := by
-    have hmd := Nat.mod_add_div r m
-    rw [hq'] at hmd
-    have e2 : m * (q' + 1) = q' * m + m := by ring
-    rw [e2] at hmd
-    omega
-  rw [hi]
-  exact add_comm _ _
-
-/-- **Soundness of the DP step.** If `xs` lists the coefficients of `Q` up to index
-`xs.length - 1`, then `mulGeomList m xs` lists those of `Q * geom m` on the same range. -/
-lemma mulGeomList_sound (m : ℕ) (hm : 0 < m) (Q : PowerSeries ℤ) (xs : List ℤ)
-    (hag : ∀ j, j < xs.length → lgetD j xs = coeff j Q) :
-    ∀ r, r < xs.length → lgetD r (mulGeomList m xs) = coeff r (Q * geom m) := by
-  intro r
-  refine Nat.strong_induction_on r ?_
-  intro k ih hr
-  have key1 : lgetD k (mulGeomList m xs) = coeff k Q + colSum m (k % m) (k / m) xs := by
-    rw [lgetD_mulGeomList, if_pos hr, hag k hr]
-  by_cases hcase : m ≤ k
-  · have key2 : lgetD (k - m) (mulGeomList m xs)
-        = coeff (k - m) Q + colSum m ((k - m) % m) ((k - m) / m) xs := by
-      rw [lgetD_mulGeomList, if_pos (by omega : k - m < xs.length),
-        hag (k - m) (by omega)]
-    have key3 := colSum_decomp m hm k hcase xs
-    have ih' := ih (k - m) (by omega) (by omega)
-    have key6 : lgetD (k - m) xs + colSum m ((k - m) % m) ((k - m) / m) xs
-        = coeff (k - m) (Q * geom m) := by
-      calc lgetD (k - m) xs + colSum m ((k - m) % m) ((k - m) / m) xs
-          = coeff (k - m) Q + colSum m ((k - m) % m) ((k - m) / m) xs := by
-            rw [hag (k - m) (by omega)]
-        _ = lgetD (k - m) (mulGeomList m xs) := key2.symm
-        _ = coeff (k - m) (Q * geom m) := ih'
-    have key4 : lgetD k (mulGeomList m xs)
-        = coeff k Q + (lgetD (k - m) xs + colSum m ((k - m) % m) ((k - m) / m) xs) := by
-      rw [key1, key3]
-    calc lgetD k (mulGeomList m xs)
-        = coeff k Q + (lgetD (k - m) xs + colSum m ((k - m) % m) ((k - m) / m) xs) := key4
-      _ = coeff k Q + coeff (k - m) (Q * geom m) := by rw [key6]
-      _ = coeff k (Q * geom m) := (coeff_mul_geom_rec Q m k hm hcase).symm
-  · have hq0 : k / m = 0 := Nat.div_eq_of_lt (by omega)
-    have hc : colSum m (k % m) 0 xs = 0 := rfl
-    calc lgetD k (mulGeomList m xs)
-        = coeff k Q + colSum m (k % m) (k / m) xs := key1
-      _ = coeff k Q + 0 := by rw [hq0, hc]
-      _ = coeff k Q + (if m ≤ k then coeff (k - m) (Q * geom m) else 0) := by
-          rw [if_neg hcase]
-      _ = coeff k (Q * geom m) := (coeff_mul_geom_ite Q m k hm).symm
-
--- ==== Fast certificate machinery for cube_diff_P_ge ====
 
 def cd_zipSub : List ℤ → List ℤ → List ℤ
   | x :: xs, y :: ys => (x - y) :: cd_zipSub xs ys
@@ -1975,9 +1823,6 @@ lemma sum_Ico_shift (n : ℕ) (hn : 1 ≤ n) (g : ℕ → ℤ) :
   rwa [show ((n - 1) + 1 : ℕ) = n from by omega] at h
 
 /-- Parity fact used in the cross-parity reindexing. -/
-lemma mod_two_add_one (j : ℕ) : ((j + 1) % 2 = 1) ↔ (j % 2 = 0) := by omega
-
-/-- **Cross-parity transfer (even source).** `En2 ≤ On + ordPart` for `n ≥ 3`. -/
 lemma En2_le_On_add (n : ℕ) (hn : 3 ≤ n) :
     ∑ j ∈ range n, (if j % 2 = 0 then dTerm j (n - 2) else 0)
       ≤ (∑ k ∈ range n, if k % 2 = 1 then dTerm k n else 0) + coeff n (P n) := by

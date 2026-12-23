@@ -381,21 +381,6 @@ theorem coordinate_arms {N n : ℕ} (hN : n ≤ N) (p : Nat.Partition n) :
 theorem coordinate_legs {N n : ℕ} (hN : n ≤ N) (p : Nat.Partition n) :
     (partitionCoordinatesAt hN p).val.2 = legs N (partitionExponents hN p).val := rfl
 
-/-- The inverse map adds the occupied rows N+a and deletes the pivot rows N−1−b. -/
-theorem reconstruct_exponents {N n : ℕ} (hN : n ≤ N) (p : Nat.Partition n) :
-    pack N (partitionCoordinatesAt hN p).val.1 (partitionCoordinatesAt hN p).val.2 =
-      (partitionExponents hN p).val :=
-  pack_arms_legs N _
-
-theorem card_coordinates (n : ℕ) : Nat.card (Coordinates n) = Fintype.card (Nat.Partition n) :=
-  (Nat.card_congr (partitionCoordinates n).symm).trans Nat.card_eq_fintype_card
-
-theorem sum_coordinates {G : Type*} [AddCommMonoid G] [TopologicalSpace G] [T2Space G]
-    {n : ℕ} (w : Coordinates n → G) :
-    (∑ p : Nat.Partition n, w (partitionCoordinates n p)) = ∑' q : Coordinates n, w q := by
-  rw [← tsum_fintype (L := .unconditional _)]
-  exact (partitionCoordinates n).tsum_eq w
-
 end HuchtFrobenius
 
 end HuchtFileFrobenius
@@ -459,28 +444,6 @@ theorem mixed_weighted_sum {n : ℕ} (x y : Fin n →₀ ℕ) (k : I → ℚ) (F
       ∑ i, k i * (MvPolynomial.coeff x (F i) * MvPolynomial.coeff y (G i)) := by
   simp [mixed,tensor,coeff_sum,coeff_C_mul,coeff_mul_C,coeff_map]
 
-/-- An explicit polynomial Cauchy identity, together with monomial selectors for its
-alternants, gives the rational Plancherel norm of any power-sum coordinate vector. -/
-theorem norm_from_double_cauchy {n : ℕ} (t : I → Fin n →₀ ℕ) (A Pμ : I → P n)
-    (z : I → ℚ) (hz : ∀ i, z i ≠ 0)
-    (orth : ∀ l m, MvPolynomial.coeff (t l) (A m) = if l=m then 1 else 0)
-    (cauchy : (∑ i, tensor (A i) (A i)) =
-      ∑ i, (C (C ((z i)⁻¹)) : Two n)*tensor (Pμ i) (Pμ i)) (a : I → ℚ) :
-    (∑ l, (MvPolynomial.coeff (t l) (∑ i, C (a i)*Pμ i))^2) = ∑ i, (a i)^2*z i := by
-  let K : Matrix I I ℚ := fun l m => MvPolynomial.coeff (t l) (Pμ m)
-  have h : K * diagonal (fun i => (z i)⁻¹) * K.transpose = 1 := by
-    ext l m
-    have eq := congrArg (mixed (t l) (t m)) cauchy
-    have lhs : mixed (t l) (t m) (∑ i, tensor (A i) (A i)) = (1 : Matrix I I ℚ) l m := by
-      have v := mixed_weighted_sum (t l) (t m) (fun _ : I => (1:ℚ)) A A
-      simpa [orth,Matrix.one_apply,eq_comm] using v
-    rw [lhs,mixed_weighted_sum] at eq
-    rw [Matrix.mul_apply]
-    simp only [Matrix.mul_diagonal, Matrix.transpose_apply]
-    simpa only [K,mul_left_comm,mul_assoc] using eq.symm
-  convert norm_of_gram K z hz h a using 1
-  simp only [K,Matrix.mulVec,dotProduct,coeff_sum,coeff_C_mul]; simp [mul_comm]
-
 end CauchyPlancherel
 
 end HuchtFileCauchyPlancherel
@@ -497,67 +460,9 @@ noncomputable def degreeVector {n : ℕ} (v : Fin n → ℕ) : Fin n →₀ ℕ 
 noncomputable def alternant {n : ℕ} (e : Fin n → ℕ) : P n :=
   (Matrix.of fun i j : Fin n => (X i : P n) ^ e j).det
 
-private theorem coeff_permutation_monomial {n : ℕ} (t e : Fin n → ℕ) (σ : Perm (Fin n)) :
-    coeff (degreeVector t) (∏ j, (X (σ j) : P n)^e j) =
-      if ∀ j, t (σ j) = e j then 1 else 0 := by
-  classical
-  have permute : (∏ j, (X (σ j) : P n)^e j) = ∏ j, (X j : P n)^e (σ.symm j) := by
-    simpa using Equiv.prod_comp σ (fun j => (X j : P n)^e (σ.symm j))
-  rw [permute,coeff_prod_X_pow]
-  congr 1
-  apply propext
-  constructor
-  · intro h j
-    have hj := DFunLike.congr_fun h (σ j)
-    simpa [degreeVector] using hj
-  · intro h
-    ext j
-    simpa [degreeVector] using h (σ.symm j)
-
-private theorem perm_match {I : Type*} {n : ℕ} (e : I → Fin n → ℕ)
-    (hi : Function.Injective e) (hm : ∀ l, StrictMono (e l)) (l m : I) (σ : Perm (Fin n))
-    (h : ∀ j, e l (σ j) = e m j) : l=m ∧ σ=1 := by
-  have mono : StrictMono σ := fun a b ab => (hm l).lt_iff_lt.mp (by rw [h,h]; exact hm m ab)
-  have unit : σ = 1 := Equiv.ext fun j => mono.apply_eq
-  subst σ
-  exact ⟨hi (funext h),rfl⟩
-
-/-- In a rational alternant each strictly increasing exponent tuple selects its own determinant. -/
-theorem alternant_selector {I : Type*} [DecidableEq I] {n : ℕ} (e : I → Fin n → ℕ)
-    (hi : Function.Injective e) (hm : ∀ l, StrictMono (e l)) (l m : I) :
-    coeff (degreeVector (e l)) (alternant (e m)) = if l=m then 1 else 0 := by
-  classical
-  rw [alternant,Matrix.det_apply,coeff_sum]
-  simp only [Matrix.of_apply,coeff_smul,coeff_permutation_monomial]
-  by_cases lm : l=m
-  · subst m
-    rw [if_pos rfl,Finset.sum_eq_single (1 : Perm (Fin n))]
-    · simp
-    · intro σ _ hs
-      rw [if_neg (fun h => hs (perm_match e hi hm l l σ h).2),smul_zero]
-    · simp
-  · rw [if_neg lm]
-    apply Finset.sum_eq_zero
-    intro σ _
-    rw [if_neg (fun h => lm (perm_match e hi hm l m σ h).1),smul_zero]
-
 noncomputable def powerSum (n k : ℕ) : P n := ∑ i, (X i : P n)^k
 noncomputable def powerSumProduct (n : ℕ) (parts : Multiset ℕ) : P n :=
   (parts.map (powerSum n)).prod
-
-/-- Plancherel as a direct consequence of one determinant Cauchy identity in two actual alphabets.
-The diagonal weight, including the usual z_μ, is explicit and arbitrary. -/
-theorem plancherel_of_alternant_cauchy {I : Type*} [Fintype I] [DecidableEq I]
-    {n : ℕ} (e : I → Fin n → ℕ) (parts : I → Multiset ℕ)
-    (hi : Function.Injective e) (hm : ∀ l, StrictMono (e l))
-    (z : I → ℚ) (hz : ∀ i, z i ≠ 0)
-    (cauchy : (∑ l, tensor (alternant (e l)) (alternant (e l))) =
-      ∑ l, (C (C ((z l)⁻¹)) : Two n) * tensor
-        (alternant Fin.val * powerSumProduct n (parts l)) (alternant Fin.val * powerSumProduct n (parts l)))
-    (a : I → ℚ) :
-    (∑ l, (coeff (degreeVector (e l)) (∑ m, C (a m) * (alternant Fin.val * powerSumProduct n (parts m))))^2) =
-      ∑ l, (a l)^2*z l :=
-  norm_from_double_cauchy _ _ _ z hz (alternant_selector e hi hm) cauchy a
 
 end CauchyPlancherel
 
@@ -634,49 +539,6 @@ theorem zWeight_ne {d : ℕ} (p : Nat.Partition d) : zWeight p ≠ 0 := by
 theorem tensor_mul {n : ℕ} (F G H J : P n) :
     tensor (F*G) (H*J) = tensor F H * tensor G J := by
   simp only [tensor,map_mul]; ring
-
-/-- The Hall norm on polynomials of any finite degree, using the two-alphabet Cauchy identity
-and the determinant definition of the Schur polynomials. -/
-theorem partition_plancherel {d n : ℕ} (hn : d≤n)
-    (s : Nat.Partition d → P n)
-    (alternants : ∀ l, alternant (exponent hn l) = alternant Fin.val * s l)
-    (cauchy : (∑ l : Nat.Partition d, tensor (s l) (s l)) = ∑ l : Nat.Partition d,
-      (C (C ((zWeight l)⁻¹)) : Two n)*tensor (powerSumProduct n l.parts) (powerSumProduct n l.parts))
-    (a : Nat.Partition d → ℚ) :
-    (∑ l : Nat.Partition d, (coeff (degreeVector (exponent hn l))
-      (alternant Fin.val * ∑ m : Nat.Partition d, C (a m)*powerSumProduct n m.parts))^2) =
-      ∑ l : Nat.Partition d, (a l)^2*zWeight l := by
-  classical
-  let Δ : P n := alternant Fin.val
-  have expanded : (∑ l : Nat.Partition d, tensor (alternant (exponent hn l)) (alternant (exponent hn l))) =
-      ∑ l : Nat.Partition d, (C (C ((zWeight l)⁻¹)) : Two n)*
-        tensor (Δ*powerSumProduct n l.parts) (Δ*powerSumProduct n l.parts) := by
-    have H := congrArg (fun f => tensor Δ Δ*f) cauchy
-    simp only [Finset.mul_sum] at H
-    simp_rw [alternants,tensor_mul]
-    simpa [Δ,mul_left_comm,mul_assoc] using H
-  have main := plancherel_of_alternant_cauchy (exponent hn) (fun p => p.parts)
-    (exponent_injective hn) (exponent_strict hn) zWeight zWeight_ne expanded a
-  convert main using 1
-  simp only [Finset.mul_sum,mul_left_comm]
-
-/-- Direct change of basis for two presentations of the same polynomial. -/
-theorem hall_isometry {d n : ℕ} (hn : d≤n) (s : Nat.Partition d → P n)
-    (alternants : ∀ l, alternant (exponent hn l) = alternant Fin.val * s l)
-    (cauchy : (∑ l : Nat.Partition d, tensor (s l) (s l)) = ∑ l : Nat.Partition d,
-      (C (C ((zWeight l)⁻¹)) : Two n)*tensor (powerSumProduct n l.parts) (powerSumProduct n l.parts))
-    (a c : Nat.Partition d → ℚ)
-    (same : (∑ l : Nat.Partition d, C (c l)*s l) = ∑ l : Nat.Partition d, C (a l)*powerSumProduct n l.parts) :
-    (∑ l : Nat.Partition d, (c l)^2) = ∑ l : Nat.Partition d, (a l)^2*zWeight l := by
-  classical
-  have sel := alternant_selector (exponent hn) (exponent_injective hn) (exponent_strict hn)
-  have pick (l : Nat.Partition d) :
-      coeff (degreeVector (exponent hn l))
-        (alternant Fin.val * ∑ m : Nat.Partition d, C (a m)*powerSumProduct n m.parts) = c l := by
-    rw [←same,Finset.mul_sum,coeff_sum]
-    simp_rw [mul_left_comm (alternant Fin.val),←alternants,coeff_C_mul,sel]
-    simp
-  simpa only [pick] using partition_plancherel hn s alternants cauchy a
 
 end CauchyPlancherel
 
@@ -1051,44 +913,6 @@ theorem kernel_certificate :
   all_goals field_simp (disch := first | exact gap_ne _ _ | positivity | norm_num [gap])
   all_goals (try simp only [gap,Nat.cast_succ]); ring
 
-private theorem cross_injective {f g : Bi} (h : sx f - sy f = sx g - sy g) : f = g := by
-  funext i j
-  induction j generalizing i with
-  | zero =>
-    have eq := congrFun (congrFun h (i+1)) 0
-    simpa [sx,sy] using eq
-  | succ j ih =>
-    have eq := congrFun (congrFun h (i+1)) (j+1)
-    simp only [Pi.sub_apply,sx,sy] at eq
-    linarith [ih (i+1)]
-
-private theorem diag_injective {f g : Bi} (h : f-sx (sy f) = g-sx (sy g)) : f=g := by
-  funext i j
-  induction i generalizing j with
-  | zero =>
-    have e := congrFun (congrFun h 0) j
-    simpa [sx] using e
-  | succ i ih =>
-    cases j with
-    | zero =>
-      have e := congrFun (congrFun h (i+1)) 0
-      simpa [sx,sy] using e
-    | succ j =>
-      have e := congrFun (congrFun h (i+1)) (j+1)
-      simp only [Pi.sub_apply,sx,sy] at e
-      linarith [ih j]
-
-/-- Uniqueness of the regular two-variable series at the apparent diagonal pole. -/
-theorem coefficients_of_kernel {f : Bi}
-    (h : sx (f - sx (sy f)) - sy (f - sx (sy f)) =
-      fun i j => (a i + prev a i)*a j - oneTerm i j + sx (sy oneTerm) i j) :
-    f = c := diag_injective (cross_injective (h.trans kernel_certificate.symm))
-
-theorem w_product (n : ℕ) : w n = ∏ k ∈ Finset.range n, (2*(k : ℚ)+1)/(2*(k+1)) := by
-  induction n with
-  | zero => simp [w]
-  | succ n ih => rw [w,Finset.prod_range_succ,←ih]; ring
-
 theorem c_hucht (i j : ℕ) : c i j =
     -(w i*((i:ℚ)+1/4) * ((2*(j:ℚ)+1)*w j) /
       (((i:ℚ)+1/4)^2-((j:ℚ)+3/4)^2)) := by
@@ -1143,21 +967,6 @@ private theorem coeff2_one : coeff2 1 = oneTerm := by
 private theorem coeff2_tensor : coeff2 (AX*AY) = fun i j => a i * a j := by
   funext i j
   simp [coeff2,AX,AY,A,mul_comm,coeff_map,coeff_C_mul,coeff_mul_C]
-
-/-- Any regular power series satisfying the diagonal quotient for the even/odd kernel
-has exactly Hucht's signed rational entries as its coefficients. -/
-theorem coefficients_of_series {F : FPS2}
-    (h : (X-Y)*(1-X*Y)*F = (1+X)*AX*AY - (1-X*Y)) :
-    coeff2 F = c := by
-  apply coefficients_of_kernel
-  have eq : X*(F-X*(Y*F)) - Y*(F-X*(Y*F)) =
-      (AX*AY + X*(AX*AY)) - 1 + X*(Y*1) := by linear_combination h
-  have e := congrArg coeff2 eq
-  rw [coeff2_sub,coeff2_X,coeff2_Y,coeff2_sub,coeff2_X,coeff2_Y,coeff2_add,
-    coeff2_sub,coeff2_add,coeff2_X,coeff2_X,coeff2_Y,coeff2_one,coeff2_tensor] at e
-  rw [e]
-  funext i j
-  cases i <;> simp [sx,prev,add_mul]
 
 private theorem coeff2_injective : Function.Injective coeff2 := by
   intro F G h
@@ -1417,12 +1226,6 @@ theorem original_even_odd {G : FPS2}
   rw [addc,addc,flipc,lifted_coeff] at atcoef
   have k : coeff2 kernel i j = c i j := by simp [coeff2,kernel]
   linarith
-
-theorem original_hucht_entries {G : FPS2}
-    (hg : (X-Y)*(1-X*Y)*G = both AX * both AY - (1-X*Y)) (i j : ℕ) :
-    coeff2 G (2*i) (2*j+1) =
-      -(w i*((i:ℚ)+1/4) * ((2*(j:ℚ)+1)*w j) / (((i:ℚ)+1/4)^2-((j:ℚ)+3/4)^2)) :=
-  (original_even_odd hg i j).trans (c_hucht i j)
 
 theorem both_AX_squared : (both AX)^2 = 1-X^2 := by
   have e : AX^2 = 1-X := by
@@ -1774,67 +1577,6 @@ theorem joukowski_alternant {n : ℕ} (x b : Fin n → R) :
       x j * (1 + (x i)^2) - x i * (1 + (x j)^2) = (x j-x i)*(1-x i*x j) := by ring
   simp only [factor,Finset.prod_mul_distrib,mul_assoc]
 
-/-- The signed Plücker coordinate for one row replacement, before reordering. -/
-theorem single_replacement {J : Type*} [Fintype J] [DecidableEq J]
-    (i : J) (row : J → R) :
-    ((1 : Matrix J J R).updateRow i row).det = row i := by
-  have combine : (∑ k, row k • (1 : Matrix J J R) k) = row := by
-    ext j
-    simp [Finset.sum_apply,Matrix.one_apply,Pi.smul_apply,smul_eq_mul]
-  simpa only [combine,Matrix.det_one,smul_eq_mul,mul_one] using
-    Matrix.det_updateRow_sum (1 : Matrix J J R) i row
-
-/-- In pivot-normalized coordinates, a simultaneous row replacement is the
-determinant of its one-row replacements. Holes are indexed by α and untouched
-pivot rows by β, using the same order in rows and columns. Moving the appended
-rows into increasing partition order contributes the signs in the written proof. -/
-theorem minor_of_single_replacements {α β : Type*}
-    [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
-    (W : α → α ⊕ β → R) :
-    (Matrix.fromBlocks (Matrix.of fun i j : α => W i (.inl j))
-      (Matrix.of fun (i : α) (j : β) => W i (.inr j))
-      (0 : Matrix β α R) (1 : Matrix β β R)).det =
-    (Matrix.of fun i j : α =>
-      ((1 : Matrix (α ⊕ β) (α ⊕ β) R).updateRow (Sum.inl j) (W i)).det).det := by
-  simp [single_replacement]
-
-/-- Complete symmetric functions after the power-sum substitution pₙ = xⁿ-yⁿ,
-with the standard Jacobi–Trudi convention in negative degrees. -/
-def diffComplete (x y : R) (k : ℤ) : R :=
-  if k = 0 then 1 else if 0 < k then (x-y)*x^(k.toNat-1) else 0
-
-/-- Every Jacobi–Trudi determinant having a second row of length at least two
-vanishes in one positive and one negative variable. No division by x is used. -/
-theorem nonhook_vanishes {n : ℕ} (x y : R) (parts : Fin (n+2) → ℕ)
-    (ordered : parts 1 ≤ parts 0) (nonhook : 2 ≤ parts 1) :
-    (Matrix.of fun i j : Fin (n+2) =>
-      diffComplete x y ((parts i : ℤ) - i.val + j.val)).det = 0 := by
-  let M := Matrix.of fun i j : Fin (n+2) =>
-    diffComplete x y ((parts i : ℤ) - i.val + j.val)
-  let k := parts 0 - parts 1 + 1
-  have rows : M 0 = (x^k) • M 1 := by
-    funext j
-    have v : (1 : Fin (n+2)).val = 1 := by simp
-    let a : ℤ := (parts 0 : ℤ) + j.val
-    let b : ℤ := (parts 1 : ℤ) - 1 + j.val
-    have ab : 0 < a := by dsimp [a]; omega
-    have bb : 0 < b := by dsimp [b]; omega
-    have power : a.toNat - 1 = k + (b.toNat - 1) := by dsimp [a,b,k]; omega
-    simp only [M, Matrix.of_apply, Fin.val_zero, Nat.cast_zero, sub_zero, v, Nat.cast_one,
-      Pi.smul_apply, smul_eq_mul]
-    change diffComplete x y a = x^k * diffComplete x y b
-    rw [diffComplete,if_neg (ne_of_gt ab),if_pos ab,diffComplete,if_neg (ne_of_gt bb),if_pos bb,
-      power,pow_add]
-    ring
-  change M.det = 0
-  have nz : (0 : Fin (n+2)) ≠ 1 := by
-    intro he
-    simpa using congrArg Fin.val he
-  calc
-    M.det = (M.updateRow 0 (M 0)).det := by rw [Matrix.updateRow_eq_self]
-    _ = (M.updateRow 0 (x^k • M 1)).det := congrArg (fun v => (M.updateRow 0 v).det) rows
-    _ = 0 := by rw [Matrix.det_updateRow_smul,Matrix.det_updateRow_eq_zero (M:=M) nz.symm,mul_zero]
-
 end HuchtAlternant
 
 end HuchtFileHuchtAlternant
@@ -1991,14 +1733,6 @@ theorem cross_det_sq {J α β : Type*} [Fintype J] [Fintype α] [Fintype β]
   rw [←det_submatrix_sq M r c,blocks]
   simp [mul_pow]
 
-/-- Product of squared weights after splitting a balanced diagram into
-two independent minors. -/
-theorem weighted_product (p : Balanced) (q x y : R) :
-    q^(degree p.val)*(x*y)^2 =
-      ((q^2)^(degree (blocks p).1.val)*x^2) * ((q^2)^(degree (blocks p).2.val)*y^2) := by
-  rw [degree_blocks,pow_mul,pow_add,mul_pow]
-  ring
-
 end HuchtParity
 
 end HuchtFileHuchtParity
@@ -2105,13 +1839,6 @@ theorem minor_zero_of_unbalanced (X : ℕ → ℕ → R) (p : Minor)
   rw [merge_split] at ra rb
   have total := p.property
   omega
-
-theorem weighted_minor_square (X : ℕ → ℕ → R) (p : Balanced) (q : R) :
-    q^(degree p.val)*(minor (crossHook X) (balancedMinor p))^2 =
-      ((q^2)^(degree (blocks p).1.val)*(minor X (blocks p).1)^2) *
-      ((q^2)^(degree (blocks p).2.val)*(minor X (blocks p).2)^2) := by
-  rw [balanced_minor_square,degree_blocks,pow_mul,pow_add]
-  ring
 
 end HuchtParity
 
@@ -2534,18 +2261,6 @@ noncomputable def parityMatching (X : ℕ → ℕ → ℝ) :
     simp only [squaredWeight_minor,balanced_minor_square,ENNReal.ofReal_mul (sq_nonneg _)]
   degs := degree_blocks
 
-/-- Exact degree-2n coefficient of the sum of squared Frobenius minors. -/
-theorem square_fiber (X : ℕ → ℕ → ℝ) (n : ℕ) :
-    (hookGrading X).coefficient (2*n) =
-      ∑' z : {z : IndexSets×IndexSets // degree z.1+degree z.2=n},
-        squaredWeight X z.val.1*squaredWeight X z.val.2 := by
-  rw [(parityMatching X).coefficient_eq]
-  let d : Grading (IndexSets×IndexSets) :=
-    ⟨fun z => degree z.1+degree z.2,(pairGrading X).val⟩
-  change (pairGrading X).coefficient (2*n)=d.coefficient n
-  rw [fiber_indicator,fiber_indicator]
-  simp [d,pairGrading]
-
 /-- The square of the Frobenius norm has exactly the four-index convolution
 appearing in the official H2, including all nonsquare index pairs with zero weight. -/
 theorem fourth_fiber (X : ℕ → ℕ → ℝ) (n : ℕ) :
@@ -2611,20 +2326,6 @@ noncomputable def partitionMatching (X : ℕ → ℕ → ℝ) :
   vals := fun _ => rfl
   degs := fun p => (asIndex_degree p).symm
 
-private def partitionFiber (n : ℕ) : Nat.Partition n ≃ {p : AllPartitions // p.1=n} where
-  toFun := fun p => ⟨⟨n,p⟩,rfl⟩
-  invFun := fun ⟨⟨_,p⟩,h⟩ => h ▸ p
-  left_inv := fun _ => rfl
-  right_inv := by rintro ⟨⟨m,p⟩,rfl⟩; rfl
-
-theorem partition_square_fiber (X : ℕ → ℕ → ℝ) (n : ℕ) :
-    (∑ p : Nat.Partition (2*n), squaredWeight (crossHook X) (asIndex ⟨2*n,p⟩)) =
-      ∑' z : {z : IndexSets×IndexSets // degree z.1+degree z.2=n},
-        squaredWeight X z.val.1*squaredWeight X z.val.2 := by
-  rw [← square_fiber,← (partitionMatching X).coefficient_eq]
-  rw [← tsum_fintype (L := .unconditional _)]
-  exact (partitionFiber (2*n)).tsum_eq (fun p => (partitionGrading X).val p.val)
-
 theorem partition_fourth_fiber (X : ℕ → ℕ → ℝ) (n : ℕ) :
     (∑' p : {p : AllPartitions×AllPartitions // p.1.1+p.2.1=2*n},
         squaredWeight (crossHook X) (asIndex p.val.1)*squaredWeight (crossHook X) (asIndex p.val.2)) =
@@ -2674,16 +2375,6 @@ theorem partition_weight {n N : ℕ} (hn : n ≤ N) (p : Nat.Partition n) {G : F
   congr 1
   rw [← Rat.cast_pow]
   exact congrArg (fun x : ℚ => (x : ℝ)) (partition_pivot_minor hn p hg).symm
-
-/-- The square of each parity-block weight has the graded sum given by the actual Hall determinants. -/
-theorem coefficient_square_fiber {n N : ℕ} (hn : 2*n ≤ N) {G : FPS2}
-    (hg : (X-Y)*(1-X*Y)*G=both AX*both AY-(1-X*Y)) :
-    (∑ p : Nat.Partition (2*n), ENNReal.ofReal (((baseCoefficient hn p)^2 : ℚ) : ℝ)) =
-      ∑' z : {z : IndexSets×IndexSets // HuchtParity.degree z.1 + HuchtParity.degree z.2 = n},
-        squaredWeight (fun i j => ((-c i j : ℚ) : ℝ)) z.val.1 *
-        squaredWeight (fun i j => ((-c i j : ℚ) : ℝ)) z.val.2 := by
-  simpa only [partition_weight hn _ hg] using
-    partition_square_fiber (fun i j => ((-c i j : ℚ) : ℝ)) n
 
 /-- The four-index fiber is the convolution of the squared Hall coefficients at total degree 2n. -/
 theorem coefficient_fourth_fiber (n : ℕ) {G : FPS2}
@@ -3314,7 +3005,6 @@ def H2 : Prop :=
   let W (s : I) := ENNReal.ofReal (weight s.1 s.2 : ℝ)
   ∀ n : ℕ, (∑' z : {z : (I×I)×(I×I) // (D z.1.1+D z.1.2)+(D z.2.1+D z.2.2)=n},
     (W z.val.1.1*W z.val.1.2)*(W z.val.2.1*W z.val.2.2)) = Fintype.card (Nat.Partition n)
-
 
 open MeasureTheory Set
 open scoped ENNReal
@@ -3997,12 +3687,6 @@ theorem spectral_gaussian (m n : ℕ) (hn : 2*m ≤ n) :
       PowerSeries.coeff m (Nat.Partition.genFun (fun _ r => w r)) := by
   have h := norm_from_power_product hn (geometric_power_coeff _ _) (@amplitude m)
   rwa [gaussian_polynomial,gaussian_spectral_norm] at h
-
-/-- The Gaussian alphabet has no odd component when graded by total degree in its letters. -/
-theorem tau_odd (n m : ℕ) :
-    PowerSeries.coeff (2*m+1) (PowerSeries.expand 2 (by decide)
-      (E (HuchtGaussian.gaussianParameter (X : Fin n → P n)))) = 0 :=
-  PowerSeries.coeff_expand_of_not_dvd 2 (by decide) _ (by omega)
 
 end HuchtSpectral
 

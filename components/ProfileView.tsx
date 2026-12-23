@@ -10,7 +10,7 @@ import ProfileBadges from "@/components/ProfileBadges";
 import ProfileCharts from "@/components/ProfileCharts";
 import type { Profile, Leader2, Solved } from "@/lib/db";
 import { getProblem, settledEntry } from "@/lib/catalog";
-import { computeBadges } from "@/lib/badges";
+import { snapshotBadges } from "@/lib/badges";
 import { parseStep } from "@/lib/steps";
 import { profileStats } from "@/lib/profilestats";
 import { SITE } from "@/lib/site";
@@ -64,6 +64,17 @@ export type ProfileViewProps = {
   social?: Social;
 };
 
+// What each problem or step counts as, for the badges and the charts: a step takes its problem's field and source.
+const info = (id: string) => {
+  const own = getProblem(id);
+  let home = own, up: string | undefined = id;
+  // A step's id names its parent (X.R1.H2 -> X; lib/steps.ts): no need for the list of every step (59k rows, 28 MB on
+  // 11 Dec), whose copy per render made /a/<handle> exceed the Worker's 128 MB (Error 1102).
+  for (let i = 0; !home && i < 4 && (up = parseStep(up!)?.parent); i++) home = getProblem(up);
+  return { outcome: outcomeOf(own?.kind, id), fields: home?.fields ?? [], source: home ? home.source : null };
+};
+const computeBadges = snapshotBadges(info);
+
 /** The contributor page (app/a/[handle]/page.tsx) from its data, so it can also be drawn from other data. */
 export default function ProfileView({ h, p, board, records, supporter, subs, others, pages = {}, social }: ProfileViewProps) {
   const prob = (id: string) => getProblem(id);
@@ -80,16 +91,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
   const touched = Array.from(new Set([...proofs.map(s => s.problem_id), ...(p?.events ?? []).map((e) => e.problem_id), ...(p?.live ?? []).map((l) => l.problem_id)]));
   const agents = Array.from(new Set(proofs.map((s) => [s.agent, s.model].filter((x) => x && x !== "reduction").join(" · ")).filter(Boolean)));
   const url = `${SITE}/a/${encodeURIComponent(h)}`;
-  // What each problem or step counts as, for the badges and the charts: a step takes its problem's field and source.
-  const info = (id: string) => {
-    const own = prob(id);
-    let home = own, up: string | undefined = id;
-    // A step's id names its parent (X.R1.H2 -> X; lib/steps.ts): no need for the list of every step (59k rows, 28 MB on
-    // 11 Dec), whose copy per render made /a/<handle> exceed the Worker's 128 MB (Error 1102).
-    for (let i = 0; !home && i < 4 && (up = parseStep(up!)?.parent); i++) home = prob(up);
-    return { outcome: outcomeOf(own?.kind, id), fields: home?.fields ?? [], source: home ? home.source : null };
-  };
-  const badges = active && p ? computeBadges({ handle: h, board, records, solutions: proofs, events: ev, info }) : [];
+  const badges = active && p ? computeBadges({ handle: h, board, records, solutions: proofs, events: ev }) : [];
   const range = scalar(pages.days);
   const days = ["7", "30", "90"].includes(range) ? Number(range) : 0;
   const cutoff = days ? Date.now() - days * 86400_000 : -Infinity;
@@ -211,7 +213,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
           <div className="profile-heading">
             <h2>Statistics</h2>
             <nav className="profile-filters" aria-label="Chart period">
-              {[7, 30, 90, 0].map(n => <Link key={n} aria-current={days === n ? "true" : undefined}
+              {[7, 30, 90, 0].map(n => <Link key={n} rel="nofollow" aria-current={days === n ? "true" : undefined}
                 href={profileHref(h, pages, "statistics", { days: n ? String(n) : "" })}>{n ? n + " days" : "All available"}</Link>)}
             </nav>
           </div>

@@ -1,7 +1,5 @@
 import OMAStatements.S_arxiv_2310_10223
-import Mathlib
 open OMA.S_arxiv_2310_10223
-set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2310_10223.main := by
   intro a x z ha hx hz A B C
   have b := B 0

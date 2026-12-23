@@ -1,0 +1,2505 @@
+import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H3_R1_H3_R1_H4_R1_H1_R1_H2_R1_H1_R1_H4_R1
+import Mathlib
+
+
+noncomputable section
+namespace EHP
+open Polynomial Complex Finset Metric Set
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def IsCentered (p : ℂ[X]) : Prop := p.coeff (p.natDegree-1)=0
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def imaginaryPart (p : ℂ[X]) : ℝ[X] :=
+  Polynomial.ofFinsupp ⟨p.toFinsupp.coeff.mapRange Complex.im (by simp)⟩
+
+@[simp] theorem imaginaryPart_coeff (p : ℂ[X]) (j : ℕ) :
+    (imaginaryPart p).coeff j = (p.coeff j).im := rfl
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem imaginaryPart_natDegree_le (p : ℂ[X]) :
+    (imaginaryPart p).natDegree  ≤  p.natDegree := by
+  apply natDegree_le_iff_coeff_eq_zero.mpr
+  intro j hj
+  simp [coeff_eq_zero_of_natDegree_lt hj]
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem imaginaryPart_eval (p : ℂ[X]) (x : ℝ) :
+    (imaginaryPart p).eval x = (p.eval (x : ℂ)).im := by
+  rw [eval_eq_sum_range' ((imaginaryPart_natDegree_le p).trans_lt (Nat.lt_succ_self _)),
+    eval_eq_sum_range]
+  simp only [imaginaryPart_coeff, Complex.im_sum, ← Complex.ofReal_pow,
+    Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re, mul_zero, zero_add]
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def realSlice (p : ℂ[X]) (u : ℂ) (h : ℝ) : ℝ[X] :=
+  imaginaryPart (p.comp (C u * X + C (u * (h : ℂ) * Complex.I)))
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem realSlice_eval (p : ℂ[X]) (u : ℂ) (h x : ℝ) :
+    (realSlice p u h).eval x = (p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))).im := by
+  rw [realSlice, imaginaryPart_eval, eval_comp]
+  congr 2
+  simp only [eval_add, eval_mul, eval_C, eval_X]
+  ring
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem realSlice_natDegree_le (p : ℂ[X]) (u : ℂ) (h : ℝ) :
+    (realSlice p u h).natDegree  ≤  p.natDegree := by
+  refine (imaginaryPart_natDegree_le _).trans (natDegree_comp_le.trans ?_)
+  have hl : (C u * X + C (u * (h : ℂ) * Complex.I)).natDegree  ≤  1 :=
+    natDegree_linear_le
+  simpa using Nat.mul_le_mul_left p.natDegree hl
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def rotatedHasseSlice (p : ℂ[X]) (d : ℕ) (u : ℂ) : ℂ[X] :=
+  C ((p.natDegree.choose d : ℂ)⁻¹) * hasseDeriv d (p.comp (C u * X))
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def realHasseSlice (p : ℂ[X]) (d : ℕ) (u : ℂ) (h : ℝ) : ℝ[X] :=
+  imaginaryPart (taylor ((h:ℂ)*I) (rotatedHasseSlice p d u))
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem rotatedHasseSlice_coeff (p : ℂ[X]) (d : ℕ) (u : ℂ) (j : ℕ) :
+    (rotatedHasseSlice p d u).coeff j =
+      ((j+d).choose d:ℂ)/(p.natDegree.choose d:ℂ) * p.coeff (j+d) * u^(j+d) := by
+  simp only [rotatedHasseSlice,coeff_C_mul,hasseDeriv_coeff,comp_C_mul_X_coeff]
+  ring
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem rotatedHasseSlice_natDegree_le (p : ℂ[X]) (d : ℕ) (u : ℂ) :
+    (rotatedHasseSlice p d u).natDegree  ≤  p.natDegree-d := by
+  apply natDegree_le_iff_coeff_eq_zero.mpr
+  intro j hj
+  rw [rotatedHasseSlice_coeff,coeff_eq_zero_of_natDegree_lt (by omega : p.natDegree<j+d)]
+  ring
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem realHasseSlice_coeff_sum (p : ℂ[X]) (d : ℕ) (u : ℂ) (h : ℝ) (j M : ℕ)
+    (hM : p.natDegree  ≤  j+M+d) :
+    (realHasseSlice p d u h).coeff j =
+      (∑ l ∈ range (M+1), (((l+j).choose j:ℂ)*(rotatedHasseSlice p d u).coeff (l+j)) *
+        ((h:ℂ)*I)^l).im := by
+  have hdeg := natDegree_hasseDeriv_le (rotatedHasseSlice p d u) j
+  have hrot := rotatedHasseSlice_natDegree_le p d u
+  rw [realHasseSlice,imaginaryPart_coeff,taylor_coeff, Polynomial.eval_eq_sum_range' (by omega :
+    (hasseDeriv j (rotatedHasseSlice p d u)).natDegree < M+1)]
+  simp only [hasseDeriv_coeff]
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem source_rotation_pow (θ : ℝ) (n : ℕ) :
+    exp ((θ:ℂ)*I)^n = exp (((n:ℝ)*θ:ℝ)*I) := by
+  rw [←exp_nat_mul]
+  congr 1
+  push_cast
+  ring
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem exists_absolute_sine_phase (z : ℂ) :
+    ∃ γ ∈ Set.Icc (0:ℝ) Real.pi, ∀ θ : ℝ,
+      |(z*Complex.exp ((θ:ℂ)*I)).im| = ‖z‖*|Real.sin (θ+γ)| := by
+  have eqn (θ : ℝ) : |(z*Complex.exp ((θ:ℂ)*I)).im| = ‖z‖*|Real.sin (θ+z.arg)| := by
+    have he : z*Complex.exp ((θ:ℂ)*I) =
+        (‖z‖:ℂ)*Complex.exp (((θ+z.arg:ℝ):ℂ)*I) := by
+      conv_lhs => lhs; rw [←Complex.norm_mul_exp_arg_mul_I z]
+      rw [Complex.ofReal_add,add_mul,Complex.exp_add]
+      ring
+    rw [he,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero,
+      Complex.exp_ofReal_mul_I_im,abs_mul,abs_of_nonneg (norm_nonneg _)]
+  by_cases hs : 0  ≤  z.arg
+  · exact ⟨z.arg, ⟨hs,Complex.arg_le_pi z⟩, eqn⟩
+  · refine ⟨z.arg+Real.pi, ⟨by linarith only [Complex.neg_pi_lt_arg z], by linarith⟩, ?_⟩
+    intro θ
+    rw [eqn, ←add_assoc θ, Real.sin_add_pi, abs_neg]
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem exists_closed_strip_cell (N : ℕ) (hN : 0 < N) (a x : ℝ) (hx : 0  ≤  x)
+    (ht : x  ≤  (N:ℝ)*a) :
+    ∃ i < N, (i:ℝ)*a  ≤  x ∧ x  ≤  (i+1:ℕ)*a := by
+  induction N with
+  | zero => omega
+  | succ n ih =>
+    by_cases hn : (n:ℝ)*a  ≤  x
+    · exact ⟨n, Nat.lt_succ_self _, hn, ht⟩
+    · have hn0 : 0 < n := by
+        apply Nat.pos_of_ne_zero
+        intro hz
+        exact hn (by simpa only [hz,Nat.cast_zero,zero_mul] using hx)
+      obtain ⟨i,hi,hh⟩ := ih hn0 (le_of_not_ge hn)
+      exact ⟨i, Nat.lt_succ_of_lt hi, hh⟩
+
+
+end EHP
+
+namespace EHP.Certificates
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def stripAngleMargin (N start width : ℕ) : ℕ :=
+  min (start % N) (N - start % N - width)
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def stripSineLower (N d : ℕ) : ℚ :=
+  let t := (d:ℚ)/N
+  max (2*t) (3*t-(3*t)^3/6)
+
+end EHP.Certificates
+
+namespace EHP.Certificates
+
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem stripSineLower_nonneg (N d : ℕ) : 0  ≤  stripSineLower N d :=
+  (by positivity : 0  ≤  2*((d:ℚ)/N)).trans (le_max_left ..)
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem sine_margin {x t : ℝ} (ht : 0  ≤  t)
+    (hlo : Real.pi*t  ≤  x) (hhi : x  ≤  Real.pi-Real.pi*t) :
+    max (2*t) (3*t-(3*t)^3/6)  ≤  |Real.sin x| := by
+  let y := min x (Real.pi-x)
+  have hmin : Real.pi*t  ≤  y := le_min hlo (by linarith)
+  have hy0 : 0  ≤  y := (mul_nonneg Real.pi_pos.le ht).trans hmin
+  have hyπ : y  ≤  Real.pi/2 := by
+    rcases le_total x (Real.pi/2) with h|h
+    · exact (min_le_left ..).trans h
+    · exact (min_le_right ..).trans (by linarith)
+  have hsin : Real.sin y = Real.sin x := by
+    rcases le_total x (Real.pi-x) with h|h
+    · simp only [y,min_eq_left h]
+    · simp only [y,min_eq_right h,Real.sin_pi_sub]
+  rw [←hsin, abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi hy0 (by linarith only [hyπ,Real.pi_pos]))]
+  refine max_le ?_ ?_
+  · apply le_trans _ (Real.mul_le_sin hy0 hyπ)
+    have := mul_le_mul_of_nonneg_left hmin (by positivity : 0  ≤  2/Real.pi)
+    convert this using 1 <;> field_simp <;> ring
+  · have h3 : 3*t  ≤  y := (mul_le_mul_of_nonneg_right Real.pi_gt_three.le ht).trans hmin
+    exact (Real.sin_ge_sub_cube (mul_nonneg (by norm_num) ht)).trans
+      (Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith only [ht,Real.pi_pos]) hyπ h3)
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem stripSineLower_le {N start width d : ℕ} (hN : 0 < N)
+    (hd : d  ≤  stripAngleMargin N start width) (θ : ℝ)
+    (hlo : start*(Real.pi/(N:ℝ))  ≤  θ)
+    (hhi : θ  ≤  (start+width:ℕ)*(Real.pi/(N:ℝ))) :
+    (stripSineLower N d : ℝ)  ≤  |Real.sin θ| := by
+  by_cases hd0 : d=0
+  · simp [hd0,stripSineLower, abs_nonneg]
+  have hNat := Nat.mod_add_div start N
+  have hr := Nat.mod_lt start hN
+  have h₁ := hd.trans (min_le_left (start%N) (N-start%N-width))
+  have h₂ := hd.trans (min_le_right (start%N) (N-start%N-width))
+  have hsum : d + start%N + width  ≤  N := by omega
+  have hlowNat : N*(start/N)+d  ≤  start := by omega
+  have hhighNat : start+width+d  ≤  N*(start/N)+N := by omega
+  let a := Real.pi/(N:ℝ)
+  let k := start/N
+  have ha : 0 < a := div_pos Real.pi_pos (by exact_mod_cast hN)
+  have hNa : (N:ℝ)*a = Real.pi := by dsimp only [a]; field_simp
+  have hk : (N*k:ℕ)*a = (k:ℝ)*Real.pi := by push_cast; rw [←hNa]; ring
+  have h₃ := mul_le_mul_of_nonneg_right (show ((N*k+d:ℕ):ℝ)  ≤  start by exact_mod_cast hlowNat) ha.le
+  have h₄ := mul_le_mul_of_nonneg_right (show ((start+width+d:ℕ):ℝ)  ≤  (N*k+N:ℕ) by exact_mod_cast hhighNat) ha.le
+  simp only [Nat.cast_add, add_mul, hk, hNa] at h₃ h₄
+  change (start:ℝ)*a  ≤  θ at hlo
+  change θ  ≤  (start+width:ℕ)*a at hhi
+  push_cast at hhi
+  have he : Real.pi*((d:ℝ)/N) = d*a := by dsimp only [a]; ring
+  have h := sine_margin (x := θ-(k:ℝ)*Real.pi) (t := (d:ℝ)/N) (by positivity)
+    (by rw [he]; linarith only [h₃,hlo]) (by rw [he]; linarith only [h₄,hhi])
+  have hperiod : |Real.sin θ| = |Real.sin (θ-(k:ℝ)*Real.pi)| := by
+    have hx := Real.sin_add_nat_mul_pi (θ-(k:ℝ)*Real.pi) k
+    rw [sub_add_cancel] at hx
+    rw [hx,abs_mul,abs_pow]; norm_num
+  rw [hperiod]
+  simpa only [stripSineLower,Rat.cast_max,Rat.cast_mul,Rat.cast_div,Rat.cast_sub,Rat.cast_pow,
+    Rat.cast_ofNat,Rat.cast_natCast] using h
+
+end EHP.Certificates
+
+namespace EHP.Certificates
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def stripSignedBin (N P Q i start width : ℕ) : ℕ :=
+  if (i/P)%2=(start/N)%2 ∧ start%N+width ≤ N then
+    1+(2*Q*stripAngleMargin N start width)/N else 0
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def stripSignedUpper {K : Type*} [Field K] (Q bin : ℕ) (B b₀ b₁ X : K) : K :=
+  if bin=0 then 2*B*b₁ else -(2*B*b₀*X*((bin-1:ℕ):K)/(Q:K))
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem signed_sine_on_strip {N start width : ℕ} (hN : 0<N)
+    (cover : start%N+width ≤ N) (t : ℝ)
+    (hl : start*(Real.pi/N) ≤ t) (hr : t ≤ (start+width:ℕ)*(Real.pi/N)) :
+    Real.sin t=(-1:ℝ)^((start/N)%2)*|Real.sin t| := by
+  let k := start/N
+  let a := Real.pi/(N:ℝ)
+  have ha : 0 ≤ a := by dsimp only [a]; positivity
+  have hNa : (N:ℝ)*a=Real.pi := by dsimp [a]; field_simp
+  have hk : ((N*k:ℕ):ℝ)*a=(k:ℝ)*Real.pi := by push_cast; rw [←hNa]; ring
+  have rem := Nat.mod_add_div start N
+  have hlo : N*k ≤ start := by dsimp only [k]; omega
+  have hhi : start+width ≤ N*k+N := by dsimp only [k]; omega
+  have l := mul_le_mul_of_nonneg_right (show ((N*k:ℕ):ℝ) ≤ (start:ℝ) by exact_mod_cast hlo) ha
+  have r := mul_le_mul_of_nonneg_right
+    (show ((start+width:ℕ):ℝ) ≤ ((N*k+N:ℕ):ℝ) by exact_mod_cast hhi) ha
+  change (start:ℝ)*a ≤ t at hl
+  change t ≤ ((start+width:ℕ):ℝ)*a at hr
+  rw [hk] at l
+  have rkey : ((N*k+N:ℕ):ℝ)*a=(k:ℝ)*Real.pi+Real.pi := by rw [Nat.cast_add,add_mul,hk,hNa]
+  rw [rkey] at r
+  have nonneg := Real.sin_nonneg_of_nonneg_of_le_pi (show 0 ≤ t-k*Real.pi by linarith only [hl,l])
+    (show t-k*Real.pi ≤ Real.pi by linarith only [hr,r])
+  have eqn := Real.sin_add_nat_mul_pi (t-(k:ℝ)*Real.pi) k
+  rw [sub_add_cancel] at eqn
+  have mag : |Real.sin t|=Real.sin (t-k*Real.pi) := by
+    rw [eqn,abs_mul,abs_pow,abs_neg,abs_one,one_pow,one_mul,abs_of_nonneg nonneg]
+  rw [mag,eqn,neg_one_pow_eq_pow_mod_two k]
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem stripSignedBin_le (N P Q i start width : ℕ) (hN : 0<N) :
+    stripSignedBin N P Q i start width  ≤  Q+1 := by
+  unfold stripSignedBin
+  split_ifs
+  · have h := Nat.mod_lt start hN
+    have h₁ := min_le_left (start%N) (N-start%N-width)
+    have h₂ := min_le_right (start%N) (N-start%N-width)
+    have hmin : 2*stripAngleMargin N start width ≤ N := by
+      unfold stripAngleMargin; omega
+    have num : 2*Q*stripAngleMargin N start width ≤ Q*N := by
+      calc _=Q*(2*stripAngleMargin N start width) := by ring
+           _ ≤ _ := Nat.mul_le_mul_left Q hmin
+    have hb := Nat.div_le_div_right (c:=N) num
+    rw [Nat.mul_div_cancel _ hN] at hb
+    omega
+  · omega
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem stripSignedUpper_sound {N P Q i start width : ℕ} (hN : 0<N) (hP : 0<P) (hQ : 0<Q)
+    (t v X B b₀ b b₁ : ℝ)
+    (hl : (i:ℝ)*(Real.pi/P) ≤ t) (hr : t ≤ (i+1:ℕ)*(Real.pi/P))
+    (vl : (start:ℝ)*(Real.pi/N) ≤ v) (vr : v ≤ (start+width:ℕ)*(Real.pi/N))
+    (hX : 0 ≤ X) (hx : X ≤ |Real.sin t|) (hB : 0 ≤ B) (hb₀ : 0 ≤ b₀) (hb : b₀ ≤ b) (hb₁ : b ≤ b₁) :
+    -(2*Real.sin t*(B*(b*Real.sin v)))  ≤ 
+      stripSignedUpper Q (stripSignedBin N P Q i start width) B b₀ b₁ X := by
+  have bpos := hb₀.trans hb
+  have b₁pos := bpos.trans hb₁
+  by_cases ok : (i/P)%2=(start/N)%2 ∧ start%N+width ≤ N
+  · let M := stripAngleMargin N start width
+    let J := 2*Q*M/N
+    have nonnegSin := stripSineLower_le (start:=start) (width:=width) hN le_rfl v vl vr
+    have l : 2*((M:ℚ)/N)  ≤  stripSineLower N M := le_max_left ..
+    have lr : ((2*((M:ℚ)/N):ℚ):ℝ)  ≤  (stripSineLower N M:ℝ) := Rat.cast_le.mpr l
+    push_cast at lr
+    have l' : 2*((M:ℝ)/N)  ≤  |Real.sin v| := lr.trans nonnegSin
+    have jj : J*N ≤ 2*Q*M := Nat.div_mul_le_self _ _
+    have jy : (J:ℝ)/Q  ≤  2*((M:ℝ)/N) := by
+      have jj' : (J:ℝ)*N ≤ 2*Q*M := by exact_mod_cast jj
+      rw [div_le_iff₀ (by exact_mod_cast hQ : (0:ℝ)<Q)]
+      field_simp [show (0:ℝ)<N by exact_mod_cast hN] at jj' ⊢
+      linarith only [jj']
+    have tphase := signed_sine_on_strip (start:=i) (width:=1) hP (by have := Nat.mod_lt i hP; omega) t hl hr
+    have vphase := signed_sine_on_strip hN ok.2 v vl vr
+    have product : Real.sin t*Real.sin v=|Real.sin t| * |Real.sin v| := by
+      conv_lhs => rw [tphase,vphase,ok.1]
+      calc _=((-1:ℝ)^((start/N)%2))^2*(|Real.sin t| * |Real.sin v|) := by ring
+           _=_ := by rw [pow_right_comm]; norm_num
+    have ordered : 2*B*b₀*X*((J:ℝ)/Q)  ≤  2*B*b*(|Real.sin t| * |Real.sin v|) := by
+      rw [←mul_assoc]
+      exact mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left hb (by positivity : 0 ≤ 2*B)) hx hX
+        (mul_nonneg (by positivity) bpos)) (jy.trans l') (by positivity) (by positivity)
+    simp only [stripSignedBin,if_pos ok,stripSignedUpper,Nat.add_eq_zero_iff,
+      Nat.one_ne_zero,false_and,if_false,Nat.add_sub_cancel_left] 
+    change -(2*Real.sin t*(B*(b*Real.sin v)))  ≤  -(2*B*b₀*X*(J:ℝ)/Q)
+    calc _ = -(2*B*b*(Real.sin t*Real.sin v)) := by ring
+         _  ≤  _ := by rw [product,mul_div_assoc]; linarith only [ordered]
+  · simp only [stripSignedBin,if_neg ok,stripSignedUpper,if_pos rfl]
+    have absprod : |2*Real.sin t*(B*(b*Real.sin v))|  ≤  2*B*b₁ := by
+      rw [abs_mul,abs_mul,abs_mul,abs_mul,abs_of_nonneg hB,abs_of_nonneg bpos,
+        abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)]
+      have ht : |Real.sin t| ≤ 1 := abs_le.mpr ⟨Real.neg_one_le_sin t,Real.sin_le_one t⟩
+      have hv : |Real.sin v| ≤ 1 := abs_le.mpr ⟨Real.neg_one_le_sin v,Real.sin_le_one v⟩
+      calc _  ≤  2*1*(B*(b₁*1)) := by gcongr
+           _ = _ := by ring
+    exact (neg_le_abs _).trans absprod
+
+end EHP.Certificates
+
+
+noncomputable section
+
+open Polynomial Finset
+
+namespace EHP
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem normalized_product_moment {ι : Type*} (s : Finset ι) (r : ι → ℝ) :
+    let P : ℝ[X] := ∏ i ∈ s, (1 - C (r i) * X)
+    P.coeff 0 = 1 ∧ P.coeff 1 ^ 2 - 2 * P.coeff 2 = ∑ i ∈ s, r i ^ 2 := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [coeff_one]
+  | @insert i s hi ih =>
+    dsimp only at ih ⊢
+    rw [prod_insert hi, sum_insert hi]
+    let P : ℝ[X] := ∏ j ∈ s, (1 - C (r j) * X)
+    change P.coeff 0 = 1 ∧ P.coeff 1 ^ 2 - 2 * P.coeff 2 = _ at ih
+    change ((1 - C (r i) * X) * P).coeff 0 = 1 ∧
+      ((1 - C (r i) * X) * P).coeff 1 ^ 2 - 2 * ((1 - C (r i) * X) * P).coeff 2 = _
+    simp only [sub_mul, one_mul, mul_assoc, coeff_sub, coeff_C_mul, coeff_X_mul_zero,
+      coeff_X_mul, ih.1, mul_zero, sub_zero, mul_one, true_and]
+    linarith only [ih.2]
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem scaled_product_moment {ι : Type*} (s : Finset ι) (r : ι → ℝ)
+    (q : ℝ[X]) (a : ℝ) (he : q = C a * ∏ i ∈ s, (1 - C (r i) * X)) :
+    q.coeff 1 ^ 2 - 2 * a * q.coeff 2 = a ^ 2 * ∑ i ∈ s, r i ^ 2 := by
+  have h := (normalized_product_moment s r).2
+  rw [he, coeff_C_mul, coeff_C_mul, ← h]
+  ring
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem reverse_linear_product {ι : Type*} (s : Finset ι) (r : ι → ℝ) :
+    (∏ i ∈ s, (X - C (r i))).reverse = ∏ i ∈ s, (1 - C (r i) * X) := by
+  classical
+  have h1 : (1 : ℝ[X]).reverse = 1 := by simpa only [C_1] using reverse_C (1 : ℝ)
+  have hX : (X : ℝ[X]).reverse = 1 := by
+    simpa only [one_mul] using ((reverse_mul_X (1 : ℝ[X])).trans h1)
+  induction s using Finset.induction_on with
+  | empty => simpa only [prod_empty] using h1
+  | @insert i s hi ih =>
+    simp only [prod_insert hi, reverse_mul_of_domain, ih]
+    congr 1
+    rw [sub_eq_add_neg, ← map_neg, reverse_add_C, hX, natDegree_X, pow_one, map_neg, neg_mul]
+    rfl
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem enumerate_split_real_roots (q : ℝ[X]) (hs : q.Splits) :
+    ∃ r : Fin q.natDegree → ℝ, (List.ofFn r : Multiset ℝ) = q.roots := by
+  classical
+  let L := q.roots.toList
+  have hl : L.length = q.natDegree := by simp only [L, Multiset.length_toList, hs.natDegree_eq_card_roots]
+  let r (i : Fin q.natDegree) := L.get (Fin.cast hl.symm i)
+  have hlist : List.ofFn r = L := by
+    apply List.ext_getElem
+    · simp [hl]
+    · intro i hi hj
+      simp [r, List.get_eq_getElem]
+  have hr : (List.ofFn r : Multiset ℝ) = q.roots := by rw [hlist]; exact Multiset.coe_toList _
+  exact ⟨r,hr⟩
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem split_real_root_factorization (q : ℝ[X]) (hs : q.Splits) (r : Fin q.natDegree → ℝ)
+    (hr : (List.ofFn r : Multiset ℝ) = q.roots) :
+    q = C q.leadingCoeff * ∏ i, (X - C (r i)) := by
+  have hfac := hs.eq_prod_roots
+  rw [← hr] at hfac
+  simp only [Multiset.map_coe, List.map_ofFn, Multiset.prod_coe, List.prod_ofFn,
+    Function.comp_apply] at hfac
+  exact hfac
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem split_forward_sum_numerator (q : ℝ[X]) (hs : q.Splits) (hm : 2  ≤  q.natDegree)
+    (r : Fin q.natDegree → ℝ) (hr : (List.ofFn r : Multiset ℝ) = q.roots) :
+    q.coeff (q.natDegree-1)^2 - 2*q.leadingCoeff*q.coeff (q.natDegree-2) =
+      q.leadingCoeff^2 * ∑ i, r i^2 := by
+  have hfac := split_real_root_factorization q hs r hr
+  have hrq : q.reverse = C q.leadingCoeff * ∏ i, (1 - C (r i) * X) := by
+    calc q.reverse = _ := congrArg Polynomial.reverse hfac
+         _ = _ := by rw [reverse_mul_of_domain, reverse_C, reverse_linear_product]
+  have h := scaled_product_moment univ r q.reverse q.leadingCoeff hrq
+  rw [coeff_reverse, revAt_le (by omega : 1  ≤  q.natDegree),
+    coeff_reverse, revAt_le hm] at h
+  exact h
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem split_real_centered_sum_nonneg (q : ℝ[X]) (hs : q.Splits) (hm : 2  ≤  q.natDegree) :
+    q.coeff (q.natDegree-1)^2  ≤  (q.natDegree:ℝ)*
+      (q.coeff (q.natDegree-1)^2-2*q.leadingCoeff*q.coeff (q.natDegree-2)) := by
+  classical
+  obtain ⟨r,hr⟩ := enumerate_split_real_roots q hs
+  have h₁ := hs.nextCoeff_eq_neg_sum_roots_mul_leadingCoeff
+  rw [nextCoeff_of_natDegree_pos (by omega),←hr] at h₁
+  simp only [Multiset.sum_coe,List.sum_ofFn] at h₁
+  rw [split_forward_sum_numerator q hs hm r hr,h₁]
+  have hsum := Finset.sum_mul_sq_le_sq_mul_sq univ (fun _ : Fin q.natDegree => (1:ℝ)) r
+  simp only [one_mul,one_pow,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,mul_one] at hsum
+  calc
+    _ = q.leadingCoeff^2 * (∑ i, r i)^2 := by ring
+    _  ≤  q.leadingCoeff^2 * ((q.natDegree:ℝ) * ∑ i, r i^2) :=
+      mul_le_mul_of_nonneg_left hsum (sq_nonneg _)
+    _ = _ := by ring
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem split_real_root_moments (q : ℝ[X]) (hs : q.Splits) (hm : 2  ≤  q.natDegree)
+    (hzero : q.coeff 0  ≠  0) :
+    ∃ r : Fin q.natDegree → ℝ, (List.ofFn r : Multiset ℝ) = q.roots ∧
+      (∀ i, r i  ≠  0) ∧ q.coeff 0 = q.leadingCoeff * ∏ i, -r i ∧
+      (∑ i, r i ^ 2) =
+        (q.coeff (q.natDegree - 1) / q.leadingCoeff) ^ 2 -
+          2 * q.coeff (q.natDegree - 2) / q.leadingCoeff ∧
+      (∑ i, (r i)⁻¹ ^ 2) = (q.coeff 1 / q.coeff 0) ^ 2 - 2 * q.coeff 2 / q.coeff 0 := by
+  classical
+  obtain ⟨r,hr⟩ := enumerate_split_real_roots q hs
+  have hnz (i) : r i  ≠  0 := by
+    intro h
+    apply hzero
+    have hmroot : r i ∈ q.roots := by
+      rw [← hr]
+      exact List.mem_ofFn.mpr ⟨i, rfl⟩
+    simpa only [IsRoot, coeff_zero_eq_eval_zero, h] using isRoot_of_mem_roots hmroot
+  have hfac := split_real_root_factorization q hs r hr
+  have hconst := hs.eval_eq_prod_roots 0
+  rw [← hr, ← coeff_zero_eq_eval_zero] at hconst
+  simp only [Multiset.map_coe, List.map_ofFn, Multiset.prod_coe, List.prod_ofFn,
+    Function.comp_apply, zero_sub] at hconst
+  refine ⟨r, hr, hnz, hconst, ?_, ?_⟩
+  · have h := split_forward_sum_numerator q hs hm r hr
+    have hlc : q.leadingCoeff  ≠  0 := leadingCoeff_ne_zero.mpr (fun hq => hzero (by simp [hq]))
+    field_simp [hlc]
+    linarith only [h]
+  · have factor (i) : (X - C (r i) : ℝ[X]) = C (-r i) * (1 - C (r i)⁻¹ * X) := by
+      rw [mul_sub, mul_one, ← mul_assoc, ← C_mul, neg_mul, mul_inv_cancel₀ (hnz i)]
+      simp [sub_eq_add_neg, add_comm]
+    have hq : q = C (q.coeff 0) * ∏ i, (1 - C (r i)⁻¹ * X) := by
+      calc q = _ := hfac
+           _ = _ := by simp_rw [factor]; rw [prod_mul_distrib, ← map_prod, hconst, map_mul, mul_assoc]
+    have h := scaled_product_moment univ (fun i => (r i)⁻¹) q (q.coeff 0) hq
+    calc
+      _ = (q.coeff 1^2 - 2*q.coeff 0*q.coeff 2) / q.coeff 0^2 :=
+        (eq_div_iff (pow_ne_zero _ hzero)).mpr (by linarith only [h])
+      _ = _ := by field_simp [hzero]
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem split_real_reciprocal_moment_bound (q : ℝ[X]) (hs : q.Splits)
+    (hm : 2  ≤  q.natDegree) (hzero : q.coeff 0  ≠  0) :
+    (q.natDegree : ℝ) ^ 2  ≤ 
+      ((q.coeff (q.natDegree - 1) / q.leadingCoeff) ^ 2 -
+        2 * q.coeff (q.natDegree - 2) / q.leadingCoeff) *
+      ((q.coeff 1 / q.coeff 0) ^ 2 - 2 * q.coeff 2 / q.coeff 0) := by
+  obtain ⟨r, _, hnz, _, h₂, hneg⟩ := split_real_root_moments q hs hm hzero
+  rw [← h₂, ← hneg]
+  have h := Finset.sum_mul_sq_le_sq_mul_sq univ r (fun i => (r i)⁻¹)
+  simpa only [mul_inv_cancel₀ (hnz _), sum_const, card_univ, Fintype.card_fin,
+    nsmul_eq_mul, mul_one] using h
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem real_root_count_add_two_le_of_not_splits (q : ℝ[X]) (hs : ¬q.Splits) :
+    q.roots.toFinset.card + 2  ≤  q.natDegree := by
+  classical
+  obtain ⟨g, he, hd, _⟩ := q.exists_prod_multiset_X_sub_C_mul
+  have hg : 2  ≤  g.natDegree := by
+    by_contra! hh
+    apply hs
+    rw [← he]
+    apply Splits.mul _ (Splits.of_natDegree_le_one (by omega))
+    apply Splits.multisetProd
+    intro f hf
+    obtain ⟨a, _, rfl⟩ := Multiset.mem_map.mp hf
+    exact Splits.X_sub_C _
+  have := Multiset.toFinset_card_le q.roots
+  omega
+
+end EHP
+
+noncomputable section
+
+open Polynomial Finset
+
+namespace EHP
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem inverse_moment_upper (q : ℝ[X]) {D A B : ℝ} (hD : 0 < D)
+    (hd : D  ≤  |q.coeff 0|) (ha : |q.coeff 1|  ≤  A) (hb : 2 * |q.coeff 2|  ≤  B) :
+    (q.coeff 1 / q.coeff 0)^2 - 2 * q.coeff 2 / q.coeff 0  ≤  (A/D)^2 + B/D := by
+  have hzero := hD.trans_le hd
+  have h1 : |q.coeff 1 / q.coeff 0|  ≤  A/D := by
+    rw [abs_div]
+    exact div_le_div₀ ((abs_nonneg _).trans ha) ha hD hd
+  have h2 : -(2 * q.coeff 2 / q.coeff 0)  ≤  B/D := by
+    apply (neg_le_abs _).trans
+    rw [abs_div, abs_mul, abs_of_nonneg (by norm_num : (0:ℝ)  ≤  2)]
+    exact div_le_div₀ ((mul_nonneg (by norm_num) (abs_nonneg _)).trans hb) hb hD hd
+  have hp := pow_le_pow_left₀ (abs_nonneg _) h1 2
+  rw [sq_abs] at hp
+  linarith only [hp, h2]
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem not_splits_of_reciprocal_moment_test (q : ℝ[X]) (hm : 2  ≤  q.natDegree)
+    (D A B T : ℝ) (hD : 0 < D) (hd : D  ≤  |q.coeff 0|)
+    (ha : |q.coeff 1|  ≤  A) (hb : 2 * |q.coeff 2|  ≤  B) (hT : 0  ≤  T)
+    (htop : (q.coeff (q.natDegree-1) / q.leadingCoeff)^2 -
+      2 * q.coeff (q.natDegree-2) / q.leadingCoeff  ≤  T)
+    (htest : T * (A^2 + D*B) < (q.natDegree : ℝ)^2 * D^2) : ¬q.Splits := by
+  intro hs
+  have hzero := abs_pos.mp (hD.trans_le hd)
+  obtain ⟨r, _, _, _, _, he⟩ := split_real_root_moments q hs hm hzero
+  have hnn : 0  ≤  (q.coeff 1 / q.coeff 0)^2 - 2 * q.coeff 2 / q.coeff 0 := by
+    rw [← he]
+    positivity
+  have h := (split_real_reciprocal_moment_bound q hs hm hzero).trans
+    (mul_le_mul htop (inverse_moment_upper q hD hd ha hb) hnn hT)
+  have heq : T * ((A/D)^2 + B/D) = T * (A^2 + D*B) / D^2 := by
+    field_simp
+  rw [heq] at h
+  exact (not_lt_of_ge ((le_div_iff₀ (sq_pos_of_pos hD)).mp h)) htest
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem split_real_reciprocal_product_bound (q : ℝ[X]) (hs : q.Splits)
+    (hm : 2  ≤  q.natDegree) (hzero : q.coeff 0  ≠  0) :
+    (q.natDegree : ℝ)^q.natDegree * (q.leadingCoeff / q.coeff 0)^2  ≤ 
+      ((q.coeff 1 / q.coeff 0)^2 - 2*q.coeff 2 / q.coeff 0)^q.natDegree := by
+  classical
+  obtain ⟨r, _, hnz, hconst, _, hsecond⟩ := split_real_root_moments q hs hm hzero
+  have hdeg : 0 < q.natDegree := by omega
+  have hdeg' : (0:ℝ) < q.natDegree := by exact_mod_cast hdeg
+  have hp : ∏ i, (r i)⁻¹ ^ 2 = (q.leadingCoeff / q.coeff 0)^2 := by
+    rw [div_pow]
+    apply (eq_div_iff (pow_ne_zero _ hzero)).mpr
+    calc (∏ i, (r i)⁻¹ ^ 2) * q.coeff 0^2 =
+        q.leadingCoeff^2 * ((∏ i, (r i)⁻¹ ^ 2) * ∏ i, (-r i)^2) := by
+          simp only [hconst, mul_pow, prod_pow]
+          ring
+      _ = _ := by
+        rw [← prod_mul_distrib]
+        simp only [neg_sq, ←mul_pow, inv_mul_cancel₀ (hnz _), one_pow, prod_const_one, mul_one]
+  have h := Real.geom_mean_le_arith_mean univ (fun _ : Fin q.natDegree => (1:ℝ))
+    (fun i => (r i)⁻¹ ^ 2) (fun _ _ => zero_le_one) (by simpa using hdeg')
+    (fun _ _ => sq_nonneg _)
+  simp only [Real.rpow_one,one_mul,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,mul_one] at h
+  have hpow := pow_le_pow_left₀
+    (Real.rpow_nonneg (prod_nonneg (fun _ _ => sq_nonneg _)) _) h q.natDegree
+  rw [Real.rpow_inv_natCast_pow (prod_nonneg (fun _ _ => sq_nonneg _)) hdeg.ne',
+    div_pow] at hpow
+  rw [← hp, ← hsecond, mul_comm]
+  exact (le_div_iff₀ (pow_pos hdeg' _)).mp hpow
+
+end EHP
+
+noncomputable section
+
+open Polynomial
+
+namespace EHP
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem not_splits_of_reciprocal_product_test (q : ℝ[X]) (hm : 2  ≤  q.natDegree)
+    {X D A B : ℝ} (hX : 0  ≤  X) (hl : X  ≤  |q.leadingCoeff|) (hD : 0 < D)
+    (hd : D  ≤  |q.coeff 0|) (ha : |q.coeff 1|  ≤  A) (hb : 2*|q.coeff 2|  ≤  B)
+    (htest : (A^2/D+B)^q.natDegree <
+      (q.natDegree : ℝ)^q.natDegree * X^2 * D^(q.natDegree-2)) :
+    ¬ q.Splits := by
+  intro hs
+  let s := |q.coeff 0|
+  let v := (q.coeff 1/q.coeff 0)^2 - 2*q.coeff 2/q.coeff 0
+  have hpos : 0 < s := hD.trans_le hd
+  have hz := abs_pos.mp hpos
+  have hprod := split_real_reciprocal_product_bound q hs hm hz
+  change _  ≤  v^q.natDegree at hprod
+  obtain ⟨r, _, _, _, _, hv⟩ := split_real_root_moments q hs hm hz
+  have hnn : 0  ≤  v := by dsimp [v]; rw [←hv]; positivity
+  have hsquare : (q.coeff 0)^2 = s^2 := (sq_abs _).symm
+  have hratio : (q.leadingCoeff/q.coeff 0)^2 * s^2 = |q.leadingCoeff|^2 := by
+    rw [div_pow, ←hsquare, sq_abs, div_mul_cancel₀ _ (pow_ne_zero _ hz)]
+  have hmain : (q.natDegree:ℝ)^q.natDegree * |q.leadingCoeff|^2 * s^(q.natDegree-2)
+         ≤  (s*v)^q.natDegree := by
+    calc
+      _ = ((q.natDegree:ℝ)^q.natDegree * (q.leadingCoeff/q.coeff 0)^2) *
+          (s^(q.natDegree-2)*s^2) := by rw [←hratio]; ring
+      _ = ((q.natDegree:ℝ)^q.natDegree * (q.leadingCoeff/q.coeff 0)^2) * s^q.natDegree := by
+        rw [←pow_add, Nat.sub_add_cancel hm]
+      _  ≤  _ := by rw [mul_pow, mul_comm (s^q.natDegree)]; gcongr
+  have h1 : s*(q.coeff 1/q.coeff 0)^2 = |q.coeff 1|^2/s := by
+    rw [div_pow, hsquare, sq_abs]
+    field_simp [hpos.ne'] <;> simp only [s, sq_abs] <;> ring
+  have h2 : s* (-(2*q.coeff 2/q.coeff 0))  ≤  2*|q.coeff 2| := by
+    calc
+      _  ≤  s*|2*q.coeff 2/q.coeff 0| := mul_le_mul_of_nonneg_left (neg_le_abs _) hpos.le
+      _ = _ := by rw [abs_div, abs_mul, abs_of_nonneg (by norm_num : (0:ℝ)  ≤  2)]
+                  change s * (2*|q.coeff 2|/s) = _; field_simp
+  have hbound : s*v  ≤  A^2/D+B := by
+    dsimp only [v]
+    rw [sub_eq_add_neg, mul_add, h1]
+    exact add_le_add (div_le_div₀ (sq_nonneg A)
+      (pow_le_pow_left₀ (abs_nonneg _) ha 2) hD hd) (h2.trans hb)
+  have hex := pow_le_pow_left₀ (mul_nonneg hpos.le hnn) hbound q.natDegree
+  have hlower : (q.natDegree:ℝ)^q.natDegree * X^2 * D^(q.natDegree-2)  ≤ 
+      (q.natDegree:ℝ)^q.natDegree * |q.leadingCoeff|^2 * s^(q.natDegree-2) := by
+    gcongr
+  exact (not_lt_of_ge (hlower.trans (hmain.trans hex))) htest
+
+end EHP
+
+noncomputable section
+open Polynomial Finset
+
+namespace EHP
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem split_real_forward_product_bound (q : ℝ[X]) (hs : q.Splits)
+    (hm : 2  ≤  q.natDegree) (hzero : q.coeff 0  ≠  0) :
+    (q.natDegree : ℝ)^q.natDegree * (q.coeff 0 / q.leadingCoeff)^2  ≤ 
+      ((q.coeff (q.natDegree-1)/q.leadingCoeff)^2 -
+        2*q.coeff (q.natDegree-2)/q.leadingCoeff)^q.natDegree := by
+  classical
+  obtain ⟨r, _, _, hconst, hsums, _⟩ := split_real_root_moments q hs hm hzero
+  have hm' : 0 < q.natDegree := by omega
+  have hlc : q.leadingCoeff  ≠  0 := leadingCoeff_ne_zero.mpr (fun e => hzero (by simp [e]))
+  have hp : (∏ i, r i ^ 2) = (q.coeff 0 / q.leadingCoeff)^2 := by
+    rw [hconst, mul_div_cancel_left₀ _ hlc, ← prod_pow]
+    simp only [neg_sq]
+  have hg := Real.geom_mean_le_arith_mean univ (fun _ : Fin q.natDegree => (1:ℝ))
+    (fun i => r i ^ 2) (fun _ _ => zero_le_one)
+    (by simpa using (show (0:ℝ)<q.natDegree by exact_mod_cast hm')) (fun _ _ => sq_nonneg _)
+  simp only [Real.rpow_one,one_mul,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,mul_one] at hg
+  have hpow := pow_le_pow_left₀
+    (Real.rpow_nonneg (prod_nonneg (fun _ _ => sq_nonneg _)) _) hg q.natDegree
+  rw [Real.rpow_inv_natCast_pow (prod_nonneg (fun _ _ => sq_nonneg _)) hm'.ne',
+    div_pow,hp,hsums] at hpow
+  rw [mul_comm]
+  exact (le_div_iff₀ (pow_pos (by exact_mod_cast hm' : (0:ℝ)<q.natDegree) _)).mp hpow
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem not_splits_of_forward_product_test (q : ℝ[X]) (hm : 2  ≤  q.natDegree)
+    {X D T : ℝ} (hX : 0<X) (hx : X ≤ |q.leadingCoeff|) (hD : 0<D)
+    (hd : D ≤ |q.coeff 0|)
+    (htop : |q.leadingCoeff| * ((q.coeff (q.natDegree-1)/q.leadingCoeff)^2 -
+      2*q.coeff (q.natDegree-2)/q.leadingCoeff)  ≤  T)
+    (htest : T^q.natDegree < (q.natDegree:ℝ)^q.natDegree * X^(q.natDegree-2) * D^2) :
+    ¬q.Splits := by
+  intro hs
+  let a := |q.leadingCoeff|
+  let v := (q.coeff (q.natDegree-1)/q.leadingCoeff)^2 -
+    2*q.coeff (q.natDegree-2)/q.leadingCoeff
+  have ha : 0<a := hX.trans_le hx
+  have hz := abs_pos.mp (hD.trans_le hd)
+  obtain ⟨r,_,_,_,hr,_⟩ := split_real_root_moments q hs hm hz
+  have hv : 0 ≤ v := by dsimp only [v]; rw [←hr]; positivity
+  have he := split_real_forward_product_bound q hs hm hz
+  change _  ≤  v^q.natDegree at he
+  have hqa : q.leadingCoeff^2=a^2 := (sq_abs _).symm
+  have hpow : a^(q.natDegree-2)*a^2=a^q.natDegree := by rw [←pow_add,Nat.sub_add_cancel hm]
+  have hcancel : (q.coeff 0/q.leadingCoeff)^2 * a^2 = |q.coeff 0|^2 := by
+    rw [div_pow,hqa,div_mul_cancel₀ _ (pow_ne_zero _ ha.ne'),sq_abs]
+  have hid : ((q.natDegree:ℝ)^q.natDegree*(q.coeff 0/q.leadingCoeff)^2) * a^q.natDegree =
+      (q.natDegree:ℝ)^q.natDegree * a^(q.natDegree-2) * |q.coeff 0|^2 := by
+    rw [←hpow,←hcancel]
+    ring
+  have hscl := mul_le_mul_of_nonneg_right he (pow_nonneg ha.le q.natDegree)
+  rw [hid,←mul_pow,mul_comm v a] at hscl
+  have hb := hscl.trans (pow_le_pow_left₀ (mul_nonneg ha.le hv) htop _)
+  have hlow : (q.natDegree:ℝ)^q.natDegree*X^(q.natDegree-2)*D^2  ≤ 
+      (q.natDegree:ℝ)^q.natDegree*a^(q.natDegree-2)*|q.coeff 0|^2 := by gcongr
+  exact (not_lt_of_ge (hlow.trans hb)) htest
+
+end EHP
+
+noncomputable section
+open Polynomial Complex Finset
+
+namespace EHP
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem realHasseSlice_top (p : ℂ[X]) (hp : p.Monic) {d m : ℕ} (hm : 2 ≤ m)
+    (hd : p.natDegree=m+d) (hc : IsCentered p) (u : ℂ) (h : ℝ) :
+    let q := realHasseSlice p d u h
+    let E := u^(m+d)
+    let G := rotatedHasseSlice p d u
+    q.coeff m=E.im ∧ q.coeff (m-1)=(m:ℝ)*h*E.re ∧
+      q.coeff (m-2)=(G.coeff (m-2)).im-((m:ℝ)*((m:ℝ)-1)/2)*h^2*E.im := by
+  dsimp only
+  let G := rotatedHasseSlice p d u
+  have hmd : 1 ≤ m := by omega
+  have hmₙ : p.coeff (m+d)=1 := hd ▸ hp.coeff_natDegree
+  have hc₁ : p.coeff (m-1+d)=0 := by
+    rw [show m-1+d=p.natDegree-1 by omega]
+    exact hc
+  have htop : G.coeff m=u^(m+d) := by
+    dsimp only [G]
+    rw [rotatedHasseSlice_coeff,hd,hmₙ,div_self (by exact_mod_cast (Nat.choose_pos (by omega : d ≤ m+d)).ne')]
+    simp
+  have hzero : G.coeff (m-1)=0 := by
+    dsimp only [G]
+    rw [rotatedHasseSlice_coeff,hc₁]
+    ring
+  have top := realHasseSlice_coeff_sum p d u h m 0 (by omega)
+  have sub := realHasseSlice_coeff_sum p d u h (m-1) 1 (by omega)
+  have third := realHasseSlice_coeff_sum p d u h (m-2) 2 (by omega)
+  change (realHasseSlice p d u h).coeff _ =
+    (∑ l ∈ range _, (((l+_).choose _ : ℂ)*G.coeff (l+_))*((h:ℂ)*I)^l).im at top sub third
+  simp only [sum_range_succ,sum_range_zero,zero_add,Nat.choose_self,Nat.cast_one,
+    one_mul,pow_zero,mul_one,htop] at top
+  have e₁ : 1+(m-1)=m := by omega
+  have e₂ : 1+(m-2)=m-1 := by omega
+  have e₃ : 2+(m-2)=m := by omega
+  have ch₁ : m.choose (m-1)=m := by rw [Nat.choose_symm hmd]; simp
+  have ch₂ : (m.choose (m-2):ℂ)=(m:ℂ)*((m:ℂ)-1)/2 := by
+    rw [Nat.choose_symm hm,Nat.cast_choose_two]
+  norm_num only [sum_range_succ,sum_range_zero,zero_add,pow_zero,pow_one,Nat.choose_self,
+    Nat.cast_one,one_mul,mul_one,e₁,e₂,e₃,ch₁,ch₂,htop,hzero,mul_zero,zero_mul,
+    add_zero,zero_add] at sub third
+  refine ⟨top, ?_, ?_⟩
+  · rw [sub]
+    simp [Complex.mul_im,Complex.mul_re]
+    ring
+  · rw [third]
+    rw [mul_pow,Complex.I_sq,←Complex.ofReal_pow]
+    simp [Complex.add_im,Complex.mul_im,Complex.mul_re,Complex.div_ofNat_im,Complex.div_ofNat_re]
+    simp only [←Complex.ofReal_pow,Complex.ofReal_re,Complex.ofReal_im,G]
+    ring
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem realHasseSlice_natDegree_of_im_ne_zero (p : ℂ[X]) (hp : p.Monic) {d m : ℕ}
+    (hm : 2 ≤ m) (hd : p.natDegree=m+d) (hc : IsCentered p) (u : ℂ) (h : ℝ)
+    (ha : (u^(m+d)).im ≠ 0) : (realHasseSlice p d u h).natDegree=m := by
+  have ht := (realHasseSlice_top p hp hm hd hc u h).1
+  refine le_antisymm (natDegree_le_iff_coeff_eq_zero.mpr ?_) (le_natDegree_of_ne_zero (ht ▸ ha))
+  intro j hj
+  rw [realHasseSlice_coeff_sum p d u h j 0 (by omega)]
+  simp only [zero_add,sum_range_one,Nat.choose_self,Nat.cast_one,one_mul,pow_zero,mul_one,
+    rotatedHasseSlice_coeff,coeff_eq_zero_of_natDegree_lt (by omega : p.natDegree<j+d),mul_zero,
+    zero_mul,Complex.zero_im]
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem realHasseSlice_moment (p : ℂ[X]) (hp : p.Monic) {d m : ℕ} (hm : 2 ≤ m)
+    (hd : p.natDegree=m+d) (hc : IsCentered p) (u : ℂ) (hu : ‖u‖=1) (h : ℝ) :
+    let q := realHasseSlice p d u h
+    let a := (u^(m+d)).im
+    q.coeff (m-1)^2-2*a*q.coeff (m-2) =
+      (m:ℝ)*h^2*((m:ℝ)-a^2)-2*a*((rotatedHasseSlice p d u).coeff (m-2)).im := by
+  obtain ⟨_,hb,he⟩ := realHasseSlice_top p hp hm hd hc u h
+  dsimp only at hb he ⊢
+  have hunit := Complex.sq_norm_sub_sq_im (u^(m+d))
+  rw [norm_pow,hu,one_pow,one_pow] at hunit
+  rw [hb,he,mul_pow,mul_pow,←hunit]
+  ring
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem signed_centered_moment_nonneg_of_hasse_splits (p : ℂ[X]) (hp : p.Monic) {d m : ℕ}
+    (hm : 2 ≤ m) (hd : p.natDegree=m+d) (hc : IsCentered p) (u : ℂ) (hu : ‖u‖=1) (h : ℝ)
+    (ha : (u^(m+d)).im ≠ 0) (hs : (realHasseSlice p d u h).Splits) :
+    0 ≤ (m:ℝ)*((m:ℝ)-1)*h^2-2*(u^(m+d)).im*((rotatedHasseSlice p d u).coeff (m-2)).im := by
+  obtain ⟨ha',hb,_⟩ := realHasseSlice_top p hp hm hd hc u h
+  have moment := realHasseSlice_moment p hp hm hd hc u hu h
+  have deg := realHasseSlice_natDegree_of_im_ne_zero p hp hm hd hc u h ha
+  have hv := split_real_centered_sum_nonneg _ hs (by omega)
+  dsimp only at ha' hb moment
+  rw [deg,leadingCoeff,deg,ha',moment,hb] at hv
+  have unit := Complex.sq_norm_sub_sq_im (u^(m+d))
+  rw [norm_pow,hu,one_pow,one_pow] at unit
+  rw [mul_pow,mul_pow,←unit] at hv
+  have hp₀ : (0:ℝ) < m := by exact_mod_cast (by omega : 0 < m)
+  apply (mul_nonneg_iff_of_pos_left hp₀).mp
+  linarith only [hv]
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem nonsplit_hasse_of_signed_product (p : ℂ[X]) (hp : p.Monic) {d m : ℕ}
+    (hm : 2 ≤ m) (hd : p.natDegree=m+d) (hc : IsCentered p) (u : ℂ) (hu : ‖u‖=1)
+    (h X D T : ℝ) (hx : 0<X) (hXa : X ≤ |(u^(m+d)).im|) (hD : 0<D)
+    (hDq : D ≤ |(realHasseSlice p d u h).coeff 0|)
+    (hT : (m:ℝ)*h^2*((m:ℝ)-(u^(m+d)).im^2)-2*(u^(m+d)).im*((rotatedHasseSlice p d u).coeff (m-2)).im  ≤  T)
+    (test : T^m < (m:ℝ)^m * X^(2*m-2) * D^2) : ¬(realHasseSlice p d u h).Splits := by
+  intro hs
+  let q := realHasseSlice p d u h
+  let a := (u^(m+d)).im
+  have ha : a ≠ 0 := abs_pos.mp (hx.trans_le hXa)
+  have deg : q.natDegree=m := realHasseSlice_natDegree_of_im_ne_zero p hp hm hd hc u h ha
+  have top : q.leadingCoeff=a := (show q.leadingCoeff=q.coeff m by rw [leadingCoeff,deg]).trans
+    (realHasseSlice_top p hp hm hd hc u h).1
+  let V := (q.coeff (m-1)/a)^2 - 2*q.coeff (m-2)/a
+  have hV : 0 ≤ V := by
+    obtain ⟨r,_,_,_,hsum,_⟩ := split_real_root_moments q hs (by omega) (abs_pos.mp (hD.trans_le hDq))
+    have hpos : 0 ≤ (q.coeff (q.natDegree-1)/q.leadingCoeff)^2-
+        2*q.coeff (q.natDegree-2)/q.leadingCoeff := hsum ▸ Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+    simpa only [deg,top,V] using hpos
+  have hVT : a^2*V ≤ T := by
+    calc a^2*V = q.coeff (m-1)^2-2*a*q.coeff (m-2) := by dsimp [V]; field_simp [ha]
+         _  ≤  T := (realHasseSlice_moment p hp hm hd hc u hu h).le.trans hT
+  have hprod := split_real_forward_product_bound q hs (by omega) (abs_pos.mp (hD.trans_le hDq))
+  rw [deg,top] at hprod
+  change (m:ℝ)^m*(q.coeff 0/a)^2  ≤  V^m at hprod
+  have hscaled := mul_le_mul_of_nonneg_left hprod (pow_nonneg (sq_nonneg a) m)
+  have hexp : 2*m=2*m-2+2 := by omega
+  have heq : (a^2)^m*((m:ℝ)^m*(q.coeff 0/a)^2) =
+      (m:ℝ)^m * |a|^(2*m-2) * |q.coeff 0|^2 := by
+    rw [←pow_mul,←pow_abs_two_mul (n:=m) a]
+    conv_lhs => rw [hexp,pow_add]
+    rw [sq_abs,sq_abs,div_pow]
+    field_simp [ha]
+  have hlow : (m:ℝ)^m*X^(2*m-2)*D^2  ≤  (m:ℝ)^m*|a|^(2*m-2)*|q.coeff 0|^2 := by gcongr
+  rw [heq,←mul_pow] at hscaled
+  exact (not_lt_of_ge (hlow.trans (hscaled.trans (pow_le_pow_left₀
+    (mul_nonneg (sq_nonneg a) hV) hVT m)))) test
+
+end EHP
+
+noncomputable section
+open Polynomial Complex Finset
+
+namespace EHP
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def evenSliceTail {K : Type*} [CommSemiring K] (m : ℕ) (B : ℕ → K) (H : K) : K :=
+  ∑ i ∈ range m, if Even (i+1) then B (i+1)*H^(i+1) else 0
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem even_average (m : ℕ) (a : ℕ → ℂ) (t : ℂ) :
+    ((∑ j ∈ range (m+1), a j*t^j)+(∑ j ∈ range (m+1), a j*(-t)^j))/2-a 0 =
+      ∑ j ∈ range m, if Even (j+1) then a (j+1)*t^(j+1) else 0 := by
+  have split : (∑ j ∈ range m, if Even (j+1) then a (j+1)*t^(j+1) else 0) =
+      ((∑ j ∈ range m, a (j+1)*t^(j+1))+(∑ j ∈ range m, a (j+1)*(-t)^(j+1)))/2 := by
+    rw [←sum_add_distrib,Finset.sum_div]
+    apply sum_congr rfl
+    intro j _
+    by_cases h : Even (j+1)
+    · rw [if_pos h,h.neg_pow]
+      ring
+    · rw [if_neg h,(Nat.not_even_iff_odd.mp h).neg_pow]
+      ring
+  rw [split,sum_range_succ',sum_range_succ' (f:=fun j => a j*(-t)^j)]
+  simp only [pow_zero,mul_one]
+  ring
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem realHasseSlice_constant_sum (p : ℂ[X]) (d m : ℕ) (hd : p.natDegree=m+d)
+    (u : ℂ) (h : ℝ) :
+    (realHasseSlice p d u h).coeff 0 =
+      (∑ j ∈ range (m+1), (rotatedHasseSlice p d u).coeff j*((h:ℂ)*I)^j).im := by
+  simpa only [Nat.add_zero,Nat.choose_zero_right,Nat.cast_one,one_mul] using
+    realHasseSlice_coeff_sum p d u h 0 m (by omega)
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem rotatedHasseSlice_constant_im (p : ℂ[X]) (d : ℕ) (u : ℂ) :
+    ((rotatedHasseSlice p d u).coeff 0).im = (p.coeff d*u^d).im/(p.natDegree.choose d:ℝ) := by
+  rw [rotatedHasseSlice_coeff,zero_add,Nat.choose_self,Nat.cast_one,one_div,mul_assoc,
+    ←Complex.ofReal_natCast,←Complex.ofReal_inv,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im]
+  ring
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem hasse_eval_tail_bound (P : ℂ[X]) (k j : ℕ) (hp : P.natDegree < k) (hj : j < k)
+    (H : ℝ) (w : ℂ) (hw : ‖w‖ ≤ H) (B : ℕ → ℝ)
+    (hB : ∀ t, j < t → t < k → ‖P.coeff t‖ ≤ B t) :
+    ‖(hasseDeriv j P).eval w-P.coeff j‖  ≤ 
+      ∑ l∈range (k-1-j), ((l+1+j).choose j:ℝ)*B (l+1+j)*H^(l+1) := by
+  let b := k-1-j
+  have hn : (hasseDeriv j P).natDegree  <  b+1 :=
+    (natDegree_hasseDeriv_le P j).trans_lt (by dsimp [b]; omega)
+  rw [Polynomial.eval_eq_sum_range' hn w,sum_range_succ']
+  simp only [hasseDeriv_coeff,zero_add,Nat.choose_self,Nat.cast_one,one_mul,pow_zero,
+    mul_one,add_sub_cancel_right]
+  apply (norm_sum_le _ _).trans
+  apply sum_le_sum
+  intro l hl
+  have ht := hB (l+1+j) (by omega) (by have := mem_range.mp hl; dsimp [b] at this; omega)
+  simp only [norm_mul,norm_pow,Complex.norm_natCast]
+  have hpos := (norm_nonneg _).trans ht
+  exact mul_le_mul (mul_le_mul_of_nonneg_left ht (Nat.cast_nonneg _))
+    (pow_le_pow_left₀ (norm_nonneg _) hw _) (pow_nonneg (norm_nonneg _) _) (by positivity)
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem hasse_constant_lower (p : ℂ[X]) (d m : ℕ) (hd : p.natDegree=m+d) (u : ℂ)
+    (h H : ℝ) (hh : |h| ≤ H) (B : ℕ → ℝ)
+    (hB : ∀ j, 0<j → j ≤ m → ‖(rotatedHasseSlice p d u).coeff j‖ ≤ B j) :
+    |(p.coeff d*u^d).im| / (p.natDegree.choose d:ℝ) -
+      (∑ j ∈ range m, B (j+1)*H^(j+1))  ≤  |(realHasseSlice p d u h).coeff 0| := by
+  let G := rotatedHasseSlice p d u
+  let t : ℂ := (h:ℂ)*I
+  have ht : ‖t‖ ≤ H := by simpa [t] using hh
+  have hbound := hasse_eval_tail_bound G (m+1) 0 (by
+    have e := natDegree_hasseDeriv_le (p.comp (C u*X)) d
+    apply lt_of_le_of_lt (natDegree_C_mul_le ..)
+    apply lt_of_le_of_lt e
+    have hrot : (p.comp (C u*X)).natDegree  ≤  p.natDegree := by
+      apply natDegree_le_iff_coeff_eq_zero.mpr
+      intro j hj
+      rw [comp_C_mul_X_coeff,coeff_eq_zero_of_natDegree_lt hj,zero_mul]
+    omega) (by omega) H t ht B (fun j hj hj' => hB j hj (by omega))
+  simp only [hasseDeriv_zero,LinearMap.id_apply,Nat.add_one_sub_one,Nat.sub_zero,
+    Nat.add_zero,Nat.choose_zero_right,Nat.cast_one,one_mul] at hbound
+  have hn := (abs_im_le_norm _).trans hbound
+  rw [Complex.sub_im] at hn
+  have hs : (realHasseSlice p d u h).coeff 0=(G.eval t).im := by
+    rw [realHasseSlice,imaginaryPart_coeff,taylor_coeff_zero]
+  have hg := rotatedHasseSlice_constant_im p d u
+  change (G.coeff 0).im=_ at hg
+  have hgabs := congrArg abs hg
+  rw [abs_div,abs_of_nonneg (Nat.cast_nonneg (p.natDegree.choose d) : (0:ℝ) ≤ p.natDegree.choose d)] at hgabs
+  rw [hs,←hgabs]
+  have hab := abs_sub_abs_le_abs_sub (G.coeff 0).im (G.eval t).im
+  rw [abs_sub_comm] at hab
+  linarith only [hab,hn]
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem hasse_opposite_constant_lower (p : ℂ[X]) (d m : ℕ) (hd : p.natDegree=m+d)
+    (u : ℂ) (h H : ℝ) (hh : |h| ≤ H) (B : ℕ → ℝ)
+    (hB : ∀ j, 0<j → j ≤ m → ‖(rotatedHasseSlice p d u).coeff j‖ ≤ B j) :
+    |(p.coeff d*u^d).im|/(p.natDegree.choose d:ℝ)-evenSliceTail m B H  ≤ 
+      max |(realHasseSlice p d u h).coeff 0| |(realHasseSlice p d u (-h)).coeff 0| := by
+  let G := rotatedHasseSlice p d u
+  let t : ℂ := (h:ℂ)*I
+  let A := ∑ j ∈ range (m+1), G.coeff j*t^j
+  let B' := ∑ j ∈ range (m+1), G.coeff j*(-t)^j
+  have ha : (realHasseSlice p d u h).coeff 0=A.im := realHasseSlice_constant_sum p d m hd u h
+  have hb : (realHasseSlice p d u (-h)).coeff 0=B'.im := by
+    simpa only [B',t,G,Complex.ofReal_neg,neg_mul] using realHasseSlice_constant_sum p d m hd u (-h)
+  have ht : ‖t‖ ≤ H := by simpa [t] using hh
+  have bound : ‖(A+B')/2-G.coeff 0‖  ≤  evenSliceTail m B H := by
+    rw [show (A+B')/2-G.coeff 0=_ from even_average m G.coeff t]
+    apply (norm_sum_le ..).trans
+    apply sum_le_sum
+    intro j hj
+    by_cases he : Even (j+1)
+    · simp only [if_pos he,norm_mul,norm_pow]
+      apply mul_le_mul (hB _ (by omega) (by have := mem_range.mp hj; omega))
+        (pow_le_pow_left₀ (norm_nonneg t) ht _)
+        (pow_nonneg (norm_nonneg _) _) ((norm_nonneg _).trans (hB _ (by omega) (by have := mem_range.mp hj; omega)))
+    · simp [he]
+  have hdiff := (abs_im_le_norm _).trans bound
+  rw [Complex.sub_im,Complex.div_ofNat_im,Complex.add_im] at hdiff
+  have hsum : |(A.im+B'.im)/2|  ≤  max |A.im| |B'.im| := by
+    rw [abs_div,abs_of_pos (by norm_num : (0:ℝ)<2)]
+    apply (div_le_iff₀ (by norm_num : (0:ℝ)<2)).mpr
+    linarith only [abs_add_le A.im B'.im,le_max_left |A.im| |B'.im|,le_max_right |A.im| |B'.im|]
+  have he := abs_sub_abs_le_abs_sub (G.coeff 0).im ((A.im+B'.im)/2)
+  rw [abs_sub_comm] at he
+  have hg := rotatedHasseSlice_constant_im p d u
+  change (G.coeff 0).im=_ at hg
+  have hgabs := congrArg abs hg
+  rw [abs_div,abs_of_nonneg (Nat.cast_nonneg (p.natDegree.choose d) : (0:ℝ) ≤ p.natDegree.choose d)] at hgabs
+  rw [ha,hb,←hgabs]
+  linarith only [hdiff,hsum,he]
+
+end EHP
+
+noncomputable section
+open Polynomial Complex Finset
+
+namespace EHP
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def hasseHeightCoefficient {K : Type*} [CommSemiring K] (m j : ℕ) (B : ℕ → K) (H : K) : K :=
+  ∑ l ∈ range (m-j+1), ((l+j).choose j:K)*B (l+j)*H^l
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem realHasseSlice_abs_coeff_le (p : ℂ[X]) {d m j : ℕ} (hd : p.natDegree=m+d)
+    (hj : 1 ≤ j) (hm : j ≤ m) (u : ℂ) {h H : ℝ} (hh : |h| ≤ H) (B : ℕ→ℝ)
+    (hB : ∀ k, 0<k → k ≤ m → ‖(rotatedHasseSlice p d u).coeff k‖ ≤ B k) :
+    |(realHasseSlice p d u h).coeff j|  ≤  hasseHeightCoefficient m j B H := by
+  rw [realHasseSlice_coeff_sum p d u h j (m-j) (by omega)]
+  refine (abs_im_le_norm _).trans ((norm_sum_le ..).trans (sum_le_sum ?_))
+  intro l hl
+  have hk : l+j ≤ m := by have := mem_range.mp hl; omega
+  simp only [norm_mul,norm_natCast,norm_pow,norm_I,mul_one,norm_real,Real.norm_eq_abs]
+  exact mul_le_mul (mul_le_mul_of_nonneg_left (hB _ (by omega) hk) (Nat.cast_nonneg _))
+    (pow_le_pow_left₀ (abs_nonneg h) hh l) (pow_nonneg (abs_nonneg _) _)
+    (mul_nonneg (Nat.cast_nonneg _) ((norm_nonneg _).trans (hB _ (by omega) hk)))
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def signedHasseStripTest {K : Type*} [Field K] [LinearOrder K] (m : ℕ)
+    (H X A D W Z : K) : Prop :=
+  let T := (m:K)*H^2*((m:K)-X^2)+A
+  0<X ∧ ((m:K)*((m:K)-1)*H^2+A<0 ∨ (0<D ∧
+    ((W^2/D+Z)^m<(m:K)^m*X^2*D^(m-2) ∨
+     T^m<(m:K)^m*X^(2*m-2)*D^2 ∨
+     (T/X^2)*(W^2+D*Z)<(m:K)^2*D^2)))
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem signedHasseStripTest_cast (m : ℕ) (H X A D W Z : ℚ)
+    (ht : signedHasseStripTest m H X A D W Z) :
+    signedHasseStripTest m (H:ℝ) X A D W Z := by
+  unfold signedHasseStripTest at ht ⊢
+  dsimp only at ht ⊢
+  exact_mod_cast ht
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem nonsplit_hasse_of_strip_test (p : ℂ[X]) (hp : p.Monic) {d m : ℕ} (hm : 2 ≤ m)
+    (hd : p.natDegree=m+d) (hc : IsCentered p) (u : ℂ) (hu : ‖u‖=1)
+    {h H X A D W Z : ℝ} (hh : |h| ≤ H) (hX : X ≤ |(u^(m+d)).im|)
+    (hA : -(2*(u^(m+d)).im*((rotatedHasseSlice p d u).coeff (m-2)).im)  ≤  A)
+    (hDq : D ≤ |(realHasseSlice p d u h).coeff 0|)
+    (hW : |(realHasseSlice p d u h).coeff 1| ≤ W)
+    (hZ : 2*|(realHasseSlice p d u h).coeff 2| ≤ Z)
+    (test : signedHasseStripTest m H X A D W Z) : ¬(realHasseSlice p d u h).Splits := by
+  let a := (u^(m+d)).im
+  let b := ((rotatedHasseSlice p d u).coeff (m-2)).im
+  let q := realHasseSlice p d u h
+  let T := (m:ℝ)*H^2*((m:ℝ)-X^2)+A
+  obtain ⟨hx,criteria⟩ := test
+  change (m:ℝ)*((m:ℝ)-1)*H^2+A<0 ∨ 0<D ∧
+    ((W^2/D+Z)^m<(m:ℝ)^m*X^2*D^(m-2) ∨ T^m<(m:ℝ)^m*X^(2*m-2)*D^2 ∨
+     T/X^2*(W^2+D*Z)<(m:ℝ)^2*D^2) at criteria
+  have hapos : 0 < |a| := hx.trans_le hX
+  have ha := abs_pos.mp hapos
+  have hh₂ : h^2 ≤ H^2 := by simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg h) hh 2
+  have hm₁ : (1:ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m by omega)
+  have hA' : -(2*a*b) ≤ A := hA
+  rcases criteria with center|⟨hD,tests⟩
+  · intro hs
+    have v := signed_centered_moment_nonneg_of_hasse_splits p hp hm hd hc u hu h ha hs
+    change 0 ≤ (m:ℝ)*((m:ℝ)-1)*h^2-2*a*b at v
+    have hh' := mul_le_mul_of_nonneg_left hh₂ (mul_nonneg (Nat.cast_nonneg m) (sub_nonneg.mpr hm₁))
+    linarith only [v,hA',hh',center]
+  have deg : q.natDegree=m := realHasseSlice_natDegree_of_im_ne_zero p hp hm hd hc u h ha
+  have top : q.leadingCoeff=a := (show q.leadingCoeff=q.coeff m by rw [leadingCoeff,deg]).trans
+    (realHasseSlice_top p hp hm hd hc u h).1
+  have xa : X^2 ≤ a^2 := by simpa only [sq_abs] using pow_le_pow_left₀ hx.le hX 2
+  have aunit : |a| ≤ 1 := (abs_im_le_norm _).trans (by rw [norm_pow,hu,one_pow])
+  have a₂ : a^2 ≤ 1 := by simpa only [sq_abs,one_pow] using pow_le_pow_left₀ (abs_nonneg a) aunit 2
+  have prod := mul_le_mul (mul_le_mul_of_nonneg_left hh₂ (Nat.cast_nonneg m))
+    (sub_le_sub_left xa (m:ℝ)) (sub_nonneg.mpr (a₂.trans hm₁))
+    (mul_nonneg (Nat.cast_nonneg _) (sq_nonneg H))
+  have hT : (m:ℝ)*h^2*((m:ℝ)-a^2)-2*a*b  ≤  T := by
+    dsimp only [T]; linarith only [prod,hA']
+  rcases tests with hr|hf|hM
+  · apply not_splits_of_reciprocal_product_test q (by omega) hx.le (top ▸ hX) hD hDq hW hZ
+    simpa only [deg] using hr
+  · exact nonsplit_hasse_of_signed_product p hp hm hd hc u hu h X D T hx hX hD hDq hT hf
+  · intro hs
+    let V := (q.coeff (m-1)/a)^2-2*q.coeff (m-2)/a
+    obtain ⟨r,_,_,_,hv,_⟩ := split_real_root_moments q hs (by omega) (abs_pos.mp (hD.trans_le hDq))
+    have vnonneg : 0 ≤ V := by
+      have hn : 0  ≤  (q.coeff (q.natDegree-1)/q.leadingCoeff)^2-
+          2*q.coeff (q.natDegree-2)/q.leadingCoeff := hv ▸ sum_nonneg (fun _ _ => sq_nonneg _)
+      simpa only [deg,top,V] using hn
+    have raw := realHasseSlice_moment p hp hm hd hc u hu h
+    have vT : a^2*V ≤ T := by
+      calc a^2*V=q.coeff (m-1)^2-2*a*q.coeff (m-2) := by dsimp only [V]; field_simp [ha]
+           _  ≤  T := raw.le.trans hT
+    have vbound : V ≤ T/X^2 := (le_div_iff₀ (sq_pos_of_pos hx)).mpr
+      ((mul_le_mul_of_nonneg_left xa vnonneg).trans ((mul_comm V (a^2)).le.trans vT))
+    apply not_splits_of_reciprocal_moment_test q (by omega) D W Z (T/X^2) hD hDq hW hZ
+      (vnonneg.trans vbound) _ _ hs
+    · simpa only [deg,top] using vbound
+    · simpa only [deg] using hM
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem signed_coefficient_envelope {x X X₁ b b₀ b₁ j j₀ B : ℝ}
+    (hB : 0 ≤ B) (hX : 0 ≤ X) (hx : X ≤ x) (hx₁ : x ≤ X₁)
+    (hb₀ : 0 ≤ b₀) (hb : b₀ ≤ b) (hb₁ : b ≤ b₁) (hj : j₀ ≤ j) :
+    -(2*B*b*x*j)  ≤  if 0 ≤ j₀ then -(2*B*b₀*X*j₀) else -(2*B*b₁*X₁*j₀) := by
+  have hb' : 0 ≤ b := hb₀.trans hb
+  have hx' : 0 ≤ x := hX.trans hx
+  have base := mul_le_mul_of_nonneg_left hj (mul_nonneg (mul_nonneg (by positivity) hb') hx')
+  split_ifs with hz
+  · have v : 2*B*b₀*X*j₀  ≤  2*B*b*x*j₀ := by gcongr
+    linarith only [base,v]
+  · have v := mul_le_mul_of_nonpos_right
+      (mul_le_mul (mul_le_mul_of_nonneg_left hb₁ (by positivity : 0 ≤ 2*B)) hx₁ hx'
+        (mul_nonneg (by positivity) (hb'.trans hb₁))) (le_of_not_ge hz)
+    linarith only [base,v]
+
+end EHP
+
+noncomputable section
+open Polynomial Complex Finset
+
+namespace EHP
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def hasseRatio (K : Type*) [DivisionSemiring K] (n d k : ℕ) : K :=
+  (k.choose d:K)/(n.choose d:K)
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def hasseCoeffBound {K : Type*} [DivisionSemiring K] (n d : ℕ) (cap : ℕ→K) (j : ℕ) : K :=
+  hasseRatio K n d (j+d) * cap (j+d)
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem rotatedHasseSlice_coeff_im (p : ℂ[X]) (d : ℕ) (u : ℂ) (j : ℕ) :
+    ((rotatedHasseSlice p d u).coeff j).im =
+      hasseRatio ℝ p.natDegree d (j+d)*(p.coeff (j+d)*u^(j+d)).im := by
+  rw [rotatedHasseSlice_coeff,mul_assoc]
+  have scalar : ((j+d).choose d:ℂ)/(p.natDegree.choose d:ℂ) =
+      (hasseRatio ℝ p.natDegree d (j+d):ℂ) := by simp [hasseRatio]
+  rw [scalar,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero]
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem rotatedHasseSlice_coeff_norm (p : ℂ[X]) (d : ℕ) (u : ℂ) (hu : ‖u‖=1) (j : ℕ) :
+    ‖(rotatedHasseSlice p d u).coeff j‖ =
+      hasseRatio ℝ p.natDegree d (j+d)*‖p.coeff (j+d)‖ := by
+  simp [rotatedHasseSlice_coeff,hasseRatio,norm_mul,norm_div,norm_pow,hu]
+
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def hasseStripConstant {K : Type*} [Field K] (m n d : ℕ) (B : ℕ→K) (H S : K) (pair : Bool) : K :=
+  S/(n.choose d:K) - if pair then evenSliceTail m B H else ∑ j ∈ range m, B (j+1)*H^(j+1)
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def hasseGridTest {K : Type*} [Field K] [LinearOrder K] (m d : ℕ) (cap : ℕ→K)
+    (H X S A : K) (pair : Bool) : Prop :=
+  let B := hasseCoeffBound (m+d) d cap
+  signedHasseStripTest m H X A (hasseStripConstant m (m+d) d B H S pair)
+    (hasseHeightCoefficient m 1 B H) (2*hasseHeightCoefficient m 2 B H)
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem hasseGridTest_cast (m d : ℕ) (cap : ℕ→ℚ) (H X S A : ℚ) (pair : Bool)
+    (ht : hasseGridTest m d cap H X S A pair) :
+    hasseGridTest m d (fun j => (cap j:ℝ)) (H:ℝ) X S A pair := by
+  let B := hasseCoeffBound (m+d) d cap
+  have hB : hasseCoeffBound (m+d) d (fun j => (cap j:ℝ)) = fun j => (B j:ℝ) := by
+    funext j
+    simp [B,hasseCoeffBound,hasseRatio]
+  have hcoef (j : ℕ) : hasseHeightCoefficient m j (fun k => (B k:ℝ)) (H:ℝ) =
+      (hasseHeightCoefficient m j B H:ℚ) := by
+    simp [hasseHeightCoefficient,Rat.cast_sum]
+  have hconst : hasseStripConstant m (m+d) d (fun k => (B k:ℝ)) H S pair =
+      (hasseStripConstant m (m+d) d B H S pair:ℚ) := by
+    cases pair <;> simp [hasseStripConstant,evenSliceTail,Rat.cast_sum,apply_ite]
+  unfold hasseGridTest
+  dsimp only
+  rw [hB,hcoef,hcoef,hconst]
+  have ht' := signedHasseStripTest_cast m _ _ _ _ _ _ ht
+  push_cast only [Rat.cast_mul,Rat.cast_ofNat] at ht'
+  exact ht'
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem nonsplit_hasse_of_grid_test (p : ℂ[X]) (hp : p.Monic) {d m : ℕ} (hm : 2 ≤ m)
+    (hd : p.natDegree=m+d) (hc : IsCentered p) (u : ℂ) (hu : ‖u‖=1) (cap : ℕ→ℝ)
+    (hcap : ∀ j, d<j → j ≤ m+d → ‖p.coeff j‖ ≤ cap j)
+    {h H X S A : ℝ} (hh : |h| ≤ H) (hX : X ≤ |(u^(m+d)).im|) (hS : S ≤ |(p.coeff d*u^d).im|)
+    (hA : -(2*(u^(m+d)).im*((rotatedHasseSlice p d u).coeff (m-2)).im) ≤ A)
+    (pair : Bool) (test : hasseGridTest m d cap H X S A pair) :
+    if pair then (¬(realHasseSlice p d u h).Splits ∨ ¬(realHasseSlice p d u (-h)).Splits)
+    else ¬(realHasseSlice p d u h).Splits := by
+  let B := hasseCoeffBound (m+d) d cap
+  have bounds (j : ℕ) (hj : 0<j) (hjm : j ≤ m) : ‖(rotatedHasseSlice p d u).coeff j‖ ≤ B j := by
+    rw [rotatedHasseSlice_coeff_norm p d u hu j,hd]
+    exact mul_le_mul_of_nonneg_left (hcap _ (by omega) (by omega)) (by unfold hasseRatio; positivity)
+  let D := hasseStripConstant m (m+d) d B H S pair
+  have bad (t : ℝ) (ht : |t| ≤ H) (hD : D ≤ |(realHasseSlice p d u t).coeff 0|) :
+      ¬(realHasseSlice p d u t).Splits :=
+    nonsplit_hasse_of_strip_test p hp hm hd hc u hu ht hX hA hD
+      (realHasseSlice_abs_coeff_le p hd (by decide : 1 ≤ 1) (by omega) u ht B bounds)
+      (mul_le_mul_of_nonneg_left (realHasseSlice_abs_coeff_le p hd (by decide : 1 ≤ 2) hm u ht B bounds)
+        (by norm_num : (0:ℝ) ≤ 2)) test
+  have hdiv := div_le_div_of_nonneg_right hS (Nat.cast_nonneg (p.natDegree.choose d) : (0:ℝ) ≤ _)
+  cases pair with
+  | false =>
+    simp only [Bool.false_eq_true,if_false]
+    apply bad h hh
+    have e := hasse_constant_lower p d m hd u h H hh B bounds
+    exact (sub_le_sub_right (hd ▸ hdiv) _).trans (hd ▸ e)
+  | true =>
+    simp only [if_true]
+    have e := hasse_opposite_constant_lower p d m hd u h H hh B bounds
+    have choice : D  ≤  max |(realHasseSlice p d u h).coeff 0| |(realHasseSlice p d u (-h)).coeff 0| :=
+      (sub_le_sub_right (hd ▸ hdiv) _).trans (hd ▸ e)
+    rcases le_max_iff.mp choice with yes|yes
+    · left; exact bad h hh yes
+    · right; exact bad (-h) (by simpa only [abs_neg] using hh) yes
+
+end EHP
+
+open Finset
+
+/-! Draft verifier for the outward-rounded midpoint screen. Not kernel checked. -/
+
+
+namespace EHP.Certificates
+
+/-- Closed real interval with integer endpoints. Products are exact at
+the four vertices, so no rounding convention is needed. -/
+structure IntSpan where
+  lo : ℤ
+  hi : ℤ
+  deriving Inhabited
+
+namespace IntSpan
+
+def Contains (I : IntSpan) (x : ℝ) : Prop := (I.lo:ℝ)  ≤  x ∧ x  ≤  (I.hi:ℝ)
+def point (a : ℤ) : IntSpan := ⟨a,a⟩
+def add (I J : IntSpan) : IntSpan := ⟨I.lo+J.lo,I.hi+J.hi⟩
+def sub (I J : IntSpan) : IntSpan := ⟨I.lo-J.hi,I.hi-J.lo⟩
+def neg (I : IntSpan) : IntSpan := ⟨-I.hi,-I.lo⟩
+def scale (n : ℕ) (I : IntSpan) : IntSpan := ⟨(n:ℤ)*I.lo,(n:ℤ)*I.hi⟩
+def mul (I J : IntSpan) : IntSpan :=
+  let a := I.lo*J.lo
+  let b := I.lo*J.hi
+  let c := I.hi*J.lo
+  let d := I.hi*J.hi
+  ⟨min (min a b) (min c d),max (max a b) (max c d)⟩
+def absLo (I : IntSpan) : ℤ := max 0 (max I.lo (-I.hi))
+def absHi (I : IntSpan) : ℤ := max (-I.lo) I.hi
+def square (I : IntSpan) : IntSpan := ⟨I.absLo^2,I.absHi^2⟩
+
+theorem point_mem (a : ℤ) : (point a).Contains (a:ℝ) := ⟨le_rfl,le_rfl⟩
+
+theorem add_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
+    (I.add J).Contains (x+y) := by
+  simpa only [Contains,add,Int.cast_add] using ⟨add_le_add hx.1 hy.1,add_le_add hx.2 hy.2⟩
+
+theorem sub_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
+    (I.sub J).Contains (x-y) := by
+  simpa only [Contains,sub,Int.cast_sub] using ⟨sub_le_sub hx.1 hy.2,sub_le_sub hx.2 hy.1⟩
+
+theorem neg_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
+    I.neg.Contains (-x) := by
+  simpa only [Contains,neg,Int.cast_neg] using ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩
+
+theorem scale_mem (n : ℕ) {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
+    (scale n I).Contains ((n:ℝ)*x) := by
+  simpa only [Contains,scale,Int.cast_mul,Int.cast_natCast] using
+    ⟨mul_le_mul_of_nonneg_left hx.1 (Nat.cast_nonneg n : (0:ℝ) ≤ n),
+     mul_le_mul_of_nonneg_left hx.2 (Nat.cast_nonneg n : (0:ℝ) ≤ n)⟩
+
+private theorem between_mul {u v t L U : ℝ} (k : ℝ) (hu : u ≤ t) (hv : t ≤ v)
+    (hl : L ≤ u*k ∧ L ≤ v*k) (hh : u*k ≤ U ∧ v*k ≤ U) : L ≤ t*k ∧ t*k ≤ U := by
+  by_cases h : 0 ≤ k
+  · exact ⟨hl.1.trans (mul_le_mul_of_nonneg_right hu h),
+      (mul_le_mul_of_nonneg_right hv h).trans hh.2⟩
+  · exact ⟨hl.2.trans (mul_le_mul_of_nonpos_right hv (le_of_not_ge h)),
+      (mul_le_mul_of_nonpos_right hu (le_of_not_ge h)).trans hh.1⟩
+
+theorem mul_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
+    (I.mul J).Contains (x*y) := by
+  let L := ((I.mul J).lo:ℝ)
+  let U := ((I.mul J).hi:ℝ)
+  have hcorn : (L ≤ (I.lo:ℝ)*J.lo ∧ L ≤ (I.lo:ℝ)*J.hi) ∧
+      (L ≤ (I.hi:ℝ)*J.lo ∧ L ≤ (I.hi:ℝ)*J.hi) ∧
+      ((I.lo:ℝ)*J.lo ≤ U ∧ (I.lo:ℝ)*J.hi ≤ U) ∧
+      ((I.hi:ℝ)*J.lo ≤ U ∧ (I.hi:ℝ)*J.hi ≤ U) := by
+    dsimp [L,U,mul]
+    push_cast
+    simp [min_le_iff,le_max_iff]
+  have l := between_mul (I.lo:ℝ) hy.1 hy.2 (by simpa only [mul_comm] using hcorn.1)
+    (by simpa only [mul_comm] using hcorn.2.2.1)
+  have r := between_mul (I.hi:ℝ) hy.1 hy.2 (by simpa only [mul_comm] using hcorn.2.1)
+    (by simpa only [mul_comm] using hcorn.2.2.2)
+  rw [mul_comm y] at l r
+  exact between_mul y hx.1 hx.2 ⟨l.1,r.1⟩ ⟨l.2,r.2⟩
+
+theorem square_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
+    I.square.Contains (x^2) := by
+  have hl : (I.absLo:ℝ) ≤ |x| := by
+    simp only [absLo,Int.cast_max,Int.cast_zero,Int.cast_neg,max_le_iff]
+    exact ⟨abs_nonneg _,hx.1.trans (le_abs_self _),(neg_le_neg hx.2).trans (neg_le_abs _)⟩
+  have hu : |x| ≤ (I.absHi:ℝ) := by
+    simp only [absHi,Int.cast_max,Int.cast_neg]
+    exact abs_le.mpr ⟨(neg_le_neg (le_max_left (-(I.lo:ℝ)) (I.hi:ℝ))).trans
+      (by simpa using hx.1),hx.2.trans (le_max_right _ _)⟩
+  have h₀ : (0:ℝ) ≤ (I.absLo:ℝ) := by exact_mod_cast (le_max_left 0 (max I.lo (-I.hi)))
+  constructor
+  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ h₀ hl 2)
+  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ (abs_nonneg x) hu 2)
+
+end IntSpan
+
+/-- Both coordinates have the same implicit scale, supplied by the caller. -/
+structure IntRectangle where
+  re : IntSpan
+  im : IntSpan
+  deriving Inhabited
+
+namespace IntRectangle
+
+def Contains (I : IntRectangle) (z : ℂ) : Prop := I.re.Contains z.re ∧ I.im.Contains z.im
+def realPoint (a : ℤ) : IntRectangle := ⟨.point a,.point 0⟩
+def add (I J : IntRectangle) : IntRectangle := ⟨I.re.add J.re,I.im.add J.im⟩
+def sub (I J : IntRectangle) : IntRectangle := ⟨I.re.sub J.re,I.im.sub J.im⟩
+def neg (I : IntRectangle) : IntRectangle := ⟨I.re.neg,I.im.neg⟩
+def scale (n : ℕ) (I : IntRectangle) : IntRectangle := ⟨.scale n I.re,.scale n I.im⟩
+def mul (I J : IntRectangle) : IntRectangle :=
+  ⟨(I.re.mul J.re).sub (I.im.mul J.im),(I.re.mul J.im).add (I.im.mul J.re)⟩
+def square (I : IntRectangle) : IntRectangle :=
+  ⟨I.re.square.sub I.im.square,.scale 2 (I.re.mul I.im)⟩
+def normSq (I : IntRectangle) : IntSpan := I.re.square.add I.im.square
+def det (I J : IntRectangle) : IntSpan := (I.re.mul J.im).sub (I.im.mul J.re)
+
+theorem realPoint_mem (a : ℤ) : (realPoint a).Contains (a:ℂ) := by
+  simpa only [Contains,realPoint,Complex.intCast_re,Complex.intCast_im,Int.cast_zero] using
+    And.intro (IntSpan.point_mem a) (IntSpan.point_mem 0)
+
+theorem add_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
+    (I.add J).Contains (z+w) := ⟨IntSpan.add_mem hz.1 hw.1,IntSpan.add_mem hz.2 hw.2⟩
+
+theorem sub_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
+    (I.sub J).Contains (z-w) := ⟨IntSpan.sub_mem hz.1 hw.1,IntSpan.sub_mem hz.2 hw.2⟩
+
+theorem neg_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
+    I.neg.Contains (-z) := ⟨IntSpan.neg_mem hz.1,IntSpan.neg_mem hz.2⟩
+
+theorem scale_mem (n : ℕ) {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
+    (scale n I).Contains ((n:ℂ)*z) := by
+  simpa only [Contains,scale,Complex.mul_re,Complex.mul_im,Complex.natCast_re,
+    Complex.natCast_im,zero_mul,sub_zero,zero_add,add_zero] using
+    And.intro (IntSpan.scale_mem n hz.1) (IntSpan.scale_mem n hz.2)
+
+theorem mul_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
+    (I.mul J).Contains (z*w) := by
+  simp only [Contains,mul,Complex.mul_re,Complex.mul_im]
+  exact ⟨IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.1) (IntSpan.mul_mem hz.2 hw.2),
+    IntSpan.add_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)⟩
+
+theorem square_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
+    I.square.Contains (z^2) := by
+  have hr := IntSpan.sub_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
+  have hi := IntSpan.scale_mem 2 (IntSpan.mul_mem hz.1 hz.2)
+  simp only [Contains,square,pow_two,Complex.mul_re,Complex.mul_im]
+  constructor
+  · simpa only [sq] using hr
+  · rw [show z.re*z.im+z.im*z.re=2*(z.re*z.im) by ring]
+    exact hi
+
+theorem normSq_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
+    I.normSq.Contains (‖z‖^2) := by
+  rw [Complex.sq_norm,Complex.normSq_apply,←sq,←sq]
+  exact IntSpan.add_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
+
+theorem det_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
+    (I.det J).Contains (z.re*w.im-z.im*w.re) :=
+  IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)
+
+end IntRectangle
+end EHP.Certificates
+
+
+noncomputable section
+
+open scoped BigOperators
+
+namespace EHP
+
+/-- Integer derivatives at zero, in the order `(sin, cos)`. -/
+def trigZeroCoeff : ℕ → ℤ × ℤ
+  | 0 => (0, 1)
+  | n + 1 => ((trigZeroCoeff n).2, -(trigZeroCoeff n).1)
+
+theorem trigZeroCoeff_spec (n : ℕ) :
+    iteratedDeriv n Real.sin 0 = ((trigZeroCoeff n).1 : ℝ) ∧
+    iteratedDeriv n Real.cos 0 = ((trigZeroCoeff n).2 : ℝ) := by
+  induction n with
+  | zero => simp [trigZeroCoeff]
+  | succ n ih =>
+    simp only [Real.iteratedDeriv_add_one_sin, Real.iteratedDeriv_add_one_cos,
+      Pi.neg_apply, trigZeroCoeff, Int.cast_neg]
+    exact ⟨ih.2, congrArg Neg.neg ih.1⟩
+
+def sinTaylor (n : ℕ) (x : ℝ) : ℝ :=
+  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).1 : ℝ) * x ^ k / (k.factorial : ℝ)
+
+def cosTaylor (n : ℕ) (x : ℝ) : ℝ :=
+  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).2 : ℝ) * x ^ k / (k.factorial : ℝ)
+
+/-- A Taylor bound with the factorial of the first omitted degree. -/
+theorem taylor_at_zero_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
+    (hf : ContDiff ℝ ⊤ f) (hb : ∀ y, |iteratedDeriv (n + 1) f y|  ≤  1) :
+    |f x - ∑ k ∈ Finset.range (n + 1),
+      iteratedDeriv k f 0 * x ^ k / (k.factorial : ℝ)|  ≤ 
+        |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
+  by_cases hx : x = 0
+  · subst x
+    have hz : (∑ k ∈ Finset.range (n + 1),
+        iteratedDeriv k f 0 * (0 : ℝ) ^ k / (k.factorial : ℝ)) = f 0 := by
+      rw [Finset.sum_eq_single 0]
+      · simp
+      · intro k hk hk0
+        simp [zero_pow hk0]
+      · simp
+    rw [hz]
+    simp
+  have hneq : (0 : ℝ)  ≠  x := Ne.symm hx
+  have hT := taylor_mean_remainder_lagrange_iteratedDeriv (n := n) hneq
+    ((hf.of_le (by simp)).contDiffOn)
+  obtain ⟨y, _, hy⟩ := hT
+  have hpoly : taylorWithinEval f n (Set.uIcc 0 x) 0 x =
+      ∑ k ∈ Finset.range (n + 1),
+        iteratedDeriv k f 0 * x ^ k / (k.factorial : ℝ) := by
+    rw [taylor_within_apply]
+    apply Finset.sum_congr rfl
+    intro k hk
+    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_uIcc hneq)
+      ((hf.of_le (by simp)).contDiffAt) (Set.left_mem_uIcc)]
+    simp only [sub_zero, smul_eq_mul]
+    ring
+  rw [hpoly, sub_zero] at hy
+  rw [hy, abs_div, abs_mul, abs_pow,
+    abs_of_nonneg (Nat.cast_nonneg (n + 1).factorial : (0 : ℝ)  ≤  _)]
+  exact div_le_div_of_nonneg_right (mul_le_of_le_one_left (by positivity) (hb y))
+    (Nat.cast_nonneg _)
+
+theorem sinTaylor_error (n : ℕ) (x : ℝ) :
+    |Real.sin x - sinTaylor n x|  ≤  |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
+  simpa only [sinTaylor, (trigZeroCoeff_spec _).1] using
+    taylor_at_zero_bound Real.sin n x Real.contDiff_sin
+      (Real.abs_iteratedDeriv_sin_le_one (n + 1))
+
+theorem cosTaylor_error (n : ℕ) (x : ℝ) :
+    |Real.cos x - cosTaylor n x|  ≤  |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
+  simpa only [cosTaylor, (trigZeroCoeff_spec _).2] using
+    taylor_at_zero_bound Real.cos n x Real.contDiff_cos
+      (Real.abs_iteratedDeriv_cos_le_one (n + 1))
+
+/-- Rational data enclose a sine value once the polynomial and remainder
+bounds have been checked. -/
+theorem sin_mem_of_taylor (n : ℕ) (x a b e : ℝ)
+    (ha : a + e  ≤  sinTaylor n x) (hb : sinTaylor n x  ≤  b - e)
+    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
+    Real.sin x ∈ Set.Icc a b := by
+  have H := abs_le.mp ((sinTaylor_error n x).trans he)
+  constructor <;> linarith
+
+theorem cos_mem_of_taylor (n : ℕ) (x a b e : ℝ)
+    (ha : a + e  ≤  cosTaylor n x) (hb : cosTaylor n x  ≤  b - e)
+    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
+    Real.cos x ∈ Set.Icc a b := by
+  have H := abs_le.mp ((cosTaylor_error n x).trans he)
+  constructor <;> linarith
+
+/-- Evaluation at a rational center also encloses a nearby irrational
+argument. The displacement is controlled by the exact Lipschitz constant. -/
+theorem sin_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
+    (ha : a + e + δ  ≤  sinTaylor n y) (hb : sinTaylor n y  ≤  b - e - δ)
+    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
+    (hδ : |x - y|  ≤  δ) : Real.sin x ∈ Set.Icc a b := by
+  have happrox := abs_le.mp ((sinTaylor_error n y).trans he)
+  have hnear := abs_le.mp ((Real.abs_sin_sub_sin_le x y).trans hδ)
+  constructor <;> linarith
+
+theorem cos_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
+    (ha : a + e + δ  ≤  cosTaylor n y) (hb : cosTaylor n y  ≤  b - e - δ)
+    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
+    (hδ : |x - y|  ≤  δ) : Real.cos x ∈ Set.Icc a b := by
+  have happrox := abs_le.mp ((cosTaylor_error n y).trans he)
+  have hnear := abs_le.mp ((Real.abs_cos_sub_cos_le x y).trans hδ)
+  constructor <;> linarith
+
+end EHP
+
+
+namespace EHP.Certificates.QuinticSineGrid
+
+noncomputable def angle (k : ℕ) : ℝ := k*Real.pi/512
+
+/-- Numerator of the degree-eleven Taylor polynomial of sine at 355k/57856,
+with common denominator 11! · 57856¹¹. -/
+def numerator (k : ℕ) : ℤ :=
+  let x : ℤ := 355*k
+  let d : ℤ := 57856
+  x*(39916800*d^10 - 6652800*x^2*d^8 + 332640*x^4*d^6 -
+      7920*x^6*d^4 + 110*x^8*d^2 - x^10)
+
+def denominator : ℤ := 39916800*57856^11
+
+def quarterCheck (a : ℕ → ℤ) (k : ℕ) : Bool :=
+  decide (|denominator * a k - 65536*numerator k|  ≤  denominator)
+
+private theorem taylor_numerator (k : ℕ) :
+    (denominator:ℝ) * EHP.sinTaylor 12 (355*(k:ℝ)/57856) = (numerator k:ℝ) := by
+  simp only [numerator,denominator,Int.cast_mul,Int.cast_add,Int.cast_sub,Int.cast_natCast,Int.cast_pow]
+  norm_num [EHP.sinTaylor, Finset.sum_range_succ,EHP.trigZeroCoeff,Nat.factorial]
+  ring
+
+private theorem quarter_correct (a : ℕ → ℤ) (k : ℕ) (hk : k ≤ 256) (hc : quarterCheck a k=true) :
+    |65536 * Real.sin (angle k) - (a k:ℝ)|  ≤  2 := by
+  let x := 355*(k:ℝ)/57856
+  have hk₀ : (0:ℝ)  ≤  k := Nat.cast_nonneg k
+  have hk₁ : (k:ℝ)  ≤  256 := by exact_mod_cast hk
+  have hdist : |angle k - x|  ≤  1/1000000 := by
+    have hπ : |Real.pi-355/113|  ≤  1/1000000 := by
+      rw [abs_le]; constructor <;> linarith only [Real.pi_gt_d6,Real.pi_lt_d6]
+    have hform : angle k - x = ((k:ℝ)/512) * (Real.pi-355/113) := by dsimp [angle,x]; ring
+    rw [hform,abs_mul,abs_of_nonneg (by positivity : 0 ≤ (k:ℝ)/512)]
+    calc
+      _  ≤  (k:ℝ)/512*(1/1000000) := mul_le_mul_of_nonneg_left hπ (by positivity)
+      _  ≤  _ := by linarith only [hk₁]
+  have hnear := (Real.abs_sin_sub_sin_le (angle k) x).trans hdist
+  have hx : |x|  ≤  2 := by
+    rw [abs_of_nonneg (by dsimp [x]; positivity)]
+    dsimp [x]; linarith only [hk₁]
+  have hT := EHP.sinTaylor_error 12 x
+  have htail : |Real.sin x-EHP.sinTaylor 12 x|  ≤  (1/100000:ℝ) := by
+    refine hT.trans ?_
+    have hb := pow_le_pow_left₀ (abs_nonneg x) hx 13
+    norm_num [Nat.factorial] at hb ⊢
+    linarith only [hb]
+  have hnum : |denominator*a k - 65536*numerator k|  ≤  denominator := of_decide_eq_true hc
+  have hr : |(denominator:ℝ)*(a k:ℝ)-65536*(numerator k:ℝ)|  ≤  (denominator:ℝ) := by
+    exact_mod_cast hnum
+  rw [←taylor_numerator k] at hr
+  change |(denominator:ℝ)*(a k:ℝ)-65536*((denominator:ℝ)*EHP.sinTaylor 12 x)|  ≤  _ at hr
+  have hpos : 0 < (denominator:ℝ) := by norm_num [denominator]
+  have hfactor : (denominator:ℝ)*(a k:ℝ)-65536*((denominator:ℝ)*EHP.sinTaylor 12 x) =
+      (denominator:ℝ)*((a k:ℝ)-65536*EHP.sinTaylor 12 x) := by ring
+  rw [hfactor,abs_mul,abs_of_pos hpos] at hr
+  have herr : |(a k:ℝ)-65536*EHP.sinTaylor 12 x|  ≤  1 :=
+    le_of_mul_le_mul_left (by simpa only [mul_one] using hr :
+      (denominator:ℝ) * |(a k:ℝ)-65536*EHP.sinTaylor 12 x|  ≤  (denominator:ℝ)*1) hpos
+  rcases abs_le.mp hnear with ⟨ha,hb⟩
+  rcases abs_le.mp htail with ⟨hc,hd⟩
+  rcases abs_le.mp herr with ⟨he,hf⟩
+  rw [abs_le]
+  constructor <;> linarith only [ha,hb,hc,hd,he,hf]
+
+def sample (a : ℕ → ℤ) (k : ℕ) : ℤ :=
+  let r := k % 1024
+  if r ≤ 256 then a r else if r ≤ 512 then a (512-r)
+  else if r ≤ 768 then -a (r-512) else -a (1024-r)
+
+private theorem sin_mod_angle (k : ℕ) :
+    Real.sin (angle k)=Real.sin (angle (k%1024)) := by
+  have hk : (k : ℝ)=(k%1024 : ℕ)+1024*(k/1024 : ℕ) := by
+    exact_mod_cast (Nat.mod_add_div k 1024).symm
+  have he : angle k=angle (k%1024)+((k/1024:ℕ):ℝ)*(2*Real.pi) := by
+    unfold angle
+    conv_lhs => rw [hk]
+    ring
+  rw [he,Real.sin_add_nat_mul_two_pi]
+
+theorem sample_correct (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
+    |65536*Real.sin (angle k)-(sample a k:ℝ)|  ≤  2 := by
+  have hQ (j : ℕ) (hj : j ≤ 256) := quarter_correct a j hj
+    (List.all_eq_true.mp hv j (List.mem_range.mpr (by omega)))
+  let r := k%1024
+  have hr : r<1024 := Nat.mod_lt k (by decide)
+  rw [sin_mod_angle]
+  change |65536*Real.sin (angle r)-((if r ≤ 256 then a r else if r ≤ 512 then a (512-r)
+    else if r ≤ 768 then -a (r-512) else -a (1024-r):ℤ):ℝ)| ≤ 2
+  split_ifs with h₁ h₂ h₃
+  · exact hQ r h₁
+  · have H := hQ (512-r) (by omega)
+    have he : angle (512-r)=Real.pi-angle r := by
+      unfold angle; rw [Nat.cast_sub h₂]; norm_num; ring
+    simpa only [he,Real.sin_pi_sub] using H
+  · have hn : 512 ≤ r := by omega
+    have H := hQ (r-512) (by omega)
+    have he : angle r=angle (r-512)+Real.pi := by
+      unfold angle; rw [Nat.cast_sub hn]; norm_num; ring
+    rw [he,Real.sin_add_pi,Int.cast_neg,show
+      65536*(-Real.sin (angle (r-512)))- -(a (r-512):ℝ) =
+      -(65536*Real.sin (angle (r-512))-(a (r-512):ℝ)) by ring,abs_neg]
+    exact H
+  · have hn : r ≤ 1024 := hr.le
+    have H := hQ (1024-r) (by omega)
+    have he : angle r=2*Real.pi-angle (1024-r) := by
+      unfold angle; rw [Nat.cast_sub hn]; norm_num; ring
+    rw [he,Real.sin_two_pi_sub,Int.cast_neg,show
+      65536*(-Real.sin (angle (1024-r)))- -(a (1024-r):ℝ) =
+      -(65536*Real.sin (angle (1024-r))-(a (1024-r):ℝ)) by ring,abs_neg]
+    exact H
+
+def span (a : ℕ → ℤ) (k : ℕ) : IntSpan := ⟨sample a k - 2,sample a k + 2⟩
+
+theorem sin_mem (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
+    (span a k).Contains (65536*Real.sin (angle k)) := by
+  have hh := abs_le.mp (sample_correct a hv k)
+  simp only [IntSpan.Contains,span,Int.cast_add,Int.cast_sub,Int.cast_ofNat]
+  constructor <;> linarith only [hh.1,hh.2]
+
+theorem cos_mem (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
+    (span a (k+256)).Contains (65536*Real.cos (angle k)) := by
+  have h := sin_mem a hv (k+256)
+  rw [show angle (k+256)=angle k+Real.pi/2 by unfold angle; push_cast; ring,Real.sin_add_pi_div_two] at h
+  exact h
+
+end EHP.Certificates.QuinticSineGrid
+
+namespace EHP.Certificates.QuinticPaired
+
+def packedQuarter : ℕ → ℕ
+  | 0 => 0xbc3857d828cc12d508a203ec81c420c8f057f025b00fb40648025b00c9003240000
+  | 1 => 0x18330bb6c5aa02bc4151b8a2a84e3a25901201089cc41ca1f560ee3870dc354e1917
+  | 2 => 0x246711d348b9444472161904f87f723e331e568ec98733e38171b470d41466f631f1
+  | 3 => 0x304197c38bb305c222d55164c4af70563e2a6194d1ca394504d27679354097a04a50
+  | 4 => 0x3ba51d794e900731938d89c124ddbe6d7436041aa6cd25a67bd332699370c6d461f7
+  | 5 => 0x467522e69149088f543d0a192d09e8839c41212039cff167e2e3e681edc0f41e78ad
+  | 6 => 0x5097a7fd93d789d7f4e2126c093384987f4b9e257d929609368490f2434d1f0e8e39
+  | 7 => 0x59f3acb216350b08557b0ab8ed5a28abeb55602a65150cca7365302a9349473aa267
+  | 8 => 0x6271b0f8985bcc1d860682ff1d7d78bdae5e502ee3d74f8b9685c292dce96c40b504
+  | 9 => 0x69fd34c61a466d14d683233de99d1acd9f665732eed958ec9d1646c31f798dc4c5e4
+  | 10 => 0x708338119bf06debe6efb374b5b8c2db946d62367c9b23cd8486bb835a55ab72d4db
+  | 11 => 0x75f43ad2dd556ea0974b2ba2fdd02ce76b735f3983dcabce4aa71fa38cf1c504e1c5
+  | 12 => 0x7a423d02de722f314794a3c84de31ef10978403bfd5ded0eed877233b6c9da38ec83
+  | 13 => 0x7d62be9cdf43cf9c77cb73e449f168f8537bf8bde2dee48f6ba7b26bd779eadaf4fa
+  | 14 => 0x7f4dbf9c1fc86fe137ef03f6adfae8fd3a7e7f3f2fdf8fcfc3b7dfabeeb1f6c2fb14
+  | 15 => 0x7fff3ffedffe8ffec7ff0bff4dff86ffb17fce3fe11fed4ff4e7f97bfc39fdd4fec4
+  | 16 => 0xffff
+  | _ => 0
+
+def quarter (k : ℕ) : ℤ :=
+  (((packedQuarter (k/16)) >>> (17*(k%16))) % 131072 : ℕ)
+
+set_option maxRecDepth 2000 in
+set_option maxHeartbeats 2000000 in
+theorem quarter_valid : (List.range 257).all (QuinticSineGrid.quarterCheck quarter) = true := by
+  decide +kernel
+
+end EHP.Certificates.QuinticPaired
+
+
+namespace EHP
+open Polynomial Complex
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem coefficient_phase_projection (z : ℂ) (k : ℕ) (θ φ : ℝ)
+    (hz : z=(‖z‖:ℂ)*exp ((φ:ℂ)*I)) :
+    (z*exp ((θ:ℂ)*I)^k).im=‖z‖*Real.sin ((k:ℝ)*θ+φ) := by
+  rw [source_rotation_pow]
+  conv_lhs => rw [hz,mul_assoc,←Complex.exp_add,←add_mul,
+    ←Complex.ofReal_add,add_comm φ]
+  simp only [Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero,
+    Complex.exp_ofReal_mul_I_im]
+
+
+end EHP
+
+namespace EHP.Certificates
+namespace FineStrip
+
+/- Index of the sine sample nearest the midpoint. Soundness only uses
+the distances to that sample at the two ends of the angular interval. -/
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def center (N l w : ℕ) := ((2*l+w)*512+N)/(2*N)
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def gap (a b : ℕ) := (a-b)+(b-a)
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def reach (N l w k : ℕ) := max (gap (512*l) (N*k)) (gap (512*(l+w)) (N*k))
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def padding (N e : ℕ) := 3 + 2816*e/(7*N)
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def sinBox (N l w : ℕ) : IntSpan :=
+  let k := center N l w
+  let p : ℤ := padding N (reach N l w k)
+  let v := QuinticSineGrid.sample QuinticPaired.quarter k
+  ⟨max (-65536) (v-p), min 65536 (v+p)⟩
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem cast_gap (a b : ℕ) : |(a:ℝ)-(b:ℝ)|=(gap a b:ℝ) := by
+  rcases le_total b a with h|h
+  · simp [gap,Nat.sub_eq_zero_of_le h,Nat.cast_sub h,
+      abs_of_nonneg (sub_nonneg.mpr (show (b:ℝ) ≤ a by exact_mod_cast h))]
+  · rw [abs_sub_comm]
+    simp [gap,Nat.sub_eq_zero_of_le h,Nat.cast_sub h,
+      abs_of_nonneg (sub_nonneg.mpr (show (a:ℝ) ≤ b by exact_mod_cast h))]
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem endpoint_distance (N j k : ℕ) (hN : 0 < N) :
+    |(j:ℝ)*(Real.pi/N)-QuinticSineGrid.angle k| =
+      (gap (512*j) (N*k):ℝ)*(Real.pi/(512*(N:ℝ))) := by
+  rw [←cast_gap,←abs_of_nonneg (by positivity : 0 ≤ Real.pi/(512*(N:ℝ))),←abs_mul]
+  congr 1
+  unfold QuinticSineGrid.angle
+  push_cast
+  field_simp
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem pad_ge (N e : ℕ) (hN : 0 < N) :
+    2+65536*((e:ℝ)*(Real.pi/(512*(N:ℝ))))  ≤  (padding N e:ℝ) := by
+  have hd : 0 < 7*N := by omega
+  have hmod := Nat.mod_lt (2816*e) hd
+  have heq := Nat.mod_add_div (2816*e) (7*N)
+  have hint : 2816*e ≤ (7*N)*(2816*e/(7*N)+1) := by
+    rw [Nat.mul_add,Nat.mul_one]
+    omega
+  have hrat : (2816:ℝ)*e  ≤  (7*(N:ℝ))*((2816*e/(7*N):ℕ)+1) := by exact_mod_cast hint
+  have hπ : Real.pi  ≤  22/7 := by linarith only [Real.pi_lt_d4]
+  have hN' : 0 < (N:ℝ) := by exact_mod_cast hN
+  have hh := mul_le_mul_of_nonneg_left hπ (Nat.cast_nonneg e : 0 ≤ (e:ℝ))
+  simp only [padding,Nat.cast_add,Nat.cast_ofNat]
+  field_simp [hN'.ne']
+  nlinarith only [hrat,hh]
+
+/- A rational enclosure for sine on the entire closed cell in units of π/N. -/
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem sinBox_mem (N l w : ℕ) (hN : 0 < N) (t : ℝ)
+    (hl : (l:ℝ)*(Real.pi/N) ≤ t) (hu : t ≤ ((l+w:ℕ):ℝ)*(Real.pi/N)) :
+    (sinBox N l w).Contains (65536*Real.sin t) := by
+  let k := center N l w
+  let e := reach N l w k
+  let d := (e:ℝ)*(Real.pi/(512*(N:ℝ)))
+  have dist (j : ℕ) (le : gap (512*j) (N*k) ≤ e) :
+      |(j:ℝ)*(Real.pi/N)-QuinticSineGrid.angle k| ≤ d := by
+    rw [endpoint_distance N j k hN]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast le) (by positivity)
+  have L := (abs_le.mp (dist l (le_max_left ..))).1
+  have U := (abs_le.mp (dist (l+w) (le_max_right ..))).2
+  have hd : |t-QuinticSineGrid.angle k| ≤ d := abs_le.mpr ⟨by linarith only [hl,L],by linarith only [hu,U]⟩
+  have hsin := (Real.abs_sin_sub_sin_le t (QuinticSineGrid.angle k)).trans hd
+  have old := QuinticSineGrid.sample_correct _ QuinticPaired.quarter_valid k
+  have near := abs_le.mp hsin
+  have sample := abs_le.mp old
+  have pad : 2+65536*d ≤ (padding N e:ℝ) := pad_ge N e hN
+  have lower := Real.neg_one_le_sin t
+  have upper := Real.sin_le_one t
+  change ((max (-65536) (QuinticSineGrid.sample QuinticPaired.quarter k-(padding N e:ℤ)):ℤ):ℝ) ≤ _ ∧
+    _ ≤ ((min 65536 (QuinticSineGrid.sample QuinticPaired.quarter k+(padding N e:ℤ)):ℤ):ℝ)
+  push_cast
+  constructor
+  · apply max_le <;> linarith only [near.1,sample.1,pad,lower]
+  · apply le_min <;> linarith only [near.2,sample.2,pad,upper]
+
+end FineStrip
+end EHP.Certificates
+
+
+namespace EHP.Certificates.FineStrip
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def magBin (Q : ℕ) (s : IntSpan) : ℕ := s.absLo.toNat*Q/65536
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def productBin (Q : ℕ) (s t : IntSpan) : ℤ := ((s.mul t).lo*(Q:ℤ))/4294967296
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem magBin_le (Q : ℕ) (hQ : 0 < Q) (s : IntSpan) (x : ℝ)
+    (hx : s.Contains (65536*x)) :
+    (magBin Q s:ℝ)/Q  ≤  |x| := by
+  have hn : 0 ≤ s.absLo := le_max_left ..
+  have habs : (s.absLo:ℝ)  ≤  |65536*x| := by
+    simp only [IntSpan.absLo,Int.cast_max,Int.cast_zero,Int.cast_neg,max_le_iff]
+    exact ⟨abs_nonneg _,hx.1.trans (le_abs_self _),(neg_le_neg hx.2).trans (neg_le_abs _)⟩
+  rw [abs_mul,abs_of_nonneg (by norm_num : (0:ℝ) ≤ 65536)] at habs
+  have hin : magBin Q s * 65536  ≤  s.absLo.toNat*Q := Nat.div_mul_le_self _ _
+  have hr : (magBin Q s:ℝ)*65536  ≤  ((s.absLo.toNat:ℕ):ℝ)*Q := by exact_mod_cast hin
+  rw [show ((s.absLo.toNat:ℕ):ℝ)=(s.absLo:ℝ) by exact_mod_cast Int.toNat_of_nonneg hn] at hr
+  apply (div_le_iff₀ (show 0 < (Q:ℝ) by exact_mod_cast hQ)).mpr
+  linarith only [hr,mul_le_mul_of_nonneg_right habs (Nat.cast_nonneg Q : 0 ≤ (Q:ℝ))]
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem productBin_le (Q : ℕ) (hQ : 0 < Q) (s t : IntSpan) (x y : ℝ)
+    (hx : s.Contains (65536*x)) (hy : t.Contains (65536*y)) :
+    (productBin Q s t:ℝ)/Q  ≤  x*y := by
+  have hm := (IntSpan.mul_mem hx hy).1
+  have hi : productBin Q s t*4294967296  ≤  (s.mul t).lo*(Q:ℤ) := by
+    unfold productBin
+    omega
+  have hr : (productBin Q s t:ℝ)*4294967296  ≤  ((s.mul t).lo:ℝ)*(Q:ℝ) := by exact_mod_cast hi
+  apply (div_le_iff₀ (show 0 < (Q:ℝ) by exact_mod_cast hQ)).mpr
+  linarith only [hr,mul_le_mul_of_nonneg_right hm (Nat.cast_nonneg Q : 0 ≤ (Q:ℝ))]
+
+structure Grid where
+  count : ℕ
+  xDen : ℕ
+  yDen : ℕ
+  prodDen : ℕ
+  heightDen : ℕ
+
+/- Endpoints of both closed phase intervals in units of π/count. -/
+structure Phase where
+  topStart : ℕ
+  topWidth : ℕ
+  lowStart : ℕ
+  lowWidth : ℕ
+
+structure Bin where
+  x : ℕ
+  y : ℕ
+  prod : ℤ
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def Grid.bin (g : Grid) (n d : ℕ) (b : Phase) (i : ℕ) : Bin :=
+  let X := sinBox g.count (n*i) n
+  let Y := sinBox g.count (d*i+b.lowStart) (d+b.lowWidth)
+  let T := sinBox g.count ((n-2)*i+b.topStart) (n-2+b.topWidth)
+  ⟨magBin g.xDen X,magBin g.yDen Y,productBin g.prodDen X T⟩
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def correction {K : Type*} [Field K] [LinearOrder K] (b lo hi A : K) : K :=
+  -(2*b*((if 0 ≤ A then lo else hi)*A))
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem correction_bound (b lo v hi A actual : ℝ) (hb : 0 ≤ b) (hlo : 0 ≤ lo)
+    (hlo' : lo ≤ v) (hv : v ≤ hi) (ha : A ≤ actual) :
+    -(2*b*(v*actual)) ≤ correction b lo hi A := by
+  have pos := hlo.trans hlo'
+  have hvA := mul_le_mul_of_nonneg_left ha pos
+  unfold correction
+  split_ifs with hA
+  · exact neg_le_neg (mul_le_mul_of_nonneg_left
+      ((mul_le_mul_of_nonneg_right hlo' hA).trans hvA) (by positivity))
+  · exact neg_le_neg (mul_le_mul_of_nonneg_left
+      ((mul_le_mul_of_nonpos_right hv (le_of_not_ge hA)).trans hvA) (by positivity))
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def Grid.test (g : Grid) (m d : ℕ) (caps : ℕ→ℚ) (lower top : ℚ) (s : Bin)
+    (h : ℕ) (pair : Bool) : Prop :=
+  let B := hasseRatio ℚ (m+d) d (m+d-2)
+  hasseGridTest m d caps ((h:ℚ)/g.heightDen) ((s.x:ℚ)/g.xDen)
+    (lower*((s.y:ℚ)/g.yDen)) (correction B top (caps (m+d-2)) ((s.prod:ℚ)/g.prodDen)) pair
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+instance (g : Grid) (m d : ℕ) (caps : ℕ→ℚ) (lower top : ℚ) (s : Bin)
+    (h : ℕ) (pair : Bool) : Decidable (g.test m d caps lower top s h pair) := by
+  unfold Grid.test hasseGridTest signedHasseStripTest
+  infer_instance
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def Grid.valid (g : Grid) (m d : ℕ) (caps : ℕ→ℚ) (lower top : ℚ) (s : Bin)
+    (h : ℕ×ℕ) : Prop :=
+  h.1 ≤ h.2 ∧ (0 < h.1 → g.test m d caps lower top s h.1 false) ∧
+    (0 < h.2 → g.test m d caps lower top s h.2 true)
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+instance (g : Grid) (m d : ℕ) (caps : ℕ→ℚ) (lower top : ℚ) (s : Bin)
+    (h : ℕ×ℕ) : Decidable (g.valid m d caps lower top s h) := by
+  unfold Grid.valid
+  infer_instance
+
+end EHP.Certificates.FineStrip
+
+
+noncomputable section
+open Polynomial Complex Set Finset
+open EHP.Certificates EHP.Certificates.FineStrip
+
+namespace EHP.Certificates.FineStrip
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def Phase.Contains (b : Phase) (step φ γ : ℝ) : Prop :=
+  φ∈Icc ((b.topStart:ℝ)*step) ((b.topStart+b.topWidth:ℕ)*step) ∧
+  γ∈Icc ((b.lowStart:ℝ)*step) ((b.lowStart+b.lowWidth:ℕ)*step)
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+def Grid.mass (g : Grid) (n d : ℕ) (height : Bin → ℕ×ℕ) (b : Phase) : ℕ :=
+  ∑ i ∈ range g.count, let h := height (g.bin n d b i); h.1+h.2
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+private theorem phase_bounds (k i l w : ℕ) (a θ φ : ℝ)
+    (hθ : θ∈Icc ((i:ℝ)*a) ((i+1:ℕ)*a))
+    (hφ : φ∈Icc ((l:ℝ)*a) ((l+w:ℕ)*a)) :
+    (k:ℝ)*θ+φ∈Icc ((k*i+l:ℕ)*a) ((k*i+l+(k+w):ℕ)*a) := by
+  have hl := add_le_add (mul_le_mul_of_nonneg_left hθ.1 (Nat.cast_nonneg k)) hφ.1
+  have hr := add_le_add (mul_le_mul_of_nonneg_left hθ.2 (Nat.cast_nonneg k)) hφ.2
+  constructor
+  · convert hl using 1 <;> push_cast <;> ring
+  · convert hr using 1 <;> push_cast <;> ring
+
+set_option maxHeartbeats 12000000 in
+set_option maxRecDepth 24000 in
+theorem Grid.slice_of_test (g : Grid) (gN : 0 < g.count) (gx : 0 < g.xDen)
+    (gy : 0 < g.yDen) (ga : 0 < g.prodDen) (p : ℂ[X]) (hp : p.Monic) (m d : ℕ)
+    (hm : 3 ≤ m) (hd : p.natDegree=m+d) (hc : IsCentered p) (caps : ℕ→ℚ)
+    (v top : ℚ) (htop₀ : 0 ≤ top)
+    (hcap : ∀j,d < j → j ≤ m+d → ‖p.coeff j‖ ≤ (caps j:ℝ))
+    (hlin : (v:ℝ) ≤ ‖p.coeff d‖) (htop : (top:ℝ) ≤ ‖p.coeff (m+d-2)‖)
+    (φ γ θ : ℝ) (phase : p.coeff (m+d-2)=(‖p.coeff (m+d-2)‖:ℂ)*exp ((φ:ℂ)*I))
+    (low : ∀ t : ℝ, |(p.coeff d*exp ((t:ℂ)*I)).im|=‖p.coeff d‖*|Real.sin (t+γ)|)
+    (b : Phase) (phasebox : b.Contains (Real.pi/g.count) φ γ) (i : ℕ)
+    (hθ : θ∈Icc ((i:ℝ)*(Real.pi/g.count)) ((i+1:ℕ)*(Real.pi/g.count)))
+    (t : ℕ) (pa : Bool) (test : g.test m d caps v top (g.bin (m+d) d b i) t pa)
+    (h : ℝ) (hh : |h| ≤ (t:ℝ)/g.heightDen) :
+    if pa then (¬(realHasseSlice p d (exp ((θ:ℂ)*I)) h).Splits ∨
+      ¬(realHasseSlice p d (exp ((θ:ℂ)*I)) (-h)).Splits)
+    else ¬(realHasseSlice p d (exp ((θ:ℂ)*I)) h).Splits := by
+  let n := m+d
+  let u := exp ((θ:ℂ)*I)
+  let s := g.bin n d b i
+  let B := hasseRatio ℚ n d (n-2)
+  let magX : ℚ := s.x/g.xDen
+  let Y : ℚ := s.y/g.yDen
+  let A : ℚ := s.prod/g.prodDen
+  have bnd (k start width : ℕ) (β : ℝ)
+      (hm' : β∈Icc ((start:ℝ)*(Real.pi/g.count)) ((start+width:ℕ)*(Real.pi/g.count))) :=
+    phase_bounds k i start width _ θ β hθ hm'
+  have θ₀ := bnd n 0 0 0 (by simp)
+  simp only [add_zero] at θ₀
+  have tX := sinBox_mem g.count (n*i) n gN _ θ₀.1 θ₀.2
+  have tl := bnd d _ _ γ phasebox.2
+  have tY := sinBox_mem g.count _ _ gN _ tl.1 tl.2
+  have tt := bnd (n-2) _ _ φ phasebox.1
+  have tT := sinBox_mem g.count _ _ gN _ tt.1 tt.2
+  have castX : (magX:ℝ)=(s.x:ℝ)/g.xDen := by simp [magX]
+  have castY : (Y:ℝ)=(s.y:ℝ)/g.yDen := by simp [Y]
+  have castA : (A:ℝ)=(s.prod:ℝ)/g.prodDen := by simp [A]
+  have lead : (u^n).im=Real.sin ((n:ℝ)*θ) := by
+    rw [show u^n=_ from source_rotation_pow θ n,exp_ofReal_mul_I_im]
+  have hx : (magX:ℝ) ≤ |(u^n).im| := by rw [lead,castX]; exact magBin_le _ gx _ _ tX
+  have hy : (Y:ℝ) ≤ |Real.sin ((d:ℝ)*θ+γ)| := by rw [castY]; exact magBin_le _ gy _ _ tY
+  have hY : 0 ≤ (Y:ℝ) := by rw [castY]; positivity
+  have hS : ((v*Y:ℚ):ℝ) ≤ |(p.coeff d*u^d).im| := by
+    rw [show u^d=_ from source_rotation_pow θ d,low,Rat.cast_mul]
+    exact mul_le_mul hlin hy hY (norm_nonneg _)
+  have prod : (A:ℝ) ≤ Real.sin ((n:ℝ)*θ)*Real.sin ((n-2:ℕ)*θ+φ) := by
+    rw [castA]; exact productBin_le _ ga _ _ _ _ tX tT
+  have hB : (B:ℝ)=hasseRatio ℝ n d (n-2) := by simp [B,hasseRatio]
+  have subcoeff : ((rotatedHasseSlice p d u).coeff (m-2)).im=
+      (B:ℝ)*(‖p.coeff (n-2)‖*Real.sin ((n-2:ℕ)*θ+φ)) := by
+    rw [rotatedHasseSlice_coeff_im,show m-2+d=n-2 by dsimp only [n]; omega,hd,hB,
+      show (p.coeff (n-2)*u^(n-2)).im = _ from coefficient_phase_projection _ (n-2) θ φ phase]
+  have hcorr : -(2*(u^n).im*((rotatedHasseSlice p d u).coeff (m-2)).im)  ≤ 
+      ((correction B top (caps (n-2)) A:ℚ):ℝ) := by
+    have cast : ((correction B top (caps (n-2)) A:ℚ):ℝ)=
+        correction (B:ℝ) (top:ℝ) (caps (n-2):ℝ) (A:ℝ) := by
+      unfold correction
+      split_ifs <;> push_cast at * <;> first | rfl | norm_cast at *
+    rw [cast,lead,subcoeff]
+    convert correction_bound (B:ℝ) (top:ℝ) ‖p.coeff (n-2)‖ _ (A:ℝ) _
+      (by rw [hB]; unfold hasseRatio; positivity) (by exact_mod_cast htop₀) htop
+      (hcap _ (by dsimp [n]; omega) (by dsimp [n]; omega)) prod using 1 <;> ring
+  have ok := hasseGridTest_cast m d caps ((t:ℚ)/g.heightDen) magX (v*Y)
+    (correction B top (caps (n-2)) A) pa test
+  rw [Rat.cast_div,Rat.cast_natCast,Rat.cast_natCast] at ok
+  exact nonsplit_hasse_of_grid_test p hp (by omega) hd hc u (norm_exp_ofReal_mul_I _) _ hcap hh hx hS hcorr pa ok
+
+end EHP.Certificates.FineStrip
+
+
+namespace EHP.Certificates.FineStrip
+open Polynomial Complex Set Finset
+noncomputable section
+
+def localCheck (g : Grid) (m : ℕ) (caps : ℕ → ℚ) (v top : ℚ) (b : Phase)
+    (heights : ℕ → ℕ × ℕ) (i : ℕ) : Prop :=
+  g.valid m 1 caps v top (g.bin (m+1) 1 b i) (heights i)
+
+instance (g : Grid) (m : ℕ) (caps : ℕ → ℚ) (v top : ℚ) (b : Phase)
+    (heights : ℕ → ℕ × ℕ) (i : ℕ) : Decidable (localCheck g m caps v top b heights i) := by
+  unfold localCheck
+  infer_instance
+
+theorem localWitness (g : Grid) (gN : 0 < g.count) (gx : 0 < g.xDen)
+    (gy : 0 < g.yDen) (ga : 0 < g.prodDen) (gh : 0 < g.heightDen)
+    (m : ℕ) (hm : 3 ≤ m) (caps : ℕ → ℚ) (v top : ℚ) (htop : 0 ≤ top)
+    (b : Phase) (heights : ℕ → ℕ × ℕ) (units : ℕ)
+    (checked : ∀ i < g.count, localCheck g m caps v top b heights i)
+    (mass : units ≤ ∑ i ∈ range g.count, ((heights i).1+(heights i).2))
+    (p : ℂ[X]) (hp : p.Monic) (hd : p.natDegree=m+1) (hc : IsCentered p)
+    (hcap : ∀ j, 1 < j → j ≤ m+1 → ‖p.coeff j‖ ≤ (caps j:ℝ))
+    (hlin : (v:ℝ) ≤ ‖p.coeff 1‖) (hsmall : (top:ℝ) ≤ ‖p.coeff (m+1-2)‖)
+    (φ γ : ℝ) (phase : p.coeff (m+1-2)=(‖p.coeff (m+1-2)‖:ℂ)*exp ((φ:ℂ)*I))
+    (low : ∀ t : ℝ, |(p.coeff 1*exp ((t:ℂ)*I)).im|=‖p.coeff 1‖*|Real.sin (t+γ)|)
+    (hb : b.Contains (Real.pi/g.count) φ γ) :
+    ∃ A C : ℕ → ℝ,
+      (∀ i < g.count, 0 ≤ A i ∧ A i ≤ C i) ∧
+      (let bad := fun θ h : ℝ => ¬(realHasseSlice p 1 (exp ((θ:ℂ)*I)) h).Splits
+       ∀ i < g.count, ∀ θ ∈ Icc ((i:ℝ)*(Real.pi/g.count)) ((i+1:ℕ)*(Real.pi/g.count)),
+         (∀ h ∈ Ioc 0 (A i), bad θ h ∧ bad θ (-h)) ∧
+         (∀ h ∈ Ioc (A i) (C i), bad θ h ∨ bad θ (-h))) ∧
+      (Real.pi/g.count)*((units:ℝ)/g.heightDen) ≤
+        (Real.pi/g.count)*∑ i ∈ range g.count,(A i+C i) := by
+  let A (i : ℕ) := ((heights i).1:ℝ)/g.heightDen
+  let C (i : ℕ) := ((heights i).2:ℝ)/g.heightDen
+  have pos (i : ℕ) (hi : i < g.count) : 0 ≤ A i ∧ A i ≤ C i := by
+    have h : (heights i).1 ≤ (heights i).2 := (checked i hi).1
+    exact ⟨by dsimp [A]; positivity,div_le_div_of_nonneg_right (by exact_mod_cast h) (Nat.cast_nonneg _)⟩
+  refine ⟨A,C,pos,?_,?_⟩
+  · dsimp only
+    intro i hi θ hθ
+    have useTest (t : ℕ) (pair : Bool)
+        (ht : g.test m 1 caps v top (g.bin (m+1) 1 b i) t pair)
+        (h : ℝ) (hh : |h| ≤ (t:ℝ)/g.heightDen) :=
+      g.slice_of_test gN gx gy ga p hp m 1 hm hd hc caps v top htop hcap hlin hsmall
+        φ γ θ phase low b hb i hθ t pair ht h hh
+    constructor
+    · intro h hh
+      have ht : 0 < (heights i).1 := by
+        by_contra! hz
+        have he : A i=0 := by simp [A,Nat.eq_zero_of_le_zero hz]
+        exact (not_lt_of_ge hh.2) (he ▸ hh.1)
+      have y : |h| ≤ A i := by rw [abs_of_pos hh.1]; exact hh.2
+      exact ⟨useTest _ false ((checked i hi).2.1 ht) h y,
+        useTest _ false ((checked i hi).2.1 ht) (-h) (by simpa only [abs_neg] using y)⟩
+    · intro h hh
+      have hpos : 0 < h := (pos i hi).1.trans_lt hh.1
+      have ht : 0 < (heights i).2 := by
+        by_contra! hz
+        have he : C i=0 := by simp [C,Nat.eq_zero_of_le_zero hz]
+        exact (not_lt_of_ge hh.2) (he ▸ hpos)
+      have y : |h| ≤ C i := by rw [abs_of_pos hpos]; exact hh.2
+      exact useTest _ true ((checked i hi).2.2 ht) h y
+  · have sum : (units:ℝ) ≤ ∑ i ∈ range g.count,(((heights i).1:ℝ)+(heights i).2) := by exact_mod_cast mass
+    have h := div_le_div_of_nonneg_right sum (Nat.cast_nonneg g.heightDen : (0:ℝ) ≤ g.heightDen)
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    simpa [A,C,←add_div,sum_div] using h
+end
+end EHP.Certificates.FineStrip
+
+namespace EHP.Certificates.FineStrip
+open Polynomial Complex Set Finset
+noncomputable section
+def localGrid : Grid := ⟨768,32,32,32,1024⟩
+def localCaps : ℕ → ℚ
+| 2 => 786/1000
+  | 3 => 600/1000
+  | 4 => 750/1000
+  | 6 => 1000/1000
+  | _ => 0
+
+set_option maxRecDepth 60000 in
+def packedRows : ℕ → Array ℕ
+  | 0 => #[0x3f1f00,0x401f00,0x110011401f01,0x1e001e401f02,0x2a0029401f03,0x350034401f04,0x480045411f05,0x51004e411f06,0x60005b421f07,0x680063421f08,0x71006a421f09,0x7d0075431f0a,0x85007c431f0b,0x910086441f0c,0x9c008f451f0d,0xa40095451f0e,0xaf009e461f0f,0xba00a6471f10,0xc100ac471f11,0xc400ae481f11,0xcb00b3481f12,0xce00b5491f12,0xd800bc4a1f13,0xdf00c14a1f14,0xe200c34b1f14,0xe900c74b1f15,0xeb00c94c1f15,0xf300cd4c1f16,0xfc00d34d1f17,0xff00d54e1f17,0x10600d84e1f18,0x10800da4f1f18,0x11200df501f19,0x11400e0511f19,0x11b00e3511f1a,0x11d00e4521f1a,0x12600e8531f1b,0x12f00ec541f1c,0x13100ed551f1c,0x13900ef551f1d,0x13a00f0561f1d,0x13c00f1571f1d,0x14400f3571f1e,0x14500f4581f1e,0x14300f0581e1e,0x14500f0591e1e,0x14d00f2591e1f,0x14e00f25a1e1f,0x15000f35b1e1f,0x15200f45c1e1f,0x14c00f35d1e1e,0x14a00f35c1e1e,0x14300f15c1e1d,0x14100f15b1e1d,0x13a00ef5b1e1c,0x13800eb5b1d1c,0x13000e95a1d1b,0x12900e75a1d1a,0x12700e6591d1a,0x12000e4591d19,0x11e00e3581d19,0x11500e0571d18,0x10c00dc561d17,0x10300d8551d16]
+  | 1 => #[0xfd00d5551d15,0xfb00d3541d15,0xf400d0541d14,0xf200ce531d14,0xe900c9521d13,0xe200c5521d12,0xe000c3511d12,0xd700be501d11,0xcd00b74f1d10,0xc400b14e1d0f,0xc000ad4d1c0f,0xba00a84d1c0e,0xb000a14c1c0d,0xa6009a4b1c0c,0x9d00924a1c0b,0x920089491c0a,0x8f0086481c0a,0x880080481c09,0x7d0077471c08,0x72006d461c07,0x6b0068461c06,0x660063451c06,0x5a0057441c05,0x4d004b431c04,0x460044431c03,0x3e003c421c03,0x2c002b411c02,0x240024411b01,0x401b00,0x3f1b00,0x3e1b00,0x3e1b01,0x3d1b02,0x3c1b03,0x3b1b04,0x3b1b05,0x3a1b06,0x391b07,0x391b08,0x1b0015391a09,0x23001c381a0a,0x2b0023371a0b,0x3e0034371a0c,0x4e0042371a0d,0x540046361a0e,0x610051361a0f,0x6d005b361a10,0x780065361a11,0x83006d361a12,0x87006e351913,0x95007a361914,0x9f0080361915,0xa90087361916,0xb2008d361917,0xbb0093361918,0xc7009b371919,0xc50098371819,0xd1009f38181a,0xda00a338181b,0xdd00a639181b,0xe500aa39181c,0xe800ac3a181c,0xf000af3a181d,0xf300b13b181d]
+  | 2 => #[0xfb00b23c171e,0xfe00b43d171e,0x10000b53e171e,0x10800b83e171f,0x10b00b93f171f,0x10d00bb40171f,0x10f00bc41171f,0x11100bd42171f,0x10f00b842161f,0x11100b943161f,0x11300ba44161f,0x11500bb45161f,0x11700bc46161f,0x10f00ba46161e,0x11100bb47161e,0x11000b748151e,0x10b00b749151d,0x10d00b74a151d,0x10700b64a151c,0x10900b74b151c,0xff00b14b141b,0xf900af4b141a,0xf400af4c1419,0xee00ae4c1418,0xe700ad4c1417,0xdf00a64c1316,0xd900a54c1315,0xd200a34c1314,0xcc00a14c1313,0xc6009f4c1312,0xc3009d4b1312,0xbd009b4b1311,0xb500954b1210,0xac00904a120f,0xa6008e4a120e,0x9d008849120d,0x97008549120c,0x8d007e48120b,0x87007a48120a,0x83007547110a,0x7d0071471109,0x720069461108,0x6c0065461107,0x61005c451106,0x560052441105,0x490046431104,0x430042431103,0x3b0039421003,0x350034421002,0x240024411001,0x401000,0x3f1000,0x3e1000,0x3d1001,0x3c1002,0x3c0f03,0x3b0f03,0x3a0f04,0x390f05,0x390f06,0x380f06,0x370f07,0x360f08,0x350f09]
+  | 3 => #[0x350e0a,0x340e0a,0x330e0b,0x320e0c,0x310e0d,0x300e0e,0x300e0f,0x2f0e0f,0x2e0d10,0x2e0d11,0x2d0d11,0x2c0d12,0x2b0d13,0x2b0d14,0x2a0d14,0x290d15,0x290c15,0x280c16,0x23000b280c17,0x270c17,0x2f0012270c18,0x1e0008260c18,0x390017260c19,0x2c000f250c19,0x1a0005250b19,0x29000c240b1a,0x400019240b1b,0x48001d230b1c,0x3b0014230a1c,0x4d001e230a1d,0x5b0026230a1e,0x50001e23091e,0x5d002523091f,0x64002924091f,0x6a002c25091f,0x5f002425081f,0x65002726081f,0x6b002b27081f,0x71002e28081f,0x5b002128071e,0x62002429071e,0x6800282a071e,0x6400272b071d,0x5e00212c061d,0x5b00212d061c,0x6200242e061c,0x5f00242f061b,0x5c002430061a,0x57001e31051a,0x4e001b310519,0x55001e320519,0x53001f330518,0x5a0022340518,0x52001f340517,0x4d0019350417,0x440016350416,0x440017360415,0x4c001b370415,0x440018370414,0x4c001c380414,0x440019380413,0x44001b390412,0x3a00133a0311,0x3c00153b0310]
+  | 4 => #[0x3400123b030f,0x3e00183c030f,0x3600153c030e,0x2e00123c030d,0x3200153d030c,0x27000c3d020c,0x1e00093d020b,0x26000e3e020a,0x1d000b3e0209,0x2700113f0208,0x20000f3f0207,0x900013f0106,0x3f0105,0x3f0104,0x3f0103,0x15000b400103,0xf000a400102,0x80007400101,0x400000,0x3f0000,0x3f0001,0x3f0002,0x3f0003,0x3e0003,0x3e0004,0x3e0005,0x3e0006,0x3d0006,0x3d0007,0x3c0008,0x3c0009,0x3c000a,0x3b000a,0x3b000b,0x3a000c,0x39000d,0x39000e,0x38010f,0x370110,0x370111,0x360111,0x350112,0x340113,0x330214,0x320215,0x310215,0x310216,0x300217,0x2f0318,0x2e0318,0x2e0319,0x2d0319,0x2c0319,0x2c031a,0x2b031a,0x2b031b,0x2a041b,0x29041c,0x28041c,0x28041d,0x27041d,0x26041d,0x25041e,0x25051e]
+  | 5 => #[0x24051e,0x23051f,0x18000222061f,0x21061f,0x29000821071f,0x16000220071f,0x20071e,0x17000320081e,0x2a000921081e,0x21081d,0x1e000522081d,0x22081c,0x18000322091c,0x2b000b23091c,0x23091b,0x24091a,0x250919,0x260919,0x260a18,0x270a18,0x270a17,0x280a17,0x280a16,0x290a15,0x2a0a14,0x2b0a14,0x2b0b13,0x2c0b12,0x2d0b11,0x2e0b11,0x2f0b10,0x2f0b0f,0x300c0f,0x310c0e,0x310c0d,0x320c0c,0x330c0c,0x340c0b,0x350c0a,0x360d09,0x370d08,0x380d07,0x380d06,0x390d06,0x3a0d05,0x3b0d04,0x3b0d03,0x3c0d03,0x3d0e02,0x3d0e01,0x3e0e00,0x3f0e00,0x400e00,0x240024410e01,0x290028410e02,0x3a0038420e03,0x3a0039420f03,0x480045430f04,0x4e004a430f05,0x5b0055440f06,0x66005e450f07,0x6c0062450f08,0x720066450f09,0x7d006e460f0a]
+  | 6 => #[0x7e007046100a,0x84007346100b,0x8e007a47100c,0x94007d47100d,0x9a008047100e,0xa3008548100f,0xa90088481010,0xb1008e481111,0xb80090481112,0xbe0092481113,0xc40094481114,0xca0096481115,0xd3009c481216,0xd9009e481217,0xd7009c471217,0xde009e471218,0xe4009f471219,0xe2009e461219,0xe8009f46121a,0xe900a445131a,0xf000a545131b,0xf400a644131c,0xf900a643131d,0xf700a542131d,0xff00ab41141e,0xfd00aa40141e,0xfa00a83f141e,0x10200aa3f141f,0xff00a93e141f,0xfc00a73d141f,0xfa00a63c141f,0xfd00ab3c151f,0xfa00a93b151f,0xf700a83a151f,0xf500a639151f,0xf200a438151f,0xf200a737161f,0xea00a437161e,0xe700a236161e,0xe400a035161e,0xdc009c35161d,0xd8009a34161d,0xd5009833161d,0xcd009333161c,0xcf009733171c,0xc3009032171b,0xba008b32171a,0xb00085321719,0xad0082311719,0xa3007c311718,0x990075311717,0x910071311816,0x860069311815,0x7b0060311814,0x800065321814,0x74005d321813,0x680053321812,0x5b0048321811,0x540043331810,0x45003633180f,0x47003933190f,0x40003334190e,0x2b002034190d,0x20001735190c]
+  | 7 => #[0x13000b36190b,0x36190a,0x371909,0x381908,0x381907,0x391906,0x391a06,0x3a1a05,0x3b1a04,0x3b1a03,0x3c1a03,0x3d1a02,0x3d1a01,0x3e1a00,0x3f1a00,0x401a00,0x240024411a01,0x360036421a02,0x3d003c421a03,0x450044431a03,0x530051441b04,0x5f005c451b05,0x660062451b06,0x6b0067461b06,0x760071471b07,0x81007b481b08,0x870080481b09,0x920088491b0a,0x95008c4a1b0a,0x9f00944b1b0b,0xa600984b1b0c,0xa9009b4c1b0c,0xb200a34d1b0d,0xb900a74d1b0e,0xc200ae4e1b0f,0xc600b24f1c0f,0xcc00b64f1c10,0xd500bc501c11,0xd800be511c11,0xdf00c1511c12,0xe100c3521c12,0xea00c9531c13,0xf000cc531c14,0xf300ce541c14,0xf900d1541c15,0xfb00d2551c15,0x10200d5551c16,0x10b00d9561c17,0x11400dc571c18,0x11a00de571c19,0x11c00df581c19,0x12500e5581d1a,0x12e00e8591d1b,0x13500e9591d1c,0x13700ea5a1d1c,0x13e00eb5a1d1d,0x14500ed5a1d1e,0x14c00ee5a1d1f,0x14a00ed591d1f,0x14b00f1581e1f,0x14900f0571e1f,0x14700ef561e1f,0x14600ef551e1f,0x13e00ed551e1e]
+  | 8 => #[0x13c00ec541e1e,0x13b00eb531e1e,0x13100e8521e1d,0x13000e7511e1d,0x12600e4501e1c,0x12400e34f1e1c,0x11b00df4e1e1b,0x11100da4d1e1a,0x10800d64c1e19,0x10600d44b1e19,0xfc00cf4a1e18,0xf400cc491f17,0xea00c6481f16,0xe000bf471f15,0xd600b8461f14,0xcb00b1451f13,0xc300ac451f12,0xc100a9441f12,0xb900a4441f11,0xae009b431f10,0xa60095431f0f,0xa20092421f0f,0x9a008c421f0e,0x920085421f0d,0x86007b411f0c,0x7d0074411f0b,0x75006d411f0a,0x700068401f0a,0x670060401f09,0x5d0058401f08,0x540050401f07,0x4a0047401f06,0x41003e3f1f06,0x3500323f1f05,0x2700263f1f04,0x1600153f1f03,0x3f1f02,0x3f1f01,0x13700eb551e1d,0x13900ec561e1d,0x13a00ed571e1d,0x14200ef571e1e,0x14100ed5c1d1d,0x13f00ec5b1d1d,0xc300af4e1c0f,0x5a0057441b05,0x4c004a431b04,0x450044431b03,0x3d003c421b03,0x2c002b411b02,0x3b1a05,0x3a1a06,0x391a07,0x391a08,0x5f004f36190f,0x6b0059361910,0x760062361911,0x81006b361912,0xb0008a361817,0xb9008f361818,0xe200a639171c,0xe500a83a171c,0xed00ab3a171d,0xf000ad3b171d]
+  | 9 => #[0x10800b43f161f,0x10a00b640161f,0x10d00b741161f,0x11200b545151f,0x11400b646151f,0x10c00b546151e,0x10e00b647151e,0x10900b149141d,0x10b00b24a141d,0x10400b14a141c,0x10600b24b141c,0xf200aa4c1319,0xec00a94c1318,0xe500a84c1317,0xd0009f4c1214,0xca009d4c1213,0xc4009b4c1212,0xc2009a4b1212,0xbb00984b1211,0xa5008b4a110e,0x9c008649110d,0x96008349110c,0x8c007c48110b,0x87007948110a,0x6c0064461007,0x61005b451006,0x550051441005,0x490046431004,0x430041431003,0x400f00,0x3f0f00,0x3e0f00,0x3d0f01,0x3c0f02,0x390e05,0x390e06,0x380e06,0x370e07,0x360e08,0x350e09,0x320d0c,0x310d0d,0x300d0e,0x300d0f,0x2f0d0f,0x2c0c12,0x2b0c13,0x2b0c14,0x2a0c14,0xa0001280b17,0x270b17,0x1f0008270b18,0x260b18,0x2c000f260b19,0x100002240a1a,0x320010240a1b,0x40001523091d,0x51001c23081f,0x58002024081f,0x59001e26071f,0x5f002227071f,0x66002528071f,0x54001b29061e,0x5b001f2a061e]
+  | 10 => #[0x58001e2b061d,0x4d00172d051c,0x55001b2e051c,0x52001b2f051b,0x50001b30051a,0x3e0011310419,0x470015320419,0x460015330418,0x4e0019340418,0x450016340417,0x3e0011370315,0x35000e370314,0x3f0013380314,0x360010380313,0x380011390312,0x2d000b3b0210,0x2400083b020f,0x32000e3c020f,0x2a000b3c020e,0x2000083c020d,0x3d010b,0x1600043e010a,0x800003e0109,0x1d00083f0108,0x1500063f0107,0x3f0005,0x3f0004,0x400003,0x400002,0x400001,0x3b010a,0x3b010b,0x3a010c,0x39010d,0x39010e,0x370210,0x370211,0x360211,0x350212,0x340213,0x330314,0x320315,0x310315,0x310316,0x300317,0x1400022e0419,0x2d0419,0x2c0419,0x2c041a,0x2b041a,0x2b041b,0x9000028051c,0x29000728051d,0x17000227051d,0x26051d,0x30000a25061e,0x21000524061e,0x2a000723061f,0x36000d22071f,0x34000d20081f,0x3e001321091e,0x27000921091d,0x35000f22091d,0x230008230a1b]
+  | 11 => #[0x250a19,0x190005260a19,0x280b16,0x290b15,0x2a0b14,0x2b0b14,0x2d0c11,0x2e0c11,0x2f0c10,0x2f0c0f,0x330d0c,0x340d0b,0x350d0a,0x3a0e05,0x3b0e04,0x3b0e03,0x3c0e03,0x240024410f01,0x2a0029410f02,0x5b0056441006,0x67005f451007,0x6d0064451008,0x730068451009,0x8f007c47110c,0x95008047110d,0x9b008347110e,0xa5008948110f,0xab008b481110,0xb90094481212,0xc00096481213,0xc60098481214,0xcd009a481215,0xe000a3471318,0xe700a4471319,0xe400a3461319,0xeb00a546131a,0xf700ab44141c,0xfc00ab43141d,0xfa00aa42141d,0x10500af3f151f,0x10200ae3e151f,0x10000ac3d151f,0xfb00ad3a161f,0xf800ab39161f,0xf500a938161f,0xdf00a135171d,0xdb009e34171d,0xd8009c33171d,0xaf0085311819,0xa5007f311818,0x9b0078311817,0x6b0056321912,0x5d004b321911,0x570046331910,0x361a0a,0x371a09,0x381a08,0x381a07,0x360036421b02,0xa000954b1c0b,0xaa009d4c1c0c,0xb300a44d1c0d,0x11c00e2571d19,0x11300dd4d1f1a]
+  | 12 => #[0x10900d84c1f19,0x10700d74b1f19,0xfe00d24a1f18,0x11b00e1521e1a,0x12400e5531e1b,0x12e00e8541e1c,0x12f00e9551e1c,0x14f00ef5c1d1f,0x14a00ee5d1d1e,0x14800ee5c1d1e,0xe800c7521c13,0x8e0085481b0a,0x7d0076471b08,0x72006d461b07,0x3e1a01,0x28002037190b,0x3c003237190c,0x4c004037190d,0x52004436190e,0x84006b351813,0x930077361814,0x9d007e361815,0xa60084361816,0xc30094371719,0xcf009b38171a,0xd700a038171b,0xda00a239171b,0xf800ad3c161e,0xfb00af3d161e,0xfe00b13e161e,0x10500b33e161f,0x10c00b342151f,0x10e00b443151f,0x11000b544151f,0x10900b046141e,0x10b00b047141e,0x10d00b148141e,0x10300ac4b131c,0xfd00ab4b131b,0xf600aa4b131a,0xe300a24c1217,0xdd00a14c1216,0xd700a04c1215,0xc000964b1112,0xba00944b1111,0xb400924b1110,0xab008d4a110f,0x95008049100c,0x8b007a48100b,0x86007748100a,0x82007347100a,0x7c0070471009,0x720068461008,0x550051440f05,0x430041430f03,0x350034420f02,0x3c0e02,0x3a0e04,0x370d07,0x360d08,0x350d09,0x340d0a,0x330d0b,0x300c0e]
+  | 13 => #[0x2e0c10,0x1e000624091b,0x42001423081e,0x4a001624071f,0x52001a25071f,0x49001526061f,0x51001827061f,0x58001c28061f,0x4d001728061e,0x4c00152a051e,0x4800142b051d,0x5000182c051d,0x4400112e041c,0x4200112f041b,0x40001130041a,0x48001431041a,0x33000b330318,0x3d000f340318,0x33000b340317,0x3d000f350317,0x33000c350316,0x34000d360315,0x2c0008380214,0x210005380213,0x250007390212,0x2900093a0211,0x3b010f,0x1a00033c010f,0xd00013c010e,0x3c010d,0x1100023d010c,0x3e000a,0x3e0009,0x3f0008,0x3f0007,0x3f0006,0x3e0106,0x3d0106,0x3d0107,0x3c0108,0x3c0109,0x3c010a,0x3a020c,0x39020d,0x39020e,0x38020f,0x370311,0x360311,0x350312,0x340313,0x310415,0x310416,0x90000300417,0xf00012f0418,0x2e0418,0x2800082c051a,0x1500022b051a,0x2d00092b051b,0x1d00042a051b,0x23000629051c,0x40001228061d,0x36000d27061d,0x29000826061d,0x3a000f24071e]
+  | 14 => #[0x41001223071f,0x48001722081f,0x3f001221081f,0x46001720091f,0x32000d20091e,0x3a0013210a1d,0x440019220a1d,0x2f000e220a1c,0x2f0d10,0x310d0e,0x340e0b,0x360e09,0x370e08,0x380e07,0x3b0f04,0x3d0f02,0x2a0029411002,0x4f004b431005,0x6e0065451108,0x740069451109,0x7f007146110a,0x85007546110b,0xa6008b48120f,0xad008e481210,0xb30091481211,0xc8009c481314,0xcf009e481315,0xd500a1481316,0xdc00a2481317,0xd900a1471317,0xe700a8461419,0xee00aa46141a,0xec00a945141a,0xf200aa45141b,0xfd00af42151d,0x10200b041151e,0x10000af40151e,0xfd00ad3f151e,0x10300b13d161f,0x10000b03c161f,0xfd00ae3b161f,0xf500ac37171f,0xed00a937171e,0xea00a636171e,0xe700a435171e,0xd2009b33181c,0xc6009432181b,0xbd008e32181a,0xb30089321819,0x930074311916,0x88006c311915,0x7d0063311914,0x820068321914,0x77005f321913,0x4a003b331a0f,0x420035341a0e,0x2e0023341a0d,0x24001b351a0c,0x180010361a0b,0x3b1b03,0x3d1b01,0x770072471c07,0x81007b481c08,0x96008d4a1c0a]
+  | 15 => #[0xeb00cb531d13,0x14700f15a1e1e,0x12800e7501f1c,0x12600e64f1f1c,0x11d00e24e1f1b,0x10400d54e1e18,0x10700d74f1e18,0x11000dc501e19,0x11200dd511e19,0x11900e0511e1a,0xbf00ab4d1b0f,0xaf00a04c1b0d,0x9c00914a1b0b,0x2c002b411a02,0x3a1906,0x391907,0x391908,0x180012391909,0x20001938190a,0x5d004d36180f,0x690057361810,0x740060361811,0x7f0068361812,0xad0087361717,0xb6008c361718,0xe000a239161c,0xe300a43a161c,0xeb00a73a161d,0xee00a93b161d,0x10700b140151f,0x10a00b241151f,0x10a00ae43141f,0x10c00af44141f,0x10e00b045141f,0x11000b146141f,0x10600ab49131d,0x10800ac4a131d,0x10100ab4a131c,0xf400a44b121a,0xef00a44c1219,0xe900a34c1218,0xd4009b4c1115,0xce009a4c1114,0xc800994c1113,0xc300974c1112,0xb2008e4b1010,0xaa008a4a100f,0xa400884a100e,0x9b008349100d,0x810072470f0a,0x7b006e470f09,0x710067460f08,0x6b0063460f07,0x60005a450f06,0x340033420e02,0x3a0d04,0x390d05,0x340c0a,0x330c0b,0x2e0b10,0x7000023081c,0x2e000b23081d,0x2e000a23071e,0x36000c24061f]
+  | 16 => #[0x41001125061f,0x3e000e27051f,0x47001228051f,0x3a000d28051e,0x43001129051e,0x36000a2a041e,0x33000a2b041d,0x3d000e2c041d,0x3b000d2d041c,0x2900062f031b,0x28000630031a,0x34000a31031a,0x270006310319,0x33000a320319,0xd0000340217,0x230005350217,0x130001350216,0x180002360215,0x290007370215,0x1c0004370214,0x380113,0x390112,0x3a0111,0xd00003b0110,0x3c000e,0x3c000d,0x3d000c,0x3d000b,0x3f0101,0x3f0102,0x3e0103,0x3e0104,0x3e0105,0x3d0207,0x3c0208,0x3c0209,0x3c020a,0x3b020a,0x3b020b,0x3a030c,0x39030d,0x39030e,0x38030f,0x370310,0x350412,0x340413,0x330414,0x320415,0x2b000b300517,0x2e000c2f0518,0x1f00052e0518,0x32000d2e0519,0x2400072d0519,0x900002c0519,0x31000d2b061a,0x4000142b061b,0x36000e2a061b,0x3b001029061c,0x30000b28061c,0x3e001226071d,0x44001425071e,0x4e001c21091f,0x430017200a1e,0x4c001c210a1e]
+  | 17 => #[0x3e0017220b1c,0x340012230b1b,0x310e0e,0x330e0c,0x360f09,0x370f08,0x380f07,0x3a0f05,0x3d1002,0x3b0039421103,0x4f004c431105,0x5c0057441106,0x670060451107,0x80007346120a,0x86007746120b,0x90007e47120c,0x96008247120d,0x9d008647120e,0xb50094481311,0xbb0097481312,0xc2009a481313,0xde00a7481417,0xdc00a5471417,0xe200a7471418,0xe900a9471419,0xfa00b044151c,0xff00b043151d,0x10300b440161e,0x10000b23f161e,0xfe00b13a171f,0xfb00af39171f,0xf800ae38171f,0xe100a535181d,0xde00a234181d,0xdb00a033181d,0xb20089311919,0xa80082311918,0x9e007b311917,0x6d0058321a12,0x60004d321a11,0x590048331a10,0x381b08,0x381b07,0x391b06,0x3a1b05,0x360036421c02,0x530051441c04,0x60005d451c05,0xc700b34f1d0f,0xd900c0511d11,0x13800ee5a1e1c,0x14000f05a1e1d,0x13d00ef531f1e,0x13300ec521f1d,0x13100eb511f1d,0x3e003d411f04,0x890080441f0b,0x950089451f0c,0xa70098461f0e,0xb200a1471f0f,0xf500cf4d1f16,0x12800ea541f1b,0x11300de561d18,0x10a00da551d17]
+  | 18 => #[0xef00cc521d14,0xdd00c1501d12,0xd400bb4f1d11,0xcb00b54e1d10,0xb700a64c1c0e,0xa300974a1c0c,0x99008e491c0b,0x84007d471c09,0x3a1b07,0x38002f381a0b,0x5b004d371a0e,0x670058371a0f,0x8b0072361913,0xac008a371916,0xb60090371917,0xbf0096371918,0xcb009e381919,0xc8009a381819,0xd400a239181a,0xeb00ae3b181c,0xf600b33c181d,0x10300b73f171e,0x11300be43171f,0x11800bd47161f,0x11300bc48161e,0x11200b849151e,0x10100b14c141b,0xfb00b04c141a,0xf000af4d1418,0xea00ae4d1417,0xe100a84d1316,0xdb00a64d1315,0xc0009d4c1311,0xaf00934b120f,0xa0008b4a120d,0x6e002b2b071e,0x6a002a2c071d,0x6500252d061d,0x6800272f061c,0x65002730061b,0x62002731061a,0x5c0022330519,0x590023350517,0x4c001a360416,0x4c001e390413,0x4c001f3a0412,0x4300183b0311,0x41001a3d030e,0x3a00183d030d,0x3400123e020c,0x2e00103e020b,0x2e00133f0209,0x1a000b400104,0x3d0005,0x3c0007,0x3b0009,0x3a000b,0x39000c,0x38000d,0x38000e,0x37010f,0x360110,0x350111,0x340112]
+  | 19 => #[0x330113,0x320214,0x300215,0x300216,0x2f0217,0x2e0217,0x2d0318,0x2b0319,0x2a031a,0x29031b,0x28041b,0x27041c,0x25041d,0x24041e,0x23051e,0x22051e,0x22051f,0x21051f,0x20061f,0x320c0d,0x3e0e01,0x55004f430f06,0x610059440f07,0x78006a450f0a,0x79006c45100a,0x8a007746100c,0x90007a46100d,0xa0008347100f,0xa60085471010,0xae008b471111,0xb5008e471112,0xbb0090471113,0xc10092471114,0xc80094471115,0xce0099461216,0xd5009b461217,0xdb009d461218,0xd9009b451218,0xe0009d451219,0xe4009d44121a,0xe700a244131a,0xeb00a343131b,0xf200a443131c,0xf000a342131c,0xf500a441131d,0xf300a340131d,0xf800a73e141e,0xf500a53d141e,0xf700a43b141f,0xf400a33a141f,0xef00a237151f,0xec00a136151f,0xed00a335161f,0xe1009e34161e,0xde009c33161e,0xd2009532161d,0xc6008e31161c,0xc9009231171c,0xc0008d31171b,0xb2008530171a,0xa9007e301719,0x9f0078301718,0x940071301717,0x8c006d301816]
+  | 20 => #[0x810064301815,0x75005b301814,0x6f0057311813,0x62004d311812,0x530041311811,0x4c003b321810,0x3a002c32180f,0x34002833190e,0x34190c,0x35190b,0x35190a,0x371908,0x381906,0x3a1a04,0x10900d7551c17,0x11200db561c18,0x12c00e7581d1b,0x13300e8581d1c,0x13c00eb591d1d,0x14300ec591d1e,0x14900ec581d1f,0x14700ec571d1f,0x14400ee541e1f,0x13900ea521e1e,0x13700e9511e1e,0x12e00e6501e1d,0x12c00e54f1e1d,0x12200e14e1e1c,0x12000e04d1e1c,0x11900dd4d1e1b,0x11700dc4c1e1b,0x10f00d94c1e1a,0x10d00d74b1e1a,0x10400d24a1e19,0x10100d1491e19,0xfa00cd491e18,0xf800cb481e18,0xf100ca481f17,0xef00c8471f17,0xe700c4471f16,0xdd00bd461f15,0xd300b6451f14,0xc900ae441f13,0xbe00a7431f12,0xb600a1431f11,0xab0098421f10,0x9f008f411f0f,0x970089411f0e,0x8e0082411f0d,0x820077401f0c,0x790070401f0b,0x60005a3f1f09,0x5600513f1f08,0x4c00483f1f07,0xdc00bf501c12,0xd300b94f1c11,0xca00b34e1c10,0x3a1a07,0xb3008d371817,0xbc0093371818,0xe800aa3b171c,0xf300af3c171d,0x11500b747151f,0xee00aa4d1318]
+  | 21 => #[0xe700a94d1317,0xbe009a4c1211,0x9f00884a110d,0x6200222b061e,0x5b001e2f051c,0x59001e30051b,0x4f0018330419,0x400014390313,0x4200163a0312,0x3600103d020e,0x2f000f3d020d,0x1f00063e010b,0x2300093f0109,0x400004,0x3a010b,0x39010c,0x38010d,0x38010e,0x360210,0x350211,0x340212,0x330213,0x320314,0x300315,0x300316,0x2f0317,0x2e0317,0x2b0419,0x2a041a,0x29041b,0x27051c,0x25051d,0x23061e,0x22061e,0x320d0d,0x550050431006,0x62005a441007,0x8b007946110c,0x92007d46110d,0xa2008647110f,0xa80089471110,0xb60092471212,0xbd0094471213,0xc30096471214,0xca0099471215,0xde00a1461318,0xdb00a0451318,0xe200a2451319,0xf300a842141c,0xf800a941141d,0xf600a840141d,0xef00a536161f,0xd5009932171d,0xab0082301819,0xa1007b301818,0x970074301817,0x640050311912,0x560044311911,0x4f003e321910,0x3d002f32190f,0x351a0a,0x371a08,0x381a06,0x10f00da4b1f1a]
+  | 22 => #[0x10500d54a1f19,0x10300d4491f19,0xfb00d0491f18,0xf900ce481f18,0x11d00e3531e1a,0x12600e6541e1b,0x15300f45d1e1f,0x15100ef5d1d1f,0x3d1a03,0x36002d38190b,0x59004b37190e,0x66005637190f,0x890070361813,0xaa0087371816,0xc60097381719,0xd2009e39171a,0x10f00b249141e,0x10d00b24b141d,0xff00ac4c131b,0xf800ab4c131a,0xf400ab4d1319,0xe500a34d1217,0xdf00a34d1216,0xd900a14d1215,0xd300a04d1214,0xbd00964c1111,0xae00904b110f,0x4f004c440f04,0x27000b250a1a,0x38001124091c,0x5300182b051e,0x57001b2d051d,0x4c00142f041c,0x4a001430041b,0x460013360317,0x3e0010360316,0x2f000a390213,0x32000c3a0212,0x35000e3b0211,0x2400063d010e,0x1c00043d010d,0x2600073e010c,0x3f0009,0x39020c,0x38020e,0x37020f,0x350311,0x340312,0x300416,0x2f0417,0x2a051a,0x29051b,0x15000225061d,0x3e0f01,0xa3008947120f,0xaa008c471210,0xb0008f471211,0xc5009a471314,0xcc009d471315,0xd3009f471316,0xe500a7451419,0xf000a944141b,0xf500aa43141c,0xfb00ae41151d]
+  | 23 => #[0xfb00ac3e151e,0xf300aa36171f,0xe400a234171e,0xcc009532171c,0xcf009932181c,0xc2009131181b,0xb9008b31181a,0x71005a311913,0x37002b331a0e,0x341a0c,0x351a0b,0x12400e54e1f1c,0x11b00e04d1f1b,0x11100dc4c1f1a,0xa300954a1b0c,0x3a1907,0xb1008a371717,0xba008f371718,0xe600a63b161c,0xf000ab3c161d,0x11200b147141f,0x10a00ac4b131d,0xf600a54c121a,0xf200a54d1219,0xeb00a44d1218,0xd7009c4d1115,0xd1009b4d1114,0xad008c4b100f,0x9e00864a100d,0x850075480f0a,0x7000025091a,0x40000e2b041e,0x4600112d041d,0x34000a30031b,0x3d000e330319,0x300008360217,0x260006360216,0x390113,0xf00013a0112,0x1b00033b0111,0x3d000e,0x3d000d,0x3e000c,0x3e000b,0x3a020b,0x39030c,0x38030e,0x37030f,0x340412,0x320414,0x1a00042f0517,0x2300072a061a,0x29000929061b,0x33000d25071d,0x320e0d,0x3e1001,0x62005b441107,0x8c007b46120c,0xb20092471311,0xbf0098471313,0xe000a6461418,0xf800af43151c,0x990077301917,0x670052311a12]
+  | 24 => #[0x510041321a10,0x371b08,0x13700ed591e1c,0x13e00ef591e1d,0x13b00ee521f1e,0x13000ea501f1d,0x570054421f06,0x75006e431f09,0x810079441f0a,0xbc00a9481f10,0xc700b1491f11,0xd100b84a1f12,0xda00bf4b1f13,0xe400c54c1f14,0xee00cb4d1f15,0xf700d14e1f16,0x10100d64f1f17,0x10a00db501f18,0x11500e2521f19,0x13100ea561e1c,0x13c00ee581e1d,0x84007c471b09,0x3c1a04,0x3b1a06,0x32002b391a0a,0x46003c38190c,0x71005f371910,0x7c0067371911,0x86006f371912,0x8e0074371813,0x98007b371814,0xa10081371815,0xb70090381817,0xc00096381818,0xcc009d391819,0xc9009a391719,0xd500a03a171a,0xdd00a43a171b,0xeb00ac3c171c,0xf600b13d171d,0x11700b848151f,0x11100b34a141e,0x10800b24c141c,0x10500ac4c131c,0x10100ac4d131b,0xfa00ac4d131a,0xcd009f4d1213,0xb700944c1110,0x9900864a110c,0x8f007d49100b,0x76006c471008,0x49001b24091d,0x57002224091e,0x4b001924081e,0x5f001f29061f,0x5a001b2c051e,0x5e001e2e051d,0x53001730041c,0x51001831041b,0x50001832041a,0x56001b340419,0x460012350318,0x460014370316,0x470015380315]
+  | 25 => #[0x480016390314,0x37000c390214,0x39000e3a0213,0x3900103c0210,0x2a00073d010f,0x29000a3f010a,0x3f000a,0x400006,0x400005,0x3c0107,0x3b0109,0x38020d,0x330313,0x300415,0x2e0417,0x2d0418,0x2d0c12,0x360e0a,0x7a006e45110a,0xc9009b461315,0xd0009d461316,0xd7009f461317,0xe900a744141a,0xee00a843141b,0xf900ad40151d,0xf800aa3d151e,0xf000a835171f,0xe100a033171e,0xcc009631181c,0xbf008e30181b,0xb5008830181a,0x8f0070301916,0x830067301915,0x78005e301914,0x12200e34d1f1c,0x11900df4c1f1b,0xb3009e421f11,0x10900d9501e18,0x11400df521e19,0xb600a44c1b0e,0x30002939190a,0x64005337180f,0x6f005d371810,0x7a0065371811,0x84006d371812,0xb5008d381717,0xbe0092381718,0xe900a83c161c,0xf300ad3d161d,0x11400b248141f,0xf800a64d121a,0xcb009a4d1113,0xb500904c1010,0x9800834a100c,0x75006b470f08,0x24000724081c,0x3a001124081d,0x4f001629051f,0x4800112c041e,0x4d00142e041d,0x3e000d31031b,0x3d000e32031a,0x460011340319,0x320009370216]
+  | 26 => #[0x34000b380215,0x1c00033a0113,0x2300053c0110,0x3d0105,0x3c0207,0x3b0209,0x38030d,0x360310,0x330413,0x2e0517,0x2d0518,0x2b0519,0x21000527061c,0x2d0d12,0x560051431106,0x93007f46120d,0xb80095471312,0xd900a4461417,0xde00a4451418,0xf600ad42151c,0xd8009d32181d,0xae0085301919,0xa4007f301918,0x580047311a11,0x400032321a0f,0x381b06,0x3a1b04,0x13900ed511f1e,0x12e00e94f1f1d]
+  | _ => #[]
+
+def packedEntry (i : ℕ) : ℕ := ((packedRows (i/64))[i%64]?).getD 0
+def packedBin (i : ℕ) : Bin :=
+  ⟨packedEntry i%256,(packedEntry i >>> 8)%256,((packedEntry i >>> 16)%256:ℤ)-64⟩
+def packedHeights (i : ℕ) : ℕ×ℕ := ((packedEntry i >>> 24)%65536,(packedEntry i >>> 40)%65536)
+def validPacked (i : ℕ) : Prop :=
+  localGrid.valid 5 1 localCaps (575/1000) (600/1000) (packedBin i) (packedHeights i)
+instance (i : ℕ) : Decidable (validPacked i) := by unfold validPacked; infer_instance
+def refAt (a : Array ℕ) (i : ℕ) : ℕ := ((a[i/16]?.getD 0) >>> (16*(i%16)))%65536
+def refOK (phase : Phase) (a : Array ℕ) (i : ℕ) : Prop :=
+  let k := refAt a i
+  let s := localGrid.bin 6 1 phase i
+  let t := packedBin k
+  k < 1693 ∧ s.x=t.x ∧ s.y=t.y ∧ s.prod=t.prod
+instance (phase : Phase) (a : Array ℕ) (i : ℕ) : Decidable (refOK phase a i) := by
+  unfold refOK
+  infer_instance
+theorem bin_eq (s t : Bin) (x : s.x=t.x) (y : s.y=t.y) (z : s.prod=t.prod) : s=t := by
+  cases s
+  cases t
+  simp_all
+
+theorem glue {P : ℕ → Prop} {N : ℕ} (n : ℕ) (h : ∀ b < n, ∀ j < 32, 32*b+j < N → P (32*b+j))
+    (i : ℕ) (hi : i < N) (hn : N ≤ 32*n := by norm_num) : P i := by
+  simpa [Nat.div_add_mod] using h (i/32) (by omega) (i%32) (Nat.mod_lt _ (by omega)) (by omega)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem validCert (i : ℕ) (hi : i < 1693) : validPacked i :=
+  glue 53 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+def localPhase0 : Phase := ⟨24,8,372,6⟩
+def refs0 : Array ℕ := #[0xc000b000b000a000900080007000700060005000400040003000200010000,0x1a00190018001700160015001400130012001100100010000f000e000d000d,0x270026002500250024002400230022002100200020001f001e001d001c001b,0x31003000300030002f002f002f002e002d002d002c002b002a002900280028,0x34003400340033003300330033003200310031003100310031003100310031,0x3f003e003e003d003d003c003c003b003a0039003800380037003600360035,0x4d004d004c004b004a00490048004700470046004500440043004200410040,0x5d005c005b005a0059005800570056005500540053005200510050004f004e,0x69006800680067006600650064006400630062006100610060005f005e005d,0x73007300720072007100700070006f006f006e006d006d006c006b006a006a,0x7e007d007c007c007b007a0079007900780077007700760076007500750074,0x88008700860085008500840084008300820081008100800080007f007f007e,0x9000900090008f008f008e008e008d008c008c008b008b008a008900890089,0x99009800980097009700960096009600950095009400940093009200920091,0xa400a400a300a200a100a100a0009f009f009e009d009c009b009b009a009a,0xb300b200b100b000af00ae00ad00ac00ab00ab00aa00a900a800a700a600a5,0xc200c100c000bf00be00bd00bc00bb00ba00b900b800b700b600b500b400b3,0xd000cf00ce00cd00cc00cb00cb00ca00c900c800c700c600c500c400c300c3,0xdd00dc00db00db00da00da00d900d900d800d700d600d500d400d300d200d1,0xe200e200e100e100e100e000e000e000df00de00de00de00de00dd00dd00dd,0xeb00ea00ea00e900e900e800e800e700e600e500e500e400e400e400e300e3,0xf700f600f500f400f300f200f200f100f000ef00ee00ee00ed00ed00ec00eb,0x1050104010301020101010000ff00fe00fe00fd00fd00fc00fb00fa00f900f8,0x113011201110110010f010e010d010c010b010b010a01090108010701070106,0x1210120011f011e011d011c011b011a01190118011701160115011401130113,0x12d012c012b012b012a01290129012801270126012501250124012301220122,0x13b013a01390139013801370136013501340133013201310130012f012f012e,0x143014201420142014201410141014101400140013f013f013e013d013d013c,0x149014901490148014701470146014601450145014501450144014301430143,0x1560155015401530152015101500150014f014f014e014e014d014c014b014a,0x1640163016201610160015f015e015d015c015b015b015a0159015801570157,0x173017201710170016f016e016d016c016b016a016901680167016601660165,0x1810180017f017e017d017c017b017b017a0179017801770176017501740173,0x18b018b018a018a018901880188018701870186018501850184018301820182,0x1960195019501950194019401930192019101910190018f018f018e018d018c,0x1a0019f019e019d019d019c019c019b019a0199019901980198019701970196,0x1a901a901a801a701a701a601a601a501a401a301a301a201a201a101a101a0,0x1b301b201b201b101b101b001b001af01ae01ae01ad01ad01ac01ab01ab01aa,0x1bf01bf01be01bd01bc01bb01ba01b901b901b801b801b701b601b501b401b4,0x1ce01cd01cc01cb01ca01c901c801c701c601c501c401c301c201c101c101c0,0x1dd01dc01db01da01d901d801d701d601d501d401d301d201d101d001cf01ce,0x1ed01ec01eb01ea01e901e801e701e601e501e401e301e201e101e001df01de,0x1f701f601f601f501f401f4003a01f3003c01f201f101f001f001ef01ef01ee,0x1fb01fa01fa01fa01fa01fa01f901f901f801f801f801f801f801f701f701f7,0x20302020202020102010200020001ff01fe01fd01fd01fc01fc01fc01fb01fb,0x20c020b020b020a020a02090209020802070207020602060205020402040203,0x2180218021702160215021402130212021202110210020f020e020e020d020d,0x225022402230223022202210220021f021e021d021c021b021a0219]
+def localHeights0 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs0 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked0 (i : ℕ) (hi : i < 768) : refOK localPhase0 refs0 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked0 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase0 localHeights0 i := by
+  have ok := refChecked0 i hi
+  have eq : localGrid.bin 6 1 localPhase0 i = packedBin (refAt refs0 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights0
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass0 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights0 i).1+(localHeights0 i).2) := by decide +kernel
+
+def localPhase1 : Phase := ⟨24,8,378,6⟩
+def refs1 : Array ℕ := #[0xc000b000b000a000900080007000700060005000400040003000200010000,0x1a00190018001700160015001400130012001100100010000f000e000d000d,0x2260026002500250024002400230022002100200020001f001e001d001c001b,0x31003000300030002f002f002f002e002d002d002c002c0229022802270227,0x22a022a022a0033003300330033003200310031003100310031003100310031,0x3f003e003e003d003d003c003c003b003a003900380038003700370037022b,0x4d004d004c004b004a022c01e401e501e501e701e800440043004200410040,0x5d005c005b02310230022f022e022d01d600540053005200510050004f004e,0x690068006800670235023402330233023201c8006100610060005f005e005d,0x730073007200720071023902390238023802370236006d006c006b006a006a,0x23e023d023c007c007b007a00790079007800780078023b023b023a023a0074,0x88008802420241024102400240008300820081008100800080023f023f023e,0x24702470090008f008f024602460245024402440243008b008a008900890089,0x99024d024d024c024c024b024b00960095009500940094024a024902490248,0x25502550254025300a100a100a00252025202510250024f024e009b009a009a,0x25e025d00b100b000af025c025b025a02590259025800a900a800a702570256,0xc200c100c002670266026502640263026200b900b800b702610260025f025e,0xd000d00270026f026e026d026d00ca00c900c8026c026b026a026902680268,0xdd00dc00dc00dc027702770276027600d800d80275027402730272027100d1,0xe300e3027a027a027a027900e000e000df00df00df00df00df0278027800dd,0xeb02800280027f027f027e027e00e7027d027c027c027b027b027b00e300e3,0xf700f602890288028702860286028500f002840283028302820282028100eb,0x10501050293029202910290028f00fe00fe028e028e028d028c028b028a00f8,0x1130112029d029c029b0116029a0299010b010b029802970296029502950294,0x29f029e011f011e011d011c011b011a01190118011701160115011401130113,0x2aa02a902a8012b02a702a602a602a502a402a30125012502a202a102a002a0,0x2b402b301390139013802b202b102b002af02ae02ad0131013002ac02ac02ab,0x14402ba02ba0142014202b902b902b902b802b802b7013f013f02b602b602b5,0x2bd02bd02bd02bc014701470147014702bb02bb02bb02bb0144014401440144,0x2c2027101540153015202c102c002c00276027602bf014e014d014c014c02be,0x2ca026802690161016002c902c802c702c6026d026d015a02c502c402c302c3,0x25e01720171017002d002cf02ce02cd0263026401690168016702cc02cc02cb,0x1810180018002d602d502d402d302d3017a01790178017802d202d1025d025e,0x2df02df02de02de02dd02dc01880187018702db02da02da02d902d802d70182,0x2e502e402e4019501940194019302e302e202e202e102e002e0018e018d018c,0x1a0019f019f02e902e902e802e802e7019a019901990198019802e602e602e5,0x2ee02ee02ed01a701a701a601a601a501a402ec02ec02eb02eb02ea02ea01a0,0x1b302f202f202f102f102f002f001af01ae01ae01ad01ad01ac01ac01ac02ef,0x1bf01bf01be01bd01bc01bc02f502f402f402f302f301b701b601b501b401b4,0x1ce01cd01cc01cb01ca01c901c801c701c601c602f902f802f702f602f601c0,0x2fb01dc01db01da01d901d801d701d601d501d4022f023002fa005b005c005d,0x1ed01ec01eb01ea01e901e801e701e601e501e401e3022c004b02fd02fc004d,0x1f701f601f601f501f401f4003a01f3003c003c02fe003d003d003e003e01ee,0x1fb002e002e002e002e002e002f01f901f801f801f801f801f801f701f701f7,0x20302020202020102010200020001ff01fe01fd01fd01fc01fc01fc01fb01fb,0x20c020b020b0302030203010301030002ff0207020602060205020402040203,0x2180218021702160215021402130212021202110210020f020e020e020d020d,0x225022402230223022202210220021f021e021d021c021b021a0219]
+def localHeights1 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs1 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked1 (i : ℕ) (hi : i < 768) : refOK localPhase1 refs1 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked1 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase1 localHeights1 i := by
+  have ok := refChecked1 i hi
+  have eq : localGrid.bin 6 1 localPhase1 i = packedBin (refAt refs1 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights1
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass1 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights1 i).1+(localHeights1 i).2) := by decide +kernel
+
+def localPhase2 : Phase := ⟨24,8,384,6⟩
+def refs2 : Array ℕ := #[0xc000b000b000a000900080007000700060005000400040003000200010000,0x1a00190018001700160015001400130012001100100010000f000e000d000d,0x2260306030503050304030403030022002100200020001f001e001d001c001b,0x31003000300030002f002f002f002e002d002d002c002c0229022802270227,0x22a022a022a0309030903090309030803070031003100310031003100310031,0x1ee003e003e003d003d003c003c003b003a003900380038003700370037022b,0x4d004d004c004b004a022c01e401e501e501e701e8030a01ea01eb01ec01ed,0x5d005c005b02310230022f022e022d01d601d7030d030c01da030b01db004e,0x30f0068006800670235023402330233023201c801ca01ca01cb030e01cd01ce,0x315031503140314031302390239023802380237023602360312031103100310,0x23e023d023c023c031a031903180318031700780078023b023b023a023a0316,0x31f008802420241024102400240031e031d031c031c031b031b023f023f023e,0x247024702470324032403230323032202440244024302430321032003200320,0x32903280328024c024c024b024b024b03270327032603260325024902490248,0x32f025502540253032e032e032d032c032c032b0250024f024e024e032a032a,0x25e025d02d10337017803360179033502590259025803340333033203310330,0x33e033d02cc033c033b033a026402630262033902cf02d0033801710172025e,0x2c302c302c402c5015a026d026d02c602c7034002c90160033f026902680268,0x278014d014d014d034102770276027602c002c002c1015201530154027102c2,0x344034403430343027a027902790279034203420342034200df027802780278,0x34b034a034a03490349027e027e034803470346034603450345027b03440344,0x3540353035203510350028602860285034f034e034d034d034c034c0281034b,0x35e035e035d035c035b035a028f035903590358035803570356028b028a0355,0x1130112029d029c029b0116029a029903630363036203610360035f02950294,0x29f029e03690368036703660365036401190118011701160115011401130113,0x37202a902a802a8037103700370036f036e02a3036d036d036c036b036a036a,0x37c02b3037b037b037a03790378037702af02ae02ad03760375037403740373,0x382038102ba02ba02ba038003800380037f02b802b702b702b7037e037e037d,0x38502bd02bd02bc03840384038403840383038302bb02bb0382038203820382,0xd10271027202730274027500d800d80276027602bf02bf00dc038703870386,0x2ca026802690389026b026c038800c900ca026d026d026e026f027000d000d0,0x25e025f0260038f00b700b8038e02cd02630264038d038c038b00c000c0038a,0x395039403940393039202d402d302d30391025b00af00af039000b1025d025e,0x39a039a039902de02dd02dc02dc0398039803970396039602d902d802d702d7,0x2e502e402e402e403a103a103a0039f039e02e202e102e002e0039d039c039b,0x3a803a703a703a603a602e802e802e703a503a403a403a303a303a202e602e5,0x2ee02ee02ed03ac03ac03ab03ab03aa03a902ec02ec02eb02eb02ea02ea03a8,0x3b102f202f202f102f102f002f003b003af03af03ae03ae03ad01ac01ac02ef,0x3b903b903b803b703b601bc02f502f402f402f302f303b503b403b303b203b2,0x5d005e03bc0060006103bb01c801c701c601c602f902f802f702f602f603ba,0x2fb03bf004f005103be03bd005401d601d501d4022f023002fa005b005c005d,0x4000410042004303c001e801e701e601e501e401e3022c004b02fd02fc004d,0x1f701f601f601f501f401f4003a01f3003c003c02fe003d003d003e003e003f,0x1fb002e002e002e002e002e002f002f03c103c103c103c103c101f701f701f7,0x20302020202020102010200020001ff01fe01fd01fd01fc01fc01fc01fb01fb,0x20c020b020b0302030203010301030002ff02ff03c403c403c303c203c20203,0x2180218021702160215021402130212021202110210020f020e020e020d020d,0x225022402230223022202210220021f021e021d021c021b021a0219]
+def localHeights2 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs2 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked2 (i : ℕ) (hi : i < 768) : refOK localPhase2 refs2 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked2 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase2 localHeights2 i := by
+  have ok := refChecked2 i hi
+  have eq : localGrid.bin 6 1 localPhase2 i = packedBin (refAt refs2 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights2
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass2 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights2 i).1+(localHeights2 i).2) := by decide +kernel
+
+def localPhase3 : Phase := ⟨24,8,390,6⟩
+def refs3 : Array ℕ := #[0xc000b000b000a000900080007000700060005000400040003000200010000,0x1a00190018001700160015001400130012001100100010000f000e000d000d,0x22603060305030503040304030303c903c803c703c703c603c5001d001c001b,0x31003000300030002f002f002f002e002d002d002c002c0229022802270227,0x22a022a022a0309030903090309030803070307030703070307030703070031,0x1ee01ef01ef01f001f001f201f2003b003a003900380038003700370037022b,0x1de01de03cb01e103ca022c01e401e501e501e701e8030a01ea01eb01ec01ed,0x1ce01cf01d003cd01d201d3022e022d01d601d7030d030c01da030b01db03cc,0x30f03d203d203d103d003cf03ce0233023201c801ca01ca01cb030e01cd01ce,0x315031503140314031303d603d603d503d503d403d302360312031103100310,0x3db03da03d9023c031a03190318031803170317031703d803d803d703d70316,0x31f031f03de03dd03dd02e702e7031e031d031c031c031b031b03dc03dc03db,0x3e303e303e30324032403230323032203e203e203e103e103e003df03200320,0x3290328032803e803e803e703e703e703e6032703260326032503e503e503e4,0x32f032f03f003ef03ee03ee03ed032c032c032b03ec03eb03ea03ea03e903e9,0x1730174017503f6017703360179033503f503f503f403f303f203f103310330,0x3fa03f90166033c033b033a016a016b03f803f7016e016f0338017101720173,0x157015701580159015a015b015b015c015d03fb015f0160033f016201630163,0x3fd03fc014d014d03410341014f014f01500150015101520153015401550156,0x400040003ff0343034303800380038003fe03fe03420342034203fd03fd03fd,0x407040604060405034904040404040304020401040103450345034504000400,0x410040f040e03510350040d040d040c040b040a0409034d034c034c04080407,0x41a041a04190418035b035a0417041604160415041504140356041304120411,0x1130112029d029c029b0116029a029903630363036203610360035f035f041b,0x42604250424042304220421036503640420041f041e010e041d041c01130113,0x372042f042e042e042d042c042c036f036e042b042a042a042904280427036a,0x37c043a04390439043804370436037704350434043304320431043003740373,0x3820381038103810381027902790279037f037f043c043c043c043b043b037d,0x38503850385043f043e043e043e03840383038303830383043d043d043d043d,0xd100d200d300d400d500d600d700d800d900d90441044100db044003870386,0x44300c300c4044200c600c7038800c900ca00cb00cb00cc00cd00ce00cf00d0,0xb300b400b5044800b700b8038e044700bb00bc04460445044400c000c0038a,0x44e044d039403930392044c044b044b044a00ad044900af039000b100b200b3,0x39a039a039903990454045304530452045203970396039604510450044f044f,0x45a04590459045903a103a103a0039f039e039e04580457045704560455039b,0x3a803a703a703a603a6031e031e0240045c045b045b03a303a303a203a2045a,0x4610461046003ac03ac03ab03ab03aa03a9045f045f045e045e045d045d03a8,0x3b104650465046404640463046303b003af03af03ae03ae03ad03ad03ad0462,0x3b903b903b803b703b603b60468046704670466046603b503b403b303b203b2,0x5d005e03bc0060006103bb0062046c046b046b046a046902f702f602f603ba,0x2fb03bf004f005103be03bd00540055046f046e00580059046d005b005c005d,0x4000410042004303c0004500460471004700480470022c004b02fd02fc004d,0x4730472047201f501f401f4003a01f3003c003c02fe003d003d003e003e003f,0x1fb002e002e002e002e002e002f002f03c103c103c103c103c1047304730473,0x47604750475047404740200020001ff01fe01fd01fd01fc01fc01fc01fb01fb,0x20c020b020b0302030203010301030002ff02ff03c403c403c303c203c20476,0x2180218021702160215021402130212021202110210020f020e020e020d020d,0x225022402230223022202210220021f021e021d021c021b021a0219]
+def localHeights3 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs3 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked3 (i : ℕ) (hi : i < 768) : refOK localPhase3 refs3 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked3 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase3 localHeights3 i := by
+  have ok := refChecked3 i hi
+  have eq : localGrid.bin 6 1 localPhase3 i = packedBin (refAt refs3 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights3
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass3 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights3 i).1+(localHeights3 i).2) := by decide +kernel
+
+def localPhase4 : Phase := ⟨32,16,372,6⟩
+def refs4 : Array ℕ := #[0x478000b000b000a000900080007000700060477000400040003000200010000,0x1a001a00180018001600150015001300130011047b0010047a000e0479000d,0x28002600260025047d002400230023002100210020001f001f001d001d047c,0x310030003000300030002f002f002f002d002d002c002b002b002900290028,0x35003400340033003300330033003300310031003100310031003100310031,0x3f047f003e047e003d02fe003c003c003a003a0038003801f6003600360035,0x485004d004c0484004a00490483048200470481004600440480004300410041,0x5d005c005b005a0059005800570056005500550053005204870050004f0486,0x489006800680067006604880064006400630062006100610060005f005e005d,0x73007300720072048c00700070006f006f006e006d048b048a006b006a006a,0x7f0493007d007d007b007b04920079049104900490048f048f048e048e048d,0x8904960087008600860086008500840495008200820081008104940494007f,0x91009100900499049904980498008e04970497008c008c008b008a008a008a,0x49e049d049d049c049c009600960096049b049b049a00940093009300930091,0xa400a404a200a200a104a100a0009f04a0009d009d009c009b009b049f049f,0xb300b200b100b000af00ae00ad00ac00ab00ab00aa00a900a800a700a600a5,0xc200c100c000bf00be00bd00bc00bc00ba00b900b800b700b600b500b400b3,0xd000cf00ce00cd00cc00cb00cb00ca00c900c800c700c600c500c400c300c3,0xdd00dc00db00db00da00da00d900d900d800d700d600d500d400d300d200d1,0xe200e200e200e100e100e100e000e000df00de00de00de00de00dd00dd00dd,0xeb04a400ea04a300e900e900e800e800e600e600e500e500e500e400e400e4,0x4ab00f604aa00f400f404a904a900f200f004a804a704a704a600ed00ed04a5,0x4b1010404b004af0101010100ff04ae00fe04ad00fd04ac00fb00fb00f900f9,0x113011201110110010f010f04b4010c010b010b010a010904b30107010704b2,0x4b80120012004b7011d04b6011b011b04b50118011701170115011401130113,0x4c2012d04c104c104c004bf04bf04be04be04bd04bc04bc04bb04ba04b904b9,0x13d04cb04cb013a04ca04c904c804c804c70134013404c6013104c504c404c3,0x4d204d201430143014304d104d004d004cf04ce04ce014004cd04cc04cc013d,0x14901490149014801470147014601460145014501450145014504d204d204d2,0x1560155015401530152015101500150014f014f014e014e014d014c014b014a,0x164016304d301610160015f03fb015d015c015b015b015a0159015801570157,0x173017204d40170016f016e016d016c016b016a016901680167016601660165,0x18104d804d7017e017d04d6017b04d5017a0179017801770176017501740173,0x4e104e104e004e004df04de04de04dd04dd04dc04db04db018404da04d904d9,0x4ec04eb04eb04ea04e904e904e804e704e604e604e604e504e404e304e304e2,0x1a201a104f104f004f0019e019e019d04ef04ee04ee019a019a04ed04ed04ec,0x4f704f701aa04f604f604f504f501a704f404f304f304f204f201a301a301a2,0x4ff04fe04fe04fd04fd04fc04fc04fc04fb04fb04fa04fa04f904f804f804f7,0x508050801be050701bc0506050501b905040503050305020501050105000500,0x1ce01cd01cc01cb01ca01c9050d01c701c6050c01c4050b01c201c1050a0509,0x3cc01dc01db01da01d901d801d701d601d501d401d301d201d101d001cf01ce,0x1ec01ec01ea01ea030a01e801e701e501e501e401e301e201e101e001df01de,0x51201f501f505110510051001f301f302fe01f101f1050f050f01ef050e01ee,0x1fc051505150514051405140514051405130513051305130513051205120512,0x519051902030518051705170201020105160516051601fe01fe01fd01fd01fd,0x52705260525052405230522052105210520051f051e051d051c051b051b051a,0x53102180530052f052e0215052d052c052c052b0211052a0529052905280528,0x2250224022302230222022102200220053505340533021b021b0532]
+def localHeights4 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs4 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked4 (i : ℕ) (hi : i < 768) : refOK localPhase4 refs4 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked4 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase4 localHeights4 i := by
+  have ok := refChecked4 i hi
+  have eq : localGrid.bin 6 1 localPhase4 i = packedBin (refAt refs4 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights4
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass4 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights4 i).1+(localHeights4 i).2) := by decide +kernel
+
+def localPhase5 : Phase := ⟨32,16,378,6⟩
+def refs5 : Array ℕ := #[0x478000b000b000a000900080007000700060477000400040003000200010000,0x1a001a00180018001600150015001300130011047b0010047a000e0479000d,0x227002600260025047d002400230023002100210020001f001f001d001d047c,0x310030003000300030002f002f002f002d002d002c002c002c022802280227,0x22b022a022a0033003300330033003300310031003100310031003100310031,0x3f047f003e047e003d02fe003c003c003a003a0038003801f600370037022b,0x485004d004c0484004a022c0538053701e5053601e700440480004300410041,0x5d005c005b02310230022f022e022d01d600550053005204870050004f0486,0x4890068006800670235053902330233023201c8006100610060005f005e005d,0x73007300720072048c023902390238023802370236048b048a006b006a006a,0x23f053c023d007d007b007b04920079049104910491053b053b053a053a048d,0x89008900880242024202420241008404950082008200810081053d053d023f,0x2480248009004990499008f008f0246053e053e0244008c008b008a008a008a,0x49e05400540053f053f024b024b0096049b049b049a0094024a024a024a0248,0x25502550542025300a104a100a00252054102500250024f024e009b049f049f,0x25e025d00b100b000af025c025b025a02590259025800a900a800a702570256,0xc200c100c002670266026502640264026200b900b800b702610260025f025e,0xd000d00270026f026e026d026d00ca00c900c8026c026b026a026902680268,0xdd00dc00dc00dc027702770276027600d800d80275027402730272027100d1,0xe300e300e3027a027a027a00e000e000df00df00df00df00df0278027800dd,0xeb00eb02800543027f027f027e00e8027d027d027c027c027c027b00e400e4,0x4ab00f600f60288028805460546028600f000f00545054505440282028204a5,0x4b10105054a054902910291028f04ae00fe0548028e0547028c028c028a00f9,0x1130112029d029c029b029b054d0299010b010b02980297054c02950295054b,0x54e029e012004b7011d04b6011b011b04b50118011701170115011401130113,0x55702aa055604c105550554055405530553055204bc04bc05510550054f054f,0x2b6055e04cb013a04ca055d055c055c055b02af02af04c60131055a05590558,0x145014501440143014301430142014205610560056001400140055f055f02b6,0x2bd02bd02bd02bc014701470147014702bb02bb02bb02bb0145014501450145,0x2c2027101540153015202c102c002c00276027602bf014e014d014c014c02be,0x2ca026805620161016002c9034002c702c6026d026d015a02c502c402c302c3,0x25e017204d4017002d002cf02ce02cd0263026401690168016702cc02cc02cb,0x18104d804d802d602d5056402d30563017a01790178017802d202d1025d025e,0x56c056c056b056b056a056904de04dd04dd05680567056702d90566056504d9,0x5710570057004ea04e904e904e804e8056f056f056f056e056d04e304e304e2,0x1a201a101a101a001a0019f019f02e904ef04ee04ee019a019a057205720571,0x574057402ef04f604f604f504f501a704f40573057301a401a402ec02ec01a2,0x4ff05770577057605760575057504fc04fb04fb04fa04fa04f904f904f90574,0x508050801be050701bc057b057a02f405790578057805020501050105000500,0x1ce01cd01cc01cb01ca01c9050d01c701c6057e02f9057d02f702f6057c0509,0x4e01dc01db01da01d901d801d701d601d501d4022f023002fa005b005c005d,0x1ec01ec01ea01ea030a01e801e701e501e501e401e3022c004b02fd02fc004d,0x51201f501f505110510051001f301f302fe02fe02fe047e047e003e047f01ee,0x1fc01fc01fc01fb01fb01fb01fb051405130513051305130513051205120512,0x519051902030518051705170201020105160516051601fe01fe01fd01fd01fd,0x5270526052505830582058105800580057f051f051e051d051c051b051b051a,0x53102180530052f052e0215052d052c052c052b0211052a0529052905280528,0x2250224022302230222022102200220053505340533021b021b0532]
+def localHeights5 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs5 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked5 (i : ℕ) (hi : i < 768) : refOK localPhase5 refs5 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked5 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase5 localHeights5 i := by
+  have ok := refChecked5 i hi
+  have eq : localGrid.bin 6 1 localPhase5 i = packedBin (refAt refs5 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights5
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass5 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights5 i).1+(localHeights5 i).2) := by decide +kernel
+
+def localPhase6 : Phase := ⟨32,8,384,6⟩
+def refs6 : Array ℕ := #[0x478000b000b000a000900080007000700060477000400040003000200010000,0x1a001a00180018001600150015001300130011047b0010047a000e0479000d,0x2270306030603050585030405840023002100210020001f001f001d001d047c,0x3100310031003000300030002f002f03c1002d002d002c002c022802280227,0x22a022a022a0309030903080308030805870586058605860586003100310031,0x1ee003e003e003d003d003c003c003b003a003900380038003700370037022a,0x485004d004c004b004a022c01e4053701e501e701e7030a01ea01ea01ec01ed,0x5d005c005b02310230022f022e022d01d601d6030d030c01da030b01db004e,0x5890068006800670235053902330233023201c801ca058801cb030e01cd01ce,0x315031503140314058c023902390238023802370236058b058a031103100310,0x23f053c023d023d031a031a058f0318058e04910078053b053b053a053a058d,0x3200089008800880242024102410240045c031d031d031c031c053d053d053d,0x2480248024805900590032403240323053e0244024402440243024303210320,0x59605950595053f053f05940594024b05930593059205920325024a024a0591,0x32f025505420253059a059a032d032c059903ec0250024f024e059805970597,0x25e025d02d1033701780336059b033502590259025803340333033103310330,0x33e033d02cc033c033b033a026402640262033902cf02d0033801710172025e,0x2c302c302c402c5015a026d026d02c602c7034002c90160033f026902680268,0x278014d059d059d034102770276059c02c002c002c1015201530154027102c2,0x344034403440344027a027a027a0279034203420342034200df027802780278,0x59f034b034a059e0349027f027e027e03470347034703460346027b027b027b,0x5a305a2035303510351054605460286034f034f05a105a105a0034c0282059f,0x5a9035e05a805a7035b035b028f05a6035905a5035805a40356028c028a028a,0x1130112029d029c029b029b054d0299036303630362036105aa035f0295054b,0x54e029e029e0368036703660365036501190118011701160115011401130113,0x37202a9055602a8037105af037005ae036f02a305ad036d05ac036b05ab036a,0x37d02b302b3037b05b3037a05b2037802af02af02ae0376037605b1037405b0,0x3820382014402ba02ba02ba02ba038003fe02b802b802b802b705b4037e037e,0x38502bd02bd02bc03840384038403840383038302bb02bb02bb02bb03820382,0xd10271027202730274027500d800d80276027602bf02bf00dc038703870386,0x2ca026805620389026b026c038800c900ca026d026d026e026f027000d000d0,0x25e025f05b5038f00b700b8038e02cd02630263038d038c038b00c000c0038a,0x3950394039403930392056402d302d30391025b00af00af039000b1025d025e,0x5ba05ba05b9056b056a02dc02dc05b805b805b705b605b602d902d802d70565,0x2e605be05be02e405bd05bd03a003a005bc02e202e2056d056d039d039d05bb,0x2ea03a803a803a703a702e902e902e805c003a503a503a403a405bf057102e6,0x2ef02ef02ee05c205c203ac03ac03ab05c101a401a402ec02ec02eb02eb02ea,0x3b102f2057702f102f102f002f002f005c605c605c505c505c405c305c302ef,0x3b905c903b805c803b601bc057a02f402f402f3057805c703b303b303b203b2,0x5d005e03bc0060006103bb01c801c701c601c602f9057d02f702f602f605ca,0x2fb03bf004f005103be03bd005401d601d501d4022f023002fa005b005c005d,0x4000410042004303c001e801e701e601e501e401e3022c004b02fd02fc004d,0x51201f501f501f501f401f401f301f3003c003c02fe003d047e003e003e003f,0x1fb01fb01fb01fb002e002e002e002e002d002d03c103c103c101f701f701f7,0x519020302020517020102010201020001fe01fe01fe01fd01fd01fc01fc01fc,0x527052505250582058205800301030105cd05cd05cc03c405cb03c303c30519,0x218021805300216021502150213052c052c02110211020f0529020e0528020d,0x22502240223022302220221022002200535021d021c021b021b0532]
+def localHeights6 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs6 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked6 (i : ℕ) (hi : i < 768) : refOK localPhase6 refs6 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked6 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase6 localHeights6 i := by
+  have ok := refChecked6 i hi
+  have eq : localGrid.bin 6 1 localPhase6 i = packedBin (refAt refs6 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights6
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass6 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights6 i).1+(localHeights6 i).2) := by decide +kernel
+
+def localPhase7 : Phase := ⟨32,8,390,6⟩
+def refs7 : Array ℕ := #[0x478000b000b000a000900080007000700060477000400040003000200010000,0x1a001a00180018001600150015001300130011047b0010047a000e0479000d,0x227030603060305058503040584030303c803c803c703c603c6001d001d047c,0x3100310031003000300030002f002f03c1002d002d002c002c022802280227,0x22a022a022a0309030903080308030805870587058705870587030703070031,0x1ee01ef01ef01f001f001f201f2003b003a003900380038003700370037022a,0x5ce01de03cb01e103ca022c01e4053701e501e701e7030a01ea01ea01ec01ed,0x1ce01cf01d003cd01d201d3022e022d01d601d6030d030c01da030b01db03cc,0x58903d203d203d103d005cf03ce0233023201c801ca058801cb030e01cd01ce,0x315031503140314058c03d603d603d503d503d403d3058b058a031103100310,0x3dc05d203da023d031a031a058f0318058e058e031705d105d105d005d0058d,0x3200320031f031f03de03dd03dd0240045c031d031d031c031c05d305d305d3,0x3e403e403e40590059003240324032305d403e203e203e203e103e103210320,0x5960595059505d805d805d705d703e705d605930592059203250325032505d5,0x32f032f05dc03ef05db05db03ed032c059903ec03ec03eb03ea05da05d905d9,0x1730174017503f601770336059b033503f503f503f403f303f205dd03310330,0x3fa03f90166033c033b033a016a016a03f803f7016e016f0338017101720173,0x157015701580159015a015b015b015c015d03fb015f0160033f016201630163,0x3fd03fc059d059d03410341014f05de01500150015101520153015401550156,0x400040004000344034303430343038003fe03fe03420342034203fd03fd03fd,0x5e00407040605df034903490404040404020402040203460346034503450345,0x5e405e3040f0351035105e205e2040d040b040b05e105a105a0034c034c05e0,0x5ea041a05e905e8035b035b041705e7041605e6041505e50356035604120412,0x1130112029d029c029b029b054d0299036303630362036105aa035f035f05eb,0x5ec04250425042304220421036503650420041f041e010e041d041c01130113,0x372042f05f1042e042d05f0042c05ae036f042b05ef042a05ee042805ed036a,0x37d043a043a043905f4043805f303780435043504340432043205f2037405b0,0x382038203820381038103810381027903fe037f037f037f043c05f5043b037e,0x38503850385043f043e043e043e0384038303830383038303830383043d043d,0xd100d200d300d400d500d600d700d800d900d90441044100db044003870386,0x44300c305f6044200c600c7038800c900ca00cb00cb00cc00cd00ce00cf00d0,0xb300b405f7044800b700b8038e044700bb00bb04460445044400c000c0038a,0x44e044d03940393039205f8044b044b044a00ad044900af039000b100b200b3,0x5ba05ba05b905b905fb0453045305fa05fa05b705b605b604510450044f05f9,0x3a205fd05fd045905bd05bd03a003a005bc039e039e05fc05fc0456045605bb,0x2ea03a803a803a703a703a603a6031e031d045c045c03a403a405bf05bf03a2,0x4620462046105c205c203ac03ac03ab05c103a903a9045f045f045e045e02ea,0x3b1046505fe046404640463046302f005c605c605c505c505c405c405c40462,0x3b905c903b805c803b603b6060004670467046605ff05c703b303b303b203b2,0x5d005e03bc0060006103bb0062046c046b046b046a060102f702f602f605ca,0x2fb03bf004f005103be03bd00540055046f046e00580059046d005b005c005d,0x4000410042004303c0004500460471004700480470022c004b02fd02fc004d,0x6030602060201f501f401f401f301f3003c003c02fe003d047e003e003e003f,0x1fb01fb01fb01fb002e002e002e002e002d002d03c103c103c1047304730473,0x605047604750604047402010201020001fe01fe01fe01fd01fd01fc01fc01fc,0x527052505250582058205800301030105cd05cd05cc03c405cb03c303c30605,0x218021805300216021502150213052c052c02110211020f0529020e0528020d,0x22502240223022302220221022002200535021d021c021b021b0532]
+def localHeights7 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs7 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked7 (i : ℕ) (hi : i < 768) : refOK localPhase7 refs7 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked7 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase7 localHeights7 i := by
+  have ok := refChecked7 i hi
+  have eq : localGrid.bin 6 1 localPhase7 i = packedBin (refAt refs7 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights7
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass7 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights7 i).1+(localHeights7 i).2) := by decide +kernel
+
+def localPhase8 : Phase := ⟨40,8,384,6⟩
+def refs8 : Array ℕ := #[0x4780608000b0607000900080606000700060477000400040003000200010000,0x60e001a060d0018060c060b0015060a00130609047b047b047a000e0479000d,0x2280613030603060585058505840023061200210021061106110610001d060f,0x31003100310031003000300030002f03c103c1002d002d002c061402280228,0x22a022a022a0308030803080308030805870586058605860586058605860031,0x1ee003e003e003d003d003c003c003b003a003900380038003700370037022a,0x485004d004c0484004a022c01e4053701e501e701e7030a01ea01ea01ec01ec,0x5d005c005b02310230022f022e022d01d601d6030d030c0615030b01db004e,0x58900680618006702350539023306170232061601ca058801cb030e01cd01ce,0x61f061f061e061e061d061c061c061b061b061a058b058b058a031106190619,0x53d0626053c053c062506250624058f062306220491062106210620053a058d,0x3210089008900890088008802420241045b045c045c031d031d062706270627,0x591059102480629062905900590032406280628053e02440244024402430243,0x59605950595053f053f059405940594062d062d062c0592062b062a062a0591,0x32f063005420253059a059a062f0599059903ec0250062e0598059805970597,0x25e025d02d1033701780336059b033502590259025806320333033103310631,0x33e033d02cc033c033b033a026402640262033902cf02d0033801710172025e,0x2c302c302c402c5015a026d026d02c602c7034002c90160033f026902680268,0x633059d059d059d03410277059c059c02c002c102c1015201530154027102c2,0x27b027b0344034400e300e3027a027a06350635063506350634063306330633,0x59f059f034b0637059e0543027f027f06360636034703470347027c027c027b,0x63e05a205a2063d063d063c05460546063b063b063a05a1063905a002820638,0x5a905a905a805a70644035b064305a605a605a505a5064206410640063f028a,0x1130112029d029c029b029b054d0648064703630362036105aa06460645054b,0x54e029e029e064a036706490365036504b50118011701170115011401130113,0x64d02aa05560556064c05af05af05ae036f055205ad05ad05ac064b05ab036a,0x37e055e055e02b305b305b305b205b2055b02af02af064f0376064e05b105b0,0x382038201440144014402ba02ba02ba03fe0560056002b802b805b405b4037e,0x38502bd02bd02bc03840384038403840383038302bb02bb02bb02bb02bb02bb,0xd10271027202730274027500d800d80276027602bf02bf00dc038703870386,0x2ca02ca05620389026b026b038800c900ca0650026d026e026f027000d000d0,0x25e025f05b5038f00b700b7038e02cd02630263038d038c038b065100c0038a,0x3950394065203930392056402d305630391025b00af00af039000b1025d025e,0x65305ba05b9056b056a0569056905b805b805b705b605b602d9056605650565,0x5710570057005be065706570656065605bc056f056f056e056d065506550654,0x2eb02ea02ea03a803a8019f019f02e9065905c005c003a503a5065805720571,0x574057402ef065b05c205c205c203ac065a0573057301a401a402ec02ec02eb,0x65f0577057705760576057505750575065e065e065d05c5065c04f905c30574,0x3b905c903b805c803b6057b057a02f405790578057805c703b3066106600660,0x5d005e03bc0060006103bb050d01c701c6057e02f9057d02f702f602f605ca,0x2fb03bf004f005103be03bd005401d601d501d4022f023002fa005b005c005d,0x40004100420043004401e801e701e601e501e401e3022c004b02fd02fc004d,0x51201f501f501f501f4051001f301f3003c02fe02fe003d047e003e047f003f,0x1fc01fc01fb01fb01fb01fb002e002e002d002d002d002d002d051205120512,0x51905190203051805170517020102010516051601fe01fe01fd01fd01fd01fc,0x5270526052505830582058105800301057f05cd066305cc066205cb03c3051a,0x53102180530052f052e0215052d0664052c052b0211052a0529052905280528,0x2250224022302230222022102200220053505340533021b021b0532]
+def localHeights8 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs8 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked8 (i : ℕ) (hi : i < 768) : refOK localPhase8 refs8 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked8 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase8 localHeights8 i := by
+  have ok := refChecked8 i hi
+  have eq : localGrid.bin 6 1 localPhase8 i = packedBin (refAt refs8 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights8
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass8 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights8 i).1+(localHeights8 i).2) := by decide +kernel
+
+def localPhase9 : Phase := ⟨40,8,390,6⟩
+def refs9 : Array ℕ := #[0x4780608000b0607000900080606000700060477000400040003000200010000,0x60e001a060d0018060c060b0015060a00130609047b047b047a000e0479000d,0x2280613030603060585058505840303066603c803c8066506650610001d060f,0x31003100310031003000300030002f03c103c1002d002d002c061402280228,0x22a022a022a0308030803080308030805870587058705870587058705870031,0x1ee01ef01ef01f001f001f201f2003b003a003900380038003700370037022a,0x5ce01de03cb066703ca022c01e4053701e501e701e7030a01ea01ea01ec01ec,0x1ce01cf01d003cd01d201d3022e022d01d601d6030d030c0615030b01db03cc,0x58903d2066803d103d005cf03ce06170232061601ca058801cb030e01cd01ce,0x61f061f061e061e061d066c066c066b066b066a0669058b058a031106190619,0x5d3066f05d2053c062506250624058f06230623058e066e066e066d05d0058d,0x321032003200320031f031f03de0241045b045c045c031d031d067006700670,0x5d505d503e4062906290590059003240671067105d403e203e203e202430243,0x5960595059505d805d805d705d705d70672062d062c0592062b062b062b05d5,0x32f067505dc03ef05db05db06740599059903ec03ec067305da05da05d905d9,0x1730174017503f601770336059b033503f503f503f4067603f205dd03310631,0x3fa03f90166033c033b033a016a016a03f803f7016e016f0338017101720173,0x157015701580159015a015b015b015c015d03fb015f0160033f016201630163,0x6780677059d059d0341034105de05de01500151015101520153015401550156,0x3450345040003440344034403430343037f037f063506350635067806780678,0x5e005e00407067a059e059e0349034906790679040203470347034603460345,0x67f05e305e3063d063d067e05e205e2067d067d067c05a1063905a0034c067b,0x5ea05ea05e905e80644035b068205e705e705e605e606810641064106800412,0x1130112029d029c029b029b054d0648064703630362036105aa0646064605eb,0x5ec04250425068504220684036503650683041f041e041e041d041c01130113,0x64d037205f105f1068805f005f005ae036f068705ef05ef05ee068605ed036a,0x37e068c068c043a05f405f405f305b2068b04350435068a0432068905b105b0,0x382038203820382038203810381038103fe03fe03fe037f037f05f505f5037e,0x38503850385043f043e043e043e038403830383038303830383038303830383,0xd100d200d300d400d500d600d700d800d900d90441044100db044003870386,0x443044305f6044200c600c6038800c900ca068d00cb00cc00cd00ce00cf00d0,0xb300b405f7044800b700b7038e044700bb00bb044604450444065100c0038a,0x44e044d06520393039205f8044b068e044a00ad044900af039000b100b200b3,0x65305ba05b905b905fb0690069005fa05fa05b705b605b60451068f05f905f9,0x5bf0693069305fd065706570656065605bc05bc05bc069205fc069106910654,0x2eb02ea02ea03a803a803a703a703a6031c031d031d03a503a50658065805bf,0x69406940462065b05c205c205c203ac065a05c105c103a903a9045f045f02eb,0x65f05fe05fe06960696069506950575065e065e065d05c5065c065c05c40694,0x3b905c903b805c803b6069806000467069705ff05ff05c703b3066106600660,0x5d005e03bc0060006103bb069a046c046b0699046a060102f702f602f605ca,0x2fb03bf004f005103be03bd00540055046f046e00580059046d005b005c005d,0x400041004200430044004500460471004700480470022c004b02fd02fc004d,0x6030602060201f501f4051001f301f3003c02fe02fe003d047e003e047f003f,0x1fc01fc01fb01fb01fb01fb002e002e002d002d002d002d002d060306030603,0x60506050476069b06040517020102010516051601fe01fe01fd01fd01fd01fc,0x5270526052505830582058105800301057f05cd066305cc066205cb03c3069c,0x53102180530052f052e0215052d0664052c052b0211052a0529052905280528,0x2250224022302230222022102200220053505340533021b021b0532]
+def localHeights9 (i : ℕ) : ℕ×ℕ := packedHeights (refAt refs9 i)
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem refChecked9 (i : ℕ) (hi : i < 768) : refOK localPhase9 refs9 i :=
+  glue 24 (fun b _ => by interval_cases b <;> decide +kernel) i hi
+
+theorem checked9 (i : ℕ) (hi : i < localGrid.count) : localCheck localGrid 5 localCaps (575/1000) (600/1000) localPhase9 localHeights9 i := by
+  have ok := refChecked9 i hi
+  have eq : localGrid.bin 6 1 localPhase9 i = packedBin (refAt refs9 i) :=
+    bin_eq _ _ ok.2.1 ok.2.2.1 ok.2.2.2
+  unfold localCheck localHeights9
+  rw [eq]
+  exact validCert _ ok.1
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem mass9 : 182741 ≤ ∑ i ∈ range localGrid.count, ((localHeights9 i).1+(localHeights9 i).2) := by decide +kernel
+
+end
+end EHP.Certificates.FineStrip
+open EHP EHP.Certificates.FineStrip Polynomial Complex Set MeasureTheory Filter
+open scoped ENNReal
+set_option maxHeartbeats 0 in
+theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H3_R1_H3_R1_H4_R1_H1_R1_H2_R1_H1_R1_H4_R1.H2 := by
+  intro F hF hd hc c0 c1 c2 c3 c4 φ hφ hphase γ hγ hlow
+  have hcenter : EHP.IsCentered F := by simpa [EHP.IsCentered,hd] using hc
+  have htop : F.coeff 6 = 1 := by simpa [hd] using hF.coeff_natDegree
+  have hcap : ∀ j, 1 < j → j ≤ 6 → ‖F.coeff j‖ ≤ (localCaps j:ℝ) := by
+    intro j hj hj'
+    interval_cases j
+    · norm_num [localCaps] <;> linarith only [c3]
+    · norm_num [localCaps] <;> linarith only [c0]
+    · norm_num [localCaps] <;> linarith only [c1]
+    · simp [localCaps,hc]
+    · simp [localCaps,htop]
+  have hlin : ((575/1000:ℚ):ℝ) ≤ ‖F.coeff 1‖ := by norm_num; linarith only [c4]
+  have hsmall : ((600/1000:ℚ):ℝ) ≤ ‖F.coeff 4‖  := by norm_num <;> linarith only [c2]
+  by_cases hcut0 : φ ≤ ((32:ℝ)*(Real.pi/768))
+  · have hL0 : φ ∈ Icc ((24:ℝ)*(Real.pi/768)) ((32:ℝ)*(Real.pi/768)) := ⟨hφ.1,hcut0⟩
+    by_cases hcut1 : γ ≤ ((384:ℝ)*(Real.pi/768))
+    · have hL1 : γ ∈ Icc ((372:ℝ)*(Real.pi/768)) ((384:ℝ)*(Real.pi/768)) := ⟨hγ.1,hcut1⟩
+      by_cases hcut2 : γ ≤ ((378:ℝ)*(Real.pi/768))
+      · have hL2 : γ ∈ Icc ((372:ℝ)*(Real.pi/768)) ((378:ℝ)*(Real.pi/768)) := ⟨hL1.1,hcut2⟩
+        have hb : localPhase0.Contains (Real.pi/localGrid.count) φ γ := by
+          simpa [Phase.Contains,localPhase0,localGrid] using And.intro hL0 hL2
+        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase0 localHeights0
+          182741 checked0 mass0 F hF hd hcenter hcap hlin hsmall φ γ hphase
+          (by simpa using hlow) hb
+        simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
+      · have hR2 : γ ∈ Icc ((378:ℝ)*(Real.pi/768)) ((384:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut2).le,hL1.2⟩
+        have hb : localPhase1.Contains (Real.pi/localGrid.count) φ γ := by
+          simpa [Phase.Contains,localPhase1,localGrid] using And.intro hL0 hR2
+        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase1 localHeights1
+          182741 checked1 mass1 F hF hd hcenter hcap hlin hsmall φ γ hphase
+          (by simpa using hlow) hb
+        simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
+    · have hR1 : γ ∈ Icc ((384:ℝ)*(Real.pi/768)) ((396:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut1).le,hγ.2⟩
+      by_cases hcut2 : γ ≤ ((390:ℝ)*(Real.pi/768))
+      · have hL2 : γ ∈ Icc ((384:ℝ)*(Real.pi/768)) ((390:ℝ)*(Real.pi/768)) := ⟨hR1.1,hcut2⟩
+        have hb : localPhase2.Contains (Real.pi/localGrid.count) φ γ := by
+          simpa [Phase.Contains,localPhase2,localGrid] using And.intro hL0 hL2
+        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase2 localHeights2
+          182741 checked2 mass2 F hF hd hcenter hcap hlin hsmall φ γ hphase
+          (by simpa using hlow) hb
+        simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
+      · have hR2 : γ ∈ Icc ((390:ℝ)*(Real.pi/768)) ((396:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut2).le,hR1.2⟩
+        have hb : localPhase3.Contains (Real.pi/localGrid.count) φ γ := by
+          simpa [Phase.Contains,localPhase3,localGrid] using And.intro hL0 hR2
+        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase3 localHeights3
+          182741 checked3 mass3 F hF hd hcenter hcap hlin hsmall φ γ hphase
+          (by simpa using hlow) hb
+        simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
+  · have hR0 : φ ∈ Icc ((32:ℝ)*(Real.pi/768)) ((48:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut0).le,hφ.2⟩
+    by_cases hcut1 : γ ≤ ((384:ℝ)*(Real.pi/768))
+    · have hL1 : γ ∈ Icc ((372:ℝ)*(Real.pi/768)) ((384:ℝ)*(Real.pi/768)) := ⟨hγ.1,hcut1⟩
+      by_cases hcut2 : γ ≤ ((378:ℝ)*(Real.pi/768))
+      · have hL2 : γ ∈ Icc ((372:ℝ)*(Real.pi/768)) ((378:ℝ)*(Real.pi/768)) := ⟨hL1.1,hcut2⟩
+        have hb : localPhase4.Contains (Real.pi/localGrid.count) φ γ := by
+          simpa [Phase.Contains,localPhase4,localGrid] using And.intro hR0 hL2
+        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase4 localHeights4
+          182741 checked4 mass4 F hF hd hcenter hcap hlin hsmall φ γ hphase
+          (by simpa using hlow) hb
+        simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
+      · have hR2 : γ ∈ Icc ((378:ℝ)*(Real.pi/768)) ((384:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut2).le,hL1.2⟩
+        have hb : localPhase5.Contains (Real.pi/localGrid.count) φ γ := by
+          simpa [Phase.Contains,localPhase5,localGrid] using And.intro hR0 hR2
+        have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+          5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase5 localHeights5
+          182741 checked5 mass5 F hF hd hcenter hcap hlin hsmall φ γ hphase
+          (by simpa using hlow) hb
+        simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
+    · have hR1 : γ ∈ Icc ((384:ℝ)*(Real.pi/768)) ((396:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut1).le,hγ.2⟩
+      by_cases hcut2 : φ ≤ ((40:ℝ)*(Real.pi/768))
+      · have hL2 : φ ∈ Icc ((32:ℝ)*(Real.pi/768)) ((40:ℝ)*(Real.pi/768)) := ⟨hR0.1,hcut2⟩
+        by_cases hcut3 : γ ≤ ((390:ℝ)*(Real.pi/768))
+        · have hL3 : γ ∈ Icc ((384:ℝ)*(Real.pi/768)) ((390:ℝ)*(Real.pi/768)) := ⟨hR1.1,hcut3⟩
+          have hb : localPhase6.Contains (Real.pi/localGrid.count) φ γ := by
+            simpa [Phase.Contains,localPhase6,localGrid] using And.intro hL2 hL3
+          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase6 localHeights6
+            182741 checked6 mass6 F hF hd hcenter hcap hlin hsmall φ γ hphase
+            (by simpa using hlow) hb
+          simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
+        · have hR3 : γ ∈ Icc ((390:ℝ)*(Real.pi/768)) ((396:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut3).le,hR1.2⟩
+          have hb : localPhase7.Contains (Real.pi/localGrid.count) φ γ := by
+            simpa [Phase.Contains,localPhase7,localGrid] using And.intro hL2 hR3
+          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase7 localHeights7
+            182741 checked7 mass7 F hF hd hcenter hcap hlin hsmall φ γ hphase
+            (by simpa using hlow) hb
+          simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
+      · have hR2 : φ ∈ Icc ((40:ℝ)*(Real.pi/768)) ((48:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut2).le,hR0.2⟩
+        by_cases hcut3 : γ ≤ ((390:ℝ)*(Real.pi/768))
+        · have hL3 : γ ∈ Icc ((384:ℝ)*(Real.pi/768)) ((390:ℝ)*(Real.pi/768)) := ⟨hR1.1,hcut3⟩
+          have hb : localPhase8.Contains (Real.pi/localGrid.count) φ γ := by
+            simpa [Phase.Contains,localPhase8,localGrid] using And.intro hR2 hL3
+          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase8 localHeights8
+            182741 checked8 mass8 F hF hd hcenter hcap hlin hsmall φ γ hphase
+            (by simpa using hlow) hb
+          simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
+        · have hR3 : γ ∈ Icc ((390:ℝ)*(Real.pi/768)) ((396:ℝ)*(Real.pi/768)) := ⟨(lt_of_not_ge hcut3).le,hR1.2⟩
+          have hb : localPhase9.Contains (Real.pi/localGrid.count) φ γ := by
+            simpa [Phase.Contains,localPhase9,localGrid] using And.intro hR2 hR3
+          have w := localWitness localGrid (by decide) (by decide) (by decide) (by decide) (by decide)
+            5 (by decide) localCaps (575/1000) (600/1000) (by norm_num) localPhase9 localHeights9
+            182741 checked9 mass9 F hF hd hcenter hcap hlin hsmall φ γ hphase
+            (by simpa using hlow) hb
+          simpa [localGrid,EHP.realHasseSlice,EHP.rotatedHasseSlice,EHP.imaginaryPart,hd] using w
