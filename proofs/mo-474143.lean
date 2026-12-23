@@ -1,35 +1,63 @@
 import OMAStatements.S_mo_474143
 import Mathlib
 
-namespace OMA.W3014c
+namespace OMA.P474143
 
 open OMA.S_mo_474143 Finset
+
+/-! List-based model of walks, bridged to the statement at the end. -/
+
+def words {α : Type} [DecidableEq α] (A : Finset α) : ℕ → Finset (List α)
+  | 0 => {[]}
+  | n+1 => (A ×ˢ words A n).image (fun p => p.1 :: p.2)
+
+def finish {H : Type} [Group H] (w : List (Move H)) : Grp H := (w.map mv).prod
+
+noncomputable def radius {H : Type} [Group H] (x : Grp H) : ℕ :=
+  sInf {n | ∃ w, finish w = x ∧ w.length = n}
+
+section defs
+
+variable (H : Type) [Group H] [Fintype H] [DecidableEq H]
+
+def paths (n : ℕ) := words (Finset.univ : Finset (Move H)) n
+
+noncomputable def shell (l : ℕ) : Finset (Grp H) :=
+  ((paths H l).image finish).filter (fun x => radius x = l)
+
+noncomputable def hit (n l : ℕ) :=
+  (paths H n).filter (fun w => radius (finish w) = l)
+
+noncomputable def mean (n : ℕ) : ℝ :=
+  (∑ w ∈ paths H n, (radius (finish w) : ℝ)) / (paths H n).card
+
+end defs
 
 section basics
 
 variable {H : Type} [Group H]
 
-lemma toWord_letter (a : Gen) (b : Bool) : (letter a b).toWord = [(a, b)] := by
-  simp [letter, FreeGroup.toWord_mk]
+lemma toWord_letter (a : Alph) (b : Bool) : (ltr a b).toWord = [(a, b)] := by
+  simp [ltr, FreeGroup.toWord_mk]
 
-lemma letter_ne_one (a : Gen) (b : Bool) : letter a b ≠ 1 := by
+lemma letter_ne_one (a : Alph) (b : Bool) : ltr a b ≠ 1 := by
   intro h
   have := congrArg FreeGroup.toWord h
   rw [toWord_letter, FreeGroup.toWord_one] at this
   simp at this
 
-lemma letter_inj {a a' : Gen} {b b' : Bool} (h : letter a b = letter a' b') : a = a' ∧ b = b' := by
+lemma letter_inj {a a' : Alph} {b b' : Bool} (h : ltr a b = ltr a' b') : a = a' ∧ b = b' := by
   have := congrArg FreeGroup.toWord h
   rw [toWord_letter, toWord_letter] at this
   simpa using this
 
-lemma letter_inv (a : Gen) (b : Bool) : (letter a b)⁻¹ = letter a (!b) := by
-  simp [letter, FreeGroup.inv_mk, FreeGroup.invRev]
+lemma letter_inv (a : Alph) (b : Bool) : (ltr a b)⁻¹ = ltr a (!b) := by
+  simp [ltr, FreeGroup.inv_mk, FreeGroup.invRev]
 
-lemma step_injective : Function.Injective (step (H := H)) := by
+lemma step_injective : Function.Injective (mv (H := H)) := by
   intro d1 d2 h
   rcases d1 with ⟨⟨a, b⟩, h1⟩ | ⟨a, b⟩ | h1 <;> rcases d2 with ⟨⟨a', b'⟩, h2⟩ | ⟨a', b'⟩ | h2 <;>
-    simp only [step, Prod.mk.injEq] at h
+    simp only [mv, Prod.mk.injEq] at h
   · obtain ⟨e1, e2⟩ := letter_inj h.1
     simp only [Sum.inl.injEq] at e1
     rw [e1, e2, h.2]
@@ -44,69 +72,69 @@ lemma step_injective : Function.Injective (step (H := H)) := by
   · exact absurd h.1.symm (letter_ne_one _ _)
   · rw [Subtype.ext h.2]
 
-lemma step_ne_one (d : D H) : step d ≠ 1 := by
+lemma step_ne_one (d : Move H) : mv d ≠ 1 := by
   rcases d with ⟨⟨a, b⟩, h1⟩ | ⟨a, b⟩ | ⟨h1, hh⟩
   · intro h; exact letter_ne_one _ _ (congrArg Prod.fst h)
   · intro h; exact letter_ne_one _ _ (congrArg Prod.fst h)
   · intro h; exact hh (congrArg Prod.snd h)
 
-lemma step_inv (d : D H) : ∃ e, step e = (step d)⁻¹ := by
+lemma step_inv (d : Move H) : ∃ e, mv e = (mv d)⁻¹ := by
   rcases d with ⟨⟨a, b⟩, h1⟩ | ⟨a, b⟩ | ⟨h1, hh⟩
-  · exact ⟨Sum.inl ((a, !b), h1⁻¹), by simp [step, letter_inv]⟩
-  · exact ⟨Sum.inr (Sum.inl (a, !b)), by simp [step, letter_inv]⟩
-  · exact ⟨Sum.inr (Sum.inr ⟨h1⁻¹, by simpa using hh⟩), by simp [step]⟩
+  · exact ⟨Sum.inl ((a, !b), h1⁻¹), by simp [mv, letter_inv]⟩
+  · exact ⟨Sum.inr (Sum.inl (a, !b)), by simp [mv, letter_inv]⟩
+  · exact ⟨Sum.inr (Sum.inr ⟨h1⁻¹, by simpa using hh⟩), by simp [mv]⟩
 
-lemma finish_nil : finish ([] : List (D H)) = 1 := rfl
+lemma finish_nil : finish ([] : List (Move H)) = 1 := rfl
 
-lemma finish_cons (d : D H) (w : List (D H)) : finish (d :: w) = step d * finish w := by
+lemma finish_cons (d : Move H) (w : List (Move H)) : finish (d :: w) = mv d * finish w := by
   simp [finish]
 
-lemma finish_append (w w' : List (D H)) : finish (w ++ w') = finish w * finish w' := by
+lemma finish_append (w w' : List (Move H)) : finish (w ++ w') = finish w * finish w' := by
   simp [finish]
 
-def toD (x : Gen × Bool) : D H :=
+def toD (x : Alph × Bool) : Move H :=
   match x with
   | (Sum.inl a, b) => Sum.inl ((a, b), 1)
   | (Sum.inr a, b) => Sum.inr (Sum.inl (a, b))
 
-lemma step_toD (x : Gen × Bool) : step (toD x : D H) = (FreeGroup.mk [x], 1) := by
+lemma step_toD (x : Alph × Bool) : mv (toD x : Move H) = (FreeGroup.mk [x], 1) := by
   rcases x with ⟨a | a, b⟩ <;> rfl
 
-lemma finish_map_toD (L : List (Gen × Bool)) :
-    finish (L.map toD : List (D H)) = (FreeGroup.mk L, 1) := by
+lemma finish_map_toD (L : List (Alph × Bool)) :
+    finish (L.map toD : List (Move H)) = (FreeGroup.mk L, 1) := by
   induction L with
   | nil => rfl
   | cons x L ih =>
     rw [List.map_cons, finish_cons, ih, step_toD]
     simp [FreeGroup.mul_mk]
 
-lemma generate (x : G H) : ∃ w : List (D H), finish w = x := by
+lemma generate (x : Grp H) : ∃ w : List (Move H), finish w = x := by
   obtain ⟨g, h⟩ := x
   by_cases hh : h = 1
   · refine ⟨(FreeGroup.toWord g).map toD, ?_⟩
     rw [finish_map_toD, FreeGroup.mk_toWord, hh]
   · refine ⟨(FreeGroup.toWord g).map toD ++ [Sum.inr (Sum.inr ⟨h, hh⟩)], ?_⟩
     rw [finish_append, finish_map_toD, FreeGroup.mk_toWord, finish_cons, finish_nil]
-    simp [step]
+    simp [mv]
 
-def lets : D H → List (Gen × Bool)
+def lets : Move H → List (Alph × Bool)
   | Sum.inl ((a, b), _) => [(Sum.inl a, b)]
   | Sum.inr (Sum.inl (a, b)) => [(Sum.inr a, b)]
   | Sum.inr (Sum.inr _) => []
 
-lemma step_fst (d : D H) : (step d).1 = FreeGroup.mk (lets d) := by
+lemma step_fst (d : Move H) : (mv d).1 = FreeGroup.mk (lets d) := by
   rcases d with ⟨⟨a, b⟩, h1⟩ | ⟨a, b⟩ | h1 <;> rfl
 
-lemma finish_fst (w : List (D H)) : (finish w).1 = FreeGroup.mk (w.flatMap lets) := by
+lemma finish_fst (w : List (Move H)) : (finish w).1 = FreeGroup.mk (w.flatMap lets) := by
   induction w with
   | nil => rfl
   | cons d w ih =>
     rw [finish_cons, Prod.fst_mul, ih, step_fst, List.flatMap_cons, FreeGroup.mul_mk]
 
-lemma lets_length (d : D H) : (lets d).length ≤ 1 := by
+lemma lets_length (d : Move H) : (lets d).length ≤ 1 := by
   rcases d with ⟨⟨a, b⟩, h1⟩ | ⟨a, b⟩ | h1 <;> simp [lets]
 
-lemma flatMap_length (w : List (D H)) : (w.flatMap lets).length ≤ w.length := by
+lemma flatMap_length (w : List (Move H)) : (w.flatMap lets).length ≤ w.length := by
   induction w with
   | nil => simp
   | cons d w ih =>
@@ -114,18 +142,18 @@ lemma flatMap_length (w : List (D H)) : (w.flatMap lets).length ≤ w.length := 
     have := lets_length d
     omega
 
-lemma norm_finish_le (w : List (D H)) : FreeGroup.norm (finish w).1 ≤ w.length := by
+lemma norm_finish_le (w : List (Move H)) : FreeGroup.norm (finish w).1 ≤ w.length := by
   rw [finish_fst]
   exact le_trans FreeGroup.norm_mk_le (flatMap_length w)
 
-lemma radius_le (w : List (D H)) : radius (finish w) ≤ w.length :=
+lemma radius_le (w : List (Move H)) : radius (finish w) ≤ w.length :=
   Nat.sInf_le ⟨w, rfl, rfl⟩
 
-lemma radius_spec (x : G H) : ∃ w : List (D H), finish w = x ∧ w.length = radius x := by
+lemma radius_spec (x : Grp H) : ∃ w : List (Move H), finish w = x ∧ w.length = radius x := by
   obtain ⟨w, hw⟩ := generate x
-  exact Nat.sInf_mem (s := {n | ∃ w : List (D H), finish w = x ∧ w.length = n}) ⟨w.length, w, hw, rfl⟩
+  exact Nat.sInf_mem (s := {n | ∃ w : List (Move H), finish w = x ∧ w.length = n}) ⟨w.length, w, hw, rfl⟩
 
-lemma norm_le_radius (x : G H) : FreeGroup.norm x.1 ≤ radius x := by
+lemma norm_le_radius (x : Grp H) : FreeGroup.norm x.1 ≤ radius x := by
   obtain ⟨w, hw, hl⟩ := radius_spec x
   rw [← hl, ← hw]
   exact norm_finish_le w
@@ -182,30 +210,30 @@ section paths
 
 variable (H : Type) [Group H] [Fintype H] [DecidableEq H]
 
-lemma mem_paths (n : ℕ) (w : List (D H)) : w ∈ paths H n ↔ w.length = n := by
+lemma mem_paths (n : ℕ) (w : List (Move H)) : w ∈ paths H n ↔ w.length = n := by
   simp [paths, mem_words]
 
-lemma card_D : Fintype.card (D H) = 5 * Fintype.card H + 2047 := by
+lemma card_D : Fintype.card (Move H) = 5 * Fintype.card H + 2047 := by
   have h1 : Fintype.card {h : H // h ≠ 1} = Fintype.card H - 1 := by
     rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
   have hpos : 0 < Fintype.card H := Fintype.card_pos
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool, h1]
   omega
 
-lemma card_paths (n : ℕ) : (paths H n).card = Fintype.card (D H) ^ n := by
+lemma card_paths (n : ℕ) : (paths H n).card = Fintype.card (Move H) ^ n := by
   simp [paths, card_words]
 
 end paths
 
 section drift
 
-noncomputable def II (W : List (Gen × Bool)) (x : Gen × Bool) : ℝ :=
+noncomputable def II (W : List (Alph × Bool)) (x : Alph × Bool) : ℝ :=
   if W.head? = some (x.1, !x.2) then 1 else 0
 
-lemma II_nonneg (W : List (Gen × Bool)) (x : Gen × Bool) : 0 ≤ II W x := by
+lemma II_nonneg (W : List (Alph × Bool)) (x : Alph × Bool) : 0 ≤ II W x := by
   unfold II; split_ifs <;> norm_num
 
-lemma len_reduce_cons (x : Gen × Bool) (W : List (Gen × Bool)) (hW : FreeGroup.reduce W = W) :
+lemma len_reduce_cons (x : Alph × Bool) (W : List (Alph × Bool)) (hW : FreeGroup.reduce W = W) :
     ((FreeGroup.reduce (x :: W)).length : ℝ) = W.length + 1 - 2 * II W x := by
   cases W with
   | nil => simp [II]
@@ -222,11 +250,11 @@ lemma len_reduce_cons (x : Gen × Bool) (W : List (Gen × Bool)) (hW : FreeGroup
       simp only [if_neg hc, if_neg hc']
       simp <;> ring
 
-lemma sum_II (W : List (Gen × Bool)) : ∑ x : Gen × Bool, II W x ≤ 1 := by
+lemma sum_II (W : List (Alph × Bool)) : ∑ x : Alph × Bool, II W x ≤ 1 := by
   cases h : W.head? with
   | none => simp [II, h]
   | some hd =>
-    have e : ∀ x : Gen × Bool, II W x = if x = (hd.1, !hd.2) then 1 else 0 := by
+    have e : ∀ x : Alph × Bool, II W x = if x = (hd.1, !hd.2) then 1 else 0 := by
       intro x
       simp only [II, h, Option.some.injEq]
       rcases x with ⟨x1, x2⟩
@@ -240,33 +268,33 @@ lemma sum_II (W : List (Gen × Bool)) : ∑ x : Gen × Bool, II W x ≤ 1 := by
     simp only [e, Fintype.sum_ite_eq']
     exact le_refl _
 
-lemma norm_mk_cons (x : Gen × Bool) (g : FreeGroup Gen) :
+lemma norm_mk_cons (x : Alph × Bool) (g : FreeGroup Alph) :
     FreeGroup.norm (FreeGroup.mk [x] * g) = (FreeGroup.reduce (x :: g.toWord)).length := by
   simp only [FreeGroup.norm, FreeGroup.toWord_mul, FreeGroup.toWord_mk, FreeGroup.reduce_singleton]
   rfl
 
 variable (H : Type) [Group H] [Fintype H] [DecidableEq H]
 
-theorem drift (g : FreeGroup Gen) :
-    (Fintype.card (D H) : ℝ) * FreeGroup.norm g + (2 * Fintype.card H + 2048) ≤
-      ∑ d : D H, (FreeGroup.norm ((step d).1 * g) : ℝ) := by
+theorem drift (g : FreeGroup Alph) :
+    (Fintype.card (Move H) : ℝ) * FreeGroup.norm g + (2 * Fintype.card H + 2048) ≤
+      ∑ d : Move H, (FreeGroup.norm ((mv d).1 * g) : ℝ) := by
   set W := g.toWord with hW
   have hred : FreeGroup.reduce W = W := FreeGroup.reduce_toWord g
-  have hn : ∀ x : Gen × Bool,
+  have hn : ∀ x : Alph × Bool,
       (FreeGroup.norm (FreeGroup.mk [x] * g) : ℝ) = W.length + 1 - 2 * II W x := by
     intro x; rw [norm_mk_cons, len_reduce_cons x W hred]
   have hnorm : (FreeGroup.norm g : ℝ) = W.length := rfl
   rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_prod_type, Fintype.sum_prod_type,
     Fintype.sum_prod_type]
   have e1 : ∀ (a : Fin 2) (b : Bool) (h : H),
-      (FreeGroup.norm ((step (Sum.inl ((a, b), h) : D H)).1 * g) : ℝ) =
+      (FreeGroup.norm ((mv (Sum.inl ((a, b), h) : Move H)).1 * g) : ℝ) =
         W.length + 1 - 2 * II W (Sum.inl a, b) := fun a b h => hn _
   have e2 : ∀ (a : Fin 1024) (b : Bool),
-      (FreeGroup.norm ((step (Sum.inr (Sum.inl (a, b)) : D H)).1 * g) : ℝ) =
+      (FreeGroup.norm ((mv (Sum.inr (Sum.inl (a, b)) : Move H)).1 * g) : ℝ) =
         W.length + 1 - 2 * II W (Sum.inr a, b) := fun a b => hn _
   have e3 : ∀ h : {h : H // h ≠ 1},
-      (FreeGroup.norm ((step (Sum.inr (Sum.inr h) : D H)).1 * g) : ℝ) = W.length := by
-    intro h; simp [step]; rfl
+      (FreeGroup.norm ((mv (Sum.inr (Sum.inr h) : Move H)).1 * g) : ℝ) = W.length := by
+    intro h; simp [mv]; rfl
   simp only [e1, e2, e3, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have hq1 : Fintype.card {h : H // h ≠ 1} = Fintype.card H - 1 := by
     rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
@@ -303,34 +331,34 @@ section mean
 
 variable (H : Type) [Group H] [Fintype H] [DecidableEq H]
 
-lemma sum_paths_succ {R : Type} [AddCommMonoid R] (n : ℕ) (f : List (D H) → R) :
-    ∑ w ∈ paths H (n+1), f w = ∑ d : D H, ∑ w ∈ paths H n, f (d :: w) :=
+lemma sum_paths_succ {R : Type} [AddCommMonoid R] (n : ℕ) (f : List (Move H) → R) :
+    ∑ w ∈ paths H (n+1), f w = ∑ d : Move H, ∑ w ∈ paths H n, f (d :: w) :=
   sum_words_succ _ n f
 
 noncomputable def Snorm (n : ℕ) : ℝ := ∑ w ∈ paths H n, (FreeGroup.norm (finish w).1 : ℝ)
 
 lemma Snorm_succ (n : ℕ) :
-    (Fintype.card (D H) : ℝ) * Snorm H n +
-      (Fintype.card (D H) : ℝ)^n * (2 * Fintype.card H + 2048) ≤ Snorm H (n+1) := by
+    (Fintype.card (Move H) : ℝ) * Snorm H n +
+      (Fintype.card (Move H) : ℝ)^n * (2 * Fintype.card H + 2048) ≤ Snorm H (n+1) := by
   simp only [Snorm]
   rw [sum_paths_succ, Finset.sum_comm]
   simp only [finish_cons, Prod.fst_mul]
-  calc _ = ∑ w ∈ paths H n, ((Fintype.card (D H) : ℝ) * FreeGroup.norm (finish w).1 +
+  calc _ = ∑ w ∈ paths H n, ((Fintype.card (Move H) : ℝ) * FreeGroup.norm (finish w).1 +
           (2 * Fintype.card H + 2048)) := by
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, card_paths, nsmul_eq_mul]
         push_cast; ring
     _ ≤ _ := Finset.sum_le_sum (fun w _ => drift H (finish w).1)
 
-lemma Snorm_ge : ∀ n : ℕ, (n : ℝ) * ((2 * Fintype.card H + 2048) / Fintype.card (D H)) *
-    (Fintype.card (D H) : ℝ)^n ≤ Snorm H n
+lemma Snorm_ge : ∀ n : ℕ, (n : ℝ) * ((2 * Fintype.card H + 2048) / Fintype.card (Move H)) *
+    (Fintype.card (Move H) : ℝ)^n ≤ Snorm H n
   | 0 => by
     simp only [Snorm, paths, words, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul]
     exact Nat.cast_nonneg _
   | n+1 => by
     have ih := Snorm_ge n
     have hs := Snorm_succ H n
-    have hN : (0:ℝ) < Fintype.card (D H) := by exact_mod_cast Fintype.card_pos
-    set N : ℝ := (Fintype.card (D H) : ℝ)
+    have hN : (0:ℝ) < Fintype.card (Move H) := by exact_mod_cast Fintype.card_pos
+    set N : ℝ := (Fintype.card (Move H) : ℝ)
     set c : ℝ := 2 * (Fintype.card H : ℝ) + 2048
     calc ((n+1 : ℕ) : ℝ) * (c / N) * N^(n+1) = N * (n * (c / N) * N^n) + N^n * c := by
           push_cast; field_simp; ring
@@ -338,10 +366,10 @@ lemma Snorm_ge : ∀ n : ℕ, (n : ℝ) * ((2 * Fintype.card H + 2048) / Fintype
       _ ≤ Snorm H (n+1) := hs
 
 theorem mean_bounds (n : ℕ) : (n:ℝ) / 3 ≤ mean H n ∧ mean H n ≤ n := by
-  have hN : (0:ℝ) < Fintype.card (D H) := by exact_mod_cast Fintype.card_pos
-  have hcard : ((paths H n).card : ℝ) = (Fintype.card (D H) : ℝ)^n := by
+  have hN : (0:ℝ) < Fintype.card (Move H) := by exact_mod_cast Fintype.card_pos
+  have hcard : ((paths H n).card : ℝ) = (Fintype.card (Move H) : ℝ)^n := by
     rw [card_paths]; push_cast; ring
-  have hpos : (0:ℝ) < (Fintype.card (D H) : ℝ)^n := pow_pos hN n
+  have hpos : (0:ℝ) < (Fintype.card (Move H) : ℝ)^n := pow_pos hN n
   have hrad : ∀ w ∈ paths H n, radius (finish w) ≤ n := fun w hw => by
     have := radius_le w; rw [(mem_paths H n w).1 hw] at this; exact this
   have hnr : ∀ w ∈ paths H n, (FreeGroup.norm (finish w).1 : ℝ) ≤ radius (finish w) :=
@@ -349,12 +377,12 @@ theorem mean_bounds (n : ℕ) : (n:ℝ) / 3 ≤ mean H n ∧ mean H n ≤ n := b
   constructor
   · simp only [mean]
     rw [hcard, le_div_iff₀ hpos]
-    have hc : (1:ℝ)/3 ≤ (2 * Fintype.card H + 2048) / Fintype.card (D H) := by
+    have hc : (1:ℝ)/3 ≤ (2 * Fintype.card H + 2048) / Fintype.card (Move H) := by
       rw [card_D, div_le_div_iff₀ (by norm_num) (by positivity)]
       push_cast; nlinarith
-    calc (n:ℝ) / 3 * (Fintype.card (D H) : ℝ)^n
-        ≤ (n : ℝ) * ((2 * Fintype.card H + 2048) / Fintype.card (D H)) *
-            (Fintype.card (D H) : ℝ)^n := by
+    calc (n:ℝ) / 3 * (Fintype.card (Move H) : ℝ)^n
+        ≤ (n : ℝ) * ((2 * Fintype.card H + 2048) / Fintype.card (Move H)) *
+            (Fintype.card (Move H) : ℝ)^n := by
           apply mul_le_mul_of_nonneg_right _ hpos.le
           rw [div_eq_mul_one_div]
           exact mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg n)
@@ -364,7 +392,7 @@ theorem mean_bounds (n : ℕ) : (n:ℝ) / 3 ≤ mean H n ∧ mean H n ≤ n := b
     rw [hcard, div_le_iff₀ hpos]
     calc ∑ w ∈ paths H n, (radius (finish w) : ℝ) ≤ ∑ w ∈ paths H n, (n : ℝ) :=
           Finset.sum_le_sum (fun w hw => by exact_mod_cast hrad w hw)
-      _ = n * (Fintype.card (D H) : ℝ)^n := by
+      _ = n * (Fintype.card (Move H) : ℝ)^n := by
           rw [Finset.sum_const, card_paths, nsmul_eq_mul]; push_cast; ring
 
 end mean
@@ -373,20 +401,20 @@ section count
 
 variable {H : Type} [Group H]
 
-def isF : D H → Bool
+def isF : Move H → Bool
   | Sum.inr (Sum.inl _) => true
   | _ => false
 
-def cntD (w : List (D H)) : ℕ := w.countP isF
+def cntD (w : List (Move H)) : ℕ := w.countP isF
 
-def isR (x : Gen × Bool) : Bool := x.1.isRight
+def isR (x : Alph × Bool) : Bool := x.1.isRight
 
-def cntG (g : FreeGroup Gen) : ℕ := g.toWord.countP isR
+def cntG (g : FreeGroup Alph) : ℕ := g.toWord.countP isR
 
-lemma countP_lets (d : D H) : (lets d).countP isR = if isF d then 1 else 0 := by
+lemma countP_lets (d : Move H) : (lets d).countP isR = if isF d then 1 else 0 := by
   rcases d with ⟨⟨a, b⟩, h1⟩ | ⟨a, b⟩ | h1 <;> simp [lets, isR, isF]
 
-lemma countP_flatMap (w : List (D H)) : (w.flatMap lets).countP isR = cntD w := by
+lemma countP_flatMap (w : List (Move H)) : (w.flatMap lets).countP isR = cntD w := by
   induction w with
   | nil => simp [cntD]
   | cons d w ih =>
@@ -394,11 +422,11 @@ lemma countP_flatMap (w : List (D H)) : (w.flatMap lets).countP isR = cntD w := 
     simp only [cntD, List.countP_cons]
     ring
 
-lemma cntG_le (w : List (D H)) : cntG (finish w).1 ≤ cntD w := by
+lemma cntG_le (w : List (Move H)) : cntG (finish w).1 ≤ cntD w := by
   rw [cntG, finish_fst, FreeGroup.toWord_mk, ← countP_flatMap]
   exact List.Sublist.countP_le (FreeGroup.Red.sublist FreeGroup.reduce.red)
 
-lemma reduce_pos : ∀ L : List (Gen × Bool), (∀ x ∈ L, x.2 = true) → FreeGroup.reduce L = L
+lemma reduce_pos : ∀ L : List (Alph × Bool), (∀ x ∈ L, x.2 = true) → FreeGroup.reduce L = L
   | [], _ => rfl
   | x :: L, h => by
     rw [FreeGroup.reduce.cons, reduce_pos L (fun y hy => h y (List.mem_cons_of_mem _ hy))]
@@ -411,10 +439,10 @@ lemma reduce_pos : ∀ L : List (Gen × Bool), (∀ x ∈ L, x.2 = true) → Fre
       rw [if_neg]
       rw [hx, hy]; simp
 
-abbrev X : Gen × Bool := (Sum.inl 0, true)
+abbrev X : Alph × Bool := (Sum.inl 0, true)
 
 lemma flat1 (L : List H) :
-    (L.map (fun h => (Sum.inl ((0, true), h) : D H))).flatMap lets = List.replicate L.length X := by
+    (L.map (fun h => (Sum.inl ((0, true), h) : Move H))).flatMap lets = List.replicate L.length X := by
   induction L with
   | nil => rfl
   | cons h L ih =>
@@ -422,7 +450,7 @@ lemma flat1 (L : List H) :
     rfl
 
 lemma flat2 (L : List {h : H // h ≠ 1}) :
-    (L.map (fun h => (Sum.inr (Sum.inr h) : D H))).flatMap lets = [] := by
+    (L.map (fun h => (Sum.inr (Sum.inr h) : Move H))).flatMap lets = [] := by
   induction L with
   | nil => rfl
   | cons h L ih =>
@@ -432,25 +460,25 @@ lemma flat2 (L : List {h : H // h ≠ 1}) :
 lemma norm_rep (k : ℕ) : FreeGroup.norm (FreeGroup.mk (List.replicate k X)) = k := by
   simp [FreeGroup.norm, FreeGroup.toWord_mk]
 
-def uu : D H := Sum.inl ((0, true), 1)
+def uu : Move H := Sum.inl ((0, true), 1)
 
-lemma finish_rep (k : ℕ) : finish (List.replicate k (uu : D H)) = (FreeGroup.mk (List.replicate k X), 1) := by
+lemma finish_rep (k : ℕ) : finish (List.replicate k (uu : Move H)) = (FreeGroup.mk (List.replicate k X), 1) := by
   induction k with
   | zero => rfl
   | succ k ih =>
     rw [List.replicate_succ, finish_cons, ih]
-    show ((letter (Sum.inl 0) true, (1:H)) * (FreeGroup.mk (List.replicate k X), 1)) = _
-    rw [Prod.mk_mul_mk, letter, FreeGroup.mul_mk, mul_one]
+    show ((ltr (Sum.inl 0) true, (1:H)) * (FreeGroup.mk (List.replicate k X), 1)) = _
+    rw [Prod.mk_mul_mk, ltr, FreeGroup.mul_mk, mul_one]
     rfl
 
-lemma radius_rep (k : ℕ) (h : H) : radius ((FreeGroup.mk (List.replicate (k+1) X), h) : G H) ≤ k + 1 := by
-  have e : finish ((Sum.inl ((0, true), h) : D H) :: List.replicate k uu) =
+lemma radius_rep (k : ℕ) (h : H) : radius ((FreeGroup.mk (List.replicate (k+1) X), h) : Grp H) ≤ k + 1 := by
+  have e : finish ((Sum.inl ((0, true), h) : Move H) :: List.replicate k uu) =
       (FreeGroup.mk (List.replicate (k+1) X), h) := by
     rw [finish_cons, finish_rep]
-    show ((letter (Sum.inl 0) true, h) * (FreeGroup.mk (List.replicate k X), 1)) = _
-    rw [Prod.mk_mul_mk, letter, FreeGroup.mul_mk, mul_one]
+    show ((ltr (Sum.inl 0) true, h) * (FreeGroup.mk (List.replicate k X), 1)) = _
+    rw [Prod.mk_mul_mk, ltr, FreeGroup.mul_mk, mul_one]
     rfl
-  have := radius_le ((Sum.inl ((0, true), h) : D H) :: List.replicate k uu)
+  have := radius_le ((Sum.inl ((0, true), h) : Move H) :: List.replicate k uu)
   rw [e] at this
   simpa using this
 
@@ -461,7 +489,7 @@ section gen
 variable (H : Type) [Group H] [Fintype H] [DecidableEq H]
 
 lemma ZD (t : ℝ) : ∀ n, ∑ w ∈ paths H n, t ^ (cntD w) =
-    (∑ d : D H, t ^ (if isF d then 1 else 0)) ^ n
+    (∑ d : Move H, t ^ (if isF d then 1 else 0)) ^ n
   | 0 => by simp [paths, words, cntD]
   | n+1 => by
     rw [sum_paths_succ, pow_succ, ← ZD t n, Finset.mul_sum]
@@ -472,7 +500,7 @@ lemma ZD (t : ℝ) : ∀ n, ∑ w ∈ paths H n, t ^ (cntD w) =
 
 lemma bad_bound (t : ℝ) (ht : 1 ≤ t) (n k : ℕ) :
     (((paths H n).filter (fun w => k ≤ cntD w)).card : ℝ) * t ^ k ≤
-      (∑ d : D H, t ^ (if isF d then 1 else 0)) ^ n := by
+      (∑ d : Move H, t ^ (if isF d then 1 else 0)) ^ n := by
   rw [← ZD H t n, Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_mul]
   calc ∑ w ∈ (paths H n).filter (fun w => k ≤ cntD w), ((1:ℕ):ℝ) * t ^ k
       ≤ ∑ w ∈ (paths H n).filter (fun w => k ≤ cntD w), t ^ cntD w := by
@@ -484,34 +512,34 @@ lemma bad_bound (t : ℝ) (ht : 1 ≤ t) (n k : ℕ) :
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
           (fun _ _ _ => pow_nonneg (by linarith) _)
 
-lemma sum_weight_D (t : ℝ) : ∑ d : D H, t ^ (if isF d then 1 else 0) =
+lemma sum_weight_D (t : ℝ) : ∑ d : Move H, t ^ (if isF d then 1 else 0) =
     4 * Fintype.card H + 2048 * t + Fintype.card {h : H // h ≠ 1} := by
   simp [Fintype.sum_sum_type, isF, Fintype.sum_prod_type]
   ring
 
-lemma ZG : ∀ k, ∑ L ∈ words (univ : Finset (Gen × Bool)) k, (1/2048 : ℝ) ^ (L.countP isR) = 5 ^ k
+lemma ZG : ∀ k, ∑ L ∈ words (univ : Finset (Alph × Bool)) k, (1/2048 : ℝ) ^ (L.countP isR) = 5 ^ k
   | 0 => by simp [words]
   | k+1 => by
     rw [sum_words_succ, pow_succ, ← ZG k]
-    have e : ∀ x : Gen × Bool, ∑ L ∈ words (univ : Finset (Gen × Bool)) k,
+    have e : ∀ x : Alph × Bool, ∑ L ∈ words (univ : Finset (Alph × Bool)) k,
         (1/2048 : ℝ) ^ ((x :: L).countP isR) =
-        (∑ L ∈ words (univ : Finset (Gen × Bool)) k, (1/2048 : ℝ) ^ (L.countP isR)) *
+        (∑ L ∈ words (univ : Finset (Alph × Bool)) k, (1/2048 : ℝ) ^ (L.countP isR)) *
           (1/2048 : ℝ) ^ (if isR x then 1 else 0) := by
       intro x
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl (fun L _ => ?_)
       simp only [List.countP_cons, pow_add]
-    have e5 : ∑ x : Gen × Bool, (1/2048 : ℝ) ^ (if isR x then 1 else 0) = 5 := by
+    have e5 : ∑ x : Alph × Bool, (1/2048 : ℝ) ^ (if isR x then 1 else 0) = 5 := by
       simp [Fintype.sum_prod_type, Fintype.sum_sum_type, isR]
       norm_num
     simp only [e, ← Finset.mul_sum, e5]
 
 lemma ccount (k j : ℕ) :
-    (((words (univ : Finset (Gen × Bool)) k).filter (fun L => L.countP isR ≤ j)).card : ℝ) ≤
+    (((words (univ : Finset (Alph × Bool)) k).filter (fun L => L.countP isR ≤ j)).card : ℝ) ≤
       5 ^ k * 2048 ^ j := by
   rw [← ZG k, Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_mul]
-  calc ∑ L ∈ (words (univ : Finset (Gen × Bool)) k).filter (fun L => L.countP isR ≤ j), ((1:ℕ):ℝ)
-      ≤ ∑ L ∈ (words (univ : Finset (Gen × Bool)) k).filter (fun L => L.countP isR ≤ j),
+  calc ∑ L ∈ (words (univ : Finset (Alph × Bool)) k).filter (fun L => L.countP isR ≤ j), ((1:ℕ):ℝ)
+      ≤ ∑ L ∈ (words (univ : Finset (Alph × Bool)) k).filter (fun L => L.countP isR ≤ j),
           (1/2048 : ℝ) ^ (L.countP isR) * 2048 ^ j := by
         refine Finset.sum_le_sum (fun L hL => ?_)
         rw [Finset.mem_filter] at hL
@@ -521,9 +549,9 @@ lemma ccount (k j : ℕ) :
     _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
           (fun _ _ _ => by positivity)
 
-def hitw {l m : ℕ} (p : (Fin l → H) × (Fin m → {h : H // h ≠ 1})) : List (D H) :=
-  (List.ofFn p.1).map (fun h => (Sum.inl ((0, true), h) : D H)) ++
-    (List.ofFn p.2).map (fun h => (Sum.inr (Sum.inr h) : D H))
+def hitw {l m : ℕ} (p : (Fin l → H) × (Fin m → {h : H // h ≠ 1})) : List (Move H) :=
+  (List.ofFn p.1).map (fun h => (Sum.inl ((0, true), h) : Move H)) ++
+    (List.ofFn p.2).map (fun h => (Sum.inr (Sum.inr h) : Move H))
 
 lemma hitw_fst {l m : ℕ} (p : (Fin l → H) × (Fin m → {h : H // h ≠ 1})) :
     (finish (hitw H p)).1 = FreeGroup.mk (List.replicate l X) := by
@@ -549,9 +577,9 @@ lemma hitw_inj {l m : ℕ} : Function.Injective (hitw H (l := l) (m := m)) := by
   intro p p' h
   simp only [hitw] at h
   obtain ⟨h1, h2⟩ := List.append_inj' h (by simp)
-  have i1 : Function.Injective (fun h => (Sum.inl ((0, true), h) : D H)) := by
+  have i1 : Function.Injective (fun h => (Sum.inl ((0, true), h) : Move H)) := by
     intro a b hab; simpa using hab
-  have i2 : Function.Injective (fun h => (Sum.inr (Sum.inr h) : D H)) := by
+  have i2 : Function.Injective (fun h => (Sum.inr (Sum.inr h) : Move H)) := by
     intro a b hab; simpa using hab
   have e1 := List.ofFn_injective (List.map_injective_iff.2 i1 h1)
   have e2 := List.ofFn_injective (List.map_injective_iff.2 i2 h2)
@@ -571,8 +599,8 @@ lemma hit_card (l m : ℕ) (hl : 0 < l) :
   · intro p _ p' _ h
     exact hitw_inj H h
 
-def shw {l : ℕ} (a : Fin l → Fin 1024) : List (Gen × Bool) :=
-  List.ofFn (fun i => ((Sum.inr (a i) : Gen), true))
+def shw {l : ℕ} (a : Fin l → Fin 1024) : List (Alph × Bool) :=
+  List.ofFn (fun i => ((Sum.inr (a i) : Alph), true))
 
 lemma shw_red {l : ℕ} (a : Fin l → Fin 1024) : FreeGroup.reduce (shw a) = shw a :=
   reduce_pos _ (fun x hx => by
@@ -581,23 +609,23 @@ lemma shw_red {l : ℕ} (a : Fin l → Fin 1024) : FreeGroup.reduce (shw a) = sh
     rfl)
 
 lemma shw_mem {l : ℕ} (a : Fin l → Fin 1024) :
-    ((FreeGroup.mk (shw a), (1:H)) : G H) ∈ shell H l := by
-  have hf : finish ((shw a).map toD : List (D H)) = (FreeGroup.mk (shw a), 1) := finish_map_toD _
-  have hlen : ((shw a).map toD : List (D H)).length = l := by simp [shw]
+    ((FreeGroup.mk (shw a), (1:H)) : Grp H) ∈ shell H l := by
+  have hf : finish ((shw a).map toD : List (Move H)) = (FreeGroup.mk (shw a), 1) := finish_map_toD _
+  have hlen : ((shw a).map toD : List (Move H)).length = l := by simp [shw]
   simp only [shell, Finset.mem_filter, Finset.mem_image]
   refine ⟨⟨(shw a).map toD, (mem_paths H l _).2 hlen, hf⟩, ?_⟩
   apply le_antisymm
-  · have := radius_le ((shw a).map toD : List (D H))
+  · have := radius_le ((shw a).map toD : List (Move H))
     rw [hf, hlen] at this
     exact this
-  · have := norm_le_radius ((FreeGroup.mk (shw a), (1:H)) : G H)
+  · have := norm_le_radius ((FreeGroup.mk (shw a), (1:H)) : Grp H)
     simp only [FreeGroup.norm, FreeGroup.toWord_mk, shw_red] at this
     simpa [shw] using this
 
 lemma shell_card (l : ℕ) : 1024 ^ l ≤ (shell H l).card := by
   have hc : Fintype.card (Fin l → Fin 1024) = 1024 ^ l := by simp
   rw [← hc, ← Finset.card_univ]
-  apply Finset.card_le_card_of_injOn (fun a => ((FreeGroup.mk (shw a), (1:H)) : G H))
+  apply Finset.card_le_card_of_injOn (fun a => ((FreeGroup.mk (shw a), (1:H)) : Grp H))
   · intro a _
     exact shw_mem H a
   · intro a _ b _ h
@@ -613,9 +641,9 @@ lemma A_card (l j : ℕ) :
     ((((shell H l).filter (fun x => cntG x.1 ≤ j)).card : ℕ) : ℝ) ≤
       Fintype.card H * ((l + 1) * (5 ^ l * 2048 ^ j)) := by
   set T := (range (l+1)).biUnion
-    (fun k => (words (univ : Finset (Gen × Bool)) k).filter (fun L => L.countP isR ≤ j)) with hT
+    (fun k => (words (univ : Finset (Alph × Bool)) k).filter (fun L => L.countP isR ≤ j)) with hT
   have hsub : (shell H l).filter (fun x => cntG x.1 ≤ j) ⊆
-      (T ×ˢ (univ : Finset H)).image (fun p => ((FreeGroup.mk p.1, p.2) : G H)) := by
+      (T ×ˢ (univ : Finset H)).image (fun p => ((FreeGroup.mk p.1, p.2) : Grp H)) := by
     intro x hx
     rw [Finset.mem_filter] at hx
     obtain ⟨hx1, hx2⟩ := hx
@@ -634,11 +662,11 @@ lemma A_card (l j : ℕ) :
   have h1 := (Finset.card_le_card hsub).trans Finset.card_image_le
   rw [Finset.card_product, Finset.card_univ] at h1
   have h2 := (Finset.card_biUnion_le (s := range (l+1))
-    (t := fun k => (words (univ : Finset (Gen × Bool)) k).filter (fun L => L.countP isR ≤ j)))
+    (t := fun k => (words (univ : Finset (Alph × Bool)) k).filter (fun L => L.countP isR ≤ j)))
   rw [← hT] at h2
   have h3 : ((T.card : ℕ) : ℝ) ≤ (l + 1) * (5 ^ l * 2048 ^ j) := by
     calc ((T.card : ℕ) : ℝ) ≤ ∑ k ∈ range (l+1),
-        (((words (univ : Finset (Gen × Bool)) k).filter (fun L => L.countP isR ≤ j)).card : ℝ) := by
+        (((words (univ : Finset (Alph × Bool)) k).filter (fun L => L.countP isR ≤ j)).card : ℝ) := by
           exact_mod_cast h2
       _ ≤ ∑ k ∈ range (l+1), (5 ^ l * 2048 ^ j : ℝ) := by
           refine Finset.sum_le_sum (fun k hk => ?_)
@@ -673,7 +701,7 @@ lemma nat_fact (l j : ℕ) (h : 3 * j ≤ l) : (l + 1) * 2048 ^ j ≤ 64 ^ l := 
 theorem last (hq : 2 ^ 80 ≤ Fintype.card H) (n l : ℕ) (hl : 0 < l) (hnl : n ≤ 4 * l)
     (hln : l ≤ n) :
     0 < (hit H n l).card ∧ 0 < (shell H l).card ∧
-      ∃ A : Finset (G H), A ⊆ shell H l ∧
+      ∃ A : Finset (Grp H), A ⊆ shell H l ∧
         1 - (1/2:ℝ)^n ≤
           (((hit H n l).filter (fun w => finish w ∈ A)).card : ℝ) / (hit H n l).card ∧
         (A.card : ℝ) / (shell H l).card ≤ Fintype.card H * (1/2:ℝ)^l := by
@@ -717,13 +745,13 @@ theorem last (hq : 2 ^ 80 ≤ Fintype.card H) (n l : ℕ) (hl : 0 < l) (hnl : n 
       rw [ht, le_div_iff₀ (by norm_num)]
       nlinarith
     have ht0 : 1 ≤ t := le_trans (by norm_num) ht1
-    have hS : ∑ d : D H, t ^ (if isF d then 1 else 0) ≤ 6 * q := by
+    have hS : ∑ d : Move H, t ^ (if isF d then 1 else 0) ≤ 6 * q := by
       rw [sum_weight_D]
       have : (Fintype.card {h : H // h ≠ 1} : ℝ) ≤ q := by
         exact_mod_cast Fintype.card_subtype_le _
       rw [ht]
       linarith
-    have hS0 : 0 ≤ ∑ d : D H, t ^ (if isF d then 1 else 0) :=
+    have hS0 : 0 ≤ ∑ d : Move H, t ^ (if isF d then 1 else 0) :=
       Finset.sum_nonneg (fun _ _ => pow_nonneg (by linarith) _)
     have hbad := bad_bound H t ht0 (l + m) (j + 1)
     rw [← hBad] at hbad
@@ -794,9 +822,100 @@ theorem last (hq : 2 ^ 80 ≤ Fintype.card H) (n l : ℕ) (hl : 0 < l) (hnl : n 
 
 end gen
 
-end OMA.W3014c
+section bridge
+
+lemma endpt_eq {H : Type} [Group H] {n : ℕ} (p : Fin n → Move H) :
+    endpt p = finish (List.ofFn p) := by
+  rw [finish, List.map_ofFn]; rfl
+
+lemma wordLen_eq {H : Type} [Group H] (x : Grp H) : wordLen x = radius x := by
+  unfold wordLen radius
+  congr 1
+  ext k
+  simp only [Set.mem_setOf_eq]
+  constructor
+  · rintro ⟨p, hp⟩
+    exact ⟨List.ofFn p, by rw [← endpt_eq]; exact hp, by simp⟩
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨w.get, by rw [endpt_eq, List.ofFn_get]; exact hw⟩
+
+variable (H : Type) [Group H] [Fintype H] [DecidableEq H]
+
+lemma paths_eq_image (n : ℕ) :
+    paths H n = (Finset.univ : Finset (Fin n → Move H)).image List.ofFn := by
+  ext w
+  rw [mem_paths, Finset.mem_image]
+  constructor
+  · rintro rfl
+    exact ⟨w.get, Finset.mem_univ _, List.ofFn_get w⟩
+  · rintro ⟨p, _, rfl⟩
+    simp
+
+lemma sum_paths_eq {R : Type} [AddCommMonoid R] (n : ℕ) (f : List (Move H) → R) :
+    ∑ p : Fin n → Move H, f (List.ofFn p) = ∑ w ∈ paths H n, f w := by
+  rw [paths_eq_image, Finset.sum_image (fun p _ q _ h => List.ofFn_injective h)]
+
+lemma card_filter_eq (n : ℕ) (P : List (Move H) → Prop) [DecidablePred P] :
+    ((Finset.univ : Finset (Fin n → Move H)).filter (fun p => P (List.ofFn p))).card =
+      ((paths H n).filter P).card := by
+  rw [paths_eq_image, Finset.filter_image,
+    Finset.card_image_of_injective _ List.ofFn_injective]
+
+lemma sphere_eq (l : ℕ) : sphere H l = shell H l := by
+  unfold sphere shell
+  rw [paths_eq_image, Finset.image_image]
+  have e : (fun p : Fin l → Move H => endpt p) = finish ∘ List.ofFn := funext endpt_eq
+  rw [e]
+  ext x
+  simp only [Finset.mem_filter, wordLen_eq]
+
+lemma meanLen_eq (n : ℕ) : meanLen H n = mean H n := by
+  unfold meanLen mean
+  rw [card_paths]
+  push_cast
+  congr 1
+  rw [← sum_paths_eq]
+  simp only [endpt_eq, wordLen_eq]
+
+lemma walksOn_card (n l : ℕ) : (walksOn H n l).card = (hit H n l).card := by
+  unfold walksOn hit
+  simp only [endpt_eq, wordLen_eq]
+  exact card_filter_eq H n (fun w => radius (finish w) = l)
+
+lemma walksOn_A_card (n l : ℕ) (A : Finset (Grp H)) :
+    ((walksOn H n l).filter fun p => endpt p ∈ A).card =
+      ((hit H n l).filter fun w => finish w ∈ A).card := by
+  unfold walksOn hit
+  rw [Finset.filter_filter, Finset.filter_filter]
+  simp only [endpt_eq, wordLen_eq]
+  exact card_filter_eq H n (fun w => radius (finish w) = l ∧ finish w ∈ A)
+
+lemma closure_top : Subgroup.closure (Set.range (mv (H := H))) = ⊤ := by
+  rw [eq_top_iff]
+  intro x _
+  obtain ⟨w, rfl⟩ := generate x
+  unfold finish
+  apply Subgroup.list_prod_mem
+  intro y hy
+  obtain ⟨d, _, rfl⟩ := List.mem_map.1 hy
+  exact Subgroup.subset_closure ⟨d, rfl⟩
+
+end bridge
+
+end OMA.P474143
 
 theorem OMA.solution : type_of% @OMA.S_mo_474143.main := by
   intro H _ _ _ hq
-  exact ⟨OMA.W3014c.step_injective, fun d => ⟨OMA.W3014c.step_ne_one d, OMA.W3014c.step_inv d⟩,
-    OMA.W3014c.generate, OMA.W3014c.mean_bounds H, OMA.W3014c.last H hq⟩
+  refine ⟨OMA.P474143.step_injective, fun d => ⟨OMA.P474143.step_ne_one d, ?_⟩,
+    OMA.P474143.closure_top H,
+    fun n => by rw [OMA.P474143.meanLen_eq]; exact OMA.P474143.mean_bounds H n, ?_⟩
+  · obtain ⟨e, he⟩ := OMA.P474143.step_inv d
+    exact ⟨e, he⟩
+  · intro n l hl hln hnl
+    obtain ⟨h1, h2, A, hA, h3, h4⟩ := OMA.P474143.last H hq n l hl hnl hln
+    refine ⟨by rw [OMA.P474143.walksOn_card]; exact h1,
+      by rw [OMA.P474143.sphere_eq]; exact Finset.card_pos.1 h2, A,
+      by rw [OMA.P474143.sphere_eq]; exact hA, ?_, by rw [OMA.P474143.sphere_eq]; exact h4⟩
+    unfold OMA.S_mo_474143.condProb
+    rw [OMA.P474143.walksOn_A_card, OMA.P474143.walksOn_card]
+    exact h3
