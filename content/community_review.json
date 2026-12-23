@@ -7037,6 +7037,333 @@
     "jwiedeman"
    ],
    "issue": 186112
+  },
+  "mo-478470": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/478470",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-478470.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-478470.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186126"
+   ],
+   "reason": "Community review (issue 186126): The MathOverflow question asks whether Aczel's Extensionality axiom (the strong extensionality / uniqueness half of Aczel's Anti-Foundation Axiom) is consistent with Quine's system $\\mathsf{ML}$. In `statements/mo-478470.lean`, however, `ClosureIso` is defined as an **unpointed** isomorphism between strict transitive closures `Relation.TransGen (fun a b = mem b a) x` without including the root or requiring `e x = y`. That unpointed axiom is already inconsistent with ordinary ZFC (where `x = {∅, {∅}}` and `y = {{∅}}` share the identical strict transitive closure `{∅, {∅}}`), and `proofs/mo-478470.lean` exploits solely this missing root condition via the identity map between the universal set `u` and its singleton `{u}`. Source: https://mathoverflow.net/questions/478470 Verbatim source excerpt: Title: Is Quine's Mathematical Logic \"ML\" consistent with Azcel's Extensionality? Is Aczel's Extensionality axiom consistent with $\\sf ML$? In $\\sf ML$ we can phrase Aczel's Extensionality as: any sets whose transitive closures are isomorphic on membership, are equal. Exact Lean statement (`statements/mo-478470.lean`, lines 16-29): [code] Why this is unfaithful: - Aczel's Extensionality (Stron…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186126
+  },
+  "mo-72370": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/72370",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186129"
+   ],
+   "reason": "Community review (issue 186129): The formalization omits the infinitesimal generator `A`, the diffusion hypothesis, the PDE `A v(x) = 0` on `A^c`, and the boundary condition `v(x) = 1` on `∂A` requested in MathOverflow 72370. Instead, it proves only the elementary measure-theoretic identity that a right-continuous process hits an open set `A` at some real time if and only if it hits `A` on some dyadic grid `i / 2^m`. Source: https://mathoverflow.net/questions/72370",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186129
+  },
+  "mo-107785": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/107785",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186130"
+   ],
+   "reason": "Community review (issue 186130): The formalization does not answer the ZF set-theory question asked in MathOverflow 107785 (which already has an answer on MathOverflow regarding choice principles and ZF models where countable disjoint unions of compact metrizable spaces fail to be metrizable). Instead, it proves in 12 lines the trivial equivalence already stated in paragraphs 1–2 of the question itself: a disjoint union carries a compatible metric if and only if a simultaneous family of compatible metrics exists on the summands. Source: https://mathoverflow.net/questions/107785",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186130
+  },
+  "mo-121964": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/121964",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-121964.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-121964.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186131"
+   ],
+   "reason": "Community review (issue 186131): The formal statement misrepresents an informal, underspecified probability question by inventing a textbook strawman claim that the poster never conjectured. The post asks how to form a hybrid PDF for a particle undergoing a two-stage journey described by two normal distributions, whereas the Lean statement asserts that any two joint distributions with standard normal marginals must yield the same distribution for their sum. Source: https://mathoverflow.net/questions/121964 In the original question (\"probability particle paths .two sets of parameters\"), the author describes a particle moving from `a` to `b` with one normal distribution on the first part and \"contingent upon a second normal distribution with a new set of parameters valid until the particle reaches its destination 'b'\", asking: \"What is the hybrid PDF for this particle based on this info? Or put the new PDF for getting from point a to b? I thought of using weighted variables in the new distribution.\" In `statements/mo-121964.lean`, `theorem main` instead asserts the manifestly false textbook claim that arbitrary joint laws `P, Q` with `N(0, 1)` marginals have equal sum distributions: [code] `proofs/mo-121964.lean` th…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186131
+  },
+  "mo-219302": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/219302",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-219302.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-219302.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186141"
+   ],
+   "reason": "Community review (issue 186141): The formal statement misrepresents an open-ended question asking for the right even-girth analogue of the Moore bounds by inventing a false upper bound that the poster never conjectured. The statement asserts Fintype.card V = nEven (2*D) Delta for all even-girth graphs without requiring bipartiteness, allowing a quick disproof via the non-bipartite 8-vertex Mobius ladder. Source: https://mathoverflow.net/questions/219302 In the original question (\"The degree/diameter problem for even girth graphs starting with upper bound\"), after recalling the odd-girth Moore bounds $n_0(g,\\delta) \\le |V| \\le n_0(2D+1,\\Delta)$ and $g \\le 2D+1$, the author asks: \"My question is: if the girth of the graph is assumed to be even, then what would be the analogous bounds and definitions and the three statements that are equivalent (an upper bound on the number of vertices that is met with equality, a lower bound that is met with equality, and a relationship between diameter and girth)?\" `statements/mo-219302.lean` fabricates the direct substitution `Fintype.card V ≤ nEven (2*D) Δ` for all finite graphs of even girth (omitting bipartiteness): [code] `proofs/mo-219302.lean` refutes only this invented uppe…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186141
+  },
+  "mo-224989": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/224989",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-224989.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-224989.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186143"
+   ],
+   "reason": "Community review (issue 186143): The formal statement misrepresents a MathOverflow question asking to identify the obstruction to strong convergence of p-adically completed spectral sequences by turning it into a false unconditional claim that p-adic completion preserves every short exact sequence of abelian groups. The proof then merely disproves this fabricated claim using the textbook non-exactness example 0 - Z - Q - Q/Z - 0. Source: https://mathoverflow.net/questions/224989 In the original question (\"completion and convergence of spectral sequence\"), the author asks: \"What is the obstruction to having a strongly convergent spectral sequence after $p$-adic completion of both sides? If the groups are finitely generated, then this amounts to tensoring by $\\mathbb{Z}_p$ which is flat...so everything is fine. What about other cases?\" Rather than characterizing obstructions, `statements/mo-224989.lean` fabricates the unconditional assertion that `p`-adic completion preserves every short exact sequence `0 → L → G → R → 0`: [code] `proofs/mo-224989.lean` refutes this strawman in 30 lines by taking `0 → ℤ → ℚ → ℚ/ℤ → 0` at `p = 2`, where `completion 2 ℚ` is trivial while `completion 2 ℤ` is nonzero. Statement: https:/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 186143
+  },
+  "mo-231719": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/231719",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-231719.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-231719.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186149"
+   ],
+   "reason": "Community review (issue 186149): This disproof is a source-misprint loophole: it refutes the MathOverflow question solely at the author's own motivating base case N = 2 by exploiting an index-range and sign misprint in the displayed sum. Immediately below the display, the author writes out the N = 2 case as a two-term difference of Bernoulli polynomials, proving that the printed 1-term sum from j = 1 to N - 1 (with no signs) was a typographic slip. Source: https://mathoverflow.net/questions/231719 In the original question (\"Combination of Generating Functions\"), the author writes $H_{N,0,n-i}(z)=f(n)\\sum_{j=1}^{N-1}H_{N,k,n}(a_{i,j}z+b_{i,j})$ and immediately gives the $N = 2$ motivating example: \"$E_{n-1}(z)=\\frac{2^n}{n}\\left[B_n\\left(\\frac{z+1}{2}\\right)-B_n\\left(\\frac{z}{2}\\right)\\right]$. This is analogous to the second case where $k$ is fixed inside the summation.\" Notice that at $N = 2$ the intended sum has two terms with opposite signs so the degree-$n$ leading terms cancel. `statements/mo-231719.lean` copies the `N - 1` term count without signs literally: [code] `proofs/mo-231719.lean` exploits solely this misprint at `N = 2`, `i = 1`, `n = 2`, where `Finset.range (2 - 1)` has only one term, reducing the…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 186149
+  },
+  "mo-247706": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/247706",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-247706.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-247706.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186150"
+   ],
+   "reason": "Community review (issue 186150): The MathOverflow post compares standard forms A and B of the Hardy–Littlewood Tauberian theorem (proved via Karamata's lemma) with the Lambert-series Tauberian theorem C and asks whether they are equivalent and whether Karamata's approximation method proves C. However, `statements/mo-247706.lean` omits the mandatory Tauberian condition (such as $a_n \\ge 0$ or $a_n \\ge -C$) from `PowerHyp` and `LaplaceHyp` while bundling A, B, and C into a conjunction. As a result, `proofs/mo-247706.lean` ignores the Lambert-series theorem C entirely and refutes `PowerHyp a → PartialHyp a` with the unboundedly oscillating sequence `a n := 1 + (2 * n + 1) * (-1)^n`. Source: https://mathoverflow.net/questions/247706 Verbatim source excerpt: I am seeing the Hardy-Littlewood Tauberian Theorem phrased in several different ways. Are they all equivalent? A If $\\sum a_n x^n \\sim \\frac{1}{1-x}$ then $\\sum_{k=0}^n a_k = n$ B If $\\sum a_n e^{-ny} = \\frac{1}{y}$ then $\\sum_{k=0}^n a_k = n$ ... C If $\\sum \\frac{a_n n x^n}{1-x^n} \\to \\frac{A}{1-x}$ and $n a_n -1$ then $\\sum_{k=0}^\\infty a_k = A$ Karamata shows A and B using a lemma ... using a certain choice of $g(x)$ he proves A and B. Is it also possible to pro…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186150
+  },
+  "mo-247926": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/247926",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-247926.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-247926.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186151"
+   ],
+   "reason": "Community review (issue 186151): The MathOverflow post (which already has an accepted/published answer) is an exposition question asking why the author's semi-formal topological pro-open-lattice analogy reversed the standard identifications between formally unramified/smooth maps and immersions/submersions. Instead of addressing the source question, `statements/mo-247926.lean` merely states that unique/existent lifting against square-zero extensions implies injectivity/surjectivity on dual-number tangent vectors. In `proofs/mo-247926.lean`, this reduces to a trivial textbook unfolding obtained by plugging `q := TrivSqZeroExt.fstHom k k k` directly into the definition of `Lifting`. Source: https://mathoverflow.net/questions/247926 Verbatim source excerpt: Title: Confusion with formally unramified = immersion and formally smooth = submersion From this MO question I learned to tentatively think of formally unramified arrows as immersions and of formally smooth arrows as submersions. I'm trying to semi-formally handwave myself into conviction about this but I'm getting the opposite identifications. Exact Lean statement (`statements/mo-247926.lean`, line 13): [code] Why this is unfaithful and trivial: - `proofs/mo-2479…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186151
+  },
+  "mo-287101": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/287101",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-287101.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-287101.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186160"
+   ],
+   "reason": "Community review (issue 186160): The formal statement ignores the actual MathOverflow question—whether there is a cohomological version of the Landweber Exact Functor Theorem—and instead formalizes only the elementary infinite-product obstruction that the author already pointed out in the prompt. Moreover, the MathOverflow discussion already explains how cohomological Landweber exactness works via finite CW complexes and Brown representability. Source: https://mathoverflow.net/questions/287101 In the original question (\"Landweber Exact Functor Theorem for Cohomology\"), the author already observes that \"the tensor product is in general not compatible with direct products\" and \"$\\mathbb{Q}$ is not finitely presented over $MU^*(pt)=\\mathbb{Z}[x_1,\\ldots]$\", before asking: \"So is there a cohomological version of the exact functor theorem?\" In the MathOverflow comments, Denis Nardin already explains how this is resolved for finite complexes and via Brown representability / spectra. In `statements/mo-287101.lean`, no cohomology theories, spectra, or Landweber exactness appear; `theorem main` merely asks whether the canonical map `(ℕ → MU) ⊗_{MU} ℚ → (ℕ → ℚ)` is surjective: [code] `proofs/mo-287101.lean` simply refutes s…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186160
+  },
+  "mo-289493": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/289493",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-289493.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-289493.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186161"
+   ],
+   "reason": "Community review (issue 186161): The formal statement omits the standard Robbins-Monro stepsize decay hypotheses (such as sum alpha_t = infinity and sum alpha_t^2 infinity) from the classical ODE stochastic approximation theory cited in the MathOverflow question. Because only 0 alpha_t is assumed, the Lean disproof refutes the statement even in 1-dimensional Euclidean space R using a constant stepsize alpha_t = 3, never touching RKHS theory at all. Source: https://mathoverflow.net/questions/289493 In the original question (\"Stochastic Approximation in Reproducing Kernel Hilbert Space\"), the author explicitly cites Borkar's \"Stochastic Approximation: A Dynamical Systems Viewpoint\", Chapter 2, and asks \"if the theory in classical ODE approximation theory can be readily extended to RKHS by replacing the Euclidean norm in $\\mathbb{R}^n$ by the RKHS norm $\\| \\cdot \\|_{\\mathcal{H}}$ in $\\mathcal{H}$.\" In `statements/mo-289493.lean`, all Robbins-Monro stepsize decay conditions (even `α t → 0`) and iterate boundedness hypotheses are omitted: [code] `proofs/mo-289493.lean` exploits this omission in the 1D Euclidean baseline `H = ℝ` with `M = 0`, `h(y) = -y`, and constant stepsize `α t = 3`, producing the diverging determin…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186161
+  },
+  "mo-290901": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/290901",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-290901.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-290901.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186162"
+   ],
+   "reason": "Community review (issue 186162): The formal statement misrepresents the MathOverflow question by formalizing the exact naive greatest-common-subcomplex construction that the author already noted fails in the question itself. Rather than addressing the author's open-ended search for a better category or construction, the Lean disproof simply exhibits two small graphs with incomparable maximal common subgraphs. Source: https://mathoverflow.net/questions/290901 In the original question (\"How to 'intersect' or 'refine' a pair of abstract simplicial complexes\"), the author explicitly rejects the injective-simplicial-map greatest lower bound right in the prompt: \"Better, I could take the largest simplicial complex $A$ smaller than both $S$ and $T$ for which there are injective simplicial maps $A\\to S$ and $A\\to T$, sort of as here. But this is not unique: $A$ and $B$ can't be compared by set inclusion... Maybe I should look in a different category or use a different construction?\" In `statements/mo-290901.lean`, `theorem main` asserts precisely the already-rejected greatest lower bound under `Embeds`: [code] `proofs/mo-290901.lean` refutes this using the 4-vertex path `P_4` and `K_3 ⊔ K_2`, whose common subgraphs `P_3`…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186162
+  },
+  "mo-296971": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/296971",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186166"
+   ],
+   "reason": "Community review (issue 186166): This disproof only exploits a factor-of-2 complex-versus-real dimension transcription error in a MathOverflow reading-comprehension question asking how Bismut and Lebeau use Jacobi fields to prove Proposition 8.9 of *Complex Immersions and Quillen Metrics* (IHÉS 74, 1991). Testing the mis-transcribed factor of `-2` on the 1-dimensional real circle `S^1 ⊂ ℝ^2` derives `1 = 2` without addressing the Jacobi-field question. Source: https://mathoverflow.net/questions/296971",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186166
+  },
+  "mo-273258": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/273258",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-273258.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-273258.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186169"
+   ],
+   "reason": "Community review (issue 186169): The formal statement misrepresents a qualitative mathematical-modeling question (which already has an answer on MathOverflow) by substituting four elementary precalculus facts about the rational function P/(k+P). None of the actual questions about why this Michaelis-Menten/Monod term is used in models or how it compares to a logistic function are formalized. Source: https://mathoverflow.net/questions/273258 In the original question (\"Purpose of using a saturable logistic like term\"), the author asks: \"I would like to know what is the purpose of using the term $P\\over (k+P)$ ... Is this similar to a logistic function? What is the advantage of using this instead of a logistic function?\" The MathOverflow thread already includes an answer explaining the modeling role of saturation and diminishing marginal returns. In `statements/mo-273258.lean`, `theorem main` drops the modeling and logistic comparison completely and checks only elementary properties of `P / (k + P)`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-273258.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-273258.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186169
+  },
+  "mo-280787": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/280787",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186178"
+   ],
+   "reason": "Community review (issue 186178): MathOverflow 280787 asks for a physical explanation of an added-mass torque term in 2D fluid dynamics and already has two answers on MathOverflow explaining the Munk moment. The formalization contains no fluid mechanics or Euler-Lagrange derivation, reducing the post to a 10-line first-year calculus derivative of a trigonometric quadratic at `θ = 0`. Source: https://mathoverflow.net/questions/280787",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186178
+  },
+  "mo-307830": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/307830",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-307830.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-307830.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186180"
+   ],
+   "reason": "Community review (issue 186180): The MathOverflow question asks whether the singular Cauchy operator $S_\\Gamma$ is bounded on Morrey spaces and weighted Morrey spaces. Instead of defining a Morrey norm or restricting to the standard Calderón–Zygmund range $1 p \\infty$ (where boundedness on Morrey spaces over Carleson curves is a well-studied theorem), `statements/mo-307830.lean` tests only the unweighted $L^1(\\mathbb{R})$ endpoint (`p = 1`, `λ = 0`). Consequently, `proofs/mo-307830.lean` merely reproves the classical textbook fact that the Hilbert transform of $\\mathbf{1}_{[0, 1]}$ decays like $-1/x$ and is not in $L^1(\\mathbb{R})$. Source: https://mathoverflow.net/questions/307830 Verbatim source excerpt: The singular Cauchy operator is defined by $S_\\Gamma :f \\to \\int_\\Gamma \\frac{f(\\xi)}{\\xi-z} d\\xi , z\\in \\Gamma.$ Is this operator bounded in Morrey spaces and weighted Morrey spaces? i.e. is there a constant $c$ such for any $f$ belongs to Morrey space the following inequality is true $\\| S_\\Gamma f\\| c \\|f\\|$ Exact Lean statement (`statements/mo-307830.lean`, line 10): [code] Why this is unfaithful: - No Morrey space or weight appears anywhere in `statements/mo-307830.lean`; it specializes to the degenerate `L…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186180
+  },
+  "mo-315621": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/315621",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-315621.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-315621.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186181"
+   ],
+   "reason": "Community review (issue 186181): The MathOverflow post asks about a uniform bound on the number of integral points on Mordell's equation $y^2 = x^3 - d$, motivating it with a theorem for square-free $d$ and explicitly noting that such a uniform bound is implied by Silverman's theorem together with uniform boundedness of Mordell–Weil rank over $\\mathbb{Q}$. However, Silverman's theorem applies to quasi-minimal Weierstrass models—meaning $d$ must be sixth-power-free (otherwise multiplying $d$ by $k^6$ clears denominators of arbitrarily many rational points on a single fixed curve of positive rank). Because `statements/mo-315621.lean` requires only `d ≠ 0`, `proofs/mo-315621.lean` trivially refutes it by repeatedly replacing `d` with `d * (2*b)^6` along the single curve $y^2 = x^3 - 2$. Source: https://mathoverflow.net/questions/315621 Verbatim source excerpt: Let $d$ be a positive, square-free integer. ... This suggests that there should be a uniform bound for the number of solutions. Indeed, such a uniform bound is implied by a theorem of Silverman and the absolute boundedness of the (rational) Mordell-Weil rank of elliptic curves over $\\mathbb{Q}$... Exact Lean statement (`statements/mo-315621.lean`, lines 7-8): […",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 186181
+  },
+  "mo-323014": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/323014",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323014.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-323014.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186194"
+   ],
+   "reason": "Community review (issue 186194): The MathOverflow post asks whether Swan's theorem (expressing a projective $\\mathbb{Z}[S_n]$-lattice $M$ as $M \\oplus \\mathbb{Z}[E] \\cong \\mathbb{Z}[F]$) can be made constructive with controlled stabilizers—for example, avoiding $A_n$-stabilizers or using only $p$-group stabilizers. Because `statements/mo-323014.lean` quantifies over all `n : ℕ` without `3 ≤ n`, it includes the degenerate case `n = 2` where `alternatingGroup (Fin 2)` collapses to the trivial subgroup `{1}`. As a result, `proofs/mo-323014.lean` sets `n = 2`, which forbids all free $S_2$-orbits and trivially contradicts even the free regular lattice $M = \\mathbb{Z}[S_2]$ (whereas for every $n \\ge 3$, $A_n \\neq \\{1\\}$ and the regular lattice trivially works with $E = \\emptyset, F = S_n$). Source: https://mathoverflow.net/questions/323014 Verbatim source excerpt: Let $M$ be an $S_n$-lattice (so it is free as an abelian group), and assume that $M$ is projective (i.e. direct summand of some $\\mathbb Z[S_n]^m$). A theorem of Swan implies that $M$ is stably permutation, that is, $M\\oplus \\mathbb Z[E]=\\mathbb Z[F]$, for some finite $S_n$-sets $E$ and $F$. ... Is there a way to control $E$ and $F$? For example, can I always…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186194
+  },
+  "mo-326532": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/326532",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-326532.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-326532.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186196"
+   ],
+   "reason": "Community review (issue 186196): The MathOverflow post asks a practical numerical-analysis question about efficiently computing the first ~32 Fourier cosine/sine integrals of periodic functions for which an equispaced DFT already achieves linear convergence (comparing DFT, Gauss–Legendre weights, and Chebyshev transforms). Instead of formalizing any numerical quadrature question on piecewise-smooth or bounded-variation functions, `statements/mo-326532.lean` demands a finite point-evaluation rule guaranteed to work with absolute error $\\le 1$ for *every* periodic Lebesgue `IntervalIntegrable` function `f : ℝ → ℝ`. Because changing an $L^1$ function on any countable set leaves its Lebesgue integral unchanged, `proofs/mo-326532.lean` trivially defeats every such algorithm by setting `g x := if x ∈ E then 0 else 1` on the countable $2\\pi\\mathbb{Z}$-translates `E` of the sampled points. Source: https://mathoverflow.net/questions/326532 Verbatim source excerpt: For periodic not-necessarily smooth $f$ and a range of $m$, say $0\\ldots 31$, I want to compute $\\int_{-\\pi}^\\pi f(t) \\cos (mt) dt$ (and maybe the same integral with $\\sin$ instead of $\\cos$) to machine precision (or close-ish to it). The obvious thing to do is t…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 186196
+  },
+  "mo-326864": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/326864",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-326864.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-326864.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186197"
+   ],
+   "reason": "Community review (issue 186197): The formal statement omits the positivity hypothesis on the linear operator K required for the operator Ag(x) = (xi(x) + (Kg(x))^(1/theta))^theta to be real-valued and order-preserving on nonnegative functions. As a result, the disproof merely picks a signed difference operator K(f) = f(0) - f(1) that sends nonnegative functions negative, breaking the existence of a real square root. Source: https://mathoverflow.net/questions/326864 In the original question (\"Existence of a fixed point for this operator\"), the author defines $Ag(x) = \\{\\xi(x) + K(g(x))^{1/\\theta}\\}^\\theta$ with positive $\\xi$, writes the monotone sandwich $A_0 g(x) \\le A g(x) \\le A_1 g(x)$ from lower and upper constant bounds $C \\le \\xi(x) \\le C'$, and asks: \"Since $A_1$ and $A_0$ have fixed points is there some kind of result that will get $A$ to have a fixed point?\" Both the real fractional power $(Kg)^{1/\\theta}$ and the order comparison require $K$ to preserve the nonnegative cone. In `statements/mo-326864.lean`, `K : C(X, ℝ) →L[ℝ] C(X, ℝ)` has no positivity condition (`∀ f, (∀ x, 0 ≤ f x) → ∀ x, 0 ≤ K f x`): [code] `proofs/mo-326864.lean` exploits this omission with `(K f) i = f 0 - f 1` and `ξ = ![1, 2]`, for…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Alienchisel",
+    "jwiedeman"
+   ],
+   "issue": 186197
+  },
+  "mo-482706": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/482706",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-482706.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185745"
+   ],
+   "reason": "Community review (issue 185745): Source: https://mathoverflow.net/questions/482706 The MathOverflow post asks open-ended conceptual and literature questions about $B$-orbits on $M_n(\\mathbb{C})$, the rook monoid, and Putcha's Kazhdan–Lusztig theory for monoids: \"For $ M_n(\\mathbb{C}) $, the group $G$ acts by conjugation, and the geometric structure involves stratifications by ranks. I have the following questions: Flags in $ M_n(\\mathbb{C}) $: - What \"kind of flags\" naturally arise when studying the $ B $-orbits on $ M_n(\\mathbb{C}) $? - Are these flags directly related to partial flags that are not complete flag, or is there another geometric description? Role of the Rook Monoid: - The rook monoid generalizes $ S_n $ by incorporating partial permutations and is the monoid Weyl group. Geometrically, what does the rook monoid capture in $ M_n(\\mathbb{C}) $? - Does it encode partial flag degenerations, block structures of matrices, or stratifications by orbit closures under conjugation? - How does this relate to the geometry of $ G/P $ and partial flag varieties? Kazhdan–Lusztig Theory for Monoids: In the context of the rook monoid, there is a Kazhdan–Lusztig theory developed by M. Putcha (e.g., \"Monoid Hecke algebr…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "nlhoahiep"
+   ],
+   "issue": 185745
   }
  },
  "known": {
@@ -20999,6 +21326,176 @@
     "tox5tox5"
    ],
    "issue": 186095
+  },
+  "mo-438954": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/438954",
+    "https://arxiv.org/abs/0801.2250",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438954.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438954.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186116"
+   ],
+   "reason": "Community review (issue 186116): The MathOverflow question asks for parametric families of $d$-dimensional probability measures (beyond Takatsu's non-singular Gaussians) whose $2$-Wasserstein metric coincides with a Riemannian geometry. The source thread already has an answer and comments giving trivial flat Riemannian submanifolds of $2$-Wasserstein space, including Dirac masses and arbitrary translation families $\\{\\rho_0(\\cdot - \\tau)\\}_{\\tau \\in \\mathbb{R}^d}$ where $W_2^2(\\rho_\\tau, \\rho_{\\tau'}) = \\|\\tau - \\tau'\\|^2$, as well as Wasserstein Information Geometry (Wuchen Li and Jiaxi Zhao). Formalizing the trivial 1-dimensional two-point scaling ray `law r = (1/2) δ_r + (1/2) δ_{-r}` on $\\mathbb{R}$ (where the entire space $W_2(\\mathbb{R})$ is classically isometric to a convex cone in $L^2(0, 1)$ via quantile functions) is neither new nor a nontrivial answer to the already-answered question. Source: https://mathoverflow.net/questions/438954 Takatsu's referenced paper: https://arxiv.org/abs/0801.2250 Prior art on https://mathoverflow.net/questions/438954 - The existing answer and comments on the MathOverflow thread already exhibit trivial flat Riemannian submanifolds of $W_2(\\mathbb{R}^d)$: Dirac point masses a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186116
+  },
+  "mo-156803": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/156803",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156803.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156803.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186133"
+   ],
+   "reason": "Community review (issue 186133): The MathOverflow post cites V. V. Nikulin's classical uniqueness theorem for $p$-adic lattices with given discriminant form (which already notes the exceptional cases at $p = 2$) and asks *how* to determine $K(q_2)$ when $p = 2$, explicitly observing that the values of the discriminant form alone are insufficient. Rather than answering how to determine $K(q_2)$ (which is already addressed by the existing answer on the MathOverflow thread), `statements/mo-156803.lean` merely proves the elementary rank-1 non-uniqueness of $2x^2$ and $10x^2$ over $\\mathbb{Z}_2$ ($5 \\equiv 1 \\pmod 4$ but $5$ is not a square mod $8$). This simply restates the already-known $p = 2$ exception from Nikulin (Math. USSR Izvestija 14, 1980, Theorem 1.9.1) that motivated the question. Source: https://mathoverflow.net/questions/156803 Verbatim source excerpt: Given a finite $p$-group $A$, with a non-degenerate quadratic form $q:A\\rightarrow \\mathbb Q/2\\mathbb Z$ ... an important result of Nikulin (see his paper \"Integral symmetric bilinear forms and some of their applications\") is that there exists a unique $p$-adic lattice $K(q_p)$ of rank $l(A)$ ... whose discriminant-form is isomorphic to $q$ except in two e…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186133
+  },
+  "mo-194826": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/194826",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186138"
+   ],
+   "reason": "Community review (issue 186138): The MathOverflow post itself already presents the `• → •` quiver representation counterexample showing that the literal definition of a pure functor does not imply exactness, and discussion on the thread (including Jeremy Rickard) already confirmed it and identified the missing weight-filtration compatibility hypothesis. The submitted Lean proof merely formalizes that existing counterexample. Source: https://mathoverflow.net/questions/194826",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186138
+  },
+  "mo-137688": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/137688",
+    "https://ncatlab.org/nlab/show/Cauchy+completion",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-137688.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-137688.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186145"
+   ],
+   "reason": "Community review (issue 186145): This submission merely re-proves a classical textbook theorem of category theory that was already answered on the original MathOverflow thread. An invertible profunctor between small categories characterizes Morita equivalence—equivalently, an equivalence of their Cauchy completions (idempotent completions / Karoubi envelopes)—and does not imply an equivalence of the categories themselves when idempotents do not split. Source: https://mathoverflow.net/questions/137688 In the original expository question (\"How can I think of an invertible profunctor (distributor)?\"), the author asks conceptually how to understand invertible profunctors in analogy with bijections in `Rel`. The MathOverflow discussion (and standard references such as nLab and Borceux's Handbook of Categorical Algebra) already explains that invertible profunctors correspond to equivalences of presheaf categories $\\mathrm{PSh}(\\mathcal{A}) \\simeq \\mathrm{PSh}(\\mathcal{B})$, or equivalently equivalences of Cauchy completions $\\overline{\\mathcal{A}} \\simeq \\overline{\\mathcal{B}}$, rather than $\\mathcal{A} \\simeq \\mathcal{B}$ when idempotents fail to split. Reference: https://ncatlab.org/nlab/show/Cauchy+completion `statem…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186145
+  },
+  "mo-154537": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/154537",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-154537.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-154537.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186148"
+   ],
+   "reason": "Community review (issue 186148): The MathOverflow question asks for an explicit equation or a *non-trivial* upper bound on the minimum $N = N(a, b)$ for which the Schubert product $(\\sigma_a \\cdot \\sigma_b)|_{\\mathrm{Gr}(c, N)}$ is nonzero (and generalizations to multiple factors). The thread already has two answers giving the exact classical criterion (citing Fulton's *Young Tableaux*, pp. 148–150): place $a$ in the top-left and $b$ rotated by $180^\\circ$ in the bottom-right of a $c \\times n$ rectangle without overlap, yielding the exact value $N(a, b) = c + \\max_i (a_i + b_{c+1-i})$. Meanwhile `statements/mo-154537.lean` proves only the completely trivial upper bound $r + a_1 + \\sum b_1$ via rowwise addition `a_i + b_i`. Source: https://mathoverflow.net/questions/154537 Prior art on https://mathoverflow.net/questions/154537 - The existing answers already determine the exact minimal $n = N - c$ as the smallest width of a $c \\times n$ rectangle in which the Young diagram of $a$ (top-left) and the $180^\\circ$-rotated Young diagram of $b$ (bottom-right) do not overlap (citing Fulton, *Young Tableaux*, pp. 148–150). Exact Lean statement (`statements/mo-154537.lean`, lines 29-31): [code] `proofs/mo-154537.lean` (line…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 186148
+  },
+  "mo-271255": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/271255",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-271255.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-271255.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186158"
+   ],
+   "reason": "Community review (issue 186158): The claim disproved here was already explicitly retracted as false inside the MathOverflow question itself and resolved in the MathOverflow discussion. The Lean submission simply re-proves that geodesics on minimal surfaces can have nonzero torsion without addressing the conceptual pitfall the author asked about. Source: https://mathoverflow.net/questions/271255 In the original question (\"Geodesics on a minimal surface are Torsionless?\"), the author edited the post to explicitly concede that the claim is false: \"They are indeed not torsionless. However, not deleting background of this, what appears to be a pitfall.\" The MathOverflow discussion likewise explains that geodesics on minimal surfaces (such as perturbed throat geodesics on a catenoid) have nonzero torsion, and that the mistake came from confusing $(\\kappa_1 - \\kappa_2)\\sin\\psi\\cos\\psi$ with $2H = \\kappa_1 + \\kappa_2 = 0$. `statements/mo-271255.lean` and `proofs/mo-271255.lean` merely formalize and refute the already-retracted universal vanishing-torsion claim using an explicit minimal surface parametrization `X u v`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-271255.lean Proof: ht…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186158
+  },
+  "mo-284966": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/284966",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-284966.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-284966.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186159"
+   ],
+   "reason": "Community review (issue 186159): This MathOverflow question already has three answers explaining both the 1/h variance blow-up of naive finite differences for white-noise Langevin trajectories and regression methods to recover the drift and noise covariance. The Lean submission merely proves an algebraic cancellation identity for fixed-step Euler updates alongside the elementary limit sigma^2 / h - infinity. Source: https://mathoverflow.net/questions/284966 In the original question (\"How to get/approximate the derivative of noisy time series?\"), the author asks how to estimate $\\langle \\dot{x}\\dot{x}^T \\rangle$ from a noisy trajectory of $\\dot{x} = -Qx + \\eta$ without knowing $Q$ or $\\eta$. Three existing MathOverflow answers already explain that naive finite differences $(x(t+\\Delta t) - x(t))/\\Delta t$ blow up with variance scaling as $(\\Delta t)^{-1}$ as $\\Delta t \\to 0$ and recommend estimating $Q$ and $\\mathrm{Var}[\\eta]$ via regression. In `statements/mo-284966.lean`, `theorem main` substitutes two elementary statements: (1) an algebraic tautology cancelling `h` after plugging `x (k+1) = x k + h • (-Q x_k + η k)` into `(x (k+1) - x k) / h`, and (2) the elementary Gaussian integral limit `σ^2 / h → ∞` as `h →…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186159
+  },
+  "mo-295205": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/295205",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186163"
+   ],
+   "reason": "Community review (issue 186163): MathOverflow 295205 asks for conditions guaranteeing a non-unique low-rank solution to `AXB - CXD = 0` and already has two answers on MathOverflow, including the exact rank-1 outer-product construction `X = u v^T` formalized here. The Lean proof reproduces that existing answer in 12 lines. Source: https://mathoverflow.net/questions/295205",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186163
+  },
+  "mo-300428": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/300428",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186167"
+   ],
+   "reason": "Community review (issue 186167): MathOverflow 300428 is a notation-confusion question about Ore differential operators that already has an answer on MathOverflow explaining the distinction between applying `D` to a function `x` and composing `D` with a multiplication operator `a`. The submitted Lean file merely formalizes the Leibniz rule and `D 1 = 0` for a `Derivation`. Source: https://mathoverflow.net/questions/300428",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186167
+  },
+  "mo-275156": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/275156",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-275156.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-275156.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186171"
+   ],
+   "reason": "Community review (issue 186171): This submission merely re-disproves a beginner's misconception in differential geometry that was already corrected on the MathOverflow thread itself. That flat spin connections do not form a 6-dimensional affine subspace is both an elementary textbook fact (the curvature equation dA + A wedge A = 0 is quadratic for non-abelian so(1,3)) and already answered in the MathOverflow comments. Source: https://mathoverflow.net/questions/275156 In the original question (\"The dimension of the subspace of flat spin connections\"), the author writes: \"I believe that they form a subspace, homologous to the algebra of the Lorentz group, within the affine space of spin connections. The dimension of the subspace would be then 6. However, I cannot prove this idea myself. Does anybody can help (or correct) me with this?\" On the MathOverflow thread, Igor Khavkine already corrected this misconception in the comments, explaining that flat spin connections are infinite-dimensional because local frame/Lorentz gauge transformations depend on arbitrary smooth functions over spacetime, rather than forming a 6-dimensional subspace. `statements/mo-275156.lean` tests `∃ S : AffineSubspace ℝ Field, (∀ A, A ∈ S ↔…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186171
+  },
+  "mo-277609": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/277609",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186175"
+   ],
+   "reason": "Community review (issue 186175): MathOverflow 277609 was already settled on the MathOverflow thread itself by Jason Starr using the exact same counterexample (`X = ℙ^1`, `E = O ⊕ O`, modification at a point producing `O(-1) ⊕ O`, so `ℙ(Ker(E, L)) = Σ_1 ≇ Σ_0 = ℙ(E)`). The submitted Lean proof merely formalizes this existing counterexample via clutching matrices on `ℙ^1`. Source: https://mathoverflow.net/questions/277609",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "nlhoahiep"
+   ],
+   "issue": 186175
   }
  },
  "checked": {
