@@ -320,7 +320,10 @@ jobs:
   # Can this pull request change what the merger, writer, client and batch tests do? The answer comes from the files that
   # differ between the exact merge GitHub is testing and its first parent, without checking out PR files or running
   # contributor code. skip_infra=true only when every one of them is on the short list below. Anything else (another path,
-  # a name that Git quotes, a link or an executable file, files that could not be read) runs every test. The site job always runs.
+  # a name that Git quotes, a link or an executable file, files that could not be read) runs every test.
+  # skip_site=true (the site job too) only when every one of them is a physics or computer-science result's file that its own
+  # check reads (physics-check.yml, cs-check.yml) by its exact name: no script of the site job reads evidence/, and none of
+  # these names is a .ts or .tsx file of its type check.
   # (An "[infra]" title or more than 50 files: not asked, so those tests do not wait for this job.)
   batch_scope:
     needs: source
@@ -332,6 +335,7 @@ jobs:
     timeout-minutes: 2
     outputs:
       skip_infra: ${{ steps.scope.outputs.skip_infra }}
+      skip_site: ${{ steps.scope.outputs.skip_site }}
     steps:
       - *get-tree
       - id: scope
@@ -353,9 +357,14 @@ jobs:
           # One line a file; a renamed file is two, its old path and its new one. A failed diff must never authorize a skip.
           delta=$(git diff-tree -r --no-renames "$GITHUB_SHA^1" "$GITHUB_SHA")
           line=$'^:(000000|100644) (100644|000000) [0-9a-f]+ [0-9a-f]+ ([AMD])\t([A-Za-z0-9._/-]+)$'
+          result='^evidence/(physics/[a-z0-9-]+/[A-Za-z0-9-]+-[0-9]+/(run\.py|claim\.json|README\.md|review\.md)|cs/[a-z0-9-]+/[A-Za-z0-9-]+-[0-9]+/(answer\.txt|claim\.json|README\.md))$'
+          site=true
           while IFS= read -r file; do
             [[ $file =~ $line ]] || exit 0
             change=${BASH_REMATCH[3]} path=${BASH_REMATCH[4]}
+            # An added file of a physics or computer-science result: no test of this workflow reads it.
+            if [[ $change == A && $path =~ $result ]]; then continue; fi
+            site=false
             if [[ $path == *..* ]]; then exit 0
             elif [[ $change == A && $path =~ ^content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$ ]]; then continue
             elif [[ $change == A && $path =~ ^evidence/physics/[a-z0-9-]+/[A-Za-z0-9-]+-[0-9]+/[A-Za-z0-9._-]+$ ]]; then continue
@@ -368,6 +377,7 @@ jobs:
             fi
           done <<< "$delta"
           echo "skip_infra=true" >> "$GITHUB_OUTPUT"
+          [[ $site == false ]] || echo "skip_site=true" >> "$GITHUB_OUTPUT"
   batch:
     needs: [source, batch_scope]
     # A skipped, failed or inconclusive check must still run the batch tests.
@@ -393,7 +403,9 @@ jobs:
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
   site:
     name: test (site, build, browser, sweep)
-    if: (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main')
+    # (only after batch_scope: a skipped, failed or inconclusive batch_scope runs it, as before)
+    needs: batch_scope
+    if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() && !(needs.batch_scope.result == 'success' && needs.batch_scope.outputs.skip_site == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 50   # (14 to 20 of its own, and the read: about 5, or up to 25 when GitHub refuses it)
     steps:
