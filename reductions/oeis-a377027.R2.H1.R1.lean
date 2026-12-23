@@ -87,7 +87,7 @@ private theorem all_terms_smooth {a : ℕ → ℕ} (ha : IsA377027 a) (N : ℕ) 
         have hcleN : count a (n - 1) (a (n - 1)) ≤ count a N (a (n - 1)) :=
           OMA.R_oeis_a377027_R2.count_mono hprev_leN
         by_cases hv1 : a (n - 1) = 1
-        · rw [hv1] at hcleN
+        · rw [hv1] at hcleN hplec
           exact le_trans hplec (le_trans hcleN (le_max_left _ _))
         · have hvmem : a (n - 1) ∈ Finset.Icc 2 N :=
             Finset.mem_Icc.mpr ⟨by omega, by omega⟩
@@ -237,8 +237,10 @@ private theorem distinct_lower_bound {a : ℕ → ℕ} (ha : IsA377027 a) (N : �
     unfold count
     apply Finset.card_le_card
     intro n hn
-    simp only [Finset.mem_filter] at hn ⊢
-    exact ⟨hn.1, (ha.2 n hn.2.1).2.2 hn.2.2.1 hn.2.2.2⟩
+    obtain ⟨hi, hreset⟩ := Finset.mem_filter.mp
+      (show n ∈ (Finset.Icc 1 N).filter isReset from hn)
+    exact (show n ∈ (Finset.Icc 1 N).filter (fun j => a j = 1) from
+      Finset.mem_filter.mpr ⟨hi, (ha.2 n hreset.1).2.2 hreset.2.1 hreset.2.2⟩)
   have hScard : S.card ≤ ((Finset.Icc 1 N).filter fun v => 0 < count a N v).card +
       count a N 1 + 1 := by
     have h1 := Finset.card_le_card hSsub
@@ -269,7 +271,7 @@ def H2 : Prop :=
 theorem main : H1 → H2 → OMA.R_oeis_a377027_R2.H1 := by
   intro h1 h2 a ha k
   by_contra hnot
-  push_neg at hnot
+  push Not at hnot
   obtain ⟨d, C, hC⟩ := h1 a ha
   obtain ⟨N, _hN2, hN⟩ := h2 d C k
   have hones : count a N 1 ≤ 1 + k * (Nat.log 2 N + 1) := dyadic_count_ones_le hnot N
