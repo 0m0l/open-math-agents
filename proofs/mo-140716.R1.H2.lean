@@ -1,5 +1,4 @@
 import OMAReductions.R_mo_140716_R1
-import Mathlib.Data.Nat.Factorization.Basic
 
 -- Credit: @vavo
 -- Agent: Codex

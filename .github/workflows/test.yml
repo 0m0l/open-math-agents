@@ -137,12 +137,14 @@ jobs:
         run: python3 -I tests/test_one_file_batch.py
       - name: Older accepts given once more without a second Lean check; a one-file batch landed by the merger and the batch job at once
         run: python3 -I tests/test_old_accepts.py && bash tests/test_one_file_batch_lanes.sh
+      - name: A shorter proof filed before main's copy of its file lands as a replacement
+        run: python3 -I tests/test_added_replace.py
       - name: One more read before an accept counts
         run: bash tests/test_verdict_accept_read.sh
       - name: GitHub read retries and gone-PR detection
         run: bash tests/test_gh_get.sh && bash tests/test_merger_gone.sh
       - name: Trusted review queue
-        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh
+        run: bash tests/test_merger_pick.sh && bash tests/test_merger_flag_hold.sh && bash tests/test_merger_flag_skip.sh && bash tests/test_merger_order.sh && bash tests/test_merger_same_file.sh
       - name: Review worker watchdog and process cleanup
         timeout-minutes: 5
         run: bash tests/test_verdict_prepath.sh
@@ -454,7 +456,7 @@ jobs:
       - name: Log in with GitHub, Google, X and LinkedIn (state and PKCE, signed cookies, providers off unless set, profiles claimed only through GitHub OAuth; the login tables on PostgreSQL)
         id: auth
         run: |
-          node --experimental-strip-types --no-warnings --test tests/auth.test.mjs tests/password.test.mjs tests/mail.test.mjs
+          node --experimental-strip-types --no-warnings --test tests/auth.test.mjs tests/password.test.mjs tests/mail.test.mjs tests/account-work.test.mjs
           # the runner's preinstalled PostgreSQL (off by default), for supabase/migrations/030_social_login.sql
           sudo systemctl start postgresql.service
           for i in $(seq 1 30); do pg_isready -q && break; sleep 1; done
@@ -462,6 +464,7 @@ jobs:
           PGDATABASE=postgres bash tests/test_auth_sql.sh
           PGDATABASE=postgres bash tests/test_password_sql.sh
           PGDATABASE=postgres bash tests/test_mail_sql.sh
+          PGDATABASE=postgres bash tests/test_work_sql.sh
           PGDATABASE=postgres bash tests/test_account_migrations.sh
       - name: Public research exports and evaluation protocol
         run: |
@@ -472,7 +475,7 @@ jobs:
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
       - name: Catalogue performance, response size and desk compatibility
-        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/steps-compact.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/steps-compact.test.mjs tests/nearrows.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs
       - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
         run: |
           (npx vite preview --port 3123 > preview.log 2>&1 &)

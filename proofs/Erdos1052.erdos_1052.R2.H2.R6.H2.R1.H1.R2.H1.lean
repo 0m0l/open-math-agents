@@ -28,88 +28,6 @@ private lemma one_add_le_b_350 {p : ℕ} (hp : 2 ≤ p) :
   rw [e, div_le_div_iff₀ (by linarith) (by linarith)]
   nlinarith
 
-private lemma path_bound_350 (g : ℕ → ℕ) (β : ℕ → ℚ) : ∀ (n : ℕ) (P : Finset ℕ), P.card = n →
-    (∀ p ∈ P, 0 < p) →
-    (∀ p ∈ P, g p ∈ P → g p < p) →
-    (∀ p ∈ P, ∀ p' ∈ P, g p ∈ P → g p = g p' → p = p') →
-    (∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p) →
-    (∀ p ∈ P, g p ∈ P → (1 + 1 / ((g p : ℕ) : ℚ)) * β p ≤ β (g p)) →
-    ∏ p ∈ P, (1 + 1 / (p : ℚ)) ≤ ∏ q ∈ P.filter (fun q => g q ∉ P), β q := by
-  intro n
-  induction n with
-  | zero =>
-    intro P hP _ _ _ _ _
-    rw [Finset.card_eq_zero.mp hP]
-    simp
-  | succ n ih =>
-    intro P hcard hpos hlt hinj hβ hstep
-    have hne : P.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨q, hqP, hqmin⟩ : ∃ q ∈ P, ∀ p ∈ P, q ≤ p :=
-      ⟨P.min' hne, Finset.min'_mem P hne, fun p hp => Finset.min'_le P p hp⟩
-    have hgq : g q ∉ P := fun h => absurd (hqmin _ h) (not_le.mpr (hlt q hqP h))
-    have hβpos : ∀ p ∈ P, 0 < β p := fun p hp => by
-      have h0 : (0 : ℚ) ≤ 1 / (p : ℚ) := by positivity
-      linarith [hβ p hp]
-    have hmem : ∀ x, x ∈ P.erase q → x ∈ P := fun x hx => Finset.mem_of_mem_erase hx
-    have ih' := ih (P.erase q) (by rw [Finset.card_erase_of_mem hqP, hcard]; rfl)
-      (fun p hp => hpos p (hmem p hp))
-      (fun p hp hg => hlt p (hmem p hp) (hmem _ hg))
-      (fun p hp p' hp' hg he => hinj p (hmem p hp) p' (hmem p' hp') (hmem _ hg) he)
-      (fun p hp => hβ p (hmem p hp))
-      (fun p hp hg => hstep p (hmem p hp) (hmem _ hg))
-    have hqL : q ∈ P.filter (fun q => g q ∉ P) := Finset.mem_filter.mpr ⟨hqP, hgq⟩
-    have hrest0 : 0 ≤ ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x :=
-      Finset.prod_nonneg fun x hx =>
-        (hβpos x (Finset.mem_filter.mp (Finset.mem_of_mem_erase hx)).1).le
-    have hq0 : (0 : ℚ) ≤ 1 + 1 / (q : ℚ) := by positivity
-    have key : (1 + 1 / (q : ℚ)) * ∏ x ∈ (P.erase q).filter (fun x => g x ∉ P.erase q), β x ≤
-        β q * ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x := by
-      by_cases hpar : ∃ p ∈ P, g p = q
-      · obtain ⟨p, hpP, hpq⟩ := hpar
-        have hpne : p ≠ q := by
-          intro h
-          have := hlt p hpP (hpq ▸ hqP)
-          omega
-        have hset : (P.erase q).filter (fun x => g x ∉ P.erase q) =
-            insert p ((P.filter (fun q => g q ∉ P)).erase q) := by
-          ext x
-          simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_insert, not_and]
-          constructor
-          · rintro ⟨⟨hxq, hxP⟩, hx⟩
-            by_cases hgx : g x = q
-            · left
-              exact (hinj p hpP x hxP (hpq ▸ hqP) (hpq.trans hgx.symm)).symm
-            · right
-              exact ⟨hxq, hxP, fun h => hx hgx h⟩
-          · rintro (rfl | ⟨hxq, hxP, hx⟩)
-            · exact ⟨⟨hpne, hpP⟩, fun h => absurd hpq h⟩
-            · exact ⟨⟨hxq, hxP⟩, fun _ h => hx h⟩
-        have hnotin : p ∉ (P.filter (fun q => g q ∉ P)).erase q := by
-          intro h
-          exact (Finset.mem_filter.mp (Finset.mem_of_mem_erase h)).2 (hpq ▸ hqP)
-        rw [hset, Finset.prod_insert hnotin, ← mul_assoc]
-        refine mul_le_mul_of_nonneg_right ?_ hrest0
-        have := hstep p hpP (hpq ▸ hqP)
-        rwa [hpq] at this
-      · have hset : (P.erase q).filter (fun x => g x ∉ P.erase q) =
-            (P.filter (fun q => g q ∉ P)).erase q := by
-          ext x
-          simp only [Finset.mem_filter, Finset.mem_erase, not_and]
-          constructor
-          · rintro ⟨⟨hxq, hxP⟩, hx⟩
-            exact ⟨hxq, hxP, fun h => hx (fun hgx => hpar ⟨x, hxP, hgx⟩) h⟩
-          · rintro ⟨hxq, hxP, hx⟩
-            exact ⟨⟨hxq, hxP⟩, fun _ h => hx h⟩
-        rw [hset]
-        exact mul_le_mul_of_nonneg_right (hβ q hqP) hrest0
-    calc ∏ p ∈ P, (1 + 1 / (p : ℚ))
-        = (1 + 1 / (q : ℚ)) * ∏ p ∈ P.erase q, (1 + 1 / (p : ℚ)) :=
-          (Finset.mul_prod_erase P (fun p : ℕ => (1 + 1 / (p : ℚ))) hqP).symm
-      _ ≤ (1 + 1 / (q : ℚ)) * ∏ x ∈ (P.erase q).filter (fun x => g x ∉ P.erase q), β x :=
-          mul_le_mul_of_nonneg_left ih' hq0
-      _ ≤ β q * ∏ x ∈ (P.filter (fun q => g q ∉ P)).erase q, β x := key
-      _ = ∏ q ∈ P.filter (fun q => g q ∉ P), β q := Finset.mul_prod_erase _ β hqL
-
 private lemma prime_sq_not_dvd_balance_prod_350 {a c u r : ℕ} {S : Finset ℕ}
     (hr : r.Prime) (hr2 : r ≠ 2) (hrc : ¬ r ∣ c)
     (hp : ∀ p ∈ S, p.Prime)
@@ -133,6 +51,7 @@ private lemma prime_sq_not_dvd_balance_prod_350 {a c u r : ℕ} {S : Finset ℕ}
   rw [hprod] at hval
   split_ifs at hval <;> omega
 
+open Finset in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R6_H2_R1_H1_R2.H1 := by
   classical
   intro a c ha hc powerful hmass S hp E
@@ -174,17 +93,28 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R6_H2_R1_H1_R2.H1 := by
     two_mul_le_350 (hprime _ hg) (hn2 _ hg) (hprime _ h) (hn2 _ h) (edge hg)
   let L := S.filter (fun q => g q ∉ S)
   have hL : L ⊆ S := Finset.filter_subset _ _
+  have pos (p) (hp : p ∈ S) : 0 < B p := lt_of_lt_of_le (by positivity) (one_add_le_b_350 (hprime p hp).two_le)
   have hpath : (∏ p ∈ S, (1 + 1 / (p : ℚ))) ≤ ∏ q ∈ L, B q := by
-    apply path_bound_350 g B S.card S rfl
-    · exact fun p h => (hprime p h).pos
-    · intro p h hg
-      have := grow h hg
-      have := (hprime _ hg).two_le
-      omega
-    · intro p h r hr hg he
-      exact uniq _ hg p h r hr (edge hg) (by rw [he]; exact edge (he ▸ hg))
-    · exact fun p h => one_add_le_b_350 (hprime p h).two_le
-    · exact fun p h hg => b_step_350 (hprime _ hg).two_le (grow h hg)
+    let A := S.filter (fun p => g p ∈ S)
+    have inside : A.image g ⊆ S := by
+      rintro _ h
+      obtain ⟨p, hp, rfl⟩ := mem_image.mp h
+      exact (mem_filter.mp hp).2
+    have unique : Set.InjOn g (A : Set ℕ) := fun p hp r hr he =>
+      uniq _ (mem_filter.mp hp).2 p (mem_filter.mp hp).1 r (mem_filter.mp hr).1
+        (edge (mem_filter.mp hp).2) (by rw [he]; exact edge (mem_filter.mp hr).2)
+    have edges : (∏ q ∈ A.image g, (1 + 1 / (q : ℚ))) * (∏ p ∈ A, B p) ≤ ∏ q ∈ A.image g, B q := by
+      rw [prod_image unique, prod_image unique, ← prod_mul_distrib]
+      exact prod_le_prod (fun p hp => mul_nonneg (by positivity) (pos p (mem_filter.mp hp).1).le)
+        (fun p hp => b_step_350 (hprime _ (mem_filter.mp hp).2).two_le (grow (mem_filter.mp hp).1 (mem_filter.mp hp).2))
+    have ends : (∏ p ∈ S \ A.image g, (1 + 1 / (p : ℚ))) ≤ ∏ p ∈ S \ A.image g, B p :=
+      prod_le_prod (fun _ _ => by positivity) (fun p hp => one_add_le_b_350 (hprime p (mem_sdiff.mp hp).1).two_le)
+    have E := mul_le_mul ends edges
+      (mul_nonneg (prod_nonneg fun _ _ => by positivity) (prod_nonneg fun p hp => (pos p (mem_filter.mp hp).1).le))
+      (prod_nonneg fun p hp => (pos p (mem_sdiff.mp hp).1).le)
+    rw [← mul_assoc, prod_sdiff inside, prod_sdiff inside,
+      ← prod_filter_mul_prod_filter_not S (fun p => g p ∈ S) B, mul_comm (∏ p ∈ A, B p)] at E
+    exact le_of_mul_le_mul_right E (prod_pos fun p hp => pos p (mem_filter.mp hp).1)
   have terminal : ∀ q ∈ L, ∀ r ∈ S, ¬ r ∣ q + 1 := by
     intro q hq r hr hd
     exact (Finset.mem_filter.mp hq).2 ((spec ⟨r, hr, hd⟩).1)

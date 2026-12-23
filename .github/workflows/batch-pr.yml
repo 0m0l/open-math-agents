@@ -92,6 +92,11 @@ jobs:
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map
+      # that map's REST reads while Git is refused: how many at once (4; 1: one after the other), calls a map (30) and an
+      # hour in one job (90); empty: these defaults. They end when half of the token's hourly allowance is spent.
+      BATCH_MAP_REST_AT_ONCE: ${{ vars.BATCH_MAP_REST_AT_ONCE || '' }}
+      BATCH_MAP_REST_CALLS: ${{ vars.BATCH_MAP_REST_CALLS || '' }}
+      BATCH_MAP_REST_HOUR: ${{ vars.BATCH_MAP_REST_HOUR || '' }}
       # since when each open batch that could not be read is unread (tools/batch_lib.sh _map_unread_since), kept across jobs
       # in a save of its own, and this job's name in it
       BATCH_UNREAD_KEEP: /mnt/oma/open-unread
@@ -672,6 +677,11 @@ jobs:
           # how often shard 0 starts the site's main sync and the purge after it (tools/batch_pr.sh maybe_main_sync; variable,
           # minutes, 5 to 1440; empty: BATCH_SWEEP_MINUTES' 120, as before, when it went with the credit sweep)
           SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '' }}
+          # the same purge from the site's lanes, in turns of this many minutes (tools/site_lane.sh SITE_LANE_PURGE_MINUTES;
+          # variable, 10 or more; 0: only shard 0, as before)
+          SITE_LANE_PURGE_MINUTES: ${{ vars.SITE_LANE_PURGE_MINUTES || '30' }}
+          # the purge's pauses before a refused read of main is tried again (seconds; variable, "off": no second try)
+          SITE_PURGE_PAUSES: ${{ vars.SITE_PURGE_PAUSES || '15 30 60' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}

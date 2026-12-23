@@ -487,6 +487,42 @@ lane env SITE_LANE_OVERLAP=0 SITE_LANE_SECONDS=4 STUB_CHECK=0.5 STUB_LAND=0.5
 ! grep -qv " $fx/bc.site unset unset unset unset unset$" "$fx/given" || fail "overlap off: a claim's work directory or markers: $(head -2 "$fx/given")"
 cp "$fx/stub-plain.sh" "$fx/repo/tools/site_batch.sh"
 
+# 4c. SITE_LANE_PURGE_MINUTES: the queue's purge, in the background, only in the lane whose turn it is, once a turn, as
+# --main-sync in delta mode with a work directory of its own; none when unset, 0, in another lane or without a lane's name
+cp "$fx/repo/tools/site_batch.sh" "$fx/stub-plain2.sh"
+{ echo '#!/usr/bin/env bash'
+  echo 'if [[ ${1:-} == --main-sync ]]; then echo "${SITE_MAIN_SYNC_MODE:-none} ${SITE_DEADLINE:-none} ${BC##*.}" >> "'"$fx"'/purges"; exit 0; fi'
+  tail -n +2 "$fx/stub-plain2.sh"; } > "$fx/repo/tools/site_batch.sh"
+echo "0 1" > "$fx/mode"; echo '{"queued": 12000}' > "$MOCK_SITE/counts.json"
+turn() { echo "site-$(( ($(date +%s) / 36000 + ${1:-0}) % 6 ))"; }   # (turns of 600 minutes: no turn ends in the test but at a multiple of 10 h)
+for ov in 0 1; do
+  rm -f "$fx/purges"; SITE_LANE_OVERLAP=$ov SITE_LANE_PURGE_MINUTES=600 SHARD=$(turn) SITE_LANE_SECONDS=4 lane; sleep 0.5
+  [[ $(wc -l < "$fx/purges" 2> /dev/null) == 1 && $(cat "$fx/purges") =~ ^delta\ [0-9]+\ site-main$ ]] || fail "4c overlap=$ov: its turn: $(cat "$fx/purges" 2>&1)"
+  for v in "600 $(turn 1)" "0 $(turn)" "600 gate" "600 "; do
+    rm -f "$fx/purges"; SITE_LANE_OVERLAP=$ov SITE_LANE_PURGE_MINUTES=${v%% *} SHARD=${v#* } SITE_LANE_SECONDS=2 lane; sleep 0.3
+    [[ ! -e $fx/purges ]] || fail "4c overlap=$ov [$v]: a purge: $(cat "$fx/purges")"
+  done
+done
+# the lane ends early (receipt numbers reused) while its purge runs: the purge is stopped with everything under it, one in a
+# session of its own and one that ignores TERM too, so what reads the lane's output (the job's | tee) ends with the lane
+{ echo '#!/usr/bin/env bash'
+  echo 'if [[ ${1:-} == --main-sync ]]; then setsid bash -c '"'"'trap "" TERM; echo $$ >> "$0"; sleep 40; sleep 40'"'"' "'"$fx"'/purge.pids" & sleep 40 & echo "$$ $!" >> "'"$fx"'/purge.pids"; wait; exit 0; fi'
+  echo '[[ -s "'"$fx"'/purge.pids" ]] || sleep 1'
+  tail -n +2 "$fx/stub-plain2.sh"; } > "$fx/repo/tools/site_batch.sh"
+echo "5 0" > "$fx/mode"
+for ov in 0 1; do
+  rm -f "$fx/purge.pids" "$fx/calls" "$fx/why"; t0=$(date +%s)
+  WS="$fx/ws" BC="$fx/bc" SITE_LANE_IDLE_SECONDS=1 SITE_LANE_ERROR_SECONDS=0 SITE_LANE_END_FILE="$fx/why" SITE_LANE_OVERLAP=$ov SITE_LANE_PURGE_MINUTES=600 \
+    SHARD=$(turn) SITE_LANE_SECONDS=30 bash "$fx/repo/tools/site_lane.sh" 2>&1 | cat > "$fx/err"
+  took=$(( $(date +%s) - t0 ))
+  [[ $(why) == halted && $(wc -w < "$fx/purge.pids") == 3 ]] || fail "4c overlap=$ov: the early end: $(why), purge: $(cat "$fx/purge.pids" 2>&1)"
+  (( took < 25 )) || fail "4c overlap=$ov: the lane's output held $took s"
+  sleep 1   # (the KILL of the last one takes effect; ended, not yet reaped by its new parent, is ended)
+  for p in $(cat "$fx/purge.pids"); do [[ $(ps -o stat= -p "$p") == [!Z]* ]] && { fail "4c overlap=$ov: process $p of the purge still runs"; kill -KILL "$p"; }; done
+  grep -q "the queue's purge: stopped with the lane" "$fx/err" || fail "4c overlap=$ov: no line for the stop"
+done
+cp "$fx/stub-plain2.sh" "$fx/repo/tools/site_batch.sh"
+
 # 5. The workflow: each lane is a run of its own (input lane: matrix [lane], group batch-pr-<lane>, named "batch-pr site
 # lane <lane>"); the loop's matrix is the six shards; a maintainer's run is one job in the group batch-pr, as before.
 mkdir -p "$fx/wf"

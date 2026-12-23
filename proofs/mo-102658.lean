@@ -1,43 +1,36 @@
 import OMAStatements.S_mo_102658
-import Mathlib.Data.Nat.Basic
-
-open OMA.S_mo_102658
-
+import Mathlib
 namespace OMA.P_mo_102658
-
-theorem forest_bound {D m a k : Nat} (hD : 0 < D) (h : Forest D m a k) :
-    k ≤ a * D ^ m := by
+open OMA.S_mo_102658
+/-- A forest of degree a on m-dimensional space has at most a * D^m leaves (D ≥ 1). -/
+theorem forest_le (D : Nat) (hD : 0 < D) {m a k : Nat} (h : Forest D m a k) : k ≤ a * D ^ m := by
   induction h with
-  | empty m => exact Nat.zero_le _
-  | leaf m a ha =>
-      calc
-        1 ≤ 1 * D ^ m := by simpa using Nat.one_le_pow m D hD
-        _ ≤ a * D ^ m := Nat.mul_le_mul_right _ ha
-  | split h₁ h₂ ih₁ ih₂ =>
-      rw [Nat.add_mul]
-      exact Nat.add_le_add ih₁ ih₂
-  | cut hab h ih =>
-      rw [Nat.pow_succ', ← Nat.mul_assoc]
-      exact Nat.le_trans ih (Nat.mul_le_mul_right _ hab)
+  | empty m => simp
+  | leaf m δ hδ =>
+    have : 0 < D ^ m := Nat.pow_pos hD
+    nlinarith
+  | split _ _ ih1 ih2 => rw [Nat.add_mul]; omega
+  | @cut m a b k hb _ ih =>
+    calc k ≤ b * D ^ m := ih
+      _ ≤ a * D * D ^ m := Nat.mul_le_mul_right _ hb
+      _ = a * D ^ (m + 1) := by ring
 
-theorem total_bound (f : Nat → Nat) (n B : Nat) (h : ∀ i, i < n → f i ≤ B) :
-    total f n ≤ n * B := by
-  induction n with
-  | zero => simp [total]
-  | succ n ih =>
-      rw [total, Nat.succ_mul]
-      exact Nat.add_le_add
-        (ih fun i hi => h i (Nat.lt.step hi))
-        (h n (Nat.lt_succ_self n))
-
+theorem total_le (f : Nat → Nat) (B : Nat) : ∀ n, (∀ i, i < n → f i ≤ B) → total f n ≤ n * B
+  | 0, _ => by simp [total]
+  | n + 1, h => by
+    rw [total]
+    have := total_le f B n (fun i hi => h i (by omega))
+    have := h n (by omega)
+    rw [Nat.succ_mul]; omega
 end OMA.P_mo_102658
-
+/-- Each forest from a degree-one root has at most D^m leaves (induction on the forest), so the total is at most n·D^m ≤ 2^N·D^m. -/
 theorem OMA.solution : type_of% @OMA.S_mo_102658.main := by
-  intro N q R n c f hn hc hf
-  calc
-    c ≤ total f n := hc
-    _ ≤ n * (R + 1) ^ (q * (N - q)) := by
-      apply OMA.P_mo_102658.total_bound
-      intro i hi
-      simpa using OMA.P_mo_102658.forest_bound (Nat.zero_lt_succ R) (hf i hi)
+  intro N q R n c f hn hc hF
+  have hB : ∀ i, i < n → f i ≤ (R + 1) ^ (q * (N - q)) := by
+    intro i hi
+    have := OMA.P_mo_102658.forest_le (R + 1) (by omega) (hF i hi)
+    simpa using this
+  have := OMA.P_mo_102658.total_le f _ n hB
+  calc c ≤ _ := hc
+    _ ≤ n * (R + 1) ^ (q * (N - q)) := this
     _ ≤ 2 ^ N * (R + 1) ^ (q * (N - q)) := Nat.mul_le_mul_right _ hn

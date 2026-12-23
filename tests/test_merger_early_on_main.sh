@@ -83,6 +83,10 @@ touch "$D/ws/budget_low"; [[ $(recent proofs/on.lean) == "0 R -" && $(asked) == 
 touch "$D/ws/writer-block-main"; [[ $(recent proofs/on.lean OMA_DEDICATED_WRITER_STORE=1) == "0 R -" && $(asked) == no ]]; rm "$D/ws/writer-block-main"
 echo off > "$D/ws/base/.github/merger-post-order-on-main"; [[ $(recent proofs/on.lean) == "0 R -" && $(asked) == no ]]; rm "$D/ws/base/.github/merger-post-order-on-main"
 echo off > "$D/ws/base/.github/merger-api-refs"; [[ $(recent proofs/on.lean) == "0 R -" && $(asked) == no ]]; echo on > "$D/ws/base/.github/merger-api-refs"
+# landed_tip_ask already tried the exact path. A refusal must not trigger a second live lookup.
+cp "$root/tools/landed_tip.sh" "$D/base/tools/"
+[[ $(recent proofs/on.lean OMA_LANDED_NOTE="$D/no-note" review_live_main="$live" ANSWER=) == "0 R -" ]]
+[[ ! -e $D/api.log && $(grep -c 'contents/' "$D/gh.log") == 1 ]]
 # The rest of the review: no order wait, no writer guard, no git merge; the rule outcome "already on main".
 v="$root/tools/verdict_one.sh"
 grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off \]\]; then$' "$v"

@@ -725,8 +725,8 @@ grep -q "open batches map: 1 heads from the kept file lists, 4 read now" "$fx/er
 [[ $(tr '\n' ' ' < "$keep/.live") == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "kept map: .live: $(cat "$keep/.live" 2>&1)"
 got=$(WS="$fx/ws" BATCH_MAP_KEEP="$keep" bash -c 'source "$1"; prune_open_map' _ "$fx/repo/tools/batch_lib.sh")
 # (and .nohead: the batches the map found cannot land, for the next claims; tools/batch_lib.sh dead_batches; .heads:
-# the heads it listed, for a map whose listing fails)
-[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .heads .live .nohead "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
+# the heads it listed, for a map whose listing fails; .exact: the entries right on any later main)
+[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .exact .heads .live .nohead "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
 [[ $got == "5 5 5" ]] || fail "prune: printed '$got'"
 # a failing validation step (git cat-file here) uses no entry at all: every head is read again
 cat > "$fx/fetchlog/git" <<EOF

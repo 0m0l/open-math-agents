@@ -54,7 +54,7 @@ build_open_paths() {
   local -A unread=() moved=()
   local t0_map=$(date +%s)
   [[ -r $queue ]] || { echo "open batches map: the list $queue cannot be read" >&2; return 1; }
-  : > "$out" && : > "$out.missing" && : > "$out.nohead" && : > "$out.moved" && rm -f "$out.partial" "$out.expired" "$out.unheard" ||
+  : > "$out" && : > "$out.missing" && : > "$out.nohead" && : > "$out.moved" && rm -f "$out.partial" "$out.expired" "$out.unheard" "$out.exact" ||
     { echo "open batches map: cannot write $out" >&2; return 1; }
   while read -r n a c; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
   (( ${#nums[@]} )) || return 0
@@ -205,12 +205,16 @@ build_open_paths() {
   # (refs/batch/open/<n>, ~14,000), each offered to GitHub as a "have" by default (18 Dec, site-0: main not fetched in 3
   # tries, the claims' files handed back twice).
   # Never fetched: the map is read on main as this clone already has it (refs/batch/main: for a site claim, the main it
-  # claimed on, START), when there is one, instead of failing (a claim already checked handed back, exit 4). Safe: a
-  # head's files are diffed from its merge-base with that main; an older main only moves that merge-base back, so the
-  # diff can only list MORE files (main's own changes since, as the batch's), never fewer: a file of an open batch is
-  # never missed, at worst one more file waits (an entry kept so self-invalidates: its root is a commit of main's,
-  # _open_map_valid, once main is fetched again).
-  local mtries msleep msl main_had="" ntips=()
+  # claimed on, START), when there is one, instead of failing (a claim already checked handed back, exit 4). main_old: that
+  # commit. A head that does not contain it has no newer commit of main either, so its merge-base, and its files, are the
+  # ones that the newest main gives. A head that contains it (its merge-base is main_old itself) may be on a newer main,
+  # whose changes would be taken for the batch's: a file too many (a later batch turned away for nothing), or, where main
+  # changed a file that the batch puts back, one missing (a later batch goes first). It is left unread, never guessed
+  # (23 Dec). The kept entries follow the same rule (_open_map_valid), and none is deleted then.
+  # No refs/batch/main yet (a [batch] shard whose job started while GitHub refused fetches: 23 Dec, four shards, every pass
+  # of three hours unread, so no batch at all): the same, for this map alone, on the main that the job's setup left in this
+  # clone (refs/remotes/origin/main, main_setup). refs/batch/main is not made from it, and the map is not shared.
+  local mtries msleep msl main_had="" main_old="" main_setup="" main_tip="" newer=0 ntips=()
   mtries=$(_sob_n "${BATCH_MAP_MAIN_TRIES:-}" 3 1 10); msleep=$(_sob_n "${BATCH_MAP_RETRY_SLEEP:-}" 10 0 600)
   main_had=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || main_had=""
   for t in ${BATCH_MAIN_REF:-refs/batch/main} HEAD; do
@@ -223,16 +227,28 @@ build_open_paths() {
     (( mt > 0 )) && timeout "$mt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" && break
     # (past that deadline: no try again, the main here used as below)
     if (( t >= mtries )) || { (( mdl > 0 )) && ! _heads_left 5 "$mdl" > /dev/null; }; then
+      if [[ -z $main_had ]] && ! GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" > /dev/null 2>&1; then
+        main_setup=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}' 2>/dev/null) || main_setup=""
+      fi
+      if [[ -n $main_setup ]]; then
+        local BATCH_MAIN_REF=refs/remotes/origin/main
+        echo "open batches map: main could not be fetched ($mtries tries): read on main as the job's setup left it (${main_setup:0:12}, committed $(git -C "$WS" log -1 --format=%cI "$main_setup" 2>/dev/null))" >&2
+        main_old=$main_setup
+        break
+      fi
       [[ -n $main_had ]] && [[ $(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) == "$main_had" ]] ||
         { echo "open batches map: main could not be fetched ($mtries tries)" >&2; return 1; }
       (( t >= mtries )) || echo "open batches map: main not fetched again: the claim's heads deadline (SITE_HEADS_READ_SECONDS) reached" >&2
       echo "open batches map: main could not be fetched ($mtries tries): read on main as already fetched here (${main_had:0:12}, committed $(git -C "$WS" log -1 --format=%cI "$main_had" 2>/dev/null))" >&2
+      main_old=$main_had
       break
     fi
     msl=$(( msleep * (1 << (t - 1)) )); (( msl <= 300 )) || msl=300   # (10, 20, 40 s ...; at most 300)
     (( mdl > 0 && msl > mdl - $(date +%s) )) && msl=$(( mdl - $(date +%s) )); (( msl > 0 )) && sleep "$msl"
   done
   mkdir -p "$kept" || { echo "open batches map: cannot create $kept" >&2; return 1; }
+  # (main as GitHub just gave it: the entries that are exact on it are listed in <kept>/.exact, _open_map_valid)
+  [[ -n $main_old ]] || main_tip=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || main_tip=""
   # the commit graph makes the checks and each merge-base below quick on this long history (written once, then kept up
   # to date)
   git -C "$WS" config fetch.writeCommitGraph true
@@ -245,7 +261,8 @@ build_open_paths() {
   while IFS= read -r sha; do
     if [[ $sha =~ ^[0-9a-f]{40}$ ]]; then good[$sha]=1; elif [[ $sha == ok ]]; then checked=1; fi
   done < <(_open_map_valid "$kept" "$out.heads")
-  if [[ -n $checked ]]; then   # (an entry of a listed head that is not right goes now: read again below, written anew)
+  if [[ -n $checked && -n $main_old ]]; then :   # (not used here is not wrong: it may only be of a newer main)
+  elif [[ -n $checked ]]; then   # (an entry of a listed head that is not right goes now: read again below, written anew)
     while IFS= read -r sha; do
       if [[ -z ${good[$sha]:-} && -e $kept/$sha ]]; then rm -f -- "$kept/$sha"; fi
     done < <(awk '$1 ~ /^[0-9a-f]{40}$/ { print $1 }' "$out.heads" | sort -u)
@@ -398,6 +415,7 @@ build_open_paths() {
     # off, so it is "not read", never "cannot land")
     if (( rc == 1 )) && [[ $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false ]]; then echo "$n" >> "$out.nohead"; continue; fi
     if (( rc != 0 )); then _bop_unread "$n"; continue; fi
+    if [[ -n $main_old && $mb == "$main_old" ]]; then newer=$(( newer + 1 )); moved[$n]=1; : > "$out.partial"; _bop_unread "$n"; continue; fi   # (main_old, above; it holds any file, however old: what its description lists may not be all, and only a fetch of main tells)
     # (a diff that fails or times out: this batch is not read, as above; the rest of the map stands)
     if (( hdl > 0 )); then gt=$(_heads_left 60 "$hdl") || { _bop_unread "$n"; : > "$out.partial"; hhit=1; continue; }; fi
     if [[ -f $out.rest/files/$sha ]]; then
@@ -406,11 +424,23 @@ build_open_paths() {
     else files=$(GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$WS" diff --name-only --no-renames "$mb" "$sha"); fi || { _bop_unread "$n"; continue; }
     # kept (_open_map_entry): with the merge-base and the head's root commits, so a later read can tell whether main has
     # taken any of the head's commits since (the list would then be wrong)
-    _open_map_entry "$kept" "$sha" "$mb" "$files" && fresh=$(( fresh + 1 ))
+    _open_map_entry "$kept" "$sha" "$mb" "$files" && { fresh=$(( fresh + 1 )); [[ -z $main_tip || $mb == "$main_tip" ]] || echo "$sha $mb" >> "$out.exact"; }
     [[ -z $files ]] || awk -v n="$n" -v a="$a" -v c="${c:-}" 'NF { print $0 "\t" n "\t" a "\t" c }' <<< "$files" >> "$out" || return 1
   done < "$order"
   if [[ -n $alt0 ]]; then export GIT_ALTERNATE_OBJECT_DIRECTORIES=$alt0; else unset GIT_ALTERNATE_OBJECT_DIRECTORIES; fi
   rm -rf -- "$out.rest"
+  # (whole or not written: another pass or claim may read it meanwhile. The lines of the heads that this pass did not have,
+  # its listing refused or cut, stay as they were while their entries are kept)
+  if [[ -n $main_tip ]]; then
+    [[ -z $checked ]] || : >> "$out.exact"   # (no entry to check: none begun)
+    if [[ -n $checked && -f $kept/.exact && ! -L $kept/.exact ]]; then
+      while read -r sha mb; do [[ $sha =~ ^[0-9a-f]{40}$ && -f $kept/$sha ]] && printf '%s %s\n' "$sha" "$mb"; done \
+        < <(awk 'FILENAME == ARGV[1] { h[$1] = 1; next } NF == 2 && !($1 in h)' "$out.heads" "$kept/.exact") >> "$out.exact" || true
+    fi
+    { [[ -n $checked && -f $out.exact ]] && mv -f "$out.exact" "$kept/.exact.$BASHPID" && mv -f "$kept/.exact.$BASHPID" "$kept/.exact"; } 2>/dev/null ||
+      rm -f "$out.exact" "$kept/.exact.$BASHPID" "$kept/.exact"
+  fi
+  (( newer == 0 )) || echo "open batches map: $newer batches opened on the main read here or a newer one: left unread until main is fetched" >&2
   t_read=$(date +%s)
   [[ -s $out.missing ]] || rm -f "$out.partial"   # (every batch read after all: nothing to wait for)
   _map_unread_since "$kept" "$out"
@@ -443,7 +473,7 @@ build_open_paths() {
   if (( listed )); then
     { printf 'oma-nohead 1 %s\n' "$(date +%s)" && sort -un "$out.nohead"; } > "$kept/.nohead.tmp" 2>/dev/null &&
       mv -f "$kept/.nohead.tmp" "$kept/.nohead" 2>/dev/null || rm -f "$kept/.nohead.tmp" 2>/dev/null
-    _open_map_publish "$out" "$queue" "$t0_map"
+    [[ -n $main_setup ]] || _open_map_publish "$out" "$queue" "$t0_map"
   fi
   unset GIT_NO_LAZY_FETCH
   return 0
@@ -462,8 +492,9 @@ build_open_paths() {
 # Not read so, and left unread (they hold, as before): 300 files or more, over 100 commits, a new file that is executable,
 # a name git quotes, a parent that is not here (a head on a main newer than the one here).
 # Limits: BATCH_MAP_REST_CALLS (30) calls a map, BATCH_MAP_REST_HOUR (90) an hour for all maps of one kept store (a job),
-# BATCH_MAP_REST_SECONDS (60) each time; none once GitHub says that under BATCH_MAP_REST_FLOOR (50) percent of the hour's
-# allowance is left, for every job's token is the same one. No call is made twice: a refusal (403, 429) ends them for
+# BATCH_MAP_REST_SECONDS (60) each time, up to BATCH_MAP_REST_AT_ONCE (4) under way at once (1: one after the other), the
+# first alone, and one alone again after a failure; none once GitHub says that under BATCH_MAP_REST_FLOOR (50) percent of
+# the hour's allowance is left, for every job's token is the same one. No call is made twice: a refusal (403, 429) ends them for
 # BATCH_MAP_THROTTLE_SECONDS, three failures in a row for the map. Off: BATCH_MAP_REST=0, or a file
 # .github/batch-map-rest-off on main.
 _bop_rest_on() {
@@ -495,7 +526,7 @@ _bop_rest_keep() {  # $1 kept, $2 when the heads were listed, $3 the heads, $4 t
 }
 IFS= read -r -d '' _BOP_REST_PY <<'BOP_PY' || true
 # Reads of open batches' heads over REST (build_open_paths). argv: heads|files, the kept store, calls left this map, seconds, ...
-import base64, calendar, concurrent.futures, datetime, fcntl, hashlib, json, os, re, subprocess, sys, time
+import base64, calendar, collections, concurrent.futures, datetime, fcntl, hashlib, json, os, re, subprocess, sys, threading, time
 from email.utils import parsedate_to_datetime
 
 OID = re.compile(r"[0-9a-f]{40}")
@@ -531,6 +562,7 @@ class Api:
         self.hour, self.pause = number("BATCH_MAP_REST_HOUR", 90, 0, 5000), number("BATCH_MAP_THROTTLE_SECONDS", 300, 0, 3600)
         self.floor = number("BATCH_MAP_REST_FLOOR", 50, 0, 100)
         self.made, self.failed, self.why = 0, 0, ""
+        self.lock, self.wide = threading.Lock(), False   # (wide: the last answer was a good one, others may be asked for with the next)
 
     def stop(self, why):
         self.left, self.why = 0, why
@@ -565,16 +597,24 @@ class Api:
 
     def get(self, path):
         """One call, never made again. Stop when no other may follow: the limits, GitHub's refusal, three failures in a row."""
-        if self.left <= 0:
-            self.stop(self.why or "the map's calls are spent")
-        seconds = self.end - time.monotonic()
-        if seconds < 2:
-            self.stop("out of time")
-        why = self.note()
-        if why:
-            self.stop(why)
-        self.left -= 1
-        self.made += 1
+        return self.call(path, self.take())
+
+    def take(self):
+        """Counts one call, in this map and in the hour, before it is made: the seconds it may take."""
+        with self.lock:
+            if self.left <= 0:
+                self.stop(self.why or "the map's calls are spent")
+            seconds = self.end - time.monotonic()
+            if seconds < 2:
+                self.stop("out of time")
+            why = self.note()
+            if why:
+                self.stop(why)
+            self.left -= 1
+            self.made += 1
+            return seconds
+
+    def call(self, path, seconds):   # (safe from several threads)
         try:
             run = subprocess.run(["gh", "api", "-i", f"repos/{self.repo}/{path}"], capture_output=True, timeout=min(20, seconds))
             out, err, rc = run.stdout, run.stderr, run.returncode
@@ -583,21 +623,45 @@ class Api:
         head, _, body = out.replace(b"\r\n", b"\n").partition(b"\n\n")
         status = re.match(rb"HTTP/[0-9.]+ ([0-9]{3})", head)
         status = int(status[1]) if status else 0
-        if status in (403, 429) or re.search(rb"HTTP (403|429)|rate limit", err, re.I):
-            self.note(refused=True)
-            self.stop("GitHub refused a call")
-        left, limit = (re.search(rb"(?im)^x-ratelimit-%s: *([0-9]+)$" % k, head) for k in (b"remaining", b"limit"))
-        if left and limit and int(left[1]) * 100 < int(limit[1]) * self.floor:
-            self.left, self.why = 0, f"under {self.floor}% of the hour's allowance left ({int(left[1])} of {int(limit[1])})"
-        if rc != 0 or status != 200:
-            if status != 404:
-                self.failed += 1
-                if self.failed >= 3:
-                    self.left, self.why = 0, "three calls in a row failed"
-            raise NoAnswer(f"HTTP {status}")
-        self.failed = 0
-        self.date = re.search(rb"(?im)^date: *(.+)$", head)
+        with self.lock:
+            if status in (403, 429) or re.search(rb"HTTP (403|429)|rate limit", err, re.I):
+                self.wide = False
+                self.note(refused=True)
+                self.stop("GitHub refused a call")
+            left, limit = (re.search(rb"(?im)^x-ratelimit-%s: *([0-9]+)$" % k, head) for k in (b"remaining", b"limit"))
+            if left and limit and int(left[1]) * 100 < int(limit[1]) * self.floor:
+                self.left, self.why = 0, f"under {self.floor}% of the hour's allowance left ({int(left[1])} of {int(limit[1])})"
+            if rc != 0 or status != 200:
+                self.wide = False
+                if status != 404:
+                    self.failed += 1
+                    if self.failed >= 3:
+                        self.left, self.why = 0, "three calls in a row failed"
+                raise NoAnswer(f"HTTP {status}")
+            self.failed, self.wide = 0, True
+            self.date = re.search(rb"(?im)^date: *(.+)$", head)
         return json.loads(body)
+
+    def each(self, rows, path):
+        """(row, a function that gives get(path(row)) or raises as it does), in the rows' order, up to BATCH_MAP_REST_AT_ONCE
+        (4) calls under way. One alone first, and again after any answer that is not a good one. The calls are counted here,
+        in the rows' order, so the last ones allowed go to the oldest batches; when no other may follow, those under way end it."""
+        rows, under = collections.deque(rows), collections.deque()
+        most = number("BATCH_MAP_REST_AT_ONCE", 4, 1, 8)
+        with concurrent.futures.ThreadPoolExecutor(most) as pool:
+            while rows or under:
+                while rows and len(under) < (most if self.wide else 1):
+                    try:
+                        seconds = self.take()
+                    except Stop:
+                        rows.clear()
+                        break
+                    row = rows.popleft()
+                    under.append((row, pool.submit(self.call, path(row), seconds)))
+                if under:
+                    row, answer = under.popleft()
+                    concurrent.futures.wait([answer])   # (its outcome first: the next calls depend on it)
+                    yield row, answer.result
 
 
 # The commit as Git stores it (as tools/api_objects.py): kept only when its id is the one asked for.
@@ -702,10 +766,10 @@ def files(api, ws, main, store, out):
         return subprocess.run(["git", "-C", ws, *args], input=data, capture_output=True, check=True, timeout=60, env={**env, **more}).stdout
     trees, read = Trees(git), 0
     own = git("rev-parse", "--path-format=absolute", "--git-path", "objects").decode().strip()
-    for row in [line.split() for line in sys.stdin.read().split("\n") if line]:
-        n, head = row
+    for (n, head), answer in api.each([line.split() for line in sys.stdin.read().split("\n") if line],
+                                      lambda row: f"compare/{main}...{row[1]}?per_page=100"):
         try:
-            said = api.get(f"compare/{main}...{head}?per_page=100")
+            said = answer()
             commits = {c["sha"]: c for c in said["commits"]}
             if said["total_commits"] != len(commits) or head not in commits or len(said["files"]) >= FILES:
                 raise NoAnswer("too many commits or files for one answer")
@@ -739,7 +803,7 @@ def files(api, ws, main, store, out):
             os.replace(f"{out}/.{head}", f"{out}/{head}")
             read += 1
         except Stop:
-            break
+            continue   # (each() asks for no other, and ends with those under way)
         except BAD as error:
             print(f"open batches map: #{n} not read over REST ({type(error).__name__}: {str(error)[:80]})", file=sys.stderr)
     return read
@@ -1448,6 +1512,8 @@ _open_blocker_has() {  # $1 the map, $2 the batch, $3 the path: 0 it has the fil
   # pushed again since: its files now, from this checkout (fetched above, or held from before)
   GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$cur^{commit}" 2>/dev/null || return 2
   mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base ${BATCH_MAIN_REF:-refs/batch/main} "$cur" 2>/dev/null) || return 2
+  # (on the last commit of main here: it may be on a newer one, whose own changes that diff would show or hide)
+  [[ $mb != "$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null)" ]] || return 2
   out=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" diff --name-only --no-renames "$mb" "$cur" -- ":(literal)$p" 2>/dev/null) || return 2
   [[ -n $out ]]
 }
@@ -1478,8 +1544,12 @@ _open_map_entry() {  # $1 kept dir, $2 head, $3 merge-base, $4 files (lines)
 # The heads of $2 ("<sha> <ref>" lines) whose entry in $1 can be used, one sha a line: the entry is whole (its header,
 # its counts of roots and paths, its last line) and main as fetched (refs/batch/main) has its merge-base but none of
 # the head's root commits (then main has none of the head's commits: the list is the one git diff would give now).
-# Any other entry is read again from the head. Batched: one awk over all entries, one git cat-file, one update-ref, one
-# for-each-ref --merged, each with a time limit; if any step fails, no entry is used (all are read from the heads) and
+# Any other entry is read again from the head. With main not fetched (build_open_paths' main_old): an entry is used when
+# main has its merge-base; one whose merge-base is main_old itself, or one that main_old lacks (made on a newer main), only
+# when <kept>/.exact lists it, "<head> <merge-base>": found right on a main that GitHub had just given, and not
+# that main's own last commit (so the head has no commit of a later main, and no later main changes its files). With main
+# fetched (main_tip) that list is begun here, in $out.exact, for build_open_paths to end and keep. Batched: one awk over all
+# entries, one git cat-file, one update-ref, one for-each-ref --merged, each with a time limit; if any step fails, no entry is used (all are read from the heads) and
 # the last line "ok" is missing.
 _open_map_valid() {
   local kept=$1 heads=$2 f ok=1
@@ -1511,8 +1581,13 @@ _open_map_valid() {
       sed 's/^update /delete /; s/ [0-9a-f]*$//' "$f/refs" | GIT_NO_LAZY_FETCH=1 timeout 120 git -C "$WS" update-ref --stdin || true
       (( rc == 0 )) || exit 1
     fi
-    awk 'FILENAME == ARGV[1] { m[$1] = 1; next }
-      { if (!($2 in m)) next; for (i = 3; i <= NF; i++) if ($i in m) next; print $1 }' "$f/merged" "$f/e" > "$f/good" || exit 1
+    : > "$f/exact"
+    if [[ -n ${main_old:-} && -f $kept/.exact && ! -L $kept/.exact ]]; then cat "$kept/.exact" > "$f/exact" || exit 1; fi
+    awk -v old="${main_old:-}" 'FILENAME == ARGV[1] { m[$1] = 1; next } FILENAME == ARGV[2] { x[$1 " " $2] = 1; next }
+      { if (!(old != "" && ($1 " " $2) in x) && ($2 == old || !($2 in m))) next
+        for (i = 3; i <= NF; i++) if ($i in m) next; print $1, $2 }' "$f/merged" "$f/exact" "$f/e" > "$f/used" || exit 1
+    if [[ -n ${main_tip:-} ]]; then awk -v tip="$main_tip" '$2 != tip' "$f/used" > "$out.exact" || exit 1; fi
+    awk '{ print $1 }' "$f/used" > "$f/good" || exit 1
   ) 2>/dev/null || ok=0
   git -C "$WS" for-each-ref --format='delete %(refname)' refs/batch/omv/ 2>/dev/null | git -C "$WS" update-ref --stdin 2>/dev/null
   # (the last line "ok" says the check ran to the end; without it the caller uses no entry and deletes none)
@@ -1530,7 +1605,7 @@ prune_open_map() {
   [[ -d $kept ]] || { echo "0 0 0"; return 0; }
   [[ -s $kept/.live && -f $kept/.live && ! -L $kept/.live ]] || rm -rf -- "$kept/.live"
   find "$kept" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | while IFS= read -r x; do
-    if [[ $x == .live || ( ( $x == .nohead || $x == .throttled || $x == .unread || $x == .heads ) && -f $kept/$x && ! -L $kept/$x ) ]]; then continue
+    if [[ $x == .live || ( ( $x == .nohead || $x == .throttled || $x == .unread || $x == .heads || $x == .exact ) && -f $kept/$x && ! -L $kept/$x ) ]]; then continue
     elif [[ ! $x =~ ^[0-9a-f]{40}$ || ! -f $kept/$x || -L $kept/$x ]]; then rm -rf -- "${kept:?}/$x"
     elif [[ -f $kept/.live ]] && ! grep -qxF -- "$x" "$kept/.live"; then rm -f -- "$kept/$x"; fi
   done
@@ -2514,12 +2589,12 @@ lane_wait() {
   local lane=$1 key=$2 head=$3 budget=$4 out t0 t1 left w slice
   [[ $budget =~ ^[0-9]{1,6}$ ]] || budget=1200; budget=$(( 10#$budget ))
   slice=${LANE_WAIT_SLICE:-300}; [[ $slice =~ ^[1-9][0-9]{0,3}$ ]] && (( 10#$slice <= 3600 )) || slice=300; slice=$(( 10#$slice ))
-  t0=$(date +%s)
+  # Use one clock sample for the first wait. A one-second replay can cross a tick before its first read.
+  t0=$(date +%s); t1=$t0
   while :; do
-    left=$(( budget - ($(date +%s) - t0) ))
+    left=$(( budget - (t1 - t0) ))
     (( left > 0 )) || { echo timeout; return 0; }
     w=$left; (( w <= slice )) || w=$slice
-    t1=$(date +%s)
     out=$(lane_cli wait "$lane" "$key" "$head" "$w" | tail -1) || out=""
     case $out in
       "merged "*)
@@ -2530,6 +2605,7 @@ lane_wait() {
       timeout) (( $(date +%s) - t1 >= w )) || sleep 1 ;;   # (a timeout that came back early: never a busy loop)
       *) sleep 5 ;;   # (the store unreadable for a moment: asked again within the budget)
     esac
+    t1=$(date +%s)
   done
 }
 lane_iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }   # epoch seconds -> the filing time the store takes

@@ -173,8 +173,9 @@ needs the database. Browsers accept the `Secure` cookies on `localhost`.
 
 - GitHub's answer decides who holds a handle, and its user id who the person is. The first user id that logs in under a name
   keeps it here (`oma_github_names`): another id logging in under it later, because the name was given up on GitHub, has an account
-  that claims no profile. Its page says so. To give the name to its new holder, once checked by hand: delete the row of that name;
-  it counts from their next login. The names of people credited before login existed are written into that table before login opens, from
+  that claims no profile. Its page says so. To give the name to its new holder, once checked by hand:
+  `update oma_github_names set subject = '<GitHub user id>' where name = '<name, lower case>'`; it counts from their next login. Do
+  not delete the row: the next id to log in under that name would keep it. The names of people credited before login existed are written into that table before login opens, from
   the authors of their pull requests; a name that is not in it goes to the first id that logs in under it.
 - When a GitHub account logs in under a handle that another linked GitHub
   account held before (renamed since), the older link stops claiming it. A rename shows on the profile at the person's
