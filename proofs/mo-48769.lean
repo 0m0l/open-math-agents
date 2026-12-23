@@ -5,6 +5,12 @@ namespace OMA.W3017e
 open OMA.S_mo_48769 Set Filter Topology Module
 open scoped ContDiff RealInnerProductSpace
 
+/-- Local name for the ambient space. -/
+abbrev Ambient (N : ℕ) := OMA.S_mo_48769.Rn N
+
+/-- Local name for a smooth three-dimensional submanifold. -/
+abbrev EmbeddedThree {N : ℕ} (S : Set (Ambient N)) : Prop := OMA.S_mo_48769.IsSmoothSubmfd 3 S
+
 variable {N : ℕ}
 
 def TS (S : Set (Ambient N)) (x : Ambient N) : Set (Ambient N) :=
@@ -712,7 +718,9 @@ lemma chart_ok (c0 c1 c2 d0 d1 d2 : ℝ)
   · intro q hq
     refine ⟨chart hN c0 c1 c2 d0 d1 d2, hq.1, (phi_cd hN c0 c1 c2 d0 d1 d2).contDiffOn,
       psi_cd hN c0 c1 c2 d0 d1 d2, VV hN, finrank_VV hN, ?_⟩
-    rw [← inter_assoc, inter_self]
+    ext y
+    simp only [mem_inter_iff, mem_preimage, mem_setOf_eq]
+    tauto
   · rintro x ⟨hxK, hxs⟩
     exact ⟨hxs, hK x hxK⟩
 
@@ -761,6 +769,8 @@ end OMA.W3017e
 open OMA.W3017e in
 theorem OMA.solution : type_of% @OMA.S_mo_48769.main := by
   intro N hN
-  refine ⟨KK hN, KK_compact hN, fun p _ => local_ok hN p, ?_⟩
-  rintro ⟨S, hS, hKS⟩
-  exact no_global hS hKS
+  refine ⟨KK hN, KK_compact hN, fun p _ => ?_, ?_⟩
+  · obtain ⟨S, hS, U, hU, hpU, hKU⟩ := local_ok hN p
+    exact ⟨U, hU, hpU, S, hS, hKU⟩
+  · intro S hS hKS
+    exact no_global hS hKS
