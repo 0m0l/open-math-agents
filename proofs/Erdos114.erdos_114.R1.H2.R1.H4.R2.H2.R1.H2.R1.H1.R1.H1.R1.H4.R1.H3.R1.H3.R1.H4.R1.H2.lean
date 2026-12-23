@@ -1470,8 +1470,8 @@ def trigWitnessStepCheck (a b : DInterval Dyadic × DInterval Dyadic) : Bool :=
 def TrigWitnessValid (k : ℕ) (a : DInterval Dyadic × DInterval Dyadic) : Prop :=
   Real.sin ((k : ℝ) * Real.pi / 256) ∈ a.1 ∧
     Real.cos ((k : ℝ) * Real.pi / 256) ∈ a.2
-theorem trigWitness_step (k : ℕ) (a b : DInterval Dyadic × DInterval Dyadic)
-    (ha : TrigWitnessValid k a) (hcheck : trigWitnessStepCheck a b = true) :
+theorem trigWitness_step {k : ℕ} {a b : DInterval Dyadic × DInterval Dyadic}
+    (ha : TrigWitnessValid k a) (hcheck : trigWitnessStepCheck a b = true := by decide +kernel) :
     TrigWitnessValid (k + 1) b := by
   simp only [trigWitnessStepCheck, Bool.and_eq_true] at hcheck
   have heq : ((k + 1 : ℕ) : ℝ) * Real.pi / 256 =
@@ -1511,64 +1511,49 @@ def te000 : DInterval Dyadic × DInterval Dyadic := (.singleton 0, .singleton 1)
 theorem tv000 : TrigWitnessValid 0 te000 := trigWitness_zero
 def te001 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 14148120384212744 60) (dP 14148120384212745 60)), (.Icc (dP 1152834691737939371 60) (dP 1152834691737939372 60)))
-theorem tv001 : TrigWitnessValid 1 te001 :=
-  trigWitness_step 0 te000 te001 tv000 (by decide +kernel : trigWitnessStepCheck te000 te001 = true)
+theorem tv001 : TrigWitnessValid 1 te001 := trigWitness_step tv000
 def te002 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 28294110113536502 60) (dP 28294110113536506 60)), (.Icc (dP 1152574266204915291 60) (dP 1152574266204915295 60)))
-theorem tv002 : TrigWitnessValid 2 te002 :=
-  trigWitness_step 1 te001 te002 tv001 (by decide +kernel : trigWitnessStepCheck te001 te002 = true)
+theorem tv002 : TrigWitnessValid 2 te002 := trigWitness_step tv001
 def te003 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 42435838853951077 60) (dP 42435838853951084 60)), (.Icc (dP 1152140267226902090 60) (dP 1152140267226902097 60)))
-theorem tv003 : TrigWitnessValid 3 te003 :=
-  trigWitness_step 2 te002 te003 tv002 (by decide +kernel : trigWitnessStepCheck te002 te003 = true)
+theorem tv003 : TrigWitnessValid 3 te003 := trigWitness_step tv002
 def te004 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 56571176913125529 60) (dP 56571176913125539 60)), (.Icc (dP 1151532760162549484 60) (dP 1151532760162549494 60)))
-theorem tv004 : TrigWitnessValid 4 te004 :=
-  trigWitness_step 3 te003 te004 tv003 (by decide +kernel : trigWitnessStepCheck te003 te004 = true)
+theorem tv004 : TrigWitnessValid 4 te004 := trigWitness_step tv003
 def te005 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 70697995561142007 60) (dP 70697995561142020 60)), (.Icc (dP 1150751836500186776 60) (dP 1150751836500186789 60)))
-theorem tv005 : TrigWitnessValid 5 te005 :=
-  trigWitness_step 4 te004 te005 tv004 (by decide +kernel : trigWitnessStepCheck te004 te005 = true)
+theorem tv005 : TrigWitnessValid 5 te005 := trigWitness_step tv004
 def te006 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 84814167351074642 60) (dP 84814167351074659 60)), (.Icc (dP 1149797613844045057 60) (dP 1149797613844045073 60)))
-theorem tv006 : TrigWitnessValid 6 te006 :=
-  trigWitness_step 5 te005 te006 tv005 (by decide +kernel : trigWitnessStepCheck te005 te006 = true)
+theorem tv006 : TrigWitnessValid 6 te006 := trigWitness_step tv005
 def te007 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 98917566439375231 60) (dP 98917566439375251 60)), (.Icc (dP 1148670235896546434 60) (dP 1148670235896546453 60)))
-theorem tv007 : TrigWitnessValid 7 te007 :=
-  trigWitness_step 6 te006 te007 tv006 (by decide +kernel : trigWitnessStepCheck te006 te007 = true)
+theorem tv007 : TrigWitnessValid 7 te007 := trigWitness_step tv006
 def te008 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 113006068906017455 60) (dP 113006068906017478 60)), (.Icc (dP 1147369872436662978 60) (dP 1147369872436663000 60)))
-theorem tv008 : TrigWitnessValid 8 te008 :=
-  trigWitness_step 7 te007 te008 tv007 (by decide +kernel : trigWitnessStepCheck te007 te008 = true)
+theorem tv008 : TrigWitnessValid 8 te008 := trigWitness_step tv007
 def te009 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 127077553074351422 60) (dP 127077553074351448 60)), (.Icc (dP 1145896719294348635 60) (dP 1145896719294348660 60)))
-theorem tv009 : TrigWitnessValid 9 te009 :=
-  trigWitness_step 8 te008 te009 tv008 (by decide +kernel : trigWitnessStepCheck te008 te009 = true)
+theorem tv009 : TrigWitnessValid 9 te009 := trigWitness_step tv008
 def te010 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 141129899830620368 60) (dP 141129899830620397 60)), (.Icc (dP 1144250998321047955 60) (dP 1144250998321047983 60)))
-theorem tv010 : TrigWitnessValid 10 te010 :=
-  trigWitness_step 9 te009 te010 tv009 (by decide +kernel : trigWitnessStepCheck te009 te010 = true)
+theorem tv010 : TrigWitnessValid 10 te010 := trigWitness_step tv009
 def te011 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 155160992943091393 60) (dP 155160992943091425 60)), (.Icc (dP 1142432957356286079 60) (dP 1142432957356286111 60)))
-theorem tv011 : TrigWitnessValid 11 te011 :=
-  trigWitness_step 10 te010 te011 tv010 (by decide +kernel : trigWitnessStepCheck te010 te011 = true)
+theorem tv011 : TrigWitnessValid 11 te011 := trigWitness_step tv010
 def te012 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 169168719380752174 60) (dP 169168719380752209 60)), (.Icc (dP 1140442870190345020 60) (dP 1140442870190345055 60)))
-theorem tv012 : TrigWitnessValid 12 te012 :=
-  trigWitness_step 11 te011 te012 tv011 (by decide +kernel : trigWitnessStepCheck te011 te012 = true)
+theorem tv012 : TrigWitnessValid 12 te012 := trigWitness_step tv011
 def te013 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 183150969631525666 60) (dP 183150969631525706 60)), (.Icc (dP 1138281036523031853 60) (dP 1138281036523031892 60)))
-theorem tv013 : TrigWitnessValid 13 te013 :=
-  trigWitness_step 12 te012 te013 tv012 (by decide +kernel : trigWitnessStepCheck te012 te013 = true)
+theorem tv013 : TrigWitnessValid 13 te013 := trigWitness_step tv012
 def te014 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 197105638019954863 60) (dP 197105638019954907 60)), (.Icc (dP 1135947781918545026 60) (dP 1135947781918545069 60)))
-theorem tv014 : TrigWitnessValid 14 te014 :=
-  trigWitness_step 13 te013 te014 tv013 (by decide +kernel : trigWitnessStepCheck te013 te014 = true)
+theorem tv014 : TrigWitnessValid 14 te014 := trigWitness_step tv013
 def te015 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 211030623024309771 60) (dP 211030623024309819 60)), (.Icc (dP 1133443457756445590 60) (dP 1133443457756445636 60)))
-theorem tv015 : TrigWitnessValid 15 te015 :=
-  trigWitness_step 14 te014 te015 tv014 (by decide +kernel : trigWitnessStepCheck te014 te015 = true)
+theorem tv015 : TrigWitnessValid 15 te015 := trigWitness_step tv014
 end EHP.TrigTable
 end
 section
@@ -1576,68 +1561,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te016 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 224923827593068854 60) (dP 224923827593068906 60)), (.Icc (dP 1130768441178740729 60) (dP 1130768441178740778 60)))
-theorem tv016 : TrigWitnessValid 16 te016 :=
-  trigWitness_step 15 te015 te016 tv015 (by decide +kernel : trigWitnessStepCheck te015 te016 = true)
+theorem tv016 : TrigWitnessValid 16 te016 := trigWitness_step tv015
 def te017 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 238783159460727281 60) (dP 238783159460727336 60)), (.Icc (dP 1127923135033087560 60) (dP 1127923135033087613 60)))
-theorem tv017 : TrigWitnessValid 17 te017 :=
-  trigWitness_step 16 te016 te017 tv016 (by decide +kernel : trigWitnessStepCheck te016 te017 = true)
+theorem tv017 : TrigWitnessValid 17 te017 := trigWitness_step tv016
 def te018 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 252606531462884411 60) (dP 252606531462884469 60)), (.Icc (dP 1124907967812125762 60) (dP 1124907967812125819 60)))
-theorem tv018 : TrigWitnessValid 18 te018 :=
-  trigWitness_step 17 te017 te018 tv017 (by decide +kernel : trigWitnessStepCheck te017 te018 = true)
+theorem tv018 : TrigWitnessValid 18 te018 := trigWitness_step tv017
 def te019 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 266391861850563076 60) (dP 266391861850563139 60)), (.Icc (dP 1121723393588948154 60) (dP 1121723393588948215 60)))
-theorem tv019 : TrigWitnessValid 19 te019 :=
-  trigWitness_step 18 te018 te019 tv018 (by decide +kernel : trigWitnessStepCheck te018 te019 = true)
+theorem tv019 : TrigWitnessValid 19 te019 := trigWitness_step tv018
 def te020 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 280137074603713323 60) (dP 280137074603713391 60)), (.Icc (dP 1118369891948718961 60) (dP 1118369891948719026 60)))
-theorem tv020 : TrigWitnessValid 20 te020 :=
-  trigWitness_step 19 te019 te020 tv019 (by decide +kernel : trigWitnessStepCheck te019 te020 = true)
+theorem tv020 : TrigWitnessValid 20 te020 := trigWitness_step tv019
 def te021 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 293840099743853394 60) (dP 293840099743853466 60)), (.Icc (dP 1114847967916450054 60) (dP 1114847967916450123 60)))
-theorem tv021 : TrigWitnessValid 21 te021 :=
-  trigWitness_step 20 te020 te021 tv020 (by decide +kernel : trigWitnessStepCheck te020 te021 = true)
+theorem tv021 : TrigWitnessValid 21 te021 := trigWitness_step tv020
 def te022 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 307498873645800872 60) (dP 307498873645800948 60)), (.Icc (dP 1111158151880946038 60) (dP 1111158151880946111 60)))
-theorem tv022 : TrigWitnessValid 22 te022 :=
-  trigWitness_step 21 te021 te022 tv021 (by decide +kernel : trigWitnessStepCheck te021 te022 = true)
+theorem tv022 : TrigWitnessValid 22 te022 := trigWitness_step tv021
 def te023 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 321111339348447042 60) (dP 321111339348447122 60)), (.Icc (dP 1107300999514929650 60) (dP 1107300999514929727 60)))
-theorem tv023 : TrigWitnessValid 23 te023 :=
-  trigWitness_step 22 te022 te023 tv022 (by decide +kernel : trigWitnessStepCheck te022 te023 = true)
+theorem tv023 : TrigWitnessValid 23 te023 := trigWitness_step tv022
 def te024 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 334675446864527669 60) (dP 334675446864527753 60)), (.Icc (dP 1103277091691359490 60) (dP 1103277091691359571 60)))
-theorem tv024 : TrigWitnessValid 24 te024 :=
-  trigWitness_step 23 te023 te024 tv023 (by decide +kernel : trigWitnessStepCheck te023 te024 = true)
+theorem tv024 : TrigWitnessValid 24 te024 := trigWitness_step tv023
 def te025 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 348189153489343540 60) (dP 348189153489343629 60)), (.Icc (dP 1099087034395952692 60) (dP 1099087034395952778 60)))
-theorem tv025 : TrigWitnessValid 25 te025 :=
-  trigWitness_step 24 te024 te025 tv024 (by decide +kernel : trigWitnessStepCheck te024 te025 = true)
+theorem tv025 : TrigWitnessValid 25 te025 := trigWitness_step tv024
 def te026 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 361650424108384278 60) (dP 361650424108384371 60)), (.Icc (dP 1094731458635925702 60) (dP 1094731458635925793 60)))
-theorem tv026 : TrigWitnessValid 26 te026 :=
-  trigWitness_step 25 te025 te026 tv025 (by decide +kernel : trigWitnessStepCheck te025 te026 = true)
+theorem tv026 : TrigWitnessValid 26 te026 := trigWitness_step tv025
 def te027 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 375057231503809100 60) (dP 375057231503809197 60)), (.Icc (dP 1090211020344966914 60) (dP 1090211020344967009 60)))
-theorem tv027 : TrigWitnessValid 27 te027 :=
-  trigWitness_step 26 te026 te027 tv026 (by decide +kernel : trigWitnessStepCheck te026 te027 = true)
+theorem tv027 : TrigWitnessValid 27 te027 := trigWitness_step tv026
 def te028 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 388407556659738367 60) (dP 388407556659738470 60)), (.Icc (dP 1085526400284455466 60) (dP 1085526400284455566 60)))
-theorem tv028 : TrigWitnessValid 28 te028 :=
-  trigWitness_step 27 te027 te028 tv027 (by decide +kernel : trigWitnessStepCheck te027 te028 = true)
+theorem tv028 : TrigWitnessValid 28 te028 := trigWitness_step tv027
 def te029 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 401699389066309953 60) (dP 401699389066310061 60)), (.Icc (dP 1080678303940941085 60) (dP 1080678303940941190 60)))
-theorem tv029 : TrigWitnessValid 29 te029 :=
-  trigWitness_step 28 te028 te029 tv028 (by decide +kernel : trigWitnessStepCheck te028 te029 = true)
+theorem tv029 : TrigWitnessValid 29 te029 := trigWitness_step tv028
 def te030 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 414930727022454630 60) (dP 414930727022454742 60)), (.Icc (dP 1075667461419900405 60) (dP 1075667461419900515 60)))
-theorem tv030 : TrigWitnessValid 30 te030 :=
-  trigWitness_step 29 te029 te030 tv029 (by decide +kernel : trigWitnessStepCheck te029 te030 = true)
+theorem tv030 : TrigWitnessValid 30 te030 := trigWitness_step tv029
 def te031 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 428099577937344888 60) (dP 428099577937345004 60)), (.Icc (dP 1070494627335785768 60) (dP 1070494627335785882 60)))
-theorem tv031 : TrigWitnessValid 31 te031 :=
-  trigWitness_step 30 te030 te031 tv030 (by decide +kernel : trigWitnessStepCheck te030 te031 = true)
+theorem tv031 : TrigWitnessValid 31 te031 := trigWitness_step tv030
 end EHP.TrigTable
 end
 section
@@ -1645,68 +1614,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te032 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 441203958630471785 60) (dP 441203958630471906 60)), (.Icc (dP 1065160580698383061 60) (dP 1065160580698383180 60)))
-theorem tv032 : TrigWitnessValid 32 te032 :=
-  trigWitness_step 31 te031 te032 tv031 (by decide +kernel : trigWitnessStepCheck te031 te032 = true)
+theorem tv032 : TrigWitnessValid 32 te032 := trigWitness_step tv031
 def te033 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 454241895630304637 60) (dP 454241895630304763 60)), (.Icc (dP 1059666124795495712 60) (dP 1059666124795495836 60)))
-theorem tv033 : TrigWitnessValid 33 te033 :=
-  trigWitness_step 32 te032 te033 tv032 (by decide +kernel : trigWitnessStepCheck te032 te033 = true)
+theorem tv033 : TrigWitnessValid 33 te033 := trigWitness_step tv032
 def te034 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 467211425471488570 60) (dP 467211425471488701 60)), (.Icc (dP 1054012087071972499 60) (dP 1054012087071972628 60)))
-theorem tv034 : TrigWitnessValid 34 te034 :=
-  trigWitness_step 33 te033 te034 tv033 (by decide +kernel : trigWitnessStepCheck te033 te034 = true)
+theorem tv034 : TrigWitnessValid 34 te034 := trigWitness_step tv033
 def te035 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 480110594990535183 60) (dP 480110594990535318 60)), (.Icc (dP 1048199319005097398 60) (dP 1048199319005097532 60)))
-theorem tv035 : TrigWitnessValid 35 te035 :=
-  trigWitness_step 34 te034 te035 tv034 (by decide +kernel : trigWitnessStepCheck te034 te035 = true)
+theorem tv035 : TrigWitnessValid 35 te035 := trigWitness_step tv034
 def te036 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 492937461619961781 60) (dP 492937461619961920 60)), (.Icc (dP 1042228695976360240 60) (dP 1042228695976360379 60)))
-theorem tv036 : TrigWitnessValid 36 te036 :=
-  trigWitness_step 35 te035 te036 tv035 (by decide +kernel : trigWitnessStepCheck te035 te036 = true)
+theorem tv036 : TrigWitnessValid 36 te036 := trigWitness_step tv035
 def te037 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 505690093680834896 60) (dP 505690093680835039 60)), (.Icc (dP 1036101117139627476 60) (dP 1036101117139627619 60)))
-theorem tv037 : TrigWitnessValid 37 te037 :=
-  trigWitness_step 36 te036 te037 tv036 (by decide +kernel : trigWitnessStepCheck te036 te037 = true)
+theorem tv037 : TrigWitnessValid 37 te037 := trigWitness_step tv036
 def te038 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 518366570673674027 60) (dP 518366570673674175 60)), (.Icc (dP 1029817505285732910 60) (dP 1029817505285733058 60)))
-theorem tv038 : TrigWitnessValid 38 te038 :=
-  trigWitness_step 37 te037 te038 tv037 (by decide +kernel : trigWitnessStepCheck te037 te038 = true)
+theorem tv038 : TrigWitnessValid 38 te038 := trigWitness_step tv037
 def te039 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 530964983567671800 60) (dP 530964983567671953 60)), (.Icc (dP 1023378806703508799 60) (dP 1023378806703508952 60)))
-theorem tv039 : TrigWitnessValid 39 te039 :=
-  trigWitness_step 38 te038 te039 tv038 (by decide +kernel : trigWitnessStepCheck te038 te039 = true)
+theorem tv039 : TrigWitnessValid 39 te039 := trigWitness_step tv038
 def te040 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 543483435088186983 60) (dP 543483435088187142 60)), (.Icc (dP 1016785991037278231 60) (dP 1016785991037278389 60)))
-theorem tv040 : TrigWitnessValid 40 te040 :=
-  trigWitness_step 39 te039 te040 tv039 (by decide +kernel : trigWitnessStepCheck te039 te040 = true)
+theorem tv040 : TrigWitnessValid 40 te040 := trigWitness_step tv039
 def te041 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 555920040002467070 60) (dP 555920040002467235 60)), (.Icc (dP 1010040051140830259 60) (dP 1010040051140830421 60)))
-theorem tv041 : TrigWitnessValid 41 te041 :=
-  trigWitness_step 40 te040 te041 tv040 (by decide +kernel : trigWitnessStepCheck te040 te041 = true)
+theorem tv041 : TrigWitnessValid 41 te041 := trigWitness_step tv040
 def te042 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 568272925403557399 60) (dP 568272925403557570 60)), (.Icc (dP 1003142002927899770 60) (dP 1003142002927899936 60)))
-theorem tv042 : TrigWitnessValid 42 te042 :=
-  trigWitness_step 41 te041 te042 tv041 (by decide +kernel : trigWitnessStepCheck te041 te042 = true)
+theorem tv042 : TrigWitnessValid 42 te042 := trigWitness_step tv041
 def te043 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 580540230992354050 60) (dP 580540230992354226 60)), (.Icc (dP 996092885219174615 60) (dP 996092885219174787 60)))
-theorem tv043 : TrigWitnessValid 43 te043 :=
-  trigWitness_step 42 te042 te043 tv042 (by decide +kernel : trigWitnessStepCheck te042 te043 = true)
+theorem tv043 : TrigWitnessValid 43 te043 := trigWitness_step tv042
 def te044 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 592720109357758045 60) (dP 592720109357758227 60)), (.Icc (dP 988893759585853037 60) (dP 988893759585853215 60)))
-theorem tv044 : TrigWitnessValid 44 te044 :=
-  trigWitness_step 43 te043 te044 tv043 (by decide +kernel : trigWitnessStepCheck te043 te044 = true)
+theorem tv044 : TrigWitnessValid 44 te044 := trigWitness_step tv043
 def te045 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 604810726254888669 60) (dP 604810726254888857 60)), (.Icc (dP 981545710189774949 60) (dP 981545710189775132 60)))
-theorem tv045 : TrigWitnessValid 45 te045 :=
-  trigWitness_step 44 te044 te045 tv044 (by decide +kernel : trigWitnessStepCheck te044 te045 = true)
+theorem tv045 : TrigWitnessValid 45 te045 := trigWitness_step tv044
 def te046 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 616810260881313997 60) (dP 616810260881314191 60)), (.Icc (dP 974049843620151149 60) (dP 974049843620151338 60)))
-theorem tv046 : TrigWitnessValid 46 te046 :=
-  trigWitness_step 45 te045 te046 tv045 (by decide +kernel : trigWitnessStepCheck te045 te046 = true)
+theorem tv046 : TrigWitnessValid 46 te046 := trigWitness_step tv045
 def te047 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 628716906151257048 60) (dP 628716906151257248 60)), (.Icc (dP 966407288726915060 60) (dP 966407288726915255 60)))
-theorem tv047 : TrigWitnessValid 47 te047 :=
-  trigWitness_step 46 te046 te047 tv046 (by decide +kernel : trigWitnessStepCheck te046 te047 = true)
+theorem tv047 : TrigWitnessValid 47 te047 := trigWitness_step tv046
 end EHP.TrigTable
 end
 section
@@ -1714,68 +1667,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te048 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 640528868967736251 60) (dP 640528868967736457 60)), (.Icc (dP 958619196450722076 60) (dP 958619196450722276 60)))
-theorem tv048 : TrigWitnessValid 48 te048 :=
-  trigWitness_step 47 te047 te048 tv047 (by decide +kernel : trigWitnessStepCheck te047 te048 = true)
+theorem tv048 : TrigWitnessValid 48 te048 := trigWitness_step tv047
 def te049 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 652244370492599258 60) (dP 652244370492599470 60)), (.Icc (dP 950686739649622137 60) (dP 950686739649622343 60)))
-theorem tv049 : TrigWitnessValid 49 te049 :=
-  trigWitness_step 48 te048 te049 tv048 (by decide +kernel : trigWitnessStepCheck te048 te049 = true)
+theorem tv049 : TrigWitnessValid 49 te049 := trigWitness_step tv048
 def te050 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 663861646414409427 60) (dP 663861646414409644 60)), (.Icc (dP 942611112922431620 60) (dP 942611112922431832 60)))
-theorem tv050 : TrigWitnessValid 50 te050 :=
-  trigWitness_step 49 te049 te050 tv049 (by decide +kernel : trigWitnessStepCheck te049 te050 = true)
+theorem tv050 : TrigWitnessValid 50 te050 := trigWitness_step tv049
 def te051 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 675378947214144631 60) (dP 675378947214144854 60)), (.Icc (dP 934393532428831149 60) (dP 934393532428831367 60)))
-theorem tv051 : TrigWitnessValid 51 te051 :=
-  trigWitness_step 50 te050 te051 tv050 (by decide +kernel : trigWitnessStepCheck te050 te051 = true)
+theorem tv051 : TrigWitnessValid 51 te051 := trigWitness_step tv050
 def te052 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 686794538428668393 60) (dP 686794538428668621 60)), (.Icc (dP 926035235706216425 60) (dP 926035235706216649 60)))
-theorem tv052 : TrigWitnessValid 52 te052 :=
-  trigWitness_step 51 te051 te052 tv051 (by decide +kernel : trigWitnessStepCheck te051 te052 = true)
+theorem tv052 : TrigWitnessValid 52 te052 := trigWitness_step tv051
 def te053 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 698106700911933649 60) (dP 698106700911933883 60)), (.Icc (dP 917537481483329641 60) (dP 917537481483329872 60)))
-theorem tv053 : TrigWitnessValid 53 te053 :=
-  trigWitness_step 52 te052 te053 tv052 (by decide +kernel : trigWitnessStepCheck te052 te053 = true)
+theorem tv053 : TrigWitnessValid 53 te053 := trigWitness_step tv052
 def te054 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 709313731093879823 60) (dP 709313731093880064 60)), (.Icc (dP 908901549490699568 60) (dP 908901549490699806 60)))
-theorem tv054 : TrigWitnessValid 54 te054 :=
-  trigWitness_step 53 te053 te054 tv053 (by decide +kernel : trigWitnessStepCheck te053 te054 = true)
+theorem tv054 : TrigWitnessValid 54 te054 := trigWitness_step tv053
 def te055 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 720413941236984212 60) (dP 720413941236984460 60)), (.Icc (dP 900128740267918842 60) (dP 900128740267919086 60)))
-theorem tv055 : TrigWitnessValid 55 te055 :=
-  trigWitness_step 54 te054 te055 tv054 (by decide +kernel : trigWitnessStepCheck te054 te055 = true)
+theorem tv055 : TrigWitnessValid 55 te055 := trigWitness_step tv054
 def te056 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 731405659690429045 60) (dP 731405659690429300 60)), (.Icc (dP 891220374967787485 60) (dP 891220374967787735 60)))
-theorem tv056 : TrigWitnessValid 56 te056 :=
-  trigWitness_step 55 te055 te056 tv055 (by decide +kernel : trigWitnessStepCheck te055 te056 = true)
+theorem tv056 : TrigWitnessValid 56 te056 := trigWitness_step tv055
 def te057 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 742287231141845952 60) (dP 742287231141846214 60)), (.Icc (dP 882177795157352154 60) (dP 882177795157352411 60)))
-theorem tv057 : TrigWitnessValid 57 te057 :=
-  trigWitness_step 56 te056 te057 tv056 (by decide +kernel : trigWitnessStepCheck te056 te057 = true)
+theorem tv057 : TrigWitnessValid 57 te057 := trigWitness_step tv056
 def te058 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 753057016866599915 60) (dP 753057016866600184 60)), (.Icc (dP 873002362615871077 60) (dP 873002362615871341 60)))
-theorem tv058 : TrigWitnessValid 58 te058 :=
-  trigWitness_step 57 te057 te058 tv057 (by decide +kernel : trigWitnessStepCheck te057 te058 = true)
+theorem tv058 : TrigWitnessValid 58 te058 := trigWitness_step tv057
 def te059 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 763713394974575172 60) (dP 763713394974575447 60)), (.Icc (dP 863695459129735109 60) (dP 863695459129735380 60)))
-theorem tv059 : TrigWitnessValid 59 te059 :=
-  trigWitness_step 58 te058 te059 tv058 (by decide +kernel : trigWitnessStepCheck te058 te059 = true)
+theorem tv059 : TrigWitnessValid 59 te059 := trigWitness_step tv058
 def te060 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 774254760654425900 60) (dP 774254760654426181 60)), (.Icc (dP 854258486284375781 60) (dP 854258486284376058 60)))
-theorem tv060 : TrigWitnessValid 60 te060 :=
-  trigWitness_step 59 te059 te060 tv059 (by decide +kernel : trigWitnessStepCheck te059 te060 = true)
+theorem tv060 : TrigWitnessValid 60 te060 := trigWitness_step tv059
 def te061 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 784679526415254904 60) (dP 784679526415255192 60)), (.Icc (dP 844692865253191689 60) (dP 844692865253191973 60)))
-theorem tv061 : TrigWitnessValid 61 te061 :=
-  trigWitness_step 60 te060 te061 tv060 (by decide +kernel : trigWitnessStepCheck te060 te061 = true)
+theorem tv061 : TrigWitnessValid 61 te061 := trigWitness_step tv060
 def te062 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 794986122325683905 60) (dP 794986122325684200 60)), (.Icc (dP 835000036583525010 60) (dP 835000036583525300 60)))
-theorem tv062 : TrigWitnessValid 62 te062 :=
-  trigWitness_step 61 te061 te062 tv061 (by decide +kernel : trigWitnessStepCheck te061 te062 = true)
+theorem tv062 : TrigWitnessValid 62 te062 := trigWitness_step tv061
 def te063 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 805172996250279432 60) (dP 805172996250279734 60)), (.Icc (dP 825181459979720369 60) (dP 825181459979720667 60)))
-theorem tv063 : TrigWitnessValid 63 te063 :=
-  trigWitness_step 62 te062 te063 tv062 (by decide +kernel : trigWitnessStepCheck te062 te063 = true)
+theorem tv063 : TrigWitnessValid 63 te063 := trigWitness_step tv062
 end EHP.TrigTable
 end
 section
@@ -1783,68 +1720,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te064 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 815238614083298707 60) (dP 815238614083299017 60)), (.Icc (dP 815238614083298737 60) (dP 815238614083299043 60)))
-theorem tv064 : TrigWitnessValid 64 te064 :=
-  trigWitness_step 63 te063 te064 tv063 (by decide +kernel : trigWitnessStepCheck te063 te064 = true)
+theorem tv064 : TrigWitnessValid 64 te064 := trigWitness_step tv063
 def te065 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 825181459979720331 60) (dP 825181459979720649 60)), (.Icc (dP 805172996250279454 60) (dP 805172996250279767 60)))
-theorem tv065 : TrigWitnessValid 65 te065 :=
-  trigWitness_step 64 te064 te065 tv064 (by decide +kernel : trigWitnessStepCheck te064 te065 = true)
+theorem tv065 : TrigWitnessValid 65 te065 := trigWitness_step tv064
 def te066 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 835000036583524964 60) (dP 835000036583525289 60)), (.Icc (dP 794986122325683919 60) (dP 794986122325684240 60)))
-theorem tv066 : TrigWitnessValid 66 te066 :=
-  trigWitness_step 65 te065 te066 tv065 (by decide +kernel : trigWitnessStepCheck te065 te066 = true)
+theorem tv066 : TrigWitnessValid 66 te066 := trigWitness_step tv065
 def te067 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 844692865253191636 60) (dP 844692865253191968 60)), (.Icc (dP 784679526415254911 60) (dP 784679526415255240 60)))
-theorem tv067 : TrigWitnessValid 67 te067 :=
-  trigWitness_step 66 te066 te067 tv066 (by decide +kernel : trigWitnessStepCheck te066 te067 = true)
+theorem tv067 : TrigWitnessValid 67 te067 := trigWitness_step tv066
 def te068 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 854258486284375722 60) (dP 854258486284376060 60)), (.Icc (dP 774254760654425900 60) (dP 774254760654426236 60)))
-theorem tv068 : TrigWitnessValid 68 te068 :=
-  trigWitness_step 67 te067 te068 tv067 (by decide +kernel : trigWitnessStepCheck te067 te068 = true)
+theorem tv068 : TrigWitnessValid 68 te068 := trigWitness_step tv067
 def te069 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 863695459129735043 60) (dP 863695459129735389 60)), (.Icc (dP 763713394974575165 60) (dP 763713394974575509 60)))
-theorem tv069 : TrigWitnessValid 69 te069 :=
-  trigWitness_step 68 te068 te069 tv068 (by decide +kernel : trigWitnessStepCheck te068 te069 = true)
+theorem tv069 : TrigWitnessValid 69 te069 := trigWitness_step tv068
 def te070 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 873002362615871004 60) (dP 873002362615871357 60)), (.Icc (dP 753057016866599902 60) (dP 753057016866600253 60)))
-theorem tv070 : TrigWitnessValid 70 te070 :=
-  trigWitness_step 69 te069 te070 tv069 (by decide +kernel : trigWitnessStepCheck te069 te070 = true)
+theorem tv070 : TrigWitnessValid 70 te070 := trigWitness_step tv069
 def te071 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 882177795157352073 60) (dP 882177795157352434 60)), (.Icc (dP 742287231141845932 60) (dP 742287231141846290 60)))
-theorem tv071 : TrigWitnessValid 71 te071 :=
-  trigWitness_step 70 te070 te071 tv070 (by decide +kernel : trigWitnessStepCheck te070 te071 = true)
+theorem tv071 : TrigWitnessValid 71 te071 := trigWitness_step tv070
 def te072 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 891220374967787397 60) (dP 891220374967787766 60)), (.Icc (dP 731405659690429018 60) (dP 731405659690429384 60)))
-theorem tv072 : TrigWitnessValid 72 te072 :=
-  trigWitness_step 71 te071 te072 tv071 (by decide +kernel : trigWitnessStepCheck te071 te072 = true)
+theorem tv072 : TrigWitnessValid 72 te072 := trigWitness_step tv071
 def te073 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 900128740267918747 60) (dP 900128740267919124 60)), (.Icc (dP 720413941236984177 60) (dP 720413941236984552 60)))
-theorem tv073 : TrigWitnessValid 73 te073 :=
-  trigWitness_step 72 te072 te073 tv072 (by decide +kernel : trigWitnessStepCheck te072 te073 = true)
+theorem tv073 : TrigWitnessValid 73 te073 := trigWitness_step tv072
 def te074 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 908901549490699465 60) (dP 908901549490699851 60)), (.Icc (dP 709313731093879780 60) (dP 709313731093880164 60)))
-theorem tv074 : TrigWitnessValid 74 te074 :=
-  trigWitness_step 73 te073 te074 tv073 (by decide +kernel : trigWitnessStepCheck te073 te074 = true)
+theorem tv074 : TrigWitnessValid 74 te074 := trigWitness_step tv073
 def te075 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 917537481483329530 60) (dP 917537481483329924 60)), (.Icc (dP 698106700911933598 60) (dP 698106700911933990 60)))
-theorem tv075 : TrigWitnessValid 75 te075 :=
-  trigWitness_step 74 te074 te075 tv074 (by decide +kernel : trigWitnessStepCheck te074 te075 = true)
+theorem tv075 : TrigWitnessValid 75 te075 := trigWitness_step tv074
 def te076 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 926035235706216306 60) (dP 926035235706216708 60)), (.Icc (dP 686794538428668334 60) (dP 686794538428668735 60)))
-theorem tv076 : TrigWitnessValid 76 te076 :=
-  trigWitness_step 75 te075 te076 tv075 (by decide +kernel : trigWitnessStepCheck te075 te076 = true)
+theorem tv076 : TrigWitnessValid 76 te076 := trigWitness_step tv075
 def te077 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 934393532428831023 60) (dP 934393532428831433 60)), (.Icc (dP 675378947214144565 60) (dP 675378947214144975 60)))
-theorem tv077 : TrigWitnessValid 77 te077 :=
-  trigWitness_step 76 te076 te077 tv076 (by decide +kernel : trigWitnessStepCheck te076 te077 = true)
+theorem tv077 : TrigWitnessValid 77 te077 := trigWitness_step tv076
 def te078 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 942611112922431486 60) (dP 942611112922431905 60)), (.Icc (dP 663861646414409354 60) (dP 663861646414409772 60)))
-theorem tv078 : TrigWitnessValid 78 te078 :=
-  trigWitness_step 77 te077 te078 tv077 (by decide +kernel : trigWitnessStepCheck te077 te078 = true)
+theorem tv078 : TrigWitnessValid 78 te078 := trigWitness_step tv077
 def te079 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 950686739649621996 60) (dP 950686739649622423 60)), (.Icc (dP 652244370492599179 60) (dP 652244370492599606 60)))
-theorem tv079 : TrigWitnessValid 79 te079 :=
-  trigWitness_step 78 te078 te079 tv078 (by decide +kernel : trigWitnessStepCheck te078 te079 = true)
+theorem tv079 : TrigWitnessValid 79 te079 := trigWitness_step tv078
 end EHP.TrigTable
 end
 section
@@ -1852,68 +1773,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te080 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 958619196450721928 60) (dP 958619196450722364 60)), (.Icc (dP 640528868967736165 60) (dP 640528868967736600 60)))
-theorem tv080 : TrigWitnessValid 80 te080 :=
-  trigWitness_step 79 te079 te080 tv079 (by decide +kernel : trigWitnessStepCheck te079 te080 = true)
+theorem tv080 : TrigWitnessValid 80 te080 := trigWitness_step tv079
 def te081 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 966407288726914905 60) (dP 966407288726915349 60)), (.Icc (dP 628716906151256955 60) (dP 628716906151257399 60)))
-theorem tv081 : TrigWitnessValid 81 te081 :=
-  trigWitness_step 80 te080 te081 tv080 (by decide +kernel : trigWitnessStepCheck te080 te081 = true)
+theorem tv081 : TrigWitnessValid 81 te081 := trigWitness_step tv080
 def te082 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 974049843620150987 60) (dP 974049843620151439 60)), (.Icc (dP 616810260881313897 60) (dP 616810260881314350 60)))
-theorem tv082 : TrigWitnessValid 82 te082 :=
-  trigWitness_step 81 te081 te082 tv081 (by decide +kernel : trigWitnessStepCheck te081 te082 = true)
+theorem tv082 : TrigWitnessValid 82 te082 := trigWitness_step tv081
 def te083 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 981545710189774779 60) (dP 981545710189775240 60)), (.Icc (dP 604810726254888561 60) (dP 604810726254889023 60)))
-theorem tv083 : TrigWitnessValid 83 te083 :=
-  trigWitness_step 82 te082 te083 tv082 (by decide +kernel : trigWitnessStepCheck te082 te083 = true)
+theorem tv083 : TrigWitnessValid 83 te083 := trigWitness_step tv082
 def te084 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 988893759585852860 60) (dP 988893759585853330 60)), (.Icc (dP 592720109357757929 60) (dP 592720109357758401 60)))
-theorem tv084 : TrigWitnessValid 84 te084 :=
-  trigWitness_step 83 te083 te084 tv083 (by decide +kernel : trigWitnessStepCheck te083 te084 = true)
+theorem tv084 : TrigWitnessValid 84 te084 := trigWitness_step tv083
 def te085 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 996092885219174431 60) (dP 996092885219174909 60)), (.Icc (dP 580540230992353926 60) (dP 580540230992354408 60)))
-theorem tv085 : TrigWitnessValid 85 te085 :=
-  trigWitness_step 84 te084 te085 tv084 (by decide +kernel : trigWitnessStepCheck te084 te085 = true)
+theorem tv085 : TrigWitnessValid 85 te085 := trigWitness_step tv084
 def te086 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1003142002927899578 60) (dP 1003142002927900065 60)), (.Icc (dP 568272925403557268 60) (dP 568272925403557759 60)))
-theorem tv086 : TrigWitnessValid 86 te086 :=
-  trigWitness_step 85 te085 te086 tv085 (by decide +kernel : trigWitnessStepCheck te085 te086 = true)
+theorem tv086 : TrigWitnessValid 86 te086 := trigWitness_step tv085
 def te087 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1010040051140830060 60) (dP 1010040051140830556 60)), (.Icc (dP 555920040002466931 60) (dP 555920040002467431 60)))
-theorem tv087 : TrigWitnessValid 87 te087 :=
-  trigWitness_step 86 te086 te087 tv086 (by decide +kernel : trigWitnessStepCheck te086 te087 = true)
+theorem tv087 : TrigWitnessValid 87 te087 := trigWitness_step tv086
 def te088 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1016785991037278026 60) (dP 1016785991037278531 60)), (.Icc (dP 543483435088186836 60) (dP 543483435088187346 60)))
-theorem tv088 : TrigWitnessValid 88 te088 :=
-  trigWitness_step 87 te087 te088 tv087 (by decide +kernel : trigWitnessStepCheck te087 te088 = true)
+theorem tv088 : TrigWitnessValid 88 te088 := trigWitness_step tv087
 def te089 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1023378806703508587 60) (dP 1023378806703509101 60)), (.Icc (dP 530964983567671645 60) (dP 530964983567672165 60)))
-theorem tv089 : TrigWitnessValid 89 te089 :=
-  trigWitness_step 88 te088 te089 tv088 (by decide +kernel : trigWitnessStepCheck te088 te089 = true)
+theorem tv089 : TrigWitnessValid 89 te089 := trigWitness_step tv088
 def te090 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1029817505285732690 60) (dP 1029817505285733214 60)), (.Icc (dP 518366570673673865 60) (dP 518366570673674395 60)))
-theorem tv090 : TrigWitnessValid 90 te090 :=
-  trigWitness_step 89 te089 te090 tv089 (by decide +kernel : trigWitnessStepCheck te089 te090 = true)
+theorem tv090 : TrigWitnessValid 90 te090 := trigWitness_step tv089
 def te091 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1036101117139627248 60) (dP 1036101117139627782 60)), (.Icc (dP 505690093680834727 60) (dP 505690093680835267 60)))
-theorem tv091 : TrigWitnessValid 91 te091 :=
-  trigWitness_step 90 te090 te091 tv090 (by decide +kernel : trigWitnessStepCheck te090 te091 = true)
+theorem tv091 : TrigWitnessValid 91 te091 := trigWitness_step tv090
 def te092 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1042228695976360005 60) (dP 1042228695976360549 60)), (.Icc (dP 492937461619961606 60) (dP 492937461619962156 60)))
-theorem tv092 : TrigWitnessValid 92 te092 :=
-  trigWitness_step 91 te091 te092 tv091 (by decide +kernel : trigWitnessStepCheck te091 te092 = true)
+theorem tv092 : TrigWitnessValid 92 te092 := trigWitness_step tv091
 def te093 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1048199319005097156 60) (dP 1048199319005097709 60)), (.Icc (dP 480110594990535002 60) (dP 480110594990535561 60)))
-theorem tv093 : TrigWitnessValid 93 te093 :=
-  trigWitness_step 92 te092 te093 tv092 (by decide +kernel : trigWitnessStepCheck te092 te093 = true)
+theorem tv093 : TrigWitnessValid 93 te093 := trigWitness_step tv092
 def te094 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1054012087071972249 60) (dP 1054012087071972812 60)), (.Icc (dP 467211425471488383 60) (dP 467211425471488951 60)))
-theorem tv094 : TrigWitnessValid 94 te094 :=
-  trigWitness_step 93 te093 te094 tv093 (by decide +kernel : trigWitnessStepCheck te093 te094 = true)
+theorem tv094 : TrigWitnessValid 94 te094 := trigWitness_step tv093
 def te095 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1059666124795495455 60) (dP 1059666124795496028 60)), (.Icc (dP 454241895630304443 60) (dP 454241895630305020 60)))
-theorem tv095 : TrigWitnessValid 95 te095 :=
-  trigWitness_step 94 te094 te095 tv094 (by decide +kernel : trigWitnessStepCheck te094 te095 = true)
+theorem tv095 : TrigWitnessValid 95 te095 := trigWitness_step tv094
 end EHP.TrigTable
 end
 section
@@ -1921,68 +1826,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te096 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1065160580698382797 60) (dP 1065160580698383380 60)), (.Icc (dP 441203958630471584 60) (dP 441203958630472171 60)))
-theorem tv096 : TrigWitnessValid 96 te096 :=
-  trigWitness_step 95 te095 te096 tv095 (by decide +kernel : trigWitnessStepCheck te095 te096 = true)
+theorem tv096 : TrigWitnessValid 96 te096 := trigWitness_step tv095
 def te097 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1070494627335785497 60) (dP 1070494627335786090 60)), (.Icc (dP 428099577937344680 60) (dP 428099577937345277 60)))
-theorem tv097 : TrigWitnessValid 97 te097 :=
-  trigWitness_step 96 te096 te097 tv096 (by decide +kernel : trigWitnessStepCheck te096 te097 = true)
+theorem tv097 : TrigWitnessValid 97 te097 := trigWitness_step tv096
 def te098 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1075667461419900127 60) (dP 1075667461419900731 60)), (.Icc (dP 414930727022454415 60) (dP 414930727022455022 60)))
-theorem tv098 : TrigWitnessValid 98 te098 :=
-  trigWitness_step 97 te097 te098 tv097 (by decide +kernel : trigWitnessStepCheck te097 te098 = true)
+theorem tv098 : TrigWitnessValid 98 te098 := trigWitness_step tv097
 def te099 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1080678303940940799 60) (dP 1080678303940941414 60)), (.Icc (dP 401699389066309731 60) (dP 401699389066310348 60)))
-theorem tv099 : TrigWitnessValid 99 te099 :=
-  trigWitness_step 98 te098 te099 tv098 (by decide +kernel : trigWitnessStepCheck te098 te099 = true)
+theorem tv099 : TrigWitnessValid 99 te099 := trigWitness_step tv098
 def te100 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1085526400284455171 60) (dP 1085526400284455797 60)), (.Icc (dP 388407556659738138 60) (dP 388407556659738765 60)))
-theorem tv100 : TrigWitnessValid 100 te100 :=
-  trigWitness_step 99 te099 te100 tv099 (by decide +kernel : trigWitnessStepCheck te099 te100 = true)
+theorem tv100 : TrigWitnessValid 100 te100 := trigWitness_step tv099
 def te101 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1090211020344966610 60) (dP 1090211020344967247 60)), (.Icc (dP 375057231503808862 60) (dP 375057231503809501 60)))
-theorem tv101 : TrigWitnessValid 101 te101 :=
-  trigWitness_step 100 te100 te101 tv100 (by decide +kernel : trigWitnessStepCheck te100 te101 = true)
+theorem tv101 : TrigWitnessValid 101 te101 := trigWitness_step tv100
 def te102 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1094731458635925390 60) (dP 1094731458635926038 60)), (.Icc (dP 361650424108384032 60) (dP 361650424108384683 60)))
-theorem tv102 : TrigWitnessValid 102 te102 :=
-  trigWitness_step 101 te101 te102 tv101 (by decide +kernel : trigWitnessStepCheck te101 te102 = true)
+theorem tv102 : TrigWitnessValid 102 te102 := trigWitness_step tv101
 def te103 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1099087034395952372 60) (dP 1099087034395953031 60)), (.Icc (dP 348189153489343286 60) (dP 348189153489343948 60)))
-theorem tv103 : TrigWitnessValid 103 te103 :=
-  trigWitness_step 102 te102 te103 tv102 (by decide +kernel : trigWitnessStepCheck te102 te103 = true)
+theorem tv103 : TrigWitnessValid 103 te103 := trigWitness_step tv102
 def te104 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1103277091691359162 60) (dP 1103277091691359833 60)), (.Icc (dP 334675446864527407 60) (dP 334675446864528080 60)))
-theorem tv104 : TrigWitnessValid 104 te104 :=
-  trigWitness_step 103 te103 te104 tv103 (by decide +kernel : trigWitnessStepCheck te103 te104 = true)
+theorem tv104 : TrigWitnessValid 104 te104 := trigWitness_step tv103
 def te105 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1107300999514929314 60) (dP 1107300999514929997 60)), (.Icc (dP 321111339348446772 60) (dP 321111339348447457 60)))
-theorem tv105 : TrigWitnessValid 105 te105 :=
-  trigWitness_step 104 te104 te105 tv104 (by decide +kernel : trigWitnessStepCheck te104 te105 = true)
+theorem tv105 : TrigWitnessValid 105 te105 := trigWitness_step tv104
 def te106 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1111158151880945694 60) (dP 1111158151880946389 60)), (.Icc (dP 307498873645800595 60) (dP 307498873645801291 60)))
-theorem tv106 : TrigWitnessValid 106 te106 :=
-  trigWitness_step 105 te105 te106 tv105 (by decide +kernel : trigWitnessStepCheck te105 te106 = true)
+theorem tv106 : TrigWitnessValid 106 te106 := trigWitness_step tv105
 def te107 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1114847967916449702 60) (dP 1114847967916450409 60)), (.Icc (dP 293840099743853109 60) (dP 293840099743853818 60)))
-theorem tv107 : TrigWitnessValid 107 te107 :=
-  trigWitness_step 106 te106 te107 tv106 (by decide +kernel : trigWitnessStepCheck te106 te107 = true)
+theorem tv107 : TrigWitnessValid 107 te107 := trigWitness_step tv106
 def te108 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1118369891948718601 60) (dP 1118369891948719320 60)), (.Icc (dP 280137074603713030 60) (dP 280137074603713751 60)))
-theorem tv108 : TrigWitnessValid 108 te108 :=
-  trigWitness_step 107 te107 te108 tv107 (by decide +kernel : trigWitnessStepCheck te107 te108 = true)
+theorem tv108 : TrigWitnessValid 108 te108 := trigWitness_step tv107
 def te109 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1121723393588947786 60) (dP 1121723393588948517 60)), (.Icc (dP 266391861850562774 60) (dP 266391861850563507 60)))
-theorem tv109 : TrigWitnessValid 109 te109 :=
-  trigWitness_step 108 te108 te109 tv108 (by decide +kernel : trigWitnessStepCheck te108 te109 = true)
+theorem tv109 : TrigWitnessValid 109 te109 := trigWitness_step tv108
 def te110 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1124907967812125387 60) (dP 1124907967812126130 60)), (.Icc (dP 252606531462884100 60) (dP 252606531462884846 60)))
-theorem tv110 : TrigWitnessValid 110 te110 :=
-  trigWitness_step 109 te109 te110 tv109 (by decide +kernel : trigWitnessStepCheck te109 te110 = true)
+theorem tv110 : TrigWitnessValid 110 te110 := trigWitness_step tv109
 def te111 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1127923135033087178 60) (dP 1127923135033087933 60)), (.Icc (dP 238783159460726963 60) (dP 238783159460727721 60)))
-theorem tv111 : TrigWitnessValid 111 te111 :=
-  trigWitness_step 110 te110 te111 tv110 (by decide +kernel : trigWitnessStepCheck te110 te111 = true)
+theorem tv111 : TrigWitnessValid 111 te111 := trigWitness_step tv110
 end EHP.TrigTable
 end
 section
@@ -1990,68 +1879,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te112 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1130768441178740338 60) (dP 1130768441178741106 60)), (.Icc (dP 224923827593068529 60) (dP 224923827593069299 60)))
-theorem tv112 : TrigWitnessValid 112 te112 :=
-  trigWitness_step 111 te111 te112 tv111 (by decide +kernel : trigWitnessStepCheck te111 te112 = true)
+theorem tv112 : TrigWitnessValid 112 te112 := trigWitness_step tv111
 def te113 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1133443457756445191 60) (dP 1133443457756445971 60)), (.Icc (dP 211030623024309438 60) (dP 211030623024310220 60)))
-theorem tv113 : TrigWitnessValid 113 te113 :=
-  trigWitness_step 112 te112 te113 tv112 (by decide +kernel : trigWitnessStepCheck te112 te113 = true)
+theorem tv113 : TrigWitnessValid 113 te113 := trigWitness_step tv112
 def te114 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1135947781918544619 60) (dP 1135947781918545411 60)), (.Icc (dP 197105638019954522 60) (dP 197105638019955316 60)))
-theorem tv114 : TrigWitnessValid 114 te114 :=
-  trigWitness_step 113 te113 te114 tv113 (by decide +kernel : trigWitnessStepCheck te113 te114 = true)
+theorem tv114 : TrigWitnessValid 114 te114 := trigWitness_step tv113
 def te115 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1138281036523031437 60) (dP 1138281036523032242 60)), (.Icc (dP 183150969631525317 60) (dP 183150969631526124 60)))
-theorem tv115 : TrigWitnessValid 115 te115 :=
-  trigWitness_step 114 te114 te115 tv114 (by decide +kernel : trigWitnessStepCheck te114 te115 = true)
+theorem tv115 : TrigWitnessValid 115 te115 := trigWitness_step tv114
 def te116 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1140442870190344596 60) (dP 1140442870190345414 60)), (.Icc (dP 169168719380751816 60) (dP 169168719380752637 60)))
-theorem tv116 : TrigWitnessValid 116 te116 :=
-  trigWitness_step 115 te115 te116 tv115 (by decide +kernel : trigWitnessStepCheck te115 te116 = true)
+theorem tv116 : TrigWitnessValid 116 te116 := trigWitness_step tv115
 def te117 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1142432957356285647 60) (dP 1142432957356286478 60)), (.Icc (dP 155160992943091028 60) (dP 155160992943091862 60)))
-theorem tv117 : TrigWitnessValid 117 te117 :=
-  trigWitness_step 116 te116 te117 tv116 (by decide +kernel : trigWitnessStepCheck te116 te117 = true)
+theorem tv117 : TrigWitnessValid 117 te117 := trigWitness_step tv116
 def te118 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1144250998321047514 60) (dP 1144250998321048359 60)), (.Icc (dP 141129899830619996 60) (dP 141129899830620843 60)))
-theorem tv118 : TrigWitnessValid 118 te118 :=
-  trigWitness_step 117 te117 te118 tv117 (by decide +kernel : trigWitnessStepCheck te117 te118 = true)
+theorem tv118 : TrigWitnessValid 118 te118 := trigWitness_step tv117
 def te119 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1145896719294348186 60) (dP 1145896719294349044 60)), (.Icc (dP 127077553074351043 60) (dP 127077553074351903 60)))
-theorem tv119 : TrigWitnessValid 119 te119 :=
-  trigWitness_step 118 te118 te119 tv118 (by decide +kernel : trigWitnessStepCheck te118 te119 = true)
+theorem tv119 : TrigWitnessValid 119 te119 := trigWitness_step tv118
 def te120 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1147369872436662520 60) (dP 1147369872436663392 60)), (.Icc (dP 113006068906017068 60) (dP 113006068906017941 60)))
-theorem tv120 : TrigWitnessValid 120 te120 :=
-  trigWitness_step 119 te119 te120 tv119 (by decide +kernel : trigWitnessStepCheck te119 te120 = true)
+theorem tv120 : TrigWitnessValid 120 te120 := trigWitness_step tv119
 def te121 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1148670235896545967 60) (dP 1148670235896546853 60)), (.Icc (dP 98917566439374836 60) (dP 98917566439375722 60)))
-theorem tv121 : TrigWitnessValid 121 te121 :=
-  trigWitness_step 120 te120 te121 tv120 (by decide +kernel : trigWitnessStepCheck te120 te121 = true)
+theorem tv121 : TrigWitnessValid 121 te121 := trigWitness_step tv120
 def te122 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1149797613844044582 60) (dP 1149797613844045481 60)), (.Icc (dP 84814167351074239 60) (dP 84814167351075139 60)))
-theorem tv122 : TrigWitnessValid 122 te122 :=
-  trigWitness_step 121 te121 te122 tv121 (by decide +kernel : trigWitnessStepCheck te121 te122 = true)
+theorem tv122 : TrigWitnessValid 122 te122 := trigWitness_step tv121
 def te123 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1150751836500186293 60) (dP 1150751836500187206 60)), (.Icc (dP 70697995561141595 60) (dP 70697995561142509 60)))
-theorem tv123 : TrigWitnessValid 123 te123 :=
-  trigWitness_step 122 te122 te123 tv122 (by decide +kernel : trigWitnessStepCheck te122 te123 = true)
+theorem tv123 : TrigWitnessValid 123 te123 := trigWitness_step tv122
 def te124 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1151532760162548992 60) (dP 1151532760162549919 60)), (.Icc (dP 56571176913125108 60) (dP 56571176913126037 60)))
-theorem tv124 : TrigWitnessValid 124 te124 :=
-  trigWitness_step 123 te123 te124 tv123 (by decide +kernel : trigWitnessStepCheck te123 te124 = true)
+theorem tv124 : TrigWitnessValid 124 te124 := trigWitness_step tv123
 def te125 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1152140267226901589 60) (dP 1152140267226902531 60)), (.Icc (dP 42435838853950647 60) (dP 42435838853951590 60)))
-theorem tv125 : TrigWitnessValid 125 te125 :=
-  trigWitness_step 124 te124 te125 tv124 (by decide +kernel : trigWitnessStepCheck te124 te125 = true)
+theorem tv125 : TrigWitnessValid 125 te125 := trigWitness_step tv124
 def te126 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1152574266204914781 60) (dP 1152574266204915738 60)), (.Icc (dP 28294110113536063 60) (dP 28294110113537021 60)))
-theorem tv126 : TrigWitnessValid 126 te126 :=
-  trigWitness_step 125 te125 te126 tv125 (by decide +kernel : trigWitnessStepCheck te125 te126 = true)
+theorem tv126 : TrigWitnessValid 126 te126 := trigWitness_step tv125
 def te127 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1152834691737938852 60) (dP 1152834691737939823 60)), (.Icc (dP 14148120384212297 60) (dP 14148120384213270 60)))
-theorem tv127 : TrigWitnessValid 127 te127 :=
-  trigWitness_step 126 te126 te127 tv126 (by decide +kernel : trigWitnessStepCheck te126 te127 = true)
+theorem tv127 : TrigWitnessValid 127 te127 := trigWitness_step tv126
 end EHP.TrigTable
 end
 section
@@ -2059,68 +1932,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te128 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1152921504606846449 60) (dP 1152921504606847435 60)), (.Icc (dP (-454) 60) (dP 534 60)))
-theorem tv128 : TrigWitnessValid 128 te128 :=
-  trigWitness_step 127 te127 te128 tv127 (by decide +kernel : trigWitnessStepCheck te127 te128 = true)
+theorem tv128 : TrigWitnessValid 128 te128 := trigWitness_step tv127
 def te129 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1152834691737938838 60) (dP 1152834691737939838 60)), (.Icc (dP (-14148120384213205) 60) (dP (-14148120384212203) 60)))
-theorem tv129 : TrigWitnessValid 129 te129 :=
-  trigWitness_step 128 te128 te129 tv128 (by decide +kernel : trigWitnessStepCheck te128 te129 = true)
+theorem tv129 : TrigWitnessValid 129 te129 := trigWitness_step tv128
 def te130 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1152574266204914753 60) (dP 1152574266204915768 60)), (.Icc (dP (-28294110113536971) 60) (dP (-28294110113535954) 60)))
-theorem tv130 : TrigWitnessValid 130 te130 :=
-  trigWitness_step 129 te129 te130 tv129 (by decide +kernel : trigWitnessStepCheck te129 te130 = true)
+theorem tv130 : TrigWitnessValid 130 te130 := trigWitness_step tv129
 def te131 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1152140267226901546 60) (dP 1152140267226902577 60)), (.Icc (dP (-42435838853951554) 60) (dP (-42435838853950522) 60)))
-theorem tv131 : TrigWitnessValid 131 te131 :=
-  trigWitness_step 130 te130 te131 tv130 (by decide +kernel : trigWitnessStepCheck te130 te131 = true)
+theorem tv131 : TrigWitnessValid 131 te131 := trigWitness_step tv130
 def te132 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1151532760162548934 60) (dP 1151532760162549981 60)), (.Icc (dP (-56571176913126015) 60) (dP (-56571176913124968) 60)))
-theorem tv132 : TrigWitnessValid 132 te132 :=
-  trigWitness_step 131 te131 te132 tv131 (by decide +kernel : trigWitnessStepCheck te131 te132 = true)
+theorem tv132 : TrigWitnessValid 132 te132 := trigWitness_step tv131
 def te133 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1150751836500186220 60) (dP 1150751836500187283 60)), (.Icc (dP (-70697995561142502) 60) (dP (-70697995561141439) 60)))
-theorem tv133 : TrigWitnessValid 133 te133 :=
-  trigWitness_step 132 te132 te133 tv132 (by decide +kernel : trigWitnessStepCheck te132 te133 = true)
+theorem tv133 : TrigWitnessValid 133 te133 := trigWitness_step tv132
 def te134 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1149797613844044495 60) (dP 1149797613844045574 60)), (.Icc (dP (-84814167351075147) 60) (dP (-84814167351074068) 60)))
-theorem tv134 : TrigWitnessValid 134 te134 :=
-  trigWitness_step 133 te133 te134 tv133 (by decide +kernel : trigWitnessStepCheck te133 te134 = true)
+theorem tv134 : TrigWitnessValid 134 te134 := trigWitness_step tv133
 def te135 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1148670235896545866 60) (dP 1148670235896546961 60)), (.Icc (dP (-98917566439375745) 60) (dP (-98917566439374650) 60)))
-theorem tv135 : TrigWitnessValid 135 te135 :=
-  trigWitness_step 134 te134 te135 tv134 (by decide +kernel : trigWitnessStepCheck te134 te135 = true)
+theorem tv135 : TrigWitnessValid 135 te135 := trigWitness_step tv134
 def te136 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1147369872436662405 60) (dP 1147369872436663515 60)), (.Icc (dP (-113006068906017979) 60) (dP (-113006068906016867) 60)))
-theorem tv136 : TrigWitnessValid 136 te136 :=
-  trigWitness_step 135 te135 te136 tv135 (by decide +kernel : trigWitnessStepCheck te135 te136 = true)
+theorem tv136 : TrigWitnessValid 136 te136 := trigWitness_step tv135
 def te137 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1145896719294348056 60) (dP 1145896719294349183 60)), (.Icc (dP (-127077553074351956) 60) (dP (-127077553074350827) 60)))
-theorem tv137 : TrigWitnessValid 137 te137 :=
-  trigWitness_step 136 te136 te137 tv136 (by decide +kernel : trigWitnessStepCheck te136 te137 = true)
+theorem tv137 : TrigWitnessValid 137 te137 := trigWitness_step tv136
 def te138 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1144250998321047370 60) (dP 1144250998321048514 60)), (.Icc (dP (-141129899830620912) 60) (dP (-141129899830619766) 60)))
-theorem tv138 : TrigWitnessValid 138 te138 :=
-  trigWitness_step 137 te137 te138 tv137 (by decide +kernel : trigWitnessStepCheck te137 te138 = true)
+theorem tv138 : TrigWitnessValid 138 te138 := trigWitness_step tv137
 def te139 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1142432957356285488 60) (dP 1142432957356286649 60)), (.Icc (dP (-155160992943091946) 60) (dP (-155160992943090783) 60)))
-theorem tv139 : TrigWitnessValid 139 te139 :=
-  trigWitness_step 138 te138 te139 tv138 (by decide +kernel : trigWitnessStepCheck te138 te139 = true)
+theorem tv139 : TrigWitnessValid 139 te139 := trigWitness_step tv138
 def te140 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1140442870190344422 60) (dP 1140442870190345601 60)), (.Icc (dP (-169168719380752737) 60) (dP (-169168719380751557) 60)))
-theorem tv140 : TrigWitnessValid 140 te140 :=
-  trigWitness_step 139 te139 te140 tv139 (by decide +kernel : trigWitnessStepCheck te139 te140 = true)
+theorem tv140 : TrigWitnessValid 140 te140 := trigWitness_step tv139
 def te141 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1138281036523031249 60) (dP 1138281036523032445 60)), (.Icc (dP (-183150969631526241) 60) (dP (-183150969631525043) 60)))
-theorem tv141 : TrigWitnessValid 141 te141 :=
-  trigWitness_step 140 te140 te141 tv140 (by decide +kernel : trigWitnessStepCheck te140 te141 = true)
+theorem tv141 : TrigWitnessValid 141 te141 := trigWitness_step tv140
 def te142 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1135947781918544416 60) (dP 1135947781918545630 60)), (.Icc (dP (-197105638019955449) 60) (dP (-197105638019954233) 60)))
-theorem tv142 : TrigWitnessValid 142 te142 :=
-  trigWitness_step 141 te141 te142 tv141 (by decide +kernel : trigWitnessStepCheck te141 te142 = true)
+theorem tv142 : TrigWitnessValid 142 te142 := trigWitness_step tv141
 def te143 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1133443457756444973 60) (dP 1133443457756446205 60)), (.Icc (dP (-211030623024310368) 60) (dP (-211030623024309134) 60)))
-theorem tv143 : TrigWitnessValid 143 te143 :=
-  trigWitness_step 142 te142 te143 tv142 (by decide +kernel : trigWitnessStepCheck te142 te143 = true)
+theorem tv143 : TrigWitnessValid 143 te143 := trigWitness_step tv142
 end EHP.TrigTable
 end
 section
@@ -2128,68 +1985,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te144 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1130768441178740105 60) (dP 1130768441178741355 60)), (.Icc (dP (-224923827593069462) 60) (dP (-224923827593068210) 60)))
-theorem tv144 : TrigWitnessValid 144 te144 :=
-  trigWitness_step 143 te143 te144 tv143 (by decide +kernel : trigWitnessStepCheck te143 te144 = true)
+theorem tv144 : TrigWitnessValid 144 te144 := trigWitness_step tv143
 def te145 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1127923135033086930 60) (dP 1127923135033088198 60)), (.Icc (dP (-238783159460727899) 60) (dP (-238783159460726629) 60)))
-theorem tv145 : TrigWitnessValid 145 te145 :=
-  trigWitness_step 144 te144 te145 tv144 (by decide +kernel : trigWitnessStepCheck te144 te145 = true)
+theorem tv145 : TrigWitnessValid 145 te145 := trigWitness_step tv144
 def te146 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1124907967812125125 60) (dP 1124907967812126412 60)), (.Icc (dP (-252606531462885040) 60) (dP (-252606531462883751) 60)))
-theorem tv146 : TrigWitnessValid 146 te146 :=
-  trigWitness_step 145 te145 te146 tv145 (by decide +kernel : trigWitnessStepCheck te145 te146 = true)
+theorem tv146 : TrigWitnessValid 146 te146 := trigWitness_step tv145
 def te147 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1121723393588947510 60) (dP 1121723393588948816 60)), (.Icc (dP (-266391861850563717) 60) (dP (-266391861850562409) 60)))
-theorem tv147 : TrigWitnessValid 147 te147 :=
-  trigWitness_step 146 te146 te147 tv146 (by decide +kernel : trigWitnessStepCheck te146 te147 = true)
+theorem tv147 : TrigWitnessValid 147 te147 := trigWitness_step tv146
 def te148 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1118369891948718310 60) (dP 1118369891948719636 60)), (.Icc (dP (-280137074603713977) 60) (dP (-280137074603712649) 60)))
-theorem tv148 : TrigWitnessValid 148 te148 :=
-  trigWitness_step 147 te147 te148 tv147 (by decide +kernel : trigWitnessStepCheck te147 te148 = true)
+theorem tv148 : TrigWitnessValid 148 te148 := trigWitness_step tv147
 def te149 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1114847967916449396 60) (dP 1114847967916450742 60)), (.Icc (dP (-293840099743854060) 60) (dP (-293840099743852712) 60)))
-theorem tv149 : TrigWitnessValid 149 te149 :=
-  trigWitness_step 148 te148 te149 tv148 (by decide +kernel : trigWitnessStepCheck te148 te149 = true)
+theorem tv149 : TrigWitnessValid 149 te149 := trigWitness_step tv148
 def te150 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1111158151880945373 60) (dP 1111158151880946738 60)), (.Icc (dP (-307498873645801550) 60) (dP (-307498873645800182) 60)))
-theorem tv150 : TrigWitnessValid 150 te150 :=
-  trigWitness_step 149 te149 te150 tv149 (by decide +kernel : trigWitnessStepCheck te149 te150 = true)
+theorem tv150 : TrigWitnessValid 150 te150 := trigWitness_step tv149
 def te151 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1107300999514928978 60) (dP 1107300999514930363 60)), (.Icc (dP (-321111339348447732) 60) (dP (-321111339348446343) 60)))
-theorem tv151 : TrigWitnessValid 151 te151 :=
-  trigWitness_step 150 te150 te151 tv150 (by decide +kernel : trigWitnessStepCheck te150 te151 = true)
+theorem tv151 : TrigWitnessValid 151 te151 := trigWitness_step tv150
 def te152 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1103277091691358811 60) (dP 1103277091691360216 60)), (.Icc (dP (-334675446864528371) 60) (dP (-334675446864526962) 60)))
-theorem tv152 : TrigWitnessValid 152 te152 :=
-  trigWitness_step 151 te151 te152 tv151 (by decide +kernel : trigWitnessStepCheck te151 te152 = true)
+theorem tv152 : TrigWitnessValid 152 te152 := trigWitness_step tv151
 def te153 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1099087034395952006 60) (dP 1099087034395953431 60)), (.Icc (dP (-348189153489344255) 60) (dP (-348189153489342825) 60)))
-theorem tv153 : TrigWitnessValid 153 te153 :=
-  trigWitness_step 152 te152 te153 tv152 (by decide +kernel : trigWitnessStepCheck te152 te153 = true)
+theorem tv153 : TrigWitnessValid 153 te153 := trigWitness_step tv152
 def te154 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1094731458635925009 60) (dP 1094731458635926454 60)), (.Icc (dP (-361650424108385005) 60) (dP (-361650424108383555) 60)))
-theorem tv154 : TrigWitnessValid 154 te154 :=
-  trigWitness_step 153 te153 te154 tv153 (by decide +kernel : trigWitnessStepCheck te153 te154 = true)
+theorem tv154 : TrigWitnessValid 154 te154 := trigWitness_step tv153
 def te155 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1090211020344966213 60) (dP 1090211020344967678 60)), (.Icc (dP (-375057231503809839) 60) (dP (-375057231503808368) 60)))
-theorem tv155 : TrigWitnessValid 155 te155 :=
-  trigWitness_step 154 te154 te155 tv154 (by decide +kernel : trigWitnessStepCheck te154 te155 = true)
+theorem tv155 : TrigWitnessValid 155 te155 := trigWitness_step tv154
 def te156 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1085526400284454757 60) (dP 1085526400284456244 60)), (.Icc (dP (-388407556659739120) 60) (dP (-388407556659737627) 60)))
-theorem tv156 : TrigWitnessValid 156 te156 :=
-  trigWitness_step 155 te155 te156 tv155 (by decide +kernel : trigWitnessStepCheck te155 te156 = true)
+theorem tv156 : TrigWitnessValid 156 te156 := trigWitness_step tv155
 def te157 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1080678303940940368 60) (dP 1080678303940941877 60)), (.Icc (dP (-401699389066310719) 60) (dP (-401699389066309204) 60)))
-theorem tv157 : TrigWitnessValid 157 te157 :=
-  trigWitness_step 156 te156 te157 tv156 (by decide +kernel : trigWitnessStepCheck te156 te157 = true)
+theorem tv157 : TrigWitnessValid 157 te157 := trigWitness_step tv156
 def te158 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1075667461419899680 60) (dP 1075667461419901211 60)), (.Icc (dP (-414930727022455409) 60) (dP (-414930727022453872) 60)))
-theorem tv158 : TrigWitnessValid 158 te158 :=
-  trigWitness_step 157 te157 te158 tv157 (by decide +kernel : trigWitnessStepCheck te157 te158 = true)
+theorem tv158 : TrigWitnessValid 158 te158 := trigWitness_step tv157
 def te159 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1070494627335785034 60) (dP 1070494627335786588 60)), (.Icc (dP (-428099577937345680) 60) (dP (-428099577937344121) 60)))
-theorem tv159 : TrigWitnessValid 159 te159 :=
-  trigWitness_step 158 te158 te159 tv158 (by decide +kernel : trigWitnessStepCheck te158 te159 = true)
+theorem tv159 : TrigWitnessValid 159 te159 := trigWitness_step tv158
 end EHP.TrigTable
 end
 section
@@ -2197,68 +2038,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te160 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1065160580698382319 60) (dP 1065160580698383895 60)), (.Icc (dP (-441203958630472590) 60) (dP (-441203958630471009) 60)))
-theorem tv160 : TrigWitnessValid 160 te160 :=
-  trigWitness_step 159 te159 te160 tv159 (by decide +kernel : trigWitnessStepCheck te159 te160 = true)
+theorem tv160 : TrigWitnessValid 160 te160 := trigWitness_step tv159
 def te161 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1059666124795494962 60) (dP 1059666124795496560 60)), (.Icc (dP (-454241895630305456) 60) (dP (-454241895630303852) 60)))
-theorem tv161 : TrigWitnessValid 161 te161 :=
-  trigWitness_step 160 te160 te161 tv160 (by decide +kernel : trigWitnessStepCheck te160 te161 = true)
+theorem tv161 : TrigWitnessValid 161 te161 := trigWitness_step tv160
 def te162 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1054012087071971740 60) (dP 1054012087071973360 60)), (.Icc (dP (-467211425471489403) 60) (dP (-467211425471487776) 60)))
-theorem tv162 : TrigWitnessValid 162 te162 :=
-  trigWitness_step 161 te161 te162 tv161 (by decide +kernel : trigWitnessStepCheck te161 te162 = true)
+theorem tv162 : TrigWitnessValid 162 te162 := trigWitness_step tv161
 def te163 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1048199319005096630 60) (dP 1048199319005098274 60)), (.Icc (dP (-480110594990536029) 60) (dP (-480110594990534379) 60)))
-theorem tv163 : TrigWitnessValid 163 te163 :=
-  trigWitness_step 162 te162 te163 tv162 (by decide +kernel : trigWitnessStepCheck te162 te163 = true)
+theorem tv163 : TrigWitnessValid 163 te163 := trigWitness_step tv162
 def te164 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1042228695976359463 60) (dP 1042228695976361131 60)), (.Icc (dP (-492937461619962640) 60) (dP (-492937461619960967) 60)))
-theorem tv164 : TrigWitnessValid 164 te164 :=
-  trigWitness_step 163 te163 te164 tv163 (by decide +kernel : trigWitnessStepCheck te163 te164 = true)
+theorem tv164 : TrigWitnessValid 164 te164 := trigWitness_step tv163
 def te165 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1036101117139626690 60) (dP 1036101117139628381 60)), (.Icc (dP (-505690093680835768) 60) (dP (-505690093680834072) 60)))
-theorem tv165 : TrigWitnessValid 165 te165 :=
-  trigWitness_step 164 te164 te165 tv164 (by decide +kernel : trigWitnessStepCheck te164 te165 = true)
+theorem tv165 : TrigWitnessValid 165 te165 := trigWitness_step tv164
 def te166 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1029817505285732115 60) (dP 1029817505285733830 60)), (.Icc (dP (-518366570673674913) 60) (dP (-518366570673673194) 60)))
-theorem tv166 : TrigWitnessValid 166 te166 :=
-  trigWitness_step 165 te165 te166 tv165 (by decide +kernel : trigWitnessStepCheck te165 te166 = true)
+theorem tv166 : TrigWitnessValid 166 te166 := trigWitness_step tv165
 def te167 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1023378806703507995 60) (dP 1023378806703509734 60)), (.Icc (dP (-530964983567672701) 60) (dP (-530964983567670957) 60)))
-theorem tv167 : TrigWitnessValid 167 te167 :=
-  trigWitness_step 166 te166 te167 tv166 (by decide +kernel : trigWitnessStepCheck te166 te167 = true)
+theorem tv167 : TrigWitnessValid 167 te167 := trigWitness_step tv166
 def te168 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1016785991037277417 60) (dP 1016785991037279181 60)), (.Icc (dP (-543483435088187899) 60) (dP (-543483435088186130) 60)))
-theorem tv168 : TrigWitnessValid 168 te168 :=
-  trigWitness_step 167 te167 te168 tv167 (by decide +kernel : trigWitnessStepCheck te167 te168 = true)
+theorem tv168 : TrigWitnessValid 168 te168 := trigWitness_step tv167
 def te169 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1010040051140829435 60) (dP 1010040051140831224 60)), (.Icc (dP (-555920040002468002) 60) (dP (-555920040002466207) 60)))
-theorem tv169 : TrigWitnessValid 169 te169 :=
-  trigWitness_step 168 te168 te169 tv168 (by decide +kernel : trigWitnessStepCheck te168 te169 = true)
+theorem tv169 : TrigWitnessValid 169 te169 := trigWitness_step tv168
 def te170 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 1003142002927898936 60) (dP 1003142002927900750 60)), (.Icc (dP (-568272925403558347) 60) (dP (-568272925403556526) 60)))
-theorem tv170 : TrigWitnessValid 170 te170 :=
-  trigWitness_step 169 te169 te170 tv169 (by decide +kernel : trigWitnessStepCheck te169 te170 = true)
+theorem tv170 : TrigWitnessValid 170 te170 := trigWitness_step tv169
 def te171 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 996092885219173773 60) (dP 996092885219175611 60)), (.Icc (dP (-580540230992355013) 60) (dP (-580540230992353167) 60)))
-theorem tv171 : TrigWitnessValid 171 te171 :=
-  trigWitness_step 170 te170 te171 tv170 (by decide +kernel : trigWitnessStepCheck te170 te171 = true)
+theorem tv171 : TrigWitnessValid 171 te171 := trigWitness_step tv170
 def te172 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 988893759585852185 60) (dP 988893759585854049 60)), (.Icc (dP (-592720109357759024) 60) (dP (-592720109357757153) 60)))
-theorem tv172 : TrigWitnessValid 172 te172 :=
-  trigWitness_step 171 te171 te172 tv171 (by decide +kernel : trigWitnessStepCheck te171 te172 = true)
+theorem tv172 : TrigWitnessValid 172 te172 := trigWitness_step tv171
 def te173 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 981545710189774087 60) (dP 981545710189775977 60)), (.Icc (dP (-604810726254889664) 60) (dP (-604810726254887766) 60)))
-theorem tv173 : TrigWitnessValid 173 te173 :=
-  trigWitness_step 172 te172 te173 tv172 (by decide +kernel : trigWitnessStepCheck te172 te173 = true)
+theorem tv173 : TrigWitnessValid 173 te173 := trigWitness_step tv172
 def te174 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 974049843620150277 60) (dP 974049843620152194 60)), (.Icc (dP (-616810260881315009) 60) (dP (-616810260881313084) 60)))
-theorem tv174 : TrigWitnessValid 174 te174 :=
-  trigWitness_step 173 te173 te174 tv173 (by decide +kernel : trigWitnessStepCheck te173 te174 = true)
+theorem tv174 : TrigWitnessValid 174 te174 := trigWitness_step tv173
 def te175 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 966407288726914178 60) (dP 966407288726916122 60)), (.Icc (dP (-628716906151258076) 60) (dP (-628716906151256124) 60)))
-theorem tv175 : TrigWitnessValid 175 te175 :=
-  trigWitness_step 174 te174 te175 tv174 (by decide +kernel : trigWitnessStepCheck te174 te175 = true)
+theorem tv175 : TrigWitnessValid 175 te175 := trigWitness_step tv174
 end EHP.TrigTable
 end
 section
@@ -2266,68 +2091,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te176 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 958619196450721184 60) (dP 958619196450723155 60)), (.Icc (dP (-640528868967737296) 60) (dP (-640528868967735316) 60)))
-theorem tv176 : TrigWitnessValid 176 te176 :=
-  trigWitness_step 175 te175 te176 tv175 (by decide +kernel : trigWitnessStepCheck te175 te176 = true)
+theorem tv176 : TrigWitnessValid 176 te176 := trigWitness_step tv175
 def te177 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 950686739649621235 60) (dP 950686739649623233 60)), (.Icc (dP (-652244370492600320) 60) (dP (-652244370492598312) 60)))
-theorem tv177 : TrigWitnessValid 177 te177 :=
-  trigWitness_step 176 te176 te177 tv176 (by decide +kernel : trigWitnessStepCheck te176 te177 = true)
+theorem tv177 : TrigWitnessValid 177 te177 := trigWitness_step tv176
 def te178 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 942611112922430708 60) (dP 942611112922432733 60)), (.Icc (dP (-663861646414410505) 60) (dP (-663861646414408469) 60)))
-theorem tv178 : TrigWitnessValid 178 te178 :=
-  trigWitness_step 177 te177 te178 tv177 (by decide +kernel : trigWitnessStepCheck te177 te178 = true)
+theorem tv178 : TrigWitnessValid 178 te178 := trigWitness_step tv177
 def te179 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 934393532428830227 60) (dP 934393532428832280 60)), (.Icc (dP (-675378947214145726) 60) (dP (-675378947214143662) 60)))
-theorem tv179 : TrigWitnessValid 179 te179 :=
-  trigWitness_step 178 te178 te179 tv178 (by decide +kernel : trigWitnessStepCheck te178 te179 = true)
+theorem tv179 : TrigWitnessValid 179 te179 := trigWitness_step tv178
 def te180 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 926035235706215492 60) (dP 926035235706217574 60)), (.Icc (dP (-686794538428669504) 60) (dP (-686794538428667412) 60)))
-theorem tv180 : TrigWitnessValid 180 te180 :=
-  trigWitness_step 179 te179 te180 tv179 (by decide +kernel : trigWitnessStepCheck te179 te180 = true)
+theorem tv180 : TrigWitnessValid 180 te180 := trigWitness_step tv179
 def te181 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 917537481483328698 60) (dP 917537481483330809 60)), (.Icc (dP (-698106700911934778) 60) (dP (-698106700911932656) 60)))
-theorem tv181 : TrigWitnessValid 181 te181 :=
-  trigWitness_step 180 te180 te181 tv180 (by decide +kernel : trigWitnessStepCheck te180 te181 = true)
+theorem tv181 : TrigWitnessValid 181 te181 := trigWitness_step tv180
 def te182 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 908901549490698614 60) (dP 908901549490700755 60)), (.Icc (dP (-709313731093880970) 60) (dP (-709313731093878819) 60)))
-theorem tv182 : TrigWitnessValid 182 te182 :=
-  trigWitness_step 181 te181 te182 tv181 (by decide +kernel : trigWitnessStepCheck te181 te182 = true)
+theorem tv182 : TrigWitnessValid 182 te182 := trigWitness_step tv181
 def te183 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 900128740267917877 60) (dP 900128740267920048 60)), (.Icc (dP (-720413941236985377) 60) (dP (-720413941236983196) 60)))
-theorem tv183 : TrigWitnessValid 183 te183 :=
-  trigWitness_step 182 te182 te183 tv182 (by decide +kernel : trigWitnessStepCheck te182 te183 = true)
+theorem tv183 : TrigWitnessValid 183 te183 := trigWitness_step tv182
 def te184 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 891220374967786509 60) (dP 891220374967788710 60)), (.Icc (dP (-731405659690430229) 60) (dP (-731405659690428017) 60)))
-theorem tv184 : TrigWitnessValid 184 te184 :=
-  trigWitness_step 183 te183 te184 tv183 (by decide +kernel : trigWitnessStepCheck te183 te184 = true)
+theorem tv184 : TrigWitnessValid 184 te184 := trigWitness_step tv183
 def te185 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 882177795157351167 60) (dP 882177795157353398 60)), (.Icc (dP (-742287231141847154) 60) (dP (-742287231141844912) 60)))
-theorem tv185 : TrigWitnessValid 185 te185 :=
-  trigWitness_step 184 te184 te185 tv184 (by decide +kernel : trigWitnessStepCheck te184 te185 = true)
+theorem tv185 : TrigWitnessValid 185 te185 := trigWitness_step tv184
 def te186 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 873002362615870079 60) (dP 873002362615872341 60)), (.Icc (dP (-753057016866601136) 60) (dP (-753057016866598863) 60)))
-theorem tv186 : TrigWitnessValid 186 te186 :=
-  trigWitness_step 185 te185 te186 tv185 (by decide +kernel : trigWitnessStepCheck te185 te186 = true)
+theorem tv186 : TrigWitnessValid 186 te186 := trigWitness_step tv185
 def te187 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 863695459129734099 60) (dP 863695459129736393 60)), (.Icc (dP (-763713394974576411) 60) (dP (-763713394974574107) 60)))
-theorem tv187 : TrigWitnessValid 187 te187 :=
-  trigWitness_step 186 te186 te187 tv186 (by decide +kernel : trigWitnessStepCheck te186 te187 = true)
+theorem tv187 : TrigWitnessValid 187 te187 := trigWitness_step tv186
 def te188 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 854258486284374759 60) (dP 854258486284377084 60)), (.Icc (dP (-774254760654427157) 60) (dP (-774254760654424823) 60)))
-theorem tv188 : TrigWitnessValid 188 te188 :=
-  trigWitness_step 187 te187 te188 tv187 (by decide +kernel : trigWitnessStepCheck te187 te188 = true)
+theorem tv188 : TrigWitnessValid 188 te188 := trigWitness_step tv187
 def te189 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 844692865253190655 60) (dP 844692865253193012 60)), (.Icc (dP (-784679526415256180) 60) (dP (-784679526415253814) 60)))
-theorem tv189 : TrigWitnessValid 189 te189 :=
-  trigWitness_step 188 te188 te189 tv188 (by decide +kernel : trigWitnessStepCheck te188 te189 = true)
+theorem tv189 : TrigWitnessValid 189 te189 := trigWitness_step tv188
 def te190 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 835000036583523964 60) (dP 835000036583526353 60)), (.Icc (dP (-794986122325685200) 60) (dP (-794986122325682803) 60)))
-theorem tv190 : TrigWitnessValid 190 te190 :=
-  trigWitness_step 189 te189 te190 tv189 (by decide +kernel : trigWitnessStepCheck te189 te190 = true)
+theorem tv190 : TrigWitnessValid 190 te190 := trigWitness_step tv189
 def te191 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 825181459979719312 60) (dP 825181459979721733 60)), (.Icc (dP (-805172996250280747) 60) (dP (-805172996250278317) 60)))
-theorem tv191 : TrigWitnessValid 191 te191 :=
-  trigWitness_step 190 te190 te191 tv190 (by decide +kernel : trigWitnessStepCheck te190 te191 = true)
+theorem tv191 : TrigWitnessValid 191 te191 := trigWitness_step tv190
 end EHP.TrigTable
 end
 section
@@ -2335,68 +2144,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te192 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 815238614083297669 60) (dP 815238614083300122 60)), (.Icc (dP (-815238614083300043) 60) (dP (-815238614083297580) 60)))
-theorem tv192 : TrigWitnessValid 192 te192 :=
-  trigWitness_step 191 te191 te192 tv191 (by decide +kernel : trigWitnessStepCheck te191 te192 = true)
+theorem tv192 : TrigWitnessValid 192 te192 := trigWitness_step tv191
 def te193 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 805172996250278373 60) (dP 805172996250280860 60)), (.Icc (dP (-825181459979721688) 60) (dP (-825181459979719191) 60)))
-theorem tv193 : TrigWitnessValid 193 te193 :=
-  trigWitness_step 192 te192 te193 tv192 (by decide +kernel : trigWitnessStepCheck te192 te193 = true)
+theorem tv193 : TrigWitnessValid 193 te193 := trigWitness_step tv192
 def te194 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 794986122325682827 60) (dP 794986122325685347 60)), (.Icc (dP (-835000036583526342) 60) (dP (-835000036583523811) 60)))
-theorem tv194 : TrigWitnessValid 194 te194 :=
-  trigWitness_step 193 te193 te194 tv193 (by decide +kernel : trigWitnessStepCheck te193 te194 = true)
+theorem tv194 : TrigWitnessValid 194 te194 := trigWitness_step tv193
 def te195 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 784679526415253806 60) (dP 784679526415256361 60)), (.Icc (dP (-844692865253193035) 60) (dP (-844692865253190470) 60)))
-theorem tv195 : TrigWitnessValid 195 te195 :=
-  trigWitness_step 194 te194 te195 tv194 (by decide +kernel : trigWitnessStepCheck te194 te195 = true)
+theorem tv195 : TrigWitnessValid 195 te195 := trigWitness_step tv194
 def te196 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 774254760654424782 60) (dP 774254760654427372 60)), (.Icc (dP (-854258486284377141) 60) (dP (-854258486284374542) 60)))
-theorem tv196 : TrigWitnessValid 196 te196 :=
-  trigWitness_step 195 te195 te196 tv195 (by decide +kernel : trigWitnessStepCheck te195 te196 = true)
+theorem tv196 : TrigWitnessValid 196 te196 := trigWitness_step tv195
 def te197 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 763713394974574034 60) (dP 763713394974576660 60)), (.Icc (dP (-863695459129736484) 60) (dP (-863695459129733850) 60)))
-theorem tv197 : TrigWitnessValid 197 te197 :=
-  trigWitness_step 196 te196 te197 tv196 (by decide +kernel : trigWitnessStepCheck te196 te197 = true)
+theorem tv197 : TrigWitnessValid 197 te197 := trigWitness_step tv196
 def te198 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 753057016866598757 60) (dP 753057016866601418 60)), (.Icc (dP (-873002362615872466) 60) (dP (-873002362615869797) 60)))
-theorem tv198 : TrigWitnessValid 198 te198 :=
-  trigWitness_step 197 te197 te198 tv197 (by decide +kernel : trigWitnessStepCheck te197 te198 = true)
+theorem tv198 : TrigWitnessValid 198 te198 := trigWitness_step tv197
 def te199 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 742287231141844773 60) (dP 742287231141847470 60)), (.Icc (dP (-882177795157353557) 60) (dP (-882177795157350852) 60)))
-theorem tv199 : TrigWitnessValid 199 te199 :=
-  trigWitness_step 198 te198 te199 tv198 (by decide +kernel : trigWitnessStepCheck te198 te199 = true)
+theorem tv199 : TrigWitnessValid 199 te199 := trigWitness_step tv198
 def te200 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 731405659690427845 60) (dP 731405659690430579 60)), (.Icc (dP (-891220374967788903) 60) (dP (-891220374967786162) 60)))
-theorem tv200 : TrigWitnessValid 200 te200 :=
-  trigWitness_step 199 te199 te200 tv199 (by decide +kernel : trigWitnessStepCheck te199 te200 = true)
+theorem tv200 : TrigWitnessValid 200 te200 := trigWitness_step tv199
 def te201 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 720413941236982990 60) (dP 720413941236985761 60)), (.Icc (dP (-900128740267920276) 60) (dP (-900128740267917498) 60)))
-theorem tv201 : TrigWitnessValid 201 te201 :=
-  trigWitness_step 200 te200 te201 tv200 (by decide +kernel : trigWitnessStepCheck te200 te201 = true)
+theorem tv201 : TrigWitnessValid 201 te201 := trigWitness_step tv200
 def te202 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 709313731093878579 60) (dP 709313731093881388 60)), (.Icc (dP (-908901549490701017) 60) (dP (-908901549490698203) 60)))
-theorem tv202 : TrigWitnessValid 202 te202 :=
-  trigWitness_step 201 te201 te202 tv201 (by decide +kernel : trigWitnessStepCheck te201 te202 = true)
+theorem tv202 : TrigWitnessValid 202 te202 := trigWitness_step tv201
 def te203 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 698106700911932383 60) (dP 698106700911935230 60)), (.Icc (dP (-917537481483331105) 60) (dP (-917537481483328253) 60)))
-theorem tv203 : TrigWitnessValid 203 te203 :=
-  trigWitness_step 202 te202 te203 tv202 (by decide +kernel : trigWitnessStepCheck te202 te203 = true)
+theorem tv203 : TrigWitnessValid 203 te203 := trigWitness_step tv202
 def te204 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 686794538428667106 60) (dP 686794538428669991 60)), (.Icc (dP (-926035235706217904) 60) (dP (-926035235706215014) 60)))
-theorem tv204 : TrigWitnessValid 204 te204 :=
-  trigWitness_step 203 te203 te204 tv203 (by decide +kernel : trigWitnessStepCheck te203 te204 = true)
+theorem tv204 : TrigWitnessValid 204 te204 := trigWitness_step tv203
 def te205 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 675378947214143323 60) (dP 675378947214146247 60)), (.Icc (dP (-934393532428832644) 60) (dP (-934393532428829715) 60)))
-theorem tv205 : TrigWitnessValid 205 te205 :=
-  trigWitness_step 204 te204 te205 tv204 (by decide +kernel : trigWitnessStepCheck te204 te205 = true)
+theorem tv205 : TrigWitnessValid 205 te205 := trigWitness_step tv204
 def te206 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 663861646414408097 60) (dP 663861646414411060 60)), (.Icc (dP (-942611112922433131) 60) (dP (-942611112922430163) 60)))
-theorem tv206 : TrigWitnessValid 206 te206 :=
-  trigWitness_step 205 te205 te206 tv205 (by decide +kernel : trigWitnessStepCheck te205 te206 = true)
+theorem tv206 : TrigWitnessValid 206 te206 := trigWitness_step tv205
 def te207 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 652244370492597907 60) (dP 652244370492600909 60)), (.Icc (dP (-950686739649623665) 60) (dP (-950686739649620657) 60)))
-theorem tv207 : TrigWitnessValid 207 te207 :=
-  trigWitness_step 206 te206 te207 tv206 (by decide +kernel : trigWitnessStepCheck te206 te207 = true)
+theorem tv207 : TrigWitnessValid 207 te207 := trigWitness_step tv206
 end EHP.TrigTable
 end
 section
@@ -2404,68 +2197,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te208 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 640528868967734878 60) (dP 640528868967737920 60)), (.Icc (dP (-958619196450723621) 60) (dP (-958619196450720573) 60)))
-theorem tv208 : TrigWitnessValid 208 te208 :=
-  trigWitness_step 207 te207 te208 tv207 (by decide +kernel : trigWitnessStepCheck te207 te208 = true)
+theorem tv208 : TrigWitnessValid 208 te208 := trigWitness_step tv207
 def te209 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 628716906151255652 60) (dP 628716906151258736 60)), (.Icc (dP (-966407288726916622) 60) (dP (-966407288726913534) 60)))
-theorem tv209 : TrigWitnessValid 209 te209 :=
-  trigWitness_step 208 te208 te209 tv208 (by decide +kernel : trigWitnessStepCheck te208 te209 = true)
+theorem tv209 : TrigWitnessValid 209 te209 := trigWitness_step tv208
 def te210 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 616810260881312578 60) (dP 616810260881315704 60)), (.Icc (dP (-974049843620152729) 60) (dP (-974049843620149600) 60)))
-theorem tv210 : TrigWitnessValid 210 te210 :=
-  trigWitness_step 209 te209 te210 tv209 (by decide +kernel : trigWitnessStepCheck te209 te210 = true)
+theorem tv210 : TrigWitnessValid 210 te210 := trigWitness_step tv209
 def te211 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 604810726254887226 60) (dP 604810726254890394 60)), (.Icc (dP (-981545710189776547) 60) (dP (-981545710189773376) 60)))
-theorem tv211 : TrigWitnessValid 211 te211 :=
-  trigWitness_step 210 te210 te211 tv210 (by decide +kernel : trigWitnessStepCheck te210 te211 = true)
+theorem tv211 : TrigWitnessValid 211 te211 := trigWitness_step tv210
 def te212 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 592720109357756579 60) (dP 592720109357759789 60)), (.Icc (dP (-988893759585854654) 60) (dP (-988893759585851441) 60)))
-theorem tv212 : TrigWitnessValid 212 te212 :=
-  trigWitness_step 211 te211 te212 tv211 (by decide +kernel : trigWitnessStepCheck te211 te212 = true)
+theorem tv212 : TrigWitnessValid 212 te212 := trigWitness_step tv211
 def te213 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 580540230992352560 60) (dP 580540230992355813 60)), (.Icc (dP (-996092885219176250) 60) (dP (-996092885219172995) 60)))
-theorem tv213 : TrigWitnessValid 213 te213 :=
-  trigWitness_step 212 te212 te213 tv212 (by decide +kernel : trigWitnessStepCheck te212 te213 = true)
+theorem tv213 : TrigWitnessValid 213 te213 := trigWitness_step tv212
 def te214 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 568272925403555886 60) (dP 568272925403559182 60)), (.Icc (dP (-1003142002927901424) 60) (dP (-1003142002927898125) 60)))
-theorem tv214 : TrigWitnessValid 214 te214 :=
-  trigWitness_step 213 te213 te214 tv213 (by decide +kernel : trigWitnessStepCheck te213 te214 = true)
+theorem tv214 : TrigWitnessValid 214 te214 := trigWitness_step tv213
 def te215 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 555920040002465533 60) (dP 555920040002468872 60)), (.Icc (dP (-1010040051140831933) 60) (dP (-1010040051140828591) 60)))
-theorem tv215 : TrigWitnessValid 215 te215 :=
-  trigWitness_step 214 te214 te215 tv214 (by decide +kernel : trigWitnessStepCheck te214 te215 = true)
+theorem tv215 : TrigWitnessValid 215 te215 := trigWitness_step tv214
 def te216 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 543483435088185421 60) (dP 543483435088188804 60)), (.Icc (dP (-1016785991037279925) 60) (dP (-1016785991037276540) 60)))
-theorem tv216 : TrigWitnessValid 216 te216 :=
-  trigWitness_step 215 te215 te216 tv215 (by decide +kernel : trigWitnessStepCheck te215 te216 = true)
+theorem tv216 : TrigWitnessValid 216 te216 := trigWitness_step tv215
 def te217 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 530964983567670214 60) (dP 530964983567673642 60)), (.Icc (dP (-1023378806703510513) 60) (dP (-1023378806703507084) 60)))
-theorem tv217 : TrigWitnessValid 217 te217 :=
-  trigWitness_step 216 te216 te217 tv216 (by decide +kernel : trigWitnessStepCheck te216 te217 = true)
+theorem tv217 : TrigWitnessValid 217 te217 := trigWitness_step tv216
 def te218 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 518366570673672417 60) (dP 518366570673675890 60)), (.Icc (dP (-1029817505285734644) 60) (dP (-1029817505285731170) 60)))
-theorem tv218 : TrigWitnessValid 218 te218 :=
-  trigWitness_step 217 te217 te218 tv217 (by decide +kernel : trigWitnessStepCheck te217 te218 = true)
+theorem tv218 : TrigWitnessValid 218 te218 := trigWitness_step tv217
 def te219 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 505690093680833261 60) (dP 505690093680836780 60)), (.Icc (dP (-1036101117139629230) 60) (dP (-1036101117139625710) 60)))
-theorem tv219 : TrigWitnessValid 219 te219 :=
-  trigWitness_step 218 te218 te219 tv218 (by decide +kernel : trigWitnessStepCheck te218 te219 = true)
+theorem tv219 : TrigWitnessValid 219 te219 := trigWitness_step tv218
 def te220 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 492937461619960122 60) (dP 492937461619963687 60)), (.Icc (dP (-1042228695976362015) 60) (dP (-1042228695976358449) 60)))
-theorem tv220 : TrigWitnessValid 220 te220 :=
-  trigWitness_step 219 te219 te220 tv219 (by decide +kernel : trigWitnessStepCheck te219 te220 = true)
+theorem tv220 : TrigWitnessValid 220 te220 := trigWitness_step tv219
 def te221 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 480110594990533500 60) (dP 480110594990537111 60)), (.Icc (dP (-1048199319005099194) 60) (dP (-1048199319005095581) 60)))
-theorem tv221 : TrigWitnessValid 221 te221 :=
-  trigWitness_step 220 te220 te221 tv220 (by decide +kernel : trigWitnessStepCheck te220 te221 = true)
+theorem tv221 : TrigWitnessValid 221 te221 := trigWitness_step tv220
 def te222 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 467211425471486862 60) (dP 467211425471490521 60)), (.Icc (dP (-1054012087071974316) 60) (dP (-1054012087071970655) 60)))
-theorem tv222 : TrigWitnessValid 222 te222 :=
-  trigWitness_step 221 te221 te222 tv221 (by decide +kernel : trigWitnessStepCheck te221 te222 = true)
+theorem tv222 : TrigWitnessValid 222 te222 := trigWitness_step tv221
 def te223 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 454241895630302903 60) (dP 454241895630306610 60)), (.Icc (dP (-1059666124795497551) 60) (dP (-1059666124795493842) 60)))
-theorem tv223 : TrigWitnessValid 223 te223 :=
-  trigWitness_step 222 te222 te223 tv222 (by decide +kernel : trigWitnessStepCheck te222 te223 = true)
+theorem tv223 : TrigWitnessValid 223 te223 := trigWitness_step tv222
 end EHP.TrigTable
 end
 section
@@ -2473,68 +2250,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te224 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 441203958630470025 60) (dP 441203958630473780 60)), (.Icc (dP (-1065160580698384922) 60) (dP (-1065160580698381165) 60)))
-theorem tv224 : TrigWitnessValid 224 te224 :=
-  trigWitness_step 223 te223 te224 tv223 (by decide +kernel : trigWitnessStepCheck te223 te224 = true)
+theorem tv224 : TrigWitnessValid 224 te224 := trigWitness_step tv223
 def te225 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 428099577937343102 60) (dP 428099577937346906 60)), (.Icc (dP (-1070494627335787652) 60) (dP (-1070494627335783846) 60)))
-theorem tv225 : TrigWitnessValid 225 te225 :=
-  trigWitness_step 224 te224 te225 tv224 (by decide +kernel : trigWitnessStepCheck te224 te225 = true)
+theorem tv225 : TrigWitnessValid 225 te225 := trigWitness_step tv224
 def te226 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 414930727022452818 60) (dP 414930727022456671 60)), (.Icc (dP (-1075667461419902313) 60) (dP (-1075667461419898456) 60)))
-theorem tv226 : TrigWitnessValid 226 te226 :=
-  trigWitness_step 225 te225 te226 tv225 (by decide +kernel : trigWitnessStepCheck te225 te226 = true)
+theorem tv226 : TrigWitnessValid 226 te226 := trigWitness_step tv225
 def te227 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 401699389066308115 60) (dP 401699389066312018 60)), (.Icc (dP (-1080678303940943016) 60) (dP (-1080678303940939108) 60)))
-theorem tv227 : TrigWitnessValid 227 te227 :=
-  trigWitness_step 226 te226 te227 tv226 (by decide +kernel : trigWitnessStepCheck te226 te227 = true)
+theorem tv227 : TrigWitnessValid 227 te227 := trigWitness_step tv226
 def te228 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 388407556659736502 60) (dP 388407556659740456 60)), (.Icc (dP (-1085526400284457420) 60) (dP (-1085526400284453461) 60)))
-theorem tv228 : TrigWitnessValid 228 te228 :=
-  trigWitness_step 227 te227 te228 tv227 (by decide +kernel : trigWitnessStepCheck te227 te228 = true)
+theorem tv228 : TrigWitnessValid 228 te228 := trigWitness_step tv227
 def te229 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 375057231503807207 60) (dP 375057231503811213 60)), (.Icc (dP (-1090211020344968891) 60) (dP (-1090211020344964881) 60)))
-theorem tv229 : TrigWitnessValid 229 te229 :=
-  trigWitness_step 228 te228 te229 tv228 (by decide +kernel : trigWitnessStepCheck te228 te229 = true)
+theorem tv229 : TrigWitnessValid 229 te229 := trigWitness_step tv228
 def te230 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 361650424108382357 60) (dP 361650424108386415 60)), (.Icc (dP (-1094731458635927703) 60) (dP (-1094731458635923641) 60)))
-theorem tv230 : TrigWitnessValid 230 te230 :=
-  trigWitness_step 229 te229 te230 tv229 (by decide +kernel : trigWitnessStepCheck te229 te230 = true)
+theorem tv230 : TrigWitnessValid 230 te230 := trigWitness_step tv229
 def te231 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 348189153489341591 60) (dP 348189153489345702 60)), (.Icc (dP (-1099087034395954717) 60) (dP (-1099087034395950603) 60)))
-theorem tv231 : TrigWitnessValid 231 te231 :=
-  trigWitness_step 230 te230 te231 tv230 (by decide +kernel : trigWitnessStepCheck te230 te231 = true)
+theorem tv231 : TrigWitnessValid 231 te231 := trigWitness_step tv230
 def te232 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 334675446864525692 60) (dP 334675446864529856 60)), (.Icc (dP (-1103277091691361540) 60) (dP (-1103277091691357372) 60)))
-theorem tv232 : TrigWitnessValid 232 te232 :=
-  trigWitness_step 231 te231 te232 tv231 (by decide +kernel : trigWitnessStepCheck te231 te232 = true)
+theorem tv232 : TrigWitnessValid 232 te232 := trigWitness_step tv231
 def te233 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 321111339348445037 60) (dP 321111339348449255 60)), (.Icc (dP (-1107300999514931725) 60) (dP (-1107300999514927503) 60)))
-theorem tv233 : TrigWitnessValid 233 te233 :=
-  trigWitness_step 232 te232 te233 tv232 (by decide +kernel : trigWitnessStepCheck te232 te233 = true)
+theorem tv233 : TrigWitnessValid 233 te233 := trigWitness_step tv232
 def te234 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 307498873645798838 60) (dP 307498873645803111 60)), (.Icc (dP (-1111158151880948139) 60) (dP (-1111158151880943862) 60)))
-theorem tv234 : TrigWitnessValid 234 te234 :=
-  trigWitness_step 233 te233 te234 tv233 (by decide +kernel : trigWitnessStepCheck te233 te234 = true)
+theorem tv234 : TrigWitnessValid 234 te234 := trigWitness_step tv233
 def te235 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 293840099743851331 60) (dP 293840099743855659 60)), (.Icc (dP (-1114847967916452180) 60) (dP (-1114847967916447849) 60)))
-theorem tv235 : TrigWitnessValid 235 te235 :=
-  trigWitness_step 234 te234 te235 tv234 (by decide +kernel : trigWitnessStepCheck te234 te235 = true)
+theorem tv235 : TrigWitnessValid 235 te235 := trigWitness_step tv234
 def te236 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 280137074603711231 60) (dP 280137074603715615 60)), (.Icc (dP (-1118369891948721113) 60) (dP (-1118369891948716726) 60)))
-theorem tv236 : TrigWitnessValid 236 te236 :=
-  trigWitness_step 235 te235 te236 tv235 (by decide +kernel : trigWitnessStepCheck te235 te236 = true)
+theorem tv236 : TrigWitnessValid 236 te236 := trigWitness_step tv235
 def te237 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 266391861850560953 60) (dP 266391861850565394 60)), (.Icc (dP (-1121723393588950333) 60) (dP (-1121723393588945889) 60)))
-theorem tv237 : TrigWitnessValid 237 te237 :=
-  trigWitness_step 236 te236 te237 tv236 (by decide +kernel : trigWitnessStepCheck te236 te237 = true)
+theorem tv237 : TrigWitnessValid 237 te237 := trigWitness_step tv236
 def te238 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 252606531462882258 60) (dP 252606531462886755 60)), (.Icc (dP (-1124907967812127969) 60) (dP (-1124907967812123467) 60)))
-theorem tv238 : TrigWitnessValid 238 te238 :=
-  trigWitness_step 237 te237 te238 tv237 (by decide +kernel : trigWitnessStepCheck te237 te238 = true)
+theorem tv238 : TrigWitnessValid 238 te238 := trigWitness_step tv237
 def te239 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 238783159460725099 60) (dP 238783159460729654 60)), (.Icc (dP (-1127923135033089795) 60) (dP (-1127923135033085235) 60)))
-theorem tv239 : TrigWitnessValid 239 te239 :=
-  trigWitness_step 238 te238 te239 tv238 (by decide +kernel : trigWitnessStepCheck te238 te239 = true)
+theorem tv239 : TrigWitnessValid 239 te239 := trigWitness_step tv238
 end EHP.TrigTable
 end
 section
@@ -2542,68 +2303,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te240 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 224923827593066642 60) (dP 224923827593071256 60)), (.Icc (dP (-1130768441178742991) 60) (dP (-1130768441178738373) 60)))
-theorem tv240 : TrigWitnessValid 240 te240 :=
-  trigWitness_step 239 te239 te240 tv239 (by decide +kernel : trigWitnessStepCheck te239 te240 = true)
+theorem tv240 : TrigWitnessValid 240 te240 := trigWitness_step tv239
 def te241 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 211030623024307527 60) (dP 211030623024312201 60)), (.Icc (dP (-1133443457756447880) 60) (dP (-1133443457756443203) 60)))
-theorem tv241 : TrigWitnessValid 241 te241 :=
-  trigWitness_step 240 te240 te241 tv240 (by decide +kernel : trigWitnessStepCheck te240 te241 = true)
+theorem tv241 : TrigWitnessValid 241 te241 := trigWitness_step tv240
 def te242 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 197105638019952587 60) (dP 197105638019957322 60)), (.Icc (dP (-1135947781918547345) 60) (dP (-1135947781918542607) 60)))
-theorem tv242 : TrigWitnessValid 242 te242 :=
-  trigWitness_step 241 te241 te242 tv241 (by decide +kernel : trigWitnessStepCheck te241 te242 = true)
+theorem tv242 : TrigWitnessValid 242 te242 := trigWitness_step tv241
 def te243 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 183150969631523358 60) (dP 183150969631528154 60)), (.Icc (dP (-1138281036523034201) 60) (dP (-1138281036523029402) 60)))
-theorem tv243 : TrigWitnessValid 243 te243 :=
-  trigWitness_step 242 te242 te243 tv242 (by decide +kernel : trigWitnessStepCheck te242 te243 = true)
+theorem tv243 : TrigWitnessValid 243 te243 := trigWitness_step tv242
 def te244 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 169168719380749834 60) (dP 169168719380754690 60)), (.Icc (dP (-1140442870190347398) 60) (dP (-1140442870190342537) 60)))
-theorem tv244 : TrigWitnessValid 244 te244 :=
-  trigWitness_step 243 te243 te244 tv243 (by decide +kernel : trigWitnessStepCheck te243 te244 = true)
+theorem tv244 : TrigWitnessValid 244 te244 := trigWitness_step tv243
 def te245 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 155160992943089021 60) (dP 155160992943093939 60)), (.Icc (dP (-1142432957356288487) 60) (dP (-1142432957356283563) 60)))
-theorem tv245 : TrigWitnessValid 245 te245 :=
-  trigWitness_step 244 te244 te245 tv244 (by decide +kernel : trigWitnessStepCheck te244 te245 = true)
+theorem tv245 : TrigWitnessValid 245 te245 := trigWitness_step tv244
 def te246 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 141129899830617964 60) (dP 141129899830622946 60)), (.Icc (dP (-1144250998321050393) 60) (dP (-1144250998321045407) 60)))
-theorem tv246 : TrigWitnessValid 246 te246 :=
-  trigWitness_step 245 te245 te246 tv245 (by decide +kernel : trigWitnessStepCheck te245 te246 = true)
+theorem tv246 : TrigWitnessValid 246 te246 := trigWitness_step tv245
 def te247 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 127077553074348986 60) (dP 127077553074354031 60)), (.Icc (dP (-1145896719294351104) 60) (dP (-1145896719294346054) 60)))
-theorem tv247 : TrigWitnessValid 247 te247 :=
-  trigWitness_step 246 te246 te247 tv246 (by decide +kernel : trigWitnessStepCheck te246 te247 = true)
+theorem tv247 : TrigWitnessValid 247 te247 := trigWitness_step tv246
 def te248 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 113006068906014986 60) (dP 113006068906020096 60)), (.Icc (dP (-1147369872436665478) 60) (dP (-1147369872436660363) 60)))
-theorem tv248 : TrigWitnessValid 248 te248 :=
-  trigWitness_step 247 te247 te248 tv247 (by decide +kernel : trigWitnessStepCheck te247 te248 = true)
+theorem tv248 : TrigWitnessValid 248 te248 := trigWitness_step tv247
 def te249 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 98917566439372728 60) (dP 98917566439377904 60)), (.Icc (dP (-1148670235896548965) 60) (dP (-1148670235896543785) 60)))
-theorem tv249 : TrigWitnessValid 249 te249 :=
-  trigWitness_step 248 te248 te249 tv248 (by decide +kernel : trigWitnessStepCheck te248 te249 = true)
+theorem tv249 : TrigWitnessValid 249 te249 := trigWitness_step tv248
 def te250 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 84814167351072105 60) (dP 84814167351077347 60)), (.Icc (dP (-1149797613844047620) 60) (dP (-1149797613844042374) 60)))
-theorem tv250 : TrigWitnessValid 250 te250 :=
-  trigWitness_step 249 te249 te250 tv249 (by decide +kernel : trigWitnessStepCheck te249 te250 = true)
+theorem tv250 : TrigWitnessValid 250 te250 := trigWitness_step tv249
 def te251 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 70697995561139436 60) (dP 70697995561144744 60)), (.Icc (dP (-1150751836500189372) 60) (dP (-1150751836500184059) 60)))
-theorem tv251 : TrigWitnessValid 251 te251 :=
-  trigWitness_step 250 te250 te251 tv250 (by decide +kernel : trigWitnessStepCheck te250 te251 = true)
+theorem tv251 : TrigWitnessValid 251 te251 := trigWitness_step tv250
 def te252 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 56571176913122923 60) (dP 56571176913128299 60)), (.Icc (dP (-1151532760162552113) 60) (dP (-1151532760162546731) 60)))
-theorem tv252 : TrigWitnessValid 252 te252 :=
-  trigWitness_step 251 te251 te252 tv251 (by decide +kernel : trigWitnessStepCheck te251 te252 = true)
+theorem tv252 : TrigWitnessValid 252 te252 := trigWitness_step tv251
 def te253 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 42435838853948436 60) (dP 42435838853953880 60)), (.Icc (dP (-1152140267226904753) 60) (dP (-1152140267226899303) 60)))
-theorem tv253 : TrigWitnessValid 253 te253 :=
-  trigWitness_step 252 te252 te253 tv252 (by decide +kernel : trigWitnessStepCheck te252 te253 = true)
+theorem tv253 : TrigWitnessValid 253 te253 := trigWitness_step tv252
 def te254 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 28294110113533826 60) (dP 28294110113539339 60)), (.Icc (dP (-1152574266204917988) 60) (dP (-1152574266204912468) 60)))
-theorem tv254 : TrigWitnessValid 254 te254 :=
-  trigWitness_step 253 te253 te254 tv253 (by decide +kernel : trigWitnessStepCheck te253 te254 = true)
+theorem tv254 : TrigWitnessValid 254 te254 := trigWitness_step tv253
 def te255 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP 14148120384210033 60) (dP 14148120384215616 60)), (.Icc (dP (-1152834691737942102) 60) (dP (-1152834691737936512) 60)))
-theorem tv255 : TrigWitnessValid 255 te255 :=
-  trigWitness_step 254 te254 te255 tv254 (by decide +kernel : trigWitnessStepCheck te254 te255 = true)
+theorem tv255 : TrigWitnessValid 255 te255 := trigWitness_step tv254
 end EHP.TrigTable
 end
 section
@@ -2611,68 +2356,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te256 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-2746) 60) (dP 2907 60)), (.Icc (dP (-1152921504606849743) 60) (dP (-1152921504606844081) 60)))
-theorem tv256 : TrigWitnessValid 256 te256 :=
-  trigWitness_step 255 te255 te256 tv255 (by decide +kernel : trigWitnessStepCheck te255 te256 = true)
+theorem tv256 : TrigWitnessValid 256 te256 := trigWitness_step tv255
 def te257 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-14148120384215525) 60) (dP (-14148120384209801) 60)), (.Icc (dP (-1152834691737942175) 60) (dP (-1152834691737936442) 60)))
-theorem tv257 : TrigWitnessValid 257 te257 :=
-  trigWitness_step 256 te256 te257 tv256 (by decide +kernel : trigWitnessStepCheck te256 te257 = true)
+theorem tv257 : TrigWitnessValid 257 te257 := trigWitness_step tv256
 def te258 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-28294110113539319) 60) (dP (-28294110113533523) 60)), (.Icc (dP (-1152574266204918134) 60) (dP (-1152574266204912328) 60)))
-theorem tv258 : TrigWitnessValid 258 te258 :=
-  trigWitness_step 257 te257 te258 tv257 (by decide +kernel : trigWitnessStepCheck te257 te258 = true)
+theorem tv258 : TrigWitnessValid 258 te258 := trigWitness_step tv257
 def te259 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-42435838853953932) 60) (dP (-42435838853948062) 60)), (.Icc (dP (-1152140267226904973) 60) (dP (-1152140267226899093) 60)))
-theorem tv259 : TrigWitnessValid 259 te259 :=
-  trigWitness_step 258 te258 te259 tv258 (by decide +kernel : trigWitnessStepCheck te258 te259 = true)
+theorem tv259 : TrigWitnessValid 259 te259 := trigWitness_step tv258
 def te260 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-56571176913128423) 60) (dP (-56571176913122479) 60)), (.Icc (dP (-1151532760162552407) 60) (dP (-1151532760162546452) 60)))
-theorem tv260 : TrigWitnessValid 260 te260 :=
-  trigWitness_step 259 te259 te260 tv259 (by decide +kernel : trigWitnessStepCheck te259 te260 = true)
+theorem tv260 : TrigWitnessValid 260 te260 := trigWitness_step tv259
 def te261 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-70697995561144940) 60) (dP (-70697995561138921) 60)), (.Icc (dP (-1150751836500189740) 60) (dP (-1150751836500183710) 60)))
-theorem tv261 : TrigWitnessValid 261 te261 :=
-  trigWitness_step 260 te260 te261 tv260 (by decide +kernel : trigWitnessStepCheck te260 te261 = true)
+theorem tv261 : TrigWitnessValid 261 te261 := trigWitness_step tv260
 def te262 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-84814167351077615) 60) (dP (-84814167351071519) 60)), (.Icc (dP (-1149797613844048062) 60) (dP (-1149797613844041955) 60)))
-theorem tv262 : TrigWitnessValid 262 te262 :=
-  trigWitness_step 261 te261 te262 tv261 (by decide +kernel : trigWitnessStepCheck te261 te262 = true)
+theorem tv262 : TrigWitnessValid 262 te262 := trigWitness_step tv261
 def te263 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-98917566439378244) 60) (dP (-98917566439372071) 60)), (.Icc (dP (-1148670235896549480) 60) (dP (-1148670235896543296) 60)))
-theorem tv263 : TrigWitnessValid 263 te263 :=
-  trigWitness_step 262 te262 te263 tv262 (by decide +kernel : trigWitnessStepCheck te262 te263 = true)
+theorem tv263 : TrigWitnessValid 263 te263 := trigWitness_step tv262
 def te264 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-113006068906020509) 60) (dP (-113006068906014257) 60)), (.Icc (dP (-1147369872436666066) 60) (dP (-1147369872436659804) 60)))
-theorem tv264 : TrigWitnessValid 264 te264 :=
-  trigWitness_step 263 te263 te264 tv263 (by decide +kernel : trigWitnessStepCheck te263 te264 = true)
+theorem tv264 : TrigWitnessValid 264 te264 := trigWitness_step tv263
 def te265 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-127077553074354517) 60) (dP (-127077553074348185) 60)), (.Icc (dP (-1145896719294351766) 60) (dP (-1145896719294345425) 60)))
-theorem tv265 : TrigWitnessValid 265 te265 :=
-  trigWitness_step 264 te264 te265 tv264 (by decide +kernel : trigWitnessStepCheck te264 te265 = true)
+theorem tv265 : TrigWitnessValid 265 te265 := trigWitness_step tv264
 def te266 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-141129899830623505) 60) (dP (-141129899830617092) 60)), (.Icc (dP (-1144250998321051129) 60) (dP (-1144250998321044707) 60)))
-theorem tv266 : TrigWitnessValid 266 te266 :=
-  trigWitness_step 265 te265 te266 tv265 (by decide +kernel : trigWitnessStepCheck te265 te266 = true)
+theorem tv266 : TrigWitnessValid 266 te266 := trigWitness_step tv265
 def te267 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-155160992943094570) 60) (dP (-155160992943088077) 60)), (.Icc (dP (-1142432957356289297) 60) (dP (-1142432957356282793) 60)))
-theorem tv267 : TrigWitnessValid 267 te267 :=
-  trigWitness_step 266 te266 te267 tv266 (by decide +kernel : trigWitnessStepCheck te266 te267 = true)
+theorem tv267 : TrigWitnessValid 267 te267 := trigWitness_step tv266
 def te268 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-169168719380755393) 60) (dP (-169168719380748818) 60)), (.Icc (dP (-1140442870190348282) 60) (dP (-1140442870190341696) 60)))
-theorem tv268 : TrigWitnessValid 268 te268 :=
-  trigWitness_step 267 te267 te268 tv267 (by decide +kernel : trigWitnessStepCheck te267 te268 = true)
+theorem tv268 : TrigWitnessValid 268 te268 := trigWitness_step tv267
 def te269 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-183150969631528928) 60) (dP (-183150969631522271) 60)), (.Icc (dP (-1138281036523035159) 60) (dP (-1138281036523028490) 60)))
-theorem tv269 : TrigWitnessValid 269 te269 :=
-  trigWitness_step 268 te268 te269 tv268 (by decide +kernel : trigWitnessStepCheck te268 te269 = true)
+theorem tv269 : TrigWitnessValid 269 te269 := trigWitness_step tv268
 def te270 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-197105638019958168) 60) (dP (-197105638019951427) 60)), (.Icc (dP (-1135947781918548378) 60) (dP (-1135947781918541624) 60)))
-theorem tv270 : TrigWitnessValid 270 te270 :=
-  trigWitness_step 269 te269 te270 tv269 (by decide +kernel : trigWitnessStepCheck te269 te270 = true)
+theorem tv270 : TrigWitnessValid 270 te270 := trigWitness_step tv269
 def te271 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-211030623024313120) 60) (dP (-211030623024306293) 60)), (.Icc (dP (-1133443457756448988) 60) (dP (-1133443457756442148) 60)))
-theorem tv271 : TrigWitnessValid 271 te271 :=
-  trigWitness_step 270 te270 te271 tv270 (by decide +kernel : trigWitnessStepCheck te270 te271 = true)
+theorem tv271 : TrigWitnessValid 271 te271 := trigWitness_step tv270
 end EHP.TrigTable
 end
 section
@@ -2680,68 +2409,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te272 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-224923827593072248) 60) (dP (-224923827593065334) 60)), (.Icc (dP (-1130768441178744173) 60) (dP (-1130768441178737246) 60)))
-theorem tv272 : TrigWitnessValid 272 te272 :=
-  trigWitness_step 271 te271 te272 tv271 (by decide +kernel : trigWitnessStepCheck te271 te272 = true)
+theorem tv272 : TrigWitnessValid 272 te272 := trigWitness_step tv271
 def te273 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-238783159460730720) 60) (dP (-238783159460723718) 60)), (.Icc (dP (-1127923135033091051) 60) (dP (-1127923135033084037) 60)))
-theorem tv273 : TrigWitnessValid 273 te273 :=
-  trigWitness_step 272 te272 te273 tv272 (by decide +kernel : trigWitnessStepCheck te272 te273 = true)
+theorem tv273 : TrigWitnessValid 273 te273 := trigWitness_step tv272
 def te274 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-252606531462887896) 60) (dP (-252606531462880805) 60)), (.Icc (dP (-1124907967812129299) 60) (dP (-1124907967812122197) 60)))
-theorem tv274 : TrigWitnessValid 274 te274 :=
-  trigWitness_step 273 te273 te274 tv273 (by decide +kernel : trigWitnessStepCheck te273 te274 = true)
+theorem tv274 : TrigWitnessValid 274 te274 := trigWitness_step tv273
 def te275 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-266391861850566608) 60) (dP (-266391861850559428) 60)), (.Icc (dP (-1121723393588951738) 60) (dP (-1121723393588944547) 60)))
-theorem tv275 : TrigWitnessValid 275 te275 :=
-  trigWitness_step 274 te274 te275 tv274 (by decide +kernel : trigWitnessStepCheck te274 te275 = true)
+theorem tv275 : TrigWitnessValid 275 te275 := trigWitness_step tv274
 def te276 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-280137074603716902) 60) (dP (-280137074603709632) 60)), (.Icc (dP (-1118369891948722593) 60) (dP (-1118369891948715312) 60)))
-theorem tv276 : TrigWitnessValid 276 te276 :=
-  trigWitness_step 275 te275 te276 tv275 (by decide +kernel : trigWitnessStepCheck te275 te276 = true)
+theorem tv276 : TrigWitnessValid 276 te276 := trigWitness_step tv275
 def te277 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-293840099743857021) 60) (dP (-293840099743849659) 60)), (.Icc (dP (-1114847967916453735) 60) (dP (-1114847967916446362) 60)))
-theorem tv277 : TrigWitnessValid 277 te277 :=
-  trigWitness_step 276 te276 te277 tv276 (by decide +kernel : trigWitnessStepCheck te276 te277 = true)
+theorem tv277 : TrigWitnessValid 277 te277 := trigWitness_step tv276
 def te278 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-307498873645804547) 60) (dP (-307498873645797092) 60)), (.Icc (dP (-1111158151880949769) 60) (dP (-1111158151880942303) 60)))
-theorem tv278 : TrigWitnessValid 278 te278 :=
-  trigWitness_step 277 te277 te278 tv277 (by decide +kernel : trigWitnessStepCheck te277 te278 = true)
+theorem tv278 : TrigWitnessValid 278 te278 := trigWitness_step tv277
 def te279 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-321111339348450765) 60) (dP (-321111339348443217) 60)), (.Icc (dP (-1107300999514933431) 60) (dP (-1107300999514925871) 60)))
-theorem tv279 : TrigWitnessValid 279 te279 :=
-  trigWitness_step 278 te278 te279 tv278 (by decide +kernel : trigWitnessStepCheck te278 te279 = true)
+theorem tv279 : TrigWitnessValid 279 te279 := trigWitness_step tv278
 def te280 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-334675446864531442) 60) (dP (-334675446864523798) 60)), (.Icc (dP (-1103277091691363322) 60) (dP (-1103277091691355666) 60)))
-theorem tv280 : TrigWitnessValid 280 te280 :=
-  trigWitness_step 279 te279 te280 tv279 (by decide +kernel : trigWitnessStepCheck te279 te280 = true)
+theorem tv280 : TrigWitnessValid 280 te280 := trigWitness_step tv279
 def te281 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-348189153489347363) 60) (dP (-348189153489339623) 60)), (.Icc (dP (-1099087034395956575) 60) (dP (-1099087034395948823) 60)))
-theorem tv281 : TrigWitnessValid 281 te281 :=
-  trigWitness_step 280 te280 te281 tv280 (by decide +kernel : trigWitnessStepCheck te280 te281 = true)
+theorem tv281 : TrigWitnessValid 281 te281 := trigWitness_step tv280
 def te282 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-361650424108388152) 60) (dP (-361650424108380314) 60)), (.Icc (dP (-1094731458635929638) 60) (dP (-1094731458635921787) 60)))
-theorem tv282 : TrigWitnessValid 282 te282 :=
-  trigWitness_step 281 te281 te282 tv281 (by decide +kernel : trigWitnessStepCheck te281 te282 = true)
+theorem tv282 : TrigWitnessValid 282 te282 := trigWitness_step tv281
 def te283 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-375057231503813025) 60) (dP (-375057231503805088) 60)), (.Icc (dP (-1090211020344970902) 60) (dP (-1090211020344962953) 60)))
-theorem tv283 : TrigWitnessValid 283 te283 :=
-  trigWitness_step 282 te282 te283 tv282 (by decide +kernel : trigWitnessStepCheck te282 te283 = true)
+theorem tv283 : TrigWitnessValid 283 te283 := trigWitness_step tv282
 def te284 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-388407556659742344) 60) (dP (-388407556659734308) 60)), (.Icc (dP (-1085526400284459508) 60) (dP (-1085526400284451459) 60)))
-theorem tv284 : TrigWitnessValid 284 te284 :=
-  trigWitness_step 283 te283 te284 tv283 (by decide +kernel : trigWitnessStepCheck te283 te284 = true)
+theorem tv284 : TrigWitnessValid 284 te284 := trigWitness_step tv283
 def te285 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-401699389066313982) 60) (dP (-401699389066305845) 60)), (.Icc (dP (-1080678303940945182) 60) (dP (-1080678303940937032) 60)))
-theorem tv285 : TrigWitnessValid 285 te285 :=
-  trigWitness_step 284 te284 te285 tv284 (by decide +kernel : trigWitnessStepCheck te284 te285 = true)
+theorem tv285 : TrigWitnessValid 285 te285 := trigWitness_step tv284
 def te286 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-414930727022458712) 60) (dP (-414930727022450472) 60)), (.Icc (dP (-1075667461419904557) 60) (dP (-1075667461419896304) 60)))
-theorem tv286 : TrigWitnessValid 286 te286 :=
-  trigWitness_step 285 te285 te286 tv285 (by decide +kernel : trigWitnessStepCheck te285 te286 = true)
+theorem tv286 : TrigWitnessValid 286 te286 := trigWitness_step tv285
 def te287 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-428099577937349024) 60) (dP (-428099577937340680) 60)), (.Icc (dP (-1070494627335789974) 60) (dP (-1070494627335781618) 60)))
-theorem tv287 : TrigWitnessValid 287 te287 :=
-  trigWitness_step 286 te286 te287 tv286 (by decide +kernel : trigWitnessStepCheck te286 te287 = true)
+theorem tv287 : TrigWitnessValid 287 te287 := trigWitness_step tv286
 end EHP.TrigTable
 end
 section
@@ -2749,68 +2462,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te288 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-441203958630475976) 60) (dP (-441203958630467526) 60)), (.Icc (dP (-1065160580698387323) 60) (dP (-1065160580698378861) 60)))
-theorem tv288 : TrigWitnessValid 288 te288 :=
-  trigWitness_step 287 te287 te288 tv287 (by decide +kernel : trigWitnessStepCheck te287 te288 = true)
+theorem tv288 : TrigWitnessValid 288 te288 := trigWitness_step tv287
 def te289 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-454241895630308884) 60) (dP (-454241895630300327) 60)), (.Icc (dP (-1059666124795500030) 60) (dP (-1059666124795491462) 60)))
-theorem tv289 : TrigWitnessValid 289 te289 :=
-  trigWitness_step 288 te288 te289 tv288 (by decide +kernel : trigWitnessStepCheck te288 te289 = true)
+theorem tv289 : TrigWitnessValid 289 te289 := trigWitness_step tv288
 def te290 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-467211425471492873) 60) (dP (-467211425471484208) 60)), (.Icc (dP (-1054012087071976874) 60) (dP (-1054012087071968198) 60)))
-theorem tv290 : TrigWitnessValid 290 te290 :=
-  trigWitness_step 289 te289 te290 tv289 (by decide +kernel : trigWitnessStepCheck te289 te290 = true)
+theorem tv290 : TrigWitnessValid 290 te290 := trigWitness_step tv289
 def te291 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-480110594990539542) 60) (dP (-480110594990530768) 60)), (.Icc (dP (-1048199319005101831) 60) (dP (-1048199319005093047) 60)))
-theorem tv291 : TrigWitnessValid 291 te291 :=
-  trigWitness_step 290 te290 te291 tv290 (by decide +kernel : trigWitnessStepCheck te290 te291 = true)
+theorem tv291 : TrigWitnessValid 291 te291 := trigWitness_step tv290
 def te292 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-492937461619966197) 60) (dP (-492937461619957312) 60)), (.Icc (dP (-1042228695976364732) 60) (dP (-1042228695976355838) 60)))
-theorem tv292 : TrigWitnessValid 292 te292 :=
-  trigWitness_step 291 te291 te292 tv291 (by decide +kernel : trigWitnessStepCheck te291 te292 = true)
+theorem tv292 : TrigWitnessValid 292 te292 := trigWitness_step tv291
 def te293 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-505690093680839370) 60) (dP (-505690093680830373) 60)), (.Icc (dP (-1036101117139632027) 60) (dP (-1036101117139623022) 60)))
-theorem tv293 : TrigWitnessValid 293 te293 :=
-  trigWitness_step 292 te292 te293 tv292 (by decide +kernel : trigWitnessStepCheck te292 te293 = true)
+theorem tv293 : TrigWitnessValid 293 te293 := trigWitness_step tv292
 def te294 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-518366570673678560) 60) (dP (-518366570673669450) 60)), (.Icc (dP (-1029817505285737522) 60) (dP (-1029817505285728404) 60)))
-theorem tv294 : TrigWitnessValid 294 te294 :=
-  trigWitness_step 293 te293 te294 tv293 (by decide +kernel : trigWitnessStepCheck te293 te294 = true)
+theorem tv294 : TrigWitnessValid 294 te294 := trigWitness_step tv293
 def te295 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-530964983567676392) 60) (dP (-530964983567667168) 60)), (.Icc (dP (-1023378806703513472) 60) (dP (-1023378806703504239) 60)))
-theorem tv295 : TrigWitnessValid 295 te295 :=
-  trigWitness_step 294 te294 te295 tv294 (by decide +kernel : trigWitnessStepCheck te294 te295 = true)
+theorem tv295 : TrigWitnessValid 295 te295 := trigWitness_step tv294
 def te296 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-543483435088191636) 60) (dP (-543483435088182296) 60)), (.Icc (dP (-1016785991037282966) 60) (dP (-1016785991037273617) 60)))
-theorem tv296 : TrigWitnessValid 296 te296 :=
-  trigWitness_step 295 te295 te296 tv295 (by decide +kernel : trigWitnessStepCheck te295 te296 = true)
+theorem tv296 : TrigWitnessValid 296 te296 := trigWitness_step tv295
 def te297 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-555920040002471785) 60) (dP (-555920040002462328) 60)), (.Icc (dP (-1010040051140835056) 60) (dP (-1010040051140825589) 60)))
-theorem tv297 : TrigWitnessValid 297 te297 :=
-  trigWitness_step 296 te296 te297 tv296 (by decide +kernel : trigWitnessStepCheck te296 te297 = true)
+theorem tv297 : TrigWitnessValid 297 te297 := trigWitness_step tv296
 def te298 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-568272925403562176) 60) (dP (-568272925403552600) 60)), (.Icc (dP (-1003142002927904630) 60) (dP (-1003142002927895044) 60)))
-theorem tv298 : TrigWitnessValid 298 te298 :=
-  trigWitness_step 297 te297 te298 tv297 (by decide +kernel : trigWitnessStepCheck te297 te298 = true)
+theorem tv298 : TrigWitnessValid 298 te298 := trigWitness_step tv297
 def te299 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-580540230992358890) 60) (dP (-580540230992349193) 60)), (.Icc (dP (-996092885219179540) 60) (dP (-996092885219169834) 60)))
-theorem tv299 : TrigWitnessValid 299 te299 :=
-  trigWitness_step 298 te298 te299 tv298 (by decide +kernel : trigWitnessStepCheck te298 te299 = true)
+theorem tv299 : TrigWitnessValid 299 te299 := trigWitness_step tv298
 def te300 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-592720109357762949) 60) (dP (-592720109357753130) 60)), (.Icc (dP (-988893759585858027) 60) (dP (-988893759585848199) 60)))
-theorem tv300 : TrigWitnessValid 300 te300 :=
-  trigWitness_step 299 te299 te300 tv299 (by decide +kernel : trigWitnessStepCheck te299 te300 = true)
+theorem tv300 : TrigWitnessValid 300 te300 := trigWitness_step tv299
 def te301 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-604810726254893638) 60) (dP (-604810726254883695) 60)), (.Icc (dP (-981545710189780004) 60) (dP (-981545710189770053) 60)))
-theorem tv301 : TrigWitnessValid 301 te301 :=
-  trigWitness_step 300 te300 te301 tv300 (by decide +kernel : trigWitnessStepCheck te300 te301 = true)
+theorem tv301 : TrigWitnessValid 301 te301 := trigWitness_step tv300
 def te302 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-616810260881319032) 60) (dP (-616810260881308964) 60)), (.Icc (dP (-974049843620156271) 60) (dP (-974049843620146195) 60)))
-theorem tv302 : TrigWitnessValid 302 te302 :=
-  trigWitness_step 301 te301 te302 tv301 (by decide +kernel : trigWitnessStepCheck te301 te302 = true)
+theorem tv302 : TrigWitnessValid 302 te302 := trigWitness_step tv301
 def te303 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-628716906151262148) 60) (dP (-628716906151251955) 60)), (.Icc (dP (-966407288726920248) 60) (dP (-966407288726910046) 60)))
-theorem tv303 : TrigWitnessValid 303 te303 :=
-  trigWitness_step 302 te302 te303 tv302 (by decide +kernel : trigWitnessStepCheck te302 te303 = true)
+theorem tv303 : TrigWitnessValid 303 te303 := trigWitness_step tv302
 end EHP.TrigTable
 end
 section
@@ -2818,68 +2515,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te304 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-640528868967741417) 60) (dP (-640528868967731097) 60)), (.Icc (dP (-958619196450727332) 60) (dP (-958619196450717002) 60)))
-theorem tv304 : TrigWitnessValid 304 te304 :=
-  trigWitness_step 303 te303 te304 tv303 (by decide +kernel : trigWitnessStepCheck te303 te304 = true)
+theorem tv304 : TrigWitnessValid 304 te304 := trigWitness_step tv303
 def te305 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-652244370492604491) 60) (dP (-652244370492594043) 60)), (.Icc (dP (-950686739649627462) 60) (dP (-950686739649617003) 60)))
-theorem tv305 : TrigWitnessValid 305 te305 :=
-  trigWitness_step 304 te304 te305 tv304 (by decide +kernel : trigWitnessStepCheck te304 te305 = true)
+theorem tv305 : TrigWitnessValid 305 te305 := trigWitness_step tv304
 def te306 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-663861646414414728) 60) (dP (-663861646414404149) 60)), (.Icc (dP (-942611112922437014) 60) (dP (-942611112922426424) 60)))
-theorem tv306 : TrigWitnessValid 306 te306 :=
-  trigWitness_step 305 te305 te306 tv305 (by decide +kernel : trigWitnessStepCheck te305 te306 = true)
+theorem tv306 : TrigWitnessValid 306 te306 := trigWitness_step tv305
 def te307 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-675378947214150001) 60) (dP (-675378947214139289) 60)), (.Icc (dP (-934393532428836614) 60) (dP (-934393532428825892) 60)))
-theorem tv307 : TrigWitnessValid 307 te307 :=
-  trigWitness_step 306 te306 te307 tv306 (by decide +kernel : trigWitnessStepCheck te306 te307 = true)
+theorem tv307 : TrigWitnessValid 307 te307 := trigWitness_step tv306
 def te308 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-686794538428673832) 60) (dP (-686794538428662986) 60)), (.Icc (dP (-926035235706221962) 60) (dP (-926035235706211106) 60)))
-theorem tv308 : TrigWitnessValid 308 te308 :=
-  trigWitness_step 307 te307 te308 tv307 (by decide +kernel : trigWitnessStepCheck te307 te308 = true)
+theorem tv308 : TrigWitnessValid 308 te308 := trigWitness_step tv307
 def te309 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-698106700911939159) 60) (dP (-698106700911928177) 60)), (.Icc (dP (-917537481483335251) 60) (dP (-917537481483324259) 60)))
-theorem tv309 : TrigWitnessValid 309 te309 :=
-  trigWitness_step 308 te308 te309 tv308 (by decide +kernel : trigWitnessStepCheck te308 te309 = true)
+theorem tv309 : TrigWitnessValid 309 te309 := trigWitness_step tv308
 def te310 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-709313731093885406) 60) (dP (-709313731093874286) 60)), (.Icc (dP (-908901549490705252) 60) (dP (-908901549490694122) 60)))
-theorem tv310 : TrigWitnessValid 310 te310 :=
-  trigWitness_step 309 te309 te310 tv309 (by decide +kernel : trigWitnessStepCheck te309 te310 = true)
+theorem tv310 : TrigWitnessValid 310 te310 := trigWitness_step tv309
 def te311 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-720413941236989867) 60) (dP (-720413941236978609) 60)), (.Icc (dP (-900128740267924600) 60) (dP (-900128740267913331) 60)))
-theorem tv311 : TrigWitnessValid 311 te311 :=
-  trigWitness_step 310 te310 te311 tv310 (by decide +kernel : trigWitnessStepCheck te310 te311 = true)
+theorem tv311 : TrigWitnessValid 311 te311 := trigWitness_step tv310
 def te312 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-731405659690434775) 60) (dP (-731405659690423376) 60)), (.Icc (dP (-891220374967793318) 60) (dP (-891220374967781908) 60)))
-theorem tv312 : TrigWitnessValid 312 te312 :=
-  trigWitness_step 311 te311 te312 tv311 (by decide +kernel : trigWitnessStepCheck te311 te312 = true)
+theorem tv312 : TrigWitnessValid 312 te312 := trigWitness_step tv311
 def te313 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-742287231141851757) 60) (dP (-742287231141840215) 60)), (.Icc (dP (-882177795157358062) 60) (dP (-882177795157346510) 60)))
-theorem tv313 : TrigWitnessValid 313 te313 :=
-  trigWitness_step 312 te312 te313 tv312 (by decide +kernel : trigWitnessStepCheck te312 te313 = true)
+theorem tv313 : TrigWitnessValid 313 te313 := trigWitness_step tv312
 def te314 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-753057016866605796) 60) (dP (-753057016866594109) 60)), (.Icc (dP (-873002362615877063) 60) (dP (-873002362615865366) 60)))
-theorem tv314 : TrigWitnessValid 314 te314 :=
-  trigWitness_step 313 te313 te314 tv313 (by decide +kernel : trigWitnessStepCheck te313 te314 = true)
+theorem tv314 : TrigWitnessValid 314 te314 := trigWitness_step tv313
 def te315 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-763713394974581129) 60) (dP (-763713394974569296) 60)), (.Icc (dP (-863695459129741173) 60) (dP (-863695459129729330) 60)))
-theorem tv315 : TrigWitnessValid 315 te315 :=
-  trigWitness_step 314 te314 te315 tv314 (by decide +kernel : trigWitnessStepCheck te314 te315 = true)
+theorem tv315 : TrigWitnessValid 315 te315 := trigWitness_step tv314
 def te316 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-774254760654431934) 60) (dP (-774254760654419953) 60)), (.Icc (dP (-854258486284381923) 60) (dP (-854258486284369932) 60)))
-theorem tv316 : TrigWitnessValid 316 te316 :=
-  trigWitness_step 315 te315 te316 tv315 (by decide +kernel : trigWitnessStepCheck te315 te316 = true)
+theorem tv316 : TrigWitnessValid 316 te316 := trigWitness_step tv315
 def te317 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-784679526415261016) 60) (dP (-784679526415248886) 60)), (.Icc (dP (-844692865253197910) 60) (dP (-844692865253185769) 60)))
-theorem tv317 : TrigWitnessValid 317 te317 :=
-  trigWitness_step 316 te316 te317 tv316 (by decide +kernel : trigWitnessStepCheck te316 te317 = true)
+theorem tv317 : TrigWitnessValid 317 te317 := trigWitness_step tv316
 def te318 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-794986122325690096) 60) (dP (-794986122325677815) 60)), (.Icc (dP (-835000036583531311) 60) (dP (-835000036583519019) 60)))
-theorem tv318 : TrigWitnessValid 318 te318 :=
-  trigWitness_step 317 te317 te318 tv317 (by decide +kernel : trigWitnessStepCheck te317 te318 = true)
+theorem tv318 : TrigWitnessValid 318 te318 := trigWitness_step tv317
 def te319 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-805172996250285703) 60) (dP (-805172996250273268) 60)), (.Icc (dP (-825181459979726752) 60) (dP (-825181459979714307) 60)))
-theorem tv319 : TrigWitnessValid 319 te319 :=
-  trigWitness_step 318 te318 te319 tv318 (by decide +kernel : trigWitnessStepCheck te318 te319 = true)
+theorem tv319 : TrigWitnessValid 319 te319 := trigWitness_step tv318
 end EHP.TrigTable
 end
 section
@@ -2887,68 +2568,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te320 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-815238614083305060) 60) (dP (-815238614083292470) 60)), (.Icc (dP (-815238614083305203) 60) (dP (-815238614083292603) 60)))
-theorem tv320 : TrigWitnessValid 320 te320 :=
-  trigWitness_step 319 te319 te320 tv319 (by decide +kernel : trigWitnessStepCheck te319 te320 = true)
+theorem tv320 : TrigWitnessValid 320 te320 := trigWitness_step tv319
 def te321 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-825181459979726766) 60) (dP (-825181459979714020) 60)), (.Icc (dP (-805172996250286003) 60) (dP (-805172996250273247) 60)))
-theorem tv321 : TrigWitnessValid 321 te321 :=
-  trigWitness_step 320 te320 te321 tv320 (by decide +kernel : trigWitnessStepCheck te320 te321 = true)
+theorem tv321 : TrigWitnessValid 321 te321 := trigWitness_step tv320
 def te322 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-835000036583531483) 60) (dP (-835000036583518578) 60)), (.Icc (dP (-794986122325690553) 60) (dP (-794986122325677638) 60)))
-theorem tv322 : TrigWitnessValid 322 te322 :=
-  trigWitness_step 321 te321 te322 tv321 (by decide +kernel : trigWitnessStepCheck te321 te322 = true)
+theorem tv322 : TrigWitnessValid 322 te322 := trigWitness_step tv321
 def te323 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-844692865253198240) 60) (dP (-844692865253185174) 60)), (.Icc (dP (-784679526415261630) 60) (dP (-784679526415248554) 60)))
-theorem tv323 : TrigWitnessValid 323 te323 :=
-  trigWitness_step 322 te322 te323 tv322 (by decide +kernel : trigWitnessStepCheck te322 te323 = true)
+theorem tv323 : TrigWitnessValid 323 te323 := trigWitness_step tv322
 def te324 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-854258486284382411) 60) (dP (-854258486284369182) 60)), (.Icc (dP (-774254760654432706) 60) (dP (-774254760654419467) 60)))
-theorem tv324 : TrigWitnessValid 324 te324 :=
-  trigWitness_step 323 te323 te324 tv323 (by decide +kernel : trigWitnessStepCheck te323 te324 = true)
+theorem tv324 : TrigWitnessValid 324 te324 := trigWitness_step tv323
 def te325 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-863695459129741818) 60) (dP (-863695459129728425) 60)), (.Icc (dP (-763713394974582058) 60) (dP (-763713394974568655) 60)))
-theorem tv325 : TrigWitnessValid 325 te325 :=
-  trigWitness_step 324 te324 te325 tv324 (by decide +kernel : trigWitnessStepCheck te324 te325 = true)
+theorem tv325 : TrigWitnessValid 325 te325 := trigWitness_step tv324
 def te326 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-873002362615877866) 60) (dP (-873002362615864306) 60)), (.Icc (dP (-753057016866606883) 60) (dP (-753057016866593313) 60)))
-theorem tv326 : TrigWitnessValid 326 te326 :=
-  trigWitness_step 325 te325 te326 tv325 (by decide +kernel : trigWitnessStepCheck te325 te326 = true)
+theorem tv326 : TrigWitnessValid 326 te326 := trigWitness_step tv325
 def te327 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-882177795157359024) 60) (dP (-882177795157345295) 60)), (.Icc (dP (-742287231141853002) 60) (dP (-742287231141839263) 60)))
-theorem tv327 : TrigWitnessValid 327 te327 :=
-  trigWitness_step 326 te326 te327 tv326 (by decide +kernel : trigWitnessStepCheck te326 te327 = true)
+theorem tv327 : TrigWitnessValid 327 te327 := trigWitness_step tv326
 def te328 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-891220374967794438) 60) (dP (-891220374967780538) 60)), (.Icc (dP (-731405659690436178) 60) (dP (-731405659690422268) 60)))
-theorem tv328 : TrigWitnessValid 328 te328 :=
-  trigWitness_step 327 te327 te328 tv327 (by decide +kernel : trigWitnessStepCheck te327 te328 = true)
+theorem tv328 : TrigWitnessValid 328 te328 := trigWitness_step tv327
 def te329 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-900128740267925878) 60) (dP (-900128740267911805) 60)), (.Icc (dP (-720413941236991429) 60) (dP (-720413941236977345) 60)))
-theorem tv329 : TrigWitnessValid 329 te329 :=
-  trigWitness_step 328 te328 te329 tv328 (by decide +kernel : trigWitnessStepCheck te328 te329 = true)
+theorem tv329 : TrigWitnessValid 329 te329 := trigWitness_step tv328
 def te330 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-908901549490706689) 60) (dP (-908901549490692441) 60)), (.Icc (dP (-709313731093887125) 60) (dP (-709313731093872867) 60)))
-theorem tv330 : TrigWitnessValid 330 te330 :=
-  trigWitness_step 329 te329 te330 tv329 (by decide +kernel : trigWitnessStepCheck te329 te330 = true)
+theorem tv330 : TrigWitnessValid 330 te330 := trigWitness_step tv329
 def te331 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-917537481483336847) 60) (dP (-917537481483322422) 60)), (.Icc (dP (-698106700911941037) 60) (dP (-698106700911926602) 60)))
-theorem tv331 : TrigWitnessValid 331 te331 :=
-  trigWitness_step 330 te330 te331 tv330 (by decide +kernel : trigWitnessStepCheck te330 te331 = true)
+theorem tv331 : TrigWitnessValid 331 te331 := trigWitness_step tv330
 def te332 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-926035235706223718) 60) (dP (-926035235706209113) 60)), (.Icc (dP (-686794538428675868) 60) (dP (-686794538428661254) 60)))
-theorem tv332 : TrigWitnessValid 332 te332 :=
-  trigWitness_step 331 te331 te332 tv331 (by decide +kernel : trigWitnessStepCheck te331 te332 = true)
+theorem tv332 : TrigWitnessValid 332 te332 := trigWitness_step tv331
 def te333 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-934393532428838531) 60) (dP (-934393532428823744) 60)), (.Icc (dP (-675378947214152195) 60) (dP (-675378947214137400) 60)))
-theorem tv333 : TrigWitnessValid 333 te333 :=
-  trigWitness_step 332 te332 te333 tv332 (by decide +kernel : trigWitnessStepCheck te332 te333 = true)
+theorem tv333 : TrigWitnessValid 333 te333 := trigWitness_step tv332
 def te334 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-942611112922439090) 60) (dP (-942611112922424120) 60)), (.Icc (dP (-663861646414417081) 60) (dP (-663861646414402102) 60)))
-theorem tv334 : TrigWitnessValid 334 te334 :=
-  trigWitness_step 333 te333 te334 tv333 (by decide +kernel : trigWitnessStepCheck te333 te334 = true)
+theorem tv334 : TrigWitnessValid 334 te334 := trigWitness_step tv333
 def te335 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-950686739649629698) 60) (dP (-950686739649614542) 60)), (.Icc (dP (-652244370492607004) 60) (dP (-652244370492591839) 60)))
-theorem tv335 : TrigWitnessValid 335 te335 :=
-  trigWitness_step 334 te334 te335 tv334 (by decide +kernel : trigWitnessStepCheck te334 te335 = true)
+theorem tv335 : TrigWitnessValid 335 te335 := trigWitness_step tv334
 end EHP.TrigTable
 end
 section
@@ -2956,68 +2621,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te336 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-958619196450729729) 60) (dP (-958619196450714384) 60)), (.Icc (dP (-640528868967744090) 60) (dP (-640528868967728736) 60)))
-theorem tv336 : TrigWitnessValid 336 te336 :=
-  trigWitness_step 335 te335 te336 tv335 (by decide +kernel : trigWitnessStepCheck te335 te336 = true)
+theorem tv336 : TrigWitnessValid 336 te336 := trigWitness_step tv335
 def te337 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-966407288726922806) 60) (dP (-966407288726907270) 60)), (.Icc (dP (-628716906151264981) 60) (dP (-628716906151249436) 60)))
-theorem tv337 : TrigWitnessValid 337 te337 :=
-  trigWitness_step 336 te336 te337 tv336 (by decide +kernel : trigWitnessStepCheck te336 te337 = true)
+theorem tv337 : TrigWitnessValid 337 te337 := trigWitness_step tv336
 def te338 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-974049843620158990) 60) (dP (-974049843620143260) 60)), (.Icc (dP (-616810260881322025) 60) (dP (-616810260881306287) 60)))
-theorem tv338 : TrigWitnessValid 338 te338 :=
-  trigWitness_step 337 te337 te338 tv337 (by decide +kernel : trigWitnessStepCheck te337 te338 = true)
+theorem tv338 : TrigWitnessValid 338 te338 := trigWitness_step tv337
 def te339 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-981545710189782884) 60) (dP (-981545710189766960) 60)), (.Icc (dP (-604810726254896792) 60) (dP (-604810726254880859) 60)))
-theorem tv339 : TrigWitnessValid 339 te339 :=
-  trigWitness_step 338 te338 te339 tv338 (by decide +kernel : trigWitnessStepCheck te338 te339 = true)
+theorem tv339 : TrigWitnessValid 339 te339 := trigWitness_step tv338
 def te340 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-988893759585861069) 60) (dP (-988893759585844947) 60)), (.Icc (dP (-592720109357766265) 60) (dP (-592720109357750135) 60)))
-theorem tv340 : TrigWitnessValid 340 te340 :=
-  trigWitness_step 339 te339 te340 tv339 (by decide +kernel : trigWitnessStepCheck te339 te340 = true)
+theorem tv340 : TrigWitnessValid 340 te340 := trigWitness_step tv339
 def te341 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-996092885219182745) 60) (dP (-996092885219166422) 60)), (.Icc (dP (-580540230992362368) 60) (dP (-580540230992346038) 60)))
-theorem tv341 : TrigWitnessValid 341 te341 :=
-  trigWitness_step 340 te340 te341 tv340 (by decide +kernel : trigWitnessStepCheck te340 te341 = true)
+theorem tv341 : TrigWitnessValid 341 te341 := trigWitness_step tv340
 def te342 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1003142002927907998) 60) (dP (-1003142002927891473) 60)), (.Icc (dP (-568272925403565817) 60) (dP (-568272925403549284) 60)))
-theorem tv342 : TrigWitnessValid 342 te342 :=
-  trigWitness_step 341 te341 te342 tv341 (by decide +kernel : trigWitnessStepCheck te341 te342 = true)
+theorem tv342 : TrigWitnessValid 342 te342 := trigWitness_step tv341
 def te343 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1010040051140838588) 60) (dP (-1010040051140821858) 60)), (.Icc (dP (-555920040002475589) 60) (dP (-555920040002458850) 60)))
-theorem tv343 : TrigWitnessValid 343 te343 :=
-  trigWitness_step 342 te342 te343 tv342 (by decide +kernel : trigWitnessStepCheck te342 te343 = true)
+theorem tv343 : TrigWitnessValid 343 te343 := trigWitness_step tv342
 def te344 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1016785991037286663) 60) (dP (-1016785991037269725) 60)), (.Icc (dP (-543483435088195604) 60) (dP (-543483435088178657) 60)))
-theorem tv344 : TrigWitnessValid 344 te344 :=
-  trigWitness_step 343 te343 te344 tv343 (by decide +kernel : trigWitnessStepCheck te343 te344 = true)
+theorem tv344 : TrigWitnessValid 344 te344 := trigWitness_step tv343
 def te345 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1023378806703517334) 60) (dP (-1023378806703500186) 60)), (.Icc (dP (-530964983567680524) 60) (dP (-530964983567663367) 60)))
-theorem tv345 : TrigWitnessValid 345 te345 :=
-  trigWitness_step 344 te344 te345 tv344 (by decide +kernel : trigWitnessStepCheck te344 te345 = true)
+theorem tv345 : TrigWitnessValid 345 te345 := trigWitness_step tv344
 def te346 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1029817505285741550) 60) (dP (-1029817505285724189) 60)), (.Icc (dP (-518366570673682856) 60) (dP (-518366570673665487) 60)))
-theorem tv346 : TrigWitnessValid 346 te346 :=
-  trigWitness_step 345 te345 te346 tv345 (by decide +kernel : trigWitnessStepCheck te345 te346 = true)
+theorem tv346 : TrigWitnessValid 346 te346 := trigWitness_step tv345
 def te347 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1036101117139636221) 60) (dP (-1036101117139618645) 60)), (.Icc (dP (-505690093680843831) 60) (dP (-505690093680826248) 60)))
-theorem tv347 : TrigWitnessValid 347 te347 :=
-  trigWitness_step 346 te346 te347 tv346 (by decide +kernel : trigWitnessStepCheck te346 te347 = true)
+theorem tv347 : TrigWitnessValid 347 te347 := trigWitness_step tv346
 def te348 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1042228695976369093) 60) (dP (-1042228695976351299) 60)), (.Icc (dP (-492937461619970824) 60) (dP (-492937461619953024) 60)))
-theorem tv348 : TrigWitnessValid 348 te348 :=
-  trigWitness_step 347 te347 te348 tv347 (by decide +kernel : trigWitnessStepCheck te347 te348 = true)
+theorem tv348 : TrigWitnessValid 348 te348 := trigWitness_step tv347
 def te349 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1048199319005106359) 60) (dP (-1048199319005088344) 60)), (.Icc (dP (-480110594990544335) 60) (dP (-480110594990526315) 60)))
-theorem tv349 : TrigWitnessValid 349 te349 :=
-  trigWitness_step 348 te348 te349 tv348 (by decide +kernel : trigWitnessStepCheck te348 te349 = true)
+theorem tv349 : TrigWitnessValid 349 te349 := trigWitness_step tv348
 def te350 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1054012087071981570) 60) (dP (-1054012087071963331) 60)), (.Icc (dP (-467211425471497832) 60) (dP (-467211425471479589) 60)))
-theorem tv350 : TrigWitnessValid 350 te350 :=
-  trigWitness_step 349 te349 te350 tv349 (by decide +kernel : trigWitnessStepCheck te349 te350 = true)
+theorem tv350 : TrigWitnessValid 350 te350 := trigWitness_step tv349
 def te351 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1059666124795504895) 60) (dP (-1059666124795486430) 60)), (.Icc (dP (-454241895630314010) 60) (dP (-454241895630295541) 60)))
-theorem tv351 : TrigWitnessValid 351 te351 :=
-  trigWitness_step 350 te350 te351 tv350 (by decide +kernel : trigWitnessStepCheck te350 te351 = true)
+theorem tv351 : TrigWitnessValid 351 te351 := trigWitness_step tv350
 end EHP.TrigTable
 end
 section
@@ -3025,68 +2674,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te352 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1065160580698392357) 60) (dP (-1065160580698373663) 60)), (.Icc (dP (-441203958630481271) 60) (dP (-441203958630462574) 60)))
-theorem tv352 : TrigWitnessValid 352 te352 :=
-  trigWitness_step 351 te351 te352 tv351 (by decide +kernel : trigWitnessStepCheck te351 te352 = true)
+theorem tv352 : TrigWitnessValid 352 te352 := trigWitness_step tv351
 def te353 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1070494627335795178) 60) (dP (-1070494627335776252) 60)), (.Icc (dP (-428099577937354488) 60) (dP (-428099577937335560) 60)))
-theorem tv353 : TrigWitnessValid 353 te353 :=
-  trigWitness_step 352 te352 te353 tv352 (by decide +kernel : trigWitnessStepCheck te352 te353 = true)
+theorem tv353 : TrigWitnessValid 353 te353 := trigWitness_step tv352
 def te354 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1075667461419909931) 60) (dP (-1075667461419890771) 60)), (.Icc (dP (-414930727022464346) 60) (dP (-414930727022445184) 60)))
-theorem tv354 : TrigWitnessValid 354 te354 :=
-  trigWitness_step 353 te353 te354 tv353 (by decide +kernel : trigWitnessStepCheck te353 te354 = true)
+theorem tv354 : TrigWitnessValid 354 te354 := trigWitness_step tv353
 def te355 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1080678303940950727) 60) (dP (-1080678303940931331) 60)), (.Icc (dP (-401699389066319786) 60) (dP (-401699389066300388) 60)))
-theorem tv355 : TrigWitnessValid 355 te355 :=
-  trigWitness_step 354 te354 te355 tv354 (by decide +kernel : trigWitnessStepCheck te354 te355 = true)
+theorem tv355 : TrigWitnessValid 355 te355 := trigWitness_step tv354
 def te356 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1085526400284465225) 60) (dP (-1085526400284445590) 60)), (.Icc (dP (-388407556659748319) 60) (dP (-388407556659728681) 60)))
-theorem tv356 : TrigWitnessValid 356 te356 :=
-  trigWitness_step 355 te355 te356 tv355 (by decide +kernel : trigWitnessStepCheck te355 te356 = true)
+theorem tv356 : TrigWitnessValid 356 te356 := trigWitness_step tv355
 def te357 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1090211020344976793) 60) (dP (-1090211020344956914) 60)), (.Icc (dP (-375057231503819172) 60) (dP (-375057231503799291) 60)))
-theorem tv357 : TrigWitnessValid 357 te357 :=
-  trigWitness_step 356 te356 te357 tv356 (by decide +kernel : trigWitnessStepCheck te356 te357 = true)
+theorem tv357 : TrigWitnessValid 357 te357 := trigWitness_step tv356
 def te358 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1094731458635935703) 60) (dP (-1094731458635915578) 60)), (.Icc (dP (-361650424108394472) 60) (dP (-361650424108374345) 60)))
-theorem tv358 : TrigWitnessValid 358 te358 :=
-  trigWitness_step 357 te357 te358 tv357 (by decide +kernel : trigWitnessStepCheck te357 te358 = true)
+theorem tv358 : TrigWitnessValid 358 te358 := trigWitness_step tv357
 def te359 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1099087034395962816) 60) (dP (-1099087034395942442) 60)), (.Icc (dP (-348189153489353858) 60) (dP (-348189153489333482) 60)))
-theorem tv359 : TrigWitnessValid 359 te359 :=
-  trigWitness_step 358 te358 te359 tv358 (by decide +kernel : trigWitnessStepCheck te358 te359 = true)
+theorem tv359 : TrigWitnessValid 359 te359 := trigWitness_step tv358
 def te360 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1103277091691369738) 60) (dP (-1103277091691349113) 60)), (.Icc (dP (-334675446864538111) 60) (dP (-334675446864517483) 60)))
-theorem tv360 : TrigWitnessValid 360 te360 :=
-  trigWitness_step 359 te359 te360 tv359 (by decide +kernel : trigWitnessStepCheck te359 te360 = true)
+theorem tv360 : TrigWitnessValid 360 te360 := trigWitness_step tv359
 def te361 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1107300999514940024) 60) (dP (-1107300999514919144) 60)), (.Icc (dP (-321111339348457610) 60) (dP (-321111339348436727) 60)))
-theorem tv361 : TrigWitnessValid 361 te361 :=
-  trigWitness_step 360 te360 te361 tv360 (by decide +kernel : trigWitnessStepCheck te360 te361 = true)
+theorem tv361 : TrigWitnessValid 361 te361 := trigWitness_step tv360
 def te362 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1111158151880956540) 60) (dP (-1111158151880935402) 60)), (.Icc (dP (-307498873645811569) 60) (dP (-307498873645790428) 60)))
-theorem tv362 : TrigWitnessValid 362 te362 :=
-  trigWitness_step 361 te361 te362 tv361 (by decide +kernel : trigWitnessStepCheck te361 te362 = true)
+theorem tv362 : TrigWitnessValid 362 te362 := trigWitness_step tv361
 def te363 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1114847967916460685) 60) (dP (-1114847967916439286) 60)), (.Icc (dP (-293840099743864221) 60) (dP (-293840099743842819) 60)))
-theorem tv363 : TrigWitnessValid 363 te363 :=
-  trigWitness_step 362 te362 te363 tv362 (by decide +kernel : trigWitnessStepCheck te362 te363 = true)
+theorem tv363 : TrigWitnessValid 363 te363 := trigWitness_step tv362
 def te364 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1118369891948729722) 60) (dP (-1118369891948708059) 60)), (.Icc (dP (-280137074603724281) 60) (dP (-280137074603702614) 60)))
-theorem tv364 : TrigWitnessValid 364 te364 :=
-  trigWitness_step 363 te363 te364 tv363 (by decide +kernel : trigWitnessStepCheck te363 te364 = true)
+theorem tv364 : TrigWitnessValid 364 te364 := trigWitness_step tv363
 def te365 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1121723393588959047) 60) (dP (-1121723393588937117) 60)), (.Icc (dP (-266391861850574166) 60) (dP (-266391861850552232) 60)))
-theorem tv365 : TrigWitnessValid 365 te365 :=
-  trigWitness_step 364 te364 te365 tv364 (by decide +kernel : trigWitnessStepCheck te364 te365 = true)
+theorem tv365 : TrigWitnessValid 365 te365 := trigWitness_step tv364
 def te366 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1124907967812136790) 60) (dP (-1124907967812114589) 60)), (.Icc (dP (-252606531462895635) 60) (dP (-252606531462873430) 60)))
-theorem tv366 : TrigWitnessValid 366 te366 :=
-  trigWitness_step 365 te365 te366 tv365 (by decide +kernel : trigWitnessStepCheck te365 te366 = true)
+theorem tv366 : TrigWitnessValid 366 te366 := trigWitness_step tv365
 def te367 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1127923135033098724) 60) (dP (-1127923135033076250) 60)), (.Icc (dP (-238783159460738642) 60) (dP (-238783159460716162) 60)))
-theorem tv367 : TrigWitnessValid 367 te367 :=
-  trigWitness_step 366 te366 te367 tv366 (by decide +kernel : trigWitnessStepCheck te366 te367 = true)
+theorem tv367 : TrigWitnessValid 367 te367 := trigWitness_step tv366
 end EHP.TrigTable
 end
 section
@@ -3094,68 +2727,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te368 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1130768441178752030) 60) (dP (-1130768441178729279) 60)), (.Icc (dP (-224923827593080353) 60) (dP (-224923827593057596) 60)))
-theorem tv368 : TrigWitnessValid 368 te368 :=
-  trigWitness_step 367 te367 te368 tv367 (by decide +kernel : trigWitnessStepCheck te367 te368 = true)
+theorem tv368 : TrigWitnessValid 368 te368 := trigWitness_step tv367
 def te369 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1133443457756457030) 60) (dP (-1133443457756433999) 60)), (.Icc (dP (-211030623024321409) 60) (dP (-211030623024298372) 60)))
-theorem tv369 : TrigWitnessValid 369 te369 :=
-  trigWitness_step 368 te368 te369 tv368 (by decide +kernel : trigWitnessStepCheck te368 te369 = true)
+theorem tv369 : TrigWitnessValid 369 te369 := trigWitness_step tv368
 def te370 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1135947781918556607) 60) (dP (-1135947781918533292) 60)), (.Icc (dP (-197105638019966642) 60) (dP (-197105638019943321) 60)))
-theorem tv370 : TrigWitnessValid 370 te370 :=
-  trigWitness_step 369 te369 te370 tv369 (by decide +kernel : trigWitnessStepCheck te369 te370 = true)
+theorem tv370 : TrigWitnessValid 370 te370 := trigWitness_step tv369
 def te371 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1138281036523043576) 60) (dP (-1138281036523019974) 60)), (.Icc (dP (-183150969631537588) 60) (dP (-183150969631513980) 60)))
-theorem tv371 : TrigWitnessValid 371 te371 :=
-  trigWitness_step 370 te370 te371 tv370 (by decide +kernel : trigWitnessStepCheck te370 te371 = true)
+theorem tv371 : TrigWitnessValid 371 te371 := trigWitness_step tv370
 def te372 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1140442870190356888) 60) (dP (-1140442870190332995) 60)), (.Icc (dP (-169168719380764240) 60) (dP (-169168719380740341) 60)))
-theorem tv372 : TrigWitnessValid 372 te372 :=
-  trigWitness_step 371 te371 te372 tv371 (by decide +kernel : trigWitnessStepCheck te371 te372 = true)
+theorem tv372 : TrigWitnessValid 372 te372 := trigWitness_step tv371
 def te373 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1142432957356298093) 60) (dP (-1142432957356273906) 60)), (.Icc (dP (-155160992943103606) 60) (dP (-155160992943079412) 60)))
-theorem tv373 : TrigWitnessValid 373 te373 :=
-  trigWitness_step 372 te372 te373 tv372 (by decide +kernel : trigWitnessStepCheck te372 te373 = true)
+theorem tv373 : TrigWitnessValid 373 te373 := trigWitness_step tv372
 def te374 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1144250998321060117) 60) (dP (-1144250998321035632) 60)), (.Icc (dP (-141129899830632730) 60) (dP (-141129899830608239) 60)))
-theorem tv374 : TrigWitnessValid 374 te374 :=
-  trigWitness_step 373 te373 te374 tv373 (by decide +kernel : trigWitnessStepCheck te373 te374 = true)
+theorem tv374 : TrigWitnessValid 374 te374 := trigWitness_step tv373
 def te375 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1145896719294360947) 60) (dP (-1145896719294336161) 60)), (.Icc (dP (-127077553074363935) 60) (dP (-127077553074339141) 60)))
-theorem tv375 : TrigWitnessValid 375 te375 :=
-  trigWitness_step 374 te374 te375 tv374 (by decide +kernel : trigWitnessStepCheck te374 te375 = true)
+theorem tv375 : TrigWitnessValid 375 te375 := trigWitness_step tv374
 def te376 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1147369872436675441) 60) (dP (-1147369872436650350) 60)), (.Icc (dP (-113006068906030120) 60) (dP (-113006068906005021) 60)))
-theorem tv376 : TrigWitnessValid 376 te376 :=
-  trigWitness_step 375 te375 te376 tv375 (by decide +kernel : trigWitnessStepCheck te375 te376 = true)
+theorem tv376 : TrigWitnessValid 376 te376 := trigWitness_step tv375
 def te377 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1148670235896559050) 60) (dP (-1148670235896533650) 60)), (.Icc (dP (-98917566439388050) 60) (dP (-98917566439362642) 60)))
-theorem tv377 : TrigWitnessValid 377 te377 :=
-  trigWitness_step 376 te376 te377 tv376 (by decide +kernel : trigWitnessStepCheck te376 te377 = true)
+theorem tv377 : TrigWitnessValid 377 te377 := trigWitness_step tv376
 def te378 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1149797613844057829) 60) (dP (-1149797613844032116) 60)), (.Icc (dP (-84814167351087617) 60) (dP (-84814167351061896) 60)))
-theorem tv378 : TrigWitnessValid 378 te378 :=
-  trigWitness_step 377 te377 te378 tv377 (by decide +kernel : trigWitnessStepCheck te377 te378 = true)
+theorem tv378 : TrigWitnessValid 378 te378 := trigWitness_step tv377
 def te379 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1150751836500199706) 60) (dP (-1150751836500173676) 60)), (.Icc (dP (-70697995561155139) 60) (dP (-70697995561129101) 60)))
-theorem tv379 : TrigWitnessValid 379 te379 :=
-  trigWitness_step 378 te378 te379 tv378 (by decide +kernel : trigWitnessStepCheck te378 te379 = true)
+theorem tv379 : TrigWitnessValid 379 te379 := trigWitness_step tv378
 def te380 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1151532760162562573) 60) (dP (-1151532760162536223) 60)), (.Icc (dP (-56571176913138820) 60) (dP (-56571176913112462) 60)))
-theorem tv380 : TrigWitnessValid 380 te380 :=
-  trigWitness_step 379 te379 te380 tv379 (by decide +kernel : trigWitnessStepCheck te379 te380 = true)
+theorem tv380 : TrigWitnessValid 380 te380 := trigWitness_step tv379
 def te381 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1152140267226915341) 60) (dP (-1152140267226888666) 60)), (.Icc (dP (-42435838853964529) 60) (dP (-42435838853937846) 60)))
-theorem tv381 : TrigWitnessValid 381 te381 :=
-  trigWitness_step 380 te380 te381 tv380 (by decide +kernel : trigWitnessStepCheck te380 te381 = true)
+theorem tv381 : TrigWitnessValid 381 te381 := trigWitness_step tv380
 def te382 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1152574266204928705) 60) (dP (-1152574266204901702) 60)), (.Icc (dP (-28294110113550117) 60) (dP (-28294110113523106) 60)))
-theorem tv382 : TrigWitnessValid 382 te382 :=
-  trigWitness_step 381 te381 te382 tv381 (by decide +kernel : trigWitnessStepCheck te381 te382 = true)
+theorem tv382 : TrigWitnessValid 382 te382 := trigWitness_step tv381
 def te383 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1152834691737952950) 60) (dP (-1152834691737925615) 60)), (.Icc (dP (-14148120384226525) 60) (dP (-14148120384199182) 60)))
-theorem tv383 : TrigWitnessValid 383 te383 :=
-  trigWitness_step 382 te382 te383 tv382 (by decide +kernel : trigWitnessStepCheck te382 te383 = true)
+theorem tv383 : TrigWitnessValid 383 te383 := trigWitness_step tv382
 end EHP.TrigTable
 end
 section
@@ -3163,68 +2780,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te384 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1152921504606860724) 60) (dP (-1152921504606833052) 60)), (.Icc (dP (-13950) 60) (dP 13729 60)))
-theorem tv384 : TrigWitnessValid 384 te384 :=
-  trigWitness_step 383 te383 te384 tv383 (by decide +kernel : trigWitnessStepCheck te383 te384 = true)
+theorem tv384 : TrigWitnessValid 384 te384 := trigWitness_step tv383
 def te385 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1152834691737953291) 60) (dP (-1152834691737925279) 60)), (.Icc (dP 14148120384198624 60) (dP 14148120384226642 60)))
-theorem tv385 : TrigWitnessValid 385 te385 :=
-  trigWitness_step 384 te384 te385 tv384 (by decide +kernel : trigWitnessStepCheck te384 te385 = true)
+theorem tv385 : TrigWitnessValid 385 te385 := trigWitness_step tv384
 def te386 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1152574266204929387) 60) (dP (-1152574266204901030) 60)), (.Icc (dP 28294110113522210 60) (dP 28294110113550572 60)))
-theorem tv386 : TrigWitnessValid 386 te386 :=
-  trigWitness_step 385 te385 te386 tv385 (by decide +kernel : trigWitnessStepCheck te385 te386 = true)
+theorem tv386 : TrigWitnessValid 386 te386 := trigWitness_step tv385
 def te387 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1152140267226916363) 60) (dP (-1152140267226887657) 60)), (.Icc (dP 42435838853936611 60) (dP 42435838853965322 60)))
-theorem tv387 : TrigWitnessValid 387 te387 :=
-  trigWitness_step 386 te386 te387 tv386 (by decide +kernel : trigWitnessStepCheck te386 te387 = true)
+theorem tv387 : TrigWitnessValid 387 te387 := trigWitness_step tv386
 def te388 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1151532760162563936) 60) (dP (-1151532760162534877) 60)), (.Icc (dP 56571176913110887 60) (dP 56571176913139951 60)))
-theorem tv388 : TrigWitnessValid 388 te388 :=
-  trigWitness_step 387 te387 te388 tv387 (by decide +kernel : trigWitnessStepCheck te387 te388 = true)
+theorem tv388 : TrigWitnessValid 388 te388 := trigWitness_step tv387
 def te389 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1150751836500201410) 60) (dP (-1150751836500171993) 60)), (.Icc (dP 70697995561127187 60) (dP 70697995561156608 60)))
-theorem tv389 : TrigWitnessValid 389 te389 :=
-  trigWitness_step 388 te388 te389 tv388 (by decide +kernel : trigWitnessStepCheck te388 te389 = true)
+theorem tv389 : TrigWitnessValid 389 te389 := trigWitness_step tv388
 def te390 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1149797613844059875) 60) (dP (-1149797613844030096) 60)), (.Icc (dP 84814167351059642 60) (dP 84814167351089425 60)))
-theorem tv390 : TrigWitnessValid 390 te390 :=
-  trigWitness_step 389 te389 te390 tv389 (by decide +kernel : trigWitnessStepCheck te389 te390 = true)
+theorem tv390 : TrigWitnessValid 390 te390 := trigWitness_step tv389
 def te391 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1148670235896561438) 60) (dP (-1148670235896531293) 60)), (.Icc (dP 98917566439360049 60) (dP 98917566439390198 60)))
-theorem tv391 : TrigWitnessValid 391 te391 :=
-  trigWitness_step 390 te390 te391 tv390 (by decide +kernel : trigWitnessStepCheck te390 te391 = true)
+theorem tv391 : TrigWitnessValid 391 te391 := trigWitness_step tv390
 def te392 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1147369872436678170) 60) (dP (-1147369872436647655) 60)), (.Icc (dP 113006068906002088 60) (dP 113006068906032608 60)))
-theorem tv392 : TrigWitnessValid 392 te392 :=
-  trigWitness_step 391 te391 te392 tv391 (by decide +kernel : trigWitnessStepCheck te391 te392 = true)
+theorem tv392 : TrigWitnessValid 392 te392 := trigWitness_step tv391
 def te393 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1145896719294364018) 60) (dP (-1145896719294333128) 60)), (.Icc (dP 127077553074335868 60) (dP 127077553074366764 60)))
-theorem tv393 : TrigWitnessValid 393 te393 :=
-  trigWitness_step 392 te392 te393 tv392 (by decide +kernel : trigWitnessStepCheck te392 te393 = true)
+theorem tv393 : TrigWitnessValid 393 te393 := trigWitness_step tv392
 def te394 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1144250998321063531) 60) (dP (-1144250998321032261) 60)), (.Icc (dP 141129899830604625 60) (dP 141129899830635901 60)))
-theorem tv394 : TrigWitnessValid 394 te394 :=
-  trigWitness_step 393 te393 te394 tv393 (by decide +kernel : trigWitnessStepCheck te393 te394 = true)
+theorem tv394 : TrigWitnessValid 394 te394 := trigWitness_step tv393
 def te395 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1142432957356301851) 60) (dP (-1142432957356270196) 60)), (.Icc (dP 155160992943075458 60) (dP 155160992943107118 60)))
-theorem tv395 : TrigWitnessValid 395 te395 :=
-  trigWitness_step 394 te394 te395 tv394 (by decide +kernel : trigWitnessStepCheck te394 te395 = true)
+theorem tv395 : TrigWitnessValid 395 te395 := trigWitness_step tv394
 def te396 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1140442870190360990) 60) (dP (-1140442870190328946) 60)), (.Icc (dP 169168719380736045 60) (dP 169168719380768095 60)))
-theorem tv396 : TrigWitnessValid 396 te396 :=
-  trigWitness_step 395 te395 te396 tv395 (by decide +kernel : trigWitnessStepCheck te395 te396 = true)
+theorem tv396 : TrigWitnessValid 396 te396 := trigWitness_step tv395
 def te397 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1138281036523048024) 60) (dP (-1138281036523015585) 60)), (.Icc (dP 183150969631509342 60) (dP 183150969631541785 60)))
-theorem tv397 : TrigWitnessValid 397 te397 :=
-  trigWitness_step 396 te396 te397 tv396 (by decide +kernel : trigWitnessStepCheck te396 te397 = true)
+theorem tv397 : TrigWitnessValid 397 te397 := trigWitness_step tv396
 def te398 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1135947781918561400) 60) (dP (-1135947781918528562) 60)), (.Icc (dP 197105638019938341 60) (dP 197105638019971182 60)))
-theorem tv398 : TrigWitnessValid 398 te398 :=
-  trigWitness_step 397 te397 te398 tv397 (by decide +kernel : trigWitnessStepCheck te397 te398 = true)
+theorem tv398 : TrigWitnessValid 398 te398 := trigWitness_step tv397
 def te399 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1133443457756462169) 60) (dP (-1133443457756428927) 60)), (.Icc (dP 211030623024293048 60) (dP 211030623024326293 60)))
-theorem tv399 : TrigWitnessValid 399 te399 :=
-  trigWitness_step 398 te398 te399 tv398 (by decide +kernel : trigWitnessStepCheck te398 te399 = true)
+theorem tv399 : TrigWitnessValid 399 te399 := trigWitness_step tv398
 end EHP.TrigTable
 end
 section
@@ -3232,68 +2833,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te400 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1130768441178757516) 60) (dP (-1130768441178723864) 60)), (.Icc (dP 224923827593051928 60) (dP 224923827593085582 60)))
-theorem tv400 : TrigWitnessValid 400 te400 :=
-  trigWitness_step 399 te399 te400 tv399 (by decide +kernel : trigWitnessStepCheck te399 te400 = true)
+theorem tv400 : TrigWitnessValid 400 te400 := trigWitness_step tv399
 def te401 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1127923135033104558) 60) (dP (-1127923135033070493) 60)), (.Icc (dP 238783159460710149 60) (dP 238783159460744217 60)))
-theorem tv401 : TrigWitnessValid 401 te401 :=
-  trigWitness_step 400 te400 te401 tv400 (by decide +kernel : trigWitnessStepCheck te400 te401 = true)
+theorem tv401 : TrigWitnessValid 401 te401 := trigWitness_step tv400
 def te402 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1124907967812142972) 60) (dP (-1124907967812108489) 60)), (.Icc (dP 252606531462867070 60) (dP 252606531462901557 60)))
-theorem tv402 : TrigWitnessValid 402 te402 :=
-  trigWitness_step 401 te401 te402 tv401 (by decide +kernel : trigWitnessStepCheck te401 te402 = true)
+theorem tv402 : TrigWitnessValid 402 te402 := trigWitness_step tv401
 def te403 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1121723393588965578) 60) (dP (-1121723393588930672) 60)), (.Icc (dP 266391861850545525 60) (dP 266391861850580435 60)))
-theorem tv403 : TrigWitnessValid 403 te403 :=
-  trigWitness_step 402 te402 te403 tv402 (by decide +kernel : trigWitnessStepCheck te402 te403 = true)
+theorem tv403 : TrigWitnessValid 403 te403 := trigWitness_step tv402
 def te404 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1118369891948736603) 60) (dP (-1118369891948701268) 60)), (.Icc (dP 280137074603695560 60) (dP 280137074603730898 60)))
-theorem tv404 : TrigWitnessValid 404 te404 :=
-  trigWitness_step 403 te403 te404 tv403 (by decide +kernel : trigWitnessStepCheck te403 te404 = true)
+theorem tv404 : TrigWitnessValid 404 te404 := trigWitness_step tv403
 def te405 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1114847967916467916) 60) (dP (-1114847967916432148) 60)), (.Icc (dP 293840099743835416 60) (dP 293840099743871188 60)))
-theorem tv405 : TrigWitnessValid 405 te405 :=
-  trigWitness_step 404 te404 te405 tv404 (by decide +kernel : trigWitnessStepCheck te404 te405 = true)
+theorem tv405 : TrigWitnessValid 405 te405 := trigWitness_step tv404
 def te406 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1111158151880964124) 60) (dP (-1111158151880927916) 60)), (.Icc (dP 307498873645782676 60) (dP 307498873645818887 60)))
-theorem tv406 : TrigWitnessValid 406 te406 :=
-  trigWitness_step 405 te405 te406 tv405 (by decide +kernel : trigWitnessStepCheck te405 te406 = true)
+theorem tv406 : TrigWitnessValid 406 te406 := trigWitness_step tv405
 def te407 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1107300999514947962) 60) (dP (-1107300999514911309) 60)), (.Icc (dP 321111339348428625 60) (dP 321111339348465280 60)))
-theorem tv407 : TrigWitnessValid 407 te407 :=
-  trigWitness_step 406 te406 te407 tv406 (by decide +kernel : trigWitnessStepCheck te406 te407 = true)
+theorem tv407 : TrigWitnessValid 407 te407 := trigWitness_step tv406
 def te408 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1103277091691378031) 60) (dP (-1103277091691340927) 60)), (.Icc (dP 334675446864509028 60) (dP 334675446864546134 60)))
-theorem tv408 : TrigWitnessValid 408 te408 :=
-  trigWitness_step 407 te407 te408 tv407 (by decide +kernel : trigWitnessStepCheck te407 te408 = true)
+theorem tv408 : TrigWitnessValid 408 te408 := trigWitness_step tv407
 def te409 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1099087034395971464) 60) (dP (-1099087034395933905) 60)), (.Icc (dP 348189153489324673 60) (dP 348189153489362235 60)))
-theorem tv409 : TrigWitnessValid 409 te409 :=
-  trigWitness_step 408 te408 te409 tv408 (by decide +kernel : trigWitnessStepCheck te408 te409 = true)
+theorem tv409 : TrigWitnessValid 409 te409 := trigWitness_step tv408
 def te410 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1094731458635944708) 60) (dP (-1094731458635906688) 60)), (.Icc (dP 361650424108365182 60) (dP 361650424108403205 60)))
-theorem tv410 : TrigWitnessValid 410 te410 :=
-  trigWitness_step 409 te409 te410 tv409 (by decide +kernel : trigWitnessStepCheck te409 te410 = true)
+theorem tv410 : TrigWitnessValid 410 te410 := trigWitness_step tv409
 def te411 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1090211020344986157) 60) (dP (-1090211020344947670) 60)), (.Icc (dP 375057231503789772 60) (dP 375057231503828262 60)))
-theorem tv411 : TrigWitnessValid 411 te411 :=
-  trigWitness_step 410 te410 te411 tv410 (by decide +kernel : trigWitnessStepCheck te410 te411 = true)
+theorem tv411 : TrigWitnessValid 411 te411 := trigWitness_step tv410
 def te412 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1085526400284474950) 60) (dP (-1085526400284435990) 60)), (.Icc (dP 388407556659718805 60) (dP 388407556659757768 60)))
-theorem tv412 : TrigWitnessValid 412 te412 :=
-  trigWitness_step 411 te411 te412 tv411 (by decide +kernel : trigWitnessStepCheck te411 te412 = true)
+theorem tv412 : TrigWitnessValid 412 te412 := trigWitness_step tv411
 def te413 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1080678303940960813) 60) (dP (-1080678303940921375) 60)), (.Icc (dP 401699389066290154 60) (dP 401699389066329595 60)))
-theorem tv413 : TrigWitnessValid 413 te413 :=
-  trigWitness_step 412 te412 te413 tv412 (by decide +kernel : trigWitnessStepCheck te412 te413 = true)
+theorem tv413 : TrigWitnessValid 413 te413 := trigWitness_step tv412
 def te414 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1075667461419920380) 60) (dP (-1075667461419880458) 60)), (.Icc (dP 414930727022434590 60) (dP 414930727022474515 60)))
-theorem tv414 : TrigWitnessValid 414 te414 :=
-  trigWitness_step 413 te413 te414 tv413 (by decide +kernel : trigWitnessStepCheck te413 te414 = true)
+theorem tv414 : TrigWitnessValid 414 te414 := trigWitness_step tv413
 def te415 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1070494627335805991) 60) (dP (-1070494627335765579) 60)), (.Icc (dP 428099577937324604 60) (dP 428099577937365020 60)))
-theorem tv415 : TrigWitnessValid 415 te415 :=
-  trigWitness_step 414 te414 te415 tv414 (by decide +kernel : trigWitnessStepCheck te414 te415 = true)
+theorem tv415 : TrigWitnessValid 415 te415 := trigWitness_step tv414
 end EHP.TrigTable
 end
 section
@@ -3301,68 +2886,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te416 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1065160580698403537) 60) (dP (-1065160580698362628) 60)), (.Icc (dP 441203958630451255 60) (dP 441203958630492167 60)))
-theorem tv416 : TrigWitnessValid 416 te416 :=
-  trigWitness_step 415 te415 te416 tv415 (by decide +kernel : trigWitnessStepCheck te415 te416 = true)
+theorem tv416 : TrigWitnessValid 416 te416 := trigWitness_step tv415
 def te417 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1059666124795516443) 60) (dP (-1059666124795475031) 60)), (.Icc (dP 454241895630283858 60) (dP 454241895630325272 60)))
-theorem tv417 : TrigWitnessValid 417 te417 :=
-  trigWitness_step 416 te416 te417 tv416 (by decide +kernel : trigWitnessStepCheck te416 te417 = true)
+theorem tv417 : TrigWitnessValid 417 te417 := trigWitness_step tv416
 def te418 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1054012087071993488) 60) (dP (-1054012087071951567) 60)), (.Icc (dP 467211425471467539 60) (dP 467211425471509462 60)))
-theorem tv418 : TrigWitnessValid 418 te418 :=
-  trigWitness_step 417 te417 te418 tv417 (by decide +kernel : trigWitnessStepCheck te417 te418 = true)
+theorem tv418 : TrigWitnessValid 418 te418 := trigWitness_step tv417
 def te419 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1048199319005118649) 60) (dP (-1048199319005076213) 60)), (.Icc (dP 480110594990513896 60) (dP 480110594990556334 60)))
-theorem tv419 : TrigWitnessValid 419 te419 :=
-  trigWitness_step 418 te418 te419 tv418 (by decide +kernel : trigWitnessStepCheck te418 te419 = true)
+theorem tv419 : TrigWitnessValid 419 te419 := trigWitness_step tv418
 def te420 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1042228695976381756) 60) (dP (-1042228695976338799) 60)), (.Icc (dP 492937461619940235 60) (dP 492937461619983194 60)))
-theorem tv420 : TrigWitnessValid 420 te420 :=
-  trigWitness_step 419 te419 te420 tv419 (by decide +kernel : trigWitnessStepCheck te419 te420 = true)
+theorem tv420 : TrigWitnessValid 420 te420 := trigWitness_step tv419
 def te421 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1036101117139649260) 60) (dP (-1036101117139605775) 60)), (.Icc (dP 505690093680813087 60) (dP 505690093680856573 60)))
-theorem tv421 : TrigWitnessValid 421 te421 :=
-  trigWitness_step 420 te420 te421 tv420 (by decide +kernel : trigWitnessStepCheck te420 te421 = true)
+theorem tv421 : TrigWitnessValid 421 te421 := trigWitness_step tv420
 def te422 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1029817505285754966) 60) (dP (-1029817505285710947) 60)), (.Icc (dP 518366570673651953 60) (dP 518366570673695972 60)))
-theorem tv422 : TrigWitnessValid 422 te422 :=
-  trigWitness_step 421 te421 te422 tv421 (by decide +kernel : trigWitnessStepCheck te421 te422 = true)
+theorem tv422 : TrigWitnessValid 422 te422 := trigWitness_step tv421
 def te423 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1023378806703531129) 60) (dP (-1023378806703486570) 60)), (.Icc (dP 530964983567649458 60) (dP 530964983567694017 60)))
-theorem tv423 : TrigWitnessValid 423 te423 :=
-  trigWitness_step 422 te422 te423 tv422 (by decide +kernel : trigWitnessStepCheck te422 te423 = true)
+theorem tv423 : TrigWitnessValid 423 te423 := trigWitness_step tv422
 def te424 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1016785991037300838) 60) (dP (-1016785991037255733) 60)), (.Icc (dP 543483435088164370 60) (dP 543483435088209476 60)))
-theorem tv424 : TrigWitnessValid 424 te424 :=
-  trigWitness_step 423 te423 te424 tv423 (by decide +kernel : trigWitnessStepCheck te423 te424 = true)
+theorem tv424 : TrigWitnessValid 424 te424 := trigWitness_step tv423
 def te425 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1010040051140853147) 60) (dP (-1010040051140807488) 60)), (.Icc (dP 555920040002444183 60) (dP 555920040002489843 60)))
-theorem tv425 : TrigWitnessValid 425 te425 :=
-  trigWitness_step 424 te424 te425 tv424 (by decide +kernel : trigWitnessStepCheck te424 te425 = true)
+theorem tv425 : TrigWitnessValid 425 te425 := trigWitness_step tv424
 def te426 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-1003142002927922942) 60) (dP (-1003142002927876722) 60)), (.Icc (dP 568272925403534235 60) (dP 568272925403580455 60)))
-theorem tv426 : TrigWitnessValid 426 te426 :=
-  trigWitness_step 425 te425 te426 tv425 (by decide +kernel : trigWitnessStepCheck te425 te426 = true)
+theorem tv426 : TrigWitnessValid 426 te426 := trigWitness_step tv425
 def te427 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-996092885219198076) 60) (dP (-996092885219151288) 60)), (.Icc (dP 580540230992330605 60) (dP 580540230992377392 60)))
-theorem tv427 : TrigWitnessValid 427 te427 :=
-  trigWitness_step 426 te426 te427 tv426 (by decide +kernel : trigWitnessStepCheck te426 te427 = true)
+theorem tv427 : TrigWitnessValid 427 te427 := trigWitness_step tv426
 def te428 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-988893759585876789) 60) (dP (-988893759585829428) 60)), (.Icc (dP 592720109357734316 60) (dP 592720109357781677 60)))
-theorem tv428 : TrigWitnessValid 428 te428 :=
-  trigWitness_step 427 te427 te428 tv427 (by decide +kernel : trigWitnessStepCheck te427 te428 = true)
+theorem tv428 : TrigWitnessValid 428 te428 := trigWitness_step tv427
 def te429 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-981545710189798996) 60) (dP (-981545710189751053) 60)), (.Icc (dP 604810726254864652 60) (dP 604810726254912594 60)))
-theorem tv429 : TrigWitnessValid 429 te429 :=
-  trigWitness_step 428 te428 te429 tv428 (by decide +kernel : trigWitnessStepCheck te428 te429 = true)
+theorem tv429 : TrigWitnessValid 429 te429 := trigWitness_step tv428
 def te430 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-974049843620175495) 60) (dP (-974049843620126964) 60)), (.Icc (dP 616810260881289689 60) (dP 616810260881338219 60)))
-theorem tv430 : TrigWitnessValid 430 te430 :=
-  trigWitness_step 429 te429 te430 tv429 (by decide +kernel : trigWitnessStepCheck te429 te430 = true)
+theorem tv430 : TrigWitnessValid 430 te430 := trigWitness_step tv429
 def te431 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-966407288726939708) 60) (dP (-966407288726890582) 60)), (.Icc (dP 628716906151232445 60) (dP 628716906151281570 60)))
-theorem tv431 : TrigWitnessValid 431 te431 :=
-  trigWitness_step 430 te430 te431 tv430 (by decide +kernel : trigWitnessStepCheck te430 te431 = true)
+theorem tv431 : TrigWitnessValid 431 te431 := trigWitness_step tv430
 end EHP.TrigTable
 end
 section
@@ -3370,68 +2939,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te432 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-958619196450747030) 60) (dP (-958619196450697301) 60)), (.Icc (dP 640528868967711349 60) (dP 640528868967761077 60)))
-theorem tv432 : TrigWitnessValid 432 te432 :=
-  trigWitness_step 431 te431 te432 tv431 (by decide +kernel : trigWitnessStepCheck te431 te432 = true)
+theorem tv432 : TrigWitnessValid 432 te432 := trigWitness_step tv431
 def te433 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-950686739649647400) 60) (dP (-950686739649597061) 60)), (.Icc (dP 652244370492574054 60) (dP 652244370492624392 60)))
-theorem tv433 : TrigWitnessValid 433 te433 :=
-  trigWitness_step 432 te432 te433 tv432 (by decide +kernel : trigWitnessStepCheck te432 te433 = true)
+theorem tv433 : TrigWitnessValid 433 te433 := trigWitness_step tv432
 def te434 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-942611112922457196) 60) (dP (-942611112922406240) 60)), (.Icc (dP 663861646414383917 60) (dP 663861646414434871 60)))
-theorem tv434 : TrigWitnessValid 434 te434 :=
-  trigWitness_step 433 te433 te434 tv433 (by decide +kernel : trigWitnessStepCheck te433 te434 = true)
+theorem tv434 : TrigWitnessValid 434 te434 := trigWitness_step tv433
 def te435 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-934393532428857042) 60) (dP (-934393532428805462) 60)), (.Icc (dP 675378947214118812 60) (dP 675378947214170391 60)))
-theorem tv435 : TrigWitnessValid 435 te435 :=
-  trigWitness_step 434 te434 te435 tv434 (by decide +kernel : trigWitnessStepCheck te434 te435 = true)
+theorem tv435 : TrigWitnessValid 435 te435 := trigWitness_step tv434
 def te436 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-926035235706242639) 60) (dP (-926035235706190426) 60)), (.Icc (dP 686794538428642260 60) (dP 686794538428694471 60)))
-theorem tv436 : TrigWitnessValid 436 te436 :=
-  trigWitness_step 435 te435 te436 tv435 (by decide +kernel : trigWitnessStepCheck te435 te436 = true)
+theorem tv436 : TrigWitnessValid 436 te436 := trigWitness_step tv435
 def te437 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-917537481483356180) 60) (dP (-917537481483303327) 60)), (.Icc (dP 698106700911907199 60) (dP 698106700911960050 60)))
-theorem tv437 : TrigWitnessValid 437 te437 :=
-  trigWitness_step 436 te436 te437 tv436 (by decide +kernel : trigWitnessStepCheck te436 te437 = true)
+theorem tv437 : TrigWitnessValid 437 te437 := trigWitness_step tv436
 def te438 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-908901549490726436) 60) (dP (-908901549490672935) 60)), (.Icc (dP 709313731093853052 60) (dP 709313731093906552 60)))
-theorem tv438 : TrigWitnessValid 438 te438 :=
-  trigWitness_step 437 te437 te438 tv437 (by decide +kernel : trigWitnessStepCheck te437 te438 = true)
+theorem tv438 : TrigWitnessValid 438 te438 := trigWitness_step tv437
 def te439 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-900128740267946043) 60) (dP (-900128740267891886) 60)), (.Icc (dP 720413941236957116 60) (dP 720413941237011272 60)))
-theorem tv439 : TrigWitnessValid 439 te439 :=
-  trigWitness_step 438 te438 te439 tv438 (by decide +kernel : trigWitnessStepCheck te438 te439 = true)
+theorem tv439 : TrigWitnessValid 439 te439 := trigWitness_step tv438
 def te440 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-891220374967815023) 60) (dP (-891220374967760202) 60)), (.Icc (dP 731405659690401620 60) (dP 731405659690456441 60)))
-theorem tv440 : TrigWitnessValid 440 te440 :=
-  trigWitness_step 439 te439 te440 tv439 (by decide +kernel : trigWitnessStepCheck te439 te440 = true)
+theorem tv440 : TrigWitnessValid 440 te440 := trigWitness_step tv439
 def te441 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-882177795157380033) 60) (dP (-882177795157324540) 60)), (.Icc (dP 742287231141818195 60) (dP 742287231141873688 60)))
-theorem tv441 : TrigWitnessValid 441 te441 :=
-  trigWitness_step 440 te440 te441 tv440 (by decide +kernel : trigWitnessStepCheck te440 te441 = true)
+theorem tv441 : TrigWitnessValid 441 te441 := trigWitness_step tv440
 def te442 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-873002362615899302) 60) (dP (-873002362615843128) 60)), (.Icc (dP 753057016866571821 60) (dP 753057016866627995 60)))
-theorem tv442 : TrigWitnessValid 442 te442 :=
-  trigWitness_step 441 te441 te442 tv441 (by decide +kernel : trigWitnessStepCheck te441 te442 = true)
+theorem tv442 : TrigWitnessValid 442 te442 := trigWitness_step tv441
 def te443 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-863695459129763684) 60) (dP (-863695459129706821) 60)), (.Icc (dP 763713394974546737 60) (dP 763713394974603599 60)))
-theorem tv443 : TrigWitnessValid 443 te443 :=
-  trigWitness_step 442 te442 te443 tv442 (by decide +kernel : trigWitnessStepCheck te442 te443 = true)
+theorem tv443 : TrigWitnessValid 443 te443 := trigWitness_step tv442
 def te444 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-854258486284404709) 60) (dP (-854258486284347150) 60)), (.Icc (dP 774254760654397120 60) (dP 774254760654454678 60)))
-theorem tv444 : TrigWitnessValid 444 te444 :=
-  trigWitness_step 443 te443 te444 tv443 (by decide +kernel : trigWitnessStepCheck te443 te444 = true)
+theorem tv444 : TrigWitnessValid 444 te444 := trigWitness_step tv443
 def te445 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-844692865253220975) 60) (dP (-844692865253162710) 60)), (.Icc (dP 784679526415225774 60) (dP 784679526415284038 60)))
-theorem tv445 : TrigWitnessValid 445 te445 :=
-  trigWitness_step 444 te444 te445 tv444 (by decide +kernel : trigWitnessStepCheck te444 te445 = true)
+theorem tv445 : TrigWitnessValid 445 te445 := trigWitness_step tv444
 def te446 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-835000036583554658) 60) (dP (-835000036583495679) 60)), (.Icc (dP 794986122325654422 60) (dP 794986122325713399 60)))
-theorem tv446 : TrigWitnessValid 446 te446 :=
-  trigWitness_step 445 te445 te446 tv445 (by decide +kernel : trigWitnessStepCheck te445 te446 = true)
+theorem tv446 : TrigWitnessValid 446 te446 := trigWitness_step tv445
 def te447 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-825181459979750384) 60) (dP (-825181459979690683) 60)), (.Icc (dP 805172996250249591 60) (dP 805172996250309291 60)))
-theorem tv447 : TrigWitnessValid 447 te447 :=
-  trigWitness_step 446 te446 te447 tv446 (by decide +kernel : trigWitnessStepCheck te446 te447 = true)
+theorem tv447 : TrigWitnessValid 447 te447 := trigWitness_step tv446
 end EHP.TrigTable
 end
 section
@@ -4697,68 +4250,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te448 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-815238614083329124) 60) (dP (-815238614083268691) 60)), (.Icc (dP 815238614083268505 60) (dP 815238614083328936 60)))
-theorem tv448 : TrigWitnessValid 448 te448 :=
-  trigWitness_step 447 te447 te448 tv447 (by decide +kernel : trigWitnessStepCheck te447 te448 = true)
+theorem tv448 : TrigWitnessValid 448 te448 := trigWitness_step tv447
 def te449 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-805172996250310217) 60) (dP (-805172996250249043) 60)), (.Icc (dP 825181459979689763 60) (dP 825181459979750935 60)))
-theorem tv449 : TrigWitnessValid 449 te449 :=
-  trigWitness_step 448 te448 te449 tv448 (by decide +kernel : trigWitnessStepCheck te448 te449 = true)
+theorem tv449 : TrigWitnessValid 449 te449 := trigWitness_step tv448
 def te450 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-794986122325715063) 60) (dP (-794986122325653140) 60)), (.Icc (dP 835000036583494026 60) (dP 835000036583555947 60)))
-theorem tv450 : TrigWitnessValid 450 te450 :=
-  trigWitness_step 449 te449 te450 tv449 (by decide +kernel : trigWitnessStepCheck te449 te450 = true)
+theorem tv450 : TrigWitnessValid 450 te450 := trigWitness_step tv449
 def te451 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-784679526415286439) 60) (dP (-784679526415223758) 60)), (.Icc (dP 844692865253160323 60) (dP 844692865253223003 60)))
-theorem tv451 : TrigWitnessValid 451 te451 :=
-  trigWitness_step 450 te450 te451 tv450 (by decide +kernel : trigWitnessStepCheck te450 te451 = true)
+theorem tv451 : TrigWitnessValid 451 te451 := trigWitness_step tv450
 def te452 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-774254760654457818) 60) (dP (-774254760654394369) 60)), (.Icc (dP 854258486284344028 60) (dP 854258486284407476 60)))
-theorem tv452 : TrigWitnessValid 452 te452 :=
-  trigWitness_step 451 te451 te452 tv451 (by decide +kernel : trigWitnessStepCheck te451 te452 = true)
+theorem tv452 : TrigWitnessValid 452 te452 := trigWitness_step tv451
 def te453 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-763713394974607477) 60) (dP (-763713394974543251) 60)), (.Icc (dP 863695459129702964 60) (dP 863695459129767190 60)))
-theorem tv453 : TrigWitnessValid 453 te453 :=
-  trigWitness_step 452 te452 te453 tv452 (by decide +kernel : trigWitnessStepCheck te452 te453 = true)
+theorem tv453 : TrigWitnessValid 453 te453 := trigWitness_step tv452
 def te454 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-753057016866632613) 60) (dP (-753057016866567600) 60)), (.Icc (dP 873002362615838535 60) (dP 873002362615903548 60)))
-theorem tv454 : TrigWitnessValid 454 te454 :=
-  trigWitness_step 453 te453 te454 tv453 (by decide +kernel : trigWitnessStepCheck te453 te454 = true)
+theorem tv454 : TrigWitnessValid 454 te454 := trigWitness_step tv453
 def te455 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-742287231141879047) 60) (dP (-742287231141813237) 60)), (.Icc (dP 882177795157319210 60) (dP 882177795157385020 60)))
-theorem tv455 : TrigWitnessValid 455 te455 :=
-  trigWitness_step 454 te454 te455 tv454 (by decide +kernel : trigWitnessStepCheck te454 te455 = true)
+theorem tv455 : TrigWitnessValid 455 te455 := trigWitness_step tv454
 def te456 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-731405659690462541) 60) (dP (-731405659690395925) 60)), (.Icc (dP 891220374967754135 60) (dP 891220374967820752 60)))
-theorem tv456 : TrigWitnessValid 456 te456 :=
-  trigWitness_step 455 te455 te456 tv455 (by decide +kernel : trigWitnessStepCheck te455 te456 = true)
+theorem tv456 : TrigWitnessValid 456 te456 := trigWitness_step tv455
 def te457 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-720413941237018114) 60) (dP (-720413941236950682) 60)), (.Icc (dP 900128740267885081 60) (dP 900128740267952514 60)))
-theorem tv457 : TrigWitnessValid 457 te457 :=
-  trigWitness_step 456 te456 te457 tv456 (by decide +kernel : trigWitnessStepCheck te456 te457 = true)
+theorem tv457 : TrigWitnessValid 457 te457 := trigWitness_step tv456
 def te458 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-709313731093914136) 60) (dP (-709313731093845879) 60)), (.Icc (dP 908901549490665391 60) (dP 908901549490733650 60)))
-theorem tv458 : TrigWitnessValid 458 te458 :=
-  trigWitness_step 457 te457 te458 tv457 (by decide +kernel : trigWitnessStepCheck te457 te458 = true)
+theorem tv458 : TrigWitnessValid 458 te458 := trigWitness_step tv457
 def te459 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-698106700911968378) 60) (dP (-698106700911899285) 60)), (.Icc (dP 917537481483295043 60) (dP 917537481483364137 60)))
-theorem tv459 : TrigWitnessValid 459 te459 :=
-  trigWitness_step 458 te458 te459 tv458 (by decide +kernel : trigWitnessStepCheck te458 te459 = true)
+theorem tv459 : TrigWitnessValid 459 te459 := trigWitness_step tv458
 def te460 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-686794538428703543) 60) (dP (-686794538428633605) 60)), (.Icc (dP 926035235706181401 60) (dP 926035235706251341 60)))
-theorem tv460 : TrigWitnessValid 460 te460 :=
-  trigWitness_step 459 te459 te460 tv459 (by decide +kernel : trigWitnessStepCheck te459 te460 = true)
+theorem tv460 : TrigWitnessValid 460 te460 := trigWitness_step tv459
 def te461 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-675378947214180208) 60) (dP (-675378947214109414) 60)), (.Icc (dP 934393532428795694 60) (dP 934393532428866490 60)))
-theorem tv461 : TrigWitnessValid 461 te461 :=
-  trigWitness_step 460 te460 te461 tv460 (by decide +kernel : trigWitnessStepCheck te460 te461 = true)
+theorem tv461 : TrigWitnessValid 461 te461 := trigWitness_step tv460
 def te462 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-663861646414445436) 60) (dP (-663861646414373775) 60)), (.Icc (dP 942611112922395729 60) (dP 942611112922467391 60)))
-theorem tv462 : TrigWitnessValid 462 te462 :=
-  trigWitness_step 461 te461 te462 tv461 (by decide +kernel : trigWitnessStepCheck te461 te462 = true)
+theorem tv462 : TrigWitnessValid 462 te462 := trigWitness_step tv461
 def te463 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-652244370492635705) 60) (dP (-652244370492563167) 60)), (.Icc (dP 950686739649585805 60) (dP 950686739649658344 60)))
-theorem tv463 : TrigWitnessValid 463 te463 :=
-  trigWitness_step 462 te462 te463 tv462 (by decide +kernel : trigWitnessStepCheck te462 te463 = true)
+theorem tv463 : TrigWitnessValid 463 te463 := trigWitness_step tv462
 end EHP.TrigTable
 end
 section
@@ -4766,68 +4303,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te464 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-640528868967773141) 60) (dP (-640528868967699714) 60)), (.Icc (dP 958619196450685297 60) (dP 958619196450758725 60)))
-theorem tv464 : TrigWitnessValid 464 te464 :=
-  trigWitness_step 463 te463 te464 tv463 (by decide +kernel : trigWitnessStepCheck te463 te464 = true)
+theorem tv464 : TrigWitnessValid 464 te464 := trigWitness_step tv463
 def te465 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-628716906151294386) 60) (dP (-628716906151220061) 60)), (.Icc (dP 966407288726877829 60) (dP 966407288726952157 60)))
-theorem tv465 : TrigWitnessValid 465 te465 :=
-  trigWitness_step 464 te464 te465 tv464 (by decide +kernel : trigWitnessStepCheck te464 te465 = true)
+theorem tv465 : TrigWitnessValid 465 te465 := trigWitness_step tv464
 def te466 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-616810260881351789) 60) (dP (-616810260881276554) 60)), (.Icc (dP 974049843620113461 60) (dP 974049843620188699 60)))
-theorem tv466 : TrigWitnessValid 466 te466 :=
-  trigWitness_step 465 te465 te466 tv465 (by decide +kernel : trigWitnessStepCheck te465 te466 = true)
+theorem tv466 : TrigWitnessValid 466 te466 := trigWitness_step tv465
 def te467 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-604810726254926920) 60) (dP (-604810726254850764) 60)), (.Icc (dP 981545710189736798 60) (dP 981545710189812957 60)))
-theorem tv467 : TrigWitnessValid 467 te467 :=
-  trigWitness_step 466 te466 te467 tv466 (by decide +kernel : trigWitnessStepCheck te466 te467 = true)
+theorem tv467 : TrigWitnessValid 467 te467 := trigWitness_step tv466
 def te468 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-592720109357796761) 60) (dP (-592720109357719673) 60)), (.Icc (dP 988893759585814418 60) (dP 988893759585891509 60)))
-theorem tv468 : TrigWitnessValid 468 te468 :=
-  trigWitness_step 467 te467 te468 tv467 (by decide +kernel : trigWitnessStepCheck te467 te468 = true)
+theorem tv468 : TrigWitnessValid 468 te468 := trigWitness_step tv467
 def te469 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-580540230992393236) 60) (dP (-580540230992315205) 60)), (.Icc (dP 996092885219135522 60) (dP 996092885219213557 60)))
-theorem tv469 : TrigWitnessValid 469 te469 :=
-  trigWitness_step 468 te468 te469 tv468 (by decide +kernel : trigWitnessStepCheck te468 te469 = true)
+theorem tv469 : TrigWitnessValid 469 te469 := trigWitness_step tv468
 def te470 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-568272925403597062) 60) (dP (-568272925403518075) 60)), (.Icc (dP 1003142002927860197 60) (dP 1003142002927939187 60)))
-theorem tv470 : TrigWitnessValid 470 te470 :=
-  trigWitness_step 469 te469 te470 tv469 (by decide +kernel : trigWitnessStepCheck te469 te470 = true)
+theorem tv470 : TrigWitnessValid 470 te470 := trigWitness_step tv469
 def te471 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-555920040002507215) 60) (dP (-555920040002427261) 60)), (.Icc (dP 1010040051140790201 60) (dP 1010040051140870158 60)))
-theorem tv471 : TrigWitnessValid 471 te471 :=
-  trigWitness_step 470 te470 te471 tv470 (by decide +kernel : trigWitnessStepCheck te470 te471 = true)
+theorem tv471 : TrigWitnessValid 471 te471 := trigWitness_step tv470
 def te472 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-543483435088227616) 60) (dP (-543483435088146683) 60)), (.Icc (dP 1016785991037237683 60) (dP 1016785991037318618 60)))
-theorem tv472 : TrigWitnessValid 472 te472 :=
-  trigWitness_step 471 te471 te472 tv471 (by decide +kernel : trigWitnessStepCheck te471 te472 = true)
+theorem tv472 : TrigWitnessValid 472 te472 := trigWitness_step tv471
 def te473 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-530964983567712927) 60) (dP (-530964983567631003) 60)), (.Icc (dP 1023378806703467754 60) (dP 1023378806703549679 60)))
-theorem tv473 : TrigWitnessValid 473 te473 :=
-  trigWitness_step 472 te472 te473 tv472 (by decide +kernel : trigWitnessStepCheck te472 te473 = true)
+theorem tv473 : TrigWitnessValid 473 te473 := trigWitness_step tv472
 def te474 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-518366570673715655) 60) (dP (-518366570673632728) 60)), (.Icc (dP 1029817505285691361 60) (dP 1029817505285774289 60)))
-theorem tv474 : TrigWitnessValid 474 te474 :=
-  trigWitness_step 473 te473 te474 tv473 (by decide +kernel : trigWitnessStepCheck te473 te474 = true)
+theorem tv474 : TrigWitnessValid 474 te474 := trigWitness_step tv473
 def te475 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-505690093680877030) 60) (dP (-505690093680793089) 60)), (.Icc (dP 1036101117139585417 60) (dP 1036101117139669360 60)))
-theorem tv475 : TrigWitnessValid 475 te475 :=
-  trigWitness_step 474 te474 te475 tv474 (by decide +kernel : trigWitnessStepCheck te474 te475 = true)
+theorem tv475 : TrigWitnessValid 475 te475 := trigWitness_step tv474
 def te476 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-492937461620004429) 60) (dP (-492937461619919461) 60)), (.Icc (dP 1042228695976317666 60) (dP 1042228695976402636 60)))
-theorem tv476 : TrigWitnessValid 476 te476 :=
-  trigWitness_step 475 te475 te476 tv475 (by decide +kernel : trigWitnessStepCheck te475 te476 = true)
+theorem tv476 : TrigWitnessValid 476 te476 := trigWitness_step tv475
 def te477 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-480110594990578351) 60) (dP (-480110594990492343) 60)), (.Icc (dP 1048199319005054302 60) (dP 1048199319005140312 60)))
-theorem tv477 : TrigWitnessValid 477 te477 :=
-  trigWitness_step 476 te476 te477 tv476 (by decide +kernel : trigWitnessStepCheck te476 te477 = true)
+theorem tv477 : TrigWitnessValid 477 te477 := trigWitness_step tv476
 def te478 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-467211425471532264) 60) (dP (-467211425471445204) 60)), (.Icc (dP 1054012087071928875 60) (dP 1054012087072015937 60)))
-theorem tv478 : TrigWitnessValid 478 te478 :=
-  trigWitness_step 477 te477 te478 tv477 (by decide +kernel : trigWitnessStepCheck te477 te478 = true)
+theorem tv478 : TrigWitnessValid 478 te478 := trigWitness_step tv477
 def te479 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-454241895630348863) 60) (dP (-454241895630260737) 60)), (.Icc (dP 1059666124795451555 60) (dP 1059666124795539682 60)))
-theorem tv479 : TrigWitnessValid 479 te479 :=
-  trigWitness_step 478 te478 te479 tv478 (by decide +kernel : trigWitnessStepCheck te478 te479 = true)
+theorem tv479 : TrigWitnessValid 479 te479 := trigWitness_step tv478
 end EHP.TrigTable
 end
 section
@@ -4835,68 +4356,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te480 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-441203958630516549) 60) (dP (-441203958630427345) 60)), (.Icc (dP 1065160580698338364 60) (dP 1065160580698427568 60)))
-theorem tv480 : TrigWitnessValid 480 te480 :=
-  trigWitness_step 479 te479 te480 tv479 (by decide +kernel : trigWitnessStepCheck te479 te480 = true)
+theorem tv480 : TrigWitnessValid 480 te480 := trigWitness_step tv479
 def te481 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-428099577937390197) 60) (dP (-428099577937299901) 60)), (.Icc (dP 1070494627335740524 60) (dP 1070494627335830819 60)))
-theorem tv481 : TrigWitnessValid 481 te481 :=
-  trigWitness_step 480 te480 te481 tv480 (by decide +kernel : trigWitnessStepCheck te480 te481 = true)
+theorem tv481 : TrigWitnessValid 481 te481 := trigWitness_step tv480
 def te482 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-414930727022500491) 60) (dP (-414930727022409090) 60)), (.Icc (dP 1075667461419854608 60) (dP 1075667461419946008 60)))
-theorem tv482 : TrigWitnessValid 482 te482 :=
-  trigWitness_step 481 te481 te482 tv481 (by decide +kernel : trigWitnessStepCheck te481 te482 = true)
+theorem tv482 : TrigWitnessValid 482 te482 := trigWitness_step tv481
 def te483 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-401699389066356373) 60) (dP (-401699389066263853) 60)), (.Icc (dP 1080678303940894727 60) (dP 1080678303940987245 60)))
-theorem tv483 : TrigWitnessValid 483 te483 :=
-  trigWitness_step 482 te482 te483 tv482 (by decide +kernel : trigWitnessStepCheck te482 te483 = true)
+theorem tv483 : TrigWitnessValid 483 te483 := trigWitness_step tv482
 def te484 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-388407556659785352) 60) (dP (-388407556659691700) 60)), (.Icc (dP 1085526400284408540 60) (dP 1085526400284502190 60)))
-theorem tv484 : TrigWitnessValid 484 te484 :=
-  trigWitness_step 483 te483 te484 tv483 (by decide +kernel : trigWitnessStepCheck te483 te484 = true)
+theorem tv484 : TrigWitnessValid 484 te484 := trigWitness_step tv483
 def te485 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-375057231503856656) 60) (dP (-375057231503761859) 60)), (.Icc (dP 1090211020344919413 60) (dP 1090211020345014209 60)))
-theorem tv485 : TrigWitnessValid 485 te485 :=
-  trigWitness_step 484 te484 te485 tv484 (by decide +kernel : trigWitnessStepCheck te484 te485 = true)
+theorem tv485 : TrigWitnessValid 485 te485 := trigWitness_step tv484
 def te486 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-361650424108432413) 60) (dP (-361650424108336457) 60)), (.Icc (dP 1094731458635877620 60) (dP 1094731458635973576 60)))
-theorem tv486 : TrigWitnessValid 486 te486 :=
-  trigWitness_step 485 te485 te486 tv485 (by decide +kernel : trigWitnessStepCheck te485 te486 = true)
+theorem tv486 : TrigWitnessValid 486 te486 := trigWitness_step tv485
 def te487 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-348189153489392261) 60) (dP (-348189153489295132) 60)), (.Icc (dP 1099087034395904022 60) (dP 1099087034396001151 60)))
-theorem tv487 : TrigWitnessValid 487 te487 :=
-  trigWitness_step 486 te486 te487 tv486 (by decide +kernel : trigWitnessStepCheck te486 te487 = true)
+theorem tv487 : TrigWitnessValid 487 te487 := trigWitness_step tv486
 def te488 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-334675446864576983) 60) (dP (-334675446864478666) 60)), (.Icc (dP 1103277091691310225 60) (dP 1103277091691408541 60)))
-theorem tv488 : TrigWitnessValid 488 te488 :=
-  trigWitness_step 487 te487 te488 tv487 (by decide +kernel : trigWitnessStepCheck te487 te488 = true)
+theorem tv488 : TrigWitnessValid 488 te488 := trigWitness_step tv487
 def te489 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-321111339348496956) 60) (dP (-321111339348397437) 60)), (.Icc (dP 1107300999514879782 60) (dP 1107300999514979301 60)))
-theorem tv489 : TrigWitnessValid 489 te489 :=
-  trigWitness_step 488 te488 te489 tv488 (by decide +kernel : trigWitnessStepCheck te488 te489 = true)
+theorem tv489 : TrigWitnessValid 489 te489 := trigWitness_step tv488
 def te490 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-307498873645851395) 60) (dP (-307498873645750659) 60)), (.Icc (dP 1111158151880895561 60) (dP 1111158151880996296 60)))
-theorem tv490 : TrigWitnessValid 490 te490 :=
-  trigWitness_step 489 te489 te490 tv489 (by decide +kernel : trigWitnessStepCheck te489 te490 = true)
+theorem tv490 : TrigWitnessValid 490 te490 := trigWitness_step tv489
 def te491 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-293840099743904533) 60) (dP (-293840099743802565) 60)), (.Icc (dP 1114847967916398959 60) (dP 1114847967916500927 60)))
-theorem tv491 : TrigWitnessValid 491 te491 :=
-  trigWitness_step 490 te490 te491 tv490 (by decide +kernel : trigWitnessStepCheck te490 te491 = true)
+theorem tv491 : TrigWitnessValid 491 te491 := trigWitness_step tv490
 def te492 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-280137074603765085) 60) (dP (-280137074603661869) 60)), (.Icc (dP 1118369891948667241 60) (dP 1118369891948770456 60)))
-theorem tv492 : TrigWitnessValid 492 te492 :=
-  trigWitness_step 491 te491 te492 tv491 (by decide +kernel : trigWitnessStepCheck te491 te492 = true)
+theorem tv492 : TrigWitnessValid 492 te492 := trigWitness_step tv491
 def te493 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-266391861850615468) 60) (dP (-266391861850510990) 60)), (.Icc (dP 1121723393588895802 60) (dP 1121723393589000279 60)))
-theorem tv493 : TrigWitnessValid 493 te493 :=
-  trigWitness_step 492 te492 te493 tv492 (by decide +kernel : trigWitnessStepCheck te492 te493 = true)
+theorem tv493 : TrigWitnessValid 493 te493 := trigWitness_step tv492
 def te494 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-252606531462937441) 60) (dP (-252606531462831685) 60)), (.Icc (dP 1124907967812072771 60) (dP 1124907967812178526 60)))
-theorem tv494 : TrigWitnessValid 494 te494 :=
-  trigWitness_step 493 te493 te494 tv493 (by decide +kernel : trigWitnessStepCheck te493 te494 = true)
+theorem tv494 : TrigWitnessValid 494 te494 := trigWitness_step tv493
 def te495 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-238783159460780958) 60) (dP (-238783159460673908) 60)), (.Icc (dP 1127923135033033922 60) (dP 1127923135033140970 60)))
-theorem tv495 : TrigWitnessValid 495 te495 :=
-  trigWitness_step 494 te494 te495 tv494 (by decide +kernel : trigWitnessStepCheck te494 te495 = true)
+theorem tv495 : TrigWitnessValid 495 te495 := trigWitness_step tv494
 end EHP.TrigTable
 end
 section
@@ -4904,68 +4409,52 @@ open Inclusion
 namespace EHP.TrigTable
 def te496 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-224923827593123185) 60) (dP (-224923827593014827) 60)), (.Icc (dP 1130768441178686435 60) (dP 1130768441178794792 60)))
-theorem tv496 : TrigWitnessValid 496 te496 :=
-  trigWitness_step 495 te495 te496 tv495 (by decide +kernel : trigWitnessStepCheck te495 te496 = true)
+theorem tv496 : TrigWitnessValid 496 te496 := trigWitness_step tv495
 def te497 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-211030623024364763) 60) (dP (-211030623024255081) 60)), (.Icc (dP 1133443457756390633 60) (dP 1133443457756500315 60)))
-theorem tv497 : TrigWitnessValid 497 te497 :=
-  trigWitness_step 496 te496 te497 tv496 (by decide +kernel : trigWitnessStepCheck te496 te497 = true)
+theorem tv497 : TrigWitnessValid 497 te497 := trigWitness_step tv496
 def te498 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-197105638020010525) 60) (dP (-197105638019899502) 60)), (.Icc (dP 1135947781918489398 60) (dP 1135947781918600421 60)))
-theorem tv498 : TrigWitnessValid 498 te498 :=
-  trigWitness_step 497 te497 te498 tv497 (by decide +kernel : trigWitnessStepCheck te497 te498 = true)
+theorem tv498 : TrigWitnessValid 498 te498 := trigWitness_step tv497
 def te499 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-183150969631582006) 60) (dP (-183150969631469626) 60)), (.Icc (dP 1138281036522975545 60) (dP 1138281036523087926 60)))
-theorem tv499 : TrigWitnessValid 499 te499 :=
-  trigWitness_step 498 te498 te499 tv498 (by decide +kernel : trigWitnessStepCheck te498 te499 = true)
+theorem tv499 : TrigWitnessValid 499 te499 := trigWitness_step tv498
 def te500 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-169168719380809199) 60) (dP (-169168719380695446) 60)), (.Icc (dP 1140442870190288024 60) (dP 1140442870190401780 60)))
-theorem tv500 : TrigWitnessValid 500 te500 :=
-  trigWitness_step 499 te499 te500 tv499 (by decide +kernel : trigWitnessStepCheck te499 te500 = true)
+theorem tv500 : TrigWitnessValid 500 te500 := trigWitness_step tv499
 def te501 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-155160992943149113) 60) (dP (-155160992943033970) 60)), (.Icc (dP 1142432957356228387 60) (dP 1142432957356343533 60)))
-theorem tv501 : TrigWitnessValid 501 te501 :=
-  trigWitness_step 500 te500 te501 tv500 (by decide +kernel : trigWitnessStepCheck te500 te501 = true)
+theorem tv501 : TrigWitnessValid 501 te501 := trigWitness_step tv500
 def te502 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-141129899830678793) 60) (dP (-141129899830562242) 60)), (.Icc (dP 1144250998320989559 60) (dP 1144250998321106112 60)))
-theorem tv502 : TrigWitnessValid 502 te502 :=
-  trigWitness_step 501 te501 te502 tv501 (by decide +kernel : trigWitnessStepCheck te501 te502 = true)
+theorem tv502 : TrigWitnessValid 502 te502 := trigWitness_step tv501
 def te503 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-127077553074410559) 60) (dP (-127077553074292584) 60)), (.Icc (dP 1145896719294289526 60) (dP 1145896719294407503 60)))
-theorem tv503 : TrigWitnessValid 503 te503 :=
-  trigWitness_step 502 te502 te503 tv502 (by decide +kernel : trigWitnessStepCheck te502 te503 = true)
+theorem tv503 : TrigWitnessValid 503 te503 := trigWitness_step tv502
 def te504 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-113006068906077312) 60) (dP (-113006068905957896) 60)), (.Icc (dP 1147369872436603148 60) (dP 1147369872436722567 60)))
-theorem tv504 : TrigWitnessValid 504 te504 :=
-  trigWitness_step 503 te503 te504 tv503 (by decide +kernel : trigWitnessStepCheck te503 te504 = true)
+theorem tv504 : TrigWitnessValid 504 te504 := trigWitness_step tv503
 def te505 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-98917566439435818) 60) (dP (-98917566439314943) 60)), (.Icc (dP 1148670235896485874 60) (dP 1148670235896606752 60)))
-theorem tv505 : TrigWitnessValid 505 te505 :=
-  trigWitness_step 504 te504 te505 tv504 (by decide +kernel : trigWitnessStepCheck te504 te505 = true)
+theorem tv505 : TrigWitnessValid 505 te505 := trigWitness_step tv504
 def te506 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-84814167351135967) 60) (dP (-84814167351013615) 60)), (.Icc (dP 1149797613843983758 60) (dP 1149797613844106114 60)))
-theorem tv506 : TrigWitnessValid 506 te506 :=
-  trigWitness_step 505 te505 te506 tv505 (by decide +kernel : trigWitnessStepCheck te505 te506 = true)
+theorem tv506 : TrigWitnessValid 506 te506 := trigWitness_step tv505
 def te507 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-70697995561204079) 60) (dP (-70697995561080232) 60)), (.Icc (dP 1150751836500124729 60) (dP 1150751836500248581 60)))
-theorem tv507 : TrigWitnessValid 507 te507 :=
-  trigWitness_step 506 te506 te507 tv506 (by decide +kernel : trigWitnessStepCheck te506 te507 = true)
+theorem tv507 : TrigWitnessValid 507 te507 := trigWitness_step tv506
 def te508 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-56571176913188357) 60) (dP (-56571176913062997) 60)), (.Icc (dP 1151532760162486679 60) (dP 1151532760162612045 60)))
-theorem tv508 : TrigWitnessValid 508 te508 :=
-  trigWitness_step 507 te507 te508 tv507 (by decide +kernel : trigWitnessStepCheck te507 te508 = true)
+theorem tv508 : TrigWitnessValid 508 te508 := trigWitness_step tv507
 def te509 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-42435838854014671) 60) (dP (-42435838853887778) 60)), (.Icc (dP 1152140267226838519 60) (dP 1152140267226965418 60)))
-theorem tv509 : TrigWitnessValid 509 te509 :=
-  trigWitness_step 508 te508 te509 tv508 (by decide +kernel : trigWitnessStepCheck te508 te509 = true)
+theorem tv509 : TrigWitnessValid 509 te509 := trigWitness_step tv508
 def te510 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-28294110113600872) 60) (dP (-28294110113472428) 60)), (.Icc (dP 1152574266204850945 60) (dP 1152574266204979394 60)))
-theorem tv510 : TrigWitnessValid 510 te510 :=
-  trigWitness_step 509 te509 te510 tv509 (by decide +kernel : trigWitnessStepCheck te509 te510 = true)
+theorem tv510 : TrigWitnessValid 510 te510 := trigWitness_step tv509
 def te511 : DInterval Dyadic × DInterval Dyadic :=
   ((.Icc (dP (-14148120384277900) 60) (dP (-14148120384147886) 60)), (.Icc (dP 1152834691737874240 60) (dP 1152834691738004259 60)))
-theorem tv511 : TrigWitnessValid 511 te511 :=
-  trigWitness_step 510 te510 te511 tv510 (by decide +kernel : trigWitnessStepCheck te510 te511 = true)
+theorem tv511 : TrigWitnessValid 511 te511 := trigWitness_step tv510
 end EHP.TrigTable
 end
 section
@@ -6049,6 +5538,9 @@ def input : QuarticInput where
   F := (20496667 / 16777216)
   G := (9116563 / 16777216)
   gamma := (424433 / 524288)
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+theorem input_checked : quarticInputCheck parameterBox 60 input = true := by decide +kernel
 end EHP.QuarticCertificates.S2P106
 end
 section
@@ -6516,19 +6008,25 @@ set_option maxHeartbeats 4000000 in
 def rectangles : Finset GridRectangle := rectangleList.toFinset
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
+theorem list_valid : ∀ r ∈ rectangleList, r.valid := by decide +kernel
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+theorem list_separated : rectangleList.Pairwise GridRectangle.separated := by decide +kernel
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
 theorem list_nodup : rectangleList.Nodup := by decide +kernel
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
-theorem rectangles_valid : ∀ r ∈ rectangles, r.valid := rectangleList_valid rectangleList (by decide +kernel : ∀ r ∈ rectangleList, r.valid)
+set_option maxHeartbeats 4000000 in
+theorem rectangles_valid : ∀ r ∈ rectangles, r.valid := rectangleList_valid rectangleList list_valid
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 4000000 in
 theorem rectangles_separated : ∀ r ∈ rectangles, ∀ s ∈ rectangles, r ≠ s → r.separated s :=
-  rectangleList_separated rectangleList (by decide +kernel : rectangleList.Pairwise GridRectangle.separated)
+  rectangleList_separated rectangleList list_separated
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 4000000 in
 theorem list_checked : ∀ r ∈ rectangleList, quarticRectangleCheck TrigTable.entry input r = true := by
-  unfold rectangleList
-  exact List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), List.forall_mem_cons.mpr ⟨(by decide +kernel), (by simp)⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+  simp only [rectangleList, List.forall_mem_cons, List.forall_mem_nil, and_true]
+  and_intros <;> decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 theorem rectangles_checked : ∀ r ∈ rectangles, quarticRectangleCheck TrigTable.entry input r = true :=
@@ -6540,11 +6038,11 @@ theorem total_area : (29 / 20 : ℚ) < input.gamma * (3 * (333 / 106) / 32768) *
   rw [rectangles, rectangleList_sum rectangleList list_nodup]
   decide +kernel
 set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 4000000 in
 theorem deficit_bound (Δ : ℂ → ℂ → ℝ) (hA0 : HA Δ) (hB0 : HB Δ) (ζ w₀ : ℂ) (hζ : parameterBox.Contains ζ) (hζ0 : ζ ≠ 0) :
     (29 / 20 : ℝ) < Real.sqrt (Real.sqrt (3 / (8 * ‖ζ‖))) *
       Δ ζ w₀ :=
-  quarticAdaptive_sound Δ hA0 hB0 TrigTable.entry TrigTable.valid parameterBox 60 input (by decide +kernel : quarticInputCheck parameterBox 60 input = true)
+  quarticAdaptive_sound Δ hA0 hB0 TrigTable.entry TrigTable.valid parameterBox 60 input input_checked
     rectangles rectangles_valid rectangles_separated rectangles_checked total_area ζ w₀ hζ hζ0
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
