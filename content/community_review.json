@@ -7023,6 +7023,20 @@
     "jswiergo"
    ],
    "issue": 186108
+  },
+  "mo-353155": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/353155",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186112"
+   ],
+   "reason": "Community review (issue 186112): The formalization strips away the sheaf model `V^X`, the Heyting-algebra variety `B(T)`, and the codified-sentence inputs from MathOverflow 353155, replacing them with the textbook diagonalization statement that not every subset of `ℕ` is computable. By injecting arbitrary unencoded subsets `p` of discrete `ℕ` as truth values, the statement turns a sheaf-logic question into a 17-line halting-set diagonalization. Source: https://mathoverflow.net/questions/353155",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186112
   }
  },
  "known": {
