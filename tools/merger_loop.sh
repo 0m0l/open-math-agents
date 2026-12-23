@@ -1064,8 +1064,9 @@ main_prefetch_fetch() {  # $1 an empty directory, $2 the live main when GitHub's
   # A refusal by GitHub comes back within a second: asked up to five times before the back-off (30 s, then 60, 120, 240 s),
   # during which base grows old and every review reads main itself (22 Dec 13:05-13:12Z).
   end=$(( SECONDS + limit ))
+  # The included checkout config sets core.bare=false. With init.defaultBranch=main, Git would refuse to fetch into HEAD.
   for (( t = 1; ; t++ )); do
-    ! timeout -k 10 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git --git-dir="$dir" -c include.path="$config" -c gc.auto=0 \
+    ! timeout -k 10 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git --git-dir="$dir" -c include.path="$config" -c core.bare=true -c gc.auto=0 \
       -c core.alternateRefsCommand=true fetch -q --no-tags --no-write-fetch-head --depth 1 "$url" +refs/heads/main:refs/heads/main 2> "$dir/why" || return 0
     (( t > 1 )) || ! main_from_rest "$dir" "$head" "${2:-}" || return 0
     (( t < 5 && end - SECONDS > t * ${MERGER_MAIN_PREFETCH_PAUSE:-4} + 30 )) || return 1
