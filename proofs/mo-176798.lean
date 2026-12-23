@@ -1,262 +1,172 @@
 import OMAStatements.S_mo_176798
 import Mathlib
+
+-- Problem: mo-176798
+-- Upstream: https://mathoverflow.net/questions/176798
 -- Credit: @pankajarm
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.X176w2A
 
-def succE : ℕ ↪ ℕ := ⟨Nat.succ, Nat.succ_injective⟩
 
-noncomputable def tl (s : Finset ℕ) : Finset ℕ := s.preimage Nat.succ (Nat.succ_injective.injOn)
 
-lemma mem_tl (s : Finset ℕ) (i : ℕ) : i ∈ tl s ↔ i + 1 ∈ s := by
-  simp [tl]
+namespace OMA.Aux_mo_176798
 
-lemma decomp (s : Finset ℕ) :
-    s = if 0 ∈ s then insert 0 ((tl s).map succE) else (tl s).map succE := by
-  ext i
-  split_ifs with h
-  · rcases i with _ | i
-    · simp [h]
-    · simp [succE, mem_tl]
-  · rcases i with _ | i
-    · simp [h, succE]
-    · simp [succE, mem_tl]
+private def shift (s : Finset ℕ) : Finset ℕ :=
+  s.map ⟨Nat.succ, Nat.succ_injective⟩
 
-lemma sum_map_succ {R : Type*} [Ring R] (x : R) (t : Finset ℕ) :
-    ∑ i ∈ t.map succE, x ^ i = x * ∑ i ∈ t, x ^ i := by
-  rw [Finset.sum_map, Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun i _ => ?_)
-  simp [succE, pow_succ']
+private lemma mem_shift {s : Finset ℕ} {i : ℕ} :
+    i ∈ shift s ↔ ∃ j ∈ s, j + 1 = i := by
+  simp [shift, Finset.mem_map, Nat.succ_eq_add_one]
 
-lemma zero_nmem (t : Finset ℕ) : (0 : ℕ) ∉ t.map succE := by
-  simp [succE]
+private lemma zero_not_mem_shift (s : Finset ℕ) : 0 ∉ shift s := by
+  intro h
+  obtain ⟨j, _, hj⟩ := mem_shift.mp h
+  omega
 
-lemma F_decomp {R : Type*} [Ring R] (x : R) (s : Finset ℕ) :
-    ∑ i ∈ s, x ^ i = (if 0 ∈ s then 1 else 0) + x * ∑ i ∈ tl s, x ^ i := by
-  conv_lhs => rw [decomp s]
-  split_ifs with h
-  · rw [Finset.sum_insert (zero_nmem _), sum_map_succ, pow_zero]
-  · rw [sum_map_succ, zero_add]
+private def value {R : Type*} [Ring R] (x : R) (s : Finset ℕ) : R :=
+  ∑ i ∈ s, x ^ i
 
-lemma tl_sub (s : Finset ℕ) (N : ℕ) (h : s ⊆ Finset.range (N + 1)) :
-    tl s ⊆ Finset.range N := by
-  intro i hi
-  rw [mem_tl] at hi
-  have := h hi
-  simp at this ⊢; omega
+private lemma value_shift {R : Type*} [Ring R] (x : R) (s : Finset ℕ) :
+    value x (shift s) = value x s * x := by
+  simp [value, shift, Finset.sum_map, pow_succ, Finset.sum_mul]
 
-lemma ext_tl (s t : Finset ℕ) (h0 : (0 ∈ s ↔ 0 ∈ t)) (h1 : tl s = tl t) : s = t := by
-  rw [decomp s, decomp t, h1]
-  by_cases hs : 0 ∈ s
-  · have ht : 0 ∈ t := h0.mp hs
-    simp [hs, ht]
-  · have ht : 0 ∉ t := fun ht => hs (h0.mpr ht)
-    simp [hs, ht]
+private lemma value_insert_zero {R : Type*} [Ring R] (x : R) (s : Finset ℕ) :
+    value x (insert 0 (shift s)) = 1 + value x s * x := by
+  rw [value, Finset.sum_insert (zero_not_mem_shift s), pow_zero]
+  change 1 + value x (shift s) = _
+  rw [value_shift]
 
-lemma inj_aux : ∀ N : ℕ, ∀ s t : Finset ℕ, s ⊆ Finset.range N → t ⊆ Finset.range N →
-    ∑ i ∈ s, (-2 : ℤ) ^ i = ∑ i ∈ t, (-2 : ℤ) ^ i → s = t := by
-  intro N
-  induction N with
-  | zero =>
-    intro s t hs ht _
-    have h1 : s = ∅ := by
-      ext i; constructor
-      · intro hi; have := hs hi; simp at this
-      · simp
-    have h2 : t = ∅ := by
-      ext i; constructor
-      · intro hi; have := ht hi; simp at this
-      · simp
-    rw [h1, h2]
-  | succ N ih =>
-    intro s t hs ht hst
-    rw [F_decomp, F_decomp (s := t)] at hst
-    have h0 : (0 ∈ s ↔ 0 ∈ t) := by
-      by_cases a : 0 ∈ s <;> by_cases b : 0 ∈ t <;> simp only [a, b, if_true, if_false] at hst ⊢
-      · omega
-      · omega
-    apply ext_tl s t h0
-    apply ih _ _ (tl_sub s N hs) (tl_sub t N ht)
-    have h0' : (if 0 ∈ s then (1 : ℤ) else 0) = if 0 ∈ t then 1 else 0 := by
-      by_cases a : 0 ∈ s
-      · simp [a, h0.mp a]
-      · have b : 0 ∉ t := fun b => a (h0.mpr b)
-        simp [a, b]
-    rw [h0'] at hst
-    have := add_left_cancel hst
-    linarith
+private lemma split_digits (s : Finset ℕ) :
+    ∃ t : Finset ℕ, shift t = s.erase 0 ∧ ∀ j ∈ t, j + 1 ∈ s := by
+  refine ⟨(s.erase 0).image Nat.pred, ?_, ?_⟩
+  · ext i
+    rw [mem_shift]
+    constructor
+    · rintro ⟨j, hj, rfl⟩
+      obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hj
+      have hk0 := (Finset.mem_erase.mp hk).1
+      change k.pred.succ ∈ s.erase 0
+      rwa [Nat.succ_pred_eq_of_ne_zero hk0]
+    · intro hi
+      have hi0 := (Finset.mem_erase.mp hi).1
+      exact ⟨i.pred, Finset.mem_image_of_mem _ hi, Nat.succ_pred_eq_of_ne_zero hi0⟩
+  · intro j hj
+    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hj
+    change k.pred.succ ∈ s
+    rw [Nat.succ_pred_eq_of_ne_zero (Finset.mem_erase.mp hk).1]
+    exact (Finset.mem_erase.mp hk).2
 
-lemma sub_range (s : Finset ℕ) : ∃ N, s ⊆ Finset.range N := by
-  refine ⟨s.sup id + 1, fun i hi => ?_⟩
-  have : i ≤ s.sup id := Finset.le_sup (f := id) hi
-  simp; omega
-
-lemma inj_neg2 : Function.Injective (fun s : Finset ℕ => ∑ i ∈ s, (-2 : ℤ) ^ i) := by
+private lemma negabinary_injective : Function.Injective (value (-2 : ℤ)) := by
+  have bounded (n : ℕ) (s t : Finset ℕ)
+      (hs : ∀ i ∈ s, i < n) (ht : ∀ i ∈ t, i < n)
+      (h : value (-2 : ℤ) s = value (-2 : ℤ) t) : s = t := by
+    induction n generalizing s t with
+    | zero =>
+      have hs' : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr (by simpa using hs)
+      have ht' : t = ∅ := Finset.eq_empty_iff_forall_notMem.mpr (by simpa using ht)
+      exact hs'.trans ht'.symm
+    | succ n ih =>
+      obtain ⟨s', hss, hs'⟩ := split_digits s
+      obtain ⟨t', htt, ht'⟩ := split_digits t
+      have hbs : ∀ i ∈ s', i < n := fun i hi => by
+        have := hs (i + 1) (hs' i hi)
+        omega
+      have hbt : ∀ i ∈ t', i < n := fun i hi => by
+        have := ht (i + 1) (ht' i hi)
+        omega
+      by_cases h0s : 0 ∈ s
+      · have es : s = insert 0 (shift s') := by rw [hss, Finset.insert_erase h0s]
+        rw [es, value_insert_zero] at h
+        by_cases h0t : 0 ∈ t
+        · have et : t = insert 0 (shift t') := by rw [htt, Finset.insert_erase h0t]
+          rw [et, value_insert_zero] at h
+          rw [es, et, ih s' t' hbs hbt (by omega)]
+        · have et : t = shift t' := by rw [htt, Finset.erase_eq_of_notMem h0t]
+          rw [et, value_shift] at h
+          omega
+      · have es : s = shift s' := by rw [hss, Finset.erase_eq_of_notMem h0s]
+        rw [es, value_shift] at h
+        by_cases h0t : 0 ∈ t
+        · have et : t = insert 0 (shift t') := by rw [htt, Finset.insert_erase h0t]
+          rw [et, value_insert_zero] at h
+          omega
+        · have et : t = shift t' := by rw [htt, Finset.erase_eq_of_notMem h0t]
+          rw [et, value_shift] at h
+          rw [es, et, ih s' t' hbs hbt (by omega)]
   intro s t h
-  obtain ⟨N1, h1⟩ := sub_range s
-  obtain ⟨N2, h2⟩ := sub_range t
-  refine inj_aux (N1 + N2) s t (fun i hi => ?_) (fun i hi => ?_) h
-  · have := h1 hi; simp at this ⊢; omega
-  · have := h2 hi; simp at this ⊢; omega
+  let n := (s ∪ t).sup id + 1
+  apply bounded n s t _ _ h
+  · intro i hi
+    have := Finset.le_sup (f := id) (Finset.mem_union_left t hi)
+    exact Nat.lt_succ_of_le this
+  · intro i hi
+    have := Finset.le_sup (f := id) (Finset.mem_union_right s hi)
+    exact Nat.lt_succ_of_le this
 
-lemma surj_aux : ∀ k : ℕ, ∀ n : ℤ, -(k : ℤ) ≤ n → n ≤ k →
-    ∃ s : Finset ℕ, ∑ i ∈ s, (-2 : ℤ) ^ i = n := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    intro n hn1 hn2
-    by_cases hsmall : -1 ≤ n ∧ n ≤ 1
-    · have : n = -1 ∨ n = 0 ∨ n = 1 := by omega
-      rcases this with h | h | h
-      · refine ⟨{0, 1}, ?_⟩; subst h; decide
-      · exact ⟨∅, by simp [h]⟩
-      · exact ⟨{0}, by simp [h]⟩
-    · have hk : 2 ≤ k := by omega
-      obtain ⟨t, ht⟩ := ih (k - 1) (by omega) ((n % 2 - n) / 2) (by omega) (by omega)
-      by_cases hr : n % 2 = 1
-      · refine ⟨insert 0 (t.map succE), ?_⟩
-        rw [Finset.sum_insert (zero_nmem _), sum_map_succ, ht]
-        omega
-      · refine ⟨t.map succE, ?_⟩
-        rw [sum_map_succ, ht]
-        omega
+private lemma negabinary_surjective : Function.Surjective (value (-2 : ℤ)) := by
+  intro z
+  induction z using (measure Int.natAbs).wf.induction with
+  | h z ih =>
+    by_cases hz : z = 0
+    · exact ⟨∅, by simp [value, hz]⟩
+    by_cases hp : z = 1
+    · exact ⟨{0}, by simp [value, hp]⟩
+    by_cases hn : z = -1
+    · exact ⟨{0, 1}, by norm_num [value, hn, Finset.sum_insert]⟩
+    let q := -(z / 2)
+    have hq : q.natAbs < z.natAbs := by
+      change (-(z / 2)).natAbs < z.natAbs
+      omega
+    obtain ⟨s, hs⟩ := ih q hq
+    have hzq : z = z % 2 + q * (-2) := by dsimp [q]; omega
+    by_cases hr : z % 2 = 0
+    · exact ⟨shift s, by rw [value_shift, hs]; omega⟩
+    · exact ⟨insert 0 (shift s), by rw [value_insert_zero, hs]; omega⟩
 
-lemma bij_neg2 : OMA.S_mo_176798.IsSGenerator (-2 : ℤ) := by
-  refine ⟨inj_neg2, fun n => ?_⟩
-  exact surj_aux n.natAbs n (by omega) (by omega)
+private lemma fixed_eq_zero {R : Type*} [Ring R] {x : R}
+    (hx : Function.Bijective (value x)) {y : R} (hy : y * x = y) : y = 0 := by
+  obtain ⟨s, rfl⟩ := hx.2 y
+  have h : shift s = s := hx.1 ((value_shift x s).trans hy)
+  have hsum : ∑ i ∈ shift s, i = (∑ i ∈ s, i) + s.card := by
+    simp [shift, Finset.sum_map, Nat.succ_eq_add_one, Finset.sum_add_distrib]
+  rw [h] at hsum
+  have hs : s = ∅ := Finset.card_eq_zero.mp (by omega)
+  simp [hs, value]
 
-/-- c i = sum of (-2)^j for j < i. -/
-def cc (i : ℕ) : ℤ := ∑ j ∈ Finset.range i, (-2 : ℤ) ^ j
+lemma integer_generator : OMA.S_mo_176798.IsSGenerator (-2 : ℤ) :=
+  ⟨negabinary_injective, negabinary_surjective⟩
 
-lemma three_cc (i : ℕ) : 3 * cc i = 1 - (-2) ^ i := by
-  induction i with
-  | zero => simp [cc]
-  | succ i ih =>
-    simp only [cc, Finset.sum_range_succ] at ih ⊢
-    rw [pow_succ]; linarith
-
-lemma key_comm {R : Type*} [CommRing R] (x : R)
-    (hb : Function.Bijective (fun s : Finset ℕ => ∑ i ∈ s, x ^ i))
-    (h : 1 + 1 = x + x ^ 2) : x = -2 := by
-  have hpow0 : ∀ i : ℕ, x ^ i = (((-2 : ℤ) ^ i : ℤ) : R) + ((cc i : ℤ) : R) * (x + 2) := by
-    intro i
-    induction i with
-    | zero => simp [cc]
-    | succ i ih =>
-      rw [pow_succ, ih]
-      have hc : cc (i + 1) = cc i + (-2) ^ i := by simp only [cc, Finset.sum_range_succ]
-      rw [hc]
-      push_cast
-      linear_combination (-((cc i : ℤ) : R)) * h
-  obtain ⟨y, hy⟩ : ∃ y : R, y = x + 2 := ⟨_, rfl⟩
-  have hyy : y * y = 3 * y := by rw [hy]; linear_combination -h
-  have hpow : ∀ i : ℕ, x ^ i = (((-2 : ℤ) ^ i : ℤ) : R) + ((cc i : ℤ) : R) * y := by
-    intro i; rw [hy]; exact hpow0 i
-  have hF : ∀ s : Finset ℕ, ∑ i ∈ s, x ^ i =
-      (((∑ i ∈ s, (-2 : ℤ) ^ i) : ℤ) : R) + (((∑ i ∈ s, cc i) : ℤ) : R) * y := by
-    intro s
-    rw [Finset.sum_congr rfl (fun i _ => hpow i)]
-    push_cast
-    rw [Finset.sum_add_distrib, Finset.sum_mul]
-  have hAC : ∀ s : Finset ℕ, (∑ i ∈ s, (-2 : ℤ) ^ i) + 3 * (∑ i ∈ s, cc i) = s.card := by
-    intro s
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    rw [Finset.card_eq_sum_ones]
-    push_cast
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    rw [three_cc]; ring
-  obtain ⟨s, hs⟩ := hb.2 (-y)
-  simp only at hs
-  by_cases hse : s = ∅
-  · rw [hse] at hs
-    simp at hs
-    rw [hy] at hs
-    linear_combination hs
-  · exfalso
-    set A := ∑ i ∈ s, (-2 : ℤ) ^ i with hA
-    set C := ∑ i ∈ s, cc i with hC
-    have hA0 : A ≠ 0 := by
-      intro hA0
-      apply hse
-      apply inj_neg2
-      simp only
-      rw [← hA, hA0]; simp
-    have e1 : (A : R) + ((C : R) + 1) * y = 0 := by
-      rw [hF] at hs; push_cast; linear_combination hs
-    set m : ℤ := s.card + 3 with hm
-    have hm0 : 0 < m := by rw [hm]; positivity
-    have e2 : (m : R) * y = 0 := by
-      have : (m : ℤ) = A + 3 * (C + 1) := by rw [hm, ← hAC s]; ring
-      rw [this]; push_cast
-      linear_combination y * e1 - ((C : R) + 1) * hyy
-    set N : ℤ := A * m with hN
-    have hN0 : N ≠ 0 := mul_ne_zero hA0 hm0.ne'
-    have e3 : (N : R) = 0 := by
-      rw [hN]; push_cast
-      linear_combination (m : R) * e1 - ((C : R) + 1) * e2
-    -- R is finite
-    have hcast : ∀ (a M : ℤ), (M : R) = 0 → (a : R) = ((a % M : ℤ) : R) := by
-      intro a M hM
-      conv_lhs => rw [← Int.emod_add_mul_ediv a M]
-      push_cast; rw [hM]; ring
-    have hfin : (Set.univ : Set R) ⊆
-        (fun p : ℤ × ℤ => (p.1 : R) + (p.2 : R) * y) '' (Set.Ico 0 |N| ×ˢ Set.Ico 0 m) := by
-      intro r _
-      obtain ⟨t, ht⟩ := hb.2 r
-      simp only at ht
-      refine ⟨((∑ i ∈ t, (-2 : ℤ) ^ i) % N, (∑ i ∈ t, cc i) % m), ?_, ?_⟩
-      · refine ⟨⟨Int.emod_nonneg _ hN0, Int.emod_lt_abs _ hN0⟩,
-          ⟨Int.emod_nonneg _ hm0.ne', ?_⟩⟩
-        have := Int.emod_lt_abs (∑ i ∈ t, cc i) hm0.ne'
-        rwa [abs_of_pos hm0] at this
-      · simp only
-        rw [← hcast _ _ e3, ← ht, hF]
-        congr 1
-        conv_rhs => rw [← Int.emod_add_mul_ediv (∑ i ∈ t, cc i) m]
-        push_cast
-        linear_combination (-(((∑ i ∈ t, cc i) / m : ℤ) : R)) * e2
-    have hfinite : (Set.univ : Set R).Finite :=
-      Set.Finite.subset (Set.Finite.image _ ((Set.finite_Ico _ _).prod (Set.finite_Ico _ _))) hfin
-    have : Finite R := Set.finite_univ_iff.mp hfinite
-    have : Infinite R := Infinite.of_injective _ hb.1
-    exact not_finite R
-
-lemma comm_of {R : Type*} [Ring R] (x : R)
-    (hb : Function.Bijective (fun s : Finset ℕ => ∑ i ∈ s, x ^ i)) :
-    ∀ a b : R, a * b = b * a := by
-  intro a b
-  obtain ⟨s, rfl⟩ := hb.2 a
-  obtain ⟨t, rfl⟩ := hb.2 b
-  simp only
-  rw [Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => ?_))
-  exact (Commute.pow_pow_self x j i).eq
-
-lemma part3 (R : Type*) [Ring R] (x : R) (hb : OMA.S_mo_176798.IsSGenerator x)
-    (h : 1 + 1 = x + x ^ 2) : ∃ e : ℤ ≃+* R, e (-2) = x := by
-  have hc := comm_of x hb
-  have hx : x = -2 := by
-    letI : CommRing R := { (inferInstance : Ring R) with mul_comm := hc }
-    exact key_comm x hb h
-  have hcastF : ∀ s : Finset ℕ, (((∑ i ∈ s, (-2 : ℤ) ^ i) : ℤ) : R) = ∑ i ∈ s, x ^ i := by
-    intro s; rw [hx]; push_cast; rfl
-  have hbij : Function.Bijective (Int.castRingHom R) := by
+lemma generator_equiv {R : Type*} [Ring R] (x : R)
+    (hx : OMA.S_mo_176798.IsSGenerator x) (hcarry : 1 + 1 = x + x ^ 2) :
+    ∃ e : ℤ ≃+* R, e (-2) = x := by
+  have hfixed : (x + (1 + 1)) * x = x + (1 + 1) := by
+    rw [add_mul, add_mul, one_mul, ← pow_two]
+    rw [hcarry]
+    noncomm_ring
+  have hxneg : x = (-2 : R) := by
+    have hzero := fixed_eq_zero hx hfixed
+    have heq : x = -(1 + 1) := eq_neg_of_add_eq_zero_left hzero
+    simpa [one_add_one_eq_two] using heq
+  let f : ℤ →+* R := Int.castRingHom R
+  have hf : f (-2) = x := by rw [hxneg]; simp [f]
+  have hmap (s : Finset ℕ) : f (value (-2 : ℤ) s) = value x s := by
+    simp [value, map_sum, map_pow, hf]
+  have hbij : Function.Bijective f := by
     constructor
     · intro a b hab
-      obtain ⟨s, rfl⟩ := bij_neg2.2 a
-      obtain ⟨t, rfl⟩ := bij_neg2.2 b
-      simp only [eq_intCast] at hab
-      rw [hcastF, hcastF] at hab
-      rw [hb.1 hab]
-    · intro r
-      obtain ⟨s, rfl⟩ := hb.2 r
-      exact ⟨_, by simp only [eq_intCast]; exact hcastF s⟩
-  refine ⟨RingEquiv.ofBijective _ hbij, ?_⟩
-  simp [hx]
+      obtain ⟨s, rfl⟩ := negabinary_surjective a
+      obtain ⟨t, rfl⟩ := negabinary_surjective b
+      rw [hmap, hmap] at hab
+      have hst : s = t := hx.1 hab
+      rw [hst]
+    · intro y
+      obtain ⟨s, rfl⟩ := hx.2 y
+      exact ⟨value (-2 : ℤ) s, hmap s⟩
+  exact ⟨RingEquiv.ofBijective f hbij, hf⟩
 
-end OMA.X176w2A
+end OMA.Aux_mo_176798
 
 theorem OMA.solution : type_of% @OMA.S_mo_176798.main := by
-  refine ⟨OMA.X176w2A.bij_neg2, by norm_num, ?_⟩
-  intro R _ x hb h
-  exact OMA.X176w2A.part3 R x hb h
+  refine ⟨OMA.Aux_mo_176798.integer_generator, by norm_num, ?_⟩
+  intro R _ x hx hcarry
+  exact OMA.Aux_mo_176798.generator_equiv x hx hcarry
