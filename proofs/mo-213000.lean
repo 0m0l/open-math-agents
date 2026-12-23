@@ -2,9 +2,13 @@ import OMAStatements.S_mo_213000
 import Mathlib
 
 -- Credit: @pankajarm
--- Proof: the W-block signature of g^H J g is a locally constant invariant on X(R) taking the
--- values 0, 2, ..., 2m; each fiber is an orbit of SU(J), which is path connected (polar
--- decomposition via the matrix CFC, then a Cayley-transform path in the compact part).
+-- Proof (classical, no Galois cohomology): for a coset gH in X(R) the Hermitian matrix g^H J g is
+-- block diagonal; the number of positive squares of its last block is a locally constant invariant
+-- on X(R) taking exactly the values 0, 2, ..., 2m; each fiber is an orbit of SU(J), which is path
+-- connected (polar decomposition via the matrix functional calculus, then a Cayley-transform path
+-- in the compact part).
+
+namespace OMA.Pf_mo_213000
 
 namespace X277P
 open Matrix
@@ -890,11 +894,31 @@ end X277S
 namespace X277M
 open Matrix OMA.S_mo_213000
 
+abbrev Idx (m : ℕ) : Type := Coord m
+abbrev GC (m : ℕ) : Type := GrpC m
+abbrev J (m : ℕ) : Matrix (Idx m) (Idx m) ℂ := form m
+abbrev HC (m : ℕ) : Subgroup (GC m) := blockSubgroup m
+abbrev XR (m : ℕ) : Set (GC m ⧸ HC m) := realLocus m
+abbrev sigma (m : ℕ) (g : GC m) : GC m := cconj m g
+abbrev blockDiag (m : ℕ) := blockEmb m
+
 abbrev Mt (m : ℕ) := Matrix (Idx m) (Idx m) ℂ
 
 def jd (m : ℕ) : Idx m → ℂ := Sum.elim (Sum.elim (fun _ => 1) (fun _ => -1)) (fun _ => -1)
 
-lemma J_eq (m : ℕ) : J m = diagonal (jd m) := rfl
+lemma J_eq (m : ℕ) : J m = diagonal (jd m) := by
+  ext i j
+  rcases i with (i | i) | i <;> rcases j with (j | j) | j <;>
+    simp [J, form, jd, diagonal_apply, one_apply] <;> split_ifs <;> simp
+
+lemma sigma_coe {m : ℕ} (g : GC m) :
+    ((sigma m g : GC m) : Mt m) = J m * ((g : Mt m)ᴴ)⁻¹ * J m := by
+  have h : (((adjoint m g)⁻¹ : GC m) : Mt m) = ((g : Mt m)ᴴ)⁻¹ := by
+    rw [Matrix.SpecialLinearGroup.coe_inv, Matrix.inv_def]
+    simp [adjoint, det_conjTranspose]
+  show ((formSL m * (adjoint m g)⁻¹ * formSL m : GC m) : Mt m) = _
+  rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, h]
+  rfl
 
 lemma jd_star (m : ℕ) (i : Idx m) : star (jd m i) = jd m i := by
   rcases i with (i | i) | i <;> simp [jd]
@@ -910,7 +934,7 @@ lemma J_sq (m : ℕ) : J m * J m = 1 := by
 
 lemma J_blocks (m : ℕ) : J m = fromBlocks (diagonal (Sum.elim (fun _ => (1 : ℂ)) (fun _ => -1))) 0 0
     (diagonal fun _ => (-1 : ℂ)) := by
-  rw [fromBlocks_diagonal]; rfl
+  rw [J_eq, fromBlocks_diagonal]; rfl
 
 noncomputable def Mg {m : ℕ} (g : GC m) : Mt m := (g : Mt m)ᴴ * J m * g
 
@@ -972,7 +996,7 @@ lemma cond_blocks {m : ℕ} (g : GC m) (hg : g⁻¹ * sigma m g ∈ HC m) :
   set H := g⁻¹ * sigma m g with hH
   obtain ⟨⟨a, b⟩, hab⟩ := (HC m).inv_mem hg
   have h1 : (g : Mt m) * (H : Mt m) = J m * ((g : Mt m)ᴴ)⁻¹ * J m := by
-    rw [← Matrix.SpecialLinearGroup.coe_mul, hH, mul_inv_cancel_left]; rfl
+    rw [← Matrix.SpecialLinearGroup.coe_mul, hH, mul_inv_cancel_left]; exact sigma_coe g
   have hgu : IsUnit ((g : Mt m)ᴴ).det := by
     rw [det_conjTranspose, Matrix.SpecialLinearGroup.det_coe, star_one]; exact isUnit_one
   have h2 : Mg g * (H : Mt m) = J m := by
@@ -1127,6 +1151,7 @@ lemma mem_of_Mg_Dj {m j : ℕ} (hj : j ≤ m) (g : GC m) (hg : Mg g = Dj m j) :
   refine ⟨(⟨a, ha⟩, ⟨b, hb⟩), ?_⟩
   rw [eq_inv_mul_iff_mul_eq]
   apply Subtype.ext
+  refine Eq.trans ?_ (sigma_coe g).symm
   show (g : Mt m) * fromBlocks a 0 0 b = J m * ((g : Mt m)ᴴ)⁻¹ * J m
   have hab : fromBlocks a 0 0 b = Dj m j * J m := by
     rw [Dj_blocks, J_blocks, fromBlocks_multiply]; simp [a, b]
@@ -1162,8 +1187,8 @@ lemma F_Dj (m j : ℕ) (hj : j ≤ m) (g : GC m) (hg : Mg g = Dj m j) : F g = 2 
   intro i; rcases dk_pm m j (Sum.inr i) with h | h <;> rw [h] <;> norm_num
 
 lemma XR_char {m : ℕ} (x : XR m) : ∃ g : GC m, x.1 = (g : GC m ⧸ HC m) ∧ g⁻¹ * sigma m g ∈ HC m := by
-  obtain ⟨g, hg, hc⟩ := x.2
-  exact ⟨g, hg, hc⟩
+  obtain ⟨g, hc, hg⟩ := x.2
+  exact ⟨g, hg.symm, hc⟩
 
 lemma kap_props {m : ℕ} (x : XR m) : Even (kap x) ∧ kap x ≤ 2 * m := by
   obtain ⟨g, hg, hc⟩ := XR_char x
@@ -1255,7 +1280,11 @@ lemma kap_lc (m : ℕ) : IsLocallyConstant (kap (m := m)) := by
 lemma SU_joined_G (m : ℕ) (hm : 0 < m) (s : GC m) (hs : Mg s = J m) :
     JoinedIn {s : GC m | Mg s = J m} s 1 := by
   have i0 : Idx m := Sum.inr ⟨0, by omega⟩
-  have h := X277P.SU_joined (jd m) (jd_star m) (jd_sq m) i0 (s : Mt m) hs
+  have hs' : (s : Mt m)ᴴ * diagonal (jd m) * (s : Mt m) = diagonal (jd m) := by
+    have h0 := hs
+    rw [Mg, J_eq] at h0
+    exact h0
+  have h := X277P.SU_joined (jd m) (jd_star m) (jd_sq m) i0 (s : Mt m) hs'
     (Matrix.SpecialLinearGroup.det_coe s)
   obtain ⟨γ, hγ⟩ := h
   let γ' : Path s (1 : GC m) :=
@@ -1263,7 +1292,10 @@ lemma SU_joined_G (m : ℕ) (hm : 0 < m) (s : GC m) (hs : Mg s = J m) :
       continuous_toFun := γ.continuous.subtype_mk _
       source' := Subtype.ext γ.source
       target' := Subtype.ext γ.target }
-  exact ⟨γ', fun t => (hγ t).1⟩
+  refine ⟨γ', fun t => ?_⟩
+  show Mg (γ' t) = J m
+  rw [Mg, J_eq]
+  exact (hγ t).1
 
 lemma SU_pc (m : ℕ) (hm : 0 < m) : IsPathConnected {s : GC m | Mg s = J m} := by
   have h1 : (1 : GC m) ∈ {s : GC m | Mg s = J m} := by
@@ -1283,7 +1315,7 @@ lemma fiber_pre (m : ℕ) (hm : 0 < m) (j : ℕ) (hj : j ≤ m) (P : GC m) (hP :
     · rintro ⟨x, ⟨s, hs, hx⟩, rfl⟩
       exact ⟨s, hs, hx.symm⟩
     · rintro ⟨s, hs, rfl⟩
-      refine ⟨⟨_, s * P, rfl, mem_of_Mg_Dj hj _ (SU_mem P hP s hs)⟩, ⟨s, hs, rfl⟩, rfl⟩
+      refine ⟨⟨_, s * P, mem_of_Mg_Dj hj _ (SU_mem P hP s hs), rfl⟩, ⟨s, hs, rfl⟩, rfl⟩
   rw [← Topology.IsInducing.subtypeVal.isPreconnected_image, heq]
   exact hY
 
@@ -1294,7 +1326,7 @@ lemma range_kap (m : ℕ) : Set.range (kap (m := m)) = {n | Even n ∧ n ≤ 2 *
   · rintro ⟨⟨j, rfl⟩, hn⟩
     have hj : j ≤ m := by omega
     obtain ⟨P, hP⟩ := exists_Pj m j hj
-    refine ⟨⟨_, P, rfl, mem_of_Mg_Dj hj P hP⟩, ?_⟩
+    refine ⟨⟨_, P, mem_of_Mg_Dj hj P hP, rfl⟩, ?_⟩
     rw [kap_eq _ P rfl, F_Dj m j hj P hP]; ring
 
 lemma card_evens (m : ℕ) : Nat.card {n | Even n ∧ n ≤ 2 * m} = m + 1 := by
@@ -1346,4 +1378,7 @@ theorem final (m : ℕ) (hm : 0 < m) : Nat.card (ConnectedComponents (XR m)) = m
 
 end X277M
 
-theorem OMA.solution : type_of% @OMA.S_mo_213000.main := fun m hm => X277M.final m hm
+end OMA.Pf_mo_213000
+
+theorem OMA.solution : type_of% @OMA.S_mo_213000.main :=
+  fun m hm => OMA.Pf_mo_213000.X277M.final m hm
