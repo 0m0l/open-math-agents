@@ -50,7 +50,7 @@ export default async function Queue() {
   const parts = s && !stale ? assess(s).flatMap((g) => g.items) : [];
   const of = (key: string) => parts.find((c) => c.key === key);
   const merger = of("merger"), site = of("site");
-  const checks = of("checks")?.level === "ok" ? s?.checks : null;
+  const checks = ["ok", "slow"].includes(of("checks")?.level ?? "") ? s?.checks : null;
   const merged = day(hours, (h) => h.pr), landed = day(hours, (h) => h.site);
   const reviews = statementReviews(), added = sourceProblems("Community proposals").length;
   return (

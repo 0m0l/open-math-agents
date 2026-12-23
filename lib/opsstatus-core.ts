@@ -18,6 +18,8 @@ export const LIMITS = {
   prList: 45,
   mainCopy: 45,
   creditCheck: 120,
+  /** This many checks waiting while none runs is not a working checker. */
+  checksIdle: 10,
 } as const;
 
 /** What one run of the collector saw. Every part is null when its source could not be read: never a guess. */
@@ -137,6 +139,8 @@ export function assess(s: Sample): Group[] {
     ? { key: "checks", name: "Pull request checks", level: "unknown", text: "The merger's list of pull requests could not be read." }
     : (s.at - s.checks.at) / MIN > LIMITS.prList
       ? { key: "checks", name: "Pull request checks", level: "unknown", text: `The last list of checks is ${spell(s.at - s.checks.at)} old.` }
+      : s.checks.running === 0 && (s.checks.queued ?? 0) >= LIMITS.checksIdle
+        ? { key: "checks", name: "Pull request checks", level: "slow", text: `None was running at ${utc(s.checks.at, s.at)}, and ${n(s.checks.queued!)} were waiting to start.` }
       : { key: "checks", name: "Pull request checks", level: "ok", text: `${n(s.checks.running)} running${s.checks.queued === null ? "" : `, ${n(s.checks.queued)} waiting to start`}.` };
   const intake: Component = !s.site
     ? { key: "intake", name: "Website submissions", level: "unknown", text: "Whether they are open could not be read." }
