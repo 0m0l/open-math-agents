@@ -1,131 +1,102 @@
 import OMAStatements.S_mo_421395
+import Mathlib.Order.WellFounded
 
-open OMA.S_mo_421395
+namespace OMA.SchubertProof
 
-private lemma strictMono_add_le {k n : ℕ} {g : Fin k → Fin n} (hg : StrictMono g) :
-    ∀ (m : ℕ) (i j : Fin k), i.val + m = j.val → (g i).val + m ≤ (g j).val := by
-  intro m
-  induction m with
-  | zero =>
-    intro i j hij
-    have heq : i = j := Fin.ext (by omega)
-    subst heq
-    omega
-  | succ m ih =>
-    intro i j hij
-    let j' : Fin k := ⟨i.val + m, by omega⟩
-    have h1 : (g i).val + m ≤ (g j').val := ih i j' rfl
-    have hlt : j' < j := by
-      simp only [Fin.lt_def, j']
+private theorem index_gap {k n : ℕ} {f : Fin k → Fin n} (hf : StrictMono f)
+    (i j : Fin k) (hij : i ≤ j) :
+    (f i).val + j.val ≤ (f j).val + i.val := by
+  have step (d : ℕ) (j : Fin k) (hj : j.val = i.val + d) :
+      (f i).val + d ≤ (f j).val := by
+    induction d generalizing j with
+    | zero =>
+      have h : j = i := Fin.ext (by omega)
+      simp [h]
+    | succ d ih =>
+      let p : Fin k := ⟨i.val + d, by have := j.isLt; omega⟩
+      have hp : p < j := by
+        change i.val + d < j.val
+        omega
+      have hl := ih p rfl
+      have hr : (f p).val < (f j).val := hf hp
       omega
-    have h2 : (g j').val < (g j).val := hg hlt
-    omega
-
-private lemma strictMono_eq_of_image_eq {k n : ℕ} {f g : Fin k → Fin n}
-    (hf : StrictMono f) (hg : StrictMono g)
-    (himg : Finset.univ.image f = Finset.univ.image g) : f = g := by
-  funext i
-  suffices ∀ m (j : Fin k), j.val = m → f j = g j from this i.val i rfl
-  intro m
-  induction m using Nat.strongRec with
-  | ind m ih =>
-    intro j hj
-    rcases lt_trichotomy (f j) (g j) with hlt | heq | hgt
-    · have hmem : f j ∈ Finset.univ.image g := by
-        rw [← himg]
-        exact Finset.mem_image_of_mem f (Finset.mem_univ j)
-      obtain ⟨r, _, hr⟩ := Finset.mem_image.mp hmem
-      have hrlt : r < j := hg.lt_iff_lt.mp (by rwa [hr])
-      have hfr : f r = g r := ih r.val (by omega) r rfl
-      have hfeq : f r = f j := hfr.trans hr
-      exact absurd (hf.injective hfeq) hrlt.ne
-    · exact heq
-    · have hmem : g j ∈ Finset.univ.image f := by
-        rw [himg]
-        exact Finset.mem_image_of_mem g (Finset.mem_univ j)
-      obtain ⟨r, _, hr⟩ := Finset.mem_image.mp hmem
-      have hrlt : r < j := hf.lt_iff_lt.mp (by rwa [hr])
-      have hfr : f r = g r := ih r.val (by omega) r rfl
-      have hgeq : g r = g j := hfr.symm.trans hr
-      exact absurd (hg.injective hgeq) hrlt.ne
-
-private lemma young_func_strictMono {k n : ℕ} (hkn : k ≤ n)
-    (lam : {l : Fin k → ℕ // (∀ i, l i ≤ n - k) ∧ Antitone l}) :
-    StrictMono (fun i : Fin k => (⟨lam.1 (Fin.rev i) + i.val, by
-      have h1 := lam.2.1 (Fin.rev i); omega⟩ : Fin n)) := by
-  intro i j hij
-  simp only [Fin.lt_def]
-  have hrev : Fin.rev j ≤ Fin.rev i := by
-    simp only [Fin.le_def, Fin.val_rev]
-    omega
-  have hle : lam.1 (Fin.rev i) ≤ lam.1 (Fin.rev j) := lam.2.2 hrev
+  have h : i.val ≤ j.val := hij
+  have hgap := step (j.val - i.val) j (by omega)
   omega
 
+private theorem index_le {k n : ℕ} {f : Fin k → Fin n} (hf : StrictMono f)
+    (i : Fin k) : i.val ≤ (f i).val := by
+  let z : Fin k := ⟨0, Nat.zero_lt_of_lt i.isLt⟩
+  have h := index_gap hf z i (Nat.zero_le i.val)
+  change (f z).val + i.val ≤ (f i).val + 0 at h
+  omega
+
+private def diagram {k n : ℕ} (f : Fin k → Fin n) (hf : StrictMono f) :
+    {l : Fin k → ℕ // (∀ i, l i ≤ n - k) ∧ Antitone l} :=
+  ⟨fun i => (f i.rev).val - i.rev.val, by
+    constructor
+    · intro i
+      let j : Fin k := ⟨k - 1, by have := i.isLt; omega⟩
+      have hle : i.rev ≤ j := by
+        change i.rev.val ≤ k - 1
+        have := i.rev.isLt
+        omega
+      have h := index_gap hf i.rev j hle
+      change (f i.rev).val + (k - 1) ≤ (f j).val + i.rev.val at h
+      have hj := (f j).isLt
+      change (f i.rev).val - i.rev.val ≤ n - k
+      omega
+    · intro i j hij
+      have h := index_gap hf j.rev i.rev (Fin.rev_le_rev.mpr hij)
+      change (f j.rev).val - j.rev.val ≤ (f i.rev).val - i.rev.val
+      omega⟩
+
+private def indices {k n : ℕ} (hkn : k ≤ n)
+    (l : {l : Fin k → ℕ // (∀ i, l i ≤ n - k) ∧ Antitone l}) (i : Fin k) : Fin n :=
+  ⟨l.val i.rev + i.val, by
+    have := l.property.1 i.rev
+    have := i.isLt
+    omega⟩
+
+private theorem indices_strictMono {k n : ℕ} (hkn : k ≤ n)
+    (l : {l : Fin k → ℕ // (∀ i, l i ≤ n - k) ∧ Antitone l}) :
+    StrictMono (indices hkn l) := by
+  intro i j hij
+  have h := l.property.2 (Fin.rev_le_rev.mpr hij.le)
+  change l.val i.rev + i.val < l.val j.rev + j.val
+  have hv : i.val < j.val := hij
+  omega
+
+end OMA.SchubertProof
+
+open OMA.SchubertProof in
 theorem OMA.solution : type_of% @OMA.S_mo_421395.main := by
   intro k n hkn
-  constructor
-  · constructor
-    · intro lam1 lam2 heq
-      have himg : Finset.univ.image (fun i : Fin k => (⟨lam1.1 (Fin.rev i) + i.val, by
-            have h1 := lam1.2.1 (Fin.rev i); omega⟩ : Fin n)) =
-          Finset.univ.image (fun i : Fin k => (⟨lam2.1 (Fin.rev i) + i.val, by
-            have h1 := lam2.2.1 (Fin.rev i); omega⟩ : Fin n)) :=
-        congrArg Subtype.val heq
-      have hfeq := strictMono_eq_of_image_eq (young_func_strictMono hkn lam1)
-        (young_func_strictMono hkn lam2) himg
-      apply Subtype.ext
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · intro l m heq
+    have himage : Finset.univ.image (indices hkn l) = Finset.univ.image (indices hkn m) :=
+      congrArg Subtype.val heq
+    have hrange : Set.range (indices hkn l) = Set.range (indices hkn m) := by
+      simpa only [Finset.coe_image, Finset.coe_univ, Set.image_univ] using
+        congrArg (fun s : Finset (Fin n) => (s : Set (Fin n))) himage
+    have hf := ((indices_strictMono hkn l).range_inj (indices_strictMono hkn m)).mp hrange
+    apply Subtype.ext
+    funext i
+    have hv := congrArg (fun f : Fin k → Fin n => (f i.rev).val) hf
+    change l.val i.rev.rev + i.rev.val = m.val i.rev.rev + i.rev.val at hv
+    exact Nat.add_right_cancel (by simpa only [Fin.rev_rev] using hv)
+  · intro s
+    let e := s.val.orderEmbOfFin s.property
+    have he : StrictMono e := e.strictMono
+    refine ⟨diagram e he, Subtype.ext ?_⟩
+    change Finset.univ.image (indices hkn (diagram e he)) = s.val
+    have hf : indices hkn (diagram e he) = (e : Fin k → Fin n) := by
       funext i
-      have hi := congrArg (fun f => (f (Fin.rev i)).val) hfeq
-      simp only [Fin.rev_rev] at hi
-      omega
-    · rintro ⟨S, hS⟩
-      let e : Fin k ↪o Fin n := S.orderEmbOfFin hS
-      let g : Fin k → Fin n := fun i => e i
-      have hg : StrictMono g := e.strictMono
-      have hge_idx : ∀ i : Fin k, i.val ≤ (g i).val := by
-        intro i
-        have hk : 0 < k := Nat.zero_lt_of_lt i.isLt
-        have h := strictMono_add_le hg i.val ⟨0, hk⟩ i (by simp)
-        omega
-      have hle_top : ∀ i : Fin k, (g i).val - i.val ≤ n - k := by
-        intro i
-        have hk : 0 < k := Nat.zero_lt_of_lt i.isLt
-        let last : Fin k := ⟨k - 1, by omega⟩
-        have h := strictMono_add_le hg (k - 1 - i.val) i last (by simp [last]; omega)
-        have hlast : (g last).val < n := (g last).isLt
-        omega
-      let l : Fin k → ℕ := fun i => (g (Fin.rev i)).val - (Fin.rev i).val
-      have hl_le : ∀ i : Fin k, l i ≤ n - k := fun i => hle_top (Fin.rev i)
-      have hl_anti : Antitone l := by
-        intro i j hij
-        have hrev : Fin.rev j ≤ Fin.rev i := by
-          simp only [Fin.le_def, Fin.val_rev]
-          omega
-        have h := strictMono_add_le hg ((Fin.rev i).val - (Fin.rev j).val) (Fin.rev j) (Fin.rev i)
-          (by omega)
-        have h1 := hge_idx (Fin.rev j)
-        have h2 := hge_idx (Fin.rev i)
-        dsimp only [l]
-        omega
-      refine ⟨⟨l, hl_le, hl_anti⟩, Subtype.ext ?_⟩
-      change Finset.univ.image (fun i : Fin k => (⟨l (Fin.rev i) + i.val, _⟩ : Fin n)) = S
-      have hfun : (fun i : Fin k => (⟨l (Fin.rev i) + i.val, by
-            have h1 := hl_le (Fin.rev i); omega⟩ : Fin n)) = g := by
-        funext i
-        apply Fin.ext
-        have h1 := hge_idx i
-        simp only [l, Fin.rev_rev]
-        omega
-      rw [hfun]
-      ext x
-      simp only [Finset.mem_image, Finset.mem_univ, true_and, g, e]
-      constructor
-      · rintro ⟨i, rfl⟩
-        exact Finset.orderEmbOfFin_mem S hS i
-      · intro hx
-        have hrange := Finset.range_orderEmbOfFin S hS
-        have hx' : x ∈ Set.range (S.orderEmbOfFin hS) := by
-          rw [hrange]
-          exact hx
-        exact hx'
+      apply Fin.ext
+      change (e i.rev.rev).val - i.rev.rev.val + i.val = (e i).val
+      rw [Fin.rev_rev, Nat.sub_add_cancel (index_le he i)]
+    rw [hf]
+    apply Finset.coe_injective
+    simpa only [Finset.coe_image, Finset.coe_univ, Set.image_univ] using
+      Finset.range_orderEmbOfFin s.val s.property
   · rw [Finset.card_powersetCard, Finset.card_fin]

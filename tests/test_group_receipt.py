@@ -56,6 +56,7 @@ class GroupReceiptTest(unittest.TestCase):
         self.script.write_text(functions.replace('/tmp/oma-last-group-push', '"$GITHUB_WORKSPACE/last-group-push"') + '''
 set -uo pipefail
 writer_transport() { "$@"; }
+proved_ahead() { :; }   # (nothing proved meanwhile: tests/test_git_merge_proved_ahead.sh)
 clock=$(command date +%s)
 start_clock=$clock
 date() { if [[ ${!#} == +%s ]]; then echo "$clock"; else command date "$@"; fi; }

@@ -16,7 +16,7 @@ import { staticChecks } from "@/lib/auditstatic";
 import Credit from "@/components/Credit";
 import { Difficulty } from "@/components/ProblemRow";
 import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, KIND_LABEL, kindLabel, TASK, answerPlaceholder, settledEntry, resolveId, type Problem } from "@/lib/catalog";
-import { getLiveMap, getActiveIds, getEvents, getSolved, getSteps, type Step, type Solved } from "@/lib/db";
+import { getLiveMap, getEvents, getSolvedNear, getSteps, isActive, type Step, type Solved } from "@/lib/db";
 import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
 import { texPlain } from "@/lib/texplain";
@@ -165,14 +165,14 @@ export default async function ProblemPage({ params }: Props) {
       clearTimeout(timer);
     }
   };
-  const touched = isStep || (await soft(getActiveIds(), new Set<string>([id]))).has(id);
+  const touched = isStep || (await soft(isActive(id), true));
   // A step page is rendered whenever the step exists, from the database or else from the merged reduction file
   // (lib/stepinfo.ts): a slow or failed database read no longer turns a published link into a 404.
   const [live, events, solvedAll, found] = touched
     ? await Promise.all([
         soft(getLiveMap(), new Map<string, number>()),
         soft(getEvents(20, id), [] as Awaited<ReturnType<typeof getEvents>>),
-        soft(getSolved(), [] as Solved[]),
+        soft(getSolvedNear(id), [] as Solved[]),
         isStep ? findStep(id) : soft(getSteps(id).then((subtree) => ({ subtree, step: undefined as Step | undefined })), { subtree: [] as Step[], step: undefined as Step | undefined }),
       ])
     : [new Map<string, number>(), [], [] as Solved[], { subtree: [] as Step[], step: undefined }];

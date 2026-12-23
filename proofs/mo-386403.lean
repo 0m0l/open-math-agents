@@ -1,298 +1,229 @@
 import OMAStatements.S_mo_386403
 import Mathlib
-
-namespace OMA.W3004.O386403
-
+namespace OMA.P_mo_386403
 open OMA.S_mo_386403
 
-noncomputable def V : Set Plane :=
-  {((2 : ℝ), (1 : ℝ)), (1, 2), (-1, 2), (-2, 1), (-2, -1), (-1, -2), (1, -2), (2, -1)}
+def V : Set Plane := {(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)}
 
-def qf (z : Plane) : ℝ := z.1 ^ 2 + z.2 ^ 2
+lemma memV {p : Plane} (hp : p ∈ V) :
+    p = (1, 2) ∨ p = (2, 1) ∨ p = (2, -1) ∨ p = (1, -2) ∨ p = (-1, -2) ∨ p = (-2, -1) ∨
+      p = (-2, 1) ∨ p = (-1, 2) := by
+  simpa [V] using hp
 
-theorem qf_of_mem {z : Plane} (hz : z ∈ V) : qf z = 5 := by
-  simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num [qf]
+lemma circ {p : Plane} (hp : p ∈ V) : p.1 ^ 2 + p.2 ^ 2 = 5 := by
+  rcases memV hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-theorem convex_disk : Convex ℝ {z : Plane | qf z ≤ 5} := by
-  intro z hz w hw a b ha hb hab
-  obtain rfl : b = 1 - a := by linarith
-  simp only [Set.mem_ofPred_eq, qf] at hz hw ⊢
-  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-  have P1 := mul_le_mul_of_nonneg_left hz ha
-  have P2 := mul_le_mul_of_nonneg_left hw hb
-  nlinarith [mul_nonneg (mul_nonneg ha hb) (sq_nonneg (z.1 - w.1)),
-    mul_nonneg (mul_nonneg ha hb) (sq_nonneg (z.2 - w.2))]
+def D : Set Plane := {y | y.1 ^ 2 + y.2 ^ 2 ≤ 5}
 
-theorem hull_le {z : Plane} (hz : z ∈ convexHull ℝ V) : qf z ≤ 5 :=
-  convexHull_min (fun w hw => by
-    show qf w ≤ 5
-    rw [qf_of_mem hw]) convex_disk hz
+lemma convexD : Convex ℝ D := by
+  intro x hx y hy a b ha hb hab
+  simp only [D, Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
+    smul_eq_mul] at *
+  have hb' : b = 1 - a := by linarith
+  subst hb'
+  nlinarith [mul_nonneg ha hb, sq_nonneg (x.1 - y.1), sq_nonneg (x.2 - y.2),
+    mul_nonneg (mul_nonneg ha hb) (add_nonneg (sq_nonneg (x.1 - y.1)) (sq_nonneg (x.2 - y.2)))]
 
-theorem mem_ext {x : Plane} (hx : x ∈ V) : x ∈ (convexHull ℝ V).extremePoints ℝ := by
+lemma hullD : convexHull ℝ V ⊆ D :=
+  convexHull_min (fun p hp => le_of_eq (circ hp)) convexD
+
+lemma extreme : (convexHull ℝ V).extremePoints ℝ = V := by
+  apply Set.Subset.antisymm extremePoints_convexHull_subset
+  intro x hx
   rw [mem_extremePoints]
-  refine ⟨subset_convexHull ℝ V hx, ?_⟩
-  intro x₁ h₁ x₂ h₂ hseg
+  refine ⟨subset_convexHull ℝ V hx, fun x₁ h₁ x₂ h₂ hseg => ?_⟩
   obtain ⟨a, b, ha, hb, hab, hx'⟩ := hseg
-  obtain rfl : b = 1 - a := by linarith
-  have h5 := qf_of_mem hx
-  have q1 := hull_le h₁
-  have q2 := hull_le h₂
-  rw [← hx'] at h5
-  simp only [qf, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at h5 q1 q2
-  have P1 := mul_le_mul_of_nonneg_left q1 ha.le
-  have P2 := mul_le_mul_of_nonneg_left q2 hb.le
-  have hD : a * (1 - a) * ((x₁.1 - x₂.1) ^ 2 + (x₁.2 - x₂.2) ^ 2) ≤ 0 := by
+  have c1 := hullD h₁
+  have c2 := hullD h₂
+  have c0 := circ hx
+  simp only [D, Set.mem_ofPred_eq] at c1 c2
+  have e1 : x.1 = a * x₁.1 + b * x₂.1 := by rw [← hx']; simp
+  have e2 : x.2 = a * x₁.2 + b * x₂.2 := by rw [← hx']; simp
+  have hb' : b = 1 - a := by linarith
+  subst hb'
+  have key : a * (1 - a) * ((x₁.1 - x₂.1) ^ 2 + (x₁.2 - x₂.2) ^ 2) ≤ 0 := by
+    rw [e1, e2] at c0
     nlinarith
-  have hpos : 0 < a * (1 - a) := mul_pos ha hb
-  have hD0 : (x₁.1 - x₂.1) ^ 2 + (x₁.2 - x₂.2) ^ 2 ≤ 0 := by
-    by_contra hc
-    push Not at hc
-    nlinarith [mul_pos hpos hc]
-  have e1 : x₁.1 = x₂.1 := by
-    have : (x₁.1 - x₂.1) ^ 2 = 0 := by nlinarith [sq_nonneg (x₁.1 - x₂.1), sq_nonneg (x₁.2 - x₂.2)]
-    have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
-    linarith
-  have e2 : x₁.2 = x₂.2 := by
-    have : (x₁.2 - x₂.2) ^ 2 = 0 := by nlinarith [sq_nonneg (x₁.1 - x₂.1), sq_nonneg (x₁.2 - x₂.2)]
-    have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
-    linarith
-  have hxx : x₁ = x₂ := Prod.ext e1 e2
-  subst hxx
-  have hsum : a • x₁ + (1 - a) • x₁ = x₁ := by
-    rw [← add_smul]
-    simp
-  rw [← hx', hsum]
-  exact ⟨rfl, rfl⟩
+  have hab' : 0 < a * (1 - a) := mul_pos ha hb
+  have hz : (x₁.1 - x₂.1) ^ 2 + (x₁.2 - x₂.2) ^ 2 ≤ 0 := by
+    by_contra hc; push Not at hc; nlinarith
+  have d1 : x₁.1 = x₂.1 := by nlinarith [sq_nonneg (x₁.1 - x₂.1), sq_nonneg (x₁.2 - x₂.2)]
+  have d2 : x₁.2 = x₂.2 := by nlinarith [sq_nonneg (x₁.1 - x₂.1), sq_nonneg (x₁.2 - x₂.2)]
+  have f1 : x₁ = x := Prod.ext (by rw [e1, ← d1]; ring) (by rw [e2, ← d2]; ring)
+  have f2 : x₂ = x := Prod.ext (by rw [e1, ← d1]; ring) (by rw [e2, ← d2]; ring)
+  exact ⟨f1, f2⟩
 
-theorem ext_eq : (convexHull ℝ V).extremePoints ℝ = V :=
-  Set.Subset.antisymm extremePoints_convexHull_subset (fun _ hx => mem_ext hx)
-
-theorem span_top : affineSpan ℝ V = ⊤ := by
-  have hne : V.Nonempty := ⟨(2, 1), by simp [V]⟩
-  rw [AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nonempty ℝ Plane Plane hne, Submodule.eq_top_iff']
-  intro v
-  have h1 : ((2 : ℝ), (1 : ℝ)) -ᵥ ((-2 : ℝ), (1 : ℝ)) ∈ vectorSpan ℝ V :=
-    vsub_mem_vectorSpan ℝ (by simp [V]) (by simp [V])
-  have h2 : ((2 : ℝ), (1 : ℝ)) -ᵥ ((2 : ℝ), (-1 : ℝ)) ∈ vectorSpan ℝ V :=
-    vsub_mem_vectorSpan ℝ (by simp [V]) (by norm_num [V])
-  have key : v = (v.1 / 4) • (((2 : ℝ), (1 : ℝ)) -ᵥ ((-2 : ℝ), (1 : ℝ))) +
-      (v.2 / 2) • (((2 : ℝ), (1 : ℝ)) -ᵥ ((2 : ℝ), (-1 : ℝ))) := by
-    ext
-    · simp only [vsub_eq_sub, Prod.fst_add, Prod.smul_fst, Prod.fst_sub, smul_eq_mul]
-      ring
-    · simp only [vsub_eq_sub, Prod.snd_add, Prod.smul_snd, Prod.snd_sub, smul_eq_mul]
-      ring
-  rw [key]
-  exact Submodule.add_mem _ (Submodule.smul_mem _ _ h1) (Submodule.smul_mem _ _ h2)
-
-theorem not_collinear {p q r : Plane} (hp : qf p = 5) (hq : qf q = 5) (hr : qf r = 5)
+lemma noncol {p q r : Plane} (hp : p ∈ V) (hq : q ∈ V) (hr : r ∈ V)
     (hpq : p ≠ q) (hqr : q ≠ r) (hpr : p ≠ r) : ¬ Collinear ℝ ({p, q, r} : Set Plane) := by
-  intro hcol
-  rw [collinear_iff_of_mem (Set.mem_insert p _)] at hcol
-  obtain ⟨v, hv⟩ := hcol
-  obtain ⟨s, hs⟩ := hv q (by simp)
-  obtain ⟨t, ht⟩ := hv r (by simp)
-  have hs1 : q.1 = s * v.1 + p.1 := by rw [hs]; simp
-  have hs2 : q.2 = s * v.2 + p.2 := by rw [hs]; simp
-  have ht1 : r.1 = t * v.1 + p.1 := by rw [ht]; simp
-  have ht2 : r.2 = t * v.2 + p.2 := by rw [ht]; simp
-  have hs0 : s ≠ 0 := by
-    intro h
-    apply hpq
-    rw [hs, h]
-    simp
-  have ht0 : t ≠ 0 := by
-    intro h
-    apply hpr
-    rw [ht, h]
-    simp
-  have hst : s ≠ t := by
-    intro h
-    apply hqr
-    rw [hs, ht, h]
-  simp only [qf] at hp hq hr
-  rw [hs1, hs2] at hq
-  rw [ht1, ht2] at hr
-  have e1 : s * (2 * (p.1 * v.1 + p.2 * v.2) + s * (v.1 ^ 2 + v.2 ^ 2)) = 0 := by
-    linear_combination hq - hp
-  have e2 : t * (2 * (p.1 * v.1 + p.2 * v.2) + t * (v.1 ^ 2 + v.2 ^ 2)) = 0 := by
-    linear_combination hr - hp
-  have f1 := (mul_eq_zero.mp e1).resolve_left hs0
-  have f2 := (mul_eq_zero.mp e2).resolve_left ht0
-  have hN : (s - t) * (v.1 ^ 2 + v.2 ^ 2) = 0 := by linear_combination f1 - f2
-  have hN0 := (mul_eq_zero.mp hN).resolve_left (sub_ne_zero.mpr hst)
-  have v1 : v.1 = 0 := by
-    have : v.1 ^ 2 = 0 := by nlinarith [sq_nonneg v.1, sq_nonneg v.2]
-    exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
-  have v2 : v.2 = 0 := by
-    have : v.2 ^ 2 = 0 := by nlinarith [sq_nonneg v.1, sq_nonneg v.2]
-    exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
+  rw [collinear_iff_of_mem (p₀ := p) (by simp)]
+  rintro ⟨v, hv⟩
+  obtain ⟨a, ha⟩ := hv q (by simp)
+  obtain ⟨b, hb⟩ := hv r (by simp)
+  have cp := circ hp
+  have cq := circ hq
+  have cr := circ hr
+  have q1 : q.1 = a * v.1 + p.1 := by rw [ha]; simp
+  have q2 : q.2 = a * v.2 + p.2 := by rw [ha]; simp
+  have r1 : r.1 = b * v.1 + p.1 := by rw [hb]; simp
+  have r2 : r.2 = b * v.2 + p.2 := by rw [hb]; simp
+  rw [q1, q2] at cq
+  rw [r1, r2] at cr
+  have ha0 : a ≠ 0 := by
+    rintro rfl; apply hpq; exact Prod.ext (by rw [q1]; ring) (by rw [q2]; ring)
+  have hb0 : b ≠ 0 := by
+    rintro rfl; apply hpr; exact Prod.ext (by rw [r1]; ring) (by rw [r2]; ring)
+  have hab : a ≠ b := by
+    rintro rfl; apply hqr; exact Prod.ext (by rw [q1, r1]) (by rw [q2, r2])
+  set N := v.1 ^ 2 + v.2 ^ 2
+  have ea : a * (2 * (p.1 * v.1 + p.2 * v.2) + a * N) = 0 := by
+    simp only [N]; linear_combination cq - cp
+  have eb : b * (2 * (p.1 * v.1 + p.2 * v.2) + b * N) = 0 := by
+    simp only [N]; linear_combination cr - cp
+  have ea' := (mul_eq_zero.mp ea).resolve_left ha0
+  have eb' := (mul_eq_zero.mp eb).resolve_left hb0
+  have hN : (a - b) * N = 0 := by linear_combination ea' - eb'
+  have hN0 : N = 0 := (mul_eq_zero.mp hN).resolve_left (sub_ne_zero.mpr hab)
+  have v1 : v.1 = 0 := by nlinarith [sq_nonneg v.1, sq_nonneg v.2]
+  have v2 : v.2 = 0 := by nlinarith [sq_nonneg v.1, sq_nonneg v.2]
   apply hpq
-  rw [hs]
-  ext <;> simp [v1, v2]
+  exact Prod.ext (by rw [q1, v1]; ring) (by rw [q2, v2]; ring)
 
-noncomputable def negX : Plane ≃ₗ[ℝ] Plane :=
-  LinearEquiv.prodCongr (LinearEquiv.neg ℝ) (LinearEquiv.refl ℝ ℝ)
-noncomputable def negY : Plane ≃ₗ[ℝ] Plane :=
-  LinearEquiv.prodCongr (LinearEquiv.refl ℝ ℝ) (LinearEquiv.neg ℝ)
-noncomputable def swp : Plane ≃ₗ[ℝ] Plane := LinearEquiv.prodComm ℝ ℝ ℝ
+def Rot : Plane ≃ₗ[ℝ] Plane where
+  toFun p := (-p.2, p.1)
+  invFun p := (p.2, -p.1)
+  map_add' x y := by ext <;> simp <;> ring
+  map_smul' c x := by ext <;> simp
+  left_inv p := by simp
+  right_inv p := by simp
 
-@[simp] theorem negX_apply (z : Plane) : negX z = (-z.1, z.2) := rfl
-@[simp] theorem negY_apply (z : Plane) : negY z = (z.1, -z.2) := rfl
-@[simp] theorem swp_apply (z : Plane) : swp z = (z.2, z.1) := rfl
+def Swp : Plane ≃ₗ[ℝ] Plane where
+  toFun p := (p.2, p.1)
+  invFun p := (p.2, p.1)
+  map_add' x y := by ext <;> simp
+  map_smul' c x := by ext <;> simp
+  left_inv p := by simp
+  right_inv p := by simp
 
-theorem image_eq_of_invol (g : Plane ≃ₗ[ℝ] Plane) (hmap : ∀ z ∈ V, g z ∈ V)
-    (hinv : ∀ z, g (g z) = z) : g '' V = V := by
-  ext z
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    exact hmap w hw
-  · intro hz
-    exact ⟨g z, hmap z hz, hinv z⟩
+lemma image_eq (g : Plane ≃ₗ[ℝ] Plane) (h1 : ∀ p ∈ V, g p ∈ V) (h2 : ∀ p ∈ V, g.symm p ∈ V) :
+    g '' V = V := by
+  apply Set.Subset.antisymm
+  · rintro _ ⟨p, hp, rfl⟩; exact h1 p hp
+  · intro p hp; exact ⟨g.symm p, h2 p hp, by simp⟩
 
-theorem sym_negX : Symmetry V negX := by
-  refine ⟨fun p q => by simp only [sqDist, negX_apply]; ring,
-    image_eq_of_invol _ ?_ (fun z => by simp)⟩
-  intro z hz
-  simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num [V]
-
-theorem sym_negY : Symmetry V negY := by
-  refine ⟨fun p q => by simp only [sqDist, negY_apply]; ring,
-    image_eq_of_invol _ ?_ (fun z => by simp)⟩
-  intro z hz
-  simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num [V]
-
-theorem sym_swp : Symmetry V swp := by
-  refine ⟨fun p q => by simp only [sqDist, swp_apply]; ring,
-    image_eq_of_invol _ ?_ (fun z => by simp)⟩
-  intro z hz
-  simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num [V]
-
-theorem sym_trans {g h : Plane ≃ₗ[ℝ] Plane} (hg : Symmetry V g) (hh : Symmetry V h) :
+lemma sym_trans {g h : Plane ≃ₗ[ℝ] Plane} (hg : Symmetry V g) (hh : Symmetry V h) :
     Symmetry V (g.trans h) := by
-  refine ⟨fun p q => by rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, hh.1, hg.1], ?_⟩
-  have hc : ⇑(g.trans h) = fun x => h (g x) := by
-    funext x
-    rfl
-  rw [hc, ← Set.image_image, hg.2, hh.2]
+  refine ⟨fun p q => by simp only [LinearEquiv.trans_apply]; rw [hh.1, hg.1], ?_⟩
+  show (⇑h ∘ ⇑g) '' V = V
+  rw [Set.image_comp, hg.2, hh.2]
 
-theorem sym_symm {g : Plane ≃ₗ[ℝ] Plane} (hg : Symmetry V g) : Symmetry V g.symm := by
-  refine ⟨fun p q => ?_, ?_⟩
-  · rw [← hg.1 (g.symm p) (g.symm q)]
-    simp
-  · calc g.symm '' V = g.symm '' (g '' V) := by rw [hg.2]
-      _ = V := by rw [Set.image_image]; simp
+lemma sym_symm {g : Plane ≃ₗ[ℝ] Plane} (hg : Symmetry V g) : Symmetry V g.symm := by
+  refine ⟨fun p q => by rw [← hg.1]; simp, ?_⟩
+  conv_lhs => rw [← hg.2]
+  rw [← Set.image_comp]
+  simp
 
-theorem sym_refl : Symmetry V (LinearEquiv.refl ℝ Plane) :=
-  ⟨fun _ _ => rfl, by
-    ext z
-    constructor
-    · rintro ⟨w, hw, rfl⟩
-      exact hw
-    · intro hz
-      exact ⟨z, hz, rfl⟩⟩
+lemma symRot : Symmetry V Rot := by
+  refine ⟨fun p q => by
+    show sqDist (-p.2, p.1) (-q.2, q.1) = sqDist p q
+    simp only [sqDist]; ring, image_eq _ ?_ ?_⟩
+  · intro p hp
+    rcases memV hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      norm_num [Rot, V]
+  · intro p hp
+    rcases memV hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      norm_num [Rot, V, LinearEquiv.symm_apply_eq]
 
-theorem from_base {p : Plane} (hp : p ∈ V) :
-    ∃ g : Plane ≃ₗ[ℝ] Plane, Symmetry V g ∧ g (2, 1) = p := by
-  simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨LinearEquiv.refl ℝ Plane, sym_refl, rfl⟩
-  · exact ⟨swp, sym_swp, by simp⟩
-  · exact ⟨swp.trans negX, sym_trans sym_swp sym_negX, by simp⟩
-  · exact ⟨negX, sym_negX, by simp⟩
-  · exact ⟨negX.trans negY, sym_trans sym_negX sym_negY, by simp⟩
-  · exact ⟨(swp.trans negX).trans negY, sym_trans (sym_trans sym_swp sym_negX) sym_negY,
-      by simp⟩
-  · exact ⟨swp.trans negY, sym_trans sym_swp sym_negY, by simp⟩
-  · exact ⟨negY, sym_negY, by simp⟩
+lemma symSwp : Symmetry V Swp := by
+  refine ⟨fun p q => by
+    show sqDist (p.2, p.1) (q.2, q.1) = sqDist p q
+    simp only [sqDist]; ring, image_eq _ ?_ ?_⟩
+  · intro p hp
+    rcases memV hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      norm_num [Swp, V]
+  · intro p hp
+    rcases memV hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      norm_num [Swp, V, LinearEquiv.symm_apply_eq]
 
-theorem trans_V : ∀ p ∈ V, ∀ q ∈ V, ∃ g : Plane ≃ₗ[ℝ] Plane, Symmetry V g ∧ g p = q := by
-  intro p hp q hq
-  obtain ⟨g1, hg1, e1⟩ := from_base hp
-  obtain ⟨g2, hg2, e2⟩ := from_base hq
-  refine ⟨g1.symm.trans g2, sym_trans (sym_symm hg1) hg2, ?_⟩
-  rw [LinearEquiv.trans_apply, ← e1, LinearEquiv.symm_apply_apply, e2]
+lemma symRefl : Symmetry V (LinearEquiv.refl ℝ Plane) := ⟨fun _ _ => rfl, by show id '' V = V; exact Set.image_id V⟩
 
-theorem irred : ∀ W : Submodule ℝ Plane,
-    (∀ g : Plane ≃ₗ[ℝ] Plane, Symmetry V g → ∀ x ∈ W, g x ∈ W) → W = ⊥ ∨ W = ⊤ := by
-  intro W hW
-  by_cases hb : W = ⊥
-  · exact Or.inl hb
-  right
-  obtain ⟨w, hwW, hw0⟩ := (Submodule.ne_bot_iff W).mp hb
-  have hrw : (swp.trans negX) w ∈ W := hW _ (sym_trans sym_swp sym_negX) w hwW
-  have hr : (swp.trans negX) w = (-w.2, w.1) := rfl
-  rw [hr] at hrw
-  have hN : w.1 ^ 2 + w.2 ^ 2 ≠ 0 := by
-    intro h
-    apply hw0
-    have h1 : w.1 = 0 := by
-      have : w.1 ^ 2 = 0 := by nlinarith [sq_nonneg w.1, sq_nonneg w.2]
-      exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
-    have h2 : w.2 = 0 := by
-      have : w.2 ^ 2 = 0 := by nlinarith [sq_nonneg w.1, sq_nonneg w.2]
-      exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
-    ext <;> simp [h1, h2]
-  rw [Submodule.eq_top_iff']
-  intro v
-  have key : v = ((v.1 * w.1 + v.2 * w.2) / (w.1 ^ 2 + w.2 ^ 2)) • w +
-      ((v.2 * w.1 - v.1 * w.2) / (w.1 ^ 2 + w.2 ^ 2)) • ((-w.2, w.1) : Plane) := by
-    ext
-    · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul]
-      field_simp
-      ring
-    · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul]
-      field_simp
-      ring
-  rw [key]
-  exact W.add_mem (W.smul_mem _ hwW) (W.smul_mem _ hrw)
+lemma from_base (p : Plane) (hp : p ∈ V) :
+    ∃ g : Plane ≃ₗ[ℝ] Plane, Symmetry V g ∧ g (1, 2) = p := by
+  have R2 := sym_trans symRot symRot
+  have R3 := sym_trans R2 symRot
+  rcases memV hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨_, symRefl, rfl⟩
+  · exact ⟨_, symSwp, by simp [Swp]⟩
+  · exact ⟨_, R3, by simp [Rot]⟩
+  · exact ⟨_, sym_trans symRot symSwp, by simp [Rot, Swp]⟩
+  · exact ⟨_, R2, by simp [Rot]⟩
+  · exact ⟨_, sym_trans R2 symSwp, by simp [Rot, Swp]⟩
+  · exact ⟨_, symRot, by simp [Rot]⟩
+  · exact ⟨_, sym_trans R3 symSwp, by simp [Rot, Swp]⟩
 
-theorem edge1 : Edge V (2, 1) (1, 2) := by
-  refine ⟨by simp [V], by simp [V], by norm_num, LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ, 3,
-    ?_, ?_, ?_⟩
-  · intro h
-    have := LinearMap.congr_fun h (1, 0)
-    simp at this
-  · intro z hz
-    simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
-  · ext z
-    simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨hz, hf⟩
-      simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-      rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try norm_num at hf) <;> (try norm_num)
-    · rintro (rfl | rfl) <;> norm_num [V]
+end OMA.P_mo_386403
 
-theorem edge2 : Edge V (2, 1) (2, -1) := by
-  refine ⟨by simp [V], by norm_num [V], by norm_num, LinearMap.fst ℝ ℝ ℝ, 2,
-    ?_, ?_, ?_⟩
-  · intro h
-    have := LinearMap.congr_fun h (1, 0)
-    simp at this
-  · intro z hz
-    simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
-  · ext z
-    simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨hz, hf⟩
-      simp only [V, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-      rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try norm_num at hf) <;> (try norm_num)
-    · rintro (rfl | rfl) <;> norm_num [V]
-
-theorem result : type_of% @OMA.S_mo_386403.main := by
-  refine ⟨V, (by unfold V; exact Set.toFinite _), ext_eq, span_top, ?_, trans_V, irred,
-    ⟨(2, 1), (1, 2), (2, 1), (2, -1), edge1, edge2, ?_⟩⟩
-  · intro p hp q hq r hr h1 h2 h3
-    exact not_collinear (qf_of_mem hp) (qf_of_mem hq) (qf_of_mem hr) h1 h2 h3
-  · simp only [sqDist]
-    norm_num
-
-end OMA.W3004.O386403
-
-theorem OMA.solution : type_of% @OMA.S_mo_386403.main := OMA.W3004.O386403.result
+open OMA.S_mo_386403 OMA.P_mo_386403 in
+/-- The octagon with vertices (±1,±2),(±2,±1): all on the circle of radius √5, so every vertex is
+extreme and no three are collinear; D₄ (generated by the quarter turn and the swap) acts
+transitively, the quarter turn has no invariant line, and edges have squared lengths 2 and 4. -/
+theorem OMA.solution : type_of% @OMA.S_mo_386403.main := by
+  refine ⟨V, ?_, extreme, ?_, fun p hp q hq r hr h1 h2 h3 => noncol hp hq hr h1 h2 h3, ?_, ?_, ?_⟩
+  · simp [V]
+  · have hne : V.Nonempty := ⟨(1, 2), by simp [V]⟩
+    rw [AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nonempty ℝ Plane Plane hne, Submodule.eq_top_iff']
+    intro z
+    have m1 : ((2, 1) : Plane) -ᵥ (1, 2) ∈ vectorSpan ℝ V :=
+      vsub_mem_vectorSpan ℝ (by simp [V]) (by simp [V])
+    have m2 : ((-1, 2) : Plane) -ᵥ (1, 2) ∈ vectorSpan ℝ V :=
+      vsub_mem_vectorSpan ℝ (by norm_num [V]) (by simp [V])
+    have : z = (-z.2) • (((2, 1) : Plane) -ᵥ (1, 2)) +
+        ((-z.2 - z.1) / 2) • (((-1, 2) : Plane) -ᵥ (1, 2)) := by
+      ext <;> simp <;> ring
+    rw [this]
+    exact Submodule.add_mem _ (Submodule.smul_mem _ _ m1) (Submodule.smul_mem _ _ m2)
+  · intro p hp q hq
+    obtain ⟨g, hg, hgp⟩ := from_base p hp
+    obtain ⟨h, hh, hhq⟩ := from_base q hq
+    refine ⟨g.symm.trans h, sym_trans (sym_symm hg) hh, ?_⟩
+    simp [← hgp, hhq]
+  · intro W hW
+    by_cases hb : W = ⊥
+    · exact Or.inl hb
+    right
+    obtain ⟨x, hxW, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hb
+    have hRx := hW Rot symRot x hxW
+    have hN : x.1 ^ 2 + x.2 ^ 2 ≠ 0 := by
+      intro h
+      apply hx0
+      have a1 : x.1 = 0 := by nlinarith [sq_nonneg x.1, sq_nonneg x.2]
+      have a2 : x.2 = 0 := by nlinarith [sq_nonneg x.1, sq_nonneg x.2]
+      exact Prod.ext a1 a2
+    rw [Submodule.eq_top_iff']
+    intro z
+    have : z = ((z.1 * x.1 + z.2 * x.2) / (x.1 ^ 2 + x.2 ^ 2)) • x +
+        ((z.2 * x.1 - z.1 * x.2) / (x.1 ^ 2 + x.2 ^ 2)) • Rot x := by
+      ext <;> simp [Rot] <;> field_simp <;> ring
+    rw [this]
+    exact W.add_mem (W.smul_mem _ hxW) (W.smul_mem _ hRx)
+  · refine ⟨(1, 2), (2, 1), (2, 1), (2, -1), ?_, ?_, by norm_num [sqDist]⟩
+    · refine ⟨by simp [V], by simp [V], by norm_num, LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ, 3,
+        ?_, ?_, ?_⟩
+      · intro h; have := LinearMap.congr_fun h (1, 0); norm_num at this
+      · intro z hz
+        rcases memV hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+      · ext z
+        simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+        constructor
+        · rintro ⟨hz, hf⟩
+          rcases memV hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try norm_num at hf) <;> (try simp)
+        · rintro (rfl | rfl) <;> norm_num [V]
+    · refine ⟨by simp [V], by norm_num [V], by norm_num, LinearMap.fst ℝ ℝ ℝ, 2, ?_, ?_, ?_⟩
+      · intro h; have := LinearMap.congr_fun h (1, 0); norm_num at this
+      · intro z hz
+        rcases memV hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+      · ext z
+        simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+        constructor
+        · rintro ⟨hz, hf⟩
+          rcases memV hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try norm_num at hf) <;> (try simp)
+        · rintro (rfl | rfl) <;> norm_num [V]

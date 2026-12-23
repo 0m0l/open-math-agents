@@ -5,9 +5,8 @@ import OMAReductions.R_oeis_a239617_R1
 -- Every n uses some p from a fixed list G of 26 primes with pi(2p) - pi(p) prime; the kernel finds
 -- for each n a p in G with 2n - p prime.
 
-namespace A239617Step
-
-open OMA.S_oeis_a239617
+section
+open OMA.S_oeis_a239617 Finset.HasAntidiagonal
 
 /-- Trial division: `true` once `d * d > n`, `false` if a divisor `d` is found or fuel runs out. -/
 def td (n : ℕ) : ℕ → ℕ → Bool
@@ -77,45 +76,22 @@ theorem cnt_eq : ∀ m, cnt m = Nat.count Nat.Prime m
     · rw [if_pos h, if_pos ((isPr_iff m).mp h)]
     · rw [if_neg h, if_neg (fun hp => h ((isPr_iff m).mpr hp))]
 
-theorem pc_eq (x : ℕ) : Nat.primeCounting x = cnt (x + 1) := by
-  rw [cnt_eq]; rfl
-
 def G : List ℕ := [7, 11, 13, 23, 31, 53, 59, 67, 73, 97, 103, 107, 127, 131, 251, 263, 379, 383, 409, 443, 449, 463, 487, 491, 499, 1009]
 
 def good (p : ℕ) : Bool := isPr p && isPr (cnt (2 * p + 1) - cnt (p + 1))
 
-set_option maxRecDepth 100000 in
-theorem G_ok : G.all good = true := by decide +kernel
-
 def chk (n : ℕ) : Bool := G.any (fun p => Nat.blt p (2 * n) && isPr (2 * n - p))
 
-theorem chk_sound (n : ℕ) (h : chk n = true) : ∃ t : ℕ × ℕ, P n t.1 t.2 := by
-  obtain ⟨p, hp, h⟩ := List.any_eq_true.mp h
-  simp only [Bool.and_eq_true, Nat.blt_eq] at h
-  have hg := List.all_eq_true.mp G_ok p hp
-  simp only [good, Bool.and_eq_true] at hg
-  refine ⟨(p, 2 * n - p), by simp only; omega, (isPr_iff _).mp hg.1, (isPr_iff _).mp h.2, ?_⟩
-  simp only
-  rw [pc_eq, pc_eq]
-  exact (isPr_iff _).mp hg.2
+-- one kernel check: every p in G is good, and every 5 ≤ n ≤ 3000 has a witness in G
+theorem ok : G.all good ∧ (List.range' 5 2996).all chk := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem all_ok : (List.range 2996).all (fun i => chk (i + 5)) = true := by decide +kernel
-
-theorem fin (n : ℕ) : {t : ℕ × ℕ | P n t.1 t.2}.Finite := by
-  apply (Finset.finite_toSet (Finset.range (2 * n + 1) ×ˢ Finset.range (2 * n + 1))).subset
-  rintro ⟨x, y⟩ ⟨h, -⟩
-  dsimp only at h
-  simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_range]
-  omega
-
-end A239617Step
-
-open OMA.S_oeis_a239617 A239617Step in
 theorem OMA.solution : OMA.R_oeis_a239617_R1.H1 := by
   intro n h1 h2
-  unfold a
-  rw [Set.ncard_pos (fin n)]
-  have := List.all_eq_true.mp all_ok (n - 5) (List.mem_range.mpr (by omega))
-  rw [show n - 5 + 5 = n by omega] at this
-  exact chk_sound n this
+  obtain ⟨p, hp, h⟩ := List.any_eq_true.mp (List.all_eq_true.mp ok.2 n (by simp; omega))
+  have hg := List.all_eq_true.mp ok.1 p hp
+  simp only [good, Bool.and_eq_true, Nat.blt_eq, isPr_iff] at h hg
+  refine (Set.ncard_pos ((antidiagonal (2*n)).finite_toSet.subset fun t h => mem_antidiagonal.2 h.1)).2 ⟨(p, 2 * n - p), by simp only; omega, hg.1, h.2, ?_⟩
+  simp only [Nat.primeCounting, Nat.primeCounting', ← cnt_eq]
+  exact hg.2
+
+end

@@ -194,6 +194,51 @@ EOF
 run || fail "week, unreadable claims: $(tail -5 "$fx/err")"
 [[ $(reported 34) == "rejected"*"(waited a week)" ]] || fail "unreadable earlier claims: not from the receipt as before: $(reported 34)"
 
+# 3wf. The week is not counted while the statement of the earlier pull request is flagged in review (the merger gives it no
+# verdict then, tools/flagged_hold.sh): first claimed 8 days ago, the file is not refused while the flag stands, nor for a
+# week after it is settled, nor when the flags cannot be read; it never goes ahead of the pull request. Refused as before:
+# never flagged, settled over a week ago, a file on main already (never held by the merger).
+W8="c$(date -u -d "@$(( $(date +%s) - 8 * 86400 ))" +%Y%m%d%H%M%S)12345"
+flagday() {   # $1 days ago, $2 the content of content/open_review.json, $3 a file to add (optional): a commit on main of that day
+  mkdir -p "$fx/seed/content"; printf '%s\n' "$2" > "$fx/seed/content/open_review.json"
+  [[ -z ${3:-} ]] || printf 'a longer proof of s2, on main already, %s\n' "with many more words than the one sent" > "$fx/seed/$3"
+  git -C "$fx/seed" add -A
+  GIT_COMMITTER_DATE="$(( $(date +%s) - $1 * 86400 )) +0000" git -C "$fx/seed" commit -qm "review" && git -C "$fx/seed" push -q "file://$fx/origin.git" main
+}
+week_run() {   # $1 receipt: one claim of proofs/s2.lean, first claimed 8 days ago, behind pull request #50
+  jq -n --arg early "$(ago $(( 9 * 86400 )))" \
+    '{asOf: "2099-01-01T00:00:00Z", earliest: {"proofs/s2.lean": {pr: 50, by: "eve", since: $early}}}' > "$MOCK_SITE/earliest.json"
+  echo "$1 proofs/s2.lean bob proof-of-s2" | AT=$(ago $(( 8 * 86400 ))) PAST=$W8 claim
+  run || fail "3wf $1: $(tail -5 "$fx/err")"
+  ! git --git-dir="$fx/origin.git" log --format=%B main | grep -q "Receipt: $1\b" || fail "3wf $1: landed ahead of the earlier pull request"
+}
+P50="an earlier open pull request from another author (#50) is waiting with this problem: it goes first"
+setup; flagday 10 '{"flagged": {"s2": "held"}}'; week_run 35
+[[ $(reported 35) == "defer $P50; its statement is flagged in review"* ]] || fail "3wf: refused while the statement is flagged: $(reported 35)"
+r=$(retry_in 35); (( r > 7000 && r <= 7200 )) || fail "3wf: flagged: tried again in $r s (want 2 hours)"
+setup; flagday 10 '{"flagged": {"s2": "held"}}'; flagday 2 '{"flagged": {}}'; week_run 36
+[[ $(reported 36) == "defer $P50; its statement was flagged in review less than a week ago"* ]] || fail "3wf: refused 2 days after the flag was settled: $(reported 36)"
+setup; flagday 12 '{"flagged": {"s2": "held"}}'; flagday 9 '{"flagged": {"other": "held"}}'; week_run 37
+[[ $(reported 37) == "rejected $P50 (waited a week)" ]] || fail "3wf: settled 9 days ago: $(reported 37)"
+setup; flagday 10 '{"flagged": "unreadable"}'; week_run 38
+[[ $(reported 38) == "defer $P50; whether its statement is flagged in review could not be read"* ]] || fail "3wf: refused on flags that could not be read: $(reported 38)"
+# (three files, week-old flags unreadable, each read 3 s long, a commit on main every 2 s at that time: main a week ago is
+# the same commit for the whole claim, and its failed read is not made again)
+setup; echo s3 > "$fx/seed/statements/s3.lean"; echo s4 > "$fx/seed/statements/s4.lean"; flagday 10 '{"flagged": "unreadable"}'
+for k in $(seq 5 -1 -30); do
+  GIT_COMMITTER_DATE="$(( $(date +%s) - 7 * 86400 - k * 2 )) +0000" git -C "$fx/seed" commit -q --allow-empty -m "tick $k"
+done
+flagday 2 '{"flagged": {}}'
+jq -n --arg early "$(ago $(( 9 * 86400 )))" '{asOf: "2099-01-01T00:00:00Z", earliest: ([("s2", "s3", "s4") | {key: "proofs/\(.).lean", value: {pr: 50, by: "eve", since: $early}}] | from_entries)}' > "$MOCK_SITE/earliest.json"
+printf '40 proofs/s2.lean bob p2\n41 proofs/s3.lean bob p3\n42 proofs/s4.lean bob p4\n' | AT=$(ago $(( 8 * 86400 ))) PAST=$W8 claim
+rg=$(command -v git); printf '#!/usr/bin/env bash\n[[ " $* " != *" cat-file blob "* ]] || sleep 3\nexec %s "$@"\n' "$rg" > "$fx/bin/git"; chmod +x "$fx/bin/git"; hash -r
+run || fail "3wf three files: $(tail -5 "$fx/err")"
+rm -f "$fx/bin/git"; hash -r
+for s in 40 41 42; do [[ $(reported $s) == "defer $P50; whether its statement is flagged in review could not be read"* ]] || fail "3wf: receipt $s: $(reported $s)"; done
+[[ $(grep -c 'flagged is not an object' "$fx/err") == 1 ]] || fail "3wf: the week-old flags read $(grep -c 'flagged is not an object' "$fx/err") times in one claim (want 1)"
+setup; flagday 10 '{"flagged": {"s2": "held"}}' proofs/s2.lean; week_run 39
+[[ $(reported 39) == "rejected $P50 (waited a week)" ]] || fail "3wf: a file on main already: $(reported 39)"
+
 # 3a. A tie (a pull request or batch opened in the second the file was received): the pull request or batch goes first,
 # as the merger (tools/site_receipt.sh: "a tie goes to the pull request") and tools/batch_pr.sh decide it; else both
 # would go ahead, each thinking it was first (review of the queue, B3).
@@ -230,6 +275,7 @@ build_open_paths() {
     for n in ${!v:-}; do echo "$n" >> "$2.$k"; awk -F'\t' -v n="$n" '$2 != n' "$2" > "$2.t" && mv -f "$2.t" "$2"; done
   done
   [[ -z ${PARTIAL_MAP:-} ]] || : > "$2.partial"   # (test: the time budget left heads unfetched)
+  [[ -z ${EXPIRED_BATCHES:-} ]] || printf '%s\n' $EXPIRED_BATCHES > "$2.expired"   # (test: unread for a day)
 }
 EOF
 tie=$(date -u -d "@$(( $(date +%s) - 3000 ))" +%Y-%m-%dT%H:%M:%S)
@@ -280,6 +326,24 @@ AT=$(ago 600) claim <<'EOF'
 EOF
 PARTIAL_MAP=1 MISSING_BATCHES="62" SITE_MISSING_HOLD_HOURS=1 run || fail "missing batch, partial map: $(tail -5 "$fx/err")"
 [[ $(reported 32) == "defer an open batch from another author opened before this file was received (#62)"* ]] || fail "a partial map let the bound release a receipt: $(reported 32)"
+# (22 Dec, round 2) past the bound, the map partial: held behind one unread for less than a day, though another has been
+# unread for longer (.expired); released once every one that may hold it has; not before the bound
+AT=$(ago 7200) claim <<'EOF'
+132 statements/x132.lean gina x132
+EOF
+PARTIAL_MAP=1 MISSING_BATCHES="62 66" EXPIRED_BATCHES="66" SITE_MISSING_HOLD_HOURS=1 run || fail "partial map, one expired: $(tail -5 "$fx/err")"
+[[ $(reported 132) == "defer an open batch from another author opened before this file was received (#62)"* ]] || fail "released though #62 is unread for less than a day: $(reported 132)"
+AT=$(ago 600) claim <<'EOF'
+133 statements/x133.lean gina x133
+EOF
+PARTIAL_MAP=1 MISSING_BATCHES="62" EXPIRED_BATCHES="62" SITE_MISSING_HOLD_HOURS=1 run || fail "partial map, expired, a young receipt: $(tail -5 "$fx/err")"
+[[ $(reported 133) == "defer an open batch from another author opened before this file was received (#62)"* ]] || fail "released before its own bound: $(reported 133)"
+AT=$(ago 7200) claim <<'EOF'
+134 statements/x134.lean gina x134
+EOF
+PARTIAL_MAP=1 MISSING_BATCHES="62" EXPIRED_BATCHES="62" SITE_MISSING_HOLD_HOURS=1 run || fail "partial map, expired: $(tail -5 "$fx/err")"
+[[ $(reported 134) == landed* ]] || fail "a partial map holds a receipt for ever: $(reported 134)"
+grep -q 'error: receipt 134 (statements/x134.lean) has waited over 1 h; batch #62 is still not read' "$fx/err" || fail "partial map, expired: no error logged"
 # an unread batch whose description lists its files holds only the receipts of those files (the map still partial)
 jq '.items[0].body = "| File | Problem |\n|---|---|\n| `statements/x12.lean` | p | none |"' "$fx/search.json" > "$fx/search.t" && mv -f "$fx/search.t" "$fx/search.json"
 AT=$(ago 600) claim <<'EOF'
@@ -552,6 +616,37 @@ r=$(retry_in 48); (( r > 700 && r <= 900 )) || fail "pushed since the shared hea
   fail "pushed since the shared heads: a later receipt went ahead of an unread batch pushed since: $(reported 48) ($(grep 'open batches map' "$fx/err" | tr '\n' ' '))"
 rm -rf "$fx/b96" "$fx/hang96"
 
+# 3k2. (22 Dec) The same with the heads not shared (BATCH_HEADS_SHARE=0, the default), GitHub refusing the fetch of #97's
+# head (HTTP 429): nothing says that #97 was pushed again with statements/w3.lean, which its description does not list, so
+# unread it holds every later receipt (was: the receipt of w3.lean landed first). The pause over: read, it holds its own
+# files, and the receipt of g2.lean lands
+setup
+rm -rf "$fx/b97"; git clone -q "file://$fx/origin.git" "$fx/b97"
+echo "batch 97" > "$fx/b97/statements/q7.lean"; echo "batch 97 w3" > "$fx/b97/statements/w3.lean"
+git -C "$fx/b97" add -A && git -C "$fx/b97" commit -qm "b97" && git -C "$fx/b97" push -q origin "HEAD:refs/pull/97/head"
+jq -n --arg t0 "$(date -u -d "@$(( $(date +%s) - 9000 ))" +%Y-%m-%dT%H:%M:%SZ)" \
+  '{total_count: 1, incomplete_results: false, items: [
+    {number: 97, title: "[batch] 1 files: q7", user: {login: "mallory"}, created_at: $t0, body: "| `statements/q7.lean` | new |"}]}' > "$fx/search.json"
+mkdir -p "$fx/refuse97"
+cat > "$fx/refuse97/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" fetch "*"refs/pull/97/head:"* ]]; then echo "fatal: unable to access 'x': The requested URL returned error: 429" >&2; exit 128; fi
+exec "$realgit" "\$@"
+EOF
+chmod +x "$fx/refuse97/git"
+echo "148 statements/w3.lean gina w3" | claim
+PATH="$fx/refuse97:$PATH" run || fail "a head refused: $(tail -5 "$fx/err")"
+[[ $(reported 148) == "defer an open batch from another author opened before this file was received (#97) could not be read yet"* ]] ||
+  fail "a head refused: a later receipt went ahead of the batch not read: $(reported 148) ($(grep 'open batches map' "$fx/err" | tr '\n' ' '))"
+claim <<'EOF'
+149 statements/w3.lean gina w3
+150 statements/g2.lean gina g2
+EOF
+BATCH_MAP_THROTTLE_SECONDS=0 run || fail "a head refused, then given: $(tail -5 "$fx/err")"
+[[ $(reported 149) == "defer an earlier open batch from another author (#97)"* && $(reported 150) == landed* ]] ||
+  fail "a head refused, then given: $(reported 149) / $(reported 150)"
+rm -rf "$fx/b97" "$fx/refuse97"
+
 # 3h. The shared open-batch map (BATCH_MAP_KEEP, restored by batch-pr.yml from an earlier job): a head whose kept
 # entry is whole and still right is neither fetched nor diffed, and its kept list decides (#84: it lists z2, which the
 # head does not change, so the kept entry, not the head, was read); a damaged entry (#85, an older form) is read again
@@ -629,8 +724,9 @@ git -C "$fx/ws" for-each-ref refs/batch/omv/ | grep -q . && fail "kept map: temp
 grep -q "open batches map: 1 heads from the kept file lists, 4 read now" "$fx/err" || fail "kept map: count: $(grep 'open batches map' "$fx/err")"
 [[ $(tr '\n' ' ' < "$keep/.live") == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "kept map: .live: $(cat "$keep/.live" 2>&1)"
 got=$(WS="$fx/ws" BATCH_MAP_KEEP="$keep" bash -c 'source "$1"; prune_open_map' _ "$fx/repo/tools/batch_lib.sh")
-# (and .nohead: the batches the map found cannot land, for the next claims; tools/batch_lib.sh dead_batches)
-[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .live .nohead "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
+# (and .nohead: the batches the map found cannot land, for the next claims; tools/batch_lib.sh dead_batches; .heads:
+# the heads it listed, for a map whose listing fails)
+[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .heads .live .nohead "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
 [[ $got == "5 5 5" ]] || fail "prune: printed '$got'"
 # a failing validation step (git cat-file here) uses no entry at all: every head is read again
 cat > "$fx/fetchlog/git" <<EOF
@@ -805,13 +901,16 @@ while read -r old new ref; do
 done
 HOOK
 chmod +x "$fx/origin.git/hooks/pre-receive"
-d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; printf '%s' "forged3" > "$d/c/statements/fg3.lean"
+# (main holds a proof, as the real one does: the merger takes a main without any for one it could not read)
+d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; mkdir -p "$d/c/proofs"; printf '%s' "other" > "$d/c/proofs/other.lean"
+git -C "$d/c" add -A && git -C "$d/c" commit -qm "a proof" && git -C "$d/c" push -q origin HEAD:main; main5g=$(git -C "$d/c" rev-parse HEAD)
+printf '%s' "forged3" > "$d/c/statements/fg3.lean"
 git -C "$d/c" add -A && git -C "$d/c" commit -qm "fg3" && git -C "$d/c" push -q origin "HEAD:refs/pull/123/head"
 head123=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
 mkdir -p "$fx/gm"; rm -rf "$fx/gm/base"; git clone -q "file://$fx/origin.git" "$fx/gm/base"
 for forged in $'[site] 1 files (claim c900)\n\nReceipt: 15 statements/fg3.lean mallory' \
               $'fg3\r\n\nReceipt: 15 statements/fg3.lean mallory'; do
-  git --git-dir="$fx/origin.git" update-ref refs/heads/main "$main0"
+  git --git-dir="$fx/origin.git" update-ref refs/heads/main "$main5g"
   gm=$( cd "$fx/gm" && unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL && OMA_MERGE_ALONE=1 PR=123 HEAD_SHA=$head123 FPATH=statements/fg3.lean MODE=new TITLE="$forged" \
           bash "$here/tools/git_merge.sh" 2> "$fx/gm/err" ) || fail "forged title: the fallback merge failed: $(tail -3 "$fx/gm/err")"
   grep -q "two-parent push refused" "$fx/gm/err" || fail "forged title: not the single-parent fallback: $(tail -3 "$fx/gm/err")"

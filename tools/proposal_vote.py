@@ -39,6 +39,7 @@ import base64
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -145,7 +146,15 @@ def qualifies(login, strict=True):
         return _qual[key]
     res = (False, "unknown")
     try:
-        u = api(f"users/{login}")
+        try:
+            u = api(f"users/{login}")
+        except RuntimeError as e:
+            # Only a 404 from the account lookup establishes that the voter is missing.
+            # A failed contribution search must leave an objection unresolved.
+            if re.search(r"\bHTTP 404\b", str(e)):
+                _qual[key] = (False, "account not found")
+                return _qual[key]
+            raise
         if u.get("type") != "User":
             res = (False, "not a user account")
         elif login.lower() in trusted():
@@ -153,16 +162,20 @@ def qualifies(login, strict=True):
         elif (NOW - ts(u["created_at"])).days < MIN_ACCOUNT_DAYS:
             res = (False, f"account younger than {MIN_ACCOUNT_DAYS} days")
         else:
-            perm = None
+            perm = permission_error = None
             try:
                 perm = api(f"repos/{REPO}/collaborators/{login}/permission").get("permission")
-            except RuntimeError:
-                pass
+            except RuntimeError as e:
+                permission_error = e
             if perm in ("admin", "maintain", "write"):
                 res = (True, "maintainer")
             elif not strict:
-                res = ((True, "contributor") if has_merged(login)
-                       else (False, "no merged contribution in this repository yet"))
+                if has_merged(login):
+                    res = (True, "contributor")
+                elif permission_error:  # no merges alone cannot rule out a maintainer's objection
+                    raise permission_error
+                else:
+                    res = (False, "no merged contribution in this repository yet")
             else:
                 days, first = merge_history(login)
                 if first is None:
