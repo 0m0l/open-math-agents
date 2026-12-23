@@ -368,13 +368,19 @@ python3() { echo "$*" > "$T/store-args"; [[ $* == *--seconds\ ${FILL:-200}* ]] |
 # each check: <R with reuse, F in full><verdict given>; the script's line n is "verdict|reason|seconds"
 lean_check() {
   local kind=F v r s; [[ -z ${REUSE_BUILD:-} ]] || kind=R
+  if [[ $kind == R && ${FAIL_COMPARE:-} == 1 ]]; then
+    echo '{"verdict":"accepted"}' > "$1/verdict.json"
+    return 1
+  fi
   IFS='|' read -r v r s <<< "${!kind}"
   SECONDS=$((SECONDS + s)); echo -n "$kind" >> "$T/ran"; echo "${LEAN_LIMIT:-3400}" >> "$T/limits"
   jq -nc --arg v "$v" --arg r "$r" '{verdict: $v, reason: $r}' > "$1/verdict.json"; echo "of $kind" > "$1/times"
 }
 W="$T/w"; mkdir -p "$W/root/tools"; touch "$W/root/tools/prereq_store.py"; echo x > "$W/submission.lean"
 echo proofs/x.lean > "$W/file"; echo "{\"imports\": \"${IMPORTS:-OMAStatements.S_x}\"}" > "$W/lint.json"
+if [[ ${EXHAUSTED:-} == 1 ]]; then REUSE_LIMIT=0; touch "$T/ran" "$T/limits"; fi
 sandbox "$W" ${MODE:-}
+[[ ${EXHAUSTED:-} != 1 ]] || touch "$W/times"
 echo "$(cat "$T/ran") $(jq -r '.verdict + ":" + .reason' "$W/verdict.json") times $(cat "$W/times")"
 '''
 
@@ -450,6 +456,11 @@ class Policy(unittest.TestCase):
         self.check("accepted|ok|300", "accepted|ok|400", audit="100", SPENT="4")
         near(3396, 2996)
 
+    def test_exhausted_overlay_budget_never_starts_an_unbounded_check(self):
+        self.assertEqual(self.check(EXHAUSTED="1"), "fault:checker produced no verdict (exit 75) times")
+        self.assertEqual(self.limits, [])
+        self.assertEqual(self.check(), "F accepted:ok times of F")
+
     def test_a_small_lane_compiles_nothing_for_the_store(self):
         self.assertEqual(self.check(MODE="require-cap", FILL="0", CAPS="x"), "R accepted:ok times of R")
 
@@ -470,9 +481,18 @@ class Policy(unittest.TestCase):
                          "FR rejected:uses forbidden axioms: x times of F")
         self.assertTrue(self.stopped())
 
+    def test_failed_comparison_cannot_replace_the_full_rejection(self):
+        self.assertEqual(self.check(full="rejected|wrong|9", audit="100", FAIL_COMPARE="1"),
+                         "F rejected:wrong times of F")
+        self.assertIn("inconclusive", (self.t / "w/reuse.note").read_text())
+
     def test_an_audit_never_costs_the_verdict(self):
         self.assertEqual(self.check(full="accepted|ok|2000", audit="100"), "F accepted:ok times of F")
-        self.assertEqual(self.check("fault|out of memory|9", audit="100"), "FR accepted:ok times of F")
+        note = self.t / "w/reuse.note"
+        self.assertIn("skipped", note.read_text())
+        for result in ("fault|out of memory|9", "rejected|timeout: over 30 minutes|9"):
+            self.assertEqual(self.check(result, audit="100"), "FR accepted:ok times of F")
+            self.assertIn("inconclusive", note.read_text())
         self.assertFalse(self.stopped())
 
 
@@ -505,13 +525,14 @@ class Harness(unittest.TestCase):
         for name in (".github/workflows/batch-check.yml", ".github/workflows/batch-pr.yml"):
             text = (REPO / name).read_text()
             self.assertIn("OMA_PREREQ_REUSE: ${{ vars.OMA_PREREQ_REUSE || '0' }}", text)
+            self.assertIn("OMA_PREREQ_AUDIT: ${{ vars.OMA_PREREQ_AUDIT || '5' }}", text)
             self.assertIn("OMA_PREREQ_STORE: /mnt/oma/prereqs", text)
         for name in ("batch_pr.sh", "site_batch.sh"):
             body = re.search(r"^log_times\(\) \{.*?^\}", (REPO / "tools" / name).read_text(), re.M | re.S)[0]
             with tempfile.TemporaryDirectory() as t:
                 (Path(t) / "check.0.log").write_text("check times: wall=1\ncheck reuse: STOPPED for this job, checks disagree\n")
                 out = subprocess.run(["bash", "-uc", f'log() {{ echo "$*"; }}; PATHS=(p.lean) SEQ=(7)\n{body}\nlog_times 0'],
-                                     env={**os.environ, "BC": t}, stdout=subprocess.PIPE, text=True, check=True).stdout
+                                     env={**os.environ, "BC": t, "OMA_PREREQ_REUSE": "1"}, stdout=subprocess.PIPE, text=True, check=True).stdout
             self.assertRegex(out, r"(?m)^p.lean.* reuse: STOPPED")
             self.assertRegex(out, r"(?m)^::warning title=prerequisite reuse stopped::p.lean: STOPPED")
 

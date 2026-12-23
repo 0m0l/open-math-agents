@@ -38,9 +38,12 @@ needs it. The shards of `batch-check.yml` have no such list and store every modu
   If the first check took over 14 minutes, there may be
   no time for a second one: the file then gets no verdict and is checked in full next time.
 - **A wrong acceptance.** 5% of the checks that reuse something (`OMA_PREREQ_AUDIT`, percent) are also made in full. The
-  full check runs first and its verdict is the one given.
+  full check runs first and its verdict is the one given. Set the repository variable `OMA_PREREQ_AUDIT`
+  to `100` to require a full check for every reuse candidate. The comparison runs in a separate directory.
+  A full check that consumes at least a quarter of the budget or gives no definite answer skips comparison.
+  A failed comparison is logged as inconclusive. Neither counts as agreement.
 - If the two checks of a file disagree, reuse stops for that job. The log says `STOPPED for this job`, with the
-  file and both verdicts, and the run shows a warning. Then set the variable to `0` and look at that file.
+  file and both verdicts, and the run shows a warning. Then set `OMA_PREREQ_REUSE` to `0` and look at that file.
 - A check made alone (a second try, a last attempt) and the sampled re-checks of the checking server reuse nothing.
 - Time limits, memory kills and faults count as no answer, not as a disagreement.
 

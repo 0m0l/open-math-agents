@@ -129,8 +129,6 @@ jobs:
         run: python3 -I tests/test_review_vote.py && python3 -I tests/test_proposal_vote.py
       - name: Shortest-proof rule before compiling (prooflen, batch prepare); proofs filed early closed for good
         run: python3 -I tests/test_prooflen.py && bash tests/test_batch_prepare.sh && bash tests/test_batch_prepare_partial.sh && python3 -I tests/test_filed_early.py && python3 -I tests/test_reopen_filed_early.py
-      - name: Reused prerequisites (keys, damaged and changed files, what a sandbox sees, no verdict spoiled by reuse)
-        run: python3 -I tests/test_prereq_reuse.py
       - name: Site submissions, step 3 (the merger yields to earlier site receipts; switch .github/merger-site-yield)
         run: python3 -I tests/test_site_receipt_yield.py && bash tests/test_merger_site_hold.sh
       - name: Merger one-file rule from the head before the merge ref, merge API tried twice, intake-batch reviews
@@ -174,6 +172,8 @@ jobs:
       # Without the Lean files: batch-scheduling and agent-client tests use mock repos/desks and do not read the 150k+ Lean trees.
       - *get-tree
       - *open-tree
+      - name: Reused prerequisites (keys, damaged and changed files, what a sandbox sees, no verdict spoiled by reuse)
+        run: python3 -I tests/test_prereq_reuse.py
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
