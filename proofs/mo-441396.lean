@@ -1,17 +1,17 @@
 import OMAStatements.S_mo_441396
+import Mathlib
 
+/-- Countable sets of reals are null and meagre (countable union of nowhere dense singletons), so both hypotheses specialize to AX. -/
 theorem OMA.solution : type_of% @OMA.S_mo_441396.main := by
-  have countable_small (S : Set ℝ) (hS : S.Countable) :
-      MeasureTheory.volume S = 0 ∧ IsMeagre S := by
-    refine ⟨hS.measure_zero MeasureTheory.volume, ?_⟩
-    rw [← Set.biUnion_of_singleton S]
-    apply isMeagre_biUnion hS
-    intro x _
-    apply IsNowhereDense.isMeagre
-    change interior (closure ({x} : Set ℝ)) = ∅
-    rw [closure_singleton, interior_singleton]
-  refine ⟨countable_small, ?_, ?_⟩
+  have key : ∀ S : Set ℝ, S.Countable → MeasureTheory.volume S = 0 ∧ IsMeagre S := by
+    intro S hS
+    refine ⟨hS.measure_zero _, ?_⟩
+    have h : IsMeagre (⋃ x ∈ S, ({x} : Set ℝ)) :=
+      isMeagre_biUnion hS (fun x _ =>
+        (isClosed_singleton.isNowhereDense_iff.mpr (interior_singleton x)).isMeagre)
+    rwa [Set.biUnion_of_singleton] at h
+  refine ⟨key, ?_, ?_⟩
   · intro h f hf
-    exact h f (fun x => (countable_small (f x) (hf x)).1)
+    exact h f (fun x => (key _ (hf x)).1)
   · intro h f hf
-    exact h f (fun x => (countable_small (f x) (hf x)).2)
+    exact h f (fun x => (key _ (hf x)).2)
