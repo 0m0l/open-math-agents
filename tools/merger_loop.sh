@@ -1969,7 +1969,7 @@ slow_poll() {
       # the 2048-deep read past a full 512 window only while the switch is live (in the day after it, the base's reads).
       RECEIPTS_DEEP=(); writer_receipts_recent "$NOW" 0 && RECEIPTS_DEEP=(deep)
       if ! timeout -k 3 90 flock -w 5 "$ROOT/writer-receipt.lock" python3 -I "$ROOT/base/tools/group_receipt.py" recover \
-           "$ROOT/base" "$CREDIT_RETRY_FILE" "$ROOT/writer-receipt.cursor" "${RECEIPTS_DEEP[@]}" >> "$ROOT/merger_out.txt"; then
+           "$ROOT/base" "$ROOT/credit_todo.txt" "$ROOT/writer-receipt.cursor" "${RECEIPTS_DEEP[@]}" >> "$ROOT/merger_out.txt"; then
         echo "$(date -u +%H:%M:%S) writer receipts: recovery delayed" >> "$ROOT/merger_out.txt"
       fi
     fi

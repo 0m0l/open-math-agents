@@ -228,8 +228,16 @@ def recover(repo, credit_inbox, cursor_file, deep=False):
     receipts = read_receipts(repo, list(reversed(chain)), time_left(deadline, DEEP_BUDGET))
     pending = dict.fromkeys(record for records in receipts for record in records)
     if pending:
-        with credit_inbox.open('ab', buffering=0) as stream:
-            stream.write(('\n'.join(pending) + '\n').encode('ascii'))
+        payload = ('\n'.join(pending) + '\n').encode('ascii')
+        # Only recovery writes this inbox, under writer-receipt.lock. Invalidate an
+        # interrupted last line before replay: a newline alone would turn stray digits into a bare PR number.
+        with credit_inbox.open('a+b', buffering=0) as stream:
+            if stream.tell():
+                stream.seek(-1, os.SEEK_END)
+                if stream.read(1) != b'\n':
+                    payload = b'!\n' + payload
+            if stream.write(payload) != len(payload):
+                raise OSError('incomplete writer receipt append')
             os.fsync(stream.fileno())
     staged = cursor_file.with_suffix('.new')
     with staged.open('w') as stream:
@@ -252,6 +260,10 @@ if __name__ == '__main__':
         if len(args) not in (2, 3) or args[2:] not in ([], ['deep']):
             raise SystemExit('recover: <repo> <inbox> <cursor> [deep]')
         inbox, cursor = map(Path, args[:2])
+        # Across an in-place reload the old dispatcher may still pass the shared inbox.
+        # Both dispatchers retry and snapshot credit_todo.txt, away from credit.sh appenders.
+        if inbox.name == 'credit_retry.txt' and str(inbox) == os.environ.get('CREDIT_RETRY_FILE'):
+            inbox = inbox.with_name('credit_todo.txt')
         count = recover(repo, inbox, cursor, deep=args[2:] == ['deep'])
         if count:
             print(f'writer receipts: recovered {count} credit requests')
