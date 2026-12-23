@@ -1,4166 +1,2886 @@
 import OMAReductions.R_oeis_a261177_R1_H1_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1
-import Mathlib
+open scoped BigOperators
+open Finset
+/- Complete H2 of the reversed third seven-grid branch. Any legal board scoring above 57,192 would force tile 44 onto ten squares by the first price chart. The printed exclusions remove squares 1 and 28; the other eight squares are covered by four terminal charts on disjoint groups. Every fee applies to the actual numbered tiles and their divisor moments. Credits for the upstream reductions: thehalvo, sbkoth and meishijin10086. -/
 
-/-! Proof of oeis-a261177.R1.H1.R1.H3.R1.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H3.R1.H2: closes g 43 != (0, 1), (4, 0) via 11 LP certificates. -/
+namespace G7R
+def r0 : Array ℤ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+def r1 : Array ℤ := #[1088640,1029000,971040,914760,860160,807240,756000,706440,658560,612360,567840,525000,483840,444360,406560,370440,336000,303240,272160,242760,215040,189000,164640,141960,120960,101640,84000,68040,53760,41160,30240,21000,13440,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840,525000,567840,612360,658560,706440,756000,807240,860160,914760,971040,1029000,1088640]
+def r2 : Array ℤ := #[1088640,1029000,971040,914760,860160,807240,756000,706440,658560,612360,567840,525000,483840,444360,406560,370440,336000,303240,272160,242760,215040,189000,164640,141960,120960,101640,84000,68040,53760,41160,30240,21000,13440,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840,525000,567840,612360,658560,706440,756000]
+def r3 : Array ℤ := #[1224720,1135680,1050000,967680,888720,813120,740880,672000,606480,544320,485520,430080,378000,329280,283920,241920,203280,168000,136080,107520,82320,60480,42000,26880,15120,6720,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080,485520,544320,606480,672000,740880,813120,888720,967680,1050000,1135680,1224720]
+def r4 : Array ℤ := #[1111320,1008000,909720,816480,728280,645120,567000,493920,425880,362880,304920,252000,204120,161280,123480,90720,63000,40320,22680,10080,2520,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120,728280,816480,909720,1008000,1111320]
+def r5 : Array ℤ := #[740880,672000,606480,544320,485520,430080,378000,329280,283920,241920,203280,168000,136080,107520,82320,60480,42000,26880,15120,6720,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080,485520,544320,606480,672000,740880,813120,888720,967680,1050000,1135680,1224720]
+def r6 : Array ℤ := #[813120,740880,672000,606480,544320,485520,430080,378000,329280,283920,241920,203280,168000,136080,107520,82320,60480,42000,26880,15120,6720,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080,485520,544320,606480,672000,740880,813120,888720,967680,1050000,1135680]
+def r7 : Array ℤ := #[672000,606480,544320,485520,430080,378000,329280,283920,241920,203280,168000,136080,107520,82320,60480,42000,26880,15120,6720,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080,485520,544320,606480,672000,740880,813120]
+def r8 : Array ℤ := #[813120,740880,672000,606480,544320,485520,430080,378000,329280,283920,241920,203280,168000,136080,107520,82320,60480,42000,26880,15120,6720,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080,485520,544320,606480,672000]
+def r10 : Array ℤ := #[706440,658560,612360,567840,525000,483840,444360,406560,370440,336000,303240,272160,242760,215040,189000,164640,141960,120960,101640,84000,68040,53760,41160,30240,21000,13440,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240]
+def r14 : Array ℤ := #[604800,508200,420000,340200,268800,205800,151200,105000,67200,37800,16800,4200,0,4200,16800,37800,67200,105000,151200,205800,268800,340200,420000,508200,604800]
+def r15 : Array ℤ := #[0,0,840000,0,840000,0,0,0,0,0,0,0,0,840000,0,0,0,0,0,0,840000,0,0,0,0,0,0,840000,0,0,0,0,0,0,840000,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+def r16 : Array ℤ := #[0,0,11550,7622,12312,0,0,0,6076,15986,25249,15982,7272,73203,11567,16156,50374,76245,50035,16372,15672,7927,24835,76414,102285,76075,25540,8953,11567,16437,50374,76245,50035,16653,15953,0,7577,16827,25187,16823,6573,0,0,0,16681,7638,17708,0,0]
+def r17 : Array ℤ := #[544320,485520,430080,378000,329280,283920,241920,203280,168000,136080,107520,82320,60480,42000,26880,15120,6720,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080,485520,544320]
+def r18 : Array ℤ := #[0,0,6449,1,5041,0,0,0,15091,16275,17978,6191,1,73492,6161,16140,43772,67123,42764,11621,18481,1,17259,63736,87087,63397,20422,15402,3991,6341,35176,58527,34837,9015,20915,0,1,4149,9989,4145,1455,0,0,0,11563,0,12590,0,0]
+def r19 : Array ℤ := #[544320,485520,430080,378000,329280,283920,241920,203280,168000,136080,107520,82320,60480,42000,26880,15120,6720,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920]
+def r20 : Array ℤ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6720,0,0,0,0,0,0,0,6720,1680,0,0,0]
+def r21 : Array ℤ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,15120,0,0,0,0,0,0,840000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+def r22 : Array ℤ := #[0,0,0,2520,6928,0,0,0,0,0,0,8608,1888,0,4387,0,0,0,0,0,0,(-451),0,0,0,0,0,0,3325,7532,0,0,0,7546,0,0,(-1083),7532,0,7990,(-2534),0,0,0,0,208,0,0,0]
+def r23 : Array ℤ := #[0,0,0,2520,6185,0,0,0,0,0,0,8311,1145,0,10016,0,0,0,0,0,0,2456,0,0,0,0,0,0,26568,9794,0,0,0,9132,0,0,1082,10500,0,10169,(-573),0,0,0,0,3125,0,0,0]
+def r24 : Array ℤ := #[0,0,0,2520,6460,0,0,0,0,0,0,10527,1420,0,10026,0,0,0,0,0,0,5226,0,0,0,0,0,0,9843,13142,0,0,0,12762,0,0,4125,13728,0,13240,3160,0,0,0,0,6296,0,0,0]
+def r25 : Array ℤ := #[0,0,0,2520,11088,0,0,0,0,0,0,9408,3024,0,4956,0,0,0,0,0,0,(-185),0,0,0,0,0,0,4351,8719,0,0,0,8602,0,0,319,8098,0,9106,(-1478),0,0,0,0,1982,0,0,0]
+def r27 : Array ℤ := #[0,840000,840000,840000,840000,0,0]
+def r31 : Array ℤ := #[0,0,840000,0,840000,0,840000]
+def r32 : Array ℤ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4235,0,0,0,0,0,0,3395,0,0,0,0,0,0,0,0,0,(-3159),(-1305),(-139),0,0]
+def r33 : Array ℤ := #[408240,322560,246960,181440,126000,80640,45360,20160,5040,0,5040,20160,45360,80640,126000,181440,246960,322560,408240]
+def r34 : Array ℤ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1680,0,0,0,0,0,0,2696,0,0,0,0,0,0,0,0,0,0,(-1907),(-1168),0,0]
+def r38 : Array ℤ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3360,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2340,5700,2340,0,0]
+def r39 : Array ℤ := #[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5216,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6812,3452,0,0]
+def r41 : Array ℤ := #[0,(-281),(-562),(-843),(-1124),(-1405),(-1685)]
+end G7R
+
+namespace SevenRadialMass
+def labels (d : ℕ) : Finset (Fin 49) := univ.filter (fun i => d ∣ i.val+1)
+def mass (i : Fin 49) : ℤ := (#[49,73,81,97,85,121,91,121,111,125,89,161,85,133,141,145,81,163,85,165,147,133,93,201,85,109,111,157,49,197,49,145,121,105,127,203,49,109,117,189,49,205,49,157,171,117,49,225,91] : Array ℤ)[i.val]?.getD 0
+theorem count : ∀ d : Fin 25, (labels d.val).card=49/d.val := by
+  dsimp only [labels]; decide +kernel
+theorem massExact (i : Fin 49) :
+    (∑ d ∈ Icc 1 24, if i ∈ labels d then (d.totient:ℤ)*((labels d).card:ℤ) else 0)=mass i := by
+  have cheap : ∀ j : Fin 49,
+      (∑ d ∈ Icc 1 24, if d ∣ j.val+1 then (d.totient:ℤ)*((49/d:ℕ):ℤ) else 0)=mass j := by
+    dsimp only [mass]; decide +kernel
+  rw [← cheap i]
+  apply Finset.sum_congr rfl
+  intro d hd
+  have le := (Finset.mem_Icc.mp hd).2
+  have c : (labels d).card=49/d := count ⟨d,by omega⟩
+  rw [c]
+  simp only [labels,Finset.mem_filter,Finset.mem_univ,true_and]
+end SevenRadialMass
+
+
+
+/-! The seven-square Delacorte grid: a corner 48 cannot attain the target
+when 24 is not its antipode. One radial price table handles all positions except
+the two neighbors of the antipode. A second table and bounded original
+divisor centroids close those positions, which form one square-symmetry orbit.
+The radial/centroid approach and eight-pair correction are precedented; see
+Magicalliuning’s DelacorteSevenCoupled and the geometric reductions of @thehalvo.
+These local inequalities, physical registration and two-price certificate were
+derived independently. -/
+namespace SevenNearOriginalMessages
+def x (s:ℕ) : ℤ := ((s/7:ℕ):ℤ)-3
+def y (s:ℕ) : ℤ := ((s%7:ℕ):ℤ)-3
+def r (s:ℕ) : ℤ := (x s)^2+(y s)^2
+def value (a:Array ℤ) (i:ℕ) : ℤ := a[i]?.getD (-10000000)
+def W : Array ℤ := #[49,73,81,97,85,121,91,121,111,125,89,161,85,133,141,145,81,163,85,165,147,133,93,201,85,109,111,157,49,197,49,145,121,105,127,203,49,109,117,189,49,205,49,157,171,117,49,225,91]
+abbrev Cell := Fin 49
+def st (d:ℕ) : Finset Cell := univ.filter (fun i => d ∣ i.val + 1)
+def trueCost (q:Cell→Cell) (d:ℕ) : ℤ := (d.totient:ℤ)*
+    ((∑ i ∈ st d, x (q i).val)^2+(∑ i ∈ st d, y (q i).val)^2)
+def gross (q:Cell→Cell) : ℤ := ∑ i, value W i.val*r (q i).val
+def trueScore (q:Cell→Cell) : ℤ := gross q - ∑ d ∈ Icc 1 24, trueCost q d
+end SevenNearOriginalMessages
+
+
+
+
+/- The cheaper radial invoice covers every case except the neighbor of the antipode. -/
+open scoped BigOperators
+open Finset
+namespace SevenMixedOriginalObjective
+abbrev C := Fin 7 × Fin 7
+abbrev I := Fin 49
+def px (s:C) : ℤ := 2*(s.1.val:ℤ)-6
+def py (s:C) : ℤ := 2*(s.2.val:ℤ)-6
+def radial (s:C) : ℤ := px s ^ 2 + py s ^ 2
+def antiDist (a b:C) : ℤ := (px a+px b)^2+(py a+py b)^2
+def registered (g:I→C) : ℤ :=
+  let x := fun i => 2 * ((g i).1.val : ℤ) - ((7:ℤ)-1)
+  let y := fun i => 2 * ((g i).2.val : ℤ) - ((7:ℤ)-1)
+  ∑ d ∈ Icc 1 (49/2),
+    let s := univ.filter (fun i : Fin 49 => d ∣ i.val + 1)
+    (d.totient:ℤ) * ((s.card:ℤ) * (∑ i ∈ s, ((x i)^2 + (y i)^2)) -
+       (∑ i ∈ s, x i)^2 - (∑ i ∈ s, y i)^2)
+
+end SevenMixedOriginalObjective
 
 open scoped BigOperators
 open Finset
-
-namespace OMA.P_oeis_a261177_R1_H1_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2
-
-private def X (s : Fin 49) : ℤ := 2 * ((s.val / 7 : ℕ) : ℤ) - 6
-private def Y (s : Fin 49) : ℤ := 2 * ((s.val % 7 : ℕ) : ℤ) - 6
-private def R (s : Fin 49) : ℤ := (X s) ^ 2 + (Y s) ^ 2
-private def xIdx (s : Fin 49) : Fin 7 := ⟨s.val / 7, by omega⟩
-private def yIdx (s : Fin 49) : Fin 7 := ⟨s.val % 7, by omega⟩
-
-private lemma xIdx_coord (s : Fin 49) : 2 * ((xIdx s).val : ℤ) - 6 = X s := rfl
-private lemma yIdx_coord (s : Fin 49) : 2 * ((yIdx s).val : ℤ) - 6 = Y s := rfl
-
-private def f7 (a0 a1 a2 a3 a4 a5 a6 : ℤ) (xi : Fin 7) : ℤ := match xi.val with
-  | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3 | 4 => a4 | 5 => a5 | _ => a6
-
-private def f49 (r0 r1 r2 r3 r4 r5 r6 : Fin 7 → ℤ) (s : Fin 49) : ℤ :=
-  match s.val / 7 with
-  | 0 => r0 (yIdx s) | 1 => r1 (yIdx s) | 2 => r2 (yIdx s) | 3 => r3 (yIdx s)
-  | 4 => r4 (yIdx s) | 5 => r5 (yIdx s) | _ => r6 (yIdx s)
-
-private def W (i : Fin 49) : ℤ := match i.val with
-  | 0 => 49 | 1 => 73 | 2 => 81 | 3 => 97 | 4 => 85 | 5 => 121 | 6 => 91 | 7 => 121 | 8 => 111 | 9 => 125 | 10 => 89 | 11 => 161 | 12 => 85 | 13 => 133 | 14 => 141 | 15 => 145 | 16 => 81 | 17 => 163 | 18 => 85 | 19 => 165 | 20 => 147 | 21 => 133 | 22 => 93 | 23 => 201 | 24 => 85 | 25 => 109 | 26 => 111 | 27 => 157 | 28 => 49 | 29 => 197 | 30 => 49 | 31 => 145 | 32 => 121 | 33 => 105 | 34 => 127 | 35 => 203 | 36 => 49 | 37 => 109 | 38 => 117 | 39 => 189 | 40 => 49 | 41 => 205 | 42 => 49 | 43 => 157 | 44 => 171 | 45 => 117 | 46 => 49 | 47 => 225
-  | _ => 91
-
-private def phiFast (d : ℕ) : ℤ := match d with
-  | 1 => 1 | 2 => 1 | 3 => 2 | 4 => 2 | 5 => 4 | 6 => 2 | 7 => 6 | 8 => 4
-  | 9 => 6 | 10 => 4 | 11 => 10 | 12 => 4 | 13 => 12 | 14 => 6 | 15 => 8 | 16 => 8
-  | 17 => 16 | 18 => 6 | 19 => 18 | 20 => 8 | 21 => 12 | 22 => 10 | 23 => 22 | 24 => 8
-  | _ => 0
-
-private lemma phiFast_eq : ∀ d ∈ Icc 1 24, phiFast d = (d.totient : ℤ) := by decide +kernel
-
-private def Sx (q : Equiv.Perm (Fin 49)) (d : ℕ) : ℤ :=
-  ∑ i ∈ univ.filter (fun j : Fin 49 => d ∣ j.val + 1), X (q i)
-
-private def Sy (q : Equiv.Perm (Fin 49)) (d : ℕ) : ℤ :=
-  ∑ i ∈ univ.filter (fun j : Fin 49 => d ∣ j.val + 1), Y (q i)
-
-private def obj (q : Equiv.Perm (Fin 49)) : ℤ :=
-  (∑ i : Fin 49, W i * R (q i)) - ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2)
-
-private lemma W_eq (i : Fin 49) :
-    (∑ d ∈ Icc 1 24, if i ∈ univ.filter (fun j : Fin 49 => d ∣ j.val + 1) then
-      (d.totient : ℤ) * ((univ.filter (fun j : Fin 49 => d ∣ j.val + 1)).card : ℤ) else 0) = W i := by
-  revert i; decide +kernel
-
-set_option maxRecDepth 4000 in
-private lemma sum_fin49 (f : Fin 49 → ℤ) : (∑ i : Fin 49, f i) = f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 + f 8 + f 9 + f 10 + f 11 + f 12 + f 13 + f 14 + f 15 + f 16 + f 17 + f 18 + f 19 + f 20 + f 21 + f 22 + f 23 + f 24 + f 25 + f 26 + f 27 + f 28 + f 29 + f 30 + f 31 + f 32 + f 33 + f 34 + f 35 + f 36 + f 37 + f 38 + f 39 + f 40 + f 41 + f 42 + f 43 + f 44 + f 45 + f 46 + f 47 + f 48 := by
-  have hu : (univ : Finset (Fin 49)) = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48} := by decide
-  rw [hu]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-
-private lemma sum_Icc24_phi (q : Equiv.Perm (Fin 49)) :
-    (∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2)) = 1 * (Sx q 1 ^ 2 + Sy q 1 ^ 2) + 1 * (Sx q 2 ^ 2 + Sy q 2 ^ 2) + 2 * (Sx q 3 ^ 2 + Sy q 3 ^ 2) + 2 * (Sx q 4 ^ 2 + Sy q 4 ^ 2) + 4 * (Sx q 5 ^ 2 + Sy q 5 ^ 2) + 2 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) + 6 * (Sx q 7 ^ 2 + Sy q 7 ^ 2) + 4 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) + 6 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 4 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) + 10 * (Sx q 11 ^ 2 + Sy q 11 ^ 2) + 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) + 12 * (Sx q 13 ^ 2 + Sy q 13 ^ 2) + 6 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 8 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 8 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 16 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) + 18 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) + 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) + 10 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 22 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) := by
-  have hu : Icc 1 24 = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24} := by decide
-  rw [hu]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-
-private lemma sum_perm_eq (q : Equiv.Perm (Fin 49)) (V : Fin 49 → ℤ) :
-    (∑ i : Fin 49, V (q i)) = ∑ s : Fin 49, V s :=
-  Equiv.sum_comp q V
-
-private lemma obj_eq_grid (g : Fin 49 → Fin 7 × Fin 7) (q : Equiv.Perm (Fin 49))
-    (hq : ∀ i, (q i).val = 7 * (g i).1.val + (g i).2.val) :
-    (∑ d ∈ Icc 1 (49 / 2),
-      let s := univ.filter (fun i : Fin 49 => d ∣ i.val + 1)
-      (d.totient : ℤ) * ((s.card : ℤ) * (∑ i ∈ s, ((2 * ((g i).1.val : ℤ) - ((7 : ℤ) - 1)) ^ 2 +
-        (2 * ((g i).2.val : ℤ) - ((7 : ℤ) - 1)) ^ 2)) -
-        (∑ i ∈ s, (2 * ((g i).1.val : ℤ) - ((7 : ℤ) - 1))) ^ 2 -
-        (∑ i ∈ s, (2 * ((g i).2.val : ℤ) - ((7 : ℤ) - 1))) ^ 2)) = obj q := by
-  have hx : ∀ i : Fin 49, (2 * ((g i).1.val : ℤ) - ((7 : ℤ) - 1)) = X (q i) := by
-    intro i; unfold X; have h1 := hq i; have h2 := (g i).2.isLt
-    have hdiv : (q i).val / 7 = (g i).1.val := by omega
-    rw [hdiv]; ring
-  have hy : ∀ i : Fin 49, (2 * ((g i).2.val : ℤ) - ((7 : ℤ) - 1)) = Y (q i) := by
-    intro i; unfold Y; have h1 := hq i; have h2 := (g i).2.isLt
-    have hmod : (q i).val % 7 = (g i).2.val := by omega
-    rw [hmod]; ring
-  have h1 : ∀ d ∈ Icc 1 24,
-      (d.totient : ℤ) * (((univ.filter (fun i : Fin 49 => d ∣ i.val + 1)).card : ℤ) *
-        (∑ i ∈ univ.filter (fun i : Fin 49 => d ∣ i.val + 1),
-          ((2 * ((g i).1.val : ℤ) - ((7 : ℤ) - 1)) ^ 2 + (2 * ((g i).2.val : ℤ) - ((7 : ℤ) - 1)) ^ 2)) -
-        (∑ i ∈ univ.filter (fun i : Fin 49 => d ∣ i.val + 1), (2 * ((g i).1.val : ℤ) - ((7 : ℤ) - 1))) ^ 2 -
-        (∑ i ∈ univ.filter (fun i : Fin 49 => d ∣ i.val + 1), (2 * ((g i).2.val : ℤ) - ((7 : ℤ) - 1))) ^ 2) =
-      (∑ i : Fin 49, (if i ∈ univ.filter (fun j : Fin 49 => d ∣ j.val + 1) then
-        (d.totient : ℤ) * ((univ.filter (fun j : Fin 49 => d ∣ j.val + 1)).card : ℤ) else 0) * R (q i)) -
-      phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    intro d hd
-    simp only [hx, hy]
-    rw [phiFast_eq d hd]
-    unfold Sx Sy R
-    have hsum : (∑ i : Fin 49, (if i ∈ univ.filter (fun j : Fin 49 => d ∣ j.val + 1) then
-        (d.totient : ℤ) * ((univ.filter (fun j : Fin 49 => d ∣ j.val + 1)).card : ℤ) else 0) *
-        (X (q i) ^ 2 + Y (q i) ^ 2)) =
-      (d.totient : ℤ) * ((univ.filter (fun j : Fin 49 => d ∣ j.val + 1)).card : ℤ) *
-        (∑ i ∈ univ.filter (fun j : Fin 49 => d ∣ j.val + 1), (X (q i) ^ 2 + Y (q i) ^ 2)) := by
-      simp only [ite_mul, zero_mul, Finset.sum_ite_mem, Finset.univ_inter, Finset.mul_sum]
-    rw [hsum]; ring
-  change (∑ d ∈ Icc 1 24, _) = obj q
-  rw [Finset.sum_congr rfl h1, Finset.sum_sub_distrib]
-  unfold obj
-  congr 1
+namespace SevenOneOriginalBoard
+open SevenNearOriginalMessages
+abbrev Q := Fin 49
+abbrev C := Fin 7 × Fin 7
+def idx (s:C) : Q := ⟨7*s.1.val+s.2.val,by have := s.1.isLt; have := s.2.isLt; omega⟩
+theorem idxSep : ∀ a b:C, idx a=idx b → a=b := by
+  rintro ⟨a,b⟩ ⟨c,d⟩ same
+  have num : 7*a.val+b.val=7*c.val+d.val := congrArg Fin.val same
+  have hb:=b.isLt
+  have hd:=d.isLt
+  have h1:a.val=c.val := by omega
+  have h2:b.val=d.val := by omega
+  exact Prod.ext (Fin.ext h1) (Fin.ext h2)
+theorem activeWeight (i:Q) : (∑ d ∈ Icc 1 24,
+    if i∈st d then (d.totient:ℤ)*((st d).card:ℤ) else 0) = value W i.val := by
+  have tab : ∀ j : Q, SevenRadialMass.mass j = value W j.val := by decide +kernel
+  exact (SevenRadialMass.massExact i).trans (tab i)
+theorem expanded (q:Q→Q) : gross q =
+    ∑ d ∈ Icc 1 24, (d.totient:ℤ)*((st d).card:ℤ)*(∑ i ∈ st d, r (q i).val) := by
+  unfold gross
+  simp only [←activeWeight, Finset.sum_mul]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [← Finset.sum_mul, W_eq i]
+  apply Finset.sum_congr rfl
+  intro d _
+  rw [Finset.mul_sum]
+  rw [show st d = univ.filter (fun i => i∈st d) by ext; simp]
+  rw [Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro i _
+  by_cases H:i∈st d <;> simp [H]
 
-private def stepVal (M : Fin 7 → ℤ) (xi : Fin 7) (pen : ℤ → ℤ) (s : ℤ) : ℤ :=
-  M xi - pen s
+theorem scale (g:Q→C) : SevenMixedOriginalObjective.registered g =
+    4*trueScore (fun i => idx (g i)) := by
+  let q := fun i => idx (g i)
+  have ex : ∀ s:C, SevenMixedOriginalObjective.px s = 2*x (idx s).val := by decide +kernel
+  have ey : ∀ s:C, SevenMixedOriginalObjective.py s = 2*y (idx s).val := by decide +kernel
+  have er : ∀ s:C, (SevenMixedOriginalObjective.px s)^2+(SevenMixedOriginalObjective.py s)^2=4*r (idx s).val := by decide +kernel
+  change (∑ d ∈ Icc 1 24, (d.totient:ℤ)*(((st d).card:ℤ)*
+      (∑ i ∈ st d, ((SevenMixedOriginalObjective.px (g i))^2+(SevenMixedOriginalObjective.py (g i))^2))-
+      (∑ i ∈ st d, SevenMixedOriginalObjective.px (g i))^2-
+      (∑ i ∈ st d, SevenMixedOriginalObjective.py (g i))^2)) = 4*trueScore q
+  rw [trueScore,expanded,←Finset.sum_sub_distrib,Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro d _
+  simp only [er]
+  simp only [ex,ey,←Finset.mul_sum,trueCost,q]
+  ring
 
-private def chainVal (x : Fin 49 → Fin 7) : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) → ℤ → ℤ
-  | [], _ => 0
-  | (i, M, fd, pen) :: rest, s =>
-    let s' := s + fd + (2 * ((x i).val : ℤ) - 6)
-    stepVal M (x i) pen s' + chainVal x rest s'
+end SevenOneOriginalBoard
 
-private def max7 (a0 a1 a2 a3 a4 a5 a6 : ℤ) : ℤ :=
-  max a0 (max a1 (max a2 (max a3 (max a4 (max a5 a6)))))
+section
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+abbrev Cell := Fin 49
+abbrev Seats := Cell → List Cell
+def component (axis : Bool) (s : Cell) : ℕ := if axis then s.val%7 else s.val/7
+theorem component_lt (a : Bool) (s : Cell) : component a s < 7 := by
+  cases a <;> simp only [component,Bool.false_eq_true,if_false,if_true]
+  · have := s.isLt; omega
+  · omega
+def listedCells (d : ℕ) : List Cell := (List.finRange 49).filter (fun i => decide (d ∣ i.val + 1))
+theorem listFinsetSum (d : ℕ) (f : Cell → ℤ) :
+    ((listedCells d).map f).sum = ∑ i ∈ st d,f i := by
+  have nd : (listedCells d).Nodup := (List.nodup_finRange _).filter _
+  have g : (listedCells d).toFinset=st d := by
+    ext i
+    simp [listedCells,st]
+  rw [←g,List.sum_toFinset f nd]
+structure Market where
+  d : ℕ
+  axis : Bool
+  card : Cell → ℕ → ℤ
+  reserve : ℕ → ℕ → ℤ
+def validPath (sc : ℕ) (M : Seats) (g : Market) : List Cell → ℕ → Bool
+  | [],k => (List.range (6*k+1)).all (fun u =>
+      decide (g.reserve k u ≤ (sc:ℤ)*(g.d.totient:ℤ)*((u:ℤ)-3*k)^2))
+  | i::js,k => (List.range (6*k+1)).all (fun u => (M i).all (fun s =>
+      decide (g.reserve k u ≤ g.card i (component g.axis s)+g.reserve (k+1) (u+component g.axis s)))) &&
+      validPath sc M g js (k+1)
+theorem pathSound (sc : ℕ) (M : Seats) (g : Market) (q : Equiv.Perm Cell)
+    (fit : ∀ i,q i∈M i) (js : List Cell) (k u : ℕ) (small : u≤6*k)
+    (safe : validPath sc M g js k=true) :
+    g.reserve k u ≤ (js.map (fun i => g.card i (component g.axis (q i)))).sum+
+      (sc:ℤ)*(g.d.totient:ℤ)*((u:ℤ) + (js.map (fun i => (component g.axis (q i):ℤ)-3)).sum - 3*k)^2 := by
+  induction js generalizing k u with
+  | nil =>
+    have got := of_decide_eq_true (List.all_eq_true.mp safe u (List.mem_range.mpr (by omega)))
+    simpa using got
+  | cons i js ih =>
+    have hr := Bool.and_eq_true_iff.mp safe
+    have single := List.all_eq_true.mp hr.1 u (List.mem_range.mpr (by omega))
+    have edge := of_decide_eq_true (List.all_eq_true.mp single (q i) (fit i))
+    have below := component_lt g.axis (q i)
+    have tail := ih (k+1) (u+component g.axis (q i)) (by omega) hr.2
+    simp only [List.map_cons,List.sum_cons,Nat.cast_add,Nat.cast_one] at tail ⊢
+    have ident : (u:ℤ) + (component g.axis (q i) + (-3:ℤ) +
+      (js.map (fun i => (component g.axis (q i):ℤ)-3)).sum)-3*k =
+      (u:ℤ)+component g.axis (q i)+(js.map (fun i => (component g.axis (q i):ℤ)-3)).sum-3*((k:ℤ)+1) := by ring
+    simp only [sub_eq_add_neg] at ident tail ⊢
+    rw [ident]
+    linarith
+def takeComponent (a : Bool) (s : Cell) := (component a s:ℤ)-3
+def axisBill (g : Market) (q : Equiv.Perm Cell) : ℤ :=
+  (g.d.totient:ℤ)*(∑ i ∈ st g.d,takeComponent g.axis (q i))^2
+def quotedRent (g : Market) (i s : Cell) := if g.d ∣ i.val+1 then g.card i (component g.axis s) else 0
+theorem billSound (sc : ℕ) (M : Seats) (g : Market) (q : Equiv.Perm Cell)
+    (fit : ∀ i,q i∈M i) (safe : validPath sc M g (listedCells g.d) 0=true) :
+    g.reserve 0 0 ≤ (∑i : Cell,quotedRent g i (q i))+(sc:ℤ)*axisBill g q := by
+  have h := pathSound sc M g q fit (listedCells g.d) 0 0 (by decide) safe
+  rw [listFinsetSum,listFinsetSum] at h
+  have rent : (∑i : Cell,quotedRent g i (q i))=∑i∈st g.d,g.card i (component g.axis (q i)) := by
+    simp only [quotedRent,st,Finset.sum_filter]
+  rw [rent]
+  simpa only [Nat.cast_zero,zero_add,mul_zero,sub_zero,takeComponent,axisBill,mul_assoc] using h
+end GridPrices
+end
 
-private lemma le_max7 (x a0 a1 a2 a3 a4 a5 a6 : ℤ) (xi : Fin 7)
-    (h : x ≤ match xi.val with | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3 | 4 => a4 | 5 => a5 | _ => a6) :
-    x ≤ max7 a0 a1 a2 a3 a4 a5 a6 := by
-  unfold max7
-  fin_cases xi <;> simp at h <;> omega
+section
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+abbrev Book := ℕ → Bool → Option Market
+def cellFee (book : Book) (d : ℕ) (a : Bool) (i s : Cell) :=
+  match book d a with | none => 0 | some g => quotedRent g i s
+def floorFee (book : Book) (d : ℕ) (a : Bool) :=
+  match book d a with | none => 0 | some g => g.reserve 0 0
+def oneTrueAxis (d : ℕ) (a : Bool) (q : Equiv.Perm Cell) : ℤ :=
+  (d.totient:ℤ)*(∑ i∈st d,takeComponent a (q i))^2
+theorem trueCostIsBothAxes (d : ℕ) (q : Equiv.Perm Cell) :
+    oneTrueAxis d false q+oneTrueAxis d true q=trueCost q d := by
+  simp only [oneTrueAxis,takeComponent,component,Bool.false_eq_true,if_false,if_true,trueCost,x,y,mul_add]
+def safeEntry (sc : ℕ) (avail : Seats) (d : ℕ) (a : Bool) : Option Market → Bool
+  | none => true
+  | some g => decide (g.d=d ∧ g.axis=a) && validPath sc avail g (listedCells d) 0
+theorem singleSafe (sc : ℕ) (avail : Seats) (book : Book) (d : ℕ) (a : Bool) (q : Equiv.Perm Cell)
+    (fit : ∀ i,q i∈avail i) (ok : safeEntry sc avail d a (book d a)=true) :
+    floorFee book d a ≤ (∑i : Cell,cellFee book d a i (q i))+(sc:ℤ)*oneTrueAxis d a q := by
+  cases Eq : book d a with
+  | none =>
+    simp only [floorFee,cellFee,Eq,Finset.sum_const_zero,zero_add]
+    unfold oneTrueAxis; positivity
+  | some g =>
+    rw [Eq] at ok
+    have H := Bool.and_eq_true_iff.mp ok
+    obtain ⟨hd,ha⟩ := of_decide_eq_true H.1
+    have safe : validPath sc avail g (listedCells g.d) 0=true := by simpa only [hd] using H.2
+    have R := billSound sc avail g q fit safe
+    simpa only [floorFee,cellFee,Eq,oneTrueAxis,axisBill,hd,ha] using R
+def totalRent (book : Book) (i s : Cell) : ℤ :=
+  ∑ d∈Icc 1 24,(cellFee book d false i s+cellFee book d true i s)
+def totalFloor (book : Book) : ℤ :=
+  ∑ d∈Icc 1 24,(floorFee book d false+floorFee book d true)
+theorem allBills (sc : ℕ) (avail : Seats) (book : Book) (q : Equiv.Perm Cell)
+    (fit : ∀ i,q i∈avail i) (safe : ∀d∈Icc 1 24,∀ a,safeEntry sc avail d a (book d a)=true) :
+    totalFloor book ≤ (∑i : Cell,totalRent book i (q i))+(sc:ℤ)*∑ d∈Icc 1 24,trueCost q d := by
+  have one (d : ℕ) (hd : d∈Icc 1 24) : floorFee book d false+floorFee book d true ≤
+      (∑ i : Cell,(cellFee book d false i (q i)+cellFee book d true i (q i)))+
+      (sc:ℤ)*trueCost q d := by
+    have h := add_le_add (singleSafe sc avail book d false q fit (safe d hd false))
+      (singleSafe sc avail book d true q fit (safe d hd true))
+    rw [←trueCostIsBothAxes,Finset.sum_add_distrib,mul_add]
+    linarith
+  unfold totalFloor totalRent
+  calc
+    _ ≤ ∑ d∈Icc 1 24,((∑ i : Cell,(cellFee book d false i (q i)+cellFee book d true i (q i)))+
+      (sc:ℤ)*trueCost q d) := Finset.sum_le_sum one
+    _ = _ := by
+      rw [Finset.sum_add_distrib,Finset.mul_sum]
+      congr 1
+      exact Finset.sum_comm
+theorem trueBoardUpper (sc : ℕ) (avail : Seats) (book : Book) (row col : Cell → ℤ) (bound : ℤ)
+    (safe : ∀ d ∈ Icc 1 24,∀ a,safeEntry sc avail d a (book d a)=true)
+    (point : ∀i,∀s∈avail i,(sc:ℤ)*value W i.val*r s.val+totalRent book i s ≤ row i+col s)
+    (number : (∑i,row i)+(∑s,col s)-totalFloor book < (sc:ℤ)*(bound+1)) (pos : 0<(sc:ℤ))
+    (q : Equiv.Perm Cell) (fit : ∀i,q i∈avail i) : trueScore q ≤ bound := by
+  have A := allBills sc avail book q fit safe
+  have B := Finset.sum_le_sum (s:=univ) (fun i _ => point i (q i) (fit i))
+  have C : (∑i,col (q i))=∑i,col i := Equiv.sum_comp q col
+  simp only [Finset.sum_add_distrib,C] at B
+  have R : (∑i : Cell,(sc:ℤ)*value W i.val*r (q i).val)=(sc:ℤ)*gross q := by
+    simp only [gross,Finset.mul_sum,mul_assoc]
+  rw [R] at B
+  have endPay : (sc:ℤ)*trueScore q < (sc:ℤ)*(bound+1) := by
+    unfold trueScore
+    rw [mul_sub]
+    linarith
+  have H := lt_of_mul_lt_mul_left endPay (le_of_lt pos)
+  omega
+end GridPrices
+end
 
-private def getL (l : List ℤ) (k : ℕ) : ℤ := l.getD k 0
+section
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+abbrev ProjectionMenu := Bool → Cell → List ℕ
+def compressedPath (sc : ℕ) (p : ProjectionMenu) (g : Market) : List Cell → ℕ → Bool
+  | [],k => (List.range (6*k+1)).all (fun u =>
+      decide (g.reserve k u ≤ (sc:ℤ)*(g.d.totient:ℤ)*((u:ℤ)-3*k)^2))
+  | i::js,k => (List.range (6*k+1)).all (fun u => (p g.axis i).all (fun c =>
+      decide (g.reserve k u ≤ g.card i c+g.reserve (k+1) (u+c)))) &&
+      compressedPath sc p g js (k+1)
+theorem projectionPathSound (sc : ℕ) (p : ProjectionMenu) (M : Seats) (g : Market)
+    (project : ∀ a i s,s∈M i → component a s∈p a i) (js : List Cell) (k : ℕ)
+    (ok : compressedPath sc p g js k=true) : validPath sc M g js k=true := by
+  induction js generalizing k with
+  | nil => exact ok
+  | cons i js ih =>
+    have got := Bool.and_eq_true_iff.mp ok
+    apply Bool.and_eq_true_iff.mpr
+    refine ⟨?_,ih (k+1) got.2⟩
+    apply List.all_eq_true.mpr
+    intro u hu
+    apply List.all_eq_true.mpr
+    intro s hs
+    exact List.all_eq_true.mp (List.all_eq_true.mp got.1 u hu)
+      (component g.axis s) (project g.axis i s hs)
+def compressedEntry (sc : ℕ) (p : ProjectionMenu) (d : ℕ) (a : Bool) : Option Market → Bool
+  | none => true
+  | some g => decide (g.d=d ∧ g.axis=a) && compressedPath sc p g (listedCells d) 0
+theorem projectionEntrySound (sc : ℕ) (p : ProjectionMenu) (M : Seats)
+    (project : ∀ a i s,s∈M i → component a s∈p a i) (d : ℕ) (a : Bool) (g : Option Market)
+    (ok : compressedEntry sc p d a g=true) : safeEntry sc M d a g=true := by
+  cases g with
+  | none => rfl
+  | some g =>
+    have split := Bool.and_eq_true_iff.mp ok
+    exact Bool.and_eq_true_iff.mpr ⟨split.1,projectionPathSound sc p M g project (listedCells d) 0 split.2⟩
+end GridPrices
+end
 
-private def stepCell (M : Fin 7 → ℤ) (pen : ℤ → ℤ) (nxt : List ℤ) (s' : ℤ) (off : ℤ) : ℤ :=
-  let v (xi : Fin 7) := M xi - pen (s' + (2 * (xi.val : ℤ) - 6)) + getL nxt ((s' + (2 * (xi.val : ℤ) - 6) - off) / 2).toNat
-  max7 (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) (v 6)
+section
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+/-- Each row function posts an unrestricted, integral rent for a physical chair.
+The exact enumerator charges a real two-dimensional squared centroid at its leaf. -/
+def jointCheck (M : Seats) (fee : Cell → Cell → ℤ) (p cut : ℤ) :
+    List Cell → List Cell → ℤ → ℤ → ℤ → Bool
+  | [],_,x,y,c => decide (cut≤c+p*(x^2+y^2))
+  | i::js,occupied,x,y,c => (M i).all fun s =>
+    decide (s∈occupied) ||
+      jointCheck M fee p cut js (s::occupied)
+        (x+takeComponent false s) (y+takeComponent true s) (c+fee i s)
+theorem jointPhysicalPath (M : Seats) (fee : Cell → Cell → ℤ) (p cut : ℤ)
+    (q : Equiv.Perm Cell) (fit : ∀i,q i∈M i)
+    (js occupied : List Cell) (x y c : ℤ) (unique : js.Nodup)
+    (available : ∀j∈js,q j∉occupied)
+    (h : jointCheck M fee p cut js occupied x y c=true) :
+    cut ≤ c+(js.map (fun i => fee i (q i))).sum+
+      p*((x+(js.map (fun i => takeComponent false (q i))).sum)^2+
+         (y+(js.map (fun i => takeComponent true (q i))).sum)^2) := by
+  induction js generalizing occupied x y c with
+  | nil => simpa [jointCheck] using h
+  | cons i js ih =>
+    have step := List.all_eq_true.mp h (q i) (fit i)
+    have fresh : q i∉occupied := available i (by simp)
+    simp only [decide_eq_false fresh,Bool.false_or] at step
+    have nd := List.nodup_cons.mp unique
+    have remain : ∀j∈js,q j∉q i::occupied := by
+      intro j hj hq
+      rcases List.mem_cons.mp hq with e|e
+      · exact nd.1 (q.injective e ▸ hj)
+      · exact available j (by simp [hj]) e
+    have recurBound := ih (q i::occupied) (x+takeComponent false (q i))
+      (y+takeComponent true (q i)) (c+fee i (q i)) nd.2 remain step
+    simpa only [List.map_cons,List.sum_cons,add_assoc] using recurBound
+theorem trueJointDivisor (sc d : ℕ) (M : Seats) (fee : Cell → Cell → ℤ) (cut : ℤ)
+    (q : Equiv.Perm Cell) (fit : ∀i,q i∈M i)
+    (h : jointCheck M fee ((sc:ℤ)*(d.totient:ℤ)) cut (listedCells d) [] 0 0 0=true) :
+    cut ≤ (∑i∈st d,fee i (q i))+(sc:ℤ)*trueCost q d := by
+  have nd : (listedCells d).Nodup := (List.nodup_finRange _).filter _
+  have g := jointPhysicalPath M fee ((sc:ℤ)*(d.totient:ℤ)) cut q fit (listedCells d) []
+    0 0 0 nd (by simp) h
+  simp only [listFinsetSum,zero_add] at g
+  simpa only [trueCost,takeComponent,component,Bool.false_eq_true,if_false,if_true,
+    SevenNearOriginalMessages.x,SevenNearOriginalMessages.y,mul_assoc] using g
+end GridPrices
+end
 
-private def stepList (M : Fin 7 → ℤ) (fd : ℤ) (pen : ℤ → ℤ) (nxt : List ℤ) (off lo : ℤ) : ℕ → List ℤ
-  | 0 => []
-  | n + 1 => stepCell M pen nxt (lo + fd) off :: stepList M fd pen nxt off (lo + 2) n
+section
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+structure JointOffer where
+  rent : Cell → Cell → ℤ
+  reserve : ℤ
+abbrev JointBook := ℕ → Option JointOffer
+def mixedRent (book : Book) (joint : JointBook) (d : ℕ) (i s : Cell) : ℤ :=
+  match joint d with
+  | none => cellFee book d false i s+cellFee book d true i s
+  | some g => if i∈st d then g.rent i s else 0
+def mixedFloor (book : Book) (joint : JointBook) (d : ℕ) : ℤ :=
+  match joint d with
+  | none => floorFee book d false+floorFee book d true
+  | some g => g.reserve
+def mixedPaid (sc : ℕ) (M : Seats) (book : Book) (joint : JointBook) (d : ℕ) :=
+  match joint d with
+  | none => safeEntry sc M d false (book d false) && safeEntry sc M d true (book d true)
+  | some g => jointCheck M g.rent ((sc:ℤ)*(d.totient:ℤ)) g.reserve (listedCells d) [] 0 0 0
+theorem singleMixed (sc : ℕ) (M : Seats) (book : Book) (joint : JointBook) (d : ℕ)
+    (q : Equiv.Perm Cell) (fit : ∀ i,q i∈M i) (paid : mixedPaid sc M book joint d=true) :
+    mixedFloor book joint d ≤ (∑i,mixedRent book joint d i (q i))+(sc:ℤ)*trueCost q d := by
+  cases eqj : joint d with
+  | none =>
+    simp only [mixedPaid,eqj,Bool.and_eq_true] at paid
+    simp only [mixedFloor,mixedRent,eqj,Finset.sum_add_distrib,←trueCostIsBothAxes,mul_add]
+    have p := singleSafe sc M book d false q fit paid.1
+    have r := singleSafe sc M book d true q fit paid.2
+    linarith
+  | some g =>
+    simp only [mixedPaid,eqj] at paid
+    have p := trueJointDivisor sc d M g.rent g.reserve q fit paid
+    simpa [mixedRent,mixedFloor,eqj,Finset.sum_ite_mem] using p
+def mixedTotalRent (book : Book) (joint : JointBook) (i s : Cell) : ℤ :=
+  ∑d∈Icc 1 24,mixedRent book joint d i s
+def mixedTotalFloor (book : Book) (joint : JointBook) : ℤ :=
+  ∑d∈Icc 1 24,mixedFloor book joint d
+theorem mixedAllBills (sc : ℕ) (M : Seats) (book : Book) (joint : JointBook) (q : Equiv.Perm Cell)
+    (fit : ∀i,q i∈M i) (safe : ∀d∈Icc 1 24,mixedPaid sc M book joint d=true) :
+    mixedTotalFloor book joint ≤ (∑i,mixedTotalRent book joint i (q i))+
+      (sc:ℤ)*∑d∈Icc 1 24,trueCost q d := by
+  unfold mixedTotalFloor mixedTotalRent
+  calc
+    _ ≤ ∑d∈Icc 1 24,((∑i,mixedRent book joint d i (q i))+(sc:ℤ)*trueCost q d) :=
+      Finset.sum_le_sum (fun d hd => singleMixed sc M book joint d q fit (safe d hd))
+    _ = _ := by
+      rw [Finset.sum_add_distrib,Finset.mul_sum]
+      congr 1
+      exact Finset.sum_comm
+theorem mixedBoardUpper (sc : ℕ) (avail : Seats) (book : Book) (joint : JointBook) (row col : Cell → ℤ) (bound : ℤ)
+    (safe : ∀ d ∈ Icc 1 24,mixedPaid sc avail book joint d=true)
+    (point : ∀i,∀s∈avail i,(sc:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s ≤ row i+col s)
+    (number : (∑i,row i)+(∑s,col s)-mixedTotalFloor book joint < (sc:ℤ)*(bound+1)) (pos : 0<(sc:ℤ))
+    (q : Equiv.Perm Cell) (fit : ∀i,q i∈avail i) : trueScore q ≤ bound := by
+  have A := mixedAllBills sc avail book joint q fit safe
+  have B := Finset.sum_le_sum (s:=univ) (fun i _ => point i (q i) (fit i))
+  have C : (∑i,col (q i))=∑i,col i := Equiv.sum_comp q col
+  simp only [Finset.sum_add_distrib,C] at B
+  have R : (∑i : Cell,(sc:ℤ)*value W i.val*r (q i).val)=(sc:ℤ)*gross q := by
+    simp only [gross,Finset.mul_sum,mul_assoc]
+  rw [R] at B
+  have endPay : (sc:ℤ)*trueScore q < (sc:ℤ)*(bound+1) := by
+    unfold trueScore
+    rw [mul_sub]
+    linarith
+  have H := lt_of_mul_lt_mul_left endPay (le_of_lt pos)
+  omega
+end GridPrices
+end
 
-private lemma getL_stepList (M : Fin 7 → ℤ) (fd : ℤ) (pen : ℤ → ℤ) (nxt : List ℤ) (off lo : ℤ) :
-    ∀ n k, k < n → getL (stepList M fd pen nxt off lo n) k = stepCell M pen nxt (lo + 2 * (k : ℤ) + fd) off
-  | 0, _, hk => by omega
-  | n + 1, 0, _ => by simp [stepList, getL]
-  | n + 1, k + 1, hk => by
-    simp only [stepList, getL, List.getD_cons_succ]
-    have ih := getL_stepList M fd pen nxt off (lo + 2) n k (by omega)
-    unfold getL at ih; rw [ih]; congr 1; push_cast; ring
+section
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+theorem integerQuadraticAtItsDiscreteMinimum (weight p k : ℤ)
+    (pos : 0 ≤ weight)
+    (left : weight*(2*k-1)+p ≤ 0) (right : 0 ≤ weight*(2*k+1)+p) (z : ℤ) :
+    weight*k^2+p*k ≤ weight*z^2+p*z := by
+  by_cases same : z=k
+  · rw [same]
+  by_cases h : k<z
+  · have e : 2*k+1 ≤ z+k := by omega
+    have r := mul_le_mul_of_nonneg_left e pos
+    have f : 0 ≤ weight*(z+k)+p := by linarith
+    have t := mul_nonneg (sub_nonneg.mpr (le_of_lt h)) f
+    nlinarith
+  · have e : z+k ≤ 2*k-1 := by omega
+    have r := mul_le_mul_of_nonneg_left e pos
+    have f : weight*(z+k)+p ≤ 0 := by linarith
+    have t := mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr (le_of_not_gt h)) f
+    nlinarith
 
-private def dpList : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) → ℤ → ℕ → List ℤ
-  | [], _, cnt => List.replicate cnt 0
-  | (_, M, fd, pen) :: rest, lo, cnt =>
-    let off' := lo + fd - 6
-    let nxt := dpList rest off' (cnt + 6)
-    stepList M fd pen nxt off' lo cnt
+end GridPrices
+end
 
-private lemma dpList_bound (x : Fin 49 → Fin 7) :
-    ∀ (steps : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ))) (lo : ℤ) (cnt : ℕ) (k : ℕ),
-      k < cnt → chainVal x steps (lo + 2 * (k : ℤ)) ≤ getL (dpList steps lo cnt) k
-  | [], lo, cnt, k, hk => by
-    simp [chainVal, dpList, getL, List.getD_eq_getElem?_getD, hk]
-  | (i, M, fd, pen) :: rest, lo, cnt, k, hk => by
-    unfold dpList chainVal stepVal
-    rw [getL_stepList M fd pen _ (lo + fd - 6) lo cnt k hk]
-    set s' := lo + 2 * (k : ℤ) + fd + (2 * ((x i).val : ℤ) - 6)
-    have hk' : k + (x i).val < cnt + 6 := by have := (x i).isLt; omega
-    have hs' : lo + fd - 6 + 2 * ((k + (x i).val : ℕ) : ℤ) = s' := by push_cast; ring
-    have ih := dpList_bound x rest (lo + fd - 6) (cnt + 6) (k + (x i).val) hk'
-    rw [hs'] at ih
-    have hidx : ((lo + 2 * (k : ℤ) + fd + (2 * ((x i).val : ℤ) - 6) - (lo + fd - 6)) / 2).toNat = k + (x i).val := by omega
-    unfold stepCell
-    refine le_max7 _ _ _ _ _ _ _ _ (x i) ?_
-    have hstep : M (x i) - pen s' + chainVal x rest s' ≤
-        M (x i) - pen s' + getL (dpList rest (lo + fd - 6) (cnt + 6)) (k + (x i).val) := by linarith
-    have hxi : ∀ (c : Fin 7), x i = c →
-        M (x i) - pen s' + chainVal x rest s' ≤
-        M c - pen (lo + 2 * (k : ℤ) + fd + (2 * (c.val : ℤ) - 6)) +
-          getL (dpList rest (lo + fd - 6) (cnt + 6))
-            ((lo + 2 * (k : ℤ) + fd + (2 * (c.val : ℤ) - 6) - (lo + fd - 6)) / 2).toNat := by
-      intro c hc; rw [← hc, hidx]; exact hstep
-    have hcases : x i = 0 ∨ x i = 1 ∨ x i = 2 ∨ x i = 3 ∨ x i = 4 ∨ x i = 5 ∨ x i = 6 := by
-      generalize x i = v; fin_cases v <;> simp
-    rcases hcases with h | h | h | h | h | h | h <;> (have hr := hxi _ h; rw [h] at hr ⊢; exact hr)
+open Finset SevenNearOriginalMessages
+open scoped BigOperators
+namespace GridPrices
+/-- Lines on a divisor centroid have no dynamic-program states: the true
+integer square supports every partial sum, irrespective of allowed chairs. -/
+def linearPostedMarket (d : ℕ) (a : Bool) (slope deposit : ℤ) : Market :=
+  ⟨d,a,fun _ u => (-slope)*((u:ℤ)-3),
+    fun k u => deposit+slope*((u:ℤ)-3*(k:ℤ))⟩
+theorem straightPriceValid (sc d : ℕ) (proj : ProjectionMenu) (a : Bool)
+    (slope deposit center : ℤ)
+    (left : (sc:ℤ)*(d.totient:ℤ)*(2*center-1)-slope ≤ 0)
+    (right : 0 ≤ (sc:ℤ)*(d.totient:ℤ)*(2*center+1)-slope)
+    (atCenter : deposit ≤ (sc:ℤ)*(d.totient:ℤ)*center^2-slope*center)
+    (js : List Cell) (k : ℕ) :
+    compressedPath sc proj (linearPostedMarket d a slope deposit) js k=true := by
+  induction js generalizing k with
+  | nil =>
+    apply List.all_eq_true.mpr
+    intro u _
+    apply decide_eq_true
+    let z : ℤ := (u:ℤ)-3*(k:ℤ)
+    change deposit+slope*z ≤ (sc:ℤ)*(d.totient:ℤ)*z^2
+    have H := integerQuadraticAtItsDiscreteMinimum ((sc:ℤ)*(d.totient:ℤ)) (-slope) center
+      (by positivity) (by linarith) (by linarith) z
+    linarith
+  | cons i js ih =>
+    apply Bool.and_eq_true_iff.mpr
+    refine ⟨?_,ih (k+1)⟩
+    apply List.all_eq_true.mpr
+    intro u _
+    apply List.all_eq_true.mpr
+    intro c _
+    apply decide_eq_true
+    change deposit+slope*((u:ℤ)-3*(k:ℤ)) ≤ -slope*((c:ℤ)-3)+
+      (deposit+slope*(((u+c:ℕ):ℤ)-3*((k+1:ℕ):ℤ)))
+    push_cast
+    apply le_of_eq
+    ring
+theorem straightPriceReceipt (sc d : ℕ) (proj : ProjectionMenu) (a : Bool)
+    (slope deposit center : ℤ)
+    (left : (sc:ℤ)*(d.totient:ℤ)*(2*center-1)-slope ≤ 0)
+    (right : 0 ≤ (sc:ℤ)*(d.totient:ℤ)*(2*center+1)-slope)
+    (atCenter : deposit ≤ (sc:ℤ)*(d.totient:ℤ)*center^2-slope*center) :
+    compressedEntry sc proj d a (some (linearPostedMarket d a slope deposit))=true := by
+  apply Bool.and_eq_true_iff.mpr
+  exact ⟨decide_eq_true ⟨rfl,rfl⟩,straightPriceValid sc d proj a slope deposit center left right atCenter _ _⟩
+end GridPrices
 
-private lemma chainVal_zero_le_dpList (x : Fin 49 → Fin 7)
-    (steps : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ))) (B : ℤ)
-    (hok : getL (dpList steps 0 1) 0 ≤ B) :
-    chainVal x steps 0 ≤ B := by
-  have h := dpList_bound x steps 0 1 0 (by omega)
-  simp only [Nat.cast_zero, mul_zero, add_zero] at h
-  exact le_trans h hok
+open Finset SevenNearOriginalMessages
+open scoped BigOperators
+namespace GridPrices
+def genuineDivisorStatement (sc : ℕ) (avail : Seats) (book : Book) (joint : JointBook) (d : ℕ) :=
+  ∀ q : Equiv.Perm Cell,(∀ i,q i∈avail i) →
+    mixedFloor book joint d≤(∑i,mixedRent book joint d i (q i))+(sc:ℤ)*trueCost q d
+end GridPrices
 
-private lemma labels_3 : univ.filter (fun j : Fin 49 => 3 ∣ j.val + 1) = {2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38, 41, 44, 47} := by decide +kernel
-private lemma Sx_3 (q : Equiv.Perm (Fin 49)) : Sx q 3 = X (q 2) + X (q 5) + X (q 8) + X (q 11) + X (q 14) + X (q 17) + X (q 20) + X (q 23) + X (q 26) + X (q 29) + X (q 32) + X (q 35) + X (q 38) + X (q 41) + X (q 44) + X (q 47) := by
-  unfold Sx; rw [labels_3]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_3 (q : Equiv.Perm (Fin 49)) : Sy q 3 = Y (q 2) + Y (q 5) + Y (q 8) + Y (q 11) + Y (q 14) + Y (q 17) + Y (q 20) + Y (q 23) + Y (q 26) + Y (q 29) + Y (q 32) + Y (q 35) + Y (q 38) + Y (q 41) + Y (q 44) + Y (q 47) := by
-  unfold Sy; rw [labels_3]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_4 : univ.filter (fun j : Fin 49 => 4 ∣ j.val + 1) = {3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47} := by decide +kernel
-private lemma Sx_4 (q : Equiv.Perm (Fin 49)) : Sx q 4 = X (q 3) + X (q 7) + X (q 11) + X (q 15) + X (q 19) + X (q 23) + X (q 27) + X (q 31) + X (q 35) + X (q 39) + X (q 43) + X (q 47) := by
-  unfold Sx; rw [labels_4]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_4 (q : Equiv.Perm (Fin 49)) : Sy q 4 = Y (q 3) + Y (q 7) + Y (q 11) + Y (q 15) + Y (q 19) + Y (q 23) + Y (q 27) + Y (q 31) + Y (q 35) + Y (q 39) + Y (q 43) + Y (q 47) := by
-  unfold Sy; rw [labels_4]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_5 : univ.filter (fun j : Fin 49 => 5 ∣ j.val + 1) = {4, 9, 14, 19, 24, 29, 34, 39, 44} := by decide +kernel
-private lemma Sx_5 (q : Equiv.Perm (Fin 49)) : Sx q 5 = X (q 4) + X (q 9) + X (q 14) + X (q 19) + X (q 24) + X (q 29) + X (q 34) + X (q 39) + X (q 44) := by
-  unfold Sx; rw [labels_5]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_5 (q : Equiv.Perm (Fin 49)) : Sy q 5 = Y (q 4) + Y (q 9) + Y (q 14) + Y (q 19) + Y (q 24) + Y (q 29) + Y (q 34) + Y (q 39) + Y (q 44) := by
-  unfold Sy; rw [labels_5]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_6 : univ.filter (fun j : Fin 49 => 6 ∣ j.val + 1) = {5, 11, 17, 23, 29, 35, 41, 47} := by decide +kernel
-private lemma Sx_6 (q : Equiv.Perm (Fin 49)) : Sx q 6 = X (q 5) + X (q 11) + X (q 17) + X (q 23) + X (q 29) + X (q 35) + X (q 41) + X (q 47) := by
-  unfold Sx; rw [labels_6]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_6 (q : Equiv.Perm (Fin 49)) : Sy q 6 = Y (q 5) + Y (q 11) + Y (q 17) + Y (q 23) + Y (q 29) + Y (q 35) + Y (q 41) + Y (q 47) := by
-  unfold Sy; rw [labels_6]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_7 : univ.filter (fun j : Fin 49 => 7 ∣ j.val + 1) = {6, 13, 20, 27, 34, 41, 48} := by decide +kernel
-private lemma Sx_7 (q : Equiv.Perm (Fin 49)) : Sx q 7 = X (q 6) + X (q 13) + X (q 20) + X (q 27) + X (q 34) + X (q 41) + X (q 48) := by
-  unfold Sx; rw [labels_7]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_7 (q : Equiv.Perm (Fin 49)) : Sy q 7 = Y (q 6) + Y (q 13) + Y (q 20) + Y (q 27) + Y (q 34) + Y (q 41) + Y (q 48) := by
-  unfold Sy; rw [labels_7]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_8 : univ.filter (fun j : Fin 49 => 8 ∣ j.val + 1) = {7, 15, 23, 31, 39, 47} := by decide +kernel
-private lemma Sx_8 (q : Equiv.Perm (Fin 49)) : Sx q 8 = X (q 7) + X (q 15) + X (q 23) + X (q 31) + X (q 39) + X (q 47) := by
-  unfold Sx; rw [labels_8]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_8 (q : Equiv.Perm (Fin 49)) : Sy q 8 = Y (q 7) + Y (q 15) + Y (q 23) + Y (q 31) + Y (q 39) + Y (q 47) := by
-  unfold Sy; rw [labels_8]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_9 : univ.filter (fun j : Fin 49 => 9 ∣ j.val + 1) = {8, 17, 26, 35, 44} := by decide +kernel
-private lemma Sx_9 (q : Equiv.Perm (Fin 49)) : Sx q 9 = X (q 8) + X (q 17) + X (q 26) + X (q 35) + X (q 44) := by
-  unfold Sx; rw [labels_9]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_9 (q : Equiv.Perm (Fin 49)) : Sy q 9 = Y (q 8) + Y (q 17) + Y (q 26) + Y (q 35) + Y (q 44) := by
-  unfold Sy; rw [labels_9]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_10 : univ.filter (fun j : Fin 49 => 10 ∣ j.val + 1) = {9, 19, 29, 39} := by decide +kernel
-private lemma Sx_10 (q : Equiv.Perm (Fin 49)) : Sx q 10 = X (q 9) + X (q 19) + X (q 29) + X (q 39) := by
-  unfold Sx; rw [labels_10]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_10 (q : Equiv.Perm (Fin 49)) : Sy q 10 = Y (q 9) + Y (q 19) + Y (q 29) + Y (q 39) := by
-  unfold Sy; rw [labels_10]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_11 : univ.filter (fun j : Fin 49 => 11 ∣ j.val + 1) = {10, 21, 32, 43} := by decide +kernel
-private lemma Sx_11 (q : Equiv.Perm (Fin 49)) : Sx q 11 = X (q 10) + X (q 21) + X (q 32) + X (q 43) := by
-  unfold Sx; rw [labels_11]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_11 (q : Equiv.Perm (Fin 49)) : Sy q 11 = Y (q 10) + Y (q 21) + Y (q 32) + Y (q 43) := by
-  unfold Sy; rw [labels_11]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_12 : univ.filter (fun j : Fin 49 => 12 ∣ j.val + 1) = {11, 23, 35, 47} := by decide +kernel
-private lemma Sx_12 (q : Equiv.Perm (Fin 49)) : Sx q 12 = X (q 11) + X (q 23) + X (q 35) + X (q 47) := by
-  unfold Sx; rw [labels_12]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_12 (q : Equiv.Perm (Fin 49)) : Sy q 12 = Y (q 11) + Y (q 23) + Y (q 35) + Y (q 47) := by
-  unfold Sy; rw [labels_12]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_13 : univ.filter (fun j : Fin 49 => 13 ∣ j.val + 1) = {12, 25, 38} := by decide +kernel
-private lemma Sx_13 (q : Equiv.Perm (Fin 49)) : Sx q 13 = X (q 12) + X (q 25) + X (q 38) := by
-  unfold Sx; rw [labels_13]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_13 (q : Equiv.Perm (Fin 49)) : Sy q 13 = Y (q 12) + Y (q 25) + Y (q 38) := by
-  unfold Sy; rw [labels_13]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_14 : univ.filter (fun j : Fin 49 => 14 ∣ j.val + 1) = {13, 27, 41} := by decide +kernel
-private lemma Sx_14 (q : Equiv.Perm (Fin 49)) : Sx q 14 = X (q 13) + X (q 27) + X (q 41) := by
-  unfold Sx; rw [labels_14]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_14 (q : Equiv.Perm (Fin 49)) : Sy q 14 = Y (q 13) + Y (q 27) + Y (q 41) := by
-  unfold Sy; rw [labels_14]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_15 : univ.filter (fun j : Fin 49 => 15 ∣ j.val + 1) = {14, 29, 44} := by decide +kernel
-private lemma Sx_15 (q : Equiv.Perm (Fin 49)) : Sx q 15 = X (q 14) + X (q 29) + X (q 44) := by
-  unfold Sx; rw [labels_15]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_15 (q : Equiv.Perm (Fin 49)) : Sy q 15 = Y (q 14) + Y (q 29) + Y (q 44) := by
-  unfold Sy; rw [labels_15]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_16 : univ.filter (fun j : Fin 49 => 16 ∣ j.val + 1) = {15, 31, 47} := by decide +kernel
-private lemma Sx_16 (q : Equiv.Perm (Fin 49)) : Sx q 16 = X (q 15) + X (q 31) + X (q 47) := by
-  unfold Sx; rw [labels_16]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma Sy_16 (q : Equiv.Perm (Fin 49)) : Sy q 16 = Y (q 15) + Y (q 31) + Y (q 47) := by
-  unfold Sy; rw [labels_16]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]; abel
-private lemma labels_17 : univ.filter (fun j : Fin 49 => 17 ∣ j.val + 1) = {16, 33} := by decide +kernel
-private lemma Sx_17 (q : Equiv.Perm (Fin 49)) : Sx q 17 = X (q 16) + X (q 33) := by
-  unfold Sx; rw [labels_17]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma Sy_17 (q : Equiv.Perm (Fin 49)) : Sy q 17 = Y (q 16) + Y (q 33) := by
-  unfold Sy; rw [labels_17]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma labels_18 : univ.filter (fun j : Fin 49 => 18 ∣ j.val + 1) = {17, 35} := by decide +kernel
-private lemma Sx_18 (q : Equiv.Perm (Fin 49)) : Sx q 18 = X (q 17) + X (q 35) := by
-  unfold Sx; rw [labels_18]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma Sy_18 (q : Equiv.Perm (Fin 49)) : Sy q 18 = Y (q 17) + Y (q 35) := by
-  unfold Sy; rw [labels_18]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma labels_19 : univ.filter (fun j : Fin 49 => 19 ∣ j.val + 1) = {18, 37} := by decide +kernel
-private lemma Sx_19 (q : Equiv.Perm (Fin 49)) : Sx q 19 = X (q 18) + X (q 37) := by
-  unfold Sx; rw [labels_19]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma Sy_19 (q : Equiv.Perm (Fin 49)) : Sy q 19 = Y (q 18) + Y (q 37) := by
-  unfold Sy; rw [labels_19]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma labels_20 : univ.filter (fun j : Fin 49 => 20 ∣ j.val + 1) = {19, 39} := by decide +kernel
-private lemma Sx_20 (q : Equiv.Perm (Fin 49)) : Sx q 20 = X (q 19) + X (q 39) := by
-  unfold Sx; rw [labels_20]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma Sy_20 (q : Equiv.Perm (Fin 49)) : Sy q 20 = Y (q 19) + Y (q 39) := by
-  unfold Sy; rw [labels_20]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma labels_21 : univ.filter (fun j : Fin 49 => 21 ∣ j.val + 1) = {20, 41} := by decide +kernel
-private lemma Sx_21 (q : Equiv.Perm (Fin 49)) : Sx q 21 = X (q 20) + X (q 41) := by
-  unfold Sx; rw [labels_21]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma Sy_21 (q : Equiv.Perm (Fin 49)) : Sy q 21 = Y (q 20) + Y (q 41) := by
-  unfold Sy; rw [labels_21]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma labels_22 : univ.filter (fun j : Fin 49 => 22 ∣ j.val + 1) = {21, 43} := by decide +kernel
-private lemma Sx_22 (q : Equiv.Perm (Fin 49)) : Sx q 22 = X (q 21) + X (q 43) := by
-  unfold Sx; rw [labels_22]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma Sy_22 (q : Equiv.Perm (Fin 49)) : Sy q 22 = Y (q 21) + Y (q 43) := by
-  unfold Sy; rw [labels_22]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma labels_23 : univ.filter (fun j : Fin 49 => 23 ∣ j.val + 1) = {22, 45} := by decide +kernel
-private lemma Sx_23 (q : Equiv.Perm (Fin 49)) : Sx q 23 = X (q 22) + X (q 45) := by
-  unfold Sx; rw [labels_23]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma Sy_23 (q : Equiv.Perm (Fin 49)) : Sy q 23 = Y (q 22) + Y (q 45) := by
-  unfold Sy; rw [labels_23]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma labels_24 : univ.filter (fun j : Fin 49 => 24 ∣ j.val + 1) = {23, 47} := by decide +kernel
-private lemma Sx_24 (q : Equiv.Perm (Fin 49)) : Sx q 24 = X (q 23) + X (q 47) := by
-  unfold Sx; rw [labels_24]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma Sy_24 (q : Equiv.Perm (Fin 49)) : Sy q 24 = Y (q 23) + Y (q 47) := by
-  unfold Sy; rw [labels_24]; repeat rw [Finset.sum_insert (by decide)]
-  rw [Finset.sum_singleton]
-private lemma Xf_0 : X 0 = -6 := by decide
-private lemma Yf_0 : Y 0 = -6 := by decide
-private lemma Xf_1 : X 1 = -6 := by decide
-private lemma Yf_1 : Y 1 = -4 := by decide
-private lemma Xf_2 : X 2 = -6 := by decide
-private lemma Yf_2 : Y 2 = -2 := by decide
-private lemma Xf_3 : X 3 = -6 := by decide
-private lemma Yf_3 : Y 3 = 0 := by decide
-private lemma Xf_4 : X 4 = -6 := by decide
-private lemma Yf_4 : Y 4 = 2 := by decide
-private lemma Xf_5 : X 5 = -6 := by decide
-private lemma Yf_5 : Y 5 = 4 := by decide
-private lemma Xf_6 : X 6 = -6 := by decide
-private lemma Yf_6 : Y 6 = 6 := by decide
-private lemma Xf_7 : X 7 = -4 := by decide
-private lemma Yf_7 : Y 7 = -6 := by decide
-private lemma Xf_8 : X 8 = -4 := by decide
-private lemma Yf_8 : Y 8 = -4 := by decide
-private lemma Xf_9 : X 9 = -4 := by decide
-private lemma Yf_9 : Y 9 = -2 := by decide
-private lemma Xf_10 : X 10 = -4 := by decide
-private lemma Yf_10 : Y 10 = 0 := by decide
-private lemma Xf_11 : X 11 = -4 := by decide
-private lemma Yf_11 : Y 11 = 2 := by decide
-private lemma Xf_12 : X 12 = -4 := by decide
-private lemma Yf_12 : Y 12 = 4 := by decide
-private lemma Xf_13 : X 13 = -4 := by decide
-private lemma Yf_13 : Y 13 = 6 := by decide
-private lemma Xf_14 : X 14 = -2 := by decide
-private lemma Yf_14 : Y 14 = -6 := by decide
-private lemma Xf_15 : X 15 = -2 := by decide
-private lemma Yf_15 : Y 15 = -4 := by decide
-private lemma Xf_16 : X 16 = -2 := by decide
-private lemma Yf_16 : Y 16 = -2 := by decide
-private lemma Xf_17 : X 17 = -2 := by decide
-private lemma Yf_17 : Y 17 = 0 := by decide
-private lemma Xf_18 : X 18 = -2 := by decide
-private lemma Yf_18 : Y 18 = 2 := by decide
-private lemma Xf_19 : X 19 = -2 := by decide
-private lemma Yf_19 : Y 19 = 4 := by decide
-private lemma Xf_20 : X 20 = -2 := by decide
-private lemma Yf_20 : Y 20 = 6 := by decide
-private lemma Xf_21 : X 21 = 0 := by decide
-private lemma Yf_21 : Y 21 = -6 := by decide
-private lemma Xf_22 : X 22 = 0 := by decide
-private lemma Yf_22 : Y 22 = -4 := by decide
-private lemma Xf_23 : X 23 = 0 := by decide
-private lemma Yf_23 : Y 23 = -2 := by decide
-private lemma Xf_24 : X 24 = 0 := by decide
-private lemma Yf_24 : Y 24 = 0 := by decide
-private lemma Xf_25 : X 25 = 0 := by decide
-private lemma Yf_25 : Y 25 = 2 := by decide
-private lemma Xf_26 : X 26 = 0 := by decide
-private lemma Yf_26 : Y 26 = 4 := by decide
-private lemma Xf_27 : X 27 = 0 := by decide
-private lemma Yf_27 : Y 27 = 6 := by decide
-private lemma Xf_28 : X 28 = 2 := by decide
-private lemma Yf_28 : Y 28 = -6 := by decide
-private lemma Xf_29 : X 29 = 2 := by decide
-private lemma Yf_29 : Y 29 = -4 := by decide
-private lemma Xf_30 : X 30 = 2 := by decide
-private lemma Yf_30 : Y 30 = -2 := by decide
-private lemma Xf_31 : X 31 = 2 := by decide
-private lemma Yf_31 : Y 31 = 0 := by decide
-private lemma Xf_32 : X 32 = 2 := by decide
-private lemma Yf_32 : Y 32 = 2 := by decide
-private lemma Xf_33 : X 33 = 2 := by decide
-private lemma Yf_33 : Y 33 = 4 := by decide
-private lemma Xf_34 : X 34 = 2 := by decide
-private lemma Yf_34 : Y 34 = 6 := by decide
-private lemma Xf_35 : X 35 = 4 := by decide
-private lemma Yf_35 : Y 35 = -6 := by decide
-private lemma Xf_36 : X 36 = 4 := by decide
-private lemma Yf_36 : Y 36 = -4 := by decide
-private lemma Xf_37 : X 37 = 4 := by decide
-private lemma Yf_37 : Y 37 = -2 := by decide
-private lemma Xf_38 : X 38 = 4 := by decide
-private lemma Yf_38 : Y 38 = 0 := by decide
-private lemma Xf_39 : X 39 = 4 := by decide
-private lemma Yf_39 : Y 39 = 2 := by decide
-private lemma Xf_40 : X 40 = 4 := by decide
-private lemma Yf_40 : Y 40 = 4 := by decide
-private lemma Xf_41 : X 41 = 4 := by decide
-private lemma Yf_41 : Y 41 = 6 := by decide
-private lemma Xf_42 : X 42 = 6 := by decide
-private lemma Yf_42 : Y 42 = -6 := by decide
-private lemma Xf_43 : X 43 = 6 := by decide
-private lemma Yf_43 : Y 43 = -4 := by decide
-private lemma Xf_44 : X 44 = 6 := by decide
-private lemma Yf_44 : Y 44 = -2 := by decide
-private lemma Xf_45 : X 45 = 6 := by decide
-private lemma Yf_45 : Y 45 = 0 := by decide
-private lemma Xf_46 : X 46 = 6 := by decide
-private lemma Yf_46 : Y 46 = 2 := by decide
-private lemma Xf_47 : X 47 = 6 := by decide
-private lemma Yf_47 : Y 47 = 4 := by decide
-private lemma Xf_48 : X 48 = 6 := by decide
-private lemma Yf_48 : Y 48 = 6 := by decide
+section
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+structure SeatRule where
+  label : Cell
+  seat : Cell
+  must : Bool
+def livesIn (q : Equiv.Perm Cell) (v : SeatRule) : Prop := if v.must then q v.label=v.seat else q v.label≠v.seat
+def permits (v : SeatRule) (i s : Cell) : Bool := if i=v.label then if v.must then decide (s=v.seat) else decide (s≠v.seat) else if v.must then decide (s≠v.seat) else true
+theorem permitted (q : Equiv.Perm Cell) (v : SeatRule) (ok : livesIn q v) (i : Cell) : permits v i (q i)=true := by
+  rcases v with ⟨j,s,b⟩
+  cases b <;> by_cases e : i=j
+  · subst i; simpa [permits,livesIn] using ok
+  · simp [permits,e]
+  · subst i; simpa [permits,livesIn] using ok
+  · have eq : q j=s := by simpa [livesIn] using ok
+    have ne : q i≠s := fun H => e (q.injective (H.trans eq.symm))
+    simp [permits,e,ne]
+end GridPrices
+end
 
-namespace L0
-private def U : Fin 49 → ℤ := f49 (f7 (-13847) (-10775) 0 (-5954) (-9168) 0 0) (f7 77440 1 64000 (-5551) 133952 0 1) (f7 0 1 (-9751) 135616 (-9333) 137280 122304) (f7 1 (-7276) 231552 (-7268) 5566 (-165) 130624) (f7 (-13847) 163904 (-13847) (-7649) 1 (-3661) 7320) (f7 233856 (-13847) (-1519) 3035 157248 (-13847) 236160) (f7 (-13847) 100480 142272 2551 (-13847) 259200 1)
-private def V : Fin 49 → ℤ := f49 (f7 0 0 72135 64073 0 0 0) (f7 0 56479 36430 31035 36581 57353 0) (f7 71564 36430 20119 16983 20119 36678 72841) (f7 63792 30470 16983 13847 16983 31096 64713) (f7 71280 36255 20119 16983 20119 36503 73264) (f7 0 0 36351 30487 36503 56552 0) (f7 0 0 72603 63526 0 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 9472 8192 0 0 0) (f7 0 7936 7168 5888 5120 4864 0) (f7 6912 5632 4864 4096 3328 3072 3328) (f7 (-4181) 3840 3072 2816 2048 1792 1447) (f7 3328 2560 1792 1536 1280 1024 1280) (f7 0 0 1024 768 512 256 0) (f7 0 0 256 512 0 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 8192 6912 0 0 0) (f7 0 7168 5888 4608 3840 (-3417) 0) (f7 6144 4864 4096 2816 (-15405) (-9430) 2048) (f7 3840 3072 2304 1536 768 (-12744) 768) (f7 2048 1280 (-22268) 768 0 (-9767) 0) (f7 0 0 (-256) 0 (-256) (-512) 0) (f7 0 0 (-1024) (-768) 0 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 (-86) 294 0 0 0) (f7 0 713 (-427) (-806) (-465) (-86) 0) (f7 0 (-293) (-806) (-1186) (-845) (-465) 674) (f7 380 (-47) (-1186) (-1566) (-1186) (-2253) 1054) (f7 0 (-380) (-806) (-9448) (-5398) 333 2193) (f7 0 0 333 (-47) 333 1472 0) (f7 0 0 (-1195) 1852 0 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 0 333 0 0 0) (f7 0 1519 380 (-47) (-427) (-47) 0) (f7 798 1139 (-4475) (-380) (-47) 333 1472) (f7 418 39 (-380) (-760) (-380) 713 1852) (f7 39 (-341) 0 (-9409) 0 1139 2991) (f7 0 0 418 760 1139 2279 0) (f7 0 0 1558 1937 0 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 27216 22992 0 0 0) (f7 0 30288 25296 21072 17616 14928 0) (f7 34896 29136 24144 19920 16464 13776 11856) (f7 34512 28752 23760 19536 16080 13392 11472) (f7 34896 29136 24144 19920 16464 13776 11856) (f7 0 0 25296 21072 17616 14928 0) (f7 0 0 27216 22992 0 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 26629 30213 0 0 0) (f7 0 21509 24069 27653 32261 37893 0) (f7 18437 19973 22533 26117 30725 36357 43013) (f7 17925 19461 22021 25605 30213 35845 42501) (f7 18437 19973 22533 26117 30725 36357 43013) (f7 0 0 24069 27653 32261 37893 0) (f7 0 0 26629 30213 0 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 (-4652) (-4644) 0 0 0) (f7 0 8704 (-13171) (-15829) 4096 (-4772) 0) (f7 (-1265) (-11635) 3584 (-28210) 1536 1024 181) (f7 8192 4608 2048 (-33202) (-26674) 512 (-331)) (f7 6656 4096 (-20220) 0 (-512) 0 181) (f7 0 0 2048 512 0 1205 0) (f7 0 0 2560 2048 0 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 37756 35890 0 0 0) (f7 0 20729 13834 32636 21750 29234 0) (f7 37756 34172 3712 30076 29234 27698 27186) (f7 25895 32636 30076 (-6528) 28028 27186 26674) (f7 29095 18104 29564 0 27516 27698 27186) (f7 0 0 29052 28540 28028 29234 0) (f7 0 0 29564 28722 0 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 (-10544) (-1096) 0 0 0) (f7 0 (-5255) (-758) (-72) (-910) 17 0) (f7 (-9973) (-758) 266 (-2048) 0 (-1007) (-11250)) (f7 (-7385) 266 0 4024 (-2048) (-72) (-8306)) (f7 (-9689) (-584) 0 0 0 (-832) (-1856)) (f7 0 0 (-680) 192 (-832) (-943) 0) (f7 0 0 (-11012) (-7118) 0 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 1856 69 0 0 0) (f7 0 943 832 (-192) 680 1608 0) (f7 1856 832 (-3017) (-6601) (-3017) 584 1608) (f7 350 72 (-6601) (-10185) (-3000) (-554) (-571)) (f7 (-418) 1007 (-3017) (-6601) (-3017) 758 1782) (f7 0 0 910 72 758 1782 0) (f7 0 0 1934 1096 0 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 0 (-5780) 0 0 0) (f7 0 (-1048) 104 374 (-48) 0 0) (f7 (-7831) 104 1256 1526 1007 (-145) 0) (f7 104 1256 0 0 0 640 (-512)) (f7 0 279 94 0 94 30 (-1122)) (f7 0 0 182 922 30 (-3699) 0) (f7 0 0 922 (-5232) 0 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 (-855) 230 0 0 0) (f7 0 1122 (-30) (-1611) (-182) 873 0) (f7 1122 (-30) (-4647) (-8487) (-94) (-279) 0) (f7 512 (-1046) (-8487) (-12327) (-8487) (-1672) (-104)) (f7 0 145 (-4647) (-8487) (-4647) (-104) 1048) (f7 0 0 48 (-374) (-104) 1048 0) (f7 0 0 1200 778 0 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 10586 10620 0 0 0) (f7 0 10653 10620 10653 10753 10919 0) (f7 10853 10753 10719 10753 10853 11019 11252) (f7 11019 10919 10886 10919 11019 11185 11418) (f7 11252 11152 11119 11152 11252 11418 11651) (f7 0 0 11418 11451 11551 11718 0) (f7 0 0 11784 11818 0 0 0)
-private def m13 : Fin 49 → ℤ := f49 (f7 0 0 (-5338) (-1358) 0 0 0) (f7 0 (-801) 607 50 455 (-2461) 0) (f7 (-4768) 607 2015 (-3754) 2015 358 (-1050)) (f7 (-128) 1280 0 7647 607 358 (-1050)) (f7 0 1408 (-938) 607 (-938) 533 (-875)) (f7 0 0 1408 640 533 (-875) 0) (f7 0 0 640 (-2681) 0 0 0)
-private def m14 : Fin 49 → ℤ := f49 (f7 0 0 875 768 0 0 0) (f7 0 875 (-1540) (-2015) (-1408) 0 0) (f7 875 (-607) (-7694) (-6239) (-7694) (-1408) 0) (f7 1050 (-2015) (-12046) 801 (-12046) (-3695) 128) (f7 1050 (-1365) (-7694) (-6239) (-4831) (-1614) (-935)) (f7 0 0 (-607) (-3086) (-607) 801 0) (f7 0 0 953 1358 0 0 0)
-private def a0 : Fin 7 → ℤ := f7 4599 4471 4599 4983 4180 6519 7671
-private def a1 : Fin 7 → ℤ := f7 (-4471) (-4471) (-4471) (-4471) (-4471) (-4471) (-4471)
-private def a2 : Fin 7 → ℤ := f7 253 253 0 253 253 (-504) 253
-private def a3 : Fin 7 → ℤ := f7 0 0 0 (-882) 0 0 0
-private def a4 : Fin 7 → ℤ := f7 (-253) (-253) (-1265) (-253) (-253) (-253) (-253)
-private def a5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b0 : Fin 7 → ℤ := f7 4608 3200 834 1152 512 128 0
-private def b1 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b2 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b4 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a7 : Fin 7 → ℤ := f7 4 0 (-4) 8 4 0 13
-private def a8 : Fin 7 → ℤ := f7 4 0 (-4) 8 4 0 13
-private def a9 : Fin 7 → ℤ := f7 (-8) (-8) (-8) (-8) (-8) (-8) (-8)
-private def a10 : Fin 7 → ℤ := f7 (-170) 0 0 0 (-4) (-4) (-8)
-private def a11 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a12 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a13 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b7 : Fin 7 → ℤ := f7 (-497) (-612) (-633) (-689) (-770) (-689) (-804)
-private def b8 : Fin 7 → ℤ := f7 136 21 0 (-55) (-216) (-55) (-170)
-private def b9 : Fin 7 → ℤ := f7 (-12656) (-5229) (-5272) (-5272) (-5272) (-5400) (-5400)
-private def b10 : Fin 7 → ℤ := f7 170 128 42 42 0 0 0
-private def b11 : Fin 7 → ℤ := f7 0 (-128) (-128) (-3552) (-227) (-242) (-298)
-private def b12 : Fin 7 → ℤ := f7 5272 5229 5172 5229 5101 5101 5101
-private def b13 : Fin 7 → ℤ := f7 170 42 (-86) 42 (-86) 0 (-86)
-private def a14 : Fin 7 → ℤ := f7 (-512) (-384) 0 128 512 640 1024
-private def a15 : Fin 7 → ℤ := f7 (-15268) (-1280) (-896) (-768) (-384) (-3384) 128
-private def a16 : Fin 7 → ℤ := f7 (-3505) (-384) 0 128 512 (-306) 1024
-private def b14 : Fin 7 → ℤ := f7 15589 15973 16357 16410 16794 17178 17562
-private def b15 : Fin 7 → ℤ := f7 (-1589) (-1205) (-821) (-437) (-6842) 0 384
-private def b16 : Fin 7 → ℤ := f7 181 565 949 1259 1387 1771 2155
-private def a17 : Fin 7 → ℤ := f7 (-14056) (-14056) (-14056) (-14056) (-14056) (-14056) (-14056)
-private def a18 : Fin 7 → ℤ := f7 0 0 0 0 0 (-3344) 0
-private def a19 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a20 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b17 : Fin 7 → ℤ := f7 16 56 (-40) 0 (-97) (-192) (-153)
-private def b18 : Fin 7 → ℤ := f7 (-21055) 208 113 16 56 (-40) 0
-private def b19 : Fin 7 → ℤ := f7 400 305 208 249 152 192 95
-private def b20 : Fin 7 → ℤ := f7 56 153 56 97 0 (-95) (-386)
-private def a21 : Fin 7 → ℤ := f7 345 (-4145) 423 423 0 0 39
-private def a22 : Fin 7 → ℤ := f7 6787 6787 6787 6826 6865 6865 2946
-private def a23 : Fin 7 → ℤ := f7 384 0 0 0 0 39 78
-private def a24 : Fin 7 → ℤ := f7 (-11754) (-7366) (-7463) (-7327) (-7288) (-7288) (-8440)
-private def b21 : Fin 7 → ℤ := f7 0 (-14734) 0 0 (-7549) 0 0
-private def b22 : Fin 7 → ℤ := f7 (-4162) 0 0 0 (-95) 0 (-4914)
-private def b23 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b24 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a25 : Fin 7 → ℤ := f7 1525 0 715 544 700 719 875
-private def a26 : Fin 7 → ℤ := f7 (-6084) (-1525) (-982) (-963) (-807) (-978) (-1618)
-private def a27 : Fin 7 → ℤ := f7 92 (-548) (-828) (-562) (-543) 0 640
-private def b25 : Fin 7 → ℤ := f7 1988 965 873 390 (-4774) (-176) 1912
-private def b26 : Fin 7 → ℤ := f7 (-1317) (-1172) (-873) (-1174) (-1025) (-1665) (-2538)
-private def b27 : Fin 7 → ℤ := f7 1432 792 40 301 (-2415) 298 444
-private def a28 : Fin 7 → ℤ := f7 (-8157) (-5667) 0 142 285 427 (-8625)
-private def a29 : Fin 7 → ℤ := f7 (-142) 0 142 285 427 569 711
-private def a30 : Fin 7 → ℤ := f7 (-711) (-569) (-427) (-285) (-142) 0 142
-private def a31 : Fin 7 → ℤ := f7 (-285) (-142) 0 142 285 313 569
-private def b28 : Fin 7 → ℤ := f7 239 0 (-239) (-346) (-581) (-688) (-927)
-private def b29 : Fin 7 → ℤ := f7 281 174 0 (-107) (-213) (-452) (-691)
-private def b30 : Fin 7 → ℤ := f7 (-1050) (-1156) (-1392) (-1437) (-1544) (-1783) (-2022)
-private def b31 : Fin 7 → ℤ := f7 1996 1063 1518 1411 1305 1049 1024
-private def a32 : Fin 7 → ℤ := f7 (-416) (-94) (-322) 0 (-147) 279 132
-private def a33 : Fin 7 → ℤ := f7 (-322) 0 (-229) 94 (-54) 373 225
-private def a34 : Fin 7 → ℤ := f7 (-319) (-466) (-657) (-373) (-50) (-94) 229
-private def b32 : Fin 7 → ℤ := f7 (-14832) (-8710) (-8906) (-9006) (-8917) (-9156) (-9213)
-private def b33 : Fin 7 → ℤ := f7 (-6667) (-6236) (-6476) (-6533) (-6729) (-6683) (-6740)
-private def b34 : Fin 7 → ℤ := f7 768 815 618 561 (-207) 411 311
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a16 (xIdx s) + b16 (yIdx s)
-  | 4 => a29 (xIdx s) + b29 (yIdx s)
-  | 5 => a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a17 (xIdx s) + a22 (xIdx s) + b17 (yIdx s) + b22 (yIdx s)
-  | 8 => m2 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 10 => a26 (xIdx s) + b26 (yIdx s)
-  | 12 => a32 (xIdx s) + b32 (yIdx s)
-  | 13 => m4 s + a18 (xIdx s) + a21 (xIdx s) + b18 (yIdx s) + b21 (yIdx s)
-  | 14 => m5 s + a3 (xIdx s) + a11 (xIdx s) + a28 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b28 (yIdx s)
-  | 15 => m0 s + m6 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m8 s
-  | 18 => m10 s
-  | 21 => m12 s + a25 (xIdx s) + b25 (yIdx s)
-  | 22 => m13 s
-  | 24 => a30 (xIdx s) + b30 (yIdx s)
-  | 25 => a33 (xIdx s) + b33 (yIdx s)
-  | 26 => m3 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 31 => m1 s + m7 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a27 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b27 (yIdx s)
-  | 33 => m9 s
-  | 34 => a19 (xIdx s) + a23 (xIdx s) + a31 (xIdx s) + b19 (yIdx s) + b23 (yIdx s) + b31 (yIdx s)
-  | 37 => m11 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a34 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b34 (yIdx s)
-  | 45 => m14 s
-  | 48 => a20 (xIdx s) + a24 (xIdx s) + b20 (yIdx s) + b24 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 7 && i.val != 9 && i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 43 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 4 && s.val != 36 && s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 46 && s.val != 47 && s.val != 0
-private def okP (_ _ : Fin 49) : Bool := true
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 16 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_8_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m0 s0 + m1 s1 - 64 * ((-10 + X s0 + X s1) ^ 2 + (-4 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m2 s0 + m3 s1 - 94 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ -13 := by decide +kernel
-private lemma b2_14_ok : ∀ s0 : Fin 49, okS s0 = true → m4 s0 - 96 * ((0 + X s0) ^ 2 + (-10 + Y s0) ^ 2) ≤ 9936 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m5 s0 - 128 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 17413 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m6 s0 + m7 s1 - 128 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 28722 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m8 s0 + m9 s1 - 256 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m10 s0 + m11 s1 - 288 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 : Fin 49, okS s0 = true → m12 s0 - 8 * ((6 + X s0) ^ 2 + (2 + Y s0) ^ 2) ≤ 10634 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m13 s0 + m14 s1 - 352 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun s => 32 * s ^ 2), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ 0 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 1 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun _ => 0)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 0 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun _ => 0), (3, a16, 0, fun s => 32 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ 640 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a17, (-4), fun _ => 0), (13, a18, 0, fun _ => 0), (34, a19, 0, fun _ => 0), (48, a20, 0, fun _ => 0)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ -14056 := by decide +kernel
-private def sx4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, a21, 0, fun _ => 0), (6, a22, (-4), fun _ => 0), (34, a23, 0, fun _ => 0), (48, a24, 0, fun s => 96 * s ^ 2)]
-private lemma dpX_4_ok : getL (dpList sx4 0 1) 0 ≤ 0 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a25, 6, fun _ => 0), (10, a26, 0, fun _ => 0), (32, a27, 0, fun s => 160 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 0 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a28, 0, fun _ => 0), (4, a29, 4, fun _ => 0), (24, a30, 0, fun _ => 0), (34, a31, 0, fun s => 64 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ 1 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a32, 0, fun _ => 0), (25, a33, 0, fun _ => 0), (38, a34, 0, fun s => 192 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ -93 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun s => 32 * s ^ 2), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun _ => 0)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 0 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 1 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun s => 32 * s ^ 2)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ -554 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun _ => 0), (3, b16, 8, fun s => 32 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 17179 := by decide +kernel
-private def sy3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, b17, (-4), fun _ => 0), (13, b18, 0, fun _ => 0), (34, b19, 0, fun _ => 0), (48, b20, 0, fun s => 24 * s ^ 2)]
-private lemma dpY_3_ok : getL (dpList sy3 0 1) 0 ≤ 306 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b21, (-10), fun _ => 0), (6, b22, 6, fun _ => 0), (34, b23, 0, fun _ => 0), (48, b24, 0, fun _ => 0)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 0 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b25, 2, fun s => 97 * s ^ 2), (10, b26, 0, fun _ => 0), (32, b27, 0, fun s => 160 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ 7 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b28, 8, fun _ => 0), (4, b29, (-4), fun _ => 0), (24, b30, 0, fun _ => 0), (34, b31, 0, fun s => 64 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 0 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b32, 0, fun _ => 0), (25, b33, 0, fun _ => 0), (38, b34, 0, fun s => 192 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ -14831 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 2169367 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 1437249 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq7 : q 7 = 4) (hq9 : q 9 = 36) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq43 : q 43 = 46) (hq44 : q 44 = 47) (hq47 : q 47 = 0) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq7.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq9.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq43.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := fun _ => rfl
-  have hlink : ∀ i : Fin 49, 16 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk7 : i = 7
-    · subst hk7; rw [hq7]; decide +kernel
-    by_cases hk9 : i = 9
-    · subst hk9; rw [hq9]; decide +kernel
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk43 : i = 43
-    · subst hk43; rw [hq43]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk7 (Fin.ext e), fun e => hk9 (Fin.ext e), fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk43 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 16 * (∑ i : Fin 49, W i * R (q i)) ≤ 3606616 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 16 * W i * R (q i)) = 16 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_8 : (m0 (q 15) + m1 (q 31)) - 64 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) ≤ 0 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_8_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 8 ^ 2 + Sy q 8 ^ 2) = (-10 + X (q 15) + X (q 31)) ^ 2 + (-4 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_8, Sy_8, hq7, hq23, hq39, hq47, Xf_4, Xf_48, Xf_7, Xf_0, Yf_4, Yf_48, Yf_7, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_9 : (m2 (q 8) + m3 (q 26)) - 94 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ -13 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_14 : m4 (q 13) - 96 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) ≤ 9936 := by
-    have hb := b2_14_ok (q 13) (hokS 13 (by decide))
-    rw [Sx_14, Sy_14, hq27, hq41, Xf_1, Xf_42, Yf_1, Yf_42]; linarith
-  have h2d_15 : m5 (q 14) - 128 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 17413 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : (m6 (q 15) + m7 (q 31)) - 128 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ 28722 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m8 (q 16) + m9 (q 33)) - 256 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 0 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m10 (q 18) + m11 (q 37)) - 288 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 0 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : m12 (q 21) - 8 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 10634 := by
-    have hb := b2_22_ok (q 21) (hokS 21 (by decide))
-    rw [Sx_22, Sy_22, hq43, Xf_46, Yf_46]; linarith
-  have h2d_23 : (m13 (q 22) + m14 (q 45)) - 352 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (32 * Sx q 6 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx0 0 dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq, xIdx_coord, Sx_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (1 * Sx q 9 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx1 0 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 3)) - (32 * Sx q 4 ^ 2) ≤ 640 := by
-    convert chainVal_zero_le_dpList xq sx2 640 dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_4, hq7, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Xf_4, Xf_43, Xf_41, Xf_48, Xf_1, Xf_6, Xf_7, Xf_46, Xf_0]; ring
-  have hcx_3 : (a17 (xq 6) + a18 (xq 13) + a19 (xq 34) + a20 (xq 48)) - (0) ≤ -14056 := by
-    convert chainVal_zero_le_dpList xq sx3 (-14056) dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq]; ring
-  have hcx_4 : (a21 (xq 13) + a22 (xq 6) + a23 (xq 34) + a24 (xq 48)) - (96 * Sx q 7 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx4 0 dpX_4_ok using 1
-    simp only [sx4, chainVal, stepVal, xq, xIdx_coord, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_5 : (a25 (xq 21) + a26 (xq 10) + a27 (xq 32)) - (160 * Sx q 11 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx5 0 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_11, hq43, Xf_46]; ring
-  have hcx_6 : (a28 (xq 14) + a29 (xq 4) + a30 (xq 24) + a31 (xq 34)) - (64 * Sx q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx6 1 dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq9, hq19, hq29, hq39, hq44, Xf_36, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a32 (xq 12) + a33 (xq 25) + a34 (xq 38)) - (192 * Sx q 13 ^ 2) ≤ -93 := by
-    convert chainVal_zero_le_dpList xq sx7 (-93) dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (32 * Sy q 6 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy0 0 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq, yIdx_coord, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (1 * Sy q 9 ^ 2 + 32 * Sy q 3 ^ 2) ≤ -554 := by
-    convert chainVal_zero_le_dpList yq sy1 (-554) dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 3)) - (32 * Sy q 4 ^ 2) ≤ 17179 := by
-    convert chainVal_zero_le_dpList yq sy2 17179 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_4, hq7, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Yf_4, Yf_43, Yf_41, Yf_48, Yf_1, Yf_6, Yf_7, Yf_46, Yf_0]; ring
-  have hcy_3 : (b17 (yq 6) + b18 (yq 13) + b19 (yq 34) + b20 (yq 48)) - (24 * Sy q 7 ^ 2) ≤ 306 := by
-    convert chainVal_zero_le_dpList yq sy3 306 dpY_3_ok using 1
-    simp only [sy3, chainVal, stepVal, yq, yIdx_coord, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_4 : (b21 (yq 13) + b22 (yq 6) + b23 (yq 34) + b24 (yq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy4 0 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq]; ring
-  have hcy_5 : (b25 (yq 21) + b26 (yq 10) + b27 (yq 32)) - (97 * Sy q 22 ^ 2 + 160 * Sy q 11 ^ 2) ≤ 7 := by
-    convert chainVal_zero_le_dpList yq sy5 7 dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11, hq43, Yf_46]; ring
-  have hcy_6 : (b28 (yq 14) + b29 (yq 4) + b30 (yq 24) + b31 (yq 34)) - (64 * Sy q 5 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy6 0 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq9, hq19, hq29, hq39, hq44, Yf_36, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b32 (yq 12) + b33 (yq 25) + b34 (yq 38)) - (192 * Sy q 13 ^ 2) ≤ -14831 := by
-    convert chainVal_zero_le_dpList yq sy7 (-14831) dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_10 : 4 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) = 16 := by
-    rw [Sx_10, Sy_10, hq9, hq19, hq29, hq39, Xf_36, Xf_41, Xf_5, Xf_7, Yf_36, Yf_41, Yf_5, Yf_7]; decide +kernel
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 15) + m1 (q 31)) + (m2 (q 8) + m3 (q 26)) + (m4 (q 13)) + (m5 (q 14)) + (m6 (q 15) + m7 (q 31)) + (m8 (q 16) + m9 (q 33)) + (m10 (q 18) + m11 (q 37)) + (m12 (q 21)) + (m13 (q 22) + m14 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 3)) + (a17 (xq 6) + a18 (xq 13) + a19 (xq 34) + a20 (xq 48)) + (a21 (xq 13) + a22 (xq 6) + a23 (xq 34) + a24 (xq 48)) + (a25 (xq 21) + a26 (xq 10) + a27 (xq 32)) + (a28 (xq 14) + a29 (xq 4) + a30 (xq 24) + a31 (xq 34)) + (a32 (xq 12) + a33 (xq 25) + a34 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 3)) + (b17 (yq 6) + b18 (yq 13) + b19 (yq 34) + b20 (yq 48)) + (b21 (yq 13) + b22 (yq 6) + b23 (yq 34) + b24 (yq 48)) + (b25 (yq 21) + b26 (yq 10) + b27 (yq 32)) + (b28 (yq 14) + b29 (yq 4) + b30 (yq 24) + b31 (yq 34)) + (b32 (yq 12) + b33 (yq 25) + b34 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a16 (xq 3) + b16 (yq 3)) + (a29 (xq 4) + b29 (yq 4)) + (a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a17 (xq 6) + a22 (xq 6) + b17 (yq 6) + b22 (yq 6)) + 0 + (m2 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + 0 + (a26 (xq 10) + b26 (yq 10)) + 0 + (a32 (xq 12) + b32 (yq 12)) + (m4 (q 13) + a18 (xq 13) + a21 (xq 13) + b18 (yq 13) + b21 (yq 13)) + (m5 (q 14) + a3 (xq 14) + a11 (xq 14) + a28 (xq 14) + b3 (yq 14) + b11 (yq 14) + b28 (yq 14)) + (m0 (q 15) + m6 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m8 (q 16)) + 0 + (m10 (q 18)) + 0 + 0 + (m12 (q 21) + a25 (xq 21) + b25 (yq 21)) + (m13 (q 22)) + 0 + (a30 (xq 24) + b30 (yq 24)) + (a33 (xq 25) + b33 (yq 25)) + (m3 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + (m1 (q 31) + m7 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a27 (xq 32) + b5 (yq 32) + b12 (yq 32) + b27 (yq 32)) + (m9 (q 33)) + (a19 (xq 34) + a23 (xq 34) + a31 (xq 34) + b19 (yq 34) + b23 (yq 34) + b31 (yq 34)) + 0 + 0 + (m11 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a34 (xq 38) + b6 (yq 38) + b13 (yq 38) + b34 (yq 38)) + 0 + 0 + 0 + 0 + 0 + 0 + (m14 (q 45)) + 0 + 0 + (a20 (xq 48) + a24 (xq 48) + b20 (yq 48) + b24 (yq 48)) = _; abel
-  have hbud : (64 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) + 94 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 96 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 128 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 128 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 256 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 288 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 8 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 352 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 32 * Sx q 6 ^ 2 + 1 * Sx q 9 ^ 2 + 32 * Sx q 4 ^ 2 + 96 * Sx q 7 ^ 2 + 160 * Sx q 11 ^ 2 + 64 * Sx q 5 ^ 2 + 192 * Sx q 13 ^ 2 + 32 * Sy q 6 ^ 2 + 1 * Sy q 9 ^ 2 + 32 * Sy q 3 ^ 2 + 32 * Sy q 4 ^ 2 + 24 * Sy q 7 ^ 2 + 97 * Sy q 22 ^ 2 + 160 * Sy q 11 ^ 2 + 64 * Sy q 5 ^ 2 + 192 * Sy q 13 ^ 2) + 1664 ≤ 16 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_10, hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_8, h2d_9, h2d_14, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_4, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_3, hcy_4, hcy_5, hcy_6, hcy_7]
-end L0
+section
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+theorem admittedByRealRules (rules : List SeatRule) (M : Seats)
+    (test : (List.finRange 49).all (fun i => (List.finRange 49).all (fun s =>
+      !(rules).all (fun v => permits v i s) || decide (s ∈ M i)))=true)
+    (q : Equiv.Perm Cell) (ok : ∀v∈rules,livesIn q v) (i : Cell) : q i∈M i := by
+  have a := List.all_eq_true.mp (List.all_eq_true.mp test i (List.mem_finRange i)) (q i) (List.mem_finRange (q i))
+  have b : (rules).all (fun v => permits v i (q i))=true :=
+    List.all_eq_true.mpr (fun v hv => permitted q v (ok v hv) i)
+  simpa only [b,Bool.not_true,Bool.false_or,decide_eq_true_eq] using a
 
-namespace L1
-private def U : Fin 49 → ℤ := f49 (f7 (-13345) (-7201) (-20213) 2043 0 0 1) (f7 154880 1 144000 1 267904 17709 1) (f7 0 1 (-5698) 271232 (-3138) 274560 244608) (f7 0 (-1224) 463104 (-1447) 12611 25523 261248) (f7 (-13345) 327808 (-13345) 46776 25019 8793 31923) (f7 467712 (-13345) 11353 0 314496 (-13345) 472320) (f7 (-13345) 200960 284544 20981 (-13345) 518400 1)
-private def V : Fin 49 → ℤ := f49 (f7 0 0 130838 114315 0 0 0) (f7 0 98738 57928 46781 58407 99595 0) (f7 129325 58246 25889 19617 25889 58407 130827) (f7 113325 46369 19617 13345 19617 47015 114571) (f7 128813 57539 25889 19617 25889 58017 133192) (f7 0 98349 57539 46369 58017 98827 0) (f7 0 0 135558 0 0 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 41617 41617 0 0 0) (f7 0 41617 41617 41617 41617 41617 0) (f7 41617 41617 41617 41617 41617 41617 41617) (f7 41617 41617 41617 41617 41617 41617 41617) (f7 41617 41617 41617 41617 41617 41617 41617) (f7 0 41617 41617 41617 41617 41617 0) (f7 0 0 41617 0 0 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 13824 13312 0 0 0) (f7 0 9728 8192 7680 7168 (-10496) 0) (f7 7680 5120 3584 3072 (-45590) 2048 1536) (f7 4096 1536 0 (-512) 0 (-512) (-1024)) (f7 1536 (-20986) (-2560) (-3072) (-42201) (-2048) (-2560)) (f7 0 (-5348) (-4096) (-4608) (-4096) (-3584) 0) (f7 0 0 (-4608) 0 0 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 22528 22016 0 0 0) (f7 0 18432 16896 16384 14848 (-2816) 0) (f7 16384 13824 12288 11776 11264 9728 9216) (f7 12800 10240 (-47894) 8192 8704 7168 6656) (f7 9216 7680 (-35033) 5632 (-32473) 5632 5120) (f7 0 5120 4608 4096 4608 5120 0) (f7 0 0 3072 0 0 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 (-640) (-1280) 0 0 0) (f7 0 1920 0 (-714) (-1354) (-714) 0) (f7 640 0 (-1920) (-2560) (-10665) (-1354) 566) (f7 0 (-640) (-2560) (-3200) (-2560) (-714) 1206) (f7 566 (-1120) (-1920) (-2560) (-1920) 0 3126) (f7 0 566 (-74) (-640) 0 1920 0) (f7 0 0 1846 0 0 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 1994 1354 0 0 0) (f7 0 4480 2560 (-2098) 1280 1920 0) (f7 3274 699 640 (-17504) 640 1280 3200) (f7 2634 1920 0 (-640) (-17323) (-2224) 3840) (f7 3200 2560 640 0 (-8287) 2560 (-1926)) (f7 0 3200 2560 1920 2560 4480 0) (f7 0 0 4480 0 0 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 34560 26112 0 0 0) (f7 0 40704 30720 22272 15360 9984 0) (f7 49920 38400 28416 19968 13056 7680 3840) (f7 49152 37632 27648 19200 12288 6912 3072) (f7 49920 38400 28416 19968 13056 7680 3840) (f7 0 40704 30720 22272 15360 9984 0) (f7 0 0 34560 0 0 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 49720 56888 0 0 0) (f7 0 39480 44600 51768 60984 72248 0) (f7 33336 36408 41528 48696 57912 69176 82488) (f7 32312 35384 40504 47672 56888 68152 81464) (f7 33336 36408 41528 48696 57912 69176 82488) (f7 0 39480 44600 51768 60984 72248 0) (f7 0 0 49720 0 0 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 73901 71608 0 0 0) (f7 0 72632 29946 64440 63416 60344 0) (f7 72632 33213 62392 (-1887) 58296 33052 54200) (f7 59258 29857 1697 (-10847) 55224 56248 53176) (f7 64440 59320 56248 55224 54200 55224 54200) (f7 0 58296 55224 33759 55224 56248 0) (f7 0 0 56248 0 0 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 18432 15360 0 0 0) (f7 0 16384 11264 8192 7168 6144 0) (f7 (-2081) (-22010) 6144 (-57110) (-45078) (-21148) 0) (f7 (-1313) 8192 3072 (-66070) (-1024) 0 (-1024)) (f7 10240 5120 2048 (-1024) (-2048) (-1024) 0) (f7 0 1308 1024 (-21465) (-1024) 0 0) (f7 0 0 2048 0 0 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 1658 (-868) 0 0 0) (f7 0 (-2438) (-390) 1180 (-868) (-378) 0) (f7 (-19946) (-390) 1658 3228 1180 (-868) (-21448)) (f7 (-14314) 1658 0 (-7647) 3228 156 (-1892)) (f7 (-19434) 0 2048 (-3551) 1569 (-479) (-23814)) (f7 0 868 0 1569 (-479) (-10184) 0) (f7 0 0 1569 0 0 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 2527 479 0 0 0) (f7 0 2527 479 (-1814) 0 (-868) 0) (f7 2527 479 (-1569) (-14970) (-2048) 0 (-5220)) (f7 1892 (-1402) (-3228) (-1180) 0 (-1658) 390) (f7 2916 868 (-1180) (-3228) (-1658) 390 2438) (f7 0 378 868 (-1180) 390 2438 0) (f7 0 0 2916 0 0 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 1914 (-868) 0 0 0) (f7 0 (-8559) (-390) (-122) (-868) (-9416) 0) (f7 1914 (-390) 1914 (-5599) 1436 (-868) (-18888)) (f7 (-390) 289 (-5599) (-10207) (-5599) (-356) (-890)) (f7 (-16874) 0 2304 (-5599) (-991) (-479) (-21254)) (f7 0 (-8170) 0 289 (-479) (-1525) 0) (f7 0 0 (-23619) 0 0 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 2783 (-100) 0 0 0) (f7 0 1525 479 (-289) 0 668 0) (f7 2783 479 (-9338) 0 (-9338) 0 2304) (f7 890 (-1914) (-17018) 2304 (-17018) (-289) 390) (f7 (-646) 868 (-9338) (-17018) (-9338) 390 (-1914)) (f7 0 3172 868 122 390 2694 0) (f7 0 0 3172 0 0 0 0)
-private def m13 : Fin 49 → ℤ := f49 (f7 0 0 37123 37454 0 0 0) (f7 0 37785 37454 37785 38778 40434 0) (f7 39772 38778 38447 38778 39772 41427 43745) (f7 41427 40434 40103 40434 41427 43083 45401) (f7 43745 42752 42421 42752 43745 45401 47719) (f7 0 45732 45401 45732 46726 48381 0) (f7 0 0 49043 0 0 0 0)
-private def m14 : Fin 49 → ℤ := f49 (f7 0 0 5632 8448 0 0 0) (f7 0 (-2282) 2816 5632 2337 (-3139) 0) (f7 0 2816 5632 2816 0 2337 33) (f7 (-4964) 3584 (-6489) 0 (-6489) 1825 (-991)) (f7 2048 3584 (-857) (-6489) (-857) 2727 545) (f7 0 768 3584 3328 2727 (-89) 0) (f7 0 0 (-15293) 0 0 0 0)
-private def m15 : Fin 49 → ℤ := f49 (f7 0 0 (-2059) (-512) 0 0 0) (f7 0 89 (-2727) (-3328) (-4508) (-768) 0) (f7 (-545) (-2727) (-16918) (-25622) (-16918) (-4508) (-2048)) (f7 991 (-1825) (-25622) (-34326) (-25622) (-3584) (-768)) (f7 (-33) (-3640) 0 (-25622) (-16918) (-2816) 0) (f7 0 479 (-3640) (-5632) (-2816) 0 0) (f7 0 0 (-6778) 0 0 0 0)
-private def a0 : Fin 7 → ℤ := f7 256 0 256 1024 (-2109) 4096 6400
-private def a1 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a2 : Fin 7 → ℤ := f7 13501 13501 12759 13501 13501 13501 13501
-private def a3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a4 : Fin 7 → ℤ := f7 (-13501) (-13501) (-13501) (-13501) (-14547) (-13501) (-13501)
-private def a5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b0 : Fin 7 → ℤ := f7 5094 2278 (-26) 842 (-4764) 256 0
-private def b1 : Fin 7 → ℤ := f7 (-1046) (-1046) (-1046) (-1046) (-1046) (-1046) (-1046)
-private def b2 : Fin 7 → ℤ := f7 1046 1046 0 1046 378 1046 1046
-private def b3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b4 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a7 : Fin 7 → ℤ := f7 161 108 54 0 (-54) 74 (-8825)
-private def a8 : Fin 7 → ℤ := f7 54 0 (-54) (-108) (-161) (-33) (-87)
-private def a9 : Fin 7 → ℤ := f7 (-74) (-74) 0 0 0 0 0
-private def a10 : Fin 7 → ℤ := f7 (-74) 0 0 0 0 0 0
-private def a11 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a12 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a13 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b7 : Fin 7 → ℤ := f7 0 128 0 128 0 128 0
-private def b8 : Fin 7 → ℤ := f7 0 128 0 128 0 128 0
-private def b9 : Fin 7 → ℤ := f7 16106 16362 16106 16362 16106 15850 0
-private def b10 : Fin 7 → ℤ := f7 (-17308) (-17475) (-17731) (-17564) (-17820) (-17564) (-17820)
-private def b11 : Fin 7 → ℤ := f7 946 690 434 178 345 89 345
-private def b12 : Fin 7 → ℤ := f7 601 345 89 256 0 256 0
-private def b13 : Fin 7 → ℤ := f7 256 0 (-790) 0 (-256) (-89) (-345)
-private def a14 : Fin 7 → ℤ := f7 (-30659) (-963) (-707) (-451) 0 256 707
-private def a15 : Fin 7 → ℤ := f7 (-1670) (-1219) (-963) (-707) (-256) 0 451
-private def a16 : Fin 7 → ℤ := f7 (-707) (-451) 0 256 707 (-61) (-829)
-private def b14 : Fin 7 → ℤ := f7 (-9188) (-3072) (-2304) (-1536) (-768) 0 768
-private def b15 : Fin 7 → ℤ := f7 (-3840) (-3072) (-2304) (-1536) (-768) 0 768
-private def b16 : Fin 7 → ℤ := f7 1024 1792 2560 1313 4096 4864 5632
-private def a17 : Fin 7 → ℤ := f7 (-10229) (-913) (-913) (-1002) (-523) (-523) (-20302)
-private def a18 : Fin 7 → ℤ := f7 0 (-991) 0 0 (-2365) (-223) (-223)
-private def a19 : Fin 7 → ℤ := f7 0 (-223) (-223) (-223) (-223) (-223) (-223)
-private def a20 : Fin 7 → ℤ := f7 (-390) (-167) (-167) 223 223 223 0
-private def b17 : Fin 7 → ℤ := f7 (-7491) (-7491) (-7491) (-7969) (-7969) (-7969) (-8448)
-private def b18 : Fin 7 → ℤ := f7 8927 8448 (-22762) 8448 7969 0 7969
-private def b19 : Fin 7 → ℤ := f7 0 (-479) (-479) (-479) (-957) (-957) (-957)
-private def b20 : Fin 7 → ℤ := f7 (-8715) 479 479 0 0 0 (-1436)
-private def a21 : Fin 7 → ℤ := f7 27603 27603 27603 27603 27603 27603 27603
-private def a22 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a23 : Fin 7 → ℤ := f7 0 (-423) 0 0 0 0 0
-private def a24 : Fin 7 → ℤ := f7 (-9094) 0 0 0 0 0 0
-private def b21 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b22 : Fin 7 → ℤ := f7 0 8715 8715 8715 8715 8715 8715
-private def b23 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b24 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a25 : Fin 7 → ℤ := f7 0 (-1280) (-2538) (-2538) (-2148) (-2148) (-2148)
-private def a26 : Fin 7 → ℤ := f7 2148 868 2148 2148 2538 1280 0
-private def a27 : Fin 7 → ℤ := f7 0 (-1514) (-2660) (-2148) (-2148) (-868) (-2148)
-private def b25 : Fin 7 → ℤ := f7 3681 949 2279 1447 2513 (-2557) 12385
-private def b26 : Fin 7 → ℤ := f7 (-4230) (-2950) (-1837) (-2081) (-2315) (-3595) (-5376)
-private def b27 : Fin 7 → ℤ := f7 2596 1316 (-1066) (-198) (-4472) 671 1951
-private def a28 : Fin 7 → ℤ := f7 (-512) (-10652) 0 (-1024) 512 (-10262) 1024
-private def a29 : Fin 7 → ℤ := f7 (-16395) (-3261) (-3261) (-2749) (-2749) (-2237) (-26490)
-private def a30 : Fin 7 → ℤ := f7 (-2560) (-2048) (-2048) (-1536) (-1536) (-1024) (-1024)
-private def a31 : Fin 7 → ℤ := f7 512 512 1024 1024 1536 1536 2048
-private def b28 : Fin 7 → ℤ := f7 16874 16128 0 16228 15649 15482 15750
-private def b29 : Fin 7 → ℤ := f7 (-367) (-100) (-267) 0 (-746) (-746) (-479)
-private def b30 : Fin 7 → ℤ := f7 (-12422) 134 (-33) 234 0 (-512) (-245)
-private def b31 : Fin 7 → ℤ := f7 512 0 (-234) 33 (-479) 33 (-33)
-private def a32 : Fin 7 → ℤ := f7 228 45 (-139) (-323) (-412) 456 273
-private def a33 : Fin 7 → ℤ := f7 89 0 (-184) (-367) (-551) 412 228
-private def a34 : Fin 7 → ℤ := f7 0 (-89) (-1480) (-456) (-968) 323 (-1213)
-private def b32 : Fin 7 → ℤ := f7 (-20502) (-20235) (-21281) (-21014) (-21426) (-20736) (-20469)
-private def b33 : Fin 7 → ℤ := f7 0 267 (-779) (-1191) (-924) (-234) (-646)
-private def b34 : Fin 7 → ℤ := f7 21660 21248 19712 20469 20736 20747 21014
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a16 (xIdx s) + b16 (yIdx s)
-  | 4 => a29 (xIdx s) + b29 (yIdx s)
-  | 5 => m0 s + a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a17 (xIdx s) + a22 (xIdx s) + b17 (yIdx s) + b22 (yIdx s)
-  | 8 => m3 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 10 => a26 (xIdx s) + b26 (yIdx s)
-  | 12 => a32 (xIdx s) + b32 (yIdx s)
-  | 13 => m5 s + a18 (xIdx s) + a21 (xIdx s) + b18 (yIdx s) + b21 (yIdx s)
-  | 14 => m6 s + a3 (xIdx s) + a11 (xIdx s) + a28 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b28 (yIdx s)
-  | 15 => m1 s + m7 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m9 s
-  | 18 => m11 s
-  | 21 => m13 s + a25 (xIdx s) + b25 (yIdx s)
-  | 22 => m14 s
-  | 24 => a30 (xIdx s) + b30 (yIdx s)
-  | 25 => a33 (xIdx s) + b33 (yIdx s)
-  | 26 => m4 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 31 => m2 s + m8 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a27 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b27 (yIdx s)
-  | 33 => m10 s
-  | 34 => a19 (xIdx s) + a23 (xIdx s) + a31 (xIdx s) + b19 (yIdx s) + b23 (yIdx s) + b31 (yIdx s)
-  | 37 => m12 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a34 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b34 (yIdx s)
-  | 45 => m15 s
-  | 48 => a20 (xIdx s) + a24 (xIdx s) + b20 (yIdx s) + b24 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 7 && i.val != 9 && i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 43 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 4 && s.val != 45 && s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 46 && s.val != 47 && s.val != 0
-private def okP (_ _ : Fin 49) : Bool := true
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 32 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_6_ok : ∀ s0 : Fin 49, okS s0 = true → m0 s0 - 0 * ((4 + X s0) ^ 2 + (-6 + Y s0) ^ 2) ≤ 41617 := by decide +kernel
-private lemma b2_8_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m1 s0 + m2 s1 - 128 * ((-10 + X s0 + X s1) ^ 2 + (-4 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m3 s0 + m4 s1 - 160 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ 1280 := by decide +kernel
-private lemma b2_14_ok : ∀ s0 : Fin 49, okS s0 = true → m5 s0 - 192 * ((0 + X s0) ^ 2 + (-10 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m6 s0 - 256 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 31288 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m7 s0 + m8 s1 - 256 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 54200 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m9 s0 + m10 s1 - 512 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m11 s0 + m12 s1 - 576 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 : Fin 49, okS s0 = true → m13 s0 - 82 * ((6 + X s0) ^ 2 + (2 + Y s0) ^ 2) ≤ 37235 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m14 s0 + m15 s1 - 704 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun s => 64 * s ^ 2), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ 0 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 32 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun _ => 0)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 0 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun _ => 0), (3, a16, 0, fun s => 64 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ 451 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a17, (-4), fun _ => 0), (13, a18, 0, fun _ => 0), (34, a19, 0, fun _ => 0), (48, a20, 0, fun s => 55 * s ^ 2)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ -520 := by decide +kernel
-private def sx4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, a21, 0, fun _ => 0), (6, a22, (-4), fun _ => 0), (34, a23, 0, fun _ => 0), (48, a24, 0, fun _ => 0)]
-private lemma dpX_4_ok : getL (dpList sx4 0 1) 0 ≤ 27603 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a25, 6, fun _ => 0), (10, a26, 0, fun _ => 0), (32, a27, 0, fun s => 320 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 0 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a28, 0, fun _ => 0), (4, a29, 6, fun _ => 0), (24, a30, 0, fun _ => 0), (34, a31, 0, fun s => 128 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ -3773 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a32, 0, fun _ => 0), (25, a33, 0, fun _ => 0), (38, a34, 0, fun s => 384 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ 1 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun s => 64 * s ^ 2), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun _ => 0)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 0 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 32 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun s => 64 * s ^ 2)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 0 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun _ => 0), (3, b16, 8, fun s => 64 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 0 := by decide +kernel
-private def sy3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, b17, (-4), fun _ => 0), (13, b18, 0, fun _ => 0), (34, b19, 0, fun _ => 0), (48, b20, 0, fun s => 119 * s ^ 2)]
-private lemma dpY_3_ok : getL (dpList sy3 0 1) 0 ≤ 4 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b21, (-10), fun _ => 0), (6, b22, 6, fun _ => 0), (34, b23, 0, fun _ => 0), (48, b24, 0, fun _ => 0)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 8715 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b25, 2, fun s => 237 * s ^ 2), (10, b26, 0, fun _ => 0), (32, b27, 0, fun s => 320 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ 3 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b28, 8, fun _ => 0), (4, b29, 0, fun _ => 0), (24, b30, 0, fun _ => 0), (34, b31, 0, fun s => 128 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 16875 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b32, 0, fun _ => 0), (25, b33, 0, fun _ => 0), (38, b34, 0, fun s => 384 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ 0 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 4738177 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 2372276 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq7 : q 7 = 4) (hq9 : q 9 = 45) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq43 : q 43 = 46) (hq44 : q 44 = 47) (hq47 : q 47 = 0) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq7.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq9.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq43.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := fun _ => rfl
-  have hlink : ∀ i : Fin 49, 32 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk7 : i = 7
-    · subst hk7; rw [hq7]; decide +kernel
-    by_cases hk9 : i = 9
-    · subst hk9; rw [hq9]; decide +kernel
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk43 : i = 43
-    · subst hk43; rw [hq43]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk7 (Fin.ext e), fun e => hk9 (Fin.ext e), fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk43 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 32 * (∑ i : Fin 49, W i * R (q i)) ≤ 7110453 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 32 * W i * R (q i)) = 32 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_6 : m0 (q 5) - 0 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) ≤ 41617 := by
-    have hb := b2_6_ok (q 5) (hokS 5 (by decide))
-    rw [Sx_6, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; linarith
-  have h2d_8 : (m1 (q 15) + m2 (q 31)) - 128 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) ≤ 0 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_8_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 8 ^ 2 + Sy q 8 ^ 2) = (-10 + X (q 15) + X (q 31)) ^ 2 + (-4 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_8, Sy_8, hq7, hq23, hq39, hq47, Xf_4, Xf_48, Xf_7, Xf_0, Yf_4, Yf_48, Yf_7, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_9 : (m3 (q 8) + m4 (q 26)) - 160 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ 1280 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_14 : m5 (q 13) - 192 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) ≤ 0 := by
-    have hb := b2_14_ok (q 13) (hokS 13 (by decide))
-    rw [Sx_14, Sy_14, hq27, hq41, Xf_1, Xf_42, Yf_1, Yf_42]; linarith
-  have h2d_15 : m6 (q 14) - 256 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 31288 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : (m7 (q 15) + m8 (q 31)) - 256 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ 54200 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m9 (q 16) + m10 (q 33)) - 512 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 0 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m11 (q 18) + m12 (q 37)) - 576 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 0 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : m13 (q 21) - 82 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 37235 := by
-    have hb := b2_22_ok (q 21) (hokS 21 (by decide))
-    rw [Sx_22, Sy_22, hq43, Xf_46, Yf_46]; linarith
-  have h2d_23 : (m14 (q 22) + m15 (q 45)) - 704 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (64 * Sx q 6 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx0 0 dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq, xIdx_coord, Sx_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (32 * Sx q 9 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx1 0 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 3)) - (64 * Sx q 4 ^ 2) ≤ 451 := by
-    convert chainVal_zero_le_dpList xq sx2 451 dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_4, hq7, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Xf_4, Xf_43, Xf_41, Xf_48, Xf_1, Xf_6, Xf_7, Xf_46, Xf_0]; ring
-  have hcx_3 : (a17 (xq 6) + a18 (xq 13) + a19 (xq 34) + a20 (xq 48)) - (55 * Sx q 7 ^ 2) ≤ -520 := by
-    convert chainVal_zero_le_dpList xq sx3 (-520) dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq, xIdx_coord, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_4 : (a21 (xq 13) + a22 (xq 6) + a23 (xq 34) + a24 (xq 48)) - (0) ≤ 27603 := by
-    convert chainVal_zero_le_dpList xq sx4 27603 dpX_4_ok using 1
-    simp only [sx4, chainVal, stepVal, xq]; ring
-  have hcx_5 : (a25 (xq 21) + a26 (xq 10) + a27 (xq 32)) - (320 * Sx q 11 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx5 0 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_11, hq43, Xf_46]; ring
-  have hcx_6 : (a28 (xq 14) + a29 (xq 4) + a30 (xq 24) + a31 (xq 34)) - (128 * Sx q 5 ^ 2) ≤ -3773 := by
-    convert chainVal_zero_le_dpList xq sx6 (-3773) dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq9, hq19, hq29, hq39, hq44, Xf_45, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a32 (xq 12) + a33 (xq 25) + a34 (xq 38)) - (384 * Sx q 13 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx7 1 dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (64 * Sy q 6 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy0 0 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq, yIdx_coord, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (32 * Sy q 9 ^ 2 + 64 * Sy q 3 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy1 0 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 3)) - (64 * Sy q 4 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy2 0 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_4, hq7, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Yf_4, Yf_43, Yf_41, Yf_48, Yf_1, Yf_6, Yf_7, Yf_46, Yf_0]; ring
-  have hcy_3 : (b17 (yq 6) + b18 (yq 13) + b19 (yq 34) + b20 (yq 48)) - (119 * Sy q 7 ^ 2) ≤ 4 := by
-    convert chainVal_zero_le_dpList yq sy3 4 dpY_3_ok using 1
-    simp only [sy3, chainVal, stepVal, yq, yIdx_coord, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_4 : (b21 (yq 13) + b22 (yq 6) + b23 (yq 34) + b24 (yq 48)) - (0) ≤ 8715 := by
-    convert chainVal_zero_le_dpList yq sy4 8715 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq]; ring
-  have hcy_5 : (b25 (yq 21) + b26 (yq 10) + b27 (yq 32)) - (237 * Sy q 22 ^ 2 + 320 * Sy q 11 ^ 2) ≤ 3 := by
-    convert chainVal_zero_le_dpList yq sy5 3 dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11, hq43, Yf_46]; ring
-  have hcy_6 : (b28 (yq 14) + b29 (yq 4) + b30 (yq 24) + b31 (yq 34)) - (128 * Sy q 5 ^ 2) ≤ 16875 := by
-    convert chainVal_zero_le_dpList yq sy6 16875 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq9, hq19, hq29, hq39, hq44, Yf_45, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b32 (yq 12) + b33 (yq 25) + b34 (yq 38)) - (384 * Sy q 13 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy7 0 dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_10 : 4 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) = 64 := by
-    rw [Sx_10, Sy_10, hq9, hq19, hq29, hq39, Xf_45, Xf_41, Xf_5, Xf_7, Yf_45, Yf_41, Yf_5, Yf_7]; decide +kernel
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 5)) + (m1 (q 15) + m2 (q 31)) + (m3 (q 8) + m4 (q 26)) + (m5 (q 13)) + (m6 (q 14)) + (m7 (q 15) + m8 (q 31)) + (m9 (q 16) + m10 (q 33)) + (m11 (q 18) + m12 (q 37)) + (m13 (q 21)) + (m14 (q 22) + m15 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 3)) + (a17 (xq 6) + a18 (xq 13) + a19 (xq 34) + a20 (xq 48)) + (a21 (xq 13) + a22 (xq 6) + a23 (xq 34) + a24 (xq 48)) + (a25 (xq 21) + a26 (xq 10) + a27 (xq 32)) + (a28 (xq 14) + a29 (xq 4) + a30 (xq 24) + a31 (xq 34)) + (a32 (xq 12) + a33 (xq 25) + a34 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 3)) + (b17 (yq 6) + b18 (yq 13) + b19 (yq 34) + b20 (yq 48)) + (b21 (yq 13) + b22 (yq 6) + b23 (yq 34) + b24 (yq 48)) + (b25 (yq 21) + b26 (yq 10) + b27 (yq 32)) + (b28 (yq 14) + b29 (yq 4) + b30 (yq 24) + b31 (yq 34)) + (b32 (yq 12) + b33 (yq 25) + b34 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a16 (xq 3) + b16 (yq 3)) + (a29 (xq 4) + b29 (yq 4)) + (m0 (q 5) + a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a17 (xq 6) + a22 (xq 6) + b17 (yq 6) + b22 (yq 6)) + 0 + (m3 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + 0 + (a26 (xq 10) + b26 (yq 10)) + 0 + (a32 (xq 12) + b32 (yq 12)) + (m5 (q 13) + a18 (xq 13) + a21 (xq 13) + b18 (yq 13) + b21 (yq 13)) + (m6 (q 14) + a3 (xq 14) + a11 (xq 14) + a28 (xq 14) + b3 (yq 14) + b11 (yq 14) + b28 (yq 14)) + (m1 (q 15) + m7 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m9 (q 16)) + 0 + (m11 (q 18)) + 0 + 0 + (m13 (q 21) + a25 (xq 21) + b25 (yq 21)) + (m14 (q 22)) + 0 + (a30 (xq 24) + b30 (yq 24)) + (a33 (xq 25) + b33 (yq 25)) + (m4 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + (m2 (q 31) + m8 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a27 (xq 32) + b5 (yq 32) + b12 (yq 32) + b27 (yq 32)) + (m10 (q 33)) + (a19 (xq 34) + a23 (xq 34) + a31 (xq 34) + b19 (yq 34) + b23 (yq 34) + b31 (yq 34)) + 0 + 0 + (m12 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a34 (xq 38) + b6 (yq 38) + b13 (yq 38) + b34 (yq 38)) + 0 + 0 + 0 + 0 + 0 + 0 + (m15 (q 45)) + 0 + 0 + (a20 (xq 48) + a24 (xq 48) + b20 (yq 48) + b24 (yq 48)) = _; abel
-  have hbud : (0 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) + 128 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) + 160 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 192 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 256 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 256 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 512 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 576 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 82 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 704 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 64 * Sx q 6 ^ 2 + 32 * Sx q 9 ^ 2 + 64 * Sx q 4 ^ 2 + 55 * Sx q 7 ^ 2 + 320 * Sx q 11 ^ 2 + 128 * Sx q 5 ^ 2 + 384 * Sx q 13 ^ 2 + 64 * Sy q 6 ^ 2 + 32 * Sy q 9 ^ 2 + 64 * Sy q 3 ^ 2 + 64 * Sy q 4 ^ 2 + 119 * Sy q 7 ^ 2 + 237 * Sy q 22 ^ 2 + 320 * Sy q 11 ^ 2 + 128 * Sy q 5 ^ 2 + 384 * Sy q 13 ^ 2) + 4864 ≤ 32 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_10, hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sx q 7), sq_nonneg (Sy q 7), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_6, h2d_8, h2d_9, h2d_14, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_4, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_3, hcy_4, hcy_5, hcy_6, hcy_7]
-end L1
+def compressedMixedBill (sc : ℕ) (p : ProjectionMenu) (M : Seats)
+    (book : Book) (joint : JointBook) (d : ℕ) :=
+  match joint d with
+  | none => compressedEntry sc p d false (book d false) && compressedEntry sc p d true (book d true)
+  | some g => jointCheck M g.rent ((sc:ℤ)*(d.totient:ℤ)) g.reserve (listedCells d) [] 0 0 0
+theorem compactMixedSound (sc : ℕ) (p : ProjectionMenu) (M : Seats)
+    (book : Book) (joint : JointBook) (d : ℕ)
+    (project : ∀ a i s,s∈M i → component a s∈p a i)
+    (ok : compressedMixedBill sc p M book joint d=true) :
+    mixedPaid sc M book joint d=true := by
+  cases h : joint d with
+  | none =>
+    simp only [compressedMixedBill,h,Bool.and_eq_true] at ok
+    simp only [mixedPaid,h,Bool.and_eq_true]
+    exact ⟨projectionEntrySound sc p M project _ _ _ ok.1,projectionEntrySound sc p M project _ _ _ ok.2⟩
+  | some g => simpa only [mixedPaid,compressedMixedBill,h] using ok
+end GridPrices
+end
 
-namespace L2
-private def U : Fin 49 → ℤ := f49 (f7 (-6669) (-5133) 7259 (-2159) (-638) 0 0) (f7 38720 170 1 1 66976 0 0) (f7 0 0 (-4828) 67808 (-4075) 68640 61152) (f7 0 (-3636) 115776 (-4676) 288 1 65312) (f7 (-6669) 81952 (-6669) 1 1 (-4876) 5338) (f7 116928 (-6669) (-644) 1 78624 (-6669) 118080) (f7 (-6669) 50240 71136 1956 (-6669) 129600 (-3355))
-private def V : Fin 49 → ℤ := f49 (f7 0 0 35835 31843 0 0 0) (f7 0 28020 17949 15093 17948 28061 0) (f7 35924 18029 9805 8237 9805 17859 35838) (f7 31765 15024 8237 6669 8237 15069 31741) (f7 35855 17901 9805 8237 9805 17789 36445) (f7 0 27950 17812 14955 17811 27860 0) (f7 0 0 36342 31638 0 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 3840 3200 0 0 0) (f7 0 3328 2688 2048 0 1536 0) (f7 2816 2176 1792 1152 768 (-3471) 768) (f7 1920 0 896 0 128 0 128) (f7 1024 (-4383) 256 128 (-256) (-3529) (-256)) (f7 0 (-320) (-4862) (-6069) (-384) (-512) 0) (f7 0 0 (-512) (-384) 0 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 4736 4096 0 0 0) (f7 0 4224 3584 2944 2560 2432 0) (f7 3712 3072 2688 2048 1664 1536 1664) (f7 2816 (-5442) 1792 1408 1024 896 1024) (f7 1920 1536 1152 (-12054) 640 512 640) (f7 0 896 768 (-5173) (-2527) 384 0) (f7 0 0 384 512 0 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 135 0 0 0 0) (f7 0 135 0 (-135) (-270) (-135) 0) (f7 (-199) 270 135 0 (-135) 0 405) (f7 270 135 0 (-135) 0 135 (-273)) (f7 135 0 (-2893) 0 135 (-448) 946) (f7 0 135 270 405 (-200) 946 0) (f7 0 0 (-1290) 1081 0 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 (-441) 0 0 0 0) (f7 0 135 0 (-135) (-270) (-135) 0) (f7 135 0 (-2430) (-270) (-135) 0 405) (f7 270 135 (-4787) (-135) (-4843) 405 810) (f7 135 0 (-135) 0 (-2614) 540 1216) (f7 0 135 0 135 540 946 0) (f7 0 0 405 540 0 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 4736 5120 0 0 0) (f7 0 3200 3328 3712 4352 5248 0) (f7 2176 2048 2176 2560 3200 4096 5248) (f7 1280 1152 1280 1664 2304 3200 4352) (f7 640 512 640 1024 1664 2560 3712) (f7 0 128 256 640 1280 2176 0) (f7 0 0 128 512 0 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 8640 6528 0 0 0) (f7 0 10176 7680 5568 3840 2496 0) (f7 12480 9600 7104 4992 3264 1920 960) (f7 12288 9408 6912 4800 3072 1728 768) (f7 12480 9600 7104 4992 3264 1920 960) (f7 0 10176 7680 5568 3840 2496 0) (f7 0 0 8640 6528 0 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 4608 6400 0 0 0) (f7 0 2048 3328 5120 7424 10240 0) (f7 512 1280 2560 4352 6656 9472 12800) (f7 256 1024 2304 4096 6400 9216 12544) (f7 512 1280 2560 4352 6656 9472 12800) (f7 0 2048 3328 5120 7424 10240 0) (f7 0 0 4608 6400 0 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 3840 3072 0 0 0) (f7 0 3328 (-5438) 1280 512 (-256) 0) (f7 571 2048 (-12374) 0 (-10937) (-1024) (-1280)) (f7 3072 (-5058) 0 (-16982) (-13433) (-6409) (-1536)) (f7 2304 1024 (-256) (-1024) (-10041) (-1024) (-1280)) (f7 0 768 0 (-768) (-4063) (-256) 0) (f7 0 0 256 0 0 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 14307 13539 0 0 0) (f7 0 13795 5030 3693 10979 10211 0) (f7 14307 4932 (-1907) (-4531) (-469) 9443 9187) (f7 13539 11747 10467 9699 9443 4059 8931) (f7 12771 6468 10211 9443 9187 6299 9187) (f7 0 11235 10467 9699 9443 10211 0) (f7 0 0 10723 10467 0 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 (-5086) 227 0 0 0) (f7 0 (-2455) (-160) 344 (-159) (-582) 0) (f7 329 (-183) 329 (-816) 353 (-70) (-582)) (f7 (-183) 329 0 1513 925 413 (-70)) (f7 329 (-113) 399 994 489 0 0) (f7 0 (-2385) (-23) 482 (-23) (-2295) 0) (f7 0 0 489 (-3482) 0 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 4240 3729 0 0 0) (f7 0 4217 3728 3223 3729 3696 0) (f7 2553 3705 3216 0 3216 3818 3376) (f7 3351 3292 2704 (-1792) 2704 3248 3888) (f7 4287 3775 3216 0 3216 3888 2032) (f7 0 4287 3865 3361 3865 4377 0) (f7 0 0 3990 3478 0 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 (-4559) (-3287) 0 0 0) (f7 0 (-2185) (-273) (-138) (-273) (-759) 0) (f7 (-4649) (-296) 280 (-1441) 303 (-183) (-113)) (f7 (-296) (-69) 576 2166 (-1441) (-113) (-3185)) (f7 280 (-226) (-289) 576 (-289) (-55) (-5169)) (f7 0 (-713) (-137) 0 (-136) (-631) 0) (f7 0 0 (-5067) (-194) 0 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 712 194 0 0 0) (f7 0 631 136 0 137 713 0) (f7 (-399) 55 (-2184) (-4104) (-2184) 226 (-280)) (f7 689 (-428) (-4104) 0 (-1590) 0 296) (f7 (-330) 183 (-2184) (-1590) (-1014) 296 872) (f7 0 759 273 138 273 849 0) (f7 0 0 849 714 0 0 0)
-private def m13 : Fin 49 → ℤ := f49 (f7 0 0 6405 6423 0 0 0) (f7 0 6441 6423 6441 6494 6583 0) (f7 6547 6494 6476 6494 6547 6636 6760) (f7 6636 6583 6565 6583 6636 6725 6849) (f7 6760 6707 6689 6707 6760 6849 6973) (f7 0 6867 6849 6867 6920 7009 0) (f7 0 0 7044 7062 0 0 0)
-private def m14 : Fin 49 → ℤ := f49 (f7 0 0 447 (-257) 0 0 0) (f7 0 (-576) 567 447 568 (-47) 0) (f7 (-2528) 567 1271 (-1625) (-217) 657 (-47)) (f7 0 704 (-1625) 4224 (-1625) 471 (-233)) (f7 (-2459) 704 (-217) (-1625) 1431 727 439) (f7 0 (-506) 704 806 727 23 0) (f7 0 0 806 (-1218) 0 0 0)
-private def m15 : Fin 49 → ℤ := f49 (f7 0 0 (-23) (-102) 0 0 0) (f7 0 (-23) (-727) (-1408) (-1183) 0 0) (f7 (-439) (-727) (-2816) (-6448) (-4272) (-704) (-353)) (f7 233 (-1408) (-3520) (-23) (-3520) (-2048) 0) (f7 47 (-1137) (-4272) (-3520) (-4272) (-704) 0) (f7 0 47 (-1047) (-1408) (-1047) 137 0) (f7 0 0 136 257 0 0 0)
-private def a0 : Fin 7 → ℤ := f7 3104 3040 3104 3296 3616 4064 4640
-private def a1 : Fin 7 → ℤ := f7 (-6867) (-3040) (-3040) (-3040) (-3040) (-3040) (-3040)
-private def a2 : Fin 7 → ℤ := f7 19 19 19 19 19 19 19
-private def a3 : Fin 7 → ℤ := f7 0 0 0 (-41) 0 0 0
-private def a4 : Fin 7 → ℤ := f7 (-19) (-19) (-254) (-19) (-354) (-19) (-19)
-private def a5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a6 : Fin 7 → ℤ := f7 0 0 0 0 (-110) 0 0
-private def b0 : Fin 7 → ℤ := f7 2175 1472 897 0 132 (-59) (-122)
-private def b1 : Fin 7 → ℤ := f7 (-2) (-1) 0 1 2 4 (-3754)
-private def b2 : Fin 7 → ℤ := f7 0 1 2 4 (-233) 6 7
-private def b3 : Fin 7 → ℤ := f7 0 1 2 4 5 6 7
-private def b4 : Fin 7 → ℤ := f7 (-2) (-1) 0 1 2 4 5
-private def b5 : Fin 7 → ℤ := f7 (-11) (-10) (-9) (-7) (-6) (-5) (-4)
-private def b6 : Fin 7 → ℤ := f7 (-1) 0 1 2 4 5 6
-private def a7 : Fin 7 → ℤ := f7 (-66) 71 (-228) (-90) 0 138 275
-private def a8 : Fin 7 → ℤ := f7 147 285 (-14) 123 214 351 489
-private def a9 : Fin 7 → ℤ := f7 (-228) (-194) (-161) (-194) (-161) (-128) (-3851)
-private def a10 : Fin 7 → ℤ := f7 (-100) (-66) (-100) (-66) (-100) (-66) (-100)
-private def a11 : Fin 7 → ℤ := f7 (-66) (-78) 0 (-55) 0 (-33) 0
-private def a12 : Fin 7 → ℤ := f7 (-33) 0 (-33) 0 (-33) 0 33
-private def a13 : Fin 7 → ℤ := f7 (-33) 0 (-33) 0 (-33) 0 33
-private def b7 : Fin 7 → ℤ := f7 (-165) 4 2 0 56 225 395
-private def b8 : Fin 7 → ℤ := f7 (-170) 0 (-2) (-4) 51 221 390
-private def b9 : Fin 7 → ℤ := f7 (-8678) (-8679) (-8678) (-8679) (-8680) (-8682) (-8683)
-private def b10 : Fin 7 → ℤ := f7 5 4 (-1016) 1 0 1 0
-private def b11 : Fin 7 → ℤ := f7 8684 8683 8677 8675 8674 8673 8672
-private def b12 : Fin 7 → ℤ := f7 (-5) (-6) (-7) (-6) (-7) (-9) (-10)
-private def b13 : Fin 7 → ℤ := f7 5 4 2 1 0 (-1) 0
-private def a14 : Fin 7 → ℤ := f7 3645 8193 10250 10314 10378 10442 10506
-private def a15 : Fin 7 → ℤ := f7 (-320) (-2249) (-192) (-128) (-64) 0 64
-private def a16 : Fin 7 → ℤ := f7 (-128) (-111) 0 (-99) 128 25 (-295)
-private def b14 : Fin 7 → ℤ := f7 (-3161) (-1719) (-192) 0 (-606) (-414) 1114
-private def b15 : Fin 7 → ℤ := f7 (-2036) (-2641) (-1114) (-922) (-1527) (-1335) 192
-private def b16 : Fin 7 → ℤ := f7 (-695) (-350) (-158) (-405) (-157) (-179) (-1546)
-private def a17 : Fin 7 → ℤ := f7 (-170) (-137) (-103) (-68) (-33) 0 (-174)
-private def a18 : Fin 7 → ℤ := f7 (-2108) (-2074) 140 174 (-466) 33 (-2615)
-private def a19 : Fin 7 → ℤ := f7 (-103) (-277) (-244) (-210) (-177) (-142) (-107)
-private def a20 : Fin 7 → ℤ := f7 (-554) (-33) 0 35 70 103 (-417)
-private def b17 : Fin 7 → ℤ := f7 2371 2371 2371 2371 2371 2371 2371
-private def b18 : Fin 7 → ℤ := f7 0 (-7527) (-5316) 0 0 0 0
-private def b19 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b20 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b21 : Fin 7 → ℤ := f7 5509 5453 5509 2753 1566 5566 5622
-private def b22 : Fin 7 → ℤ := f7 (-7859) (-5678) (-5622) (-5678) (-5622) (-5566) (-5621)
-private def b23 : Fin 7 → ℤ := f7 (-1) (-56) 0 56 1 57 113
-private def b24 : Fin 7 → ℤ := f7 (-112) (-56) 0 (-55) 1 57 (-111)
-private def a21 : Fin 7 → ℤ := f7 320 0 (-255) (-193) (-185) (-123) (-114)
-private def a22 : Fin 7 → ℤ := f7 (-138) 182 505 513 575 320 0
-private def a23 : Fin 7 → ℤ := f7 (-320) (-640) (-1025) (-833) (-825) (-505) (-182)
-private def b25 : Fin 7 → ℤ := f7 344 (-413) 0 (-282) (-3162) 1002 2602
-private def b26 : Fin 7 → ℤ := f7 (-6646) (-4146) (-3891) (-3883) (-3890) (-4123) (-4443)
-private def b27 : Fin 7 → ℤ := f7 3932 3612 3254 3372 3379 3634 3954
-private def a24 : Fin 7 → ℤ := f7 (-70) (-70) 0 (-1) 69 69 138
-private def a25 : Fin 7 → ℤ := f7 (-6552) (-3403) (-3404) (-3334) (-3334) (-3265) (-3265)
-private def a26 : Fin 7 → ℤ := f7 3194 736 1728 2782 3333 3331 3402
-private def a27 : Fin 7 → ℤ := f7 (-1) 69 68 138 138 207 (-2876)
-private def a28 : Fin 7 → ℤ := f7 (-207) (-207) (-138) (-138) (-197) (-206) 1
-private def b28 : Fin 7 → ℤ := f7 0 (-128) (-86) (-172) (-11343) (-217) (-258)
-private def b29 : Fin 7 → ℤ := f7 (-256) (-172) (-300) (-172) (-307) (-217) (-3289)
-private def b30 : Fin 7 → ℤ := f7 172 44 128 0 84 (-44) (-2)
-private def b31 : Fin 7 → ℤ := f7 310 394 266 394 266 350 222
-private def b32 : Fin 7 → ℤ := f7 (-177) (-305) (-222) (-350) (-266) (-394) (-266)
-private def a29 : Fin 7 → ℤ := f7 (-4322) (-4255) (-4365) (-4298) (-4365) (-4117) (-4184)
-private def a30 : Fin 7 → ℤ := f7 (-66) 0 (-110) (-43) (-110) 138 71
-private def a31 : Fin 7 → ℤ := f7 1633 1566 1590 1523 1320 1704 1771
-private def b33 : Fin 7 → ℤ := f7 (-2987) 154 0 42 0 176 22
-private def b34 : Fin 7 → ℤ := f7 (-618) (-404) (-558) (-516) (-558) (-382) (-535)
-private def b35 : Fin 7 → ℤ := f7 404 362 404 250 (-798) 384 426
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a16 (xIdx s) + b16 (yIdx s)
-  | 4 => a25 (xIdx s) + b29 (yIdx s)
-  | 5 => a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a17 (xIdx s) + b17 (yIdx s) + b22 (yIdx s)
-  | 8 => m2 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 9 => m4 s + a26 (xIdx s) + b30 (yIdx s)
-  | 10 => a22 (xIdx s) + b26 (yIdx s)
-  | 12 => a29 (xIdx s) + b33 (yIdx s)
-  | 13 => m5 s + a18 (xIdx s) + b18 (yIdx s) + b21 (yIdx s)
-  | 14 => m6 s + a3 (xIdx s) + a11 (xIdx s) + a24 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b28 (yIdx s)
-  | 15 => m0 s + m7 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m9 s
-  | 18 => m11 s
-  | 21 => m13 s + a21 (xIdx s) + b25 (yIdx s)
-  | 22 => m14 s
-  | 24 => a27 (xIdx s) + b31 (yIdx s)
-  | 25 => a30 (xIdx s) + b34 (yIdx s)
-  | 26 => m3 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 31 => m1 s + m8 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a23 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b27 (yIdx s)
-  | 33 => m10 s
-  | 34 => a19 (xIdx s) + a28 (xIdx s) + b19 (yIdx s) + b23 (yIdx s) + b32 (yIdx s)
-  | 37 => m12 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a31 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b35 (yIdx s)
-  | 45 => m15 s
-  | 48 => a20 (xIdx s) + b20 (yIdx s) + b24 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 7 && i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 43 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 4 && s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 46 && s.val != 47 && s.val != 0
-private def okP (i s : Fin 49) : Bool := (!(i.val == 9 && s.val == 36)) && (!(i.val == 9 && s.val == 45))
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 8 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_8_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m0 s0 + m1 s1 - 32 * ((-10 + X s0 + X s1) ^ 2 + (-4 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m2 s0 + m3 s1 - 33 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ 31 := by decide +kernel
-private lemma b2_10_ok : ∀ s0 : Fin 49, okS s0 = true → m4 s0 - 32 * ((-6 + X s0) ^ 2 + (4 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_14_ok : ∀ s0 : Fin 49, okS s0 = true → m5 s0 - 48 * ((0 + X s0) ^ 2 + (-10 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m6 s0 - 64 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m7 s0 + m8 s1 - 64 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 8931 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m9 s0 + m10 s1 - 128 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 3706 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m11 s0 + m12 s1 - 144 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 : Fin 49, okS s0 = true → m13 s0 - 4 * ((6 + X s0) ^ 2 + (2 + Y s0) ^ 2) ≤ 6470 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m14 s0 + m15 s1 - 176 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun s => 16 * s ^ 2), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ 0 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 14 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun s => 8 * s ^ 2)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 5 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun _ => 0), (3, a16, 0, fun s => 16 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ 10442 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a17, (-4), fun _ => 0), (13, a18, 0, fun _ => 0), (34, a19, 0, fun _ => 0), (48, a20, 0, fun s => 43 * s ^ 2)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ 2 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a21, 6, fun _ => 0), (10, a22, 0, fun _ => 0), (32, a23, 0, fun s => 80 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 0 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a24, 0, fun _ => 0), (4, a25, 0, fun _ => 0), (9, a26, 0, fun _ => 0), (24, a27, 0, fun _ => 0), (34, a28, 0, fun s => 32 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ -1 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a29, 0, fun _ => 0), (25, a30, 0, fun _ => 0), (38, a31, 0, fun s => 96 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ -2593 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun s => 16 * s ^ 2), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun _ => 0)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ -97 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 14 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun _ => 0)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 12 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun _ => 0), (3, b16, 8, fun s => 16 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ -413 := by decide +kernel
-private def sy3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, b17, (-4), fun _ => 0), (13, b18, 0, fun _ => 0), (34, b19, 0, fun _ => 0), (48, b20, 0, fun _ => 0)]
-private lemma dpY_3_ok : getL (dpList sy3 0 1) 0 ≤ 2371 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b21, (-10), fun _ => 0), (6, b22, 6, fun _ => 0), (34, b23, 0, fun _ => 0), (48, b24, 0, fun s => 14 * s ^ 2)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 1 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b25, 2, fun s => 57 * s ^ 2), (10, b26, 0, fun _ => 0), (32, b27, 0, fun s => 80 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ -505 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b28, 8, fun _ => 0), (4, b29, 0, fun _ => 0), (9, b30, 0, fun _ => 0), (24, b31, 0, fun _ => 0), (34, b32, 0, fun s => 32 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 1 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b33, 0, fun _ => 0), (25, b34, 0, fun _ => 0), (38, b35, 0, fun s => 96 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ 23 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 1065258 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 737193 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq7 : q 7 = 4) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq43 : q 43 = 46) (hq44 : q 44 = 47) (hq47 : q 47 = 0) (hne_9_36 : q 9 ≠ 36) (hne_9_45 : q 9 ≠ 45) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq7.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq43.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := by
-    intro i
-    have hc1 : (!(i.val == 9 && (q i).val == 36)) = true := by
-      by_cases hi : i = 9
-      · subst hi; have : ((q 9).val == 36) = false := beq_false_of_ne (fun e => hne_9_36 (Fin.ext e)); simp [this]
-      · have : (i.val == 9) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    have hc2 : (!(i.val == 9 && (q i).val == 45)) = true := by
-      by_cases hi : i = 9
-      · subst hi; have : ((q 9).val == 45) = false := beq_false_of_ne (fun e => hne_9_45 (Fin.ext e)); simp [this]
-      · have : (i.val == 9) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    unfold okP; simp only [hc1, hc2, Bool.and_true]
-  have hlink : ∀ i : Fin 49, 8 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk7 : i = 7
-    · subst hk7; rw [hq7]; decide +kernel
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk43 : i = 43
-    · subst hk43; rw [hq43]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk7 (Fin.ext e), fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk43 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 8 * (∑ i : Fin 49, W i * R (q i)) ≤ 1802451 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 8 * W i * R (q i)) = 8 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_8 : (m0 (q 15) + m1 (q 31)) - 32 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) ≤ 0 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_8_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 8 ^ 2 + Sy q 8 ^ 2) = (-10 + X (q 15) + X (q 31)) ^ 2 + (-4 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_8, Sy_8, hq7, hq23, hq39, hq47, Xf_4, Xf_48, Xf_7, Xf_0, Yf_4, Yf_48, Yf_7, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_9 : (m2 (q 8) + m3 (q 26)) - 33 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ 31 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_10 : m4 (q 9) - 32 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) ≤ 0 := by
-    have hb := b2_10_ok (q 9) (hokS 9 (by decide))
-    rw [Sx_10, Sy_10, hq19, hq29, hq39, Xf_41, Xf_5, Xf_7, Yf_41, Yf_5, Yf_7]; linarith
-  have h2d_14 : m5 (q 13) - 48 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) ≤ 0 := by
-    have hb := b2_14_ok (q 13) (hokS 13 (by decide))
-    rw [Sx_14, Sy_14, hq27, hq41, Xf_1, Xf_42, Yf_1, Yf_42]; linarith
-  have h2d_15 : m6 (q 14) - 64 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 0 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : (m7 (q 15) + m8 (q 31)) - 64 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ 8931 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m9 (q 16) + m10 (q 33)) - 128 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 3706 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m11 (q 18) + m12 (q 37)) - 144 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 0 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : m13 (q 21) - 4 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 6470 := by
-    have hb := b2_22_ok (q 21) (hokS 21 (by decide))
-    rw [Sx_22, Sy_22, hq43, Xf_46, Yf_46]; linarith
-  have h2d_23 : (m14 (q 22) + m15 (q 45)) - 176 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (16 * Sx q 6 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx0 0 dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq, xIdx_coord, Sx_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (14 * Sx q 9 ^ 2 + 8 * Sx q 3 ^ 2) ≤ 5 := by
-    convert chainVal_zero_le_dpList xq sx1 5 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, Sx_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Xf_43, Xf_35, Xf_13, Xf_48, Xf_5, Xf_6, Xf_42, Xf_47, Xf_0]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 3)) - (16 * Sx q 4 ^ 2) ≤ 10442 := by
-    convert chainVal_zero_le_dpList xq sx2 10442 dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_4, hq7, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Xf_4, Xf_43, Xf_41, Xf_48, Xf_1, Xf_6, Xf_7, Xf_46, Xf_0]; ring
-  have hcx_3 : (a17 (xq 6) + a18 (xq 13) + a19 (xq 34) + a20 (xq 48)) - (43 * Sx q 7 ^ 2) ≤ 2 := by
-    convert chainVal_zero_le_dpList xq sx3 2 dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq, xIdx_coord, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_5 : (a21 (xq 21) + a22 (xq 10) + a23 (xq 32)) - (80 * Sx q 11 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx5 0 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_11, hq43, Xf_46]; ring
-  have hcx_6 : (a24 (xq 14) + a25 (xq 4) + a26 (xq 9) + a27 (xq 24) + a28 (xq 34)) - (32 * Sx q 5 ^ 2) ≤ -1 := by
-    convert chainVal_zero_le_dpList xq sx6 (-1) dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq19, hq29, hq39, hq44, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a29 (xq 12) + a30 (xq 25) + a31 (xq 38)) - (96 * Sx q 13 ^ 2) ≤ -2593 := by
-    convert chainVal_zero_le_dpList xq sx7 (-2593) dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (16 * Sy q 6 ^ 2) ≤ -97 := by
-    convert chainVal_zero_le_dpList yq sy0 (-97) dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq, yIdx_coord, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (14 * Sy q 9 ^ 2) ≤ 12 := by
-    convert chainVal_zero_le_dpList yq sy1 12 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, hq17, hq35, hq44, Yf_35, Yf_6, Yf_47]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 3)) - (16 * Sy q 4 ^ 2) ≤ -413 := by
-    convert chainVal_zero_le_dpList yq sy2 (-413) dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_4, hq7, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Yf_4, Yf_43, Yf_41, Yf_48, Yf_1, Yf_6, Yf_7, Yf_46, Yf_0]; ring
-  have hcy_3 : (b17 (yq 6) + b18 (yq 13) + b19 (yq 34) + b20 (yq 48)) - (0) ≤ 2371 := by
-    convert chainVal_zero_le_dpList yq sy3 2371 dpY_3_ok using 1
-    simp only [sy3, chainVal, stepVal, yq]; ring
-  have hcy_4 : (b21 (yq 13) + b22 (yq 6) + b23 (yq 34) + b24 (yq 48)) - (14 * Sy q 7 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy4 1 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq, yIdx_coord, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_5 : (b25 (yq 21) + b26 (yq 10) + b27 (yq 32)) - (57 * Sy q 22 ^ 2 + 80 * Sy q 11 ^ 2) ≤ -505 := by
-    convert chainVal_zero_le_dpList yq sy5 (-505) dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11, hq43, Yf_46]; ring
-  have hcy_6 : (b28 (yq 14) + b29 (yq 4) + b30 (yq 9) + b31 (yq 24) + b32 (yq 34)) - (32 * Sy q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy6 1 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq19, hq29, hq39, hq44, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b33 (yq 12) + b34 (yq 25) + b35 (yq 38)) - (96 * Sy q 13 ^ 2) ≤ 23 := by
-    convert chainVal_zero_le_dpList yq sy7 23 dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 15) + m1 (q 31)) + (m2 (q 8) + m3 (q 26)) + (m4 (q 9)) + (m5 (q 13)) + (m6 (q 14)) + (m7 (q 15) + m8 (q 31)) + (m9 (q 16) + m10 (q 33)) + (m11 (q 18) + m12 (q 37)) + (m13 (q 21)) + (m14 (q 22) + m15 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 3)) + (a17 (xq 6) + a18 (xq 13) + a19 (xq 34) + a20 (xq 48)) + (a21 (xq 21) + a22 (xq 10) + a23 (xq 32)) + (a24 (xq 14) + a25 (xq 4) + a26 (xq 9) + a27 (xq 24) + a28 (xq 34)) + (a29 (xq 12) + a30 (xq 25) + a31 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 3)) + (b17 (yq 6) + b18 (yq 13) + b19 (yq 34) + b20 (yq 48)) + (b21 (yq 13) + b22 (yq 6) + b23 (yq 34) + b24 (yq 48)) + (b25 (yq 21) + b26 (yq 10) + b27 (yq 32)) + (b28 (yq 14) + b29 (yq 4) + b30 (yq 9) + b31 (yq 24) + b32 (yq 34)) + (b33 (yq 12) + b34 (yq 25) + b35 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a16 (xq 3) + b16 (yq 3)) + (a25 (xq 4) + b29 (yq 4)) + (a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a17 (xq 6) + b17 (yq 6) + b22 (yq 6)) + 0 + (m2 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + (m4 (q 9) + a26 (xq 9) + b30 (yq 9)) + (a22 (xq 10) + b26 (yq 10)) + 0 + (a29 (xq 12) + b33 (yq 12)) + (m5 (q 13) + a18 (xq 13) + b18 (yq 13) + b21 (yq 13)) + (m6 (q 14) + a3 (xq 14) + a11 (xq 14) + a24 (xq 14) + b3 (yq 14) + b11 (yq 14) + b28 (yq 14)) + (m0 (q 15) + m7 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m9 (q 16)) + 0 + (m11 (q 18)) + 0 + 0 + (m13 (q 21) + a21 (xq 21) + b25 (yq 21)) + (m14 (q 22)) + 0 + (a27 (xq 24) + b31 (yq 24)) + (a30 (xq 25) + b34 (yq 25)) + (m3 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + (m1 (q 31) + m8 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a23 (xq 32) + b5 (yq 32) + b12 (yq 32) + b27 (yq 32)) + (m10 (q 33)) + (a19 (xq 34) + a28 (xq 34) + b19 (yq 34) + b23 (yq 34) + b32 (yq 34)) + 0 + 0 + (m12 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a31 (xq 38) + b6 (yq 38) + b13 (yq 38) + b35 (yq 38)) + 0 + 0 + 0 + 0 + 0 + 0 + (m15 (q 45)) + 0 + 0 + (a20 (xq 48) + b20 (yq 48) + b24 (yq 48)) = _; abel
-  have hbud : (32 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) + 33 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 32 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) + 48 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 64 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 64 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 128 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 144 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 4 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 176 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 16 * Sx q 6 ^ 2 + 14 * Sx q 9 ^ 2 + 8 * Sx q 3 ^ 2 + 16 * Sx q 4 ^ 2 + 43 * Sx q 7 ^ 2 + 80 * Sx q 11 ^ 2 + 32 * Sx q 5 ^ 2 + 96 * Sx q 13 ^ 2 + 16 * Sy q 6 ^ 2 + 14 * Sy q 9 ^ 2 + 16 * Sy q 4 ^ 2 + 14 * Sy q 7 ^ 2 + 57 * Sy q 22 ^ 2 + 80 * Sy q 11 ^ 2 + 32 * Sy q 5 ^ 2 + 96 * Sy q 13 ^ 2) + 704 ≤ 8 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 3), sq_nonneg (Sx q 7), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_8, h2d_9, h2d_10, h2d_14, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_3, hcy_4, hcy_5, hcy_6, hcy_7]
-end L2
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+/-- Each complete tuple is visited once. No two actual tiles share a chair.
+Any one of the recorded individual rebates must be met by the true group. -/
+def jointMaxCheck (M : Seats) (fee credit : Cell → Cell → ℤ) (p cut : ℤ) :
+    List Cell → List Cell → ℤ → ℤ → ℤ → ℤ → Bool
+  | [],_,x,y,c,best => decide (cut+best ≤ c+p*(x^2+y^2))
+  | i::js,occupied,x,y,c,best => (M i).all fun s =>
+    decide (s∈occupied) ||
+      jointMaxCheck M fee credit p cut js (s::occupied)
+        (x+takeComponent false s) (y+takeComponent true s) (c+fee i s)
+        (max best (credit i s))
 
-namespace L3
-private def U : Fin 49 → ℤ := f49 (f7 (-108544) (-59392) 0 235813 (-30720) 0 1) (f7 1115136 1 0 (-8631) 2143232 145994 0) (f7 0 1 (-28672) 2169856 (-36425) 2196480 1956864) (f7 1 (-4096) 3704832 198656 85333 1 2089984) (f7 (-108544) 2622464 (-108544) 1484800 1 43447 259365) (f7 3741696 (-108544) 68023 1 2515968 (-108544) 3778560) (f7 (-108544) 1607680 2276352 153600 (-108544) 4147200 1)
-private def V : Fin 49 → ℤ := f49 (f7 0 0 1047050 0 1045504 0 0) (f7 0 796672 471625 382537 471625 806034 0) (f7 1038336 471625 208896 158720 208896 471625 1052818) (f7 914334 373175 158720 108544 158720 380489 922478) (f7 1031753 465920 208896 158720 208896 465920 0) (f7 0 790967 465920 373175 465920 790967 0) (f7 0 0 1044480 906240 0 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 (-200558) 0 (-184174) 0 0) (f7 0 (-208750) (-206702) (-221038) (-210798) (-247223) 0) (f7 (-212846) (-210798) (-246053) (-202606) (-246053) (-186222) (-295351)) (f7 (-210798) (-208750) (-295205) (-344357) (-295205) (-188270) (-178030)) (f7 (-274286) (-202606) (-246053) (-295205) (-196462) (-205093) 0) (f7 0 (-196462) (-198510) (-196462) (-205093) (-188270) 0) (f7 0 0 (-287013) (-194414) 0 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 (-184988) 0 (-183442) 0 0) (f7 0 (-141458) 204654 (-272091) (-224987) (-150821) 0) (f7 (-45202) 196462 (-305298) 200558 (-305298) 216942 231278) (f7 196462 (-131657) (-325778) 198510 (-325778) (-138971) 0) (f7 198510 200558 (-174226) (-260242) (-174226) (-22674) 0) (f7 0 206702 204654 (-585) 212846 218990 0) (f7 0 0 210798 212846 0 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 256411 0 256411 0 0) (f7 0 256411 256411 256411 256411 256411 0) (f7 256411 256411 256411 256411 256411 256411 256411) (f7 256411 256411 256411 256411 256411 256411 256411) (f7 256411 256411 256411 256411 256411 256411 0) (f7 0 256411 256411 256411 256411 256411 0) (f7 0 0 256411 256411 0 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 204800 0 204800 0 0) (f7 0 163840 151552 147456 151552 163840 0) (f7 139264 118784 106496 102400 106496 118784 139264) (f7 102400 81920 69632 65536 69632 81920 102400) (f7 73728 53248 40960 36864 40960 53248 0) (f7 0 32768 20480 16384 20480 32768 0) (f7 0 0 8192 4096 0 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 (-5154) 0 (-2577) 0 0) (f7 0 0 (-1289) (-2577) (-3866) (-2577) 0) (f7 0 (-1289) (-2577) (-3866) (-2577) (-1289) 2577) (f7 (-1289) (-2577) (-148201) (-5154) (-147170) 0 3866) (f7 (-2577) (-1289) (-2577) (-3866) (-2577) 1289 0) (f7 0 (-1631) 1289 (-22152) 1289 5154 0) (f7 0 0 (-23427) 6443 0 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 (-3866) 0 (-1289) 0 0) (f7 0 1289 0 (-1289) (-2577) (-1289) 0) (f7 (-1289) 0 (-1289) (-2577) (-75546) (-2577) 1289) (f7 0 (-1289) (-2577) (-3866) (-145881) (-31953) 2577) (f7 (-1289) 0 (-1289) (-2577) (-81365) (-2691) 0) (f7 0 1289 2577 1289 2577 6443 0) (f7 0 0 6443 7731 0 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 151552 0 184320 0 0) (f7 0 102400 106496 118784 139264 167936 0) (f7 69632 65536 69632 81920 102400 131072 167936) (f7 40960 36864 40960 53248 73728 102400 139264) (f7 20480 16384 20480 32768 53248 81920 0) (f7 0 4096 8192 20480 40960 69632 0) (f7 0 0 4096 16384 0 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 147456 0 278528 0 0) (f7 0 65536 106496 163840 237568 327680 0) (f7 16384 40960 81920 139264 212992 303104 409600) (f7 8192 32768 73728 131072 204800 294912 401408) (f7 16384 40960 81920 139264 212992 303104 0) (f7 0 65536 106496 163840 237568 327680 0) (f7 0 0 147456 204800 0 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 417938 0 417938 0 0) (f7 0 368786 344210 336018 344210 368786 0) (f7 352402 311442 286866 278674 286866 311442 352402) (f7 311442 270482 245906 237714 245906 270482 311442) (f7 286866 245906 221330 213138 221330 245906 0) (f7 0 237714 213138 204946 213138 237714 0) (f7 0 0 221330 213138 0 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 (-188938) 0 (-187392) 0 0) (f7 0 (-104448) (-28233) (-22089) (-28233) (-113810) 0) (f7 (-180224) (-28233) (-11849) (-5705) (-11849) (-28233) (-11849)) (f7 (-139166) (-11849) (-47104) (-79872) (-47104) (-20041) (-9899)) (f7 (-173641) (-22528) (-6144) (-47104) (-6144) (-22528) 0) (f7 0 (-98743) (-22528) (-6144) (-22528) (-98743) 0) (f7 0 0 (-186368) (-131072) 0 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 38912 0 0 0 0) (f7 0 20041 22528 4096 22528 10679 0) (f7 0 22528 (-37303) 22528 (-37303) 22528 (-21065)) (f7 9899 20041 0 (-151991) 22528 6144 1755) (f7 0 28233 (-37303) 5705 11849 28233 0) (f7 0 44617 28233 22089 28233 44617 0) (f7 0 0 (-12727) 17993 0 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 12288 0 12288 0 0) (f7 0 (-18432) 0 12288 0 (-73289) 0) (f7 18432 0 18432 (-35255) 18432 0 7753) (f7 (-94549) 11410 (-35255) (-72119) (-35255) 4096 (-102693)) (f7 24137 5705 1609 (-35255) 24137 5705 0) (f7 0 (-58222) 5705 24137 5705 (-58222) 0) (f7 0 0 (-137655) (-86455) 0 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 36864 0 36864 0 0) (f7 0 36864 18432 0 18432 18871 0) (f7 9801 18432 0 0 (-53687) 18432 (-4681)) (f7 22187 20041 (-115127) (-176567) (-115127) (-2048) 18432) (f7 16384 24137 5705 (-115127) (-53687) 24137 0) (f7 0 42569 24137 5266 24137 42569 0) (f7 0 0 11849 30281 0 0 0)
-private def m13 : Fin 49 → ℤ := f49 (f7 0 0 0 0 293 0 0) (f7 0 146 73 146 366 731 0) (f7 585 366 293 366 585 951 1463) (f7 951 731 658 731 951 1317 1829) (f7 1463 1243 1170 1243 1463 1829 0) (f7 0 1902 1829 1902 2121 2487 0) (f7 0 0 2633 2706 0 0 0)
-private def m14 : Fin 49 → ℤ := f49 (f7 0 0 2487 0 0 0 0) (f7 0 (-13897) 8631 2487 8631 (-13897) 0) (f7 0 8631 (-14336) (-59392) 12190 8631 (-96402)) (f7 (-53150) 20334 42862 0 (-59392) 12190 (-10338)) (f7 (-8192) 14336 (-14336) (-59392) (-14336) 14336 0) (f7 0 1024 23552 46080 14336 (-8192) 0) (f7 0 0 1024 (-45056) 0 0 0)
-private def m15 : Fin 49 → ℤ := f49 (f7 0 0 (-1024) 0 (-1024) 0 0) (f7 0 8192 (-26185) (-46080) (-26185) (-1024) 0) (f7 8192 (-26185) (-122880) (-192512) (-122880) (-14336) 8192) (f7 10338 (-47543) 10338 (-262144) (-192512) (-20334) 2194) (f7 13897 (-8631) (-122880) (-192512) (-122880) (-20480) 0) (f7 0 13897 (-8631) (-2487) (-8631) 13897 0) (f7 0 0 0 20041 0 0 0)
-private def a0 : Fin 7 → ℤ := f7 (-878) (-2633) 0 6437 17225 31890 50834
-private def a1 : Fin 7 → ℤ := f7 (-1463) (-878) (-293) 0 549 878 1390
-private def a2 : Fin 7 → ℤ := f7 (-3511) (-2926) (-2633) (-2048) (-3193) (-1207) (-878)
-private def a3 : Fin 7 → ℤ := f7 (-2048) (-1463) (-878) (-585) 0 293 768
-private def a4 : Fin 7 → ℤ := f7 1170 1755 2048 2633 2926 3474 3803
-private def a5 : Fin 7 → ℤ := f7 (-2048) (-1755) (-1170) (-878) (-293) 0 585
-private def a6 : Fin 7 → ℤ := f7 (-2341) (-1755) (-1463) (-878) (-585) 0 293
-private def b0 : Fin 7 → ℤ := f7 75922 52955 7085 19310 8631 2048 (-439)
-private def b1 : Fin 7 → ℤ := f7 (-104448) (-104887) (-105326) (-105765) (-106203) (-106642) (-107081)
-private def b2 : Fin 7 → ℤ := f7 439 0 (-439) (-878) (-1317) (-1755) (-2194)
-private def b3 : Fin 7 → ℤ := f7 0 (-60075) (-878) (-1317) (-1755) (-2194) (-2633)
-private def b4 : Fin 7 → ℤ := f7 105326 104887 104448 104009 103570 103131 102693
-private def b5 : Fin 7 → ℤ := f7 1755 1317 878 439 0 (-439) (-878)
-private def b6 : Fin 7 → ℤ := f7 3072 2633 2194 1755 1317 878 439
-private def a7 : Fin 7 → ℤ := f7 93839 100101 94514 100776 99456 105718 112049
-private def a8 : Fin 7 → ℤ := f7 (-675) 5587 0 6262 4942 11204 17534
-private def a9 : Fin 7 → ℤ := f7 (-6262) (-6262) (-6262) (-6262) (-7103) (-6262) (-6262)
-private def a10 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a11 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a12 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a13 : Fin 7 → ℤ := f7 0 0 0 0 (-5510) 0 0
-private def b7 : Fin 7 → ℤ := f7 10763 15465 4855 0 4702 10435 15137
-private def b8 : Fin 7 → ℤ := f7 (-5580) (-878) (-11487) (-16342) (-11641) (-5907) (-1206)
-private def b9 : Fin 7 → ℤ := f7 (-57128) 69750 68873 69750 69750 68873 (-62638)
-private def b10 : Fin 7 → ℤ := f7 (-70628) (-70628) (-70628) (-70628) (-70628) (-70628) (-69750)
-private def b11 : Fin 7 → ℤ := f7 (-202898) (-203776) (-203776) (-203776) (-203776) (-203776) (-203776)
-private def b12 : Fin 7 → ℤ := f7 203776 202898 202898 203776 202898 202898 203776
-private def b13 : Fin 7 → ℤ := f7 0 (-878) (-878) 0 (-878) (-878) 0
-private def a14 : Fin 7 → ℤ := f7 (-114103) (-439) (-6583) (-1317) (-878) (-439) (-6583)
-private def a15 : Fin 7 → ℤ := f7 123465 123904 124343 124635 0 65097 119369
-private def a16 : Fin 7 → ℤ := f7 5413 (-731) (-439) 0 439 (-878) (-439)
-private def a17 : Fin 7 → ℤ := f7 (-6144) 0 (-6144) (-878) (-439) 0 (-18432)
-private def b14 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b15 : Fin 7 → ℤ := f7 0 (-245760) 0 0 0 0 0
-private def b16 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b17 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a18 : Fin 7 → ℤ := f7 49152 18432 0 (-6144) 0 18432 49152
-private def a19 : Fin 7 → ℤ := f7 0 0 0 0 0 0 (-61001)
-private def a20 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a21 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b18 : Fin 7 → ℤ := f7 552521 460800 381367 313344 257609 215040 184759
-private def b19 : Fin 7 → ℤ := f7 (-74362) 878 439 0 439 878 (-82505)
-private def b20 : Fin 7 → ℤ := f7 (-439) (-878) (-1317) (-878) (-439) (-2926) (-1317)
-private def b21 : Fin 7 → ℤ := f7 (-74801) 439 0 (-439) 0 439 (-878)
-private def a22 : Fin 7 → ℤ := f7 9362 (-15773) (-6875) (-19432) (-1170) 8485 12387
-private def a23 : Fin 7 → ℤ := f7 (-19602) (-9362) 293 3950 5998 0 (-10240)
-private def a24 : Fin 7 → ℤ := f7 878 (-9362) (-15360) (-13312) (-9655) 0 10240
-private def b22 : Fin 7 → ℤ := f7 329874 308491 305508 304395 306761 369804 431646
-private def b23 : Fin 7 → ℤ := f7 (-10094) (-3950) 2048 0 2633 (-7607) (-17847)
-private def b24 : Fin 7 → ℤ := f7 11703 1463 (-10616) (-6144) (-8192) (-2194) 3950
-private def a25 : Fin 7 → ℤ := f7 (-65341) (-32670) 0 (-12483) 5705 7314 8923
-private def a26 : Fin 7 → ℤ := f7 (-38376) (-5705) (-4096) 0 1609 5705 7314
-private def a27 : Fin 7 → ℤ := f7 187343 124928 169984 194658 227328 228937 233033
-private def a28 : Fin 7 → ℤ := f7 (-265801) (-234642) (-233033) (-228937) (-227328) (-225280) (-221623)
-private def a29 : Fin 7 → ℤ := f7 (-5705) (-15653) 0 1609 5705 (-439) 8192
-private def b25 : Fin 7 → ℤ := f7 592896 590848 588800 587045 585143 583241 581339
-private def b26 : Fin 7 → ℤ := f7 7314 5705 3657 2048 0 (-1609) (-3657)
-private def b27 : Fin 7 → ℤ := f7 2048 0 (-1609) (-3657) (-5705) (-7461) (-9362)
-private def b28 : Fin 7 → ℤ := f7 6875 5266 3218 1609 (-439) (-2048) (-4096)
-private def b29 : Fin 7 → ℤ := f7 3657 1609 0 (-2048) (-3657) (-5705) (-7314)
-private def a30 : Fin 7 → ℤ := f7 (-146334) (-3608) (-6046) (-1658) (-1853) 5754 7412
-private def a31 : Fin 7 → ℤ := f7 (-5754) 0 (-2438) 1950 3608 11215 11020
-private def a32 : Fin 7 → ℤ := f7 (-9362) (-9557) (-11215) (-7607) 0 1658 6046
-private def b30 : Fin 7 → ℤ := f7 (-275310) (-169350) (-174763) (-176762) (-174763) (-174860) (-180273)
-private def b31 : Fin 7 → ℤ := f7 8923 10923 5510 3511 3413 5413 0
-private def b32 : Fin 7 → ℤ := f7 169350 171349 169350 163938 163840 165839 163840
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => m0 s
-  | 4 => a26 (xIdx s) + b26 (yIdx s)
-  | 5 => m2 s + a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a14 (xIdx s) + a19 (xIdx s) + b14 (yIdx s) + b19 (yIdx s)
-  | 8 => m4 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 9 => m6 s + a27 (xIdx s) + b27 (yIdx s)
-  | 10 => a23 (xIdx s) + b23 (yIdx s)
-  | 12 => a30 (xIdx s) + b30 (yIdx s)
-  | 13 => a15 (xIdx s) + a18 (xIdx s) + b15 (yIdx s) + b18 (yIdx s)
-  | 14 => m7 s + a3 (xIdx s) + a11 (xIdx s) + a25 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b25 (yIdx s)
-  | 15 => m1 s + m3 s + m8 s
-  | 16 => m9 s
-  | 18 => m11 s
-  | 21 => m13 s + a22 (xIdx s) + b22 (yIdx s)
-  | 22 => m14 s
-  | 24 => a28 (xIdx s) + b28 (yIdx s)
-  | 25 => a31 (xIdx s) + b31 (yIdx s)
-  | 26 => m5 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a24 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b24 (yIdx s)
-  | 33 => m10 s
-  | 34 => a16 (xIdx s) + a20 (xIdx s) + a29 (xIdx s) + b16 (yIdx s) + b20 (yIdx s) + b29 (yIdx s)
-  | 37 => m12 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a32 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b32 (yIdx s)
-  | 45 => m15 s
-  | 48 => a17 (xIdx s) + a21 (xIdx s) + b17 (yIdx s) + b21 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 7 && i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 31 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 43 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 3 && s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 34 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 46 && s.val != 47 && s.val != 0
-private def okP (_ _ : Fin 49) : Bool := true
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 256 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_4_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m0 s0 + m1 s1 - 512 * ((-4 + X s0 + X s1) ^ 2 + (6 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_6_ok : ∀ s0 : Fin 49, okS s0 = true → m2 s0 - 0 * ((4 + X s0) ^ 2 + (-6 + Y s0) ^ 2) ≤ 256411 := by decide +kernel
-private lemma b2_8_ok : ∀ s0 : Fin 49, okS s0 = true → m3 s0 - 1024 * ((-8 + X s0) ^ 2 + (0 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m4 s0 + m5 s1 - 322 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ -3860 := by decide +kernel
-private lemma b2_10_ok : ∀ s0 : Fin 49, okS s0 = true → m6 s0 - 1024 * ((-6 + X s0) ^ 2 + (4 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m7 s0 - 2048 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 : Fin 49, okS s0 = true → m8 s0 - 2048 * ((-4 + X s0) ^ 2 + (0 + Y s0) ^ 2) ≤ 204946 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m9 s0 + m10 s1 - 4096 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m11 s0 + m12 s1 - 4608 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 24137 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 : Fin 49, okS s0 = true → m13 s0 - 18 * ((6 + X s0) ^ 2 + (2 + Y s0) ^ 2) ≤ 42 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m14 s0 + m15 s1 - 5632 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun s => 512 * s ^ 2), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun s => 146 * s ^ 2)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ -4388 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 313 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun _ => 0)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 100106 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a14, (-4), fun _ => 0), (13, a15, 0, fun _ => 0), (34, a16, 0, fun _ => 0), (48, a17, 0, fun s => 1536 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ 123465 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, a18, 0, fun s => 1536 * s ^ 2), (6, a19, (-4), fun _ => 0), (34, a20, 0, fun _ => 0), (48, a21, 0, fun _ => 0)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ -6144 := by decide +kernel
-private def sx4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a22, 6, fun _ => 0), (10, a23, 0, fun _ => 0), (32, a24, 0, fun s => 2560 * s ^ 2)]
-private lemma dpX_4_ok : getL (dpList sx4 0 1) 0 ≤ 1 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a25, 0, fun _ => 0), (4, a26, 0, fun _ => 0), (9, a27, 0, fun _ => 0), (24, a28, 0, fun _ => 0), (34, a29, 0, fun s => 1024 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 0 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a30, 0, fun _ => 0), (25, a31, 0, fun _ => 0), (38, a32, 0, fun s => 3072 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ 0 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun s => 512 * s ^ 2), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun s => 109 * s ^ 2)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 5 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 1213 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun s => 219 * s ^ 2)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 6 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, b14, (-4), fun _ => 0), (13, b15, 0, fun _ => 0), (34, b16, 0, fun _ => 0), (48, b17, 0, fun _ => 0)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 0 := by decide +kernel
-private def sy3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b18, (-10), fun s => 1536 * s ^ 2), (6, b19, 6, fun _ => 0), (34, b20, 0, fun _ => 0), (48, b21, 0, fun s => 109 * s ^ 2)]
-private lemma dpY_3_ok : getL (dpList sy3 0 1) 0 ≤ 160186 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b22, 2, fun s => 2281 * s ^ 2), (10, b23, 0, fun _ => 0), (32, b24, 0, fun s => 2560 * s ^ 2)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 299413 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b25, 8, fun _ => 0), (4, b26, 0, fun _ => 0), (9, b27, 0, fun _ => 0), (24, b28, 0, fun _ => 0), (34, b29, 0, fun s => 1024 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ 592896 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b30, 0, fun _ => 0), (25, b31, 0, fun _ => 0), (38, b32, 0, fun s => 3072 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 1 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 37813599 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 19026197 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq7 : q 7 = 3) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq31 : q 31 = 34) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq43 : q 43 = 46) (hq44 : q 44 = 47) (hq47 : q 47 = 0) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq7.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq31.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq43.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := fun _ => rfl
-  have hlink : ∀ i : Fin 49, 256 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk7 : i = 7
-    · subst hk7; rw [hq7]; decide +kernel
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk31 : i = 31
-    · subst hk31; rw [hq31]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk43 : i = 43
-    · subst hk43; rw [hq43]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk7 (Fin.ext e), fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk31 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk43 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 256 * (∑ i : Fin 49, W i * R (q i)) ≤ 56839796 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 256 * W i * R (q i)) = 256 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_4 : (m0 (q 3) + m1 (q 15)) - 512 * (Sx q 4 ^ 2 + Sy q 4 ^ 2) ≤ 0 := by
-    have hne : q 3 ≠ q 15 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_4_ok (q 3) (q 15) hne (hokS 3 (by decide)) (hokS 15 (by decide))
-    have heq : (Sx q 4 ^ 2 + Sy q 4 ^ 2) = (-4 + X (q 3) + X (q 15)) ^ 2 + (6 + Y (q 3) + Y (q 15)) ^ 2 := by
-      rw [Sx_4, Sy_4, hq7, hq11, hq19, hq23, hq27, hq31, hq35, hq39, hq43, hq47, Xf_3, Xf_43, Xf_41, Xf_48, Xf_1, Xf_34, Xf_6, Xf_7, Xf_46, Xf_0, Yf_3, Yf_43, Yf_41, Yf_48, Yf_1, Yf_34, Yf_6, Yf_7, Yf_46, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_6 : m2 (q 5) - 0 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) ≤ 256411 := by
-    have hb := b2_6_ok (q 5) (hokS 5 (by decide))
-    rw [Sx_6, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; linarith
-  have h2d_8 : m3 (q 15) - 1024 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) ≤ 0 := by
-    have hb := b2_8_ok (q 15) (hokS 15 (by decide))
-    rw [Sx_8, Sy_8, hq7, hq23, hq31, hq39, hq47, Xf_3, Xf_48, Xf_34, Xf_7, Xf_0, Yf_3, Yf_48, Yf_34, Yf_7, Yf_0]; linarith
-  have h2d_9 : (m4 (q 8) + m5 (q 26)) - 322 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ -3860 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_10 : m6 (q 9) - 1024 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) ≤ 0 := by
-    have hb := b2_10_ok (q 9) (hokS 9 (by decide))
-    rw [Sx_10, Sy_10, hq19, hq29, hq39, Xf_41, Xf_5, Xf_7, Yf_41, Yf_5, Yf_7]; linarith
-  have h2d_15 : m7 (q 14) - 2048 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 0 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : m8 (q 15) - 2048 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ 204946 := by
-    have hb := b2_16_ok (q 15) (hokS 15 (by decide))
-    rw [Sx_16, Sy_16, hq31, hq47, Xf_34, Xf_0, Yf_34, Yf_0]; linarith
-  have h2d_17 : (m9 (q 16) + m10 (q 33)) - 4096 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 0 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m11 (q 18) + m12 (q 37)) - 4608 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 24137 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : m13 (q 21) - 18 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 42 := by
-    have hb := b2_22_ok (q 21) (hokS 21 (by decide))
-    rw [Sx_22, Sy_22, hq43, Xf_46, Yf_46]; linarith
-  have h2d_23 : (m14 (q 22) + m15 (q 45)) - 5632 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (512 * Sx q 6 ^ 2 + 146 * Sx q 3 ^ 2) ≤ -4388 := by
-    convert chainVal_zero_le_dpList xq sx0 (-4388) dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq, xIdx_coord, Sx_6, Sx_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Xf_43, Xf_35, Xf_13, Xf_48, Xf_5, Xf_6, Xf_42, Xf_47, Xf_0]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (313 * Sx q 9 ^ 2) ≤ 100106 := by
-    convert chainVal_zero_le_dpList xq sx1 100106 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47]; ring
-  have hcx_2 : (a14 (xq 6) + a15 (xq 13) + a16 (xq 34) + a17 (xq 48)) - (1536 * Sx q 7 ^ 2) ≤ 123465 := by
-    convert chainVal_zero_le_dpList xq sx2 123465 dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_3 : (a18 (xq 13) + a19 (xq 6) + a20 (xq 34) + a21 (xq 48)) - (1536 * Sx q 14 ^ 2) ≤ -6144 := by
-    convert chainVal_zero_le_dpList xq sx3 (-6144) dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq, xIdx_coord, Sx_14, hq27, hq41, Xf_1, Xf_42]; ring
-  have hcx_4 : (a22 (xq 21) + a23 (xq 10) + a24 (xq 32)) - (2560 * Sx q 11 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx4 1 dpX_4_ok using 1
-    simp only [sx4, chainVal, stepVal, xq, xIdx_coord, Sx_11, hq43, Xf_46]; ring
-  have hcx_5 : (a25 (xq 14) + a26 (xq 4) + a27 (xq 9) + a28 (xq 24) + a29 (xq 34)) - (1024 * Sx q 5 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx5 0 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq19, hq29, hq39, hq44, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_6 : (a30 (xq 12) + a31 (xq 25) + a32 (xq 38)) - (3072 * Sx q 13 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx6 0 dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (512 * Sy q 6 ^ 2 + 109 * Sy q 3 ^ 2) ≤ 5 := by
-    convert chainVal_zero_le_dpList yq sy0 5 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq, yIdx_coord, Sy_6, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (1213 * Sy q 9 ^ 2 + 219 * Sy q 3 ^ 2) ≤ 6 := by
-    convert chainVal_zero_le_dpList yq sy1 6 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_2 : (b14 (yq 6) + b15 (yq 13) + b16 (yq 34) + b17 (yq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy2 0 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq]; ring
-  have hcy_3 : (b18 (yq 13) + b19 (yq 6) + b20 (yq 34) + b21 (yq 48)) - (1536 * Sy q 14 ^ 2 + 109 * Sy q 7 ^ 2) ≤ 160186 := by
-    convert chainVal_zero_le_dpList yq sy3 160186 dpY_3_ok using 1
-    simp only [sy3, chainVal, stepVal, yq, yIdx_coord, Sy_14, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_4 : (b22 (yq 21) + b23 (yq 10) + b24 (yq 32)) - (2281 * Sy q 22 ^ 2 + 2560 * Sy q 11 ^ 2) ≤ 299413 := by
-    convert chainVal_zero_le_dpList yq sy4 299413 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11, hq43, Yf_46]; ring
-  have hcy_5 : (b25 (yq 14) + b26 (yq 4) + b27 (yq 9) + b28 (yq 24) + b29 (yq 34)) - (1024 * Sy q 5 ^ 2) ≤ 592896 := by
-    convert chainVal_zero_le_dpList yq sy5 592896 dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq19, hq29, hq39, hq44, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_6 : (b30 (yq 12) + b31 (yq 25) + b32 (yq 38)) - (3072 * Sy q 13 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy6 1 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 3) + m1 (q 15)) + (m2 (q 5)) + (m3 (q 15)) + (m4 (q 8) + m5 (q 26)) + (m6 (q 9)) + (m7 (q 14)) + (m8 (q 15)) + (m9 (q 16) + m10 (q 33)) + (m11 (q 18) + m12 (q 37)) + (m13 (q 21)) + (m14 (q 22) + m15 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 6) + a15 (xq 13) + a16 (xq 34) + a17 (xq 48)) + (a18 (xq 13) + a19 (xq 6) + a20 (xq 34) + a21 (xq 48)) + (a22 (xq 21) + a23 (xq 10) + a24 (xq 32)) + (a25 (xq 14) + a26 (xq 4) + a27 (xq 9) + a28 (xq 24) + a29 (xq 34)) + (a30 (xq 12) + a31 (xq 25) + a32 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 6) + b15 (yq 13) + b16 (yq 34) + b17 (yq 48)) + (b18 (yq 13) + b19 (yq 6) + b20 (yq 34) + b21 (yq 48)) + (b22 (yq 21) + b23 (yq 10) + b24 (yq 32)) + (b25 (yq 14) + b26 (yq 4) + b27 (yq 9) + b28 (yq 24) + b29 (yq 34)) + (b30 (yq 12) + b31 (yq 25) + b32 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (m0 (q 3)) + (a26 (xq 4) + b26 (yq 4)) + (m2 (q 5) + a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a14 (xq 6) + a19 (xq 6) + b14 (yq 6) + b19 (yq 6)) + 0 + (m4 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + (m6 (q 9) + a27 (xq 9) + b27 (yq 9)) + (a23 (xq 10) + b23 (yq 10)) + 0 + (a30 (xq 12) + b30 (yq 12)) + (a15 (xq 13) + a18 (xq 13) + b15 (yq 13) + b18 (yq 13)) + (m7 (q 14) + a3 (xq 14) + a11 (xq 14) + a25 (xq 14) + b3 (yq 14) + b11 (yq 14) + b25 (yq 14)) + (m1 (q 15) + m3 (q 15) + m8 (q 15)) + (m9 (q 16)) + 0 + (m11 (q 18)) + 0 + 0 + (m13 (q 21) + a22 (xq 21) + b22 (yq 21)) + (m14 (q 22)) + 0 + (a28 (xq 24) + b28 (yq 24)) + (a31 (xq 25) + b31 (yq 25)) + (m5 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + 0 + (a5 (xq 32) + a12 (xq 32) + a24 (xq 32) + b5 (yq 32) + b12 (yq 32) + b24 (yq 32)) + (m10 (q 33)) + (a16 (xq 34) + a20 (xq 34) + a29 (xq 34) + b16 (yq 34) + b20 (yq 34) + b29 (yq 34)) + 0 + 0 + (m12 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a32 (xq 38) + b6 (yq 38) + b13 (yq 38) + b32 (yq 38)) + 0 + 0 + 0 + 0 + 0 + 0 + (m15 (q 45)) + 0 + 0 + (a17 (xq 48) + a21 (xq 48) + b17 (yq 48) + b21 (yq 48)) = _; abel
-  have hbud : (512 * (Sx q 4 ^ 2 + Sy q 4 ^ 2) + 0 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) + 1024 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) + 322 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 1024 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) + 2048 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 2048 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 4096 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 4608 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 18 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 5632 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 512 * Sx q 6 ^ 2 + 146 * Sx q 3 ^ 2 + 313 * Sx q 9 ^ 2 + 1536 * Sx q 7 ^ 2 + 1536 * Sx q 14 ^ 2 + 2560 * Sx q 11 ^ 2 + 1024 * Sx q 5 ^ 2 + 3072 * Sx q 13 ^ 2 + 512 * Sy q 6 ^ 2 + 109 * Sy q 3 ^ 2 + 1213 * Sy q 9 ^ 2 + 219 * Sy q 3 ^ 2 + 1536 * Sy q 14 ^ 2 + 109 * Sy q 7 ^ 2 + 2281 * Sy q 22 ^ 2 + 2560 * Sy q 11 ^ 2 + 1024 * Sy q 5 ^ 2 + 3072 * Sy q 13 ^ 2) + 22528 ≤ 256 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 3), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_4, h2d_6, h2d_8, h2d_9, h2d_10, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_4, hcx_5, hcx_6, hcy_0, hcy_1, hcy_2, hcy_3, hcy_4, hcy_5, hcy_6]
-end L3
+theorem allCreditsOnActualPath (M : Seats) (fee credit : Cell → Cell → ℤ) (p cut : ℤ)
+    (q : Equiv.Perm Cell) (fit : ∀i,q i∈M i)
+    (js occupied : List Cell) (x y c best wanted : ℤ) (unique : js.Nodup)
+    (available : ∀j∈js,q j∉occupied)
+    (supports : wanted≤best ∨ ∃j∈js,wanted≤credit j (q j))
+    (ok : jointMaxCheck M fee credit p cut js occupied x y c best=true) :
+    cut+wanted ≤ c+(js.map (fun i => fee i (q i))).sum+
+      p*((x+(js.map (fun i => takeComponent false (q i))).sum)^2+
+         (y+(js.map (fun i => takeComponent true (q i))).sum)^2) := by
+  induction js generalizing occupied x y c best with
+  | nil =>
+    have w : wanted≤best := by simpa using supports
+    have chk : cut+best≤c+p*(x^2+y^2) := of_decide_eq_true ok
+    simp only [List.map_nil,List.sum_nil,add_zero]
+    linarith
+  | cons i js ih =>
+    have step := List.all_eq_true.mp ok (q i) (fit i)
+    have fresh : q i∉occupied := available i (by simp)
+    simp only [decide_eq_false fresh,Bool.false_or] at step
+    have nd := List.nodup_cons.mp unique
+    have remain : ∀j∈js,q j∉q i::occupied := by
+      intro j hj hq
+      rcases List.mem_cons.mp hq with e|e
+      · exact nd.1 (q.injective e ▸ hj)
+      · exact available j (by simp [hj]) e
+    have bound : wanted ≤ max best (credit i (q i)) ∨ ∃j∈js,wanted≤credit j (q j) := by
+      rcases supports with hu|⟨j,hj,hv⟩
+      · exact Or.inl (le_trans hu (le_max_left _ _))
+      · rcases List.mem_cons.mp hj with eq|other
+        · subst j; exact Or.inl (le_trans hv (le_max_right _ _))
+        · exact Or.inr ⟨j,other,hv⟩
+    have g := ih (q i::occupied) (x+takeComponent false (q i))
+      (y+takeComponent true (q i)) (c+fee i (q i)) (max best (credit i (q i)))
+      nd.2 remain bound step
+    simpa only [List.map_cons,List.sum_cons,add_assoc] using g
 
-namespace L4
-private def U : Fin 49 → ℤ := f49 (f7 (-244180) (-195028) 1 (-99430) 0 0 1) (f7 1115136 1 0 1 2143232 (-160747) 0) (f7 1 1 (-178643) 2169856 (-180359) 2196480 1956864) (f7 1 (-159772) 3704832 (-166013) (-47855) 1 2089984) (f7 (-244180) 2622464 (-244180) 1 0 (-77852) 0) (f7 3741696 (-244180) (-35177) 30604 2515968 (-244180) 3778560) (f7 (-244180) 1607680 2276352 42208 (-244180) 4147200 1)
-private def V : Fin 49 → ℤ := f49 (f7 0 0 1176059 0 1176937 0 0) (f7 0 928105 607261 518173 607261 941670 0) (f7 1169769 607261 344532 294356 344532 607261 1184251) (f7 1045768 508810 294356 244180 294356 516125 1053911) (f7 1163186 601556 344532 294356 344532 601556 1190103) (f7 0 922400 601556 508810 601556 922400 0) (f7 0 0 1175913 1037673 0 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 34816 0 10240 0 0) (f7 0 51200 32768 18432 8192 2048 0) (f7 75776 53248 34816 20480 10240 4096 2048) (f7 81920 59392 40960 26624 16384 10240 8192) (f7 92160 69632 51200 36864 26624 20480 18432) (f7 0 83968 65536 51200 40960 34816 0) (f7 0 0 83968 69632 0 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 97677 0 49152 0 0) (f7 0 73101 52621 32768 12288 0 0) (f7 64909 36237 15757 3469 (-410229) (-28672) (-32768)) (f7 20480 0 (-12915) (-25203) (-502619) (-49152) (-62046)) (f7 (-16384) (-36864) (-444899) (-53248) (-409247) (-61440) (-65536)) (f7 0 (-65536) (-77824) (-81920) (-77824) (-81920) 0) (f7 0 0 (-98304) (-102400) 0 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 245760 0 221184 0 0) (f7 0 68942 (-97052) 188416 184320 172032 0) (f7 204800 184320 163840 151552 147456 143360 133057) (f7 167936 147456 135168 122880 (-319741) (-100772) 118784) (f7 139264 118784 106496 102400 98304 46789 74355) (f7 0 98304 86016 (-128127) 77824 66163 0) (f7 0 0 73728 69632 0 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 8290 0 8290 0 0) (f7 0 24257 6064 0 6064 12128 0) (f7 12239 30321 (-72558) (-6064) 0 6064 24257) (f7 18303 24257 6064 0 6064 (-17860) 30321) (f7 16078 22142 12128 6064 12128 30321 48514) (f7 0 28207 22142 6423 30321 48514 0) (f7 0 0 40335 46399 0 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 0 0 0 0 0) (f7 0 16078 (-2114) (-8179) (-2225) 3839 0) (f7 16078 22142 (-8179) (-14243) (-8179) 9903 28096) (f7 10014 16078 (-145732) (-8179) (-2114) 15967 34160) (f7 6778 13853 3950 (-2114) 3950 22142 (-16548)) (f7 0 19917 13853 16078 1724 40335 0) (f7 0 0 32045 38110 0 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 74655 0 107423 0 0) (f7 0 25503 29599 41887 62367 91039 0) (f7 (-7265) (-11361) (-7265) 5023 25503 54175 91039) (f7 (-35937) (-40033) (-35937) (-23649) (-3169) 25503 62367) (f7 (-56417) (-60513) (-56417) (-44129) (-23649) 5023 41887) (f7 0 (-72801) (-68705) (-56417) (-35937) (-7265) 0) (f7 0 0 (-72801) (-60513) 0 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 276480 0 153600 0 0) (f7 0 325632 245760 178176 122880 79872 0) (f7 399360 307200 227328 159744 104448 61440 30720) (f7 393216 301056 221184 153600 98304 55296 24576) (f7 399360 307200 227328 159744 104448 61440 30720) (f7 0 325632 245760 178176 122880 79872 0) (f7 0 0 276480 208896 0 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 147456 0 278528 0 0) (f7 0 65536 106496 163840 237568 327680 0) (f7 16384 40960 81920 139264 212992 303104 409600) (f7 8192 32768 73728 131072 204800 294912 401408) (f7 16384 40960 81920 139264 212992 303104 409600) (f7 0 65536 106496 163840 237568 327680 0) (f7 0 0 147456 204800 0 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 (-1954) 0 59653 0 0) (f7 0 92191 (-162064) 48807 (-107771) 16269 0) (f7 3333 65076 37961 (-508972) 16269 0 (-11630)) (f7 86768 48807 21692 5423 0 (-229075) (-10846)) (f7 70499 43384 16269 0 (-5423) 0 (-5423)) (f7 0 27115 10846 5423 0 5423 0) (f7 0 0 5423 0 0 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 226695 0 264353 0 0) (f7 0 286045 258930 242661 237238 115558 0) (f7 296891 35717 (-195028) 215546 210123 204700 199277) (f7 114686 242661 (-275014) (-360309) 193854 199277 193854) (f7 253507 226392 (-68950) (-162437) (-46798) 193854 177585) (f7 0 220969 40148 199277 193854 199277 0) (f7 0 0 210123 204700 0 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 (-7753) 0 (-7753) 0 0) (f7 0 (-30281) (-13897) (-7753) (-13897) (-15613) 0) (f7 (-161686) (-13897) 2487 8631 0 (-13897) (-176168)) (f7 (-13897) 2487 (-32768) 32768 (-32768) 878 (-128771)) (f7 (-155103) (-8192) 8192 (-32768) 8192 (-8192) (-24576)) (f7 0 (-80204) (-8192) 8192 (-8192) (-80204) 0) (f7 0 0 (-167830) (-112534) 0 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 24576 0 (-23884) 0 0) (f7 0 24576 8192 (-8192) 8192 24576 0) (f7 24576 8192 (-51639) (-108983) (-51639) 8192 (-31199)) (f7 (-235) (-878) (-108983) (-166327) (-108983) (-2487) (-8378)) (f7 (-10134) 13897 0 (-108983) (-51639) 13897 30281) (f7 0 15613 13897 7753 13897 30281 0) (f7 0 0 (-22860) 24137 0 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 (-125300) 0 16384 0 0) (f7 0 (-51426) 8298 10346 8298 (-10134) 0) (f7 (-119010) 8298 9908 38141 9908 8298 (-133492)) (f7 8298 19709 1277 (-63820) (-26956) 18432 0) (f7 26730 14004 19709 38141 32436 14004 (-139344)) (f7 0 (-4428) 14004 32436 14004 0 0) (f7 0 0 (-125154) (-73954) 0 0 0)
-private def m13 : Fin 49 → ℤ := f49 (f7 0 0 4428 0 (-25600) 0 0) (f7 0 0 (-14004) (-32436) (-14004) 4428 0) (f7 0 (-14004) (-32436) (-38141) (-19709) (-14004) (-32914)) (f7 0 (-18432) (-147562) (-19709) (-1277) (-19709) (-8298)) (f7 0 (-8298) (-86122) (-38141) (-86122) (-8298) 10134) (f7 0 10134 (-8298) (-19709) (-8298) 10134 0) (f7 0 0 (-16384) 2048 0 0 0)
-private def m14 : Fin 49 → ℤ := f49 (f7 0 0 0 0 15653 0 0) (f7 0 7826 3913 7826 19566 39131 0) (f7 31305 19566 15653 19566 31305 50871 78263) (f7 50871 39131 35218 39131 50871 70437 97829) (f7 78263 66523 62610 66523 78263 97829 125221) (f7 0 101742 97829 101742 113481 133047 0) (f7 0 0 140873 144786 0 0 0)
-private def m15 : Fin 49 → ℤ := f49 (f7 0 0 (-63967) 0 0 0 0) (f7 0 6144 28672 22528 28672 (-20041) 0) (f7 34231 28672 5705 0 22528 28672 (-72159)) (f7 11703 34231 0 0 0 24576 2048) (f7 11849 34377 56905 0 5705 34377 11849) (f7 0 25414 34377 56905 34377 (-771) 0) (f7 0 0 11849 34377 0 0 0)
-private def m16 : Fin 49 → ℤ := f49 (f7 0 0 (-11849) 0 (-11849) 0 0) (f7 0 (-11849) (-50429) (-56905) (-34377) (-25414) 0) (f7 (-11849) (-50429) (-147124) (-216756) (-56905) (-34377) (-11849)) (f7 (-2048) (-71786) (-216756) (-286388) (-216756) (-79101) (-11703)) (f7 (-7314) (-28672) (-147124) 0 (-147124) (-28672) (-34231)) (f7 0 (-6144) (-28672) (-22528) (-28672) (-6144) 0) (f7 0 0 (-6144) 0 0 0 0)
-private def a0 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a1 : Fin 7 → ℤ := f7 (-165376) (-165376) (-165376) (-165376) (-165376) (-165376) (-165376)
-private def a2 : Fin 7 → ℤ := f7 (-2185) 0 0 0 (-1011) 0 0
-private def a3 : Fin 7 → ℤ := f7 257979 257979 257979 243887 257979 257979 257979
-private def a4 : Fin 7 → ℤ := f7 (-36068) (-33883) (-46011) (-33883) (-33883) (-33883) (-33883)
-private def a5 : Fin 7 → ℤ := f7 (-58721) (-58721) (-58721) (-58721) (-58721) (-58721) (-58721)
-private def a6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b0 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b1 : Fin 7 → ℤ := f7 43848 43848 43848 43848 43848 39167 39167
-private def b2 : Fin 7 → ℤ := f7 (-43848) (-43848) (-43848) (-60977) (-43848) (-43848) (-43848)
-private def b3 : Fin 7 → ℤ := f7 0 0 0 (-4681) (-251173) (-4681) (-4681)
-private def b4 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a7 : Fin 7 → ℤ := f7 (-1755) (-359) (-878) 519 0 1396 878
-private def a8 : Fin 7 → ℤ := f7 (-2274) (-878) (-1396) 0 (-519) 878 359
-private def a9 : Fin 7 → ℤ := f7 (-53326) (-53033) (-52448) (-52155) (-51570) (-51278) (-165420)
-private def a10 : Fin 7 → ℤ := f7 51863 47953 52741 53033 53618 53911 54496
-private def a11 : Fin 7 → ℤ := f7 (-1170) (-878) (-293) 0 585 878 1463
-private def a12 : Fin 7 → ℤ := f7 (-1170) (-878) (-293) 0 585 878 1463
-private def a13 : Fin 7 → ℤ := f7 (-1463) (-878) (-585) 0 (-7070) 878 1170
-private def b7 : Fin 7 → ℤ := f7 2234 1157 80 (-997) (-798) (-279) (-1356)
-private def b8 : Fin 7 → ℤ := f7 1077 0 (-1077) (-2154) (-1955) (-1436) (-2513)
-private def b9 : Fin 7 → ℤ := f7 (-3790) (-3351) (-4668) (-4229) (-4668) (-5984) (-5546)
-private def b10 : Fin 7 → ℤ := f7 2633 1317 878 (-46665) 0 (-439) 0
-private def b11 : Fin 7 → ℤ := f7 0 (-1317) (-2194) (-1317) (-2633) (-3072) (-2633)
-private def b12 : Fin 7 → ℤ := f7 5266 3950 3511 3950 2633 2194 2633
-private def b13 : Fin 7 → ℤ := f7 1317 0 (-1317) 0 (-1317) (-1755) (-1317)
-private def a14 : Fin 7 → ℤ := f7 (-147331) (-115766) 0 10355 20710 31065 41420
-private def a15 : Fin 7 → ℤ := f7 (-178395) (-41420) (-31065) (-20710) (-99798) 0 10355
-private def a16 : Fin 7 → ℤ := f7 2769 721 2769 4817 8474 6426 (-38523)
-private def b14 : Fin 7 → ℤ := f7 246789 361069 360348 359627 346388 345667 344946
-private def b15 : Fin 7 → ℤ := f7 28641 (-53833) 14681 13960 721 0 (-721)
-private def b16 : Fin 7 → ℤ := f7 (-16008) (-13960) (-11912) (-5768) (-11912) (-13960) (-11912)
-private def a17 : Fin 7 → ℤ := f7 (-243781) (-140902) (-136367) (-136074) (-135636) (-135197) (-141341)
-private def a18 : Fin 7 → ℤ := f7 146071 122266 146949 147241 141097 141536 141975
-private def a19 : Fin 7 → ℤ := f7 (-1170) (-7314) (-7022) (-6583) (-6144) (-5851) (-5413)
-private def a20 : Fin 7 → ℤ := f7 (-5705) 439 4974 5266 5705 6144 (-49152)
-private def b17 : Fin 7 → ℤ := f7 (-70598) 0 0 0 0 0 0
-private def b18 : Fin 7 → ℤ := f7 0 0 0 (-162377) 0 0 0
-private def b19 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b20 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a21 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a22 : Fin 7 → ℤ := f7 0 0 (-4974) 0 0 0 0
-private def a23 : Fin 7 → ℤ := f7 141780 141780 141780 141780 141780 141780 141780
-private def a24 : Fin 7 → ℤ := f7 (-141780) (-141780) (-141780) (-141780) (-141780) (-141780) (-141780)
-private def b21 : Fin 7 → ℤ := f7 (-878) (-439) 0 (-439) (-114688) (-54272) 0
-private def b22 : Fin 7 → ℤ := f7 (-439) 0 (-439) (-878) (-439) 0 (-439)
-private def b23 : Fin 7 → ℤ := f7 439 0 (-439) 0 439 0 (-439)
-private def b24 : Fin 7 → ℤ := f7 (-878) 439 0 (-439) 0 439 (-878)
-private def a25 : Fin 7 → ℤ := f7 185861 170723 169623 137867 129248 184983 195223
-private def a26 : Fin 7 → ℤ := f7 (-35032) (-24792) (-15137) (-11480) (-9432) (-15430) (-25670)
-private def a27 : Fin 7 → ℤ := f7 10533 293 (-5705) (-3657) 0 9655 19895
-private def b25 : Fin 7 → ℤ := f7 (-8777) (-17119) 0 (-151954) (-16530) (-61989) (-63878)
-private def b26 : Fin 7 → ℤ := f7 (-138930) (-132786) (-126789) (-128837) (-126789) (-136443) (-222207)
-private def b27 : Fin 7 → ℤ := f7 128724 118484 108829 110877 108829 114826 120970
-private def a28 : Fin 7 → ℤ := f7 (-7314) (-4096) 0 1609 5705 (-88357) 11410
-private def a29 : Fin 7 → ℤ := f7 (-172500) (-168404) (-166794) (-162698) (-161089) (-156993) (-155384)
-private def a30 : Fin 7 → ℤ := f7 143974 147192 149679 152897 155384 158602 162698
-private def a31 : Fin 7 → ℤ := f7 (-5705) (-1609) 0 4096 5705 9801 11410
-private def a32 : Fin 7 → ℤ := f7 (-5705) (-4096) 0 1609 5705 (-4096) 6583
-private def b28 : Fin 7 → ℤ := f7 0 (-2048) (-3657) (-5705) (-7314) (-9362) (-10971)
-private def b29 : Fin 7 → ℤ := f7 3657 2048 0 (-1609) (-3657) (-5266) (-7314)
-private def b30 : Fin 7 → ℤ := f7 17847 15799 14190 12142 10533 8485 6875
-private def b31 : Fin 7 → ℤ := f7 2877 1267 (-781) (-2390) (-4438) (-6047) (-8095)
-private def b32 : Fin 7 → ℤ := f7 (-4486) (-6534) (-8143) (-10191) (-11800) (-13848) (-15457)
-private def a33 : Fin 7 → ℤ := f7 (-11215) (-1755) (-4194) 195 0 9460 9265
-private def a34 : Fin 7 → ℤ := f7 (-7022) 2438 0 (-1609) 4194 13653 13458
-private def a35 : Fin 7 → ℤ := f7 (-1950) (-2146) (-3803) (-195) 9265 9070 13458
-private def b33 : Fin 7 → ℤ := f7 0 (-98) (-5510) (-7509) (-5510) (-5608) (-10240)
-private def b34 : Fin 7 → ℤ := f7 8241 10240 4827 2828 2731 4730 98
-private def b35 : Fin 7 → ℤ := f7 780 2779 0 (-4632) (-4730) (-2731) (-4730)
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a16 (xIdx s) + b16 (yIdx s)
-  | 4 => a29 (xIdx s) + b29 (yIdx s)
-  | 5 => m0 s + a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a17 (xIdx s) + a22 (xIdx s) + b17 (yIdx s) + b22 (yIdx s)
-  | 8 => m3 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 9 => m5 s + a30 (xIdx s) + b30 (yIdx s)
-  | 10 => a26 (xIdx s) + b26 (yIdx s)
-  | 12 => a33 (xIdx s) + b33 (yIdx s)
-  | 13 => m6 s + a18 (xIdx s) + a21 (xIdx s) + b18 (yIdx s) + b21 (yIdx s)
-  | 14 => m7 s + a3 (xIdx s) + a11 (xIdx s) + a28 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b28 (yIdx s)
-  | 15 => m1 s + m8 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m10 s
-  | 18 => m12 s
-  | 21 => m14 s + a25 (xIdx s) + b25 (yIdx s)
-  | 22 => m15 s
-  | 24 => a31 (xIdx s) + b31 (yIdx s)
-  | 25 => a34 (xIdx s) + b34 (yIdx s)
-  | 26 => m4 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 31 => m2 s + m9 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a27 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b27 (yIdx s)
-  | 33 => m11 s
-  | 34 => a19 (xIdx s) + a23 (xIdx s) + a32 (xIdx s) + b19 (yIdx s) + b23 (yIdx s) + b32 (yIdx s)
-  | 37 => m13 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a35 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b35 (yIdx s)
-  | 45 => m16 s
-  | 48 => a20 (xIdx s) + a24 (xIdx s) + b20 (yIdx s) + b24 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 7 && i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 43 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 3 && s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 46 && s.val != 47 && s.val != 0
-private def okP (i s : Fin 49) : Bool := (!(i.val == 31 && s.val == 34))
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 256 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_6_ok : ∀ s0 : Fin 49, okS s0 = true → m0 s0 - 512 * ((4 + X s0) ^ 2 + (-6 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_8_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m1 s0 + m2 s1 - 1024 * ((-10 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m3 s0 + m4 s1 - 1516 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ 16080 := by decide +kernel
-private lemma b2_10_ok : ∀ s0 : Fin 49, okS s0 = true → m5 s0 - 1024 * ((-6 + X s0) ^ 2 + (4 + Y s0) ^ 2) ≤ -76897 := by decide +kernel
-private lemma b2_14_ok : ∀ s0 : Fin 49, okS s0 = true → m6 s0 - 1536 * ((0 + X s0) ^ 2 + (-10 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m7 s0 - 2048 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m8 s0 + m9 s1 - 1355 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 193914 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m10 s0 + m11 s1 - 4096 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m12 s0 + m13 s1 - 4608 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 : Fin 49, okS s0 = true → m14 s0 - 978 * ((6 + X s0) ^ 2 + (2 + Y s0) ^ 2) ≤ 42 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m15 s0 + m16 s1 - 5632 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun _ => 0), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ -1 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun _ => 0), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun s => 146 * s ^ 2)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 522 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun s => 692 * s ^ 2), (3, a16, 0, fun s => 512 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ 31069 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a17, (-4), fun _ => 0), (13, a18, 0, fun _ => 0), (34, a19, 0, fun _ => 0), (48, a20, 0, fun s => 1536 * s ^ 2)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ 10875 := by decide +kernel
-private def sx4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, a21, 0, fun _ => 0), (6, a22, (-4), fun _ => 0), (34, a23, 0, fun _ => 0), (48, a24, 0, fun _ => 0)]
-private lemma dpX_4_ok : getL (dpList sx4 0 1) 0 ≤ 0 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a25, 6, fun _ => 0), (10, a26, 0, fun _ => 0), (32, a27, 0, fun s => 2560 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 170724 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a28, 0, fun _ => 0), (4, a29, 0, fun _ => 0), (9, a30, 0, fun _ => 0), (24, a31, 0, fun _ => 0), (34, a32, 0, fun s => 1024 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ 0 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a33, 0, fun _ => 0), (25, a34, 0, fun _ => 0), (38, a35, 0, fun s => 3072 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ 11704 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun _ => 0), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun _ => 0)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 0 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 19 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun s => 329 * s ^ 2)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 61 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun s => 692 * s ^ 2), (3, b16, 6, fun s => 512 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 342907 := by decide +kernel
-private def sy3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, b17, (-4), fun _ => 0), (13, b18, 0, fun _ => 0), (34, b19, 0, fun _ => 0), (48, b20, 0, fun _ => 0)]
-private lemma dpY_3_ok : getL (dpList sy3 0 1) 0 ≤ 0 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b21, (-10), fun _ => 0), (6, b22, 6, fun _ => 0), (34, b23, 0, fun _ => 0), (48, b24, 0, fun s => 109 * s ^ 2)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 3 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b25, 2, fun s => 210 * s ^ 2), (10, b26, 0, fun _ => 0), (32, b27, 0, fun s => 2560 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ -17955 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b28, 8, fun _ => 0), (4, b29, 0, fun _ => 0), (9, b30, 0, fun _ => 0), (24, b31, 0, fun _ => 0), (34, b32, 0, fun s => 1024 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 1 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b33, 0, fun _ => 0), (25, b34, 0, fun _ => 0), (38, b35, 0, fun s => 3072 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ 0 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 33128990 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 24775063 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq7 : q 7 = 3) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq43 : q 43 = 46) (hq44 : q 44 = 47) (hq47 : q 47 = 0) (hne_31_34 : q 31 ≠ 34) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq7.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq43.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := by
-    intro i
-    have hc1 : (!(i.val == 31 && (q i).val == 34)) = true := by
-      by_cases hi : i = 31
-      · subst hi; have : ((q 31).val == 34) = false := beq_false_of_ne (fun e => hne_31_34 (Fin.ext e)); simp [this]
-      · have : (i.val == 31) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    unfold okP; exact hc1
-  have hlink : ∀ i : Fin 49, 256 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk7 : i = 7
-    · subst hk7; rw [hq7]; decide +kernel
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk43 : i = 43
-    · subst hk43; rw [hq43]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk7 (Fin.ext e), fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk43 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 256 * (∑ i : Fin 49, W i * R (q i)) ≤ 57904053 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 256 * W i * R (q i)) = 256 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_6 : m0 (q 5) - 512 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) ≤ 0 := by
-    have hb := b2_6_ok (q 5) (hokS 5 (by decide))
-    rw [Sx_6, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; linarith
-  have h2d_8 : (m1 (q 15) + m2 (q 31)) - 1024 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) ≤ 0 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_8_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 8 ^ 2 + Sy q 8 ^ 2) = (-10 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_8, Sy_8, hq7, hq23, hq39, hq47, Xf_3, Xf_48, Xf_7, Xf_0, Yf_3, Yf_48, Yf_7, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_9 : (m3 (q 8) + m4 (q 26)) - 1516 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ 16080 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_10 : m5 (q 9) - 1024 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) ≤ -76897 := by
-    have hb := b2_10_ok (q 9) (hokS 9 (by decide))
-    rw [Sx_10, Sy_10, hq19, hq29, hq39, Xf_41, Xf_5, Xf_7, Yf_41, Yf_5, Yf_7]; linarith
-  have h2d_14 : m6 (q 13) - 1536 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) ≤ 0 := by
-    have hb := b2_14_ok (q 13) (hokS 13 (by decide))
-    rw [Sx_14, Sy_14, hq27, hq41, Xf_1, Xf_42, Yf_1, Yf_42]; linarith
-  have h2d_15 : m7 (q 14) - 2048 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 0 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : (m8 (q 15) + m9 (q 31)) - 1355 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ 193914 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m10 (q 16) + m11 (q 33)) - 4096 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 0 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m12 (q 18) + m13 (q 37)) - 4608 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 0 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : m14 (q 21) - 978 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 42 := by
-    have hb := b2_22_ok (q 21) (hokS 21 (by decide))
-    rw [Sx_22, Sy_22, hq43, Xf_46, Yf_46]; linarith
-  have h2d_23 : (m15 (q 22) + m16 (q 45)) - 5632 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (0) ≤ -1 := by
-    convert chainVal_zero_le_dpList xq sx0 (-1) dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (146 * Sx q 3 ^ 2) ≤ 522 := by
-    convert chainVal_zero_le_dpList xq sx1 522 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Xf_43, Xf_35, Xf_13, Xf_48, Xf_5, Xf_6, Xf_42, Xf_47, Xf_0]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 3)) - (692 * Sx q 16 ^ 2 + 512 * Sx q 4 ^ 2) ≤ 31069 := by
-    convert chainVal_zero_le_dpList xq sx2 31069 dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_16, Sx_4, hq7, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Xf_3, Xf_43, Xf_41, Xf_48, Xf_1, Xf_6, Xf_7, Xf_46, Xf_0]; ring
-  have hcx_3 : (a17 (xq 6) + a18 (xq 13) + a19 (xq 34) + a20 (xq 48)) - (1536 * Sx q 7 ^ 2) ≤ 10875 := by
-    convert chainVal_zero_le_dpList xq sx3 10875 dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq, xIdx_coord, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_4 : (a21 (xq 13) + a22 (xq 6) + a23 (xq 34) + a24 (xq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx4 0 dpX_4_ok using 1
-    simp only [sx4, chainVal, stepVal, xq]; ring
-  have hcx_5 : (a25 (xq 21) + a26 (xq 10) + a27 (xq 32)) - (2560 * Sx q 11 ^ 2) ≤ 170724 := by
-    convert chainVal_zero_le_dpList xq sx5 170724 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_11, hq43, Xf_46]; ring
-  have hcx_6 : (a28 (xq 14) + a29 (xq 4) + a30 (xq 9) + a31 (xq 24) + a32 (xq 34)) - (1024 * Sx q 5 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx6 0 dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq19, hq29, hq39, hq44, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a33 (xq 12) + a34 (xq 25) + a35 (xq 38)) - (3072 * Sx q 13 ^ 2) ≤ 11704 := by
-    convert chainVal_zero_le_dpList xq sx7 11704 dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy0 0 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (19 * Sy q 9 ^ 2 + 329 * Sy q 3 ^ 2) ≤ 61 := by
-    convert chainVal_zero_le_dpList yq sy1 61 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 3)) - (692 * Sy q 16 ^ 2 + 512 * Sy q 4 ^ 2) ≤ 342907 := by
-    convert chainVal_zero_le_dpList yq sy2 342907 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_16, Sy_4, hq7, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Yf_3, Yf_43, Yf_41, Yf_48, Yf_1, Yf_6, Yf_7, Yf_46, Yf_0]; ring
-  have hcy_3 : (b17 (yq 6) + b18 (yq 13) + b19 (yq 34) + b20 (yq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy3 0 dpY_3_ok using 1
-    simp only [sy3, chainVal, stepVal, yq]; ring
-  have hcy_4 : (b21 (yq 13) + b22 (yq 6) + b23 (yq 34) + b24 (yq 48)) - (109 * Sy q 7 ^ 2) ≤ 3 := by
-    convert chainVal_zero_le_dpList yq sy4 3 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq, yIdx_coord, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_5 : (b25 (yq 21) + b26 (yq 10) + b27 (yq 32)) - (210 * Sy q 22 ^ 2 + 2560 * Sy q 11 ^ 2) ≤ -17955 := by
-    convert chainVal_zero_le_dpList yq sy5 (-17955) dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11, hq43, Yf_46]; ring
-  have hcy_6 : (b28 (yq 14) + b29 (yq 4) + b30 (yq 9) + b31 (yq 24) + b32 (yq 34)) - (1024 * Sy q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy6 1 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq19, hq29, hq39, hq44, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b33 (yq 12) + b34 (yq 25) + b35 (yq 38)) - (3072 * Sy q 13 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy7 0 dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 5)) + (m1 (q 15) + m2 (q 31)) + (m3 (q 8) + m4 (q 26)) + (m5 (q 9)) + (m6 (q 13)) + (m7 (q 14)) + (m8 (q 15) + m9 (q 31)) + (m10 (q 16) + m11 (q 33)) + (m12 (q 18) + m13 (q 37)) + (m14 (q 21)) + (m15 (q 22) + m16 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 3)) + (a17 (xq 6) + a18 (xq 13) + a19 (xq 34) + a20 (xq 48)) + (a21 (xq 13) + a22 (xq 6) + a23 (xq 34) + a24 (xq 48)) + (a25 (xq 21) + a26 (xq 10) + a27 (xq 32)) + (a28 (xq 14) + a29 (xq 4) + a30 (xq 9) + a31 (xq 24) + a32 (xq 34)) + (a33 (xq 12) + a34 (xq 25) + a35 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 3)) + (b17 (yq 6) + b18 (yq 13) + b19 (yq 34) + b20 (yq 48)) + (b21 (yq 13) + b22 (yq 6) + b23 (yq 34) + b24 (yq 48)) + (b25 (yq 21) + b26 (yq 10) + b27 (yq 32)) + (b28 (yq 14) + b29 (yq 4) + b30 (yq 9) + b31 (yq 24) + b32 (yq 34)) + (b33 (yq 12) + b34 (yq 25) + b35 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a16 (xq 3) + b16 (yq 3)) + (a29 (xq 4) + b29 (yq 4)) + (m0 (q 5) + a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a17 (xq 6) + a22 (xq 6) + b17 (yq 6) + b22 (yq 6)) + 0 + (m3 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + (m5 (q 9) + a30 (xq 9) + b30 (yq 9)) + (a26 (xq 10) + b26 (yq 10)) + 0 + (a33 (xq 12) + b33 (yq 12)) + (m6 (q 13) + a18 (xq 13) + a21 (xq 13) + b18 (yq 13) + b21 (yq 13)) + (m7 (q 14) + a3 (xq 14) + a11 (xq 14) + a28 (xq 14) + b3 (yq 14) + b11 (yq 14) + b28 (yq 14)) + (m1 (q 15) + m8 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m10 (q 16)) + 0 + (m12 (q 18)) + 0 + 0 + (m14 (q 21) + a25 (xq 21) + b25 (yq 21)) + (m15 (q 22)) + 0 + (a31 (xq 24) + b31 (yq 24)) + (a34 (xq 25) + b34 (yq 25)) + (m4 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + (m2 (q 31) + m9 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a27 (xq 32) + b5 (yq 32) + b12 (yq 32) + b27 (yq 32)) + (m11 (q 33)) + (a19 (xq 34) + a23 (xq 34) + a32 (xq 34) + b19 (yq 34) + b23 (yq 34) + b32 (yq 34)) + 0 + 0 + (m13 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a35 (xq 38) + b6 (yq 38) + b13 (yq 38) + b35 (yq 38)) + 0 + 0 + 0 + 0 + 0 + 0 + (m16 (q 45)) + 0 + 0 + (a20 (xq 48) + a24 (xq 48) + b20 (yq 48) + b24 (yq 48)) = _; abel
-  have hbud : (512 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) + 1024 * (Sx q 8 ^ 2 + Sy q 8 ^ 2) + 1516 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 1024 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) + 1536 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 2048 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 1355 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 4096 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 4608 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 978 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 5632 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 146 * Sx q 3 ^ 2 + 692 * Sx q 16 ^ 2 + 512 * Sx q 4 ^ 2 + 1536 * Sx q 7 ^ 2 + 2560 * Sx q 11 ^ 2 + 1024 * Sx q 5 ^ 2 + 3072 * Sx q 13 ^ 2 + 19 * Sy q 9 ^ 2 + 329 * Sy q 3 ^ 2 + 692 * Sy q 16 ^ 2 + 512 * Sy q 4 ^ 2 + 109 * Sy q 7 ^ 2 + 210 * Sy q 22 ^ 2 + 2560 * Sy q 11 ^ 2 + 1024 * Sy q 5 ^ 2 + 3072 * Sy q 13 ^ 2) + 22528 ≤ 256 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 3), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 16), sq_nonneg (Sy q 16), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_6, h2d_8, h2d_9, h2d_10, h2d_14, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_4, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_3, hcy_4, hcy_5, hcy_6, hcy_7]
-end L4
+theorem singleDivisorAllSelectedSeatRebates (sc d : ℕ) (avail : Seats) (book : Book) (joint : JointBook)
+    (g : JointOffer) (hg : joint d=some g) (credit : Cell → Cell → ℤ)
+    (h : jointMaxCheck avail g.rent credit ((sc:ℤ)*(d.totient:ℤ)) g.reserve
+      (listedCells d) [] 0 0 0 0=true) (q : Equiv.Perm Cell) (fit : ∀j,q j∈avail j)
+    (wanted : ℤ) (matchOne : wanted≤0 ∨ ∃j∈listedCells d,wanted≤credit j (q j)) :
+    mixedFloor book joint d+wanted ≤ (∑j,mixedRent book joint d j (q j))+(sc:ℤ)*trueCost q d := by
+  have nd : (listedCells d).Nodup := (List.nodup_finRange _).filter _
+  have g₁ := allCreditsOnActualPath avail g.rent credit ((sc:ℤ)*(d.totient:ℤ)) g.reserve
+    q fit (listedCells d) [] 0 0 0 0 wanted nd (by simp) matchOne h
+  simp only [listFinsetSum,zero_add] at g₁
+  simpa only [mixedFloor,mixedRent,hg,Finset.sum_ite_mem,Finset.univ_inter,
+    trueCost,takeComponent,component,Bool.false_eq_true,if_false,if_true,
+    SevenNearOriginalMessages.x,SevenNearOriginalMessages.y,mul_assoc] using g₁
+end GridPrices
 
-namespace L5
-private def U : Fin 49 → ℤ := f49 (f7 (-10489) (-8953) 0 (-6251) (-8101) 0 1) (f7 1 1 0 (-7501) 66976 (-11222) 1) (f7 1 1 (-8813) 67808 (-8086) 68640 61152) (f7 1 (-7318) 115776 (-9739) (-2705) 1 65312) (f7 (-10489) 81952 (-10489) 4995 (-720) (-4824) 2931) (f7 116928 (-10489) (-4271) 1 78624 (-10489) 118080) (f7 (-10489) 50240 71136 (-2183) (-10489) 129600 (-7514))
-private def V : Fin 49 → ℤ := f49 (f7 0 0 39954 35647 39428 0 0) (f7 0 31954 21711 18859 21707 32136 0) (f7 39463 21722 13625 12057 13625 21713 39696) (f7 35534 18777 12057 10489 12057 18865 35628) (f7 39406 21685 13625 12057 13625 21676 39884) (f7 0 32010 21691 18789 21687 31919 0) (f7 0 0 39810 35554 0 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 28 0 (-47) 0 0) (f7 0 142 95 (-47) (-95) (-47) 0) (f7 47 95 (-2787) (-56) (-47) 0 142) (f7 95 47 (-4722) (-6663) (-4555) 86 228) (f7 47 0 (-2553) (-56) (-9) 133 371) (f7 0 47 0 (-854) 133 168 0) (f7 0 0 142 190 0 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 95 47 0 0 0) (f7 0 151 47 0 (-92) 0 0) (f7 56 47 0 (-47) 0 47 190) (f7 142 (-781) (-47) (-95) (-47) 95 237) (f7 95 47 0 (-4447) (-2383) 142 380) (f7 0 95 67 95 142 285 0) (f7 0 0 209 256 0 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 4736 5120 5760 0 0) (f7 0 3200 3328 3712 4352 5248 0) (f7 2176 2048 2176 2560 3200 4096 5248) (f7 1280 1152 1280 1664 2304 3200 4352) (f7 640 512 640 1024 1664 2560 3712) (f7 0 128 256 640 1280 2176 0) (f7 0 0 128 512 0 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 4608 6400 8704 0 0) (f7 0 2048 3328 5120 7424 10240 0) (f7 512 1280 2560 4352 6656 9472 12800) (f7 256 1024 2304 4096 6400 9216 12544) (f7 512 1280 2560 4352 6656 9472 12800) (f7 0 2048 3328 5120 7424 10240 0) (f7 0 0 4608 6400 0 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 409 2661 2494 0 0) (f7 0 (-610) (-4675) 1497 (-3113) (-268) 0) (f7 2535 (-4604) (-10815) 665 499 (-4072) 499) (f7 141 872 (-13673) (-16527) 0 166 141) (f7 883 373 (-126) (-292) (-166) 0 499) (f7 0 207 (-292) (-6420) (-292) 207 0) (f7 0 0 (-126) (-292) 0 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 409 295 2494 0 0) (f7 0 2827 1995 1497 1330 1164 0) (f7 637 (-3991) 1164 665 499 (-4072) 499) (f7 1703 872 (-13673) 166 0 166 333) (f7 1204 (-3765) (-10627) (-292) (-166) (-3847) 499) (f7 0 207 (-4397) (-5917) (-292) 207 0) (f7 0 0 (-126) (-292) 0 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 (-5221) (-3505) (-445) 0 0) (f7 0 (-2405) 62 524 67 (-445) 0) (f7 (-4729) 52 564 (-651) 572 60 (-4962)) (f7 52 564 1076 572 60 512 0) (f7 564 89 594 (-651) 572 97 (-5151)) (f7 0 (-2460) 82 594 87 250 0) (f7 0 0 (-5076) (-3412) 0 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 425 (-582) 430 0 0) (f7 0 (-250) (-87) (-594) (-82) 423 0) (f7 415 (-97) (-572) (-82) (-2080) (-89) (-564)) (f7 0 (-512) (-60) (-564) (-1076) (-564) (-52)) (f7 452 (-60) (-2080) (-3872) (-564) (-52) 460) (f7 0 445 (-67) (-524) (-62) 450 0) (f7 0 0 445 (-12) 0 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 (-4668) (-3080) (-596) 0 0) (f7 0 (-601) (-25) 108 (-20) (-2289) 0) (f7 541 (-35) 541 (-1250) (-98) (-26) (-4409)) (f7 (-35) 541 (-1250) 541 0 446 (-130)) (f7 (-4119) 2 572 754 576 11 (-4597)) (f7 0 (-574) (-4) 178 0 (-2073) 0) (f7 0 0 (-580) (-398) 0 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 576 398 580 0 0) (f7 0 565 0 (-178) 4 574 0) (f7 565 (-11) (-2378) (-754) (-572) (-2) (-544)) (f7 130 (-446) 0 (-6218) 4 (-541) 35) (f7 602 26 (-2378) 35 (-2378) 35 (-733)) (f7 0 596 20 (-108) 25 601 0) (f7 0 0 596 468 0 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 0 15 60 0 0) (f7 0 30 15 30 75 149 0) (f7 119 75 60 75 119 194 298) (f7 194 149 134 149 194 268 373) (f7 298 253 238 253 298 373 477) (f7 0 388 373 388 432 507 0) (f7 0 0 537 551 0 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 364 (-340) (-126) 0 0) (f7 0 (-828) 487 364 578 (-1009) 0) (f7 (-2384) 477 (-354) (-1762) (-354) 486 (-2617)) (f7 (-1431) 452 704 (-3170) 704 358 (-1525)) (f7 (-2327) 704 1408 (-1762) (-354) 523 (-2805)) (f7 0 (-883) 508 471 523 (-793) 0) (f7 0 0 (-196) (-1451) 0 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 181 233 196 0 0) (f7 0 181 (-523) (-1699) (-803) 0 0) (f7 181 (-818) (-3953) (-6129) (-3953) (-704) (-72)) (f7 346 (-1617) (-6129) 0 (-6129) (-452) 252) (f7 218 (-781) (-3953) (-6129) (-3953) (-477) 227) (f7 0 126 (-578) (-1629) (-487) 217 0) (f7 0 0 126 340 0 0 0)
-private def a0 : Fin 7 → ℤ := f7 (-983) (-1043) (-976) (-780) (-457) (-5) 574
-private def a1 : Fin 7 → ℤ := f7 (-4) 0 4 7 11 14 18
-private def a2 : Fin 7 → ℤ := f7 (-11) (-7) (-4) 0 4 7 11
-private def a3 : Fin 7 → ℤ := f7 3916 3920 3923 3927 3930 3934 3937
-private def a4 : Fin 7 → ℤ := f7 (-3937) (-3934) (-3930) (-3927) (-3923) (-3920) (-3916)
-private def a5 : Fin 7 → ℤ := f7 (-7) (-4) 0 4 7 11 14
-private def a6 : Fin 7 → ℤ := f7 (-21) (-25) (-21) (-11) (-7) (-4) 0
-private def b0 : Fin 7 → ℤ := f7 2304 1600 1024 576 256 (-126) 0
-private def b1 : Fin 7 → ℤ := f7 3504 3504 3504 3504 3504 3454 (-340)
-private def b2 : Fin 7 → ℤ := f7 (-3770) (-3770) (-3770) (-3770) (-3815) (-3770) (-3809)
-private def b3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b4 : Fin 7 → ℤ := f7 266 266 0 266 266 266 266
-private def b5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a7 : Fin 7 → ℤ := f7 157 105 52 0 (-188) 92 40
-private def a8 : Fin 7 → ℤ := f7 0 (-52) (-105) (-157) (-346) (-65) (-118)
-private def a9 : Fin 7 → ℤ := f7 (-12933) (-11973) (-11973) (-11973) (-11973) (-11973) (-15782)
-private def a10 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a11 : Fin 7 → ℤ := f7 11973 11973 11973 11721 11973 11973 11973
-private def a12 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a13 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b7 : Fin 7 → ℤ := f7 110 30 (-12) (-55) (-135) 0 (-80)
-private def b8 : Fin 7 → ℤ := f7 110 30 (-12) (-55) (-135) 0 (-80)
-private def b9 : Fin 7 → ℤ := f7 64 54 44 35 25 15 6
-private def b10 : Fin 7 → ℤ := f7 58 48 39 (-392) 19 10 0
-private def b11 : Fin 7 → ℤ := f7 0 (-10) (-19) (-29) (-39) (-48) (-58)
-private def b12 : Fin 7 → ℤ := f7 48 39 29 19 10 0 (-10)
-private def b13 : Fin 7 → ℤ := f7 0 (-10) (-19) (-29) (-39) (-48) (-58)
-private def a14 : Fin 7 → ℤ := f7 (-246) (-118) 188 (-26) 0 127 434
-private def a15 : Fin 7 → ℤ := f7 131 (-1174) 565 351 376 0 811
-private def a16 : Fin 7 → ℤ := f7 5464 5400 5275 5211 5403 5979 6555
-private def a17 : Fin 7 → ℤ := f7 (-5976) (-5400) (-5336) (-5272) (-5080) (-5016) (-4824)
-private def b14 : Fin 7 → ℤ := f7 6112 5894 6282 6064 4724 5370 6017
-private def b15 : Fin 7 → ℤ := f7 741 (-90) 911 694 (-646) 0 646
-private def b16 : Fin 7 → ℤ := f7 (-5897) (-6378) (-6698) (-6826) (-6880) (-6560) (-5992)
-private def b17 : Fin 7 → ℤ := f7 3926 5386 5460 5524 5587 5395 5331
-private def a18 : Fin 7 → ℤ := f7 (-2372) 0 104 202 299 397 (-1714)
-private def a19 : Fin 7 → ℤ := f7 (-690) (-593) (-495) (-397) (-495) (-397) (-299)
-private def a20 : Fin 7 → ℤ := f7 (-196) (-293) (-196) (-98) 0 98 196
-private def a21 : Fin 7 → ℤ := f7 (-202) (-104) 0 98 196 293 (-391)
-private def a22 : Fin 7 → ℤ := f7 9097 8043 7373 7086 7184 7666 8532
-private def a23 : Fin 7 → ℤ := f7 (-7057) (-7151) (-7246) (-7340) (-7434) (-7528) (-7623)
-private def a24 : Fin 7 → ℤ := f7 377 283 188 94 0 (-94) (-188)
-private def a25 : Fin 7 → ℤ := f7 (-1709) 471 347 283 188 94 (-188)
-private def b18 : Fin 7 → ℤ := f7 7470 4604 2122 0 (-1738) (-5140) (-4014)
-private def b19 : Fin 7 → ℤ := f7 (-4) 10 0 (-10) 4 18 9
-private def b20 : Fin 7 → ℤ := f7 (-14) (-24) (-33) (-19) (-5) (-15) (-25)
-private def b21 : Fin 7 → ℤ := f7 (-9) 5 (-4) (-14) 0 14 0
-private def a26 : Fin 7 → ℤ := f7 474 154 0 37 (-122) 177 317
-private def a27 : Fin 7 → ℤ := f7 (-343) (-23) 117 117 154 0 (-320)
-private def a28 : Fin 7 → ℤ := f7 437 44 (-53) 0 0 140 460
-private def b22 : Fin 7 → ℤ := f7 2978 2116 2131 2168 2599 4415 6603
-private def b23 : Fin 7 → ℤ := f7 (-320) 0 53 105 231 (-89) (-357)
-private def b24 : Fin 7 → ℤ := f7 (-17) (-337) (-657) (-479) (-427) (-373) (-53)
-private def a29 : Fin 7 → ℤ := f7 (-10801) (-13662) (-10751) (-10829) (-10701) (-13731) (-10678)
-private def a30 : Fin 7 → ℤ := f7 (-78) 50 (-28) 100 22 150 (-3045)
-private def a31 : Fin 7 → ℤ := f7 (-4623) (-150) (-22) (-100) 28 (-50) 78
-private def a32 : Fin 7 → ℤ := f7 (-3744) (-556) (-634) (-506) (-584) (-456) (-534)
-private def a33 : Fin 7 → ℤ := f7 406 328 456 378 506 78 556
-private def b25 : Fin 7 → ℤ := f7 0 (-128) (-4512) (-6498) (-312) (-440) (-368)
-private def b26 : Fin 7 → ℤ := f7 32 104 0 72 (-56) 16 (-112)
-private def b27 : Fin 7 → ℤ := f7 17 (-88) (-16) (-144) (-72) (-200) (-128)
-private def b28 : Fin 7 → ℤ := f7 0 2348 2244 2316 2188 2260 2132
-private def b29 : Fin 7 → ℤ := f7 (-2188) (-2316) (-2444) (-2372) (-2300) (-2404) (-2332)
-private def a34 : Fin 7 → ℤ := f7 0 3188 3089 3204 3089 3260 3144
-private def a35 : Fin 7 → ℤ := f7 (-1057) (-942) (-1041) (-925) (-1041) (-870) (-985)
-private def a36 : Fin 7 → ℤ := f7 (-2219) (-2335) (-2492) (-2318) (-2202) (-2263) (-2147)
-private def b30 : Fin 7 → ℤ := f7 0 121 (-51) 56 (-51) 70 (-22)
-private def b31 : Fin 7 → ℤ := f7 (-510) (-403) (-624) (-469) (-561) (-440) (-547)
-private def b32 : Fin 7 → ℤ := f7 491 384 0 318 440 347 454
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a17 (xIdx s) + b17 (yIdx s)
-  | 4 => a30 (xIdx s) + b26 (yIdx s)
-  | 5 => a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a18 (xIdx s) + a23 (xIdx s) + b19 (yIdx s)
-  | 7 => a16 (xIdx s) + b16 (yIdx s)
-  | 8 => m0 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 9 => m2 s + a31 (xIdx s) + b27 (yIdx s)
-  | 10 => a27 (xIdx s) + b23 (yIdx s)
-  | 12 => a34 (xIdx s) + b30 (yIdx s)
-  | 13 => a19 (xIdx s) + a22 (xIdx s) + b18 (yIdx s)
-  | 14 => m3 s + a3 (xIdx s) + a11 (xIdx s) + a29 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b25 (yIdx s)
-  | 15 => m4 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m6 s
-  | 18 => m8 s
-  | 21 => m10 s + a26 (xIdx s) + b22 (yIdx s)
-  | 22 => m11 s
-  | 24 => a32 (xIdx s) + b28 (yIdx s)
-  | 25 => a35 (xIdx s) + b31 (yIdx s)
-  | 26 => m1 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 31 => m5 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a28 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b24 (yIdx s)
-  | 33 => m7 s
-  | 34 => a20 (xIdx s) + a24 (xIdx s) + a33 (xIdx s) + b20 (yIdx s) + b29 (yIdx s)
-  | 37 => m9 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a36 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b32 (yIdx s)
-  | 45 => m12 s
-  | 48 => a21 (xIdx s) + a25 (xIdx s) + b21 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 43 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 46 && s.val != 47 && s.val != 0
-private def okP (i s : Fin 49) : Bool := (!(i.val == 7 && s.val == 3)) && (!(i.val == 7 && s.val == 4))
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 8 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m0 s0 + m1 s1 - 11 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ 82 := by decide +kernel
-private lemma b2_10_ok : ∀ s0 : Fin 49, okS s0 = true → m2 s0 - 32 * ((-6 + X s0) ^ 2 + (4 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m3 s0 - 64 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m4 s0 + m5 s1 - 41 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 82 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m6 s0 + m7 s1 - 128 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m8 s0 + m9 s1 - 144 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 : Fin 49, okS s0 = true → m10 s0 - 3 * ((6 + X s0) ^ 2 + (2 + Y s0) ^ 2) ≤ 107 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m11 s0 + m12 s1 - 176 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun s => 16 * s ^ 2), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ -962 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 36 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun _ => 0)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ -52 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun s => 22 * s ^ 2), (7, a16, 2, fun s => 32 * s ^ 2), (3, a17, 4, fun s => 16 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ 736 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a18, (-4), fun _ => 0), (13, a19, 0, fun _ => 0), (34, a20, 0, fun _ => 0), (48, a21, 0, fun s => 24 * s ^ 2)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ 3 := by decide +kernel
-private def sx4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, a22, 0, fun s => 48 * s ^ 2), (6, a23, (-4), fun _ => 0), (34, a24, 0, fun _ => 0), (48, a25, 0, fun s => 23 * s ^ 2)]
-private lemma dpX_4_ok : getL (dpList sx4 0 1) 0 ≤ -62 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a26, 6, fun _ => 0), (10, a27, 0, fun _ => 0), (32, a28, 0, fun s => 80 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 591 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a29, 0, fun _ => 0), (4, a30, 0, fun _ => 0), (9, a31, 0, fun _ => 0), (24, a32, 0, fun _ => 0), (34, a33, 0, fun s => 32 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ -10751 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a34, 0, fun _ => 0), (25, a35, 0, fun _ => 0), (38, a36, 0, fun s => 96 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ 1 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun s => 16 * s ^ 2), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun _ => 0)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 0 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 36 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun s => 2 * s ^ 2)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 4 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun s => 22 * s ^ 2), (7, b16, 0, fun s => 32 * s ^ 2), (3, b17, 6, fun s => 16 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 5296 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b18, (-10), fun s => 48 * s ^ 2), (6, b19, 6, fun _ => 0), (34, b20, 0, fun _ => 0), (48, b21, 0, fun s => 3 * s ^ 2)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ -4789 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b22, 2, fun s => 76 * s ^ 2), (10, b23, 0, fun _ => 0), (32, b24, 0, fun s => 80 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ 1775 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b25, 8, fun _ => 0), (4, b26, 0, fun _ => 0), (9, b27, 0, fun _ => 0), (24, b28, 0, fun _ => 0), (34, b29, 0, fun s => 32 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 1 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b30, 0, fun _ => 0), (25, b31, 0, fun _ => 0), (38, b32, 0, fun s => 96 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ 0 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 928535 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 910122 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq43 : q 43 = 46) (hq44 : q 44 = 47) (hq47 : q 47 = 0) (hne_7_3 : q 7 ≠ 3) (hne_7_4 : q 7 ≠ 4) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq43.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := by
-    intro i
-    have hc1 : (!(i.val == 7 && (q i).val == 3)) = true := by
-      by_cases hi : i = 7
-      · subst hi; have : ((q 7).val == 3) = false := beq_false_of_ne (fun e => hne_7_3 (Fin.ext e)); simp [this]
-      · have : (i.val == 7) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    have hc2 : (!(i.val == 7 && (q i).val == 4)) = true := by
-      by_cases hi : i = 7
-      · subst hi; have : ((q 7).val == 4) = false := beq_false_of_ne (fun e => hne_7_4 (Fin.ext e)); simp [this]
-      · have : (i.val == 7) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    unfold okP; simp only [hc1, hc2, Bool.and_true]
-  have hlink : ∀ i : Fin 49, 8 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk43 : i = 43
-    · subst hk43; rw [hq43]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk43 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 8 * (∑ i : Fin 49, W i * R (q i)) ≤ 1838657 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 8 * W i * R (q i)) = 8 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_9 : (m0 (q 8) + m1 (q 26)) - 11 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ 82 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_10 : m2 (q 9) - 32 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) ≤ 0 := by
-    have hb := b2_10_ok (q 9) (hokS 9 (by decide))
-    rw [Sx_10, Sy_10, hq19, hq29, hq39, Xf_41, Xf_5, Xf_7, Yf_41, Yf_5, Yf_7]; linarith
-  have h2d_15 : m3 (q 14) - 64 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 0 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : (m4 (q 15) + m5 (q 31)) - 41 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ 82 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m6 (q 16) + m7 (q 33)) - 128 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 0 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m8 (q 18) + m9 (q 37)) - 144 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 0 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : m10 (q 21) - 3 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 107 := by
-    have hb := b2_22_ok (q 21) (hokS 21 (by decide))
-    rw [Sx_22, Sy_22, hq43, Xf_46, Yf_46]; linarith
-  have h2d_23 : (m11 (q 22) + m12 (q 45)) - 176 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (16 * Sx q 6 ^ 2) ≤ -962 := by
-    convert chainVal_zero_le_dpList xq sx0 (-962) dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq, xIdx_coord, Sx_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (36 * Sx q 9 ^ 2) ≤ -52 := by
-    convert chainVal_zero_le_dpList xq sx1 (-52) dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3)) - (22 * Sx q 16 ^ 2 + 32 * Sx q 8 ^ 2 + 16 * Sx q 4 ^ 2) ≤ 736 := by
-    convert chainVal_zero_le_dpList xq sx2 736 dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_16, Sx_8, Sx_4, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Xf_43, Xf_41, Xf_48, Xf_1, Xf_6, Xf_7, Xf_46, Xf_0]; ring
-  have hcx_3 : (a18 (xq 6) + a19 (xq 13) + a20 (xq 34) + a21 (xq 48)) - (24 * Sx q 7 ^ 2) ≤ 3 := by
-    convert chainVal_zero_le_dpList xq sx3 3 dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq, xIdx_coord, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_4 : (a22 (xq 13) + a23 (xq 6) + a24 (xq 34) + a25 (xq 48)) - (48 * Sx q 14 ^ 2 + 23 * Sx q 7 ^ 2) ≤ -62 := by
-    convert chainVal_zero_le_dpList xq sx4 (-62) dpX_4_ok using 1
-    simp only [sx4, chainVal, stepVal, xq, xIdx_coord, Sx_14, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_5 : (a26 (xq 21) + a27 (xq 10) + a28 (xq 32)) - (80 * Sx q 11 ^ 2) ≤ 591 := by
-    convert chainVal_zero_le_dpList xq sx5 591 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_11, hq43, Xf_46]; ring
-  have hcx_6 : (a29 (xq 14) + a30 (xq 4) + a31 (xq 9) + a32 (xq 24) + a33 (xq 34)) - (32 * Sx q 5 ^ 2) ≤ -10751 := by
-    convert chainVal_zero_le_dpList xq sx6 (-10751) dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq19, hq29, hq39, hq44, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a34 (xq 12) + a35 (xq 25) + a36 (xq 38)) - (96 * Sx q 13 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx7 1 dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (16 * Sy q 6 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy0 0 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq, yIdx_coord, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (36 * Sy q 9 ^ 2 + 2 * Sy q 3 ^ 2) ≤ 4 := by
-    convert chainVal_zero_le_dpList yq sy1 4 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3)) - (22 * Sy q 16 ^ 2 + 32 * Sy q 8 ^ 2 + 16 * Sy q 4 ^ 2) ≤ 5296 := by
-    convert chainVal_zero_le_dpList yq sy2 5296 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_16, Sy_8, Sy_4, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Yf_43, Yf_41, Yf_48, Yf_1, Yf_6, Yf_7, Yf_46, Yf_0]; ring
-  have hcy_4 : (b18 (yq 13) + b19 (yq 6) + b20 (yq 34) + b21 (yq 48)) - (48 * Sy q 14 ^ 2 + 3 * Sy q 7 ^ 2) ≤ -4789 := by
-    convert chainVal_zero_le_dpList yq sy4 (-4789) dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq, yIdx_coord, Sy_14, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_5 : (b22 (yq 21) + b23 (yq 10) + b24 (yq 32)) - (76 * Sy q 22 ^ 2 + 80 * Sy q 11 ^ 2) ≤ 1775 := by
-    convert chainVal_zero_le_dpList yq sy5 1775 dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11, hq43, Yf_46]; ring
-  have hcy_6 : (b25 (yq 14) + b26 (yq 4) + b27 (yq 9) + b28 (yq 24) + b29 (yq 34)) - (32 * Sy q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy6 1 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq19, hq29, hq39, hq44, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b30 (yq 12) + b31 (yq 25) + b32 (yq 38)) - (96 * Sy q 13 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy7 0 dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 8) + m1 (q 26)) + (m2 (q 9)) + (m3 (q 14)) + (m4 (q 15) + m5 (q 31)) + (m6 (q 16) + m7 (q 33)) + (m8 (q 18) + m9 (q 37)) + (m10 (q 21)) + (m11 (q 22) + m12 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3)) + (a18 (xq 6) + a19 (xq 13) + a20 (xq 34) + a21 (xq 48)) + (a22 (xq 13) + a23 (xq 6) + a24 (xq 34) + a25 (xq 48)) + (a26 (xq 21) + a27 (xq 10) + a28 (xq 32)) + (a29 (xq 14) + a30 (xq 4) + a31 (xq 9) + a32 (xq 24) + a33 (xq 34)) + (a34 (xq 12) + a35 (xq 25) + a36 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3)) + (b18 (yq 13) + b19 (yq 6) + b20 (yq 34) + b21 (yq 48)) + (b22 (yq 21) + b23 (yq 10) + b24 (yq 32)) + (b25 (yq 14) + b26 (yq 4) + b27 (yq 9) + b28 (yq 24) + b29 (yq 34)) + (b30 (yq 12) + b31 (yq 25) + b32 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a17 (xq 3) + b17 (yq 3)) + (a30 (xq 4) + b26 (yq 4)) + (a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a18 (xq 6) + a23 (xq 6) + b19 (yq 6)) + (a16 (xq 7) + b16 (yq 7)) + (m0 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + (m2 (q 9) + a31 (xq 9) + b27 (yq 9)) + (a27 (xq 10) + b23 (yq 10)) + 0 + (a34 (xq 12) + b30 (yq 12)) + (a19 (xq 13) + a22 (xq 13) + b18 (yq 13)) + (m3 (q 14) + a3 (xq 14) + a11 (xq 14) + a29 (xq 14) + b3 (yq 14) + b11 (yq 14) + b25 (yq 14)) + (m4 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m6 (q 16)) + 0 + (m8 (q 18)) + 0 + 0 + (m10 (q 21) + a26 (xq 21) + b22 (yq 21)) + (m11 (q 22)) + 0 + (a32 (xq 24) + b28 (yq 24)) + (a35 (xq 25) + b31 (yq 25)) + (m1 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + (m5 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a28 (xq 32) + b5 (yq 32) + b12 (yq 32) + b24 (yq 32)) + (m7 (q 33)) + (a20 (xq 34) + a24 (xq 34) + a33 (xq 34) + b20 (yq 34) + b29 (yq 34)) + 0 + 0 + (m9 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a36 (xq 38) + b6 (yq 38) + b13 (yq 38) + b32 (yq 38)) + 0 + 0 + 0 + 0 + 0 + 0 + (m12 (q 45)) + 0 + 0 + (a21 (xq 48) + a25 (xq 48) + b21 (yq 48)) = _; abel
-  have hbud : (11 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 32 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) + 64 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 41 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 128 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 144 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 3 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 176 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 16 * Sx q 6 ^ 2 + 36 * Sx q 9 ^ 2 + 22 * Sx q 16 ^ 2 + 32 * Sx q 8 ^ 2 + 16 * Sx q 4 ^ 2 + 24 * Sx q 7 ^ 2 + 48 * Sx q 14 ^ 2 + 23 * Sx q 7 ^ 2 + 80 * Sx q 11 ^ 2 + 32 * Sx q 5 ^ 2 + 96 * Sx q 13 ^ 2 + 16 * Sy q 6 ^ 2 + 36 * Sy q 9 ^ 2 + 2 * Sy q 3 ^ 2 + 22 * Sy q 16 ^ 2 + 32 * Sy q 8 ^ 2 + 16 * Sy q 4 ^ 2 + 48 * Sy q 14 ^ 2 + 3 * Sy q 7 ^ 2 + 76 * Sy q 22 ^ 2 + 80 * Sy q 11 ^ 2 + 32 * Sy q 5 ^ 2 + 96 * Sy q 13 ^ 2) + 704 ≤ 8 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 3), sq_nonneg (Sx q 7), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 16), sq_nonneg (Sy q 16), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_9, h2d_10, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_4, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_4, hcy_5, hcy_6, hcy_7]
-end L5
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+/-- Reduce the physical rent paid on at most one label. Anyone actually using
+that label and chair must fund the additional amount in this same divisor. -/
+def billLessOne (fee : Cell → Cell → ℤ) (i : Cell) (repay : Cell → ℤ) (j s : Cell) : ℤ :=
+  fee j s - (if j=i then repay s else 0)
 
-namespace L6
-private def U : Fin 49 → ℤ := f49 (f7 (-12065) (-5921) (-2953) 4036 (-1715) 0 1915) (f7 27405 1 128000 1915 267904 (-1886) 0) (f7 1 54597 (-5765) 271232 (-3205) 274560 244608) (f7 1 (-3337) 463104 (-1238) 14204 1 261248) (f7 (-12065) 327808 (-12065) 60223 1 10383 31300) (f7 467712 (-12065) 12943 22811 314496 (-12065) 472320) (f7 (-12065) 200960 284544 25789 (-12065) 518400 0)
-private def V : Fin 49 → ℤ := f49 (f7 0 0 127682 112024 128541 0 0) (f7 0 96706 57069 46251 57488 98569 0) (f7 126884 57069 24609 18337 24609 57605 129530) (f7 111446 45236 18337 12065 18337 46487 113259) (f7 126407 56817 24609 18337 24609 57354 130283) (f7 0 0 56935 45330 57354 96992 0) (f7 0 0 0 111044 128409 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 482 964 482 0 0) (f7 0 2345 964 482 0 482 0) (f7 1381 898 (-482) (-17564) (-8659) 0 1446) (f7 898 416 (-19657) (-1446) (-17720) (-4214) 1929) (f7 416 (-66) (-482) (-964) (-482) 964 3375) (f7 0 0 898 482 964 2411 0) (f7 0 0 0 2827 404 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 0 482 (-767) 0 0) (f7 0 1863 482 0 (-482) 0 0) (f7 898 416 (-964) (-1446) (-964) (-482) 964) (f7 416 (-66) (-1446) (-1929) (-18110) (-4696) 1446) (f7 (-66) (-548) (-964) (-1446) (-964) 482 2893) (f7 0 0 416 0 482 1929 0) (f7 0 0 0 2345 2893 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 34560 26112 19200 0 0) (f7 0 40704 30720 22272 15360 9984 0) (f7 49920 38400 28416 19968 13056 7680 3840) (f7 49152 37632 27648 19200 12288 6912 3072) (f7 49920 38400 28416 19968 13056 7680 3840) (f7 0 0 30720 22272 15360 9984 0) (f7 0 0 0 26112 19200 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 18432 25600 34816 0 0) (f7 0 8192 13312 20480 29696 40960 0) (f7 2048 5120 10240 17408 26624 37888 51200) (f7 1024 4096 9216 16384 25600 36864 50176) (f7 2048 5120 10240 17408 26624 37888 51200) (f7 0 0 13312 20480 29696 40960 0) (f7 0 0 0 25600 34816 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 13040 400 6520 0 0) (f7 0 13040 (-20698) 4890 2445 1630 0) (f7 4894 (-3838) 4890 2445 0 (-815) 0) (f7 8570 4495 2050 0 (-815) (-1630) (-815)) (f7 6125 2050 (-395) (-1210) (-1630) (-815) 0) (f7 0 0 (-17594) (-2025) (-1210) (-395) 0) (f7 0 0 0 (-1210) (-395) 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 13040 8965 6520 0 0) (f7 0 13040 (-20698) 4890 (-20519) 1630 0) (f7 4894 (-3838) 4890 (-56065) (-44156) (-815) 0) (f7 8570 4495 (-55568) (-66879) (-815) (-1630) (-815)) (f7 6125 (-2834) (-44001) (-1210) (-43403) (-815) 0) (f7 0 0 (-1210) (-23571) (-1210) (-395) 0) (f7 0 0 0 (-1210) (-395) 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 (-1511) (-95) 1953 0 0) (f7 0 (-7997) 537 1953 118 2048 0) (f7 (-17439) 537 2585 (-2204) 2048 0 (-20085)) (f7 (-12369) 2585 4633 (-6300) 3907 1859 (-14182)) (f7 (-16962) 788 2718 (-2204) 2299 251 (-20838)) (f7 0 0 670 2299 251 (-1797) 0) (f7 0 0 0 (-11966) (-18964) 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 (-3665) (-251) 1378 0 0) (f7 0 1797 (-251) (-2299) (-670) 1260 0) (f7 (-2867) (-251) (-2299) (-15279) (-8111) (-788) (-5513)) (f7 189 (-1859) (-3907) (-22447) (-15279) (-2585) (-2682)) (f7 2048 0 (-2048) (-15279) (-8111) (-537) 1511) (f7 0 0 (-118) (-1953) (-537) 1511 0) (f7 0 0 0 95 1511 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 474 (-1830) (-16536) 0 0) (f7 0 (-6461) 537 474 118 2304 0) (f7 0 537 2841 (-4252) 356 0 (-17525)) (f7 (-815) 1489 5145 0 (-4252) 307 (-1997)) (f7 (-1516) 788 2841 4007 356 251 307) (f7 0 0 670 1703 251 (-2053) 0) (f7 0 0 0 (-601) (-2053) 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 2053 601 1634 0 0) (f7 0 2053 (-251) (-1703) (-670) 104 0) (f7 (-307) (-251) (-1703) (-4007) (-2841) (-788) 1516) (f7 1997 (-2371) (-17327) (-2841) (-17327) (-3621) 815) (f7 170 0 (-9647) (-17327) (-9647) (-537) 0) (f7 0 0 (-118) (-474) (-537) 1767 0) (f7 0 0 0 1830 (-1832) 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 39994 39912 39885 0 0) (f7 0 40158 40021 39939 39912 39939 0) (f7 40432 40240 40103 40021 39994 40021 40103) (f7 40568 40377 40240 40158 40131 40158 40240) (f7 40760 40568 40432 40350 40322 40350 40432) (f7 0 0 40678 40596 40568 40596 0) (f7 0 0 0 40897 40869 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 4438 (-1551) 4702 0 0) (f7 0 2972 5788 4702 7366 0 0) (f7 6312 5788 2536 0 4550 5252 (-7153)) (f7 4264 7080 7366 10182 7366 4550 (-2786)) (f7 4550 7366 10182 0 4550 5503 2913) (f7 0 0 7366 5623 5503 2687 0) (f7 0 0 0 2807 2687 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 (-2687) (-2807) (-4550) 0 0) (f7 0 (-2687) (-5503) (-5623) (-8396) (-4550) 0) (f7 (-2913) (-7977) (-4550) (-29150) (-20446) (-7366) (-4550)) (f7 (-1734) (-4550) (-7366) (-4550) (-7366) (-7080) (-4264)) (f7 (-2436) (-5252) (-4550) (-29150) (-20446) (-5788) (-6312)) (f7 0 0 (-7366) (-4702) (-5788) (-2972) 0) (f7 0 0 0 (-1886) (-4438) 0 0)
-private def a0 : Fin 7 → ℤ := f7 25320 25064 25320 26088 24567 29160 31464
-private def a1 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a2 : Fin 7 → ℤ := f7 0 0 (-1151) 0 0 0 0
-private def a3 : Fin 7 → ℤ := f7 (-39283) (-50480) (-39283) (-41093) (-39283) (-39283) (-39283)
-private def a4 : Fin 7 → ℤ := f7 39283 39283 38132 39283 39283 39283 39283
-private def a5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b0 : Fin 7 → ℤ := f7 9216 6400 4096 1856 1024 256 0
-private def b1 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b2 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b4 : Fin 7 → ℤ := f7 (-26148) (-26148) (-26148) (-26148) (-26148) (-26148) (-26148)
-private def b5 : Fin 7 → ℤ := f7 26148 26148 26148 26148 26148 26148 26148
-private def b6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a7 : Fin 7 → ℤ := f7 271 0 (-27) (-53) (-324) (-351) (-378)
-private def a8 : Fin 7 → ℤ := f7 1170 899 872 846 575 548 288
-private def a9 : Fin 7 → ℤ := f7 (-1766) (-935) (-920) (-935) (-920) (-905) (-14779)
-private def a10 : Fin 7 → ℤ := f7 0 15 30 45 30 45 59
-private def a11 : Fin 7 → ℤ := f7 (-30) (-15) 0 (-15) 0 15 (-10894)
-private def a12 : Fin 7 → ℤ := f7 (-15) (-30) (-15) 0 15 30 45
-private def a13 : Fin 7 → ℤ := f7 0 (-15) 0 15 30 45 59
-private def b7 : Fin 7 → ℤ := f7 15581 14613 15581 14613 13644 14613 12737
-private def b8 : Fin 7 → ℤ := f7 2028 1060 92 1060 0 1060 (-815)
-private def b9 : Fin 7 → ℤ := f7 192 192 0 0 0 (-256) (-10718)
-private def b10 : Fin 7 → ℤ := f7 448 207 192 192 (-5) 0 0
-private def b11 : Fin 7 → ℤ := f7 (-2255) (-2511) (-2796) (-2781) (-2973) (-3023) (-3037)
-private def b12 : Fin 7 → ℤ := f7 448 256 241 256 0 (-256) 0
-private def b13 : Fin 7 → ℤ := f7 512 256 0 256 0 64 49
-private def a14 : Fin 7 → ℤ := f7 (-198) 638 1474 0 721 (-2333) 2393
-private def a15 : Fin 7 → ℤ := f7 (-9892) (-4599) (-3763) (-5238) (-4517) (-7570) (-2845)
-private def a16 : Fin 7 → ℤ := f7 2063 1295 1310 542 1310 2773 3285
-private def a17 : Fin 7 → ℤ := f7 (-6330) (-1295) (-1551) (-2134) (-527) 753 (-2063)
-private def b14 : Fin 7 → ℤ := f7 (-2248) (-16500) 1195 218 598 (-379) 0
-private def b15 : Fin 7 → ℤ := f7 (-2637) (-16889) 807 (-170) 209 (-768) (-389)
-private def b16 : Fin 7 → ℤ := f7 0 (-1502) (-2270) (-2099) (-2867) (-2697) (-1793)
-private def b17 : Fin 7 → ℤ := f7 734 2526 2270 2014 2048 2304 2048
-private def a18 : Fin 7 → ℤ := f7 (-8321) 0 15 82 148 133 (-7340)
-private def a19 : Fin 7 → ℤ := f7 (-15448) (-998) (-931) (-916) (-1684) (-8627) (-14467)
-private def a20 : Fin 7 → ℤ := f7 783 15 0 (-15) 0 67 133
-private def a21 : Fin 7 → ℤ := f7 (-1669) 635 532 716 783 768 0
-private def b18 : Fin 7 → ℤ := f7 (-597) (-640) (-743) (-785) (-1073) (-1176) (-1219)
-private def b19 : Fin 7 → ℤ := f7 622 395 291 (-7273) 146 43 0
-private def b20 : Fin 7 → ℤ := f7 682 395 291 249 146 103 0
-private def b21 : Fin 7 → ℤ := f7 331 640 537 494 206 103 (-206)
-private def b22 : Fin 7 → ℤ := f7 37801 37801 37801 37801 37801 37801 37801
-private def b23 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b24 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b25 : Fin 7 → ℤ := f7 0 0 0 0 0 0 (-8937)
-private def a22 : Fin 7 → ℤ := f7 1280 0 (-492) (-1382) (-1574) 921 2083
-private def a23 : Fin 7 → ℤ := f7 (-3722) (-2442) (-1280) (-885) (-1029) (-1521) (-2801)
-private def a24 : Fin 7 → ℤ := f7 1521 241 (-251) (-512) 0 1162 2442
-private def b26 : Fin 7 → ℤ := f7 11275 (-673) 1284 0 534 (-2316) 1099
-private def b27 : Fin 7 → ℤ := f7 (-1758) (-698) 618 (-156) 0 (-1280) (-2560)
-private def b28 : Fin 7 → ℤ := f7 1862 582 (-698) (-542) (-1315) (-35) 1060
-private def a25 : Fin 7 → ℤ := f7 (-1193) (-954) (-716) (-477) (-239) (-31031) (-716)
-private def a26 : Fin 7 → ℤ := f7 (-716) (-477) (-239) 0 239 477 716
-private def a27 : Fin 7 → ℤ := f7 (-1193) (-954) (-716) (-477) (-239) 0 (-716)
-private def a28 : Fin 7 → ℤ := f7 716 954 1193 1431 1670 1909 2147
-private def b29 : Fin 7 → ℤ := f7 93802 93445 93089 79463 76463 92194 91838
-private def b30 : Fin 7 → ℤ := f7 356 0 (-356) (-538) (-894) (-1251) (-1607)
-private def b31 : Fin 7 → ℤ := f7 356 0 (-356) (-538) (-894) (-1251) (-13623)
-private def b32 : Fin 7 → ℤ := f7 2501 679 1788 1432 1075 894 538
-private def a29 : Fin 7 → ℤ := f7 0 405 (-8) 526 243 1204 791
-private def a30 : Fin 7 → ℤ := f7 (-1798) (-1204) (-1617) (-1212) (-1495) (-534) (-817)
-private def a31 : Fin 7 → ℤ := f7 291 8 413 0 0 678 1212
-private def b33 : Fin 7 → ℤ := f7 0 (-356) (-772) (-1128) (-955) (-1311) (-1668)
-private def b34 : Fin 7 → ℤ := f7 1131 1910 1495 1138 782 955 598
-private def b35 : Fin 7 → ℤ := f7 0 173 (-242) (-598) (-955) (-782) (-1138)
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a17 (xIdx s) + b17 (yIdx s)
-  | 4 => a26 (xIdx s) + b30 (yIdx s)
-  | 5 => a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a18 (xIdx s) + b18 (yIdx s) + b23 (yIdx s)
-  | 7 => a16 (xIdx s) + b16 (yIdx s)
-  | 8 => m0 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 10 => a23 (xIdx s) + b27 (yIdx s)
-  | 12 => a29 (xIdx s) + b33 (yIdx s)
-  | 13 => m2 s + a19 (xIdx s) + b19 (yIdx s) + b22 (yIdx s)
-  | 14 => m3 s + a3 (xIdx s) + a11 (xIdx s) + a25 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b29 (yIdx s)
-  | 15 => m4 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m6 s
-  | 18 => m8 s
-  | 21 => m10 s + a22 (xIdx s) + b26 (yIdx s)
-  | 22 => m11 s
-  | 24 => a27 (xIdx s) + b31 (yIdx s)
-  | 25 => a30 (xIdx s) + b34 (yIdx s)
-  | 26 => m1 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 31 => m5 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a24 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b28 (yIdx s)
-  | 33 => m7 s
-  | 34 => a20 (xIdx s) + a28 (xIdx s) + b20 (yIdx s) + b24 (yIdx s) + b32 (yIdx s)
-  | 37 => m9 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a31 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b35 (yIdx s)
-  | 45 => m12 s
-  | 48 => a21 (xIdx s) + b21 (yIdx s) + b25 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 9 && i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 43 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 36 && s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 44 && s.val != 47 && s.val != 0
-private def okP (_ _ : Fin 49) : Bool := true
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 32 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m0 s0 + m1 s1 - 120 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ 438 := by decide +kernel
-private lemma b2_14_ok : ∀ s0 : Fin 49, okS s0 = true → m2 s0 - 192 * ((0 + X s0) ^ 2 + (-10 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m3 s0 - 256 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m4 s0 + m5 s1 - 203 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ -1971 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m6 s0 + m7 s1 - 512 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m8 s0 + m9 s1 - 576 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 : Fin 49, okS s0 = true → m10 s0 - 6 * ((6 + X s0) ^ 2 + (-2 + Y s0) ^ 2) ≤ 40009 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m11 s0 + m12 s1 - 704 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun s => 64 * s ^ 2), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ 25064 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 71 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun s => 3 * s ^ 2)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 6 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun s => 52 * s ^ 2), (7, a16, 2, fun s => 128 * s ^ 2), (3, a17, 4, fun s => 64 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ -2324 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a18, (-4), fun _ => 0), (13, a19, 0, fun _ => 0), (34, a20, 0, fun _ => 0), (48, a21, 0, fun s => 192 * s ^ 2)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ 1 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a22, 6, fun _ => 0), (10, a23, 0, fun _ => 0), (32, a24, 0, fun s => 320 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 0 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a25, 0, fun _ => 0), (4, a26, 4, fun _ => 0), (24, a27, 0, fun _ => 0), (34, a28, 0, fun s => 128 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ 1 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a29, 0, fun _ => 0), (25, a30, 0, fun _ => 0), (38, a31, 0, fun s => 384 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ 1 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun s => 64 * s ^ 2), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun _ => 0)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 0 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 71 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun s => 64 * s ^ 2)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 14614 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun s => 52 * s ^ 2), (7, b16, 0, fun s => 128 * s ^ 2), (3, b17, 2, fun s => 64 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 10 := by decide +kernel
-private def sy3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, b18, (-4), fun _ => 0), (13, b19, 0, fun _ => 0), (34, b20, 0, fun _ => 0), (48, b21, 0, fun s => 25 * s ^ 2)]
-private lemma dpY_3_ok : getL (dpList sy3 0 1) 0 ≤ 4 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b22, (-10), fun _ => 0), (6, b23, 6, fun _ => 0), (34, b24, 0, fun _ => 0), (48, b25, 0, fun _ => 0)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 37801 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b26, (-2), fun s => 195 * s ^ 2), (10, b27, 0, fun _ => 0), (32, b28, 0, fun s => 320 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ -145 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b29, 8, fun _ => 0), (4, b30, (-4), fun _ => 0), (24, b31, 0, fun _ => 0), (34, b32, 0, fun s => 128 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 93802 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b33, 0, fun _ => 0), (25, b34, 0, fun _ => 0), (38, b35, 0, fun s => 384 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ 1 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 4653947 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 2462620 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq9 : q 9 = 36) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq43 : q 43 = 44) (hq44 : q 44 = 47) (hq47 : q 47 = 0) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq9.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq43.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := fun _ => rfl
-  have hlink : ∀ i : Fin 49, 32 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk9 : i = 9
-    · subst hk9; rw [hq9]; decide +kernel
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk43 : i = 43
-    · subst hk43; rw [hq43]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk9 (Fin.ext e), fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk43 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 32 * (∑ i : Fin 49, W i * R (q i)) ≤ 7116567 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 32 * W i * R (q i)) = 32 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_9 : (m0 (q 8) + m1 (q 26)) - 120 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ 438 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_14 : m2 (q 13) - 192 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) ≤ 0 := by
-    have hb := b2_14_ok (q 13) (hokS 13 (by decide))
-    rw [Sx_14, Sy_14, hq27, hq41, Xf_1, Xf_42, Yf_1, Yf_42]; linarith
-  have h2d_15 : m3 (q 14) - 256 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 0 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : (m4 (q 15) + m5 (q 31)) - 203 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ -1971 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m6 (q 16) + m7 (q 33)) - 512 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 0 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m8 (q 18) + m9 (q 37)) - 576 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 0 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : m10 (q 21) - 6 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 40009 := by
-    have hb := b2_22_ok (q 21) (hokS 21 (by decide))
-    rw [Sx_22, Sy_22, hq43, Xf_44, Yf_44]; linarith
-  have h2d_23 : (m11 (q 22) + m12 (q 45)) - 704 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (64 * Sx q 6 ^ 2) ≤ 25064 := by
-    convert chainVal_zero_le_dpList xq sx0 25064 dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq, xIdx_coord, Sx_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (71 * Sx q 9 ^ 2 + 3 * Sx q 3 ^ 2) ≤ 6 := by
-    convert chainVal_zero_le_dpList xq sx1 6 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, Sx_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Xf_43, Xf_35, Xf_13, Xf_48, Xf_5, Xf_6, Xf_42, Xf_47, Xf_0]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3)) - (52 * Sx q 16 ^ 2 + 128 * Sx q 8 ^ 2 + 64 * Sx q 4 ^ 2) ≤ -2324 := by
-    convert chainVal_zero_le_dpList xq sx2 (-2324) dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_16, Sx_8, Sx_4, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Xf_43, Xf_41, Xf_48, Xf_1, Xf_6, Xf_7, Xf_44, Xf_0]; ring
-  have hcx_3 : (a18 (xq 6) + a19 (xq 13) + a20 (xq 34) + a21 (xq 48)) - (192 * Sx q 7 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx3 1 dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq, xIdx_coord, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_5 : (a22 (xq 21) + a23 (xq 10) + a24 (xq 32)) - (320 * Sx q 11 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx5 0 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_11, hq43, Xf_44]; ring
-  have hcx_6 : (a25 (xq 14) + a26 (xq 4) + a27 (xq 24) + a28 (xq 34)) - (128 * Sx q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx6 1 dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq9, hq19, hq29, hq39, hq44, Xf_36, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a29 (xq 12) + a30 (xq 25) + a31 (xq 38)) - (384 * Sx q 13 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx7 1 dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (64 * Sy q 6 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy0 0 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq, yIdx_coord, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (71 * Sy q 9 ^ 2 + 64 * Sy q 3 ^ 2) ≤ 14614 := by
-    convert chainVal_zero_le_dpList yq sy1 14614 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3)) - (52 * Sy q 16 ^ 2 + 128 * Sy q 8 ^ 2 + 64 * Sy q 4 ^ 2) ≤ 10 := by
-    convert chainVal_zero_le_dpList yq sy2 10 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_16, Sy_8, Sy_4, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Yf_43, Yf_41, Yf_48, Yf_1, Yf_6, Yf_7, Yf_44, Yf_0]; ring
-  have hcy_3 : (b18 (yq 6) + b19 (yq 13) + b20 (yq 34) + b21 (yq 48)) - (25 * Sy q 7 ^ 2) ≤ 4 := by
-    convert chainVal_zero_le_dpList yq sy3 4 dpY_3_ok using 1
-    simp only [sy3, chainVal, stepVal, yq, yIdx_coord, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_4 : (b22 (yq 13) + b23 (yq 6) + b24 (yq 34) + b25 (yq 48)) - (0) ≤ 37801 := by
-    convert chainVal_zero_le_dpList yq sy4 37801 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq]; ring
-  have hcy_5 : (b26 (yq 21) + b27 (yq 10) + b28 (yq 32)) - (195 * Sy q 22 ^ 2 + 320 * Sy q 11 ^ 2) ≤ -145 := by
-    convert chainVal_zero_le_dpList yq sy5 (-145) dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11, hq43, Yf_44]; ring
-  have hcy_6 : (b29 (yq 14) + b30 (yq 4) + b31 (yq 24) + b32 (yq 34)) - (128 * Sy q 5 ^ 2) ≤ 93802 := by
-    convert chainVal_zero_le_dpList yq sy6 93802 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq9, hq19, hq29, hq39, hq44, Yf_36, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b33 (yq 12) + b34 (yq 25) + b35 (yq 38)) - (384 * Sy q 13 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy7 1 dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_10 : 4 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) = 16 := by
-    rw [Sx_10, Sy_10, hq9, hq19, hq29, hq39, Xf_36, Xf_41, Xf_5, Xf_7, Yf_36, Yf_41, Yf_5, Yf_7]; decide +kernel
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 8) + m1 (q 26)) + (m2 (q 13)) + (m3 (q 14)) + (m4 (q 15) + m5 (q 31)) + (m6 (q 16) + m7 (q 33)) + (m8 (q 18) + m9 (q 37)) + (m10 (q 21)) + (m11 (q 22) + m12 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3)) + (a18 (xq 6) + a19 (xq 13) + a20 (xq 34) + a21 (xq 48)) + (a22 (xq 21) + a23 (xq 10) + a24 (xq 32)) + (a25 (xq 14) + a26 (xq 4) + a27 (xq 24) + a28 (xq 34)) + (a29 (xq 12) + a30 (xq 25) + a31 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3)) + (b18 (yq 6) + b19 (yq 13) + b20 (yq 34) + b21 (yq 48)) + (b22 (yq 13) + b23 (yq 6) + b24 (yq 34) + b25 (yq 48)) + (b26 (yq 21) + b27 (yq 10) + b28 (yq 32)) + (b29 (yq 14) + b30 (yq 4) + b31 (yq 24) + b32 (yq 34)) + (b33 (yq 12) + b34 (yq 25) + b35 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a17 (xq 3) + b17 (yq 3)) + (a26 (xq 4) + b30 (yq 4)) + (a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a18 (xq 6) + b18 (yq 6) + b23 (yq 6)) + (a16 (xq 7) + b16 (yq 7)) + (m0 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + 0 + (a23 (xq 10) + b27 (yq 10)) + 0 + (a29 (xq 12) + b33 (yq 12)) + (m2 (q 13) + a19 (xq 13) + b19 (yq 13) + b22 (yq 13)) + (m3 (q 14) + a3 (xq 14) + a11 (xq 14) + a25 (xq 14) + b3 (yq 14) + b11 (yq 14) + b29 (yq 14)) + (m4 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m6 (q 16)) + 0 + (m8 (q 18)) + 0 + 0 + (m10 (q 21) + a22 (xq 21) + b26 (yq 21)) + (m11 (q 22)) + 0 + (a27 (xq 24) + b31 (yq 24)) + (a30 (xq 25) + b34 (yq 25)) + (m1 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + (m5 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a24 (xq 32) + b5 (yq 32) + b12 (yq 32) + b28 (yq 32)) + (m7 (q 33)) + (a20 (xq 34) + a28 (xq 34) + b20 (yq 34) + b24 (yq 34) + b32 (yq 34)) + 0 + 0 + (m9 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a31 (xq 38) + b6 (yq 38) + b13 (yq 38) + b35 (yq 38)) + 0 + 0 + 0 + 0 + 0 + 0 + (m12 (q 45)) + 0 + 0 + (a21 (xq 48) + b21 (yq 48) + b25 (yq 48)) = _; abel
-  have hbud : (120 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 192 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 256 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 203 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 512 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 576 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 6 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 704 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 64 * Sx q 6 ^ 2 + 71 * Sx q 9 ^ 2 + 3 * Sx q 3 ^ 2 + 52 * Sx q 16 ^ 2 + 128 * Sx q 8 ^ 2 + 64 * Sx q 4 ^ 2 + 192 * Sx q 7 ^ 2 + 320 * Sx q 11 ^ 2 + 128 * Sx q 5 ^ 2 + 384 * Sx q 13 ^ 2 + 64 * Sy q 6 ^ 2 + 71 * Sy q 9 ^ 2 + 64 * Sy q 3 ^ 2 + 52 * Sy q 16 ^ 2 + 128 * Sy q 8 ^ 2 + 64 * Sy q 4 ^ 2 + 25 * Sy q 7 ^ 2 + 195 * Sy q 22 ^ 2 + 320 * Sy q 11 ^ 2 + 128 * Sy q 5 ^ 2 + 384 * Sy q 13 ^ 2) + 3328 ≤ 32 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_10, hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 16), sq_nonneg (Sy q 16), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_9, h2d_14, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_3, hcy_4, hcy_5, hcy_6, hcy_7]
-end L6
+theorem oneLocalJointRebate (sc d : ℕ) (avail : Seats) (book : Book) (joint : JointBook)
+    (g : JointOffer) (hg : joint d=some g) (i : Cell) (hi : i∈st d) (repay : Cell → ℤ)
+    (paid : jointCheck avail (billLessOne g.rent i repay) ((sc:ℤ)*(d.totient:ℤ)) g.reserve
+      (listedCells d) [] 0 0 0=true) (q : Equiv.Perm Cell) (fit : ∀j,q j∈avail j) :
+    mixedFloor book joint d+repay (q i) ≤ (∑j,mixedRent book joint d j (q j))+(sc:ℤ)*trueCost q d := by
+  have H := trueJointDivisor sc d avail (billLessOne g.rent i repay) g.reserve q fit paid
+  have pay : (∑j∈st d, (if j=i then repay (q j) else 0))=repay (q i) := by simp [hi]
+  simp only [billLessOne, Finset.sum_sub_distrib, pay] at H
+  simp only [mixedFloor,mixedRent,hg, Finset.sum_ite_mem, Finset.univ_inter]
+  linarith
 
-namespace L7
-private def U : Fin 49 → ℤ := f49 (f7 (-54079) (-29503) 0 18679 (-56160) 1 5917) (f7 101028 0 576000 4924 1071616 1 1) (f7 0 213779 (-25600) 1084928 (-6051) 1098240 978432) (f7 1 14387 1852416 (-5484) 54432 49528 1044992) (f7 (-54079) 1311232 (-54079) 220390 102799 35932 125638) (f7 1870848 (-54079) 36864 82418 1257984 (-54079) 1889280) (f7 (-54079) 803840 1138176 67341 (-54079) 2073600 0)
-private def V : Fin 49 → ℤ := f49 (f7 0 0 515265 452600 518820 0 0) (f7 0 391361 232868 189020 234958 395146 0) (f7 511169 232868 104255 79167 104255 234958 520074) (f7 447841 185558 79167 54079 79167 188769 455050) (f7 509171 230870 104255 79167 104255 232960 521812) (f7 0 389363 230870 186368 232960 391453 0) (f7 0 0 0 0 521812 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 9514 11892 9514 0 0) (f7 0 15138 11892 9514 7135 9514 0) (f7 19028 11064 4757 2378 4757 7135 6509) (f7 16649 9514 2378 0 2378 (-11526) 16649) (f7 14271 11892 4757 2378 4757 11892 (-3941)) (f7 0 14271 11892 9514 11892 19028 0) (f7 0 0 0 0 23785 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 2378 0 (-2378) 0 0) (f7 0 11892 4757 (-22661) (-4757) (-2378) 0) (f7 7135 4757 1512 (-4757) (-7135) (-4757) 2378) (f7 4757 2378 (-867) (-3245) (-4757) (-2378) 4757) (f7 2378 (-4730) 1512 (-867) (-42520) 4757 11892) (f7 0 2378 4757 6269 8647 (-1550) 0) (f7 0 0 0 0 20540 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 138240 104448 76800 0 0) (f7 0 162816 122880 89088 61440 39936 0) (f7 199680 153600 113664 79872 52224 30720 15360) (f7 196608 150528 110592 76800 49152 27648 12288) (f7 199680 153600 113664 79872 52224 30720 15360) (f7 0 162816 122880 89088 61440 39936 0) (f7 0 0 0 0 76800 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 73728 102400 139264 0 0) (f7 0 32768 53248 81920 118784 163840 0) (f7 8192 20480 40960 69632 106496 151552 204800) (f7 4096 16384 36864 65536 102400 147456 200704) (f7 8192 20480 40960 69632 106496 151552 204800) (f7 0 32768 53248 81920 118784 163840 0) (f7 0 0 0 0 139264 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 51475 (-4633) 27251 0 0) (f7 0 9394 36335 21196 12112 9084 0) (f7 51475 (-81861) 27251 (-223383) 3028 (-80476) 3028) (f7 18793 (-102604) 12112 (-266347) (-219774) (-3028) 0) (f7 27251 (-78126) (-176810) 0 3028 0 3028) (f7 0 9084 0 (-3028) 0 (-10578) 0) (f7 0 0 0 0 3028 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 (-403) (-7661) 24223 0 0) (f7 0 54503 33307 (-113677) (-87953) (-21105) 0) (f7 48447 33307 (-181575) (-226411) (-179838) (-3028) 0) (f7 33307 18168 9084 6056 (-227053) (-6056) (-3028)) (f7 24223 9084 (-179838) (-3028) 0 (-3028) 0) (f7 0 6056 (-3028) (-6056) (-3028) (-6056) 0) (f7 0 0 0 0 0 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 (-8100) 0 6194 0 0) (f7 0 (-33985) 92 6194 (-1998) (-10190) 0) (f7 (-70849) 92 8284 14386 6194 (-1998) (-8259)) (f7 0 8192 16384 22578 0 6194 (-67)) (f7 (-6102) 2090 10282 16384 8192 0 (-8192)) (f7 0 (-31987) 2090 8192 0 (-8192) 0) (f7 0 0 0 0 (-8192) 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 8192 0 6102 0 0) (f7 0 8192 0 (-8192) (-2090) 6102 0) (f7 8192 0 (-32667) (-61339) (-32667) (-2090) 6102) (f7 67 (-6194) (-14386) (-8192) (-61339) (-8192) 0) (f7 8259 1998 (-6194) (-61339) (-8284) (-92) 8100) (f7 0 10190 1998 (-6194) (-92) 8100 0) (f7 0 0 0 0 8100 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 (-18432) (-9216) (-77568) 0 0) (f7 0 (-37149) (-9216) (-2090) (-11306) (-20522) 0) (f7 (-69917) (-9216) 0 (-1947) (-11163) (-11306) (-78823)) (f7 (-50109) (-1142) 9216 (-92) (-9308) (-8351) (-17567)) (f7 (-1142) (-7218) 1998 9124 (-92) (-9308) (-80560)) (f7 0 (-14454) (-7218) (-6236) (-9308) (-18524) 0) (f7 0 0 0 0 (-18524) 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 18524 15452 16434 0 0) (f7 0 18524 9308 92 7218 14454 0) (f7 18524 9308 (-29503) (-60223) (-1998) 7218 1142) (f7 17567 8351 9308 (-90943) (-60223) 0 10358) (f7 20522 11306 11163 (-60223) (-29503) 9216 18432) (f7 0 20522 11306 0 9216 18432 0) (f7 0 0 0 0 18432 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 5594 1399 0 0 0) (f7 0 13986 6993 2797 1399 2797 0) (f7 27971 18181 11188 6993 5594 6993 11188) (f7 34964 25174 18181 13986 12587 13986 18181) (f7 44754 34964 27971 23775 22377 23775 27971) (f7 0 47551 40558 36362 34964 36362 0) (f7 0 0 0 0 50348 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 (-20438) (-38442) 0 0 0) (f7 0 (-20438) (-9174) (-12943) (-11264) (-22528) 0) (f7 (-9887) (-9174) (-16745) (-45937) 0 (-11264) (-58301)) (f7 (-20744) (-9480) (-5481) 5783 (-1427) (-12691) (-23955)) (f7 (-16745) (-5481) 5783 (-5481) 1998 (-9266) (-60038)) (f7 0 (-16745) (-5481) (-10290) (-9266) (-24912) 0) (f7 0 0 0 0 (-20530) 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 20530 21554 16745 0 0) (f7 0 20530 9266 10290 5481 16745 0) (f7 20530 9266 (-51788) 5481 (-51788) 5481 16745) (f7 23955 12691 (-86604) (-121420) (-86604) (-16493) 20744) (f7 22528 11264 0 5481 16745 9174 9887) (f7 0 22528 11264 (-14093) 9174 20438 0) (f7 0 0 0 0 20438 0 0)
-private def a0 : Fin 7 → ℤ := f7 1024 0 1024 4096 (-713) 16384 25600
-private def a1 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a2 : Fin 7 → ℤ := f7 0 0 (-5938) 0 0 0 0
-private def a3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a4 : Fin 7 → ℤ := f7 0 0 (-5938) 0 (-2814) 0 0
-private def a5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b0 : Fin 7 → ℤ := f7 135682 124013 114392 106819 101294 97817 96388
-private def b1 : Fin 7 → ℤ := f7 (-50401) (-50806) (-51210) (-51615) (-52020) (-52425) (-52830)
-private def b2 : Fin 7 → ℤ := f7 48376 47971 45360 47161 40077 46351 45946
-private def b3 : Fin 7 → ℤ := f7 405 0 (-405) (-810) (-1215) (-1620) (-2025)
-private def b4 : Fin 7 → ℤ := f7 4860 4455 4050 3645 (-3439) 2835 2430
-private def b5 : Fin 7 → ℤ := f7 2430 2025 1620 1215 810 405 0
-private def b6 : Fin 7 → ℤ := f7 0 (-1215) (-1620) (-1215) (-1620) (-2025) (-2430)
-private def a7 : Fin 7 → ℤ := f7 (-90) 1990 0 2081 2774 4855 2864
-private def a8 : Fin 7 → ℤ := f7 (-90) 1990 0 2081 2774 4855 (-26001)
-private def a9 : Fin 7 → ℤ := f7 (-25195) 31024 33677 33677 33677 33677 (-52104)
-private def a10 : Fin 7 → ℤ := f7 0 2652 2652 2652 2652 2652 2652
-private def a11 : Fin 7 → ℤ := f7 (-38981) (-38981) (-38981) (-38981) (-38981) (-38981) (-38981)
-private def a12 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a13 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b7 : Fin 7 → ℤ := f7 (-3458) (-1804) (-1729) (-74) 0 1655 1729
-private def b8 : Fin 7 → ℤ := f7 2423 4077 4152 5806 5881 7535 (-152)
-private def b9 : Fin 7 → ℤ := f7 (-2636) (-2541) (-3160) (-2541) (-2967) (-3586) (-3685)
-private def b10 : Fin 7 → ℤ := f7 758 332 (-94) (-2875) (-1618) 0 (-619)
-private def b11 : Fin 7 → ℤ := f7 0 (-619) (-1238) (-1735) (-1570) (-2189) (-2354)
-private def b12 : Fin 7 → ℤ := f7 0 (-619) (-1045) (-1144) (-1570) (-951) (-1570)
-private def b13 : Fin 7 → ℤ := f7 2189 1570 1144 1763 1144 1238 619
-private def a14 : Fin 7 → ℤ := f7 7926 (-20841) 6188 0 4451 2514 2713
-private def a15 : Fin 7 → ℤ := f7 3674 2069 1937 0 199 (-1737) (-1538)
-private def a16 : Fin 7 → ℤ := f7 4251 1179 311 (-558) 2514 5586 4717
-private def a17 : Fin 7 → ℤ := f7 (-24261) (-4251) (-5275) (-4251) (-1179) 3941 (-5275)
-private def b14 : Fin 7 → ℤ := f7 (-12252) 227 2806 (-1511) 1068 (-3248) (-669)
-private def b15 : Fin 7 → ℤ := f7 (-11583) (-20151) 3475 (-841) 1737 (-2579) 0
-private def b16 : Fin 7 → ℤ := f7 9258 2048 (-1024) 0 (-2761) (-1737) 4046
-private def b17 : Fin 7 → ℤ := f7 2409 2048 1024 (-42) (-1066) (-42) 3030
-private def a18 : Fin 7 → ℤ := f7 0 (-3735) 0 0 0 0 0
-private def a19 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a20 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a21 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b18 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b19 : Fin 7 → ℤ := f7 0 0 (-120161) (-91799) 0 (-30409) 0
-private def b20 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b21 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a22 : Fin 7 → ℤ := f7 1737 (-3693) 1737 1737 0 0 0
-private def a23 : Fin 7 → ℤ := f7 0 0 (-1737) (-1737) (-1737) (-1737) (-3475)
-private def a24 : Fin 7 → ℤ := f7 1737 0 0 0 0 (-1737) (-1737)
-private def a25 : Fin 7 → ℤ := f7 (-3475) 1737 0 0 0 0 (-5212)
-private def b22 : Fin 7 → ℤ := f7 115276 145878 145878 145878 83603 143788 143788
-private def b23 : Fin 7 → ℤ := f7 (-32692) (-2090) (-2090) (-4180) (-4180) (-4180) (-6270)
-private def b24 : Fin 7 → ℤ := f7 4180 2090 2090 2090 0 0 0
-private def b25 : Fin 7 → ℤ := f7 0 2090 2090 0 0 0 (-10450)
-private def a26 : Fin 7 → ℤ := f7 19650 14530 10065 0 (-8455) (-15342) 22302
-private def a27 : Fin 7 → ℤ := f7 (-5120) 0 5120 5741 7118 2652 (-2468)
-private def a28 : Fin 7 → ℤ := f7 2468 (-2652) (-7118) (-5741) (-5120) 0 5120
-private def b26 : Fin 7 → ℤ := f7 164989 151701 140451 139216 142490 132294 139632
-private def b27 : Fin 7 → ℤ := f7 (-19071) (-13951) (-9951) (-11672) (-12041) (-17161) (-22281)
-private def b28 : Fin 7 → ℤ := f7 10240 2703 0 (-369) (-3806) 1910 7030
-private def a29 : Fin 7 → ℤ := f7 282355 237239 284353 279586 286351 239236 288348
-private def a30 : Fin 7 → ℤ := f7 (-4046) (-1998) (-2048) 0 (-50) 1998 (-72656)
-private def a31 : Fin 7 → ℤ := f7 (-10039) (-7991) (-8041) (-5993) (-6043) (-3995) (-4046)
-private def a32 : Fin 7 → ℤ := f7 4046 141 6043 5993 8041 7991 10039
-private def b29 : Fin 7 → ℤ := f7 (-43218) (-44231) (-44964) (-45696) (-176753) (-47161) (-48174)
-private def b30 : Fin 7 → ℤ := f7 0 44682 43950 43218 42204 41472 40740
-private def b31 : Fin 7 → ℤ := f7 (-44682) 0 (-732) (-1465) (-2197) (-3210) (-3943)
-private def b32 : Fin 7 → ℤ := f7 3210 2197 1465 732 0 (-732) (-1465)
-private def a33 : Fin 7 → ℤ := f7 (-44498) 1481 1309 1137 0 4134 2996
-private def a34 : Fin 7 → ℤ := f7 1481 344 172 0 (-5523) 2996 1859
-private def a35 : Fin 7 → ℤ := f7 1481 344 (-3425) 0 (-1427) 2996 (-1721)
-private def b33 : Fin 7 → ℤ := f7 (-12943) (-12615) (-16749) (-16422) (-17215) (-15360) (-16153)
-private def b34 : Fin 7 → ℤ := f7 0 327 (-3806) (-3479) (-4272) (-2417) (-3210)
-private def b35 : Fin 7 → ℤ := f7 6690 5896 353 2090 (-2992) 3152 3479
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a17 (xIdx s) + b17 (yIdx s)
-  | 4 => a30 (xIdx s) + b30 (yIdx s)
-  | 5 => a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a18 (xIdx s) + a23 (xIdx s) + b18 (yIdx s) + b23 (yIdx s)
-  | 7 => a16 (xIdx s) + b16 (yIdx s)
-  | 8 => m0 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 10 => a27 (xIdx s) + b27 (yIdx s)
-  | 12 => a33 (xIdx s) + b33 (yIdx s)
-  | 13 => m2 s + a19 (xIdx s) + a22 (xIdx s) + b19 (yIdx s) + b22 (yIdx s)
-  | 14 => m3 s + a3 (xIdx s) + a11 (xIdx s) + a29 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b29 (yIdx s)
-  | 15 => m4 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m6 s
-  | 18 => m8 s
-  | 21 => m10 s + a26 (xIdx s) + b26 (yIdx s)
-  | 22 => m11 s
-  | 24 => a31 (xIdx s) + b31 (yIdx s)
-  | 25 => a34 (xIdx s) + b34 (yIdx s)
-  | 26 => m1 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 31 => m5 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a28 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b28 (yIdx s)
-  | 33 => m7 s
-  | 34 => a20 (xIdx s) + a24 (xIdx s) + a32 (xIdx s) + b20 (yIdx s) + b24 (yIdx s) + b32 (yIdx s)
-  | 37 => m9 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a35 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b35 (yIdx s)
-  | 45 => m12 s
-  | 48 => a21 (xIdx s) + a25 (xIdx s) + b21 (yIdx s) + b25 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 9 && i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 43 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 45 && s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 44 && s.val != 47 && s.val != 0
-private def okP (_ _ : Fin 49) : Bool := true
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 128 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m0 s0 + m1 s1 - 594 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ 11918 := by decide +kernel
-private lemma b2_14_ok : ∀ s0 : Fin 49, okS s0 = true → m2 s0 - 768 * ((0 + X s0) ^ 2 + (-10 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m3 s0 - 1024 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m4 s0 + m5 s1 - 756 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ -2949 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m6 s0 + m7 s1 - 2048 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m8 s0 + m9 s1 - 2304 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 : Fin 49, okS s0 = true → m10 s0 - 349 * ((6 + X s0) ^ 2 + (-2 + Y s0) ^ 2) ≤ 92 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m11 s0 + m12 s1 - 2816 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun s => 256 * s ^ 2), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ 0 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 173 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun _ => 0)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 1425 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun s => 267 * s ^ 2), (7, a16, 2, fun s => 512 * s ^ 2), (3, a17, 4, fun s => 256 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ -1226 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a18, (-4), fun _ => 0), (13, a19, 0, fun _ => 0), (34, a20, 0, fun _ => 0), (48, a21, 0, fun _ => 0)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ 0 := by decide +kernel
-private def sx4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, a22, 0, fun _ => 0), (6, a23, (-4), fun _ => 0), (34, a24, 0, fun _ => 0), (48, a25, 0, fun s => 434 * s ^ 2)]
-private lemma dpX_4_ok : getL (dpList sx4 0 1) 0 ≤ 1 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a26, 6, fun _ => 0), (10, a27, 0, fun _ => 0), (32, a28, 0, fun s => 1280 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 19651 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a29, 0, fun _ => 0), (4, a30, 6, fun _ => 0), (24, a31, 0, fun _ => 0), (34, a32, 0, fun s => 512 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ 282356 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a33, 0, fun _ => 0), (25, a34, 0, fun _ => 0), (38, a35, 0, fun s => 1536 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ 4478 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun s => 256 * s ^ 2), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun s => 101 * s ^ 2)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 96795 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 173 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun s => 154 * s ^ 2)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 1661 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun s => 267 * s ^ 2), (7, b16, 0, fun s => 512 * s ^ 2), (3, b17, 2, fun s => 256 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 1 := by decide +kernel
-private def sy3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, b18, (-4), fun _ => 0), (13, b19, 0, fun _ => 0), (34, b20, 0, fun _ => 0), (48, b21, 0, fun _ => 0)]
-private lemma dpY_3_ok : getL (dpList sy3 0 1) 0 ≤ 0 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b22, (-10), fun _ => 0), (6, b23, 6, fun _ => 0), (34, b24, 0, fun _ => 0), (48, b25, 0, fun s => 522 * s ^ 2)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 143790 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b26, (-2), fun s => 461 * s ^ 2), (10, b27, 0, fun _ => 0), (32, b28, 0, fun s => 1280 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ 130474 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b29, 8, fun _ => 0), (4, b30, 0, fun _ => 0), (24, b31, 0, fun _ => 0), (34, b32, 0, fun s => 512 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 0 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b33, 0, fun _ => 0), (25, b34, 0, fun _ => 0), (38, b35, 0, fun s => 1536 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ -12942 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 18684293 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 9941731 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq9 : q 9 = 45) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq43 : q 43 = 44) (hq44 : q 44 = 47) (hq47 : q 47 = 0) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq9.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq43.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := fun _ => rfl
-  have hlink : ∀ i : Fin 49, 128 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk9 : i = 9
-    · subst hk9; rw [hq9]; decide +kernel
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk43 : i = 43
-    · subst hk43; rw [hq43]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk9 (Fin.ext e), fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk43 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 128 * (∑ i : Fin 49, W i * R (q i)) ≤ 28626024 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 128 * W i * R (q i)) = 128 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_9 : (m0 (q 8) + m1 (q 26)) - 594 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ 11918 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_14 : m2 (q 13) - 768 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) ≤ 0 := by
-    have hb := b2_14_ok (q 13) (hokS 13 (by decide))
-    rw [Sx_14, Sy_14, hq27, hq41, Xf_1, Xf_42, Yf_1, Yf_42]; linarith
-  have h2d_15 : m3 (q 14) - 1024 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 0 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : (m4 (q 15) + m5 (q 31)) - 756 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ -2949 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m6 (q 16) + m7 (q 33)) - 2048 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 0 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m8 (q 18) + m9 (q 37)) - 2304 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 0 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : m10 (q 21) - 349 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 92 := by
-    have hb := b2_22_ok (q 21) (hokS 21 (by decide))
-    rw [Sx_22, Sy_22, hq43, Xf_44, Yf_44]; linarith
-  have h2d_23 : (m11 (q 22) + m12 (q 45)) - 2816 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (256 * Sx q 6 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx0 0 dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq, xIdx_coord, Sx_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (173 * Sx q 9 ^ 2) ≤ 1425 := by
-    convert chainVal_zero_le_dpList xq sx1 1425 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3)) - (267 * Sx q 16 ^ 2 + 512 * Sx q 8 ^ 2 + 256 * Sx q 4 ^ 2) ≤ -1226 := by
-    convert chainVal_zero_le_dpList xq sx2 (-1226) dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_16, Sx_8, Sx_4, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Xf_43, Xf_41, Xf_48, Xf_1, Xf_6, Xf_7, Xf_44, Xf_0]; ring
-  have hcx_3 : (a18 (xq 6) + a19 (xq 13) + a20 (xq 34) + a21 (xq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx3 0 dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq]; ring
-  have hcx_4 : (a22 (xq 13) + a23 (xq 6) + a24 (xq 34) + a25 (xq 48)) - (434 * Sx q 7 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx4 1 dpX_4_ok using 1
-    simp only [sx4, chainVal, stepVal, xq, xIdx_coord, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_5 : (a26 (xq 21) + a27 (xq 10) + a28 (xq 32)) - (1280 * Sx q 11 ^ 2) ≤ 19651 := by
-    convert chainVal_zero_le_dpList xq sx5 19651 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_11, hq43, Xf_44]; ring
-  have hcx_6 : (a29 (xq 14) + a30 (xq 4) + a31 (xq 24) + a32 (xq 34)) - (512 * Sx q 5 ^ 2) ≤ 282356 := by
-    convert chainVal_zero_le_dpList xq sx6 282356 dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq9, hq19, hq29, hq39, hq44, Xf_45, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a33 (xq 12) + a34 (xq 25) + a35 (xq 38)) - (1536 * Sx q 13 ^ 2) ≤ 4478 := by
-    convert chainVal_zero_le_dpList xq sx7 4478 dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (256 * Sy q 6 ^ 2 + 101 * Sy q 3 ^ 2) ≤ 96795 := by
-    convert chainVal_zero_le_dpList yq sy0 96795 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq, yIdx_coord, Sy_6, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (173 * Sy q 9 ^ 2 + 154 * Sy q 3 ^ 2) ≤ 1661 := by
-    convert chainVal_zero_le_dpList yq sy1 1661 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3)) - (267 * Sy q 16 ^ 2 + 512 * Sy q 8 ^ 2 + 256 * Sy q 4 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy2 1 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_16, Sy_8, Sy_4, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Yf_43, Yf_41, Yf_48, Yf_1, Yf_6, Yf_7, Yf_44, Yf_0]; ring
-  have hcy_3 : (b18 (yq 6) + b19 (yq 13) + b20 (yq 34) + b21 (yq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy3 0 dpY_3_ok using 1
-    simp only [sy3, chainVal, stepVal, yq]; ring
-  have hcy_4 : (b22 (yq 13) + b23 (yq 6) + b24 (yq 34) + b25 (yq 48)) - (522 * Sy q 7 ^ 2) ≤ 143790 := by
-    convert chainVal_zero_le_dpList yq sy4 143790 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq, yIdx_coord, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_5 : (b26 (yq 21) + b27 (yq 10) + b28 (yq 32)) - (461 * Sy q 22 ^ 2 + 1280 * Sy q 11 ^ 2) ≤ 130474 := by
-    convert chainVal_zero_le_dpList yq sy5 130474 dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11, hq43, Yf_44]; ring
-  have hcy_6 : (b29 (yq 14) + b30 (yq 4) + b31 (yq 24) + b32 (yq 34)) - (512 * Sy q 5 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy6 0 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq9, hq19, hq29, hq39, hq44, Yf_45, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b33 (yq 12) + b34 (yq 25) + b35 (yq 38)) - (1536 * Sy q 13 ^ 2) ≤ -12942 := by
-    convert chainVal_zero_le_dpList yq sy7 (-12942) dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_10 : 4 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) = 64 := by
-    rw [Sx_10, Sy_10, hq9, hq19, hq29, hq39, Xf_45, Xf_41, Xf_5, Xf_7, Yf_45, Yf_41, Yf_5, Yf_7]; decide +kernel
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 8) + m1 (q 26)) + (m2 (q 13)) + (m3 (q 14)) + (m4 (q 15) + m5 (q 31)) + (m6 (q 16) + m7 (q 33)) + (m8 (q 18) + m9 (q 37)) + (m10 (q 21)) + (m11 (q 22) + m12 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3)) + (a18 (xq 6) + a19 (xq 13) + a20 (xq 34) + a21 (xq 48)) + (a22 (xq 13) + a23 (xq 6) + a24 (xq 34) + a25 (xq 48)) + (a26 (xq 21) + a27 (xq 10) + a28 (xq 32)) + (a29 (xq 14) + a30 (xq 4) + a31 (xq 24) + a32 (xq 34)) + (a33 (xq 12) + a34 (xq 25) + a35 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3)) + (b18 (yq 6) + b19 (yq 13) + b20 (yq 34) + b21 (yq 48)) + (b22 (yq 13) + b23 (yq 6) + b24 (yq 34) + b25 (yq 48)) + (b26 (yq 21) + b27 (yq 10) + b28 (yq 32)) + (b29 (yq 14) + b30 (yq 4) + b31 (yq 24) + b32 (yq 34)) + (b33 (yq 12) + b34 (yq 25) + b35 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a17 (xq 3) + b17 (yq 3)) + (a30 (xq 4) + b30 (yq 4)) + (a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a18 (xq 6) + a23 (xq 6) + b18 (yq 6) + b23 (yq 6)) + (a16 (xq 7) + b16 (yq 7)) + (m0 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + 0 + (a27 (xq 10) + b27 (yq 10)) + 0 + (a33 (xq 12) + b33 (yq 12)) + (m2 (q 13) + a19 (xq 13) + a22 (xq 13) + b19 (yq 13) + b22 (yq 13)) + (m3 (q 14) + a3 (xq 14) + a11 (xq 14) + a29 (xq 14) + b3 (yq 14) + b11 (yq 14) + b29 (yq 14)) + (m4 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m6 (q 16)) + 0 + (m8 (q 18)) + 0 + 0 + (m10 (q 21) + a26 (xq 21) + b26 (yq 21)) + (m11 (q 22)) + 0 + (a31 (xq 24) + b31 (yq 24)) + (a34 (xq 25) + b34 (yq 25)) + (m1 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + (m5 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a28 (xq 32) + b5 (yq 32) + b12 (yq 32) + b28 (yq 32)) + (m7 (q 33)) + (a20 (xq 34) + a24 (xq 34) + a32 (xq 34) + b20 (yq 34) + b24 (yq 34) + b32 (yq 34)) + 0 + 0 + (m9 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a35 (xq 38) + b6 (yq 38) + b13 (yq 38) + b35 (yq 38)) + 0 + 0 + 0 + 0 + 0 + 0 + (m12 (q 45)) + 0 + 0 + (a21 (xq 48) + a25 (xq 48) + b21 (yq 48) + b25 (yq 48)) = _; abel
-  have hbud : (594 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 768 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 1024 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 756 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 2048 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 2304 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 349 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 2816 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 256 * Sx q 6 ^ 2 + 173 * Sx q 9 ^ 2 + 267 * Sx q 16 ^ 2 + 512 * Sx q 8 ^ 2 + 256 * Sx q 4 ^ 2 + 434 * Sx q 7 ^ 2 + 1280 * Sx q 11 ^ 2 + 512 * Sx q 5 ^ 2 + 1536 * Sx q 13 ^ 2 + 256 * Sy q 6 ^ 2 + 101 * Sy q 3 ^ 2 + 173 * Sy q 9 ^ 2 + 154 * Sy q 3 ^ 2 + 267 * Sy q 16 ^ 2 + 512 * Sy q 8 ^ 2 + 256 * Sy q 4 ^ 2 + 522 * Sy q 7 ^ 2 + 461 * Sy q 22 ^ 2 + 1280 * Sy q 11 ^ 2 + 512 * Sy q 5 ^ 2 + 1536 * Sy q 13 ^ 2) + 19456 ≤ 128 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_10, hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 3), sq_nonneg (Sx q 7), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 16), sq_nonneg (Sy q 16), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_9, h2d_14, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_4, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_3, hcy_4, hcy_5, hcy_6, hcy_7]
-end L7
+theorem everySeatPaysOneDivisorAndItsActualMatchingSlack (sc : ℕ) (avail : Seats) (book : Book) (joint : JointBook)
+    (row col : Cell → ℤ) (bound : ℤ)
+    (safe : ∀ d ∈ Icc 1 24,genuineDivisorStatement sc avail book joint d)
+    (point : ∀i,∀s∈avail i,(sc:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s ≤ row i+col s)
+    (pos : 0<(sc:ℤ)) (q : Equiv.Perm Cell) (fit : ∀ i,q i∈avail i) (above : bound < trueScore q) (i : Cell)
+    (d₀ : ℕ) (hd₀ : d₀ ∈ Icc 1 24) (rebate : ℤ)
+    (special : mixedFloor book joint d₀+rebate ≤
+      (∑j,mixedRent book joint d₀ j (q j))+(sc:ℤ)*trueCost q d₀) :
+    rebate + row i + col (q i) - ((sc:ℤ)*value W i.val*r (q i).val+mixedTotalRent book joint i (q i))
+    ≤ (∑j,row j)+(∑s,col s)-mixedTotalFloor book joint-(sc:ℤ)*(bound+1) := by
+  let earnings : Cell → ℤ := fun j => (sc:ℤ)*value W j.val*r (q j).val+mixedTotalRent book joint j (q j)
+  let row2 : Cell → ℤ := fun j => if j=i then earnings i-col (q i) else row j
+  have P : ∀ j,earnings j ≤ row2 j+col (q j) := by
+    intro j
+    by_cases h : j=i
+    · subst j
+      simp [row2]
+    · simpa [row2,h,earnings] using point j (q j) (fit j)
+  have A : mixedTotalFloor book joint+rebate ≤ (∑j,mixedTotalRent book joint j (q j))+
+      (sc:ℤ)*∑d∈Icc 1 24,trueCost q d := by
+    have H (d : ℕ) (hd : d∈Icc 1 24) :
+        mixedFloor book joint d+(if d=d₀ then rebate else 0) ≤
+          (∑j,mixedRent book joint d j (q j))+(sc:ℤ)*trueCost q d := by
+      by_cases eq : d=d₀
+      · subst d; simpa using special
+      · simpa [eq] using safe d hd q fit
+    have S := Finset.sum_le_sum H
+    have e : (∑d∈Icc 1 24,(if d=d₀ then rebate else 0))=rebate := by simp [hd₀]
+    simp only [Finset.sum_add_distrib,e,← Finset.mul_sum] at S
+    unfold mixedTotalFloor mixedTotalRent
+    calc
+      _ ≤ _ := S
+      _ = _ := by congr 1; exact Finset.sum_comm
+  have B := Finset.sum_le_sum (s:=univ) (fun j _ => P j)
+  have C : (∑j,col (q j))=∑j,col j := Equiv.sum_comp q col
+  have S2 : (∑j,row2 j)=(∑j,row j)+(earnings i-col (q i)-row i) := by
+    have pt (j : Cell) : row2 j=row j+(if j=i then earnings i-col (q i)-row i else 0) := by
+      by_cases h : j=i
+      · subst j
+        simp [row2]
+      · simp [row2,h]
+    simp_rw [pt]
+    simp [Finset.sum_add_distrib]
+  simp only [earnings,Finset.sum_add_distrib,C,S2] at B
+  have R : (∑j : Cell,(sc:ℤ)*value W j.val*r (q j).val)=(sc:ℤ)*gross q := by
+    simp only [gross,Finset.mul_sum,mul_assoc]
+  rw [R] at B
+  have bound' : bound+1≤trueScore q := by omega
+  have best := mul_le_mul_of_nonneg_left bound' pos.le
+  unfold trueScore at best
+  rw [mul_sub] at best
+  linarith
+end GridPrices
 
-namespace L8
-private def U : Fin 49 → ℤ := f49 (f7 (-6612) (-5076) 1 (-2404) (-621) 0 (-3306)) (f7 3967 2 0 1 66976 1 0) (f7 0 1 (-4922) 67808 (-4122) 68640 61152) (f7 0 (-3258) 115776 (-4058) 0 0 65312) (f7 (-6612) 81952 (-6612) 8691 2653 (-970) 4458) (f7 116928 (-6612) (-420) 0 78624 (-6612) 118080) (f7 (-6612) 50240 71136 1485 (-6612) 129600 (-3383))
-private def V : Fin 49 → ℤ := f49 (f7 0 0 35850 31914 35901 0 0) (f7 0 28109 17860 15035 17883 28195 0) (f7 35955 17860 9748 8180 9748 17806 35952) (f7 31827 14948 8180 6612 8180 15003 31875) (f7 35942 17847 9748 8180 9748 17793 36067) (f7 0 28096 17771 14919 17793 28042 0) (f7 0 0 0 31773 36093 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 1088 640 320 0 0) (f7 0 1600 1024 576 256 64 0) (f7 2368 1664 1088 640 320 128 64) (f7 2560 1856 1280 832 512 320 256) (f7 2880 2176 1600 1152 832 640 576) (f7 0 2624 2048 1600 1280 1088 0) (f7 0 0 0 2176 1856 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 119 60 0 0 0) (f7 0 119 60 0 (-60) 0 0) (f7 0 60 0 (-60) (-2374) (-60) 119) (f7 60 0 (-60) (-119) (-60) (-905) 179) (f7 0 (-60) (-2568) (-4504) 0 (-38) 357) (f7 0 0 (-60) 0 179 357 0) (f7 0 0 0 179 (-434) 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 60 0 (-60) 0 0) (f7 0 60 0 (-60) (-271) (-60) 0) (f7 60 0 (-60) (-4572) (-60) 0 179) (f7 0 (-60) (-119) (-179) (-4666) 60 238) (f7 (-60) (-119) (-2628) (-4564) (-60) 119 (-563)) (f7 0 (-60) (-119) (-60) 119 298 0) (f7 0 0 0 119 (-646) 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 4736 5120 5760 0 0) (f7 0 3200 3328 3712 4352 5248 0) (f7 2176 2048 2176 2560 3200 4096 5248) (f7 1280 1152 1280 1664 2304 3200 4352) (f7 640 512 640 1024 1664 2560 3712) (f7 0 128 256 640 1280 2176 0) (f7 0 0 0 512 1152 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 5850 5850 5850 0 0) (f7 0 5850 5850 5850 5850 5850 0) (f7 5850 5850 5850 5850 5850 5850 5850) (f7 5850 5850 5850 5850 5850 5850 5850) (f7 5850 5850 5850 5850 5850 5850 5850) (f7 0 5850 5850 5850 5850 5850 0) (f7 0 0 0 5850 5850 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 8961 10753 13057 0 0) (f7 0 6401 7681 9473 11777 14593 0) (f7 4865 5633 6913 8705 11009 13825 17153) (f7 4609 5377 6657 8449 10753 13569 16897) (f7 4865 5633 6913 8705 11009 13825 17153) (f7 0 6401 7681 9473 11777 14593 0) (f7 0 0 0 10753 13057 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 580 (-36) 1940 0 0) (f7 0 3492 (-4575) (-6302) (-4636) (-941) 0) (f7 3492 (-4517) 1552 (-13436) 388 194 388) (f7 46 1552 (-13466) (-16450) 194 0 194) (f7 1940 970 (-10336) 194 (-10375) 194 388) (f7 0 776 194 0 194 388 0) (f7 0 0 0 194 388 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 3492 1413 1940 0 0) (f7 0 3492 (-3931) 1552 (-3992) 776 0) (f7 3492 (-4517) 1552 970 (-10490) 194 388) (f7 1358 (-6188) 970 (-16450) (-13504) 0 (-118)) (f7 1940 970 (-10336) 194 (-10375) 194 388) (f7 0 (-662) 194 0 194 388 0) (f7 0 0 0 194 388 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 (-490) (-3663) 512 0 0) (f7 0 191 22 509 0 (-435) 0) (f7 (-5113) 22 512 (-666) 512 77 (-5109)) (f7 22 534 1024 (-1690) (-666) 512 0) (f7 (-5100) 35 512 (-666) 512 90 (-5225)) (f7 0 (-2437) 112 512 90 (-2383) 0) (f7 0 0 0 (-3522) (-5250) 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 422 (-703) 0 0 0) (f7 0 422 (-90) (-512) (-112) 400 0) (f7 422 (-90) (-2058) 0 (-2058) (-35) (-1381)) (f7 0 (-538) 0 (-5642) (-3850) (-534) (-22)) (f7 435 (-77) (-2058) 0 (-2058) (-22) 490) (f7 0 435 0 (-509) (-22) (-191) 0) (f7 0 0 0 (-562) 490 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 416 (-160) 416 0 0) (f7 0 (-353) (-138) 0 (-160) (-659) 0) (f7 0 (-138) 438 (-125) 0 (-83) 493) (f7 (-138) 438 (-1338) 0 (-576) 0 (-83)) (f7 0 (-125) 451 (-125) 0 (-70) 0) (f7 0 (-624) (-48) 451 (-70) (-646) 0) (f7 0 0 0 (-125) (-4770) 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 576 54 554 0 0) (f7 0 576 0 (-662) (-22) 554 0) (f7 (-70) 0 (-2352) 54 (-2352) 54 (-652)) (f7 13 (-70) 506 630 (-4272) (-509) 67) (f7 (-642) 13 (-70) (-4272) (-2352) 67 (-767)) (f7 0 589 90 (-70) 67 283 0) (f7 0 0 0 90 (-486) 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 5885 5885 5885 0 0) (f7 0 5885 5885 5885 5885 5885 0) (f7 5885 5885 5885 5885 5885 5885 5885) (f7 5885 5885 5885 5885 5885 5885 5885) (f7 5885 5885 5885 5885 5885 5885 5885) (f7 0 5885 5885 5885 5885 5885 0) (f7 0 0 0 5885 5885 0 0)
-private def m13 : Fin 49 → ℤ := f49 (f7 0 0 (-2831) (-1871) 266 0 0) (f7 0 (-426) 278 266 333 (-371) 0) (f7 (-426) 278 266 (-1946) (-538) 333 (-2933)) (f7 (-438) 266 (-1946) 266 (-1946) 160 (-544)) (f7 (-272) 432 (-538) (-1946) (-358) 346 0) (f7 0 (-272) 432 406 346 (-975) 0) (f7 0 0 0 (-1730) (-3074) 0 0)
-private def m14 : Fin 49 → ℤ := f49 (f7 0 0 106 298 272 0 0) (f7 0 358 (-625) (-406) (-647) 272 0) (f7 0 (-625) 358 298 272 (-432) 272) (f7 544 (-160) (-5921) 0 438 (-1511) 438) (f7 371 (-333) (-3745) 438 (-3745) (-558) 426) (f7 0 371 (-535) (-1428) (-278) 426 0) (f7 0 0 0 438 426 0 0)
-private def a0 : Fin 7 → ℤ := f7 2704 2704 2704 2704 2704 2704 2704
-private def a1 : Fin 7 → ℤ := f7 (-3779) 0 0 0 0 0 0
-private def a2 : Fin 7 → ℤ := f7 0 0 0 0 (-203) 0 0
-private def a3 : Fin 7 → ℤ := f7 0 (-2438) 0 0 0 0 0
-private def a4 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b0 : Fin 7 → ℤ := f7 0 0 (-918) (-406) 0 0 0
-private def b1 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b2 : Fin 7 → ℤ := f7 0 0 0 0 0 0 (-148)
-private def b3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b4 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b6 : Fin 7 → ℤ := f7 0 0 0 0 (-297) 0 0
-private def a7 : Fin 7 → ℤ := f7 (-5) 92 (-115) (-18) 78 224 17
-private def a8 : Fin 7 → ℤ := f7 151 248 41 138 32 380 173
-private def a9 : Fin 7 → ℤ := f7 (-4810) (-4580) (-4567) (-4580) (-4567) (-4555) (-8448)
-private def a10 : Fin 7 → ℤ := f7 0 13 0 13 0 13 13
-private def a11 : Fin 7 → ℤ := f7 4274 4287 4300 4287 4300 4287 4300
-private def a12 : Fin 7 → ℤ := f7 0 13 0 13 0 13 26
-private def a13 : Fin 7 → ℤ := f7 (-13) 0 (-13) 0 (-13) 0 13
-private def b7 : Fin 7 → ℤ := f7 100 96 48 0 (-155) 129 81
-private def b8 : Fin 7 → ℤ := f7 3 0 (-48) (-96) (-100) 33 (-15)
-private def b9 : Fin 7 → ℤ := f7 0 0 3 3 3 0 (-3967)
-private def b10 : Fin 7 → ℤ := f7 (-3) (-3) (-3) (-3) (-205) 0 0
-private def b11 : Fin 7 → ℤ := f7 0 (-3) (-3645) (-3) (-3) (-3) (-3)
-private def b12 : Fin 7 → ℤ := f7 (-3) (-3) (-3) 0 (-3) (-3) (-3)
-private def b13 : Fin 7 → ℤ := f7 3 0 0 0 0 0 3
-private def a14 : Fin 7 → ℤ := f7 (-13) (-68) 0 (-58) (-115) (-171) (-102)
-private def a15 : Fin 7 → ℤ := f7 (-1292) (-542) 171 113 56 0 68
-private def a16 : Fin 7 → ℤ := f7 128 (-64) (-184) (-179) (-165) 90 344
-private def a17 : Fin 7 → ℤ := f7 (-512) 64 0 64 256 520 840
-private def b14 : Fin 7 → ℤ := f7 9945 9857 9983 9896 10022 9934 10060
-private def b15 : Fin 7 → ℤ := f7 (-228) 996 1122 1034 1160 0 1199
-private def b16 : Fin 7 → ℤ := f7 (-767) (-1036) (-1224) (-1160) (-1186) (-1122) (-810)
-private def b17 : Fin 7 → ℤ := f7 0 64 0 (-278) (-22) 118 54
-private def a18 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a19 : Fin 7 → ℤ := f7 0 (-2214) 0 0 0 0 0
-private def a20 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a21 : Fin 7 → ℤ := f7 0 0 0 0 0 0 (-2165)
-private def a22 : Fin 7 → ℤ := f7 1549 589 51 (-128) (-64) 550 1523
-private def a23 : Fin 7 → ℤ := f7 (-51) (-38) 0 0 13 51 (-77)
-private def a24 : Fin 7 → ℤ := f7 77 (-51) (-38) 0 0 13 51
-private def a25 : Fin 7 → ℤ := f7 (-602) 38 77 77 90 128 0
-private def b18 : Fin 7 → ℤ := f7 12195 9254 6797 4723 2934 1629 707
-private def b19 : Fin 7 → ℤ := f7 (-32) 6 45 (-16) 22 61 0
-private def b20 : Fin 7 → ℤ := f7 16 (-45) (-6) 32 (-29) 10 48
-private def b21 : Fin 7 → ℤ := f7 (-54) 6 45 (-16) 22 61 (-122)
-private def a26 : Fin 7 → ℤ := f7 538 (-211) 0 51 (-115) 333 653
-private def a27 : Fin 7 → ℤ := f7 (-4526) (-4206) (-3886) (-3924) (-3873) (-4091) (-4411)
-private def a28 : Fin 7 → ℤ := f7 525 205 (-154) 38 0 320 640
-private def b22 : Fin 7 → ℤ := f7 3242 266 288 0 237 179 723
-private def b23 : Fin 7 → ℤ := f7 (-131) 368 675 563 563 320 0
-private def b24 : Fin 7 → ℤ := f7 320 0 (-243) (-243) (-355) (-48) 272
-private def a29 : Fin 7 → ℤ := f7 (-58) (-128) 0 (-115) 13 (-2554) (-2426)
-private def a30 : Fin 7 → ℤ := f7 (-3692) (-413) (-438) (-355) (-426) (-298) (-2864)
-private def a31 : Fin 7 → ℤ := f7 (-1909) 157 (-1200) (-227) 298 (-435) (-307)
-private def a32 : Fin 7 → ℤ := f7 (-326) (-243) (-269) (-186) (-256) (-128) (-198)
-private def a33 : Fin 7 → ℤ := f7 256 138 269 243 192 301 384
-private def b25 : Fin 7 → ℤ := f7 0 (-131) (-262) (-3789) (-291) (-416) (-317)
-private def b26 : Fin 7 → ℤ := f7 (-3194) (-3091) (-3219) (-3120) (-3248) (-3146) (-3277)
-private def b27 : Fin 7 → ℤ := f7 3120 2989 3091 876 3062 2934 0
-private def b28 : Fin 7 → ℤ := f7 74 176 48 147 19 122 (-10)
-private def b29 : Fin 7 → ℤ := f7 32 (-96) 6 (-122) (-22) (-150) (-48)
-private def a34 : Fin 7 → ℤ := f7 (-7370) (-4091) (-4191) (-4122) (-4191) (-3975) (-4045)
-private def a35 : Fin 7 → ℤ := f7 (-391) (-322) (-422) (-353) (-422) (-207) (-276)
-private def a36 : Fin 7 → ℤ := f7 1918 1849 1498 1818 1887 1964 2033
-private def b30 : Fin 7 → ℤ := f7 0 53 (-117) (-64) (-117) 5 (-48)
-private def b31 : Fin 7 → ℤ := f7 64 117 (-53) 0 (-121) 69 16
-private def b32 : Fin 7 → ℤ := f7 48 (-5) (-69) (-123) (-69) (-53) 0
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a17 (xIdx s) + b17 (yIdx s)
-  | 4 => a30 (xIdx s) + b26 (yIdx s)
-  | 5 => m0 s + a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a18 (xIdx s) + a23 (xIdx s) + b19 (yIdx s)
-  | 7 => a16 (xIdx s) + b16 (yIdx s)
-  | 8 => m1 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 9 => m3 s + a31 (xIdx s) + b27 (yIdx s)
-  | 10 => a27 (xIdx s) + b23 (yIdx s)
-  | 12 => a34 (xIdx s) + b30 (yIdx s)
-  | 13 => m4 s + a19 (xIdx s) + a22 (xIdx s) + b18 (yIdx s)
-  | 14 => m5 s + a3 (xIdx s) + a11 (xIdx s) + a29 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b25 (yIdx s)
-  | 15 => m6 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m8 s
-  | 18 => m10 s
-  | 21 => m12 s + a26 (xIdx s) + b22 (yIdx s)
-  | 22 => m13 s
-  | 24 => a32 (xIdx s) + b28 (yIdx s)
-  | 25 => a35 (xIdx s) + b31 (yIdx s)
-  | 26 => m2 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 31 => m7 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a28 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b24 (yIdx s)
-  | 33 => m9 s
-  | 34 => a20 (xIdx s) + a24 (xIdx s) + a33 (xIdx s) + b20 (yIdx s) + b29 (yIdx s)
-  | 37 => m11 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a36 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b32 (yIdx s)
-  | 45 => m14 s
-  | 48 => a21 (xIdx s) + a25 (xIdx s) + b21 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 43 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 44 && s.val != 47 && s.val != 0
-private def okP (i s : Fin 49) : Bool := (!(i.val == 9 && s.val == 36)) && (!(i.val == 9 && s.val == 45))
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 8 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_6_ok : ∀ s0 : Fin 49, okS s0 = true → m0 s0 - 16 * ((4 + X s0) ^ 2 + (-6 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m1 s0 + m2 s1 - 14 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ -31 := by decide +kernel
-private lemma b2_10_ok : ∀ s0 : Fin 49, okS s0 = true → m3 s0 - 32 * ((-6 + X s0) ^ 2 + (4 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_14_ok : ∀ s0 : Fin 49, okS s0 = true → m4 s0 - 0 * ((0 + X s0) ^ 2 + (-10 + Y s0) ^ 2) ≤ 5850 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m5 s0 - 64 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 4353 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m6 s0 + m7 s1 - 48 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 424 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m8 s0 + m9 s1 - 128 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m10 s0 + m11 s1 - 144 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ -70 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 : Fin 49, okS s0 = true → m12 s0 - 0 * ((6 + X s0) ^ 2 + (-2 + Y s0) ^ 2) ≤ 5885 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m13 s0 + m14 s1 - 176 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun _ => 0), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ 2704 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 33 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun s => 3 * s ^ 2)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 3 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun s => 15 * s ^ 2), (7, a16, 2, fun s => 32 * s ^ 2), (3, a17, 4, fun s => 16 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ -106 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a18, (-4), fun _ => 0), (13, a19, 0, fun _ => 0), (34, a20, 0, fun _ => 0), (48, a21, 0, fun _ => 0)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ 0 := by decide +kernel
-private def sx4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, a22, 0, fun s => 48 * s ^ 2), (6, a23, (-4), fun _ => 0), (34, a24, 0, fun _ => 0), (48, a25, 0, fun s => 32 * s ^ 2)]
-private lemma dpX_4_ok : getL (dpList sx4 0 1) 0 ≤ 0 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a26, 6, fun _ => 0), (10, a27, 0, fun _ => 0), (32, a28, 0, fun s => 80 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ -3348 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a29, 0, fun _ => 0), (4, a30, 0, fun _ => 0), (9, a31, 0, fun _ => 0), (24, a32, 0, fun _ => 0), (34, a33, 0, fun s => 32 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ 1 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a34, 0, fun _ => 0), (25, a35, 0, fun _ => 0), (38, a36, 0, fun s => 96 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ -2479 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun _ => 0), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun _ => 0)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 0 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 33 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun _ => 0)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 7 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun s => 15 * s ^ 2), (7, b16, 0, fun s => 32 * s ^ 2), (3, b17, 2, fun s => 16 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 9952 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b18, (-10), fun s => 48 * s ^ 2), (6, b19, 6, fun _ => 0), (34, b20, 0, fun _ => 0), (48, b21, 0, fun s => 15 * s ^ 2)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 1 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b22, (-2), fun s => 65 * s ^ 2), (10, b23, 0, fun _ => 0), (32, b24, 0, fun s => 80 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ 566 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b25, 8, fun _ => 0), (4, b26, 0, fun _ => 0), (9, b27, 0, fun _ => 0), (24, b28, 0, fun _ => 0), (34, b29, 0, fun s => 32 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 1 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b30, 0, fun _ => 0), (25, b31, 0, fun _ => 0), (38, b32, 0, fun s => 96 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ 0 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 1034660 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 772433 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq43 : q 43 = 44) (hq44 : q 44 = 47) (hq47 : q 47 = 0) (hne_9_36 : q 9 ≠ 36) (hne_9_45 : q 9 ≠ 45) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq43.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := by
-    intro i
-    have hc1 : (!(i.val == 9 && (q i).val == 36)) = true := by
-      by_cases hi : i = 9
-      · subst hi; have : ((q 9).val == 36) = false := beq_false_of_ne (fun e => hne_9_36 (Fin.ext e)); simp [this]
-      · have : (i.val == 9) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    have hc2 : (!(i.val == 9 && (q i).val == 45)) = true := by
-      by_cases hi : i = 9
-      · subst hi; have : ((q 9).val == 45) = false := beq_false_of_ne (fun e => hne_9_45 (Fin.ext e)); simp [this]
-      · have : (i.val == 9) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    unfold okP; simp only [hc1, hc2, Bool.and_true]
-  have hlink : ∀ i : Fin 49, 8 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk43 : i = 43
-    · subst hk43; rw [hq43]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk43 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 8 * (∑ i : Fin 49, W i * R (q i)) ≤ 1807093 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 8 * W i * R (q i)) = 8 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_6 : m0 (q 5) - 16 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) ≤ 0 := by
-    have hb := b2_6_ok (q 5) (hokS 5 (by decide))
-    rw [Sx_6, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; linarith
-  have h2d_9 : (m1 (q 8) + m2 (q 26)) - 14 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ -31 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_10 : m3 (q 9) - 32 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) ≤ 0 := by
-    have hb := b2_10_ok (q 9) (hokS 9 (by decide))
-    rw [Sx_10, Sy_10, hq19, hq29, hq39, Xf_41, Xf_5, Xf_7, Yf_41, Yf_5, Yf_7]; linarith
-  have h2d_14 : m4 (q 13) - 0 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) ≤ 5850 := by
-    have hb := b2_14_ok (q 13) (hokS 13 (by decide))
-    rw [Sx_14, Sy_14, hq27, hq41, Xf_1, Xf_42, Yf_1, Yf_42]; linarith
-  have h2d_15 : m5 (q 14) - 64 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 4353 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : (m6 (q 15) + m7 (q 31)) - 48 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ 424 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m8 (q 16) + m9 (q 33)) - 128 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 0 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m10 (q 18) + m11 (q 37)) - 144 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ -70 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : m12 (q 21) - 0 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 5885 := by
-    have hb := b2_22_ok (q 21) (hokS 21 (by decide))
-    rw [Sx_22, Sy_22, hq43, Xf_44, Yf_44]; linarith
-  have h2d_23 : (m13 (q 22) + m14 (q 45)) - 176 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (0) ≤ 2704 := by
-    convert chainVal_zero_le_dpList xq sx0 2704 dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (33 * Sx q 9 ^ 2 + 3 * Sx q 3 ^ 2) ≤ 3 := by
-    convert chainVal_zero_le_dpList xq sx1 3 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, Sx_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Xf_43, Xf_35, Xf_13, Xf_48, Xf_5, Xf_6, Xf_42, Xf_47, Xf_0]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3)) - (15 * Sx q 16 ^ 2 + 32 * Sx q 8 ^ 2 + 16 * Sx q 4 ^ 2) ≤ -106 := by
-    convert chainVal_zero_le_dpList xq sx2 (-106) dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_16, Sx_8, Sx_4, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Xf_43, Xf_41, Xf_48, Xf_1, Xf_6, Xf_7, Xf_44, Xf_0]; ring
-  have hcx_3 : (a18 (xq 6) + a19 (xq 13) + a20 (xq 34) + a21 (xq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx3 0 dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq]; ring
-  have hcx_4 : (a22 (xq 13) + a23 (xq 6) + a24 (xq 34) + a25 (xq 48)) - (48 * Sx q 14 ^ 2 + 32 * Sx q 7 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx4 0 dpX_4_ok using 1
-    simp only [sx4, chainVal, stepVal, xq, xIdx_coord, Sx_14, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_5 : (a26 (xq 21) + a27 (xq 10) + a28 (xq 32)) - (80 * Sx q 11 ^ 2) ≤ -3348 := by
-    convert chainVal_zero_le_dpList xq sx5 (-3348) dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_11, hq43, Xf_44]; ring
-  have hcx_6 : (a29 (xq 14) + a30 (xq 4) + a31 (xq 9) + a32 (xq 24) + a33 (xq 34)) - (32 * Sx q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx6 1 dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq19, hq29, hq39, hq44, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a34 (xq 12) + a35 (xq 25) + a36 (xq 38)) - (96 * Sx q 13 ^ 2) ≤ -2479 := by
-    convert chainVal_zero_le_dpList xq sx7 (-2479) dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy0 0 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (33 * Sy q 9 ^ 2) ≤ 7 := by
-    convert chainVal_zero_le_dpList yq sy1 7 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, hq17, hq35, hq44, Yf_35, Yf_6, Yf_47]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3)) - (15 * Sy q 16 ^ 2 + 32 * Sy q 8 ^ 2 + 16 * Sy q 4 ^ 2) ≤ 9952 := by
-    convert chainVal_zero_le_dpList yq sy2 9952 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_16, Sy_8, Sy_4, hq11, hq19, hq23, hq27, hq35, hq39, hq43, hq47, Yf_43, Yf_41, Yf_48, Yf_1, Yf_6, Yf_7, Yf_44, Yf_0]; ring
-  have hcy_4 : (b18 (yq 13) + b19 (yq 6) + b20 (yq 34) + b21 (yq 48)) - (48 * Sy q 14 ^ 2 + 15 * Sy q 7 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy4 1 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq, yIdx_coord, Sy_14, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_5 : (b22 (yq 21) + b23 (yq 10) + b24 (yq 32)) - (65 * Sy q 22 ^ 2 + 80 * Sy q 11 ^ 2) ≤ 566 := by
-    convert chainVal_zero_le_dpList yq sy5 566 dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11, hq43, Yf_44]; ring
-  have hcy_6 : (b25 (yq 14) + b26 (yq 4) + b27 (yq 9) + b28 (yq 24) + b29 (yq 34)) - (32 * Sy q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy6 1 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq19, hq29, hq39, hq44, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b30 (yq 12) + b31 (yq 25) + b32 (yq 38)) - (96 * Sy q 13 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy7 0 dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 5)) + (m1 (q 8) + m2 (q 26)) + (m3 (q 9)) + (m4 (q 13)) + (m5 (q 14)) + (m6 (q 15) + m7 (q 31)) + (m8 (q 16) + m9 (q 33)) + (m10 (q 18) + m11 (q 37)) + (m12 (q 21)) + (m13 (q 22) + m14 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3)) + (a18 (xq 6) + a19 (xq 13) + a20 (xq 34) + a21 (xq 48)) + (a22 (xq 13) + a23 (xq 6) + a24 (xq 34) + a25 (xq 48)) + (a26 (xq 21) + a27 (xq 10) + a28 (xq 32)) + (a29 (xq 14) + a30 (xq 4) + a31 (xq 9) + a32 (xq 24) + a33 (xq 34)) + (a34 (xq 12) + a35 (xq 25) + a36 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3)) + (b18 (yq 13) + b19 (yq 6) + b20 (yq 34) + b21 (yq 48)) + (b22 (yq 21) + b23 (yq 10) + b24 (yq 32)) + (b25 (yq 14) + b26 (yq 4) + b27 (yq 9) + b28 (yq 24) + b29 (yq 34)) + (b30 (yq 12) + b31 (yq 25) + b32 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a17 (xq 3) + b17 (yq 3)) + (a30 (xq 4) + b26 (yq 4)) + (m0 (q 5) + a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a18 (xq 6) + a23 (xq 6) + b19 (yq 6)) + (a16 (xq 7) + b16 (yq 7)) + (m1 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + (m3 (q 9) + a31 (xq 9) + b27 (yq 9)) + (a27 (xq 10) + b23 (yq 10)) + 0 + (a34 (xq 12) + b30 (yq 12)) + (m4 (q 13) + a19 (xq 13) + a22 (xq 13) + b18 (yq 13)) + (m5 (q 14) + a3 (xq 14) + a11 (xq 14) + a29 (xq 14) + b3 (yq 14) + b11 (yq 14) + b25 (yq 14)) + (m6 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m8 (q 16)) + 0 + (m10 (q 18)) + 0 + 0 + (m12 (q 21) + a26 (xq 21) + b22 (yq 21)) + (m13 (q 22)) + 0 + (a32 (xq 24) + b28 (yq 24)) + (a35 (xq 25) + b31 (yq 25)) + (m2 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + (m7 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a28 (xq 32) + b5 (yq 32) + b12 (yq 32) + b24 (yq 32)) + (m9 (q 33)) + (a20 (xq 34) + a24 (xq 34) + a33 (xq 34) + b20 (yq 34) + b29 (yq 34)) + 0 + 0 + (m11 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a36 (xq 38) + b6 (yq 38) + b13 (yq 38) + b32 (yq 38)) + 0 + 0 + 0 + 0 + 0 + 0 + (m14 (q 45)) + 0 + 0 + (a21 (xq 48) + a25 (xq 48) + b21 (yq 48)) = _; abel
-  have hbud : (16 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) + 14 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 32 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) + 0 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 64 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 48 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 128 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 144 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 0 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 176 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 33 * Sx q 9 ^ 2 + 3 * Sx q 3 ^ 2 + 15 * Sx q 16 ^ 2 + 32 * Sx q 8 ^ 2 + 16 * Sx q 4 ^ 2 + 48 * Sx q 14 ^ 2 + 32 * Sx q 7 ^ 2 + 80 * Sx q 11 ^ 2 + 32 * Sx q 5 ^ 2 + 96 * Sx q 13 ^ 2 + 33 * Sy q 9 ^ 2 + 15 * Sy q 16 ^ 2 + 32 * Sy q 8 ^ 2 + 16 * Sy q 4 ^ 2 + 48 * Sy q 14 ^ 2 + 15 * Sy q 7 ^ 2 + 65 * Sy q 22 ^ 2 + 80 * Sy q 11 ^ 2 + 32 * Sy q 5 ^ 2 + 96 * Sy q 13 ^ 2) + 704 ≤ 8 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 3), sq_nonneg (Sx q 7), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 16), sq_nonneg (Sy q 16), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_6, h2d_9, h2d_10, h2d_14, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_4, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_4, hcy_5, hcy_6, hcy_7]
-end L8
+open Finset SevenNearOriginalMessages
+open scoped BigOperators
+namespace GridPrices
+abbrev Credits := ℕ → Cell → Cell → ℤ
+def actualPaidCredit (sc : ℕ) (p : ProjectionMenu) (M : Seats)
+    (book : Book) (joint : JointBook) (cr : Credits) (d : ℕ) : Bool :=
+  match joint d with
+  | none => compressedMixedBill sc p M book joint d
+  | some g => jointMaxCheck M g.rent (cr d) ((sc:ℤ)*(d.totient:ℤ)) g.reserve (listedCells d) [] 0 0 0 0
+def claimOneCredit (joint : JointBook) (cr : Credits) (d : ℕ) (i s : Cell) :=
+  match joint d with
+  | none => (0:ℤ)
+  | some _ => if i∈listedCells d then cr d i s else 0
+theorem physicalLedger (sc : ℕ) (p : ProjectionMenu) (M : Seats) (book : Book) (joint : JointBook)
+    (cr : Credits) (d : ℕ) (project : ∀ a i s,s∈M i → component a s∈p a i)
+    (paid : actualPaidCredit sc p M book joint cr d=true) (q : Equiv.Perm Cell) (fit : ∀i,q i∈M i)
+    (wanted : ℤ) (whenNone : joint d=none → wanted≤0)
+    (occurs : wanted≤0 ∨ ∃i∈listedCells d,wanted≤cr d i (q i)) :
+    mixedFloor book joint d+wanted ≤ (∑j,mixedRent book joint d j (q j))+(sc:ℤ)*trueCost q d := by
+  cases h : joint d with
+  | none =>
+    have ok : compressedMixedBill sc p M book joint d=true := by simpa only [actualPaidCredit,h] using paid
+    have H := singleMixed sc M book joint d q fit (compactMixedSound sc p M book joint d project ok)
+    have z := whenNone h
+    linarith
+  | some g =>
+    apply singleDivisorAllSelectedSeatRebates sc d M book joint g h (cr d) _ q fit wanted occurs
+    simpa only [actualPaidCredit,h] using paid
+theorem highBoardFitsNextActualMenu (sc : ℕ) (p : ProjectionMenu) (M next : Seats)
+    (book : Book) (joint : JointBook) (cr : Credits) (row col : Cell → ℤ) (id : Cell → Cell → ℕ)
+    (target room : ℤ) (project : ∀ a i s,s∈M i → component a s∈p a i)
+    (paid : ∀ d ∈ Icc 1 24,actualPaidCredit sc p M book joint cr d=true)
+    (funded : ∀i,∀s∈M i,(sc:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s≤row i+col s)
+    (roomEq : (∑j,row j)+(∑s,col s)-mixedTotalFloor book joint-(sc:ℤ)*(target+1)=room)
+    (gates : ∀i,∀s∈M i,s∉next i → id i s∈Icc 1 24 ∧
+       room < claimOneCredit joint cr (id i s) i s+row i+col s-
+         ((sc:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s))
+    (pos : 0<(sc:ℤ)) (q : Equiv.Perm Cell) (fit : ∀i,q i∈M i)
+    (big : target<trueScore q) (i : Cell) : q i∈next i := by
+  by_contra miss
+  let d := id i (q i)
+  let want := claimOneCredit joint cr d i (q i)
+  have e := gates i (q i) (fit i) miss
+  have hd : d∈Icc 1 24 := e.1
+  have safe : ∀ n∈Icc 1 24,genuineDivisorStatement sc M book joint n := by
+    intro n hn v hv
+    simpa only [add_zero] using physicalLedger sc p M book joint cr n project (paid n hn) v hv 0
+      (fun _ => le_rfl) (Or.inl le_rfl)
+  have wnone : joint d=none → want≤0 := by intro h; simp [want,claimOneCredit,h]
+  have wocc : want≤0 ∨ ∃k∈listedCells d,want≤cr d k (q k) := by
+    cases h : joint d with
+    | none => exact Or.inl (wnone h)
+    | some g =>
+      by_cases mem : i∈listedCells d
+      · exact Or.inr ⟨i,mem,by simp [want,claimOneCredit,h,mem]⟩
+      · exact Or.inl (by simp [want,claimOneCredit,h,mem])
+  have spec := physicalLedger sc p M book joint cr d project (paid d hd) q fit want wnone wocc
+  have small := everySeatPaysOneDivisorAndItsActualMatchingSlack sc M book joint row col target
+    safe funded pos q fit big i d hd want spec
+  rw [roomEq] at small
+  exact (not_lt_of_ge small) e.2
+end GridPrices
 
-namespace L9
-private def U : Fin 49 → ℤ := f49 (f7 (-8708) (-7172) 0 (-4535) (-5993) 0 1) (f7 15036 1 0 (-8039) 66976 0 1) (f7 1 1 (-6148) 67808 (-6852) 68640 61152) (f7 1 (-5873) 115776 (-6090) (-8502) (-3188) 65312) (f7 (-8708) 81952 (-8708) 7381 831 (-3505) (-2290)) (f7 116928 (-8708) (-2033) (-29) 78624 (-8708) 118080) (f7 (-8708) 1 71136 (-40) (-8708) 129600 (-5492))
-private def V : Fin 49 → ℤ := f49 (f7 0 0 37505 33690 37545 0 0) (f7 0 29992 19876 17079 19908 30057 0) (f7 37738 19876 11844 10276 11844 19912 37834) (f7 33767 17028 10276 8708 10276 17064 33834) (f7 37703 20014 11844 10276 11844 20050 38090) (f7 0 30134 20018 17141 20050 30165 0) (f7 0 0 37929 33828 37969 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 0 186 0 87 0 0) (f7 0 186 373 87 (-100) 87 0) (f7 (-501) (-394) 67 (-120) 67 273 832) (f7 (-77) (-263) (-120) (-306) (-120) 439 1019) (f7 (-263) (-188) (-1) (-120) 67 626 1558) (f7 0 (-1) 185 371 626 1185 0) (f7 0 0 744 931 260 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 0 (-448) (-262) (-186) 0 0) (f7 0 (-144) (-330) (-186) (-373) (-186) 0) (f7 (-536) (-450) (-636) (-450) (-263) 0 559) (f7 (-350) (-636) (-823) (-7231) (-450) (-1378) 983) (f7 (-536) (-450) (-636) (-450) (-263) 296 1228) (f7 0 (-263) (-450) (-1455) 296 855 0) (f7 0 0 110 296 (-961) 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 6663 7047 7687 0 0) (f7 0 5127 5255 5639 6279 7175 0) (f7 4103 3975 4103 4487 5127 6023 7175) (f7 3207 3079 3207 3591 4231 5127 6279) (f7 2567 2439 2567 2951 3591 4487 5639) (f7 0 2055 2183 2567 3207 4103 0) (f7 0 0 2055 2439 3079 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 0 11951 9839 8111 0 0) (f7 0 13487 10991 8879 7151 5807 0) (f7 15791 12911 10415 8303 6575 5231 4271) (f7 15599 12719 10223 8111 6383 5039 4079) (f7 15791 12911 10415 8303 6575 5231 4271) (f7 0 13487 10991 8879 7151 5807 0) (f7 0 0 11951 9839 8111 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 0 4608 6400 8704 0 0) (f7 0 2048 3328 5120 7424 10240 0) (f7 512 1280 2560 4352 6656 9472 12800) (f7 256 1024 2304 4096 6400 9216 12544) (f7 512 1280 2560 4352 6656 9472 12800) (f7 0 2048 3328 5120 7424 10240 0) (f7 0 0 4608 6400 8704 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 0 1821 2429 1821 0 0) (f7 0 (-713) (-4611) 1417 (-4602) (-669) 0) (f7 1593 2429 1417 (-13946) (-10942) (-4926) 202) (f7 1361 1479 810 202 0 (-6280) 0) (f7 1884 872 265 0 (-10686) 0 202) (f7 0 124 (-3774) (-5429) 0 202 0) (f7 0 0 265 62 265 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 0 3581 2569 1962 0 0) (f7 0 3643 (-3195) 1557 950 747 0) (f7 3643 (-4859) (-10841) (-13806) (-10801) 140 343) (f7 140 (-6214) 1012 (-16441) (-13436) (-62) 140) (f7 2024 (-4741) (-10585) (-13550) 0 (-4667) 343) (f7 0 810 202 0 (-4393) 405 0) (f7 0 0 405 202 405 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 0 (-256) (-429) (-5477) 0 0) (f7 0 (-3108) (-768) (-317) (-799) (-1311) 0) (f7 (-5670) (-768) (-512) 0 (-512) (-803) (-291)) (f7 (-4291) (-394) (-1536) 512 0 (-512) (-4357)) (f7 (-394) (-906) (-398) (-1536) (-429) (-941) (-6021)) (f7 0 (-3250) (-910) (-429) (-941) (-1453) 0) (f7 0 0 (-5861) (-4352) (-1453) 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 0 941 429 0 0 0) (f7 0 941 429 (-83) 398 906 0) (f7 941 429 (-1619) (-3411) (-1619) 394 (-118)) (f7 291 0 (-3411) 0 (-3411) (-118) (-88)) (f7 (-598) 291 (-1619) (-3411) 0 256 (-984)) (f7 0 799 287 (-195) 256 220 0) (f7 0 0 429 (-83) (-864) 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 0 0 403 979 0 0) (f7 0 (-1380) 576 979 545 (-31) 0) (f7 (-3686) 576 1152 1555 448 541 790) (f7 408 984 1590 (-1856) 1555 790 214) (f7 (-3651) 438 1010 1555 448 403 (-4037)) (f7 0 120 434 841 403 (-173) 0) (f7 0 0 (-3877) 265 (-173) 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 0 173 (-265) 142 0 0) (f7 0 173 (-403) (-1094) (-434) (-120) 0) (f7 173 (-403) (-2835) (-4755) (-1014) (-438) 138) (f7 (-214) (-979) (-4755) (-6675) (-4755) (-1078) (-408)) (f7 (-790) (-541) (-979) (-4755) (-2835) (-576) 0) (f7 0 31 (-545) (-979) (-576) 0 0) (f7 0 0 (-979) (-403) 0 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 0 4183 3955 4183 0 0) (f7 0 4183 4088 3993 4088 3993 0) (f7 4021 4151 (-4131) 4088 (-4129) 4088 4183) (f7 4151 4246 (-6404) 4183 4088 (-209) 4091) (f7 4376 4319 4224 4091 3996 4091 3996) (f7 0 4224 4129 4186 921 4186 0) (f7 0 0 4224 4282 4186 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 0 (-194) (-289) (-301) 0 0) (f7 0 (-194) (-98) (-194) (-136) (-231) 0) (f7 (-3) (-98) (-3) (-136) (-231) (-7183) (-383)) (f7 (-98) (-8554) (-17117) (-20370) (-17185) (-254) (-288)) (f7 (-191) (-95) 0 (-95) (-13760) (-158) (-63)) (f7 0 0 (-6553) 0 (-95) (-191) 0) (f7 0 0 (-191) (-95) (-191) 0 0)
-private def m13 : Fin 49 → ℤ := f49 (f7 0 0 (-1872) 0 (-1912) 0 0) (f7 0 173 877 796 846 (-376) 0) (f7 (-2104) 877 173 (-1427) 173 842 (-2200)) (f7 97 801 (-1427) (-2835) (-1427) 714 10) (f7 (-2070) 739 (-19) (-1427) 173 704 (-2456)) (f7 0 65 735 637 704 0 0) (f7 0 0 (-2296) (-1171) 0 0 0)
-private def m14 : Fin 49 → ℤ := f49 (f7 0 0 0 67 (-31) 0 0) (f7 0 0 (-1116) (-2063) (-1147) (-65) 0) (f7 (-258) (-1116) (-4316) 67 (-4316) (-1151) (-35)) (f7 (-10) (-714) (-6492) 1235 (-6492) (-2047) (-97)) (f7 (-223) (-1254) (-4316) (-6492) (-173) (-1289) (-173)) (f7 0 (-142) (-1258) (-2124) (-877) (-173) 0) (f7 0 0 (-449) (-92) (-489) 0 0)
-private def a0 : Fin 7 → ℤ := f7 919 855 919 1047 1431 1879 2455
-private def a1 : Fin 7 → ℤ := f7 0 (-51) 0 0 0 0 0
-private def a2 : Fin 7 → ℤ := f7 (-1739) (-1739) (-1739) (-1739) (-1942) (-1739) (-1739)
-private def a3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a4 : Fin 7 → ℤ := f7 1739 1739 1522 1739 1739 1739 1739
-private def a5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b0 : Fin 7 → ℤ := f7 2304 1600 1024 576 256 64 0
-private def b1 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b2 : Fin 7 → ℤ := f7 0 0 (-455) 0 0 0 (-1117)
-private def b3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b4 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a7 : Fin 7 → ℤ := f7 22 17 0 (-6) 0 6 (-959)
-private def a8 : Fin 7 → ℤ := f7 6 11 (-6) (-11) (-17) (-11) (-17)
-private def a9 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a10 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a11 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a12 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a13 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b7 : Fin 7 → ℤ := f7 22 17 0 (-6) (-11) (-6) (-22)
-private def b8 : Fin 7 → ℤ := f7 11 6 (-93) (-17) (-22) (-17) (-33)
-private def b9 : Fin 7 → ℤ := f7 (-6660) (-6660) (-6660) (-6660) (-6660) (-6683) (-7042)
-private def b10 : Fin 7 → ℤ := f7 0 0 0 (-22) 0 0 (-32)
-private def b11 : Fin 7 → ℤ := f7 6585 6562 6531 6540 6518 6509 6487
-private def b12 : Fin 7 → ℤ := f7 76 76 76 76 67 45 45
-private def b13 : Fin 7 → ℤ := f7 31 0 (-22) 0 (-22) 0 0
-private def a14 : Fin 7 → ℤ := f7 118 979 1462 1024 1206 0 1251
-private def a15 : Fin 7 → ℤ := f7 649 (-1065) 694 256 438 0 483
-private def a16 : Fin 7 → ℤ := f7 (-13917) (-14266) (-14301) (-14493) (-14557) (-14365) (-14083)
-private def a17 : Fin 7 → ℤ := f7 586 142 330 256 192 0 (-192)
-private def a18 : Fin 7 → ℤ := f7 12859 10735 12475 12283 12219 12145 12081
-private def b14 : Fin 7 → ℤ := f7 5607 6861 6955 6848 6915 6752 6902
-private def b15 : Fin 7 → ℤ := f7 216 109 203 96 163 0 150
-private def b16 : Fin 7 → ℤ := f7 538 214 96 68 56 217 472
-private def b17 : Fin 7 → ℤ := f7 (-1552) (-151) 37 (-27) 6 16 0
-private def b18 : Fin 7 → ℤ := f7 (-102) (-166) (-133) (-123) (-63) 1 189
-private def a19 : Fin 7 → ℤ := f7 0 0 0 0 (-10) 0 0
-private def a20 : Fin 7 → ℤ := f7 0 (-2276) 0 0 0 (-1929) 0
-private def a21 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a22 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b19 : Fin 7 → ℤ := f7 (-2138) 41 34 0 3 6 (-28)
-private def b20 : Fin 7 → ℤ := f7 56 32 35 28 (-6) (-3) 0
-private def b21 : Fin 7 → ℤ := f7 41 7 0 3 (-21) (-28) (-35)
-private def b22 : Fin 7 → ℤ := f7 4 38 31 (-3) 0 3 (-99)
-private def a23 : Fin 7 → ℤ := f7 526 462 455 391 199 7 0
-private def a24 : Fin 7 → ℤ := f7 78 14 7 (-57) (-121) (-128) (-320)
-private def a25 : Fin 7 → ℤ := f7 (-74) (-266) (-330) (-337) (-401) (-465) (-472)
-private def a26 : Fin 7 → ℤ := f7 209 145 138 74 0 3 (-957)
-private def b23 : Fin 7 → ℤ := f7 0 0 0 0 (-3515) 0 0
-private def b24 : Fin 7 → ℤ := f7 (-5365) (-5365) (-5365) (-5365) (-5365) (-5365) (-5365)
-private def b25 : Fin 7 → ℤ := f7 5365 5365 5365 5365 5365 5365 5365
-private def b26 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a27 : Fin 7 → ℤ := f7 659 0 586 171 266 99 194
-private def a28 : Fin 7 → ℤ := f7 198 31 126 (-289) (-194) (-362) (-266)
-private def a29 : Fin 7 → ℤ := f7 (-532) (-212) (-32) (-96) 0 (-350) (-670)
-private def a30 : Fin 7 → ℤ := f7 278 (-72) (-395) (-297) (-361) (-180) 140
-private def b27 : Fin 7 → ℤ := f7 215 2 212 0 210 (-2) 208
-private def b28 : Fin 7 → ℤ := f7 6 (-206) 4 (-208) 2 (-210) 0
-private def b29 : Fin 7 → ℤ := f7 0 2499 2615 2641 2584 2464 2144
-private def b30 : Fin 7 → ℤ := f7 471 150 31 (-26) 0 116 436
-private def a31 : Fin 7 → ℤ := f7 (-1553) (-2411) 285 0 320 227 355
-private def a32 : Fin 7 → ℤ := f7 (-448) (-320) (-413) (-285) (-379) (-251) (-344)
-private def a33 : Fin 7 → ℤ := f7 (-3549) (-2630) (-1710) (-791) 128 35 163
-private def a34 : Fin 7 → ℤ := f7 (-256) (-128) (-221) (-93) (-187) (-59) (-152)
-private def a35 : Fin 7 → ℤ := f7 24 (-324) 22 (-35) 93 0 128
-private def b31 : Fin 7 → ℤ := f7 0 (-96) (-19) (-114) (-38) (-131) (-54)
-private def b32 : Fin 7 → ℤ := f7 54 131 38 114 19 96 0
-private def b33 : Fin 7 → ℤ := f7 (-131) (-224) (-147) (-243) (-166) (-262) (-3299)
-private def b34 : Fin 7 → ℤ := f7 (-42) 35 (-58) 19 (-77) 0 (-96)
-private def b35 : Fin 7 → ℤ := f7 129 33 110 14 91 (-2) 75
-private def a36 : Fin 7 → ℤ := f7 (-6215) (-6087) (-6323) (-6195) (-6323) (-6225) (-6353)
-private def a37 : Fin 7 → ℤ := f7 6205 6333 6097 6225 6097 6195 6067
-private def a38 : Fin 7 → ℤ := f7 128 0 (-335) (-108) (-300) (-138) (-10)
-private def b36 : Fin 7 → ℤ := f7 (-46) 47 (-81) (-35) (-81) 12 (-34)
-private def b37 : Fin 7 → ℤ := f7 (-12) 81 (-47) (-1) (-47) 46 0
-private def b38 : Fin 7 → ℤ := f7 35 (-11) (-47) (-93) 0 (-46) 0
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a17 (xIdx s) + b17 (yIdx s)
-  | 4 => a32 (xIdx s) + b32 (yIdx s)
-  | 5 => a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a19 (xIdx s) + a24 (xIdx s) + b19 (yIdx s) + b24 (yIdx s)
-  | 7 => a16 (xIdx s) + b16 (yIdx s)
-  | 8 => m0 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 9 => m2 s + a33 (xIdx s) + b33 (yIdx s)
-  | 10 => a29 (xIdx s) + b29 (yIdx s)
-  | 12 => a36 (xIdx s) + b36 (yIdx s)
-  | 13 => m3 s + a20 (xIdx s) + a23 (xIdx s) + b20 (yIdx s) + b23 (yIdx s)
-  | 14 => m4 s + a3 (xIdx s) + a11 (xIdx s) + a31 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b31 (yIdx s)
-  | 15 => m5 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m7 s
-  | 18 => m9 s
-  | 21 => m11 s + a27 (xIdx s) + b27 (yIdx s)
-  | 22 => m13 s
-  | 24 => a34 (xIdx s) + b34 (yIdx s)
-  | 25 => a37 (xIdx s) + b37 (yIdx s)
-  | 26 => m1 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 31 => m6 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a30 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b30 (yIdx s)
-  | 33 => m8 s
-  | 34 => a21 (xIdx s) + a25 (xIdx s) + a35 (xIdx s) + b21 (yIdx s) + b25 (yIdx s) + b35 (yIdx s)
-  | 37 => m10 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a38 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b38 (yIdx s)
-  | 43 => m12 s + a18 (xIdx s) + a28 (xIdx s) + b18 (yIdx s) + b28 (yIdx s)
-  | 45 => m14 s
-  | 48 => a22 (xIdx s) + a26 (xIdx s) + b22 (yIdx s) + b26 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 27 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 1 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 47 && s.val != 0
-private def okP (i s : Fin 49) : Bool := (!(i.val == 43 && s.val == 1)) && (!(i.val == 43 && s.val == 28)) && (!(i.val == 43 && s.val == 44)) && (!(i.val == 43 && s.val == 46))
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 8 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m0 s0 + m1 s1 - 46 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ -426 := by decide +kernel
-private lemma b2_10_ok : ∀ s0 : Fin 49, okS s0 = true → m2 s0 - 32 * ((-6 + X s0) ^ 2 + (4 + Y s0) ^ 2) ≤ 1927 := by decide +kernel
-private lemma b2_14_ok : ∀ s0 : Fin 49, okS s0 = true → m3 s0 - 48 * ((0 + X s0) ^ 2 + (-10 + Y s0) ^ 2) ≤ 3311 := by decide +kernel
-private lemma b2_15_ok : ∀ s0 : Fin 49, okS s0 = true → m4 s0 - 64 * ((0 + X s0) ^ 2 + (8 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m5 s0 + m6 s1 - 50 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 246 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m7 s0 + m8 s1 - 128 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ -512 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m9 s0 + m10 s1 - 144 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m11 s0 + m12 s1 - 23 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 4000 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m13 s0 + m14 s1 - 176 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun s => 16 * s ^ 2), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ 855 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 1 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun _ => 0)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 12 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun s => 13 * s ^ 2), (7, a16, 2, fun s => 32 * s ^ 2), (3, a17, (-2), fun _ => 0), (43, a18, 0, fun s => 16 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ 16 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a19, (-4), fun _ => 0), (13, a20, 0, fun _ => 0), (34, a21, 0, fun _ => 0), (48, a22, 0, fun _ => 0)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ 0 := by decide +kernel
-private def sx4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, a23, 0, fun _ => 0), (6, a24, (-4), fun _ => 0), (34, a25, 0, fun _ => 0), (48, a26, 0, fun s => 48 * s ^ 2)]
-private lemma dpX_4_ok : getL (dpList sx4 0 1) 0 ≤ 0 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a27, 0, fun _ => 0), (43, a28, 0, fun s => 56 * s ^ 2), (10, a29, 0, fun _ => 0), (32, a30, 0, fun s => 80 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 1 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a31, 0, fun _ => 0), (4, a32, 0, fun _ => 0), (9, a33, 0, fun _ => 0), (24, a34, 0, fun _ => 0), (34, a35, 0, fun s => 32 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ 1 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a36, 0, fun _ => 0), (25, a37, 0, fun _ => 0), (38, a38, 0, fun s => 96 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ 0 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun s => 16 * s ^ 2), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun _ => 0)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 0 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 1 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun s => 5 * s ^ 2)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 8 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun s => 13 * s ^ 2), (7, b16, 0, fun s => 32 * s ^ 2), (3, b17, 4, fun _ => 0), (43, b18, 0, fun s => 16 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 7026 := by decide +kernel
-private def sy3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, b19, (-4), fun _ => 0), (13, b20, 0, fun _ => 0), (34, b21, 0, fun _ => 0), (48, b22, 0, fun s => 8 * s ^ 2)]
-private lemma dpY_3_ok : getL (dpList sy3 0 1) 0 ≤ 46 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b23, (-10), fun _ => 0), (6, b24, 6, fun _ => 0), (34, b25, 0, fun _ => 0), (48, b26, 0, fun _ => 0)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 0 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b27, 0, fun _ => 0), (43, b28, 0, fun s => 27 * s ^ 2), (10, b29, 0, fun _ => 0), (32, b30, 0, fun s => 80 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ 2836 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b31, 8, fun _ => 0), (4, b32, 0, fun _ => 0), (9, b33, 0, fun _ => 0), (24, b34, 0, fun _ => 0), (34, b35, 0, fun s => 32 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 1 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b36, 0, fun _ => 0), (25, b37, 0, fun _ => 0), (38, b38, 0, fun s => 96 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ 0 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 928502 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 882984 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq27 : q 27 = 1) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq44 : q 44 = 47) (hq47 : q 47 = 0) (hne_43_1 : q 43 ≠ 1) (hne_43_28 : q 43 ≠ 28) (hne_43_44 : q 43 ≠ 44) (hne_43_46 : q 43 ≠ 46) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq27.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := by
-    intro i
-    have hc1 : (!(i.val == 43 && (q i).val == 1)) = true := by
-      by_cases hi : i = 43
-      · subst hi; have : ((q 43).val == 1) = false := beq_false_of_ne (fun e => hne_43_1 (Fin.ext e)); simp [this]
-      · have : (i.val == 43) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    have hc2 : (!(i.val == 43 && (q i).val == 28)) = true := by
-      by_cases hi : i = 43
-      · subst hi; have : ((q 43).val == 28) = false := beq_false_of_ne (fun e => hne_43_28 (Fin.ext e)); simp [this]
-      · have : (i.val == 43) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    have hc3 : (!(i.val == 43 && (q i).val == 44)) = true := by
-      by_cases hi : i = 43
-      · subst hi; have : ((q 43).val == 44) = false := beq_false_of_ne (fun e => hne_43_44 (Fin.ext e)); simp [this]
-      · have : (i.val == 43) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    have hc4 : (!(i.val == 43 && (q i).val == 46)) = true := by
-      by_cases hi : i = 43
-      · subst hi; have : ((q 43).val == 46) = false := beq_false_of_ne (fun e => hne_43_46 (Fin.ext e)); simp [this]
-      · have : (i.val == 43) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    unfold okP; simp only [hc1, hc2, hc3, hc4, Bool.and_true]
-  have hlink : ∀ i : Fin 49, 8 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk27 : i = 27
-    · subst hk27; rw [hq27]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk27 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 8 * (∑ i : Fin 49, W i * R (q i)) ≤ 1811486 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 8 * W i * R (q i)) = 8 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_9 : (m0 (q 8) + m1 (q 26)) - 46 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ -426 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_10 : m2 (q 9) - 32 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) ≤ 1927 := by
-    have hb := b2_10_ok (q 9) (hokS 9 (by decide))
-    rw [Sx_10, Sy_10, hq19, hq29, hq39, Xf_41, Xf_5, Xf_7, Yf_41, Yf_5, Yf_7]; linarith
-  have h2d_14 : m3 (q 13) - 48 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) ≤ 3311 := by
-    have hb := b2_14_ok (q 13) (hokS 13 (by decide))
-    rw [Sx_14, Sy_14, hq27, hq41, Xf_1, Xf_42, Yf_1, Yf_42]; linarith
-  have h2d_15 : m4 (q 14) - 64 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) ≤ 0 := by
-    have hb := b2_15_ok (q 14) (hokS 14 (by decide))
-    rw [Sx_15, Sy_15, hq29, hq44, Xf_5, Xf_47, Yf_5, Yf_47]; linarith
-  have h2d_16 : (m5 (q 15) + m6 (q 31)) - 50 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ 246 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m7 (q 16) + m8 (q 33)) - 128 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ -512 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m9 (q 18) + m10 (q 37)) - 144 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 0 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : (m11 (q 21) + m12 (q 43)) - 23 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 4000 := by
-    have hne : q 21 ≠ q 43 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_22_ok (q 21) (q 43) hne (hokS 21 (by decide)) (hokS 43 (by decide))
-    have heq : (Sx q 22 ^ 2 + Sy q 22 ^ 2) = (0 + X (q 21) + X (q 43)) ^ 2 + (0 + Y (q 21) + Y (q 43)) ^ 2 := by
-      rw [Sx_22, Sy_22]; try ring
-    rw [heq]; linarith
-  have h2d_23 : (m13 (q 22) + m14 (q 45)) - 176 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ 0 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (16 * Sx q 6 ^ 2) ≤ 855 := by
-    convert chainVal_zero_le_dpList xq sx0 855 dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq, xIdx_coord, Sx_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (1 * Sx q 9 ^ 2) ≤ 12 := by
-    convert chainVal_zero_le_dpList xq sx1 12 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3) + a18 (xq 43)) - (13 * Sx q 16 ^ 2 + 32 * Sx q 8 ^ 2 + 16 * Sx q 4 ^ 2) ≤ 16 := by
-    convert chainVal_zero_le_dpList xq sx2 16 dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_16, Sx_8, Sx_4, hq11, hq19, hq23, hq27, hq35, hq39, hq47, Xf_43, Xf_41, Xf_48, Xf_1, Xf_6, Xf_7, Xf_0]; ring
-  have hcx_3 : (a19 (xq 6) + a20 (xq 13) + a21 (xq 34) + a22 (xq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx3 0 dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq]; ring
-  have hcx_4 : (a23 (xq 13) + a24 (xq 6) + a25 (xq 34) + a26 (xq 48)) - (48 * Sx q 7 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx4 0 dpX_4_ok using 1
-    simp only [sx4, chainVal, stepVal, xq, xIdx_coord, Sx_7, hq20, hq27, hq41, Xf_13, Xf_1, Xf_42]; ring
-  have hcx_5 : (a27 (xq 21) + a28 (xq 43) + a29 (xq 10) + a30 (xq 32)) - (56 * Sx q 22 ^ 2 + 80 * Sx q 11 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx5 1 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_22, Sx_11]; ring
-  have hcx_6 : (a31 (xq 14) + a32 (xq 4) + a33 (xq 9) + a34 (xq 24) + a35 (xq 34)) - (32 * Sx q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx6 1 dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_5, hq19, hq29, hq39, hq44, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a36 (xq 12) + a37 (xq 25) + a38 (xq 38)) - (96 * Sx q 13 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx7 0 dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (16 * Sy q 6 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy0 0 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq, yIdx_coord, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (1 * Sy q 9 ^ 2 + 5 * Sy q 3 ^ 2) ≤ 8 := by
-    convert chainVal_zero_le_dpList yq sy1 8 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, Sy_3, hq11, hq17, hq20, hq23, hq29, hq35, hq41, hq44, hq47, Yf_43, Yf_35, Yf_13, Yf_48, Yf_5, Yf_6, Yf_42, Yf_47, Yf_0]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3) + b18 (yq 43)) - (13 * Sy q 16 ^ 2 + 32 * Sy q 8 ^ 2 + 16 * Sy q 4 ^ 2) ≤ 7026 := by
-    convert chainVal_zero_le_dpList yq sy2 7026 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_16, Sy_8, Sy_4, hq11, hq19, hq23, hq27, hq35, hq39, hq47, Yf_43, Yf_41, Yf_48, Yf_1, Yf_6, Yf_7, Yf_0]; ring
-  have hcy_3 : (b19 (yq 6) + b20 (yq 13) + b21 (yq 34) + b22 (yq 48)) - (8 * Sy q 7 ^ 2) ≤ 46 := by
-    convert chainVal_zero_le_dpList yq sy3 46 dpY_3_ok using 1
-    simp only [sy3, chainVal, stepVal, yq, yIdx_coord, Sy_7, hq20, hq27, hq41, Yf_13, Yf_1, Yf_42]; ring
-  have hcy_4 : (b23 (yq 13) + b24 (yq 6) + b25 (yq 34) + b26 (yq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy4 0 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq]; ring
-  have hcy_5 : (b27 (yq 21) + b28 (yq 43) + b29 (yq 10) + b30 (yq 32)) - (27 * Sy q 22 ^ 2 + 80 * Sy q 11 ^ 2) ≤ 2836 := by
-    convert chainVal_zero_le_dpList yq sy5 2836 dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11]; ring
-  have hcy_6 : (b31 (yq 14) + b32 (yq 4) + b33 (yq 9) + b34 (yq 24) + b35 (yq 34)) - (32 * Sy q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy6 1 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_5, hq19, hq29, hq39, hq44, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b36 (yq 12) + b37 (yq 25) + b38 (yq 38)) - (96 * Sy q 13 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy7 0 dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 8) + m1 (q 26)) + (m2 (q 9)) + (m3 (q 13)) + (m4 (q 14)) + (m5 (q 15) + m6 (q 31)) + (m7 (q 16) + m8 (q 33)) + (m9 (q 18) + m10 (q 37)) + (m11 (q 21) + m12 (q 43)) + (m13 (q 22) + m14 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3) + a18 (xq 43)) + (a19 (xq 6) + a20 (xq 13) + a21 (xq 34) + a22 (xq 48)) + (a23 (xq 13) + a24 (xq 6) + a25 (xq 34) + a26 (xq 48)) + (a27 (xq 21) + a28 (xq 43) + a29 (xq 10) + a30 (xq 32)) + (a31 (xq 14) + a32 (xq 4) + a33 (xq 9) + a34 (xq 24) + a35 (xq 34)) + (a36 (xq 12) + a37 (xq 25) + a38 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3) + b18 (yq 43)) + (b19 (yq 6) + b20 (yq 13) + b21 (yq 34) + b22 (yq 48)) + (b23 (yq 13) + b24 (yq 6) + b25 (yq 34) + b26 (yq 48)) + (b27 (yq 21) + b28 (yq 43) + b29 (yq 10) + b30 (yq 32)) + (b31 (yq 14) + b32 (yq 4) + b33 (yq 9) + b34 (yq 24) + b35 (yq 34)) + (b36 (yq 12) + b37 (yq 25) + b38 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a17 (xq 3) + b17 (yq 3)) + (a32 (xq 4) + b32 (yq 4)) + (a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a19 (xq 6) + a24 (xq 6) + b19 (yq 6) + b24 (yq 6)) + (a16 (xq 7) + b16 (yq 7)) + (m0 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + (m2 (q 9) + a33 (xq 9) + b33 (yq 9)) + (a29 (xq 10) + b29 (yq 10)) + 0 + (a36 (xq 12) + b36 (yq 12)) + (m3 (q 13) + a20 (xq 13) + a23 (xq 13) + b20 (yq 13) + b23 (yq 13)) + (m4 (q 14) + a3 (xq 14) + a11 (xq 14) + a31 (xq 14) + b3 (yq 14) + b11 (yq 14) + b31 (yq 14)) + (m5 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m7 (q 16)) + 0 + (m9 (q 18)) + 0 + 0 + (m11 (q 21) + a27 (xq 21) + b27 (yq 21)) + (m13 (q 22)) + 0 + (a34 (xq 24) + b34 (yq 24)) + (a37 (xq 25) + b37 (yq 25)) + (m1 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + 0 + 0 + 0 + 0 + (m6 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a30 (xq 32) + b5 (yq 32) + b12 (yq 32) + b30 (yq 32)) + (m8 (q 33)) + (a21 (xq 34) + a25 (xq 34) + a35 (xq 34) + b21 (yq 34) + b25 (yq 34) + b35 (yq 34)) + 0 + 0 + (m10 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a38 (xq 38) + b6 (yq 38) + b13 (yq 38) + b38 (yq 38)) + 0 + 0 + 0 + 0 + (m12 (q 43) + a18 (xq 43) + a28 (xq 43) + b18 (yq 43) + b28 (yq 43)) + 0 + (m14 (q 45)) + 0 + 0 + (a22 (xq 48) + a26 (xq 48) + b22 (yq 48) + b26 (yq 48)) = _; abel
-  have hbud : (46 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 32 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) + 48 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 64 * (Sx q 15 ^ 2 + Sy q 15 ^ 2) + 50 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 128 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 144 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 23 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 176 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 16 * Sx q 6 ^ 2 + 1 * Sx q 9 ^ 2 + 13 * Sx q 16 ^ 2 + 32 * Sx q 8 ^ 2 + 16 * Sx q 4 ^ 2 + 48 * Sx q 7 ^ 2 + 56 * Sx q 22 ^ 2 + 80 * Sx q 11 ^ 2 + 32 * Sx q 5 ^ 2 + 96 * Sx q 13 ^ 2 + 16 * Sy q 6 ^ 2 + 1 * Sy q 9 ^ 2 + 5 * Sy q 3 ^ 2 + 13 * Sy q 16 ^ 2 + 32 * Sy q 8 ^ 2 + 16 * Sy q 4 ^ 2 + 8 * Sy q 7 ^ 2 + 27 * Sy q 22 ^ 2 + 80 * Sy q 11 ^ 2 + 32 * Sy q 5 ^ 2 + 96 * Sy q 13 ^ 2) + 704 ≤ 8 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 3), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 16), sq_nonneg (Sy q 16), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_9, h2d_10, h2d_14, h2d_15, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_4, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_3, hcy_4, hcy_5, hcy_6, hcy_7]
-end L9
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+def everyActualRow (f : Cell → Bool) (p : Fin 7) : Bool :=
+  (List.finRange 7).all fun k => f ⟨7*p.val+k.val, by have := p.isLt; have := k.isLt; omega⟩
 
-namespace L10
-private def U : Fin 49 → ℤ := f49 (f7 (-1671) (-1287) 0 1005 (-1121) 0 1) (f7 (-698) 1 1 (-864) 16744 (-1071) 1) (f7 1 1 (-689) 16952 (-1094) 17160 15288) (f7 795 (-412) 28944 (-1433) 356 (-61) 2) (f7 (-1671) 20488 (-1671) 2491 911 (-853) 650) (f7 29232 (-1671) (-127) 0 19656 (-1671) 29520) (f7 (-1671) 1 17784 451 (-1671) 32400 1)
-private def V : Fin 49 → ℤ := f49 (f7 0 11988 8978 8025 8977 0 0) (f7 0 7056 4483 3794 4489 7105 0) (f7 8938 4499 2455 2063 2455 4511 9041) (f7 7971 3751 2063 1671 2063 3799 8040) (f7 8910 4472 2455 2063 2455 4484 9104) (f7 0 7051 4493 3749 4499 7057 0) (f7 0 0 9034 7954 9103 0 0)
-private def m0 : Fin 49 → ℤ := f49 (f7 0 416 272 160 80 0 0) (f7 0 400 256 144 64 16 0) (f7 592 416 272 160 80 32 16) (f7 640 464 320 208 128 80 64) (f7 720 544 400 288 208 160 144) (f7 0 656 512 400 320 272 0) (f7 0 0 656 544 464 0 0)
-private def m1 : Fin 49 → ℤ := f49 (f7 0 (-5) 0 5 0 0 0) (f7 0 11 5 0 (-5) 0 0) (f7 0 5 0 (-5) 0 5 22) (f7 5 0 (-5) (-1606) (-1113) 11 27) (f7 0 (-5) 0 (-5) (-576) 16 43) (f7 0 0 5 11 (-31) 33 0) (f7 0 0 22 27 33 0 0)
-private def m2 : Fin 49 → ℤ := f49 (f7 0 0 5 11 5 0 0) (f7 0 16 11 5 0 5 0) (f7 5 11 5 (-1047) 5 11 27) (f7 11 5 0 (-5) 0 16 33) (f7 5 (-5) (-609) (-1063) 5 22 49) (f7 0 5 11 16 22 38 0) (f7 0 0 27 33 38 0 0)
-private def m3 : Fin 49 → ℤ := f49 (f7 0 2144 2176 2272 2432 0 0) (f7 0 1792 1824 1920 2080 2304 0) (f7 1536 1504 1536 1632 1792 2016 2304) (f7 1312 1280 1312 1408 1568 1792 2080) (f7 1152 1120 1152 1248 1408 1632 1920) (f7 0 1024 1056 1152 1312 1536 0) (f7 0 0 1024 1120 1280 0 0)
-private def m4 : Fin 49 → ℤ := f49 (f7 0 201 81 40 81 0 0) (f7 0 105 40 0 40 81 0) (f7 403 (-761) (-1848) 40 0 (-748) 0) (f7 523 (-1055) (-2498) 81 (-40) (-81) (-40)) (f7 188 (-672) (-1786) 121 (-1786) (-40) 0) (f7 0 725 (-512) 242 (-519) 81 0) (f7 0 0 355 443 286 0 0)
-private def m5 : Fin 49 → ℤ := f49 (f7 0 4170 4049 4009 4049 0 0) (f7 0 4129 4009 3968 3928 3968 0) (f7 4371 2867 4049 0 3888 3928 3968) (f7 4492 4291 (-225) 3968 3928 3888 3928) (f7 4693 4411 663 4089 663 2833 3968) (f7 0 4167 4411 2165 2407 4049 0) (f7 0 0 4613 4411 4130 0 0)
-private def m6 : Fin 49 → ℤ := f49 (f7 0 1323 1048 774 314 0 0) (f7 0 192 664 (-1532) 335 (-108) 0) (f7 458 664 390 225 (-2514) 115 170) (f7 297 (-1156) 225 61 (-3251) 61 115) (f7 549 274 (-2520) (-3263) (-2451) (-948) 170) (f7 0 220 55 0 6 220 0) (f7 0 0 110 55 110 0 0)
-private def m7 : Fin 49 → ℤ := f49 (f7 0 989 486 303 554 0 0) (f7 0 (-200) (-1142) 445 (-1079) (-163) 0) (f7 149 (-1167) 335 (-3381) (-2569) (-1092) 115) (f7 (-12) (-1548) (-3374) (-4117) (-3306) 6 61) (f7 240 (-1078) (-2575) (-3318) (-104) (-1003) 115) (f7 0 165 0 (-55) (-1067) 165 0) (f7 0 0 55 0 55 0 0)
-private def m8 : Fin 49 → ℤ := f49 (f7 0 (-554) (-682) (-1504) (-512) 0 0) (f7 0 (-682) (-554) (-512) (-560) (-688) 0) (f7 (-1768) (-569) (-441) (-384) (-469) (-581) (-453)) (f7 (-542) (-441) (-384) 0 (-384) (-517) (-1519)) (f7 (-1740) (-542) (-436) (-725) (-469) (-554) (-453)) (f7 0 (-468) (-564) (-442) (-570) (-1183) 0) (f7 0 0 (-436) (-1433) (-442) 0 0)
-private def m9 : Fin 49 → ℤ := f49 (f7 0 570 275 564 436 0 0) (f7 0 682 570 442 564 468 0) (f7 315 554 78 (-370) 78 542 670) (f7 581 512 (-370) 512 128 414 542) (f7 453 581 78 128 78 569 670) (f7 0 688 560 512 554 682 0) (f7 0 0 512 640 682 0 0)
-private def m10 : Fin 49 → ℤ := f49 (f7 0 (-2053) (-1083) (-123) (-1083) 0 0) (f7 0 (-47) 11 21 5 (-571) 0) (f7 (-1043) (-4) 140 (-288) 0 (-16) (-1147)) (f7 (-756) 140 (-288) 288 144 16 (-5)) (f7 (-1015) 23 0 (-288) 0 11 90) (f7 0 (-516) 2 140 (-4) (-48) 0) (f7 0 0 0 (-4) (-1208) 0 0)
-private def m11 : Fin 49 → ℤ := f49 (f7 0 (-524) 148 4 0 0 0) (f7 0 48 4 (-140) (-2) 121 0) (f7 (-90) (-11) 0 (-1063) 0 (-23) 121) (f7 5 (-16) (-1063) 0 (-1063) (-183) 4) (f7 (-62) 16 0 (-1063) (-140) 4 (-256)) (f7 0 139 (-5) (-21) (-11) 47 0) (f7 0 0 (-187) 123 (-255) 0 0)
-private def m12 : Fin 49 → ℤ := f49 (f7 0 931 877 822 808 0 0) (f7 0 877 0 768 753 808 0) (f7 768 822 768 (-1821) 699 753 839) (f7 822 768 (-1831) (-2455) 644 699 784) (f7 779 725 768 (-1837) 699 61 729) (f7 0 768 1 (-271) 789 814 0) (f7 0 0 735 789 735 0 0)
-private def m13 : Fin 49 → ℤ := f49 (f7 0 3504 3528 3473 3528 0 0) (f7 0 3449 3473 3528 3550 3495 0) (f7 3533 3504 3528 (-810) 0 3538 3483) (f7 3479 3533 3619 (-1440) 3550 3495 3440) (f7 3424 3479 3564 3550 29 2163 3495) (f7 0 3455 3509 3495 3440 3386 0) (f7 0 0 3455 3440 3386 0 0)
-private def m14 : Fin 49 → ℤ := f49 (f7 0 (-1904) (-527) (-582) (-533) 0 0) (f7 0 (-527) (-351) (-406) (-357) (-533) 0) (f7 (-1086) (-352) (-176) 0 (-555) (-370) (-546)) (f7 (-480) (-304) 0 (-176) (-352) (-411) (-549)) (f7 (-415) (-303) (-555) (-907) (-555) (-352) (-518)) (f7 0 (-479) (-303) (-361) (-367) (-528) 0) (f7 0 0 (-1182) (-846) (-1251) 0 0)
-private def m15 : Fin 49 → ℤ := f49 (f7 0 (-270) (-3) (-9) (-68) 0 0) (f7 0 (-18) (-179) (-500) (-260) (-68) 0) (f7 (-28) (-269) (-18) (-1577) (-1033) (-281) (-132)) (f7 3 (-136) (-194) (-370) (-1577) (-370) (-66)) (f7 0 (-242) (-370) (-1577) (-1033) (-194) (-18)) (f7 0 (-13) (-263) (-370) (-195) (-19) 0) (f7 0 0 (-13) 35 (-19) 0 0)
-private def a0 : Fin 7 → ℤ := f7 1701 1701 1701 1701 1701 1701 1701
-private def a1 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a2 : Fin 7 → ℤ := f7 0 0 (-66) 0 (-33) 0 0
-private def a3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a4 : Fin 7 → ℤ := f7 0 0 (-66) 0 (-33) 0 0
-private def a5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b0 : Fin 7 → ℤ := f7 (-192) (-192) (-192) (-96) 0 0 0
-private def b1 : Fin 7 → ℤ := f7 (-980) 0 0 0 0 0 0
-private def b2 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b3 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b4 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b5 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b6 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a7 : Fin 7 → ℤ := f7 9 0 (-9) (-18) (-26) 16 144
-private def a8 : Fin 7 → ℤ := f7 18 9 0 (-9) (-18) 25 153
-private def a9 : Fin 7 → ℤ := f7 (-3268) (-2235) (-2233) (-2233) (-2233) (-2232) (-3197)
-private def a10 : Fin 7 → ℤ := f7 0 0 0 (-15) 2 2 2
-private def a11 : Fin 7 → ℤ := f7 2239 2241 2242 2242 2244 1491 2244
-private def a12 : Fin 7 → ℤ := f7 (-5) (-5) (-5) (-3) (-3) (-3) (-2)
-private def a13 : Fin 7 → ℤ := f7 0 0 (-41) 2 0 2 3
-private def b7 : Fin 7 → ℤ := f7 34 37 (-5) (-48) (-44) (-1) (-44)
-private def b8 : Fin 7 → ℤ := f7 81 85 42 0 4 46 (-10)
-private def b9 : Fin 7 → ℤ := f7 1075 1075 1075 1075 1075 1027 1071
-private def b10 : Fin 7 → ℤ := f7 (-1359) (-1078) (-1078) (-1078) (-1078) (-1078) (-1078)
-private def b11 : Fin 7 → ℤ := f7 (-2) (-3) (-5) (-5) (-5) (-7) (-5)
-private def b12 : Fin 7 → ℤ := f7 2 0 0 0 0 (-2) 0
-private def b13 : Fin 7 → ℤ := f7 2 2 0 2 0 0 (-5)
-private def a14 : Fin 7 → ℤ := f7 (-4) 22 67 35 4 0 74
-private def a15 : Fin 7 → ℤ := f7 (-369) (-47) (-3) (-34) (-65) (-69) 5
-private def a16 : Fin 7 → ℤ := f7 1492 1452 1420 1398 1427 1499 1570
-private def a17 : Fin 7 → ℤ := f7 (-1918) (-1490) (-1489) (-1476) (-1462) (-1487) (-1815)
-private def a18 : Fin 7 → ℤ := f7 225 209 211 195 209 211 187
-private def a19 : Fin 7 → ℤ := f7 (-206) (-222) (-220) (-394) (-223) (-212) (-196)
-private def b14 : Fin 7 → ℤ := f7 2138 2010 2382 2357 2313 2260 2322
-private def b15 : Fin 7 → ℤ := f7 26 (-18) 16 (-9) (-52) (-105) (-44)
-private def b16 : Fin 7 → ℤ := f7 42 (-65) (-91) (-107) (-91) (-69) (-28)
-private def b17 : Fin 7 → ℤ := f7 (-182) (-134) (-118) (-128) (-112) (-64) (-48)
-private def b18 : Fin 7 → ℤ := f7 0 16 64 54 70 86 134
-private def b19 : Fin 7 → ℤ := f7 86 (-333) 92 108 156 (-190) 220
-private def a20 : Fin 7 → ℤ := f7 (-880) (-880) (-880) (-880) (-880) (-880) (-977)
-private def a21 : Fin 7 → ℤ := f7 1572 1318 1572 1572 1572 1474 1408
-private def a22 : Fin 7 → ℤ := f7 (-692) (-764) (-692) (-692) (-692) (-692) (-692)
-private def a23 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a24 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b20 : Fin 7 → ℤ := f7 12 28 6 22 0 16 (-6)
-private def b21 : Fin 7 → ℤ := f7 22 38 0 (-46) 0 26 42
-private def b22 : Fin 7 → ℤ := f7 (-58) (-80) (-64) (-86) (-70) (-527) (-76)
-private def b23 : Fin 7 → ℤ := f7 861 839 855 833 849 827 843
-private def b24 : Fin 7 → ℤ := f7 (-987) (-833) (-855) (-839) (-861) (-845) (-1087)
-private def a25 : Fin 7 → ℤ := f7 38 0 (-22) (-45) (-85) (-107) (-130)
-private def a26 : Fin 7 → ℤ := f7 0 (-40) (-63) (-85) (-123) (-145) (-168)
-private def a27 : Fin 7 → ℤ := f7 45 30 18 19 20 20 (-28)
-private def a28 : Fin 7 → ℤ := f7 71 23 8 9 10 11 (-2)
-private def a29 : Fin 7 → ℤ := f7 (-37) 11 (-1) (-6) 1 2 (-142)
-private def b25 : Fin 7 → ℤ := f7 34 (-4) (-28) (-53) (-28) (-18) 8
-private def b26 : Fin 7 → ℤ := f7 62 (-479) 0 (-232) 0 10 35
-private def b27 : Fin 7 → ℤ := f7 0 0 0 0 0 0 (-13)
-private def b28 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def b29 : Fin 7 → ℤ := f7 0 0 0 0 0 0 0
-private def a30 : Fin 7 → ℤ := f7 61 0 34 (-4) 50 (-10) 44
-private def a31 : Fin 7 → ℤ := f7 41 3 57 (-3) 30 (-8) 47
-private def a32 : Fin 7 → ℤ := f7 (-145) (-65) (-27) (-16) 0 (-28) (-214)
-private def a33 : Fin 7 → ℤ := f7 0 (-80) (-108) (-91) (-81) (-43) 37
-private def b30 : Fin 7 → ℤ := f7 107 58 43 (-6) 0 (-70) (-38)
-private def b31 : Fin 7 → ℤ := f7 165 96 128 58 64 15 0
-private def b32 : Fin 7 → ℤ := f7 (-53) (-22) 6 (-9) 0 (-59) (-139)
-private def b33 : Fin 7 → ℤ := f7 (-58) (-138) (-203) (-188) (-203) (-176) (-144)
-private def a34 : Fin 7 → ℤ := f7 205 197 37 (-123) 64 251 603
-private def a35 : Fin 7 → ℤ := f7 27 59 53 85 80 112 106
-private def a36 : Fin 7 → ℤ := f7 (-429) (-117) (-123) (-91) (-59) (-64) (-32)
-private def a37 : Fin 7 → ℤ := f7 53 85 80 112 106 138 133
-private def a38 : Fin 7 → ℤ := f7 (-133) (-212) (-106) (-122) (-80) (-85) (-53)
-private def b34 : Fin 7 → ℤ := f7 64 235 539 (-313) 1532 2220 3041
-private def b35 : Fin 7 → ℤ := f7 27 11 0 (-11) (-27) (-43) (-58)
-private def b36 : Fin 7 → ℤ := f7 0 (-11) (-27) (-43) (-352) (-74) (-90)
-private def b37 : Fin 7 → ℤ := f7 313 297 286 275 259 244 228
-private def b38 : Fin 7 → ℤ := f7 (-190) (-206) (-260) (-238) (-253) (-264) (-275)
-private def a39 : Fin 7 → ℤ := f7 0 21 10 30 25 68 57
-private def a40 : Fin 7 → ℤ := f7 (-467) (-446) (-457) (-437) (-442) (-399) (-410)
-private def a41 : Fin 7 → ℤ := f7 374 369 389 378 377 416 437
-private def b39 : Fin 7 → ℤ := f7 0 10 (-33) (-23) (-34) (-38) (-48)
-private def b40 : Fin 7 → ℤ := f7 0 10 (-33) (-23) (-34) (-38) (-48)
-private def b41 : Fin 7 → ℤ := f7 72 61 38 28 24 14 23
-private def Mtot (i s : Fin 49) : ℤ := match i.val with
-  | 2 => a1 (xIdx s) + a9 (xIdx s) + b1 (yIdx s) + b9 (yIdx s)
-  | 3 => a17 (xIdx s) + b17 (yIdx s)
-  | 4 => a35 (xIdx s) + b35 (yIdx s)
-  | 5 => m0 s + a0 (xIdx s) + a10 (xIdx s) + b0 (yIdx s) + b10 (yIdx s)
-  | 6 => a20 (xIdx s) + a27 (xIdx s) + b20 (yIdx s) + b27 (yIdx s)
-  | 7 => a16 (xIdx s) + b16 (yIdx s)
-  | 8 => m1 s + a2 (xIdx s) + a7 (xIdx s) + b2 (yIdx s) + b7 (yIdx s)
-  | 9 => m3 s + a36 (xIdx s) + b36 (yIdx s)
-  | 10 => a32 (xIdx s) + b32 (yIdx s)
-  | 12 => a39 (xIdx s) + b39 (yIdx s)
-  | 13 => m4 s + a21 (xIdx s) + a25 (xIdx s) + b21 (yIdx s) + b25 (yIdx s)
-  | 14 => a3 (xIdx s) + a11 (xIdx s) + a34 (xIdx s) + b3 (yIdx s) + b11 (yIdx s) + b34 (yIdx s)
-  | 15 => m6 s + a14 (xIdx s) + b14 (yIdx s)
-  | 16 => m8 s
-  | 18 => m10 s
-  | 21 => m12 s + a30 (xIdx s) + b30 (yIdx s)
-  | 22 => m14 s
-  | 24 => a37 (xIdx s) + b37 (yIdx s)
-  | 25 => a40 (xIdx s) + b40 (yIdx s)
-  | 26 => m2 s + a4 (xIdx s) + a8 (xIdx s) + b4 (yIdx s) + b8 (yIdx s)
-  | 27 => m5 s + a18 (xIdx s) + a22 (xIdx s) + a26 (xIdx s) + b18 (yIdx s) + b22 (yIdx s) + b26 (yIdx s)
-  | 31 => m7 s + a15 (xIdx s) + b15 (yIdx s)
-  | 32 => a5 (xIdx s) + a12 (xIdx s) + a33 (xIdx s) + b5 (yIdx s) + b12 (yIdx s) + b33 (yIdx s)
-  | 33 => m9 s
-  | 34 => a23 (xIdx s) + a28 (xIdx s) + a38 (xIdx s) + b23 (yIdx s) + b28 (yIdx s) + b38 (yIdx s)
-  | 37 => m11 s
-  | 38 => a6 (xIdx s) + a13 (xIdx s) + a41 (xIdx s) + b6 (yIdx s) + b13 (yIdx s) + b41 (yIdx s)
-  | 43 => m13 s + a19 (xIdx s) + a31 (xIdx s) + b19 (yIdx s) + b31 (yIdx s)
-  | 45 => m15 s
-  | 48 => a24 (xIdx s) + a29 (xIdx s) + b24 (yIdx s) + b29 (yIdx s)
-  | _ => 0
-private def okI (i : Fin 49) : Bool := i.val != 11 && i.val != 17 && i.val != 19 && i.val != 20 && i.val != 23 && i.val != 29 && i.val != 35 && i.val != 39 && i.val != 41 && i.val != 44 && i.val != 47
-private def okS (s : Fin 49) : Bool := s.val != 43 && s.val != 35 && s.val != 41 && s.val != 13 && s.val != 48 && s.val != 5 && s.val != 6 && s.val != 7 && s.val != 42 && s.val != 47 && s.val != 0
-private def okP (i s : Fin 49) : Bool := (!(i.val == 27 && s.val == 1)) && (!(i.val == 43 && s.val == 1)) && (!(i.val == 43 && s.val == 28))
-private lemma pair_ok : ∀ i s : Fin 49, okI i = true → okS s = true → okP i s = true → 2 * W i * R s ≤ U i + V s + Mtot i s := by decide +kernel
-private lemma b2_6_ok : ∀ s0 : Fin 49, okS s0 = true → m0 s0 - 4 * ((4 + X s0) ^ 2 + (-6 + Y s0) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_9_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m1 s0 + m2 s1 - 1 * ((4 + X s0 + X s1) ^ 2 + (4 + Y s0 + Y s1) ^ 2) ≤ 20 := by decide +kernel
-private lemma b2_10_ok : ∀ s0 : Fin 49, okS s0 = true → m3 s0 - 8 * ((-6 + X s0) ^ 2 + (4 + Y s0) ^ 2) ≤ 992 := by decide +kernel
-private lemma b2_14_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m4 s0 + m5 s1 - 10 * ((6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 3974 := by decide +kernel
-private lemma b2_16_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m6 s0 + m7 s1 - 13 * ((-6 + X s0 + X s1) ^ 2 + (-6 + Y s0 + Y s1) ^ 2) ≤ 188 := by decide +kernel
-private lemma b2_17_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m8 s0 + m9 s1 - 32 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_19_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m10 s0 + m11 s1 - 36 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 0 := by decide +kernel
-private lemma b2_22_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m12 s0 + m13 s1 - 13 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ 4268 := by decide +kernel
-private lemma b2_23_ok : ∀ s0 s1 : Fin 49, s0 ≠ s1 → okS s0 = true → okS s1 = true → m14 s0 + m15 s1 - 44 * ((0 + X s0 + X s1) ^ 2 + (0 + Y s0 + Y s1) ^ 2) ≤ -546 := by decide +kernel
-private def sx0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, a0, 4, fun _ => 0), (2, a1, 2, fun _ => 0), (8, a2, 0, fun _ => 0), (14, a3, 0, fun _ => 0), (26, a4, 0, fun _ => 0), (32, a5, 0, fun _ => 0), (38, a6, 0, fun _ => 0)]
-private lemma dpX_0_ok : getL (dpList sx0 0 1) 0 ≤ 1701 := by decide +kernel
-private def sx1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, a7, 4, fun _ => 0), (26, a8, 0, fun s => 10 * s ^ 2), (2, a9, 2, fun _ => 0), (5, a10, 0, fun _ => 0), (14, a11, 0, fun _ => 0), (32, a12, 0, fun _ => 0), (38, a13, 0, fun _ => 0)]
-private lemma dpX_1_ok : getL (dpList sx1 0 1) 0 ≤ 17 := by decide +kernel
-private def sx2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, a14, (-6), fun _ => 0), (31, a15, 0, fun s => 2 * s ^ 2), (7, a16, 2, fun s => 8 * s ^ 2), (3, a17, 4, fun _ => 0), (27, a18, 0, fun _ => 0), (43, a19, 0, fun s => 4 * s ^ 2)]
-private lemma dpX_2_ok : getL (dpList sx2 0 1) 0 ≤ 14 := by decide +kernel
-private def sx3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, a20, 2, fun _ => 0), (13, a21, 0, fun _ => 0), (27, a22, 0, fun _ => 0), (34, a23, 0, fun _ => 0), (48, a24, 0, fun _ => 0)]
-private lemma dpX_3_ok : getL (dpList sx3 0 1) 0 ≤ 0 := by decide +kernel
-private def sx4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, a25, 6, fun _ => 0), (27, a26, 0, fun s => 1 * s ^ 2), (6, a27, (-4), fun _ => 0), (34, a28, 0, fun _ => 0), (48, a29, 0, fun s => 12 * s ^ 2)]
-private lemma dpX_4_ok : getL (dpList sx4 0 1) 0 ≤ 35 := by decide +kernel
-private def sx5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, a30, 0, fun _ => 0), (43, a31, 0, fun s => 6 * s ^ 2), (10, a32, 0, fun _ => 0), (32, a33, 0, fun s => 20 * s ^ 2)]
-private lemma dpX_5_ok : getL (dpList sx5 0 1) 0 ≤ 5 := by decide +kernel
-private def sx6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, a34, 0, fun s => 16 * s ^ 2), (4, a35, 0, fun _ => 0), (9, a36, 0, fun _ => 0), (24, a37, 0, fun _ => 0), (34, a38, 0, fun s => 8 * s ^ 2)]
-private lemma dpX_6_ok : getL (dpList sx6 0 1) 0 ≤ 1 := by decide +kernel
-private def sx7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, a39, 0, fun _ => 0), (25, a40, 0, fun _ => 0), (38, a41, 0, fun s => 24 * s ^ 2)]
-private lemma dpX_7_ok : getL (dpList sx7 0 1) 0 ≤ 1 := by decide +kernel
-private def sy0 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(5, b0, (-6), fun _ => 0), (2, b1, 10, fun _ => 0), (8, b2, 0, fun _ => 0), (14, b3, 0, fun _ => 0), (26, b4, 0, fun _ => 0), (32, b5, 0, fun _ => 0), (38, b6, 0, fun _ => 0)]
-private lemma dpY_0_ok : getL (dpList sy0 0 1) 0 ≤ 0 := by decide +kernel
-private def sy1 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(8, b7, 4, fun _ => 0), (26, b8, 0, fun s => 10 * s ^ 2), (2, b9, 0, fun _ => 0), (5, b10, 0, fun _ => 0), (14, b11, 0, fun _ => 0), (32, b12, 0, fun _ => 0), (38, b13, 0, fun _ => 0)]
-private lemma dpY_1_ok : getL (dpList sy1 0 1) 0 ≤ 39 := by decide +kernel
-private def sy2 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(15, b14, (-6), fun _ => 0), (31, b15, 0, fun s => 2 * s ^ 2), (7, b16, 0, fun s => 8 * s ^ 2), (3, b17, 8, fun _ => 0), (27, b18, 0, fun _ => 0), (43, b19, 0, fun s => 4 * s ^ 2)]
-private lemma dpY_2_ok : getL (dpList sy2 0 1) 0 ≤ 2270 := by decide +kernel
-private def sy3 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(6, b20, 0, fun _ => 0), (13, b21, 0, fun _ => 0), (27, b22, 0, fun _ => 0), (34, b23, 0, fun _ => 0), (48, b24, 0, fun s => 5 * s ^ 2)]
-private lemma dpY_3_ok : getL (dpList sy3 0 1) 0 ≤ 2 := by decide +kernel
-private def sy4 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(13, b25, (-6), fun _ => 0), (27, b26, 0, fun s => 1 * s ^ 2), (6, b27, 6, fun _ => 0), (34, b28, 0, fun _ => 0), (48, b29, 0, fun _ => 0)]
-private lemma dpY_4_ok : getL (dpList sy4 0 1) 0 ≤ 34 := by decide +kernel
-private def sy5 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(21, b30, 0, fun _ => 0), (43, b31, 0, fun s => 6 * s ^ 2), (10, b32, 0, fun _ => 0), (32, b33, 0, fun s => 20 * s ^ 2)]
-private lemma dpY_5_ok : getL (dpList sy5 0 1) 0 ≤ -63 := by decide +kernel
-private def sy6 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(14, b34, 8, fun s => 16 * s ^ 2), (4, b35, 0, fun _ => 0), (9, b36, 0, fun _ => 0), (24, b37, 0, fun _ => 0), (34, b38, 0, fun s => 8 * s ^ 2)]
-private lemma dpY_6_ok : getL (dpList sy6 0 1) 0 ≤ 0 := by decide +kernel
-private def sy7 : List (Fin 49 × (Fin 7 → ℤ) × ℤ × (ℤ → ℤ)) := [(12, b39, 0, fun _ => 0), (25, b40, 0, fun _ => 0), (38, b41, 0, fun s => 24 * s ^ 2)]
-private lemma dpY_7_ok : getL (dpList sy7 0 1) 0 ≤ 1 := by decide +kernel
-private lemma sum_U : (∑ i : Fin 49, U i) = 229430 := by decide +kernel
-private lemma sum_V : (∑ s : Fin 49, V s) = 215098 := by decide +kernel
-private theorem bound (q : Equiv.Perm (Fin 49)) (hq11 : q 11 = 43) (hq17 : q 17 = 35) (hq19 : q 19 = 41) (hq20 : q 20 = 13) (hq23 : q 23 = 48) (hq29 : q 29 = 5) (hq35 : q 35 = 6) (hq39 : q 39 = 7) (hq41 : q 41 = 42) (hq44 : q 44 = 47) (hq47 : q 47 = 0) (hne_27_1 : q 27 ≠ 1) (hne_43_1 : q 43 ≠ 1) (hne_43_28 : q 43 ≠ 28) : obj q ≤ 228768 := by
-  let xq : Fin 49 → Fin 7 := fun i => xIdx (q i)
-  let yq : Fin 49 → Fin 7 := fun i => yIdx (q i)
-  have hokS : ∀ i : Fin 49, okI i = true → okS (q i) = true := by
-    intro i hi; simp only [okI, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
-    simp only [okS, Bool.and_eq_true, bne_iff_ne, ne_eq]
-    simp only [and_assoc] at hi ⊢
-    exact ⟨(fun h => hi.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq11.symm)))), (fun h => hi.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq17.symm)))), (fun h => hi.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq19.symm)))), (fun h => hi.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq20.symm)))), (fun h => hi.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq23.symm)))), (fun h => hi.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq29.symm)))), (fun h => hi.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq35.symm)))), (fun h => hi.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq39.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq41.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.1 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq44.symm)))), (fun h => hi.2.2.2.2.2.2.2.2.2.2 (congrArg Fin.val (q.injective ((Fin.ext h).trans hq47.symm))))⟩
-  have hokP : ∀ i : Fin 49, okP i (q i) = true := by
-    intro i
-    have hc1 : (!(i.val == 27 && (q i).val == 1)) = true := by
-      by_cases hi : i = 27
-      · subst hi; have : ((q 27).val == 1) = false := beq_false_of_ne (fun e => hne_27_1 (Fin.ext e)); simp [this]
-      · have : (i.val == 27) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    have hc2 : (!(i.val == 43 && (q i).val == 1)) = true := by
-      by_cases hi : i = 43
-      · subst hi; have : ((q 43).val == 1) = false := beq_false_of_ne (fun e => hne_43_1 (Fin.ext e)); simp [this]
-      · have : (i.val == 43) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    have hc3 : (!(i.val == 43 && (q i).val == 28)) = true := by
-      by_cases hi : i = 43
-      · subst hi; have : ((q 43).val == 28) = false := beq_false_of_ne (fun e => hne_43_28 (Fin.ext e)); simp [this]
-      · have : (i.val == 43) = false := beq_false_of_ne (fun e => hi (Fin.ext e)); simp [this]
-    unfold okP; simp only [hc1, hc2, hc3, Bool.and_true]
-  have hlink : ∀ i : Fin 49, 2 * W i * R (q i) ≤ U i + V (q i) + Mtot i (q i) := by
-    intro i
-    by_cases hk11 : i = 11
-    · subst hk11; rw [hq11]; decide +kernel
-    by_cases hk17 : i = 17
-    · subst hk17; rw [hq17]; decide +kernel
-    by_cases hk19 : i = 19
-    · subst hk19; rw [hq19]; decide +kernel
-    by_cases hk20 : i = 20
-    · subst hk20; rw [hq20]; decide +kernel
-    by_cases hk23 : i = 23
-    · subst hk23; rw [hq23]; decide +kernel
-    by_cases hk29 : i = 29
-    · subst hk29; rw [hq29]; decide +kernel
-    by_cases hk35 : i = 35
-    · subst hk35; rw [hq35]; decide +kernel
-    by_cases hk39 : i = 39
-    · subst hk39; rw [hq39]; decide +kernel
-    by_cases hk41 : i = 41
-    · subst hk41; rw [hq41]; decide +kernel
-    by_cases hk44 : i = 44
-    · subst hk44; rw [hq44]; decide +kernel
-    by_cases hk47 : i = 47
-    · subst hk47; rw [hq47]; decide +kernel
-    have hokI : okI i = true := by
-      unfold okI; simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, and_assoc]
-      exact ⟨fun e => hk11 (Fin.ext e), fun e => hk17 (Fin.ext e), fun e => hk19 (Fin.ext e), fun e => hk20 (Fin.ext e), fun e => hk23 (Fin.ext e), fun e => hk29 (Fin.ext e), fun e => hk35 (Fin.ext e), fun e => hk39 (Fin.ext e), fun e => hk41 (Fin.ext e), fun e => hk44 (Fin.ext e), fun e => hk47 (Fin.ext e)⟩
-    exact pair_ok i (q i) hokI (hokS i hokI) (hokP i)
-  have hsum_link : 2 * (∑ i : Fin 49, W i * R (q i)) ≤ 444528 + ∑ i : Fin 49, Mtot i (q i) := by
-    have h1 := Finset.sum_le_sum (s := (univ : Finset (Fin 49))) (fun i _ => hlink i)
-    have h2 : (∑ i : Fin 49, (U i + V (q i) + Mtot i (q i))) = (∑ i : Fin 49, U i) + (∑ s : Fin 49, V s) + ∑ i : Fin 49, Mtot i (q i) := by
-      simp only [Finset.sum_add_distrib, sum_perm_eq q V]
-    have h3 : (∑ i : Fin 49, 2 * W i * R (q i)) = 2 * ∑ i : Fin 49, W i * R (q i) := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
-    linarith only [h1, h2, h3, sum_U, sum_V]
-  have h2d_6 : m0 (q 5) - 4 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) ≤ 0 := by
-    have hb := b2_6_ok (q 5) (hokS 5 (by decide))
-    rw [Sx_6, Sy_6, hq11, hq17, hq23, hq29, hq35, hq41, hq47, Xf_43, Xf_35, Xf_48, Xf_5, Xf_6, Xf_42, Xf_0, Yf_43, Yf_35, Yf_48, Yf_5, Yf_6, Yf_42, Yf_0]; linarith
-  have h2d_9 : (m1 (q 8) + m2 (q 26)) - 1 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) ≤ 20 := by
-    have hne : q 8 ≠ q 26 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_9_ok (q 8) (q 26) hne (hokS 8 (by decide)) (hokS 26 (by decide))
-    have heq : (Sx q 9 ^ 2 + Sy q 9 ^ 2) = (4 + X (q 8) + X (q 26)) ^ 2 + (4 + Y (q 8) + Y (q 26)) ^ 2 := by
-      rw [Sx_9, Sy_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47, Yf_35, Yf_6, Yf_47]; try ring
-    rw [heq]; linarith
-  have h2d_10 : m3 (q 9) - 8 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) ≤ 992 := by
-    have hb := b2_10_ok (q 9) (hokS 9 (by decide))
-    rw [Sx_10, Sy_10, hq19, hq29, hq39, Xf_41, Xf_5, Xf_7, Yf_41, Yf_5, Yf_7]; linarith
-  have h2d_14 : (m4 (q 13) + m5 (q 27)) - 10 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) ≤ 3974 := by
-    have hne : q 13 ≠ q 27 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_14_ok (q 13) (q 27) hne (hokS 13 (by decide)) (hokS 27 (by decide))
-    have heq : (Sx q 14 ^ 2 + Sy q 14 ^ 2) = (6 + X (q 13) + X (q 27)) ^ 2 + (-6 + Y (q 13) + Y (q 27)) ^ 2 := by
-      rw [Sx_14, Sy_14, hq41, Xf_42, Yf_42]; try ring
-    rw [heq]; linarith
-  have h2d_16 : (m6 (q 15) + m7 (q 31)) - 13 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) ≤ 188 := by
-    have hne : q 15 ≠ q 31 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_16_ok (q 15) (q 31) hne (hokS 15 (by decide)) (hokS 31 (by decide))
-    have heq : (Sx q 16 ^ 2 + Sy q 16 ^ 2) = (-6 + X (q 15) + X (q 31)) ^ 2 + (-6 + Y (q 15) + Y (q 31)) ^ 2 := by
-      rw [Sx_16, Sy_16, hq47, Xf_0, Yf_0]; try ring
-    rw [heq]; linarith
-  have h2d_17 : (m8 (q 16) + m9 (q 33)) - 32 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) ≤ 0 := by
-    have hne : q 16 ≠ q 33 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_17_ok (q 16) (q 33) hne (hokS 16 (by decide)) (hokS 33 (by decide))
-    have heq : (Sx q 17 ^ 2 + Sy q 17 ^ 2) = (0 + X (q 16) + X (q 33)) ^ 2 + (0 + Y (q 16) + Y (q 33)) ^ 2 := by
-      rw [Sx_17, Sy_17]; try ring
-    rw [heq]; linarith
-  have h2d_19 : (m10 (q 18) + m11 (q 37)) - 36 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) ≤ 0 := by
-    have hne : q 18 ≠ q 37 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_19_ok (q 18) (q 37) hne (hokS 18 (by decide)) (hokS 37 (by decide))
-    have heq : (Sx q 19 ^ 2 + Sy q 19 ^ 2) = (0 + X (q 18) + X (q 37)) ^ 2 + (0 + Y (q 18) + Y (q 37)) ^ 2 := by
-      rw [Sx_19, Sy_19]; try ring
-    rw [heq]; linarith
-  have h2d_22 : (m12 (q 21) + m13 (q 43)) - 13 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) ≤ 4268 := by
-    have hne : q 21 ≠ q 43 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_22_ok (q 21) (q 43) hne (hokS 21 (by decide)) (hokS 43 (by decide))
-    have heq : (Sx q 22 ^ 2 + Sy q 22 ^ 2) = (0 + X (q 21) + X (q 43)) ^ 2 + (0 + Y (q 21) + Y (q 43)) ^ 2 := by
-      rw [Sx_22, Sy_22]; try ring
-    rw [heq]; linarith
-  have h2d_23 : (m14 (q 22) + m15 (q 45)) - 44 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) ≤ -546 := by
-    have hne : q 22 ≠ q 45 := fun h => absurd (q.injective h) (by decide)
-    have hb := b2_23_ok (q 22) (q 45) hne (hokS 22 (by decide)) (hokS 45 (by decide))
-    have heq : (Sx q 23 ^ 2 + Sy q 23 ^ 2) = (0 + X (q 22) + X (q 45)) ^ 2 + (0 + Y (q 22) + Y (q 45)) ^ 2 := by
-      rw [Sx_23, Sy_23]; try ring
-    rw [heq]; linarith
-  have hcx_0 : (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) - (0) ≤ 1701 := by
-    convert chainVal_zero_le_dpList xq sx0 1701 dpX_0_ok using 1
-    simp only [sx0, chainVal, stepVal, xq]; ring
-  have hcx_1 : (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) - (10 * Sx q 9 ^ 2) ≤ 17 := by
-    convert chainVal_zero_le_dpList xq sx1 17 dpX_1_ok using 1
-    simp only [sx1, chainVal, stepVal, xq, xIdx_coord, Sx_9, hq17, hq35, hq44, Xf_35, Xf_6, Xf_47]; ring
-  have hcx_2 : (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3) + a18 (xq 27) + a19 (xq 43)) - (2 * Sx q 16 ^ 2 + 8 * Sx q 8 ^ 2 + 4 * Sx q 4 ^ 2) ≤ 14 := by
-    convert chainVal_zero_le_dpList xq sx2 14 dpX_2_ok using 1
-    simp only [sx2, chainVal, stepVal, xq, xIdx_coord, Sx_16, Sx_8, Sx_4, hq11, hq19, hq23, hq35, hq39, hq47, Xf_43, Xf_41, Xf_48, Xf_6, Xf_7, Xf_0]; ring
-  have hcx_3 : (a20 (xq 6) + a21 (xq 13) + a22 (xq 27) + a23 (xq 34) + a24 (xq 48)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList xq sx3 0 dpX_3_ok using 1
-    simp only [sx3, chainVal, stepVal, xq]; ring
-  have hcx_4 : (a25 (xq 13) + a26 (xq 27) + a27 (xq 6) + a28 (xq 34) + a29 (xq 48)) - (1 * Sx q 14 ^ 2 + 12 * Sx q 7 ^ 2) ≤ 35 := by
-    convert chainVal_zero_le_dpList xq sx4 35 dpX_4_ok using 1
-    simp only [sx4, chainVal, stepVal, xq, xIdx_coord, Sx_14, Sx_7, hq20, hq41, Xf_13, Xf_42]; ring
-  have hcx_5 : (a30 (xq 21) + a31 (xq 43) + a32 (xq 10) + a33 (xq 32)) - (6 * Sx q 22 ^ 2 + 20 * Sx q 11 ^ 2) ≤ 5 := by
-    convert chainVal_zero_le_dpList xq sx5 5 dpX_5_ok using 1
-    simp only [sx5, chainVal, stepVal, xq, xIdx_coord, Sx_22, Sx_11]; ring
-  have hcx_6 : (a34 (xq 14) + a35 (xq 4) + a36 (xq 9) + a37 (xq 24) + a38 (xq 34)) - (16 * Sx q 15 ^ 2 + 8 * Sx q 5 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx6 1 dpX_6_ok using 1
-    simp only [sx6, chainVal, stepVal, xq, xIdx_coord, Sx_15, Sx_5, hq19, hq29, hq39, hq44, Xf_41, Xf_5, Xf_7, Xf_47]; ring
-  have hcx_7 : (a39 (xq 12) + a40 (xq 25) + a41 (xq 38)) - (24 * Sx q 13 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList xq sx7 1 dpX_7_ok using 1
-    simp only [sx7, chainVal, stepVal, xq, xIdx_coord, Sx_13]; ring
-  have hcy_0 : (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) - (0) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy0 0 dpY_0_ok using 1
-    simp only [sy0, chainVal, stepVal, yq]; ring
-  have hcy_1 : (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) - (10 * Sy q 9 ^ 2) ≤ 39 := by
-    convert chainVal_zero_le_dpList yq sy1 39 dpY_1_ok using 1
-    simp only [sy1, chainVal, stepVal, yq, yIdx_coord, Sy_9, hq17, hq35, hq44, Yf_35, Yf_6, Yf_47]; ring
-  have hcy_2 : (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3) + b18 (yq 27) + b19 (yq 43)) - (2 * Sy q 16 ^ 2 + 8 * Sy q 8 ^ 2 + 4 * Sy q 4 ^ 2) ≤ 2270 := by
-    convert chainVal_zero_le_dpList yq sy2 2270 dpY_2_ok using 1
-    simp only [sy2, chainVal, stepVal, yq, yIdx_coord, Sy_16, Sy_8, Sy_4, hq11, hq19, hq23, hq35, hq39, hq47, Yf_43, Yf_41, Yf_48, Yf_6, Yf_7, Yf_0]; ring
-  have hcy_3 : (b20 (yq 6) + b21 (yq 13) + b22 (yq 27) + b23 (yq 34) + b24 (yq 48)) - (5 * Sy q 7 ^ 2) ≤ 2 := by
-    convert chainVal_zero_le_dpList yq sy3 2 dpY_3_ok using 1
-    simp only [sy3, chainVal, stepVal, yq, yIdx_coord, Sy_7, hq20, hq41, Yf_13, Yf_42]; ring
-  have hcy_4 : (b25 (yq 13) + b26 (yq 27) + b27 (yq 6) + b28 (yq 34) + b29 (yq 48)) - (1 * Sy q 14 ^ 2) ≤ 34 := by
-    convert chainVal_zero_le_dpList yq sy4 34 dpY_4_ok using 1
-    simp only [sy4, chainVal, stepVal, yq, yIdx_coord, Sy_14, hq41, Yf_42]; ring
-  have hcy_5 : (b30 (yq 21) + b31 (yq 43) + b32 (yq 10) + b33 (yq 32)) - (6 * Sy q 22 ^ 2 + 20 * Sy q 11 ^ 2) ≤ -63 := by
-    convert chainVal_zero_le_dpList yq sy5 (-63) dpY_5_ok using 1
-    simp only [sy5, chainVal, stepVal, yq, yIdx_coord, Sy_22, Sy_11]; ring
-  have hcy_6 : (b34 (yq 14) + b35 (yq 4) + b36 (yq 9) + b37 (yq 24) + b38 (yq 34)) - (16 * Sy q 15 ^ 2 + 8 * Sy q 5 ^ 2) ≤ 0 := by
-    convert chainVal_zero_le_dpList yq sy6 0 dpY_6_ok using 1
-    simp only [sy6, chainVal, stepVal, yq, yIdx_coord, Sy_15, Sy_5, hq19, hq29, hq39, hq44, Yf_41, Yf_5, Yf_7, Yf_47]; ring
-  have hcy_7 : (b39 (yq 12) + b40 (yq 25) + b41 (yq 38)) - (24 * Sy q 13 ^ 2) ≤ 1 := by
-    convert chainVal_zero_le_dpList yq sy7 1 dpY_7_ok using 1
-    simp only [sy7, chainVal, stepVal, yq, yIdx_coord, Sy_13]; ring
-  have hz_12 : 4 * (Sx q 12 ^ 2 + Sy q 12 ^ 2) = 16 := by
-    rw [Sx_12, Sy_12, hq11, hq23, hq35, hq47, Xf_43, Xf_48, Xf_6, Xf_0, Yf_43, Yf_48, Yf_6, Yf_0]; decide +kernel
-  have hz_18 : 6 * (Sx q 18 ^ 2 + Sy q 18 ^ 2) = 24 := by
-    rw [Sx_18, Sy_18, hq17, hq35, Xf_35, Xf_6, Yf_35, Yf_6]; decide +kernel
-  have hz_20 : 8 * (Sx q 20 ^ 2 + Sy q 20 ^ 2) = 0 := by
-    rw [Sx_20, Sy_20, hq19, hq39, Xf_41, Xf_7, Yf_41, Yf_7]; decide +kernel
-  have hz_21 : 12 * (Sx q 21 ^ 2 + Sy q 21 ^ 2) = 48 := by
-    rw [Sx_21, Sy_21, hq20, hq41, Xf_13, Xf_42, Yf_13, Yf_42]; decide +kernel
-  have hz_24 : 8 * (Sx q 24 ^ 2 + Sy q 24 ^ 2) = 0 := by
-    rw [Sx_24, Sy_24, hq23, hq47, Xf_48, Xf_0, Yf_48, Yf_0]; decide +kernel
-  have hMtot_eq : (∑ i : Fin 49, Mtot i (q i)) = (m0 (q 5)) + (m1 (q 8) + m2 (q 26)) + (m3 (q 9)) + (m4 (q 13) + m5 (q 27)) + (m6 (q 15) + m7 (q 31)) + (m8 (q 16) + m9 (q 33)) + (m10 (q 18) + m11 (q 37)) + (m12 (q 21) + m13 (q 43)) + (m14 (q 22) + m15 (q 45)) + (a0 (xq 5) + a1 (xq 2) + a2 (xq 8) + a3 (xq 14) + a4 (xq 26) + a5 (xq 32) + a6 (xq 38)) + (a7 (xq 8) + a8 (xq 26) + a9 (xq 2) + a10 (xq 5) + a11 (xq 14) + a12 (xq 32) + a13 (xq 38)) + (a14 (xq 15) + a15 (xq 31) + a16 (xq 7) + a17 (xq 3) + a18 (xq 27) + a19 (xq 43)) + (a20 (xq 6) + a21 (xq 13) + a22 (xq 27) + a23 (xq 34) + a24 (xq 48)) + (a25 (xq 13) + a26 (xq 27) + a27 (xq 6) + a28 (xq 34) + a29 (xq 48)) + (a30 (xq 21) + a31 (xq 43) + a32 (xq 10) + a33 (xq 32)) + (a34 (xq 14) + a35 (xq 4) + a36 (xq 9) + a37 (xq 24) + a38 (xq 34)) + (a39 (xq 12) + a40 (xq 25) + a41 (xq 38)) + (b0 (yq 5) + b1 (yq 2) + b2 (yq 8) + b3 (yq 14) + b4 (yq 26) + b5 (yq 32) + b6 (yq 38)) + (b7 (yq 8) + b8 (yq 26) + b9 (yq 2) + b10 (yq 5) + b11 (yq 14) + b12 (yq 32) + b13 (yq 38)) + (b14 (yq 15) + b15 (yq 31) + b16 (yq 7) + b17 (yq 3) + b18 (yq 27) + b19 (yq 43)) + (b20 (yq 6) + b21 (yq 13) + b22 (yq 27) + b23 (yq 34) + b24 (yq 48)) + (b25 (yq 13) + b26 (yq 27) + b27 (yq 6) + b28 (yq 34) + b29 (yq 48)) + (b30 (yq 21) + b31 (yq 43) + b32 (yq 10) + b33 (yq 32)) + (b34 (yq 14) + b35 (yq 4) + b36 (yq 9) + b37 (yq 24) + b38 (yq 34)) + (b39 (yq 12) + b40 (yq 25) + b41 (yq 38)) := by
-    rw [sum_fin49]; change 0 + 0 + (a1 (xq 2) + a9 (xq 2) + b1 (yq 2) + b9 (yq 2)) + (a17 (xq 3) + b17 (yq 3)) + (a35 (xq 4) + b35 (yq 4)) + (m0 (q 5) + a0 (xq 5) + a10 (xq 5) + b0 (yq 5) + b10 (yq 5)) + (a20 (xq 6) + a27 (xq 6) + b20 (yq 6) + b27 (yq 6)) + (a16 (xq 7) + b16 (yq 7)) + (m1 (q 8) + a2 (xq 8) + a7 (xq 8) + b2 (yq 8) + b7 (yq 8)) + (m3 (q 9) + a36 (xq 9) + b36 (yq 9)) + (a32 (xq 10) + b32 (yq 10)) + 0 + (a39 (xq 12) + b39 (yq 12)) + (m4 (q 13) + a21 (xq 13) + a25 (xq 13) + b21 (yq 13) + b25 (yq 13)) + (a3 (xq 14) + a11 (xq 14) + a34 (xq 14) + b3 (yq 14) + b11 (yq 14) + b34 (yq 14)) + (m6 (q 15) + a14 (xq 15) + b14 (yq 15)) + (m8 (q 16)) + 0 + (m10 (q 18)) + 0 + 0 + (m12 (q 21) + a30 (xq 21) + b30 (yq 21)) + (m14 (q 22)) + 0 + (a37 (xq 24) + b37 (yq 24)) + (a40 (xq 25) + b40 (yq 25)) + (m2 (q 26) + a4 (xq 26) + a8 (xq 26) + b4 (yq 26) + b8 (yq 26)) + (m5 (q 27) + a18 (xq 27) + a22 (xq 27) + a26 (xq 27) + b18 (yq 27) + b22 (yq 27) + b26 (yq 27)) + 0 + 0 + 0 + (m7 (q 31) + a15 (xq 31) + b15 (yq 31)) + (a5 (xq 32) + a12 (xq 32) + a33 (xq 32) + b5 (yq 32) + b12 (yq 32) + b33 (yq 32)) + (m9 (q 33)) + (a23 (xq 34) + a28 (xq 34) + a38 (xq 34) + b23 (yq 34) + b28 (yq 34) + b38 (yq 34)) + 0 + 0 + (m11 (q 37)) + (a6 (xq 38) + a13 (xq 38) + a41 (xq 38) + b6 (yq 38) + b13 (yq 38) + b41 (yq 38)) + 0 + 0 + 0 + 0 + (m13 (q 43) + a19 (xq 43) + a31 (xq 43) + b19 (yq 43) + b31 (yq 43)) + 0 + (m15 (q 45)) + 0 + 0 + (a24 (xq 48) + a29 (xq 48) + b24 (yq 48) + b29 (yq 48)) = _; abel
-  have hbud : (4 * (Sx q 6 ^ 2 + Sy q 6 ^ 2) + 1 * (Sx q 9 ^ 2 + Sy q 9 ^ 2) + 8 * (Sx q 10 ^ 2 + Sy q 10 ^ 2) + 10 * (Sx q 14 ^ 2 + Sy q 14 ^ 2) + 13 * (Sx q 16 ^ 2 + Sy q 16 ^ 2) + 32 * (Sx q 17 ^ 2 + Sy q 17 ^ 2) + 36 * (Sx q 19 ^ 2 + Sy q 19 ^ 2) + 13 * (Sx q 22 ^ 2 + Sy q 22 ^ 2) + 44 * (Sx q 23 ^ 2 + Sy q 23 ^ 2) + 10 * Sx q 9 ^ 2 + 2 * Sx q 16 ^ 2 + 8 * Sx q 8 ^ 2 + 4 * Sx q 4 ^ 2 + 1 * Sx q 14 ^ 2 + 12 * Sx q 7 ^ 2 + 6 * Sx q 22 ^ 2 + 20 * Sx q 11 ^ 2 + 16 * Sx q 15 ^ 2 + 8 * Sx q 5 ^ 2 + 24 * Sx q 13 ^ 2 + 10 * Sy q 9 ^ 2 + 2 * Sy q 16 ^ 2 + 8 * Sy q 8 ^ 2 + 4 * Sy q 4 ^ 2 + 5 * Sy q 7 ^ 2 + 1 * Sy q 14 ^ 2 + 6 * Sy q 22 ^ 2 + 20 * Sy q 11 ^ 2 + 16 * Sy q 15 ^ 2 + 8 * Sy q 5 ^ 2 + 24 * Sy q 13 ^ 2) + 176 ≤ 2 * ∑ d ∈ Icc 1 24, phiFast d * (Sx q d ^ 2 + Sy q d ^ 2) := by
-    rw [sum_Icc24_phi]
-    rw [hz_12, hz_18, hz_20, hz_21, hz_24]
-    linarith only [sq_nonneg (Sx q 1), sq_nonneg (Sy q 1), sq_nonneg (Sx q 2), sq_nonneg (Sy q 2), sq_nonneg (Sx q 3), sq_nonneg (Sy q 3), sq_nonneg (Sy q 7), sq_nonneg (Sx q 9), sq_nonneg (Sy q 9), sq_nonneg (Sx q 14), sq_nonneg (Sy q 14), sq_nonneg (Sx q 16), sq_nonneg (Sy q 16), sq_nonneg (Sx q 22), sq_nonneg (Sy q 22)]
-  unfold obj
-  linarith only [hsum_link, hMtot_eq, hbud, h2d_6, h2d_9, h2d_10, h2d_14, h2d_16, h2d_17, h2d_19, h2d_22, h2d_23, hcx_0, hcx_1, hcx_2, hcx_3, hcx_4, hcx_5, hcx_6, hcx_7, hcy_0, hcy_1, hcy_2, hcy_3, hcy_4, hcy_5, hcy_6, hcy_7]
-end L10
+theorem coveredBySevenActualRows (f : Cell → Bool)
+    (allRows : ∀ p : Fin 7,everyActualRow f p=true) (i : Cell) : f i=true := by
+  let p : Fin 7 := ⟨i.val/7,by have := i.isLt; omega⟩
+  let k : Fin 7 := ⟨i.val%7,Nat.mod_lt _ (by decide)⟩
+  have H := List.all_eq_true.mp (allRows p) k (List.mem_finRange k)
+  have e : (⟨7*p.val+k.val, by have := p.isLt; have := k.isLt; omega⟩ : Cell)=i := by
+    apply Fin.ext
+    dsimp [p,k]
+    omega
+  simpa only [e] using H
+end GridPrices
 
 
-private noncomputable def toPerm (g : Fin 49 → Fin 7 × Fin 7) (hinj : Function.Injective g) : Equiv.Perm (Fin 49) :=
-  Equiv.ofBijective (fun i => ⟨7 * (g i).1.val + (g i).2.val, by have := (g i).1.isLt; have := (g i).2.isLt; omega⟩)
-    (Finite.injective_iff_bijective.mp fun i j h => hinj (by
-      have hv : 7 * (g i).1.val + (g i).2.val = 7 * (g j).1.val + (g j).2.val := congrArg Fin.val h
-      have h1 := (g i).2.isLt; have h2 := (g j).2.isLt
-      ext <;> omega))
+open Finset SevenNearOriginalMessages
+open scoped BigOperators
+namespace GridPrices
+def directRent (book : Book) (joint : JointBook) (d:ℕ) (i s:Cell) : ℤ :=
+  match joint d with
+  | none => cellFee book d false i s+cellFee book d true i s
+  | some g => if d∣i.val+1 then g.rent i s else 0
+theorem directRentExact (book : Book) (joint : JointBook) (d:ℕ) (i s:Cell) :
+    mixedRent book joint d i s = directRent book joint d i s := by
+  cases h:joint d <;> simp [mixedRent,directRent,h,st]
+def directTag (book:Book) (d:ℕ) (a:Bool) : Bool :=
+  match book d a with | none => true | some g => decide (g.d=d)
+theorem noPhysicalInvoice (book:Book) (joint:JointBook) (d:ℕ) (i s:Cell)
+    (miss:¬d∣i.val+1) (tag:∀a,directTag book d a=true) :
+    directRent book joint d i s=0 := by
+  have axes (a:Bool) : cellFee book d a i s=0 := by
+    cases v:book d a with
+    | none => simp [cellFee,v]
+    | some g =>
+      have t:g.d=d := by simpa [directTag,v] using tag a
+      simp [cellFee,v,quotedRent,t,miss]
+  cases v:joint d <;> simp [directRent,v,axes,miss]
+def physicalDivisorRows : Array (List ℕ) := #[[1],[1,2],[1,3],[1,2,4],[1,5],[1,2,3,6],[1,7],[1,2,4,8],[1,3,9],[1,2,5,10],[1,11],[1,2,3,4,6,12],[1,13],[1,2,7,14],[1,3,5,15],[1,2,4,8,16],[1,17],[1,2,3,6,9,18],[1,19],[1,2,4,5,10,20],[1,3,7,21],[1,2,11,22],[1,23],[1,2,3,4,6,8,12,24],[1,5],[1,2,13],[1,3,9],[1,2,4,7,14],[1],[1,2,3,5,6,10,15],[1],[1,2,4,8,16],[1,3,11],[1,2,17],[1,5,7],[1,2,3,4,6,9,12,18],[1],[1,2,19],[1,3,13],[1,2,4,5,8,10,20],[1],[1,2,3,6,7,14,21],[1],[1,2,4,11,22],[1,3,5,9,15],[1,2,23],[1],[1,2,3,4,6,8,12,16,24],[1,7]]
+def physicalDivisors (i:Cell) : Finset ℕ := ((physicalDivisorRows[i.val]?).getD []).toFinset
+theorem physicalDivisorsExact : ∀i:Cell,physicalDivisors i=(Icc 1 24).filter (fun d=>d∣i.val+1) := by decide +kernel
+def actualTileInvoice (book : Book) (joint : JointBook) (i s:Cell) : ℤ :=
+  ∑d∈physicalDivisors i,directRent book joint d i s
+theorem actualTileInvoiceExact (book:Book) (joint:JointBook)
+    (tags:∀d∈Icc 1 24,∀a,directTag book d a=true) (i s:Cell) :
+    mixedTotalRent book joint i s=actualTileInvoice book joint i s := by
+  unfold mixedTotalRent actualTileInvoice
+  rw [physicalDivisorsExact,Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro d hd
+  rw [directRentExact]
+  by_cases h:d∣i.val+1
+  · simp [h]
+  · simpa only [if_neg h] using noPhysicalInvoice book joint d i s h (tags d hd)
+end GridPrices
 
-private theorem solve : OMA.R_oeis_a261177_R1_H1_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1.H2 := by
-  intro g hinj h47 h23 h35 h41 h11 h17 h44 h19 h29 h39 h20 h43n1 h43n28
-  let q := toPerm g hinj
-  have hq : ∀ i, (q i).val = 7 * (g i).1.val + (g i).2.val := fun _ => rfl
-  dsimp only; rw [obj_eq_grid g q hq]
-  have hq47 : q 47 = 0 := Fin.ext (by simp [hq, h47])
-  have hq23 : q 23 = 48 := Fin.ext (by simp [hq, h23])
-  have hq35 : q 35 = 6 := Fin.ext (by simp [hq, h35])
-  have hq41 : q 41 = 42 := Fin.ext (by simp [hq, h41])
-  have hq11 : q 11 = 43 := Fin.ext (by simp [hq, h11])
-  have hq17 : q 17 = 35 := Fin.ext (by simp [hq, h17])
-  have hq44 : q 44 = 47 := Fin.ext (by simp [hq, h44])
-  have hq19 : q 19 = 41 := Fin.ext (by simp [hq, h19])
-  have hq29 : q 29 = 5 := Fin.ext (by simp [hq, h29])
-  have hq39 : q 39 = 7 := Fin.ext (by simp [hq, h39])
-  have hq20 : q 20 = 13 := Fin.ext (by simp [hq, h20])
-  have hne_43_1 : q 43 ≠ 1 := fun e => h43n1 (by
-    have hv : 7 * (g 43).1.val + (g 43).2.val = 1 := congrArg Fin.val e
-    have hlt := (g 43).2.isLt; ext <;> (try simp) <;> omega)
-  have hne_43_28 : q 43 ≠ 28 := fun e => h43n28 (by
-    have hv : 7 * (g 43).1.val + (g 43).2.val = 28 := congrArg Fin.val e
-    have hlt := (g 43).2.isLt; ext <;> (try simp) <;> omega)
-  by_cases heq_27_1 : q 27 = 1
-  · by_cases heq_43_46 : q 43 = 46
-    · by_cases heq_7_4 : q 7 = 4
-      · by_cases heq_9_36 : q 9 = 36
-        · exact L0.bound q heq_7_4 heq_9_36 hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 hq35 hq39 hq41 heq_43_46 hq44 hq47
-        ·
-          by_cases heq_9_45 : q 9 = 45
-          · exact L1.bound q heq_7_4 heq_9_45 hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 hq35 hq39 hq41 heq_43_46 hq44 hq47
-          · exact L2.bound q heq_7_4 hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 hq35 hq39 hq41 heq_43_46 hq44 hq47 heq_9_36 heq_9_45
-      ·
-        by_cases heq_7_3 : q 7 = 3
-        · by_cases heq_31_34 : q 31 = 34
-          · exact L3.bound q heq_7_3 hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 heq_31_34 hq35 hq39 hq41 heq_43_46 hq44 hq47
-          · exact L4.bound q heq_7_3 hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 hq35 hq39 hq41 heq_43_46 hq44 hq47 heq_31_34
-        · exact L5.bound q hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 hq35 hq39 hq41 heq_43_46 hq44 hq47 heq_7_3 heq_7_4
-    ·
-      by_cases heq_43_44 : q 43 = 44
-      · by_cases heq_9_36 : q 9 = 36
-        · exact L6.bound q heq_9_36 hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 hq35 hq39 hq41 heq_43_44 hq44 hq47
-        ·
-          by_cases heq_9_45 : q 9 = 45
-          · exact L7.bound q heq_9_45 hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 hq35 hq39 hq41 heq_43_44 hq44 hq47
-          · exact L8.bound q hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 hq35 hq39 hq41 heq_43_44 hq44 hq47 heq_9_36 heq_9_45
-      · exact L9.bound q hq11 hq17 hq19 hq20 hq23 heq_27_1 hq29 hq35 hq39 hq41 hq44 hq47 hne_43_1 hne_43_28 heq_43_44 heq_43_46
-  · exact L10.bound q hq11 hq17 hq19 hq20 hq23 hq29 hq35 hq39 hq41 hq44 hq47 heq_27_1 hne_43_1 hne_43_28
 
-end OMA.P_oeis_a261177_R1_H1_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+def permittedChairs : Array (List Cell) := #[[1,2,3,4,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,44,45,46],[43],[35],[41],[4,12,13,20],[48],[5],[6],[7],[42],[47],[0]]
+def seatRow : Array ℕ := #[0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,2,0,3,4,0,0,5,0,0,0,0,0,6,0,0,0,0,0,7,0,0,0,8,0,9,0,0,10,0,0,11,0]
+def allowed : Seats := fun i => (permittedChairs[seatRow[i.val]?.getD 0]?).getD []
+def projectedRows : Array (List ℕ) := #[[0,1,2,3,4,5,6],[6],[5],[0,1,2],[0],[1],[4,5,6]]
+def viewRow : Array ℕ := #[0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,2,0,2,3,0,0,1,0,0,0,0,0,4,0,0,0,0,0,4,0,0,0,5,0,1,0,0,1,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,4,0,1,6,0,0,1,0,0,0,0,0,2,0,0,0,0,0,1,0,0,0,4,0,4,0,0,2,0,0,4,0]
+def proj : ProjectionMenu := fun a i => (projectedRows[viewRow[(if a then 49 else 0)+i.val]?.getD 0]?).getD []
+theorem projects (a : Bool) (i s : Cell) (v : s∈allowed i) : component a s∈proj a i := by
+  have t : ∀ a i,(allowed i).all (fun s => decide (component a s∈proj a i))=true := by decide +kernel
+  exact of_decide_eq_true (List.all_eq_true.mp (t a i) s v)
+def a2v0 : Market := ⟨2,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a2v1 : Market := ⟨2,true,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v0 : Market := ⟨3,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v1 : Market := ⟨3,true,fun _ u => 169*((u:ℤ)-3),fun k u => 0+(-169)*((u:ℤ)-3*(k:ℤ))⟩
+def a4v0Fees : Array (Array ℤ) := #[#[0,1123,842,3642,1124,1964,16746],#[0,1176,842,284,1124,1126,1966],#[0,0,0,0,0,0,0],#[0,840,281,1121,1124,1964,1405],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,840,842,1682,1124,1964,1966],#[0,840,281,1121,1124,1964,1405],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,840,842,1682,1124,1964,1966],#[0,0,0,0,0,0,0]]
+def a4v0Reserve : Array (Array ℤ) := #[#[4776],#[4776,3936,3934,3094,3652,2812,2810],#[4776,4774,3934,4492,3652,3650,2810,3368,2528,2526,1686,2244,1404],#[6742,6740,5900,5898,5058,5616,4776,4774,3934,4492,3652,3650,2810,3368,2528,2526,1686,2244,1404],#[35577,26337,18777,12897,8697,6177,5337,5335,4495,4493,3653,4211,3371,3369,2529,3087,2247,2245,1405,1963,1123,1121,281,840,0],#[106977,89337,73377,59097,46497,35577,26337,18777,12897,8697,6177,5337,5335,4495,4493,3653,4211,3371,3369,2529,3087,2247,2245,1405,1963,1123,1121,281,840,0,840],#[248097,220377,194337,169977,147297,126297,106977,89337,73377,59097,46497,35577,26337,18777,12897,8697,6177,5337,5335,4495,4493,3653,4211,3371,3369,2529,3087,2247,2245,1405,1963,1123,1121,281,840,0,840],#[447731,409931,373811,339371,306611,275531,246131,218411,192371,168011,145331,124331,105011,87371,71411,57131,44531,33611,24371,16811,10931,6731,4211,3371,3369,2529,3087,2247,2245,1405,1963,1123,1121,281,840,0,840,3360,7560,13440,21000,30240,41160],#[708406,660526,614326,569806,526966,485806,446326,408526,372406,337966,305206,274126,244726,217006,190966,166606,143926,122926,103606,85966,70006,55726,43126,32206,22966,15406,9526,5326,2806,1966,1964,1124,1682,842,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960],#[708406,660526,614326,569806,526966,485806,446326,408526,372406,337966,305206,274126,244726,217006,190966,166606,143926,122926,103606,85966,70006,55726,43126,32206,22966,15406,9526,5326,2806,1966,1964,1124,1682,842,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240],#[757966,708406,660526,614326,569806,526966,485806,446326,408526,372406,337966,305206,274126,244726,217006,190966,166606,143926,122926,103606,85966,70006,55726,43126,32206,22966,15406,9526,5326,2806,1966,1964,1124,1682,842,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840],G7R.r2,G7R.r1]
+def a4v0 : Market := ⟨4,false,fun i u => ((a4v0Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a4v1Fees : Array (Array ℤ) := #[#[0,(-281),(-562),(-843),(-227),613,14085],#[0,(-281),(-297),(-843),(-1124),(-1405),(-1685)],#[0,0,0,0,0,0,0],G7R.r41,#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r41,G7R.r41,#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r41,#[0,0,0,0,0,0,0]]
+def a4v1Reserve : Array (Array ℤ) := #[#[(-4777)],#[(-4777),(-4496),(-4215),(-3934),(-3653),(-3372),(-3091)],#[(-4777),(-4496),(-4215),(-3934),(-3653),(-3372),(-3091),(-2810),(-2529),(-2248),(-1967),(-1686),(-1405)],#[(-5058),(-4777),(-4496),(-4215),(-3934),(-3653),(-3372),(-3091),(-2810),(-2529),(-2248),(-1967),(-1686),(-1405),(-1124),(-843),(-562),(-281),0],#[(-5055),(-4775),(-4495),(-4215),(-3934),(-3653),(-3372),(-3091),(-2810),(-2529),(-2248),(-1967),(-1686),(-1405),(-1124),(-843),(-562),(-281),0,840,3360,7560,13440,21000,30240],#[25185,15945,8385,2505,(-1695),(-4215),(-5055),(-4775),(-4495),(-4215),(-3934),(-3653),(-3372),(-3091),(-2810),(-2529),(-2248),(-1967),(-1686),(-1405),(-1124),(-843),(-562),(-281),0,840,3360,7560,13440,21000,30240],#[115905,96585,78945,62985,48705,36105,25185,15945,8385,2505,(-1695),(-4215),(-5055),(-4775),(-4495),(-4215),(-3934),(-3653),(-3372),(-3091),(-2810),(-2529),(-2248),(-1967),(-1686),(-1405),(-1124),(-843),(-562),(-281),0,840,3360,7560,13440,21000,30240],#[268790,239390,211670,185630,161270,138590,117590,98270,80630,64670,50390,37790,26870,17630,10070,4190,(-10),(-2530),(-3370),(-3090),(-2810),(-2529),(-2248),(-1967),(-1686),(-1405),(-1124),(-843),(-562),(-281),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960],#[482155,442675,404875,368755,334315,301555,270475,241075,213355,187315,162955,140275,119275,99955,82315,66355,52075,39475,28555,19315,11755,5875,1675,(-845),(-1685),(-1405),(-1124),(-843),(-562),(-281),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160],#[754315,704755,656875,610675,566155,523315,482155,442675,404875,368755,334315,301555,270475,241075,213355,187315,162955,140275,119275,99955,82315,66355,52075,39475,28555,19315,11755,5875,1675,(-845),(-1685),(-1405),(-1124),(-843),(-562),(-281),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160],#[754315,704755,656875,610675,566155,523315,482155,442675,404875,368755,334315,301555,270475,241075,213355,187315,162955,140275,119275,99955,82315,66355,52075,39475,28555,19315,11755,5875,1675,(-845),(-1685),(-1405),(-1124),(-843),(-562),(-281),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840],G7R.r2,G7R.r1]
+def a4v1 : Market := ⟨4,true,fun i u => ((a4v1Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v0Fees : Array (Array ℤ) := #[#[0,(-1680),(-62),(-1742),(-62),(-1742),35309],#[0,1680,0,1618,(-62),1557,(-123)],#[0,1618,(-62),1618,(-62),1557,(-123)],#[0,0,0,0,0,0,0],#[0,(-1680),(-62),(-1742),(-62),(-1742),35309],#[0,0,0,0,0,0,0],#[0,3095,220,1618,(-62),1557,(-123)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v0Reserve : Array (Array ℤ) := #[#[(-1990)],#[(-1989),(-309),(-1928),(-248),(-1927),(-247),(-1866)],#[(-1988),(-308),(-1927),(-247),(-1927),(-247),(-1866),(-186),(-1804),(-124),(-1804),(-124),(-1742)],#[25015,13255,4855,(-185),(-1865),(-185),(-1865),(-185),(-1804),(-124),(-1742),(-62),(-1742),(-62),(-1680),0,1680,6720,15120],#[134215,105655,80455,58615,40135,25015,13255,4855,(-185),(-1865),(-185),(-1865),(-185),(-1804),(-124),(-1742),(-62),(-1742),(-62),(-1680),0,1680,6720,15120,26880],#[329157,283797,241797,203157,167877,135957,107397,82197,60357,41877,26757,14997,6597,1557,(-123),1557,(-62),1618,220,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000],#[329157,283797,241797,203157,167877,135957,107397,82197,60357,41877,26757,14997,6597,1557,(-123),1557,(-62),1618,220,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080],G7R.r7,G7R.r5,G7R.r3]
+def a5v0 : Market := ⟨5,false,fun i u => ((a5v0Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v1Fees : Array (Array ℤ) := #[#[0,(-806),1373,(-115),1382,576,38759],#[0,1497,691,2188,1382,2879,2073],#[0,1497,691,2188,1382,2879,2073],#[0,0,0,0,0,0,0],#[0,(-806),1373,(-115),1382,576,38759],#[0,0,0,0,0,0,0],#[0,5318,691,2188,1382,6372,2216],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v1Reserve : Array (Array ℤ) := #[#[2649],#[2649,3455,1958,2764,1267,2073,576],#[2649,3455,1958,2764,1267,2073,576,1382,(-115),691,(-806),0,1680],#[2792,3598,1958,2764,1267,2073,576,1382,(-115),691,(-806),0,1680,6720,15120,26880,42000,60480,82320],#[63272,44792,29672,17912,9512,4472,2792,3598,1958,2764,1267,2073,576,1382,(-115),691,(-806),0,1680,6720,15120,26880,42000,60480,82320],#[205496,170216,138296,109736,84536,62696,44216,29096,17336,8936,3896,2216,3062,1382,2188,691,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920],#[432296,380216,331496,286136,244136,205496,170216,138296,109736,84536,62696,44216,29096,17336,8936,3896,2216,3062,1382,2188,691,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280],G7R.r8,G7R.r6,G7R.r3]
+def a5v1 : Market := ⟨5,true,fun i u => ((a5v1Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g6Bonuses : Array (Array ℤ) := #[#[0,0,9318,3710,0,0,0,0,18964,33915,41498,23831,0,44092,26135,42484,81743,105933,71324,22540,0,29215,57884,114503,138693,104084,38428,2,32855,49486,88463,112653,78044,29542,7001,0,33905,48195,54876,38111,12742,0,0,0,34610,23887,25556,0,0],G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g6Credit (i v : Cell) : ℤ := ((g6Bonuses[(i.val+1)/6-1]?.getD #[])[v.val]?).getD 0
+def g6Rent : Array (Array ℤ) := #[#[0,0,16878,17150,17640,0,0,0,19804,42315,55778,42311,21000,65932,16895,42484,89303,119373,88964,42700,21000,17455,55364,119543,149613,119204,56068,18482,16895,42766,89303,119373,88964,42982,21281,0,21305,43155,55716,43151,20302,0,0,0,22010,17167,23036,0,0],G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g6 : JointOffer := ⟨fun i s => ((g6Rent[(i.val+1)/6-1]?.getD #[])[s.val]?).getD 0,21840⟩
+def a7v0Fees : Array (Array ℤ) := #[#[0,280,559,839,840,1120,25571],#[0,280,559,561,840,1120,1400],#[0,2,281,0,0,0,0],#[0,280,559,839,840,1120,1400],#[0,280,559,839,840,1120,1400],#[0,0,0,0,0,0,0],#[0,280,559,839,840,1120,25571]]
+def a7v0Reserve : Array (Array ℤ) := #[#[3081],#[3081,2801,2522,2243,2241,1961,1682],#[3081,2801,2522,2520,2241,1961,1682,1680,1401,1121,842,840,561],#[3360,3080,2800,2520,2519,2239,1960,1680,1679,1399,1120,840,839,559,280,0,2520,10080,22680],#[42840,25200,12600,5040,2520,2240,1960,1680,1679,1399,1120,840,839,559,280,0,2520,10080,22680,40320,63000,90720,123480,161280,204120],#[229691,186851,149051,116291,88571,64120,41440,23800,11200,3640,1120,840,839,559,280,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000],#[592571,519491,451451,388451,330491,277571,229691,186851,149051,116291,88571,64120,41440,23800,11200,3640,1120,840,839,559,280,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000],G7R.r4]
+def a7v0 : Market := ⟨7,false,fun i u => ((a7v0Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a7v1Fees : Array (Array ℤ) := #[#[0,205,484,615,819,1099,27170],#[0,205,410,615,819,1024,1229],#[0,0,0,0,0,205,410],#[0,205,410,615,819,1024,1229],#[0,205,410,615,819,1024,1229],#[0,0,0,0,0,0,0],#[0,205,484,615,819,1099,27170]]
+def a7v1Reserve : Array (Array ℤ) := #[#[3481],#[3481,3276,3072,2867,2662,2457,2253],#[3482,3277,3072,2867,2662,2457,2253,2048,1843,1638,1434,1229,1024],#[43877,26237,13637,6077,3557,3277,3072,2867,2662,2457,2253,2048,1843,1638,1434,1229,1024,819,615],#[232519,189679,151879,119119,91399,65328,42648,25008,12408,4848,2328,2048,1843,1638,1434,1229,1024,819,615,410,205,0,2520,10080,22680],#[594170,521090,453050,390050,332090,279170,231290,188450,150650,117890,90170,64099,41419,23779,11179,3619,1099,819,615,484,205,0,2520,10080,22680,40320,63000,90720,123480,161280,204120],#[594170,521090,453050,390050,332090,279170,231290,188450,150650,117890,90170,64099,41419,23779,11179,3619,1099,819,615,484,205,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000],G7R.r4]
+def a7v1 : Market := ⟨7,true,fun i u => ((a7v1Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a8v0Fees : Array (Array ℤ) := #[#[0,1119,(-561),558,(-842),471,(-1209)],#[0,1313,(-87),1032,(-648),471,(-1209)],#[0,0,0,0,0,0,0],#[0,1313,(-87),1032,(-648),471,(-1209)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a8v0Reserve : Array (Array ℤ) := #[#[(-738)],#[(-738),(-1857),(-177),(-1296),104,(-1209),471],#[40791,25671,13911,5511,471,(-1209),471,(-648),1032,(-87),1313,0,1680],#[202071,166791,134871,106311,81111,59271,40791,25671,13911,5511,471,(-1209),471,(-648),1032,(-87),1313,0,1680],#[485520,430080,378000,329280,283920,241920,203280,168000,136080,107520,82320,60480,42000,26880,15120,6720,1680,0,1680,6720,15120,26880,42000,60480,82320],G7R.r19,G7R.r17]
+def a8v0 : Market := ⟨8,false,fun i u => ((a8v0Fees[(i.val+1)/8-1]?.getD #[])[u]?).getD 0,fun j u => ((a8v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a8v1Fees : Array (Array ℤ) := #[#[0,1346,901,1148,2828,4343,3729],#[0,247,901,2581,2828,4343,3729],#[0,0,0,0,0,0,0],#[0,(-615),901,2581,2828,3481,3729],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a8v1Reserve : Array (Array ℤ) := #[#[7457],#[7458,7210,6557,6309,4630,3114,3728],#[64209,45729,30609,18849,10449,5409,3729,3481,2828,2581,901,(-615),0],#[245649,207009,171729,139809,111249,86049,64209,45729,30609,18849,10449,5409,3729,3481,2828,2581,901,(-615),0],#[544320,485520,430080,378000,329280,283920,241920,203280,168000,136080,107520,82320,60480,42000,26880,15120,6720,1680,0,1680,6720,15120,26880,42000,60480],G7R.r19,G7R.r17]
+def a8v1 : Market := ⟨8,true,fun i u => ((a8v1Fees[(i.val+1)/8-1]?.getD #[])[u]?).getD 0,fun j u => ((a8v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g9Bonuses : Array (Array ℤ) := #[G7R.r18,G7R.r0,G7R.r18,G7R.r0,G7R.r0]
+def g9Credit (i v : Cell) : ℤ := ((g9Bonuses[(i.val+1)/9-1]?.getD #[])[v.val]?).getD 0
+def g9Rent : Array (Array ℤ) := #[G7R.r16,G7R.r0,G7R.r16,G7R.r0,G7R.r0]
+def g9 : JointOffer := ⟨fun i s => ((g9Rent[(i.val+1)/9-1]?.getD #[])[s.val]?).getD 0,17718⟩
+def g10Bonuses : Array (Array ℤ) := #[#[0,0,55225,60889,69075,0,0,0,38695,68902,87757,81986,66067,118694,21994,52975,107490,142952,120238,79367,65363,10856,54157,126031,161494,138780,81037,51146,1896,33158,87391,122854,100140,59550,45546,0,0,29545,47498,42629,25172,0,0,0,0,549,14114,0,0],G7R.r0,G7R.r0,G7R.r0]
+def g10Credit (i v : Cell) : ℤ := ((g10Bonuses[(i.val+1)/10-1]?.getD #[])[v.val]?).getD 0
+def g10Rent : Array (Array ℤ) := #[#[0,0,53545,54169,53955,0,0,0,57175,85702,99517,85346,57667,95174,53914,86575,139410,169832,138718,86087,56963,54536,99517,169711,200134,169020,99517,54506,53976,86918,139471,169894,138780,86430,57306,0,58800,86665,99578,86309,57092,0,0,0,58800,54309,59474,0,0],G7R.r0,G7R.r0,G7R.r0]
+def g10 : JointOffer := ⟨fun i s => ((g10Rent[(i.val+1)/10-1]?.getD #[])[s.val]?).getD 0,60480⟩
+def a11v0Fees : Array (Array ℤ) := #[#[0,(-831),(-132),(-693),149,(-764),27888],#[0,780,(-132),710,149,848,17],#[0,2786,149,710,149,2390,17],#[0,842,281,980,149,929,287]]
+def a11v0Reserve : Array (Array ℤ) := #[#[33],#[34,865,166,727,(-115),797,17],#[304,946,166,997,298,859,17,929,149,710,149,842,0],#[151487,105287,67487,38087,17087,4487,287,929,149,980,281,842,0,4200,16800,37800,67200,105000,151200],G7R.r14]
+def a11v0 : Market := ⟨11,false,fun i u => ((a11v0Fees[(i.val+1)/11-1]?.getD #[])[u]?).getD 0,fun j u => ((a11v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a11v1Fees : Array (Array ℤ) := #[#[0,(-140),559,622,894,754,31026],#[0,272,132,622,894,1166,1026],#[0,272,132,404,894,1166,1026],#[0,272,762,1034,894,1166,1656]]
+def a11v1Reserve : Array (Array ℤ) := #[#[2052],#[2052,2192,1702,1430,1158,1298,808],#[2682,2192,1920,2060,1570,1298,1026,1166,676,404,132,272,0],#[152856,106656,68856,39456,18456,5856,1656,1166,894,1034,762,272,0,4200,16800,37800,67200,105000,151200],G7R.r14]
+def a11v1 : Market := ⟨11,true,fun i u => ((a11v1Fees[(i.val+1)/11-1]?.getD #[])[u]?).getD 0,fun j u => ((a11v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g12Bonuses : Array (Array ℤ) := #[G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g12Credit (i v : Cell) : ℤ := ((g12Bonuses[(i.val+1)/12-1]?.getD #[])[v.val]?).getD 0
+def g12Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g12 : JointOffer := ⟨fun i s => ((g12Rent[(i.val+1)/12-1]?.getD #[])[s.val]?).getD 0,1680⟩
+def a13v0Fees : Array (Array ℤ) := #[#[0,(-370),1825,203,1825,(-432),36619],#[0,(-1399),4683,203,4683,(-1605),17],#[0,1622,3671,2196,3671,1416,17]]
+def a13v0Reserve : Array (Array ℤ) := #[#[220],#[220,591,(-1382),17,(-1605),797,203],#[45377,20177,5057,17,1416,3671,2196,3671,1622,0,5040,20160,45360],G7R.r33]
+def a13v0 : Market := ⟨13,false,fun i u => ((a13v0Fees[(i.val+1)/13-1]?.getD #[])[u]?).getD 0,fun j u => ((a13v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a13v1Fees : Array (Array ℤ) := #[#[0,(-920),1326,406,1326,462,38645],#[0,(-920),5005,406,6105,462,2043],#[0,1598,3654,2246,4416,2302,1382]]
+def a13v1Reserve : Array (Array ℤ) := #[#[1788],#[1788,2708,462,1382,462,1326,406],#[46742,21542,6422,1382,2302,4416,2246,3654,1598,0,5040,20160,45360],G7R.r33]
+def a13v1 : Market := ⟨13,true,fun i u => ((a13v1Fees[(i.val+1)/13-1]?.getD #[])[u]?).getD 0,fun j u => ((a13v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g14Bonuses : Array (Array ℤ) := #[#[0,0,0,2757,691,0,0,0,18084,48119,64067,48044,16688,37651,17304,55457,109800,142356,109391,45669,0,25422,75895,147599,180154,142366,61555,0,27102,65537,119599,152154,109326,45669,0,0,41278,70652,80874,55674,15149,0,0,0,41667,29446,22680,0,0],#[0,0,0,13117,1253,0,0,0,36841,97397,123705,97884,36289,7695,18285,107119,191983,234899,189405,95507,282,40405,141559,243784,283970,231126,120356,9244,37882,126998,208850,241686,188843,95226,0,0,73968,123783,139110,104111,33627,0,0,0,39356,37279,20714,0,0],G7R.r0]
+def g14Credit (i v : Cell) : ℤ := ((g14Bonuses[(i.val+1)/14-1]?.getD #[])[v.val]?).getD 0
+def g14Rent : Array (Array ℤ) := #[#[0,0,7560,12837,8251,0,0,0,20322,57917,76385,57842,21376,41072,7089,57842,119745,154821,119336,57917,10981,12687,75760,155024,190099,154614,76323,13501,6807,57842,119464,154539,119054,57917,10981,0,20983,57917,75482,57842,19837,0,0,0,11292,11454,12248,0,0],#[0,0,7560,23197,8813,0,0,0,39361,107477,136305,107964,41539,11116,5685,107119,199543,244979,199695,108317,11263,20245,133999,243784,289220,243936,135686,22745,5122,106838,198980,244416,199133,108036,10981,0,38898,106353,134280,106841,38877,0,0,0,9326,19849,10844,0,0],G7R.r0]
+def g14 : JointOffer := ⟨fun i s => ((g14Rent[(i.val+1)/14-1]?.getD #[])[s.val]?).getD 0,23581⟩
+def g15Bonuses : Array (Array ℤ) := #[#[0,0,52990,83685,106821,0,0,0,36692,102009,145894,155074,144026,191443,0,76172,165797,226290,218527,182526,163312,3920,92411,199397,259890,252127,199254,164154,0,76453,165797,226290,218527,182807,163593,0,38255,102911,145894,155976,143389,0,0,0,58245,83825,112341,0,0],G7R.r0,G7R.r0]
+def g15Credit (i v : Cell) : ℤ := ((g15Bonuses[(i.val+1)/15-1]?.getD #[])[v.val]?).getD 0
+def g15Rent : Array (Array ℤ) := #[#[0,0,36190,43365,36261,0,0,0,53492,102009,122374,101314,53306,57043,36960,103052,175877,212850,174847,101886,38992,44240,122651,212837,249810,211807,121974,43194,36960,103333,175877,212850,174847,102167,39273,0,55055,102911,122374,102216,52669,0,0,0,41445,43505,41781,0,0],G7R.r0,G7R.r0]
+def g15 : JointOffer := ⟨fun i s => ((g15Rent[(i.val+1)/15-1]?.getD #[])[s.val]?).getD 0,43680⟩
+def g16Bonuses : Array (Array ℤ) := #[#[0,0,50858,43181,23714,0,0,0,76681,107742,113255,79832,23856,22812,48647,108040,174815,198970,148604,67675,0,40529,112240,196376,231937,183605,85804,2243,21486,81160,147654,183215,146288,67675,0,0,24141,65947,83998,64917,14122,0,0,0,0,648,0,0,0],#[0,0,50858,43181,23714,0,0,0,77543,107742,113255,79832,24718,22812,48647,108902,174815,198970,148604,68537,0,40529,113102,196376,231937,183605,86666,2243,21486,82022,147654,183215,146288,68537,0,0,25002,65947,83998,64917,14984,0,0,0,0,648,0,0,0],G7R.r0]
+def g16Credit (i v : Cell) : ℤ := ((g16Bonuses[(i.val+1)/16-1]?.getD #[])[v.val]?).getD 0
+def g16Rent : Array (Array ℤ) := #[#[0,0,74378,83501,74114,0,0,0,95515,148062,170375,147032,94416,90012,74201,150394,227249,266170,225884,148315,77280,82883,171394,265610,304531,264245,169804,82883,73920,150394,226968,265889,225602,148315,77280,0,96735,148621,170032,147591,93436,0,0,0,79314,83322,79314,0,0],#[0,0,74378,83501,74114,0,0,0,96377,148062,170375,147032,95278,90012,74201,151256,227249,266170,225884,149177,77280,82883,172256,265610,304531,264245,170666,82883,73920,151256,226968,265889,225602,149177,77280,0,97596,148621,170032,147591,94298,0,0,0,79314,83322,79314,0,0],G7R.r0]
+def g16 : JointOffer := ⟨fun i s => ((g16Rent[(i.val+1)/16-1]?.getD #[])[s.val]?).getD 0,163314⟩
+def g17Bonuses : Array (Array ℤ) := #[#[0,0,65283,42932,66049,0,0,0,25200,0,2508,0,27400,163221,64961,0,3308,22424,2414,0,69189,44552,2447,23115,55333,21733,2447,44552,64680,0,2468,22293,2133,0,69190,0,27400,0,2316,0,21000,0,0,0,69575,42932,57165,0,0],#[0,0,14883,4201,15649,0,0,0,4200,0,2508,0,5180,90601,14561,0,22241,52481,22241,0,18789,4689,2447,52481,82721,51973,2447,5350,14280,0,22241,52481,22241,0,18790,0,4861,0,2508,0,0,0,0,0,19175,4279,16005,0,0]]
+def g17Credit (i v : Cell) : ℤ := ((g17Bonuses[(i.val+1)/17-1]?.getD #[])[v.val]?).getD 0
+def g17Rent : Array (Array ℤ) := #[#[0,0,62763,46405,63864,0,0,0,31920,4200,1032,4535,33794,162895,62441,4200,788,14228,788,5094,67563,46202,280,14228,27668,14228,1662,48245,62441,4481,788,14228,788,5375,67845,0,33421,5040,971,5375,33095,0,0,0,67895,46422,69260,0,0],#[0,0,21603,15325,22704,0,0,0,10920,13440,20352,13775,12794,91495,21281,13440,40268,63788,40268,14334,26403,15122,19600,63788,87308,63788,20982,17165,21281,13721,40268,63788,40268,14615,26685,0,12421,14280,20291,14615,12095,0,0,0,26735,15342,28100,0,0]]
+def g17 : JointOffer := ⟨fun i s => ((g17Rent[(i.val+1)/17-1]?.getD #[])[s.val]?).getD 0,18815⟩
+def g18Bonuses : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g18Credit (i v : Cell) : ℤ := ((g18Bonuses[(i.val+1)/18-1]?.getD #[])[v.val]?).getD 0
+def g18Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g18 : JointOffer := ⟨fun i s => ((g18Rent[(i.val+1)/18-1]?.getD #[])[s.val]?).getD 0,2520⟩
+def g19Bonuses : Array (Array ℤ) := #[#[0,0,51730,29492,52831,0,0,0,15120,0,79,0,17320,145581,53231,0,9188,31533,8294,0,53229,31112,1150,31587,68493,30693,489,31112,53229,0,8348,30693,8013,0,53511,0,17320,0,1,0,15120,0,0,0,54984,29492,47925,0,0],#[0,0,7323,1,8089,0,0,0,0,0,5868,0,980,78841,7001,0,32321,61904,32321,0,11229,489,5807,62595,97841,61213,5807,1150,6720,0,32321,61965,32321,0,11230,0,661,0,5868,0,0,0,0,0,11615,79,12645,0,0]]
+def g19Credit (i v : Cell) : ℤ := ((g19Bonuses[(i.val+1)/19-1]?.getD #[])[v.val]?).getD 0
+def g19Rent : Array (Array ℤ) := #[#[0,0,50163,35485,51264,0,0,0,22680,0,(-1488),335,24554,145255,49841,0,1628,16748,1628,894,54963,35282,(-2240),16748,31868,16748,(-858),37325,49841,281,1628,16748,1628,1175,55245,0,24181,840,(-1549),1175,23855,0,0,0,55295,35502,56660,0,0],#[0,0,14883,10285,15984,0,0,0,7560,15120,23712,15455,9434,79735,14561,15120,46988,72188,46988,16014,19683,10082,22960,72188,97388,72188,24342,12125,14561,15401,46988,72188,46988,16295,19965,0,9061,15960,23651,16295,8735,0,0,0,20015,10302,21380,0,0]]
+def g19 : JointOffer := ⟨fun i s => ((g19Rent[(i.val+1)/19-1]?.getD #[])[s.val]?).getD 0,16295⟩
+def g20Bonuses : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g20Credit (i v : Cell) : ℤ := ((g20Bonuses[(i.val+1)/20-1]?.getD #[])[v.val]?).getD 0
+def g20Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g20 : JointOffer := ⟨fun i s => ((g20Rent[(i.val+1)/20-1]?.getD #[])[s.val]?).getD 0,0⟩
+def g21Bonuses : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,14913,0,0,0,0,0,0,0,2669,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0]
+def g21Credit (i v : Cell) : ℤ := ((g21Bonuses[(i.val+1)/21-1]?.getD #[])[v.val]?).getD 0
+def g21Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,24993,15120,0,0,0,0,0,0,2669,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0]
+def g21 : JointOffer := ⟨fun i s => ((g21Rent[(i.val+1)/21-1]?.getD #[])[s.val]?).getD 0,20160⟩
+def g22Bonuses : Array (Array ℤ) := #[#[0,0,2030,9426,574,0,0,0,21711,56086,76674,53864,17258,33099,1337,56224,131072,168902,124877,50791,0,10164,77370,169578,220067,163515,72557,5880,924,56092,128282,165742,122915,50940,149,0,17826,53716,73666,48684,6412,0,0,0,4002,6548,0,0,0],#[0,0,3075,17918,4002,0,0,0,41011,106630,134664,106791,39045,4137,149,105717,210148,256778,206508,102464,924,15971,133858,255957,320469,254530,133612,16187,0,105849,206608,255838,204668,102877,1337,0,37910,100880,132600,99276,27044,0,0,0,574,14891,0,0,0]]
+def g22Credit (i v : Cell) : ℤ := ((g22Bonuses[(i.val+1)/22-1]?.getD #[])[v.val]?).getD 0
+def g22Rent : Array (Array ℤ) := #[#[0,0,6230,11221,6569,0,0,0,18146,56086,74269,55659,19126,39167,6172,56859,119107,153897,118345,56859,10268,10931,73937,153545,188335,152783,74425,11948,5891,56859,118825,153615,118063,56859,10268,0,19580,56859,74139,56432,18360,0,0,0,11345,11221,11948,0,0],#[0,0,7275,22845,8805,0,0,0,38799,106630,135391,107394,40902,10194,6029,107397,199536,244905,199965,108521,11181,20171,133858,243357,288726,243787,135469,22244,5880,107529,199387,244756,199816,108653,11313,0,39089,106259,134118,107024,38992,0,0,0,10153,20609,11948,0,0]]
+def g22 : JointOffer := ⟨fun i s => ((g22Rent[(i.val+1)/22-1]?.getD #[])[s.val]?).getD 0,16148⟩
+def g23Bonuses : Array (Array ℤ) := #[#[0,0,30048,11012,29784,0,0,0,3360,0,79,661,5560,117481,28311,0,20948,56115,21274,0,28029,12632,1150,56787,102093,55893,489,12632,28029,980,21647,55893,19773,0,28311,0,5560,1369,1,0,3360,0,0,0,29784,11012,29445,0,0],#[0,0,603,1,1369,0,0,0,0,8400,20988,8400,980,63721,281,8400,59588,88784,58694,8400,4509,489,20927,89475,136481,88093,20927,1150,0,8400,58748,88845,58413,8400,4510,0,661,8400,20988,8400,0,0,0,0,4895,79,5925,0,0]]
+def g23Credit (i v : Cell) : ℤ := ((g23Bonuses[(i.val+1)/23-1]?.getD #[])[v.val]?).getD 0
+def g23Rent : Array (Array ℤ) := #[#[0,0,33363,22045,34464,0,0,0,12600,0,1872,335,14474,118375,33041,0,11708,30188,11708,894,38163,21842,1120,30188,48668,30188,2502,23885,33041,281,11708,30188,11708,1175,38445,0,14101,840,1811,1175,13775,0,0,0,38495,22062,39860,0,0],#[0,0,9843,8605,10944,0,0,0,9240,26880,38832,27215,11114,64615,9521,26880,68828,97388,68828,27774,14643,8402,38080,97388,125948,97388,39462,10445,9521,27161,68828,97388,68828,28055,14925,0,10741,27720,38771,28055,10415,0,0,0,14975,8622,16340,0,0]]
+def g23 : JointOffer := ⟨fun i s => ((g23Rent[(i.val+1)/23-1]?.getD #[])[s.val]?).getD 0,19655⟩
+def g24Bonuses : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g24Credit (i v : Cell) : ℤ := ((g24Bonuses[(i.val+1)/24-1]?.getD #[])[v.val]?).getD 0
+def g24Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g24 : JointOffer := ⟨fun i s => ((g24Rent[(i.val+1)/24-1]?.getD #[])[s.val]?).getD 0,0⟩
+def markets : Array (Option Market) := #[none,none,none,none,some a2v0,some a2v1,some a3v0,some a3v1,some a4v0,some a4v1,some a5v0,some a5v1,none,none,some a7v0,some a7v1,some a8v0,some a8v1,none,none,none,none,some a11v0,some a11v1,none,none,some a13v0,some a13v1,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none]
+def book : Book := fun d a => (markets[2*d+(if a then 1 else 0)]?).join
+def groups : Array (Option JointOffer) := #[none,none,none,none,none,none,some g6,none,none,some g9,some g10,none,some g12,none,some g14,some g15,some g16,some g17,some g18,some g19,some g20,some g21,some g22,some g23,some g24]
+def joint : JointBook := fun d => (groups[d]?).join
+def allDonorRows : Array (Array ℕ) := #[#[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],#[1,1,6,6,1,1,1,1,6,6,6,6,1,6,6,6,6,6,6,6,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,6,6,6,6,6,1,1,1,6,6,6,1,1],#[1,1,9,9,9,1,1,1,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,1,9,9,9,9,9,1,1,1,9,1,9,1,1],#[1,1,10,10,10,1,1,1,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,1,1,10,10,10,10,1,1,1,1,10,10,1,1],#[1,1,1,14,14,1,1,1,14,14,14,14,14,14,14,14,14,14,14,14,1,14,14,14,14,14,14,1,14,14,14,14,14,14,1,1,14,14,14,14,14,1,1,1,14,14,14,1,1],#[1,1,15,15,15,1,1,1,15,15,15,15,15,15,1,15,15,15,15,15,15,15,15,15,15,15,15,15,1,15,15,15,15,15,15,1,15,15,15,15,15,1,1,1,15,15,15,1,1],#[1,1,16,16,16,1,1,1,16,16,16,16,16,16,16,16,16,16,16,16,1,16,16,16,16,16,16,16,16,16,16,16,16,16,1,1,16,16,16,16,16,1,1,1,1,16,1,1,1],#[1,1,17,17,17,1,1,1,17,1,17,1,17,17,17,1,17,17,17,1,17,17,17,17,17,17,17,17,17,1,17,17,17,1,17,1,17,1,17,1,17,1,1,1,17,17,17,1,1],#[1,1,19,19,19,1,1,1,19,1,19,1,19,19,19,1,19,19,19,1,19,19,19,19,19,19,19,19,19,1,19,19,19,1,19,1,19,1,19,1,19,1,1,1,19,19,19,1,1],#[1,1,1,1,1,1,1,1,1,1,1,1,21,1,1,1,1,1,1,1,21,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],#[1,1,22,22,22,1,1,1,22,22,22,22,22,22,22,22,22,22,22,22,1,22,22,22,22,22,22,22,22,22,22,22,22,22,22,1,22,22,22,22,22,1,1,1,22,22,1,1,1],#[1,1,23,23,23,1,1,1,23,1,23,23,23,23,23,1,23,23,23,1,23,23,23,23,23,23,23,23,23,23,23,23,23,1,23,1,23,23,23,1,23,1,1,1,23,23,23,1,1],#[1,1,1,14,14,1,1,1,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,1,1,14,14,14,14,14,1,1,1,14,14,14,1,1],#[1,1,17,17,17,1,1,1,17,1,17,1,17,17,17,1,17,17,17,1,17,17,17,17,17,17,17,17,17,1,17,17,17,1,17,1,17,1,17,1,1,1,1,1,17,17,17,1,1],#[1,1,19,19,19,1,1,1,1,1,19,1,19,19,19,1,19,19,19,1,19,19,19,19,19,19,19,19,19,1,19,19,19,1,19,1,19,1,19,1,1,1,1,1,19,19,19,1,1],#[1,1,22,22,22,1,1,1,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,22,1,22,22,22,22,22,22,1,22,22,22,22,22,1,1,1,22,22,1,1,1],#[1,1,23,23,23,1,1,1,1,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,1,23,23,23,23,23,23,1,23,23,23,23,1,1,1,1,23,23,23,1,1]]
+def donorRows : Array ℕ := #[0,0,0,0,0,1,0,0,2,3,0,0,0,4,5,6,7,0,8,0,9,10,11,0,0,0,2,12,0,0,0,6,0,13,0,0,0,14,0,0,0,0,0,15,0,16,0,0,0]
+def donor (i v : Cell) : ℕ := ((allDonorRows[donorRows[i.val]?.getD 0]?.getD #[])[v.val]?).getD 1
+def groupCredits : Array (Cell → Cell → ℤ) := #[fun _ _ => 0,fun _ _ => 0,fun _ _ => 0,fun _ _ => 0,fun _ _ => 0,fun _ _ => 0,g6Credit,fun _ _ => 0,fun _ _ => 0,g9Credit,g10Credit,fun _ _ => 0,g12Credit,fun _ _ => 0,g14Credit,g15Credit,g16Credit,g17Credit,g18Credit,g19Credit,g20Credit,g21Credit,g22Credit,g23Credit,g24Credit]
+def credit (d : ℕ) (i v : Cell) : ℤ := ((groupCredits[d]?).getD (fun _ _ => 0)) i v
+def postedRow : Cell → ℤ := fun i => (#[577487,597647,604536,635117,609047,727101,622719,710996,679773,781428,617483,878722,610878,768762,831105,885910,605155,889473,609355,900900,818659,767154,626155,1520067,609047,664997,679773,869000,577487,1075958,577487,885910,710355,664795,736693,1535187,577487,674875,697077,1031940,577487,1549293,577487,869067,933998,703435,577487,1700493,622719] : Array ℤ)[i.val]?.getD 0
+def postedChair : Cell → ℤ := fun s => (#[0,(-11856),(-202192),(-252570),(-201090),0,0,0,(-301075),(-430854),(-468042),(-430520),(-299201),0,(-202513),(-430855),(-536327),(-556907),(-536327),(-429961),(-197392),(-252772),(-468794),(-556907),(-577487),(-556907),(-467413),(-250730),(-202513),(-430573),(-536327),(-556907),(-536327),(-429680),(-197110),0,(-299574),(-430015),(-468104),(-429680),(-299900),0,0,0,(-197060),(-252553),(-195695),0,0] : Array ℤ)[s.val]?.getD 0
+def paid (d : ℕ) := compressedMixedBill 420 proj allowed book joint d
+def matched (i : Cell) := (allowed i).all (fun s => decide ((420:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s ≤ postedRow i+postedChair s))
+end ActualWholeThirdDirectGroup0First
+end GridPrices
 
-theorem OMA.solution : OMA.R_oeis_a261177_R1_H1_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1.H2 := OMA.P_oeis_a261177_R1_H1_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2.solve
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace SevenReverseThirdLastChildFiveCharts
+abbrev ActualThirdLastChild : Prop := OMA.R_oeis_a261177_R1_H1_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1.H2
+theorem receiver (every : ∀q:Equiv.Perm Cell,q 47=0 → q 23=48 → q 35=6 → q 41=42 → q 11=43 → q 17=35 → q 44=47 → q 19=41 → q 29=5 → q 39=7 → q 20=13 → q 43≠1 → q 43≠28 → trueScore q≤57192) : ActualThirdLastChild := by
+ intro g inj a48 a24 a36 a42 a12 a18 a45 a20 a30 a40 a21 excluded0 excluded1
+ let idx:=SevenOneOriginalBoard.idx
+ let q:Equiv.Perm Cell:=Equiv.ofBijective (fun i=>idx (g i))
+   ⟨fun _ _ h=>inj (SevenOneOriginalBoard.idxSep _ _ h),
+    (Finite.injective_iff_surjective_of_equiv (Equiv.refl Cell)).mp (fun _ _ h=>inj (SevenOneOriginalBoard.idxSep _ _ h))⟩
+ have coords (i:Cell):q i=idx (g i):=rfl
+ have p48:q 47=0:=by rw [coords,a48];rfl
+ have p24:q 23=48:=by rw [coords,a24];rfl
+ have p36:q 35=6:=by rw [coords,a36];rfl
+ have p42:q 41=42:=by rw [coords,a42];rfl
+ have p12:q 11=43:=by rw [coords,a12];rfl
+ have p18:q 17=35:=by rw [coords,a18];rfl
+ have p45:q 44=47:=by rw [coords,a45];rfl
+ have p20:q 19=41:=by rw [coords,a20];rfl
+ have p30:q 29=5:=by rw [coords,a30];rfl
+ have p40:q 39=7:=by rw [coords,a40];rfl
+ have p21:q 20=13:=by rw [coords,a21];rfl
+ have n0:q 43≠1:=by
+  intro equality
+  apply excluded0
+  apply SevenOneOriginalBoard.idxSep
+  exact equality
+ have n1:q 43≠28:=by
+  intro equality
+  apply excluded1
+  apply SevenOneOriginalBoard.idxSep
+  exact equality
+ have solved:=every q p48 p24 p36 p42 p12 p18 p45 p20 p30 p40 p21 n0 n1
+ change SevenMixedOriginalObjective.registered g≤4*(57192:ℤ)
+ have eq:SevenMixedOriginalObjective.registered g=4*trueScore q:=SevenOneOriginalBoard.scale g
+ omega
+def freeSeats : List Cell := [1,2,3,4,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,44,45,46]
+def twentyOne : List Cell := [4,12,13,20]
+def expected (i:Cell) : List Cell := if i=47 then [0] else if i=23 then [48] else if i=35 then [6] else if i=41 then [42] else if i=11 then [43] else if i=17 then [35] else if i=44 then [47] else if i=19 then [41] else if i=29 then [5] else if i=39 then [7] else if i=20 then twentyOne else freeSeats
+theorem firstExactly : ∀i,GridPrices.ActualWholeThirdDirectGroup0First.allowed i=expected i:=by decide +kernel
+theorem enter (q:Equiv.Perm Cell) (p47:q 47=0) (p23:q 23=48) (p35:q 35=6) (p41:q 41=42) (p11:q 11=43) (p17:q 17=35) (p44:q 44=47) (p19:q 19=41) (p29:q 29=5) (p39:q 39=7) (h21:q 20∈([5,13,4,20,12]:List Cell)) : ∀i,q i∈GridPrices.ActualWholeThirdDirectGroup0First.allowed i:=by
+ intro i
+ rw [firstExactly]
+ unfold expected
+ by_cases e47:i=47
+ · subst i;change q 47∈([0]:List Cell);exact List.mem_singleton.mpr p47
+ simp only [if_neg e47]
+ by_cases e23:i=23
+ · subst i;change q 23∈([48]:List Cell);exact List.mem_singleton.mpr p23
+ simp only [if_neg e23]
+ by_cases e35:i=35
+ · subst i;change q 35∈([6]:List Cell);exact List.mem_singleton.mpr p35
+ simp only [if_neg e35]
+ by_cases e41:i=41
+ · subst i;change q 41∈([42]:List Cell);exact List.mem_singleton.mpr p41
+ simp only [if_neg e41]
+ by_cases e11:i=11
+ · subst i;change q 11∈([43]:List Cell);exact List.mem_singleton.mpr p11
+ simp only [if_neg e11]
+ by_cases e17:i=17
+ · subst i;change q 17∈([35]:List Cell);exact List.mem_singleton.mpr p17
+ simp only [if_neg e17]
+ by_cases e44:i=44
+ · subst i;change q 44∈([47]:List Cell);exact List.mem_singleton.mpr p44
+ simp only [if_neg e44]
+ by_cases e19:i=19
+ · subst i;change q 19∈([41]:List Cell);exact List.mem_singleton.mpr p19
+ simp only [if_neg e19]
+ by_cases e29:i=29
+ · subst i;change q 29∈([5]:List Cell);exact List.mem_singleton.mpr p29
+ simp only [if_neg e29]
+ by_cases e39:i=39
+ · subst i;change q 39∈([7]:List Cell);exact List.mem_singleton.mpr p39
+ simp only [if_neg e39]
+ have vacant:q i∉([0,48,6,42,43,35,47,41,5,7]:List Cell):=by
+  intro hit
+  simp only [List.mem_cons,List.mem_nil_iff,or_false] at hit
+  rcases hit with h47|h23|h35|h41|h11|h17|h44|h19|h29|h39
+  · exact e47 (q.injective (h47.trans p47.symm))
+  · exact e23 (q.injective (h23.trans p23.symm))
+  · exact e35 (q.injective (h35.trans p35.symm))
+  · exact e41 (q.injective (h41.trans p41.symm))
+  · exact e11 (q.injective (h11.trans p11.symm))
+  · exact e17 (q.injective (h17.trans p17.symm))
+  · exact e44 (q.injective (h44.trans p44.symm))
+  · exact e19 (q.injective (h19.trans p19.symm))
+  · exact e29 (q.injective (h29.trans p29.symm))
+  · exact e39 (q.injective (h39.trans p39.symm))
+ by_cases hi:i=20
+ · subst i
+   simp only [if_pos rfl]
+   have tt:∀s:Cell,s∉([0,48,6,42,43,35,47,41,5,7]:List Cell) → s∈([5,13,4,20,12]:List Cell) → s∈twentyOne:=by decide +kernel
+   exact tt _ vacant h21
+ simp only [if_neg hi]
+ have tt:∀s:Cell,s∉([0,48,6,42,43,35,47,41,5,7]:List Cell) → s∈freeSeats:=by decide +kernel
+ exact tt _ vacant
+end SevenReverseThirdLastChildFiveCharts
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0Terminal
+def permittedChairs : Array (List Cell) := #[[16,17,18,23,24,25,30,31,32],[10,16,18,22,26,30,32,38],[9,10,11,15,16,18,19,22,26,29,30,32,33,37,38,39],[8,9,10,11,12,15,19,22,26,27,29,33,36,37,38,39,40,45],[9,10,11,15,16,18,19,22,26,27,29,30,32,33,37,38,39,45],[2,3,4,12,20,27,34],[2,3,4,8,12,14,20,21,27,28,34,36,40,44,45,46],[2,3,4,11,12,14,21,28,29,33,36,37,39,40,45],[28,36,44,45],[43],[2,3,4,20,27,34],[14,21,28],[20,27,34,44,45,46],[35],[41],[4,13,20],[2,3,4,14,20,27,28,34,40,44,45,46],[8,9,10,11,12,15,19,22,26,29,33,36,37,38,39,40],[48],[2,3,4,8,9,11,12,14,15,19,20,21,27,28,29,33,34,36,37,39,40,44,45,46],[1,2,4,13,20,27,34],[5],[3,8,9,10,11,12,15,19,21,22,26,27,29,33,36,37,38,39,40,45],[6],[2,3,4,8,9,10,11,12,14,15,19,21,22,26,27,28,29,33,36,37,38,39,40,45],[7],[42],[1,2,4,13,14,20,28,34,44,46],[47],[0]]
+def seatRow : Array ℕ := #[0,1,2,3,4,5,4,6,7,8,4,9,4,10,11,12,2,13,2,14,15,16,17,18,4,19,7,20,0,21,0,12,6,22,6,23,0,24,6,25,0,26,0,27,28,19,0,29,4]
+def allowed : Seats := fun i => (permittedChairs[seatRow[i.val]?.getD 0]?).getD []
+end ActualWholeThirdDirectGroup0Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+def nextRoom : ℤ := 9475
+def certifiedAccount (d : ℕ) := actualPaidCredit 420 proj allowed book joint credit d
+def gate (i : Cell) := (allowed i).all fun s => decide (s∈ActualWholeThirdDirectGroup0Terminal.allowed i) || decide (donor i s∈Icc 1 24 ∧ nextRoom<claimOneCredit joint credit (donor i s) i s+postedRow i+postedChair s-((420:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s))
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem cashRemaining : (∑j,postedRow j)+(∑s,postedChair s)-mixedTotalFloor book joint-(420:ℤ)*(57192+1)=nextRoom := by decide +kernel
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount1 : certifiedAccount 1=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount2 : certifiedAccount 2=true := by
+  change (compressedEntry 420 proj 2 false (book 2 false) && compressedEntry 420 proj 2 true (book 2 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 2 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 2 proj true 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount3 : certifiedAccount 3=true := by
+  change (compressedEntry 420 proj 3 false (book 3 false) && compressedEntry 420 proj 3 true (book 3 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 3 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 3 proj true (-169) 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount4 : certifiedAccount 4=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount5 : certifiedAccount 5=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount6 : certifiedAccount 6=true := by decide +kernel
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount7 : certifiedAccount 7=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount8 : certifiedAccount 8=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount9 : certifiedAccount 9=true := by decide +kernel
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount10 : certifiedAccount 10=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount11 : certifiedAccount 11=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount12 : certifiedAccount 12=true := by decide +kernel
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount13 : certifiedAccount 13=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount14 : certifiedAccount 14=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount15 : certifiedAccount 15=true := by decide +kernel
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount16 : certifiedAccount 16=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount17 : certifiedAccount 17=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount18 : certifiedAccount 18=true := by decide +kernel
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount19 : certifiedAccount 19=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount20 : certifiedAccount 20=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount21 : certifiedAccount 21=true := by decide +kernel
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount22 : certifiedAccount 22=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount23 : certifiedAccount 23=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualAccount24 : certifiedAccount 24=true := by decide +kernel
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+theorem sparseTags (d:ℕ) (hd:d∈Icc 1 24) (a:Bool) : directTag book d a=true := by
+  have t : ∀j:Fin 25,∀b,directTag book j.val b=true:=by decide +kernel
+  exact t ⟨d,Nat.lt_succ_of_le (Finset.mem_Icc.mp hd).2⟩ a
+def paidAndAdmissible (i s:Cell) : Bool := (decide ((420:ℤ)*value W i.val*r s.val+actualTileInvoice book joint i s≤postedRow i+postedChair s) && (decide (s∈ActualWholeThirdDirectGroup0Terminal.allowed i) || decide (donor i s∈Icc 1 24 ∧ nextRoom<claimOneCredit joint credit (donor i s) i s+postedRow i+postedChair s-((420:ℤ)*value W i.val*r s.val+actualTileInvoice book joint i s))))
+def verifiedLedger (i:Cell) : Bool := (allowed i).all (paidAndAdmissible i)
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem physicalPage0 : everyActualRow verifiedLedger 0=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem physicalPage1 : everyActualRow verifiedLedger 1=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem physicalPage2 : everyActualRow verifiedLedger 2=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem physicalPage3 : everyActualRow verifiedLedger 3=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem physicalPage4 : everyActualRow verifiedLedger 4=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem physicalPage5 : everyActualRow verifiedLedger 5=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem physicalPage6 : everyActualRow verifiedLedger 6=true := by decide +kernel
+theorem bothAtPhysicalSeat (i s:Cell) (hs:s∈allowed i) : (decide ((420:ℤ)*value W i.val*r s.val+actualTileInvoice book joint i s≤postedRow i+postedChair s) && (decide (s∈ActualWholeThirdDirectGroup0Terminal.allowed i) || decide (donor i s∈Icc 1 24 ∧ nextRoom<claimOneCredit joint credit (donor i s) i s+postedRow i+postedChair s-((420:ℤ)*value W i.val*r s.val+actualTileInvoice book joint i s))))=true := by
+  have pages (j:Fin 7) : everyActualRow verifiedLedger j=true := by
+    fin_cases j
+    · exact physicalPage0
+    · exact physicalPage1
+    · exact physicalPage2
+    · exact physicalPage3
+    · exact physicalPage4
+    · exact physicalPage5
+    · exact physicalPage6
+  have row : verifiedLedger i=true := coveredBySevenActualRows verifiedLedger pages i
+  exact List.all_eq_true.mp row s hs
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup0First
+theorem coversEveryPhysicalBoard (q : Equiv.Perm Cell) (fit : ∀j,q j∈allowed j) (high : 57192 < trueScore q) (i : Cell) : q i∈ActualWholeThirdDirectGroup0Terminal.allowed i := by
+  apply highBoardFitsNextActualMenu 420 proj allowed ActualWholeThirdDirectGroup0Terminal.allowed book joint credit postedRow postedChair donor 57192 nextRoom projects _ _ cashRemaining _ (by norm_num) q fit high i
+  · intro d hd
+    obtain ⟨l,u⟩:=Finset.mem_Icc.mp hd
+    interval_cases d
+    · exact actualAccount1
+    · exact actualAccount2
+    · exact actualAccount3
+    · exact actualAccount4
+    · exact actualAccount5
+    · exact actualAccount6
+    · exact actualAccount7
+    · exact actualAccount8
+    · exact actualAccount9
+    · exact actualAccount10
+    · exact actualAccount11
+    · exact actualAccount12
+    · exact actualAccount13
+    · exact actualAccount14
+    · exact actualAccount15
+    · exact actualAccount16
+    · exact actualAccount17
+    · exact actualAccount18
+    · exact actualAccount19
+    · exact actualAccount20
+    · exact actualAccount21
+    · exact actualAccount22
+    · exact actualAccount23
+    · exact actualAccount24
+  · intro j s hs
+    rw [actualTileInvoiceExact book joint sparseTags j s]
+    exact of_decide_eq_true (Bool.and_eq_true_iff.mp (bothAtPhysicalSeat j s hs)).1
+  · intro j s hs miss
+    rw [actualTileInvoiceExact book joint sparseTags j s]
+    have hh := (Bool.and_eq_true_iff.mp (bothAtPhysicalSeat j s hs)).2
+    simp only [decide_eq_false miss,Bool.false_or] at hh
+    exact of_decide_eq_true hh
+end ActualWholeThirdDirectGroup0First
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+def permittedChairs : Array (List Cell) := #[[16,17,18,23,24,25,30,31,32],[10,16,18,22,26,30,32,38],[9,10,11,15,16,18,19,22,26,29,30,32,33,37,38,39],[8,9,10,11,12,15,19,22,26,27,29,33,36,37,38,39,40,45],[9,10,11,15,16,18,19,22,26,27,29,30,32,33,37,38,39,45],[2,3,4,12,20,27,34],[2,3,4,8,12,14,20,21,27,28,34,36,40,45,46],[2,3,4,11,12,14,21,28,29,33,36,37,39,40,45],[28,36,45],[43],[2,3,4,20,27,34],[14,21,28],[20,27,34,45,46],[35],[41],[4,13,20],[2,3,4,14,20,27,28,34,40,45,46],[8,9,10,11,12,15,19,22,26,29,33,36,37,38,39,40],[48],[2,3,4,8,9,11,12,14,15,19,20,21,27,28,29,33,34,36,37,39,40,45,46],[1,2,4,13,20,27,34],[5],[3,8,9,10,11,12,15,19,21,22,26,27,29,33,36,37,38,39,40,45],[6],[2,3,4,8,9,10,11,12,14,15,19,21,22,26,27,28,29,33,36,37,38,39,40,45],[7],[42],[44],[47],[0]]
+def seatRow : Array ℕ := #[0,1,2,3,4,5,4,6,7,8,4,9,4,10,11,12,2,13,2,14,15,16,17,18,4,19,7,20,0,21,0,12,6,22,6,23,0,24,6,25,0,26,0,27,28,19,0,29,4]
+def allowed : Seats := fun i => (permittedChairs[seatRow[i.val]?.getD 0]?).getD []
+def projectedRows : Array (List ℕ) := #[[2,3,4],[1,2,3,4,5],[1,2,3,4,5,6],[0,1,2,3,4],[0,1,2,3,4,5,6],[4,5,6],[6],[0,2,3,4],[2,3,4,6],[5],[0,1,2],[0,2,3,4,5,6],[0],[1],[2,3,4,5,6],[0,1,2,3,4,5],[0,1,3],[3,4,6],[4,6],[1,2,4,6],[2]]
+def viewRow : Array ℕ := #[0,1,1,2,2,3,2,4,4,5,2,6,2,7,0,8,1,9,1,9,10,11,1,6,2,4,4,3,0,12,0,8,4,4,4,12,0,4,4,13,0,6,0,6,6,4,0,12,2,0,1,1,2,2,14,2,4,15,16,2,13,2,8,12,17,1,12,1,6,18,11,1,6,2,4,15,19,0,9,0,17,4,4,4,6,0,4,4,12,0,12,0,20,9,4,0,12,2]
+def proj : ProjectionMenu := fun a i => (projectedRows[viewRow[(if a then 49 else 0)+i.val]?.getD 0]?).getD []
+theorem projects (a : Bool) (i s : Cell) (v : s∈allowed i) : component a s∈proj a i := by
+  have t : ∀ a i,(allowed i).all (fun s => decide (component a s∈proj a i))=true := by decide +kernel
+  exact of_decide_eq_true (List.all_eq_true.mp (t a i) s v)
+def a2v0 : Market := ⟨2,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a2v1 : Market := ⟨2,true,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v0 : Market := ⟨3,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v1 : Market := ⟨3,true,fun _ u => 672*((u:ℤ)-3),fun k u => 0+(-672)*((u:ℤ)-3*(k:ℤ))⟩
+def a4v0Fees : Array (Array ℤ) := #[#[0,0,672,3007,487,(-302),14078],#[0,664,(-176),487,(-353),311,(-529)],#[0,0,0,0,0,0,0],#[0,0,0,664,(-176),0,(-353)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r27,#[0,0,0,664,(-176),0,(-353)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a4v0Reserve : Array (Array ℤ) := #[#[134],#[(-706),134,(-529),311,(-353),487,(-176)],#[(-706),134,(-529),311,(-353),487,(-176),664,0,840,3360,7560,13440],#[29534,20294,12734,6854,2654,134,(-706),134,(-529),311,(-353),487,(-176),664,0,840,3360,7560,13440],#[120607,101287,83647,67687,53407,40807,29887,20647,13087,7207,3007,487,(-353),487,(-176),664,0,840,3360,7560,13440,21000,30240,41160,53760],#[242407,214687,188647,164287,141607,120607,101287,83647,67687,53407,40807,29887,20647,13087,7207,3007,487,(-353),487,(-176),664,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[444007,406207,370087,335647,302887,271807,242407,214687,188647,164287,141607,120607,101287,83647,67687,53407,40807,29887,20647,13087,7207,3007,487,(-353),487,(-176),664,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[444007,406207,370087,335647,302887,271807,242407,214687,188647,164287,141607,120607,101287,83647,67687,53407,40807,29887,20647,13087,7207,3007,487,(-353),487,(-176),664,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000],G7R.r10,#[706440,658560,612360,567840,525000,483840,444360,406560,370440,336000,303240,272160,242760,215040,189000,164640,141960,120960,101640,84000,68040,53760,41160,30240,21000,13440,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840,525000],#[756000,706440,658560,612360,567840,525000,483840,444360,406560,370440,336000,303240,272160,242760,215040,189000,164640,141960,120960,101640,84000,68040,53760,41160,30240,21000,13440,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840,525000,567840,612360,658560,706440,756000],G7R.r2,G7R.r1]
+def a4v0 : Market := ⟨4,false,fun i u => ((a4v0Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a4v1Fees : Array (Array ℤ) := #[#[0,0,840,4536,3192,2570,20345],#[0,840,1285,2125,2570,3410,3856],#[0,0,0,0,0,0,0],#[0,0,0,0,445,0,1730],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r31,#[0,0,0,0,445,0,1730],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a4v1Reserve : Array (Array ℤ) := #[#[4300],#[4745,4300,3460,3015,2175,1730,890],#[6820,4300,3460,3015,2175,1730,890,445,0,840,3360,7560,13440],#[11020,6820,4300,3460,3015,2175,1730,890,445,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[69770,55490,42890,31970,22730,15170,9290,5090,2570,1730,1285,445,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960],#[190730,166370,143690,122690,103370,85730,69770,55490,42890,31970,22730,15170,9290,5090,2570,1730,1285,445,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960],#[372170,337730,304970,273890,244490,216770,190730,166370,143690,122690,103370,85730,69770,55490,42890,31970,22730,15170,9290,5090,2570,1730,1285,445,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960],#[408290,372170,337730,304970,273890,244490,216770,190730,166370,143690,122690,103370,85730,69770,55490,42890,31970,22730,15170,9290,5090,2570,1730,1285,445,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760],#[658560,612360,567840,525000,483840,444360,406560,370440,336000,303240,272160,242760,215040,189000,164640,141960,120960,101640,84000,68040,53760,41160,30240,21000,13440,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000],#[971040,914760,860160,807240,756000,706440,658560,612360,567840,525000,483840,444360,406560,370440,336000,303240,272160,242760,215040,189000,164640,141960,120960,101640,84000,68040,53760,41160,30240,21000,13440,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000],#[971040,914760,860160,807240,756000,706440,658560,612360,567840,525000,483840,444360,406560,370440,336000,303240,272160,242760,215040,189000,164640,141960,120960,101640,84000,68040,53760,41160,30240,21000,13440,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840,525000,567840],G7R.r2,G7R.r1]
+def a4v1 : Market := ⟨4,true,fun i u => ((a4v1Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v0Fees : Array (Array ℤ) := #[#[0,0,739,(-605),554,(-538),39043],#[0,0,0,0,0,0,(-605)],#[0,0,0,0,(-605),0,0],#[0,0,0,0,0,0,0],#[0,0,739,(-605),554,(-538),39043],#[0,0,0,0,0,0,0],#[0,0,(-605),(-605),(-1210),(-1210),(-1814)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v0Reserve : Array (Array ℤ) := #[#[(-1815)],#[(-2420),(-1815),(-1815),(-1210),(-1210),(-605),(-605)],#[(-2957),(-2353),(-3024),(-2420),(-2420),(-1815),(-1815),(-1210),(-1210),(-605),(-605),0,0],#[24528,12768,4368,(-672),(-2352),(-1748),(-2419),(-1815),(-1815),(-1210),(-1210),(-605),(-605),0,0,1680,6720,15120,26880],#[133728,105168,79968,58128,39648,24528,12768,4368,(-672),(-2352),(-1748),(-2419),(-1815),(-1815),(-1210),(-1210),(-605),(-605),0,0,1680,6720,15120,26880,42000],#[327466,282106,240106,201466,166186,134266,105706,80506,58666,40186,25066,13306,4906,(-134),(-1814),(-1210),(-1210),(-605),(-605),0,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000],#[327466,282106,240106,201466,166186,134266,105706,80506,58666,40186,25066,13306,4906,(-134),(-1814),(-1210),(-1210),(-605),(-605),0,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080],G7R.r7,G7R.r5,G7R.r3]
+def a5v0 : Market := ⟨5,false,fun i u => ((a5v0Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v1Fees : Array (Array ℤ) := #[#[0,0,2268,1159,3914,3931,45545],#[0,1680,0,4452,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,2268,1159,3914,3931,45545],#[0,0,0,0,0,0,0],#[0,1680,2772,4452,5544,7224,6703],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v1Reserve : Array (Array ℤ) := #[#[9542],#[10634,9542,7862,8383,6703,5611,3931],#[10634,9542,7862,8383,6703,5611,3931,2839,1159,1680,0,1680,6720],#[10634,9542,7862,8383,6703,5611,3931,2839,1159,1680,0,1680,6720,15120,26880,42000,60480,82320,107520],#[71114,52634,37514,25754,17354,12314,10634,9542,7862,8383,6703,5611,3931,2839,1159,1680,0,1680,6720,15120,26880,42000,60480,82320,107520],#[209983,174703,142783,114223,89023,67183,48703,33583,21823,13423,8383,6703,7224,5544,4452,2772,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920],#[436783,384703,335983,290623,248623,209983,174703,142783,114223,89023,67183,48703,33583,21823,13423,8383,6703,7224,5544,4452,2772,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280],G7R.r8,G7R.r6,G7R.r3]
+def a5v1 : Market := ⟨5,true,fun i u => ((a5v1Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g6Rent : Array (Array ℤ) := #[#[0,0,0,8736,13104,0,0,0,0,0,0,0,13440,0,0,0,0,0,0,0,13440,0,0,0,0,0,0,10920,0,0,0,0,0,0,15960,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g6 : JointOffer := ⟨fun i s => ((g6Rent[(i.val+1)/6-1]?.getD #[])[s.val]?).getD 0,14280⟩
+def a7v0Fees : Array (Array ℤ) := #[#[0,0,185,0,0,0,26981],#[0,0,0,0,2520,0,0],#[0,0,840000,0,0,0,0],G7R.r27,#[0,2520,2520,2520,2520,2520,2520],#[0,0,0,0,0,0,0],#[0,0,185,0,0,0,26981]]
+def a7v0Reserve : Array (Array ℤ) := #[#[2520],#[2520,2520,2520,2520,2520,2520,0],#[25200,12600,5040,2520,2520,2520,2520,2520,2520,0,0,0,0],#[42840,25200,12600,5040,2520,2520,2520,2520,2520,2520,0,0,0,185,0,2520,10080,22680,40320],#[42840,25200,12600,5040,2520,2520,2520,2520,2520,2520,0,0,0,185,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000],#[231101,188261,150461,117701,89981,63000,40320,22680,10080,2520,0,0,0,185,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],#[593981,520901,452861,389861,331901,278981,231101,188261,150461,117701,89981,63000,40320,22680,10080,2520,0,0,0,185,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],G7R.r4]
+def a7v0 : Market := ⟨7,false,fun i u => ((a7v0Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a7v1Fees : Array (Array ℤ) := #[#[0,0,50,1226,2402,2570,32945],#[0,0,0,1176,2352,0,2453],#[0,0,0,0,0,0,101],G7R.r31,#[0,5863,1344,2520,5191,3746,3797],#[0,0,0,0,0,0,0],#[0,0,50,1226,2402,2570,32945]]
+def a7v1Reserve : Array (Array ℤ) := #[#[6350],#[6401,6350,6300,5124,3948,3780,2604],#[29148,16548,8988,6468,6300,5124,3948,3897,3847,2671,1495,1327,151],#[198022,160222,127462,97087,69367,46687,29047,16447,8887,6367,6199,5023,3847,3796,3746,2570,1394,1226,50],#[240862,198022,160222,127462,97087,69367,46687,29047,16447,8887,6367,6199,5023,3847,3796,3746,2570,1394,1226,50,0,2520,10080,22680,40320],#[599945,526865,458825,395825,337865,284945,237065,194225,156425,123665,93290,65570,42890,25250,12650,5090,2570,2402,1226,50,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000],#[599945,526865,458825,395825,337865,284945,237065,194225,156425,123665,93290,65570,42890,25250,12650,5090,2570,2402,1226,50,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],G7R.r4]
+def a7v1 : Market := ⟨7,true,fun i u => ((a7v1Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g8Rent : Array (Array ℤ) := #[#[0,0,0,739,5334,0,0,0,689,0,0,0,4838,0,(-739),0,0,0,0,0,5905,(-2344),0,0,0,0,0,2722,(-1168),0,0,0,0,0,8602,0,2369,0,0,0,689,0,0,0,0,731,8190,0,0],G7R.r34,G7R.r0,G7R.r34,G7R.r0,G7R.r0]
+def g8 : JointOffer := ⟨fun i s => ((g8Rent[(i.val+1)/8-1]?.getD #[])[s.val]?).getD 0,3208⟩
+def g9Rent : Array (Array ℤ) := #[G7R.r25,G7R.r0,G7R.r25,G7R.r0,G7R.r0]
+def g9 : JointOffer := ⟨fun i s => ((g9Rent[(i.val+1)/9-1]?.getD #[])[s.val]?).getD 0,5359⟩
+def g10Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6720,0,0,0,0,0,0,0,0,1680,0,0,0],G7R.r0,G7R.r0,G7R.r0]
+def g10 : JointOffer := ⟨fun i s => ((g10Rent[(i.val+1)/10-1]?.getD #[])[s.val]?).getD 0,8400⟩
+def g11Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,739,2520,0,0,0,0,7594,0,7594,2570,0,0,(-1025),0,0,0,2906,36120,0,(-185),7594,0,7594,2386,0,0,0,(-134),202,2218,0,0,0,0,0,31382,0,0,0],#[0,0,0,739,(-3461),0,0,0,0,0,0,0,0,0,(-3763),0,0,0,0,0,31819,0,0,0,0,0,0,1966,(-10198),0,0,0,0,0,941,0,0,0,0,0,2218,0,0,0,0,151402,(-3763),0,0],#[0,0,0,2016,6384,0,0,0,2688,0,0,0,6720,0,252,0,0,0,0,0,6720,(-689),0,0,0,0,0,4200,(-353),0,0,0,0,0,9240,0,4015,0,0,0,2218,0,0,0,0,1478,8711,0,0],G7R.r0]
+def g11 : JointOffer := ⟨fun i s => ((g11Rent[(i.val+1)/11-1]?.getD #[])[s.val]?).getD 0,2956⟩
+def g12Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g12 : JointOffer := ⟨fun i s => ((g12Rent[(i.val+1)/12-1]?.getD #[])[s.val]?).getD 0,1680⟩
+def g13Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,538,3998,0,0,0,1478,4032,0,4032,4049,0,0,(-1226),0,0,0,2705,44318,0,1294,4032,0,4032,3864,0,0,0,1344,0,3696,0,0,0,0,0,39581,0,0,0],#[0,0,0,4754,14834,0,0,0,(-958),6602,0,8954,5762,0,6014,6434,0,0,0,9005,16514,34,0,0,0,0,0,8954,5410,6250,0,0,0,8820,19034,0,370,6300,0,8652,1260,0,0,0,0,4217,17161,0,0],#[0,0,0,2738,8786,0,0,0,1730,0,0,0,5762,0,2654,0,0,0,0,0,9122,34,0,0,0,0,0,4922,2050,0,0,0,0,0,11642,0,3058,0,0,0,1260,0,0,0,0,2201,11113,0,0]]
+def g13 : JointOffer := ⟨fun i s => ((g13Rent[(i.val+1)/13-1]?.getD #[])[s.val]?).getD 0,5292⟩
+def g14Rent : Array (Array ℤ) := #[#[0,0,0,100397,99221,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,100800,0,0,0,0,0,0,103320,0,0,0,0,0,0,100800,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r15,G7R.r0]
+def g14 : JointOffer := ⟨fun i s => ((g14Rent[(i.val+1)/14-1]?.getD #[])[s.val]?).getD 0,113400⟩
+def g15Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7459,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0,G7R.r0]
+def g15 : JointOffer := ⟨fun i s => ((g15Rent[(i.val+1)/15-1]?.getD #[])[s.val]?).getD 0,6720⟩
+def g16Rent : Array (Array ℤ) := #[G7R.r39,G7R.r39,G7R.r0]
+def g16 : JointOffer := ⟨fun i s => ((g16Rent[(i.val+1)/16-1]?.getD #[])[s.val]?).getD 0,10172⟩
+def g17Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-2789),2352,0,0,0,(-168),(-2654),0,(-2654),2402,0,0,(-4553),0,0,0,(-622),0,0,(-353),(-2654),0,(-2654),2218,0,0,0,(-302),(-3326),2050,0,0,0,0,0,0,0,0,0],#[0,0,0,0,0,0,0,0,(-1176),1344,8635,3696,5544,0,0,1176,0,0,0,3746,0,1495,6871,0,0,0,10802,10416,0,991,0,0,0,3562,0,0,151,1042,8098,3394,1042,0,0,0,0,5678,0,0,0]]
+def g17 : JointOffer := ⟨fun i s => ((g17Rent[(i.val+1)/17-1]?.getD #[])[s.val]?).getD 0,3393⟩
+def g18Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g18 : JointOffer := ⟨fun i s => ((g18Rent[(i.val+1)/18-1]?.getD #[])[s.val]?).getD 0,2520⟩
+def g19Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-1109),2352,0,0,0,(-168),2386,0,2386,2402,0,0,(-2873),0,0,0,1058,0,0,(-353),2386,0,2386,2218,0,0,0,(-302),(-1646),2050,0,0,0,0,0,0,0,0,0],#[0,0,0,5712,15792,0,0,0,0,7560,16531,9912,6720,0,6972,7392,0,0,0,9962,0,991,14767,0,0,0,18698,9912,6367,7207,0,0,0,9778,0,0,1327,7258,15994,9610,2218,0,0,0,0,5174,0,0,0]]
+def g19 : JointOffer := ⟨fun i s => ((g19Rent[(i.val+1)/19-1]?.getD #[])[s.val]?).getD 0,9609⟩
+def g20Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g20 : JointOffer := ⟨fun i s => ((g20Rent[(i.val+1)/20-1]?.getD #[])[s.val]?).getD 0,0⟩
+def g21Rent : Array (Array ℤ) := #[G7R.r21,G7R.r0]
+def g21 : JointOffer := ⟨fun i s => ((g21Rent[(i.val+1)/21-1]?.getD #[])[s.val]?).getD 0,20160⟩
+def g22Rent : Array (Array ℤ) := #[#[0,0,0,12600,16800,0,0,0,0,0,0,0,0,0,8282,0,0,0,0,0,(-16800),0,0,0,0,0,0,15574,14112,0,0,0,0,0,16598,0,0,0,0,0,17707,0,0,0,0,(-138600),19429,0,0],G7R.r0]
+def g22 : JointOffer := ⟨fun i s => ((g22Rent[(i.val+1)/22-1]?.getD #[])[s.val]?).getD 0,16800⟩
+def g23Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,(-9072),(-6821),(-6720),10248,0,0,(-9240),0,0,0,(-6670),0,0,(-8585),0,0,0,(-4654),0,0,(-9425),0,0,0,(-6854),0,0,4855,(-9374),(-7358),(-7022),5746,0,0,0,0,0,0,0,0],#[0,0,0,2352,9072,0,0,0,0,17640,0,19992,6720,0,252,17472,0,0,0,20042,10752,(-2369),0,0,0,0,0,6552,(-353),17287,0,0,0,19858,13272,0,1327,17338,0,19690,2218,0,0,0,0,1814,11399,0,0]]
+def g23 : JointOffer := ⟨fun i s => ((g23Rent[(i.val+1)/23-1]?.getD #[])[s.val]?).getD 0,2217⟩
+def g24Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g24 : JointOffer := ⟨fun i s => ((g24Rent[(i.val+1)/24-1]?.getD #[])[s.val]?).getD 0,0⟩
+def markets : Array (Option Market) := #[none,none,none,none,some a2v0,some a2v1,some a3v0,some a3v1,some a4v0,some a4v1,some a5v0,some a5v1,none,none,some a7v0,some a7v1,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none]
+def book : Book := fun d a => (markets[2*d+(if a then 1 else 0)]?).join
+def groups : Array (Option JointOffer) := #[none,none,none,none,none,none,some g6,none,some g8,some g9,some g10,some g11,some g12,some g13,some g14,some g15,some g16,some g17,some g18,some g19,some g20,some g21,some g22,some g23,some g24]
+def joint : JointBook := fun d => (groups[d]?).join
+def postedRow : Cell → ℤ := fun i => (#[387206,407366,414758,445872,422100,526176,432785,520305,482160,538625,428400,877716,421479,664373,603204,613250,411432,887964,419832,900900,2302037,576140,427560,1521576,422100,476835,482160,6539400,387206,1076964,387206,613250,519456,463176,548336,1536696,387206,477792,505059,1031940,387206,1547784,387206,659400,935004,504672,387206,1698984,432785] : Array ℤ)[i.val]?.getD 0
+def postedChair : Cell → ℤ := fun s => (#[0,(-5682180),(-10820),(-60060),(-4200),0,0,0,(-111552),(-241332),(-278141),(-238980),(-104832),(-1482180),(-13020),(-241500),(-346046),(-366626),(-346046),(-238930),(-2520),(-64781),(-279905),(-366626),(-387206),(-366626),(-275974),(-55860),(-13625),(-241685),(-346046),(-366626),(-346046),(-239114),0,0,(-110225),(-241634),(-278678),(-239282),(-109334),0,0,0,0,(-60598),(-1873),0,0] : Array ℤ)[s.val]?.getD 0
+def paid (d : ℕ) := compressedMixedBill 420 proj allowed book joint d
+def matched (i : Cell) := (allowed i).all (fun s => decide ((420:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s ≤ postedRow i+postedChair s))
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace SevenReverseThirdLastChildFiveCharts
+theorem toBranch100 (q:Equiv.Perm Cell) (hc:q 43=44) (before:∀j,q j∈GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed j) : ∀j,q j∈GridPrices.ActualWholeThirdDirectGroup100Terminal.allowed j := by
+ have incl : ∀ (i s:Cell),s∈GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed i → (i=43 ↔ s=44) → s∈GridPrices.ActualWholeThirdDirectGroup100Terminal.allowed i := by decide +kernel
+ intro j
+ apply incl j (q j) (before j)
+ constructor
+ · intro e;simpa only [e] using hc
+ · intro e;exact q.injective (e.trans hc.symm)
+end SevenReverseThirdLastChildFiveCharts
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor1 : paid 1=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor2 : paid 2=true := by
+  change (compressedEntry 420 proj 2 false (book 2 false) && compressedEntry 420 proj 2 true (book 2 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 2 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 2 proj true 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor3 : paid 3=true := by
+  change (compressedEntry 420 proj 3 false (book 3 false) && compressedEntry 420 proj 3 true (book 3 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 3 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 3 proj true (-672) 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor4 : paid 4=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor5 : paid 5=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor6 : paid 6=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor7 : paid 7=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor8 : paid 8=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor9 : paid 9=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor10 : paid 10=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor11 : paid 11=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor12 : paid 12=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor13 : paid 13=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor14 : paid 14=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor15 : paid 15=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor16 : paid 16=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor17 : paid 17=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor18 : paid 18=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor19 : paid 19=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor20 : paid 20=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor21 : paid 21=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor22 : paid 22=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor23 : paid 23=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor24 : paid 24=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+def fastMatch (i:Cell) : Bool := (allowed i).all fun s => decide (
+  (420:ℤ)*value W i.val*r s.val+actualTileInvoice book joint i s≤postedRow i+postedChair s)
+theorem honestBookTags (d:ℕ) (hd:d∈Icc 1 24) (a:Bool) : directTag book d a=true := by
+  have v : ∀n:Fin 25,∀b,directTag book n.val b=true := by decide +kernel
+  exact v ⟨d,Nat.lt_succ_of_le (Finset.mem_Icc.mp hd).2⟩ a
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage0 : everyActualRow fastMatch 0=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage1 : everyActualRow fastMatch 1=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage2 : everyActualRow fastMatch 2=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage3 : everyActualRow fastMatch 3=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage4 : everyActualRow fastMatch 4=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage5 : everyActualRow fastMatch 5=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage6 : everyActualRow fastMatch 6=true := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+theorem allEdges : ∀ i,matched i=true := by
+  have pages (j:Fin 7) : everyActualRow fastMatch j=true := by
+    fin_cases j
+    · exact realSeatPage0
+    · exact realSeatPage1
+    · exact realSeatPage2
+    · exact realSeatPage3
+    · exact realSeatPage4
+    · exact realSeatPage5
+    · exact realSeatPage6
+  intro i
+  apply List.all_eq_true.mpr
+  intro s hs
+  have hh:=List.all_eq_true.mp (coveredBySevenActualRows fastMatch pages i) s hs
+  have fact:=of_decide_eq_true hh
+  apply decide_eq_true
+  simpa only [actualTileInvoiceExact book joint honestBookTags i s] using fact
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem income : (∑ i,postedRow i)+(∑ s,postedChair s)-mixedTotalFloor book joint < (420:ℤ)*(57192+1) := by decide +kernel
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup100Terminal
+theorem capOnEveryMatchingGrid (q : Equiv.Perm Cell) (fit : ∀ i,q i∈allowed i): trueScore q ≤ 57192 := by
+  apply mixedBoardUpper 420 allowed book joint postedRow postedChair 57192 _ _ income (by norm_num) q fit
+  · intro d hd
+    apply compactMixedSound 420 proj allowed book joint d projects
+    have bounds:=Finset.mem_Icc.mp hd
+    obtain ⟨lo,hi⟩:=bounds
+    interval_cases d
+    · exact actualDivisor1
+    · exact actualDivisor2
+    · exact actualDivisor3
+    · exact actualDivisor4
+    · exact actualDivisor5
+    · exact actualDivisor6
+    · exact actualDivisor7
+    · exact actualDivisor8
+    · exact actualDivisor9
+    · exact actualDivisor10
+    · exact actualDivisor11
+    · exact actualDivisor12
+    · exact actualDivisor13
+    · exact actualDivisor14
+    · exact actualDivisor15
+    · exact actualDivisor16
+    · exact actualDivisor17
+    · exact actualDivisor18
+    · exact actualDivisor19
+    · exact actualDivisor20
+    · exact actualDivisor21
+    · exact actualDivisor22
+    · exact actualDivisor23
+    · exact actualDivisor24
+  · intro i s hs
+    exact of_decide_eq_true (List.all_eq_true.mp (allEdges i) s hs)
+end ActualWholeThirdDirectGroup100Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+def permittedChairs : Array (List Cell) := #[[16,17,18,23,24,25,30,31,32],[10,16,18,22,26,30,32,38],[9,10,11,15,16,18,19,22,26,29,30,32,33,37,38,39],[8,9,10,11,12,15,19,22,26,27,29,33,36,37,38,39,40,45],[9,10,11,15,16,18,19,22,26,27,29,30,32,33,37,38,39,45],[2,3,4,12,20,27,34],[2,3,4,8,12,14,20,21,27,28,34,36,40,44,45,46],[2,3,4,11,12,14,21,28,29,33,36,37,39,40,45],[28,36,44,45],[43],[2,3,4,20,27,34],[14,21,28],[20,27,34,44,45,46],[35],[41],[4,13,20],[2,3,4,14,20,27,28,34,40,44,45,46],[8,9,10,11,12,15,19,22,26,29,33,36,37,38,39,40],[48],[2,3,4,8,9,11,12,14,15,19,20,21,27,28,29,33,34,36,37,39,40,44,45,46],[1,2,4,13,20,27,34],[5],[3,8,9,10,11,12,15,19,21,22,26,27,29,33,36,37,38,39,40,45],[6],[2,3,4,8,9,10,11,12,14,15,19,21,22,26,27,28,29,33,36,37,38,39,40,45],[7],[42],[13,28],[47],[0]]
+def seatRow : Array ℕ := #[0,1,2,3,4,5,4,6,7,8,4,9,4,10,11,12,2,13,2,14,15,16,17,18,4,19,7,20,0,21,0,12,6,22,6,23,0,24,6,25,0,26,0,27,28,19,0,29,4]
+def allowed : Seats := fun i => (permittedChairs[seatRow[i.val]?.getD 0]?).getD []
+def projectedRows : Array (List ℕ) := #[[2,3,4],[1,2,3,4,5],[1,2,3,4,5,6],[0,1,2,3,4],[0,1,2,3,4,5,6],[4,5,6],[6],[0,2,3,4],[2,3,4,6],[5],[0,1,2],[0,2,3,4,5,6],[0],[1],[1,4],[2,3,4,5,6],[0,1,2,3,4,5],[0,1,2,3],[4,6],[1,2,4,6],[0,6]]
+def viewRow : Array ℕ := #[0,1,1,2,2,3,2,4,4,5,2,6,2,7,0,8,1,9,1,9,10,11,1,6,2,4,4,3,0,12,0,8,4,4,4,12,0,4,4,13,0,6,0,14,6,4,0,12,2,0,1,1,2,2,15,2,4,16,17,2,13,2,8,12,8,1,12,1,6,18,11,1,6,2,4,16,19,0,9,0,8,4,4,4,6,0,4,4,12,0,12,0,20,9,4,0,12,2]
+def proj : ProjectionMenu := fun a i => (projectedRows[viewRow[(if a then 49 else 0)+i.val]?.getD 0]?).getD []
+theorem projects (a : Bool) (i s : Cell) (v : s∈allowed i) : component a s∈proj a i := by
+  have t : ∀ a i,(allowed i).all (fun s => decide (component a s∈proj a i))=true := by decide +kernel
+  exact of_decide_eq_true (List.all_eq_true.mp (t a i) s v)
+def a2v0 : Market := ⟨2,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a2v1 : Market := ⟨2,true,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v0 : Market := ⟨3,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v1 : Market := ⟨3,true,fun _ u => 662*((u:ℤ)-3),fun k u => 0+(-662)*((u:ℤ)-3*(k:ℤ))⟩
+def a4v0Fees : Array (Array ℤ) := #[#[0,0,2176,4346,2291,2902,17099],#[0,840,1451,2291,2902,3742,4353],#[0,0,0,0,0,0,0],#[0,0,0,840,1451,0,2902],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r27,#[0,0,0,840,1451,0,2902],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,2062,0,0],#[0,0,0,0,0,0,0]]
+def a4v0Reserve : Array (Array ℤ) := #[#[8706],#[9317,8706,7866,7255,6415,5804,4964],#[11226,8706,7866,7255,6415,5804,4964,4353,3513,2902,2062,1451,840],#[61626,49026,38106,28866,21306,15426,11226,8706,7866,7255,6415,5804,4964,4353,3513,2902,2062,1451,840],#[169604,146924,125924,106604,88964,73004,58724,46124,35204,25964,18404,12524,8324,5804,4964,4353,3513,2902,2062,1451,840,0,840,3360,7560],#[308204,277124,247724,220004,193964,169604,146924,125924,106604,88964,73004,58724,46124,35204,25964,18404,12524,8324,5804,4964,4353,3513,2902,2062,1451,840,0,840,3360,7560,13440],#[529964,488804,449324,411524,375404,340964,308204,277124,247724,220004,193964,169604,146924,125924,106604,88964,73004,58724,46124,35204,25964,18404,12524,8324,5804,4964,4353,3513,2902,2062,1451,840,0,840,3360,7560,13440],#[529964,488804,449324,411524,375404,340964,308204,277124,247724,220004,193964,169604,146924,125924,106604,88964,73004,58724,46124,35204,25964,18404,12524,8324,5804,4964,4353,3513,2902,2062,1451,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000],#[809302,758062,708502,660622,614422,569902,527062,485902,446422,408622,372502,338062,305302,274222,244822,217102,191062,166702,144022,123022,103702,86062,70102,55822,43222,32302,23062,15502,9622,5422,2902,2062,2902,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640],#[809302,758062,708502,660622,614422,569902,527062,485902,446422,408622,372502,338062,305302,274222,244822,217102,191062,166702,144022,123022,103702,86062,70102,55822,43222,32302,23062,15502,9622,5422,2902,2062,2902,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000],#[862222,809302,758062,708502,660622,614422,569902,527062,485902,446422,408622,372502,338062,305302,274222,244822,217102,191062,166702,144022,123022,103702,86062,70102,55822,43222,32302,23062,15502,9622,5422,2902,2062,2902,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840,525000],G7R.r2,G7R.r1]
+def a4v0 : Market := ⟨4,false,fun i u => ((a4v0Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a4v1Fees : Array (Array ℤ) := #[#[0,0,757,3366,1750,1985,19422],#[0,757,(-83),675,910,1667,1903],#[0,0,0,0,0,0,0],#[0,0,0,757,(-83),0,910],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r31,#[0,0,0,840,(-83),0,910],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,1903],#[0,0,0,0,0,0,0]]
+def a4v1Reserve : Array (Array ℤ) := #[#[2494],#[1654,2494,1737,1501,744,509,(-249)],#[2730,2577,1737,2577,1820,1667,827,674,(-166),674,(-83),757,0],#[3570,2730,2577,1737,2577,1820,1667,827,674,(-166),674,(-83),757,0,840,3360,7560,13440,21000],#[23813,16253,10373,6173,3653,2813,2660,1820,2660,1903,1750,910,757,(-83),757,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[104453,86813,70853,56573,43973,33053,23813,16253,10373,6173,3653,2813,2660,1820,2660,1903,1750,910,757,(-83),757,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[245573,217853,191813,167453,144773,123773,104453,86813,70853,56573,43973,33053,23813,16253,10373,6173,3653,2813,2660,1820,2660,1903,1750,910,757,(-83),757,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[274973,245573,217853,191813,167453,144773,123773,104453,86813,70853,56573,43973,33053,23813,16253,10373,6173,3653,2813,2660,1820,2660,1903,1750,910,757,(-83),757,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640],#[485743,446263,408463,372343,337903,305143,274063,244663,216943,190903,166543,143863,122863,103543,85903,69943,55663,43063,32143,22903,15343,9463,5263,2743,1903,2743,5263,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160],#[757903,708343,660463,614263,569743,526903,485743,446263,408463,372343,337903,305143,274063,244663,216943,190903,166543,143863,122863,103543,85903,69943,55663,43063,32143,22903,15343,9463,5263,2743,1903,2743,5263,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160],#[757903,708343,660463,614263,569743,526903,485743,446263,408463,372343,337903,305143,274063,244663,216943,190903,166543,143863,122863,103543,85903,69943,55663,43063,32143,22903,15343,9463,5263,2743,1903,2743,5263,7560,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840],G7R.r2,G7R.r1]
+def a4v1 : Market := ⟨4,true,fun i u => ((a4v1Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v0Fees : Array (Array ℤ) := #[#[0,0,1196,(-815),1196,115,39512],#[0,0,0,0,0,865,(-815)],#[0,0,0,1680,0,0,0],#[0,0,0,0,0,0,0],#[0,0,1196,(-815),1196,115,39512],#[0,0,0,0,0,0,0],#[0,1680,0,865,(-815),51,(-1629)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v0Reserve : Array (Array ℤ) := #[#[(-765)],#[(-2445),(-765),(-1630),50,(-1630),50,(-815)],#[(-1514),(-764),(-2444),(-764),(-2444),(-764),(-1630),50,(-815),865,(-815),865,0],#[25366,13606,5206,166,(-1514),(-764),(-2444),(-764),(-1630),50,(-815),865,(-815),865,0,1680,6720,15120,26880],#[134566,106006,80806,58966,40486,25366,13606,5206,166,(-1514),(-764),(-2444),(-764),(-1630),50,(-815),865,(-815),865,0,1680,6720,15120,26880,42000],#[327651,282291,240291,201651,166371,134451,105891,80691,58851,40371,25251,13491,5091,51,(-1629),51,(-815),865,0,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000],#[327651,282291,240291,201651,166371,134451,105891,80691,58851,40371,25251,13491,5091,51,(-1629),51,(-815),865,0,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080],G7R.r7,G7R.r5,G7R.r3]
+def a5v0 : Market := ⟨5,false,fun i u => ((a5v0Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v1Fees : Array (Array ℤ) := #[#[0,0,1680,993,2673,1985,44622],#[0,1680,993,5886,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,1680,993,2673,1985,44622],#[0,0,0,0,0,0,0],#[0,4550,993,2673,1985,4811,2978],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v1Reserve : Array (Array ℤ) := #[#[5650],#[4963,5650,3970,4658,2978,3665,1985],#[4963,5650,3970,4658,2978,3665,1985,2673,993,1680,0,1680,6720],#[4963,5650,3970,4658,2978,3665,1985,2673,993,1680,0,1680,6720,15120,26880,42000,60480,82320,107520],#[65443,46963,31843,20083,11683,6643,4963,5650,3970,4658,2978,3665,1985,2673,993,1680,0,1680,6720,15120,26880,42000,60480,82320,107520],#[206258,170978,139058,110498,85298,63458,44978,29858,18098,9698,4658,2978,3665,1985,2673,993,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920],#[433058,380978,332258,286898,244898,206258,170978,139058,110498,85298,63458,44978,29858,18098,9698,4658,2978,3665,1985,2673,993,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280],G7R.r8,G7R.r6,G7R.r3]
+def a5v1 : Market := ⟨5,true,fun i u => ((a5v1Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g6Rent : Array (Array ℤ) := #[#[0,0,0,10615,10080,0,0,0,0,0,0,0,13440,0,0,0,0,0,0,0,14592,0,0,0,0,0,0,12536,0,0,0,0,0,0,18518,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g6 : JointOffer := ⟨fun i s => ((g6Rent[(i.val+1)/6-1]?.getD #[])[s.val]?).getD 0,14280⟩
+def a7v0Fees : Array (Array ℤ) := #[#[0,0,1279,929,1394,1858,28655],#[0,0,929,1394,4855,0,0],#[0,465,2985,0,0,0,0],G7R.r27,#[0,2520,3850,3449,8591,4378,4843],#[0,0,0,0,0,0,0],#[0,0,1279,929,1394,1858,28655]]
+def a7v0Reserve : Array (Array ℤ) := #[#[8094],#[8560,8095,7630,7165,6701,6236,3717],#[19766,12206,9686,7166,6701,6236,5772,5307,4843,2323,1858,1394,929],#[47021,29381,16781,9221,6701,6236,5772,5307,4843,4378,1858,1394,929,1279,0,2520,10080,22680,40320],#[47021,29381,16781,9221,6701,6236,5772,5307,4843,4378,1858,1394,929,1279,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000],#[232775,189935,152135,119375,91655,64858,42178,24538,11938,4378,1858,1394,929,1279,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],#[595655,522575,454535,391535,333575,280655,232775,189935,152135,119375,91655,64858,42178,24538,11938,4378,1858,1394,929,1279,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],G7R.r4]
+def a7v0 : Market := ⟨7,false,fun i u => ((a7v0Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a7v1Fees : Array (Array ℤ) := #[#[0,0,904,993,1896,1985,32022],#[0,0,0,75072,47479,0,1985],#[0,0,0,0,0,0,993],G7R.r31,#[0,89,993,1082,1985,2075,2978],#[0,0,0,0,0,0,0],#[0,0,904,993,1896,1985,32022]]
+def a7v1Reserve : Array (Array ℤ) := #[#[5955],#[6045,5955,5052,4963,4059,3970,3067],#[28636,16036,8476,5956,5053,4963,4060,3970,3067,2978,2074,1985,1082],#[196280,158480,125720,95683,67963,45283,27643,15043,7483,4963,4060,3970,3067,2978,2074,1985,1082,993,89],#[239120,196280,158480,125720,95683,67963,45283,27643,15043,7483,4963,4060,3970,3067,2978,2074,1985,1082,993,89,0,2520,10080,22680,40320],#[599022,525942,457902,394902,336942,284022,236142,193302,155502,122742,92705,64985,42305,24665,12065,4505,1985,1896,993,904,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000],#[599022,525942,457902,394902,336942,284022,236142,193302,155502,122742,92705,64985,42305,24665,12065,4505,1985,1896,993,904,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],G7R.r4]
+def a7v1 : Market := ⟨7,true,fun i u => ((a7v1Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g8Rent : Array (Array ℤ) := #[#[0,0,0,1101,993,0,0,0,134,0,0,0,3417,0,1635,0,0,0,0,0,4385,(-2565),0,0,0,0,0,1489,16736,0,0,0,0,0,6860,0,(-1285),0,0,0,(-1203),0,0,0,(-64),(-2647),(-146),0,0],#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,662,0,0,0,0,0,0,2475,0,0,0,0,0,0,0,0,0,(-4251),(-197),(-3258),0,0],G7R.r0,#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3825,0,0,0,0,0,0,2475,0,0,0,0,0,0,0,0,0,(-4251),(-197),(-3258),0,0],G7R.r0,G7R.r0]
+def g8 : JointOffer := ⟨fun i s => ((g8Rent[(i.val+1)/8-1]?.getD #[])[s.val]?).getD 0,897⟩
+def g9Rent : Array (Array ℤ) := #[G7R.r23,G7R.r0,G7R.r23,G7R.r0,G7R.r0]
+def g9 : JointOffer := ⟨fun i s => ((g9Rent[(i.val+1)/9-1]?.getD #[])[s.val]?).getD 0,6121⟩
+def g10Rent : Array (Array ℤ) := #[G7R.r20,G7R.r0,G7R.r0,G7R.r0]
+def g10 : JointOffer := ⟨fun i s => ((g10Rent[(i.val+1)/10-1]?.getD #[])[s.val]?).getD 0,8400⟩
+def g11Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,993,993,0,0,0,375,7229,0,7229,2361,0,0,(-815),0,0,0,1171,35407,0,490,7229,0,7229,2475,0,0,0,1858,1107,2851,0,0,0,0,0,32105,0,0,0],#[0,0,0,50648,24735,0,0,0,0,0,0,0,0,0,(-5015),0,0,0,0,0,(-3029),0,0,0,0,0,0,4155,(-5116),0,0,0,0,0,267,0,0,0,0,0,2851,0,0,0,(-3748),20465,47562,0,0],#[0,0,0,1744,1209,0,0,0,3023,0,0,0,4569,0,5040,0,0,0,0,0,5721,1680,0,0,0,0,0,3665,21592,0,0,0,0,0,9647,0,4505,0,0,0,2851,0,0,0,4836,2348,4423,0,0],#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,(-5912),0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]
+def g11 : JointOffer := ⟨fun i s => ((g11Rent[(i.val+1)/11-1]?.getD #[])[s.val]?).getD 0,(-1891)⟩
+def g12Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g12 : JointOffer := ⟨fun i s => ((g12Rent[(i.val+1)/12-1]?.getD #[])[s.val]?).getD 0,1680⟩
+def g13Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-248),1432,0,0,0,815,2628,0,2628,2800,0,0,(-2055),0,0,0,(-70),42566,0,929,2628,0,2628,2915,0,0,0,2297,(-134),3290,0,0,0,0,0,39264,0,0,0],#[0,0,0,3735,8903,0,0,0,(-1349),5835,0,6828,2845,0,10086,6211,0,0,0,8196,14738,1686,0,0,0,0,0,7643,26638,6325,0,0,0,8311,18665,0,134,7694,0,8686,1126,0,0,0,11206,4340,12116,0,0],#[0,0,0,1699,2845,0,0,0,1298,0,0,0,2845,0,6675,0,0,0,0,0,7356,1635,0,0,0,0,0,3621,23227,0,0,0,0,0,11283,0,2781,0,0,0,1126,0,0,0,6472,2304,6058,0,0]]
+def g13 : JointOffer := ⟨fun i s => ((g13Rent[(i.val+1)/13-1]?.getD #[])[s.val]?).getD 0,3754⟩
+def g14Rent : Array (Array ℤ) := #[#[0,0,0,27720,50400,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,100800,0,0,0,0,0,0,103320,0,0,0,0,0,0,100800,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r15,G7R.r0]
+def g14 : JointOffer := ⟨fun i s => ((g14Rent[(i.val+1)/14-1]?.getD #[])[s.val]?).getD 0,113400⟩
+def g15Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3360,0,0,0,0,0,0,16552,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0,G7R.r0]
+def g15 : JointOffer := ⟨fun i s => ((g15Rent[(i.val+1)/15-1]?.getD #[])[s.val]?).getD 0,6720⟩
+def g16Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6523,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,(-1273),2170,(-1273),0,0],#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3360,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,(-1273),2087,(-1273),0,0],G7R.r0]
+def g16 : JointOffer := ⟨fun i s => ((g16Rent[(i.val+1)/16-1]?.getD #[])[s.val]?).getD 0,5447⟩
+def g17Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-2367),993,0,0,0,375,(-2851),0,(-2851),2361,0,0,(-4175),0,0,0,(-2189),0,0,490,(-2851),0,(-2851),2475,0,0,0,1858,(-2253),2851,0,0,0,0,0,0,0,0,0],#[0,0,0,0,0,0,0,0,(-528),1616,9329,2609,3665,0,0,1992,0,0,0,3977,0,4187,7522,0,0,0,9507,10144,0,2106,0,0,0,4092,0,0,955,3475,9444,4467,1947,0,0,0,0,6841,0,0,0]]
+def g17 : JointOffer := ⟨fun i s => ((g17Rent[(i.val+1)/17-1]?.getD #[])[s.val]?).getD 0,4467⟩
+def g18Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g18 : JointOffer := ⟨fun i s => ((g18Rent[(i.val+1)/18-1]?.getD #[])[s.val]?).getD 0,2520⟩
+def g19Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-687),993,0,0,0,375,2189,0,2189,2361,0,0,(-2495),0,0,0,(-509),0,0,490,2189,0,2189,2475,0,0,0,1858,(-573),2851,0,0,0,0,0,0,0,0,0],#[0,0,0,5460,10627,0,0,0,375,7560,16953,8553,4569,0,11811,7935,0,0,0,9921,0,3411,15145,0,0,0,17131,9367,28363,8050,0,0,0,10035,0,0,1858,9418,17067,10411,2851,0,0,0,0,6065,0,0,0]]
+def g19 : JointOffer := ⟨fun i s => ((g19Rent[(i.val+1)/19-1]?.getD #[])[s.val]?).getD 0,10410⟩
+def g20Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g20 : JointOffer := ⟨fun i s => ((g20Rent[(i.val+1)/20-1]?.getD #[])[s.val]?).getD 0,0⟩
+def g21Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,0,15120,0,0,0,0,0,0,535,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0]
+def g21 : JointOffer := ⟨fun i s => ((g21Rent[(i.val+1)/21-1]?.getD #[])[s.val]?).getD 0,20160⟩
+def g22Rent : Array (Array ℤ) := #[#[0,0,0,29400,50400,0,0,0,0,0,0,0,0,0,81334,0,0,0,0,0,84000,0,0,0,0,0,0,79800,97987,0,0,0,0,0,84630,0,0,0,0,0,84668,0,0,0,81187,60187,30787,0,0],#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,18187,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]
+def g22 : JointOffer := ⟨fun i s => ((g22Rent[(i.val+1)/22-1]?.getD #[])[s.val]?).getD 0,102187⟩
+def g23Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,(-9240),(-6567),(-8247),7929,0,0,(-8865),0,0,0,(-6879),0,0,(-8375),0,0,0,(-6389),0,0,(-8750),0,0,0,(-6765),0,0,5218,(-7382),(-6453),(-6389),6211,0,0,0,0,0,0,0,0],#[0,0,0,2100,3907,0,0,0,375,17640,0,18633,4569,0,5091,18015,0,0,0,20001,9743,51,0,0,0,0,0,6007,21643,18130,0,0,0,20115,13669,0,1858,19498,0,20491,2851,0,0,0,6211,2705,7121,0,0]]
+def g23 : JointOffer := ⟨fun i s => ((g23Rent[(i.val+1)/23-1]?.getD #[])[s.val]?).getD 0,2850⟩
+def g24Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g24 : JointOffer := ⟨fun i s => ((g24Rent[(i.val+1)/24-1]?.getD #[])[s.val]?).getD 0,0⟩
+def markets : Array (Option Market) := #[none,none,none,none,some a2v0,some a2v1,some a3v0,some a3v1,some a4v0,some a4v1,some a5v0,some a5v1,none,none,some a7v0,some a7v1,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none]
+def book : Book := fun d a => (markets[2*d+(if a then 1 else 0)]?).join
+def groups : Array (Option JointOffer) := #[none,none,none,none,none,none,some g6,none,some g8,some g9,some g10,some g11,some g12,some g13,some g14,some g15,some g16,some g17,some g18,some g19,some g20,some g21,some g22,some g23,some g24]
+def joint : JointBook := fun d => (groups[d]?).join
+def postedRow : Cell → ℤ := fun i => (#[581159,601319,608701,640589,615268,722063,627092,713224,676168,732715,621988,877736,614028,859600,792151,807195,605188,887994,613588,900900,821184,836856,621148,1521546,615268,669824,676168,5057220,581159,1076944,581159,807195,713192,657205,740492,1536666,581159,671548,698028,1031940,581159,1547814,581159,859123,934984,698428,581159,1699014,627092] : Array ℤ)[i.val]?.getD 0
+def postedChair : Cell → ℤ := fun s => (#[0,(-4200000),(-205106),(-254068),(-203121),0,0,0,(-304933),(-435088),(-471475),(-434095),(-300739),0,(-201937),(-434713),(-539999),(-560579),(-539999),(-432727),(-197285),(-256117),(-473283),(-560579),(-581159),(-560579),(-471297),(-250160),(-185385),(-434598),(-539999),(-560579),(-539999),(-432612),(-193359),0,(-303450),(-433230),(-471360),(-432237),(-302457),0,0,0,(-200817),(-253463),(-199907),0,0] : Array ℤ)[s.val]?.getD 0
+def paid (d : ℕ) := compressedMixedBill 420 proj allowed book joint d
+def matched (i : Cell) := (allowed i).all (fun s => decide ((420:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s ≤ postedRow i+postedChair s))
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace SevenReverseThirdLastChildFiveCharts
+theorem toBranch101 (q:Equiv.Perm Cell) (hc:q 43∈([13,28]:List Cell)) (before:∀j,q j∈GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed j) : ∀j,q j∈GridPrices.ActualWholeThirdDirectGroup101Terminal.allowed j := by
+ have incl : ∀ (i s:Cell),s∈GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed i → (i=43 → s∈([13,28]:List Cell)) → s∈GridPrices.ActualWholeThirdDirectGroup101Terminal.allowed i := by decide +kernel
+ intro j
+ apply incl j (q j) (before j)
+ intro eq
+ simpa only [eq] using hc
+end SevenReverseThirdLastChildFiveCharts
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor1 : paid 1=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor2 : paid 2=true := by
+  change (compressedEntry 420 proj 2 false (book 2 false) && compressedEntry 420 proj 2 true (book 2 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 2 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 2 proj true 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor3 : paid 3=true := by
+  change (compressedEntry 420 proj 3 false (book 3 false) && compressedEntry 420 proj 3 true (book 3 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 3 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 3 proj true (-662) 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor4 : paid 4=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor5 : paid 5=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor6 : paid 6=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor7 : paid 7=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor8 : paid 8=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor9 : paid 9=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor10 : paid 10=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor11 : paid 11=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor12 : paid 12=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor13 : paid 13=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor14 : paid 14=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor15 : paid 15=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor16 : paid 16=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor17 : paid 17=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor18 : paid 18=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor19 : paid 19=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor20 : paid 20=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor21 : paid 21=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor22 : paid 22=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor23 : paid 23=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor24 : paid 24=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+def fastMatch (i:Cell) : Bool := (allowed i).all fun s => decide (
+  (420:ℤ)*value W i.val*r s.val+actualTileInvoice book joint i s≤postedRow i+postedChair s)
+theorem honestBookTags (d:ℕ) (hd:d∈Icc 1 24) (a:Bool) : directTag book d a=true := by
+  have v : ∀n:Fin 25,∀b,directTag book n.val b=true := by decide +kernel
+  exact v ⟨d,Nat.lt_succ_of_le (Finset.mem_Icc.mp hd).2⟩ a
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage0 : everyActualRow fastMatch 0=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage1 : everyActualRow fastMatch 1=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage2 : everyActualRow fastMatch 2=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage3 : everyActualRow fastMatch 3=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage4 : everyActualRow fastMatch 4=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage5 : everyActualRow fastMatch 5=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage6 : everyActualRow fastMatch 6=true := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+theorem allEdges : ∀ i,matched i=true := by
+  have pages (j:Fin 7) : everyActualRow fastMatch j=true := by
+    fin_cases j
+    · exact realSeatPage0
+    · exact realSeatPage1
+    · exact realSeatPage2
+    · exact realSeatPage3
+    · exact realSeatPage4
+    · exact realSeatPage5
+    · exact realSeatPage6
+  intro i
+  apply List.all_eq_true.mpr
+  intro s hs
+  have hh:=List.all_eq_true.mp (coveredBySevenActualRows fastMatch pages i) s hs
+  have fact:=of_decide_eq_true hh
+  apply decide_eq_true
+  simpa only [actualTileInvoiceExact book joint honestBookTags i s] using fact
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem income : (∑ i,postedRow i)+(∑ s,postedChair s)-mixedTotalFloor book joint < (420:ℤ)*(57192+1) := by decide +kernel
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup101Terminal
+theorem capOnEveryMatchingGrid (q : Equiv.Perm Cell) (fit : ∀ i,q i∈allowed i): trueScore q ≤ 57192 := by
+  apply mixedBoardUpper 420 allowed book joint postedRow postedChair 57192 _ _ income (by norm_num) q fit
+  · intro d hd
+    apply compactMixedSound 420 proj allowed book joint d projects
+    have bounds:=Finset.mem_Icc.mp hd
+    obtain ⟨lo,hi⟩:=bounds
+    interval_cases d
+    · exact actualDivisor1
+    · exact actualDivisor2
+    · exact actualDivisor3
+    · exact actualDivisor4
+    · exact actualDivisor5
+    · exact actualDivisor6
+    · exact actualDivisor7
+    · exact actualDivisor8
+    · exact actualDivisor9
+    · exact actualDivisor10
+    · exact actualDivisor11
+    · exact actualDivisor12
+    · exact actualDivisor13
+    · exact actualDivisor14
+    · exact actualDivisor15
+    · exact actualDivisor16
+    · exact actualDivisor17
+    · exact actualDivisor18
+    · exact actualDivisor19
+    · exact actualDivisor20
+    · exact actualDivisor21
+    · exact actualDivisor22
+    · exact actualDivisor23
+    · exact actualDivisor24
+  · intro i s hs
+    exact of_decide_eq_true (List.all_eq_true.mp (allEdges i) s hs)
+end ActualWholeThirdDirectGroup101Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+def permittedChairs : Array (List Cell) := #[[16,17,18,23,24,25,30,31,32],[10,16,18,22,26,30,32,38],[9,10,11,15,16,18,19,22,26,29,30,32,33,37,38,39],[8,9,10,11,12,15,19,22,26,27,29,33,36,37,38,39,40,45],[9,10,11,15,16,18,19,22,26,27,29,30,32,33,37,38,39,45],[2,3,4,12,20,27,34],[2,3,4,8,12,14,20,21,27,28,34,36,40,44,45,46],[2,3,4,11,12,14,21,28,29,33,36,37,39,40,45],[28,36,44,45],[43],[2,3,4,20,27,34],[14,21,28],[20,27,34,44,45,46],[35],[41],[4,13,20],[2,3,4,14,20,27,28,34,40,44,45,46],[8,9,10,11,12,15,19,22,26,29,33,36,37,38,39,40],[48],[2,3,4,8,9,11,12,14,15,19,20,21,27,28,29,33,34,36,37,39,40,44,45,46],[1,2,4,13,20,27,34],[5],[3,8,9,10,11,12,15,19,21,22,26,27,29,33,36,37,38,39,40,45],[6],[2,3,4,8,9,10,11,12,14,15,19,21,22,26,27,28,29,33,36,37,38,39,40,45],[7],[42],[2,4,20,34],[47],[0]]
+def seatRow : Array ℕ := #[0,1,2,3,4,5,4,6,7,8,4,9,4,10,11,12,2,13,2,14,15,16,17,18,4,19,7,20,0,21,0,12,6,22,6,23,0,24,6,25,0,26,0,27,28,19,0,29,4]
+def allowed : Seats := fun i => (permittedChairs[seatRow[i.val]?.getD 0]?).getD []
+def projectedRows : Array (List ℕ) := #[[2,3,4],[1,2,3,4,5],[1,2,3,4,5,6],[0,1,2,3,4],[0,1,2,3,4,5,6],[4,5,6],[6],[0,2,3,4],[2,3,4,6],[5],[0,1,2],[0,2,3,4,5,6],[0],[1],[0,2,4],[2,3,4,5,6],[0,1,2,3,4,5],[0,1,2,3],[4,6],[1,2,4,6],[2,4,6]]
+def viewRow : Array ℕ := #[0,1,1,2,2,3,2,4,4,5,2,6,2,7,0,8,1,9,1,9,10,11,1,6,2,4,4,3,0,12,0,8,4,4,4,12,0,4,4,13,0,6,0,14,6,4,0,12,2,0,1,1,2,2,15,2,4,16,17,2,13,2,8,12,8,1,12,1,6,18,11,1,6,2,4,16,19,0,9,0,8,4,4,4,6,0,4,4,12,0,12,0,20,9,4,0,12,2]
+def proj : ProjectionMenu := fun a i => (projectedRows[viewRow[(if a then 49 else 0)+i.val]?.getD 0]?).getD []
+theorem projects (a : Bool) (i s : Cell) (v : s∈allowed i) : component a s∈proj a i := by
+  have t : ∀ a i,(allowed i).all (fun s => decide (component a s∈proj a i))=true := by decide +kernel
+  exact of_decide_eq_true (List.all_eq_true.mp (t a i) s v)
+def a2v0 : Market := ⟨2,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a2v1 : Market := ⟨2,true,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v0 : Market := ⟨3,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v1 : Market := ⟨3,true,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a4v0Fees : Array (Array ℤ) := #[#[0,0,5031,4600,6680,9200,23162],#[0,2520,4600,7120,9200,11720,13800],#[0,0,0,0,0,0,0],#[0,0,0,2520,4600,0,9200],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r27,#[0,0,0,2520,4600,0,9200],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,4600,0,9200,0,0],#[0,0,0,0,0,0,0]]
+def a4v0Reserve : Array (Array ℤ) := #[#[28440],#[30960,28440,26360,23840,21760,19240,17160],#[30960,28440,26360,23840,21760,19240,17160,14640,12560,10040,7960,5440,3360],#[81360,68760,57840,48600,41040,35160,30960,28440,26360,23840,21760,19240,17160,14640,12560,10040,7960,5440,3360],#[183040,160360,139360,120040,102400,86440,72160,59560,48640,39400,31840,25960,21760,19240,17160,14640,12560,10040,7960,5440,3360,840,0,840,3360],#[321640,290560,261160,233440,207400,183040,160360,139360,120040,102400,86440,72160,59560,48640,39400,31840,25960,21760,19240,17160,14640,12560,10040,7960,5440,3360,840,0,840,3360,7560],#[543400,502240,462760,424960,388840,354400,321640,290560,261160,233440,207400,183040,160360,139360,120040,102400,86440,72160,59560,48640,39400,31840,25960,21760,19240,17160,14640,12560,10040,7960,5440,3360,840,0,840,3360,7560],#[543400,502240,462760,424960,388840,354400,321640,290560,261160,233440,207400,183040,160360,139360,120040,102400,86440,72160,59560,48640,39400,31840,25960,21760,19240,17160,14640,12560,10040,7960,5440,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[816440,765200,715640,667760,621560,577040,534200,493040,453560,415760,379640,345200,312440,281360,251960,224240,198200,173840,151160,130160,110840,93200,77240,62960,50360,39440,30200,22640,16760,12560,10040,7960,5440,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960],#[816440,765200,715640,667760,621560,577040,534200,493040,453560,415760,379640,345200,312440,281360,251960,224240,198200,173840,151160,130160,110840,93200,77240,62960,50360,39440,30200,22640,16760,12560,10040,7960,5440,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240],#[869360,816440,765200,715640,667760,621560,577040,534200,493040,453560,415760,379640,345200,312440,281360,251960,224240,198200,173840,151160,130160,110840,93200,77240,62960,50360,39440,30200,22640,16760,12560,10040,7960,5440,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840],G7R.r2,G7R.r1]
+def a4v0 : Market := ⟨4,false,fun i u => ((a4v0Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a4v1Fees : Array (Array ℤ) := #[#[0,0,(-1934),193,(-2422),(-380),16241],#[0,(-840),(-2158),(-4390),(-6324),(-7164),(-9098)],#[0,0,0,0,0,0,0],#[0,0,0,(-840),(-2774),0,(-6324)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r31,#[0,0,0,(-840),(-2774),0,(-6324)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,(-2774),0,(-6324)],#[0,0,0,0,0,0,0]]
+def a4v1Reserve : Array (Array ℤ) := #[#[(-14582)],#[(-16198),(-14582),(-12648),(-11808),(-9874),(-8258),(-6324)],#[(-15612),(-14582),(-12648),(-11808),(-9288),(-8258),(-6324),(-5484),(-2964),(-1934),0,840,3360],#[(-18132),(-15612),(-14582),(-12648),(-11808),(-9288),(-8258),(-6324),(-5484),(-2964),(-1934),0,840,3360,7560,13440,21000,30240,41160],#[8352,792,(-5088),(-9288),(-11808),(-12648),(-11808),(-9288),(-8258),(-6324),(-5484),(-2964),(-1934),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640],#[88992,71352,55392,41112,28512,17592,8352,792,(-5088),(-9288),(-11808),(-12648),(-11808),(-9288),(-8258),(-6324),(-5484),(-2964),(-1934),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640],#[230112,202392,176352,151992,129312,108312,88992,71352,55392,41112,28512,17592,8352,792,(-5088),(-9288),(-11808),(-12648),(-11808),(-9288),(-8258),(-6324),(-5484),(-2964),(-1934),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640],#[259512,230112,202392,176352,151992,129312,108312,88992,71352,55392,41112,28512,17592,8352,792,(-5088),(-9288),(-11808),(-12648),(-11808),(-9288),(-8258),(-6324),(-5484),(-2964),(-1934),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040],#[477516,438036,400236,364116,329676,296916,265836,236436,208716,182676,158316,135636,114636,95316,77676,61716,47436,34836,23916,14676,7116,1236,(-2964),(-5484),(-6324),(-5484),(-2964),(-1934),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000],#[749676,700116,652236,606036,561516,518676,477516,438036,400236,364116,329676,296916,265836,236436,208716,182676,158316,135636,114636,95316,77676,61716,47436,34836,23916,14676,7116,1236,(-2964),(-5484),(-6324),(-5484),(-2964),(-1934),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000],#[749676,700116,652236,606036,561516,518676,477516,438036,400236,364116,329676,296916,265836,236436,208716,182676,158316,135636,114636,95316,77676,61716,47436,34836,23916,14676,7116,1236,(-2964),(-5484),(-6324),(-5484),(-2964),(-1934),0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840,525000,567840],G7R.r2,G7R.r1]
+def a4v1 : Market := ⟨4,true,fun i u => ((a4v1Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v0Fees : Array (Array ℤ) := #[#[0,0,1680,(-183),1680,1968,41129],#[0,0,0,0,0,1497,(-183)],#[0,0,0,1497,(-183),0,0],#[0,0,0,0,0,0,0],#[0,0,1680,(-183),1680,1968,41129],#[0,0,0,0,0,0,0],#[0,5091,0,1315,(-365),1132,(-548)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v0Reserve : Array (Array ℤ) := #[#[948],#[(-731),949,(-549),1131,(-366),1314,(-183)],#[1237,766,(-914),766,(-731),949,(-548),1132,(-366),1314,(-183),1497,0],#[28300,16540,8140,3100,1420,949,(-731),949,(-548),1132,(-365),1315,(-183),1497,0,1680,6720,15120,26880],#[137500,108940,83740,61900,43420,28300,16540,8140,3100,1420,949,(-731),949,(-548),1132,(-365),1315,(-183),1497,0,1680,6720,15120,26880,42000],#[328732,283372,241372,202732,167452,135532,106972,81772,59932,41452,26332,14572,6172,1132,(-548),1132,(-365),1315,0,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000],#[328732,283372,241372,202732,167452,135532,106972,81772,59932,41452,26332,14572,6172,1132,(-548),1132,(-365),1315,0,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080],G7R.r7,G7R.r5,G7R.r3]
+def a5v0 : Market := ⟨5,false,fun i u => ((a5v0Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v1Fees : Array (Array ℤ) := #[#[0,0,792,(-888),792,(-380),37910],#[0,792,(-380),1300,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,792,(-888),792,(-380),37910],#[0,0,0,0,0,0,0],#[0,1680,508,2188,1017,2067,129],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v1Reserve : Array (Array ℤ) := #[#[32],#[(-1139),33,(-759),920,(-760),412,(-1268)],#[(-251),921,(-759),921,128,1300,(-380),792,(-888),792,0,1680,6720],#[(-251),921,(-759),921,128,1300,(-380),792,(-888),792,0,1680,6720,15120,26880,42000,60480,82320,107520],#[60229,41749,26629,14869,6469,1429,(-251),921,(-759),921,128,1300,(-380),792,(-888),792,0,1680,6720,15120,26880,42000,60480,82320,107520],#[203409,168129,136209,107649,82449,60609,42129,27009,15249,6849,1809,129,1809,1017,2188,508,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920],#[430209,378129,329409,284049,242049,203409,168129,136209,107649,82449,60609,42129,27009,15249,6849,1809,129,1809,1017,2188,508,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280],G7R.r8,G7R.r6,G7R.r3]
+def a5v1 : Market := ⟨5,true,fun i u => ((a5v1Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g6Rent : Array (Array ℤ) := #[#[0,0,0,10340,10080,0,0,0,0,0,0,0,13440,0,0,0,0,0,0,0,13543,0,0,0,0,0,0,11603,0,0,0,0,0,0,17356,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g6 : JointOffer := ⟨fun i s => ((g6Rent[(i.val+1)/6-1]?.getD #[])[s.val]?).getD 0,14280⟩
+def a7v0Fees : Array (Array ℤ) := #[#[0,0,873,1452,2522,2905,29466],#[0,0,1452,2032,4552,0,0],#[0,580,840000,0,0,0,0],G7R.r27,#[0,2520,4369,3972,4552,8219,6005],#[0,0,0,0,0,0,0],#[0,0,873,1452,2522,2905,29466]]
+def a7v0Reserve : Array (Array ℤ) := #[#[10941],#[11522,10942,10069,9489,8616,8036,5517],#[32170,19570,12010,9490,8910,8037,7457,6584,6004,3485,2905,2032,1452],#[49230,31590,18990,11430,8910,8527,7457,6877,6004,5424,2905,2522,1452,873,0,2520,10080,22680,40320],#[49230,31590,18990,11430,8910,8527,7457,6877,6004,5424,2905,2522,1452,873,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000],#[233586,190746,152946,120186,92466,65905,43225,25585,12985,5425,2905,2522,1452,873,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],#[596466,523386,455346,392346,334386,281466,233586,190746,152946,120186,92466,65905,43225,25585,12985,5425,2905,2522,1452,873,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],G7R.r4]
+def a7v0 : Market := ⟨7,false,fun i u => ((a7v0Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a7v1Fees : Array (Array ℤ) := #[#[0,0,203,(-190),(-285),(-380),25310],#[0,0,0,(-95),(-190),0,(-380)],#[0,0,0,0,0,0,(-190)],G7R.r31,#[0,(-95),(-190),(-285),(-213),(-475),(-570)],#[0,0,0,0,0,0,0],#[0,0,203,(-190),(-285),(-380),25310]]
+def a7v1Reserve : Array (Array ℤ) := #[#[(-1140)],#[(-1235),(-1140),(-1045),(-950),(-855),(-760),(-665)],#[21540,8940,1380,(-1140),(-1045),(-950),(-855),(-760),(-665),(-570),(-475),(-380),(-285)],#[186020,148220,115460,87740,62050,39370,21730,9130,1570,(-950),(-855),(-760),(-665),(-570),(-475),(-380),(-285),(-190),(-95)],#[228860,186020,148220,115460,87740,62050,39370,21730,9130,1570,(-950),(-855),(-760),(-665),(-570),(-475),(-380),(-285),(-190),(-95),0,2520,10080,22680,40320],#[592310,519230,451190,388190,330230,277310,229430,186590,148790,116030,88310,62620,39940,22300,9700,2140,(-380),(-285),(-190),203,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000],#[592310,519230,451190,388190,330230,277310,229430,186590,148790,116030,88310,62620,39940,22300,9700,2140,(-380),(-285),(-190),203,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],G7R.r4]
+def a7v1 : Market := ⟨7,true,fun i u => ((a7v1Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g8Rent : Array (Array ℤ) := #[#[0,0,0,2977,4651,0,0,0,0,0,0,0,6331,0,(-2707),0,0,0,0,0,6288,(-5827),0,0,0,0,0,1828,(-7490),0,0,0,0,0,5501,0,(-6487),0,0,0,(-1129),0,0,0,(-6741),(-7047),(-698),0,0],#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1680,0,0,0,0,0,0,(-787),0,0,0,0,0,0,0,0,0,(-12141),(-7118),(-7490),0,0],G7R.r0,#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2260,0,0,0,0,0,0,(-787),0,0,0,0,0,0,0,0,0,(-12141),(-7118),(-7490),0,0],G7R.r0,G7R.r0]
+def g8 : JointOffer := ⟨fun i s => ((g8Rent[(i.val+1)/8-1]?.getD #[])[s.val]?).getD 0,(-6597)⟩
+def g9Rent : Array (Array ℤ) := #[G7R.r24,G7R.r0,G7R.r24,G7R.r0,G7R.r0]
+def g9 : JointOffer := ⟨fun i s => ((g9Rent[(i.val+1)/9-1]?.getD #[])[s.val]?).getD 0,9165⟩
+def g10Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6720,0,0,0,0,0,0,0,6720,4183,0,0,0],G7R.r0,G7R.r0,G7R.r0]
+def g10 : JointOffer := ⟨fun i s => ((g10Rent[(i.val+1)/10-1]?.getD #[])[s.val]?).getD 0,8400⟩
+def a11v0Fees : Array (Array ℤ) := #[#[0,0,1919,1659,3568,2713,33474],#[0,0,1054,2973,2713,17455,3767],#[0,1919,3573,2973,3391,4632,3776],#[0,0,1659,0,2713,0,0]]
+def a11v0Reserve : Array (Array ℤ) := #[#[8398],#[7543,8399,6480,6740,4830,5686,3767],#[23289,10689,6489,7345,5435,5686,3776,4632,2713,2973,1659,1919,0],#[271513,208513,153913,107713,69913,40513,19513,6913,2713,5859,1659,4200,0,4200,16800,37800,67200,105000,151200],G7R.r14]
+def a11v0 : Market := ⟨11,false,fun i u => ((a11v0Fees[(i.val+1)/11-1]?.getD #[])[u]?).getD 0,fun j u => ((a11v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a11v1Fees : Array (Array ℤ) := #[#[0,0,1441,208,953,(-380),29510],#[0,0,208,953,(-966),476,(-757)],#[0,1441,(-478),267,7,476,(-1443)],#[0,0,0,0,208,0,(-966)]]
+def a11v1Reserve : Array (Array ℤ) := #[#[(-491)],#[(-2410),(-491),(-1932),(-699),(-1444),475,(-966)],#[(-2409),(-490),(-1235),(-699),(-1444),475,(-966),267,(-478),1441,0,4200,16800],#[150234,104034,66234,36834,15834,3234,(-966),3234,208,4200,0,4200,16800,37800,67200,105000,151200,205800,268800],G7R.r14]
+def a11v1 : Market := ⟨11,true,fun i u => ((a11v1Fees[(i.val+1)/11-1]?.getD #[])[u]?).getD 0,fun j u => ((a11v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g12Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g12 : JointOffer := ⟨fun i s => ((g12Rent[(i.val+1)/12-1]?.getD #[])[s.val]?).getD 0,1680⟩
+def g13Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-2067),(-387),0,0,0,579,1293,0,1293,199,0,0,(-1362),0,0,0,(-1741),36549,0,2228,1293,0,1293,1848,0,0,0,2814,(-99),2326,0,0,0,0,0,39063,0,0,0],#[0,0,0,2425,7205,0,0,0,478,7560,0,7072,485,0,10771,8038,0,0,0,7658,10668,5131,0,0,0,0,0,3688,10588,9687,0,0,0,9307,14481,0,3191,10273,0,9785,2225,0,0,0,13779,6202,15656,0,0],#[0,0,0,(-935),485,0,0,0,478,0,0,0,485,0,4051,0,0,0,0,0,3948,1771,0,0,0,0,0,328,3868,0,0,0,0,0,7761,0,3191,0,0,0,2225,0,0,0,7059,2842,8936,0,0]]
+def g13 : JointOffer := ⟨fun i s => ((g13Rent[(i.val+1)/13-1]?.getD #[])[s.val]?).getD 0,3518⟩
+def g14Rent : Array (Array ℤ) := #[#[0,0,0,103805,98599,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,100800,0,0,0,0,0,0,103320,0,0,0,0,0,0,101513,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r15,G7R.r0]
+def g14 : JointOffer := ⟨fun i s => ((g14Rent[(i.val+1)/14-1]?.getD #[])[s.val]?).getD 0,113400⟩
+def g15Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6303,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0,G7R.r0]
+def g15 : JointOffer := ⟨fun i s => ((g15Rent[(i.val+1)/15-1]?.getD #[])[s.val]?).getD 0,6720⟩
+def g16Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3940,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,(-273),3087,(-273),0,0],#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3360,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,(-273),3087,(-273),0,0],G7R.r0]
+def g16 : JointOffer := ⟨fun i s => ((g16Rent[(i.val+1)/16-1]?.getD #[])[s.val]?).getD 0,6447⟩
+def g17Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-3848),(-488),0,0,0,478,(-3848),0,(-3848),98,0,0,(-3143),0,0,0,(-3522),0,0,2127,(-3848),0,(-3848),1747,0,0,0,2713,(-1880),2225,0,0,0,0,0,0,0,0,0],#[0,0,0,0,0,0,0,0,573,2615,8847,2127,580,0,0,3093,0,0,0,2713,0,6906,9552,0,0,0,9173,5463,0,4742,0,0,0,4362,0,0,3285,5328,10815,4840,2320,0,0,0,0,7976,0,0,0]]
+def g17 : JointOffer := ⟨fun i s => ((g17Rent[(i.val+1)/17-1]?.getD #[])[s.val]?).getD 0,4840⟩
+def g18Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g18 : JointOffer := ⟨fun i s => ((g18Rent[(i.val+1)/18-1]?.getD #[])[s.val]?).getD 0,2520⟩
+def g19Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-2168),(-488),0,0,0,478,1192,0,1192,98,0,0,(-1463),0,0,0,(-1842),0,0,2127,1192,0,1192,1747,0,0,0,2713,(-200),2225,0,0,0,0,0,0,0,0,0],#[0,0,0,2425,7205,0,0,0,478,7560,15472,7072,485,0,10771,8038,0,0,0,7658,0,5131,16177,0,0,0,15798,3688,10588,9687,0,0,0,9307,0,0,3191,10273,17440,9785,2225,0,0,0,0,6202,0,0,0]]
+def g19 : JointOffer := ⟨fun i s => ((g19Rent[(i.val+1)/19-1]?.getD #[])[s.val]?).getD 0,9785⟩
+def g20Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g20 : JointOffer := ⟨fun i s => ((g20Rent[(i.val+1)/20-1]?.getD #[])[s.val]?).getD 0,0⟩
+def g21Rent : Array (Array ℤ) := #[G7R.r21,G7R.r0]
+def g21 : JointOffer := ⟨fun i s => ((g21Rent[(i.val+1)/21-1]?.getD #[])[s.val]?).getD 0,20160⟩
+def g22Rent : Array (Array ℤ) := #[#[0,0,0,35435,32054,0,0,0,0,0,0,0,0,0,33600,0,0,0,0,0,34254,0,0,0,0,0,0,35435,31759,0,0,0,0,0,36409,0,0,0,0,0,28337,0,0,0,33687,35444,36737,0,0],#[0,0,0,0,3051,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4979,0,0,0,0,0,0,0,0,0,0,0,0,0,3137,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]
+def g22 : JointOffer := ⟨fun i s => ((g22Rent[(i.val+1)/22-1]?.getD #[])[s.val]?).getD 0,36737⟩
+def g23Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,(-9240),(-8048),(-9728),3845,0,0,(-8762),0,0,0,(-9142),0,0,(-7343),0,0,0,(-7722),0,0,(-7113),0,0,0,(-7493),0,0,6551,(-6527),(-6080),(-7015),5585,0,0,0,0,0,0,0,0],#[0,0,0,(-935),485,0,0,0,478,17640,0,17152,485,0,4051,18118,0,0,0,17738,3948,1771,0,0,0,0,0,328,3868,19767,0,0,0,19387,7761,0,3191,20353,0,19865,2225,0,0,0,7059,2842,8936,0,0]]
+def g23 : JointOffer := ⟨fun i s => ((g23Rent[(i.val+1)/23-1]?.getD #[])[s.val]?).getD 0,2225⟩
+def g24Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g24 : JointOffer := ⟨fun i s => ((g24Rent[(i.val+1)/24-1]?.getD #[])[s.val]?).getD 0,0⟩
+def markets : Array (Option Market) := #[none,none,none,none,some a2v0,some a2v1,some a3v0,some a3v1,some a4v0,some a4v1,some a5v0,some a5v1,none,none,some a7v0,some a7v1,none,none,none,none,none,none,some a11v0,some a11v1,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none]
+def book : Book := fun d a => (markets[2*d+(if a then 1 else 0)]?).join
+def groups : Array (Option JointOffer) := #[none,none,none,none,none,none,some g6,none,some g8,some g9,some g10,none,some g12,some g13,some g14,some g15,some g16,some g17,some g18,some g19,some g20,some g21,some g22,some g23,some g24]
+def joint : JointBook := fun d => (groups[d]?).join
+def postedRow : Cell → ℤ := fun i => (#[384064,404224,410944,445249,416776,526731,428491,514978,481111,533034,425337,879060,415597,665460,597085,607664,407096,889980,415496,900900,2302198,598140,423056,1519560,416776,473456,481111,6541288,384064,1075620,384064,607664,516659,460111,542655,1534680,384064,473456,500336,1031940,384064,1549800,384064,668336,933660,500336,384064,1701000,428491] : Array ℤ)[i.val]?.getD 0
+def postedChair : Cell → ℤ := fun s => (#[0,(-5684068),(-8936),(-59010),(-8451),0,0,0,(-106738),(-236996),(-274864),(-237484),(-106731),(-1484068),(-4885),(-236518),(-342904),(-363484),(-342904),(-236898),(-4988),(-56305),(-274158),(-363484),(-384064),(-363484),(-274538),(-57748),(-5068),(-234869),(-342904),(-363484),(-342904),(-235249),(-1175),0,(-104025),(-234283),(-272896),(-234771),(-104991),0,0,0,(-1877),(-55234),0,0,0] : Array ℤ)[s.val]?.getD 0
+def paid (d : ℕ) := compressedMixedBill 420 proj allowed book joint d
+def matched (i : Cell) := (allowed i).all (fun s => decide ((420:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s ≤ postedRow i+postedChair s))
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace SevenReverseThirdLastChildFiveCharts
+theorem toBranch102 (q:Equiv.Perm Cell) (hc:q 43∈([2,4,20,34]:List Cell)) (before:∀j,q j∈GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed j) : ∀j,q j∈GridPrices.ActualWholeThirdDirectGroup102Terminal.allowed j := by
+ have incl : ∀ (i s:Cell),s∈GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed i → (i=43 → s∈([2,4,20,34]:List Cell)) → s∈GridPrices.ActualWholeThirdDirectGroup102Terminal.allowed i := by decide +kernel
+ intro j
+ apply incl j (q j) (before j)
+ intro eq
+ simpa only [eq] using hc
+end SevenReverseThirdLastChildFiveCharts
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor1 : paid 1=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor2 : paid 2=true := by
+  change (compressedEntry 420 proj 2 false (book 2 false) && compressedEntry 420 proj 2 true (book 2 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 2 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 2 proj true 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor3 : paid 3=true := by
+  change (compressedEntry 420 proj 3 false (book 3 false) && compressedEntry 420 proj 3 true (book 3 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 3 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 3 proj true 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor4 : paid 4=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor5 : paid 5=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor6 : paid 6=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor7 : paid 7=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor8 : paid 8=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor9 : paid 9=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor10 : paid 10=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor11 : paid 11=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor12 : paid 12=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor13 : paid 13=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor14 : paid 14=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor15 : paid 15=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor16 : paid 16=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor17 : paid 17=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor18 : paid 18=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor19 : paid 19=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor20 : paid 20=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor21 : paid 21=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor22 : paid 22=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor23 : paid 23=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor24 : paid 24=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+def fastMatch (i:Cell) : Bool := (allowed i).all fun s => decide (
+  (420:ℤ)*value W i.val*r s.val+actualTileInvoice book joint i s≤postedRow i+postedChair s)
+theorem honestBookTags (d:ℕ) (hd:d∈Icc 1 24) (a:Bool) : directTag book d a=true := by
+  have v : ∀n:Fin 25,∀b,directTag book n.val b=true := by decide +kernel
+  exact v ⟨d,Nat.lt_succ_of_le (Finset.mem_Icc.mp hd).2⟩ a
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage0 : everyActualRow fastMatch 0=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage1 : everyActualRow fastMatch 1=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage2 : everyActualRow fastMatch 2=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage3 : everyActualRow fastMatch 3=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage4 : everyActualRow fastMatch 4=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage5 : everyActualRow fastMatch 5=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage6 : everyActualRow fastMatch 6=true := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+theorem allEdges : ∀ i,matched i=true := by
+  have pages (j:Fin 7) : everyActualRow fastMatch j=true := by
+    fin_cases j
+    · exact realSeatPage0
+    · exact realSeatPage1
+    · exact realSeatPage2
+    · exact realSeatPage3
+    · exact realSeatPage4
+    · exact realSeatPage5
+    · exact realSeatPage6
+  intro i
+  apply List.all_eq_true.mpr
+  intro s hs
+  have hh:=List.all_eq_true.mp (coveredBySevenActualRows fastMatch pages i) s hs
+  have fact:=of_decide_eq_true hh
+  apply decide_eq_true
+  simpa only [actualTileInvoiceExact book joint honestBookTags i s] using fact
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem income : (∑ i,postedRow i)+(∑ s,postedChair s)-mixedTotalFloor book joint < (420:ℤ)*(57192+1) := by decide +kernel
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup102Terminal
+theorem capOnEveryMatchingGrid (q : Equiv.Perm Cell) (fit : ∀ i,q i∈allowed i): trueScore q ≤ 57192 := by
+  apply mixedBoardUpper 420 allowed book joint postedRow postedChair 57192 _ _ income (by norm_num) q fit
+  · intro d hd
+    apply compactMixedSound 420 proj allowed book joint d projects
+    have bounds:=Finset.mem_Icc.mp hd
+    obtain ⟨lo,hi⟩:=bounds
+    interval_cases d
+    · exact actualDivisor1
+    · exact actualDivisor2
+    · exact actualDivisor3
+    · exact actualDivisor4
+    · exact actualDivisor5
+    · exact actualDivisor6
+    · exact actualDivisor7
+    · exact actualDivisor8
+    · exact actualDivisor9
+    · exact actualDivisor10
+    · exact actualDivisor11
+    · exact actualDivisor12
+    · exact actualDivisor13
+    · exact actualDivisor14
+    · exact actualDivisor15
+    · exact actualDivisor16
+    · exact actualDivisor17
+    · exact actualDivisor18
+    · exact actualDivisor19
+    · exact actualDivisor20
+    · exact actualDivisor21
+    · exact actualDivisor22
+    · exact actualDivisor23
+    · exact actualDivisor24
+  · intro i s hs
+    exact of_decide_eq_true (List.all_eq_true.mp (allEdges i) s hs)
+end ActualWholeThirdDirectGroup102Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+def permittedChairs : Array (List Cell) := #[[16,17,18,23,24,25,30,31,32],[10,16,18,22,26,30,32,38],[9,10,11,15,16,18,19,22,26,29,30,32,33,37,38,39],[8,9,10,11,12,15,19,22,26,27,29,33,36,37,38,39,40,45],[9,10,11,15,16,18,19,22,26,27,29,30,32,33,37,38,39,45],[2,3,4,12,20,27,34],[2,3,4,8,12,14,20,21,27,28,34,36,40,44,45,46],[2,3,4,11,12,14,21,28,29,33,36,37,39,40,45],[28,36,44,45],[43],[2,3,4,20,27,34],[14,21,28],[20,27,34,44,45,46],[35],[41],[4,13,20],[2,3,4,14,20,27,28,34,40,44,45,46],[8,9,10,11,12,15,19,22,26,29,33,36,37,38,39,40],[48],[2,3,4,8,9,11,12,14,15,19,20,21,27,28,29,33,34,36,37,39,40,44,45,46],[1,2,4,13,20,27,34],[5],[3,8,9,10,11,12,15,19,21,22,26,27,29,33,36,37,38,39,40,45],[6],[2,3,4,8,9,10,11,12,14,15,19,21,22,26,27,28,29,33,36,37,38,39,40,45],[7],[42],[14,46],[47],[0]]
+def seatRow : Array ℕ := #[0,1,2,3,4,5,4,6,7,8,4,9,4,10,11,12,2,13,2,14,15,16,17,18,4,19,7,20,0,21,0,12,6,22,6,23,0,24,6,25,0,26,0,27,28,19,0,29,4]
+def allowed : Seats := fun i => (permittedChairs[seatRow[i.val]?.getD 0]?).getD []
+def projectedRows : Array (List ℕ) := #[[2,3,4],[1,2,3,4,5],[1,2,3,4,5,6],[0,1,2,3,4],[0,1,2,3,4,5,6],[4,5,6],[6],[0,2,3,4],[2,3,4,6],[5],[0,1,2],[0,2,3,4,5,6],[0],[1],[2,6],[2,3,4,5,6],[0,1,2,3,4,5],[0,1,2,3],[4,6],[1,2,4,6],[0,4]]
+def viewRow : Array ℕ := #[0,1,1,2,2,3,2,4,4,5,2,6,2,7,0,8,1,9,1,9,10,11,1,6,2,4,4,3,0,12,0,8,4,4,4,12,0,4,4,13,0,6,0,14,6,4,0,12,2,0,1,1,2,2,15,2,4,16,17,2,13,2,8,12,8,1,12,1,6,18,11,1,6,2,4,16,19,0,9,0,8,4,4,4,6,0,4,4,12,0,12,0,20,9,4,0,12,2]
+def proj : ProjectionMenu := fun a i => (projectedRows[viewRow[(if a then 49 else 0)+i.val]?.getD 0]?).getD []
+theorem projects (a : Bool) (i s : Cell) (v : s∈allowed i) : component a s∈proj a i := by
+  have t : ∀ a i,(allowed i).all (fun s => decide (component a s∈proj a i))=true := by decide +kernel
+  exact of_decide_eq_true (List.all_eq_true.mp (t a i) s v)
+def a2v0 : Market := ⟨2,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a2v1 : Market := ⟨2,true,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v0 : Market := ⟨3,false,fun _ u => 0*((u:ℤ)-3),fun k u => 0+0*((u:ℤ)-3*(k:ℤ))⟩
+def a3v1 : Market := ⟨3,true,fun _ u => 632*((u:ℤ)-3),fun k u => 0+(-632)*((u:ℤ)-3*(k:ℤ))⟩
+def a4v0Fees : Array (Array ℤ) := #[#[0,0,583,1826,(-479),(-618),13273],#[0,180,(-660),(-479),(-1319),(-1139),(-1979)],#[0,0,0,0,0,0,0],#[0,0,0,180,(-660),0,(-1319)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r27,#[0,0,0,180,(-660),0,(-1319)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,(-1319)],#[0,0,0,0,0,0,0]]
+def a4v0Reserve : Array (Array ℤ) := #[#[(-3118)],#[(-3958),(-3118),(-3299),(-2459),(-2639),(-1799),(-1980)],#[(-3957),(-3117),(-3298),(-2458),(-2639),(-1799),(-1979),(-1139),(-1320),(-480),(-660),180,0],#[26283,17043,9483,3603,(-597),(-3117),(-3957),(-3117),(-3298),(-2458),(-2639),(-1799),(-1979),(-1139),(-1320),(-480),(-660),180,0],#[118322,99002,81362,65402,51122,38522,27602,18362,10802,4922,722,(-1798),(-2638),(-1798),(-1979),(-1139),(-1319),(-479),(-660),180,0,840,3360,7560,13440],#[240122,212402,186362,162002,139322,118322,99002,81362,65402,51122,38522,27602,18362,10802,4922,722,(-1798),(-2638),(-1798),(-1979),(-1139),(-1319),(-479),(-660),180,0,840,3360,7560,13440,21000],#[441722,403922,367802,333362,300602,269522,240122,212402,186362,162002,139322,118322,99002,81362,65402,51122,38522,27602,18362,10802,4922,722,(-1798),(-2638),(-1798),(-1979),(-1139),(-1319),(-479),(-660),180,0,840,3360,7560,13440,21000],#[441722,403922,367802,333362,300602,269522,240122,212402,186362,162002,139322,118322,99002,81362,65402,51122,38522,27602,18362,10802,4922,722,(-1798),(-2638),(-1798),(-1979),(-1139),(-1319),(-479),(-660),180,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640],#[705121,657241,611041,566521,523681,482521,443041,405241,369121,334681,301921,270841,241441,213721,187681,163321,140641,119641,100321,82681,66721,52441,39841,28921,19681,12121,6241,2041,(-479),(-1319),(-479),2041,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000],#[705121,657241,611041,566521,523681,482521,443041,405241,369121,334681,301921,270841,241441,213721,187681,163321,140641,119641,100321,82681,66721,52441,39841,28921,19681,12121,6241,2041,(-479),(-1319),(-479),2041,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440],#[754681,705121,657241,611041,566521,523681,482521,443041,405241,369121,334681,301921,270841,241441,213721,187681,163321,140641,119641,100321,82681,66721,52441,39841,28921,19681,12121,6241,2041,(-479),(-1319),(-479),2041,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840,525000,567840],G7R.r2,G7R.r1]
+def a4v0 : Market := ⟨4,false,fun i u => ((a4v0Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a4v1Fees : Array (Array ℤ) := #[#[0,0,771,3707,2492,2541,20625],#[0,882,1722,2492,1652,2534,3374],#[0,0,0,0,0,0,0],#[0,0,0,882,1722,0,1652],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],G7R.r31,#[0,0,0,882,1722,0,1652],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,1652,0,0],#[0,0,0,0,0,0,0]]
+def a4v1Reserve : Array (Array ℤ) := #[#[5796],#[4956,5796,5026,4144,3304,4144,3374],#[4956,5796,5026,4144,3304,4144,3374,2492,1652,2492,1722,840,0],#[5796,4956,5796,5026,4144,3304,4144,3374,2492,1652,2492,1722,840,0,840,3360,7560,13440,21000],#[44464,33544,24304,16744,10864,6664,4144,3304,4144,3374,2492,1652,2492,1722,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[145264,124264,104944,87304,71344,57064,44464,33544,24304,16744,10864,6664,4144,3304,4144,3374,2492,1652,2492,1722,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[306544,275464,246064,218344,192304,167944,145264,124264,104944,87304,71344,57064,44464,33544,24304,16744,10864,6664,4144,3304,4144,3374,2492,1652,2492,1722,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040],#[339304,306544,275464,246064,218344,192304,167944,145264,124264,104944,87304,71344,57064,44464,33544,24304,16744,10864,6664,4144,3304,4144,3374,2492,1652,2492,1722,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640],#[569492,526652,485492,446012,408212,372092,337652,304892,273812,244412,216692,190652,166292,143612,122612,103292,85652,69692,55412,42812,31892,22652,15092,9212,5012,2492,1652,2492,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160],#[861812,808892,757652,708092,660212,614012,569492,526652,485492,446012,408212,372092,337652,304892,273812,244412,216692,190652,166292,143612,122612,103292,85652,69692,55412,42812,31892,22652,15092,9212,5012,2492,1652,2492,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160],#[861812,808892,757652,708092,660212,614012,569492,526652,485492,446012,408212,372092,337652,304892,273812,244412,216692,190652,166292,143612,122612,103292,85652,69692,55412,42812,31892,22652,15092,9212,5012,2492,1652,2492,3360,840,0,840,3360,7560,13440,21000,30240,41160,53760,68040,84000,101640,120960,141960,164640,189000,215040,242760,272160,303240,336000,370440,406560,444360,483840],G7R.r2,G7R.r1]
+def a4v1 : Market := ⟨4,true,fun i u => ((a4v1Fees[(i.val+1)/4-1]?.getD #[])[u]?).getD 0,fun j u => ((a4v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v0Fees : Array (Array ℤ) := #[#[0,0,0,(-1458),(-417),(-2312),36780],#[0,0,0,0,0,0,(-1458)],#[0,0,0,4401,(-1062),0,0],#[0,0,0,0,0,0,0],#[0,0,0,(-1458),(-417),(-2312),36780],#[0,0,0,0,0,0,0],#[0,396,(-1062),(-1062),(-2520),(-1472),(-3978)],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v0Reserve : Array (Array ℤ) := #[#[(-3978)],#[(-5436),(-3978),(-3978),(-2520),(-2916),(-1458),(-1458)],#[(-7352),(-5672),(-6498),(-5040),(-5436),(-3978),(-3978),(-2520),(-2520),(-1062),(-1458),0,0],#[20590,8830,430,(-4610),(-6290),(-4610),(-5436),(-3978),(-3978),(-2520),(-2520),(-1062),(-1458),0,0,1680,6720,15120,26880],#[129790,101230,76030,54190,35710,20590,8830,430,(-4610),(-6290),(-4610),(-5436),(-3978),(-3978),(-2520),(-2520),(-1062),(-1458),0,0,1680,6720,15120,26880,42000],#[325302,279942,237942,199302,164022,132102,103542,78342,56502,38022,22902,11142,2742,(-2298),(-3978),(-2298),(-2520),(-1062),(-1062),396,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000],#[325302,279942,237942,199302,164022,132102,103542,78342,56502,38022,22902,11142,2742,(-2298),(-3978),(-2298),(-2520),(-1062),(-1062),396,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280,378000,430080],G7R.r7,G7R.r5,G7R.r3]
+def a5v0 : Market := ⟨5,false,fun i u => ((a5v0Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a5v1Fees : Array (Array ℤ) := #[#[0,0,2527,2117,3797,4235,45825],#[0,1680,2117,4853,0,0,0],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0],#[0,0,2527,2117,3797,4235,45825],#[0,0,0,0,0,0,0],#[0,1680,2117,3797,4235,5915,6352],#[0,0,0,0,0,0,0],#[0,0,0,0,0,0,0]]
+def a5v1Reserve : Array (Array ℤ) := #[#[10148],#[10586,10149,8469,8031,6351,5914,4234],#[10587,10149,8469,8032,6352,5914,4234,3797,2117,1680,0,1680,6720],#[10587,10149,8469,8032,6352,5914,4234,3797,2117,1680,0,1680,6720,15120,26880,42000,60480,82320,107520],#[71067,52587,37467,25707,17307,12267,10587,10149,8469,8032,6352,5914,4234,3797,2117,1680,0,1680,6720,15120,26880,42000,60480,82320,107520],#[209632,174352,142432,113872,88672,66832,48352,33232,21472,13072,8032,6352,5915,4235,3797,2117,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920],#[436432,384352,335632,290272,248272,209632,174352,142432,113872,88672,66832,48352,33232,21472,13072,8032,6352,5915,4235,3797,2117,1680,0,1680,6720,15120,26880,42000,60480,82320,107520,136080,168000,203280,241920,283920,329280],G7R.r8,G7R.r6,G7R.r3]
+def a5v1 : Market := ⟨5,true,fun i u => ((a5v1Fees[(i.val+1)/5-1]?.getD #[])[u]?).getD 0,fun j u => ((a5v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g6Rent : Array (Array ℤ) := #[#[0,0,0,9872,10080,0,0,0,0,0,0,0,13440,0,0,0,0,0,0,0,13440,0,0,0,0,0,0,11135,0,0,0,0,0,0,16175,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g6 : JointOffer := ⟨fun i s => ((g6Rent[(i.val+1)/6-1]?.getD #[])[s.val]?).getD 0,14280⟩
+def a7v0Fees : Array (Array ℤ) := #[#[0,0,2312,1034,1250,1465,27956],#[0,0,430,646,3166,0,0],#[0,215,840000,0,0,0,0],G7R.r27,#[0,2520,2735,2950,3166,3985,4200],#[0,0,0,0,0,0,0],#[0,0,2312,1034,1250,1465,27956]]
+def a7v0Reserve : Array (Array ℤ) := #[#[6310],#[6526,6310,5492,5276,5060,4845,2326],#[28560,15960,8400,5880,5665,4846,4630,4415,4199,1680,1465,1249,1034],#[45985,28345,15745,8185,5665,5450,4631,4415,4200,3984,1465,1250,1034,2312,0,2520,10080,22680,40320],#[45985,28345,15745,8185,5665,5450,4631,4415,4200,3984,1465,1250,1034,2312,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000],#[232076,189236,151436,118676,90956,64465,41785,24145,11545,3985,1465,1250,1034,2312,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],#[594956,521876,453836,390836,332876,279956,232076,189236,151436,118676,90956,64465,41785,24145,11545,3985,1465,1250,1034,2312,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],G7R.r4]
+def a7v0 : Market := ⟨7,false,fun i u => ((a7v0Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v0Reserve[j]?.getD #[])[u]?).getD 0⟩
+def a7v1Fees : Array (Array ℤ) := #[#[0,0,417,833,2138,2541,33225],#[0,0,0,417,833,0,1666],#[0,0,0,0,0,0,833],G7R.r31,#[0,5498,1708,2124,2541,2957,3374],#[0,0,0,0,0,0,0],#[0,0,417,833,2138,2541,33225]]
+def a7v1Reserve : Array (Array ℤ) := #[#[5873],#[6289,5873,5456,5040,4623,3332,2916],#[29428,16828,9268,6748,6331,5040,4623,4207,3790,3374,2957,1666,1250],#[197879,160079,127319,96635,68915,46235,28595,15995,8435,5915,5498,4207,3790,3374,2957,2541,2124,833,417],#[240719,197879,160079,127319,96635,68915,46235,28595,15995,8435,5915,5498,4207,3790,3374,2957,2541,2124,833,417,0,2520,10080,22680,40320],#[600225,527145,459105,396105,338145,285225,237345,194505,156705,123945,93261,65541,42861,25221,12621,5061,2541,2138,833,417,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000],#[600225,527145,459105,396105,338145,285225,237345,194505,156705,123945,93261,65541,42861,25221,12621,5061,2541,2138,833,417,0,2520,10080,22680,40320,63000,90720,123480,161280,204120,252000,304920,362880,425880,493920,567000,645120],G7R.r4]
+def a7v1 : Market := ⟨7,true,fun i u => ((a7v1Fees[(i.val+1)/7-1]?.getD #[])[u]?).getD 0,fun j u => ((a7v1Reserve[j]?.getD #[])[u]?).getD 0⟩
+def g8Rent : Array (Array ℤ) := #[#[0,0,0,1340,3020,0,0,0,1888,0,0,0,5949,0,264,0,0,0,0,0,6581,(-555),0,0,0,0,0,4096,(-139),0,0,0,0,0,9976,0,3422,0,0,0,2846,0,0,0,5762,1007,10573,0,0],G7R.r32,G7R.r0,G7R.r32,G7R.r0,G7R.r0]
+def g8 : JointOffer := ⟨fun i s => ((g8Rent[(i.val+1)/8-1]?.getD #[])[s.val]?).getD 0,4936⟩
+def g9Rent : Array (Array ℤ) := #[G7R.r22,G7R.r0,G7R.r22,G7R.r0,G7R.r0]
+def g9 : JointOffer := ⟨fun i s => ((g9Rent[(i.val+1)/9-1]?.getD #[])[s.val]?).getD 0,3957⟩
+def g10Rent : Array (Array ℤ) := #[G7R.r20,G7R.r0,G7R.r0,G7R.r0]
+def g10 : JointOffer := ⟨fun i s => ((g10Rent[(i.val+1)/10-1]?.getD #[])[s.val]?).getD 0,8400⟩
+def g11Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,1270,1722,0,0,0,(-187),6310,0,6310,2353,0,0,(-2305),0,0,0,1930,35120,0,(-1250),6310,0,6310,1291,0,0,0,(-618),(-1041),1104,0,0,0,0,0,29650,0,0,0],#[0,0,0,4200,6345,0,0,0,0,0,0,0,0,0,31483,0,0,0,0,0,7609,0,0,0,0,0,0,5491,80820,0,0,0,0,0,1291,0,0,0,0,0,5283,0,0,0,1465,2950,3186,0,0],#[0,0,0,2145,2353,0,0,0,2527,0,0,0,5713,0,(-187),0,0,0,0,0,5713,(-826),0,0,0,0,0,3409,(-1250),0,0,0,0,0,8449,0,2742,0,0,0,1291,0,0,0,4450,(-167),7928,0,0],#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1291,0,0]]
+def g11 : JointOffer := ⟨fun i s => ((g11Rent[(i.val+1)/11-1]?.getD #[])[s.val]?).getD 0,6594⟩
+def g12Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0,G7R.r0,G7R.r0]
+def g12 : JointOffer := ⟨fun i s => ((g12Rent[(i.val+1)/12-1]?.getD #[])[s.val]?).getD 0,1680⟩
+def g13Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,1027,3159,0,0,0,1250,2707,0,2707,3790,0,0,(-2548),0,0,0,1687,43277,0,187,2707,0,2707,2728,0,0,0,819,(-1284),2541,0,0,0,0,0,37807,0,0,0],#[0,0,0,4617,10497,0,0,0,(-1305),6255,0,7977,4408,0,5429,6067,0,0,0,8608,15120,(-250),0,0,0,0,0,7775,4367,5005,0,0,0,7546,17855,0,(-1090),5637,0,7359,(-14),0,0,0,11330,2305,16071,0,0],#[0,0,0,2520,4408,0,0,0,1222,0,0,0,4408,0,1867,0,0,0,0,0,7768,(-451),0,0,0,0,0,3783,805,0,0,0,0,0,10503,0,1437,0,0,0,(-14),0,0,0,6505,208,9983,0,0]]
+def g13 : JointOffer := ⟨fun i s => ((g13Rent[(i.val+1)/13-1]?.getD #[])[s.val]?).getD 0,2693⟩
+def g14Rent : Array (Array ℤ) := #[#[0,0,0,102057,97440,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,100800,0,0,0,0,0,0,103320,0,0,0,0,0,0,100800,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r15,G7R.r0]
+def g14 : JointOffer := ⟨fun i s => ((g14Rent[(i.val+1)/14-1]?.getD #[])[s.val]?).getD 0,113400⟩
+def g15Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3360,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],G7R.r0,G7R.r0]
+def g15 : JointOffer := ⟨fun i s => ((g15Rent[(i.val+1)/15-1]?.getD #[])[s.val]?).getD 0,6720⟩
+def g16Rent : Array (Array ℤ) := #[G7R.r38,G7R.r38,G7R.r0]
+def g16 : JointOffer := ⟨fun i s => ((g16Rent[(i.val+1)/16-1]?.getD #[])[s.val]?).getD 0,9060⟩
+def g17Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-2090),1722,0,0,0,(-187),(-3770),0,(-3770),2353,0,0,(-5665),0,0,0,(-1430),0,0,(-1250),(-3770),0,(-3770),1291,0,0,0,(-618),(-4401),1104,0,0,0,0,0,0,0,0,0],#[0,0,0,0,0,0,0,0,(-1305),1215,9205,2937,4408,0,0,1027,0,0,0,3568,0,1430,5630,0,0,0,9865,9455,0,(-35),0,0,0,2506,0,0,(-1090),597,6894,2319,(-14),0,0,0,0,3985,0,0,0]]
+def g17 : JointOffer := ⟨fun i s => ((g17Rent[(i.val+1)/17-1]?.getD #[])[s.val]?).getD 0,2318⟩
+def g18Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g18 : JointOffer := ⟨fun i s => ((g18Rent[(i.val+1)/18-1]?.getD #[])[s.val]?).getD 0,2520⟩
+def g19Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,0,(-410),1722,0,0,0,(-187),1270,0,1270,2353,0,0,(-3985),0,0,0,250,0,0,(-1250),1270,0,1270,1291,0,0,0,(-618),(-2721),1104,0,0,0,0,0,0,0,0,0],#[0,0,0,5922,11802,0,0,0,0,7560,17230,9282,5713,0,6734,7373,0,0,0,9913,0,1055,13655,0,0,0,17890,9080,5672,6310,0,0,0,8851,0,0,215,6942,14919,8664,1291,0,0,0,0,3610,0,0,0]]
+def g19 : JointOffer := ⟨fun i s => ((g19Rent[(i.val+1)/19-1]?.getD #[])[s.val]?).getD 0,8663⟩
+def g20Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g20 : JointOffer := ⟨fun i s => ((g20Rent[(i.val+1)/20-1]?.getD #[])[s.val]?).getD 0,0⟩
+def g21Rent : Array (Array ℤ) := #[G7R.r21,G7R.r0]
+def g21 : JointOffer := ⟨fun i s => ((g21Rent[(i.val+1)/21-1]?.getD #[])[s.val]?).getD 0,20160⟩
+def g22Rent : Array (Array ℤ) := #[#[0,0,0,2950,(-3395),0,0,0,0,0,0,0,0,0,(-33600),0,0,0,0,0,(-35),0,0,0,0,0,0,4818,(-84000),0,0,0,0,0,9018,0,0,0,0,0,7317,0,0,0,2319,1888,5339,0,0],#[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9018,0,0]]
+def g22 : JointOffer := ⟨fun i s => ((g22Rent[(i.val+1)/22-1]?.getD #[])[s.val]?).getD 0,9018⟩
+def g23Rent : Array (Array ℤ) := #[#[0,0,0,0,0,0,0,0,0,(-9053),(-6102),(-7331),9261,0,0,(-9240),0,0,0,(-6699),0,0,(-9677),0,0,0,(-5443),0,0,(-10302),0,0,0,(-7761),0,0,3763,(-9670),(-8414),(-7949),4839,0,0,0,0,0,0,0,0],#[0,0,0,2562,5082,0,0,0,0,17640,0,19362,5713,0,14,17453,0,0,0,19993,9705,(-2305),0,0,0,0,0,5720,(-1048),16390,0,0,0,18931,12440,0,215,17022,0,18744,1291,0,0,0,5915,250,10656,0,0]]
+def g23 : JointOffer := ⟨fun i s => ((g23Rent[(i.val+1)/23-1]?.getD #[])[s.val]?).getD 0,1291⟩
+def g24Rent : Array (Array ℤ) := #[G7R.r0,G7R.r0]
+def g24 : JointOffer := ⟨fun i s => ((g24Rent[(i.val+1)/24-1]?.getD #[])[s.val]?).getD 0,0⟩
+def markets : Array (Option Market) := #[none,none,none,none,some a2v0,some a2v1,some a3v0,some a3v1,some a4v0,some a4v1,some a5v0,some a5v1,none,none,some a7v0,some a7v1,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none,none]
+def book : Book := fun d a => (markets[2*d+(if a then 1 else 0)]?).join
+def groups : Array (Option JointOffer) := #[none,none,none,none,none,none,some g6,none,some g8,some g9,some g10,some g11,some g12,some g13,some g14,some g15,some g16,some g17,some g18,some g19,some g20,some g21,some g22,some g23,some g24]
+def joint : JointBook := fun d => (groups[d]?).join
+def postedRow : Cell → ℤ := fun i => (#[387489,407649,415001,444971,421527,526271,434100,520231,481119,538904,427400,877796,420437,664232,602730,613387,410600,888084,419000,900900,2302864,568909,426748,1521456,421527,475655,481119,6539400,387489,1076884,387489,613387,518545,462215,547534,1536576,387489,476960,503799,1031940,387489,1547904,387489,671825,934924,503840,387489,1699104,434100] : Array ℤ)[i.val]?.getD 0
+def postedChair : Cell → ℤ := fun s => (#[0,(-5682180),(-10309),(-59018),(-7358),0,0,0,(-110720),(-240500),(-276610),(-238778),(-105007),(-1482180),(-12425),(-240687),(-346329),(-366909),(-346329),(-238147),(-2735),(-63885),(-280185),(-366909),(-387489),(-366909),(-275950),(-55860),(-13488),(-241750),(-346329),(-366909),(-346329),(-239209),0,0,(-110504),(-241118),(-278921),(-239396),(-109429),0,0,0,(-6525),(-61329),(-1783),0,0] : Array ℤ)[s.val]?.getD 0
+def paid (d : ℕ) := compressedMixedBill 420 proj allowed book joint d
+def matched (i : Cell) := (allowed i).all (fun s => decide ((420:ℤ)*value W i.val*r s.val+mixedTotalRent book joint i s ≤ postedRow i+postedChair s))
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace SevenReverseThirdLastChildFiveCharts
+theorem toBranch103 (q:Equiv.Perm Cell) (hc:q 43∈([14,46]:List Cell)) (before:∀j,q j∈GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed j) : ∀j,q j∈GridPrices.ActualWholeThirdDirectGroup103Terminal.allowed j := by
+ have incl : ∀ (i s:Cell),s∈GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed i → (i=43 → s∈([14,46]:List Cell)) → s∈GridPrices.ActualWholeThirdDirectGroup103Terminal.allowed i := by decide +kernel
+ intro j
+ apply incl j (q j) (before j)
+ intro eq
+ simpa only [eq] using hc
+end SevenReverseThirdLastChildFiveCharts
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor1 : paid 1=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor2 : paid 2=true := by
+  change (compressedEntry 420 proj 2 false (book 2 false) && compressedEntry 420 proj 2 true (book 2 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 2 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 2 proj true 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor3 : paid 3=true := by
+  change (compressedEntry 420 proj 3 false (book 3 false) && compressedEntry 420 proj 3 true (book 3 true))=true
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact straightPriceReceipt 420 3 proj false 0 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  · exact straightPriceReceipt 420 3 proj true (-632) 0 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor4 : paid 4=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor5 : paid 5=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor6 : paid 6=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor7 : paid 7=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor8 : paid 8=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor9 : paid 9=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor10 : paid 10=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor11 : paid 11=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor12 : paid 12=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor13 : paid 13=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor14 : paid 14=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor15 : paid 15=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor16 : paid 16=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor17 : paid 17=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor18 : paid 18=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor19 : paid 19=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor20 : paid 20=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor21 : paid 21=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor22 : paid 22=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor23 : paid 23=true := by decide +kernel
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem actualDivisor24 : paid 24=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+def fastMatch (i:Cell) : Bool := (allowed i).all fun s => decide (
+  (420:ℤ)*value W i.val*r s.val+actualTileInvoice book joint i s≤postedRow i+postedChair s)
+theorem honestBookTags (d:ℕ) (hd:d∈Icc 1 24) (a:Bool) : directTag book d a=true := by
+  have v : ∀n:Fin 25,∀b,directTag book n.val b=true := by decide +kernel
+  exact v ⟨d,Nat.lt_succ_of_le (Finset.mem_Icc.mp hd).2⟩ a
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage0 : everyActualRow fastMatch 0=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage1 : everyActualRow fastMatch 1=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage2 : everyActualRow fastMatch 2=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage3 : everyActualRow fastMatch 3=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage4 : everyActualRow fastMatch 4=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage5 : everyActualRow fastMatch 5=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem realSeatPage6 : everyActualRow fastMatch 6=true := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+theorem allEdges : ∀ i,matched i=true := by
+  have pages (j:Fin 7) : everyActualRow fastMatch j=true := by
+    fin_cases j
+    · exact realSeatPage0
+    · exact realSeatPage1
+    · exact realSeatPage2
+    · exact realSeatPage3
+    · exact realSeatPage4
+    · exact realSeatPage5
+    · exact realSeatPage6
+  intro i
+  apply List.all_eq_true.mpr
+  intro s hs
+  have hh:=List.all_eq_true.mp (coveredBySevenActualRows fastMatch pages i) s hs
+  have fact:=of_decide_eq_true hh
+  apply decide_eq_true
+  simpa only [actualTileInvoiceExact book joint honestBookTags i s] using fact
+set_option maxHeartbeats 96000000 in
+set_option maxRecDepth 8192 in
+theorem income : (∑ i,postedRow i)+(∑ s,postedChair s)-mixedTotalFloor book joint < (420:ℤ)*(57192+1) := by decide +kernel
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace GridPrices
+namespace ActualWholeThirdDirectGroup103Terminal
+theorem capOnEveryMatchingGrid (q : Equiv.Perm Cell) (fit : ∀ i,q i∈allowed i): trueScore q ≤ 57192 := by
+  apply mixedBoardUpper 420 allowed book joint postedRow postedChair 57192 _ _ income (by norm_num) q fit
+  · intro d hd
+    apply compactMixedSound 420 proj allowed book joint d projects
+    have bounds:=Finset.mem_Icc.mp hd
+    obtain ⟨lo,hi⟩:=bounds
+    interval_cases d
+    · exact actualDivisor1
+    · exact actualDivisor2
+    · exact actualDivisor3
+    · exact actualDivisor4
+    · exact actualDivisor5
+    · exact actualDivisor6
+    · exact actualDivisor7
+    · exact actualDivisor8
+    · exact actualDivisor9
+    · exact actualDivisor10
+    · exact actualDivisor11
+    · exact actualDivisor12
+    · exact actualDivisor13
+    · exact actualDivisor14
+    · exact actualDivisor15
+    · exact actualDivisor16
+    · exact actualDivisor17
+    · exact actualDivisor18
+    · exact actualDivisor19
+    · exact actualDivisor20
+    · exact actualDivisor21
+    · exact actualDivisor22
+    · exact actualDivisor23
+    · exact actualDivisor24
+  · intro i s hs
+    exact of_decide_eq_true (List.all_eq_true.mp (allEdges i) s hs)
+end ActualWholeThirdDirectGroup103Terminal
+end GridPrices
+
+open scoped BigOperators
+open Finset SevenNearOriginalMessages
+namespace SevenReverseThirdLastChildFiveCharts
+theorem close0 (q:Equiv.Perm Cell) (no1:q 43≠1) (no28:q 43≠28) (high:57192 < trueScore q) (raw:∀i,q i∈GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed i) : False := by
+ have exactSeats : GridPrices.ActualWholeThirdDirectGroup0Terminal.allowed 43=([1,2,4,13,14,20,28,34,44,46]:List Cell):=by decide +kernel
+ have hc:=raw 43
+ rw [exactSeats] at hc
+ simp only [List.mem_cons,List.mem_nil_iff,or_false] at hc
+ rcases hc with c1|c2|c4|c13|c14|c20|c28|c34|c44|c46
+ · exact no1 c1
+ · exact (not_le_of_gt high) (GridPrices.ActualWholeThirdDirectGroup102Terminal.capOnEveryMatchingGrid q (toBranch102 q (by rw [c2];decide) raw))
+ · exact (not_le_of_gt high) (GridPrices.ActualWholeThirdDirectGroup102Terminal.capOnEveryMatchingGrid q (toBranch102 q (by rw [c4];decide) raw))
+ · exact (not_le_of_gt high) (GridPrices.ActualWholeThirdDirectGroup101Terminal.capOnEveryMatchingGrid q (toBranch101 q (by rw [c13];decide) raw))
+ · exact (not_le_of_gt high) (GridPrices.ActualWholeThirdDirectGroup103Terminal.capOnEveryMatchingGrid q (toBranch103 q (by rw [c14];decide) raw))
+ · exact (not_le_of_gt high) (GridPrices.ActualWholeThirdDirectGroup102Terminal.capOnEveryMatchingGrid q (toBranch102 q (by rw [c20];decide) raw))
+ · exact no28 c28
+ · exact (not_le_of_gt high) (GridPrices.ActualWholeThirdDirectGroup102Terminal.capOnEveryMatchingGrid q (toBranch102 q (by rw [c34];decide) raw))
+ · exact (not_le_of_gt high) (GridPrices.ActualWholeThirdDirectGroup100Terminal.capOnEveryMatchingGrid q (toBranch100 q c44 raw))
+ · exact (not_le_of_gt high) (GridPrices.ActualWholeThirdDirectGroup103Terminal.capOnEveryMatchingGrid q (toBranch103 q (by rw [c46];decide) raw))
+theorem finish : ActualThirdLastChild := by
+ apply receiver
+ intro q a47 a23 a35 a41 a11 a17 a44 a19 a29 a39 a20 no1 no28
+ have h21:q 20∈([5,13,4,20,12]:List Cell):=by rw [a20];decide
+ by_contra ng
+ have high:57192 < trueScore q:=lt_of_not_ge ng
+ exact close0 q no1 no28 high (GridPrices.ActualWholeThirdDirectGroup0First.coversEveryPhysicalBoard q (enter q a47 a23 a35 a41 a11 a17 a44 a19 a29 a39 h21) high)
+end SevenReverseThirdLastChildFiveCharts
+
+theorem OMA.solution : OMA.R_oeis_a261177_R1_H1_R1_H3_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1.H2 := SevenReverseThirdLastChildFiveCharts.finish

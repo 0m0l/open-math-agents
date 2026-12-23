@@ -15,165 +15,30 @@ namespace OMA.H1_aist_zieve_three_branch_points
 
 open Equiv Equiv.Perm
 open OMA.S_aist_zieve_conjecture_three_branch_points
+open private orbSet oL mem_orbSet oL_eq_one_iff oL_of_sameCycle fullCycleType_inv realizable_cast perm_apply_inv transitive_iff_yz realizable_swap_bc sameCycle_swap_mul sameCycle_swap_mul_other sameCycle_mul_swap sameCycle_mul_swap_other fullCycleType_mul_swap oL_swap_mul_left oL_mul_swap_left oL_swap_mul_other oL_mul_swap_other ext0 ext0_zero ext0_succ ext0_sameCycle_succ ext0_not_sameCycle_zero ext0_oL_zero ext0_oL_succ ext0_fullCycleType ext2 ext2_zero ext2_one_pt ext2_succ2 ext2_fullCycleType ext2_sameCycle_succ2 ext2_not_sameCycle_zero ext2_not_sameCycle_one ext2_not_sameCycle_zero_one ext2_oL_zero ext2_oL_one ext2_oL_succ2 lift_subdiv_core lift_opW lift_opB lift_subdiv from OMAReductions.R_aist_zieve_conjecture_three_branch_points_R1_H2_R1_H1_R1_H1_R1
 
 /-! ### Section 1: Orbit lengths, cycle-merge formulas, and Fin extensions -/
 
-private noncomputable def orbSet {α : Type*} [Fintype α] [DecidableEq α] (p : Perm α) (a : α) :
-    Finset α := by
-  classical
-  exact Finset.univ.filter (fun x => p.SameCycle a x)
 
-private noncomputable def oL {α : Type*} [Fintype α] [DecidableEq α] (p : Perm α) (a : α) : ℕ :=
-  (orbSet p a).card
 
-private lemma mem_orbSet {α : Type*} [Fintype α] [DecidableEq α] {p : Perm α} {a x : α} :
-    x ∈ orbSet p a ↔ p.SameCycle a x := by
-  classical
-  simp [orbSet]
 
-private lemma self_mem_orbSet {α : Type*} [Fintype α] [DecidableEq α] (p : Perm α) (a : α) :
-    a ∈ orbSet p a :=
-  mem_orbSet.mpr (SameCycle.refl p a)
 
-private lemma orbSet_eq_of_sameCycle {α : Type*} [Fintype α] [DecidableEq α]
-    {p : Perm α} {a b : α} (h : p.SameCycle a b) : orbSet p a = orbSet p b := by
-  ext x
-  simp only [mem_orbSet]
-  exact ⟨fun hx => h.symm.trans hx, fun hx => h.trans hx⟩
 
-private lemma orbSet_disjoint {α : Type*} [Fintype α] [DecidableEq α]
-    {p : Perm α} {a b : α} (h : ¬ p.SameCycle a b) : Disjoint (orbSet p a) (orbSet p b) := by
-  rw [Finset.disjoint_left]
-  intro x ha hb
-  exact h ((mem_orbSet.mp ha).trans (mem_orbSet.mp hb).symm)
 
-private lemma orbSet_eq_singleton {α : Type*} [Fintype α] [DecidableEq α]
-    {p : Perm α} {a : α} (h : p a = a) : orbSet p a = {a} := by
-  ext x
-  simp only [mem_orbSet, Finset.mem_singleton]
-  exact ⟨fun hx => (hx.eq_of_left h).symm, fun hx => hx ▸ SameCycle.refl p a⟩
 
-private lemma orbSet_eq_support_cycleOf {α : Type*} [Fintype α] [DecidableEq α]
-    {p : Perm α} {a : α} (h : p a ≠ a) : orbSet p a = (p.cycleOf a).support := by
-  classical
-  ext x
-  rw [mem_orbSet, mem_support_cycleOf_iff]
-  exact ⟨fun hx => ⟨hx, mem_support.mpr h⟩, fun ⟨hx, _⟩ => hx⟩
 
-private lemma oL_pos {α : Type*} [Fintype α] [DecidableEq α] (p : Perm α) (a : α) :
-    0 < oL p a :=
-  Finset.card_pos.mpr ⟨a, self_mem_orbSet p a⟩
 
-private lemma oL_eq_one_iff {α : Type*} [Fintype α] [DecidableEq α] (p : Perm α) (a : α) :
-    oL p a = 1 ↔ p a = a := by
-  classical
-  constructor
-  · intro h1
-    by_contra hne
-    have hcyc : (p.cycleOf a).IsCycle := isCycle_cycleOf p hne
-    have h2 : 2 ≤ (p.cycleOf a).support.card := hcyc.two_le_card_support
-    rw [← orbSet_eq_support_cycleOf hne] at h2
-    change 2 ≤ oL p a at h2
-    omega
-  · intro h
-    simp [oL, orbSet_eq_singleton h]
 
-private lemma oL_eq_card_cycleOf {α : Type*} [Fintype α] [DecidableEq α]
-    {p : Perm α} {a : α} (h : p a ≠ a) : oL p a = (p.cycleOf a).support.card := by
-  simp [oL, orbSet_eq_support_cycleOf h]
 
-private lemma oL_of_sameCycle {α : Type*} [Fintype α] [DecidableEq α]
-    {p : Perm α} {a b : α} (h : p.SameCycle a b) : oL p a = oL p b := by
-  simp [oL, orbSet_eq_of_sameCycle h]
 
-private lemma cycleType_sum_le {d : ℕ} (p : Perm (Fin d)) : p.cycleType.sum ≤ d := by
-  rw [sum_cycleType]
-  simpa using Finset.card_le_univ p.support
 
-private lemma fullCycleType_conj {d : ℕ} (p q : Perm (Fin d)) :
-    fullCycleType (q * p * q⁻¹) = fullCycleType p := by
-  simp [fullCycleType]
 
-private lemma fullCycleType_inv {d : ℕ} (p : Perm (Fin d)) :
-    fullCycleType p⁻¹ = fullCycleType p := by
-  simp [fullCycleType]
 
-private lemma realizable_cast {d d' : ℕ} (h : d = d') {a b c : Multiset ℕ}
-    (hr : ∃ x y z : Perm (Fin d),
-      fullCycleType x = a ∧ fullCycleType y = b ∧ fullCycleType z = c ∧
-      x * y * z = 1 ∧ Transitive x y z) :
-    ∃ x y z : Perm (Fin d'),
-      fullCycleType x = a ∧ fullCycleType y = b ∧ fullCycleType z = c ∧
-      x * y * z = 1 ∧ Transitive x y z := by
-  subst h
-  exact hr
 
-private lemma perm_apply_inv {α : Type*} (p : Perm α) (x : α) : p (p⁻¹ x) = x :=
-  p.apply_symm_apply x
 
-private lemma perm_inv_apply {α : Type*} (p : Perm α) (x : α) : p⁻¹ (p x) = x :=
-  p.symm_apply_apply x
 
-private lemma transitive_iff_yz {d : ℕ} {x y z : Perm (Fin d)} (hxyz : x * y * z = 1) :
-    Transitive x y z ↔ ∀ i j : Fin d, ∃ g ∈ Subgroup.closure ({y, z} : Set (Perm (Fin d))), g i = j := by
-  have heq : Subgroup.closure ({x, y, z} : Set (Perm (Fin d))) =
-      Subgroup.closure ({y, z} : Set (Perm (Fin d))) := by
-    apply le_antisymm
-    · rw [Subgroup.closure_le]
-      intro u hu
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu
-      rcases hu with rfl | rfl | rfl
-      · have hx : u = (y * z)⁻¹ := eq_inv_of_mul_eq_one_left (by simpa [mul_assoc] using hxyz)
-        rw [hx]
-        exact Subgroup.inv_mem _ (Subgroup.mul_mem _
-          (Subgroup.subset_closure (by simp)) (Subgroup.subset_closure (by simp)))
-      · exact Subgroup.subset_closure (by simp)
-      · exact Subgroup.subset_closure (by simp)
-    · exact Subgroup.closure_mono (by intro u hu; rcases hu with rfl | rfl <;> simp)
-  change (∀ i j : Fin d, ∃ g ∈ Subgroup.closure ({x, y, z} : Set (Perm (Fin d))), g i = j) ↔ _
-  rw [heq]
 
-private lemma realizable_swap_bc {d : ℕ} {a b c : Multiset ℕ}
-    (h : ∃ x y z : Perm (Fin d),
-      fullCycleType x = a ∧ fullCycleType y = b ∧ fullCycleType z = c ∧
-      x * y * z = 1 ∧ Transitive x y z) :
-    ∃ x y z : Perm (Fin d),
-      fullCycleType x = a ∧ fullCycleType y = c ∧ fullCycleType z = b ∧
-      x * y * z = 1 ∧ Transitive x y z := by
-  rcases h with ⟨x, y, z, hx, hy, hz, hxyz, htr⟩
-  refine ⟨x⁻¹, z⁻¹, y⁻¹, by rw [fullCycleType_inv, hx], by rw [fullCycleType_inv, hz],
-    by rw [fullCycleType_inv, hy], ?_, ?_⟩
-  · have h1 : y * z = x⁻¹ := eq_inv_of_mul_eq_one_right (by simpa [mul_assoc] using hxyz)
-    have h2 : z⁻¹ * y⁻¹ = x := by
-      have := congrArg Inv.inv h1
-      simpa [mul_inv_rev] using this
-    rw [mul_assoc, h2, inv_mul_cancel]
-  · intro i j
-    rcases htr i j with ⟨g, hg, hgj⟩
-    refine ⟨g, ?_, hgj⟩
-    have hsub : Subgroup.closure ({x, y, z} : Set (Perm (Fin d))) ≤
-        Subgroup.closure ({x⁻¹, z⁻¹, y⁻¹} : Set (Perm (Fin d))) := by
-      rw [Subgroup.closure_le]
-      intro u hu
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu
-      rcases hu with rfl | rfl | rfl
-      · simpa using Subgroup.inv_mem _
-          (Subgroup.subset_closure (by simp : u⁻¹ ∈ ({u⁻¹, z⁻¹, y⁻¹} : Set (Perm (Fin d)))))
-      · simpa using Subgroup.inv_mem _
-          (Subgroup.subset_closure (by simp : u⁻¹ ∈ ({x⁻¹, z⁻¹, u⁻¹} : Set (Perm (Fin d)))))
-      · simpa using Subgroup.inv_mem _
-          (Subgroup.subset_closure (by simp : u⁻¹ ∈ ({x⁻¹, u⁻¹, y⁻¹} : Set (Perm (Fin d)))))
-    exact hsub hg
 
-private lemma sameCycle_of_nat_pow {α : Type*} {p : Perm α} {a b : α} {k : ℕ}
-    (hk : (p ^ k) a = b) : p.SameCycle a b :=
-  ⟨(k : ℤ), by simpa [zpow_natCast] using hk⟩
-
-private lemma sameCycle_inv_iff {α : Type*} (p : Perm α) (a b : α) :
-    p⁻¹.SameCycle a b ↔ p.SameCycle a b := by
-  constructor <;> rintro ⟨k, hk⟩
-  · exact ⟨-k, by simpa using hk⟩
-  · exact ⟨-k, by simpa using hk⟩
 
 private lemma oL_inv {α : Type*} [Fintype α] [DecidableEq α] (p : Perm α) (a : α) :
     oL p⁻¹ a = oL p a := by
@@ -181,471 +46,26 @@ private lemma oL_inv {α : Type*} [Fintype α] [DecidableEq α] (p : Perm α) (a
     ext x; simp [mem_orbSet]
   simp [oL, horb]
 
-private lemma sameCycle_swap_mul {α : Type*} [Fintype α] [DecidableEq α]
-    (p : Perm α) {a b : α} (hab : ¬ p.SameCycle a b) :
-    ∀ x : α, (swap a b * p).SameCycle a x ↔ p.SameCycle a x ∨ p.SameCycle b x := by
-  classical
-  let q : Perm α := swap a b * p
-  have hstep : ∀ u : α, ∀ n : ℕ, (∀ k < n, (p ^ k) u ≠ p⁻¹ a ∧ (p ^ k) u ≠ p⁻¹ b) →
-      (q ^ n) u = (p ^ n) u := by
-    intro u n
-    induction n with
-    | zero => intro _; rfl
-    | succ n ih =>
-      intro hr
-      have ihn : (q ^ n) u = (p ^ n) u := ih (fun k hk => hr k (Nat.lt_succ_of_lt hk))
-      rw [pow_succ', pow_succ', Perm.mul_apply, Perm.mul_apply, ihn]
-      have hna : p ((p ^ n) u) ≠ a := by
-        intro h
-        have := congrArg (fun z => p⁻¹ z) h
-        rw [perm_inv_apply p] at this
-        exact (hr n (Nat.lt_succ_self n)).1 this
-      have hnb : p ((p ^ n) u) ≠ b := by
-        intro h
-        have := congrArg (fun z => p⁻¹ z) h
-        rw [perm_inv_apply p] at this
-        exact (hr n (Nat.lt_succ_self n)).2 this
-      change swap a b (p ((p ^ n) u)) = p ((p ^ n) u)
-      exact swap_apply_of_ne_of_ne hna hnb
-  have hqa : ∀ y, p.SameCycle a y → q.SameCycle a y := by
-    intro y hy
-    obtain ⟨m, hm⟩ := hy.exists_nat_pow_eq
-    have hex : ∃ n : ℕ, (p ^ n) a = y := ⟨m, hm⟩
-    let n := Nat.find hex
-    have hn : (p ^ n) a = y := Nat.find_spec hex
-    have hr : ∀ k < n, (p ^ k) a ≠ p⁻¹ a ∧ (p ^ k) a ≠ p⁻¹ b := by
-      intro k hk
-      refine ⟨?_, ?_⟩
-      · intro h
-        have h1 : (p ^ (k + 1)) a = a := by rw [pow_succ', Perm.mul_apply, h, perm_apply_inv p]
-        have hlt : n - (k + 1) < n := by omega
-        have h2 : (p ^ (n - (k + 1))) a = y := by
-          have h3 : (p ^ (n - (k + 1))) ((p ^ (k + 1)) a) = (p ^ n) a := by
-            rw [← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel (by omega)]
-          rw [h1, hn] at h3
-          exact h3
-        exact Nat.find_min hex hlt h2
-      · intro h
-        apply hab
-        have h1 : (p ^ (k + 1)) a = b := by rw [pow_succ', Perm.mul_apply, h, perm_apply_inv p]
-        exact sameCycle_of_nat_pow h1
-    exact sameCycle_of_nat_pow (by rw [hstep a n hr, hn])
-  have hqab : q.SameCycle a b := by
-    have hp : p.SameCycle a (p⁻¹ a) := ⟨-1, by simp⟩
-    have h1 : q.SameCycle a (p⁻¹ a) := hqa (p⁻¹ a) hp
-    have h2 : q (p⁻¹ a) = b := by
-      change swap a b (p (p⁻¹ a)) = b
-      rw [perm_apply_inv p, swap_apply_left]
-    exact h1.trans ⟨1, by simpa using h2⟩
-  have hqb : ∀ y, p.SameCycle b y → q.SameCycle b y := by
-    intro y hy
-    obtain ⟨m, hm⟩ := hy.exists_nat_pow_eq
-    have hex : ∃ n : ℕ, (p ^ n) b = y := ⟨m, hm⟩
-    let n := Nat.find hex
-    have hn : (p ^ n) b = y := Nat.find_spec hex
-    have hr : ∀ k < n, (p ^ k) b ≠ p⁻¹ a ∧ (p ^ k) b ≠ p⁻¹ b := by
-      intro k hk
-      refine ⟨?_, ?_⟩
-      · intro h
-        apply hab
-        have h1 : (p ^ (k + 1)) b = a := by rw [pow_succ', Perm.mul_apply, h, perm_apply_inv p]
-        exact (sameCycle_of_nat_pow h1).symm
-      · intro h
-        have h1 : (p ^ (k + 1)) b = b := by rw [pow_succ', Perm.mul_apply, h, perm_apply_inv p]
-        have hlt : n - (k + 1) < n := by omega
-        have h2 : (p ^ (n - (k + 1))) b = y := by
-          have h3 : (p ^ (n - (k + 1))) ((p ^ (k + 1)) b) = (p ^ n) b := by
-            rw [← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel (by omega)]
-          rw [h1, hn] at h3
-          exact h3
-        exact Nat.find_min hex hlt h2
-    exact sameCycle_of_nat_pow (by rw [hstep b n hr, hn])
-  have hclosed : ∀ u, (p.SameCycle a u ∨ p.SameCycle b u) →
-      (p.SameCycle a (q u) ∨ p.SameCycle b (q u)) := by
-    intro u hu
-    change p.SameCycle a (swap a b (p u)) ∨ p.SameCycle b (swap a b (p u))
-    by_cases h1 : p u = a
-    · rw [h1, swap_apply_left]; exact Or.inr (SameCycle.refl p b)
-    · by_cases h2 : p u = b
-      · rw [h2, swap_apply_right]; exact Or.inl (SameCycle.refl p a)
-      · rw [swap_apply_of_ne_of_ne h1 h2]
-        rcases hu with ha | hb
-        · exact Or.inl (sameCycle_apply_right.mpr ha)
-        · exact Or.inr (sameCycle_apply_right.mpr hb)
-  have hpow : ∀ n : ℕ, p.SameCycle a ((q ^ n) a) ∨ p.SameCycle b ((q ^ n) a) := by
-    intro n
-    induction n with
-    | zero => exact Or.inl (SameCycle.refl p a)
-    | succ n ih => rw [pow_succ', Perm.mul_apply]; exact hclosed _ ih
-  intro x
-  constructor
-  · intro hx
-    obtain ⟨n, hn⟩ := hx.exists_nat_pow_eq
-    rw [← hn]
-    exact hpow n
-  · intro hx
-    rcases hx with ha | hb
-    · exact hqa x ha
-    · exact hqab.trans (hqb x hb)
 
-private lemma sameCycle_swap_mul_other {α : Type*} [Fintype α] [DecidableEq α]
-    (p : Perm α) {a b x y : α} (ha : ¬ p.SameCycle a x) (hb : ¬ p.SameCycle b x) :
-    (swap a b * p).SameCycle x y ↔ p.SameCycle x y := by
-  have hfix : ∀ z, p.SameCycle x z → (swap a b * p) z = p z := by
-    intro z hz
-    change swap a b (p z) = p z
-    apply swap_apply_of_ne_of_ne
-    · intro h; exact ha (h ▸ sameCycle_apply_right.mpr hz).symm
-    · intro h; exact hb (h ▸ sameCycle_apply_right.mpr hz).symm
-  have hpow : ∀ k : ℕ, ((swap a b * p) ^ k) x = (p ^ k) x := by
-    intro k
-    induction k with
-    | zero => rfl
-    | succ k ih =>
-      rw [pow_succ', pow_succ', Perm.mul_apply, Perm.mul_apply, ih]
-      exact hfix _ (sameCycle_of_nat_pow rfl)
-  constructor
-  · intro hq
-    obtain ⟨n, hn⟩ := hq.exists_nat_pow_eq
-    rw [hpow n] at hn
-    exact sameCycle_of_nat_pow hn
-  · intro hp
-    obtain ⟨n, hn⟩ := hp.exists_nat_pow_eq
-    exact sameCycle_of_nat_pow (by rw [hpow n, hn])
 
-private lemma sameCycle_mul_swap {α : Type*} [Fintype α] [DecidableEq α]
-    (p : Perm α) {a b : α} (hab : ¬ p.SameCycle a b) :
-    ∀ x : α, (p * swap a b).SameCycle a x ↔ p.SameCycle a x ∨ p.SameCycle b x := by
-  intro x
-  have hconj : p * swap a b = p * (swap a b * p) * p⁻¹ := by group
-  rw [hconj]
-  have h1 : (p * (swap a b * p) * p⁻¹).SameCycle a x ↔
-      (swap a b * p).SameCycle (p⁻¹ a) (p⁻¹ x) := by
-    constructor
-    · rintro ⟨k, hk⟩
-      refine ⟨k, ?_⟩
-      have := congrArg (fun z => p⁻¹ z) hk
-      rw [conj_zpow] at this
-      simpa using this
-    · rintro ⟨k, hk⟩
-      refine ⟨k, ?_⟩
-      rw [conj_zpow]
-      change p (((swap a b * p) ^ k) (p⁻¹ a)) = x
-      rw [hk, perm_apply_inv p]
-  rw [h1]
-  have hpa : (swap a b * p).SameCycle a (p⁻¹ a) :=
-    (sameCycle_swap_mul p hab (p⁻¹ a)).mpr (Or.inl ⟨-1, by simp⟩)
-  have h2 : (swap a b * p).SameCycle (p⁻¹ a) (p⁻¹ x) ↔ (swap a b * p).SameCycle a (p⁻¹ x) :=
-    ⟨fun h => hpa.trans h, fun h => hpa.symm.trans h⟩
-  rw [h2, sameCycle_swap_mul p hab (p⁻¹ x)]
-  simp [sameCycle_symm_apply_right]
 
-private lemma sameCycle_mul_swap_other {α : Type*} [Fintype α] [DecidableEq α]
-    (p : Perm α) {a b x y : α} (ha : ¬ p.SameCycle a x) (hb : ¬ p.SameCycle b x) :
-    (p * swap a b).SameCycle x y ↔ p.SameCycle x y := by
-  have hconj : p * swap a b = p * (swap a b * p) * p⁻¹ := by group
-  rw [hconj]
-  have h1 : (p * (swap a b * p) * p⁻¹).SameCycle x y ↔
-      (swap a b * p).SameCycle (p⁻¹ x) (p⁻¹ y) := by
-    constructor
-    · rintro ⟨k, hk⟩
-      refine ⟨k, ?_⟩
-      have := congrArg (fun z => p⁻¹ z) hk
-      rw [conj_zpow] at this
-      simpa using this
-    · rintro ⟨k, hk⟩
-      refine ⟨k, ?_⟩
-      rw [conj_zpow]
-      change p (((swap a b * p) ^ k) (p⁻¹ x)) = y
-      rw [hk, perm_apply_inv p]
-  rw [h1]
-  have ha' : ¬ p.SameCycle a (p⁻¹ x) := fun h => ha (sameCycle_symm_apply_right.mp h)
-  have hb' : ¬ p.SameCycle b (p⁻¹ x) := fun h => hb (sameCycle_symm_apply_right.mp h)
-  rw [sameCycle_swap_mul_other p ha' hb']
-  exact ⟨fun h => by
-      have := sameCycle_apply_left.mpr (sameCycle_apply_right.mpr h)
-      simpa using this,
-    fun h => sameCycle_symm_apply_left.mpr (sameCycle_symm_apply_right.mpr h)⟩
 
-private lemma fullCycleType_swap_mul {d : ℕ} (p : Perm (Fin d)) {a b : Fin d}
-    (hab : ¬ p.SameCycle a b) :
-    fullCycleType (swap a b * p) + {oL p a, oL p b} = fullCycleType p + {oL p a + oL p b} := by
-  classical
-  let q := swap a b * p
-  have hne : a ≠ b := fun h => hab (h ▸ SameCycle.refl p a)
-  let ca := p.cycleOf a
-  let cb := p.cycleOf b
-  let qa := q.cycleOf a
-  let r := p * ca⁻¹ * cb⁻¹
-  have hca_inv : ∀ x, p.SameCycle a x → ca⁻¹ x = p⁻¹ x := by
-    intro x hx
-    rw [inv_eq_iff_eq]
-    have h1 : p.SameCycle a (p⁻¹ x) := sameCycle_symm_apply_right.mpr hx
-    rw [h1.cycleOf_apply, perm_apply_inv p]
-  have hca_inv_not : ∀ x, ¬ p.SameCycle a x → ca⁻¹ x = x := by
-    intro x hx
-    rw [inv_eq_iff_eq]
-    exact (cycleOf_apply_of_not_sameCycle hx).symm
-  have hcb_inv : ∀ x, p.SameCycle b x → cb⁻¹ x = p⁻¹ x := by
-    intro x hx
-    rw [inv_eq_iff_eq]
-    have h1 : p.SameCycle b (p⁻¹ x) := sameCycle_symm_apply_right.mpr hx
-    rw [h1.cycleOf_apply, perm_apply_inv p]
-  have hcb_inv_not : ∀ x, ¬ p.SameCycle b x → cb⁻¹ x = x := by
-    intro x hx
-    rw [inv_eq_iff_eq]
-    exact (cycleOf_apply_of_not_sameCycle hx).symm
-  have hdisj_ab : ca.Disjoint cb := by
-    intro x
-    by_cases hx : p.SameCycle a x
-    · right; exact cycleOf_apply_of_not_sameCycle (fun h => hab (hx.trans h.symm))
-    · left; exact cycleOf_apply_of_not_sameCycle hx
-  have hr_a : ∀ x, p.SameCycle a x → r x = x := by
-    intro x hx
-    have hnb : ¬ p.SameCycle b x := fun h => hab (hx.trans h.symm)
-    change p (ca⁻¹ (cb⁻¹ x)) = x
-    rw [hcb_inv_not x hnb, hca_inv x hx, perm_apply_inv p]
-  have hr_b : ∀ x, p.SameCycle b x → r x = x := by
-    intro x hx
-    have hna : ¬ p.SameCycle a x := fun h => hab (h.trans hx.symm)
-    have hna' : ¬ p.SameCycle a (p⁻¹ x) := fun h => hna (sameCycle_symm_apply_right.mp h)
-    change p (ca⁻¹ (cb⁻¹ x)) = x
-    rw [hcb_inv x hx, hca_inv_not (p⁻¹ x) hna', perm_apply_inv p]
-  have hdisj_ra : r.Disjoint ca := by
-    intro x
-    by_cases hx : p.SameCycle a x
-    · exact Or.inl (hr_a x hx)
-    · exact Or.inr (cycleOf_apply_of_not_sameCycle hx)
-  have hdisj_rb : r.Disjoint cb := by
-    intro x
-    by_cases hx : p.SameCycle b x
-    · exact Or.inl (hr_b x hx)
-    · exact Or.inr (cycleOf_apply_of_not_sameCycle hx)
-  have hp_eq : p = ca * cb * r := by
-    have h1 : ca * cb = cb * ca := hdisj_ab.commute
-    have h2 : r * ca = ca * r := hdisj_ra.commute
-    have h3 : r * cb = cb * r := hdisj_rb.commute
-    have h4 : ca * cb⁻¹ = cb⁻¹ * ca := hdisj_ab.inv_right.commute
-    calc p = p * (ca⁻¹ * ca) * (cb⁻¹ * cb) := by simp
-      _ = (p * ca⁻¹ * cb⁻¹) * cb * ca := by
-        calc p * (ca⁻¹ * ca) * (cb⁻¹ * cb)
-          = p * ca⁻¹ * (ca * cb⁻¹) * cb := by simp [mul_assoc]
-          _ = p * ca⁻¹ * (cb⁻¹ * ca) * cb := by rw [h4]
-          _ = (p * ca⁻¹ * cb⁻¹) * (ca * cb) := by simp [mul_assoc]
-          _ = (p * ca⁻¹ * cb⁻¹) * (cb * ca) := by rw [h1]
-          _ = (p * ca⁻¹ * cb⁻¹) * cb * ca := by simp [mul_assoc]
-      _ = r * cb * ca := rfl
-      _ = cb * r * ca := by rw [h3]
-      _ = cb * (r * ca) := by rw [mul_assoc]
-      _ = cb * (ca * r) := by rw [h2]
-      _ = (cb * ca) * r := by rw [← mul_assoc]
-      _ = (ca * cb) * r := by rw [h1]
-  have horb_q : orbSet q a = orbSet p a ∪ orbSet p b := by
-    ext x
-    simp only [mem_orbSet, Finset.mem_union]
-    exact sameCycle_swap_mul p hab x
-  have hqa_ne : q a ≠ a := by
-    intro h
-    have hqab : q.SameCycle a b := (sameCycle_swap_mul p hab b).mpr (Or.inr (SameCycle.refl p b))
-    exact hne (hqab.eq_of_left h)
-  have hqa_cyc : qa.IsCycle := isCycle_cycleOf q hqa_ne
-  have hqa_card : qa.support.card = oL p a + oL p b := by
-    rw [← orbSet_eq_support_cycleOf hqa_ne, horb_q,
-      Finset.card_union_of_disjoint (orbSet_disjoint hab)]
-    rfl
-  have hdisj_qar : qa.Disjoint r := by
-    intro x
-    by_cases hx : p.SameCycle a x ∨ p.SameCycle b x
-    · rcases hx with ha | hb
-      · exact Or.inr (hr_a x ha)
-      · exact Or.inr (hr_b x hb)
-    · left
-      exact cycleOf_apply_of_not_sameCycle (fun h => hx ((sameCycle_swap_mul p hab x).mp h))
-  have hq_eq : q = qa * r := by
-    apply Equiv.ext
-    intro x
-    by_cases hx : p.SameCycle a x ∨ p.SameCycle b x
-    · have hrx : r x = x := by rcases hx with ha | hb; exact hr_a x ha; exact hr_b x hb
-      have hqx : q.SameCycle a x := (sameCycle_swap_mul p hab x).mpr hx
-      change q x = qa (r x)
-      rw [hrx, hqx.cycleOf_apply]
-    · push Not at hx
-      have hrx : r x = p x := by
-        change p (ca⁻¹ (cb⁻¹ x)) = p x
-        rw [hcb_inv_not x hx.2, hca_inv_not x hx.1]
-      have hnq : ¬ q.SameCycle a (p x) := fun h => by
-        rcases (sameCycle_swap_mul p hab (p x)).mp h with h1 | h2
-        · exact hx.1 (sameCycle_apply_right.mp h1)
-        · exact hx.2 (sameCycle_apply_right.mp h2)
-      have hqapx : qa (p x) = p x := cycleOf_apply_of_not_sameCycle hnq
-      have hqx : q x = p x := by
-        change swap a b (p x) = p x
-        apply swap_apply_of_ne_of_ne
-        · intro h; exact hx.1 (sameCycle_apply_right.mp (h ▸ SameCycle.refl p a))
-        · intro h; exact hx.2 (sameCycle_apply_right.mp (h ▸ SameCycle.refl p b))
-      change q x = qa (r x)
-      rw [hrx, hqapx, hqx]
-  have hq_ct : q.cycleType = {oL p a + oL p b} + r.cycleType := by
-    rw [hq_eq, hdisj_qar.cycleType_mul, hqa_cyc.cycleType, hqa_card]
-  have hp_ct : p.cycleType = ca.cycleType + cb.cycleType + r.cycleType := by
-    have hdisj_abr : (ca * cb).Disjoint r := hdisj_ra.symm.mul_left hdisj_rb.symm
-    rw [hp_eq, hdisj_abr.cycleType_mul, hdisj_ab.cycleType_mul]
-  have hunit : ∀ u : Fin d,
-      (p.cycleOf u).cycleType + (if p u = u then {1} else 0) = {oL p u} ∧
-      (p.cycleOf u).cycleType.sum + (if p u = u then 1 else 0) = oL p u := by
-    intro u
-    by_cases hu : p u = u
-    · have h1 : p.cycleOf u = 1 := (cycleOf_eq_one_iff p).mpr hu
-      have h2 : oL p u = 1 := (oL_eq_one_iff p u).mpr hu
-      simp [hu, h1, h2]
-    · have h1 : (p.cycleOf u).IsCycle := isCycle_cycleOf p hu
-      have h2 : oL p u = (p.cycleOf u).support.card := oL_eq_card_cycleOf hu
-      simp [hu, h1.cycleType, h2]
-  have hua := hunit a
-  have hub := hunit b
-  have hqle := cycleType_sum_le q
-  have hple := cycleType_sum_le p
-  have hfix_cnt : (if p a = a then 1 else 0) + (if p b = b then 1 else 0) +
-      (d - q.cycleType.sum) = d - p.cycleType.sum := by
-    have h1 : q.cycleType.sum = oL p a + oL p b + r.cycleType.sum := by rw [hq_ct]; simp
-    have h2 : p.cycleType.sum = ca.cycleType.sum + cb.cycleType.sum + r.cycleType.sum := by
-      rw [hp_ct]; simp [add_assoc]
-    have h3 : ca.cycleType.sum + (if p a = a then 1 else 0) = oL p a := hua.2
-    have h4 : cb.cycleType.sum + (if p b = b then 1 else 0) = oL p b := hub.2
-    omega
-  have hrep : Multiset.replicate (d - p.cycleType.sum) 1 =
-      (if p a = a then {1} else 0) + (if p b = b then {1} else 0) +
-      Multiset.replicate (d - q.cycleType.sum) 1 := by
-    rw [← hfix_cnt, Multiset.replicate_add, Multiset.replicate_add]
-    congr 1; congr 1
-    · split_ifs <;> simp
-    · split_ifs <;> simp
-  change q.cycleType + Multiset.replicate (d - q.cycleType.sum) 1 + {oL p a, oL p b} =
-    p.cycleType + Multiset.replicate (d - p.cycleType.sum) 1 + {oL p a + oL p b}
-  rw [hrep, hq_ct, hp_ct]
-  have hpair : ({oL p a, oL p b} : Multiset ℕ) = {oL p a} + {oL p b} := rfl
-  rw [hpair, ← hua.1, ← hub.1]
-  simp only [ca, cb]
-  abel
 
-private lemma fullCycleType_mul_swap {d : ℕ} (p : Perm (Fin d)) {a b : Fin d}
-    (hab : ¬ p.SameCycle a b) :
-    fullCycleType (p * swap a b) + {oL p a, oL p b} = fullCycleType p + {oL p a + oL p b} := by
-  have h : p * swap a b = p * (swap a b * p) * p⁻¹ := by group
-  rw [h, fullCycleType_conj]
-  exact fullCycleType_swap_mul p hab
 
-private lemma oL_swap_mul_left {α : Type*} [Fintype α] [DecidableEq α]
-    (p : Perm α) {a b : α} (hab : ¬ p.SameCycle a b) :
-    oL (swap a b * p) a = oL p a + oL p b := by
-  have horb : orbSet (swap a b * p) a = orbSet p a ∪ orbSet p b := by
-    ext x
-    simp only [mem_orbSet, Finset.mem_union]
-    exact sameCycle_swap_mul p hab x
-  simp only [oL, horb, Finset.card_union_of_disjoint (orbSet_disjoint hab)]
 
-private lemma oL_mul_swap_left {α : Type*} [Fintype α] [DecidableEq α]
-    (p : Perm α) {a b : α} (hab : ¬ p.SameCycle a b) :
-    oL (p * swap a b) a = oL p a + oL p b := by
-  have horb : orbSet (p * swap a b) a = orbSet p a ∪ orbSet p b := by
-    ext x
-    simp only [mem_orbSet, Finset.mem_union]
-    exact sameCycle_mul_swap p hab x
-  simp only [oL, horb, Finset.card_union_of_disjoint (orbSet_disjoint hab)]
 
-private lemma oL_swap_mul_other {α : Type*} [Fintype α] [DecidableEq α]
-    (p : Perm α) {a b x : α} (ha : ¬ p.SameCycle a x) (hb : ¬ p.SameCycle b x) :
-    oL (swap a b * p) x = oL p x := by
-  have horb : orbSet (swap a b * p) x = orbSet p x := by
-    ext y
-    simp only [mem_orbSet]
-    exact sameCycle_swap_mul_other p ha hb
-  simp [oL, horb]
 
-private lemma oL_mul_swap_other {α : Type*} [Fintype α] [DecidableEq α]
-    (p : Perm α) {a b x : α} (ha : ¬ p.SameCycle a x) (hb : ¬ p.SameCycle b x) :
-    oL (p * swap a b) x = oL p x := by
-  have horb : orbSet (p * swap a b) x = orbSet p x := by
-    ext y
-    simp only [mem_orbSet]
-    exact sameCycle_mul_swap_other p ha hb
-  simp [oL, horb]
 
-private def ext0 {m : ℕ} (p : Perm (Fin m)) : Perm (Fin (m + 1)) where
-  toFun := Fin.cases 0 (fun i => (p i).succ)
-  invFun := Fin.cases 0 (fun i => (p⁻¹ i).succ)
-  left_inv := Fin.cases rfl (fun i => by simp)
-  right_inv := Fin.cases rfl (fun i => by simp)
 
-private lemma ext0_zero {m : ℕ} (p : Perm (Fin m)) : ext0 p 0 = 0 := rfl
-private lemma ext0_succ {m : ℕ} (p : Perm (Fin m)) (i : Fin m) : ext0 p i.succ = (p i).succ := rfl
-private lemma ext0_inv {m : ℕ} (p : Perm (Fin m)) : (ext0 p)⁻¹ = ext0 p⁻¹ := rfl
 
-private lemma ext0_one {m : ℕ} : ext0 (1 : Perm (Fin m)) = 1 := by
-  apply Equiv.ext; intro x; exact Fin.cases rfl (fun _ => rfl) x
 
-private lemma ext0_mul {m : ℕ} (p q : Perm (Fin m)) : ext0 (p * q) = ext0 p * ext0 q := by
-  apply Equiv.ext; intro x; exact Fin.cases rfl (fun _ => rfl) x
 
-private lemma ext0_pow {m : ℕ} (p : Perm (Fin m)) (k : ℕ) : ext0 (p ^ k) = (ext0 p) ^ k := by
-  induction k with
-  | zero => exact ext0_one
-  | succ k ih => rw [pow_succ, pow_succ, ext0_mul, ih]
 
-private lemma ext0_sameCycle_succ {m : ℕ} (p : Perm (Fin m)) (i j : Fin m) :
-    (ext0 p).SameCycle i.succ j.succ ↔ p.SameCycle i j := by
-  constructor
-  · intro h
-    obtain ⟨k, hk⟩ := h.exists_nat_pow_eq
-    rw [← ext0_pow, ext0_succ] at hk
-    exact sameCycle_of_nat_pow (Fin.succ_injective _ hk)
-  · intro h
-    obtain ⟨k, hk⟩ := h.exists_nat_pow_eq
-    exact sameCycle_of_nat_pow (by rw [← ext0_pow, ext0_succ, hk])
 
-private lemma ext0_not_sameCycle_zero {m : ℕ} (p : Perm (Fin m)) (i : Fin m) :
-    ¬ (ext0 p).SameCycle i.succ 0 := by
-  intro h
-  have := h.symm.eq_of_left (ext0_zero p)
-  exact Fin.succ_ne_zero i this.symm
 
-private lemma ext0_oL_zero {m : ℕ} (p : Perm (Fin m)) : oL (ext0 p) 0 = 1 :=
-  (oL_eq_one_iff (ext0 p) 0).mpr (ext0_zero p)
 
-private lemma ext0_oL_succ {m : ℕ} (p : Perm (Fin m)) (i : Fin m) :
-    oL (ext0 p) i.succ = oL p i := by
-  have hbij : orbSet (ext0 p) i.succ = (orbSet p i).image Fin.succ := by
-    ext x
-    refine Fin.cases ?_ (fun j => ?_) x
-    · simp [mem_orbSet, ext0_not_sameCycle_zero]
-    · simp only [mem_orbSet, Finset.mem_image, ext0_sameCycle_succ, Fin.succ_inj]
-      exact ⟨fun h => ⟨j, h, rfl⟩, fun ⟨k, hk, hkj⟩ => hkj ▸ hk⟩
-  simp only [oL, hbij, Finset.card_image_of_injective _ (Fin.succ_injective m)]
 
-private lemma ext0_cycleType {m : ℕ} (p : Perm (Fin m)) : (ext0 p).cycleType = p.cycleType := by
-  let f : Fin m ≃ {x : Fin (m + 1) // x ≠ 0} :=
-    { toFun := fun i => ⟨i.succ, Fin.succ_ne_zero i⟩
-      invFun := fun x => x.1.pred x.2
-      left_inv := fun i => Fin.pred_succ i
-      right_inv := fun x => Subtype.ext (Fin.succ_pred x.1 x.2) }
-  have h : ext0 p = p.extendDomain f := by
-    apply Equiv.ext
-    intro x
-    refine Fin.cases ?_ (fun i => ?_) x
-    · rw [ext0_zero]
-      symm
-      exact Equiv.Perm.extendDomain_apply_not_subtype p f (b := (0 : Fin (m + 1))) (by simp)
-    · rw [ext0_succ]
-      symm
-      exact Equiv.Perm.extendDomain_apply_image p f i
-  rw [h, Equiv.Perm.cycleType_extendDomain f]
 
-private lemma ext0_fullCycleType {m : ℕ} (p : Perm (Fin m)) :
-    fullCycleType (ext0 p) = fullCycleType p + {1} := by
-  have hle := cycleType_sum_le p
-  simp only [fullCycleType, ext0_cycleType]
-  have hsub : m + 1 - p.cycleType.sum = (m - p.cycleType.sum) + 1 := by omega
-  rw [hsub, Multiset.replicate_add, Multiset.replicate_one, add_assoc]
 
 /-! ### Reusable helpers for `ext0 p * swap a.succ 0` and `swap a.succ 0 * ext0 p` -/
 
@@ -711,53 +131,12 @@ private lemma ext0_swap_mul_facts {m : ℕ} (p : Perm (Fin m)) (a : Fin m) :
     (∀ i : Fin m, ¬ p.SameCycle a i → oL q i.succ = oL p i) ∧
     (∀ i : Fin m, p.SameCycle a i → oL q i.succ = oL p i + 1) := by
   intro q
-  have hn : ¬ (ext0 p).SameCycle a.succ 0 := ext0_not_sameCycle_zero p a
-  have hfc : fullCycleType q + {oL p a} = fullCycleType p + {oL p a + 1} := by
-    have h := fullCycleType_swap_mul (ext0 p) hn
-    rw [ext0_fullCycleType, ext0_oL_succ, ext0_oL_zero] at h
-    have hp : ({oL p a, 1} : Multiset ℕ) = {oL p a} + {1} := rfl
-    rw [hp] at h
-    simpa [q, add_assoc, add_comm, add_left_comm] using h
-  have hsc0 : q.SameCycle a.succ 0 :=
-    (sameCycle_swap_mul (ext0 p) hn 0).mpr (Or.inr (SameCycle.refl _ 0))
-  have hoL0 : oL q 0 = oL p a + 1 := by
-    rw [← oL_of_sameCycle hsc0, oL_swap_mul_left (ext0 p) hn, ext0_oL_succ, ext0_oL_zero]
-  have hsc_ij : ∀ i j : Fin m, q.SameCycle i.succ j.succ ↔ p.SameCycle i j := by
-    intro i j
-    by_cases hi : p.SameCycle a i
-    · have hqi : q.SameCycle a.succ i.succ :=
-        (sameCycle_swap_mul (ext0 p) hn i.succ).mpr (Or.inl ((ext0_sameCycle_succ p a i).mpr hi))
-      constructor
-      · intro hij
-        have hqj : q.SameCycle a.succ j.succ := hqi.trans hij
-        rcases (sameCycle_swap_mul (ext0 p) hn j.succ).mp hqj with h1 | h2
-        · exact hi.symm.trans ((ext0_sameCycle_succ p a j).mp h1)
-        · exact (ext0_not_sameCycle_zero p j h2.symm).elim
-      · intro hij
-        have hqj : q.SameCycle a.succ j.succ :=
-          (sameCycle_swap_mul (ext0 p) hn j.succ).mpr
-            (Or.inl ((ext0_sameCycle_succ p a j).mpr (hi.trans hij)))
-        exact hqi.symm.trans hqj
-    · have h1 : ¬ (ext0 p).SameCycle a.succ i.succ := fun h =>
-        hi ((ext0_sameCycle_succ p a i).mp h)
-      have h2 : ¬ (ext0 p).SameCycle (0 : Fin (m + 1)) i.succ := fun h =>
-        ext0_not_sameCycle_zero p i h.symm
-      rw [sameCycle_swap_mul_other (ext0 p) h1 h2, ext0_sameCycle_succ]
-  refine ⟨hfc, hsc0, hoL0, hsc_ij, ?_, ?_⟩
-  · intro i hni
-    have h1 : ¬ (ext0 p).SameCycle a.succ i.succ := fun h => hni ((ext0_sameCycle_succ p a i).mp h)
-    have h2 : ¬ (ext0 p).SameCycle (0 : Fin (m + 1)) i.succ := fun h =>
-      ext0_not_sameCycle_zero p i h.symm
-    rw [oL_swap_mul_other (ext0 p) h1 h2, ext0_oL_succ]
-  · intro i hi
-    have hqi : q.SameCycle a.succ i.succ :=
-      (sameCycle_swap_mul (ext0 p) hn i.succ).mpr (Or.inl ((ext0_sameCycle_succ p a i).mpr hi))
-    rw [← oL_of_sameCycle hqi, oL_swap_mul_left (ext0 p) hn, ext0_oL_succ, ext0_oL_zero,
-      oL_of_sameCycle hi]
+  rw [show q = (ext0 p⁻¹ * swap a.succ 0)⁻¹ from rfl]
+  simpa only [fullCycleType_inv, oL_inv, sameCycle_inv] using ext0_mul_swap_facts p⁻¹ a
 
 /-! ### Section 2: Face-aware 1-edge lifts (`lift_opW`, `lift_opB`) and 2-edge subdivision -/
 
-private lemma lift_opW {m : ℕ} {x y z : Perm (Fin m)} (hxyz : x * y * z = 1)
+private lemma liftW {m : ℕ} {x y z : Perm (Fin m)} (hxyz : x * y * z = 1)
     (htr : Transitive x y z) (u : Fin m) :
     let t := swap u.succ (0 : Fin (m + 1))
     let ty := swap (y u).succ (0 : Fin (m + 1))
@@ -781,71 +160,7 @@ private lemma lift_opW {m : ℕ} {x y z : Perm (Fin m)} (hxyz : x * y * z = 1)
     (∀ e : Fin m, oL z' e.succ = oL z e) ∧
     (∀ e : Fin m, ¬ z'.SameCycle 0 e.succ) := by
   intro t ty x' y' z'
-  have hty_conj : ext0 y * t = ty * ext0 y := by
-    apply Equiv.ext
-    intro v
-    refine Fin.cases ?_ (fun i => ?_) v
-    · simp [t, ty, ext0_zero, ext0_succ]
-    · by_cases hi : i = u
-      · subst hi; simp [t, ty, ext0_zero, ext0_succ]
-      · have hne1 : i.succ ≠ u.succ := fun h => hi (Fin.succ_injective _ h)
-        have hne2 : (y i).succ ≠ (y u).succ := fun h => hi (y.injective (Fin.succ_injective _ h))
-        simp [t, ty, ext0_succ, swap_apply_of_ne_of_ne hne1 (Fin.succ_ne_zero i),
-          swap_apply_of_ne_of_ne hne2 (Fin.succ_ne_zero (y i))]
-  have hmul : x' * y' * z' = 1 := by
-    calc x' * y' * z' = ext0 x * ty * (ext0 y * t) * ext0 z := rfl
-      _ = ext0 x * ty * (ty * ext0 y) * ext0 z := by rw [hty_conj]
-      _ = ext0 x * (ty * ty) * ext0 y * ext0 z := by group
-      _ = ext0 x * ext0 y * ext0 z := by simp [ty]
-      _ = ext0 (x * y * z) := by rw [← ext0_mul, ← ext0_mul]
-      _ = 1 := by rw [hxyz, ext0_one]
-  have htr' : Transitive x' y' z' := by
-    rw [transitive_iff_yz hmul]
-    have htr_yz := (transitive_iff_yz hxyz).mp htr
-    let G := Subgroup.closure ({y', z'} : Set (Perm (Fin (m + 1))))
-    have hy' : y' ∈ G := Subgroup.subset_closure (by simp)
-    have hz' : z' ∈ G := Subgroup.subset_closure (by simp)
-    have h0y : y' 0 = (y u).succ := by simp [y', t, ext0_succ]
-    have hstep : ∀ a : Fin m,
-        (∃ g ∈ G, g a.succ = (y a).succ) ∧ (∃ g ∈ G, g a.succ = (z a).succ) := by
-      intro a
-      refine ⟨?_, ⟨z', hz', rfl⟩⟩
-      by_cases hau : a = u
-      · subst hau
-        exact ⟨y' * y', G.mul_mem hy' hy', by simp [y', t, ext0_zero, ext0_succ]⟩
-      · have hne : a.succ ≠ u.succ := fun h => hau (Fin.succ_injective _ h)
-        exact ⟨y', hy', by simp [y', t, swap_apply_of_ne_of_ne hne (Fin.succ_ne_zero a), ext0_succ]⟩
-    have hlift : ∀ g0 ∈ Subgroup.closure ({y, z} : Set (Perm (Fin m))),
-        ∀ a : Fin m, ∃ g ∈ G, g a.succ = (g0 a).succ := by
-      intro g0 hg0
-      induction hg0 using Subgroup.closure_induction with
-      | mem s hs =>
-        intro a; rcases hs with rfl | rfl
-        · exact (hstep a).1
-        · exact (hstep a).2
-      | one => intro a; exact ⟨1, G.one_mem, rfl⟩
-      | mul f1 f2 _ _ ih1 ih2 =>
-        intro a
-        rcases ih2 a with ⟨g2, hg2, h2⟩
-        rcases ih1 (f2 a) with ⟨g1, hg1, h1⟩
-        exact ⟨g1 * g2, G.mul_mem hg1 hg2, by simp [h2, h1]⟩
-      | inv f _ ih =>
-        intro a
-        rcases ih (f⁻¹ a) with ⟨g, hg, h⟩
-        refine ⟨g⁻¹, G.inv_mem hg, ?_⟩
-        have h' : g (f⁻¹ a).succ = a.succ := by simpa using h
-        rw [← h', perm_inv_apply g]
-    have hreach0 : ∀ i : Fin m, ∃ g ∈ G, g 0 = i.succ := by
-      intro i
-      rcases htr_yz (y u) i with ⟨g0, hg0, hgi⟩
-      rcases hlift g0 hg0 (y u) with ⟨g, hg, hgg⟩
-      exact ⟨g * y', G.mul_mem hg hy', by simp [h0y, hgg, hgi]⟩
-    intro i j
-    have h0i : ∃ g ∈ G, g 0 = i := Fin.cases ⟨1, G.one_mem, rfl⟩ hreach0 i
-    have h0j : ∃ g ∈ G, g 0 = j := Fin.cases ⟨1, G.one_mem, rfl⟩ hreach0 j
-    rcases h0i with ⟨gi, hgi, hi⟩
-    rcases h0j with ⟨gj, hgj, hj⟩
-    exact ⟨gj * gi⁻¹, G.mul_mem hgj (G.inv_mem hgi), by simp [← hi, hj]⟩
+  obtain ⟨hmul, htr', -⟩ := lift_opW hxyz htr u
   rcases ext0_mul_swap_facts x (y u) with ⟨hfx, hxsc0, _, hx_ij, hx_ne, hx_se⟩
   rcases ext0_mul_swap_facts y u with ⟨hfy, _, hy0, hy_ij, hy_ne, hy_se⟩
   have hface_e : ∀ g e : Fin m, x'.SameCycle g.succ (y' e.succ) ↔ x.SameCycle g (y e) := by
@@ -872,7 +187,7 @@ private lemma lift_opW {m : ℕ} {x y z : Perm (Fin m)} (hxyz : x * y * z = 1)
     fun i j => ext0_sameCycle_succ z i j, fun e => ext0_oL_succ z e,
     fun e h => ext0_not_sameCycle_zero z e h.symm⟩
 
-private lemma lift_opB {m : ℕ} {x y z : Perm (Fin m)} (hxyz : x * y * z = 1)
+private lemma liftB {m : ℕ} {x y z : Perm (Fin m)} (hxyz : x * y * z = 1)
     (htr : Transitive x y z) (u : Fin m) :
     let t := swap u.succ (0 : Fin (m + 1))
     let ty := swap (y u).succ (0 : Fin (m + 1))
@@ -896,70 +211,7 @@ private lemma lift_opB {m : ℕ} {x y z : Perm (Fin m)} (hxyz : x * y * z = 1)
     (∀ e : Fin m, ¬ z.SameCycle u e → oL z' e.succ = oL z e) ∧
     (∀ e : Fin m, z.SameCycle u e → oL z' e.succ = oL z e + 1) := by
   intro t ty x' y' z'
-  have hty_conj : ty * ext0 y = ext0 y * t := by
-    apply Equiv.ext
-    intro v
-    refine Fin.cases ?_ (fun i => ?_) v
-    · simp [t, ty, ext0_zero, ext0_succ]
-    · by_cases hi : i = u
-      · subst hi; simp [t, ty, ext0_zero, ext0_succ]
-      · have hne1 : i.succ ≠ u.succ := fun h => hi (Fin.succ_injective _ h)
-        have hne2 : (y i).succ ≠ (y u).succ := fun h => hi (y.injective (Fin.succ_injective _ h))
-        simp [t, ty, ext0_succ, swap_apply_of_ne_of_ne hne1 (Fin.succ_ne_zero i),
-          swap_apply_of_ne_of_ne hne2 (Fin.succ_ne_zero (y i))]
-  have hmul : x' * y' * z' = 1 := by
-    calc x' * y' * z' = ext0 x * (ty * ext0 y) * (t * ext0 z) := by simp [x', y', z', mul_assoc]
-      _ = ext0 x * (ext0 y * t) * (t * ext0 z) := by rw [hty_conj]
-      _ = ext0 x * ext0 y * (t * t) * ext0 z := by group
-      _ = ext0 x * ext0 y * ext0 z := by simp [t]
-      _ = ext0 (x * y * z) := by rw [← ext0_mul, ← ext0_mul]
-      _ = 1 := by rw [hxyz, ext0_one]
-  have htr' : Transitive x' y' z' := by
-    rw [transitive_iff_yz hmul]
-    have htr_yz := (transitive_iff_yz hxyz).mp htr
-    let G := Subgroup.closure ({y', z'} : Set (Perm (Fin (m + 1))))
-    have hy' : y' ∈ G := Subgroup.subset_closure (by simp)
-    have hz' : z' ∈ G := Subgroup.subset_closure (by simp)
-    have h0u : z' 0 = u.succ := by simp [z', t, ext0_zero]
-    have hstep : ∀ a : Fin m,
-        (∃ g ∈ G, g a.succ = (y a).succ) ∧ (∃ g ∈ G, g a.succ = (z a).succ) := by
-      intro a
-      refine ⟨⟨y', hy', rfl⟩, ?_⟩
-      by_cases haz : z a = u
-      · exact ⟨z' * z', G.mul_mem hz' hz', by simp [z', t, ext0_succ, ext0_zero, haz]⟩
-      · have hne : (z a).succ ≠ u.succ := fun h => haz (Fin.succ_injective _ h)
-        exact ⟨z', hz', by simp [z', t, ext0_succ, swap_apply_of_ne_of_ne hne (Fin.succ_ne_zero (z a))]⟩
-    have hlift : ∀ g0 ∈ Subgroup.closure ({y, z} : Set (Perm (Fin m))),
-        ∀ a : Fin m, ∃ g ∈ G, g a.succ = (g0 a).succ := by
-      intro g0 hg0
-      induction hg0 using Subgroup.closure_induction with
-      | mem s hs =>
-        intro a; rcases hs with rfl | rfl
-        · exact (hstep a).1
-        · exact (hstep a).2
-      | one => intro a; exact ⟨1, G.one_mem, rfl⟩
-      | mul f1 f2 _ _ ih1 ih2 =>
-        intro a
-        rcases ih2 a with ⟨g2, hg2, h2⟩
-        rcases ih1 (f2 a) with ⟨g1, hg1, h1⟩
-        exact ⟨g1 * g2, G.mul_mem hg1 hg2, by simp [h2, h1]⟩
-      | inv f _ ih =>
-        intro a
-        rcases ih (f⁻¹ a) with ⟨g, hg, h⟩
-        refine ⟨g⁻¹, G.inv_mem hg, ?_⟩
-        have h' : g (f⁻¹ a).succ = a.succ := by simpa using h
-        rw [← h', perm_inv_apply g]
-    have hreach0 : ∀ i : Fin m, ∃ g ∈ G, g 0 = i.succ := by
-      intro i
-      rcases htr_yz u i with ⟨g0, hg0, hgi⟩
-      rcases hlift g0 hg0 u with ⟨g, hg, hgg⟩
-      exact ⟨g * z', G.mul_mem hg hz', by simp [h0u, hgg, hgi]⟩
-    intro i j
-    have h0i : ∃ g ∈ G, g 0 = i := Fin.cases ⟨1, G.one_mem, rfl⟩ hreach0 i
-    have h0j : ∃ g ∈ G, g 0 = j := Fin.cases ⟨1, G.one_mem, rfl⟩ hreach0 j
-    rcases h0i with ⟨gi, hgi, hi⟩
-    rcases h0j with ⟨gj, hgj, hj⟩
-    exact ⟨gj * gi⁻¹, G.mul_mem hgj (G.inv_mem hgi), by simp [← hi, hj]⟩
+  obtain ⟨hmul, htr', -⟩ := lift_opB hxyz htr u
   rcases ext0_mul_swap_facts x (y u) with ⟨hfx, hxsc0, _, hx_ij, hx_ne, hx_se⟩
   rcases ext0_swap_mul_facts z u with ⟨hfz, _, hz0, hz_ij, hz_ne, hz_se⟩
   have hface_0 : ∀ g : Fin m, x'.SameCycle g.succ (y' 0) ↔ x.SameCycle g (y u) := by
@@ -976,209 +228,7 @@ private lemma lift_opB {m : ℕ} {x y z : Perm (Fin m)} (hxyz : x * y * z = 1)
 
 /-! ### 2-Edge Subdivision (`ext2`, `lift_subdiv_core`, `lift_subdiv_dock`) -/
 
-private def ext2 {m : ℕ} (p : Perm (Fin m)) : Perm (Fin (m + 2)) := ext0 (ext0 p)
-private lemma ext2_zero {m : ℕ} (p : Perm (Fin m)) : ext2 p 0 = 0 := rfl
-private lemma ext2_one_pt {m : ℕ} (p : Perm (Fin m)) : ext2 p 1 = 1 := rfl
-private lemma ext2_succ2 {m : ℕ} (p : Perm (Fin m)) (i : Fin m) :
-    ext2 p i.succ.succ = (p i).succ.succ := rfl
-private lemma ext2_mul {m : ℕ} (p q : Perm (Fin m)) : ext2 (p * q) = ext2 p * ext2 q := by
-  simp [ext2, ext0_mul]
-private lemma ext2_inv {m : ℕ} (p : Perm (Fin m)) : (ext2 p)⁻¹ = ext2 p⁻¹ := rfl
-private lemma ext2_fullCycleType {m : ℕ} (p : Perm (Fin m)) :
-    fullCycleType (ext2 p) = fullCycleType p + {1, 1} := by
-  simp only [ext2, ext0_fullCycleType, add_assoc]; rfl
-private lemma ext2_sameCycle_succ2 {m : ℕ} (p : Perm (Fin m)) (i j : Fin m) :
-    (ext2 p).SameCycle i.succ.succ j.succ.succ ↔ p.SameCycle i j := by
-  simp [ext2, ext0_sameCycle_succ]
-private lemma ext2_not_sameCycle_zero {m : ℕ} (p : Perm (Fin m)) (i : Fin m) :
-    ¬ (ext2 p).SameCycle i.succ.succ 0 := ext0_not_sameCycle_zero (ext0 p) i.succ
-private lemma ext2_not_sameCycle_one {m : ℕ} (p : Perm (Fin m)) (i : Fin m) :
-    ¬ (ext2 p).SameCycle i.succ.succ 1 := by
-  intro h
-  exact ext0_not_sameCycle_zero p i ((ext0_sameCycle_succ (ext0 p) i.succ 0).mp h)
-private lemma ext2_not_sameCycle_zero_one {m : ℕ} (p : Perm (Fin m)) :
-    ¬ (ext2 p).SameCycle (0 : Fin (m + 2)) 1 := by
-  intro h
-  have := h.eq_of_left (ext2_zero p)
-  exact Fin.succ_ne_zero (0 : Fin (m + 1)) this.symm
-private lemma ext2_oL_zero {m : ℕ} (p : Perm (Fin m)) : oL (ext2 p) 0 = 1 :=
-  (oL_eq_one_iff (ext2 p) 0).mpr (ext2_zero p)
-private lemma ext2_oL_one {m : ℕ} (p : Perm (Fin m)) : oL (ext2 p) 1 = 1 :=
-  (oL_eq_one_iff (ext2 p) 1).mpr (ext2_one_pt p)
-private lemma ext2_oL_succ2 {m : ℕ} (p : Perm (Fin m)) (i : Fin m) :
-    oL (ext2 p) i.succ.succ = oL p i := by
-  simp [ext2, ext0_oL_succ]
 
-private lemma lift_subdiv_core {m : ℕ} {x y z : Perm (Fin m)} (hxyz : x * y * z = 1)
-    (htr : Transitive x y z) (u : Fin m) :
-    let u' : Fin (m + 2) := u.succ.succ
-    let y' := ext2 y * swap (0 : Fin (m + 2)) 1
-    let z' := swap u' 0 * (swap u' 1 * ext2 z * swap u' 1)
-    let x' := (y' * z')⁻¹
-    x' * y' * z' = 1 ∧ Transitive x' y' z' ∧
-    fullCycleType y' = fullCycleType y + {2} ∧
-    fullCycleType z' = fullCycleType z + {2} ∧
-    y' * z' = ext2 (y * z) * swap (z⁻¹ u).succ.succ 0 * swap u' 1 := by
-  intro u' y' z' x'
-  have hmul : x' * y' * z' = 1 := by simp [x', mul_assoc]
-  have hu0 : u' ≠ 0 := Fin.succ_ne_zero u.succ
-  have hu1 : u' ≠ 1 := fun h => Fin.succ_ne_zero u (Fin.succ_injective _ h)
-  have h01 : (0 : Fin (m + 2)) ≠ 1 := (Fin.succ_ne_zero 0).symm
-  have hswap3 : swap (0 : Fin (m + 2)) 1 * swap u' 0 * swap u' 1 = swap u' 0 := by
-    apply Equiv.ext
-    intro v
-    change swap (0 : Fin (m + 2)) 1 (swap u' 0 (swap u' 1 v)) = swap u' 0 v
-    by_cases hv0 : v = 0
-    · subst hv0
-      rw [swap_apply_of_ne_of_ne hu0.symm h01, swap_apply_right,
-        swap_apply_of_ne_of_ne hu0 hu1]
-    · by_cases hv1 : v = 1
-      · subst hv1
-        rw [swap_apply_right, swap_apply_left, swap_apply_left,
-          swap_apply_of_ne_of_ne hu1.symm h01.symm]
-      · by_cases hvu : v = u'
-        · subst hvu
-          rw [swap_apply_left, swap_apply_of_ne_of_ne hu1.symm h01.symm, swap_apply_right,
-            swap_apply_left]
-        · rw [swap_apply_of_ne_of_ne hvu hv1, swap_apply_of_ne_of_ne hvu hv0,
-            swap_apply_of_ne_of_ne hv0 hv1]
-  have hw'_eq : y' * z' = ext2 (y * z) * swap (z⁻¹ u).succ.succ 0 * swap u' 1 := by
-    have hconj_z : (ext2 z)⁻¹ * swap u' 0 * ext2 z = swap (z⁻¹ u).succ.succ 0 := by
-      apply Equiv.ext
-      intro v
-      change (ext2 z)⁻¹ (swap u' 0 (ext2 z v)) = swap (z⁻¹ u).succ.succ 0 v
-      refine Fin.cases ?_ (fun i => ?_) v
-      · rw [ext2_zero, swap_apply_right, ext2_inv, ext2_succ2, swap_apply_right]
-      · refine Fin.cases ?_ (fun j => ?_) i
-        · have h1eq : (Fin.succ (0 : Fin (m + 1))) = (1 : Fin (m + 2)) := rfl
-          have hzu1 : (1 : Fin (m + 2)) ≠ (z⁻¹ u).succ.succ := fun h =>
-            Fin.succ_ne_zero (z⁻¹ u) (Fin.succ_injective _ h.symm)
-          rw [h1eq, ext2_one_pt, swap_apply_of_ne_of_ne hu1.symm h01.symm, ext2_inv, ext2_one_pt,
-            swap_apply_of_ne_of_ne hzu1 h01.symm]
-        · by_cases hj : j = z⁻¹ u
-          · rw [hj, ext2_succ2, perm_apply_inv z]
-            change (ext2 z)⁻¹ (swap u' 0 u') = swap (z⁻¹ u).succ.succ 0 (z⁻¹ u).succ.succ
-            rw [swap_apply_left, swap_apply_left, ext2_inv, ext2_zero]
-          · have hne1 : (z j).succ.succ ≠ u' := fun h =>
-              hj (by have := Fin.succ_injective _ (Fin.succ_injective _ h); rw [← this, perm_inv_apply z])
-            have hne2 : j.succ.succ ≠ (z⁻¹ u).succ.succ := fun h =>
-              hj (Fin.succ_injective _ (Fin.succ_injective _ h))
-            rw [ext2_succ2, swap_apply_of_ne_of_ne hne1 (Fin.succ_ne_zero (z j).succ),
-              ext2_inv, ext2_succ2, perm_inv_apply z,
-              swap_apply_of_ne_of_ne hne2 (Fin.succ_ne_zero j.succ)]
-    calc y' * z' = ext2 y * (swap 0 1 * swap u' 0 * swap u' 1) * ext2 z * swap u' 1 := by
-          simp only [y', z', mul_assoc]
-      _ = ext2 y * swap u' 0 * ext2 z * swap u' 1 := by rw [hswap3]
-      _ = ext2 y * ext2 z * ((ext2 z)⁻¹ * swap u' 0 * ext2 z) * swap u' 1 := by group
-      _ = ext2 (y * z) * swap (z⁻¹ u).succ.succ 0 * swap u' 1 := by rw [← ext2_mul, hconj_z]
-  have htr' : Transitive x' y' z' := by
-    rw [transitive_iff_yz hmul]
-    have htr_yz := (transitive_iff_yz hxyz).mp htr
-    let G := Subgroup.closure ({y', z'} : Set (Perm (Fin (m + 2))))
-    have hy' : y' ∈ G := Subgroup.subset_closure (by simp)
-    have hz' : z' ∈ G := Subgroup.subset_closure (by simp)
-    have h01_y : y' 0 = 1 := by change ext2 y (swap 0 1 0) = 1; rw [swap_apply_left, ext2_one_pt]
-    have h10_y : y' 1 = 0 := by change ext2 y (swap 0 1 1) = 0; rw [swap_apply_right, ext2_zero]
-    have h0u_z : z' 0 = u' := by
-      change swap u' 0 (swap u' 1 (ext2 z (swap u' 1 0))) = u'
-      rw [swap_apply_of_ne_of_ne hu0.symm h01, ext2_zero,
-        swap_apply_of_ne_of_ne hu0.symm h01, swap_apply_right]
-    have hu0_z : z' u' = 0 := by
-      change swap u' 0 (swap u' 1 (ext2 z (swap u' 1 u'))) = 0
-      rw [swap_apply_left, ext2_one_pt, swap_apply_right, swap_apply_left]
-    have hstep : ∀ a : Fin m,
-        (∃ g ∈ G, g a.succ.succ = (y a).succ.succ) ∧
-        (∃ g ∈ G, g a.succ.succ = (z a).succ.succ) := by
-      intro a
-      have ha1 : a.succ.succ ≠ 1 := fun h => Fin.succ_ne_zero a (Fin.succ_injective _ h)
-      refine ⟨⟨y', hy', ?_⟩, ?_⟩
-      · change ext2 y (swap 0 1 a.succ.succ) = (y a).succ.succ
-        rw [swap_apply_of_ne_of_ne (Fin.succ_ne_zero a.succ) ha1, ext2_succ2]
-      · by_cases hau : a = u
-        · rw [hau]
-          by_cases hzu : z u = u
-          · exact ⟨1, G.one_mem, by simp [hzu]⟩
-          · have hne1 : (z u).succ.succ ≠ u' := fun h =>
-              hzu (Fin.succ_injective _ (Fin.succ_injective _ h))
-            have hne2 : (z u).succ.succ ≠ 1 := fun h =>
-              Fin.succ_ne_zero (z u) (Fin.succ_injective _ h)
-            have hz1 : z' 1 = (z u).succ.succ := by
-              change swap u' 0 (swap u' 1 (ext2 z (swap u' 1 1))) = (z u).succ.succ
-              rw [swap_apply_right, ext2_succ2, swap_apply_of_ne_of_ne hne1 hne2,
-                swap_apply_of_ne_of_ne hne1 (Fin.succ_ne_zero (z u).succ)]
-            exact ⟨z' * y' * z', G.mul_mem (G.mul_mem hz' hy') hz', by
-              rw [Perm.mul_apply, Perm.mul_apply,
-                show (u.succ.succ : Fin (m + 2)) = u' from rfl, hu0_z, h01_y, hz1]⟩
-        · have hne_au : a.succ.succ ≠ u' := fun h =>
-            hau (Fin.succ_injective _ (Fin.succ_injective _ h))
-          by_cases hza : z a = u
-          · have hza1 : z' a.succ.succ = 1 := by
-              change swap u' 0 (swap u' 1 (ext2 z (swap u' 1 a.succ.succ))) = 1
-              rw [swap_apply_of_ne_of_ne hne_au ha1, ext2_succ2, hza,
-                show (u.succ.succ : Fin (m + 2)) = u' from rfl, swap_apply_left,
-                swap_apply_of_ne_of_ne hu1.symm h01.symm]
-            exact ⟨z' * y' * z', G.mul_mem (G.mul_mem hz' hy') hz', by
-              rw [Perm.mul_apply, Perm.mul_apply, hza1, h10_y, h0u_z, hza]⟩
-          · have hne_zu : (z a).succ.succ ≠ u' := fun h =>
-              hza (Fin.succ_injective _ (Fin.succ_injective _ h))
-            have hne_z1 : (z a).succ.succ ≠ 1 := fun h =>
-              Fin.succ_ne_zero (z a) (Fin.succ_injective _ h)
-            exact ⟨z', hz', by
-              change swap u' 0 (swap u' 1 (ext2 z (swap u' 1 a.succ.succ))) = (z a).succ.succ
-              rw [swap_apply_of_ne_of_ne hne_au ha1, ext2_succ2,
-                swap_apply_of_ne_of_ne hne_zu hne_z1,
-                swap_apply_of_ne_of_ne hne_zu (Fin.succ_ne_zero (z a).succ)]⟩
-    have hlift : ∀ g0 ∈ Subgroup.closure ({y, z} : Set (Perm (Fin m))),
-        ∀ a : Fin m, ∃ g ∈ G, g a.succ.succ = (g0 a).succ.succ := by
-      intro g0 hg0
-      induction hg0 using Subgroup.closure_induction with
-      | mem s hs =>
-        intro a; rcases hs with rfl | rfl
-        · exact (hstep a).1
-        · exact (hstep a).2
-      | one => intro a; exact ⟨1, G.one_mem, rfl⟩
-      | mul f1 f2 _ _ ih1 ih2 =>
-        intro a
-        rcases ih2 a with ⟨g2, hg2, h2⟩
-        rcases ih1 (f2 a) with ⟨g1, hg1, h1⟩
-        exact ⟨g1 * g2, G.mul_mem hg1 hg2, by simp [h2, h1]⟩
-      | inv f _ ih =>
-        intro a
-        rcases ih (f⁻¹ a) with ⟨g, hg, h⟩
-        refine ⟨g⁻¹, G.inv_mem hg, ?_⟩
-        have h' : g (f⁻¹ a).succ.succ = a.succ.succ := by simpa using h
-        rw [← h', perm_inv_apply g]
-    have hreach0 : ∀ v : Fin (m + 2), ∃ g ∈ G, g 0 = v := by
-      intro v
-      refine Fin.cases ⟨1, G.one_mem, rfl⟩ (fun i => Fin.cases ⟨y', hy', h01_y⟩ (fun j => ?_) i) v
-      rcases htr_yz u j with ⟨g0, hg0, hgj⟩
-      rcases hlift g0 hg0 u with ⟨g, hg, hgg⟩
-      exact ⟨g * z', G.mul_mem hg hz', by simp [h0u_z, u', hgg, hgj]⟩
-    intro i j
-    rcases hreach0 i with ⟨gi, hgi, hi⟩
-    rcases hreach0 j with ⟨gj, hgj, hj⟩
-    exact ⟨gj * gi⁻¹, G.mul_mem hgj (G.inv_mem hgi), by simp [← hi, hj]⟩
-  have hfy : fullCycleType y' = fullCycleType y + {2} := by
-    have h := fullCycleType_mul_swap (ext2 y) (ext2_not_sameCycle_zero_one y)
-    rw [ext2_fullCycleType, ext2_oL_zero, ext2_oL_one] at h
-    simpa [y', add_assoc, add_comm, add_left_comm] using h
-  have hfz : fullCycleType z' = fullCycleType z + {2} := by
-    let z1 := swap u' 1 * ext2 z * swap u' 1
-    have hz1_fc : fullCycleType z1 = fullCycleType z + {1, 1} := by
-      have hinv : swap u' 1 = (swap u' 1)⁻¹ := by simp
-      rw [show z1 = swap u' 1 * ext2 z * (swap u' 1)⁻¹ by rw [← hinv],
-        fullCycleType_conj, ext2_fullCycleType]
-    have hz1_u : z1 u' = u' := by
-      change swap u' 1 (ext2 z (swap u' 1 u')) = u'
-      rw [swap_apply_left, ext2_one_pt, swap_apply_right]
-    have hz1_0 : z1 0 = 0 := by
-      change swap u' 1 (ext2 z (swap u' 1 0)) = 0
-      rw [swap_apply_of_ne_of_ne hu0.symm h01, ext2_zero, swap_apply_of_ne_of_ne hu0.symm h01]
-    have hnz : ¬ z1.SameCycle u' 0 := fun h => hu0 (h.eq_of_left hz1_u)
-    have h := fullCycleType_swap_mul z1 hnz
-    rw [hz1_fc, (oL_eq_one_iff z1 u').mpr hz1_u, (oL_eq_one_iff z1 0).mpr hz1_0] at h
-    simpa [z', z1, add_assoc, add_comm, add_left_comm] using h
-  exact ⟨hmul, htr', hfy, hfz, hw'_eq⟩
 
 /-! ### Section 3: List/Multiset helpers and Single-Face Forest Constructor (`grow_face`) -/
 
@@ -1188,13 +238,7 @@ private lemma list_forall2_refl {α : Type*} {r : α → α → Prop} (hr : ∀ 
   | a :: t => List.Forall₂.cons (hr a) (list_forall2_refl hr t)
 
 private lemma multiset_sum_le_two_card {M : Multiset ℕ} (h : ∀ x ∈ M, x ≤ 2) :
-    M.sum ≤ 2 * M.card := by
-  induction M using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    have ha : a ≤ 2 := h a (by simp)
-    have hs := ih (fun x hx => h x (Multiset.mem_cons_of_mem hx))
-    simp; omega
+    M.sum ≤ 2 * M.card := by simpa [mul_comm] using M.sum_le_card_nsmul 2 h
 
 private lemma multiset_ne_zero_of_mem {α : Type*} {a : α} {s : Multiset α} (h : a ∈ s) :
     s ≠ 0 := fun h0 => by rw [h0] at h; simp at h
@@ -1250,10 +294,7 @@ private lemma list_map_update_one {α : Type*} {p : Perm α} {L : List α} {u : 
         _ = f a ::ₘ ↑(t.map f) + {f u + 1} := by simp only [mcons_eq_add]; abel
 
 private lemma list_forall2_le_sum {l1 l2 : List ℕ} (h : List.Forall₂ (· ≤ ·) l1 l2) :
-    l1.sum ≤ l2.sum := by
-  induction h with
-  | nil => simp
-  | cons hab _ ih => simp; omega
+    l1.sum ≤ l2.sum := h.sum_le_sum
 
 private lemma list_forall2_eq_of_sum_eq {l1 l2 : List ℕ} (h : List.Forall₂ (· ≤ ·) l1 l2)
     (hsum : l1.sum = l2.sum) : l1 = l2 := by
@@ -1322,7 +363,7 @@ private lemma face_opW {d f0 w : ℕ} {a_other W_rest B_act b_fixed c_fixed : Mu
   have hwmem : w ∈ (wL.map (oL y) : Multiset ℕ) := by rw [hwmap]; simp
   rw [Multiset.mem_coe, List.mem_map] at hwmem
   rcases hwmem with ⟨u, hu_mem, hu_len⟩
-  rcases lift_opW hxyz htr u with
+  rcases liftW hxyz htr u with
     ⟨hmul, htr', hfx', hfy', hfz', _, hoz0, hx_ij, _, hx_se, hface_e, hface_0,
      hy_ij, hy_ne, hy_se, hz_ij, hz_oL, hz_not0⟩
   let x' := ext0 x * swap (y u).succ (0 : Fin (d + 1))
@@ -1334,30 +375,18 @@ private lemma face_opW {d f0 w : ℕ} {a_other W_rest B_act b_fixed c_fixed : Mu
     rw [hx_se f huf.symm, hof]
   have hfx_eq : fullCycleType x' = (f0 + 1) ::ₘ a_other := by
     rw [hofx, hfx] at hfx'
-    have h1 : fullCycleType x' + {f0} = ((f0 + 1) ::ₘ a_other) + {f0} := by
-      calc fullCycleType x' + {f0} = f0 ::ₘ a_other + {f0 + 1} := hfx'
-        _ = (f0 + 1) ::ₘ a_other + {f0} := by
-          simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hfx'.trans (by simp only [mcons_eq_add]; abel))
   have hfy_eq : fullCycleType y' = ((w + 1) ::ₘ W_rest) + b_fixed := by
     rw [hu_len, hfy] at hfy'
-    have h1 : fullCycleType y' + {w} = (((w + 1) ::ₘ W_rest) + b_fixed) + {w} := by
-      calc fullCycleType y' + {w} = (w ::ₘ W_rest + b_fixed) + {w + 1} := hfy'
-        _ = ((w + 1) ::ₘ W_rest + b_fixed) + {w} := by
-          simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hfy'.trans (by simp only [mcons_eq_add]; abel))
   have hfz_eq : fullCycleType z' = (1 ::ₘ B_act) + c_fixed := by
-    rw [hfz', hfz]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+    rw [hfz', hfz]; simp only [mcons_eq_add]; abel
   have hwmap' : ((wL.map Fin.succ).map (oL y') : Multiset ℕ) = (w + 1) ::ₘ W_rest := by
     have hupd := list_map_update_one hu_mem hwpw (f := oL y) (f' := fun v => oL y' v.succ)
       (hy_se u (SameCycle.refl y u)) (fun v _ hnv => hy_ne v hnv)
     rw [List.map_map]
     rw [hwmap, hu_len] at hupd
-    have h1 : ((wL.map (oL y' ∘ Fin.succ)) : Multiset ℕ) + {w} = ((w + 1) ::ₘ W_rest) + {w} := by
-      calc ((wL.map (oL y' ∘ Fin.succ)) : Multiset ℕ) + {w}
-        = w ::ₘ W_rest + {w + 1} := hupd
-        _ = (w + 1) ::ₘ W_rest + {w} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hupd.trans (by simp only [mcons_eq_add]; abel))
   have hbmap' : (((0 :: bL.map Fin.succ).map (oL z')) : Multiset ℕ) = 1 ::ₘ B_act := by
     simp only [z', List.map_cons, List.map_map, mcoe_cons, hoz0]
     congr 1
@@ -1388,7 +417,7 @@ private lemma face_opB {d f0 v : ℕ} {a_other W_act B_rest b_fixed c_fixed : Mu
   have hbmem : v ∈ (bL.map (oL z) : Multiset ℕ) := by rw [hbmap]; simp
   rw [Multiset.mem_coe, List.mem_map] at hbmem
   rcases hbmem with ⟨u, hu_mem, hu_len⟩
-  rcases lift_opB hxyz htr u with
+  rcases liftB hxyz htr u with
     ⟨hmul, htr', hfx', hfy', hfz', hoy0, _, hx_ij, _, hx_se, hface_e, hface_0,
      hy_ij, hy_oL, hy_not0, hz_ij, hz_ne, hz_se⟩
   let x' := ext0 x * swap (y u).succ (0 : Fin (d + 1))
@@ -1400,18 +429,12 @@ private lemma face_opB {d f0 v : ℕ} {a_other W_act B_rest b_fixed c_fixed : Mu
     rw [hx_se f huf.symm, hof]
   have hfx_eq : fullCycleType x' = (f0 + 1) ::ₘ a_other := by
     rw [hofx, hfx] at hfx'
-    have h1 : fullCycleType x' + {f0} = ((f0 + 1) ::ₘ a_other) + {f0} := by
-      calc fullCycleType x' + {f0} = f0 ::ₘ a_other + {f0 + 1} := hfx'
-        _ = (f0 + 1) ::ₘ a_other + {f0} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hfx'.trans (by simp only [mcons_eq_add]; abel))
   have hfy_eq : fullCycleType y' = (1 ::ₘ W_act) + b_fixed := by
-    rw [hfy', hfy]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+    rw [hfy', hfy]; simp only [mcons_eq_add]; abel
   have hfz_eq : fullCycleType z' = ((v + 1) ::ₘ B_rest) + c_fixed := by
     rw [hu_len, hfz] at hfz'
-    have h1 : fullCycleType z' + {v} = (((v + 1) ::ₘ B_rest) + c_fixed) + {v} := by
-      calc fullCycleType z' + {v} = (v ::ₘ B_rest + c_fixed) + {v + 1} := hfz'
-        _ = ((v + 1) ::ₘ B_rest + c_fixed) + {v} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hfz'.trans (by simp only [mcons_eq_add]; abel))
   have hwmap' : (((0 :: wL.map Fin.succ).map (oL y')) : Multiset ℕ) = 1 ::ₘ W_act := by
     simp only [y', List.map_cons, List.map_map, mcoe_cons, hoy0]
     congr 1
@@ -1423,11 +446,7 @@ private lemma face_opB {d f0 v : ℕ} {a_other W_act B_rest b_fixed c_fixed : Mu
       (hz_se u (SameCycle.refl z u)) (fun e _ hne => hz_ne e hne)
     rw [List.map_map]
     rw [hbmap, hu_len] at hupd
-    have h1 : ((bL.map (oL z' ∘ Fin.succ)) : Multiset ℕ) + {v} = ((v + 1) ::ₘ B_rest) + {v} := by
-      calc ((bL.map (oL z' ∘ Fin.succ)) : Multiset ℕ) + {v}
-        = v ::ₘ B_rest + {v + 1} := hupd
-        _ = (v + 1) ::ₘ B_rest + {v} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hupd.trans (by simp only [mcons_eq_add]; abel))
   refine ⟨x', y', z', f.succ, 0 :: wL.map Fin.succ, bL.map Fin.succ,
     hmul, htr', hof', hfx_eq, ?_, ?_, hwmap', hfy_eq, ?_, ?_, hbmap', hfz_eq⟩
   · rw [List.pairwise_cons]
@@ -1446,30 +465,13 @@ private lemma face_opB {d f0 v : ℕ} {a_other W_act B_rest b_fixed c_fixed : Mu
     exact (hface_e f w).mpr (hbf w hw)
 
 private lemma multiset_sum_ge_card {M : Multiset ℕ} (h : ∀ x ∈ M, 1 ≤ x) : M.card ≤ M.sum := by
-  induction M using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    have ha : 1 ≤ a := h a (by simp)
-    have hs := ih (fun x hx => h x (Multiset.mem_cons_of_mem hx))
-    simp; omega
+  simpa using Multiset.card_nsmul_le_sum h
 
 private lemma multiset_sum_ge_two_card {M : Multiset ℕ} (h : ∀ x ∈ M, 2 ≤ x) :
-    2 * M.card ≤ M.sum := by
-  induction M using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    have ha : 2 ≤ a := h a (by simp)
-    have hs := ih (fun x hx => h x (Multiset.mem_cons_of_mem hx))
-    simp; omega
+    2 * M.card ≤ M.sum := by simpa [mul_comm] using Multiset.card_nsmul_le_sum h
 
 private lemma multiset_sum_eq_card_of_all_one {M : Multiset ℕ} (h : ∀ x ∈ M, x = 1) :
-    M.sum = M.card := by
-  induction M using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    have ha : a = 1 := h a (by simp)
-    have hs := ih (fun x hx => h x (Multiset.mem_cons_of_mem hx))
-    simp [ha]; omega
+    M.sum = M.card := by rw [Multiset.eq_replicate_card.2 h]; simp
 
 private lemma grow_face {d f0 : ℕ} {a_other b_fixed c_fixed : Multiset ℕ}
     {w0 b0 : List ℕ}
@@ -1526,12 +528,12 @@ private lemma grow_face {d f0 : ℕ} {a_other b_fixed c_fixed : Multiset ℕ}
         have hstep := face_opW (w := x - 1) (W_rest := (wg : Multiset ℕ) + b')
           (by
             have heq : ((wg : Multiset ℕ) + ((x - 1) ::ₘ b')) = (x - 1) ::ₘ ((wg : Multiset ℕ) + b') := by
-              simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+              simp only [mcons_eq_add]; abel
             rwa [← heq])
         have hW : ((x - 1 + 1) ::ₘ ((wg : Multiset ℕ) + b')) = (wg : Multiset ℕ) + b_rem := by
-          rw [hb_eq, show x - 1 + 1 = x by omega]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+          rw [hb_eq, show x - 1 + 1 = x by omega]; simp only [mcons_eq_add]; abel
         have hB : 1 ::ₘ ((bg : Multiset ℕ) + c') = (bg : Multiset ℕ) + c_rem := by
-          rw [hc_eq]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+          rw [hc_eq]; simp only [mcons_eq_add]; abel
         rw [hW, hB] at hstep
         simpa [Nat.add_assoc] using hstep
       · push Not at hb2
@@ -1567,12 +569,12 @@ private lemma grow_face {d f0 : ℕ} {a_other b_fixed c_fixed : Multiset ℕ}
         have hstep := face_opW (w := k) (W_rest := R + b_rem)
           (by
             have heq : ((wg' : Multiset ℕ) + b_rem) = k ::ₘ (R + b_rem) := by
-              rw [hwg']; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+              rw [hwg']; simp only [mcons_eq_add]; abel
             rwa [← heq])
         have hW : ((k + 1) ::ₘ (R + b_rem)) = (wg : Multiset ℕ) + b_rem := by
-          rw [hwg]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+          rw [hwg]; simp only [mcons_eq_add]; abel
         have hB : 1 ::ₘ ((bg : Multiset ℕ) + c') = (bg : Multiset ℕ) + c_rem := by
-          rw [hc_eq]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+          rw [hc_eq]; simp only [mcons_eq_add]; abel
         rw [hW, hB] at hstep
         simpa [Nat.add_assoc] using hstep
     · have hb1 : 1 ∈ b_rem := hhas1.resolve_right hc1
@@ -1593,12 +595,12 @@ private lemma grow_face {d f0 : ℕ} {a_other b_fixed c_fixed : Multiset ℕ}
         have hstep := face_opB (v := y - 1) (B_rest := (bg : Multiset ℕ) + c')
           (by
             have heq : ((bg : Multiset ℕ) + ((y - 1) ::ₘ c')) = (y - 1) ::ₘ ((bg : Multiset ℕ) + c') := by
-              simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+              simp only [mcons_eq_add]; abel
             rwa [← heq])
         have hW : 1 ::ₘ ((wg : Multiset ℕ) + b') = (wg : Multiset ℕ) + b_rem := by
-          rw [hb_eq]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+          rw [hb_eq]; simp only [mcons_eq_add]; abel
         have hB : ((y - 1 + 1) ::ₘ ((bg : Multiset ℕ) + c')) = (bg : Multiset ℕ) + c_rem := by
-          rw [hc_eq, show y - 1 + 1 = y by omega]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+          rw [hc_eq, show y - 1 + 1 = y by omega]; simp only [mcons_eq_add]; abel
         rw [hW, hB] at hstep
         simpa [Nat.add_assoc] using hstep
       · push Not at hc2
@@ -1633,12 +635,12 @@ private lemma grow_face {d f0 : ℕ} {a_other b_fixed c_fixed : Multiset ℕ}
         have hstep := face_opB (v := k) (B_rest := R + c_rem)
           (by
             have heq : ((bg' : Multiset ℕ) + c_rem) = k ::ₘ (R + c_rem) := by
-              rw [hbg']; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+              rw [hbg']; simp only [mcons_eq_add]; abel
             rwa [← heq])
         have hW : 1 ::ₘ ((wg : Multiset ℕ) + b') = (wg : Multiset ℕ) + b_rem := by
-          rw [hb_eq]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+          rw [hb_eq]; simp only [mcons_eq_add]; abel
         have hB : ((k + 1) ::ₘ (R + c_rem)) = (bg : Multiset ℕ) + c_rem := by
-          rw [hbg]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+          rw [hbg]; simp only [mcons_eq_add]; abel
         rw [hW, hB] at hstep
         simpa [Nat.add_assoc] using hstep
 
@@ -1698,7 +700,7 @@ private lemma dual_opB_P {d p0 q0 v : ℕ} {W_act B_rest b_fixed c_fixed : Multi
   have hbmem : v ∈ (bL.map (fun p => oL z p.1) : Multiset ℕ) := by rw [hbmap]; simp
   rw [Multiset.mem_coe, List.mem_map] at hbmem
   rcases hbmem with ⟨pr, hpr_mem, hpr_len⟩
-  rcases lift_opB hxyz htr pr.1 with
+  rcases liftB hxyz htr pr.1 with
     ⟨hmul, htr', hfx', hfy', hfz', _, _, hx_ij, hx_ne, hx_se, hface_e, _,
      hy_ij, hy_oL, _, hz_ij, hz_ne, hz_se⟩
   let x' := ext0 x * swap (y pr.1).succ (0 : Fin (d + 1))
@@ -1711,18 +713,12 @@ private lemma dual_opB_P {d p0 q0 v : ℕ} {W_act B_rest b_fixed c_fixed : Multi
     rw [hx_ne fQ (fun hsc => hne (huf.trans hsc)), hoQ]
   have hfx_eq : fullCycleType x' = {p0 + 1, q0, 1} := by
     rw [hofx, hfx] at hfx'
-    have h1 : fullCycleType x' + {p0} = ({p0 + 1, q0, 1} : Multiset ℕ) + {p0} := by
-      calc fullCycleType x' + {p0} = {p0, q0, 1} + {p0 + 1} := hfx'
-        _ = {p0 + 1, q0, 1} + {p0} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hfx'.trans (by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel))
   have hfy_eq : fullCycleType y' = W_act + (1 ::ₘ b_fixed) := by
-    rw [hfy', hfy]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+    rw [hfy', hfy]; simp only [mcons_eq_add]; abel
   have hfz_eq : fullCycleType z' = ((v + 1) ::ₘ B_rest) + c_fixed := by
     rw [hpr_len, hfz] at hfz'
-    have h1 : fullCycleType z' + {v} = (((v + 1) ::ₘ B_rest) + c_fixed) + {v} := by
-      calc fullCycleType z' + {v} = (v ::ₘ B_rest + c_fixed) + {v + 1} := hfz'
-        _ = ((v + 1) ::ₘ B_rest + c_fixed) + {v} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hfz'.trans (by simp only [mcons_eq_add]; abel))
   have hwmap' : ((wL.map (fun p => (p.1.succ, p.2.succ))).map (fun p => oL y' p.1) : Multiset ℕ) =
       W_act := by
     rw [List.map_map]
@@ -1743,11 +739,7 @@ private lemma dual_opB_P {d p0 q0 v : ℕ} {W_act B_rest b_fixed c_fixed : Multi
     have hmapR : bL.map (oL z ∘ Prod.fst) = bL.map (fun p => oL z p.1) := rfl
     rw [hmapR, hbmap, hpr_len] at hupd
     rw [hmapL]
-    have h1 : ((bL.map ((fun e => oL z' e.succ) ∘ Prod.fst)) : Multiset ℕ) + {v} =
-        ((v + 1) ::ₘ B_rest) + {v} := by
-      calc _ = v ::ₘ B_rest + {v + 1} := hupd
-        _ = (v + 1) ::ₘ B_rest + {v} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hupd.trans (by simp only [mcons_eq_add]; abel))
   refine ⟨x', y', z', fP.succ, fQ.succ,
     wL.map (fun p => (p.1.succ, p.2.succ)), bL.map (fun p => (p.1.succ, p.2.succ)),
     hmul, htr', fun hsc => hne ((hx_ij fP fQ).mp hsc), hoP', hoQ', hfx_eq,
@@ -1796,10 +788,10 @@ private lemma dual_opB_fixed_P {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed : Mu
     have h0 : HasDualCore d p0 q0 W_act B_act b_fixed (k ::ₘ c_rest) :=
       ⟨x, y, z, fP, fQ, wL, bL, hxyz, htr, hne, hoP, hoQ, hfx,
         hwpw, hwf, hwmap, hfy, hbpw, hbf, hbmap, hfz⟩
-    simp only [Nat.add_zero, Multiset.replicate_zero, add_zero]
+    simp only [Multiset.replicate_zero, add_zero]
     exact h0
   | succ r ih =>
-    rcases lift_opB hxyz htr e with
+    rcases liftB hxyz htr e with
       ⟨hmul, htr', hfx', hfy', hfz', _, _, hx_ij, hx_ne, hx_se, hface_e, _,
        hy_ij, hy_oL, _, hz_ij, hz_ne, hz_se⟩
     let x' := ext0 x * swap (y e).succ (0 : Fin (d + 1))
@@ -1810,18 +802,12 @@ private lemma dual_opB_fixed_P {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed : Mu
     have hoQ' : oL x' fQ.succ = q0 := by rw [hx_ne fQ (fun hsc => hne (hefP.trans hsc)), hoQ]
     have hfx_eq : fullCycleType x' = {p0 + 1, q0, 1} := by
       rw [hofx, hfx] at hfx'
-      have h1 : fullCycleType x' + {p0} = ({p0 + 1, q0, 1} : Multiset ℕ) + {p0} := by
-        calc fullCycleType x' + {p0} = {p0, q0, 1} + {p0 + 1} := hfx'
-          _ = {p0 + 1, q0, 1} + {p0} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-      exact add_right_cancel h1
+      exact add_right_cancel (hfx'.trans (by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel))
     have hfy_eq : fullCycleType y' = W_act + (1 ::ₘ b_fixed) := by
-      rw [hfy', hfy]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+      rw [hfy', hfy]; simp only [mcons_eq_add]; abel
     have hfz_eq : fullCycleType z' = B_act + ((k + 1) ::ₘ c_rest) := by
       rw [hoe, hfz] at hfz'
-      have h1 : fullCycleType z' + {k} = (B_act + ((k + 1) ::ₘ c_rest)) + {k} := by
-        calc fullCycleType z' + {k} = (B_act + (k ::ₘ c_rest)) + {k + 1} := hfz'
-          _ = (B_act + ((k + 1) ::ₘ c_rest)) + {k} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-      exact add_right_cancel h1
+      exact add_right_cancel (hfz'.trans (by simp only [mcons_eq_add]; abel))
     have hwmap' : ((wL.map (fun p => (p.1.succ, p.2.succ))).map (fun p => oL y' p.1) : Multiset ℕ) =
         W_act := by
       rw [List.map_map]
@@ -1859,7 +845,7 @@ private lemma dual_opB_fixed_P {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed : Mu
       (by rw [hz_se e (SameCycle.refl z e), hoe]) hfz_eq
     have hbf_eq : (1 ::ₘ b_fixed) + Multiset.replicate r 1 =
         b_fixed + Multiset.replicate (r + 1) 1 := by
-      rw [Multiset.replicate_succ]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+      rw [Multiset.replicate_succ]; simp only [mcons_eq_add]; abel
     have hdim : d + 1 + r = d + (r + 1) := by omega
     have hpdim : p0 + 1 + r = p0 + (r + 1) := by omega
     have hkdim : k + 1 + r = k + (r + 1) := by omega
@@ -1876,7 +862,7 @@ private lemma dual_starW_P {d p0 q0 w k : ℕ} {W_rest B_act b_fixed c_fixed : M
   have hwmem : w ∈ (wL.map (fun p => oL y p.1) : Multiset ℕ) := by rw [hwmap]; simp
   rw [Multiset.mem_coe, List.mem_map] at hwmem
   rcases hwmem with ⟨pr, hpr_mem, hpr_len⟩
-  rcases lift_opW hxyz htr pr.1 with
+  rcases liftW hxyz htr pr.1 with
     ⟨hmul, htr', hfx', hfy', hfz', _, hoz0, hx_ij, hx_ne, hx_se, hface_e, hface_0,
      hy_ij, hy_ne, hy_se, hz_ij, hz_oL, hz_not0⟩
   let x' := ext0 x * swap (y pr.1).succ (0 : Fin (d + 1))
@@ -1888,18 +874,12 @@ private lemma dual_starW_P {d p0 q0 w k : ℕ} {W_rest B_act b_fixed c_fixed : M
   have hoQ' : oL x' fQ.succ = q0 := by rw [hx_ne fQ (fun hsc => hne (huf.trans hsc)), hoQ]
   have hfx_eq : fullCycleType x' = {p0 + 1, q0, 1} := by
     rw [hofx, hfx] at hfx'
-    have h1 : fullCycleType x' + {p0} = ({p0 + 1, q0, 1} : Multiset ℕ) + {p0} := by
-      calc fullCycleType x' + {p0} = {p0, q0, 1} + {p0 + 1} := hfx'
-        _ = {p0 + 1, q0, 1} + {p0} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hfx'.trans (by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel))
   have hfy_eq : fullCycleType y' = ((w + 1) ::ₘ W_rest) + b_fixed := by
     rw [hpr_len, hfy] at hfy'
-    have h1 : fullCycleType y' + {w} = (((w + 1) ::ₘ W_rest) + b_fixed) + {w} := by
-      calc fullCycleType y' + {w} = (w ::ₘ W_rest + b_fixed) + {w + 1} := hfy'
-        _ = ((w + 1) ::ₘ W_rest + b_fixed) + {w} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hfy'.trans (by simp only [mcons_eq_add]; abel))
   have hfz_eq : fullCycleType z' = B_act + (1 ::ₘ c_fixed) := by
-    rw [hfz', hfz]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+    rw [hfz', hfz]; simp only [mcons_eq_add]; abel
   have hwmap' : ((wL.map (fun p => (p.1.succ, p.2.succ))).map (fun p => oL y' p.1) : Multiset ℕ) =
       (w + 1) ::ₘ W_rest := by
     have hwpw1 : (wL.map Prod.fst).Pairwise (fun a b => ¬ y.SameCycle a b) :=
@@ -1913,11 +893,7 @@ private lemma dual_starW_P {d p0 q0 w k : ℕ} {W_rest B_act b_fixed c_fixed : M
     have hmapR : wL.map (oL y ∘ Prod.fst) = wL.map (fun p => oL y p.1) := rfl
     rw [hmapR, hwmap, hpr_len] at hupd
     rw [hmapL]
-    have h1 : ((wL.map ((fun e => oL y' e.succ) ∘ Prod.fst)) : Multiset ℕ) + {w} =
-        ((w + 1) ::ₘ W_rest) + {w} := by
-      calc _ = w ::ₘ W_rest + {w + 1} := hupd
-        _ = (w + 1) ::ₘ W_rest + {w} := by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel h1
+    exact add_right_cancel (hupd.trans (by simp only [mcons_eq_add]; abel))
   have hbmap' : ((bL.map (fun p => (p.1.succ, p.2.succ))).map (fun p => oL z' p.1) : Multiset ℕ) =
       B_act := by
     rw [List.map_map]
@@ -2019,7 +995,7 @@ private lemma dual_grow_stars {B_act : Multiset ℕ} :
         rw [add_assoc, ← Multiset.replicate_add]
         congr 2; rw [hSP_eq]; simp; omega
       have hc_eq : SP' + SQ + (k ::ₘ c_fixed) = SP + SQ + c_fixed := by
-        rw [hSP_eq]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+        rw [hSP_eq]; simp only [mcons_eq_add]; abel
       rw [hdim, hpdim, hrep, hc_eq] at hrec
       exact hrec
     · push Not at hSP_ne
@@ -2047,7 +1023,7 @@ private lemma dual_grow_stars {B_act : Multiset ℕ} :
         rw [add_assoc, ← Multiset.replicate_add]
         congr 2; rw [hSQ_eq]; simp; omega
       have hc_eq : SP + SQ' + (k ::ₘ c_fixed) = SP + SQ + c_fixed := by
-        rw [hSQ_eq]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+        rw [hSQ_eq]; simp only [mcons_eq_add]; abel
       rw [hdim, hqdim, hrep, hc_eq] at hrec
       exact hrec
 
@@ -2083,7 +1059,7 @@ private lemma dual_grow_leaves {W_act c_fixed : Multiset ℕ} :
       have hpdim : p0 + 1 + (kP - 1) = p0 + kP := by omega
       have hrep : (1 ::ₘ b_fixed) + Multiset.replicate n 1 =
           b_fixed + Multiset.replicate (n + 1) 1 := by
-        rw [Multiset.replicate_succ]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+        rw [Multiset.replicate_succ]; simp only [mcons_eq_add]; abel
       rw [hdim, hpdim, hrep] at hrec
       exact hrec
     · have hkQ_pos : 0 < kQ := by omega
@@ -2096,7 +1072,7 @@ private lemma dual_grow_leaves {W_act c_fixed : Multiset ℕ} :
       have hqdim : q0 + 1 + (kQ - 1) = q0 + kQ := by omega
       have hrep : (1 ::ₘ b_fixed) + Multiset.replicate n 1 =
           b_fixed + Multiset.replicate (n + 1) 1 := by
-        rw [Multiset.replicate_succ]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+        rw [Multiset.replicate_succ]; simp only [mcons_eq_add]; abel
       rw [hdim, hqdim, hrep] at hrec
       exact hrec
 
@@ -2185,9 +1161,9 @@ private lemma subdiv_step {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed wQ_degs b
   have h01 : (0 : Fin (d + 2)) ≠ 1 := (Fin.succ_ne_zero 0).symm
   have hx_inv : x = w⁻¹ := eq_inv_of_mul_eq_one_left (by simpa [w, mul_assoc] using hxyz)
   have hsc_xw : ∀ a b : Fin d, x.SameCycle a b ↔ w.SameCycle a b := fun a b => by
-    rw [hx_inv, sameCycle_inv_iff]
-  have hsc_x'w' : ∀ a b : Fin (d + 2), x'.SameCycle a b ↔ w'.SameCycle a b := fun a b =>
-    sameCycle_inv_iff w' a b
+    rw [hx_inv, sameCycle_inv]
+  have hsc_x'w' : ∀ a b : Fin (d + 2), x'.SameCycle a b ↔ w'.SameCycle a b := fun _ _ =>
+    sameCycle_inv
   have hoL_xw : ∀ a : Fin d, oL x a = oL w a := fun a => by rw [hx_inv, oL_inv]
   have hoL_x'w' : ∀ a : Fin (d + 2), oL x' a = oL w' a := fun a => oL_inv w' a
   -- Relate w-cycles of (z⁻¹ u) and u to fP and fQ:
@@ -2236,26 +1212,8 @@ private lemma subdiv_step {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed wQ_degs b
     Fin.succ_ne_zero i (Fin.succ_injective _ (h.symm.eq_of_left hw1_fix1).symm)
   have hw1_not01 : ¬ w1.SameCycle (0 : Fin (d + 2)) 1 := fun h =>
     h01 (h.symm.eq_of_left hw1_fix1).symm
-  have hw'_sc_ij : ∀ i j : Fin d, w'.SameCycle i.succ.succ j.succ.succ ↔ w.SameCycle i j := by
-    intro i j
-    rw [hw'_eq]
-    by_cases hi : w.SameCycle u i
-    · have h1 : w'.SameCycle u' i.succ.succ := by
-        rw [hw'_eq]
-        exact (sameCycle_mul_swap w1 hnw1 i.succ.succ).mpr (Or.inl ((hw1_sc_ij u i).mpr hi))
-      rw [hw'_eq] at h1
-      constructor
-      · intro hij
-        rcases (sameCycle_mul_swap w1 hnw1 j.succ.succ).mp (h1.trans hij) with ha | hb
-        · exact hi.symm.trans ((hw1_sc_ij u j).mp ha)
-        · exact (hw1_not1 j hb.symm).elim
-      · intro hij
-        have h2 : (w1 * swap u' 1).SameCycle u' j.succ.succ :=
-          (sameCycle_mul_swap w1 hnw1 j.succ.succ).mpr (Or.inl ((hw1_sc_ij u j).mpr (hi.trans hij)))
-        exact h1.symm.trans h2
-    · have h1 : ¬ w1.SameCycle u' i.succ.succ := fun h => hi ((hw1_sc_ij u i).mp h)
-      have h2 : ¬ w1.SameCycle (1 : Fin (d + 2)) i.succ.succ := fun h => hw1_not1 i h.symm
-      rw [sameCycle_mul_swap_other w1 h1 h2, hw1_sc_ij]
+  have hw'_sc_ij : ∀ i j : Fin d, w'.SameCycle i.succ.succ j.succ.succ ↔ w.SameCycle i j :=
+    (lift_subdiv hxyz htr u).2.2.2.2.2.2.1
   have hw'_fP0 : w'.SameCycle fP.succ.succ 0 := by
     have h1 : w1.SameCycle fP.succ.succ 0 := ((hw1_sc_ij fP (z⁻¹ u)).mpr hwfP).trans hw1_sc0
     have hnu : ¬ w1.SameCycle u' fP.succ.succ := fun h =>
@@ -2287,26 +1245,10 @@ private lemma subdiv_step {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed wQ_degs b
     rw [hoL_x'w', oL_of_sameCycle ((hw'_sc_ij fQ u).mpr hwfQ), hw'_eq,
       oL_mul_swap_left w1 hnw1, hoL_w1_u', (oL_eq_one_iff w1 1).mpr hw1_fix1]
   have hfx' : fullCycleType x' = {p0 + 1, q0 + 1, 1} := by
-    have hfw1 := fullCycleType_mul_swap (ext2 w) hnw0
-    rw [ext2_fullCycleType, ext2_oL_succ2, ext2_oL_zero,
-      ← oL_of_sameCycle hwfP, ← hoL_xw fP, hoP] at hfw1
-    have hfw2 := fullCycleType_mul_swap w1 hnw1
-    rw [hoL_w1_u', (oL_eq_one_iff w1 1).mpr hw1_fix1, ← hw'_eq] at hfw2
-    have hfx_w : fullCycleType w = {p0, q0, 1} := by rw [← fullCycleType_inv, ← hx_inv, hfx]
-    have hfx'_w : fullCycleType x' = fullCycleType w' := fullCycleType_inv w'
-    rw [hfx_w] at hfw1
-    rw [hfx'_w]
-    have hsum : fullCycleType w' + {q0, 1} + {p0, 1} =
-        ({p0 + 1, q0 + 1, 1} : Multiset ℕ) + {q0, 1} + {p0, 1} := by
-      have hp1 : ({q0, 1} : Multiset ℕ) = {q0} + {1} := rfl
-      have hp2 : ({p0, 1} : Multiset ℕ) = {p0} + {1} := rfl
-      calc fullCycleType w' + {q0, 1} + {p0, 1}
-        = (fullCycleType w1 + {q0 + 1}) + {p0, 1} := by rw [hfw2]
-        _ = (fullCycleType w1 + {p0, 1}) + {q0 + 1} := by abel
-        _ = (({p0, q0, 1} : Multiset ℕ) + {1, 1} + {p0 + 1}) + {q0 + 1} := by rw [hfw1]
-        _ = ({p0 + 1, q0 + 1, 1} : Multiset ℕ) + {q0, 1} + {p0, 1} := by
-          simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
-    exact add_right_cancel (add_right_cancel hsum)
+    have h : fullCycleType x' + {oL w u, oL w (z⁻¹ u)} = fullCycleType x + {oL w u + 1, oL w (z⁻¹ u) + 1} :=
+      (lift_subdiv hxyz htr u).2.2.2.2.1 hne_uz
+    rw [hfx, ← oL_of_sameCycle hwfQ, ← oL_of_sameCycle hwfP, ← hoL_xw, ← hoL_xw, hoP, hoQ] at h
+    exact add_right_cancel (h.trans (by simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel))
   -- Analyze y' = ext2 y * swap 0 1
   have hy'0 : y' 0 = 1 := by change ext2 y (swap 0 1 0) = 1; rw [swap_apply_left, ext2_one_pt]
   have hy'1 : y' 1 = 0 := by change ext2 y (swap 0 1 1) = 0; rw [swap_apply_right, ext2_zero]
@@ -2491,7 +1433,7 @@ private lemma subdiv_step {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed wQ_degs b
       apply List.map_congr_left; intro a _; exact hy'_oL_i a
     rw [this, hwQmap]
   · -- fullCycleType y'
-    dsimp only [y']; rw [hfy', hfy]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+    dsimp only [y']; rw [hfy', hfy]; simp only [mcons_eq_add]; abel
   · -- (bBoth'.map Prod.snd ++ bQ') Pairwise
     have hmap : ((u', z' u') :: bTail').map Prod.snd ++ bQ' =
         0 :: (z u).succ.succ :: (bTail.map Prod.snd ++ bQ).map (fun v => v.succ.succ) := by
@@ -2538,7 +1480,7 @@ private lemma subdiv_step {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed wQ_degs b
       apply List.map_congr_left; intro a ha; exact hz'_oL_nonu a (hnotu_bQ a ha)
     rw [this, hbQmap]
   · -- fullCycleType z'
-    dsimp only [z']; rw [hfz', hfz]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+    dsimp only [z']; rw [hfz', hfz]; simp only [mcons_eq_add]; abel
 
 private lemma subdiv_iter {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed wQ_degs bQ_degs : Multiset ℕ}
     (hbase : HasSubdivCore d p0 q0 W_act B_act b_fixed c_fixed wQ_degs bQ_degs) (k : ℕ) :
@@ -2553,9 +1495,9 @@ private lemma subdiv_iter {d p0 q0 : ℕ} {W_act B_act b_fixed c_fixed wQ_degs b
     have hp : p0 + k + 1 = p0 + (k + 1) := by omega
     have hq : q0 + k + 1 = q0 + (k + 1) := by omega
     have hW : 2 ::ₘ (W_act + Multiset.replicate k 2) = W_act + Multiset.replicate (k + 1) 2 := by
-      rw [Multiset.replicate_succ]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+      rw [Multiset.replicate_succ]; simp only [mcons_eq_add]; abel
     have hB : 2 ::ₘ (B_act + Multiset.replicate k 2) = B_act + Multiset.replicate (k + 1) 2 := by
-      rw [Multiset.replicate_succ]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+      rw [Multiset.replicate_succ]; simp only [mcons_eq_add]; abel
     rw [hd, hp, hq, hW, hB] at hstep
     exact hstep
 
@@ -2653,7 +1595,7 @@ private lemma base_theta :
     intro a b
     exact (h0a a).symm.trans (h0a b)
   have hz_sc_all : ∀ a b : Fin 3, z.SameCycle a b := fun a b =>
-    (sameCycle_inv_iff y a b).mpr (hy_sc_all a b)
+    sameCycle_inv.mpr (hy_sc_all a b)
   have hoL_y : ∀ a : Fin 3, oL y a = 3 := fun a => by
     have horb : orbSet y a = Finset.univ := by ext b; simp [mem_orbSet, hy_sc_all]
     simp [oL, horb]
@@ -3132,11 +2074,11 @@ private lemma greedy_basic {M k : ℕ} (hk : M ≤ k + 1) :
     have hR : ∀ y ∈ R, y ≤ M := fun y hy => hle y (Multiset.mem_cons_of_mem hy)
     by_cases hleR : T ≤ R.sum + k
     · rcases ih hR T hleR with ⟨SP, SQ, j, hadd, hjk, hsum⟩
-      exact ⟨SP, x ::ₘ SQ, j, by rw [← hadd]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel, hjk, hsum⟩
+      exact ⟨SP, x ::ₘ SQ, j, by rw [← hadd]; simp only [mcons_eq_add]; abel, hjk, hsum⟩
     · have hxT : x ≤ T := by omega
       have hT' : T - x ≤ R.sum + k := by simp at hT; omega
       rcases ih hR (T - x) hT' with ⟨SP, SQ, j, hadd, hjk, hsum⟩
-      exact ⟨x ::ₘ SP, SQ, j, by rw [← hadd]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel,
+      exact ⟨x ::ₘ SP, SQ, j, by rw [← hadd]; simp only [mcons_eq_add]; abel,
         hjk, by simp; omega⟩
 
 private lemma greedy_helper {M k : ℕ} (hk : M ≤ k + 2) {L : Multiset ℕ}
@@ -3149,9 +2091,9 @@ private lemma greedy_helper {M k : ℕ} (hk : M ≤ k + 2) {L : Multiset ℕ}
   have hT' : T ≤ R.sum + (s + k) := by rw [hL_eq] at hT; simp at hT; omega
   rcases greedy_basic (M := M) (k := s + k) (by omega) R hR T hT' with ⟨SP, SQ, r, hadd, hr, hsum⟩
   by_cases hrk : r ≤ k
-  · exact ⟨SP, s ::ₘ SQ, r, by rw [hL_eq, ← hadd]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel, hrk, hsum⟩
+  · exact ⟨SP, s ::ₘ SQ, r, by rw [hL_eq, ← hadd]; simp only [mcons_eq_add]; abel, hrk, hsum⟩
   · have hsr : s ≤ r := by omega
-    exact ⟨s ::ₘ SP, SQ, r - s, by rw [hL_eq, ← hadd]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel,
+    exact ⟨s ::ₘ SP, SQ, r - s, by rw [hL_eq, ← hadd]; simp only [mcons_eq_add]; abel,
       by omega, by simp; omega⟩
 
 private lemma greedy_twos :
@@ -3170,7 +2112,7 @@ private lemma greedy_twos :
     · exact ⟨0, x ::ₘ R, by simp, by simp [hT0]⟩
     · have h2T : 2 ≤ T := by omega
       rcases ih hR (T - 2) (by omega) (by simp [hx] at hT; omega) with ⟨SP, SQ, hadd, hsum⟩
-      exact ⟨x ::ₘ SP, SQ, by rw [← hadd]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel,
+      exact ⟨x ::ₘ SP, SQ, by rw [← hadd]; simp only [mcons_eq_add]; abel,
         by simp [hx]; omega⟩
 
 private lemma split_ones_pair {n1 R_B j : ℕ} (hj : j ≤ n1 + R_B) :
@@ -3189,11 +2131,11 @@ private lemma multiset_filter_ge2_split (M : Multiset ℕ) (hpos : ∀ x ∈ M, 
     · subst ha1
       rw [Multiset.filter_cons_of_neg s (by omega), Multiset.count_cons_self, Multiset.replicate_succ]
       conv_lhs => rw [hs]
-      simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+      simp only [mcons_eq_add]; abel
     · have ha2 : 2 ≤ a := by omega
       rw [Multiset.filter_cons_of_pos s ha2, Multiset.count_cons_of_ne (by omega : 1 ≠ a)]
       conv_lhs => rw [hs]
-      simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+      simp only [mcons_eq_add]; abel
 
 private def excess (M : Multiset ℕ) : ℕ := (M.map (fun x => x - 2)).sum
 
@@ -3469,7 +2411,7 @@ private lemma branch1B_l1 {d p q : ℕ} {b c : Multiset ℕ}
       set c_rem2 : Multiset ℕ := (rest2 : Multiset ℕ)
       have hc_eq2 : ({c0} : Multiset ℕ) + ({c1} : Multiset ℕ) + c_rem2 = c := by
         have hcoe := toDesc_coe c; rw [hdc] at hcoe
-        simp only [c_rem2, mcoe_cons, Multiset.insert_eq_cons, mcons_eq_add, add_assoc] at hcoe ⊢
+        simp only [c_rem2, mcoe_cons, mcons_eq_add, add_assoc] at hcoe ⊢
         exact hcoe
       have hcr2_pos : ∀ y ∈ c_rem2, 1 ≤ y := fun y hy =>
         hcpos y (hc_eq2 ▸ Multiset.mem_add.mpr (Or.inr hy))
@@ -3760,7 +2702,7 @@ private lemma branch1B_M2_odd {d p q : ℕ} {b c : Multiset ℕ}
       rw [hbg_eq]; simp at hwl_f8 ⊢; omega
     have hc_f8_eq : (bg : Multiset ℕ) + (SP + SQ + {2}) = c := by
       rw [hadd, hbg_eq, hc_form]
-      simp only [L_f8, mcoe_cons, Multiset.coe_replicate, Multiset.insert_eq_cons, mcons_eq_add, add_assoc]
+      simp only [L_f8, mcoe_cons, Multiset.coe_replicate, mcons_eq_add, add_assoc]
       have : Multiset.replicate (l - 1) 2 + (Multiset.replicate (b.count 1 - 1) 2 + {2}) =
           Multiset.replicate (c.card - 1) 2 := by
         have h1 : Multiset.replicate (b.count 1 - 1) 2 + {2} = Multiset.replicate (b.count 1) 2 := by
@@ -3852,7 +2794,7 @@ private lemma branch1B_M2_odd {d p q : ℕ} {b c : Multiset ℕ}
         (Or.inr (by simp [bg2]; omega))
         (by omega)
         (by rw [show m + 3 = q by omega, show m + (p - m) = p by omega]; rfl)
-        (by rw [hbp_sp, hb_pool]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel)
+        (by rw [hbp_sp, hb_pool]; simp only [mcons_eq_add]; abel)
         hc_sp2.symm
     · exact branch1B_M2_de_star hd8 hp2 hpq hpqd hb hc hb3 hc3 hbc hl2 hpw2 heven hc_form hd_odd hbc_eq ht_pos hb1_card hb_pool hbp_pos hbp_max3 hbp_w2 hbp_cnt1 hql1
 
@@ -4222,7 +3164,7 @@ private lemma branch2B_eq3_star {d p q : ℕ} {b c b_pool : Multiset ℕ}
     have hsub : Multiset.replicate 3 3 ≤ b.filter (2 ≤ ·) := Multiset.le_iff_count.mpr (fun a => by
       by_cases ha : a = 3
       · subst ha; rw [Multiset.count_filter_of_pos (by omega)]; simp; omega
-      · simp [Multiset.count_replicate, ha])
+      · simp [ha])
     simpa using Multiset.card_le_card hsub
   set m := w2 - 1
   have hm1 : 1 ≤ m := by omega
@@ -4371,7 +3313,7 @@ private lemma branch2B_eq3 {d p q : ℕ} {b c : Multiset ℕ}
     have hsub : Multiset.replicate 3 3 ≤ b := Multiset.le_iff_count.mpr (fun a => by
       by_cases ha : a = 3
       · subst ha; simp; omega
-      · simp [Multiset.count_replicate, ha])
+      · simp [ha])
     have hsub' : z ::ₘ Multiset.replicate 3 3 ≤ b := by
       rw [Multiset.le_iff_count]
       intro a
@@ -4397,7 +3339,7 @@ private lemma branch2B_eq3 {d p q : ℕ} {b c : Multiset ℕ}
         ((List.replicate (m + 2) 2 : List ℕ) : Multiset ℕ) 0 0 := by
       have hW : (3 ::ₘ Multiset.replicate (m - 1) 2) + ({3} : Multiset ℕ) =
           ((3 :: 3 :: List.replicate (m - 1) 2 : List ℕ) : Multiset ℕ) := by
-        simp only [mcoe_cons, Multiset.coe_replicate, Multiset.insert_eq_cons, mcons_eq_add]; abel
+        simp only [mcoe_cons, Multiset.coe_replicate, mcons_eq_add]; abel
       have hB : Multiset.replicate m 2 + ({2, 2} : Multiset ℕ) =
           ((List.replicate (m + 2) 2 : List ℕ) : Multiset ℕ) := by
         rw [Multiset.coe_replicate, Multiset.replicate_succ, Multiset.replicate_succ]
@@ -4604,7 +3546,7 @@ private lemma branch2B_eq3 {d p q : ℕ} {b c : Multiset ℕ}
         (Or.inr (by omega))
         (by omega)
         (by rw [show m + 3 = q by omega, show m + (p - m) = p by omega]; rfl)
-        (by rw [hbp_sp, hb_pool]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel)
+        (by rw [hbp_sp, hb_pool]; simp only [mcons_eq_add]; abel)
         hc_sp.symm
     · exact branch2B_eq3_star hd8 hp2 hpq hpqd hb hc hb3 hblec hbc hc4 hc_form hc_card_eq hc_sum_eq hb_card_eq hr_ge4 hs_pos hcnt3_ge3 hd_ge10 hq_ge5 h2B1 hb_pool hbp_pos hbp_cnt1 hbp_w2 hbp_max3 h2B2
 
@@ -4699,9 +3641,9 @@ private lemma branch2_c_le2 {d p q : ℕ} {b c : Multiset ℕ}
           ((4 :: List.replicate 1 2 : List ℕ) : Multiset ℕ)
           ((List.replicate 3 2 : List ℕ) : Multiset ℕ) 0 0 := by
         have hW : (4 ::ₘ Multiset.replicate 1 2) = ((4 :: List.replicate 1 2 : List ℕ) : Multiset ℕ) := by
-          simp [mcoe_cons, Multiset.coe_replicate]
+          simp [mcoe_cons]
         have hB : Multiset.replicate 2 2 + ({2} : Multiset ℕ) = ((List.replicate 3 2 : List ℕ) : Multiset ℕ) := by
-          rw [Multiset.coe_replicate, Multiset.replicate_succ]; simp only [Multiset.insert_eq_cons, mcons_eq_add]; abel
+          rw [Multiset.coe_replicate, Multiset.replicate_succ]; simp only [mcons_eq_add]; abel
         rw [hW, hB] at hcore
         exact hcore
       set wg := (toDesc b).take 2

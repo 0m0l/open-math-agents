@@ -1,17 +1,11 @@
 import OMAStatements.S_mo_328668
-
-open OMA.S_mo_328668
+import Mathlib
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_328668.main) := by
   intro h
-  obtain ⟨D, hD⟩ := h (ZMod 2 × ZMod 2)
-  have h1 := hD (LinearMap.fst (ZMod 2) (ZMod 2) (ZMod 2))
-    (LinearMap.snd (ZMod 2) (ZMod 2) (ZMod 2)) (1, 0)
-  have h2 := hD (LinearMap.fst (ZMod 2) (ZMod 2) (ZMod 2))
-    (LinearMap.snd (ZMod 2) (ZMod 2) (ZMod 2)) (0, 1)
-  have h3 := hD (LinearMap.fst (ZMod 2) (ZMod 2) (ZMod 2))
-    (LinearMap.snd (ZMod 2) (ZMod 2) (ZMod 2)) (1, 1)
-  have hadd : ((1 : ZMod 2), (1 : ZMod 2)) = (1, 0) + (0, 1) := by
-    ext <;> simp
-  rw [hadd, map_add, h1, h2] at h3
-  simp at h3
+  obtain ⟨D, hD⟩ := h (Fin 2 → ZMod 2)
+  let a : Module.Dual (ZMod 2) (Fin 2 → ZMod 2) := LinearMap.proj 0
+  let b : Module.Dual (ZMod 2) (Fin 2 → ZMod 2) := LinearMap.proj 1
+  have h1 := (D a b).map_add (Pi.single 0 1) (Pi.single 1 1)
+  rw [hD, hD, hD] at h1
+  simp [a, b] at h1

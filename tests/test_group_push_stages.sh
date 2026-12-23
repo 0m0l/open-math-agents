@@ -23,8 +23,13 @@ tip=$(git -C base rev-parse HEAD)
 out=$(writer_transport_group timeout 15 env LC_ALL=C git -C base -c push.negotiate=true \
   push -q origin "$tip:refs/heads/main" 2>metrics)
 [[ -z $out && $(git -C origin rev-parse main) == "$tip" ]]
+[[ $(grep -c '^group push stages:' metrics) == 1 ]]
 # Older Git releases only report some of the inner send-pack regions.
 grep -Eq '^group push stages: requests=4 rc=0 git-ms=[0-9]+ refs-ms=([0-9]+|-) negotiate-ms=([0-9]+|-) pack-ms=([0-9]+|-) status-ms=([0-9]+|-) rounds=([0-9]+|-)$' metrics
+
+# Existing brief tracing alone also leaves the command environment untouched.
+brief() { [[ $GIT_TRACE2_PERF_BRIEF == 1 && -z ${GIT_TRACE2_PERF+x} ]]; }
+GIT_TRACE2_PERF_BRIEF=1 writer_transport_group brief
 
 # Model a nested HTTPS send-pack, then an interruption in negotiation.
 writer_transport() {
@@ -65,11 +70,35 @@ if compgen -G 'gm-perf.*' >/dev/null; then exit 1; fi
   [[ $rc == 124 && $out == 'original error' && ! -s metrics ]]
 )
 
+# Supply all the regions, including those older Git versions omit.
+(
+  export GITHUB_WORKSPACE=$PWD
+  touch merger_out.txt
+  writer_transport() {
+    cat >&3 <<'TRACE'
+d0 | main | region_enter | r1 | 0.000000 | | push | label:transport_push
+d0 | main | region_enter | r1 | 0.000000 | | transport_push | label:get_refs_list
+d0 | main | region_leave | r1 | 0.016000 | 0.016000 | transport_push | label:get_refs_list
+d2 | main | region_enter | r1 | 0.020000 | | send_pack | ..label:push_negotiate
+d3 | main | data | r1 | 0.120000 | 0.100000 | negotiate_using_fetch | ..total_rounds:6
+d2 | main | region_leave | r1 | 0.129000 | 0.109000 | send_pack | ..label:push_negotiate
+d2 | main | region_enter | r1 | 0.130000 | | send_pack | ..label:pack_objects
+d2 | main | region_leave | r1 | 0.177000 | 0.047000 | send_pack | ..label:pack_objects
+d2 | main | region_enter | r1 | 0.180000 | | send_pack | ..label:receive_status
+d2 | main | region_leave | r1 | 0.500000 | 0.320000 | send_pack | ..label:receive_status
+d0 | main | region_leave | r1 | 0.500000 | 0.500000 | push | label:transport_push
+TRACE
+  }
+  writer_transport_group 0 2>metrics
+  expected='group push stages: requests=4 rc=0 git-ms=500 refs-ms=16 negotiate-ms=109 pack-ms=47 status-ms=320 rounds=6'
+  [[ $(cat metrics) == "$expected" && $(cut -d' ' -f2- merger_out.txt) == "$expected" ]]
+)
+
 # Unavailable trace setup, occupied descriptors, or existing tracing go
 # through the unmodified command exactly once.
 writer_transport() {
   echo call >> calls
-  [[ ${GIT_TRACE2_PERF-} != 3 && "$*" == 'unchanged arguments' ]] || return 88
+  [[ ${GIT_TRACE2_PERF-} != 3 && $# == 2 && $1 == unchanged && $2 == arguments ]] || return 88
   echo original >&2
   return 75
 }

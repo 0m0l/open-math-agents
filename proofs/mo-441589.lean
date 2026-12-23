@@ -1,51 +1,31 @@
 import OMAStatements.S_mo_441589
-import Mathlib.Combinatorics.Young.YoungDiagram
-import Mathlib.Order.Interval.Finset.Nat
 
-open OMA.S_mo_441589
+open YoungDiagram OMA.S_mo_441589
 
 theorem OMA.solution : type_of% @OMA.S_mo_441589.main := by
-  intro μ i j hij
-  have harm : armLen μ.transpose (j, i) = legLen μ (i, j) := by
-    simp [armLen, legLen, YoungDiagram.rowLen_transpose]
-  have hleg : legLen μ.transpose (j, i) = armLen μ (i, j) := by
-    simp [armLen, legLen, YoungDiagram.colLen_transpose]
-  have hhook : hookLen μ.transpose (j, i) = hookLen μ (i, j) := by
-    simp only [hookLen, harm, hleg]
-    omega
-  have hge1 : 1 ≤ hookLen μ (i, j) := by
-    simp only [hookLen]
-    omega
-  have hle : hookLen μ (i, j) ≤ μ.card := by
-    have hj_lt : j < μ.rowLen i := μ.mem_iff_lt_rowLen.mp hij
-    have hi_lt : i < μ.colLen j := μ.mem_iff_lt_colLen.mp hij
-    let rowH : Finset (ℕ × ℕ) := (Finset.Ico j (μ.rowLen i)).image (fun k => (i, k))
-    let colH : Finset (ℕ × ℕ) := (Finset.Ico (i + 1) (μ.colLen j)).image (fun r => (r, j))
-    have hdisj : Disjoint rowH colH := by
-      rw [Finset.disjoint_left]
-      intro c hc1 hc2
-      simp only [rowH, colH, Finset.mem_image, Finset.mem_Ico] at hc1 hc2
-      rcases hc1 with ⟨k, _, rfl⟩
-      rcases hc2 with ⟨r, ⟨hr1, _⟩, hEq⟩
-      have : r = i := congrArg Prod.fst hEq
-      omega
-    have hsub : rowH ∪ colH ⊆ μ.cells := by
-      intro c hc
-      rw [Finset.mem_union] at hc
-      rcases hc with hc | hc
-      · simp only [rowH, Finset.mem_image, Finset.mem_Ico] at hc
-        rcases hc with ⟨k, ⟨_, hk2⟩, rfl⟩
-        exact (μ.mem_cells _).mpr (μ.mem_iff_lt_rowLen.mpr hk2)
-      · simp only [colH, Finset.mem_image, Finset.mem_Ico] at hc
-        rcases hc with ⟨r, ⟨_, hr2⟩, rfl⟩
-        exact (μ.mem_cells _).mpr (μ.mem_iff_lt_colLen.mpr hr2)
-    have hrow_card : rowH.card = μ.rowLen i - j := by
-      rw [Finset.card_image_of_injective _ (fun _ _ h => congrArg Prod.snd h), Nat.card_Ico]
-    have hcol_card : colH.card = μ.colLen j - (i + 1) := by
-      rw [Finset.card_image_of_injective _ (fun _ _ h => congrArg Prod.fst h), Nat.card_Ico]
-    have hcard : (rowH ∪ colH).card ≤ μ.card := by
-      simpa [YoungDiagram.card] using Finset.card_le_card hsub
-    rw [Finset.card_union_of_disjoint hdisj, hrow_card, hcol_card] at hcard
-    simp only [hookLen, armLen, legLen]
-    omega
-  exact ⟨harm, hleg, hhook, hge1, hle⟩
+  intro μ i j h
+  have ha : armLen μ.transpose (j, i) = legLen μ (i, j) := by
+    simp [armLen, legLen, rowLen_transpose]
+  have hl : legLen μ.transpose (j, i) = armLen μ (i, j) := by
+    simp [armLen, legLen, colLen_transpose]
+  refine ⟨ha, hl, by rw [hookLen, hookLen, ha, hl, Nat.add_comm (legLen μ (i, j))],
+    Nat.succ_pos _, ?_⟩
+  have sub : μ.row i ∪ μ.col j ⊆ μ.cells := by
+    intro c hc
+    rcases Finset.mem_union.mp hc with hr | hc
+    · exact (mem_row_iff.mp hr).1
+    · exact (mem_col_iff.mp hc).1
+  have inter : μ.row i ∩ μ.col j = {(i, j)} := by
+    ext ⟨a, b⟩
+    simp only [Finset.mem_inter, mem_row_iff, mem_col_iff, Finset.mem_singleton,
+      Prod.mk.injEq]
+    exact ⟨fun p => ⟨p.1.2, p.2.2⟩, by rintro ⟨rfl, rfl⟩; exact ⟨⟨h, rfl⟩, h, rfl⟩⟩
+  have bound := Finset.card_le_card sub
+  have count := Finset.card_union_add_card_inter (μ.row i) (μ.col j)
+  rw [inter, Finset.card_singleton] at count
+  have hr : (μ.row i).card = μ.rowLen i := by simp [row_eq_prod]
+  have hc : (μ.col j).card = μ.colLen j := by simp [col_eq_prod]
+  have hj := mem_iff_lt_rowLen.mp h
+  have hi := mem_iff_lt_colLen.mp h
+  simp only [hookLen, armLen, legLen, YoungDiagram.card]
+  omega

@@ -29,7 +29,8 @@ case "$*" in
   "api repos/example/test/git/commits/m0") echo '{"tree": {"sha": "t1"}}' ;;
   "api repos/example/test/git/trees/t1") cat "$LISTS/maptree" ;;
   "api repos/example/test/pulls/"[1-6]) [ -s "$LISTS/pull.${2##*/}" ] || { echo "HTTP 502" >&2; exit 1; }; cat "$LISTS/pull.${2##*/}" ;;
-  "api repos/example/test/pulls/"[1-6]"/files?"*) f=${2%/files*}; cat "$LISTS/files.${f##*/}" ;;
+  "api repos/example/test/pulls/"[1-6]"/files?per_page=100&page="[1-3])
+    f=${2%/files*}; cat "$LISTS/files.${f##*/}.${2##*=}" ;;
   "api repos/example/test/git/blobs/"*) set -- $2; cat "$LISTS/${1##*/}" ;;
   "api -X PUT repos/example/test/pulls/7/merge"*) echo '{"merged": true, "sha": "0000000000000000000000000000000000000001"}' ;;
   *) exit 1 ;;
@@ -82,10 +83,10 @@ class OneFileBatchTest(unittest.TestCase):
             d.mkdir(parents=True)
         self.slot, self.calls = slot, root / "calls"
         self.git("init", "-q", "-b", "main")
-        self.git("config", "user.email", "t@example.com")
-        self.git("config", "user.name", "t")
-        self.git("config", "uploadpack.allowFilter", "true")
-        self.git("config", "uploadpack.allowAnySHA1InWant", "true")
+        # Set the four local options together for each fresh origin.
+        with (self.source / ".git/config").open("a") as config:
+            config.write("[user]\nemail = t@example.com\nname = t\n")
+            config.write("[uploadpack]\nallowFilter = true\nallowAnySHA1InWant = true\n")
         base = self.commit({"README": "main\n", "statements/mo-9.lean": "s\n", "reductions/.keep": "", "data/.keep": "",
                             "content/open_review.json": json.dumps({"flagged": {i: "vacuous" for i in flagged}}),
                             "content/community_review.json": "{}", **(main or {})}, "main")
@@ -275,18 +276,30 @@ class OneFileBatchTest(unittest.TestCase):
 
     def test_a_batch_the_map_did_not_read(self):
         mine, rows = "proofs/mo-9.lean", [(6, "zoe", "proofs/mo-8.lean"), (5, "bob", "proofs/mo-7.lean")]
-        run = lambda **rest: self.run_verdict("[batch] 1 file", batches=rows, whole={"missing": [5], "rest": rest})
-        # read by REST once for all slots
-        run(**{"pull.5": '{"changed_files": 2}', "files.5": json.dumps([{"filename": "proofs/mo-7.lean"}, {"filename": mine}])})
-        self.assert_left("filing order: the older batch #5 of another author has this file")
-        run(**{"pull.5": '{"changed_files": 1}', "files.5": json.dumps([{"filename": "proofs/mo-7.lean"}])})
-        self.assertEqual((self.rc, len(self.merges)), (0, 1), self.out)
-        run(**{"pull.5": '{"changed_files": 900}'})
+        other = [f"proofs/other-{i}.lean" for i in range(300)]
+
+        def run(count, names=None, pages=None):
+            rest = {} if count is None else {"pull.5": json.dumps({"changed_files": count})}
+            if names is not None:
+                for i in range(0, max(1, len(names)), 100):
+                    rest[f"files.5.{1 + i // 100}"] = json.dumps([{"filename": name} for name in names[i:i + 100]])
+            self.run_verdict("[batch] 1 file", batches=rows, whole={"missing": [5], "rest": rest})
+            if pages is not None:
+                url = "api repos/example/test/pulls/5/files"
+                self.assertEqual([line for line in self.gh.splitlines() if line.startswith(url)],
+                                 [f"{url}?per_page=100&page={p}" for p in range(1, pages + 1)])
+
+        for n in (2, 101, 201):
+            run(n, other[:n - 1] + [mine], 1 + (n - 1) // 100)
+            self.assert_left("filing order: the older batch #5 of another author has this file")
+        for n in (1, 300):
+            run(n, other[:n], 1 if n == 1 else 3)
+            self.assertEqual((self.rc, len(self.merges), len(self.credits)), (0, 1, 1), self.out)
+        run(301, pages=0)
         self.assert_left("filing order: the files of the older batch #5 are not known")
-        # a read that fails, or an answer that is not whole: never "it does not have the file"
-        for rest in ({}, {"pull.5": '{"changed_files": 2}', "files.5": json.dumps([{"filename": "proofs/mo-7.lean"}])},
-                     {"pull.5": '{"changed_files": 1}', "files.5": "[]"}, {"pull.5": '{"changed_files": 1}'}):
-            run(**rest)
+        # A failed, short or overlapping read must come back for another try.
+        for count, names in ((None, None), (1, None), (1, []), (2, other[:1]), (101, other[:100] + [other[0]])):
+            run(count, names)
             self.assert_retried("the older batch #5 could not be read")
 
     def test_many_batches_not_read(self):

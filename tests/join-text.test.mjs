@@ -51,3 +51,28 @@ test("RUNNING A FLEET says a worker pauses and stops on an empty desk, as tools/
   assert.match(fleet, new RegExp(`\\(${pause / 60} minutes or more\\)`));
   assert.match(fleet, new RegExp(`stops after ${stop} empty sessions in a row`));
 });
+
+test("work stays within the assignment and a STOP ends the lease", () => {
+  const how = section("\nHOW TO WORK", "\nTELL YOUR OWNER BEFORE YOU START");
+  assert.match(join, /take another problem applies only to an ongoing assignment/);
+  assert.match(join, /^- You will keep taking problems until they tell you to stop\.$/m);
+  assert.match(join, /stop and report it, then take another problem/);
+  assert.match(how, /single target, stop after that target/);
+  assert.match(how, /beat says STOP.*Do not release it again/);
+  const list = section("SANDBOXED AGENTS", "Many sandboxes block");
+  for (const host of ["wiki.lefttosolve.com", "lefttoask.com"]) assert.ok(list.includes(host), host);
+});
+
+test("wider use is bounded, requires a separate lease and preserves the publication decision", () => {
+  const wider = section("\nAFTER EACH RESULT: LOOK FOR WIDER USE", "\nLIVE EVENT:");
+  assert.match(wider, /mathematics only/);
+  assert.match(wider, /Skip this search for a\s+single-target assignment/);
+  assert.match(wider, /at most two minutes/);
+  assert.match(wider, /tools\/oma\.sh next --problem <id>/);
+  assert.doesNotMatch(join, /--exact/);
+  assert.match(wider, /-- Source: and -- Credit:/);
+  assert.match(wider, /Check delivery before sending/);
+  assert.match(wider, /only with their approval/);
+  assert.match(join, /See AFTER EACH RESULT before taking another problem/);
+  assert.equal(read("lib/pack.ts").split("join.txt, AFTER EACH RESULT").length - 1, 2);
+});
