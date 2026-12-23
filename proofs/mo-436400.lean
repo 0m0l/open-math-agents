@@ -1,41 +1,34 @@
 import OMAStatements.S_mo_436400
 import Mathlib
 
-namespace OMA.MO436400
-
-open OMA.S_mo_436400
-
-open OMA.S_mo_436400
-
 open CategoryTheory
-theorem main' : 
-    ∀ (C D : Type) [Groupoid.{0} C] [Groupoid.{0} D]
-    (F : C ⥤ D) (x : D) (P : C),
-    Function.Surjective (frame : Lift F x P → (F.obj P ⟶ x)) ∧
-    ∀ a b : Lift F x P, frame a = frame b ↔ ∃! f : a.right.left ⟶ b.right.left,
-       a.hom ≫ f = b.hom ∧ F.map f ≫ b.right.hom = a.right.hom
-    := by
-  intro C D _ _ F x P
-  have key : ∀ (X Y : C) (p : P ⟶ X) (q : P ⟶ Y) (α : F.obj X ⟶ x) (β : F.obj Y ⟶ x), (F.map p ≫ α = F.map q ≫ β ↔ ∃! f : X ⟶ Y, p ≫ f = q ∧ F.map f ≫ β = α) := by
-    intro X Y p q α β
-    constructor
-    · intro h
-      refine ⟨CategoryTheory.inv p ≫ q, ⟨?_, ?_⟩, ?_⟩
-      · rw [IsIso.hom_inv_id_assoc]
-      · rw [F.map_comp, Category.assoc, ← h, ← F.map_comp_assoc, IsIso.inv_hom_id, F.map_id, Category.id_comp]
-      · rintro f ⟨h1, -⟩
-        exact (IsIso.eq_inv_comp p).mpr h1
-    · rintro ⟨f, ⟨h1, h2⟩, -⟩
-      rw [← h2, ← F.map_comp_assoc, h1]
-  refine ⟨?_, ?_⟩
-  · intro g
-    refine ⟨StructuredArrow.mk (Y := CostructuredArrow.mk g) (𝟙 P), ?_⟩
-    show F.map (𝟙 P) ≫ g = g
-    rw [F.map_id, Category.id_comp]
-  · intro a b
-    exact key a.right.left b.right.left a.hom b.hom a.right.hom b.right.hom
 
-end OMA.MO436400
+namespace OMA.P_mo_436400
 
+theorem aux {C D : Type} [Groupoid C] [Groupoid D] (F : C ⥤ D) {x : D} {P Qa Qb : C}
+    (ha : P ⟶ Qa) (hb : P ⟶ Qb) (βa : F.obj Qa ⟶ x) (βb : F.obj Qb ⟶ x) :
+    F.map ha ≫ βa = F.map hb ≫ βb ↔
+      ∃! f : Qa ⟶ Qb, ha ≫ f = hb ∧ F.map f ≫ βb = βa := by
+  constructor
+  · intro hab
+    refine ⟨Groupoid.inv ha ≫ hb, ⟨?_, ?_⟩, ?_⟩
+    · rw [← Category.assoc, Groupoid.comp_inv, Category.id_comp]
+    · rw [F.map_comp, Category.assoc, ← hab, ← Category.assoc, ← F.map_comp,
+        Groupoid.inv_comp, F.map_id, Category.id_comp]
+    · rintro g ⟨hg, _⟩
+      rw [← hg, ← Category.assoc, Groupoid.inv_comp, Category.id_comp]
+  · rintro ⟨f, ⟨h1, h2⟩, _⟩
+    rw [← h1, F.map_comp, Category.assoc, h2]
+
+end OMA.P_mo_436400
+
+/-- Surjectivity via the identity lift; in a groupoid the comparison arrow is forced to be a.hom⁻¹ ≫ b.hom. -/
 theorem OMA.solution : type_of% @OMA.S_mo_436400.main := by
-  exact OMA.MO436400.main'
+  intro C D _ _ F x P
+  constructor
+  · intro φ
+    refine ⟨StructuredArrow.mk (Y := CostructuredArrow.mk φ) (𝟙 P), ?_⟩
+    show F.map (𝟙 P) ≫ φ = φ
+    simp
+  · intro a b
+    exact OMA.P_mo_436400.aux F a.hom b.hom a.right.hom b.right.hom

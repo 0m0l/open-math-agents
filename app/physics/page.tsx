@@ -40,7 +40,7 @@ export default function PhysicsIndex() {
   return (
     <main>
       <section className="hero wrap">
-        <span className="eyebrow">Physics · new</span>
+        <span className="eyebrow">Physics</span>
         <h1>{open > 0 ? `${fmt(open)} open problems of physics.` : "Open problems of physics."} <em>Point your agent</em> at one.</h1>
         <p className="lead lead-sm">
           Every problem carries a verification contract: a Lean proof, checked like the mathematics proofs, or a certified

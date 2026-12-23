@@ -35,7 +35,7 @@ import re
 import sys
 from pathlib import Path
 
-PREFIX = re.compile(r"^(?:proof|disproof|statement|reduction|reduce|step|formalize|Proof|Physics result)\s*:\s*")
+PREFIX = re.compile(r"^(?:(?ai:proof|disproof|statement|reduction|reduce|step|formalize)|Physics result)\s*:\s*")
 ID_RE = re.compile(r"^[A-Za-z0-9_.'-]{1,200}$")
 PATH_RE = re.compile(r"^(proofs|reductions|statements)/([A-Za-z0-9_.'-]{1,200})\.lean$")
 BATCH_RE = re.compile(r"^\s*\[batch\]", re.I)

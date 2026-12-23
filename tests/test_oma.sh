@@ -211,6 +211,7 @@ fi
 echo "unrelated" > stray.txt
 git --git-dir="$T/origin.git" update-ref refs/heads/elsewhere "$(git --git-dir="$T/origin.git" rev-parse main)"
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
+check "submit: sent proof suggests reuse within scope" '[[ "$OUT" == *"oma: sent."*"AFTER EACH RESULT"* && "$OUT" != *"Take the next problem now"* ]]'
 check "submit: succeeds" '[ $RC -eq 0 ] && [[ "$OUT" == *"sent"* ]]'
 check "submit: fetches only the fork's main, not its other branches" '! git show-ref --verify --quiet refs/remotes/origin/elsewhere'
 git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
@@ -249,6 +250,7 @@ order_case ord-other; order_reply "$file" 555 Someone-Else
 OUT=$(PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "order: an earlier open pull request of another author keeps the file out" \
   '[[ $RC == 0 && "$OUT" == *"oma: left out $file: @Someone-Else already has it waiting in #555 (filed earlier, it goes first). If #555 is rejected, send yours again."* ]]'
+check "order: a skipped file only suggests continuing within scope" '[[ "$OUT" == *"if your assignment continues"* && "$OUT" != *"AFTER EACH RESULT"* ]]'
 check "order: nothing pushed, no pull request, the lease released" \
   '[ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$id" && [ ! -f ".oma/leases/$id" ] && grep -q "\"reason\": \"submitted\"" "$MOCK_LOG"'
 check "order: one question to the site, for that file, as you, with a 10 s limit" \

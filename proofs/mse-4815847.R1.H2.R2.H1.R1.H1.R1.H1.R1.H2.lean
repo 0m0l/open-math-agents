@@ -1431,58 +1431,16 @@ set_option maxHeartbeats 100000000 in
 theorem negative_four : upperGap 151 4 < 0 :=
   sign_neg 151 4 (by decide) (by decide)
 
+theorem wit (M : ℕ) {J : ℕ} (a : 151 ≤ M := by decide) (b : posCert M J = true := by decide)
+    (c : negCert (M+1) J = true := by decide) : ∃ M, 151 ≤ M ∧ 0 < gap M J ∧ upperGap (M+1) J < 0 :=
+  ⟨M, a, sign_pos M J a b, sign_neg _ _ (by omega) c⟩
+
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 100000000 in
 theorem small_thresholds (J : ℕ) (h₁ : 5 ≤ J) (h₂ : J < 52) :
     ∃ M, 151 ≤ M ∧ 0 < gap M J ∧ upperGap (M+1) J < 0 := by
   interval_cases J
-  · exact ⟨227,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨443,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨857,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨1660,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨3236,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨6353,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨12547,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨24888,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨49523,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨98737,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨197108,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨393787,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨787079,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨1573591,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨3146539,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨6292356,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨12583906,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨25166916,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨50332842,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨100664597,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨201328005,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨402654713,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨805308017,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨1610614510,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨3221227376,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨6442452982,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨12884904064,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨25769806095,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨51539610019,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨103079217723,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨206158432983,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨412316863352,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨824633723934,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨1649267444936,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨3298534886774,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨6597069770281,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨13194139537121,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨26388279070621,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨52776558137437,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨105553116270882,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨211106232537580,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨422212465070778,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨844424930136972,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨1688849860269155,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨3377699720533311,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨6755399441061407,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
-  · exact ⟨13510798882117379,by decide,sign_pos _ _ (by decide) (by decide),sign_neg _ _ (by decide) (by decide)⟩
+  exacts [wit 227, wit 443, wit 857, wit 1660, wit 3236, wit 6353, wit 12547, wit 24888, wit 49523, wit 98737, wit 197108, wit 393787, wit 787079, wit 1573591, wit 3146539, wit 6292356, wit 12583906, wit 25166916, wit 50332842, wit 100664597, wit 201328005, wit 402654713, wit 805308017, wit 1610614510, wit 3221227376, wit 6442452982, wit 12884904064, wit 25769806095, wit 51539610019, wit 103079217723, wit 206158432983, wit 412316863352, wit 824633723934, wit 1649267444936, wit 3298534886774, wit 6597069770281, wit 13194139537121, wit 26388279070621, wit 52776558137437, wit 105553116270882, wit 211106232537580, wit 422212465070778, wit 844424930136972, wit 1688849860269155, wit 3377699720533311, wit 6755399441061407, wit 13510798882117379]
 end PascalDiagonal
 
 /-! Adjacent cuts enclose half the total at every height. -/

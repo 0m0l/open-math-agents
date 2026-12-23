@@ -715,7 +715,8 @@ class GitCompareTest(unittest.TestCase):
         self.assertEqual((d["status"], d["ahead_by"], d["behind_by"], d["merge_base_commit"]["sha"]), ("ahead", 2, 0, self.ref))
         self.assertEqual([c["commit"]["message"].splitlines()[0] for c in d["commits"]], ["b (#7)", "rename"])
         self.assertIn({"filename": "proofs/b.lean", "status": "A"}, d["files"])
-        self.assertIn({"filename": "proofs/c.lean", "previous_filename": "proofs/a.lean", "status": "renamed"}, d["files"])
+        self.assertIn({"filename": "proofs/a.lean", "status": "D"}, d["files"])
+        self.assertIn({"filename": "proofs/c.lean", "status": "A"}, d["files"])
         self.assertEqual(sd.landing_pr(d["commits"][0]["commit"]["message"].splitlines()[0]), 7)
 
     def test_identical_and_behind(self):
@@ -914,6 +915,179 @@ class GitSourceTest(unittest.TestCase):
         self.sweep("--apply")
         self.assertEqual(self.writes, [])
         self.assertIn("main changed", self.report)
+
+    def test_long_git_comparison_still_closes(self):
+        """GitHub's 300-file cap is not git's: main moved on by more files, none of them this one."""
+        self.add(101, "proofs/A.lean", SAME)
+        self.commit({f"proofs/N{i}.lean": SOL for i in range(301)}, "[site] 301 files (claim c1)")
+        self.git(self.work, "push", "-q", "origin", "main")
+        self.sweep("--apply")
+        self.assertEqual(self.writes, [101])
+
+    def hold(self, *numbers):
+        self.commit({"tools/merger_hold.txt": "".join(f"{n}\n" for n in (9007, *numbers))}, "hold (#78)")
+        self.git(self.work, "push", "-q", "origin", "main")
+
+    def test_shared_file_change_starts_again_at_the_new_main(self):
+        """The hold list changes on main mid-run: the one it names stays open, the others are still closed."""
+        for n in (101, 102, 103):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        real = sd.close
+
+        def close(n, *args):
+            if n == 102 and not self.held:
+                self.held = True
+                self.hold(102)
+            return real(n, *args)
+        self.held = False
+        with mock.patch.object(sd, "close", close):
+            counts = self.sweep("--apply", "--cursor", cursor)
+        self.assertEqual(self.writes, [101, 103])
+        self.assertIn("on hold", self.report)
+        self.assertFalse(sd.failed(counts))
+
+    def test_shared_file_change_restarts_are_bounded(self):
+        for n in (101, 102, 103):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        with mock.patch.object(sd, "run_sweep", return_value={sd.SHARED_MOVED: 1}) as run, \
+                mock.patch.object(sd, "live_main", return_value="a" * 40), \
+                mock.patch.object(sd, "fetch_live", return_value=True) as fetch:
+            self.sweep("--apply", "--cursor", os.path.join(self.tmp.name, "c.tsv"))
+        self.assertEqual(run.call_count, sd.RESTARTS + 1)
+        self.assertEqual(fetch.call_count, sd.RESTARTS)
+
+    def test_rate_limited_restart_keeps_deadline_and_fails(self):
+        def moved(*_):
+            sd.GIT.pop("deadline", None)   # local cleanup in run_sweep
+            return {sd.SHARED_MOVED: 1}
+
+        def refresh():
+            self.remaining = sd.time_left()
+            raise sd.RateLimited("HTTP 429")
+        with mock.patch.object(sd, "run_sweep", moved), mock.patch.object(sd, "live_main", refresh):
+            counts = self.sweep("--apply", "--run-seconds", "60")
+        self.assertTrue(sd.failed(counts))
+        self.assertLessEqual(self.remaining, 60)
+
+    def test_closed_pull_requests_are_cached_before_any_fetch(self):
+        gone = self.add(101, "proofs/A.lean", SAME, state="MERGED")
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        cache = os.path.join(self.tmp.name, "closed.tsv")
+        real, fetched = sd.fetch_heads, []
+        with mock.patch.object(sd, "fetch_heads", lambda b, h: fetched.extend(h) or real(b, h)):
+            counts = self.sweep("--apply", "--closed-cache", cache)
+        self.assertNotIn(gone, fetched)
+        self.assertEqual(sd.read_cache(cache)[101], gone)
+        self.assertEqual(self.writes, [102])
+        self.assertEqual(counts.get("excluded: not open"), 1)
+
+    def test_unreadable_states_judge_everything_as_before(self):
+        self.add(101, "proofs/A.lean", SAME)
+        real = self.api
+
+        def api(cmd, inp):
+            return (1, "", "HTTP 401: no") if cmd[4] == "graphql" and "isDraft" not in inp else real(cmd, inp)
+        with mock.patch.object(sd, "_run", api):
+            self.sweep("--apply", "--closed-cache", os.path.join(self.tmp.name, "closed.tsv"))
+        self.assertEqual(self.writes, [101])
+
+    def test_rate_limited_states_stop_before_fetch(self):
+        self.add(101, "proofs/A.lean", SAME)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+
+        def api(cmd, inp):
+            return (1, "", "HTTP 429") if cmd[4] == "graphql" and "isDraft" not in inp else self.api(cmd, inp)
+        with mock.patch.object(sd, "_run", api), mock.patch.object(sd, "head_subjects", wraps=sd.head_subjects) as subjects:
+            counts = self.sweep("--apply", "--cursor", cursor, "--closed-cache", os.path.join(self.tmp.name, "closed.tsv"))
+        self.assertEqual(counts.get("stopped: rate limited"), 1)
+        subjects.assert_not_called()
+        self.assertEqual(self.writes, [])
+        self.assertEqual(sd.read_cursor(cursor), (0, 0))
+
+    def test_rate_limited_incremental_compare_stops_before_fallback(self):
+        with mock.patch.object(sd, "gh", side_effect=sd.RateLimited("HTTP 429")), self.assertRaises(sd.RateLimited):
+            sd.extend_delta("a" * 40, "b" * 40)
+
+    def test_unreadable_metadata_past_the_cap_stops_the_run(self):
+        """GraphQL out of points and the REST reads used up: the cursor must not pass what nobody judged."""
+        for n in (101, 102, 103):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        real = self.api
+
+        def api(cmd, inp):
+            return (1, "", "gh: Something went wrong") if cmd[4] == "graphql" else real(cmd, inp)
+        with mock.patch.object(sd, "_run", api), mock.patch.object(sd, "META_REST_MAX", 1):
+            counts = self.sweep("--apply", "--cursor", cursor)
+        self.assertEqual(self.writes, [101])
+        self.assertLess(sd.read_cursor(cursor)[0], 103)
+        self.assertTrue(sd.failed(counts))
+
+    def test_partial_graphql_answer_is_used(self):
+        answer = json.dumps({"data": {"repository": {"p1": None, "p2": {"state": "OPEN"}}}, "errors": [{"type": "NOT_FOUND"}]})
+        with mock.patch.object(sd, "_run", return_value=(1, answer, "gh: Could not resolve to a PullRequest")) as run:
+            self.assertEqual(sd.gh("graphql", "POST", {}, expect=dict)["data"]["repository"]["p2"], {"state": "OPEN"})
+        self.assertEqual(run.call_count, 1)
+        for error in ("gh: API rate limit exceeded for installation", "gh: HTTP 429"):
+            with mock.patch.object(sd, "_run", return_value=(1, answer, error)), self.assertRaises(sd.RateLimited):
+                sd.gh("graphql", "POST", {}, expect=dict)
+
+    def test_failed_fetch_of_main_stops_without_passing_anything(self):
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        with mock.patch.object(sd, "git_files", side_effect=sd.FetchFailed("failed", "live main could not be fetched")):
+            counts = self.sweep("--apply", "--cursor", cursor)
+        self.assertEqual(self.writes, [])
+        self.assertEqual(sd.read_cursor(cursor), (0, 0))
+        self.assertTrue(sd.failed(counts))
+
+    def test_progress_saved_inside_a_chunk(self):
+        """A job killed inside a chunk keeps the cursor and the closed cache of what it decided."""
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        cursor, cache = (os.path.join(self.tmp.name, x) for x in ("cursor.tsv", "closed.tsv"))
+        real, seen = sd.close, []
+
+        def killed(n, *args):
+            if n == 102:
+                seen.append((sd.read_cursor(cursor), sd.read_cache(cache)))
+            return real(n, *args)
+        with mock.patch.object(sd, "SAVE_SECONDS", 0), mock.patch.object(sd, "close", killed):
+            self.sweep("--apply", "--cursor", cursor, "--closed-cache", cache)
+        self.assertEqual(seen[0][0][0], 101)
+        self.assertIn(101, seen[0][1])
+
+    def test_closes_start_at_a_full_metadata_batch(self):
+        for n in (101, 102, 103):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        batches, real = [], sd.settle_pending
+        with mock.patch.object(sd, "META_BATCH", 2), \
+                mock.patch.object(sd, "settle_pending", lambda r, p, e: batches.append(len(p)) or real(r, p, e)):
+            self.sweep("--apply")
+        self.assertEqual(batches, [2, 1])
+        self.assertEqual(self.writes, [101, 102, 103])
+
+    def test_slow_fetches_of_main_are_spaced(self):
+        with mock.patch.dict(sd.GIT, {"fetch_seconds": 90.0}):
+            self.assertEqual(sd.live_ttl(), 360.0)
+        with mock.patch.dict(sd.GIT, {"fetch_seconds": 1.0}):
+            self.assertEqual(sd.live_ttl(), sd.LIVE_TTL)
+        with mock.patch.dict(sd.GIT, {"fetch_seconds": 900.0}):
+            self.assertEqual(sd.live_ttl(), sd.LIVE_TTL_MAX)
+
+    def test_check_after_a_close_always_reads_main_afresh(self):
+        self.add(101, "proofs/A.lean", SAME)
+        ages, real = [], sd.live_main
+        writes = self.writes
+
+        def live(max_age=0.0, **kw):
+            ages.append((len(writes), max_age))
+            return real(max_age, **kw)
+        with mock.patch.object(sd, "live_main", live):
+            self.sweep("--apply")
+        self.assertEqual([age for done, age in ages if done], [0.0])
 
     def test_unknown_metadata_kept(self):
         self.add(101, "proofs/A.lean", SAME)

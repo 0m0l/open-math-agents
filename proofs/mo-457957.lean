@@ -1,41 +1,34 @@
 import OMAStatements.S_mo_457957
-import Mathlib
 
-open MeasureTheory Filter Topology
-
-namespace OMA.P457957
-
-lemma countable : {f : ℕ → Bool | Computable f}.Countable := by
-  have hinj : Function.Injective (fun f : ℕ → Bool => fun n => Encodable.encode (f n)) := by
-    intro f g h
-    funext n
-    exact Encodable.encode_injective (congrFun h n)
-  refine ((Set.countable_range (fun g : {g : ℕ → ℕ // Computable g} => g.1)).preimage hinj).mono ?_
-  intro f hf
-  exact ⟨⟨_, Computable.encode.comp hf⟩, rfl⟩
-
-lemma single (f : ℕ → Bool) : OMA.S_mo_457957.coin {f} = 0 := by
-  have hb : ∀ n : ℕ, OMA.S_mo_457957.coin {f} ≤ (2⁻¹ : ENNReal) ^ n := by
-    intro n
-    calc OMA.S_mo_457957.coin {f}
-        ≤ OMA.S_mo_457957.coin (Set.pi (Finset.range n : Set ℕ) (fun i => {f i})) := by
-          apply measure_mono
-          intro g hg
-          rw [Set.mem_singleton_iff] at hg
-          subst hg
-          intro i _; rfl
-      _ = (2⁻¹ : ENNReal) ^ n := by
-          unfold OMA.S_mo_457957.coin
-          erw [Measure.infinitePi_pi (μ := fun _ : ℕ => (PMF.uniformOfFintype Bool).toMeasure) (s := Finset.range n) (t := fun i => {f i}) (fun i _ => measurableSet_singleton _)]
-          simp [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
-  have ht : Tendsto (fun n : ℕ => (2⁻¹ : ENNReal) ^ n) atTop (𝓝 0) :=
-    ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
-  exact le_antisymm (ge_of_tendsto' ht hb) (by simp)
-
-end OMA.P457957
+open OMA.S_mo_457957
+open MeasureTheory Filter
+open scoped ENNReal BigOperators Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_457957.main := by
-  have h := (measure_biUnion_null_iff (μ := OMA.S_mo_457957.coin) OMA.P457957.countable
-    (s := fun f => ({f} : Set (ℕ → Bool)))).mpr (fun f _ => OMA.P457957.single f)
-  rw [Set.biUnion_of_singleton] at h
-  exact h
+  classical
+  let F : {f : ℕ → Bool // Computable f} → {f : ℕ → ℕ // Computable f} :=
+    fun f => ⟨fun n => Encodable.encode (f.val n), Computable.encode_iff.mpr f.property⟩
+  have hF : Function.Injective F := by
+    intro f g h
+    apply Subtype.ext
+    funext n
+    apply Encodable.encode_injective
+    exact congrFun (congrArg Subtype.val h) n
+  have hc : Countable {f : ℕ → Bool // Computable f} := hF.countable
+  have hs : Set.Countable {f : ℕ → Bool | Computable f} := Set.countable_coe_iff.mp hc
+  have hm (b : Bool) : (PMF.uniformOfFintype Bool).toMeasure {b} = (2 : ℝ≥0∞)⁻¹ := by
+    rw [PMF.toMeasure_apply_singleton _ _ (MeasurableSet.singleton _)]
+    simp [PMF.uniformOfFintype_apply, Fintype.card_bool]
+  have hr : (2 : ℝ≥0∞)⁻¹ < 1 := by norm_num
+  haveI : NullSingletonClass coin := ⟨fun f => by
+    unfold coin
+    rw [Measure.infinitePi_singleton]
+    simp_rw [hm]
+    rw [ENNReal.tprod_eq_iInf_prod (fun _ => hr.le)]
+    apply le_antisymm _ bot_le
+    refine ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hr) (fun n => ?_)
+    calc
+      _ ≤ ∏ i ∈ Finset.range n, (2 : ℝ≥0∞)⁻¹ := iInf_le _ (Finset.range n)
+      _ = _ := by simp
+    ⟩
+  exact hs.measure_zero coin

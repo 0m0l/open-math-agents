@@ -1,81 +1,53 @@
 import OMAStatements.S_mo_474121
 import Mathlib
 
-namespace P14mo474121
-open OMA.S_mo_474121
+open Set OMA.S_mo_474121
 
-noncomputable def sqp : Fin 4 → Fin 2 → ℝ := ![![1, 0], ![0, 1], ![-1, 0], ![0, -1]]
+lemma son18_norm_eq {d : ℕ} (v : Fin d → ℝ) :
+    Real.sqrt (oneNormSq v) = ‖(WithLp.toLp 2 v : EuclideanSpace ℝ (Fin d))‖ := by
+  rw [EuclideanSpace.norm_eq]
+  simp [oneNormSq]
 
-theorem lt2 (a : Fin 2 → ℝ) (i j : Fin 2) :
-    levelTwo sqp a i j = a i * a j * (![![0, 1], ![-1, 0]] : Fin 2 → Fin 2 → ℝ) i j := by
-  unfold levelTwo
-  congr 1
-  simp only [Finset.sum_filter, Fin.sum_univ_four]
-  fin_cases i <;> fin_cases j <;> simp [sqp] <;> norm_num
-
-theorem f1 (a : Fin 2 → ℝ) : (∑ i, ∑ j, |levelTwo sqp a i j|) = 2 * |a 0 * a 1| := by
-  simp only [lt2, Fin.sum_univ_two]
-  simp [abs_mul]
+lemma son18_l1 {d : ℕ} (p : Fin d → ℝ) (s t : ℝ) (x y : Fin d → ℝ) :
+    levelOne p (s • x + t • y) = s • levelOne p x + t • levelOne p y := by
+  funext i
+  simp [levelOne]
   ring
 
-theorem f2 (a : Fin 2 → ℝ) : Real.sqrt (twoNormSq (levelTwo sqp a)) = Real.sqrt (2 * (a 0 * a 1) ^ 2) := by
-  unfold twoNormSq
-  simp only [lt2, Fin.sum_univ_two]
-  congr 1
-  simp
-  ring
-
-theorem notconv (F : (Fin 2 → ℝ) → ℝ) (h0 : F ![1, 0] = 0) (h1 : F ![0, 1] = 0)
-    (hm : 0 < F ((1/2 : ℝ) • ![1, 0] + (1/2 : ℝ) • ![0, 1])) : ¬ ConvexOn ℝ Set.univ F := by
-  intro hc
-  have := hc.2 (Set.mem_univ (![1, 0] : Fin 2 → ℝ)) (Set.mem_univ (![0, 1] : Fin 2 → ℝ))
-    (by norm_num : (0 : ℝ) ≤ 1/2) (by norm_num : (0 : ℝ) ≤ 1/2) (by norm_num)
-  rw [h0, h1] at this
-  simp only [smul_eq_mul, mul_zero, add_zero] at this
-  linarith
-
-theorem conv1 (d : ℕ) (p : Fin d → ℝ) :
-    ConvexOn ℝ Set.univ (fun a => ∑ i, |levelOne p a i|) := by
-  refine ⟨convex_univ, ?_⟩
-  intro x _ y _ s t hs ht _
-  simp only [levelOne, smul_eq_mul, Pi.add_apply, Pi.smul_apply]
-  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_le_sum
-  intro i _
-  calc |(s * x i + t * y i) * p i| = |s * (x i * p i) + t * (y i * p i)| := by ring_nf
-    _ ≤ |s * (x i * p i)| + |t * (y i * p i)| := abs_add_le _ _
-    _ = s * |x i * p i| + t * |y i * p i| := by
-      rw [abs_mul s, abs_mul t, abs_of_nonneg hs, abs_of_nonneg ht]
-
-noncomputable def lin {d : ℕ} (p : Fin d → ℝ) : (Fin d → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin d) where
-  toFun a := WithLp.toLp 2 (fun i => a i * p i)
-  map_add' x y := by
-    ext i
-    simp [add_mul]
-  map_smul' c x := by
-    ext i
-    simp [mul_assoc]
-
-theorem conv2 (d : ℕ) (p : Fin d → ℝ) :
-    ConvexOn ℝ Set.univ (fun a => Real.sqrt (oneNormSq (levelOne p a))) := by
-  have h := (convexOn_norm (convex_univ : Convex ℝ (Set.univ : Set (EuclideanSpace ℝ (Fin d))))).comp_linearMap (lin p)
-  have he : (fun a => Real.sqrt (oneNormSq (levelOne p a))) = (norm ∘ lin p) := by
-    funext a
-    simp only [Function.comp, EuclideanSpace.norm_eq, oneNormSq, levelOne, lin,
-      LinearMap.coe_mk, AddHom.coe_mk, Real.norm_eq_abs, sq_abs]
-  rw [he]
-  simpa using h
-
-end P14mo474121
-
-open P14mo474121 OMA.S_mo_474121 in
 theorem OMA.solution : type_of% @OMA.S_mo_474121.main := by
-  refine ⟨fun d p => ⟨conv1 d p, conv2 d p⟩, sqp, ?_, ?_⟩
-  · apply notconv
-    · rw [f1]; simp
-    · rw [f1]; simp
-    · rw [f1]; norm_num
-  · apply notconv
-    · rw [f2]; simp
-    · rw [f2]; simp
-    · rw [f2]; apply Real.sqrt_pos.mpr; norm_num
+  refine ⟨fun d p => ⟨?_, ?_⟩, ?_⟩
+  · refine ⟨convex_univ, ?_⟩
+    intro x _ y _ s t hs ht hst
+    simp only [smul_eq_mul]
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_le_sum
+    intro i _
+    rw [son18_l1]
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    calc _ ≤ |s * levelOne p x i| + |t * levelOne p y i| := abs_add_le _ _
+      _ = _ := by rw [abs_mul, abs_mul, abs_of_nonneg hs, abs_of_nonneg ht]
+  · refine ⟨convex_univ, ?_⟩
+    intro x _ y _ s t hs ht hst
+    simp only [smul_eq_mul]
+    rw [son18_l1, son18_norm_eq, son18_norm_eq, son18_norm_eq]
+    have e : (WithLp.toLp 2 (s • levelOne p x + t • levelOne p y) : EuclideanSpace ℝ (Fin d))
+        = s • (WithLp.toLp 2 (levelOne p x) : EuclideanSpace ℝ (Fin d))
+          + t • (WithLp.toLp 2 (levelOne p y) : EuclideanSpace ℝ (Fin d)) := by
+      ext i; simp
+    rw [e]
+    calc _ ≤ ‖s • (WithLp.toLp 2 (levelOne p x) : EuclideanSpace ℝ (Fin d))‖
+          + ‖t • (WithLp.toLp 2 (levelOne p y) : EuclideanSpace ℝ (Fin d))‖ := norm_add_le _ _
+      _ = _ := by rw [norm_smul, norm_smul, Real.norm_of_nonneg hs, Real.norm_of_nonneg ht]
+  · refine ⟨![![1, 0], ![0, 1], ![-1, 0], ![0, -1]], ?_, ?_⟩
+    · intro h
+      have := h.2 (Set.mem_univ (![1, 0] : Fin 2 → ℝ)) (Set.mem_univ (![0, 1] : Fin 2 → ℝ))
+        (show (0:ℝ) ≤ 1/2 by norm_num) (show (0:ℝ) ≤ 1/2 by norm_num) (by norm_num)
+      simp [levelTwo, Fin.sum_univ_succ, Finset.sum_filter, Fin.sum_univ_four] at this
+      norm_num at this
+    · intro h
+      have := h.2 (Set.mem_univ (![1, 0] : Fin 2 → ℝ)) (Set.mem_univ (![0, 1] : Fin 2 → ℝ))
+        (show (0:ℝ) ≤ 1/2 by norm_num) (show (0:ℝ) ≤ 1/2 by norm_num) (by norm_num)
+      simp [levelTwo, twoNormSq, Fin.sum_univ_succ, Finset.sum_filter, Fin.sum_univ_four] at this
+      norm_num at this
+      have h8 : (0:ℝ) < Real.sqrt 8 := Real.sqrt_pos.mpr (by norm_num)
+      linarith

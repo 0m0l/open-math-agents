@@ -12,99 +12,38 @@ private def exampleSeq : ℕ → ℕ
   | 2 => 2
   | k + 3 => 14 * 2 ^ k
 
-private lemma example_tail_bound (k : ℕ) : 14 ≤ 14 * 2 ^ k := by
-  have hp : 0 < (2 : ℕ) ^ k := by positivity
-  omega
+private lemma example_sum : ∀ k, ∑ j ∈ Finset.range (k + 3), exampleSeq j = exampleSeq (k + 3)
+  | 0 => rfl
+  | k + 1 => by rw [Finset.sum_range_succ, example_sum k]; simp [exampleSeq]; ring
 
-private lemma example_pos (i : ℕ) : 0 < exampleSeq i := by
-  rcases i with _ | _ | _ | k
-  all_goals simp only [exampleSeq]
-  all_goals positivity
+private lemma range_step (g : ℕ → List ℕ) (n : ℕ) :
+    (List.range (n + 1)).flatMap g = (List.range n).flatMap g ++ g n := by
+  simp [List.range_succ]
 
-private lemma example_inj : Function.Injective exampleSeq := by
-  intro i j h
-  rcases i with _ | _ | _ | i <;> rcases j with _ | _ | _ | j
-  all_goals simp only [exampleSeq] at h
-  all_goals first
-    | omega
-    | (have hb := example_tail_bound i; omega)
-    | (have hb := example_tail_bound j; omega)
-    | (have he : (2 : ℕ) ^ i = 2 ^ j := by omega
-       have he' := (pow_right_strictMono₀ (by norm_num : (1 : ℕ) < 2)).injective he
-       omega)
-
-private lemma example_sum (k : ℕ) :
-    (∑ j ∈ Finset.range (k + 3), exampleSeq j) = exampleSeq (k + 3) := by
-  induction k with
-  | zero => decide +kernel
-  | succ k ih =>
-    change (∑ j ∈ Finset.range ((k + 3) + 1), exampleSeq j) =
-      exampleSeq ((k + 3) + 1)
-    rw [Finset.sum_range_succ, ih]
-    rw [show (k + 3) + 1 = (k + 1) + 3 by omega]
-    simp only [exampleSeq, pow_succ]
-    omega
-
-private lemma example_term_step (n : ℕ) :
-    termDigits exampleSeq (n + 1) = termDigits exampleSeq n ++ dstr (exampleSeq n) := by
-  simp only [termDigits, List.range_succ, List.flatMap_append, List.flatMap_singleton]
-
-private lemma example_sum_step (n : ℕ) :
-    sumDigits exampleSeq (n + 1) = sumDigits exampleSeq n ++
-      dstr (∑ j ∈ Finset.range (n + 1), exampleSeq j) := by
-  simp only [sumDigits, List.range_succ, List.flatMap_append, List.flatMap_singleton]
-
-private lemma example_digits (k : ℕ) :
-    sumDigits exampleSeq (k + 2) =
-      termDigits exampleSeq (k + 2) ++ dstr (exampleSeq (k + 2)) := by
-  induction k with
-  | zero => decide +kernel
-  | succ k ih =>
-    change sumDigits exampleSeq ((k + 2) + 1) =
-      termDigits exampleSeq ((k + 2) + 1) ++ dstr (exampleSeq (k + 3))
-    rw [example_sum_step, example_term_step, ih, example_sum k]
-
-private lemma example_good : Good exampleSeq := by
-  refine ⟨example_pos, example_inj, ?_⟩
-  intro n
-  rcases n with _ | _ | k
-  · exact Or.inl ⟨[], rfl⟩
-  · exact Or.inl ⟨[], by decide +kernel⟩
-  · exact Or.inl ⟨dstr (exampleSeq (k + 2)), (example_digits k).symm⟩
+private lemma example_digits : ∀ k, sumDigits exampleSeq (k + 2) = termDigits exampleSeq (k + 3)
+  | 0 => by decide +kernel
+  | k + 1 => by
+    rw [sumDigits, range_step, ← sumDigits, example_digits k, example_sum, termDigits, termDigits,
+      range_step (n := k + 3)]
 
 private lemma terms_length (k : ℕ) : (terms k).length = k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp [terms, ih]
+  induction k <;> simp [terms, *]
 
 -- Every finite prefix chosen by the infimum construction has a good extension.
-private lemma terms_extension (k : ℕ) :
-    ∃ f : ℕ → ℕ, Good f ∧ ∀ i < k, f i = (terms k).getD i 0 := by
-  induction k with
-  | zero => exact ⟨exampleSeq, example_good, fun i hi => by omega⟩
-  | succ k ih =>
-    let S : Set ℕ := {v | ∃ f, Good f ∧ (∀ i < k, f i = (terms k).getD i 0) ∧ f k = v}
-    obtain ⟨f, hf, hprev⟩ := ih
-    have hne : S.Nonempty := ⟨f k, f, hf, hprev, rfl⟩
-    have hmin : sInf S ∈ S := Nat.sInf_mem hne
-    obtain ⟨g, hg, hpre, hval⟩ := hmin
-    refine ⟨g, hg, ?_⟩
-    intro i hi
-    have ht : terms (k + 1) = terms k ++ [sInf S] := rfl
-    rw [ht]
-    by_cases hik : i < k
-    · rw [List.getD_append _ _ _ _ (by simpa only [terms_length] using hik)]
-      exact hpre i hik
-    · have he : i = k := by omega
-      subst i
-      rw [List.getD_append_right _ _ _ _ (by simp only [terms_length, le_refl]),
-        terms_length]
-      simpa using hval
+private lemma terms_extension : ∀ k,
+    {v | ∃ f, Good f ∧ (∀ i < k, f i = (terms k).getD i 0) ∧ f k = v}.Nonempty
+  | 0 => ⟨_, exampleSeq, ⟨by intro i; unfold exampleSeq; split <;> positivity, by
+      intro i j h; rcases i with _|_|_|i <;> rcases j with _|_|_|j <;> simp_all [exampleSeq] <;> omega,
+      fun n => Or.inl (match n with
+        | 0 | 1 => ⟨[], by decide +kernel⟩
+        | k + 2 => ⟨_, ((example_digits k).trans (range_step _ _)).symm⟩)⟩, by simp, rfl⟩
+  | k + 1 => by
+    obtain ⟨g, hg, hp, hv⟩ := Nat.sInf_mem (terms_extension k)
+    refine ⟨_, g, hg, fun i hi => ?_, rfl⟩
+    rw [terms]
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl <;> simp [terms_length, *]
 
 theorem OMA.solution : OMA.R_oeis_a332803_R1.H1 := by
-  intro n hn
-  change 1 ≤ n at hn
-  change 1 ≤ (terms n).getD (n - 1) 0
-  obtain ⟨f, hf, hpre⟩ := terms_extension n
-  rw [← hpre (n - 1) (by omega)]
-  exact hf.1 (n - 1)
+  intro n (hn : 1 ≤ n)
+  obtain ⟨_, f, hf, h, _⟩ := terms_extension n
+  exact (hf.1 _).trans_le (h _ (by omega)).le

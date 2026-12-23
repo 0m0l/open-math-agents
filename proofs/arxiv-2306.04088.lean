@@ -24,14 +24,14 @@ theorem c_addp {p a b : ℕ} (hp : p.Prime) (h : b = a + p) (hn : ¬ p ∣ a) : 
   exact (Nat.Prime.coprime_iff_not_dvd hp).2 hn
 
 theorem nd {p : ℕ} (hp : p.Prime) (b : ℕ) (h : (0 < b ∧ b < p) ∨ (p < b ∧ b < 2 * p) ∨ (2 * p < b ∧ b < 3 * p) ∨
-    (3 * p < b ∧ b < 4 * p) ∨ (4 * p < b ∧ b < 5 * p)) : ¬ p ∣ b := by
+    (3 * p < b ∧ b < 4 * p) ∨ (4 * p < b ∧ b < 5 * p) := by omega) : ¬ p ∣ b := by
   rintro ⟨k, rfl⟩
   have := hp.pos
   rcases k with _ | _ | _ | _ | _ | k <;> rcases h with h | h | h | h | h <;> simp only [mul_zero, mul_add, mul_one] at h <;>
     nlinarith [h]
 
-theorem sm {m b : ℕ} (h : 1 ≤ m ∧ m ≤ 5) (h2 : 2 ∣ m → ¬ 2 ∣ b) (h3 : 3 ∣ m → ¬ 3 ∣ b)
-    (h5 : 5 ∣ m → ¬ 5 ∣ b) : Nat.Coprime m b := by
+theorem sm {m b : ℕ} (h : 1 ≤ m ∧ m ≤ 5 := by omega) (h2 : 2 ∣ m → ¬ 2 ∣ b := by omega) (h3 : 3 ∣ m → ¬ 3 ∣ b := by omega)
+    (h5 : 5 ∣ m → ¬ 5 ∣ b := by omega) : Nat.Coprime m b := by
   obtain ⟨h0, h1⟩ := h
   interval_cases m <;> simp_all [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_two,
     Nat.Prime.coprime_iff_not_dvd Nat.prime_three, Nat.Prime.coprime_iff_not_dvd Nat.prime_five]
@@ -96,16 +96,16 @@ theorem gen_ok (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p) :
   iterate 2 (
     try any_goals first
       | exact c_succ (by omega)
-      | exact c_addp hp (by omega) (nd hp _ (by omega))
-      | exact sp 1 hp (by omega) (sm (by omega) (by omega) (by omega) (by omega)) (nd hp _ (by omega))
-      | exact sp 2 hp (by omega) (sm (by omega) (by omega) (by omega) (by omega)) (nd hp _ (by omega))
-      | exact sp 3 hp (by omega) (sm (by omega) (by omega) (by omega) (by omega)) (nd hp _ (by omega))
-      | exact sp 4 hp (by omega) (sm (by omega) (by omega) (by omega) (by omega)) (nd hp _ (by omega))
-      | exact sp0 1 (by omega) (sm (by omega) (by omega) (by omega) (by omega))
-      | exact sp0 2 (by omega) (sm (by omega) (by omega) (by omega) (by omega))
-      | exact sp0 3 (by omega) (sm (by omega) (by omega) (by omega) (by omega))
-      | exact sp0 4 (by omega) (sm (by omega) (by omega) (by omega) (by omega))
-      | exact sp0 5 (by omega) (sm (by omega) (by omega) (by omega) (by omega))
+      | exact c_addp hp (by omega) (nd hp _)
+      | exact sp 1 hp (by omega) (sm ) (nd hp _)
+      | exact sp 2 hp (by omega) (sm ) (nd hp _)
+      | exact sp 3 hp (by omega) (sm ) (nd hp _)
+      | exact sp 4 hp (by omega) (sm ) (nd hp _)
+      | exact sp0 1 (by omega) (sm )
+      | exact sp0 2 (by omega) (sm )
+      | exact sp0 3 (by omega) (sm )
+      | exact sp0 4 (by omega) (sm )
+      | exact sp0 5 (by omega) (sm )
     all_goals apply Nat.Coprime.symm)
 
 /-- The labelings of the paper for `p ∈ {2, 3, 5}`. -/

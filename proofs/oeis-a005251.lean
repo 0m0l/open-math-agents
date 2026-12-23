@@ -8,8 +8,8 @@ theorem k : ∀ n, a (n+1) + (-1)^n * b n = 2 * c (n+1) ∧ 0 < (-1)^n * b n ∧
     have := k (n+1)
     have := k (n+2)
     simp only [a, b, c, pow_succ] at *
-    refine ⟨?_, ?_, ?_⟩ <;> linarith
+    grind
 theorem OMA.solution : type_of% @OMA.S_oeis_a005251.main := fun n => by
   obtain ⟨h, g, -⟩ := k n
-  rwa [← abs_of_pos g, abs_mul, abs_neg_one_pow, one_mul] at h
-
+  rw [←abs_of_pos g] at h
+  simpa using h

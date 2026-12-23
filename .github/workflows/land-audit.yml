@@ -22,7 +22,7 @@ name: land-audit
 #   with reset_pending drops it; nothing is rebuilt: check mismatch.tsv first); a stop written on main before (the bot's own commit on main's first-parent line that added it, with its
 #   exact "Land-audit-stop:" trailer) and removed since by an operator is never added again. The state
 #   branch lost (its birth tag still there), its cursor or any row of a state file damaged or invalid, or the cursor
-#   off main (main's commits are read with no depth cap, within an 8-minute budget): red, alerted, nothing guessed, the state not saved over:
+#   off main (main's commits are read with no depth cap, within a 15-minute budget): red, alerted, nothing guessed, the state not saved over:
 #   dispatch with start_at. A first run starts at start_at, by default the commit that added this workflow (never at
 #   main). Nothing else is written to main.
 # Switch: .github/land-audit on main, its first word: on (audit, and stop at a MISMATCH), shadow (audit and alert, no
@@ -64,7 +64,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   # A stop pending from an earlier run, at once: its own job, needing neither the plan nor the audit matrix (which can
-  # take hours), so a stop owed is written minutes after the next run starts. It reads only the switch (its checkout of
+  # take hours), so a stop owed is written minutes after the next run starts. It reads only the switch (its files of
   # main: off, shadow or unreadable: nothing written; stop reads it again on main right before the write) and the
   # state branch's stop-pending.json. The record job (needs: pending) tries it again in its "Pending stop (first)"
   # step, which finds it on main (or written before and removed since) and records it done. One stop writer at a time:
@@ -72,22 +72,34 @@ jobs:
   pending:
     if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75   # (at worst 37 to read main's files, 22 to read the state branch, then the stop)
     concurrency:
       group: land-audit-stop
       cancel-in-progress: false
     permissions:
       contents: write   # the one commit of the stop on main
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-          sparse-checkout: |
-            tools/land_audit.py
-            tools/land_audit_stop.sh
-            .github/land-audit
-          sparse-checkout-cone-mode: false
+      - name: Main's files, read as many times as GitHub refuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READ_MAX: 300   # (seconds, one try)
+          PATTERNS: |
+            /tools/land_audit.py
+            /tools/land_audit_stop.sh
+            /.github/land-audit
+        run: |
+          set -euo pipefail
+          api() { curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - "$@" <<< "header = \"Authorization: Bearer $GH_TOKEN\""; }
+          main=$(api -H "Accept: application/vnd.github.sha" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/main")
+          [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
+          api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
+          bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
+          git config --local gc.auto 0
+          # the job's own token, for the later fetches and pushes of this job: in this repository's configuration, as
+          # actions/checkout leaves it, never on a command line
+          b=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$b"
+          printf '[http "%s/"]\n\textraheader = AUTHORIZATION: basic %s\n' "${GITHUB_SERVER_URL%/}" "$b" >> .git/config
       - name: Pending stop (early)
         env:
           REPO: ${{ github.repository }}
@@ -99,13 +111,23 @@ jobs:
           m=$(python3 -I tools/land_audit.py mode .github/land-audit 2>/dev/null) || m=off
           [ "$m" = on ] || { echo "land audit: the switch is $m: no pending stop written"; exit 0; }
           D="$RUNNER_TEMP/early"; mkdir -p "$D"
-          if ! timeout -k 10 120 git fetch -q --no-tags --depth 1 origin +refs/heads/land-audit-state:refs/land-audit/pend; then
-            if timeout -k 10 60 git ls-remote --exit-code --heads origin land-audit-state > /dev/null; then
-              echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried (the record job tries again)"; exit 1
+          # (asked again when GitHub refuses it. Nothing is pending only when the server says that there is no such branch
+          # (exit 2), or when the branch, once read, has no such file: --no-filter, so its files come with it, and a file
+          # that is there but cannot be read is never "nothing pending")
+          got=
+          for i in 1 2 3 4 5 6; do
+            if timeout -k 10 120 git fetch -q --no-tags --no-filter --depth 1 origin +refs/heads/land-audit-state:refs/land-audit/pend \
+                && there=$(git ls-tree refs/land-audit/pend -- stop-pending.json) \
+                && { [ -z "$there" ] || git show refs/land-audit/pend:stop-pending.json > "$D/stop-pending.json"; }; then
+              got=1; break
             fi
-            exit 0
+            rc=0; timeout -k 10 60 git ls-remote --exit-code --heads origin land-audit-state > /dev/null || rc=$?
+            [ "$rc" != 2 ] || exit 0
+            [ "$i" = 6 ] || sleep $((i * 15 * ${LAND_AUDIT_STOP_SLEEP:-1}))
+          done
+          if [ -z "$got" ]; then
+            echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried (the record job tries again)"; exit 1
           fi
-          git show refs/land-audit/pend:stop-pending.json > "$D/stop-pending.json" 2>/dev/null || exit 0
           [ -s "$D/stop-pending.json" ] || exit 0
           rc=0; bash tools/land_audit_stop.sh "$D/stop-pending.json" "$D/work" || rc=$?
           case $rc in
@@ -117,7 +139,7 @@ jobs:
   plan:
     if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 120   # (at worst 37 to read main's files, 15 for its history, 25 for the census, the rest for the state)
     permissions:
       contents: read
       actions: read   # the census artifact (bcensus) of batch-check.yml
@@ -125,15 +147,22 @@ jobs:
       mode: ${{ steps.mode.outputs.mode }}
       shards: ${{ steps.plan.outputs.shards || '[]' }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-          persist-credentials: false
-          sparse-checkout: |
-            tools/land_audit.py
-            .github/land-audit
-          sparse-checkout-cone-mode: false
+      - name: Main's files, read as many times as GitHub refuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READ_MAX: 300   # (seconds, one try)
+          PATTERNS: |
+            /tools/land_audit.py
+            /.github/land-audit
+        run: |
+          set -euo pipefail
+          api() { curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - "$@" <<< "header = \"Authorization: Bearer $GH_TOKEN\""; }
+          main=$(api -H "Accept: application/vnd.github.sha" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/main")
+          [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
+          api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
+          bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
+          git config --local gc.auto 0
       - name: Switch (.github/land-audit)
         id: mode
         run: |
@@ -150,15 +179,24 @@ jobs:
           set -uo pipefail
           url="https://github.com/$REPO"; T="$RUNNER_TEMP"
           mkdir -p "$T/state" "$T/plan" "$T/census"; git init -q --bare "$T/main.git"
+          # (a Git read that GitHub refuses (HTTP 429) is asked again after a growing random wait, 10 minutes in all)
+          again() {
+            local n=0 w
+            until "$@"; do
+              n=$((n + 1)); w=$((60 << (n < 3 ? n - 1 : 2))); w=$((w + RANDOM % (w / 2 + 1)))   # (60 to 90 s, 120 to 180, 240 to 360)
+              (( SECONDS + w <= 600 )) || return 1
+              echo "read refused (try $n): again in ${w}s" >&2; sleep "$w"
+            done
+          }
           # the state: its branch and its birth tag. The branch there: read. Neither: a first run. The tag without the
           # branch: the state is lost (plan --state-lost: red, alerted; start_at resumes). Any failure stops the run.
-          refs=$(timeout -k 10 60 git ls-remote "$url" refs/heads/land-audit-state refs/tags/land-audit-state-born) || { echo "::error::cannot read land-audit-state (ls-remote)"; exit 1; }
+          refs=$(again timeout -k 10 60 git ls-remote "$url" refs/heads/land-audit-state refs/tags/land-audit-state-born) || { echo "::error::cannot read land-audit-state (ls-remote)"; exit 1; }
           : > "$T/state-lost"; : > "$T/last-cursor"
           if grep -q $'\trefs/heads/land-audit-state$' <<< "$refs"; then
             # (the branch there: --state-present, so a missing or damaged cursor is red, never a new start at main;
             # the last good cursor of its recent history bounds a start_at: --last-cursor)
             echo "--state-present" > "$T/state-lost"
-            timeout -k 10 120 git -C "$T/main.git" fetch -q --no-tags --depth 50 "$url" +refs/heads/land-audit-state:refs/land-audit/state || { echo "::error::cannot fetch land-audit-state"; exit 1; }
+            again timeout -k 10 120 git -C "$T/main.git" fetch -q --no-tags --depth 50 "$url" +refs/heads/land-audit-state:refs/land-audit/state || { echo "::error::cannot fetch land-audit-state"; exit 1; }
             for f in cursor queue.jsonl remote.jsonl prs.jsonl log.tsv mismatch.tsv census-seen.json stop-pending.json stop-done.json alert-unsent.md; do
               git -C "$T/main.git" cat-file -e "refs/land-audit/state:$f" 2>/dev/null && git -C "$T/main.git" show "refs/land-audit/state:$f" > "$T/state/$f"
             done
@@ -183,10 +221,10 @@ jobs:
           # the fetch budget and end the run FATAL before start_at is read)
           cur=$(cat "$T/state/cursor" 2>/dev/null || true); lastc=$(cat "$T/last-cursor"); START_AT=${START_AT:-$(cat "$T/first-start" 2>/dev/null || true)}
           forced=(); [[ -z ${FORCE:-} || -z ${START_AT:-} ]] || forced=(--force-start-at "$START_AT")
-          python3 -I tools/land_audit.py fetch-main --repo "$T/main.git" --url "$url" --problem "$T/fetch-problem" \
+          python3 -I tools/land_audit.py fetch-main --repo "$T/main.git" --repo-name "$REPO" --url "$url" --problem "$T/fetch-problem" \
             --want "$cur" "$lastc" "${START_AT:-}" "${forced[@]}" || { echo "::error::cannot fetch main"; exit 1; }
           # the census: every bcensus artifact of a trusted batch-check run on main not read yet (tools/land_audit.py)
-          python3 -I tools/land_audit.py census-fetch --repo-name "$REPO" --state "$T/state" --out "$T/census"
+          python3 -I tools/land_audit.py census-fetch --repo-name "$REPO" --state "$T/state" --out "$T/census" --max 150
       - name: Plan
         id: plan
         if: steps.mode.outputs.mode != 'off'
@@ -219,7 +257,8 @@ jobs:
     if: needs.plan.outputs.mode != 'off' && needs.plan.outputs.shards != '[]' && needs.plan.outputs.shards != ''
     runs-on: ubuntu-latest
     # (check.sh's own limits: 20 min to build the imports and 30 for the file; LAND_AUDIT_PER_JOB files a job)
-    timeout-minutes: 300
+    # (270 minutes for the checks, --budget below; the rest: at worst 37 to read main's files, then formal-conjectures and the caches)
+    timeout-minutes: 340
     permissions:
       contents: read
     strategy:
@@ -235,16 +274,27 @@ jobs:
       # check-proof.yml's environment: main's tools, data, statements and reductions (sparse), the pinned
       # formal-conjectures, the cache that warm-lean-cache.yml fills on main; each file is then checked at its own landing
       # commit (tools/land_audit.py audit), in bubblewrap as tools/batch_check.sh runs it
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-          persist-credentials: false
-          sparse-checkout: |
-            tools
-            data
-            statements
-            reductions
+      # (the patterns are those of a checkout of these four folders: with the files, not the folders, of the root)
+      - name: Main's files, read as many times as GitHub refuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READ_MAX: 300   # (seconds, one try)
+          PATTERNS: |
+            /*
+            !/*/
+            /tools/
+            /data/
+            /statements/
+            /reductions/
+        run: |
+          set -euo pipefail
+          api() { curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - "$@" <<< "header = \"Authorization: Bearer $GH_TOKEN\""; }
+          main=$(api -H "Accept: application/vnd.github.sha" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/main")
+          [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
+          api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
+          bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
+          git config --local gc.auto 0
       - name: Auditor out of the checkout (the checkout moves to each landing commit); the sandbox (bubblewrap)
         run: |
           cp tools/land_audit.py "$RUNNER_TEMP/land_audit.py"
@@ -261,7 +311,8 @@ jobs:
           echo "commit=$C" >> "$GITHUB_OUTPUT"; echo "$C" > "$RUNNER_TEMP/pin"
           git init -q "$OMA_FC" && cd "$OMA_FC"
           git remote add origin https://github.com/google-deepmind/formal-conjectures
-          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+          for i in 1 2 3 4 5; do git fetch -q --depth 1 origin "$C" && break; echo "read refused (try $i)"; sleep $((i * 20 + RANDOM % 20)); done
+          git checkout -q FETCH_HEAD
       - uses: actions/cache/restore@v4
         id: cache
         with:
@@ -317,7 +368,7 @@ jobs:
     # the state branch itself)
     if: ${{ !cancelled() && (needs.plan.outputs.mode == 'on' || needs.plan.outputs.mode == 'shadow') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120   # (at worst 37 to read main's files, 22 to read the state branch, 55 to save the state)
     concurrency:
       group: land-audit-stop   # (one stop writer at a time: the pending job's group)
       cancel-in-progress: false
@@ -326,15 +377,26 @@ jobs:
       issues: write     # the alert
       actions: write    # the next run, when files are left queued
     steps:
-      # (the job's token, persisted by checkout in the repository's own git config: never on a command line)
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-          sparse-checkout: |
-            tools/land_audit.py
-            tools/land_audit_stop.sh
-          sparse-checkout-cone-mode: false
+      - name: Main's files, read as many times as GitHub refuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READ_MAX: 300   # (seconds, one try)
+          PATTERNS: |
+            /tools/land_audit.py
+            /tools/land_audit_stop.sh
+        run: |
+          set -euo pipefail
+          api() { curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - "$@" <<< "header = \"Authorization: Bearer $GH_TOKEN\""; }
+          main=$(api -H "Accept: application/vnd.github.sha" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/main")
+          [[ $main =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit not read"; exit 1; }
+          api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
+          bash "$RUNNER_TEMP/read_tree.sh" sparse "$main"
+          git config --local gc.auto 0
+          # the job's own token, for the later fetches and pushes of this job: in this repository's configuration, as
+          # actions/checkout leaves it, never on a command line
+          b=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$b"
+          printf '[http "%s/"]\n\textraheader = AUTHORIZATION: basic %s\n' "${GITHUB_SERVER_URL%/}" "$b" >> .git/config
       # A stop pending from an earlier run, FIRST, before any download and before anything else reads the state:
       # straight from the state branch (never the plan's copy), so a damaged queue, a failed plan, a plan artifact that
       # cannot be downloaded or a record that cannot run never holds it back. A damaged record is never a stop (exit
@@ -353,15 +415,26 @@ jobs:
           set -uo pipefail
           T="$RUNNER_TEMP"; D="$T/pend"; mkdir -p "$D"; : > "$T/stop-first.md"
           k() { python3 -I tools/land_audit.py alert-key "$@"; }
-          if ! timeout -k 10 120 git fetch -q --no-tags --depth 1 origin +refs/heads/land-audit-state:refs/land-audit/pend; then
-            if timeout -k 10 60 git ls-remote --exit-code --heads origin land-audit-state > /dev/null; then
-              echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried"; echo 1 > "$D/failed"
-              { echo "**Land audit: pending stop not tried** $(k pending-unread)"; echo
-                echo "- The state branch could not be read: a stop pending there could not be tried (tried again next run). $(k pending-unread-line)"; echo; } >> "$T/stop-first.md"
+          # (asked again when GitHub refuses it. Nothing is pending only when the server says that there is no such branch
+          # (exit 2), or when the branch, once read, has no such file: --no-filter, so its files come with it, and a file
+          # that is there but cannot be read is never "nothing pending")
+          got=
+          for i in 1 2 3 4 5 6; do
+            if timeout -k 10 120 git fetch -q --no-tags --no-filter --depth 1 origin +refs/heads/land-audit-state:refs/land-audit/pend \
+                && there=$(git ls-tree refs/land-audit/pend -- stop-pending.json) \
+                && { [ -z "$there" ] || git show refs/land-audit/pend:stop-pending.json > "$D/stop-pending.json"; }; then
+              got=1; break
             fi
+            rc=0; timeout -k 10 60 git ls-remote --exit-code --heads origin land-audit-state > /dev/null || rc=$?
+            [ "$rc" != 2 ] || exit 0
+            [ "$i" = 6 ] || sleep $((i * 15 * ${LAND_AUDIT_STOP_SLEEP:-1}))
+          done
+          if [ -z "$got" ]; then
+            echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried"; echo 1 > "$D/failed"
+            { echo "**Land audit: pending stop not tried** $(k pending-unread)"; echo
+              echo "- The state branch could not be read: a stop pending there could not be tried (tried again next run). $(k pending-unread-line)"; echo; } >> "$T/stop-first.md"
             exit 0
           fi
-          git show refs/land-audit/pend:stop-pending.json > "$D/stop-pending.json" 2>/dev/null || exit 0
           [ -s "$D/stop-pending.json" ] || exit 0
           rc=0; bash tools/land_audit_stop.sh "$D/stop-pending.json" "$D/work" || rc=$?
           if [ "$rc" = 0 ]; then

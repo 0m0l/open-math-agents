@@ -32,6 +32,7 @@ permissions:
 # tools/merger_loop.sh), so there is no gap between two mergers while a new job waits in the runner queue.
 jobs:
   merge:
+    if: github.repository == 'lefttosolve2/open-math-agents'
     # Always GitHub-hosted: the merger holds the App key, the writer database URL and the merger key, and GitHub hands a
     # job its secrets when a runner takes it, before any step could refuse. So no repository variable can move it to a
     # self-hosted (rented) runner; RENTED_RUNNER_LABEL moves only batch-pr.yml's site lanes. A dedicated, restricted
@@ -61,7 +62,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          OMA_SITE: ${{ vars.OMA_SITE }}
+          OMA_SITE: ${{ vars.OMA_SITE || 'https://lefttosolve.com' }}
           # Phase B bulk credit (step 5): the backlog's verdicts go to the site in bulk, as batch-pr.yml does
           OMA_CREDIT_BATCH: "1"
           # optional GitHub App (its own API budget); empty when the secrets are not set: GITHUB_TOKEN is used
@@ -83,6 +84,10 @@ jobs:
           LTS_MERGER_KEY: ${{ secrets.LTS_MERGER_KEY }}
           MERGER_HZ1_URL: ${{ vars.LEANFAST_MERGER_URL || vars.LEANFAST_URL || 'https://157-180-12-53.sslip.io' }}
           OMA_WRITER_DB_PREFLIGHT: ${{ inputs.writer_database_preflight }}
+          # How long base/ keeps the mains that slots were copied from (tools/merger_loop.sh, 2700 s without this). A slot
+          # may work on a copy up to 10 minutes older than .github/merger-slot-refresh: keep this 20 minutes above that
+          # setting (3600 at most here), or the slot's local lint reads main from GitHub.
+          MERGER_RECENT_MAIN_KEEP: "4800"
         run: |
           set -e
           if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then

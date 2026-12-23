@@ -35,17 +35,19 @@ Reads through git (--source git; --source auto, the default, uses git whenever -
 GitHub API budget of this repository is exhausted most of the day (1 Dec), so the sweep stalled on its reads. Then
   - the open pull requests are the refs/pull/<n>/head refs of one ls-remote, less the numbers already landed on main
     ("(#n)" in main's history: the merger's, never closed here) and those --closed-cache knows closed at that head;
+  - with --closed-cache, up to STATE_MAX GraphQL reads of STATE_BATCH states each skip closed heads before fetching;
   - the head commit's subject ("proof: <id>", tools/oma.sh) stands for the title in the preselection; the heads
     preselected are fetched (commits and trees, --filter=blob:none) in chunks, and their file list is
     diff-tree --no-renames from the merge base with live main to the head, as GitHub lists it;
   - file texts (the head's, main's in --base and live main's) are read from git, their blobs fetched once per chunk;
-  - live main is read with ls-remote and compared with --ref locally (compare_git);
+  - live main is read with ls-remote before and after each close. The comparison with --ref uses local history or
+    the compare API for the commits since the last complete comparison;
   - the metadata the rules read (open, base, draft, labels, title, author association) is read once per pull request
     the git rules would close, by GraphQL in batches of META_BATCH (REST for a pull request GraphQL did not answer, at
     most META_REST_MAX per run), and applied with the same rules; a pull request that is not open is left out and
     written to --closed-cache, so the next run does not read it again (a reopened one with the same head stays open).
-The API is then left with the close itself, as before: the pull request read again, the close, its check and the
-comment, paced by WRITE_GAP.
+The API also handles the close itself: the pull request read again, the close, its check and the comment, paced by
+WRITE_GAP.
 
 Default is a dry run: a TSV report (pr, head, path, decision) on stdout and counts on stderr; the closed rows of an
 --apply report double as an undo list (reopen pull request pr if its head is still head, and check all closed? rows;
@@ -90,8 +92,12 @@ WRITE_GAP = float(os.environ.get("WRITE_GAP", "1.0"))
 RETRIES = 4
 CHUNK = 400            # heads fetched per git fetch (tools/batch_check.sh fetches 400 at a time too)
 META_BATCH = 50        # pull requests per GraphQL metadata read
+STATE_BATCH = 100      # pull requests per GraphQL state read (open_only)
+STATE_MAX = 600        # those reads per run: the repository's GITHUB_TOKEN has 1,000 GraphQL points an hour
 META_REST_MAX = 200    # REST reads per run for pull requests GraphQL did not answer
-LIVE_TTL = 60.0        # seconds a live main read serves the file reads (main_still_agrees always reads it afresh)
+LIVE_TTL = 60.0        # seconds a live main read serves the file reads (at least; see live_ttl())
+LIVE_TTL_MAX = 600.0
+SAVE_SECONDS = 60.0    # cursor and closed cache are saved this often inside a chunk too
 RUN_SECONDS = 0        # default --run-seconds (0: unlimited; RUN_SECONDS env overrides in scheduled workflows)
 # Distinguishes permanent missing/force-pushed refs (safe to bisect in fetch_oids) from GitHub load/throttle errors
 # (HTTP 429/502/503/504, gitmon, timeouts, transport EOF), where bisecting into 400 individual fetches amplifies load.
@@ -110,6 +116,9 @@ HOLD_LABELS = {"needs-human-review", "filed-early-reopened"}   # the second: reo
 REVIEW_FILES = ("content/open_review.json", "content/community_review.json")
 HOLD_FILE = "tools/merger_hold.txt"
 PROOFLEN_FILE = "tools/prooflen.py"
+SHARED_FILES = {*REVIEW_FILES, HOLD_FILE, PROOFLEN_FILE}   # what every decision rests on, besides its own paths
+SHARED_MOVED = "stopped: review or hold files changed on main"
+RESTARTS = 5           # times one run starts again at the new main after that
 COMMENT = ("Closing: `{path}` is already on main (another {what} of the same target was merged first). "
            "Thank you; take the next problem. A shorter proof can still replace it: open a new pull request with it.")
 
@@ -180,6 +189,15 @@ def gh(path, method="GET", fields=None, raw=False, expect=None, retry=True):
         if rc != 0:
             m = re.search(r"HTTP (\d{3})", err)
             status = int(m.group(1)) if m else None
+            if path == "graphql":   # gh exits 1 on any GraphQL error, with the partial answer on stdout and no "HTTP nnn"
+                if status == 429 or "rate limit" in err.lower():
+                    raise RateLimited(f"{method} {path}: {err.strip()[:200]}")
+                try:
+                    data = json.loads(out)
+                    if isinstance(data["data"]["repository"], dict):
+                        return data
+                except (ValueError, KeyError, TypeError):
+                    pass
             # GitHub sheds load on this repository with a 429 "could not be processed due to heavy server load. Please
             # try again" (1 Dec), not a rate limit: a read is retried after a longer pause; a write still stops the run.
             if (status == 429 and method == "GET" and "heavy server load" in err.lower()
@@ -377,7 +395,7 @@ def polarity(text):
 
 def contents(path, ref):
     if GIT.get("on"):
-        rev = live_main(max_age=LIVE_TTL) if ref == "main" else ref
+        rev = live_main(max_age=live_ttl()) if ref == "main" else ref
         text = git_blob(rev, path, live=ref == "main")
         if text is None:
             raise Doubt(f"cannot read {path} at {rev[:12]} from git")
@@ -464,9 +482,31 @@ def fetch_live(base, live):
         return True
     # bounded: main moves every few seconds, so this runs about once per LIVE_TTL, and a stalled fetch must not hang
     # the job (a failure is a doubt for the reader)
-    git_retry(base, "fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/sweep/live-main", timeout=300,
-              tries=2)
-    return have_commit(base, live)
+    start = time.monotonic()
+    tips = ["--negotiation-tip=HEAD"]   # not the hundreds of fetched heads
+    if git_out(base, "rev-parse", "-q", "--verify", "refs/sweep/live-main") is not None:
+        tips.append("--negotiation-tip=refs/sweep/live-main")
+    fetched = git_retry(base, "fetch", "-q", "--no-tags", *tips, "origin", "+refs/heads/main:refs/sweep/live-main",
+                        timeout=300, tries=2)
+    done = time.monotonic()
+    GIT["fetch_seconds"] = done - start
+    if fetched is None and GIT.get("sweep"):   # not this pull request's doubt: stop, or the cursor passes every later one unjudged
+        raise FetchFailed("failed", "live main could not be fetched")
+    # main may have moved on between the ls-remote and the fetch: an ancestor of the fetched tip is there too
+    if not have_commit(base, live):
+        if git_out(base, "merge-base", "--is-ancestor", live, "refs/sweep/live-main", lazy=False) is None:
+            return False
+        GIT["commits"].add(live)
+    if (GIT.get("live") or (None,))[0] == live:
+        GIT["live"] = (live, done)   # its age counts from when it can be used (file reads only)
+    return True
+
+
+def live_ttl():
+    """How long the file reads may use one read of live main. Under throttling a fetch of main takes longer than
+    LIVE_TTL, and with a fixed one every pull request judged fetched main again: at most a fifth of the time goes to
+    those fetches. A close never relies on it (main_still_agrees)."""
+    return max(LIVE_TTL, min(LIVE_TTL_MAX, 4 * GIT.get("fetch_seconds", 0.0))) if LIVE_TTL else 0
 
 
 def live_main_git(base):
@@ -586,7 +626,7 @@ def git_files(sha):
     base = GIT["base"]
     if not have_commit(base, sha):   # never let merge-base ask a partial clone for the head (a full-history fetch)
         return None
-    live = live_main(max_age=LIVE_TTL)
+    live = live_main(max_age=live_ttl())
     merge_base = (git_out(base, "merge-base", live, sha, lazy=False) or "").strip() if fetch_live(base, live) else ""
     out = (git_run(base, "diff-tree", "-r", "--no-renames", "--raw", "-z", merge_base, sha, lazy=False)
            if merge_base else None)
@@ -631,7 +671,7 @@ def prefetch_blobs(base, ref, pairs):
     Missing blobs can be read on demand. Stop on throttling before triggering more reads."""
     paths = sorted({p for _, p in pairs})
     want = {GIT["blobs"][k] for k in pairs if k in GIT["blobs"]}
-    for rev in {ref, live_main(max_age=LIVE_TTL)}:
+    for rev in {ref, live_main(max_age=live_ttl())}:
         for i in range(0, len(paths), 500):
             want.update(tree_blobs(base, rev, paths[i:i + 500]).values())
     if want:   # never turn a throttled prefetch into hundreds of on-demand requests
@@ -757,7 +797,10 @@ def compare_git(ref, live):
     base = COMPARE_BASE.get("path")
     if not base or not SHA_RE.fullmatch(ref or "") or not SHA_RE.fullmatch(live or ""):
         return None
-    if not have_commit(base, ref) or not fetch_live(base, live):
+    try:
+        if not have_commit(base, ref) or not fetch_live(base, live):
+            return None
+    except FetchFailed:
         return None
     merge_base = (git_out(base, "merge-base", ref, live) or "").strip()
     behind = (git_out(base, "rev-list", "--count", f"{live}..{ref}") or "").strip()
@@ -768,7 +811,7 @@ def compare_git(ref, live):
     status = ("identical" if not (ahead or behind) else "ahead" if not behind
               else "behind" if not ahead else "diverged")
     log = git_out(base, "log", "--reverse", "--format=%B%x00", f"{ref}..{live}")
-    diff = git_out(base, "diff", "--name-status", "-M", "-z", merge_base, live)
+    diff = git_out(base, "diff", "--name-status", "--no-renames", "-z", merge_base, live)
     if log is None or diff is None:
         return None
     parts = log.split("\0")
@@ -791,12 +834,36 @@ def compare_git(ref, live):
             files.append({"filename": toks[i + 1], "status": st})
             i += 2
     return {"status": status, "ahead_by": ahead, "behind_by": behind, "merge_base_commit": {"sha": merge_base},
-            "commits": commits, "files": files}
+            "commits": commits, "files": files, "complete": True}
+
+
+def extend_delta(ref, live):
+    """The last complete comparison plus GitHub's of the few commits since: one API read, not a fetch of main."""
+    tip, old = GIT.get("delta", {}).get(ref, (ref, {"commits": [], "files": []}))
+    try:
+        new = gh(f"repos/{REPO}/compare/{tip}...{live}", expect=dict, retry=False)
+    except Doubt:
+        return None
+    commits, files, mb = new.get("commits"), new.get("files"), new.get("merge_base_commit")
+    if (new.get("status") != "ahead" or new.get("behind_by") != 0 or not isinstance(mb, dict) or mb.get("sha") != tip
+            or not isinstance(commits, list) or not isinstance(files, list) or type(new.get("ahead_by")) is not int
+            or not 0 < new["ahead_by"] == len(commits) <= 250 or len(files) >= 300):
+        return None
+    commits, files = old["commits"] + commits, old["files"] + files
+    return {"status": "ahead", "ahead_by": len(commits), "behind_by": 0, "merge_base_commit": {"sha": ref},
+            "commits": commits, "files": files, "complete": True}
 
 
 def compare_main(ref, live):
-    delta = compare_git(ref, live)
-    return delta if delta is not None else gh(f"repos/{REPO}/compare/{ref}...{live}", expect=dict)
+    base = COMPARE_BASE.get("path")
+    delta = extend_delta(ref, live) if GIT.get("on") and base and not have_commit(base, live) else None
+    if delta is None:
+        delta = compare_git(ref, live)
+    if delta is None:
+        return gh(f"repos/{REPO}/compare/{ref}...{live}", expect=dict)
+    if delta["status"] == "ahead":
+        GIT["delta"] = {ref: (live, delta)}
+    return delta
 
 
 _main_delta = {}
@@ -812,7 +879,11 @@ def live_main(max_age=0.0):
     live = live_main_git(base) if base and not GIT.get("no_ls_remote") else None
     if live is None:
         GIT["no_ls_remote"] = not GIT.get("on")   # an origin that did not answer is not asked again this run
-        live = live_main_api()
+        try:
+            live = live_main_api()
+        except Doubt:
+            GIT["unread"] = "main could not be read"   # not this pull request's doubt: settle() stops
+            raise
     GIT["live"] = (live, time.monotonic())
     return live
 
@@ -835,7 +906,9 @@ def main_delta(ref, live):
 
 
 def main_still_agrees(ref, n, path):
-    """Check a complete bounded comparison. GitHub caps the first page at 250 commits and 300 files."""
+    """Check a complete comparison. GitHub's compare API caps the first page at 250 commits and 300 files, so a longer
+    one from there is not trusted; git's (compare_git) has no cap. Main gains ~180 files an hour (22 Dec), more in
+    busy hours: with the caps on git's answer too, a long run could close nothing more once --ref was that far behind."""
     live = live_main()
     if live == ref:
         return True
@@ -847,7 +920,8 @@ def main_still_agrees(ref, n, path):
         return delta.get("ahead_by") == 0
     commits, files, ahead = delta.get("commits"), delta.get("files"), delta.get("ahead_by")
     if (delta.get("status") != "ahead" or not isinstance(commits, list) or not isinstance(files, list)
-            or type(ahead) is not int or not 0 < ahead == len(commits) <= 250 or len(files) >= 300):
+            or type(ahead) is not int or not 0 < ahead == len(commits)
+            or delta.get("complete") is not True and (ahead > 250 or len(files) >= 300)):
         return False
 
     protected = {path, HOLD_FILE}
@@ -857,6 +931,8 @@ def main_still_agrees(ref, n, path):
         if (not isinstance(item, dict) or not isinstance(item.get("filename"), str)
                 or item["filename"] in protected
                 or item.get("previous_filename") in protected):
+            if isinstance(item, dict) and SHARED_FILES & {item.get("filename"), item.get("previous_filename")}:
+                GIT["shared_moved"] = True   # not about this pull request: no later one can be closed at this ref
             return False
     for item in commits:
         commit = item.get("commit") if isinstance(item, dict) else None
@@ -1053,6 +1129,7 @@ def close(n, sha, path, comment, ref):
     """Return (closed, reason, observed head), with closed=None when the close is unconfirmed."""
     endpoint = f"repos/{REPO}/pulls/{n}"
     wait_write_slot()
+    # A hold can land between closes. Recheck after the write gap, even if the previous close just read main.
     if not main_still_agrees(ref, n, path):
         return False, "main changed or comparison incomplete: refresh --base", sha
     cur = gh(endpoint, expect=dict)
@@ -1073,6 +1150,7 @@ def close(n, sha, path, comment, ref):
 
 
 def close_and_verify(endpoint, n, sha, path, comment, ref):
+    print(f"closing #{n} at {sha}", file=sys.stderr, flush=True)   # the log names it even if the job is cut here
     try:
         res = write(endpoint, "PATCH", {"state": "closed"})
     except RateLimited:
@@ -1165,11 +1243,33 @@ def main(argv=None):
         ap.error("--base is a shallow clone: git fetch --unshallow first (the pull request that added a file is "
                  "read from main's history)")
     GIT.clear()
+    first = a.ref
     if a.run_seconds > 0:
         GIT["deadline"] = time.monotonic() + a.run_seconds
     try:
-        return run_sweep(a, shallow)
+        deadline = GIT.get("deadline")
+        for attempt in range(RESTARTS + 1):
+            GIT.pop("shared_moved", None)
+            counts = run_sweep(a, shallow)
+            a.limit -= counts.get("closed", 0) + counts.get("closed?", 0)
+            if SHARED_MOVED not in counts or a.limit <= 0 or attempt == RESTARTS:
+                break
+            if deadline:  # run_sweep clears it during local cleanup. Bound the refresh as well as the next pass.
+                if time.monotonic() >= deadline:
+                    break
+                GIT["deadline"] = deadline
+            try:
+                live = live_main()
+                if not fetch_live(a.base, live):
+                    break
+            except (Doubt, RateLimited, FetchFailed) as e:
+                print(f"not started again: {e.args[-1]}", file=sys.stderr)
+                break
+            a.ref = live
+        return counts
     except BudgetExpired:
+        if a.ref != first:   # a restart: the pass before it made progress
+            return {"stopped: time bound reached": 1}
         print("stopped: time bound reached during setup", file=sys.stderr)
         return {"stopped: time bound reached during setup": 1}
     finally:
@@ -1180,7 +1280,7 @@ def run_sweep(a, shallow):
     _cached_history_read.cache_clear()
     _main_delta.clear()
     COMPARE_BASE["path"] = a.base
-    GIT.update(base=a.base, files={}, blobs={})
+    GIT.update(base=a.base, files={}, blobs={}, sweep=True)
     refsha = (git_out(a.base, "rev-parse", "--verify", a.ref + "^{commit}") or "").strip()
     try:  # files, holds and "(#N)" come from --ref: it must be main or behind it, never a branch beside it
         live = live_main()
@@ -1286,6 +1386,13 @@ def settle(run, pr, decision, path, reason):
         decision, path, reason = "keep", "", f"doubt: {e.args[0]}"
     except (KeyError, TypeError, AttributeError) as e:
         decision, path, reason = "keep", "", f"doubt: unexpected answer ({e!r})"
+    if decision == "keep" and GIT.get("shared_moved") and a.apply and a.cursor and GIT.get("on"):
+        # the cursor must not pass this one and all the later ones: main() starts again at the new main
+        print(f"{n}\t{tsv(head or '')}\t{tsv(path)}\tagain: {tsv(reason)}", flush=True)
+        counts[SHARED_MOVED] = 1
+        return False
+    if decision == "keep" and GIT.get("unread"):
+        STOP.setdefault("why", GIT["unread"])
     counts[decision] = counts.get(decision, 0) + 1
     if decision != "none":
         print(f"{n}\t{tsv(head or '')}\t{tsv(path)}\t{decision}: {tsv(reason)}",
@@ -1372,19 +1479,9 @@ def sweep_git(run, on_main, heads):
         check_budget()
         chunk = rows[i:i + CHUNK]
         run["decided"] = set()
-        try:
-            going = sweep_chunk(run, on_main, chunk)
-        except FetchFailed as e:
-            print(f"listing stopped: git fetch {e.args[0]} ({e.args[1]})", file=sys.stderr)
-            counts["stopped: git fetch " + e.args[0]], going = 1, False
-        except RateLimited as e:   # live main read through the API (ls-remote failing) outside judge(): a clean stop
-            print(f"stopped: {e.args[0]}", file=sys.stderr)
-            counts["stopped: rate limited"], going = 1, False
-        except Doubt as e:
-            print(f"stopped: {e.args[0]}", file=sys.stderr)
-            counts["stopped: main could not be read"], going = 1, False
-        finally:
-            save_cache(run)   # after every chunk: a cancelled or stopped run keeps what it learned
+
+        def checkpoint(chunk=chunk):
+            save_cache(run)
             # Held and prefiltered rows may finish ahead of candidates waiting for metadata.
             # Only checkpoint the consecutive prefix, never jump over an unresolved PR.
             if a.cursor and a.apply:
@@ -1397,6 +1494,23 @@ def sweep_git(run, on_main, heads):
                     boundary = end if not a.newest_first and cursor < n <= end else last
                     write_cursor(a.cursor, n, boundary)
                     run["checkpointed"] = True
+            run["saved_at"] = time.monotonic()
+
+        run["checkpoint"] = checkpoint
+        run["saved_at"] = time.monotonic()
+        try:
+            going = sweep_chunk(run, on_main, chunk)
+        except FetchFailed as e:
+            print(f"listing stopped: git fetch {e.args[0]} ({e.args[1]})", file=sys.stderr)
+            counts["stopped: git fetch " + e.args[0]], going = 1, False
+        except RateLimited as e:
+            print(f"stopped: {e.args[0]}", file=sys.stderr)
+            counts["stopped: rate limited"], going = 1, False
+        except Doubt as e:
+            print(f"stopped: {e.args[0]}", file=sys.stderr)
+            counts["stopped: main could not be read"], going = 1, False
+        finally:
+            checkpoint()   # after every chunk too: a cancelled or stopped run keeps what it learned
         if not going:
             return
 
@@ -1406,6 +1520,41 @@ def save_cache(run):
     if path and (len(run["seen_closed"]) != run.get("saved", -1) or not os.path.exists(path)):
         write_cache(path, {**run["known"], **run["seen_closed"]})
         run["saved"] = len(run["seen_closed"])
+
+
+def open_only(run, prs):
+    """prs without those GitHub says are closed or merged at that head, which go to the closed cache. ls-remote lists
+    every pull request ever opened, so most of a chunk is closed: 4 GraphQL reads spare the fetch and the judging of
+    those, now and in every later run. One GraphQL does not answer stays in (its metadata is read before a close)."""
+    if not run["a"].closed_cache or run.get("no_states"):
+        return prs
+    owner, name = REPO.split("/", 1)
+    closed = set()
+    for i in range(0, len(prs), STATE_BATCH):
+        if GIT.get("states", 0) >= STATE_MAX:
+            break
+        GIT["states"] = GIT.get("states", 0) + 1
+        part = prs[i:i + STATE_BATCH]
+        query = ("query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { "
+                 + " ".join(f"p{pr['number']}: pullRequest(number: {int(pr['number'])}) {{ state headRefOid }}"
+                            for pr in part) + " } }")
+        try:
+            data = gh("graphql", "POST", {"query": query, "variables": {"owner": owner, "name": name}}, expect=dict)
+        except Doubt as e:
+            print(f"states not read ahead: {e.args[0]}", file=sys.stderr)
+            run["no_states"] = True   # the rest of this run judges every pull request, as before
+            break
+        repo = (data.get("data") or {}).get("repository") if isinstance(data.get("data"), dict) else None
+        for pr in part:
+            node, n = repo.get(f"p{pr['number']}") if isinstance(repo, dict) else None, pr["number"]
+            if (isinstance(node, dict) and node.get("state") in ("CLOSED", "MERGED")
+                    and node.get("headRefOid") == pr["head"]["sha"]):
+                closed.add(n)
+                run["seen_closed"][n] = pr["head"]["sha"]
+                run["decided"].add(n)
+    if closed:
+        run["counts"]["excluded: not open"] = run["counts"].get("excluded: not open", 0) + len(closed)
+    return [pr for pr in prs if pr["number"] not in closed]
 
 
 def sweep_chunk(run, on_main, prs):
@@ -1418,6 +1567,8 @@ def sweep_chunk(run, on_main, prs):
         if not settle(run, pr, *verdict):
             return False
         run["decided"].add(pr["number"])
+        if time.monotonic() - run["saved_at"] >= SAVE_SECONDS:   # a job killed inside a chunk keeps its progress
+            run["checkpoint"]()
         return True
 
     todo = []
@@ -1427,6 +1578,7 @@ def sweep_chunk(run, on_main, prs):
                 return False
         else:
             todo.append(pr)
+    todo = open_only(run, todo)
     if todo and not a.thorough:
         # the head commit's subject ("proof: <id>") stands for the title: read for every head, commits only
         subjects = head_subjects(base, [pr["head"]["sha"] for pr in todo])
@@ -1468,7 +1620,9 @@ def sweep_chunk(run, on_main, prs):
             pending.append((pr, path, reason))
             # Settle the very first row before doing hundreds more judgments. Otherwise
             # a slow first chunk can time out at the same candidate every day.
-            if a.apply and a.cursor and not run.get("checkpointed") and pr is prs[0]:
+            # Settle a full metadata batch at once too: closes start early and the cursor moves on.
+            if (len(pending) >= META_BATCH
+                    or a.apply and a.cursor and not run.get("checkpointed") and pr is prs[0]):
                 if not settle_pending(run, pending, emit):
                     return False
                 pending.clear()
@@ -1490,6 +1644,8 @@ def settle_pending(run, pending, emit):
         n, sha = pr["number"], pr["head"]["sha"]
         meta = metas.get(n)
         if not isinstance(meta, dict):
+            if GIT.get("rest", 0) >= META_REST_MAX:
+                GIT["unread"] = "metadata could not be read"
             verdict = ("keep", path, "doubt: pull request metadata unreadable")
         elif meta.get("state") == "closed":
             verdict = ("none", path, "not open")

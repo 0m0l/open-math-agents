@@ -3,6 +3,7 @@
 // writes a day:
 //   data/gen/cards.json     what lists, filters and sorts need, kept in memory (no statement text)
 //   data/gen/cards.txt      the same, column by column, as lib/catalog.ts imports it
+//   data/gen/site_meta.json the few numbers app/layout.tsx shows on every page, so that it need not load the catalogue
 //   data/gen/catalog.sql    core sources: statements, Lean, full-text index, upstream Lean files (one row per problem)
 //   data/gen/catalog-mo.sql the MathOverflow long tail, packed ~20 questions per row with a contentless full-text
 //                           index, so loading 20,000+ questions writes about 2,000 rows instead of 70,000
@@ -301,6 +302,19 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.txt"), text);
 }
 
+// ---- site_meta.json -----------------------------------------------------------------------------------
+// The root layout is part of every page, so what it imports is loaded by every fresh isolate, before even a cached page
+// or a redirect is answered. It gets its counts from here instead of from lib/catalog.ts (cards.txt, open_review.json).
+// Counted as META there: a problem whose last override says solved is not listed (tests/performance.test.mjs compares).
+{
+  const status = new Map(overrides.map((o) => [o.id, o.status]));
+  const count = (kind) => all.filter((p) => p.kind === kind && status.get(p.id) !== "solved").length;
+  const open = count("open");
+  fs.writeFileSync(path.join(ROOT, "data", "gen", "site_meta.json"), JSON.stringify({
+    upstream: catalog.meta.upstream, upstreamCommit: catalog.meta.upstreamCommit, open, openTotal: open + count("unformalized"),
+  }) + "\n");
+}
+
 // ---- variant_states.json ------------------------------------------------------------------------------
 // The erdosproblems.com state of every variant (formal-conjectures ".variants." ids) that has one: all /solved and
 // /api/solved need from D1 for their "variant of" note (lib/outcome.ts variantNote). Read from D1 per render it cost
@@ -309,6 +323,9 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
 const variantStates = {};
 for (const p of core) if (/\.variants?\./.test(p.id) && p.erdosState) variantStates[p.id] = p.erdosState;
 fs.writeFileSync(path.join(ROOT, "data", "gen", "variant_states.json"), JSON.stringify(variantStates));
+
+// ---- settled_ids.json: the problems of data/settled_elsewhere/, for the cron that tidies the reports (worker/entry.ts)
+fs.writeFileSync(path.join(ROOT, "data", "gen", "settled_ids.json"), JSON.stringify(Object.keys(ELSEWHERE)));
 
 // A UTF-16 limit can land between the two halves of a single symbol.
 function prefix(text, limit) {

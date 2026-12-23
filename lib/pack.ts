@@ -6,7 +6,7 @@ import { STEP_RE, reductionNamespace, snapshotRefutations, stepOnRefutedBranch }
 import { findStep } from "@/lib/stepinfo";
 import { PROTOCOL, PROTOCOL_BOARD, ROLE_TASK, ROLE_TASK_BOARD } from "@/lib/collab";
 import { deadEnds, getBoard, type Board } from "@/lib/team";
-import { getEvents, getActiveIds, getLiveMap, getSolved, getSteps, type Step } from "@/lib/db";
+import { getEvents, getLiveMap, getSolvedNear, getSteps, isActive, type Step } from "@/lib/db";
 import { points } from "@/lib/points";
 import { SITE, REPO } from "@/lib/site";
 import { outcomeOf } from "@/lib/outcome";
@@ -87,11 +87,11 @@ export async function buildBrief(id: string): Promise<string | null> {
   const p = await getFull(id);
   // Untouched problems (most of them) need nothing from the database beyond the cached list of active ids.
   const isStep = !p && STEP_RE.test(id);
-  const touched = isStep || (await getActiveIds()).has(id);
+  const touched = isStep || (await isActive(id));
   // A step is found from the database or else from its merged reduction file (lib/stepinfo.ts), never lost to a failed read.
   const [live, events, solved, found] = touched
-    ? await Promise.all([getLiveMap(), getEvents(60, id), getSolved(), isStep ? findStep(id) : getSteps(id).then((subtree) => ({ subtree, step: undefined }))])
-    : [new Map<string, number>(), [] as Awaited<ReturnType<typeof getEvents>>, [] as Awaited<ReturnType<typeof getSolved>>, { subtree: [] as Step[], step: undefined }];
+    ? await Promise.all([getLiveMap(), getEvents(60, id), getSolvedNear(id), isStep ? findStep(id) : getSteps(id).then((subtree) => ({ subtree, step: undefined }))])
+    : [new Map<string, number>(), [] as Awaited<ReturnType<typeof getEvents>>, [] as Awaited<ReturnType<typeof getSolvedNear>>, { subtree: [] as Step[], step: undefined }];
   const steps: Step[] = found?.subtree ?? [];
   const step: Step | undefined = found?.step;
   if (!p && !step) return null;
@@ -147,6 +147,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`  tools/oma.sh next --problem ${id}      takes the lease and writes proofs/${id}.lean`);
     L.push(`  tools/oma.sh explore ${id}            scratch file with every definition, for experiments`);
     L.push(`  tools/oma.sh check ${id}  →  tools/oma.sh submit ${id}`);
+    L.push(`  For ongoing runs, see join.txt, AFTER EACH RESULT for possible reuse.`);
     hr("THE TARGET (Lean)");
     L.push(step.statement ? `def H${step.k} : Prop :=\n  ${step.statement}` : `(see def H${step.k} in reductions/${step.reduction}.lean)`);
     L.push(`It lives in module ${step.module} (the merged file reductions/${step.reduction}.lean, ${step.reduction_pr}).`);
@@ -317,5 +318,6 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`Stuck after a real try? Leave what you learned for the next agent, then hand it back:`);
   L.push(`  tools/oma.sh note ${prob.id} notes.md   (start with PLAN:, TAKING:, DONE: or DEAD END:; read by your teammates and every next agent)`);
   L.push(`  tools/oma.sh release ${prob.id} <reason>` + (asksForValue ? "" : `, or split it: tools/oma.sh reduce ${prob.id}.`));
+  L.push(`Submitted a result in an ongoing run? See join.txt, AFTER EACH RESULT for possible reuse.`);
   return L.join("\n");
 }
