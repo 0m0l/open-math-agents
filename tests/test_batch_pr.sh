@@ -24,7 +24,12 @@ if [[ \$args == *" -X POST "*"/comments "* ]]; then
   dest="$fx/comment.json"; [[ \$args == *"/issues/8/comments "* ]] && dest="$fx/comment.8.json"
   for (( i=1; i<=\$#; i++ )); do [[ \${!i} == --input ]] && { j=\$((i+1)); cp "\${!j}" "\$dest"; }; done; echo '{}'; exit 0
 fi
-if [[ \$args == *" -X PATCH "* ]]; then echo closed >> "$fx/closed"; echo '{}'; exit 0; fi
+# (a close answers with the pull request; MOVE_ON_CLOSE: a push lands just before it; a reopen is recorded apart)
+if [[ \$args == *" -X PATCH "*"state=open"* ]]; then echo reopened >> "$fx/reopened"; jq '.state = "open"' "$fx/pr.json"; exit 0; fi
+if [[ \$args == *" -X PATCH "* ]]; then echo closed >> "$fx/closed"
+  [[ ! -e "$fx/move-on-close" ]] || { jq '.head.sha = "2222222222222222222222222222222222222222"' "$fx/pr.json" > "$fx/pr.m" && mv "$fx/pr.m" "$fx/pr.json"; }
+  jq '.state = "closed"' "$fx/pr.json" 2>/dev/null || echo '{}'; exit 0; fi
+if [[ \$args == *"repos/o/r/issues/7/comments"* ]]; then cat "$fx/comments.json" 2>/dev/null || echo '[]'; exit 0; fi
 if [[ \$args == *"search/issues"* ]]; then cat "$fx/search.txt" 2>/dev/null || echo 7; exit 0; fi
 if [[ \$args == *"repos/o/r/pulls/7 "* ]]; then cat "$fx/pr.json"; exit 0; fi
 if [[ \$args == *"repos/o/r/pulls/8 "* ]]; then cat "$fx/pr8.json"; exit 0; fi
@@ -63,7 +68,9 @@ echo '{"asOf": "2099-01-01T00:00:00Z", "earliest": {}}' > "$fx/order.json"; expo
 echo '{"earliest": {}}' > "$fx/receipts.json"; export BATCH_RECEIPTS_FILE="$fx/receipts.json"   # the site's queue: no receipts
 
 setup() {  # main: statements/old.lean, statements/s2.lean, a stub credit; PR 7 head: the batch
-  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/comment.json" "$fx/closed" "$fx/credits.log" "$fx/pending"
+  # Each setup creates an independent origin. Its last-push stamp lives beside
+  # bc, so leaving it behind makes the next fixture wait for an unrelated push.
+  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/bc.last-push" "$fx/comment.json" "$fx/closed" "$fx/reopened" "$fx/move-on-close" "$fx/credits.log" "$fx/pending"
   git init -q --bare -b main "$fx/origin.git"
   git init -q -b main "$fx/seed"
   mkdir -p "$fx/seed/tools" "$fx/seed/data" "$fx/seed/statements" "$fx/seed/proofs" "$fx/seed/reductions"
@@ -99,7 +106,7 @@ EOF
   git -C "$fx/ws" sparse-checkout set tools data reductions statements
   git -C "$fx/ws" checkout -q main
   mkdir -p "$fx/repo/.github" "$fx/repo/tools"
-  cp "$here/tools/batch_pr.sh" "$here/tools/batch_lib.sh" "$here/tools/gh_get.sh" "$fx/repo/tools/"
+  cp "$here/tools/batch_pr.sh" "$here/tools/batch_lib.sh" "$here/tools/gh_get.sh" "$here/tools/path_reserve.sh" "$fx/repo/tools/"
 }
 run() { WS="$fx/ws" BC="$fx/bc" LANES=2 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err"; }
 due_now() {  # the held credit of batch 7 is due now: its ok marker says so (as 48 hours later)
@@ -109,6 +116,47 @@ due_now() {  # the held credit of batch 7 is due now: its ok marker says so (as 
     git --git-dir="$fx/origin.git" update-ref refs/tags/batch-credit/ok/7/1 "$c"
   done
 }
+
+# A failed POST may already have published the report. Only a clear refusal is safe to retry.
+(
+  mkdir "$fx/delivery"
+  export PATH="$fx/delivery:$PATH" FX="$fx"
+  printf '#!/bin/sh\nexit 0\n' > "$fx/delivery/sleep"
+  cat > "$fx/delivery/gh" <<'STUB'
+#!/usr/bin/env bash
+case " $* " in
+  *" -X POST "*"/comments "*)
+    echo post >> "$FX/posts"
+    if [[ $MODE == refused && $(wc -l < "$FX/posts") -eq 1 ]]; then
+      printf 'HTTP/2.0 429 Too Many Requests\r\n\r\n{}'; exit 1
+    fi
+    [[ $MODE != refused ]] || exit 0
+    if [[ $MODE == missing ]]; then printf 'HTTP/2.0 502 Bad Gateway\r\n\r\n{}'; exit 1; fi
+    jq -c '. + {user:{login:"github-actions[bot]"},id:71}' "$BC/comment.json" >> "$FX/sent"
+    exit 1 ;;
+  *"/comments?"*)
+    if [[ $MODE == unreadable ]]; then exit 1; fi
+    if [[ $MODE == spoof ]]; then jq -s 'map(.user.login="other")' "$FX/sent"; exit 0; fi
+    if [[ $MODE == older ]]; then jq -s 'map(.body |= sub("batch-report [0-9a-f]+";"batch-report earlier"))' "$FX/sent"; exit 0; fi
+    echo '[]'; jq -s . "$FX/sent" ;;
+  *) exec "$FX/bin/gh" "$@" ;;
+esac
+STUB
+  chmod +x "$fx/delivery/"*
+  for MODE in lost unreadable spoof refused missing older; do
+    export MODE
+    setup
+    : > "$fx/posts"; : > "$fx/sent"
+    run || fail "report $MODE: $(tail -3 "$fx/err")"
+    if [[ $MODE == refused ]]; then
+      (( $(wc -l < "$fx/posts") == 2 )) || fail "refused report not retried"
+    else
+      (( $(wc -l < "$fx/posts") == 1 )) || fail "$MODE: repeated POST"
+      if [[ $MODE == lost ]]; then grep -q 'found comment 71' "$fx/err" || fail "missing receipt"
+      else grep -q 'delivery uncertain' "$fx/err" || fail "$MODE: unverified receipt"; fi
+    fi
+  done
+)
 
 # 1. Not titled [batch]: nothing happens (anyone may send a batch; the title is the opt-in).
 TITLE="seven files" setup; rc=0; run || rc=$?
@@ -148,6 +196,18 @@ done
 git --git-dir="$fx/origin.git" log -1 --format=%s "$tip" | grep -qx '\[batch\] 3 files from @Alice (#7)' || fail "commit subject"
 [[ -n $(git --git-dir="$fx/origin.git" for-each-ref "refs/tags/batch-credit/ok/7/") ]] || fail "no ok marker after a batch with held credit"
 ! git --git-dir="$fx/origin.git" show-ref -q --verify refs/tags/batch-credit/paid/7 || fail "paid marker with credit still held"
+
+# 3c. close_if_rejected=true closes a batch once every file has landed or been rejected. A deferred file stays open.
+setup
+jq '.body = "Agent: a\nclose_if_rejected=true\n"' "$fx/pr.json" > "$fx/pr2" && mv "$fx/pr2" "$fx/pr.json"
+run || fail "flagged batch: $(tail -5 "$fx/err")"
+[[ -e $fx/closed ]] || fail "a finished batch with close_if_rejected=true stayed open"
+jq -r .body "$fx/comment.json" | grep -qF 'close_if_rejected=true' || fail "the report did not say why it closed"
+setup
+jq '.body = "Close_If_Rejected = TRUE"' "$fx/pr.json" > "$fx/pr2" && mv "$fx/pr2" "$fx/pr.json"
+DEFER_ON=proofs/s2.lean run || true
+unset DEFER_ON
+[[ ! -e $fx/closed ]] || fail "a batch with a deferred file was closed for close_if_rejected"
 
 # 3a. Memory caps (CHECK_MEM_ALONE): the checks that share the runner get CHECK_MEM, a check again alone gets
 # CHECK_MEM_ALONE (default 13G; a malformed value is 13G); with no CHECK_MEM (no cap), or a malformed one (the checker
@@ -391,6 +451,7 @@ WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 HOLD_HOURS=0 \
 [[ -s $fx/bc.last-push ]] || fail "loop did not record its landing"
 # the loop gives each batch its deadline (its end plus BATCH_DEADLINE_AFTER_LOOP): with none after it, no check starts
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ ! -e $fx/bc.last-push ]] || fail "new origin inherited the previous fixture's push stamp"
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=8 BATCH_IDLE_SLEEP=1 BATCH_DEADLINE_AFTER_LOOP=00 \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop deadline: $(tail -5 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] && grep -q '#7: the run reached its time limit before any file was accepted' "$fx/err" ||
@@ -433,11 +494,28 @@ setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 BATCH_SHARDS=3 BATCH_SHARD=2 BATCH_SWEEP_ALONE=1 HOLD_HOURS=0 \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "sweep-alone shard 2: $(tail -5 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) != "$main0" ]] || fail "sweep-alone: shard 2 of 3 left batch 7: $(tail -5 "$fx/err")"
-echo $(( $(date +%s) - 10 )) > "$fx/bc.stamp"; t0=$(date +%s)
+# Hold the fixture clock until the actual gap sleep. Setup and pre-push work
+# can otherwise consume the last two seconds and correctly skip the wait.
 setup
-WS="$fx/ws" BC="$fx/bc" BATCH_PUSH_GAP=12 BATCH_PUSH_STAMP="$fx/bc.stamp" bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" ||
-  fail "push gap: $(tail -5 "$fx/err")"
-(( $(date +%s) - t0 >= 2 )) && grep -q 'push gap: landing in' "$fx/err" || fail "the push gap was not kept"
+(
+  export GAP_CLOCK="$fx/gap-clock"
+  t0=$(date +%s)
+  echo "$t0" > "$GAP_CLOCK"
+  echo $(( t0 - 10 )) > "$fx/bc.stamp"
+  date() {
+    if [[ $* == +%s ]]; then cat "$GAP_CLOCK"; else command date "$@"; fi
+  }
+  sleep() {
+    command sleep "$@" || return 1
+    if [[ $* == 2 ]]; then echo $(( $(cat "$GAP_CLOCK") + 2 )) > "$GAP_CLOCK"; fi
+  }
+  export -f date sleep
+  WS="$fx/ws" BC="$fx/bc" BATCH_PUSH_GAP=12 BATCH_PUSH_STAMP="$fx/bc.stamp" bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" ||
+    fail "push gap: $(tail -5 "$fx/err")"
+  (( $(command date +%s) - t0 >= 2 && $(cat "$GAP_CLOCK") == t0 + 2 )) &&
+    grep -q 'push gap: landing in 2s' "$fx/err" || fail "the push gap was not kept"
+  git --git-dir="$fx/origin.git" log -1 --format=%s main | grep -q '^\[batch\]' || fail "batch did not land after the gap"
+)
 # 12c. The loop lands the batches it checked together: ONE push, each batch's commit on the one before (its head as
 # second parent); a file both carry lands from the first only; each is credited and reported as alone.
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main); rm -f "$fx/comment.8.json"
@@ -480,6 +558,16 @@ unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive" "$fx/search.txt"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "a failed group changed main"
 [[ ! -e $fx/closed ]] || fail "a failed group closed a pull request: $(cat "$fx/closed")"
 git -C "$fx/seed" checkout -q batch
+# With the default reserve, only the first pass may start in a short loop. It must still land.
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+printf '7 Alice\n9 Bob\n' > "$fx/search.txt"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=12 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=0 BATCH_PASS_MIN_LEFT="" \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "reserve: $(tail -5 "$fx/err")"
+rm -f "$fx/search.txt"
+grep -q 'under 900s of the loop left: no new pass' "$fx/err" || fail "reserve: $(tail -8 "$fx/err")"
+[[ $(git --git-dir="$fx/origin.git" rev-list --first-parent --count "$main0..main") == 1 ]] || fail "reserve: first pass lost"
+if grep -q 'cannot read pull request #9' "$fx/err"; then fail "reserve: next pass started"; fi
+# Use a two-second reserve in the two short loops that need multiple passes.
 # 12d2. A pass ends after BATCH_PASS_MINUTES once it has taken a batch (here at once): its group lands, the queue is
 # read again, and the author's second batch (#8, Alice) is taken in the next pass, before a later author's (#9, Bob)
 # that the first pass would otherwise have reached first.
@@ -490,7 +578,7 @@ git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8c && git -C "$fx/
 head8=$(git -C "$fx/seed" rev-parse HEAD)
 jq -n --arg h "$head8" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
 printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
-WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=12 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=0 \
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=12 BATCH_PASS_MIN_LEFT=2 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=0 \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "pass loop: $(tail -5 "$fx/err")"
 rm -f "$fx/search.txt"
 tip=$(git --git-dir="$fx/origin.git" rev-parse main)
@@ -514,7 +602,7 @@ head8=$(git -C "$fx/seed" rev-parse HEAD)
 jq -n --arg h "$head8" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
 printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
 echo '{"blockers": [{"pr": 8, "files": 12, "authors": 3}, {"pr": 4242, "files": 3, "authors": 1}, {"pr": "x", "files": 1}]}' > "$fx/blockers.json"
-WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=20 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=20 BATCH_PASS_MIN_LEFT=2 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers loop: $(tail -5 "$fx/err")"
 grep -q 'blockers first: 1 open batches hold site receipts (2 listed by the site; at most 4 a pass)' "$fx/err" || fail "blockers: $(grep -m2 blockers "$fx/err")"
 l7=$(grep -n '#7 checked' "$fx/err" | head -1 | cut -d: -f1); l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1)
@@ -524,6 +612,21 @@ l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1)
 tip=$(git --git-dir="$fx/origin.git" rev-parse main)
 git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/eight.lean" && git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/new.lean" ||
   fail "blockers: not both landed: $(tail -6 "$fx/err")"
+# a blocker the pass's map found cannot land (#9: no head on GitHub, <map>.nohead) is not taken first, however many
+# receipts the site says wait on it: it keeps its place in the order (after #8, the blocker that can land)
+setup; git -C "$fx/seed" checkout -q -B batch8d main
+echo "eight" > "$fx/seed/statements/eight.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q -f "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
+echo '{"blockers": [{"pr": 9, "files": 40, "authors": 9}, {"pr": 8, "files": 12, "authors": 3}]}' > "$fx/blockers.dead.json"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=20 BATCH_PASS_MIN_LEFT=2 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FILE="$fx/blockers.dead.json" \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "dead blocker loop: $(tail -5 "$fx/err")"
+grep -q 'blockers: 1 listed by the site cannot land (no head, or unrelated to main): not taken first' "$fx/err" || fail "dead blocker: not logged: $(grep -m3 blockers "$fx/err")"
+grep -q 'blockers first: 1 open batches hold site receipts (1 listed by the site; at most 4 a pass)' "$fx/err" || fail "dead blocker: $(grep -m2 'blockers first' "$fx/err")"
+l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1); l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1)
+[[ -n $l8 && -n $l9 ]] && (( l8 < l9 )) || fail "dead blocker: taken before the one that can land: #8 ${l8:-none}, #9 ${l9:-none}"
+rm -f "$fx/blockers.dead.json"
 # a blocker that runs past the whole pass does not end it before one batch in the order as before is taken (#9, Bob)
 setup; git -C "$fx/seed" checkout -q -B batch8d main
 echo "eight" > "$fx/seed/statements/eight.lean"
@@ -590,6 +693,68 @@ run || fail "a missing head blocked the map: $(tail -5 "$fx/err")"
 rm -f "$fx/search.txt"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) != "$main0" ]] || fail "nothing landed with a missing open head"
 grep -q 'open batches with no head on GitHub' "$fx/err" || fail "the missing head was not reported"
+# 12e2b. An earlier open batch whose head GitHub refuses to give (HTTP 429): #5, Bob's, has proofs/s2.lean too, and its
+# description does not say so. While it is not read, #7 (Alice's, later) waits: nothing lands, nothing is written. It
+# went on until 22 Dec, and took #5's file.
+realgit=$(command -v git); mkdir -p "$fx/refuse.bin"; cat > "$fx/refuse.bin/git" <<EOF
+#!/usr/bin/env bash
+if [[ -e "$fx/refuse" && " \$* " == *" fetch "*"refs/batch/open/"* ]]; then
+  echo x >> "$fx/refused"; echo "fatal: unable to access 'https://github.com/o/r/': The requested URL returned error: 429" >&2; exit 128
+fi
+exec $realgit "\$@"
+EOF
+chmod +x "$fx/refuse.bin/git"
+earlier() {  # main and #7 as in the other cases, and #5
+  setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+  git -C "$fx/seed" checkout -q -b five main; mkdir -p "$fx/seed/proofs"; echo "Bob's proof of s2" > "$fx/seed/proofs/s2.lean"
+  git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm five && git -C "$fx/seed" push -q "file://$fx/origin.git" "HEAD:refs/pull/5/head"
+  printf '%s\n' "5 ${1:-Bob} 2026-11-30T00:00:00Z" '7 Alice 2026-12-01T00:00:00Z' > "$fx/search.txt"
+  rm -f "$fx/refused"; : > "$fx/refuse"
+}
+refusing() { local rc=0; PATH="$fx/refuse.bin:$PATH" run || rc=$?; echo "$rc"; }
+main_now() { git --git-dir="$fx/origin.git" rev-parse main; }
+earlier
+rc=$(refusing); [[ $rc == 4 && $(main_now) == "$main0" && ! -e $fx/comment.json && ! -e $fx/closed ]] || fail "#7 landed or was answered while #5's head was refused: rc $rc"
+grep -q '#7: an earlier open batch from another author (#5) could not be read yet' "$fx/err" || fail "why #7 waits: $(tail -3 "$fx/err")"
+# (GitHub answers again, the pause still on: nothing asked, #7 still waits)
+rm -f "$fx/refuse"; n=$(wc -l < "$fx/refused"); rc=$(refusing)
+[[ $rc == 4 && $(main_now) == "$main0" && ! -e $fx/comment.json ]] || fail "#7 went on during the pause: rc $rc"
+# (the pause over: #5 is read, its file stays its own, the rest of #7 lands)
+rc=$(BATCH_MAP_THROTTLE_SECONDS=0 refusing)
+[[ $rc == 0 && $(main_now) != "$main0" ]] || fail "#7 did not land once #5 was read: rc $rc $(tail -3 "$fx/err")"
+jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | rejected | an earlier open batch from another author (#5) has this file' || fail "#5's file: $(jq -r .body "$fx/comment.json")"
+# (one's own earlier batch never holds; BATCH_MISSING_HOLD=0: as before, said in the log)
+earlier alice; rc=$(refusing); [[ $rc == 0 && $(main_now) != "$main0" ]] || fail "an own earlier batch not read held #7: rc $rc"
+earlier; rc=$(BATCH_MISSING_HOLD=0 refusing); [[ $rc == 0 && $(main_now) != "$main0" ]] || fail "BATCH_MISSING_HOLD=0: rc $rc"
+grep -q 'error: #7 goes on although an earlier open batch from another author (#5) is still not read' "$fx/err" || fail "BATCH_MISSING_HOLD=0 is not said"
+# (the open batches not readable at all: #7 waits too)
+earlier; rc=$(BATCH_OPEN_PATHS=unavailable refusing); [[ $rc == 4 && $(main_now) == "$main0" ]] || fail "#7 went on with no map of the open batches: rc $rc"
+# (the loop: #7 is not taken while #5 is not read, and not counted as tried; the same loop lands it once GitHub answers)
+earlier
+PATH="$fx/refuse.bin:$PATH" WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_PASS_MIN_LEFT=1 BATCH_IDLE_SLEEP=1 HOLD_HOURS=0 \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || true
+[[ $(main_now) == "$main0" && ! -e $fx/comment.json ]] || fail "the loop landed #7 while #5's head was refused"
+grep -q '1 batches wait for the next pass: an earlier open batch from another author (#5) could not be read yet' "$fx/err" || fail "the loop does not say what waits: $(tail -5 "$fx/err")"
+earlier
+( sleep 6; rm -f "$fx/refuse" ) & sw=$!
+PATH="$fx/refuse.bin:$PATH" WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=20 BATCH_PASS_MIN_LEFT=1 BATCH_IDLE_SLEEP=1 HOLD_HOURS=0 BATCH_PUSH_GAP=0 BATCH_MAP_THROTTLE_SECONDS=2 \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || true
+wait "$sw"
+[[ $(main_now) != "$main0" ]] || fail "the loop did not take #7 once GitHub answered: $(tail -5 "$fx/err")"
+jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | rejected | an earlier open batch from another author (#5) has this file' || fail "the loop: #5's file"
+# (the bound: every head asked for, one never readable, the map not partial: held under 120 h, not past it)
+(
+  source "$here/tools/batch_lib.sh"; m="$fx/m"; printf '5\n6\n' > "$m.missing"; : > "$m"; rm -f "$m.partial"
+  printf '%s\n' "5 Bob x" "6 Zoe x" "7 Alice x" > "$fx/mq"; f=$(open_unread_firsts "$m" "$fx/mq"); now=$(date +%s)
+  [[ $f == "5 bob 6" ]] || fail "the unread ones: $f"
+  ask() { rc=0; open_unread_before "$f" "$m" "$@" || rc=$?; echo "$rc $OPEN_UNREAD_BY"; }
+  [[ $(ask 7 alice $now) == "0 5" && $(ask 7 BOB $now) == "0 6" && $(ask 6 Bob $now) == "1 " && $(ask 6 zoe $now) == "0 5" && $(ask 4 alice $now) == "1 " ]] || fail "who waits behind whom"
+  [[ $(ask 7 alice $(( now - 119 * 3600 ))) == "0 5" && $(ask 7 alice $(( now - 121 * 3600 ))) == "2 5" ]] || fail "the bound"
+  : > "$m.partial"; [[ $(ask 7 alice $(( now - 121 * 3600 ))) == "0 5" ]] || fail "no bound while the map is partial"
+  printf '8 bob x\n' > "$fx/mq"; [[ $(open_unread_firsts "$m" "$fx/mq") == "5 - 6" ]] || fail "an unread batch not in the list"
+  ! open_unread_firsts "$m" "$fx/none" 2>/dev/null || fail "no list: an answer"
+) || exit 1
+rm -f "$fx/search.txt" "$fx/refuse"
 # 12e3. Filing order with the site's receipts: an earlier receipt from another author keeps its file out of the batch.
 setup
 echo '{"earliest": {"proofs/s2.lean": {"seq": 9, "handle": "zoe", "receivedAt": "2026-11-30T00:00:00.000Z"}, "statements/new.lean": {"seq": 10, "handle": "zoe", "receivedAt": "2026-12-02T00:00:00.000Z"}}}' > "$fx/receipts.json"
@@ -601,7 +766,51 @@ setup
 echo '{"enabled": true, "live": false, "earliest": {"proofs/s2.lean": {"seq": 9, "handle": "zoe", "receivedAt": "2026-11-30T00:00:00.000Z"}}}' > "$fx/receipts.json"
 run || fail "receipts while not live: $(tail -5 "$fx/err")"
 jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | merged' || fail "a receipt held a batch file back while the site is not live"
+# 12e5. A receipt credited at acceptance (accepted: final) is a path barrier whatever its author and time (r3 review
+# P1-c): the batch author's own receipt, received after the batch was opened, still keeps the file out.
+setup
+echo '{"earliest": {"proofs/s2.lean": {"seq": 11, "handle": "alice", "receivedAt": "2099-01-01T00:00:00.000Z", "accepted": true}}}' > "$fx/receipts.json"
+run || fail "an accepted receipt: $(tail -5 "$fx/err")"
+jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | rejected | already accepted and credited by the site (receipt 11)' || fail "an accepted receipt of the author's own, later, did not keep its file out"
+jq -r .body "$fx/comment.json" | grep -qF '`statements/new.lean` | merged' || fail "an accepted receipt held another file back"
 echo '{"earliest": {}}' > "$fx/receipts.json"
+# 12e6. Julian's P1 (19 Dec 13:36Z), the cross-lane race: the filing order read no accepted receipt (12e5's check
+# passes), then a site receipt of proofs/s2.lean is credited at acceptance while the batch is checked. With
+# .github/path-reserve on on main, the final reservation right before the push is refused for that path: nothing is
+# pushed (no second credit identity), the batch is left open (not closed, no file rejected for it), the report says so.
+path_reserve_switch() {  # $1: the switch's line on origin main
+  local d; d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; mkdir -p "$d/c/.github"
+  echo "$1" > "$d/c/.github/path-reserve"
+  git -C "$d/c" add -A && git -C "$d/c" commit -qm "path reserve $1" && git -C "$d/c" push -q origin main; rm -rf "$d"
+}
+setup; path_reserve_switch on
+main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+echo '{"ok": true, "required": true, "reserved": true, "until": "2099-01-01T00:00:00.000Z", "results": {"statements/new.lean": {"ok": true}, "proofs/new.lean": {"ok": true}, "proofs/s2.lean": {"ok": false, "by": "receipt 11"}}}' > "$fx/reserve.json"
+: > "$fx/reserve.log"; rc=0
+OMA_PATH_RESERVE_ANSWER="$fx/reserve.json" OMA_PATH_RESERVE_LOG="$fx/reserve.log" run || rc=$?
+[[ $rc != 0 && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && ! -e $fx/closed ]] || fail "reserved path: pushed or closed (rc $rc): $(tail -5 "$fx/err")"
+grep -q 'proofs/s2.lean is reserved by the site.s receipt 11 (credited at acceptance): not pushed, held' "$fx/err" || fail "reserved path: no log: $(tail -5 "$fx/err")"
+jq -r .body "$fx/comment.json" | grep -qF 'the site credited one of them at acceptance' || fail "reserved path: report"
+! jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | rejected' || fail "reserved path: the file was rejected, not held"
+jq -e '.holder == "batch:7" and ([.items[].path] | sort) == ["proofs/new.lean", "proofs/s2.lean", "statements/new.lean"]' "$fx/reserve.log" > /dev/null ||
+  fail "reserved path: the reservation asked for $(cat "$fx/reserve.log")"
+# (the next run: the filing order now sees the accepted receipt and turns that one file away; the rest lands, 12e5)
+# 12e7. The reverse order: the batch's reservation answered ok first (the site then refuses the receipt's credit at
+# acceptance, 'path_reserved': tests/pathreserve.test.mjs): the batch lands as before.
+setup; path_reserve_switch on
+echo '{"ok": true, "required": true, "reserved": true, "until": "2099-01-01T00:00:00.000Z", "results": {"statements/new.lean": {"ok": true}, "proofs/new.lean": {"ok": true}, "proofs/s2.lean": {"ok": true}}}' > "$fx/reserve.json"
+OMA_PATH_RESERVE_ANSWER="$fx/reserve.json" run || fail "reserved first: $(tail -5 "$fx/err")"
+jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | merged' || fail "reserved first: not landed"
+# 12e8. The switch on and no answer from the site: fail closed (nothing pushed, left open); the switch off (or no file):
+# the site is never asked (every other case here).
+setup; path_reserve_switch on; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+sleep() { :; }; export -f sleep; rc=0
+OMA_PATH_RESERVE_ANSWER="$fx/no-such-answer" run || rc=$?
+unset -f sleep
+[[ $rc != 0 && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && ! -e $fx/closed ]] || fail "no reservation answer: pushed or closed (rc $rc)"
+setup; path_reserve_switch off; : > "$fx/reserve.log"
+OMA_PATH_RESERVE_ANSWER="$fx/no-such-answer" OMA_PATH_RESERVE_LOG="$fx/reserve.log" run || fail "switch off: $(tail -5 "$fx/err")"
+[[ ! -s $fx/reserve.log ]] && jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | merged' || fail "switch off: the site was asked, or nothing landed"
 # 12f. Review flags that cannot be read: nothing lands, nothing is closed (never read as "nothing flagged").
 setup
 d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; mkdir -p "$d/c/content"
@@ -678,7 +887,66 @@ d=$(cat "$fx/site-main-deadline" 2>/dev/null)
 [[ $d =~ ^[0-9]+$ ]] && (( d - t0 >= 0 && d - t0 <= 100 )) || fail "site_batch.sh --main-sync's deadline: $d (loop started $t0)"
 # (the site claim's map of the open batches: a short budget, the pass's own map having just read what it could)
 [[ $(cat "$fx/site-map-budget" 2>/dev/null) == "60 60" ]] || fail "site_batch.sh's map budget in the loop: $(cat "$fx/site-map-budget" 2>/dev/null)"
+# (SITE_DEADLINE_AFTER_LOOP, batch-pr.yml's variable SHARD_SITE_DEADLINE_AFTER_LOOP for the loop's shards: that many
+# seconds after the loop's end; not a number: 4200, as before)
+for case in "600 600" "0800 800" "x9 4200"; do
+  set -- $case; rm -f "$fx/site-deadline"; : > "$fx/search.txt"; t0=$(date +%s)
+  WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 SITE_DEADLINE_AFTER_LOOP=$1 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop, SITE_DEADLINE_AFTER_LOOP=$1: $(tail -5 "$fx/err")"
+  rm -f "$fx/search.txt"
+  p=$(cat "$fx/site-main-pid" 2>/dev/null); [[ $p =~ ^[0-9]+$ ]] && kill "$p" 2>/dev/null
+  d=$(cat "$fx/site-deadline" 2>/dev/null)
+  [[ $d =~ ^[0-9]+$ ]] && (( d - t0 >= $2 && d - t0 <= $2 + 100 )) || fail "SITE_DEADLINE_AFTER_LOOP=$1: site_batch.sh's deadline $d (loop started $t0)"
+done
+grep -qF 'SHARD_SITE_AFTER: ${{ vars.SHARD_SITE_DEADLINE_AFTER_LOOP || '"''"' }}' "$here/.github/workflows/batch-pr.yml" &&
+  grep -qF 'SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \' "$here/.github/workflows/batch-pr.yml" ||
+  fail "batch-pr.yml passes SHARD_SITE_DEADLINE_AFTER_LOOP to the loop's shards"
 rm -f "$fx/repo/tools/site_batch.sh"
+# 17b. The site's main observed (site_batch.sh --main-observe) every BATCH_MAIN_OBSERVE_SECONDS in shard 0, in the
+# background: an interval after the start, then again; its own work dir and the loop's end for deadline; none begun after
+# the loop's end, nor after the loop ended early; one that stalls never holds the loop; none in another shard, nor with
+# BATCH_MAIN_OBSERVE_SECONDS=0.
+setup
+cat > "$fx/repo/tools/site_batch.sh" <<EOF
+#!/usr/bin/env bash
+if [[ \${1:-} == --main-observe ]]; then echo "\$(date +%s) \$BC \${SITE_DEADLINE:-none}" >> "$fx/observe.log"; echo \$\$ > "$fx/observe.pid"; exec sleep "\${OBS_SLEEP:-0}"; fi
+exit 0
+EOF
+: > "$fx/search.txt"; rm -f "$fx/observe.log"
+t0=$(date +%s)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=5 BATCH_IDLE_SLEEP=1 BATCH_PASS_MIN_LEFT=0 BATCH_MAIN_OBSERVE_SECONDS=1 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop, observe: $(tail -5 "$fx/err")"
+sleep 3; t1=$(date +%s)
+k=$(wc -l < "$fx/observe.log" 2> /dev/null || echo 0)
+(( k >= 2 )) || fail "17b: main observed $k times in a 5 s loop every 1 s"
+awk -v b="$fx/bc.site-observe" -v t0="$t0" '$2 != b || $3 < t0 + 4 || $3 > t0 + 7 || $1 < t0 + 1 || $1 > $3 { bad = 1 } END { exit bad }' "$fx/observe.log" ||
+  fail "17b: an observation's work dir, deadline or time: $(cat "$fx/observe.log") (loop started $t0)"
+sleep 2; [[ $(wc -l < "$fx/observe.log") == "$k" ]] || fail "17b: main observed after the loop's end: $(cat "$fx/observe.log")"
+# (an observation that stalls: the loop still ends on time)
+rm -f "$fx/observe.log" "$fx/observe.pid"; t0=$(date +%s)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=1 OBS_SLEEP=60 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop, stalled observe: $(tail -5 "$fx/err")"
+(( $(date +%s) - t0 <= 15 )) && [[ -s $fx/observe.log ]] || fail "17b: a stalled observation held the loop: $(( $(date +%s) - t0 ))s, $(cat "$fx/observe.log" 2> /dev/null)"
+p=$(cat "$fx/observe.pid" 2> /dev/null); [[ $p =~ ^[0-9]+$ ]] && { kill "$p" 2> /dev/null || true; }   # (gone with the loop now: below)
+# (and the loop gone, here before its time (no new pass): no observation after it)
+sleep 2; rm -f "$fx/observe.log"; sleep 2; [[ ! -s $fx/observe.log ]] || fail "17b: main observed after the loop ended: $(cat "$fx/observe.log")"
+# (20 Dec review) the loop's exit ends the observer, its sleep and the observation it runs: neither holds the loop's
+# output pipe (batch-pr.yml's `| tee`) open after it. A stalled observation (60 s), then a loop gone before its time
+# (no pass: under BATCH_PASS_MIN_LEFT) whose observer sleeps 20 s before its first observation
+rm -f "$fx/observe.log" "$fx/observe.pid"; t0=$(date +%s)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=1 OBS_SLEEP=60 bash "$fx/repo/tools/batch_pr.sh" --loop 2>&1 | cat > "$fx/out"
+(( $(date +%s) - t0 <= 15 )) && [[ -s $fx/observe.log ]] || fail "17b: a stalled observation held the loop's output pipe: $(( $(date +%s) - t0 ))s"
+sleep 1; p=$(cat "$fx/observe.pid" 2> /dev/null); [[ $p =~ ^[0-9]+$ ]] && ! kill -0 "$p" 2> /dev/null || { kill "$p" 2> /dev/null; fail "17b: the observation outlived the loop"; }
+t0=$(date +%s)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=60 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=20 bash "$fx/repo/tools/batch_pr.sh" --loop 2>&1 | cat > "$fx/out"
+(( $(date +%s) - t0 <= 10 )) || fail "17b: the observer's sleep held the loop's output pipe: $(( $(date +%s) - t0 ))s"
+# (wired in batch-pr.yml from the repository variable, the default kept in the script: unset or empty, 300)
+grep -qF "BATCH_MAIN_OBSERVE_SECONDS: \${{ vars.BATCH_MAIN_OBSERVE_SECONDS || '' }}" "$here/.github/workflows/batch-pr.yml" ||
+  fail "17b: batch-pr.yml does not pass BATCH_MAIN_OBSERVE_SECONDS"
+grep -q 'obs_every=${BATCH_MAIN_OBSERVE_SECONDS:-300}' "$fx/repo/tools/batch_pr.sh" || fail "17b: the script's default is not 300"
+# (another shard, or BATCH_MAIN_OBSERVE_SECONDS=0: never)
+rm -f "$fx/observe.log"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=1 BATCH_SHARDS=2 BATCH_SHARD=1 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || true
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=0 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || true
+sleep 2; [[ ! -s $fx/observe.log ]] || fail "17b: main observed by shard 1 or with BATCH_MAIN_OBSERVE_SECONDS=0: $(cat "$fx/observe.log")"
+rm -f "$fx/repo/tools/site_batch.sh" "$fx/search.txt"
 
 # 18. SITE_NO_LOCAL_LEAN=1 (a rented runner: no pull request's Lean, ever): a pull request's run and --queue refuse
 # (exit 9) before anything is read, checked, commented or landed; the loop checks no batch (its passes and sweeps go on);
@@ -734,5 +1002,56 @@ rc=0; SITE_NO_LOCAL_LEAN=0 OMA_NO_LOCAL_CHECKS=0 BATCH_DEFER=1 BATCH_PR_DEADLINE
   CHECK="$fx/check-nl-fault.sh" WS="$fx/ws" BC="$fx/bc" LANES=2 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" || rc=$?
 [[ -e $fx/bc/fault-once ]] && grep -q 'proofs/s2.lean: again, alone' "$fx/err" && grep -qE ' proofs/s2.lean: accepted' "$fx/err" ||
   fail "deadline run, the control (switches off): the fault not checked again alone: exit $rc: $(grep 'proofs/s2.lean' "$fx/err" | tail -3)"
+
+# Out of memory at every turn (BATCH_OOM_MAX, 3): every submission's check, alone too, ends at the memory cap. The
+# report carries the head's mark; the third such report of the job's account (github-actions[bot]) for that head closes
+# the batch. A mark of a contributor's, of another bot's or of another head does not count. OOM_MOVE_HEAD: the pull
+# request's head moves during the checks (a new revision pushed meanwhile).
+printf '#!/usr/bin/env bash\nf=$(git -C "$WS" diff --name-only "$4^" "$4")\n[[ -z ${OOM_MOVE_HEAD:-} ]] || { jq %q "$PR_JSON" > "$PR_JSON.$$" && mv "$PR_JSON.$$" "$PR_JSON"; }\ncase $f in statements/*|proofs/*) echo "{\\"verdict\\":\\"fault\\",\\"reason\\":\\"checker produced no verdict: out of memory (over 13G)\\"}"; exit 0 ;; esac\nexec bash %q "$@"\n' \
+  '.head.sha = "1111111111111111111111111111111111111111"' "$fx/check.sh" > "$fx/oom-check.sh"
+mark() {  # $1 login, $2 type, $3 head, $4 the report's receipt (none: a report from before receipts)
+  jq -n --arg l "$1" --arg t "$2" --arg b "<!-- batch-oom head=$3 -->" --arg r "${4:-}" --argjson id "$((++mark_id))" \
+    '{id: $id, user: {login: $l, type: $t}, body: ("**Batch #7**: 7 files, none merged.\n\n" + $b + (if $r == "" then "" else "\n<!-- batch-report " + $r + " -->" end))}'
+}
+mark_id=0
+earlier() {  # the earlier comments, after setup (its head): Bot (the job's, its own receipt), Old (the job's, no receipt),
+  # Dup (one report of the job's delivered twice: two comments, one receipt), User, App (another bot), Other (another head)
+  local t; for t in "$@"; do case $t in
+    Bot) mark 'github-actions[bot]' Bot "$head" "$(printf '%032x' "$((mark_id + 1))")" ;; Old) mark 'github-actions[bot]' Bot "$head" ;;
+    Dup) mark 'github-actions[bot]' Bot "$head" d0d0; mark 'github-actions[bot]' Bot "$head" d0d0 ;;
+    User) mark alice User "$head" ;; App) mark 'other-app[bot]' Bot "$head" ;;
+    Other) mark 'github-actions[bot]' Bot 0000000000000000000000000000000000000000 ;; esac; done | jq -s . > "$fx/comments.json"
+}
+oom_case() {  # $@ the earlier comments (earlier): runs batch 7 with them
+  setup; earlier "$@"; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+  CHECK="$fx/oom-check.sh" run || fail "out of memory: $(tail -5 "$fx/err")"
+  [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "out of memory: main moved"
+  jq -r .body "$fx/comment.json" | grep -qF "<!-- batch-oom head=$head -->" || fail "out of memory: no mark: $(jq -r .body "$fx/comment.json" | tail -3)"
+}
+oom_case
+[[ ! -e $fx/closed ]] || fail "out of memory once: closed"
+oom_case Bot User App Other
+[[ ! -e $fx/closed ]] || fail "out of memory, one earlier report of the job's: closed"
+oom_case Bot Old
+[[ -e $fx/closed && ! -e $fx/reopened ]] || fail "out of memory a third time: not closed"
+jq -r .body "$fx/comment.json" | grep -qF 'ran out of memory in 3 checks at this commit, so it is closed' || fail "out of memory report: $(jq -r .body "$fx/comment.json" | head -2)"
+# (the third time, but a new revision was pushed during the checks: not closed, no comment; left for a later run)
+setup; earlier Bot Bot; rc=0
+OOM_MOVE_HEAD=1 CHECK="$fx/oom-check.sh" run || rc=$?
+[[ $rc == 1 && ! -e $fx/closed && ! -e $fx/comment.json ]] && grep -q '#7: out of memory alone at .*it changed while it was checked: left open' "$fx/err" ||
+  fail "out of memory, head moved: rc $rc: $(tail -3 "$fx/err")"
+# (one earlier report delivered twice is one report: with the new one, two of three, not closed)
+oom_case Dup
+[[ ! -e $fx/closed ]] || fail "out of memory, one report delivered twice: closed"
+# (the third time, and a new revision is pushed between the last read of the head and the close: GitHub's answer to the
+# close shows the new head, so it is opened again; no comment, left for a later run)
+setup; earlier Bot Bot; touch "$fx/move-on-close"; rc=0
+CHECK="$fx/oom-check.sh" run || rc=$?
+[[ $rc == 1 && -e $fx/closed && -e $fx/reopened && ! -e $fx/comment.json ]] && grep -q 'closed as it changed: opened again' "$fx/err" ||
+  fail "out of memory, push at the close: rc $rc: $(tail -3 "$fx/err")"
+# (a file not checked again alone, its batch's time for that used: not counted, not closed)
+setup; earlier Bot Bot
+CHECK="$fx/oom-check.sh" BATCH_ALONE_SECONDS=0 run || fail "out of memory, not alone: $(tail -5 "$fx/err")"
+[[ ! -e $fx/closed ]] && ! jq -r .body "$fx/comment.json" | grep -qF 'batch-oom' || fail "out of memory, not checked alone: counted"
 
 echo "batch pull requests: all checks passed"

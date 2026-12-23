@@ -1,138 +1,105 @@
 import OMAStatements.S_mo_496220
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Tactic
 
-/-!
-Refine the ordered-partition polynomial by a lower bound on the smallest
-element of its first block. The difference between two successive bounds
-counts first blocks with a prescribed minimum. Removing this minimum
-either leaves a nonempty first block or exposes an arbitrary partition.
-The resulting recurrence gives the prefix sums of R, including its two
-endpoint corrections.
--/
+namespace OMA.S_mo_496220
 
-namespace OrderedPartitionRows
+open Finset Polynomial
 
-open OMA.S_mo_496220 Polynomial Finset
+private noncomputable def total (n : ℕ) : Polynomial ℤ :=
+  ∑ j ∈ range (n+1), R n j
 
-private abbrev Poly := Polynomial ℤ
+private noncomputable def tailWeight (n k : ℕ) : Polynomial ℤ :=
+  ∑ j ∈ Ico k n, R n j
 
-private noncomputable def tail : ℕ → ℕ → Poly
-  | 0, _ => 0
-  | n + 1, k => ∑ i ∈ range (n + 1), block (i+1) k (n-i) * ordered (n-i)
+private lemma diagonal (n : ℕ) : R n n = 1 := by
+  cases n <;> simp [R]
 
-private theorem tail_zero (n : ℕ) (hn : 0 < n) : tail n 0 = ordered n := by
-  cases n with
-  | zero => omega
-  | succ n => rw [tail, ordered]
+private lemma total_eq (n : ℕ) : total n = 1 + tailWeight n 0 := by
+  rw [total, sum_range_succ, diagonal, tailWeight, Nat.Ico_zero_eq_range, add_comm]
 
-private theorem block_empty (m k h : ℕ) (hk : h < k) : block (m+1) k h = 0 := by
-  simp [block, Icc_eq_empty_of_lt hk]
+private lemma total_zero : total 0 = 1 := by
+  simp [total, R]
 
-private theorem tail_empty (n k : ℕ) (hn : n ≤ k) : tail n k = 0 := by
-  cases n with
-  | zero => rfl
-  | succ n =>
-    rw [tail]
-    apply sum_eq_zero
-    intro i hi
-    rw [block_empty i k (n-i) (by omega), zero_mul]
+private lemma R_off_diag (n k : ℕ) (hk : k ≤ n) :
+    R (n+1) k = (X : Polynomial ℤ)^k * (total n + tailWeight n k) := by
+  rw [R]
+  split_ifs <;> try omega
+  rw [← total]
+  have h : total n = (∑ j ∈ range k, R n j) + tailWeight n k + 1 := by
+    rw [total, sum_range_succ, diagonal, tailWeight, sum_range_add_sum_Ico _ hk]
+  linear_combination (X : Polynomial ℤ)^k * h
 
-private theorem cut (m k h : ℕ) (hk : k ≤ h) :
-    block (m+1) k h - block (m+1) (k+1) h = X^k * block m k h := by
-  have he : Icc k h = insert k (Icc (k+1) h) := by
-    ext j
-    simp only [mem_Icc, mem_insert]
-    omega
-  simp only [block]
-  rw [he, sum_insert (by simp)]
-  ring
-
-private theorem cut_nonempty (m k h : ℕ) :
-    block (m+2) k h - block (m+2) (k+1) h = X^k * block (m+1) k h := by
-  by_cases hk : k ≤ h
-  · exact cut (m+1) k h hk
-  · have h₁ : h < k := by omega
-    have h₂ : h < k+1 := by omega
-    rw [block_empty (m+1) k h h₁, block_empty (m+1) (k+1) h h₂, block_empty m k h h₁]
-    simp
-
-private theorem peel (n k : ℕ) :
-    tail (n+1) k = block 1 k n * ordered n +
-       ∑ i ∈ range n, block (i+2) k (n-(i+1)) * ordered (n-(i+1)) := by
-  rw [tail, sum_range_succ']
-  simp [add_comm]
+private lemma tail_step (n k : ℕ) :
+    tailWeight (n+1) k = ∑ j ∈ Icc k n, (X : Polynomial ℤ)^j * (total n + tailWeight n j) := by
+  rw [tailWeight, Ico_add_one_right_eq_Icc]
   apply sum_congr rfl
-  intro i hi
-  rw [show 1+(i+1)=i+2 by omega]
+  exact fun j hj => R_off_diag n j (mem_Icc.mp hj).2
 
-private theorem tail_diff (n k : ℕ) (hk : k ≤ n) :
-    tail (n+1) k - tail (n+1) (k+1) = X^k * (ordered n + tail n k) := by
-  have first := cut 0 k n hk
-  simp only [block] at first
-  rw [peel n k, peel n (k+1)]
-  have hd : block 1 k n - block 1 (k+1) n = X^k := by
-    simpa only [block, mul_one] using first
-  have hsum :
-      (∑ i ∈ range n, block (i+2) k (n-(i+1)) * ordered (n-(i+1))) -
-        (∑ i ∈ range n, block (i+2) (k+1) (n-(i+1)) * ordered (n-(i+1))) =
-        X^k * tail n k := by
-    rw [← sum_sub_distrib]
-    simp_rw [← sub_mul, cut_nonempty, mul_assoc]
-    rw [← mul_sum]
-    cases n with
-    | zero => simp [tail]
-    | succ n => simp [tail]
-  linear_combination hsum + ordered n * hd
+private lemma block_at_zero (m : ℕ) : block m 0 0 = 1 := by
+  induction m with
+  | zero => rfl
+  | succ m ih => simp [block, ih]
 
-private noncomputable def pref (n k : ℕ) : Poly := ∑ j ∈ range k, R n j
+private lemma block_shrink (m k hi n : ℕ) (h : hi ≤ n) :
+    (∑ j ∈ Icc k n, (X : Polynomial ℤ)^j * block (m+1) j hi) = block (m+2) k hi := by
+  rw [block]
+  symm
+  apply sum_subset (Icc_subset_Icc_right h)
+  intro j hj hj'
+  have hlt : hi < j := by
+    have h1 := (mem_Icc.mp hj).1
+    have h2 := mt mem_Icc.mpr hj'
+    omega
+  rw [block, Icc_eq_empty_of_lt hlt, sum_empty, mul_zero]
 
-private theorem pref_succ (n k : ℕ) : pref n (k+1) = pref n k + R n k := by
-  exact sum_range_succ _ _
-
-private theorem diagonal (n : ℕ) : R n n = 1 := by cases n <;> simp [R]
-
-private theorem entry (n k : ℕ) (hk : k ≤ n) :
-    R (n+1) k = X^k * (2 * pref n (n+1) - 1 - pref n k) := by
-  rw [R, if_neg (by omega), if_neg (by omega)]
-  rfl
-
-private theorem prefix_values (n : ℕ) (hn : 0 < n) : ∀ k ≤ n,
-    pref n k = 2 * (ordered n - tail n k) - (if k = 0 then 0 else 1) := by
-  induction n with
-  | zero => omega
+private lemma tail_formula (n k : ℕ) :
+    tailWeight n k =
+      ∑ i ∈ range n, block (i+1) k (n-(i+1)) * total (n-(i+1)) := by
+  induction n generalizing k with
+  | zero => simp [tailWeight]
   | succ n ih =>
-    by_cases hzero : n = 0
-    · subst n
-      intro k hk
-      interval_cases k <;> norm_num [pref, R, tail, ordered, block, sum_range_succ]
-    · have hn' : 0 < n := by omega
-      have total : pref n (n+1) = 2 * ordered n := by
-        rw [pref_succ, diagonal, ih hn' n le_rfl, tail_empty n n le_rfl, if_neg hzero]
-        ring
-      intro k hk
-      induction k with
-      | zero => simp [pref, tail_zero (n+1) (by omega)]
-      | succ k step =>
-        have hkn : k ≤ n := by omega
-        have hdiff := tail_diff n k hkn
-        rw [pref_succ, step (by omega), entry n k hkn, total, ih hn' k hkn]
-        by_cases hz : k = 0
-        · subst k
-          simp only [pow_zero, one_mul, if_true, Nat.succ_ne_zero, if_false] at *
-          rw [tail_zero n hn'] at *
-          linear_combination -2 * hdiff
-        · simp only [if_neg hz, Nat.succ_ne_zero, if_false]
-          linear_combination -2 * hdiff
+    rw [tail_step, sum_range_succ']
+    simp only [Nat.zero_add, Nat.add_sub_cancel, Nat.add_sub_add_right]
+    simp_rw [ih, mul_add, sum_add_distrib]
+    rw [← sum_mul, show (∑ j ∈ Icc k n, (X : Polynomial ℤ)^j) = block 1 k n by simp [block],
+      add_comm]
+    congr 1
+    simp_rw [mul_sum, ← mul_assoc]
+    rw [sum_comm]
+    apply sum_congr rfl
+    intro i _
+    rw [← sum_mul, block_shrink i k _ n (Nat.sub_le _ _)]
 
-theorem result : type_of% @OMA.S_mo_496220.main := by
-  intro n hn
-  have total : pref n (n+1) = 2 * ordered n := by
-    rw [pref_succ, diagonal, prefix_values n hn n le_rfl, tail_empty n n le_rfl, if_neg (by omega)]
+private lemma total_ordered : ∀ n : ℕ, 0 < n → total n = 2 * ordered n := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro hn
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn)
+    rw [total_eq, tail_formula, ordered.eq_2]
+    simp only [Nat.succ_eq_add_one, Nat.add_sub_add_right]
+    rw [sum_range_succ, sum_range_succ, Nat.sub_self, block_at_zero, total_zero, ordered.eq_1,
+      one_mul]
+    have he :
+        (∑ i ∈ range n, block (i+1) 0 (n-i) * total (n-i)) =
+          2 * ∑ i ∈ range n, block (i+1) 0 (n-i) * ordered (n-i) := by
+      rw [mul_sum]
+      apply sum_congr rfl
+      intro i hi
+      rw [ih (n-i) (by omega) (by have h := mem_range.mp hi; omega)]
+      ring
+    rw [he]
     ring
-  rw [entry n 0 (by omega), total]
-  simp [pref]
+
+end OMA.S_mo_496220
+
+open OMA.S_mo_496220 in
+theorem OMA.solution : type_of% @OMA.S_mo_496220.main := by
+  intro n hn
+  have hr : R (n+1) 0 + 1 = 2 * total n := by
+    simp [R, total]
+  rw [hr, total_ordered n hn]
   ring
-
-end OrderedPartitionRows
-
-theorem OMA.solution : type_of% @OMA.S_mo_496220.main := OrderedPartitionRows.result

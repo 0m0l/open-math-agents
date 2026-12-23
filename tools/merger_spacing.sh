@@ -3,11 +3,48 @@
 # Only a plain ordinary group can use another plain group's start time.
 # Dedicated ownership, a pending turn or a live/unknown control keeps the
 # full post-transport interval. Other callers always use the shared clock.
+# PB3, .github/merger-publisher: "use <expiry> [width]" (default 60; C1e: up to 200, a wider one clamped) makes tools/writer_publish.py (SolePublisher) the only writer
+# to main for the PR lane. Absent, off, shadow, expired or malformed: today's path, unchanged.
+# The dispatcher's copy ($GITHUB_WORKSPACE/base, with tools/merge_by_git) decides whenever it exists, in both
+# directions: it is the copy that starts the sole publisher and drains it (tools/writer_publish.py reads it), so a
+# slot's stale copy can neither keep use on after the switch went off nor turn it on before the publisher runs. Only
+# without a dispatcher checkout (a standalone run) does this checkout's copy (base/) decide.
+merger_publisher_use() {
+  local dir mode expiry width extra now=${EPOCHSECONDS:-$(date +%s)}
+  for dir in ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base; do
+    [[ -f $dir/tools/merge_by_git ]] || continue
+    [[ -r $dir/.github/merger-publisher ]] || return 1
+    mode='' expiry='' width='' extra=''
+    { read -r mode expiry width extra < "$dir/.github/merger-publisher" || [[ -n $mode ]]; } || return 1
+    # C1e: any width without a leading zero (none means 60), as tools/writer_publish.py publisher_control reads it.
+    # Round 1, forward compatible: a well-formed "use" line is use whatever its width; the publisher clamps a width over
+    # the widest it supports (200 here). A later widening must never read as off to this reader (off is the ordinary
+    # writers' path: two writers to main). Only a malformed line (leading zero, 0, junk, an extra field) is off.
+    [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ && ( -z $width || $width =~ ^[1-9][0-9]*$ ) ]] || return 1
+    (( now < expiry ))
+    return
+  done
+  return 1
+}
+
+# The configured push gap (.github/merger-push-gap, else OMA_PUSH_GAP, else 60) without the shared-clock floor of 91 s:
+# the sole publisher's turn starts every gap seconds from the previous push's start (its own clock).
+merger_push_gap() {
+  local gap
+  gap=$(tr -cd '0-9' 2>/dev/null < "$GITHUB_WORKSPACE/base/.github/merger-push-gap") || gap=
+  gap=${gap:-${OMA_PUSH_GAP:-60}}
+  [[ $gap =~ ^[0-9]{1,5}$ ]] || gap=60
+  echo "$((10#$gap))"
+}
+
 ordinary_group_clock_enabled() {
   local now=$1 control="$GITHUB_WORKSPACE/base/.github/merger-dedicated-writer" mode slots expiry width extra
-  [[ ${OMA_ORDINARY_GROUP_TURN:-} == 1 && ${OMA_WRITER_RECONCILING:-} != 1 &&
-     ! -e $GITHUB_WORKSPACE/writer-block-main && ! -e $GITHUB_WORKSPACE/writer-has-claims &&
-     ! -e $GITHUB_WORKSPACE/writer-next-push && ! -e $GITHUB_WORKSPACE/writer-publisher-ready ]] || return 1
+  [[ ${OMA_ORDINARY_GROUP_TURN:-} == 1 && ${OMA_WRITER_RECONCILING:-} != 1 ]] || return 1
+  # Under the sole publisher the dedicated writer's files are not a second writer: ignore them.
+  if ! merger_publisher_use; then
+    [[ ! -e $GITHUB_WORKSPACE/writer-block-main && ! -e $GITHUB_WORKSPACE/writer-has-claims &&
+       ! -e $GITHUB_WORKSPACE/writer-next-push && ! -e $GITHUB_WORKSPACE/writer-publisher-ready ]] || return 1
+  fi
   [[ -e $control ]] || return 0
   read -r mode slots expiry width extra < "$control" && [[ $mode == use && -z $extra && $slots =~ ^[1-9][0-9]?$ &&
       ( -z $width || $width == 32 || $width == 48 || $width == 64 ) && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
@@ -44,9 +81,9 @@ merger_push_kill() {
 writer_pacing_ready() {
   [[ ${OMA_WRITER_SPACING:-} == 1 ]] || return 0
   local now turn remaining
-  [[ ${OMA_WRITER_RECONCILING:-} == 1 || ! -e $GITHUB_WORKSPACE/writer-block-main ]] || return 1
+  [[ ${OMA_WRITER_RECONCILING:-} == 1 || ! -e $GITHUB_WORKSPACE/writer-block-main ]] || merger_publisher_use || return 1
   now=$(date +%s) || return 1
-  if [[ ${OMA_WRITER_RECONCILING:-} != 1 && -f $GITHUB_WORKSPACE/writer-next-push ]]; then
+  if [[ ${OMA_WRITER_RECONCILING:-} != 1 && -f $GITHUB_WORKSPACE/writer-next-push ]] && ! merger_publisher_use; then
     read -r turn < "$GITHUB_WORKSPACE/writer-next-push" || return 1
     [[ $turn =~ ^[0-9]+$ ]] && (( now >= turn )) || return 1
   fi
@@ -130,8 +167,62 @@ push_refused_lock_race() {
   [[ $1 == *"[remote rejected]"* && ( $1 == *"cannot lock ref"*"but expected"* || $1 == *"incorrect old value"* ) ]]
 }
 
+# .github/merger-api-merge: "use <gap> <expiry-unix-second>" (gap 5 to 300 s): while on, an accepted pull request is merged
+# by GitHub's merge API, one every <gap> seconds, instead of by git (tools/git_merge.sh). 21 Dec: GitHub answered API
+# merges in seconds while each review's git fetch of its head took 240 s (median) and group pushes ran out of time.
+# Absent, malformed or expired: by git, as before. Not under the sole publisher.
+merger_api_merge_gap() {  # prints the gap while the switch is on
+  local control="${GITHUB_WORKSPACE:-}/base/.github/merger-api-merge" mode="" gap="" expiry="" extra=""
+  [[ -n ${GITHUB_WORKSPACE:-} && -r $control ]] || return 1
+  { read -r mode gap expiry extra < "$control" || [[ -n $mode ]]; } || return 1
+  [[ $mode == use && -z $extra && $gap =~ ^[1-9][0-9]{0,2}$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    (( gap >= 5 && gap <= 300 && ${EPOCHSECONDS:-$(date +%s)} < expiry )) || return 1
+  ! merger_publisher_use || return 1
+  printf '%s\n' "$gap"
+}
+
+# One paced API merge: $@ is gh's arguments. It waits for the main lock and the gap, then asks api_merge_precheck (the
+# caller's: is this file still new on the live main?) right before the call. 75: nothing was decided, review it again
+# later. 76: the precheck says a rule refuses it. A timeout, 429 or 5xx can hide a merge that landed, which would then
+# read as "someone else's proof was merged first", uncredited: so the pull request itself is read before failing.
+api_merge_paced() {
+  local gap last now wait rc=0 out state try pause=${GH_GET_PAUSE:-2} clock=${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}
+  exec 8> "${OMA_MAIN_LOCK:-/tmp/oma-git-merge-main.lock}"
+  flock -w "${OMA_API_MERGE_WAIT:-600}" 8 || return 75
+  gap=$(merger_api_merge_gap) || return 75   # switched off while waiting
+  read -r last 2>/dev/null < "$clock" || last=0
+  [[ $last =~ ^[0-9]{1,10}$ ]] || last=0
+  now=$(date +%s); wait=$(( 10#$last + gap - now ))
+  if (( wait > 0 )); then sleep "$(( wait < 300 ? wait : 300 ))"; fi
+  if declare -F api_merge_precheck >/dev/null; then
+    api_merge_precheck || return $?
+  fi
+  printf '%s\n' "$(( $(date +%s) + 70 ))" > "$clock" || return 75
+  rm -f "$clock.ordinary"
+  export -f gh 2>/dev/null || true
+  out=$(timeout -k 3 60 bash -c 'gh "$@"' _ "$@" 2>&1) || rc=$?
+  date +%s > "$clock"
+  if (( rc == 0 )); then printf '%s\n' "$out"; return 0; fi
+  if [[ $out =~ HTTP\ (400|403|404|405|409|422) || $out == *"not accessible by integration"* ]]; then printf '%s\n' "$out"; return "$rc"; fi
+  for try in 1 2 3 4 5 6; do
+    (( pause == 0 )) || sleep "$(( try * pause ))"
+    state=$(timeout -k 2 20 bash -c 'gh "$@"' _ api "repos/$REPO/pulls/$PR" --jq '[.merged, .head.sha, .merge_commit_sha] | @tsv' 2>/dev/null) || continue
+    if [[ $state =~ ^true$'\t'"$HEAD_SHA"$'\t'([0-9a-f]{40})$ ]]; then
+      printf '{"sha":"%s","merged":true}\n' "${BASH_REMATCH[1]}"; return 0
+    fi
+    # (one "not merged" can lag behind the merge: the second one counts)
+    if [[ $state == false$'\t'* ]] && (( try > 1 )); then printf '%s\n' "$out"; return "$rc"; fi
+  done
+  return 75
+}
+
 writer_api_merge() (
+  # PB3: under .github/merger-publisher use the sole publisher is the only writer to main. The merge API is not.
+  if merger_publisher_use; then
+    echo "merge API refused: the sole publisher owns main (.github/merger-publisher use)" >&2; return 75
+  fi
   if [[ ${OMA_WRITER_SPACING:-} != 1 ]]; then gh "$@"; return; fi
+  if merger_api_merge_gap >/dev/null; then api_merge_paced "$@"; return; fi
   # No other transport can start while an API merge is outstanding.
   exec 8> /tmp/oma-git-merge-main.lock
   flock -w 2 8 || return 75

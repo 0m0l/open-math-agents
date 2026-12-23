@@ -17,9 +17,7 @@ private lemma eqNeighborCount_le_two {n : ℕ} (A : Fin n → Fin 2 → Fin 4) (
   unfold eqNeighborCount
   have hj := j.2
   by_cases h1 : 0 < j.1
-  · have h3 : ¬ (0 < i.1 ∧ j.1 + 1 < 2) := by omega
-    rw [dif_pos h1, dif_neg h3]
-    split_ifs <;> omega
+  · grind
   · rw [dif_neg h1]
     split_ifs <;> omega
 
@@ -70,10 +68,7 @@ private lemma card_valid_eq_rgs (n : ℕ) :
       have hs : 2 * (s.1 / 2) + s.1 % 2 = s.1 := by omega
       have hfin : (⟨2 * (s.1 / 2) + s.1 % 2, by omega⟩ : Fin (2 * n)) = s := Fin.ext hs
       rwa [hfin]
-    · funext t
-      dsimp only [A]
-      have ht : 2 * (t.1 / 2) + t.1 % 2 = t.1 := by omega
-      exact congr_arg w (Fin.ext ht)
+    · grind
 
 -- Partition rgsSet L (L ≥ 1) by maximum value k : Fin 4
 private lemma card_rgs_eq_sum (L : ℕ) (hL : 1 ≤ L) :
@@ -91,9 +86,9 @@ private lemma card_rgs_eq_sum (L : ℕ) (hL : 1 ≤ L) :
       have hm_le : ∀ t : Fin L, w t ≤ m := fun t =>
         hm_eq ▸ Finset.le_max' _ _ (Finset.mem_image_of_mem w (Finset.mem_univ t))
       fin_cases m
-      · exact Or.inl (Or.inl (Or.inl ⟨hw, hm_le, ⟨t0, ht0⟩⟩))
-      · exact Or.inl (Or.inl (Or.inr ⟨hw, hm_le, ⟨t0, ht0⟩⟩))
-      · exact Or.inl (Or.inr ⟨hw, hm_le, ⟨t0, ht0⟩⟩)
+      · grind
+      · grind
+      · grind
       · exact Or.inr ⟨hw, hm_le, ⟨t0, ht0⟩⟩
     · rintro (((h | h) | h) | h) <;> exact h.1
   have hdisj : ∀ j k : Fin 4, j ≠ k → Disjoint (rgsMax L j) (rgsMax L k) := by
@@ -103,7 +98,7 @@ private lemma card_rgs_eq_sum (L : ℕ) (hL : 1 ≤ L) :
     rcases hj.2.2 with ⟨t1, ht1⟩; rcases hk.2.2 with ⟨t2, ht2⟩
     have h1 : j ≤ k := ht1 ▸ hk.2.1 t1
     have h2 : k ≤ j := ht2 ▸ hj.2.1 t2
-    exact hjk (le_antisymm h1 h2)
+    omega
   rw [hunion]
   rw [Finset.card_union_of_disjoint (by
         rw [Finset.disjoint_union_left, Finset.disjoint_union_left]
@@ -132,11 +127,9 @@ private lemma card_rgsMax_zero (L : ℕ) (hL : 1 ≤ L) :
     ext w
     simp only [rgsMax, rgsSet, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     constructor
-    · rintro ⟨_, hle, _⟩
-      funext t
-      exact Fin.le_zero_iff.mp (hle t)
+    · grind
     · rintro rfl
-      refine ⟨fun _ v hv => by dsimp only at hv; exact absurd hv (by omega), fun _ => le_rfl, ⟨⟨0, by omega⟩, rfl⟩⟩
+      tauto
   rw [h, Finset.card_singleton]
 
 -- Recurrence step for rgsMax (L + 1) k when k.1 > 0
@@ -147,11 +140,10 @@ private lemma card_rgsMax_succ_pos (L : ℕ) (k : Fin 4) (hk : 0 < k.1) :
   -- Split rgsMax (L + 1) k into: (1) prefix already hits k, (2) prefix has max k-1 and last = k
   let S1 := (rgsMax (L + 1) k).filter (fun w => ∃ t : Fin L, w t.castSucc = k)
   let S2 := (rgsMax (L + 1) k).filter (fun w => ¬ ∃ t : Fin L, w t.castSucc = k)
-  have hsplit : rgsMax (L + 1) k = S1 ∪ S2 := by
-    ext w; simp only [S1, S2, Finset.mem_union, Finset.mem_filter]; tauto
+  have hsplit : rgsMax (L + 1) k = S1 ∪ S2 := by grind
   have hdisj : Disjoint S1 S2 := by
     rw [Finset.disjoint_left]; intro w h1 h2
-    simp only [S1, S2, Finset.mem_filter] at h1 h2; exact h2.2 h1.2
+    grind
   rw [hsplit, Finset.card_union_of_disjoint hdisj]
   -- S1 ↔ rgsMax L k × {a : Fin 4 | a ≤ k}
   have hc1 : S1.card = (k.1 + 1) * (rgsMax L k).card := by
@@ -170,8 +162,7 @@ private lemma card_rgsMax_succ_pos (L : ℕ) (k : Fin 4) (hk : 0 < k.1) :
       funext i
       by_cases hi : i.1 < L
       · exact congr_fun h.2 ⟨i.1, hi⟩
-      · have hlast : i = Fin.last L := Fin.ext (by simp only [Fin.val_last]; omega)
-        rw [hlast, h.1]
+      · grind
     · intro ⟨a, u⟩ hau
       simp only [Finset.mem_product, vals, rgsMax, rgsSet, Finset.mem_filter, Finset.mem_univ, true_and] at hau
       refine ⟨snocWord u a, ?_, ?_⟩
@@ -188,8 +179,7 @@ private lemma card_rgsMax_succ_pos (L : ℕ) (k : Fin 4) (hk : 0 < k.1) :
             · have hvt : v < u t0 := ht0.symm ▸ hvk
               rcases hau.2.1 t0 v hvt with ⟨s, _, heq⟩
               exact ⟨s.castSucc, by simp only [Fin.val_castSucc]; omega, by rw [snocWord_castSucc]; exact heq⟩
-            · have : v = k := le_antisymm (le_trans (le_of_lt hv) hau.1) (not_lt.mp hvk)
-              omega
+            · omega
         · by_cases ht : t.1 < L
           · simp only [snocWord, ht, ↓reduceDIte]; exact hau.2.2.1 ⟨t.1, ht⟩
           · have hlast : t = Fin.last L := Fin.ext (by simp only [Fin.val_last]; omega)
@@ -210,36 +200,31 @@ private lemma card_rgsMax_succ_pos (L : ℕ) (k : Fin 4) (hk : 0 < k.1) :
         rcases hw.1.2.2 with ⟨t0, ht0⟩
         by_cases hlt : t0.1 < L
         · exact absurd ⟨⟨t0.1, hlt⟩, ht0⟩ hw.2
-        · have : t0 = Fin.last L := Fin.ext (by simp only [Fin.val_last]; omega)
-          rwa [← this]
+        · grind
       have hprev_hit : ∃ t : Fin L, w t.castSucc = prevK := by
-        have hv : prevK < w (Fin.last L) := by rw [hlast_eq]; change k.1 - 1 < k.1; omega
+        have hv : prevK < w (Fin.last L) := by grind
         rcases hw.1.1 (Fin.last L) prevK hv with ⟨s, hlt, heq⟩
         exact ⟨⟨s.1, by simp only [Fin.val_last] at hlt; omega⟩, heq⟩
       refine ⟨fun t v hv => ?_, fun t => ?_, hprev_hit⟩
       · rcases hw.1.1 t.castSucc v hv with ⟨s, hlt, heq⟩
         exact ⟨⟨s.1, by simp only [Fin.val_castSucc] at hlt; omega⟩, by simp only [Fin.val_castSucc] at hlt; omega, heq⟩
-      · have hle := hw.1.2.1 t.castSucc
-        have hne : w t.castSucc ≠ k := fun h => hw.2 ⟨t, h⟩
-        have hlt : (w t.castSucc).1 < k.1 := lt_of_le_of_ne hle (fun h => hne (Fin.ext h))
-        change (w t.castSucc).1 ≤ k.1 - 1; omega
+      · grind
     · intro w1 hw1 w2 hw2 h
       simp only [S2, rgsMax, Finset.mem_filter] at hw1 hw2
       have hlast1 : w1 (Fin.last L) = k := by
         rcases hw1.1.2.2 with ⟨t0, ht0⟩
         by_cases hlt : t0.1 < L
         · exact absurd ⟨⟨t0.1, hlt⟩, ht0⟩ hw1.2
-        · have : t0 = Fin.last L := Fin.ext (by simp only [Fin.val_last]; omega); rwa [← this]
+        · grind
       have hlast2 : w2 (Fin.last L) = k := by
         rcases hw2.1.2.2 with ⟨t0, ht0⟩
         by_cases hlt : t0.1 < L
         · exact absurd ⟨⟨t0.1, hlt⟩, ht0⟩ hw2.2
-        · have : t0 = Fin.last L := Fin.ext (by simp only [Fin.val_last]; omega); rwa [← this]
+        · grind
       funext i
       by_cases hi : i.1 < L
       · exact congr_fun h ⟨i.1, hi⟩
-      · have hlast : i = Fin.last L := Fin.ext (by simp only [Fin.val_last]; omega)
-        rw [hlast, hlast1, hlast2]
+      · grind
     · intro u hu
       simp only [rgsMax, rgsSet, Finset.mem_filter, Finset.mem_univ, true_and] at hu
       refine ⟨snocWord u k, ?_, funext (snocWord_castSucc u k)⟩
@@ -295,7 +280,7 @@ private lemma rgsMax_formulas (m : ℕ) :
         rw [ht0] at ht
         rcases hrgs 0 0 (by rw [ht]; decide) with ⟨s, hs, _⟩
         omega
-      rw [this, Finset.card_empty]
+      grind
     have h2 : (rgsMax 1 2).card = 0 := by
       have : rgsMax 1 2 = ∅ := by
         ext w; simp only [rgsMax, rgsSet, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -305,7 +290,7 @@ private lemma rgsMax_formulas (m : ℕ) :
         rw [ht0] at ht
         rcases hrgs 0 0 (by rw [ht]; decide) with ⟨s, hs, _⟩
         omega
-      rw [this, Finset.card_empty]
+      grind
     have h3 : (rgsMax 1 3).card = 0 := by
       have : rgsMax 1 3 = ∅ := by
         ext w; simp only [rgsMax, rgsSet, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -315,7 +300,7 @@ private lemma rgsMax_formulas (m : ℕ) :
         rw [ht0] at ht
         rcases hrgs 0 0 (by rw [ht]; decide) with ⟨s, hs, _⟩
         omega
-      rw [this, Finset.card_empty]
+      grind
     rw [h0, h1, h2, h3]; norm_num
   | succ m ih =>
     rcases ih with ⟨ih0, ih1, ih2, ih3⟩
@@ -349,9 +334,7 @@ theorem main :
     have p2 : 2 ^ (2 * n) = 2 * 2 ^ (2 * n - 1) := by rw [← pow_succ', ← hm]
     have p3 : 3 ^ (2 * n) = 3 * 3 ^ (2 * n - 1) := by rw [← pow_succ', ← hm]
     omega
-  have hpow2 : 4 * 2 ^ (2 * n - 1) = 2 ^ (1 + 2 * n) := by
-    have : 1 + 2 * n = (2 * n - 1) + 2 := by omega
-    rw [this]; ring
+  have hpow2 : 4 * 2 ^ (2 * n - 1) = 2 ^ (1 + 2 * n) := by grind
   have hpow4 : 4 * 4 ^ (2 * n - 1) = 16 ^ n := by
     have h1 : 4 * 4 ^ (2 * n - 1) = 4 ^ (2 * n) := by rw [← pow_succ', ← hm]
     rw [h1, pow_mul]; norm_num

@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos939_erdos_939_R1_H1_R1
 import Mathlib
+open Finset Nat
 
 /-!
 # Erdos939.erdos_939.R1.H1.R1.H1
@@ -17,21 +18,21 @@ theorem OMA.solution : OMA.R_Erdos939_erdos_939_R1_H1_R1.H1 := by
     unfold Nat.Full at hfull
     refine ⟨∏ p ∈ n.primeFactors, p ^ (n.factorization p / 4),
       ∏ p ∈ n.primeFactors, p ^ (n.factorization p % 4), ?_, ?_, ?_, ?_⟩
-    · exact Finset.prod_pos (fun p hp => pow_pos (Nat.prime_of_mem_primeFactors hp).pos _)
-    · exact Finset.prod_pos (fun p hp => pow_pos (Nat.prime_of_mem_primeFactors hp).pos _)
-    · rw [← Finset.prod_pow]
-      apply Finset.prod_dvd_prod_of_dvd
+    · exact prod_pos (fun p hp => pow_pos (prime_of_mem_primeFactors hp).pos _)
+    · exact prod_pos (fun p hp => pow_pos (prime_of_mem_primeFactors hp).pos _)
+    · rw [← prod_pow]
+      apply prod_dvd_prod_of_dvd
       intro p hp
       rw [← pow_mul]
       apply pow_dvd_pow
       have h4 : 4 ≤ n.factorization p :=
-        ((Nat.prime_of_mem_primeFactors hp).pow_dvd_iff_le_factorization (by omega)).mp
+        ((prime_of_mem_primeFactors hp).pow_dvd_iff_le_factorization (by omega)).mp
           (hfull p hp)
       omega
-    · rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
-      conv_lhs => rw [← Nat.factorization_prod_pow_eq_self (show n ≠ 0 by omega)]
-      rw [Finsupp.prod, Nat.support_factorization]
-      apply Finset.prod_congr rfl
+    · rw [← prod_pow, ← prod_mul_distrib]
+      conv_lhs => rw [← factorization_prod_pow_eq_self (show n ≠ 0 by omega)]
+      rw [Finsupp.prod, support_factorization]
+      apply prod_congr rfl
       intro p _
       rw [← pow_mul, ← pow_add]
       congr 1
@@ -39,8 +40,8 @@ theorem OMA.solution : OMA.R_Erdos939_erdos_939_R1_H1_R1.H1 := by
   · rintro ⟨a, u, ha, hu, hdu, rfl⟩
     unfold Nat.Full
     intro p hp
-    have hpp := Nat.prime_of_mem_primeFactors hp
-    have hd := Nat.dvd_of_mem_primeFactors hp
+    have hpp := prime_of_mem_primeFactors hp
+    have hd := dvd_of_mem_primeFactors hp
     have hpa : p ∣ a := by
       rcases hpp.dvd_mul.mp hd with h | h
       · exact hpp.dvd_of_dvd_pow h

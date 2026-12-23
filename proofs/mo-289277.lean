@@ -9,11 +9,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_289277.main := by
   have : Fact p.Prime := ⟨hp⟩
   refine ⟨ZMod p, inferInstance, fun _ y => y+1, fun _ _ _ => rfl, ?_⟩
   intro Y _ hY n t e inj law
-  have sep : e 0 ≠ e 1 := fun h => zero_ne_one (inj h)
-  obtain ⟨i,hi⟩ : ∃ i, e 0 i ≠ e 1 i := by
-    by_contra! h
-    exact sep (funext h)
-  let F : Y → Y := t (e 0)
+  obtain ⟨i,hi⟩ := Function.ne_iff.mp fun h => zero_ne_one (inj h)
+  let F := t (e 0)
   have next (y : ZMod p) : e (y+1) i = F (e y i) := congrFun (law 0 y) i
   have orbit (k : ℕ) : F^[k] (e 0 i) = e (k : ZMod p) i := by
     induction k with
@@ -21,10 +18,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_289277.main := by
     | succ k ih => rw [Function.iterate_succ_apply', ih, Nat.cast_succ, next]
   have per : Function.IsPeriodicPt F p (e 0 i) := by
     simpa [Function.IsPeriodicPt, Function.IsFixedPt] using orbit p
-  have notfix : ¬ Function.IsFixedPt F (e 0 i) := by
-    intro hf
-    apply hi
-    simpa [Function.IsFixedPt] using ((next 0).trans hf).symm
+  have notfix : ¬ Function.IsFixedPt F (e 0 i) := fun hf =>
+    hi (by simpa using ((next 0).trans hf.eq).symm)
   rcases (Nat.dvd_prime hp).mp per.minimalPeriod_dvd with h | h
   · exact notfix (Function.minimalPeriod_eq_one_iff_isFixedPt.mp h)
   · have bound := Function.minimalPeriod_le_card (f := F) (x := e 0 i)

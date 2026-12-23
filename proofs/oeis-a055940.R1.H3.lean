@@ -1,20 +1,16 @@
 import OMAReductions.R_oeis_a055940_R1
--- Step oeis-a055940.R1.H3: hypothesis H3 of reduction oeis-a055940.R1
--- Credit: @muhuuh
 
+-- Credit: @muhuuh (as in the upstream proof).
+-- The product of the two linear factors is strictly increasing.
 theorem OMA.solution : OMA.R_oeis_a055940_R1.H3 := by
-  intro h2 hinf
-  have hmono : StrictMono (fun m : ℕ => (5 * m + 1) * (20 * m + 13)) := by
-    intro a b hab
-    dsimp only
+  intro isTerm infinite
+  have increasing : StrictMono (fun m : ℕ => (5 * m + 1) * (20 * m + 13)) := by
+    intro a b h
+    dsimp
     nlinarith
-  have hinj : Set.InjOn (fun m : ℕ => (5 * m + 1) * (20 * m + 13))
-      {m : ℕ | (5 * m + 1).Prime ∧ (20 * m + 13).Prime} :=
-    fun a _ b _ hab => hmono.injective hab
-  refine Set.Infinite.mono ?_ (Set.Infinite.image hinj hinf)
+  refine (Set.Infinite.image increasing.injective.injOn infinite).mono ?_
   rintro _ ⟨m, ⟨hp, hq⟩, rfl⟩
-  have hm : 1 ≤ m := by
-    rcases Nat.eq_zero_or_pos m with rfl | h
-    · norm_num at hp
-    · exact h
-  exact h2 m hm hp hq
+  have hm : m ≠ 0 := by
+    rintro rfl
+    norm_num at hp
+  exact isTerm m (Nat.pos_of_ne_zero hm) hp hq
