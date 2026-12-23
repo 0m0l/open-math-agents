@@ -261,60 +261,28 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-lemma oq0 : (onCount 275 0 : ℚ) = 1 := by
-  rw [on0]; norm_num
 
-lemma oq1 : (onCount 275 1 : ℚ) = 5 := by
-  rw [on1]; norm_num
 
-lemma oq2 : (onCount 275 2 : ℚ) = 5 := by
-  rw [onQ 2 (by norm_num)]; norm_num
 
-lemma oq3 : (onCount 275 3 : ℚ) = 40 := by
-  rw [onQ 3 (by norm_num)]; norm_num
 
-lemma oq4 : (onCount 275 4 : ℚ) = 5 := by
-  rw [onQ 4 (by norm_num)]; norm_num
 
-lemma oq5 : (onCount 275 5 : ℚ) = 112 := by
-  rw [onQ 5 (by norm_num)]; norm_num
 
-lemma oq6 : (onCount 275 6 : ℚ) = 5 := by
-  rw [onQ 6 (by norm_num)]; norm_num
 
-lemma oq7 : (onCount 275 7 : ℚ) = 216 := by
-  rw [onQ 7 (by norm_num)]; norm_num
 
-lemma oq8 : (onCount 275 8 : ℚ) = 5 := by
-  rw [onQ 8 (by norm_num)]; norm_num
 
-lemma oq9 : (onCount 275 9 : ℚ) = 352 := by
-  rw [onQ 9 (by norm_num)]; norm_num
 
-lemma e0 : (a 0 : ℚ) = 4 := by
-  unfold a; push_cast; rw [oq1, oq0]; norm_num
 
-lemma e1 : (a 1 : ℚ) = 0 := by
-  unfold a; push_cast; rw [oq2, oq1]; norm_num
 
-lemma e2 : (a 2 : ℚ) = 35 := by
-  unfold a; push_cast; rw [oq3, oq2]; norm_num
 
-lemma e3 : (a 3 : ℚ) = (-35) := by
-  unfold a; push_cast; rw [oq4, oq3]; norm_num
 
-lemma e4 : (a 4 : ℚ) = 107 := by
-  unfold a; push_cast; rw [oq5, oq4]; norm_num
 
-lemma e5 : (a 5 : ℚ) = (-107) := by
-  unfold a; push_cast; rw [oq6, oq5]; norm_num
 
-lemma e6 : (a 6 : ℚ) = 211 := by
-  unfold a; push_cast; rw [oq7, oq6]; norm_num
 
-lemma e7 : (a 7 : ℚ) = (-211) := by
-  unfold a; push_cast; rw [oq8, oq7]; norm_num
 
+open OMA.S_oeis_a271094 in
+lemma ee : (a 0 : ℚ) = 4 ∧ (a 1 : ℚ) = 0 ∧ (a 2 : ℚ) = 35 ∧ (a 3 : ℚ) = (-35) ∧ (a 4 : ℚ) = 107 ∧ (a 5 : ℚ) = (-107) ∧ (a 6 : ℚ) = 211 ∧ (a 7 : ℚ) = (-211) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold a <;> push_cast <;>
+    simp (disch := norm_num) only [on0, on1, onQ] <;> norm_num
 lemma aQ (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = ((1 + (-(-1 : ℚ) ^ n)) / 2 * (5) + (1 - (-(-1 : ℚ) ^ n)) / 2 * ((2 * ((n : ℚ) + 1) + 1) ^ 2 - 9)) - ((1 + (-1 : ℚ) ^ n) / 2 * (5) + (1 - (-1 : ℚ) ^ n) / 2 * ((2 * (n : ℚ) + 1) ^ 2 - 9)) := by
   unfold a; push_cast; rw [onQ (n + 1) (by omega), onQ n (by omega)]; push_cast; ring
 
@@ -323,6 +291,7 @@ end A271094Aux
 set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a271094 A271094Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a271094.main := by
+  obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7⟩ := ee
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n hn
     rw [aQ n (by omega)]

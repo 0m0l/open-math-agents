@@ -1,195 +1,228 @@
 import OMAStatements.S_mo_281445
+import Mathlib
 
-namespace OMA.D_mo_281445
+namespace OMA.W266
+
 open OMA.S_mo_281445
 
-/-- Entry (1,1) of the integer intertwiner N(X) = ab X + b A X A1 + a B X B1 - A B X A1 B1. -/
-def N11 (f g u v : BQF) (x11 x12 x21 x22 : ℤ) : ℤ :=
-  16*f.c₀*f.c₂*g.c₀*g.c₂*x11 - 8*f.c₀*f.c₂*g.c₀*v.c₁*x21 + 16*f.c₀*f.c₂*g.c₀*v.c₂*x22 - 4*f.c₀*f.c₂*g.c₁^2*x11 - 4*f.c₀*f.c₂*g.c₁*v.c₁*x11 + 8*f.c₀*f.c₂*g.c₁*v.c₂*x12 - 8*f.c₀*g.c₀*g.c₂*u.c₁*x21 + 16*f.c₀*g.c₀*g.c₂*u.c₂*x22 + 2*f.c₀*g.c₁^2*u.c₁*x21 - 4*f.c₀*g.c₁^2*u.c₂*x22 - 8*f.c₀*g.c₁*u.c₀*v.c₂*x21 + 2*f.c₀*g.c₁*u.c₁*v.c₁*x21 + 4*f.c₀*g.c₁*u.c₁*v.c₂*x22 - 4*f.c₀*g.c₁*u.c₂*v.c₁*x22 - 16*f.c₀*g.c₂*u.c₀*v.c₂*x11 + 4*f.c₀*g.c₂*u.c₁*v.c₁*x11 + 8*f.c₀*g.c₂*u.c₁*v.c₂*x12 - 8*f.c₀*g.c₂*u.c₂*v.c₁*x12 - 4*f.c₁^2*g.c₀*g.c₂*x11 + 2*f.c₁^2*g.c₀*v.c₁*x21 - 4*f.c₁^2*g.c₀*v.c₂*x22 + f.c₁^2*g.c₁^2*x11 + f.c₁^2*g.c₁*v.c₁*x11 - 2*f.c₁^2*g.c₁*v.c₂*x12 - 4*f.c₁*g.c₀*g.c₂*u.c₁*x11 + 8*f.c₁*g.c₀*g.c₂*u.c₂*x12 + 8*f.c₁*g.c₀*u.c₀*v.c₂*x21 - 2*f.c₁*g.c₀*u.c₁*v.c₁*x21 - 4*f.c₁*g.c₀*u.c₁*v.c₂*x22 + 4*f.c₁*g.c₀*u.c₂*v.c₁*x22 + f.c₁*g.c₁^2*u.c₁*x11 - 2*f.c₁*g.c₁^2*u.c₂*x12 + 4*f.c₁*g.c₁*u.c₀*v.c₂*x11 - f.c₁*g.c₁*u.c₁*v.c₁*x11 - 2*f.c₁*g.c₁*u.c₁*v.c₂*x12 + 2*f.c₁*g.c₁*u.c₂*v.c₁*x12
+def T1 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ) : ℤ :=
+  16*f0*f2*g0*g2 + 16*f0*f2*g0*v2 - 4*f0*f2*g1^2 - 4*f0*f2*g1*v1 + 16*f0*g0*g2*u2 - 4*f0*g1^2*u2 + 4*f0*g1*u1*v2 - 4*f0*g1*u2*v1 - 16*f0*g2*u0*v2 + 4*f0*g2*u1*v1 - 4*f1^2*g0*g2 - 4*f1^2*g0*v2 + f1^2*g1^2 + f1^2*g1*v1 - 4*f1*g0*g2*u1 - 4*f1*g0*u1*v2 + 4*f1*g0*u2*v1 + f1*g1^2*u1 + 4*f1*g1*u0*v2 - f1*g1*u1*v1
 
-/-- Entry (1,2) of the integer intertwiner N(X) = ab X + b A X A1 + a B X B1 - A B X A1 B1. -/
-def N12 (f g u v : BQF) (x11 x12 x21 x22 : ℤ) : ℤ :=
-  16*f.c₀*f.c₂*g.c₀*g.c₂*x12 - 16*f.c₀*f.c₂*g.c₀*v.c₀*x21 + 8*f.c₀*f.c₂*g.c₀*v.c₁*x22 - 4*f.c₀*f.c₂*g.c₁^2*x12 - 8*f.c₀*f.c₂*g.c₁*v.c₀*x11 + 4*f.c₀*f.c₂*g.c₁*v.c₁*x12 - 16*f.c₀*g.c₀*g.c₂*u.c₀*x21 + 8*f.c₀*g.c₀*g.c₂*u.c₁*x22 + 4*f.c₀*g.c₁^2*u.c₀*x21 - 2*f.c₀*g.c₁^2*u.c₁*x22 - 4*f.c₀*g.c₁*u.c₀*v.c₁*x21 + 4*f.c₀*g.c₁*u.c₁*v.c₀*x21 + 2*f.c₀*g.c₁*u.c₁*v.c₁*x22 - 8*f.c₀*g.c₁*u.c₂*v.c₀*x22 - 8*f.c₀*g.c₂*u.c₀*v.c₁*x11 + 8*f.c₀*g.c₂*u.c₁*v.c₀*x11 + 4*f.c₀*g.c₂*u.c₁*v.c₁*x12 - 16*f.c₀*g.c₂*u.c₂*v.c₀*x12 - 4*f.c₁^2*g.c₀*g.c₂*x12 + 4*f.c₁^2*g.c₀*v.c₀*x21 - 2*f.c₁^2*g.c₀*v.c₁*x22 + f.c₁^2*g.c₁^2*x12 + 2*f.c₁^2*g.c₁*v.c₀*x11 - f.c₁^2*g.c₁*v.c₁*x12 - 8*f.c₁*g.c₀*g.c₂*u.c₀*x11 + 4*f.c₁*g.c₀*g.c₂*u.c₁*x12 + 4*f.c₁*g.c₀*u.c₀*v.c₁*x21 - 4*f.c₁*g.c₀*u.c₁*v.c₀*x21 - 2*f.c₁*g.c₀*u.c₁*v.c₁*x22 + 8*f.c₁*g.c₀*u.c₂*v.c₀*x22 + 2*f.c₁*g.c₁^2*u.c₀*x11 - f.c₁*g.c₁^2*u.c₁*x12 + 2*f.c₁*g.c₁*u.c₀*v.c₁*x11 - 2*f.c₁*g.c₁*u.c₁*v.c₀*x11 - f.c₁*g.c₁*u.c₁*v.c₁*x12 + 4*f.c₁*g.c₁*u.c₂*v.c₀*x12
+def T2 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ) : ℤ :=
+  8*f0*f2*g0*v1 - 8*f0*f2*g1*v0 + 8*f0*g0*g2*u1 - 2*f0*g1^2*u1 + 2*f0*g1*u1*v1 - 8*f0*g1*u2*v0 - 8*f0*g2*u0*v1 + 8*f0*g2*u1*v0 - 2*f1^2*g0*v1 + 2*f1^2*g1*v0 - 8*f1*g0*g2*u0 - 2*f1*g0*u1*v1 + 8*f1*g0*u2*v0 + 2*f1*g1^2*u0 + 2*f1*g1*u0*v1 - 2*f1*g1*u1*v0
 
-/-- Entry (2,1) of the integer intertwiner N(X) = ab X + b A X A1 + a B X B1 - A B X A1 B1. -/
-def N21 (f g u v : BQF) (x11 x12 x21 x22 : ℤ) : ℤ :=
-  16*f.c₀*f.c₂*g.c₀*g.c₂*x21 - 4*f.c₀*f.c₂*g.c₁^2*x21 + 4*f.c₀*f.c₂*g.c₁*v.c₁*x21 - 8*f.c₀*f.c₂*g.c₁*v.c₂*x22 + 8*f.c₀*f.c₂*g.c₂*v.c₁*x11 - 16*f.c₀*f.c₂*g.c₂*v.c₂*x12 - 4*f.c₁^2*g.c₀*g.c₂*x21 + f.c₁^2*g.c₁^2*x21 - f.c₁^2*g.c₁*v.c₁*x21 + 2*f.c₁^2*g.c₁*v.c₂*x22 - 2*f.c₁^2*g.c₂*v.c₁*x11 + 4*f.c₁^2*g.c₂*v.c₂*x12 + 4*f.c₁*g.c₀*g.c₂*u.c₁*x21 - 8*f.c₁*g.c₀*g.c₂*u.c₂*x22 - f.c₁*g.c₁^2*u.c₁*x21 + 2*f.c₁*g.c₁^2*u.c₂*x22 + 4*f.c₁*g.c₁*u.c₀*v.c₂*x21 - f.c₁*g.c₁*u.c₁*v.c₁*x21 - 2*f.c₁*g.c₁*u.c₁*v.c₂*x22 + 2*f.c₁*g.c₁*u.c₂*v.c₁*x22 + 8*f.c₁*g.c₂*u.c₀*v.c₂*x11 - 2*f.c₁*g.c₂*u.c₁*v.c₁*x11 - 4*f.c₁*g.c₂*u.c₁*v.c₂*x12 + 4*f.c₁*g.c₂*u.c₂*v.c₁*x12 + 8*f.c₂*g.c₀*g.c₂*u.c₁*x11 - 16*f.c₂*g.c₀*g.c₂*u.c₂*x12 - 16*f.c₂*g.c₀*u.c₀*v.c₂*x21 + 4*f.c₂*g.c₀*u.c₁*v.c₁*x21 + 8*f.c₂*g.c₀*u.c₁*v.c₂*x22 - 8*f.c₂*g.c₀*u.c₂*v.c₁*x22 - 2*f.c₂*g.c₁^2*u.c₁*x11 + 4*f.c₂*g.c₁^2*u.c₂*x12 - 8*f.c₂*g.c₁*u.c₀*v.c₂*x11 + 2*f.c₂*g.c₁*u.c₁*v.c₁*x11 + 4*f.c₂*g.c₁*u.c₁*v.c₂*x12 - 4*f.c₂*g.c₁*u.c₂*v.c₁*x12
+def T3 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ) : ℤ :=
+  -8*f0*f2*g1*v2 + 8*f0*f2*g2*v1 + 2*f1^2*g1*v2 - 2*f1^2*g2*v1 - 8*f1*g0*g2*u2 + 2*f1*g1^2*u2 - 2*f1*g1*u1*v2 + 2*f1*g1*u2*v1 + 8*f1*g2*u0*v2 - 2*f1*g2*u1*v1 + 8*f2*g0*g2*u1 + 8*f2*g0*u1*v2 - 8*f2*g0*u2*v1 - 2*f2*g1^2*u1 - 8*f2*g1*u0*v2 + 2*f2*g1*u1*v1
 
-/-- Entry (2,2) of the integer intertwiner N(X) = ab X + b A X A1 + a B X B1 - A B X A1 B1. -/
-def N22 (f g u v : BQF) (x11 x12 x21 x22 : ℤ) : ℤ :=
-  16*f.c₀*f.c₂*g.c₀*g.c₂*x22 - 4*f.c₀*f.c₂*g.c₁^2*x22 + 8*f.c₀*f.c₂*g.c₁*v.c₀*x21 - 4*f.c₀*f.c₂*g.c₁*v.c₁*x22 + 16*f.c₀*f.c₂*g.c₂*v.c₀*x11 - 8*f.c₀*f.c₂*g.c₂*v.c₁*x12 - 4*f.c₁^2*g.c₀*g.c₂*x22 + f.c₁^2*g.c₁^2*x22 - 2*f.c₁^2*g.c₁*v.c₀*x21 + f.c₁^2*g.c₁*v.c₁*x22 - 4*f.c₁^2*g.c₂*v.c₀*x11 + 2*f.c₁^2*g.c₂*v.c₁*x12 + 8*f.c₁*g.c₀*g.c₂*u.c₀*x21 - 4*f.c₁*g.c₀*g.c₂*u.c₁*x22 - 2*f.c₁*g.c₁^2*u.c₀*x21 + f.c₁*g.c₁^2*u.c₁*x22 + 2*f.c₁*g.c₁*u.c₀*v.c₁*x21 - 2*f.c₁*g.c₁*u.c₁*v.c₀*x21 - f.c₁*g.c₁*u.c₁*v.c₁*x22 + 4*f.c₁*g.c₁*u.c₂*v.c₀*x22 + 4*f.c₁*g.c₂*u.c₀*v.c₁*x11 - 4*f.c₁*g.c₂*u.c₁*v.c₀*x11 - 2*f.c₁*g.c₂*u.c₁*v.c₁*x12 + 8*f.c₁*g.c₂*u.c₂*v.c₀*x12 + 16*f.c₂*g.c₀*g.c₂*u.c₀*x11 - 8*f.c₂*g.c₀*g.c₂*u.c₁*x12 - 8*f.c₂*g.c₀*u.c₀*v.c₁*x21 + 8*f.c₂*g.c₀*u.c₁*v.c₀*x21 + 4*f.c₂*g.c₀*u.c₁*v.c₁*x22 - 16*f.c₂*g.c₀*u.c₂*v.c₀*x22 - 4*f.c₂*g.c₁^2*u.c₀*x11 + 2*f.c₂*g.c₁^2*u.c₁*x12 - 4*f.c₂*g.c₁*u.c₀*v.c₁*x11 + 4*f.c₂*g.c₁*u.c₁*v.c₀*x11 + 2*f.c₂*g.c₁*u.c₁*v.c₁*x12 - 8*f.c₂*g.c₁*u.c₂*v.c₀*x12
+def T4 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ) : ℤ :=
+  16*f0*f2*g0*g2 - 4*f0*f2*g1^2 - 4*f0*f2*g1*v1 + 16*f0*f2*g2*v0 - 4*f1^2*g0*g2 + f1^2*g1^2 + f1^2*g1*v1 - 4*f1^2*g2*v0 - 4*f1*g0*g2*u1 + f1*g1^2*u1 - f1*g1*u1*v1 + 4*f1*g1*u2*v0 + 4*f1*g2*u0*v1 - 4*f1*g2*u1*v0 + 16*f2*g0*g2*u0 + 4*f2*g0*u1*v1 - 16*f2*g0*u2*v0 - 4*f2*g1^2*u0 - 4*f2*g1*u0*v1 + 4*f2*g1*u1*v0
 
-/-- `M = (t1 t2; t3 t4)` intertwines `M_q` and `M_r`: `M_q * M = M * M_r`, entrywise. -/
-def Inter (q r : BQF) (t1 t2 t3 t4 : ℤ) : Prop :=
-  2*q.c₀*t3 + q.c₁*t1 = r.c₁*t1 - 2*r.c₂*t2 ∧
-  2*q.c₀*t4 + q.c₁*t2 = 2*r.c₀*t1 - r.c₁*t2 ∧
-  -q.c₁*t3 - 2*q.c₂*t1 = r.c₁*t3 - 2*r.c₂*t4 ∧
-  -q.c₁*t4 - 2*q.c₂*t2 = 2*r.c₀*t3 - r.c₁*t4
+def DT (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ) : ℤ :=
+  T1 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * T4 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 - T2 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * T3 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0
 
-theorem inter_A (f g u v : BQF) (x11 x12 x21 x22 : ℤ)
-    (hdu : u.c₁ ^ 2 - 4 * u.c₂ * u.c₀ = f.c₁ ^ 2 - 4 * f.c₂ * f.c₀)
-    (huv : 2 * u.c₂ * v.c₀ - u.c₁ * v.c₁ + 2 * u.c₀ * v.c₂ = 0) :
-    Inter f u (N11 f g u v x11 x12 x21 x22) (N12 f g u v x11 x12 x21 x22) (N21 f g u v x11 x12 x21 x22) (N22 f g u v x11 x12 x21 x22) := by
-  unfold Inter N11 N12 N21 N22
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · linear_combination (-(-8*f.c₀*g.c₀*g.c₂*x21 + 2*f.c₀*g.c₁^2*x21 - 2*f.c₀*g.c₁*v.c₁*x21 + 4*f.c₀*g.c₁*v.c₂*x22 - 4*f.c₀*g.c₂*v.c₁*x11 + 8*f.c₀*g.c₂*v.c₂*x12 - 4*f.c₁*g.c₀*g.c₂*x11 + 2*f.c₁*g.c₀*v.c₁*x21 - 4*f.c₁*g.c₀*v.c₂*x22 + f.c₁*g.c₁^2*x11 + f.c₁*g.c₁*v.c₁*x11 - 2*f.c₁*g.c₁*v.c₂*x12)) * hdu + (-2 * (8*f.c₀*f.c₂*g.c₀*x21 + 4*f.c₀*f.c₂*g.c₁*x11 - 2*f.c₀*g.c₁*u.c₁*x21 + 4*f.c₀*g.c₁*u.c₂*x22 - 4*f.c₀*g.c₂*u.c₁*x11 + 8*f.c₀*g.c₂*u.c₂*x12 - 2*f.c₁^2*g.c₀*x21 - f.c₁^2*g.c₁*x11 + 2*f.c₁*g.c₀*u.c₁*x21 - 4*f.c₁*g.c₀*u.c₂*x22 + f.c₁*g.c₁*u.c₁*x11 - 2*f.c₁*g.c₁*u.c₂*x12)) * huv
-  · linear_combination (-(-8*f.c₀*g.c₀*g.c₂*x22 + 2*f.c₀*g.c₁^2*x22 - 4*f.c₀*g.c₁*v.c₀*x21 + 2*f.c₀*g.c₁*v.c₁*x22 - 8*f.c₀*g.c₂*v.c₀*x11 + 4*f.c₀*g.c₂*v.c₁*x12 - 4*f.c₁*g.c₀*g.c₂*x12 + 4*f.c₁*g.c₀*v.c₀*x21 - 2*f.c₁*g.c₀*v.c₁*x22 + f.c₁*g.c₁^2*x12 + 2*f.c₁*g.c₁*v.c₀*x11 - f.c₁*g.c₁*v.c₁*x12)) * hdu + (-2 * (8*f.c₀*f.c₂*g.c₀*x22 + 4*f.c₀*f.c₂*g.c₁*x12 - 4*f.c₀*g.c₁*u.c₀*x21 + 2*f.c₀*g.c₁*u.c₁*x22 - 8*f.c₀*g.c₂*u.c₀*x11 + 4*f.c₀*g.c₂*u.c₁*x12 - 2*f.c₁^2*g.c₀*x22 - f.c₁^2*g.c₁*x12 + 4*f.c₁*g.c₀*u.c₀*x21 - 2*f.c₁*g.c₀*u.c₁*x22 + 2*f.c₁*g.c₁*u.c₀*x11 - f.c₁*g.c₁*u.c₁*x12)) * huv
-  · linear_combination (-(4*f.c₁*g.c₀*g.c₂*x21 - f.c₁*g.c₁^2*x21 + f.c₁*g.c₁*v.c₁*x21 - 2*f.c₁*g.c₁*v.c₂*x22 + 2*f.c₁*g.c₂*v.c₁*x11 - 4*f.c₁*g.c₂*v.c₂*x12 + 8*f.c₂*g.c₀*g.c₂*x11 - 4*f.c₂*g.c₀*v.c₁*x21 + 8*f.c₂*g.c₀*v.c₂*x22 - 2*f.c₂*g.c₁^2*x11 - 2*f.c₂*g.c₁*v.c₁*x11 + 4*f.c₂*g.c₁*v.c₂*x12)) * hdu + (-2 * (-4*f.c₀*f.c₂*g.c₁*x21 - 8*f.c₀*f.c₂*g.c₂*x11 + f.c₁^2*g.c₁*x21 + 2*f.c₁^2*g.c₂*x11 + f.c₁*g.c₁*u.c₁*x21 - 2*f.c₁*g.c₁*u.c₂*x22 + 2*f.c₁*g.c₂*u.c₁*x11 - 4*f.c₁*g.c₂*u.c₂*x12 - 4*f.c₂*g.c₀*u.c₁*x21 + 8*f.c₂*g.c₀*u.c₂*x22 - 2*f.c₂*g.c₁*u.c₁*x11 + 4*f.c₂*g.c₁*u.c₂*x12)) * huv
-  · linear_combination (-(4*f.c₁*g.c₀*g.c₂*x22 - f.c₁*g.c₁^2*x22 + 2*f.c₁*g.c₁*v.c₀*x21 - f.c₁*g.c₁*v.c₁*x22 + 4*f.c₁*g.c₂*v.c₀*x11 - 2*f.c₁*g.c₂*v.c₁*x12 + 8*f.c₂*g.c₀*g.c₂*x12 - 8*f.c₂*g.c₀*v.c₀*x21 + 4*f.c₂*g.c₀*v.c₁*x22 - 2*f.c₂*g.c₁^2*x12 - 4*f.c₂*g.c₁*v.c₀*x11 + 2*f.c₂*g.c₁*v.c₁*x12)) * hdu + (-2 * (-4*f.c₀*f.c₂*g.c₁*x22 - 8*f.c₀*f.c₂*g.c₂*x12 + f.c₁^2*g.c₁*x22 + 2*f.c₁^2*g.c₂*x12 + 2*f.c₁*g.c₁*u.c₀*x21 - f.c₁*g.c₁*u.c₁*x22 + 4*f.c₁*g.c₂*u.c₀*x11 - 2*f.c₁*g.c₂*u.c₁*x12 - 8*f.c₂*g.c₀*u.c₀*x21 + 4*f.c₂*g.c₀*u.c₁*x22 - 4*f.c₂*g.c₁*u.c₀*x11 + 2*f.c₂*g.c₁*u.c₁*x12)) * huv
+lemma Ef1 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ)
+    (h1 : f1 ^ 2 - 4 * f2 * f0 = u1 ^ 2 - 4 * u2 * u0)
+    (h2 : g1 ^ 2 - 4 * g2 * g0 = v1 ^ 2 - 4 * v2 * v0)
+    (h3 : 2 * f2 * g0 - f1 * g1 + 2 * f0 * g2 = 0)
+    (h4 : 2 * u2 * v0 - u1 * v1 + 2 * u0 * v2 = 0) :
+    f1 * T1 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 + 2 * f0 * T3 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 = T1 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * u1 - 2 * T2 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * u2 := by
+  simp only [T1, T2, T3, T4]
+  linear_combination (4*f0*g1*v2 - 4*f0*g2*v1 - 4*f1*g0*g2 - 4*f1*g0*v2 + f1*g1^2 + f1*g1*v1) * h1 + (-8*f0*f2*g1 - 8*f0*g1*u2 + 8*f0*g2*u1 + 2*f1^2*g1 + 8*f1*g0*u2 - 2*f1*g1*u1) * h4
 
-theorem inter_B (f g u v : BQF) (x11 x12 x21 x22 : ℤ)
-    (hdv : v.c₁ ^ 2 - 4 * v.c₂ * v.c₀ = g.c₁ ^ 2 - 4 * g.c₂ * g.c₀)
-    (hfg : 2 * f.c₂ * g.c₀ - f.c₁ * g.c₁ + 2 * f.c₀ * g.c₂ = 0) :
-    Inter g v (N11 f g u v x11 x12 x21 x22) (N12 f g u v x11 x12 x21 x22) (N21 f g u v x11 x12 x21 x22) (N22 f g u v x11 x12 x21 x22) := by
-  unfold Inter N11 N12 N21 N22
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · linear_combination (-(-8*f.c₀*f.c₂*g.c₀*x21 - 4*f.c₀*f.c₂*g.c₁*x11 + 2*f.c₀*g.c₁*u.c₁*x21 - 4*f.c₀*g.c₁*u.c₂*x22 + 4*f.c₀*g.c₂*u.c₁*x11 - 8*f.c₀*g.c₂*u.c₂*x12 + 2*f.c₁^2*g.c₀*x21 + f.c₁^2*g.c₁*x11 - 2*f.c₁*g.c₀*u.c₁*x21 + 4*f.c₁*g.c₀*u.c₂*x22 - f.c₁*g.c₁*u.c₁*x11 + 2*f.c₁*g.c₁*u.c₂*x12)) * hdv + (-2 * (-4*g.c₀*g.c₂*u.c₁*x11 + 8*g.c₀*g.c₂*u.c₂*x12 + 8*g.c₀*u.c₀*v.c₂*x21 - 2*g.c₀*u.c₁*v.c₁*x21 - 4*g.c₀*u.c₁*v.c₂*x22 + 4*g.c₀*u.c₂*v.c₁*x22 + g.c₁^2*u.c₁*x11 - 2*g.c₁^2*u.c₂*x12 + 4*g.c₁*u.c₀*v.c₂*x11 - g.c₁*u.c₁*v.c₁*x11 - 2*g.c₁*u.c₁*v.c₂*x12 + 2*g.c₁*u.c₂*v.c₁*x12)) * hfg
-  · linear_combination (-(-8*f.c₀*f.c₂*g.c₀*x22 - 4*f.c₀*f.c₂*g.c₁*x12 + 4*f.c₀*g.c₁*u.c₀*x21 - 2*f.c₀*g.c₁*u.c₁*x22 + 8*f.c₀*g.c₂*u.c₀*x11 - 4*f.c₀*g.c₂*u.c₁*x12 + 2*f.c₁^2*g.c₀*x22 + f.c₁^2*g.c₁*x12 - 4*f.c₁*g.c₀*u.c₀*x21 + 2*f.c₁*g.c₀*u.c₁*x22 - 2*f.c₁*g.c₁*u.c₀*x11 + f.c₁*g.c₁*u.c₁*x12)) * hdv + (-2 * (-8*g.c₀*g.c₂*u.c₀*x11 + 4*g.c₀*g.c₂*u.c₁*x12 + 4*g.c₀*u.c₀*v.c₁*x21 - 4*g.c₀*u.c₁*v.c₀*x21 - 2*g.c₀*u.c₁*v.c₁*x22 + 8*g.c₀*u.c₂*v.c₀*x22 + 2*g.c₁^2*u.c₀*x11 - g.c₁^2*u.c₁*x12 + 2*g.c₁*u.c₀*v.c₁*x11 - 2*g.c₁*u.c₁*v.c₀*x11 - g.c₁*u.c₁*v.c₁*x12 + 4*g.c₁*u.c₂*v.c₀*x12)) * hfg
-  · linear_combination (-(4*f.c₀*f.c₂*g.c₁*x21 + 8*f.c₀*f.c₂*g.c₂*x11 - f.c₁^2*g.c₁*x21 - 2*f.c₁^2*g.c₂*x11 - f.c₁*g.c₁*u.c₁*x21 + 2*f.c₁*g.c₁*u.c₂*x22 - 2*f.c₁*g.c₂*u.c₁*x11 + 4*f.c₁*g.c₂*u.c₂*x12 + 4*f.c₂*g.c₀*u.c₁*x21 - 8*f.c₂*g.c₀*u.c₂*x22 + 2*f.c₂*g.c₁*u.c₁*x11 - 4*f.c₂*g.c₁*u.c₂*x12)) * hdv + (-2 * (-4*g.c₀*g.c₂*u.c₁*x21 + 8*g.c₀*g.c₂*u.c₂*x22 + g.c₁^2*u.c₁*x21 - 2*g.c₁^2*u.c₂*x22 - 4*g.c₁*u.c₀*v.c₂*x21 + g.c₁*u.c₁*v.c₁*x21 + 2*g.c₁*u.c₁*v.c₂*x22 - 2*g.c₁*u.c₂*v.c₁*x22 - 8*g.c₂*u.c₀*v.c₂*x11 + 2*g.c₂*u.c₁*v.c₁*x11 + 4*g.c₂*u.c₁*v.c₂*x12 - 4*g.c₂*u.c₂*v.c₁*x12)) * hfg
-  · linear_combination (-(4*f.c₀*f.c₂*g.c₁*x22 + 8*f.c₀*f.c₂*g.c₂*x12 - f.c₁^2*g.c₁*x22 - 2*f.c₁^2*g.c₂*x12 - 2*f.c₁*g.c₁*u.c₀*x21 + f.c₁*g.c₁*u.c₁*x22 - 4*f.c₁*g.c₂*u.c₀*x11 + 2*f.c₁*g.c₂*u.c₁*x12 + 8*f.c₂*g.c₀*u.c₀*x21 - 4*f.c₂*g.c₀*u.c₁*x22 + 4*f.c₂*g.c₁*u.c₀*x11 - 2*f.c₂*g.c₁*u.c₁*x12)) * hdv + (-2 * (-8*g.c₀*g.c₂*u.c₀*x21 + 4*g.c₀*g.c₂*u.c₁*x22 + 2*g.c₁^2*u.c₀*x21 - g.c₁^2*u.c₁*x22 - 2*g.c₁*u.c₀*v.c₁*x21 + 2*g.c₁*u.c₁*v.c₀*x21 + g.c₁*u.c₁*v.c₁*x22 - 4*g.c₁*u.c₂*v.c₀*x22 - 4*g.c₂*u.c₀*v.c₁*x11 + 4*g.c₂*u.c₁*v.c₀*x11 + 2*g.c₂*u.c₁*v.c₁*x12 - 8*g.c₂*u.c₂*v.c₀*x12)) * hfg
+lemma Ef2 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ)
+    (h1 : f1 ^ 2 - 4 * f2 * f0 = u1 ^ 2 - 4 * u2 * u0)
+    (h2 : g1 ^ 2 - 4 * g2 * g0 = v1 ^ 2 - 4 * v2 * v0)
+    (h3 : 2 * f2 * g0 - f1 * g1 + 2 * f0 * g2 = 0)
+    (h4 : 2 * u2 * v0 - u1 * v1 + 2 * u0 * v2 = 0) :
+    f1 * T2 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 + 2 * f0 * T4 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 = 2 * T1 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * u0 - T2 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * u1 := by
+  simp only [T1, T2, T3, T4]
+  linear_combination (-8*f0*g0*g2 + 2*f0*g1^2 + 2*f0*g1*v1 - 8*f0*g2*v0 - 2*f1*g0*v1 + 2*f1*g1*v0) * h1 + (-16*f0*f2*g0 - 4*f0*g1*u1 + 16*f0*g2*u0 + 4*f1^2*g0 + 4*f1*g0*u1 - 4*f1*g1*u0) * h4
 
-theorem trace_id (f g u v : BQF) :
-    N11 f g u v 1 0 0 0 + N12 f g u v 0 1 0 0 + N21 f g u v 0 0 1 0 + N22 f g u v 0 0 0 1 =
-      4 * ((f.c₁ ^ 2 - 4 * f.c₂ * f.c₀) * (g.c₁ ^ 2 - 4 * g.c₂ * g.c₀)) -
-      4 * (2 * f.c₂ * g.c₀ - f.c₁ * g.c₁ + 2 * f.c₀ * g.c₂) * (2 * u.c₂ * v.c₀ - u.c₁ * v.c₁ + 2 * u.c₀ * v.c₂) := by
-  unfold N11 N12 N21 N22
-  ring
+lemma Ef3 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ)
+    (h1 : f1 ^ 2 - 4 * f2 * f0 = u1 ^ 2 - 4 * u2 * u0)
+    (h2 : g1 ^ 2 - 4 * g2 * g0 = v1 ^ 2 - 4 * v2 * v0)
+    (h3 : 2 * f2 * g0 - f1 * g1 + 2 * f0 * g2 = 0)
+    (h4 : 2 * u2 * v0 - u1 * v1 + 2 * u0 * v2 = 0) :
+    -2 * f2 * T1 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 - f1 * T3 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 = T3 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * u1 - 2 * T4 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * u2 := by
+  simp only [T1, T2, T3, T4]
+  linear_combination (-2*f1*g1*v2 + 2*f1*g2*v1 + 8*f2*g0*g2 + 8*f2*g0*v2 - 2*f2*g1^2 - 2*f2*g1*v1) * h1 + (16*f0*f2*g2 - 4*f1^2*g2 + 4*f1*g1*u2 - 4*f1*g2*u1 - 16*f2*g0*u2 + 4*f2*g1*u1) * h4
 
-theorem sq_zero (f g u v : BQF) (t1 t2 t3 t4 : ℤ) (h1 : Inter f u t1 t2 t3 t4) (h2 : Inter g v t1 t2 t3 t4)
-    (hfg : 2 * f.c₂ * g.c₀ - f.c₁ * g.c₁ + 2 * f.c₀ * g.c₂ = 0) (hD : t1 * t4 - t2 * t3 = 0) :
-    2 * (f.c₁ ^ 2 - 4 * f.c₂ * f.c₀) * (g.c₁ ^ 2 - 4 * g.c₂ * g.c₀) * t1 ^ 2 = 0 ∧ 2 * (f.c₁ ^ 2 - 4 * f.c₂ * f.c₀) * (g.c₁ ^ 2 - 4 * g.c₂ * g.c₀) * t2 ^ 2 = 0 ∧
-    2 * (f.c₁ ^ 2 - 4 * f.c₂ * f.c₀) * (g.c₁ ^ 2 - 4 * g.c₂ * g.c₀) * t3 ^ 2 = 0 ∧ 2 * (f.c₁ ^ 2 - 4 * f.c₂ * f.c₀) * (g.c₁ ^ 2 - 4 * g.c₂ * g.c₀) * t4 ^ 2 = 0 := by
-  obtain ⟨h11, h12, h21, h22⟩ := h1
-  obtain ⟨k11, k12, k21, k22⟩ := h2
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · linear_combination (8*f.c₀*g.c₀*g.c₂*t3 - 2*f.c₀*g.c₁^2*t3 - 2*f.c₀*g.c₁*t3*v.c₁ + 2*f.c₁*g.c₀*t3*v.c₁) * h11 + (4*f.c₀*g.c₁*t3*v.c₂ - 4*f.c₁*g.c₀*t3*v.c₂) * h12 + (-8*f.c₀*g.c₀*g.c₂*t1 + 2*f.c₀*g.c₁^2*t1 + 2*f.c₀*g.c₁*t1*v.c₁ - 2*f.c₁*g.c₀*t1*v.c₁) * h21 + (-4*f.c₀*g.c₁*t1*v.c₂ + 4*f.c₁*g.c₀*t1*v.c₂) * h22 + (-2*f.c₀*f.c₁*g.c₁*t3 + 8*f.c₀*f.c₂*g.c₀*t3 - 4*f.c₀*f.c₂*g.c₁*t1 + 4*f.c₁*f.c₂*g.c₀*t1) * k11 + (-4*f.c₀^2*g.c₁*t3 + 4*f.c₀*f.c₁*g.c₀*t3 - 2*f.c₀*f.c₁*g.c₁*t1 - 8*f.c₀*f.c₂*g.c₀*t1 + 4*f.c₁^2*g.c₀*t1) * k21 + (16*f.c₀*f.c₂*g.c₀*v.c₂ + 16*f.c₀*g.c₀*g.c₂*u.c₂ - 4*f.c₀*g.c₁^2*u.c₂ + 4*f.c₀*g.c₁*u.c₁*v.c₂ - 4*f.c₀*g.c₁*u.c₂*v.c₁ - 4*f.c₁^2*g.c₀*v.c₂ - 4*f.c₁*g.c₀*u.c₁*v.c₂ + 4*f.c₁*g.c₀*u.c₂*v.c₁) * hD + (-8*f.c₀*g.c₀*t3^2 - 4*f.c₀*g.c₁*t1*t3 - 4*f.c₁*g.c₀*t1*t3 - 2*f.c₁*g.c₁*t1^2) * hfg
-  · linear_combination -((4*f.c₀*g.c₁*t4*v.c₀ - 4*f.c₁*g.c₀*t4*v.c₀) * h11 + (-8*f.c₀*g.c₀*g.c₂*t4 + 2*f.c₀*g.c₁^2*t4 - 2*f.c₀*g.c₁*t4*v.c₁ + 2*f.c₁*g.c₀*t4*v.c₁) * h12 + (-4*f.c₀*g.c₁*t2*v.c₀ + 4*f.c₁*g.c₀*t2*v.c₀) * h21 + (8*f.c₀*g.c₀*g.c₂*t2 - 2*f.c₀*g.c₁^2*t2 + 2*f.c₀*g.c₁*t2*v.c₁ - 2*f.c₁*g.c₀*t2*v.c₁) * h22 + (2*f.c₀*f.c₁*g.c₁*t4 - 8*f.c₀*f.c₂*g.c₀*t4 + 4*f.c₀*f.c₂*g.c₁*t2 - 4*f.c₁*f.c₂*g.c₀*t2) * k12 + (4*f.c₀^2*g.c₁*t4 - 4*f.c₀*f.c₁*g.c₀*t4 + 2*f.c₀*f.c₁*g.c₁*t2 + 8*f.c₀*f.c₂*g.c₀*t2 - 4*f.c₁^2*g.c₀*t2) * k22 + (-16*f.c₀*f.c₂*g.c₀*v.c₀ - 16*f.c₀*g.c₀*g.c₂*u.c₀ + 4*f.c₀*g.c₁^2*u.c₀ - 4*f.c₀*g.c₁*u.c₀*v.c₁ + 4*f.c₀*g.c₁*u.c₁*v.c₀ + 4*f.c₁^2*g.c₀*v.c₀ + 4*f.c₁*g.c₀*u.c₀*v.c₁ - 4*f.c₁*g.c₀*u.c₁*v.c₀) * hD + (8*f.c₀*g.c₀*t4^2 + 4*f.c₀*g.c₁*t2*t4 + 4*f.c₁*g.c₀*t2*t4 + 2*f.c₁*g.c₁*t2^2) * hfg)
-  · linear_combination -((2*f.c₁*g.c₂*t3*v.c₁ - 8*f.c₂*g.c₀*g.c₂*t3 + 2*f.c₂*g.c₁^2*t3 - 2*f.c₂*g.c₁*t3*v.c₁) * h11 + (-4*f.c₁*g.c₂*t3*v.c₂ + 4*f.c₂*g.c₁*t3*v.c₂) * h12 + (-2*f.c₁*g.c₂*t1*v.c₁ + 8*f.c₂*g.c₀*g.c₂*t1 - 2*f.c₂*g.c₁^2*t1 + 2*f.c₂*g.c₁*t1*v.c₁) * h21 + (4*f.c₁*g.c₂*t1*v.c₂ - 4*f.c₂*g.c₁*t1*v.c₂) * h22 + (-8*f.c₀*f.c₂*g.c₂*t3 + 4*f.c₁^2*g.c₂*t3 - 2*f.c₁*f.c₂*g.c₁*t3 + 4*f.c₁*f.c₂*g.c₂*t1 - 4*f.c₂^2*g.c₁*t1) * k11 + (4*f.c₀*f.c₁*g.c₂*t3 - 4*f.c₀*f.c₂*g.c₁*t3 + 8*f.c₀*f.c₂*g.c₂*t1 - 2*f.c₁*f.c₂*g.c₁*t1) * k21 + (-16*f.c₀*f.c₂*g.c₂*v.c₂ + 4*f.c₁^2*g.c₂*v.c₂ - 4*f.c₁*g.c₂*u.c₁*v.c₂ + 4*f.c₁*g.c₂*u.c₂*v.c₁ - 16*f.c₂*g.c₀*g.c₂*u.c₂ + 4*f.c₂*g.c₁^2*u.c₂ + 4*f.c₂*g.c₁*u.c₁*v.c₂ - 4*f.c₂*g.c₁*u.c₂*v.c₁) * hD + (2*f.c₁*g.c₁*t3^2 + 4*f.c₁*g.c₂*t1*t3 + 4*f.c₂*g.c₁*t1*t3 + 8*f.c₂*g.c₂*t1^2) * hfg)
-  · linear_combination (-4*f.c₁*g.c₂*t4*v.c₀ + 4*f.c₂*g.c₁*t4*v.c₀) * h11 + (2*f.c₁*g.c₂*t4*v.c₁ + 8*f.c₂*g.c₀*g.c₂*t4 - 2*f.c₂*g.c₁^2*t4 - 2*f.c₂*g.c₁*t4*v.c₁) * h12 + (4*f.c₁*g.c₂*t2*v.c₀ - 4*f.c₂*g.c₁*t2*v.c₀) * h21 + (-2*f.c₁*g.c₂*t2*v.c₁ - 8*f.c₂*g.c₀*g.c₂*t2 + 2*f.c₂*g.c₁^2*t2 + 2*f.c₂*g.c₁*t2*v.c₁) * h22 + (8*f.c₀*f.c₂*g.c₂*t4 - 4*f.c₁^2*g.c₂*t4 + 2*f.c₁*f.c₂*g.c₁*t4 - 4*f.c₁*f.c₂*g.c₂*t2 + 4*f.c₂^2*g.c₁*t2) * k12 + (-4*f.c₀*f.c₁*g.c₂*t4 + 4*f.c₀*f.c₂*g.c₁*t4 - 8*f.c₀*f.c₂*g.c₂*t2 + 2*f.c₁*f.c₂*g.c₁*t2) * k22 + (16*f.c₀*f.c₂*g.c₂*v.c₀ - 4*f.c₁^2*g.c₂*v.c₀ + 4*f.c₁*g.c₂*u.c₀*v.c₁ - 4*f.c₁*g.c₂*u.c₁*v.c₀ + 16*f.c₂*g.c₀*g.c₂*u.c₀ - 4*f.c₂*g.c₁^2*u.c₀ - 4*f.c₂*g.c₁*u.c₀*v.c₁ + 4*f.c₂*g.c₁*u.c₁*v.c₀) * hD + (-2*f.c₁*g.c₁*t4^2 - 4*f.c₁*g.c₂*t2*t4 - 4*f.c₂*g.c₁*t2*t4 - 8*f.c₂*g.c₂*t2^2) * hfg
+lemma Ef4 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ)
+    (h1 : f1 ^ 2 - 4 * f2 * f0 = u1 ^ 2 - 4 * u2 * u0)
+    (h2 : g1 ^ 2 - 4 * g2 * g0 = v1 ^ 2 - 4 * v2 * v0)
+    (h3 : 2 * f2 * g0 - f1 * g1 + 2 * f0 * g2 = 0)
+    (h4 : 2 * u2 * v0 - u1 * v1 + 2 * u0 * v2 = 0) :
+    -2 * f2 * T2 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 - f1 * T4 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 = 2 * T3 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * u0 - T4 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * u1 := by
+  simp only [T1, T2, T3, T4]
+  linear_combination (4*f1*g0*g2 - f1*g1^2 - f1*g1*v1 + 4*f1*g2*v0 + 4*f2*g0*v1 - 4*f2*g1*v0) * h1 + (8*f0*f2*g1 - 2*f1^2*g1 + 2*f1*g1*u1 - 8*f1*g2*u0 - 8*f2*g0*u1 + 8*f2*g1*u0) * h4
 
-theorem det_ne (f g u v : BQF) (t1 t2 t3 t4 : ℤ) (h1 : Inter f u t1 t2 t3 t4)
-    (h2 : Inter g v t1 t2 t3 t4)
-    (hfg : 2 * f.c₂ * g.c₀ - f.c₁ * g.c₁ + 2 * f.c₀ * g.c₂ = 0)
-    (ha : f.c₁ ^ 2 - 4 * f.c₂ * f.c₀ ≠ 0) (hb : g.c₁ ^ 2 - 4 * g.c₂ * g.c₀ ≠ 0)
-    (hne : ¬ (t1 = 0 ∧ t2 = 0 ∧ t3 = 0 ∧ t4 = 0)) : t1 * t4 - t2 * t3 ≠ 0 := by
-  intro hD
-  obtain ⟨s1, s2, s3, s4⟩ := sq_zero f g u v t1 t2 t3 t4 h1 h2 hfg hD
-  have hab : 2 * (f.c₁ ^ 2 - 4 * f.c₂ * f.c₀) * (g.c₁ ^ 2 - 4 * g.c₂ * g.c₀) ≠ 0 :=
-    mul_ne_zero (mul_ne_zero two_ne_zero ha) hb
-  exact hne ⟨pow_eq_zero_iff (two_ne_zero) |>.mp ((mul_eq_zero.mp s1).resolve_left hab),
-    pow_eq_zero_iff (two_ne_zero) |>.mp ((mul_eq_zero.mp s2).resolve_left hab),
-    pow_eq_zero_iff (two_ne_zero) |>.mp ((mul_eq_zero.mp s3).resolve_left hab),
-    pow_eq_zero_iff (two_ne_zero) |>.mp ((mul_eq_zero.mp s4).resolve_left hab)⟩
+lemma Eg1 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ)
+    (h1 : f1 ^ 2 - 4 * f2 * f0 = u1 ^ 2 - 4 * u2 * u0)
+    (h2 : g1 ^ 2 - 4 * g2 * g0 = v1 ^ 2 - 4 * v2 * v0)
+    (h3 : 2 * f2 * g0 - f1 * g1 + 2 * f0 * g2 = 0)
+    (h4 : 2 * u2 * v0 - u1 * v1 + 2 * u0 * v2 = 0) :
+    g1 * T1 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 + 2 * g0 * T3 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 = T1 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * v1 - 2 * T2 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * v2 := by
+  simp only [T1, T2, T3, T4]
+  linear_combination (-4*f0*f2*g1 - 4*f0*g1*u2 + 4*f0*g2*u1 + f1^2*g1 + 4*f1*g0*u2 - f1*g1*u1) * h2 + (8*g0*g2*u1 + 8*g0*u1*v2 - 8*g0*u2*v1 - 2*g1^2*u1 - 8*g1*u0*v2 + 2*g1*u1*v1) * h3
 
-theorem form_eq (q r : BQF) (t1 t2 t3 t4 : ℤ) (h : Inter q r t1 t2 t3 t4) :
-    q.c₂ * t1 ^ 2 + q.c₁ * t1 * t3 + q.c₀ * t3 ^ 2 = (t1 * t4 - t2 * t3) * r.c₂ ∧
-    2 * q.c₂ * t1 * t2 + q.c₁ * (t1 * t4 + t2 * t3) + 2 * q.c₀ * t3 * t4 =
-      (t1 * t4 - t2 * t3) * r.c₁ ∧
-    q.c₂ * t2 ^ 2 + q.c₁ * t2 * t4 + q.c₀ * t4 ^ 2 = (t1 * t4 - t2 * t3) * r.c₀ := by
-  obtain ⟨h11, h12, h21, h22⟩ := h
+lemma Eg2 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ)
+    (h1 : f1 ^ 2 - 4 * f2 * f0 = u1 ^ 2 - 4 * u2 * u0)
+    (h2 : g1 ^ 2 - 4 * g2 * g0 = v1 ^ 2 - 4 * v2 * v0)
+    (h3 : 2 * f2 * g0 - f1 * g1 + 2 * f0 * g2 = 0)
+    (h4 : 2 * u2 * v0 - u1 * v1 + 2 * u0 * v2 = 0) :
+    g1 * T2 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 + 2 * g0 * T4 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 = 2 * T1 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * v0 - T2 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * v1 := by
+  simp only [T1, T2, T3, T4]
+  linear_combination (-8*f0*f2*g0 - 2*f0*g1*u1 + 8*f0*g2*u0 + 2*f1^2*g0 + 2*f1*g0*u1 - 2*f1*g1*u0) * h2 + (16*g0*g2*u0 + 4*g0*u1*v1 - 16*g0*u2*v0 - 4*g1^2*u0 - 4*g1*u0*v1 + 4*g1*u1*v0) * h3
+
+lemma Eg3 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ)
+    (h1 : f1 ^ 2 - 4 * f2 * f0 = u1 ^ 2 - 4 * u2 * u0)
+    (h2 : g1 ^ 2 - 4 * g2 * g0 = v1 ^ 2 - 4 * v2 * v0)
+    (h3 : 2 * f2 * g0 - f1 * g1 + 2 * f0 * g2 = 0)
+    (h4 : 2 * u2 * v0 - u1 * v1 + 2 * u0 * v2 = 0) :
+    -2 * g2 * T1 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 - g1 * T3 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 = T3 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * v1 - 2 * T4 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * v2 := by
+  simp only [T1, T2, T3, T4]
+  linear_combination (8*f0*f2*g2 - 2*f1^2*g2 + 2*f1*g1*u2 - 2*f1*g2*u1 - 8*f2*g0*u2 + 2*f2*g1*u1) * h2 + (-16*g0*g2*u2 + 4*g1^2*u2 - 4*g1*u1*v2 + 4*g1*u2*v1 + 16*g2*u0*v2 - 4*g2*u1*v1) * h3
+
+lemma Eg4 (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ)
+    (h1 : f1 ^ 2 - 4 * f2 * f0 = u1 ^ 2 - 4 * u2 * u0)
+    (h2 : g1 ^ 2 - 4 * g2 * g0 = v1 ^ 2 - 4 * v2 * v0)
+    (h3 : 2 * f2 * g0 - f1 * g1 + 2 * f0 * g2 = 0)
+    (h4 : 2 * u2 * v0 - u1 * v1 + 2 * u0 * v2 = 0) :
+    -2 * g2 * T2 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 - g1 * T4 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 = 2 * T3 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * v0 - T4 f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 * v1 := by
+  simp only [T1, T2, T3, T4]
+  linear_combination (4*f0*f2*g1 - f1^2*g1 + f1*g1*u1 - 4*f1*g2*u0 - 4*f2*g0*u1 + 4*f2*g1*u0) * h2 + (-8*g0*g2*u1 + 2*g1^2*u1 - 2*g1*u1*v1 + 8*g1*u2*v0 + 8*g2*u0*v1 - 8*g2*u1*v0) * h3
+
+set_option maxHeartbeats 4000000 in
+lemma detsum (f2 f1 f0 g2 g1 g0 u2 u1 u0 v2 v1 v0 : ℤ)
+    (h1 : f1 ^ 2 - 4 * f2 * f0 = u1 ^ 2 - 4 * u2 * u0)
+    (h2 : g1 ^ 2 - 4 * g2 * g0 = v1 ^ 2 - 4 * v2 * v0)
+    (h3 : 2 * f2 * g0 - f1 * g1 + 2 * f0 * g2 = 0)
+    (h4 : 2 * u2 * v0 - u1 * v1 + 2 * u0 * v2 = 0) :
+    DT f2 f1 f0 g2 g1 g0 (1 * u2) (1 * u1) (1 * u0) (1 * v2) (1 * v1) (1 * v0) + DT f2 f1 f0 g2 g1 g0 (1 * u2) (1 * u1) (1 * u0) ((-1) * v2) ((-1) * v1) ((-1) * v0) + DT f2 f1 f0 g2 g1 g0 ((-1) * u2) ((-1) * u1) ((-1) * u0) (1 * v2) (1 * v1) (1 * v0) + DT f2 f1 f0 g2 g1 g0 ((-1) * u2) ((-1) * u1) ((-1) * u0) ((-1) * v2) ((-1) * v1) ((-1) * v0) =
+      16 * (f1 ^ 2 - 4 * f2 * f0) ^ 2 * (g1 ^ 2 - 4 * g2 * g0) ^ 2 := by
+  simp only [DT, T1, T2, T3, T4]
+  linear_combination (256*f0*f2*g0^2*g2^2 - 128*f0*f2*g0*g1^2*g2 + 256*f0*f2*g0*g2*v0*v2 - 64*f0*f2*g0*g2*v1^2 + 16*f0*f2*g1^4 - 64*f0*f2*g1^2*v0*v2 + 16*f0*f2*g1^2*v1^2 - 64*f1^2*g0^2*g2^2 + 32*f1^2*g0*g1^2*g2 - 64*f1^2*g0*g2*v0*v2 + 16*f1^2*g0*g2*v1^2 - 4*f1^2*g1^4 + 16*f1^2*g1^2*v0*v2 - 4*f1^2*g1^2*v1^2) * h1 + (512*f0^2*f2^2*g0*g2 - 128*f0^2*f2^2*g1^2 - 256*f0*f1^2*f2*g0*g2 + 64*f0*f1^2*f2*g1^2 + 32*f1^4*g0*g2 - 8*f1^4*g1^2) * h2
+
+lemma GG (q2 q1 q0 w2 w1 w0 t1 t2 t3 t4 : ℤ)
+    (E11 : q1 * t1 + 2 * q0 * t3 = t1 * w1 - 2 * t2 * w2)
+    (E12 : q1 * t2 + 2 * q0 * t4 = 2 * t1 * w0 - t2 * w1)
+    (E21 : -2 * q2 * t1 - q1 * t3 = t3 * w1 - 2 * t4 * w2)
+    (E22 : -2 * q2 * t2 - q1 * t4 = 2 * t3 * w0 - t4 * w1) :
+    q2 * t1 ^ 2 + q1 * t1 * t3 + q0 * t3 ^ 2 = (t1 * t4 - t2 * t3) * w2 ∧
+    2 * q2 * t1 * t2 + q1 * (t1 * t4 + t2 * t3) + 2 * q0 * t3 * t4 = (t1 * t4 - t2 * t3) * w1 ∧
+    q2 * t2 ^ 2 + q1 * t2 * t4 + q0 * t4 ^ 2 = (t1 * t4 - t2 * t3) * w0 := by
   refine ⟨?_, ?_, ?_⟩
-  · have e : 2 * (q.c₂ * t1 ^ 2 + q.c₁ * t1 * t3 + q.c₀ * t3 ^ 2) =
-        2 * ((t1 * t4 - t2 * t3) * r.c₂) := by
-      linear_combination t3 * h11 - t1 * h21
-    exact mul_left_cancel₀ two_ne_zero e
-  · linear_combination t4 * h11 - t2 * h21
-  · have e : 2 * (q.c₂ * t2 ^ 2 + q.c₁ * t2 * t4 + q.c₀ * t4 ^ 2) =
-        2 * ((t1 * t4 - t2 * t3) * r.c₀) := by
-      linear_combination t4 * h12 - t2 * h22
-    exact mul_left_cancel₀ two_ne_zero e
+  · have h : 2 * (q2 * t1 ^ 2 + q1 * t1 * t3 + q0 * t3 ^ 2) = 2 * ((t1 * t4 - t2 * t3) * w2) := by
+      linear_combination t3 * E11 - t1 * E21
+    linarith
+  · have h : 2 * (2 * q2 * t1 * t2 + q1 * (t1 * t4 + t2 * t3) + 2 * q0 * t3 * t4) =
+        2 * ((t1 * t4 - t2 * t3) * w1) := by
+      linear_combination t3 * E12 - t1 * E22 + t4 * E11 - t2 * E21
+    linarith
+  · have h : 2 * (q2 * t2 ^ 2 + q1 * t2 * t4 + q0 * t4 ^ 2) = 2 * ((t1 * t4 - t2 * t3) * w0) := by
+      linear_combination t4 * E12 - t2 * E22
+    linarith
 
-theorem real_part (q r : BQF) (t1 t2 t3 t4 : ℤ) (hD : t1 * t4 - t2 * t3 ≠ 0)
-    (e2 : q.c₂ * t1 ^ 2 + q.c₁ * t1 * t3 + q.c₀ * t3 ^ 2 = (t1 * t4 - t2 * t3) * r.c₂)
-    (e1 : 2 * q.c₂ * t1 * t2 + q.c₁ * (t1 * t4 + t2 * t3) + 2 * q.c₀ * t3 * t4 =
-      (t1 * t4 - t2 * t3) * r.c₁)
-    (e0 : q.c₂ * t2 ^ 2 + q.c₁ * t2 * t4 + q.c₀ * t4 ^ 2 = (t1 * t4 - t2 * t3) * r.c₀)
-    (x y : ℝ) :
-    q.subst t1 t2 t3 t4 x y * |((t1 : ℝ) * t4 - t2 * t3)| =
-      ((t1 : ℝ) * t4 - t2 * t3) * r.eval x y := by
-  have hD' : ((t1 : ℝ) * t4 - t2 * t3) ≠ 0 := by exact_mod_cast hD
-  have hpos : 0 < |((t1 : ℝ) * t4 - t2 * t3)| := abs_pos.mpr hD'
-  have hs2 : Real.sqrt |((t1 : ℝ) * t4 - t2 * t3)| ^ 2 = |((t1 : ℝ) * t4 - t2 * t3)| :=
-    Real.sq_sqrt hpos.le
-  have e2' : (q.c₂ : ℝ) * t1 ^ 2 + q.c₁ * t1 * t3 + q.c₀ * t3 ^ 2 =
-      ((t1 : ℝ) * t4 - t2 * t3) * r.c₂ := by exact_mod_cast e2
-  have e1' : 2 * (q.c₂ : ℝ) * t1 * t2 + q.c₁ * (t1 * t4 + t2 * t3) + 2 * q.c₀ * t3 * t4 =
-      ((t1 : ℝ) * t4 - t2 * t3) * r.c₁ := by exact_mod_cast e1
-  have e0' : (q.c₂ : ℝ) * t2 ^ 2 + q.c₁ * t2 * t4 + q.c₀ * t4 ^ 2 =
-      ((t1 : ℝ) * t4 - t2 * t3) * r.c₀ := by exact_mod_cast e0
-  have hev : q.subst t1 t2 t3 t4 x y =
-      ((q.c₂ : ℝ) * (t1 * x + t2 * y) ^ 2 + q.c₁ * (t1 * x + t2 * y) * (t3 * x + t4 * y) +
-        q.c₀ * (t3 * x + t4 * y) ^ 2) / Real.sqrt |((t1 : ℝ) * t4 - t2 * t3)| ^ 2 := by
-    unfold OMA.S_mo_281445.BQF.subst OMA.S_mo_281445.BQF.eval
+lemma FF (f u : BQF) (t1 t2 t3 t4 : ℤ) (s : ℤ) (hs : s = 1 ∨ s = -1)
+    (hD : t1 * t4 - t2 * t3 ≠ 0)
+    (c1 : f.c₂ * t1 ^ 2 + f.c₁ * t1 * t3 + f.c₀ * t3 ^ 2 = (t1 * t4 - t2 * t3) * (s * u.c₂))
+    (c2 : 2 * f.c₂ * t1 * t2 + f.c₁ * (t1 * t4 + t2 * t3) + 2 * f.c₀ * t3 * t4 =
+      (t1 * t4 - t2 * t3) * (s * u.c₁))
+    (c3 : f.c₂ * t2 ^ 2 + f.c₁ * t2 * t4 + f.c₀ * t4 ^ 2 = (t1 * t4 - t2 * t3) * (s * u.c₀)) :
+    ∃ ε : ℝ, (ε = 1 ∨ ε = -1) ∧ ∀ x y : ℝ, f.subst t1 t2 t3 t4 x y = ε * u.eval x y := by
+  have hDR : ((t1 : ℝ) * t4 - t2 * t3) ≠ 0 := by exact_mod_cast hD
+  have habs : 0 < |((t1 : ℝ) * t4 - t2 * t3)| := abs_pos.mpr hDR
+  have hr2 : Real.sqrt |((t1 : ℝ) * t4 - t2 * t3)| ^ 2 = |((t1 : ℝ) * t4 - t2 * t3)| :=
+    Real.sq_sqrt habs.le
+  have hr : Real.sqrt |((t1 : ℝ) * t4 - t2 * t3)| ≠ 0 := (Real.sqrt_pos.mpr habs).ne'
+  have c1' : (f.c₂ : ℝ) * t1 ^ 2 + f.c₁ * t1 * t3 + f.c₀ * t3 ^ 2 =
+      (t1 * t4 - t2 * t3) * (s * u.c₂) := by exact_mod_cast c1
+  have c2' : 2 * (f.c₂ : ℝ) * t1 * t2 + f.c₁ * (t1 * t4 + t2 * t3) + 2 * f.c₀ * t3 * t4 =
+      (t1 * t4 - t2 * t3) * (s * u.c₁) := by exact_mod_cast c2
+  have c3' : (f.c₂ : ℝ) * t2 ^ 2 + f.c₁ * t2 * t4 + f.c₀ * t4 ^ 2 =
+      (t1 * t4 - t2 * t3) * (s * u.c₀) := by exact_mod_cast c3
+  refine ⟨s * (((t1 : ℝ) * t4 - t2 * t3) / |((t1 : ℝ) * t4 - t2 * t3)|), ?_, ?_⟩
+  · have hq : ((t1 : ℝ) * t4 - t2 * t3) / |((t1 : ℝ) * t4 - t2 * t3)| = 1 ∨
+        ((t1 : ℝ) * t4 - t2 * t3) / |((t1 : ℝ) * t4 - t2 * t3)| = -1 := by
+      rcases lt_or_gt_of_ne hDR with h | h
+      · right; rw [abs_of_neg h]; field_simp
+      · left; rw [abs_of_pos h]; field_simp
+    rcases hs with rfl | rfl <;> rcases hq with h | h <;> rw [h] <;> norm_num
+  · intro x y
+    generalize hR : Real.sqrt |((t1 : ℝ) * t4 - t2 * t3)| = r at hr2 hr
+    generalize hA : |((t1 : ℝ) * t4 - t2 * t3)| = a at hr2 habs
+    have e : f.subst t1 t2 t3 t4 x y = ((f.c₂ : ℝ) * (t1 * x + t2 * y) ^ 2 +
+        f.c₁ * (t1 * x + t2 * y) * (t3 * x + t4 * y) + f.c₀ * (t3 * x + t4 * y) ^ 2) / r ^ 2 := by
+      unfold BQF.subst BQF.eval
+      rw [hR]
+      field_simp
+    have key : ((f.c₂ : ℝ) * (t1 * x + t2 * y) ^ 2 +
+        f.c₁ * (t1 * x + t2 * y) * (t3 * x + t4 * y) + f.c₀ * (t3 * x + t4 * y) ^ 2) =
+        ((t1 : ℝ) * t4 - t2 * t3) * (s * u.eval x y) := by
+      unfold BQF.eval
+      linear_combination x ^ 2 * c1' + x * y * c2' + y ^ 2 * c3'
+    rw [e, key, hr2]
     ring
-  rw [hev, hs2, div_mul_cancel₀ _ hpos.ne']
-  unfold OMA.S_mo_281445.BQF.eval
-  linear_combination x ^ 2 * e2' + x * y * e1' + y ^ 2 * e0'
 
-theorem exists_inter (f g u v : BQF)
-    (ha : f.c₁ ^ 2 - 4 * f.c₂ * f.c₀ ≠ 0) (hb : g.c₁ ^ 2 - 4 * g.c₂ * g.c₀ ≠ 0)
-    (hdu : u.c₁ ^ 2 - 4 * u.c₂ * u.c₀ = f.c₁ ^ 2 - 4 * f.c₂ * f.c₀)
-    (hdv : v.c₁ ^ 2 - 4 * v.c₂ * v.c₀ = g.c₁ ^ 2 - 4 * g.c₂ * g.c₀)
-    (hfg : 2 * f.c₂ * g.c₀ - f.c₁ * g.c₁ + 2 * f.c₀ * g.c₂ = 0)
-    (huv : 2 * u.c₂ * v.c₀ - u.c₁ * v.c₁ + 2 * u.c₀ * v.c₂ = 0) :
-    ∃ t1 t2 t3 t4 : ℤ, ¬ (t1 = 0 ∧ t2 = 0 ∧ t3 = 0 ∧ t4 = 0) ∧
-      Inter f u t1 t2 t3 t4 ∧ Inter g v t1 t2 t3 t4 := by
-  have key : ∀ x11 x12 x21 x22 : ℤ,
-      ¬ (N11 f g u v x11 x12 x21 x22 = 0 ∧ N12 f g u v x11 x12 x21 x22 = 0 ∧
-        N21 f g u v x11 x12 x21 x22 = 0 ∧ N22 f g u v x11 x12 x21 x22 = 0) →
-      ∃ t1 t2 t3 t4 : ℤ, ¬ (t1 = 0 ∧ t2 = 0 ∧ t3 = 0 ∧ t4 = 0) ∧
-        Inter f u t1 t2 t3 t4 ∧ Inter g v t1 t2 t3 t4 :=
-    fun x11 x12 x21 x22 h => ⟨_, _, _, _, h, inter_A f g u v x11 x12 x21 x22 hdu huv,
-      inter_B f g u v x11 x12 x21 x22 hdv hfg⟩
-  by_contra hcon
-  have c1 : N11 f g u v 1 0 0 0 = 0 := by
-    by_contra h
-    exact hcon (key 1 0 0 0 (fun hh => h hh.1))
-  have c2 : N12 f g u v 0 1 0 0 = 0 := by
-    by_contra h
-    exact hcon (key 0 1 0 0 (fun hh => h hh.2.1))
-  have c3 : N21 f g u v 0 0 1 0 = 0 := by
-    by_contra h
-    exact hcon (key 0 0 1 0 (fun hh => h hh.2.2.1))
-  have c4 : N22 f g u v 0 0 0 1 = 0 := by
-    by_contra h
-    exact hcon (key 0 0 0 1 (fun hh => h hh.2.2.2))
-  have ht := trace_id f g u v
-  have h4 : 4 * ((f.c₁ ^ 2 - 4 * f.c₂ * f.c₀) * (g.c₁ ^ 2 - 4 * g.c₂ * g.c₀)) = 0 := by
-    linear_combination -ht + c1 + c2 + c3 + c4 +
-      4 * (2 * u.c₂ * v.c₀ - u.c₁ * v.c₁ + 2 * u.c₀ * v.c₂) * hfg
-  exact mul_ne_zero (by norm_num) (mul_ne_zero ha hb) h4
+lemma fin (f g u v : BQF) (s1 s2 : ℤ) (hs1 : s1 = 1 ∨ s1 = -1) (hs2 : s2 = 1 ∨ s2 = -1)
+    (h1 : f.c₁ ^ 2 - 4 * f.c₂ * f.c₀ = u.c₁ ^ 2 - 4 * u.c₂ * u.c₀)
+    (h2 : g.c₁ ^ 2 - 4 * g.c₂ * g.c₀ = v.c₁ ^ 2 - 4 * v.c₂ * v.c₀)
+    (h3 : 2 * f.c₂ * g.c₀ - f.c₁ * g.c₁ + 2 * f.c₀ * g.c₂ = 0)
+    (h4 : 2 * u.c₂ * v.c₀ - u.c₁ * v.c₁ + 2 * u.c₀ * v.c₂ = 0)
+    (hD : DT f.c₂ f.c₁ f.c₀ g.c₂ g.c₁ g.c₀ (s1 * u.c₂) (s1 * u.c₁) (s1 * u.c₀)
+      (s2 * v.c₂) (s2 * v.c₁) (s2 * v.c₀) ≠ 0) :
+    ∃ t₁ t₂ t₃ t₄ : ℤ, t₁ * t₄ - t₂ * t₃ ≠ 0 ∧
+      ∃ ε₁ ε₂ : ℝ, (ε₁ = 1 ∨ ε₁ = -1) ∧ (ε₂ = 1 ∨ ε₂ = -1) ∧
+        ∀ x y : ℝ, f.subst t₁ t₂ t₃ t₄ x y = ε₁ * u.eval x y ∧
+          g.subst t₁ t₂ t₃ t₄ x y = ε₂ * v.eval x y := by
+  have h1' : f.c₁ ^ 2 - 4 * f.c₂ * f.c₀ =
+      (s1 * u.c₁) ^ 2 - 4 * (s1 * u.c₂) * (s1 * u.c₀) := by
+    rcases hs1 with rfl | rfl <;> linear_combination h1
+  have h2' : g.c₁ ^ 2 - 4 * g.c₂ * g.c₀ =
+      (s2 * v.c₁) ^ 2 - 4 * (s2 * v.c₂) * (s2 * v.c₀) := by
+    rcases hs2 with rfl | rfl <;> linear_combination h2
+  have h4' : 2 * (s1 * u.c₂) * (s2 * v.c₀) - (s1 * u.c₁) * (s2 * v.c₁) +
+      2 * (s1 * u.c₀) * (s2 * v.c₂) = 0 := by
+    linear_combination (s1 * s2) * h4
+  obtain ⟨a1, a2, a3⟩ := GG _ _ _ _ _ _ _ _ _ _
+    (Ef1 _ _ _ _ _ _ _ _ _ _ _ _ h1' h2' h3 h4') (Ef2 _ _ _ _ _ _ _ _ _ _ _ _ h1' h2' h3 h4')
+    (Ef3 _ _ _ _ _ _ _ _ _ _ _ _ h1' h2' h3 h4') (Ef4 _ _ _ _ _ _ _ _ _ _ _ _ h1' h2' h3 h4')
+  obtain ⟨b1, b2, b3⟩ := GG _ _ _ _ _ _ _ _ _ _
+    (Eg1 _ _ _ _ _ _ _ _ _ _ _ _ h1' h2' h3 h4') (Eg2 _ _ _ _ _ _ _ _ _ _ _ _ h1' h2' h3 h4')
+    (Eg3 _ _ _ _ _ _ _ _ _ _ _ _ h1' h2' h3 h4') (Eg4 _ _ _ _ _ _ _ _ _ _ _ _ h1' h2' h3 h4')
+  unfold DT at hD
+  obtain ⟨ε₁, he1, H1⟩ := FF f u _ _ _ _ s1 hs1 hD a1 a2 a3
+  obtain ⟨ε₂, he2, H2⟩ := FF g v _ _ _ _ s2 hs2 hD b1 b2 b3
+  exact ⟨_, _, _, _, hD, ε₁, ε₂, he1, he2, fun x y => ⟨H1 x y, H2 x y⟩⟩
 
-end OMA.D_mo_281445
+theorem aux (f g u v : BQF) (hf : f.disc ≠ 0) (hg : g.disc ≠ 0) (h3 : jointDisc f g = 0)
+    (h1 : f.disc = u.disc) (h2 : g.disc = v.disc) (h4 : jointDisc u v = 0) :
+    ∃ t₁ t₂ t₃ t₄ : ℤ, t₁ * t₄ - t₂ * t₃ ≠ 0 ∧
+      ∃ ε₁ ε₂ : ℝ, (ε₁ = 1 ∨ ε₁ = -1) ∧ (ε₂ = 1 ∨ ε₂ = -1) ∧
+        ∀ x y : ℝ, f.subst t₁ t₂ t₃ t₄ x y = ε₁ * u.eval x y ∧
+          g.subst t₁ t₂ t₃ t₄ x y = ε₂ * v.eval x y := by
+  unfold BQF.disc at hf hg h1 h2
+  unfold jointDisc at h3 h4
+  have S := detsum f.c₂ f.c₁ f.c₀ g.c₂ g.c₁ g.c₀ u.c₂ u.c₁ u.c₀ v.c₂ v.c₁ v.c₀ h1 h2 h3 h4
+  have hne : 16 * (f.c₁ ^ 2 - 4 * f.c₂ * f.c₀) ^ 2 * (g.c₁ ^ 2 - 4 * g.c₂ * g.c₀) ^ 2 ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 hf)) (pow_ne_zero 2 hg)
+  by_cases d1 : DT f.c₂ f.c₁ f.c₀ g.c₂ g.c₁ g.c₀ (1 * u.c₂) (1 * u.c₁) (1 * u.c₀)
+      (1 * v.c₂) (1 * v.c₁) (1 * v.c₀) = 0
+  · by_cases d2 : DT f.c₂ f.c₁ f.c₀ g.c₂ g.c₁ g.c₀ (1 * u.c₂) (1 * u.c₁) (1 * u.c₀)
+        ((-1) * v.c₂) ((-1) * v.c₁) ((-1) * v.c₀) = 0
+    · by_cases d3 : DT f.c₂ f.c₁ f.c₀ g.c₂ g.c₁ g.c₀ ((-1) * u.c₂) ((-1) * u.c₁) ((-1) * u.c₀)
+          (1 * v.c₂) (1 * v.c₁) (1 * v.c₀) = 0
+      · by_cases d4 : DT f.c₂ f.c₁ f.c₀ g.c₂ g.c₁ g.c₀ ((-1) * u.c₂) ((-1) * u.c₁)
+            ((-1) * u.c₀) ((-1) * v.c₂) ((-1) * v.c₁) ((-1) * v.c₀) = 0
+        · rw [d1, d2, d3, d4] at S
+          exact (hne (by rw [← S]; norm_num)).elim
+        · exact fin f g u v (-1) (-1) (Or.inr rfl) (Or.inr rfl) h1 h2 h3 h4 d4
+      · exact fin f g u v (-1) 1 (Or.inr rfl) (Or.inl rfl) h1 h2 h3 h4 d3
+    · exact fin f g u v 1 (-1) (Or.inl rfl) (Or.inr rfl) h1 h2 h3 h4 d2
+  · exact fin f g u v 1 1 (Or.inl rfl) (Or.inl rfl) h1 h2 h3 h4 d1
+
+end OMA.W266
 
 theorem OMA.solution : type_of% @OMA.S_mo_281445.main := by
-  intro f g u v _ _ _ _ hdf hdg hfg hdu hdv huv
-  unfold OMA.S_mo_281445.BQF.disc at hdf hdg hdu hdv
-  unfold OMA.S_mo_281445.jointDisc at hfg huv
-  obtain ⟨t1, t2, t3, t4, hne, h1, h2⟩ :=
-    OMA.D_mo_281445.exists_inter f g u v hdf hdg hdu.symm hdv.symm hfg huv
-  have hD := OMA.D_mo_281445.det_ne f g u v t1 t2 t3 t4 h1 h2 hfg hdf hdg hne
-  obtain ⟨ef2, ef1, ef0⟩ := OMA.D_mo_281445.form_eq f u t1 t2 t3 t4 h1
-  obtain ⟨eg2, eg1, eg0⟩ := OMA.D_mo_281445.form_eq g v t1 t2 t3 t4 h2
-  have kf := OMA.D_mo_281445.real_part f u t1 t2 t3 t4 hD ef2 ef1 ef0
-  have kg := OMA.D_mo_281445.real_part g v t1 t2 t3 t4 hD eg2 eg1 eg0
-  have hD' : ((t1 : ℝ) * t4 - t2 * t3) ≠ 0 := by exact_mod_cast hD
-  refine ⟨t1, t2, t3, t4, hD, ?_⟩
-  rcases lt_or_gt_of_ne hD' with hneg | hpos
-  · refine ⟨-1, -1, Or.inr rfl, Or.inr rfl, fun x y => ⟨?_, ?_⟩⟩
-    · have hx := kf x y
-      rw [abs_of_neg hneg] at hx
-      apply mul_left_cancel₀ hD'
-      linear_combination -hx
-    · have hx := kg x y
-      rw [abs_of_neg hneg] at hx
-      apply mul_left_cancel₀ hD'
-      linear_combination -hx
-  · refine ⟨1, 1, Or.inl rfl, Or.inl rfl, fun x y => ⟨?_, ?_⟩⟩
-    · have hx := kf x y
-      rw [abs_of_pos hpos] at hx
-      apply mul_left_cancel₀ hD'
-      linear_combination hx
-    · have hx := kg x y
-      rw [abs_of_pos hpos] at hx
-      apply mul_left_cancel₀ hD'
-      linear_combination hx
+  intro f g u v _ _ _ _ hf hg h3 h1 h2 h4
+  exact OMA.W266.aux f g u v hf hg h3 h1 h2 h4

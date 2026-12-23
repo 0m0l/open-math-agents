@@ -9,47 +9,25 @@ Write n = 2^e·m with m odd. The odd divisors of n are exactly the divisors of m
 sum is (σ_k(2^e) − 1)·σ_k(m), a multiple of σ_k(m).
 -/
 
-open ArithmeticFunction in
+open ArithmeticFunction OMA.S_oeis_a001511 Finset
 theorem OMA.solution : type_of% @OMA.S_oeis_a001511.main := by
   intro n hn k
-  have hsplit : ∀ d : ℕ, d ^ k * (d % 2 == 0).toNat + d ^ k * (d % 2 == 1).toNat = d ^ k := by
-    intro d
-    rcases Nat.mod_two_eq_zero_or_one d with h | h <;> simp [h]
-  have hsum : OMA.S_oeis_a001511.evenDivPow n k + OMA.S_oeis_a001511.oddDivPow n k =
-      sigma k n := by
-    unfold OMA.S_oeis_a001511.evenDivPow OMA.S_oeis_a001511.oddDivPow
-    rw [← Finset.sum_add_distrib, sigma_apply]
-    exact Finset.sum_congr rfl fun d _ => hsplit d
-  obtain ⟨e, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd (by omega : n ≠ 0)
-  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
-  have hcop : Nat.Coprime (2 ^ e) m := Nat.Coprime.pow_left e (Nat.coprime_two_left.mpr hm)
-  have hodd : OMA.S_oeis_a001511.oddDivPow (2 ^ e * m) k = sigma k m := by
-    unfold OMA.S_oeis_a001511.oddDivPow
-    have hterm : ∀ d : ℕ, d ^ k * (d % 2 == 1).toNat = if d % 2 = 1 then d ^ k else 0 := by
-      intro d
-      rcases Nat.mod_two_eq_zero_or_one d with h | h <;> simp [h]
-    simp only [hterm]
-    rw [← Finset.sum_filter, sigma_apply]
-    congr 1
-    ext d
-    simp only [Finset.mem_filter, Nat.mem_divisors]
-    constructor
-    · rintro ⟨⟨hd, -⟩, hdo⟩
-      refine ⟨?_, hm0⟩
-      have hc : Nat.Coprime d (2 ^ e) :=
-        Nat.Coprime.pow_right e (Nat.coprime_two_right.mpr (Nat.odd_iff.mpr hdo))
-      exact hc.dvd_of_dvd_mul_left hd
-    · rintro ⟨hd, -⟩
-      refine ⟨⟨Dvd.dvd.mul_left hd _, by positivity⟩, ?_⟩
-      exact Nat.odd_iff.mp (Odd.of_dvd_nat hm hd)
-  have hmul : sigma k (2 ^ e * m) = sigma k (2 ^ e) * sigma k m :=
-    isMultiplicative_sigma.map_mul_of_coprime hcop
-  rw [hodd]
-  rw [hodd, hmul] at hsum
-  have h1 : 1 ≤ sigma k (2 ^ e) := (sigma_pos_iff).mpr (by positivity)
-  obtain ⟨t, ht⟩ : ∃ t, sigma k (2 ^ e) = t + 1 := ⟨sigma k (2 ^ e) - 1, by omega⟩
-  rw [ht, add_mul, one_mul] at hsum
-  refine ⟨t, ?_⟩
-  have := Nat.add_right_cancel hsum
-  rw [this]
-  ring
+  obtain ⟨e, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd hn.ne'
+  have hc := (Nat.coprime_two_left.mpr hm).pow_left e
+  have hs : evenDivPow (2 ^ e * m) k + oddDivPow (2 ^ e * m) k = sigma k (2 ^ e) * sigma k m := by
+    rw [evenDivPow, oddDivPow, ← sum_add_distrib, ← isMultiplicative_sigma.map_mul_of_coprime hc,
+      sigma_apply]
+    exact sum_congr rfl fun d _ => by rcases Nat.mod_two_eq_zero_or_one d with h | h <;> simp_all
+  have ho : oddDivPow (2 ^ e * m) k = sigma k m := by
+    rw [oddDivPow, sigma_apply, ← sum_subset (Nat.divisors_subset_of_dvd hn.ne'
+      (dvd_mul_left _ _))]
+    · exact sum_congr rfl fun d hd => by
+        simp [Nat.odd_iff.mp (hm.of_dvd_nat (Nat.mem_divisors.mp hd).1)]
+    · intro d hd hd'
+      by_cases h : d % 2 = 1
+      · exact absurd (((Nat.coprime_two_right.mpr (Nat.odd_iff.mpr h)).pow_right e).dvd_of_dvd_mul_left
+          (Nat.mem_divisors.mp hd).1) fun x => hd' (Nat.mem_divisors.mpr ⟨x, hm.pos.ne'⟩)
+      · simp_all
+  rw [ho] at hs ⊢
+  exact (Nat.dvd_add_left dvd_rfl).mp (hs ▸ dvd_mul_left _ _)
+

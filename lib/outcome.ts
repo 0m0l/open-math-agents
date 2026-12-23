@@ -9,9 +9,9 @@ import communityReview from "@/content/community_review.json";
 
 export type Outcome = "open" | "pending" | "misstated" | "known" | "warmup" | "step";
 type Review = {
-  confirmed: Record<string, { by?: string; date?: string; note?: string }>;
-  flagged: Record<string, { reason: string; date?: string }>;
-  known?: Record<string, { reason: string; date?: string }>;
+  confirmed: Record<string, { by?: string; date?: string; note?: string; pr?: number }>;
+  flagged: Record<string, { reason: string; date?: string; pr?: number }>;
+  known?: Record<string, { reason: string; date?: string; pr?: number }>;
 };
 // Community votes (tools/review_vote.py) only add "flagged" and "known" findings; a maintainer review of the same id wins.
 const M = maintainerReview as unknown as Review;
@@ -64,7 +64,7 @@ export function outcomeOf(kind: string | undefined | null, id?: string | null): 
 
 /** Shown as solved in lists: a Lean proof, and for an open problem also both statement reviews (a proof of a misstated
  * or placeholder statement, or one still under review, is not shown as "Solved"). */
-export function shownSolved(solved: Set<string>, kind: string | undefined | null, id: string): boolean {
+export function shownSolved(solved: ReadonlySet<string>, kind: string | undefined | null, id: string): boolean {
   if (!solved.has(id)) return false;
   return !(kind === "open" || kind === "unformalized") || outcomeOf(kind, id) === "open";
 }
@@ -78,8 +78,8 @@ const TEXT: Record<Outcome, { badge: string; refuted: string; verb: string; shor
   pending: {
     badge: "Proof accepted · statement being verified", refuted: "Refutation accepted · statement being verified",
     verb: "had a proof of an open problem accepted by Lean (statement being verified):", short: "open problem, statement being verified",
-    explain: "Lean accepted a proof of the formal statement of this open problem, and it is merged and credited. Before it counts as solving the open problem, the formal statement is checked against the original problem: a mistranslated statement is the usual reason an open problem falls easily.",
-    section: "Open problems: proof accepted, statement being verified",
+    explain: "Lean accepted the proof or refutation, and the contributors received credit. Before the problem counts as solved, reviewers must confirm that the formal statement matches the original problem and the result is new.",
+    section: "Open problems: Lean results under review",
   },
   misstated: {
     badge: "Proof of a mis-stated version", refuted: "Refutation of a mis-stated version", verb: "proved a formal version that turned out mis-stated:",

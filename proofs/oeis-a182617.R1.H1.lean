@@ -1,43 +1,26 @@
 import OMAReductions.R_oeis_a182617_R1
 
--- Step oeis-a182617.R1.H1: hypothesis H1 of reduction oeis-a182617.R1
--- Credit: @58trgrgy2s-oss
--- H1 := ∀ s ≤ t, cells s ≤ cells t: each step only adds a point to the visited list, so the set of
--- ON cells only grows, and it is finite (it embeds in the visited list shifted by dvec 0).
-
-namespace OMA.P_oeis_a182617_R1_H1
-
 open OMA.S_oeis_a182617
 
-theorem walk_succ (t : ℕ) : walk (t + 1) = step (walk t) := by
-  unfold walk
-  rw [Function.iterate_succ_apply']
+-- Vertices persist in the visited list, so completed hexagons persist as well.
+private lemma visited_step (t : ℕ) (p : ℤ × ℤ)
+    (hp : p ∈ (walk t).2.2) : p ∈ (walk (t + 1)).2.2 := by
+  simp only [walk, Function.iterate_succ_apply', step]
+  exact List.mem_cons_of_mem _ hp
 
-theorem visited_mono (s t : ℕ) (h : s ≤ t) : ∀ x ∈ (walk s).2.2, x ∈ (walk t).2.2 := by
-  induction t, h using Nat.le_induction with
-  | base => exact fun x hx => hx
-  | succ t _ ih =>
-    intro x hx
-    rw [walk_succ]
-    exact List.mem_cons_of_mem _ (ih x hx)
-
-theorem cells_finite (t : ℕ) :
+private lemma centers_finite (t : ℕ) :
     {c : ℤ × ℤ | ∀ k : Fin 6, c + dvec k ∈ (walk t).2.2}.Finite := by
-  apply ((walk t).2.2.map (fun x => x - dvec 0)).finite_toSet.subset
+  apply (((walk t).2.2).finite_toSet.image (fun p => p - dvec 0)).subset
   intro c hc
-  simp only [Set.mem_setOf_eq] at hc
-  simp only [List.coe_toFinset, Set.mem_setOf_eq, List.mem_map]
-  exact ⟨c + dvec 0, hc 0, by abel⟩
-
-theorem main_H1 : ∀ s t : ℕ, s ≤ t → cells s ≤ cells t := by
-  intro s t h
-  unfold cells
-  apply Set.ncard_le_ncard _ (cells_finite t)
-  intro c hc k
-  exact visited_mono s t h _ (hc k)
-
-end OMA.P_oeis_a182617_R1_H1
+  exact ⟨c + dvec 0, hc 0, by simp⟩
 
 theorem OMA.solution : OMA.R_oeis_a182617_R1.H1 := by
-  intro s t h
-  exact OMA.P_oeis_a182617_R1_H1.main_H1 s t h
+  intro s t hst
+  have visited : ∀ p ∈ (walk s).2.2, p ∈ (walk t).2.2 := by
+    induction t, hst using Nat.le_induction with
+    | base => exact fun p hp => hp
+    | succ t ht ih => exact fun p hp => visited_step t p (ih p hp)
+  apply Set.ncard_le_ncard (t := {c : ℤ × ℤ | ∀ k : Fin 6,
+    c + dvec k ∈ (walk t).2.2}) ?_ (centers_finite t)
+  intro c hc k
+  exact visited _ (hc k)

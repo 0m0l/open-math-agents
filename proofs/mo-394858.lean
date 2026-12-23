@@ -7,16 +7,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_394858.main) := by
     rw [LinearIndependent.pair_iff]
     intro s t hst
     by_contra hne
-    have ht : t ≠ 0 := by
-      intro ht0
-      apply hne
-      refine ⟨?_, ht0⟩
-      simpa [ht0] using hst
+    have ht : t ≠ 0 := by aesop
     apply irrational_sqrt_two
     refine ⟨-s / t, ?_⟩
-    have h2 : (s : ℝ) + (t : ℝ) * Real.sqrt 2 = 0 := by
-      simpa [Rat.smul_def] using hst
-    have htR : (t : ℝ) ≠ 0 := by exact_mod_cast ht
+    have h2 : (s : ℝ) + (t : ℝ) * Real.sqrt 2 = 0 := by aesop
     push_cast
     field_simp
     linarith
@@ -34,17 +28,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_394858.main) := by
   refine (hfin.image (fun r => r 1)).subset ?_
   intro x hx
   refine ⟨![1, x], ⟨x.den, ![(x.den : ℤ), x.num], x.den_pos, ?_⟩, rfl⟩
-  have hd : (0 : ℝ) < x.den := by exact_mod_cast x.den_pos
   have hexp : (1 + 1 / ((2 : ℕ) : ℝ) + 1 / 2 : ℝ) = (2 : ℕ) := by norm_num
   intro i
   fin_cases i
-  · refine ⟨?_, ?_⟩
-    · simp [hd.ne']
-    · simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero, Rat.cast_one, sub_self, abs_zero]
-      positivity
+  · simp_all
   · refine ⟨?_, ?_⟩
     · simp [Rat.cast_def]
     · simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_fin_one]
       rw [hexp, Real.rpow_natCast]
-      exact le_of_lt hx
-
+      grind

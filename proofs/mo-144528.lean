@@ -9,26 +9,12 @@ private lemma expand_count {n : ℕ} (A : Finset (Edge n)) :
   let T := (trees n).filter (· ⊆ A)
   have h : T.powerset = (trees n).powerset.filter (fun F => F.biUnion id ⊆ A) := by
     ext F
-    simp only [T, mem_powerset, mem_filter, biUnion_subset_iff_forall_subset, id_eq]
-    constructor
-    · intro h
-      exact ⟨fun i hi => (mem_filter.mp (h hi)).1, fun i hi => (mem_filter.mp (h hi)).2⟩
-    · rintro ⟨h₁,h₂⟩ i hi
-      exact mem_filter.mpr ⟨h₁ hi,h₂ i hi⟩
+    simp [T, mem_powerset, mem_filter, id_eq, subset_iff]
+    grind
   calc
     _ = ∏ _i ∈ T, (1 + ((X : ℤ[X])-1)) := by simp [T,count]
     _ = ∑ F ∈ T.powerset, (X-1)^F.card := by rw [prod_one_add]; simp
     _ = _ := by rw [h, sum_filter]
-
-private lemma completions {α : Type*} [Fintype α] [DecidableEq α]
-    (U : Finset α) (b : ℤ[X]) :
-    (∑ A : Finset α, if U ⊆ A then b else 0) =
-      C ((2 : ℤ)^(Fintype.card α - U.card)) * b := by
-  classical
-  have h : (univ.filter fun A : Finset α => U ⊆ A) = Icc U univ := by
-    ext; simp
-  rw [← sum_filter, h, sum_const, card_Icc_finset (subset_univ U)]
-  simp [nsmul_eq_mul]
 
 theorem OMA.solution : type_of% @OMA.S_mo_144528.main := by
   classical
@@ -37,7 +23,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_144528.main := by
     simp_rw [expand_count]
     rw [sum_comm]
     unfold enumerator
-    exact sum_congr rfl fun F _ => completions (F.biUnion id) _
+    refine sum_congr rfl fun F _ => ?_
+    let U := F.biUnion id
+    have h : (univ.filter fun A : Finset (Edge n) => U ⊆ A) = Icc U univ := by
+      ext; simp
+    rw [← sum_filter, h, sum_const, card_Icc_finset (subset_univ U)]
+    simp [U, nsmul_eq_mul]
   rw [← H, finsetSum_coeff]
   simp only [coeff_X_pow]
   rw [← sum_filter, sum_const]

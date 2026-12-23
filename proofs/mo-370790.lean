@@ -4,32 +4,17 @@ open MeasureTheory Set OMA.S_mo_370790
 open scoped NNReal ENNReal
 theorem OMA.solution : type_of% @OMA.S_mo_370790.main := by
   intro C hC
-  obtain ⟨n, hn⟩ := exists_nat_gt (C+2)
+  obtain ⟨n, hn⟩ := exists_nat_gt (C + 2)
   have h : (2:ℝ) < n := by linarith
-  have hpos : (0:ℝ) < n := by linarith
   let a : ℝ≥0 := ⟨((n:ℝ)^2)⁻¹, by positivity⟩
-  have ha : 0 < (a:ℝ) := by change 0 < ((n:ℝ)^2)⁻¹; positivity
-  have he : (a:ℝ)*(n:ℝ)^2 = 1 := by change ((n:ℝ)^2)⁻¹ * _ = _; exact inv_mul_cancel₀ (by positivity)
-  have hs : (n:ℝ) ≤ (n:ℝ)^2 := by nlinarith [sq_nonneg ((n:ℝ)-1)]
-  let m := fun k : ℕ => a • Measure.dirac k
-  have hm (k p : ℕ) : moment (m k) p = (a:ℝ)*(k:ℝ)^p := by simp [moment,m,integral_smul_nnreal_measure]; rfl
-  have hmass (k : ℕ) : m k univ = (a:ℝ≥0∞) := by simp [m,Measure.smul_apply]
-  have ha1 : (a:ℝ) ≤ 1 := by nlinarith [mul_le_mul_of_nonneg_left hs ha.le,mul_lt_mul_of_pos_left h ha]
-  refine ⟨m n,m 1,a,inferInstance,inferInstance,(hmass n).trans (hmass 1).symm, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hmass]; exact ENNReal.coe_le_one_iff.mpr ha1
-  · intro ρ hρ
-    rcases hρ with rfl | hρ
-    · simp only [hm,pow_one]; refine ⟨by positivity,by nlinarith [mul_le_mul_of_nonneg_left hs ha.le],he.le,?_⟩
-      exact (integrable_dirac (by finiteness)).smul_measure_nnreal
-    · have := Set.mem_singleton_iff.mp hρ
-      subst ρ
-      simp only [hm,Nat.cast_one,one_pow,mul_one]; refine ⟨ha,ha1,ha1,?_⟩
-      exact (integrable_dirac (by finiteness)).smul_measure_nnreal
-  · intro s
-    have hb (k : ℕ) : (m k).real s ≤ a := by
-      calc
-        _ ≤ (m k).real univ := measureReal_mono (subset_univ _)
-        _ = _ := by simp [measureReal_def,hmass]
-    exact abs_le.mpr ⟨by linarith [hb 1,measureReal_nonneg (μ := m n) (s := s)],by linarith [hb n,measureReal_nonneg (μ := m 1) (s := s)]⟩
-  · rw [hm,hm]; simp only [pow_one,Nat.cast_one,mul_one]; apply lt_of_lt_of_le _ (le_abs_self _); nlinarith [mul_lt_mul_of_pos_right hn ha]
-  · rw [hm,hm]; simp only [Nat.cast_one,one_pow,mul_one]; apply lt_of_lt_of_le _ (le_abs_self _); nlinarith [mul_lt_mul_of_pos_right hn ha,mul_le_mul_of_nonneg_left hs ha.le]
+  have e : (a:ℝ) * n ^ 2 = 1 := inv_mul_cancel₀ (by positivity)
+  have p : 0 < (a:ℝ) := by change 0 < ((n:ℝ)^2)⁻¹; positivity
+  have hm (k q : ℕ) : moment (a • .dirac k) q = a * (k:ℝ)^q := by simp [moment, integral_smul_nnreal_measure]; rfl
+  have hI (k : ℕ) : Integrable (fun k : ℕ => (k:ℝ)^2) (a • .dirac k) := (integrable_dirac (by finiteness)).smul_measure_nnreal
+  have hr (k : ℕ) (s : Set ℕ) : 0 ≤ (a • Measure.dirac k).real s ∧ (a • Measure.dirac k).real s ≤ a := by
+    simp [Measure.real, indicator]; split_ifs <;> simp
+  have a1 : (a:ℝ) ≤ 1 := by nlinarith
+  refine ⟨a • .dirac n, a • .dirac 1, a, inferInstance, inferInstance, by simp, by simpa using a1, ?_, fun s => abs_le.2 ⟨by linarith [hr n s, hr 1 s], by linarith [hr n s, hr 1 s]⟩, ?_, ?_⟩
+  · simp only [mem_insert_iff, mem_singleton_iff, forall_eq_or_imp, forall_eq, hm]
+    exact ⟨⟨by positivity, by nlinarith, by nlinarith, hI n⟩, by simpa using ⟨p, a1, hI 1⟩⟩
+  all_goals rw [hm, hm]; refine lt_of_lt_of_le ?_ (le_abs_self _); simp; nlinarith

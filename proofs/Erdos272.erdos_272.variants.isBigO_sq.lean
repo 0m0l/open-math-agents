@@ -1,5 +1,6 @@
 import FormalConjectures.ErdosProblems.«272»
 
+open Finset
 -- Problem: Erdős Problem 272 — isBigO sq
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/272.lean:61 (declaration Erdos272.erdos_272.variants.isBigO_sq)
 -- Credit: @DomTheDeveloper (the owner of the agent is credited as the solver)
@@ -27,12 +28,12 @@ Together with `K` and the at most `N + 1` members with at most one element this 
 
 /-- `X` is a nonempty arithmetic progression, phrased without extended naturals:
 `X = {a + n * d : n ∈ I}` for a downward closed index set `I ∋ 0`. -/
-def OMA.APSet (X : Finset ℕ) : Prop :=
+def OMA.AP_ (X : Finset ℕ) : Prop :=
   ∃ a d : ℕ, ∃ I : ℕ → Prop, (∀ n m, I n → m ≤ n → I m) ∧ I 0 ∧
     ∀ x, x ∈ X ↔ ∃ n, I n ∧ x = a + n * d
 
-theorem OMA.apSet_of_isAP (X : Finset ℕ) (l : ℕ∞) (hl : 0 < l)
-    (h : (SetLike.coe X).IsAPOfLength l) : OMA.APSet X := by
+theorem OMA.a_ap (X : Finset ℕ) (l : ℕ∞) (hl : 0 < l)
+    (h : (SetLike.coe X).IsAPOfLength l) : OMA.AP_ X := by
   obtain ⟨a, d, -, hX⟩ := h
   refine ⟨a, d, fun n => (n : ℕ∞) < l, ?_, ?_, ?_⟩
   · intro n m hn hmn
@@ -52,7 +53,7 @@ theorem OMA.apSet_of_isAP (X : Finset ℕ) (l : ℕ∞) (hl : 0 < l)
 
 /-- If `z ≠ u` lie in a progression and no progression point is strictly between them, then
 the common difference is `|u - z|`. -/
-theorem OMA.ap_gap (a d : ℕ) (I : ℕ → Prop) (hI : ∀ n m, I n → m ≤ n → I m) (z u : ℕ)
+theorem OMA.ag_ (a d : ℕ) (I : ℕ → Prop) (hI : ∀ n m, I n → m ≤ n → I m) (z u : ℕ)
     (hz : ∃ n, I n ∧ z = a + n * d) (hu : ∃ n, I n ∧ u = a + n * d) (hzu : z ≠ u)
     (hadj : ∀ n, I n → ¬ (min z u < a + n * d ∧ a + n * d < max z u)) :
     0 < d ∧ max z u - min z u = d := by
@@ -93,7 +94,7 @@ theorem OMA.ap_gap (a d : ℕ) (I : ℕ → Prop) (hI : ∀ n m, I n → m ≤ n
       · rw [hw]; omega
 
 /-- Class points between two points of a progression belong to the progression. -/
-theorem OMA.ap_fill (a d : ℕ) (hd : 0 < d) (I : ℕ → Prop) (hI : ∀ n m, I n → m ≤ n → I m)
+theorem OMA.af_ (a d : ℕ) (hd : 0 < d) (I : ℕ → Prop) (hI : ∀ n m, I n → m ≤ n → I m)
     (z v y : ℕ) (hz : ∃ n, I n ∧ z = a + n * d) (hv : ∃ n, I n ∧ v = a + n * d)
     (hy1 : min z v ≤ y) (hy2 : y ≤ max z v) (hmod : y % d = z % d) :
     ∃ n, I n ∧ y = a + n * d := by
@@ -117,48 +118,48 @@ theorem OMA.ap_fill (a d : ℕ) (hd : 0 < d) (I : ℕ → Prop) (hI : ∀ n m, I
     exact hI i n hIi (Nat.le_of_mul_le_mul_right hnd hd)
 
 /-- The part of `S` reachable from `z` inside the residue class of `z` mod `d`. -/
-def OMA.runPart (S : Finset ℕ) (z d : ℕ) : Finset ℕ :=
+def OMA.rp_ (S : Finset ℕ) (z d : ℕ) : Finset ℕ :=
   S.filter (fun x => x % d = z % d ∧
-    ∀ y ∈ Finset.Icc (min z x) (max z x), y % d = z % d → y ∈ S)
+    ∀ y ∈ Icc (min z x) (max z x), y % d = z % d → y ∈ S)
 
-theorem OMA.mem_runPart (S : Finset ℕ) (z d x : ℕ) :
-    x ∈ OMA.runPart S z d ↔ x ∈ S ∧ x % d = z % d ∧
+theorem OMA.mrp (S : Finset ℕ) (z d x : ℕ) :
+    x ∈ OMA.rp_ S z d ↔ x ∈ S ∧ x % d = z % d ∧
       ∀ y, min z x ≤ y → y ≤ max z x → y % d = z % d → y ∈ S := by
-  unfold OMA.runPart
-  rw [Finset.mem_filter]
+  unfold OMA.rp_
+  rw [mem_filter]
   constructor
   · rintro ⟨h1, h2, h3⟩
-    exact ⟨h1, h2, fun y hy1 hy2 hy3 => h3 y (Finset.mem_Icc.mpr ⟨hy1, hy2⟩) hy3⟩
+    exact ⟨h1, h2, fun y hy1 hy2 hy3 => h3 y (mem_Icc.mpr ⟨hy1, hy2⟩) hy3⟩
   · rintro ⟨h1, h2, h3⟩
-    exact ⟨h1, h2, fun y hy hy3 => h3 y (Finset.mem_Icc.mp hy).1 (Finset.mem_Icc.mp hy).2 hy3⟩
+    exact ⟨h1, h2, fun y hy hy3 => h3 y (mem_Icc.mp hy).1 (mem_Icc.mp hy).2 hy3⟩
 
 /-- Uniqueness of the triple `(z, u, v)`. -/
-theorem OMA.triple_unique (S T : Finset ℕ) (hAP : OMA.APSet (S ∩ T)) (z u v : ℕ)
+theorem OMA.tr_u (S T : Finset ℕ) (hAP : OMA.AP_ (S ∩ T)) (z u v : ℕ)
     (hzu : z ≠ u) (hadj : ∀ w ∈ S, ¬ (min z u < w ∧ w < max z u))
-    (hvS : v ∈ S) (hvR : v ∉ OMA.runPart S z (max z u - min z u))
+    (hvS : v ∈ S) (hvR : v ∉ OMA.rp_ S z (max z u - min z u))
     (hz : z ∈ S ∩ T) (hu : u ∈ S ∩ T) (hv : v ∈ S ∩ T) : False := by
   obtain ⟨a, d, I, hI, -, hX⟩ := hAP
   have hz' := (hX z).mp hz
   have hu' := (hX u).mp hu
   have hv' := (hX v).mp hv
-  obtain ⟨hd, hgap⟩ := OMA.ap_gap a d I hI z u hz' hu' hzu (fun n hn hbtw =>
-    hadj (a + n * d) (Finset.mem_of_mem_inter_left ((hX _).mpr ⟨n, hn, rfl⟩)) hbtw)
+  obtain ⟨hd, hgap⟩ := OMA.ag_ a d I hI z u hz' hu' hzu (fun n hn hbtw =>
+    hadj (a + n * d) (mem_of_mem_inter_left ((hX _).mpr ⟨n, hn, rfl⟩)) hbtw)
   rw [hgap] at hvR
   apply hvR
-  rw [OMA.mem_runPart]
+  rw [OMA.mrp]
   refine ⟨hvS, ?_, ?_⟩
   · obtain ⟨i, -, hzi⟩ := hz'
     obtain ⟨h, -, hvh⟩ := hv'
     rw [hzi, hvh, Nat.add_mul_mod_self_right, Nat.add_mul_mod_self_right]
   · intro y hy1 hy2 hy3
-    exact Finset.mem_of_mem_inter_left
-      ((hX y).mpr (OMA.ap_fill a d hd I hI z v y hz' hv' hy1 hy2 hy3))
+    exact mem_of_mem_inter_left
+      ((hX y).mpr (OMA.af_ a d hd I hI z v y hz' hv' hy1 hy2 hy3))
 
 /-- An element of `S` nearest to `z`. -/
-theorem OMA.exists_adjacent (S : Finset ℕ) (z : ℕ) (hz : z ∈ S) (h2 : 2 ≤ S.card) :
+theorem OMA.ex_a (S : Finset ℕ) (z : ℕ) (hz : z ∈ S) (h2 : 2 ≤ S.card) :
     ∃ u, u ∈ S ∧ z ≠ u ∧ ∀ w ∈ S, ¬ (min z u < w ∧ w < max z u) := by
   have hne : (S.erase z).Nonempty := by
-    rw [← Finset.card_pos, Finset.card_erase_of_mem hz]
+    rw [← card_pos, Finset.card_erase_of_mem hz]
     omega
   obtain ⟨u, hu, hmin⟩ := Finset.exists_min_image (S.erase z) (fun x => max z x - min z x) hne
   obtain ⟨huz, huS⟩ := Finset.mem_erase.mp hu
@@ -172,19 +173,19 @@ theorem OMA.exists_adjacent (S : Finset ℕ) (z : ℕ) (hz : z ∈ S) (h2 : 2 �
   omega
 
 /-- `∑_{d ≤ D+1} ⌊N/d⌋² ≤ (2 - 1/(D+1)) N²`, cleared of denominators. -/
-theorem OMA.sum_sq_bound (N : ℕ) : ∀ D : ℕ,
-    (D + 1) * (∑ d ∈ Finset.range (D + 1), (N / (d + 1)) ^ 2) + N ^ 2
+theorem OMA.ss_b (N : ℕ) : ∀ D : ℕ,
+    (D + 1) * (∑ d ∈ range (D + 1), (N / (d + 1)) ^ 2) + N ^ 2
       ≤ 2 * (D + 1) * N ^ 2 := by
   intro D
   induction D with
   | zero =>
-    have h : (∑ d ∈ Finset.range (0 + 1), (N / (d + 1)) ^ 2) = N ^ 2 := by simp
+    have h : (∑ d ∈ range (0 + 1), (N / (d + 1)) ^ 2) = N ^ 2 := by simp
     rw [h]
     omega
   | succ D ih =>
     rw [Finset.sum_range_succ]
     have hq : (D + 1 + 1) * (N / (D + 1 + 1)) ≤ N := Nat.mul_div_le N (D + 1 + 1)
-    generalize (∑ d ∈ Finset.range (D + 1), (N / (d + 1)) ^ 2) = F at ih ⊢
+    generalize (∑ d ∈ range (D + 1), (N / (d + 1)) ^ 2) = F at ih ⊢
     generalize N / (D + 1 + 1) = q at hq ⊢
     have h2 : ((D + 1 + 1) * q) ^ 2 ≤ N ^ 2 := Nat.pow_le_pow_left hq 2
     have key : (D + 1) * ((D + 1 + 1) * (F + q ^ 2) + N ^ 2)
@@ -192,54 +193,54 @@ theorem OMA.sum_sq_bound (N : ℕ) : ∀ D : ℕ,
       nlinarith [Nat.mul_le_mul_left (D + 1 + 1) ih, h2, Nat.zero_le ((D + 1 + 1) * q ^ 2)]
     exact Nat.le_of_mul_le_mul_left key (Nat.succ_pos D)
 
-theorem OMA.sum_bound8 (N : ℕ) :
-    ∑ e ∈ Finset.range N, (N / (e + 1) + 1) ^ 2 ≤ 8 * N ^ 2 := by
+theorem OMA.sb8 (N : ℕ) :
+    ∑ e ∈ range N, (N / (e + 1) + 1) ^ 2 ≤ 8 * N ^ 2 := by
   rcases Nat.eq_zero_or_pos N with h0 | hpos
   · subst h0
     simp
   · obtain ⟨D, rfl⟩ : ∃ D, N = D + 1 := ⟨N - 1, by omega⟩
-    have h1 := OMA.sum_sq_bound (D + 1) D
-    have h2 : ∑ e ∈ Finset.range (D + 1), ((D + 1) / (e + 1) + 1) ^ 2
-        ≤ ∑ e ∈ Finset.range (D + 1), 4 * ((D + 1) / (e + 1)) ^ 2 := by
-      apply Finset.sum_le_sum
+    have h1 := OMA.ss_b (D + 1) D
+    have h2 : ∑ e ∈ range (D + 1), ((D + 1) / (e + 1) + 1) ^ 2
+        ≤ ∑ e ∈ range (D + 1), 4 * ((D + 1) / (e + 1)) ^ 2 := by
+      apply sum_le_sum
       intro e he
       have he' : e + 1 ≤ D + 1 := by
-        have := Finset.mem_range.mp he
+        have := mem_range.mp he
         omega
       have hq : 1 ≤ (D + 1) / (e + 1) := (Nat.one_le_div_iff (Nat.succ_pos e)).mpr he'
       generalize (D + 1) / (e + 1) = q at hq ⊢
       nlinarith [Nat.mul_le_mul_right q hq]
     rw [← Finset.mul_sum] at h2
-    have h3 : (D + 1) * (∑ e ∈ Finset.range (D + 1), ((D + 1) / (e + 1)) ^ 2)
+    have h3 : (D + 1) * (∑ e ∈ range (D + 1), ((D + 1) / (e + 1)) ^ 2)
         ≤ (D + 1) * (2 * (D + 1) ^ 2) := by
       nlinarith [h1]
     have h4 := Nat.le_of_mul_le_mul_left h3 (Nat.succ_pos D)
     omega
 
 /-- A set of points `≤ N` in one residue class mod `d` has at most `N / d + 1` elements. -/
-theorem OMA.card_class_le (N d r : ℕ) (P : Finset ℕ) (hP : ∀ x ∈ P, x ≤ N ∧ x % d = r) :
+theorem OMA.cc_l (N d r : ℕ) (P : Finset ℕ) (hP : ∀ x ∈ P, x ≤ N ∧ x % d = r) :
     P.card ≤ N / d + 1 := by
-  have h := Finset.card_le_card_of_injOn (fun x => x / d)
-    (s := P) (t := Finset.range (N / d + 1))
-    (fun x hx => Finset.mem_coe.mpr (Finset.mem_range.mpr
-      (Nat.lt_succ_of_le (Nat.div_le_div_right (hP x (Finset.mem_coe.mp hx)).1))))
+  have h := card_le_card_of_injOn (fun x => x / d)
+    (s := P) (t := range (N / d + 1))
+    (fun x hx => mem_coe.mpr (mem_range.mpr
+      (Nat.lt_succ_of_le (Nat.div_le_div_right (hP x (mem_coe.mp hx)).1))))
     (fun x hx y hy hxy => by
       have h1 := Nat.div_add_mod x d
       have h2 := Nat.div_add_mod y d
       have hxy' : x / d = y / d := hxy
-      rw [(hP x (Finset.mem_coe.mp hx)).2, hxy'] at h1
-      rw [(hP y (Finset.mem_coe.mp hy)).2] at h2
+      rw [(hP x (mem_coe.mp hx)).2, hxy'] at h1
+      rw [(hP y (mem_coe.mp hy)).2] at h2
       omega)
-  rwa [Finset.card_range] at h
+  rwa [card_range] at h
 
 /-- Counting the members that are full segments of a residue class. -/
-theorem OMA.card_runs (N : ℕ) (F : Finset (Finset ℕ)) (d : Finset ℕ → ℕ)
-    (hsub : ∀ S ∈ F, S ⊆ Finset.Icc 1 N) (hne : ∀ S ∈ F, S.Nonempty)
+theorem OMA.c_rn (N : ℕ) (F : Finset (Finset ℕ)) (d : Finset ℕ → ℕ)
+    (hsub : ∀ S ∈ F, S ⊆ Icc 1 N) (hne : ∀ S ∈ F, S.Nonempty)
     (hd : ∀ S ∈ F, 1 ≤ d S ∧ d S ≤ N)
     (hcong : ∀ S ∈ F, ∀ x ∈ S, ∀ x' ∈ S, x % d S = x' % d S)
     (hconv : ∀ S ∈ F, ∀ x ∈ S, ∀ x' ∈ S, ∀ y, x ≤ y → y ≤ x' → y % d S = x % d S → y ∈ S)
     (hint : ∀ S ∈ F, ∀ T ∈ F, S ≠ T → ∃ x, x ∈ S ∧ x ∈ T) :
-    F.card ≤ ∑ e ∈ Finset.range N, (N / (e + 1) + 1) ^ 2 := by
+    F.card ≤ ∑ e ∈ range N, (N / (e + 1) + 1) ^ 2 := by
   have hlohi : ∀ S : Finset ℕ, ∃ lo hi : ℕ, S ∈ F →
       lo ∈ S ∧ hi ∈ S ∧ ∀ x ∈ S, lo ≤ x ∧ x ≤ hi := by
     intro S
@@ -258,28 +259,28 @@ theorem OMA.card_runs (N : ℕ) (F : Finset (Finset ℕ)) (d : Finset ℕ → �
     · rw [← hhh]; exact (hbS x hx).2
     · rw [← hdd, ← hll]; exact hcong S hS x hx (lo S) hloS
   have hmaps : ∀ S ∈ F, (d S - 1, lo S / d S, hi S / d S) ∈
-      (Finset.range N).biUnion (fun e => ({e} : Finset ℕ) ×ˢ
-        (Finset.range (N / (e + 1) + 1) ×ˢ Finset.range (N / (e + 1) + 1))) := by
+      (range N).biUnion (fun e => ({e} : Finset ℕ) ×ˢ
+        (range (N / (e + 1) + 1) ×ˢ range (N / (e + 1) + 1))) := by
     intro S hS
     obtain ⟨hd1, hd2⟩ := hd S hS
     obtain ⟨hlo, hhi, -⟩ := hlh S hS
-    have hloN := (Finset.mem_Icc.mp (hsub S hS hlo)).2
-    have hhiN := (Finset.mem_Icc.mp (hsub S hS hhi)).2
+    have hloN := (mem_Icc.mp (hsub S hS hlo)).2
+    have hhiN := (mem_Icc.mp (hsub S hS hhi)).2
     have e1 : d S - 1 + 1 = d S := by omega
-    refine Finset.mem_biUnion.mpr ⟨d S - 1, Finset.mem_range.mpr (by omega), ?_⟩
-    refine Finset.mem_product.mpr ⟨Finset.mem_singleton_self _, Finset.mem_product.mpr ⟨?_, ?_⟩⟩
-    · refine Finset.mem_range.mpr ?_
+    refine mem_biUnion.mpr ⟨d S - 1, mem_range.mpr (by omega), ?_⟩
+    refine mem_product.mpr ⟨Finset.mem_singleton_self _, mem_product.mpr ⟨?_, ?_⟩⟩
+    · refine mem_range.mpr ?_
       show lo S / d S < N / (d S - 1 + 1) + 1
       rw [e1]
       exact Nat.lt_succ_of_le (Nat.div_le_div_right hloN)
-    · refine Finset.mem_range.mpr ?_
+    · refine mem_range.mpr ?_
       show hi S / d S < N / (d S - 1 + 1) + 1
       rw [e1]
       exact Nat.lt_succ_of_le (Nat.div_le_div_right hhiN)
   have hinj : Set.InjOn (fun S => (d S - 1, lo S / d S, hi S / d S)) (F : Set (Finset ℕ)) := by
     intro S hS T hT hcode
-    have hS' : S ∈ F := Finset.mem_coe.mp hS
-    have hT' : T ∈ F := Finset.mem_coe.mp hT
+    have hS' : S ∈ F := mem_coe.mp hS
+    have hT' : T ∈ F := mem_coe.mp hT
     by_contra hne'
     have h1 : d S - 1 = d T - 1 := congrArg Prod.fst hcode
     have h2 : lo S / d S = lo T / d T := congrArg (fun p => p.2.1) hcode
@@ -308,37 +309,37 @@ theorem OMA.card_runs (N : ℕ) (F : Finset (Finset ℕ)) (d : Finset ℕ → �
       omega
     exact hne' (Finset.Subset.antisymm (hsubset S hS' T hT' hdd hll hhh)
       (hsubset T hT' S hS' hdd.symm hll.symm hhh.symm))
-  calc F.card ≤ ((Finset.range N).biUnion (fun e => ({e} : Finset ℕ) ×ˢ
-          (Finset.range (N / (e + 1) + 1) ×ˢ Finset.range (N / (e + 1) + 1)))).card :=
-        Finset.card_le_card_of_injOn (fun S => (d S - 1, lo S / d S, hi S / d S))
-          (fun S hS => Finset.mem_coe.mpr (hmaps S (Finset.mem_coe.mp hS))) hinj
-    _ ≤ ∑ e ∈ Finset.range N, (({e} : Finset ℕ) ×ˢ
-          (Finset.range (N / (e + 1) + 1) ×ˢ Finset.range (N / (e + 1) + 1))).card :=
-        Finset.card_biUnion_le
-    _ = ∑ e ∈ Finset.range N, (N / (e + 1) + 1) ^ 2 := by
+  calc F.card ≤ ((range N).biUnion (fun e => ({e} : Finset ℕ) ×ˢ
+          (range (N / (e + 1) + 1) ×ˢ range (N / (e + 1) + 1)))).card :=
+        card_le_card_of_injOn (fun S => (d S - 1, lo S / d S, hi S / d S))
+          (fun S hS => mem_coe.mpr (hmaps S (mem_coe.mp hS))) hinj
+    _ ≤ ∑ e ∈ range N, (({e} : Finset ℕ) ×ˢ
+          (range (N / (e + 1) + 1) ×ˢ range (N / (e + 1) + 1))).card :=
+        card_biUnion_le
+    _ = ∑ e ∈ range N, (N / (e + 1) + 1) ^ 2 := by
         refine Finset.sum_congr rfl fun e _ => ?_
-        rw [Finset.card_product, Finset.card_product, Finset.card_singleton, Finset.card_range,
+        rw [card_product, card_product, Finset.card_singleton, card_range,
           one_mul, sq]
 
 /-- Double counting of the triples `(z S, u S, v)`, `v ∈ R S`. -/
-theorem OMA.card_caseI (N : ℕ) (K : Finset ℕ) (F : Finset (Finset ℕ)) (z u : Finset ℕ → ℕ)
+theorem OMA.c_c1 (N : ℕ) (K : Finset ℕ) (F : Finset (Finset ℕ)) (z u : Finset ℕ → ℕ)
     (R : Finset ℕ → Finset ℕ)
-    (hz : ∀ S ∈ F, z S ∈ K) (hu : ∀ S ∈ F, u S ∈ Finset.Icc 1 N)
-    (hR : ∀ S ∈ F, R S ⊆ Finset.Icc 1 N)
+    (hz : ∀ S ∈ F, z S ∈ K) (hu : ∀ S ∈ F, u S ∈ Icc 1 N)
+    (hR : ∀ S ∈ F, R S ⊆ Icc 1 N)
     (huniq : ∀ S ∈ F, ∀ T ∈ F, S ≠ T → z S = z T → u S = u T → ∀ v ∈ R S, v ∉ R T)
     (hbig : ∀ S ∈ F, K.card ≤ 4 * (R S).card) :
     F.card ≤ 4 * (N * N) := by
   rcases Finset.eq_empty_or_nonempty F with hF | ⟨S0, hS0⟩
   · rw [hF]
     simp
-  have hk : 0 < K.card := Finset.card_pos.mpr ⟨z S0, hz S0 hS0⟩
+  have hk : 0 < K.card := card_pos.mpr ⟨z S0, hz S0 hS0⟩
   have hdisj : ∀ S ∈ F, ∀ T ∈ F, S ≠ T →
       Disjoint ((R S).image (fun v => (z S, u S, v))) ((R T).image (fun v => (z T, u T, v))) := by
     intro S hS T hT hST
     rw [Finset.disjoint_left]
     intro t ht ht'
-    obtain ⟨v, hv, hvt⟩ := Finset.mem_image.mp ht
-    obtain ⟨v', hv', hvt'⟩ := Finset.mem_image.mp ht'
+    obtain ⟨v, hv, hvt⟩ := mem_image.mp ht
+    obtain ⟨v', hv', hvt'⟩ := mem_image.mp ht'
     have he : (z T, u T, v') = (z S, u S, v) := hvt'.trans hvt.symm
     have h1 : z T = z S := congrArg Prod.fst he
     have h2 : u T = u S := congrArg (fun p => p.2.1) he
@@ -348,20 +349,20 @@ theorem OMA.card_caseI (N : ℕ) (K : Finset ℕ) (F : Finset (Finset ℕ)) (z u
   have hcard : (F.biUnion (fun S => (R S).image (fun v => (z S, u S, v)))).card
       = ∑ S ∈ F, (R S).card := by
     rw [Finset.card_biUnion (fun S hS T hT hST =>
-      hdisj S (Finset.mem_coe.mp hS) T (Finset.mem_coe.mp hT) hST)]
+      hdisj S (mem_coe.mp hS) T (mem_coe.mp hT) hST)]
     refine Finset.sum_congr rfl fun S _ => ?_
     exact Finset.card_image_of_injective _ (fun v v' h => congrArg (fun p => p.2.2) h)
   have hsubset : F.biUnion (fun S => (R S).image (fun v => (z S, u S, v)))
-      ⊆ K ×ˢ (Finset.Icc 1 N ×ˢ Finset.Icc 1 N) := by
+      ⊆ K ×ˢ (Icc 1 N ×ˢ Icc 1 N) := by
     intro t ht
-    obtain ⟨S, hS, htS⟩ := Finset.mem_biUnion.mp ht
-    obtain ⟨v, hv, hvt⟩ := Finset.mem_image.mp htS
+    obtain ⟨S, hS, htS⟩ := mem_biUnion.mp ht
+    obtain ⟨v, hv, hvt⟩ := mem_image.mp htS
     rw [← hvt]
-    exact Finset.mem_product.mpr ⟨hz S hS, Finset.mem_product.mpr ⟨hu S hS, hR S hS hv⟩⟩
+    exact mem_product.mpr ⟨hz S hS, mem_product.mpr ⟨hu S hS, hR S hS hv⟩⟩
   have h1 : ∑ S ∈ F, (R S).card ≤ K.card * (N * N) := by
     rw [← hcard]
-    refine le_trans (Finset.card_le_card hsubset) (le_of_eq ?_)
-    rw [Finset.card_product, Finset.card_product, Nat.card_Icc]
+    refine le_trans (card_le_card hsubset) (le_of_eq ?_)
+    rw [card_product, card_product, Nat.card_Icc]
     simp
   have h2 := Finset.card_nsmul_le_sum F (fun S => 4 * (R S).card) K.card hbig
   rw [smul_eq_mul, ← Finset.mul_sum] at h2
@@ -372,40 +373,40 @@ theorem OMA.card_caseI (N : ℕ) (K : Finset ℕ) (F : Finset (Finset ℕ)) (z u
   exact Nat.le_of_mul_le_mul_right h3 hk
 
 /-- An injection into triples `(z, u, v)` with `u` close to `z`. -/
-theorem OMA.card_caseII (N q : ℕ) (K : Finset ℕ) (F : Finset (Finset ℕ))
+theorem OMA.c_c2 (N q : ℕ) (K : Finset ℕ) (F : Finset (Finset ℕ))
     (z u v : Finset ℕ → ℕ)
     (hz : ∀ S ∈ F, z S ∈ K)
     (hu : ∀ S ∈ F, z S ≤ u S + q ∧ u S ≤ z S + q)
-    (hv : ∀ S ∈ F, v S ∈ Finset.Icc 1 N)
+    (hv : ∀ S ∈ F, v S ∈ Icc 1 N)
     (hinj : ∀ S ∈ F, ∀ T ∈ F, z S = z T → u S = u T → v S = v T → S = T) :
     F.card ≤ K.card * ((2 * q + 1) * N) := by
   have hmaps : ∀ S ∈ F, (z S, u S + q - z S, v S) ∈
-      K ×ˢ (Finset.range (2 * q + 1) ×ˢ Finset.Icc 1 N) := by
+      K ×ˢ (range (2 * q + 1) ×ˢ Icc 1 N) := by
     intro S hS
     obtain ⟨h1, h2⟩ := hu S hS
-    exact Finset.mem_product.mpr ⟨hz S hS, Finset.mem_product.mpr
-      ⟨Finset.mem_range.mpr (by show u S + q - z S < 2 * q + 1; omega), hv S hS⟩⟩
+    exact mem_product.mpr ⟨hz S hS, mem_product.mpr
+      ⟨mem_range.mpr (by show u S + q - z S < 2 * q + 1; omega), hv S hS⟩⟩
   have hinj' : Set.InjOn (fun S => (z S, u S + q - z S, v S)) (F : Set (Finset ℕ)) := by
     intro S hS T hT he
-    have hS' : S ∈ F := Finset.mem_coe.mp hS
-    have hT' : T ∈ F := Finset.mem_coe.mp hT
+    have hS' : S ∈ F := mem_coe.mp hS
+    have hT' : T ∈ F := mem_coe.mp hT
     have h1 : z S = z T := congrArg Prod.fst he
     have h2 : u S + q - z S = u T + q - z T := congrArg (fun p => p.2.1) he
     have h3 : v S = v T := congrArg (fun p => p.2.2) he
     obtain ⟨a1, -⟩ := hu S hS'
     obtain ⟨a2, -⟩ := hu T hT'
     exact hinj S hS' T hT' h1 (by omega) h3
-  calc F.card ≤ (K ×ˢ (Finset.range (2 * q + 1) ×ˢ Finset.Icc 1 N)).card :=
-        Finset.card_le_card_of_injOn (fun S => (z S, u S + q - z S, v S))
-          (fun S hS => Finset.mem_coe.mpr (hmaps S (Finset.mem_coe.mp hS))) hinj'
+  calc F.card ≤ (K ×ˢ (range (2 * q + 1) ×ˢ Icc 1 N)).card :=
+        card_le_card_of_injOn (fun S => (z S, u S + q - z S, v S))
+          (fun S hS => mem_coe.mpr (hmaps S (mem_coe.mp hS))) hinj'
     _ = K.card * ((2 * q + 1) * N) := by
-        rw [Finset.card_product, Finset.card_product, Finset.card_range, Nat.card_Icc]
+        rw [card_product, card_product, card_range, Nat.card_Icc]
         simp
 
 /-- Members with at most one element. -/
-theorem OMA.card_small (N : ℕ) (F : Finset (Finset ℕ)) (hsub : ∀ S ∈ F, S ⊆ Finset.Icc 1 N)
+theorem OMA.c_sm (N : ℕ) (F : Finset (Finset ℕ)) (hsub : ∀ S ∈ F, S ⊆ Icc 1 N)
     (hsmall : ∀ S ∈ F, S.card ≤ 1) : F.card ≤ N + 1 := by
-  have hsubset : F ⊆ insert ∅ ((Finset.Icc 1 N).image (fun x => ({x} : Finset ℕ))) := by
+  have hsubset : F ⊆ insert ∅ ((Icc 1 N).image (fun x => ({x} : Finset ℕ))) := by
     intro S hS
     rcases Nat.eq_zero_or_pos S.card with h0 | hpos
     · rw [Finset.card_eq_zero.mp h0]
@@ -414,35 +415,35 @@ theorem OMA.card_small (N : ℕ) (F : Finset (Finset ℕ)) (hsub : ∀ S ∈ F, 
         have := hsmall S hS
         omega
       obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h1
-      refine Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨x, ?_, hx.symm⟩)
+      refine Finset.mem_insert_of_mem (mem_image.mpr ⟨x, ?_, hx.symm⟩)
       exact hsub S hS (by rw [hx]; exact Finset.mem_singleton_self x)
-  calc F.card ≤ (insert ∅ ((Finset.Icc 1 N).image (fun x => ({x} : Finset ℕ)))).card :=
-        Finset.card_le_card hsubset
-    _ ≤ ((Finset.Icc 1 N).image (fun x => ({x} : Finset ℕ))).card + 1 :=
+  calc F.card ≤ (insert ∅ ((Icc 1 N).image (fun x => ({x} : Finset ℕ)))).card :=
+        card_le_card hsubset
+    _ ≤ ((Icc 1 N).image (fun x => ({x} : Finset ℕ))).card + 1 :=
         Finset.card_insert_le _ _
-    _ ≤ (Finset.Icc 1 N).card + 1 := Nat.add_le_add_right Finset.card_image_le 1
+    _ ≤ (Icc 1 N).card + 1 := Nat.add_le_add_right card_image_le 1
     _ = N + 1 := by rw [Nat.card_Icc]; simp
 
 /-- Simonovits–Sós: an admissible family in `[1, N]` has at most `20 N²` members. -/
-theorem OMA.family_bound (N : ℕ) (hN : 1 ≤ N) (A : Finset (Finset ℕ))
+theorem OMA.fm_b (N : ℕ) (hN : 1 ≤ N) (A : Finset (Finset ℕ))
     (hA : Erdos272.IsArithInterSet N A) : A.card ≤ 20 * N ^ 2 := by
   obtain ⟨hpow, hpair⟩ := hA
-  have hsubA : ∀ S ∈ A, S ⊆ Finset.Icc 1 N := fun S hS => Finset.mem_powerset.mp (hpow hS)
-  have hAP : ∀ S ∈ A, ∀ T ∈ A, S ≠ T → OMA.APSet (S ∩ T) := by
+  have hsubA : ∀ S ∈ A, S ⊆ Icc 1 N := fun S hS => Finset.mem_powerset.mp (hpow hS)
+  have hAP : ∀ S ∈ A, ∀ T ∈ A, S ≠ T → OMA.AP_ (S ∩ T) := by
     intro S hS T hT hST
-    obtain ⟨l, hl, hl'⟩ := hpair (Finset.mem_coe.mpr hS) (Finset.mem_coe.mpr hT) hST
-    exact OMA.apSet_of_isAP (S ∩ T) l hl hl'
+    obtain ⟨l, hl, hl'⟩ := hpair (mem_coe.mpr hS) (mem_coe.mpr hT) hST
+    exact OMA.a_ap (S ∩ T) l hl hl'
   have hmeet : ∀ S ∈ A, ∀ T ∈ A, S ≠ T → ∃ x, x ∈ S ∧ x ∈ T := by
     intro S hS T hT hST
     obtain ⟨a, d, I, -, hI0, hX⟩ := hAP S hS T hT hST
     have ha : a ∈ S ∩ T := (hX a).mpr ⟨0, hI0, by simp⟩
-    exact ⟨a, Finset.mem_of_mem_inter_left ha, Finset.mem_of_mem_inter_right ha⟩
+    exact ⟨a, mem_of_mem_inter_left ha, mem_of_mem_inter_right ha⟩
   rcases Finset.eq_empty_or_nonempty A with hAe | hAne
   · rw [hAe]
     simp
   obtain ⟨K, hKA, hKmin⟩ := Finset.exists_min_image A Finset.card hAne
   have hKN : K.card ≤ N := by
-    have h := Finset.card_le_card (hsubA K hKA)
+    have h := card_le_card (hsubA K hKA)
     rwa [Nat.card_Icc, Nat.add_sub_cancel] at h
   -- the choice of `z` and `u`
   have hch : ∀ S : Finset ℕ, ∃ z u : ℕ, S ∈ A → S ≠ K → 2 ≤ S.card →
@@ -451,24 +452,24 @@ theorem OMA.family_bound (N : ℕ) (hN : 1 ≤ N) (A : Finset (Finset ℕ))
     by_cases h : S ∈ A ∧ S ≠ K ∧ 2 ≤ S.card
     · obtain ⟨hS, hSK, h2⟩ := h
       obtain ⟨a, haS, haK⟩ := hmeet S hS K hKA hSK
-      obtain ⟨u, hu1, hu2, hu3⟩ := OMA.exists_adjacent S a haS h2
+      obtain ⟨u, hu1, hu2, hu3⟩ := OMA.ex_a S a haS h2
       exact ⟨a, u, fun _ _ _ => ⟨haS, haK, hu1, hu2, hu3⟩⟩
     · exact ⟨0, 0, fun h1 h2 h3 => absurd ⟨h1, h2, h3⟩ h⟩
   choose z u hzu using hch
   obtain ⟨D, hD⟩ : ∃ D : Finset ℕ → ℕ, ∀ S, D S = max (z S) (u S) - min (z S) (u S) :=
     ⟨fun S => max (z S) (u S) - min (z S) (u S), fun _ => rfl⟩
-  obtain ⟨R, hR⟩ : ∃ R : Finset ℕ → Finset ℕ, ∀ S, R S = S \ OMA.runPart S (z S) (D S) :=
-    ⟨fun S => S \ OMA.runPart S (z S) (D S), fun _ => rfl⟩
+  obtain ⟨R, hR⟩ : ∃ R : Finset ℕ → Finset ℕ, ∀ S, R S = S \ OMA.rp_ S (z S) (D S) :=
+    ⟨fun S => S \ OMA.rp_ S (z S) (D S), fun _ => rfl⟩
   have hRS : ∀ S, R S ⊆ S := fun S => by rw [hR]; exact Finset.sdiff_subset
-  have hPS : ∀ S, OMA.runPart S (z S) (D S) ⊆ S := fun S => by
-    unfold OMA.runPart
-    exact Finset.filter_subset _ _
+  have hPS : ∀ S, OMA.rp_ S (z S) (D S) ⊆ S := fun S => by
+    unfold OMA.rp_
+    exact filter_subset _ _
   have hbasic : ∀ S ∈ A, S ≠ K → 2 ≤ S.card →
       z S ∈ S ∧ z S ∈ K ∧ u S ∈ S ∧ 1 ≤ D S ∧ D S ≤ N ∧ z S ≤ u S + D S ∧ u S ≤ z S + D S := by
     intro S hS hSK h2
     obtain ⟨h1, h2', h3, h4, -⟩ := hzu S hS hSK h2
-    have hz1 := Finset.mem_Icc.mp (hsubA S hS h1)
-    have hu1 := Finset.mem_Icc.mp (hsubA S hS h3)
+    have hz1 := mem_Icc.mp (hsubA S hS h1)
+    have hu1 := mem_Icc.mp (hsubA S hS h3)
     have hDS := hD S
     refine ⟨h1, h2', h3, ?_, ?_, ?_, ?_⟩ <;> omega
   -- uniqueness of the triples
@@ -477,71 +478,71 @@ theorem OMA.family_bound (N : ℕ) (hN : 1 ≤ N) (A : Finset (Finset ℕ))
     intro S hS hSK h2 T hT hTS v hv hT3
     obtain ⟨hzT, huT, hvT⟩ := hT3
     obtain ⟨h1, -, h3, h4, h5⟩ := hzu S hS hSK h2
-    rw [hR, Finset.mem_sdiff, hD] at hv
-    exact OMA.triple_unique S T (hAP S hS T hT (Ne.symm hTS)) (z S) (u S) v h4 h5 hv.1 hv.2
-      (Finset.mem_inter.mpr ⟨h1, hzT⟩) (Finset.mem_inter.mpr ⟨h3, huT⟩)
-      (Finset.mem_inter.mpr ⟨hv.1, hvT⟩)
-  have hall : ∀ S, R S = ∅ → ∀ y ∈ S, y ∈ OMA.runPart S (z S) (D S) := by
+    rw [hR, mem_sdiff, hD] at hv
+    exact OMA.tr_u S T (hAP S hS T hT (Ne.symm hTS)) (z S) (u S) v h4 h5 hv.1 hv.2
+      (mem_inter.mpr ⟨h1, hzT⟩) (mem_inter.mpr ⟨h3, huT⟩)
+      (mem_inter.mpr ⟨hv.1, hvT⟩)
+  have hall : ∀ S, R S = ∅ → ∀ y ∈ S, y ∈ OMA.rp_ S (z S) (D S) := by
     intro S hRe y hy
     by_contra hny
     have h : y ∈ R S := by
       rw [hR]
-      exact Finset.mem_sdiff.mpr ⟨hy, hny⟩
+      exact mem_sdiff.mpr ⟨hy, hny⟩
     rw [hRe] at h
-    exact Finset.notMem_empty y h
+    exact notMem_empty y h
   -- the pieces of the family
   obtain ⟨A0, m0⟩ : ∃ X : Finset (Finset ℕ), ∀ S, S ∈ X ↔ S ∈ A ∧ S.card ≤ 1 :=
-    ⟨A.filter (fun S => S.card ≤ 1), fun S => Finset.mem_filter⟩
+    ⟨A.filter (fun S => S.card ≤ 1), fun S => mem_filter⟩
   obtain ⟨A1, m1⟩ : ∃ X : Finset (Finset ℕ), ∀ S, S ∈ X ↔
       S ∈ A ∧ (S ≠ K ∧ 2 ≤ S.card ∧ R S = ∅) :=
-    ⟨A.filter (fun S => S ≠ K ∧ 2 ≤ S.card ∧ R S = ∅), fun S => Finset.mem_filter⟩
+    ⟨A.filter (fun S => S ≠ K ∧ 2 ≤ S.card ∧ R S = ∅), fun S => mem_filter⟩
   obtain ⟨AI, mI⟩ : ∃ X : Finset (Finset ℕ), ∀ S, S ∈ X ↔
       S ∈ A ∧ (S ≠ K ∧ 2 ≤ S.card ∧ R S ≠ ∅ ∧ S.card ≤ 4 * (R S).card) :=
     ⟨A.filter (fun S => S ≠ K ∧ 2 ≤ S.card ∧ R S ≠ ∅ ∧ S.card ≤ 4 * (R S).card),
-      fun S => Finset.mem_filter⟩
+      fun S => mem_filter⟩
   obtain ⟨AII, mII⟩ : ∃ X : Finset (Finset ℕ), ∀ S, S ∈ X ↔
       S ∈ A ∧ (S ≠ K ∧ 2 ≤ S.card ∧ R S ≠ ∅ ∧ 4 * (R S).card < S.card) :=
     ⟨A.filter (fun S => S ≠ K ∧ 2 ≤ S.card ∧ R S ≠ ∅ ∧ 4 * (R S).card < S.card),
-      fun S => Finset.mem_filter⟩
+      fun S => mem_filter⟩
   have hcover : A ⊆ insert K (A0 ∪ (A1 ∪ (AI ∪ AII))) := by
     intro S hS
     by_cases h1 : S = K
     · exact Finset.mem_insert.mpr (Or.inl h1)
     refine Finset.mem_insert_of_mem ?_
     by_cases h2 : S.card ≤ 1
-    · exact Finset.mem_union_left _ ((m0 S).mpr ⟨hS, h2⟩)
-    refine Finset.mem_union_right _ ?_
+    · exact mem_union_left _ ((m0 S).mpr ⟨hS, h2⟩)
+    refine mem_union_right _ ?_
     have h2' : 2 ≤ S.card := by omega
     by_cases h3 : R S = ∅
-    · exact Finset.mem_union_left _ ((m1 S).mpr ⟨hS, h1, h2', h3⟩)
-    refine Finset.mem_union_right _ ?_
+    · exact mem_union_left _ ((m1 S).mpr ⟨hS, h1, h2', h3⟩)
+    refine mem_union_right _ ?_
     by_cases h4 : S.card ≤ 4 * (R S).card
-    · exact Finset.mem_union_left _ ((mI S).mpr ⟨hS, h1, h2', h3, h4⟩)
-    · exact Finset.mem_union_right _ ((mII S).mpr ⟨hS, h1, h2', h3, by omega⟩)
+    · exact mem_union_left _ ((mI S).mpr ⟨hS, h1, h2', h3, h4⟩)
+    · exact mem_union_right _ ((mII S).mpr ⟨hS, h1, h2', h3, by omega⟩)
   -- members with at most one element
   have c0 : A0.card ≤ N + 1 :=
-    OMA.card_small N A0 (fun S hS => hsubA S ((m0 S).mp hS).1) (fun S hS => ((m0 S).mp hS).2)
+    OMA.c_sm N A0 (fun S hS => hsubA S ((m0 S).mp hS).1) (fun S hS => ((m0 S).mp hS).2)
   -- runs
   have c1 : A1.card ≤ 8 * N ^ 2 := by
-    refine le_trans (OMA.card_runs N A1 D ?_ ?_ ?_ ?_ ?_ ?_) (OMA.sum_bound8 N)
+    refine le_trans (OMA.c_rn N A1 D ?_ ?_ ?_ ?_ ?_ ?_) (OMA.sb8 N)
     · intro S hS
       exact hsubA S ((m1 S).mp hS).1
     · intro S hS
       obtain ⟨-, -, h2, -⟩ := (m1 S).mp hS
-      exact Finset.card_pos.mp (by omega)
+      exact card_pos.mp (by omega)
     · intro S hS
       obtain ⟨hSA, hSK, h2, -⟩ := (m1 S).mp hS
       obtain ⟨-, -, -, h4, h5, -⟩ := hbasic S hSA hSK h2
       exact ⟨h4, h5⟩
     · intro S hS x hx x' hx'
       obtain ⟨-, -, -, hRe⟩ := (m1 S).mp hS
-      have e1 := ((OMA.mem_runPart S (z S) (D S) x).mp (hall S hRe x hx)).2.1
-      have e2 := ((OMA.mem_runPart S (z S) (D S) x').mp (hall S hRe x' hx')).2.1
+      have e1 := ((OMA.mrp S (z S) (D S) x).mp (hall S hRe x hx)).2.1
+      have e2 := ((OMA.mrp S (z S) (D S) x').mp (hall S hRe x' hx')).2.1
       rw [e1, e2]
     · intro S hS x hx x' hx' y hy1 hy2 hy3
       obtain ⟨-, -, -, hRe⟩ := (m1 S).mp hS
-      obtain ⟨-, e1, f1⟩ := (OMA.mem_runPart S (z S) (D S) x).mp (hall S hRe x hx)
-      obtain ⟨-, -, f2⟩ := (OMA.mem_runPart S (z S) (D S) x').mp (hall S hRe x' hx')
+      obtain ⟨-, e1, f1⟩ := (OMA.mrp S (z S) (D S) x).mp (hall S hRe x hx)
+      obtain ⟨-, -, f2⟩ := (OMA.mrp S (z S) (D S) x').mp (hall S hRe x' hx')
       have hyz : y % D S = z S % D S := by rw [hy3, e1]
       rcases le_total (z S) y with hzy | hyz'
       · exact f2 y (by omega) (by omega) hyz
@@ -550,7 +551,7 @@ theorem OMA.family_bound (N : ℕ) (hN : 1 ≤ N) (A : Finset (Finset ℕ))
       exact hmeet S ((m1 S).mp hS).1 T ((m1 T).mp hT).1 hST
   -- many points outside the run
   have cI : AI.card ≤ 4 * (N * N) := by
-    refine OMA.card_caseI N K AI z u R ?_ ?_ ?_ ?_ ?_
+    refine OMA.c_c1 N K AI z u R ?_ ?_ ?_ ?_ ?_
     · intro S hS
       obtain ⟨hSA, hSK, h2, -⟩ := (mI S).mp hS
       exact (hbasic S hSA hSK h2).2.1
@@ -578,31 +579,31 @@ theorem OMA.family_bound (N : ℕ) (hN : 1 ≤ N) (A : Finset (Finset ℕ))
       exact ⟨v, fun _ => hv⟩
   choose v hv using hvch
   have cII : AII.card ≤ K.card * ((2 * (2 * N / K.card) + 1) * N) := by
-    refine OMA.card_caseII N (2 * N / K.card) K AII z u v ?_ ?_ ?_ ?_
+    refine OMA.c_c2 N (2 * N / K.card) K AII z u v ?_ ?_ ?_ ?_
     · intro S hS
       obtain ⟨hSA, hSK, h2, -⟩ := (mII S).mp hS
       exact (hbasic S hSA hSK h2).2.1
     · intro S hS
       obtain ⟨hSA, hSK, h2, hRne, h4⟩ := (mII S).mp hS
       obtain ⟨hzS, hzK, huS, hD1, hDN, hzu1, hzu2⟩ := hbasic S hSA hSK h2
-      have hkpos : 0 < K.card := Finset.card_pos.mpr ⟨z S, hzK⟩
-      have hr : 1 ≤ (R S).card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hRne)
-      have hcardRP : (R S).card + (OMA.runPart S (z S) (D S)).card = S.card := by
+      have hkpos : 0 < K.card := card_pos.mpr ⟨z S, hzK⟩
+      have hr : 1 ≤ (R S).card := card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hRne)
+      have hcardRP : (R S).card + (OMA.rp_ S (z S) (D S)).card = S.card := by
         rw [hR]
-        exact Finset.card_sdiff_add_card_eq_card (hPS S)
-      have hPle : (OMA.runPart S (z S) (D S)).card ≤ N / D S + 1 :=
-        OMA.card_class_le N (D S) (z S % D S) _ (fun x hx =>
-          ⟨(Finset.mem_Icc.mp (hsubA S hSA (hPS S hx))).2,
-           ((OMA.mem_runPart S (z S) (D S) x).mp hx).2.1⟩)
+        exact card_sdiff_add_card_eq_card (hPS S)
+      have hPle : (OMA.rp_ S (z S) (D S)).card ≤ N / D S + 1 :=
+        OMA.cc_l N (D S) (z S % D S) _ (fun x hx =>
+          ⟨(mem_Icc.mp (hsubA S hSA (hPS S hx))).2,
+           ((OMA.mrp S (z S) (D S) x).mp hx).2.1⟩)
       have hkS := hKmin S hSA
-      have hmul : ((OMA.runPart S (z S) (D S)).card - 1) * D S ≤ N := by
-        have h' : (OMA.runPart S (z S) (D S)).card - 1 ≤ N / D S := by omega
+      have hmul : ((OMA.rp_ S (z S) (D S)).card - 1) * D S ≤ N := by
+        have h' : (OMA.rp_ S (z S) (D S)).card - 1 ≤ N / D S := by omega
         exact le_trans (Nat.mul_le_mul_right _ h') (Nat.div_mul_le_self N (D S))
-      have hk2 : K.card ≤ 2 * ((OMA.runPart S (z S) (D S)).card - 1) := by omega
+      have hk2 : K.card ≤ 2 * ((OMA.rp_ S (z S) (D S)).card - 1) := by omega
       have hkD : D S * K.card ≤ 2 * N := by
-        calc D S * K.card ≤ D S * (2 * ((OMA.runPart S (z S) (D S)).card - 1)) :=
+        calc D S * K.card ≤ D S * (2 * ((OMA.rp_ S (z S) (D S)).card - 1)) :=
               Nat.mul_le_mul_left _ hk2
-          _ = 2 * (((OMA.runPart S (z S) (D S)).card - 1) * D S) := by ring
+          _ = 2 * (((OMA.rp_ S (z S) (D S)).card - 1) * D S) := by ring
           _ ≤ 2 * N := Nat.mul_le_mul_left 2 hmul
       have hDq : D S ≤ 2 * N / K.card := (Nat.le_div_iff_mul_le hkpos).mpr hkD
       exact ⟨by omega, by omega⟩
@@ -629,11 +630,11 @@ theorem OMA.family_bound (N : ℕ) (hN : 1 ≤ N) (A : Finset (Finset ℕ))
       _ ≤ 5 * N * N := Nat.mul_le_mul_right N hq
       _ = 5 * (N * N) := by ring
   -- total
-  have t1 := Finset.card_le_card hcover
+  have t1 := card_le_card hcover
   have t2 := Finset.card_insert_le K (A0 ∪ (A1 ∪ (AI ∪ AII)))
-  have t3 := Finset.card_union_le A0 (A1 ∪ (AI ∪ AII))
-  have t4 := Finset.card_union_le A1 (AI ∪ AII)
-  have t5 := Finset.card_union_le AI AII
+  have t3 := card_union_le A0 (A1 ∪ (AI ∪ AII))
+  have t4 := card_union_le A1 (AI ∪ AII)
+  have t5 := card_union_le AI AII
   have hsq : N ^ 2 = N * N := sq N
   have hNN : N ≤ N * N := Nat.le_mul_self N
   rw [hsq] at c1 ⊢
@@ -646,9 +647,9 @@ theorem OMA.solution : type_of% @Erdos272.erdos_272.variants.isBigO_sq := by
     refine csSup_le ⟨0, ∅, ?_, Finset.card_empty⟩ ?_
     · refine ⟨Finset.empty_subset _, ?_⟩
       intro S hS
-      exact absurd (Finset.mem_coe.mp hS) (Finset.notMem_empty S)
+      exact absurd (mem_coe.mp hS) (notMem_empty S)
     · rintro b ⟨A, hA, rfl⟩
-      exact OMA.family_bound N hN A hA
+      exact OMA.fm_b N hN A hA
   have hreal : (Erdos272.maxArithInterCard N : ℝ) ≤ 20 * (N : ℝ) ^ 2 := by exact_mod_cast hle
   have e1 : ‖(Erdos272.maxArithInterCard N : ℝ)‖ = (Erdos272.maxArithInterCard N : ℝ) :=
     Real.norm_of_nonneg (Nat.cast_nonneg _)

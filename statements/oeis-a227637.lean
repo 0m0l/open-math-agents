@@ -52,7 +52,7 @@ def numerator (n : ℕ) : ℤ := if n = 1 then 2 else if n = 2 then -5 else if n
 
 theorem main :
     (∀ n : ℕ, lag 0 n - 5*lag 1 n + 10*lag 2 n - 10*lag 3 n + 5*lag 4 n - lag 5 n = numerator n) ∧
-    (∀ k : ℕ, sequence (k+6) = 5*sequence (k+5) - 10*sequence (k+4) + 10*sequence (k+3) - 5*sequence (k+2) + sequence (k+1)) := by
+    (∀ k : ℕ, sequence (k+7) = 5*sequence (k+6) - 10*sequence (k+5) + 10*sequence (k+4) - 5*sequence (k+3) + sequence (k+2)) := by
   sorry
 
 end OMA.S_oeis_a227637

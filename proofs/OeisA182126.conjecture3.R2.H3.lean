@@ -158,165 +158,128 @@ private theorem checkedThrough0 : ∀ p < 0, checkAt p = true := by
   omega
 
 set_option maxRecDepth 4096 in
+section
 private theorem checkedThrough250 : ∀ p < 250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough0 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough500 : ∀ p < 500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough750 : ∀ p < 750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough1000 : ∀ p < 1000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough750 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough1250 : ∀ p < 1250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough1000 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough1500 : ∀ p < 1500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough1250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough1750 : ∀ p < 1750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough1500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough2000 : ∀ p < 2000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough1750 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough2250 : ∀ p < 2250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough2000 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough2500 : ∀ p < 2500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough2250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough2750 : ∀ p < 2750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough2500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough3000 : ∀ p < 3000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough2750 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough3250 : ∀ p < 3250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough3000 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough3500 : ∀ p < 3500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough3250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough3750 : ∀ p < 3750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough3500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough4000 : ∀ p < 4000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough3750 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough4250 : ∀ p < 4250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough4000 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough4500 : ∀ p < 4500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough4250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough4750 : ∀ p < 4750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough4500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough5000 : ∀ p < 5000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough4750 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough5250 : ∀ p < 5250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough5000 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough5500 : ∀ p < 5500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough5250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough5750 : ∀ p < 5750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough5500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough6000 : ∀ p < 6000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough5750 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough6250 : ∀ p < 6250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough6000 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough6500 : ∀ p < 6500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough6250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough6750 : ∀ p < 6750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough6500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough7000 : ∀ p < 7000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough6750 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough7250 : ∀ p < 7250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough7000 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough7500 : ∀ p < 7500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough7250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough7750 : ∀ p < 7750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough7500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough8000 : ∀ p < 8000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough7750 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough8250 : ∀ p < 8250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough8000 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough8500 : ∀ p < 8500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough8250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough8750 : ∀ p < 8750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough8500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough9000 : ∀ p < 9000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough8750 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough9250 : ∀ p < 9250, checkAt p = true :=
   extendCheck (len := 250) checkedThrough9000 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough9500 : ∀ p < 9500, checkAt p = true :=
   extendCheck (len := 250) checkedThrough9250 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough9750 : ∀ p < 9750, checkAt p = true :=
   extendCheck (len := 250) checkedThrough9500 (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checkedThrough10000 : ∀ p < 10000, checkAt p = true :=
   extendCheck (len := 250) checkedThrough9750 (by rfl)
 
+end
 end A182126FiniteCheck
 
 theorem OMA.solution : OMA.R_OeisA182126_conjecture3_R2.H3 := by

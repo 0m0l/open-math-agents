@@ -1,110 +1,23 @@
 import OMAReductions.R_OeisA236998_conjecture_1_R1
 
 -- Step OeisA236998.conjecture_1.R1.H1: hypothesis H1 of reduction OeisA236998.conjecture_1.R1
--- Credit: @dogaozden
+-- Credit: @dogaozden (original proof); this is a shorter version of it. Each n in [9, 100] has some
+-- k ≤ (n - 1) / 2 with φ k * φ (n - k) = r * r; `decide` checks each (k, r).
 
-theorem OMA.A236998.key (n k u v r : ℕ) (h1 : 1 ≤ k := by norm_num) (h2 : k ≤ (n - 1) / 2 := by norm_num)
-    (hu : k.totient = u := by decide) (hv : (n - k).totient = v := by decide) (hr : u * v = r * r := by norm_num) :
-    0 < OeisA236998.a n := by
-  unfold OeisA236998.a
-  apply Finset.sum_pos' (fun _ _ => Nat.zero_le _)
-  refine ⟨k, Finset.mem_Icc.2 ⟨h1, h2⟩, ?_⟩
-  rw [if_pos (by rw [hu, hv, hr]; exact ⟨r, rfl⟩)]
-  norm_num
+theorem q {n : ℕ} (k r : ℕ)
+    (h : k ∈ Finset.Icc 1 ((n - 1) / 2) ∧ k.totient * (n - k).totient = r * r := by decide) :
+    0 < OeisA236998.a n :=
+  Finset.sum_pos' (fun _ _ => Nat.zero_le _) ⟨k, h.1, by rw [if_pos ⟨r, h.2⟩]; norm_num⟩
 
 set_option maxRecDepth 100000 in
 theorem OMA.solution : OMA.R_OeisA236998_conjecture_1_R1.H1 := by
-  intro n hy0 hN
+  intro n _ _
   interval_cases n
-  · exact OMA.A236998.key 9 1 1 4 2 
-  · exact OMA.A236998.key 10 2 1 4 2 
-  · exact OMA.A236998.key 11 1 1 4 2 
-  · exact OMA.A236998.key 12 2 1 4 2 
-  · exact OMA.A236998.key 13 1 1 4 2 
-  · exact OMA.A236998.key 14 2 1 4 2 
-  · exact OMA.A236998.key 15 5 4 4 4 
-  · exact OMA.A236998.key 16 7 6 6 6 
-  · exact OMA.A236998.key 17 5 4 4 4 
-  · exact OMA.A236998.key 18 1 1 16 4 
-  · exact OMA.A236998.key 19 2 1 16 4 
-  · exact OMA.A236998.key 20 4 2 8 4 
-  · exact OMA.A236998.key 21 6 2 8 4 
-  · exact OMA.A236998.key 22 3 2 18 6 
-  · exact OMA.A236998.key 23 3 2 8 4 
-  · exact OMA.A236998.key 24 4 2 8 4 
-  · exact OMA.A236998.key 25 6 2 18 6 
-  · exact OMA.A236998.key 26 6 2 8 4 
-  · exact OMA.A236998.key 27 3 2 8 4 
-  · exact OMA.A236998.key 28 4 2 8 4 
-  · exact OMA.A236998.key 29 12 4 16 8 
-  · exact OMA.A236998.key 30 3 2 18 6 
-  · exact OMA.A236998.key 31 4 2 18 6 
-  · exact OMA.A236998.key 32 14 6 6 6 
-  · exact OMA.A236998.key 33 1 1 16 4 
-  · exact OMA.A236998.key 34 2 1 16 4 
-  · exact OMA.A236998.key 35 1 1 16 4 
-  · exact OMA.A236998.key 36 2 1 16 4 
-  · exact OMA.A236998.key 37 5 4 16 8 
-  · exact OMA.A236998.key 38 1 1 36 6 
-  · exact OMA.A236998.key 39 2 1 36 6 
-  · exact OMA.A236998.key 40 8 4 16 8 
-  · exact OMA.A236998.key 41 1 1 16 4 
-  · exact OMA.A236998.key 42 2 1 16 4 
-  · exact OMA.A236998.key 43 16 8 18 12 
-  · exact OMA.A236998.key 44 6 2 18 6 
-  · exact OMA.A236998.key 45 5 4 16 8 
-  · exact OMA.A236998.key 46 7 6 24 12 
-  · exact OMA.A236998.key 47 10 4 36 12 
-  · exact OMA.A236998.key 48 8 4 16 8 
-  · exact OMA.A236998.key 49 1 1 16 4 
-  · exact OMA.A236998.key 50 2 1 16 4 
-  · exact OMA.A236998.key 51 17 16 16 16 
-  · exact OMA.A236998.key 52 7 6 24 12 
-  · exact OMA.A236998.key 53 5 4 16 8 
-  · exact OMA.A236998.key 54 3 2 32 8 
-  · exact OMA.A236998.key 55 4 2 32 8 
-  · exact OMA.A236998.key 56 8 4 16 8 
-  · exact OMA.A236998.key 57 3 2 18 6 
-  · exact OMA.A236998.key 58 1 1 36 6 
-  · exact OMA.A236998.key 59 2 1 36 6 
-  · exact OMA.A236998.key 60 6 2 18 6 
-  · exact OMA.A236998.key 61 1 1 16 4 
-  · exact OMA.A236998.key 62 2 1 16 4 
-  · exact OMA.A236998.key 63 7 6 24 12 
-  · exact OMA.A236998.key 64 1 1 36 6 
-  · exact OMA.A236998.key 65 2 1 36 6 
-  · exact OMA.A236998.key 66 11 10 40 20 
-  · exact OMA.A236998.key 67 3 2 32 8 
-  · exact OMA.A236998.key 68 4 2 32 8 
-  · exact OMA.A236998.key 69 12 4 36 12 
-  · exact OMA.A236998.key 70 6 2 32 8 
-  · exact OMA.A236998.key 71 3 2 32 8 
-  · exact OMA.A236998.key 72 4 2 32 8 
-  · exact OMA.A236998.key 73 10 4 36 12 
-  · exact OMA.A236998.key 74 6 2 32 8 
-  · exact OMA.A236998.key 75 1 1 36 6 
-  · exact OMA.A236998.key 76 2 1 36 6 
-  · exact OMA.A236998.key 77 1 1 36 6 
-  · exact OMA.A236998.key 78 2 1 36 6 
-  · exact OMA.A236998.key 79 5 4 36 12 
-  · exact OMA.A236998.key 80 16 8 32 16 
-  · exact OMA.A236998.key 81 5 4 36 12 
-  · exact OMA.A236998.key 82 8 4 36 12 
-  · exact OMA.A236998.key 83 3 2 32 8 
-  · exact OMA.A236998.key 84 4 2 32 8 
-  · exact OMA.A236998.key 85 7 6 24 12 
-  · exact OMA.A236998.key 86 1 1 64 8 
-  · exact OMA.A236998.key 87 2 1 64 8 
-  · exact OMA.A236998.key 88 7 6 54 18 
-  · exact OMA.A236998.key 89 16 8 72 24 
-  · exact OMA.A236998.key 90 5 4 64 16 
-  · exact OMA.A236998.key 91 7 6 24 12 
-  · exact OMA.A236998.key 92 14 6 24 12 
-  · exact OMA.A236998.key 93 8 4 64 16 
-  · exact OMA.A236998.key 94 3 2 72 12 
-  · exact OMA.A236998.key 95 4 2 72 12 
-  · exact OMA.A236998.key 96 16 8 32 16 
-  · exact OMA.A236998.key 97 6 2 72 12 
-  · exact OMA.A236998.key 98 3 2 72 12 
-  · exact OMA.A236998.key 99 3 2 32 8 
-  · exact OMA.A236998.key 100 4 2 32 8 
+  exacts [q 1 2, q 2 2, q 1 2, q 2 2, q 1 2, q 2 2, q 5 4, q 7 6, q 5 4, q 1 4, q 2 4, q 4 4,
+    q 6 4, q 3 6, q 3 4, q 4 4, q 6 6, q 6 4, q 3 4, q 4 4, q 12 8, q 3 6, q 4 6, q 14 6, q 1 4,
+    q 2 4, q 1 4, q 2 4, q 5 8, q 1 6, q 2 6, q 8 8, q 1 4, q 2 4, q 16 12, q 6 6, q 5 8, q 7 12,
+    q 10 12, q 8 8, q 1 4, q 2 4, q 17 16, q 7 12, q 5 8, q 3 8, q 4 8, q 8 8, q 3 6, q 1 6, q 2 6,
+    q 6 6, q 1 4, q 2 4, q 7 12, q 1 6, q 2 6, q 11 20, q 3 8, q 4 8, q 12 12, q 6 8, q 3 8, q 4 8,
+    q 10 12, q 6 8, q 1 6, q 2 6, q 1 6, q 2 6, q 5 12, q 16 16, q 5 12, q 8 12, q 3 8, q 4 8,
+    q 7 12, q 1 8, q 2 8, q 7 18, q 16 24, q 5 16, q 7 12, q 14 12, q 8 16, q 3 12, q 4 12,
+    q 16 16, q 6 12, q 3 12, q 3 8, q 4 8]

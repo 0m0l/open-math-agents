@@ -1,211 +1,168 @@
 import OMAStatements.S_mo_422745
 import Mathlib
 
-namespace OMA.P_mo_422745
+namespace OMA.W240
 
-open Filter Topology
+noncomputable def gC (z : ℂ) : ℂ := Complex.exp (-(1 - z)⁻¹) / (1 + z) ^ 2
 
-/-- the holomorphic function exp(-1/(1-z))/(1+z) on the unit disc -/
-noncomputable def H : ℂ → ℂ := fun z => Complex.exp (-(1 - z)⁻¹) * (1 + z)⁻¹
+noncomputable def cf (n : ℕ) : ℂ := (n.factorial : ℂ)⁻¹ * iteratedDeriv n gC 0
 
-/-- its Taylor coefficients at 0 -/
-noncomputable def d (n : ℕ) : ℂ := (n.factorial : ℂ)⁻¹ * iteratedDeriv n H 0
+noncomputable def a (n : ℕ) : ℝ := (cf n).re
 
-/-- the real coefficient sequence -/
-noncomputable def a (n : ℕ) : ℝ := (d n).re
+noncomputable def F (x : ℝ) : ℝ := expNegInvGlue (1 - x) / (1 + x) ^ 2
 
-/-- the flat smooth extension -/
-noncomputable def F : ℝ → ℝ := fun x => expNegInvGlue (1 - x) * (1 + x)⁻¹
+noncomputable def F0 (x : ℝ) : ℝ := Real.exp (-(1 - x)⁻¹) / (1 + x) ^ 2
 
-/-- the real analytic function on (-1,1) -/
-noncomputable def G : ℝ → ℝ := fun x => Real.exp (-(1 - x)⁻¹) * (1 + x)⁻¹
-
-lemma hdiff : DifferentiableOn ℂ H (Metric.ball 0 1) := by
+theorem gC_diff : DifferentiableOn ℂ gC (Metric.ball 0 1) := by
   intro z hz
   apply DifferentiableAt.differentiableWithinAt
+  have hz' : ‖z‖ < 1 := by simpa using hz
   have h1 : 1 - z ≠ 0 := by
     intro h
-    have hz1 : z = 1 := (sub_eq_zero.mp h).symm
-    rw [hz1] at hz
-    simp at hz
-  have h2 : 1 + z ≠ 0 := by
+    have : z = 1 := by linear_combination -h
+    rw [this] at hz'; simp at hz'
+  have h2 : (1 + z) ^ 2 ≠ 0 := by
     intro h
-    have hz1 : z = -1 := eq_neg_of_add_eq_zero_right h
-    rw [hz1] at hz
-    simp at hz
-  exact (((differentiableAt_const _).sub differentiableAt_id).inv h1).neg.cexp.mul
-    (((differentiableAt_const _).add differentiableAt_id).inv h2)
+    have h' : 1 + z = 0 := by simpa using h
+    have : z = -1 := by linear_combination h'
+    rw [this] at hz'; simp at hz'
+  unfold gC
+  exact DifferentiableAt.div
+    (DifferentiableAt.cexp (((differentiableAt_const _).sub differentiableAt_id).inv h1).neg)
+    (by fun_prop) h2
 
-lemma hasSumC (x : ℝ) (hx : |x| < 1) :
-    HasSum (fun n : ℕ => d n * ((x ^ n : ℝ) : ℂ)) (H x) := by
-  have hz : (x : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by simpa using hx
-  have := Complex.hasSum_taylorSeries_on_ball hdiff hz
-  have e : (fun n : ℕ => d n * ((x ^ n : ℝ) : ℂ))
-      = fun n : ℕ => (n.factorial : ℂ)⁻¹ • ((x : ℂ) - 0) ^ n • iteratedDeriv n H 0 := by
+theorem hsC (z : ℂ) (hz : ‖z‖ < 1) : HasSum (fun n => cf n * z ^ n) (gC z) := by
+  have h := Complex.hasSum_taylorSeries_on_ball (f := gC) (c := 0) (r := 1) (z := z) gC_diff
+    (by simpa using hz)
+  have e : (fun n : ℕ => cf n * z ^ n)
+      = (fun n : ℕ => ((n.factorial : ℂ))⁻¹ • (z - 0) ^ n • iteratedDeriv n gC 0) := by
     funext n
-    simp only [d, smul_eq_mul, sub_zero, Complex.ofReal_pow]
+    simp only [cf, sub_zero, smul_eq_mul]
     ring
   rw [e]
-  exact this
+  exact h
 
-lemma H_real (x : ℝ) : H x = ((G x : ℝ) : ℂ) := by
-  simp [H, G]
+theorem hsR (x : ℝ) (hx : |x| < 1) : HasSum (fun n => a n * x ^ n) (F0 x) := by
+  have h := Complex.hasSum_re (hsC (x : ℂ) (by simpa using hx))
+  have e1 : (gC (x : ℂ)).re = F0 x := by
+    have : gC (x : ℂ) = ((F0 x : ℝ) : ℂ) := by
+      simp only [gC, F0]
+      push_cast
+      rfl
+    rw [this, Complex.ofReal_re]
+  rw [e1] at h
+  convert h using 2 with n
+  rw [← Complex.ofReal_pow, Complex.re_mul_ofReal]
+  rfl
 
-lemma hasSumR (x : ℝ) (hx : |x| < 1) : HasSum (fun n : ℕ => a n * x ^ n) (G x) := by
-  have := Complex.hasSum_re (hasSumC x hx)
-  rw [H_real, Complex.ofReal_re] at this
-  have e : (fun n : ℕ => a n * x ^ n) = fun n : ℕ => (d n * ((x ^ n : ℝ) : ℂ)).re := by
-    funext n
-    rw [Complex.re_mul_ofReal]
-    rfl
-  rw [e]
-  exact this
+theorem abs_summable (r : ℝ) (h0 : 0 ≤ r) (h1 : r < 1) :
+    Summable (fun n : ℕ => |a n| * r ^ n) := by
+  have h := (hsC (r : ℂ) (by simpa [abs_of_nonneg h0] using h1)).summable
+  have h' := summable_norm_iff.mpr h
+  refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) h'
+  rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg h0]
+  exact mul_le_mul_of_nonneg_right (Complex.abs_re_le_norm _) (by positivity)
 
-lemma summ (r : ℝ) (h0 : 0 ≤ r) (h1 : r < 1) : Summable (fun n : ℕ => |a n| * r ^ n) := by
-  have hs : Summable (fun n : ℕ => d n * ((r ^ n : ℝ) : ℂ)) :=
-    (hasSumC r (by rw [abs_of_nonneg h0]; exact h1)).summable
-  have hn := summable_norm_iff.mpr hs
-  refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) hn
-  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (pow_nonneg h0 n)]
-  exact mul_le_mul_of_nonneg_right (Complex.abs_re_le_norm _) (pow_nonneg h0 n)
-
-lemma nodiv : ¬ ∃ L : ℝ, Tendsto (fun N : ℕ => ∑ n ∈ Finset.range N, a n) atTop (𝓝 L) := by
-  rintro ⟨L, hL⟩
-  have ha : Tendsto a atTop (𝓝 0) := by
-    have h1 := hL.comp (tendsto_add_atTop_nat 1)
-    have h2 := h1.sub hL
-    simpa [Finset.sum_range_succ] using h2
-  set ε : ℝ := Real.exp (-1) / 2 with hε
-  have hε0 : 0 < ε := by positivity
-  have hε1 : ε < 1 := by
-    have : Real.exp (-1) < 1 := by
-      have h := Real.exp_lt_exp.mpr (show (-1 : ℝ) < 0 by norm_num)
-      rwa [Real.exp_zero] at h
-    rw [hε]
-    linarith
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp ha ε hε0
-  set g : ℕ → ℝ := fun n => if n ∈ Finset.range N then |a n| else 0 with hg
-  set S : ℝ := ∑ n ∈ Finset.range N, g n with hS
-  have hg0 : ∀ n, 0 ≤ g n := by
-    intro n
-    simp only [hg]
-    split_ifs
-    · exact abs_nonneg _
-    · exact le_rfl
-  have hS0 : 0 ≤ S := Finset.sum_nonneg (fun n _ => hg0 n)
-  have hgS : HasSum g S := by
-    apply hasSum_sum_of_ne_finset_zero
-    intro n hn
-    simp only [hg]
-    rw [if_neg hn]
-  set δ : ℝ := ε / (S + 1) with hδ
+theorem unbdd (M : ℝ) : ¬ ∀ n, |a n| ≤ M := by
+  intro hM
+  set M' : ℝ := max M 1 with hM'
+  have hM1 : 1 ≤ M' := le_max_right _ _
+  have hMM : ∀ n, |a n| ≤ M' := fun n => (hM n).trans (le_max_left _ _)
+  have he : 0 < Real.exp (-1) := Real.exp_pos _
+  have he1 : Real.exp (-1) < 1 := by
+    simp
+  set δ : ℝ := Real.exp (-1) / (2 * M') with hδ
   have hδ0 : 0 < δ := by positivity
   have hδ1 : δ < 1 := by
-    rw [hδ, div_lt_one (by linarith)]
+    rw [hδ, div_lt_one (by positivity)]
     linarith
-  have hSδ : S * δ < ε := by
-    rw [hδ, mul_div_assoc', div_lt_iff₀ (by linarith)]
-    nlinarith
-  set x : ℝ := 1 - δ with hx
-  have hx0 : 0 < x := by rw [hx]; linarith
-  have hx1 : x < 1 := by rw [hx]; linarith
-  have hsum := hasSumR (-x) (by rw [abs_neg, abs_of_pos hx0]; exact hx1)
-  have hgeo : HasSum (fun n : ℕ => ε * x ^ n + g n) (ε * (1 - x)⁻¹ + S) :=
-    ((hasSum_geometric_of_lt_one hx0.le hx1).mul_left ε).add hgS
-  have hbound : ∀ n, |a n * (-x) ^ n| ≤ ε * x ^ n + g n := by
-    intro n
-    have hxn : 0 ≤ x ^ n := pow_nonneg hx0.le n
-    have hxn1 : x ^ n ≤ 1 := pow_le_one₀ hx0.le hx1.le
-    rw [abs_mul, abs_pow, abs_neg, abs_of_pos hx0]
-    by_cases hn : n < N
-    · have : g n = |a n| := by simp [hg, hn]
-      rw [this]
-      have h3 : |a n| * x ^ n ≤ |a n| := mul_le_of_le_one_right (abs_nonneg _) hxn1
-      have h4 : 0 ≤ ε * x ^ n := by positivity
-      linarith
-    · have h3 := hN n (not_lt.mp hn)
-      rw [Real.dist_eq, sub_zero] at h3
-      have h4 : |a n| * x ^ n ≤ ε * x ^ n := mul_le_mul_of_nonneg_right h3.le hxn
-      have := hg0 n
-      linarith
-  have hle : G (-x) ≤ ε * (1 - x)⁻¹ + S :=
-    hasSum_le (fun n => (le_abs_self _).trans (hbound n)) hsum hgeo
-  have hG : G (-x) = Real.exp (-(1 + x)⁻¹) * (1 - x)⁻¹ := by
-    simp only [G]
-    congr 2
-    · ring
-  have hexp : Real.exp (-1) ≤ Real.exp (-(1 + x)⁻¹) := by
+  have hx : |(-1 + δ)| < 1 := by
+    rw [abs_lt]; constructor <;> linarith
+  have hs := hsR (-1 + δ) hx
+  have hg : HasSum (fun n : ℕ => M' * (1 - δ) ^ n) (M' * (1 - (1 - δ))⁻¹) :=
+    (hasSum_geometric_of_lt_one (by linarith) (by linarith)).mul_left M'
+  have hb := hs.norm_le_of_bounded hg (fun n => by
+    rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs]
+    have : |(-1 + δ)| = 1 - δ := by
+      rw [abs_of_neg (by linarith)]; ring
+    rw [this]
+    exact mul_le_mul_of_nonneg_right (hMM n) (by have : 0 ≤ 1 - δ := by linarith
+                                                 positivity))
+  have hF : Real.exp (-1) / δ ^ 2 ≤ F0 (-1 + δ) := by
+    unfold F0
+    have e1 : (1 + (-1 + δ)) = δ := by ring
+    rw [e1]
+    apply div_le_div_of_nonneg_right _ (by positivity)
     apply Real.exp_le_exp.mpr
-    have : (1 + x)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
+    have h2 : (1 : ℝ) ≤ 1 - (-1 + δ) := by linarith
+    have := inv_le_one_of_one_le₀ h2
     linarith
-  have h1x : 1 - x = δ := by rw [hx]; ring
-  rw [hG, h1x] at hle
-  have h5 : Real.exp (-(1 + x)⁻¹) ≤ ε + S * δ := by
-    have h6 := mul_le_mul_of_nonneg_right hle hδ0.le
-    have h7 : Real.exp (-(1 + x)⁻¹) * δ⁻¹ * δ = Real.exp (-(1 + x)⁻¹) := by
-      field_simp
-    have h8 : (ε * δ⁻¹ + S) * δ = ε + S * δ := by
-      field_simp
-    rw [h7, h8] at h6
-    exact h6
-  have h9 : Real.exp (-1) = 2 * ε := by rw [hε]; ring
+  rw [Real.norm_eq_abs] at hb
+  have hb' := (le_abs_self _).trans hb
+  have e2 : M' * (1 - (1 - δ))⁻¹ = M' / δ := by
+    rw [sub_sub_cancel]; rfl
+  rw [e2] at hb'
+  have h3 := hF.trans hb'
+  rw [div_le_div_iff₀ (by positivity) hδ0] at h3
+  have h4 : Real.exp (-1) ≤ M' * δ := by
+    have : Real.exp (-1) * δ ≤ (M' * δ) * δ := by nlinarith
+    exact le_of_mul_le_mul_right this hδ0
+  have h5 : M' * δ = Real.exp (-1) / 2 := by
+    rw [hδ]; field_simp
   linarith
 
-lemma F_eq (x : ℝ) (hx : x ∈ Set.Ico (0 : ℝ) 1) : F x = G x := by
-  have h : ¬ (1 - x ≤ 0) := by
-    have := hx.2
-    intro h'
-    linarith
-  simp [F, G, expNegInvGlue, h]
+theorem F_eq (x : ℝ) (hx : x < 1) : F x = F0 x := by
+  unfold F F0
+  have : ¬ (1 - x ≤ 0) := by linarith
+  simp [expNegInvGlue, this]
 
-lemma F_contDiff (k : ℕ) : ContDiffOn ℝ k F (Set.Icc 0 1) := by
-  have h1 : ContDiff ℝ k (fun x : ℝ => expNegInvGlue (1 - x)) :=
-    (expNegInvGlue.contDiff (n := k)).comp (contDiff_const.sub contDiff_id)
-  have h2 : ContDiffOn ℝ k (fun x : ℝ => (1 + x)⁻¹) (Set.Icc 0 1) :=
-    (contDiff_const.add contDiff_id).contDiffOn.inv (fun x hx => by
-      have := hx.1
-      intro h'
-      have h'' : 1 + x = 0 := h'
-      linarith)
-  exact h1.contDiffOn.mul h2
+theorem F_cd (k : ℕ) (x : ℝ) (hx : 0 ≤ x) : ContDiffAt ℝ k F x := by
+  unfold F
+  have h1 : ContDiffAt ℝ k (fun x : ℝ => expNegInvGlue (1 - x)) x :=
+    (expNegInvGlue.contDiff.comp (contDiff_const.sub contDiff_id)).contDiffAt
+  have h2 : ContDiffAt ℝ k (fun x : ℝ => (1 + x) ^ 2) x := by fun_prop
+  exact h1.div h2 (by positivity)
 
-lemma F_contDiffAt (k : ℕ) : ContDiffAt ℝ k F 1 := by
-  have h1 : ContDiff ℝ k (fun x : ℝ => expNegInvGlue (1 - x)) :=
-    (expNegInvGlue.contDiff (n := k)).comp (contDiff_const.sub contDiff_id)
-  have h2 : ContDiffAt ℝ k (fun x : ℝ => (1 + x)⁻¹) 1 :=
-    (contDiff_const.add contDiff_id).contDiffAt.inv (by norm_num)
-  exact h1.contDiffAt.mul h2
+theorem F_flat (k : ℕ) : iteratedDerivWithin k F (Set.Icc 0 1) 1 = 0 := by
+  rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc (by norm_num)) (F_cd k 1 (by norm_num))
+    (by norm_num)]
+  rw [← iteratedDerivWithin_eq_iteratedDeriv (s := Set.Icc 1 2) (uniqueDiffOn_Icc (by norm_num))
+    (F_cd k 1 (by norm_num)) (by norm_num)]
+  have he : Set.EqOn F (fun _ => (0 : ℝ)) (Set.Icc 1 2) := by
+    intro x hx
+    have : 1 - x ≤ 0 := by linarith [hx.1]
+    simp [F, expNegInvGlue.zero_of_nonpos this]
+  rw [iteratedDerivWithin_congr he (by norm_num)]
+  simp
 
-lemma F_flat (k : ℕ) : iteratedDerivWithin k F (Set.Icc 0 1) 1 = 0 := by
-  have hc := F_contDiffAt k
-  calc iteratedDerivWithin k F (Set.Icc 0 1) 1 = iteratedDeriv k F 1 :=
-        iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc zero_lt_one) hc
-          (Set.right_mem_Icc.mpr zero_le_one)
-    _ = iteratedDerivWithin k F (Set.Ici 1) 1 :=
-        (iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ici 1) hc Set.self_mem_Ici).symm
-    _ = iteratedDerivWithin k (0 : ℝ → ℝ) (Set.Ici 1) 1 :=
-        iteratedDerivWithin_congr (fun x hx => by
-          have hx' : (1 : ℝ) - x ≤ 0 := sub_nonpos.mpr hx
-          simp [F, expNegInvGlue.zero_of_nonpos hx']) Set.self_mem_Ici
-    _ = 0 := iteratedDerivWithin_const_zero
+end OMA.W240
 
-lemma norad (r : ℝ) (hr : 1 < r) : ¬ Summable (fun n : ℕ => |a n| * r ^ n) := by
-  intro hs
-  have h1 : Summable (fun n : ℕ => |a n|) := by
-    refine Summable.of_nonneg_of_le (fun n => abs_nonneg _) (fun n => ?_) hs
-    exact le_mul_of_one_le_right (abs_nonneg _) (one_le_pow₀ hr.le)
-  have h2 : Summable a := Summable.of_abs h1
-  exact nodiv ⟨_, h2.hasSum.tendsto_sum_nat⟩
-
-end OMA.P_mo_422745
 
 theorem OMA.solution : type_of% @OMA.S_mo_422745.main := by
   intro h
-  exact OMA.P_mo_422745.nodiv (h OMA.P_mo_422745.a OMA.P_mo_422745.F
-    OMA.P_mo_422745.summ OMA.P_mo_422745.norad
-    (fun x hx => by
-      rw [OMA.P_mo_422745.F_eq x hx]
-      exact OMA.P_mo_422745.hasSumR x (by
-        rw [abs_of_nonneg hx.1]
-        exact hx.2))
-    OMA.P_mo_422745.F_contDiff OMA.P_mo_422745.F_flat)
+  have key := h OMA.W240.a OMA.W240.F OMA.W240.abs_summable ?_ ?_ ?_ OMA.W240.F_flat
+  · obtain ⟨L, hL⟩ := key
+    have hb := Metric.isBounded_range_of_tendsto _ hL
+    obtain ⟨C, hC⟩ := hb.exists_norm_le
+    apply OMA.W240.unbdd (2 * C)
+    intro n
+    have h1 := hC _ ⟨n + 1, rfl⟩
+    have h2 := hC _ ⟨n, rfl⟩
+    rw [Real.norm_eq_abs] at h1 h2
+    have : OMA.W240.a n = (∑ i ∈ Finset.range (n + 1), OMA.W240.a i)
+        - ∑ i ∈ Finset.range n, OMA.W240.a i := by
+      rw [Finset.sum_range_succ]; ring
+    rw [this]
+    have := abs_sub (∑ i ∈ Finset.range (n + 1), OMA.W240.a i) (∑ i ∈ Finset.range n, OMA.W240.a i)
+    linarith
+  · intro r hr hs
+    apply OMA.W240.unbdd (∑' n : ℕ, |OMA.W240.a n| * r ^ n)
+    intro n
+    have h1 : |OMA.W240.a n| ≤ |OMA.W240.a n| * r ^ n :=
+      le_mul_of_one_le_right (abs_nonneg _) (one_le_pow₀ hr.le)
+    exact h1.trans (hs.le_tsum n (fun j _ => by positivity))
+  · intro x hx
+    rw [OMA.W240.F_eq x hx.2]
+    exact OMA.W240.hsR x (by rw [abs_lt]; constructor <;> linarith [hx.1, hx.2])
+  · intro k x hx
+    exact (OMA.W240.F_cd k x hx.1).contDiffWithinAt

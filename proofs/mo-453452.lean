@@ -1,148 +1,156 @@
 import OMAStatements.S_mo_453452
+import Mathlib
 
--- Credit: @Oceanswave
+namespace W228B
 
-/-!
-In characteristic `p` over `ZMod p`, `f * g = (∑ j < p, X^j) * f^p`, and Frobenius gives
-`(f^p).coeff k = f.coeff (k / p)` if `p ∣ k` and `0` otherwise. Multiplying by `∑ j < p, X^j`
-therefore repeats each coefficient of `f` exactly `p` times: `(f * g).coeff n = f.coeff (n / p)`.
-Hence `countValue (f * g) a N = p * countValue f a (N / p) + O(p)`, preserving equidistribution.
--/
+open PowerSeries
 
-open OMA.S_mo_453452 Filter PowerSeries in
-theorem OMA.solution : type_of% @OMA.S_mo_453452.main := by
-  intro p hp f g hf _hg_eq hg
-  have : Fact p.Prime := ⟨hp⟩
-  have hC_inj : Function.Injective (PowerSeries.C (R := ZMod p)) := fun a b h => by
-    simpa [PowerSeries.constantCoeff_C] using congrArg PowerSeries.constantCoeff h
-  have : CharP (PowerSeries (ZMod p)) p := charP_of_injective_ringHom hC_inj p
-  have hfg : f * g = (∑ j ∈ Finset.range p, PowerSeries.X ^ j) * f ^ p := by
-    rw [hg, mul_left_comm, ← pow_succ', Nat.sub_add_cancel hp.one_lt.le]
-  have hpow (k : ℕ) : (f ^ p).coeff k = if p ∣ k then f.coeff (k / p) else 0 := by
-    let P : PowerSeries (ZMod p) := ∑ i ∈ Finset.range (k + 1), C (f.coeff i) * X ^ i
-    let r : PowerSeries (ZMod p) := f - P
-    have hf_eq : f = P + r := by simp [r]
-    have hr_dvd : (X : PowerSeries (ZMod p)) ^ (k + 1) ∣ r := by
-      rw [X_pow_dvd_iff]
-      intro m hm
-      simp only [r, P, map_sub, map_sum, coeff_C_mul_X_pow]
-      rw [Finset.sum_eq_single m]
-      · simp
-      · intro i _ him; simp [him.symm]
-      · intro hm'; exact absurd (Finset.mem_range.mpr hm) hm'
-    have hrp_coeff : (r ^ p).coeff k = 0 :=
-      (X_pow_dvd_iff.mp (hr_dvd.trans (dvd_pow_self r hp.ne_zero))) k (Nat.lt_succ_self k)
-    have hP_pow : P ^ p = ∑ i ∈ Finset.range (k + 1), C (f.coeff i) * X ^ (i * p) := by
-      change frobenius (PowerSeries (ZMod p)) p P = _
-      dsimp only [P]
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [frobenius_def, mul_pow, ← map_pow, ZMod.pow_card, ← pow_mul]
-    rw [hf_eq, add_pow_char, map_add, hrp_coeff, add_zero, hP_pow, map_sum]
-    simp_rw [coeff_C_mul_X_pow]
-    by_cases hd : p ∣ k
-    · rw [if_pos hd, Finset.sum_eq_single (k / p)]
-      · rw [if_pos (Nat.div_mul_cancel hd).symm, ← hf_eq]
-      · intro i _ hi
-        rw [if_neg]
-        intro hki
-        exact hi (by rw [hki, Nat.mul_div_cancel _ hp.pos])
-      · intro hk_not
-        exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_self k p))) hk_not
-    · rw [if_neg hd]
-      refine Finset.sum_eq_zero fun i _ => ?_
-      rw [if_neg]
-      intro hki
-      exact hd ⟨i, by rw [hki, mul_comm]⟩
-  have hcoeff (n : ℕ) : (f * g).coeff n = f.coeff (n / p) := by
-    rw [hfg, Finset.sum_mul, map_sum]
-    simp_rw [coeff_X_pow_mul']
-    rw [Finset.sum_eq_single (n % p)]
-    · rw [if_pos (Nat.mod_le n p), hpow]
-      have hsub : n - n % p = p * (n / p) := by
-        have := Nat.div_add_mod n p
-        omega
-      rw [hsub, if_pos (dvd_mul_right p (n / p)), Nat.mul_div_cancel_left _ hp.pos]
-    · intro j hj hjn
-      by_cases hle : j ≤ n
-      · rw [if_pos hle, hpow, if_neg]
-        rintro ⟨q, hq⟩
-        have hlt : j < p := Finset.mem_range.mp hj
-        have hmod : n % p = j := by
-          have : n = j + p * q := by omega
-          rw [this, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
-        exact hjn hmod.symm
-      · rw [if_neg hle]
-    · intro hnot
-      exact absurd (Finset.mem_range.mpr (Nat.mod_lt n hp.pos)) hnot
-  have hcount_mul (a : ZMod p) (q : ℕ) :
-      countValue (f * g) a (p * q) = (p : ℝ) * countValue f a q := by
-    induction q with
-    | zero => simp [countValue]
-    | succ q ih =>
-      rw [Nat.mul_succ, countValue, Finset.sum_range_add]
-      have htail :
-          (∑ x ∈ Finset.range p, if (f * g).coeff (p * q + x) = a then (1 : ℝ) else 0) =
-            (p : ℝ) * (if f.coeff q = a then 1 else 0) := by
-        have h1 : ∀ x ∈ Finset.range p, (f * g).coeff (p * q + x) = f.coeff q := by
-          intro x hx
-          rw [hcoeff, Nat.mul_add_div hp.pos, Nat.div_eq_of_lt (Finset.mem_range.mp hx), add_zero]
-        rw [Finset.sum_congr rfl fun x hx => by rw [h1 x hx], Finset.sum_const,
-          Finset.card_range, nsmul_eq_mul]
-      change countValue (f * g) a (p * q) +
-          (∑ x ∈ Finset.range p, if (f * g).coeff (p * q + x) = a then (1 : ℝ) else 0) = _
-      rw [ih, htail]
-      have hsucc : countValue f a (q + 1) = countValue f a q + if f.coeff q = a then 1 else 0 := by
-        simp only [countValue, Finset.sum_range_succ]
-      rw [hsucc]
+theorem coeff_pow_p {p : ℕ} [hp : Fact p.Prime] (f : PowerSeries (ZMod p)) (n : ℕ) :
+    coeff n (f ^ p) = if p ∣ n then coeff (n / p) f else 0 := by
+  have h1 : coeff n (f ^ p) = coeff n ((trunc (n+1) f : PowerSeries (ZMod p)) ^ p) := by
+    rw [← coeff_coe_trunc_of_lt (Nat.lt_succ_self n), ← trunc_trunc_pow,
+      coeff_coe_trunc_of_lt (Nat.lt_succ_self n)]
+  rw [h1, ← Polynomial.coe_pow, Polynomial.coeff_coe, ← ZMod.expand_card,
+    Polynomial.coeff_expand hp.out.pos]
+  split_ifs with h
+  · rw [coeff_trunc, if_pos]; exact Nat.lt_succ_of_le (Nat.div_le_self n p)
+  · rfl
+
+theorem coeff_S_mul {p : ℕ} [hp : Fact p.Prime] (f : PowerSeries (ZMod p)) (i : ℕ) :
+    coeff i ((∑ j ∈ Finset.range p, (X : PowerSeries (ZMod p)) ^ j) * f ^ p) =
+      coeff (i / p) f := by
+  have hp0 : 0 < p := hp.out.pos
+  rw [Finset.sum_mul, map_sum]
+  simp_rw [coeff_X_pow_mul', coeff_pow_p]
+  rw [Finset.sum_eq_single (i % p)]
+  · have h1 : i % p ≤ i := Nat.mod_le i p
+    have h2 := Nat.div_add_mod i p
+    have h3 : i - i % p = p * (i / p) := by omega
+    rw [if_pos h1, h3, if_pos (dvd_mul_right p _), Nat.mul_div_cancel_left _ hp0]
+  · intro j hj hji
+    rw [Finset.mem_range] at hj
+    split_ifs with h1 h2
+    · exfalso
+      obtain ⟨k, hk⟩ := h2
+      have : i = j + p * k := by omega
+      apply hji
+      rw [this, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hj]
+    · rfl
+    · rfl
+  · intro h
+    exact absurd (Finset.mem_range.2 (Nat.mod_lt i hp0)) h
+
+theorem count_formula (p : ℕ) (hp0 : 0 < p) (e : ℕ → ℝ) (M r : ℕ) (hr : r ≤ p) :
+    ∑ i ∈ Finset.range (p * M + r), e (i / p) =
+      p * ∑ k ∈ Finset.range M, e k + r * e M := by
+  induction M generalizing r with
+  | zero =>
+    simp only [mul_zero, zero_add, Finset.range_zero, Finset.sum_empty]
+    rw [Finset.sum_congr rfl (g := fun _ => e 0)]
+    · simp
+    · intro x hx
+      rw [Finset.mem_range] at hx
+      rw [Nat.div_eq_of_lt (by omega)]
+  | succ M ih =>
+    have hsplit : p * (M + 1) + r = (p * M + p) + r := by ring
+    rw [hsplit, Finset.sum_range_add]
+    have hp := ih p le_rfl
+    rw [hp, Finset.sum_range_succ]
+    have e1 : ∀ x ∈ Finset.range r, e ((p * M + p + x) / p) = e (M + 1) := by
+      intro x hx
+      rw [Finset.mem_range] at hx
+      congr 1
+      have : p * M + p + x = x + p * (M + 1) := by ring
+      rw [this, Nat.add_mul_div_left _ _ hp0, Nat.div_eq_of_lt (by omega)]
       ring
+    rw [Finset.sum_congr rfl e1]
+    simp
+    ring
+
+end W228B
+
+open Filter in
+theorem OMA.solution : type_of% @OMA.S_mo_453452.main := by
+  intro p hpp f g hf _ hg
+  haveI : Fact p.Prime := ⟨hpp⟩
+  have hp0 : 0 < p := hpp.pos
+  have hfg : f * g = (∑ j ∈ Finset.range p, (PowerSeries.X : PowerSeries (ZMod p)) ^ j) * f ^ p := by
+    rw [hg]
+    have : f ^ p = f * f ^ (p - 1) := by
+      rw [← pow_succ']; congr 1; omega
+    rw [this]; ring
   intro a
-  let R : ℕ → ℝ := fun N =>
-    ∑ x ∈ Finset.range (N % p), if (f * g).coeff (p * (N / p) + x) = a then 1 else 0
-  have hsplit (N : ℕ) : countValue (f * g) a N = (p : ℝ) * countValue f a (N / p) + R N := by
+  set e : ℕ → ℝ := fun k => if PowerSeries.coeff k f = a then 1 else 0 with he
+  have he01 : ∀ k, 0 ≤ e k ∧ e k ≤ 1 := by
+    intro k; simp only [he]; split_ifs <;> norm_num
+  have hcnt : ∀ N, OMA.S_mo_453452.countValue (f * g) a N =
+      p * OMA.S_mo_453452.countValue f a (N / p) + (N % p : ℕ) * e (N / p) := by
+    intro N
+    unfold OMA.S_mo_453452.countValue
+    have : ∀ i ∈ Finset.range N, (if PowerSeries.coeff i (f * g) = a then (1:ℝ) else 0)
+        = e (i / p) := by
+      intro i _
+      rw [hfg, W228B.coeff_S_mul]
+    rw [Finset.sum_congr rfl this]
     have hN : N = p * (N / p) + N % p := (Nat.div_add_mod N p).symm
     conv_lhs => rw [hN]
-    rw [countValue, Finset.sum_range_add]
-    exact congrArg (· + R N) (hcount_mul a (N / p))
-  have hR_nonneg (N : ℕ) : 0 ≤ R N :=
-    Finset.sum_nonneg fun _ _ => by split_ifs <;> norm_num
-  have hR_le (N : ℕ) : R N ≤ (p : ℝ) := by
-    calc R N ≤ ∑ _x ∈ Finset.range (N % p), (1 : ℝ) :=
-          Finset.sum_le_sum fun _ _ => by split_ifs <;> norm_num
-      _ = ((N % p : ℕ) : ℝ) := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-      _ ≤ (p : ℝ) := by exact_mod_cast (Nat.mod_lt N hp.pos).le
-  have hdiv_atTop : Tendsto (fun N : ℕ => N / p) atTop atTop :=
-    tendsto_atTop_atTop.mpr fun b => ⟨b * p, fun N hN => (Nat.le_div_iff_mul_le hp.pos).mpr hN⟩
-  have hmain : Tendsto (fun N : ℕ => countValue f a (N / p) / ((N / p : ℕ) : ℝ))
-      atTop (nhds (1 / (p : ℝ))) := (hf a).comp hdiv_atTop
-  have hR_zero : Tendsto (fun N : ℕ => R N / (N : ℝ)) atTop (nhds 0) :=
-    squeeze_zero (fun N => div_nonneg (hR_nonneg N) (Nat.cast_nonneg N))
-      (fun N => div_le_div_of_nonneg_right (hR_le N) (Nat.cast_nonneg N))
-      (tendsto_const_div_atTop_nhds_zero_nat (p : ℝ))
-  have hmod_zero : Tendsto (fun N : ℕ => ((N % p : ℕ) : ℝ) / (N : ℝ)) atTop (nhds 0) :=
-    squeeze_zero (fun N => div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg N))
-      (fun N => div_le_div_of_nonneg_right
-        (by exact_mod_cast (Nat.mod_lt N hp.pos).le) (Nat.cast_nonneg N))
-      (tendsto_const_div_atTop_nhds_zero_nat (p : ℝ))
-  have hratio : Tendsto (fun N : ℕ => (p : ℝ) * ((N / p : ℕ) : ℝ) / (N : ℝ)) atTop (nhds 1) := by
-    have h1 : Tendsto (fun N : ℕ => (1 : ℝ) - ((N % p : ℕ) : ℝ) / (N : ℝ)) atTop (nhds 1) := by
-      simpa using tendsto_const_nhds.sub hmod_zero
-    refine h1.congr' (eventually_atTop.mpr ⟨1, fun N hN => ?_⟩)
-    have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hdiv : (p : ℝ) * ((N / p : ℕ) : ℝ) + ((N % p : ℕ) : ℝ) = (N : ℝ) := by
-      exact_mod_cast Nat.div_add_mod N p
-    rw [show (1 : ℝ) = (N : ℝ) / (N : ℝ) by rw [div_self hN0], ← sub_div,
-      show (N : ℝ) - ((N % p : ℕ) : ℝ) = (p : ℝ) * ((N / p : ℕ) : ℝ) by linarith]
-  have hcomb : Tendsto (fun N : ℕ =>
-      ((p : ℝ) * ((N / p : ℕ) : ℝ) / (N : ℝ)) * (countValue f a (N / p) / ((N / p : ℕ) : ℝ)) +
-        R N / (N : ℝ)) atTop (nhds (1 / (p : ℝ))) := by
-    simpa using (hratio.mul hmain).add hR_zero
-  refine hcomb.congr' (eventually_atTop.mpr ⟨p, fun N hN => ?_⟩)
-  have hq0 : ((N / p : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.div_pos hN hp.pos).ne'
-  dsimp only
-  rw [hsplit N, add_div]
-  congr 1
-  calc (p : ℝ) * ((N / p : ℕ) : ℝ) / (N : ℝ) * (countValue f a (N / p) / ((N / p : ℕ) : ℝ))
-      = (p : ℝ) * countValue f a (N / p) / (N : ℝ) * (((N / p : ℕ) : ℝ) / ((N / p : ℕ) : ℝ)) := by
-          ring
-    _ = (p : ℝ) * countValue f a (N / p) / (N : ℝ) := by rw [div_self hq0, mul_one]
+    rw [W228B.count_formula p hp0 e (N / p) (N % p) (Nat.mod_lt N hp0).le]
+  have hfa := hf a
+  rw [Metric.tendsto_atTop] at hfa ⊢
+  intro ε hε
+  obtain ⟨M0, hM0⟩ := hfa (ε / 2) (by linarith)
+  obtain ⟨K, hK⟩ := exists_nat_gt (2 * p / ε)
+  refine ⟨p * (M0 + 1) + K, fun N hN => ?_⟩
+  set M := N / p with hMdef
+  have hMge : M0 + 1 ≤ M := by
+    rw [hMdef, Nat.le_div_iff_mul_le hp0]; nlinarith
+  have hMpos : (0:ℝ) < M := by exact_mod_cast (show 0 < M by omega)
+  have hNK : (K:ℝ) ≤ N := by exact_mod_cast (show K ≤ N by omega)
+  have hNdecomp : (N:ℝ) = p * M + (N % p : ℕ) := by
+    have := (Nat.div_add_mod N p).symm
+    exact_mod_cast this
+  have hr : ((N % p : ℕ) : ℝ) ≤ p := by exact_mod_cast (Nat.mod_lt N hp0).le
+  have hr0 : (0:ℝ) ≤ ((N % p : ℕ) : ℝ) := Nat.cast_nonneg _
+  have hp0r : (0:ℝ) < p := by exact_mod_cast hp0
+  have hNpos : (0:ℝ) < N := by
+    have : (0:ℝ) < p * M := mul_pos hp0r hMpos
+    linarith
+  have hA := hM0 M (by omega)
+  rw [Real.dist_eq] at hA ⊢
+  rw [hcnt N]
+  set A := OMA.S_mo_453452.countValue f a M
+  set r : ℝ := ((N % p : ℕ) : ℝ)
+  have hpK : 2 * p / ε < N := lt_of_lt_of_le hK hNK
+  have hpN : p / N < ε / 2 := by
+    rw [div_lt_iff₀ hNpos]
+    rw [div_lt_iff₀ hε] at hpK
+    linarith
+  have key : (p * A + r * e M) / N - 1 / p =
+      (p * M / N) * (A / M - 1 / p) + r * (e M - 1 / p) / N := by
+    field_simp
+    rw [hNdecomp]
+    ring
+  rw [key]
+  have t1 : |(p * M / N) * (A / M - 1 / p)| ≤ |A / M - 1 / p| := by
+    rw [abs_mul]
+    have : |(p:ℝ) * M / N| ≤ 1 := by
+      rw [abs_of_nonneg (by positivity), div_le_one hNpos]
+      linarith
+    calc |(p:ℝ) * M / N| * |A / M - 1 / p| ≤ 1 * |A / M - 1 / p| :=
+          mul_le_mul_of_nonneg_right this (abs_nonneg _)
+      _ = _ := one_mul _
+  have t2 : |r * (e M - 1 / p) / N| ≤ p / N := by
+    rw [abs_div, abs_of_pos hNpos, abs_mul, abs_of_nonneg hr0]
+    apply div_le_div_of_nonneg_right _ hNpos.le
+    have h1 : |e M - 1 / p| ≤ 1 := by
+      rw [abs_le]
+      have := he01 M
+      have : 0 ≤ 1 / (p:ℝ) := by positivity
+      have : 1 / (p:ℝ) ≤ 1 := by
+        rw [div_le_one hp0r]; exact_mod_cast hp0
+      constructor <;> linarith
+    calc r * |e M - 1 / p| ≤ p * 1 := mul_le_mul hr h1 (abs_nonneg _) hp0r.le
+      _ = p := mul_one _
+  calc |(p * M / N) * (A / M - 1 / p) + r * (e M - 1 / p) / N|
+      ≤ |(p * M / N) * (A / M - 1 / p)| + |r * (e M - 1 / p) / N| := abs_add_le _ _
+    _ < ε := by linarith

@@ -1,141 +1,117 @@
 import OMAStatements.S_mo_121922
 import Mathlib
 
+namespace OMA.W207
+
 open OMA.S_mo_121922
 
-namespace OMA.P_mo_121922
+theorem mix_nonneg {n : ℕ} (F : Joint n → ℝ) (hF : Continuous F)
+    (hlin : ∀ x y : Joint n, ∀ a b : ℝ, a + b = 1 → F (a • x + b • y) = a * F x + b * F y)
+    (hprod : ∀ p ∈ stdSimplex ℝ (Fin n), 0 ≤ F (productLaw p)) :
+    ∀ P ∈ mixtures n, 0 ≤ F P := by
+  intro P hP
+  have hcl : IsClosed {Q : Joint n | 0 ≤ F Q} := isClosed_le continuous_const hF
+  have hcv : Convex ℝ {Q : Joint n | 0 ≤ F Q} := by
+    intro x hx y hy a b ha hb hab
+    simp only [Set.mem_ofPred_eq] at hx hy ⊢
+    rw [hlin x y a b hab]
+    positivity
+  have hsub : productLaw '' stdSimplex ℝ (Fin n) ⊆ {Q : Joint n | 0 ≤ F Q} := by
+    rintro _ ⟨p, hp, rfl⟩
+    exact hprod p hp
+  exact closure_minimal (convexHull_min hsub hcv) hcl hP
 
-private theorem exp_product {n : ℕ} (p h : Fin n → ℝ) :
-    expectation (productLaw p) h = (∑ i, h i * p i) ^ 2 := by
-  simp only [expectation, productLaw, pow_two, Finset.sum_mul, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i hi
-  apply Finset.sum_congr rfl
-  intro j hj
+theorem expectation_lin {n : ℕ} (h : Fin n → ℝ) (x y : Joint n) (a b : ℝ) :
+    expectation (a • x + b • y) h = a * expectation x h + b * expectation y h := by
+  simp only [expectation, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
   ring
 
-private theorem exp_cont {n : ℕ} (h : Fin n → ℝ) :
-    Continuous (fun P : Joint n => expectation P h) := by
+theorem expectation_cont {n : ℕ} (h : Fin n → ℝ) : Continuous fun P : Joint n => expectation P h := by
   unfold expectation
   fun_prop
 
-private theorem exp_conv {n : ℕ} (h : Fin n → ℝ) :
-    Convex ℝ {P : Joint n | 0 ≤ expectation P h} := by
-  intro x hx y hy a b ha hb hab
-  change 0 ≤ expectation (a • x + b • y) h
-  have he : expectation (a • x + b • y) h =
-      a * expectation x h + b * expectation y h := by
-    simp only [expectation, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      mul_add, Finset.sum_add_distrib, Finset.mul_sum]
-    apply congrArg₂ (· + ·)
-    all_goals
-      apply Finset.sum_congr rfl
-      intro i hi
-      apply Finset.sum_congr rfl
-      intro j hj
-      ring
-  rw [he]
-  exact add_nonneg (mul_nonneg ha hx) (mul_nonneg hb hy)
+theorem expectation_prod {n : ℕ} (h : Fin n → ℝ) (p : Fin n → ℝ) :
+    expectation (productLaw p) h = (∑ i, h i * p i) ^ 2 := by
+  rw [sq, Finset.sum_mul_sum]
+  simp only [expectation, productLaw]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  ring
 
-private theorem exp_nonneg {n : ℕ} (P : Joint n) (hP : P ∈ mixtures n) (h : Fin n → ℝ) :
-    0 ≤ expectation P h := by
-  apply (closure_minimal (convexHull_min ?_ (exp_conv h))
-    (isClosed_le continuous_const (exp_cont h))) hP
-  rintro _ ⟨p, hp, rfl⟩
-  change 0 ≤ expectation (productLaw p) h
-  rw [exp_product]
-  positivity
+theorem cycleGap_lin (x y : Joint 5) (a b : ℝ) (hab : a + b = 1) :
+    cycleGap (a • x + b • y) = a * cycleGap x + b * cycleGap y := by
+  simp only [cycleGap, Fin.sum_univ_five, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  have hb : b = 1 - a := by linarith
+  subst hb
+  ring
 
-private theorem scalar_gap (a b c d e : ℝ) (ha : 0 ≤ a)
-    (hab : a ≤ b) (hac : a ≤ c) (had : a ≤ d) (hae : a ≤ e) :
-    0 ≤ (a+b+c+d+e)^2 - 4*(a*b+b*c+c*d+d*e+e*a) := by
-  have h1 := mul_nonneg (sub_nonneg.mpr hab) (sub_nonneg.mpr hae)
-  have h2 := mul_nonneg ha (sub_nonneg.mpr hab)
-  have h3 := mul_nonneg ha (sub_nonneg.mpr hac)
-  have h4 := mul_nonneg ha (sub_nonneg.mpr had)
-  have h5 := mul_nonneg ha (sub_nonneg.mpr hae)
-  nlinarith [sq_nonneg (b+d-c-e), sq_nonneg a]
-
-private theorem gap_product (p : Fin 5 → ℝ) (hp : p ∈ stdSimplex ℝ (Fin 5)) :
-    0 ≤ cycleGap (productLaw p) := by
-  have hn (i : Fin 5) : 0 ≤ p i := hp.1 i
-  obtain ⟨i, _, hi⟩ := Finset.exists_min_image Finset.univ p (Finset.univ_nonempty : (Finset.univ : Finset (Fin 5)).Nonempty)
-  simp only [Finset.mem_univ, true_implies] at hi
-  simp only [cycleGap, productLaw, Fin.sum_univ_five]
-  fin_cases i
-  · have h := scalar_gap (p 0) (p 1) (p 2) (p 3) (p 4) (hn 0) (hi 1) (hi 2) (hi 3) (hi 4)
-    nlinarith [h]
-  · have h := scalar_gap (p 1) (p 2) (p 3) (p 4) (p 0) (hn 1) (hi 2) (hi 3) (hi 4) (hi 0)
-    nlinarith [h]
-  · have h := scalar_gap (p 2) (p 3) (p 4) (p 0) (p 1) (hn 2) (hi 3) (hi 4) (hi 0) (hi 1)
-    nlinarith [h]
-  · have h := scalar_gap (p 3) (p 4) (p 0) (p 1) (p 2) (hn 3) (hi 4) (hi 0) (hi 1) (hi 2)
-    nlinarith [h]
-  · have h := scalar_gap (p 4) (p 0) (p 1) (p 2) (p 3) (hn 4) (hi 0) (hi 1) (hi 2) (hi 3)
-    nlinarith [h]
-
-private theorem gap_cont : Continuous (fun P : Joint 5 => cycleGap P) := by
+theorem cycleGap_cont : Continuous cycleGap := by
   unfold cycleGap
   fun_prop
 
-private theorem gap_conv : Convex ℝ {P : Joint 5 | 0 ≤ cycleGap P} := by
-  intro x hx y hy a b ha hb hab
-  change 0 ≤ cycleGap (a • x + b • y)
-  have he : cycleGap (a • x + b • y) = a * cycleGap x + b * cycleGap y := by
-    simp only [cycleGap, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add,
-      Finset.sum_add_distrib, Finset.mul_sum, Fin.sum_univ_five]
-    ring
-  rw [he]
-  exact add_nonneg (mul_nonneg ha hx) (mul_nonneg hb hy)
+theorem cyc_ineq (p0 p1 p2 p3 p4 : ℝ) (h0 : 0 ≤ p0) (h1 : 0 ≤ p1) (h2 : 0 ≤ p2) (h3 : 0 ≤ p3)
+    (h4 : 0 ≤ p4) :
+    4 * (p0 * p1 + p1 * p2 + p2 * p3 + p3 * p4 + p4 * p0) ≤ (p0 + p1 + p2 + p3 + p4) ^ 2 := by
+  rcases le_total p4 p0 with a | a
+  · nlinarith [sq_nonneg (p0 + p2 - p1 - p3 - p4), mul_nonneg h3 (sub_nonneg.2 a),
+      mul_nonneg h0 h3, mul_nonneg h2 h4]
+  rcases le_total p0 p1 with b | b
+  · nlinarith [sq_nonneg (p1 + p3 - p2 - p4 - p0), mul_nonneg h4 (sub_nonneg.2 b),
+      mul_nonneg h1 h4, mul_nonneg h3 h0]
+  rcases le_total p1 p2 with c | c
+  · nlinarith [sq_nonneg (p2 + p4 - p3 - p0 - p1), mul_nonneg h0 (sub_nonneg.2 c),
+      mul_nonneg h2 h0, mul_nonneg h4 h1]
+  rcases le_total p2 p3 with d | d
+  · nlinarith [sq_nonneg (p3 + p0 - p4 - p1 - p2), mul_nonneg h1 (sub_nonneg.2 d),
+      mul_nonneg h3 h1, mul_nonneg h0 h2]
+  have e : p3 ≤ p4 := by linarith
+  nlinarith [sq_nonneg (p4 + p1 - p0 - p2 - p3), mul_nonneg h2 (sub_nonneg.2 e),
+      mul_nonneg h4 h2, mul_nonneg h1 h3]
 
-private theorem gap_nonneg (P : Joint 5) (hP : P ∈ mixtures 5) : 0 ≤ cycleGap P := by
-  apply (closure_minimal (convexHull_min ?_ gap_conv)
-    (isClosed_le continuous_const gap_cont)) hP
-  rintro _ ⟨p, hp, rfl⟩
-  exact gap_product p hp
+theorem part2 : ∀ P ∈ mixtures 5, 0 ≤ cycleGap P := by
+  apply mix_nonneg cycleGap cycleGap_cont cycleGap_lin
+  intro p hp
+  have hs := hp.2
+  have hn := hp.1
+  simp only [Fin.sum_univ_five] at hs
+  simp only [cycleGap, productLaw, Fin.sum_univ_five]
+  have := cyc_ineq (p 0) (p 1) (p 2) (p 3) (p 4) (hn 0) (hn 1) (hn 2) (hn 3) (hn 4)
+  nlinarith
 
-open scoped Matrix
+noncomputable def Pex : Joint 5 := fun ij =>
+  (![![23, 13, 0, 0, 13], ![13, 23, 13, 0, 0], ![0, 13, 23, 13, 0], ![0, 0, 13, 23, 13],
+    ![13, 0, 0, 13, 23]] : Fin 5 → Fin 5 → ℝ) ij.1 ij.2 / 245
 
-private noncomputable def witness : Joint 5 := fun ij =>
-  if ij.1.val = ij.2.val then 7/75 else
-  if (ij.1.val = 0 ∧ ij.2.val = 1) ∨ (ij.1.val = 1 ∧ ij.2.val = 0) ∨
-     (ij.1.val = 1 ∧ ij.2.val = 2) ∨ (ij.1.val = 2 ∧ ij.2.val = 1) ∨
-     (ij.1.val = 2 ∧ ij.2.val = 3) ∨ (ij.1.val = 3 ∧ ij.2.val = 2) ∨
-     (ij.1.val = 3 ∧ ij.2.val = 4) ∨ (ij.1.val = 4 ∧ ij.2.val = 3) ∨
-     (ij.1.val = 4 ∧ ij.2.val = 0) ∨ (ij.1.val = 0 ∧ ij.2.val = 4) then 4/75 else 0
+end OMA.W207
 
-private theorem witness_prob : symmetricProbability witness := by
-  constructor
-  · intro i j
-    fin_cases i <;> fin_cases j <;> norm_num [witness]
-  constructor
-  · intro i j
-    fin_cases i <;> fin_cases j <;> norm_num [witness]
-  · simp only [witness, Fin.sum_univ_five, Fin.val_ofNat]
-    norm_num
-
-private theorem witness_psd (h : Fin 5 → ℝ) : 0 ≤ expectation witness h := by
-  simp only [expectation, Fin.sum_univ_five]
-  norm_num [witness]
-  nlinarith [sq_nonneg (h 0 + (4/7:ℝ)*h 1 + (4/7:ℝ)*h 4),
-    sq_nonneg (h 1 + (28/33:ℝ)*h 2 - (16/33:ℝ)*h 4),
-    sq_nonneg (h 2 + (132/119:ℝ)*h 3 + (64/119:ℝ)*h 4),
-    sq_nonneg (h 3 + (44/61:ℝ)*h 4), sq_nonneg (h 4)]
-
-private theorem witness_gap : cycleGap witness < 0 := by
-  simp only [cycleGap, witness, Fin.sum_univ_five, Fin.val_ofNat]
-  norm_num
-
-end OMA.P_mo_121922
-
-open OMA.P_mo_121922
-
+open OMA.S_mo_121922 OMA.W207 in
 theorem OMA.solution : type_of% @OMA.S_mo_121922.main := by
-    refine ⟨?_, ?_, ?_⟩
-    · intro n P hP h
-      exact exp_nonneg P hP h
-    · exact gap_nonneg
-    · refine ⟨witness, witness_prob, witness_psd, witness_gap, ?_⟩
-      intro h
-      exact (not_le_of_gt witness_gap) (gap_nonneg witness h)
-
+  refine ⟨?_, part2, Pex, ?_, ?_, ?_, ?_⟩
+  · intro n P hP h
+    exact mix_nonneg (fun Q => expectation Q h) (expectation_cont h)
+      (fun x y a b _ => expectation_lin h x y a b)
+      (fun p _ => by rw [expectation_prod]; positivity) P hP
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i j
+      fin_cases i <;> fin_cases j <;> simp [Pex] <;> norm_num
+    · intro i j
+      fin_cases i <;> fin_cases j <;> simp [Pex]
+    · simp [Pex, Fin.sum_univ_five]
+      norm_num
+  · intro h
+    simp only [expectation, Pex, Fin.sum_univ_five]
+    simp
+    nlinarith [sq_nonneg (3 * h 0 + 3 * h 1 + 2 * h 2 - h 3),
+      sq_nonneg (3 * h 1 + 3 * h 2 + 2 * h 3 - h 4),
+      sq_nonneg (3 * h 2 + 3 * h 3 + 2 * h 4 - h 0),
+      sq_nonneg (3 * h 3 + 3 * h 4 + 2 * h 0 - h 1),
+      sq_nonneg (3 * h 4 + 3 * h 0 + 2 * h 1 - h 2)]
+  · simp [cycleGap, Pex, Fin.sum_univ_five]
+    norm_num
+  · intro hm
+    have := part2 Pex hm
+    simp [cycleGap, Pex, Fin.sum_univ_five] at this
+    norm_num at this

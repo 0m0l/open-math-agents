@@ -1,152 +1,94 @@
 import OMAStatements.S_mo_506535
+import Mathlib
 
-open Filter Topology
-
-theorem OMA.partials_aux {n : ℕ} {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (f : (Fin n → ℝ) → G) (a : Fin n → ℝ) (c : Fin n → G) (δ ε : ℝ) (hδ : 0 < δ)
-    (hdiff : ∀ x ∈ Metric.ball a δ, ∀ i : Fin n,
-      DifferentiableAt ℝ (fun t : ℝ => f (Function.update x i t)) (x i))
-    (hbound : ∀ x ∈ Metric.ball a δ, ∀ i : Fin n,
-      ‖deriv (fun t : ℝ => f (Function.update x i t)) (x i) - c i‖ ≤ ε)
-    (s : Finset (Fin n)) :
-    ∀ x ∈ Metric.ball a δ, ∀ y ∈ Metric.ball a δ, (∀ i, i ∉ s → x i = y i) →
-      ‖f x - f y - ∑ i ∈ s, (x i - y i) • c i‖ ≤ ε * ∑ i ∈ s, |x i - y i| := by
-  induction s using Finset.induction_on with
-  | empty =>
-    intro x hx y hy hxy
-    have hxy' : x = y := funext fun i => hxy i (by simp)
-    subst hxy'
-    simp
-  | insert j s hj ih =>
-    intro x hx y hy hxy
-    have hxa : ∀ i, dist (x i) (a i) < δ := (dist_pi_lt_iff hδ).1 hx
-    have hya : ∀ i, dist (y i) (a i) < δ := (dist_pi_lt_iff hδ).1 hy
-    have hupd : ∀ t ∈ Metric.ball (a j) δ, Function.update y j t ∈ Metric.ball a δ := by
-      intro t ht
-      rw [Metric.mem_ball, dist_pi_lt_iff hδ]
-      intro i
-      by_cases hi : i = j
-      · subst hi
-        rw [Function.update_self]
-        exact ht
-      · rw [Function.update_of_ne hi]
-        exact hya i
-    have hzj : Function.update y j (x j) j = x j := Function.update_self _ _ _
-    have hzi : ∀ i, i ≠ j → Function.update y j (x j) i = y i :=
-      fun i hi => Function.update_of_ne hi _ _
-    have hzmem : Function.update y j (x j) ∈ Metric.ball a δ := hupd (x j) (hxa j)
-    have hxz : ∀ i, i ∉ s → x i = Function.update y j (x j) i := by
-      intro i hi
-      by_cases hij : i = j
-      · subst hij
-        exact hzj.symm
-      · rw [hzi i hij]
-        exact hxy i (by simp [hij, hi])
-    have h1 := ih x hx (Function.update y j (x j)) hzmem hxz
-    have hsum1 : ∑ i ∈ s, (x i - Function.update y j (x j) i) • c i
-        = ∑ i ∈ s, (x i - y i) • c i := by
-      apply Finset.sum_congr rfl
-      intro i hi
-      have hne : i ≠ j := fun h => hj (h ▸ hi)
-      rw [hzi i hne]
-    have hsum2 : ∑ i ∈ s, |x i - Function.update y j (x j) i| = ∑ i ∈ s, |x i - y i| := by
-      apply Finset.sum_congr rfl
-      intro i hi
-      have hne : i ≠ j := fun h => hj (h ▸ hi)
-      rw [hzi i hne]
-    rw [hsum1, hsum2] at h1
-    have h2 : ‖f (Function.update y j (x j)) - f y - (x j - y j) • c j‖ ≤ ε * |x j - y j| := by
-      have hφd : ∀ t ∈ Metric.ball (a j) δ,
-          DifferentiableAt ℝ (fun t : ℝ => f (Function.update y j t) - t • c j) t := by
-        intro t ht
-        have hd := hdiff _ (hupd t ht) j
-        simp only [Function.update_idem, Function.update_self] at hd
-        exact hd.sub (differentiableAt_id.smul_const (c j))
-      have hφb : ∀ t ∈ Metric.ball (a j) δ,
-          ‖deriv (fun t : ℝ => f (Function.update y j t) - t • c j) t‖ ≤ ε := by
-        intro t ht
-        have hd := hdiff _ (hupd t ht) j
-        have hb := hbound _ (hupd t ht) j
-        simp only [Function.update_idem, Function.update_self] at hd hb
-        have hderiv : deriv (fun t : ℝ => f (Function.update y j t) - t • c j) t
-            = deriv (fun τ : ℝ => f (Function.update y j τ)) t - c j := by
-          have h : HasDerivAt (fun t : ℝ => f (Function.update y j t) - t • c j)
-              (deriv (fun τ : ℝ => f (Function.update y j τ)) t - (1 : ℝ) • c j) t :=
-            hd.hasDerivAt.sub ((hasDerivAt_id t).smul_const (c j))
-          rw [h.deriv, one_smul]
-        rw [hderiv]
-        exact hb
-      have hmv := Convex.norm_image_sub_le_of_norm_deriv_le hφd hφb (convex_ball (a j) δ)
-        (hya j) (hxa j)
-      have e : (f (Function.update y j (x j)) - x j • c j) - (f (Function.update y j (y j)) - y j • c j)
-          = f (Function.update y j (x j)) - f y - (x j - y j) • c j := by
-        rw [Function.update_eq_self, sub_smul]
-        abel
-      rw [← e, ← Real.norm_eq_abs]
-      exact hmv
-    rw [Finset.sum_insert hj, Finset.sum_insert hj]
-    have e : f x - f y - ((x j - y j) • c j + ∑ i ∈ s, (x i - y i) • c i)
-        = (f x - f (Function.update y j (x j)) - ∑ i ∈ s, (x i - y i) • c i)
-          + (f (Function.update y j (x j)) - f y - (x j - y j) • c j) := by
-      abel
-    rw [e]
-    calc ‖(f x - f (Function.update y j (x j)) - ∑ i ∈ s, (x i - y i) • c i)
-          + (f (Function.update y j (x j)) - f y - (x j - y j) • c j)‖
-        ≤ ‖f x - f (Function.update y j (x j)) - ∑ i ∈ s, (x i - y i) • c i‖
-          + ‖f (Function.update y j (x j)) - f y - (x j - y j) • c j‖ := norm_add_le _ _
-      _ ≤ ε * ∑ i ∈ s, |x i - y i| + ε * |x j - y j| := add_le_add h1 h2
-      _ = ε * (|x j - y j| + ∑ i ∈ s, |x i - y i|) := by ring
-
+open Asymptotics Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_506535.main := by
-  intro n m U f a hU haU hpart hcont
+  intro n m U f a hU ha hdiff hcont
+  set D : Fin n → (Fin n → ℝ) → (Fin m → ℝ) :=
+    fun i x => deriv (fun t : ℝ => f (Function.update x i t)) (x i) with hD
+  let P : ℕ → (Fin n → ℝ) → (Fin n → ℝ) := fun k y j => if (j : ℕ) < k then y j else a j
   let L : (Fin n → ℝ) →L[ℝ] (Fin m → ℝ) :=
-    ∑ i, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n => ℝ) i).smulRight
-      (deriv (fun t : ℝ => f (Function.update a i t)) (a i))
-  have hL : ∀ v : Fin n → ℝ,
-      L v = ∑ i, v i • deriv (fun t : ℝ => f (Function.update a i t)) (a i) := by
-    intro v
+    ∑ i : Fin n, (ContinuousLinearMap.proj i : (Fin n → ℝ) →L[ℝ] ℝ).smulRight (D i a)
+  refine ⟨L, ?_⟩
+  rw [hasFDerivAt_iff_isLittleO]
+  have hP0 : ∀ y, P 0 y = a := fun y => by funext j; simp [P]
+  have hPn : ∀ y, P n y = y := fun y => by funext j; simp [P, j.isLt]
+  have hPs : ∀ (i : Fin n) y, Function.update (P i y) i (y i) = P (i + 1) y := by
+    intro i y; funext j
+    by_cases hj : j = i
+    · subst hj; simp [P]
+    · rw [Function.update_of_ne hj]
+      have : (j : ℕ) ≠ i := fun h => hj (Fin.ext h)
+      simp only [P]
+      by_cases h1 : (j : ℕ) < i
+      · simp [h1, show (j : ℕ) < i + 1 by omega]
+      · simp [h1, show ¬ (j : ℕ) < i + 1 by omega]
+  have hPa : ∀ (i : Fin n) y, Function.update (P i y) i (a i) = P i y := by
+    intro i y
+    rw [Function.update_eq_iff]; exact ⟨by simp [P], fun _ _ => rfl⟩
+  have key : ∀ y, f y - f a - L (y - a) =
+      ∑ i : Fin n, (f (P (i + 1) y) - f (P i y) - (y i - a i) • D i a) := by
+    intro y
+    rw [Finset.sum_sub_distrib]
+    have h1 : ∑ i : Fin n, (f (P (i + 1) y) - f (P i y)) = f y - f a := by
+      rw [Fin.sum_univ_eq_sum_range (fun k => f (P (k + 1) y) - f (P k y)) n,
+        Finset.sum_range_sub (fun k => f (P k y)), hPn, hP0]
+    rw [h1]
+    congr 1
     simp [L]
-  suffices h : HasFDerivAt f L a from h.differentiableAt
-  rw [hasFDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
-  intro ε hε
-  have hε'pos : 0 < ε / (n + 1) := by positivity
-  have hev : ∀ᶠ x in 𝓝 a, x ∈ U ∧ ∀ i : Fin n,
-      ‖deriv (fun t : ℝ => f (Function.update x i t)) (x i)
-        - deriv (fun t : ℝ => f (Function.update a i t)) (a i)‖ ≤ ε / (n + 1) := by
-    refine (hU.eventually_mem haU).and ?_
-    rw [Filter.eventually_all]
+  have hterm : ∀ i : Fin n, (fun y => f (P (i + 1) y) - f (P i y) - (y i - a i) • D i a)
+      =o[𝓝 a] fun y => y - a := by
     intro i
-    have h := (Metric.tendsto_nhds.1 (hcont i)) (ε / (n + 1)) hε'pos
-    filter_upwards [h] with x hx
-    rw [dist_eq_norm] at hx
-    exact hx.le
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
-  have key := OMA.partials_aux f a
-    (fun i => deriv (fun t : ℝ => f (Function.update a i t)) (a i)) δ (ε / (n + 1)) hδ
-    (fun x hx i => hpart x (hball x hx).1 i) (fun x hx i => (hball x hx).2 i) Finset.univ
-  have hball0 : ∀ᶠ h in 𝓝 (0 : Fin n → ℝ), a + h ∈ Metric.ball a δ := by
-    have ht : Tendsto (fun h : Fin n → ℝ => a + h) (𝓝 0) (𝓝 (a + 0)) :=
-      (continuous_const.add continuous_id).tendsto 0
-    rw [add_zero] at ht
-    exact ht.eventually (Metric.ball_mem_nhds a hδ)
-  filter_upwards [hball0] with h hh
-  have k := key (a + h) hh a (Metric.mem_ball_self hδ)
-    (fun i hi => absurd (Finset.mem_univ i) hi)
-  simp only [Pi.add_apply, add_sub_cancel_left] at k
-  rw [hL]
-  have hsum : ∑ i : Fin n, |h i| ≤ n * ‖h‖ := by
-    calc ∑ i : Fin n, |h i| ≤ ∑ _i : Fin n, ‖h‖ := by
-          apply Finset.sum_le_sum
-          intro i _
-          rw [← Real.norm_eq_abs]
-          exact norm_le_pi_norm h i
-      _ = n * ‖h‖ := by simp
-  have hn : (n : ℝ) / (n + 1) ≤ 1 := by
-    rw [div_le_one (by positivity)]
-    linarith
-  calc ‖f (a + h) - f a - ∑ i, h i • deriv (fun t : ℝ => f (Function.update a i t)) (a i)‖
-      ≤ ε / (n + 1) * ∑ i : Fin n, |h i| := k
-    _ ≤ ε / (n + 1) * (n * ‖h‖) := by gcongr
-    _ = ε * ‖h‖ * (n / (n + 1)) := by ring
-    _ ≤ ε * ‖h‖ * 1 := by gcongr
-    _ = ε * ‖h‖ := mul_one _
+    rw [isLittleO_iff]
+    intro ε hε
+    obtain ⟨δ1, hδ1, hδ1'⟩ := Metric.continuousAt_iff.1 (hcont i) ε hε
+    obtain ⟨δ2, hδ2, hδ2'⟩ := Metric.isOpen_iff.1 hU a ha
+    have hδ : 0 < min δ1 δ2 := lt_min hδ1 hδ2
+    filter_upwards [Metric.ball_mem_nhds a hδ] with y hy
+    rw [Metric.mem_ball] at hy
+    have hyi : |y i - a i| ≤ dist y a := by
+      rw [← Real.dist_eq]; exact dist_le_pi_dist y a i
+    have hq : ∀ t ∈ Set.uIcc (a i) (y i), dist (Function.update (P i y) i t) a < min δ1 δ2 := by
+      intro t ht
+      rw [dist_pi_lt_iff hδ]
+      intro j
+      by_cases hj : j = i
+      · subst hj
+        rw [Function.update_self, Real.dist_eq]
+        have := Set.abs_sub_left_of_mem_uIcc ht
+        linarith
+      · rw [Function.update_of_ne hj]
+        simp only [P]
+        split_ifs
+        · exact lt_of_le_of_lt (dist_le_pi_dist y a j) hy
+        · simpa using hδ
+    have hderiv : ∀ t ∈ Set.uIcc (a i) (y i), HasDerivWithinAt
+        (fun s => f (Function.update (P i y) i s) - s • D i a)
+        (D i (Function.update (P i y) i t) - D i a) (Set.uIcc (a i) (y i)) t := by
+      intro t ht
+      have hmem : Function.update (P i y) i t ∈ U :=
+        hδ2' (lt_of_lt_of_le (hq t ht) (min_le_right _ _))
+      have hd := hdiff _ hmem i
+      simp only [Function.update_idem, Function.update_self] at hd
+      have h2 : HasDerivAt (fun s => f (Function.update (P i y) i s))
+          (D i (Function.update (P i y) i t)) t := by
+        have := hd.hasDerivAt
+        simpa [hD, Function.update_idem] using this
+      exact (h2.sub (hasDerivAt_id t |>.smul_const (D i a) |>.congr_deriv (by simp))).hasDerivWithinAt
+    have hb : ∀ t ∈ Set.uIcc (a i) (y i), ‖D i (Function.update (P i y) i t) - D i a‖ ≤ ε := by
+      intro t ht
+      have := hδ1' (lt_of_lt_of_le (hq t ht) (min_le_left _ _))
+      rw [dist_eq_norm] at this
+      exact this.le
+    have hmv := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le hderiv hb
+      (convex_uIcc (a i) (y i)) Set.left_mem_uIcc Set.right_mem_uIcc
+    simp only [hPs, hPa] at hmv
+    have e1 : f (P (i + 1) y) - f (P i y) - (y i - a i) • D i a =
+        f (P (↑i + 1) y) - y i • D i a - (f (P (↑i) y) - a i • D i a) := by
+      rw [sub_smul]; abel
+    rw [e1]
+    refine hmv.trans (mul_le_mul_of_nonneg_left ?_ hε.le)
+    rw [Real.norm_eq_abs]
+    exact norm_le_pi_norm (y - a) i |>.trans' (by simp)
+  simp_rw [key]
+  exact IsLittleO.fun_sum fun i _ => hterm i

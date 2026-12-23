@@ -1,13 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R2_H3_R1_H1_R1_H1_R1
-
 -- Derived from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H3.R1.H2.R2.H3.R1.H1.R1.H1.
-
-/-! Proof of Erdos1052 leaf via Pocklington primality and squarefree contradiction. -/
-
 namespace OMA.Pocklington404
-
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (kernel_balance_one)
-
 private def powMod (a e m : ℕ) : ℕ :=
   if m = 0 then 0 else go (a % m) e 1
 where
@@ -17,7 +11,6 @@ where
       let acc' := if exp % 2 = 1 then (acc * base) % m else acc
       go ((base * base) % m) (exp / 2) acc'
   termination_by exp
-
 private lemma powMod_go_modEq (m : ℕ) (base exp acc : ℕ) :
     powMod.go m base exp acc ≡ acc * base ^ exp [MOD m] := by
   induction exp using Nat.strong_induction_on generalizing base acc with
@@ -26,7 +19,7 @@ private lemma powMod_go_modEq (m : ℕ) (base exp acc : ℕ) :
     split_ifs with he0 hodd
     · subst he0
       simp [Nat.ModEq]
-    · have hlt : e / 2 < e := Nat.div_lt_self (Nat.pos_of_ne_zero he0) (by decide)
+    · have hlt : e / 2 < e := by omega
       have h1 := ih (e / 2) hlt ((base * base) % m) ((acc * base) % m)
       have h2 : (acc * base) % m * ((base * base) % m) ^ (e / 2) ≡
           (acc * base) * (base * base) ^ (e / 2) [MOD m] :=
@@ -36,7 +29,7 @@ private lemma powMod_go_modEq (m : ℕ) (base exp acc : ℕ) :
         conv_rhs => rw [hdecomp, pow_succ, pow_mul, sq]
         ring
       exact h1.trans (h3 ▸ h2)
-    · have hlt : e / 2 < e := Nat.div_lt_self (Nat.pos_of_ne_zero he0) (by decide)
+    · have hlt : e / 2 < e := by omega
       have h1 := ih (e / 2) hlt ((base * base) % m) acc
       have h2 : acc * ((base * base) % m) ^ (e / 2) ≡ acc * (base * base) ^ (e / 2) [MOD m] :=
         Nat.ModEq.mul_left acc ((Nat.mod_modEq _ _).pow _)
@@ -44,7 +37,6 @@ private lemma powMod_go_modEq (m : ℕ) (base exp acc : ℕ) :
         have hdecomp : e = 2 * (e / 2) := by omega
         conv_rhs => rw [hdecomp, pow_mul, sq]
       exact h1.trans (h3 ▸ h2)
-
 private lemma powMod_go_lt (m : ℕ) (hm : 0 < m) (base exp acc : ℕ) (hacc : acc < m) :
     powMod.go m base exp acc < m := by
   induction exp using Nat.strong_induction_on generalizing base acc with
@@ -52,11 +44,10 @@ private lemma powMod_go_lt (m : ℕ) (hm : 0 < m) (base exp acc : ℕ) (hacc : a
     unfold powMod.go
     split_ifs with he0 hodd
     · exact hacc
-    · exact ih (e / 2) (Nat.div_lt_self (Nat.pos_of_ne_zero he0) (by decide))
+    · exact ih (e / 2) (by omega)
         ((base * base) % m) ((acc * base) % m) (Nat.mod_lt _ hm)
-    · exact ih (e / 2) (Nat.div_lt_self (Nat.pos_of_ne_zero he0) (by decide))
+    · exact ih (e / 2) (by omega)
         ((base * base) % m) acc hacc
-
 private lemma powMod_eq (a e m : ℕ) (hm : 1 < m) :
     powMod a e m = a ^ e % m := by
   have hm0 : m ≠ 0 := by omega
@@ -70,7 +61,6 @@ private lemma powMod_eq (a e m : ℕ) (hm : 1 < m) :
     exact h1.trans ((Nat.mod_modEq a m).pow e)
   rw [← Nat.mod_eq_of_lt hlt]
   exact hmeq
-
 private lemma dvd_two_pow_add_one_of_powMod {d p : ℕ} (hp : 1 < p)
     (h : powMod 2 d p = p - 1) : p ∣ 2 ^ d + 1 := by
   have hmod : 2 ^ d % p = p - 1 := by rwa [← powMod_eq 2 d p hp]
@@ -79,17 +69,14 @@ private lemma dvd_two_pow_add_one_of_powMod {d p : ℕ} (hp : 1 < p)
     have : p - 1 + 1 % p = p := by rw [Nat.mod_eq_of_lt hp]; omega
     rw [this, Nat.mod_self]
   exact Nat.dvd_of_mod_eq_zero h1
-
 private lemma two_pow_add_one_dvd_of_mod {m d : ℕ} (hmd : m % (2 * d) = d) :
     2 ^ d + 1 ∣ 2 ^ m + 1 := by
   have hm : m = d * (2 * (m / (2 * d)) + 1) := by have hdm := Nat.div_add_mod m (2 * d); linarith
   rw [hm, pow_mul]
   have hodd : Odd (2 * (m / (2 * d)) + 1) := ⟨m / (2 * d), rfl⟩
   simpa using hodd.nat_add_dvd_pow_add_pow (2 ^ d) 1
-
 private def facProd (L : List (ℕ × ℕ)) : ℕ :=
   L.foldr (fun qe acc => qe.1 ^ qe.2 * acc) 1
-
 private lemma dvd_facProd_imp_mem (L : List (ℕ × ℕ)) (hL : ∀ qe ∈ L, qe.1.Prime)
     (r : ℕ) (hr : r.Prime) (hdvd : r ∣ facProd L) :
     ∃ qe ∈ L, qe.1 = r := by
@@ -106,7 +93,6 @@ private lemma dvd_facProd_imp_mem (L : List (ℕ × ℕ)) (hL : ∀ qe ∈ L, qe
       exact ⟨hd, List.mem_cons_self .., heq⟩
     · obtain ⟨qe, hmem, heq⟩ := ih (fun x hx => hL x (List.mem_cons_of_mem _ hx)) h2
       exact ⟨qe, List.mem_cons_of_mem _ hmem, heq⟩
-
 private lemma prime_of_pocklington (N a : ℕ) (L : List (ℕ × ℕ))
     (hN : 1 < N)
     (hL : ∀ qe ∈ L, qe.1.Prime)
@@ -197,7 +183,6 @@ private lemma prime_of_pocklington (N a : ℕ) (L : List (ℕ × ℕ))
       exact hp.ne_one (Nat.dvd_one.mp hp_dvd_gcd)
   have hFle : facProd L ≤ p - 1 := Nat.le_of_dvd (Nat.sub_pos_of_lt hp.one_lt) (hFd.trans hdp1)
   omega
-
 private lemma prime_mem_of_dvd_lhs {m e : ℕ} {P : Finset ℕ}
     (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)
@@ -213,7 +198,6 @@ private lemma prime_mem_of_dvd_lhs {m e : ℕ} {P : Finset ℕ}
   obtain ⟨r, hrP, hqr⟩ := (hq.prime.dvd_finsetProd_iff id).mp hdP
   have heq : q = r := (Nat.prime_dvd_prime_iff_eq hq (hP r hrP).1).mp hqr
   exact heq ▸ hrP
-
 private lemma not_sq_dvd_lhs {m e : ℕ} {P : Finset ℕ}
     (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)
@@ -236,7 +220,6 @@ private lemma not_sq_dvd_lhs {m e : ℕ} {P : Finset ℕ}
   have hrne : r ≠ q := Finset.ne_of_mem_erase hrE
   have heq : q = r := (Nat.prime_dvd_prime_iff_eq hq (hP r hrP).1).mp hqr
   exact hrne heq.symm
-
 private lemma kernel_setup {n e : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (hiff : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 3)
     (he : n.factorization 3 = e) (hepos : 0 < e) :
@@ -258,19 +241,6 @@ private lemma kernel_setup {n e : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   obtain ⟨hP, E⟩ := kernel_balance_one h h3pf (by norm_num) hsimple
   rw [he, ha] at E
   exact ⟨hP, E⟩
-
-private lemma pair_dvd_prod {P : Finset ℕ} {a b : ℕ} (ha : a ∈ P) (hb : b ∈ P) (hne : a ≠ b) :
-    (a + 1) * (b + 1) ∣ ∏ p ∈ P, (p + 1) := by
-  have hsub : ({a, b} : Finset ℕ) ⊆ P := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl <;> assumption
-  have h1 : ∏ p ∈ ({a, b} : Finset ℕ), (p + 1) = (a + 1) * (b + 1) := by
-    rw [Finset.prod_pair hne]
-  rw [← h1]
-  exact Finset.prod_dvd_prod_of_subset _ P (fun p => p + 1) hsub
-
-
 private def p_2523228945996153559 : ℕ := 2523228945996153559
 private def facs_2523228945996153559 : List (ℕ × ℕ) := [(2, 1), (3, 1), (43, 1), (383, 1), (31393, 1)]
 private lemma prime_2523228945996153559 : Nat.Prime p_2523228945996153559 := by
@@ -278,16 +248,10 @@ private lemma prime_2523228945996153559 : Nat.Prime p_2523228945996153559 := by
     (by decide +kernel) (by decide +kernel) ?_
   · intro qe h
     simp only [facs_2523228945996153559, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [facs_2523228945996153559, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
 private def p_4126631533969610752526181761 : ℕ := 4126631533969610752526181761
 private def facs_4126631533969610752526181761 : List (ℕ × ℕ) := [(2, 7), (5, 1), (101, 1), (25301, 1), (2523228945996153559, 1)]
 private lemma prime_4126631533969610752526181761 : Nat.Prime p_4126631533969610752526181761 := by
@@ -295,16 +259,10 @@ private lemma prime_4126631533969610752526181761 : Nat.Prime p_41266315339696107
     (by decide +kernel) (by decide +kernel) ?_
   · intro qe h
     simp only [facs_4126631533969610752526181761, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · exact prime_2523228945996153559
+    rcases h with rfl | rfl | rfl | rfl | rfl <;> first | exact prime_2523228945996153559 | norm_num
   · intro qe h
     simp only [facs_4126631533969610752526181761, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
 private def p_2498798957 : ℕ := 2498798957
 private def facs_2498798957 : List (ℕ × ℕ) := [(2, 2), (41, 1), (167, 1), (91237, 1)]
 private lemma prime_2498798957 : Nat.Prime p_2498798957 := by
@@ -312,15 +270,10 @@ private lemma prime_2498798957 : Nat.Prime p_2498798957 := by
     (by decide +kernel) (by decide +kernel) ?_
   · intro qe h
     simp only [facs_2498798957, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
+    rcases h with rfl | rfl | rfl | rfl <;> norm_num
   · intro qe h
     simp only [facs_2498798957, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl <;> decide +kernel
-
 private lemma refute_404 {n e : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (hiff : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 3)
     (he : n.factorization 3 = e) (hepos : 0 < e)
@@ -348,15 +301,8 @@ private lemma refute_404 {n e : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   have h17sq : 17 * 17 ∣ (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) :=
     mul_dvd_mul (h17_m.trans (dvd_mul_right _ _)) h17_prod
   exact not_sq_dvd_lhs hP E (by norm_num) (by decide) (by decide) h17sq
-
 end OMA.Pocklington404
-
-theorem ancestor_main : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R2_H3_R1_H1_R1.H1 := by
-  refine ⟨0, fun n h hiff he => ?_⟩
-  intros
-  exact False.elim (OMA.Pocklington404.refute_404 h hiff he (by norm_num) (by assumption))
-
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R2_H3_R1_H1_R1_H1_R1.H1 := by
   refine ⟨0, fun n h hiff he => ?_⟩
   intros
-  exact False.elim (OMA.Pocklington404.refute_404 h hiff he (by norm_num) (by assumption))
+  exact (OMA.Pocklington404.refute_404 h hiff he (by norm_num) (by assumption)).elim

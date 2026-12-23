@@ -1,676 +1,359 @@
 import OMAStatements.S_mo_435254
+import Mathlib
 
-namespace OMA.P_mo_435254
+open OMA.S_mo_435254 Finset Matrix
+namespace SchurSumProof
 
-open Finset Matrix MvPolynomial OMA.S_mo_435254
-
-private noncomputable def factMat {n : ℕ} (e : Fin n → ℕ) : Matrix (Fin n) (Fin n) ℚ :=
+private def F {n : ℕ} (e : Fin n → ℕ) : Matrix (Fin n) (Fin n) ℚ :=
   Matrix.of fun i j => factEntry (e i) j.val
 
-private lemma strictMono_val_le {n : ℕ} {e : Fin n → ℕ} (he : StrictMono e) (i : Fin n) :
-    i.val ≤ e i := by
-  rcases i with ⟨k, hk⟩
-  induction k with
-  | zero => exact Nat.zero_le _
-  | succ k ih =>
-    have hlt : (⟨k, Nat.lt_of_succ_lt hk⟩ : Fin n) < ⟨k + 1, hk⟩ := by
-      simp [Fin.lt_def]
-    have h1 : k ≤ e ⟨k, Nat.lt_of_succ_lt hk⟩ := ih (Nat.lt_of_succ_lt hk)
-    have h2 : e ⟨k, Nat.lt_of_succ_lt hk⟩ < e ⟨k + 1, hk⟩ := he hlt
-    have hval : (⟨k + 1, hk⟩ : Fin n).val = k + 1 := rfl
-    rw [hval]
-    omega
+private theorem dominates {n : ℕ} {e : Fin n → ℕ} (he : StrictMono e)
+    (i : Fin n) : i.val ≤ e i := by
+  cases n with
+  | zero => exact Fin.elim0 i
+  | succ n => induction i using Fin.induction with
+    | zero => exact Nat.zero_le _
+    | succ i ih =>
+      have h := he i.castSucc_lt_succ
+      exact Nat.succ_le_of_lt (lt_of_le_of_lt ih h)
 
-private lemma boxes_eq_zero_iff {n : ℕ} {e : Fin n → ℕ} (he : StrictMono e) :
-    boxes e = 0 ↔ e = Fin.val := by
-  constructor
-  · intro h
-    funext i
-    have h0 : e i - i.val = 0 := Finset.sum_eq_zero_iff.mp h i (Finset.mem_univ i)
-    have hle := strictMono_val_le he i
-    omega
-  · intro h
-    subst h
-    simp [boxes]
-
-private lemma perm_exists_lt_of_ne_one {n : ℕ} {σ : Equiv.Perm (Fin n)} (hσ : σ ≠ 1) :
-    ∃ i : Fin n, σ i < i := by
-  by_contra h
-  push Not at h
-  have hsum : ∑ i : Fin n, ((σ i).val - i.val) = 0 := by
-    have hle : ∀ i : Fin n, i.val ≤ (σ i).val := fun i => h i
-    have h1 : (∑ i : Fin n, ((σ i).val : ℤ)) = ∑ i : Fin n, (i.val : ℤ) :=
-      Fintype.sum_equiv σ _ _ (fun _ => rfl)
-    have h2 : ∑ i : Fin n, ((σ i).val - i.val : ℤ) = 0 := by
-      simp only [Finset.sum_sub_distrib, h1, sub_self]
-    have h3 : (∑ i : Fin n, ((σ i).val - i.val) : ℕ) = 0 := by
-      zify
-      have hcast : ∀ i ∈ (Finset.univ : Finset (Fin n)),
-          (((σ i).val - i.val : ℕ) : ℤ) = ((σ i).val : ℤ) - (i.val : ℤ) := by
-        intro i _
-        exact Int.ofNat_sub (hle i)
-      rw [Finset.sum_congr rfl hcast]
-      exact h2
-    exact h3
-  apply hσ
-  ext i
-  simp only [Equiv.Perm.coe_one, id_eq]
-  have hi : (σ i).val - i.val = 0 := Finset.sum_eq_zero_iff.mp hsum i (Finset.mem_univ i)
-  have hle := h i
-  omega
-
-private lemma det_factMat_zero {n : ℕ} : (factMat (n := n) Fin.val).det = 1 := by
-  rw [Matrix.det_apply']
-  rw [Finset.sum_eq_single 1]
-  · simp [factMat, factEntry]
-  · intro σ _ hne
-    obtain ⟨i, hi⟩ := perm_exists_lt_of_ne_one hne
-    have h0 : factMat (n := n) Fin.val (σ i) i = 0 := by
-      dsimp only [factMat, Matrix.of_apply, factEntry]
-      have hnot : ¬ (i.val ≤ (σ i).val) := Nat.not_le.mpr hi
-      rw [if_neg hnot]
-    have hprod : ∏ k : Fin n, factMat (n := n) Fin.val (σ k) k = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ i) h0
-    simp [hprod]
-  · intro h
-    exact absurd (Finset.mem_univ 1) h
-
-private lemma factEntry_lower_zero (j : ℕ) :
-    ((0 : ℚ) - (j : ℚ)) * factEntry 0 j = 0 := by
-  cases j with
-  | zero => simp [factEntry]
-  | succ j => simp [factEntry]
-
-private lemma factEntry_lower_pos {r : ℕ} (hr : 0 < r) (j : ℕ) :
-    ((r : ℚ) - (j : ℚ)) * factEntry r j = factEntry (r - 1) j := by
-  dsimp only [factEntry]
-  by_cases hjr : j < r
-  · have hj1 : j ≤ r - 1 := by omega
-    have hj2 : j ≤ r := by omega
-    simp only [hj1, ↓reduceIte, hj2]
-    have hsub : r - j = (r - 1 - j) + 1 := by omega
-    rw [hsub, Nat.factorial_succ]
-    have hne : ((r - 1 - j).factorial : ℚ) ≠ 0 := by positivity
-    have hne2 : ((r - 1 - j + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-    push_cast
-    have hrj : (r : ℚ) - (j : ℚ) = ((r - 1 - j : ℕ) : ℚ) + 1 := by
-      have : (r : ℚ) = (j : ℚ) + ((r - 1 - j : ℕ) : ℚ) + 1 := by
-        norm_cast
-        omega
-      linarith
-    rw [hrj]
-    field_simp [hne]
-  · by_cases heq : j = r
-    · subst heq
-      have hnot : ¬ (j ≤ j - 1) := by omega
-      simp [hnot]
-    · have hnot1 : ¬ (j ≤ r - 1) := by omega
-      have hnot2 : ¬ (j ≤ r) := by omega
-      simp [hnot1, hnot2]
-
-private lemma unavailable_eq_prev {n : ℕ} {e : Fin n → ℕ} (he : StrictMono e)
-    {i : Fin n} (hpos : 0 < e i) (hna : ¬ StrictMono (lower e i)) :
-    ∃ a : Fin n, a ≠ i ∧ e a = e i - 1 := by
-  dsimp only [StrictMono] at hna
-  push Not at hna
-  obtain ⟨a, b, hab, hle⟩ := hna
-  by_cases hbi : b = i
-  · subst hbi
-    have hne : a ≠ b := hab.ne
-    have ha : lower e b a = e a := Function.update_of_ne hne _ _
-    have hb : lower e b b = e b - 1 := Function.update_self _ _ _
-    rw [ha, hb] at hle
-    have hlt : e a < e b := he hab
-    exact ⟨a, hne, by omega⟩
-  · have hb : lower e i b = e b := Function.update_of_ne hbi _ _
-    rw [hb] at hle
-    by_cases hai : a = i
-    · subst hai
-      have ha : lower e a a = e a - 1 := Function.update_self _ _ _
-      rw [ha] at hle
-      have hlt : e a < e b := he hab
-      omega
-    · have ha : lower e i a = e a := Function.update_of_ne hai _ _
-      rw [ha] at hle
-      have hlt : e a < e b := he hab
-      omega
-
-private lemma boxes_lower {n : ℕ} {e : Fin n → ℕ} (_he : StrictMono e)
-    {i : Fin n} (ha : available e i) :
-    boxes (lower e i) + 1 = boxes e := by
-  have hle1 := strictMono_val_le ha.2 i
-  have hpos : 0 < e i := ha.1
-  have hi_val : lower e i i = e i - 1 := Function.update_self _ _ _
-  rw [hi_val] at hle1
-  have hlt : i.val < e i := by omega
-  dsimp only [boxes]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-  conv_rhs => rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-  have hsum : ∑ k ∈ Finset.univ.erase i, (lower e i k - k.val) =
-      ∑ k ∈ Finset.univ.erase i, (e k - k.val) := by
-    apply Finset.sum_congr rfl
-    intro k hk
-    have hne : k ≠ i := (Finset.mem_erase.mp hk).1
-    simp [lower, Function.update_of_ne hne]
-  rw [hsum, hi_val]
-  omega
-
-private lemma prod_updateRow {n : ℕ} (M : Matrix (Fin n) (Fin n) ℚ) (i : Fin n)
-    (r : Fin n → ℚ) (f : Fin n → ℚ) (hf : ∀ j, r j = f j * M i j)
-    (σ : Equiv.Perm (Fin n)) :
-    (∏ k : Fin n, Matrix.updateRow M i r (σ k) k) =
-      f (σ⁻¹ i) * ∏ k : Fin n, M (σ k) k := by
-  let k₀ := σ⁻¹ i
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k₀)]
-  conv_rhs => rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k₀)]
-  have hk0 : σ k₀ = i := σ.apply_symm_apply i
-  have h1 : Matrix.updateRow M i r (σ k₀) k₀ = f (σ⁻¹ i) * M (σ k₀) k₀ := by
-    rw [hk0, Matrix.updateRow_self, hf]
-  have hrest : (∏ k ∈ Finset.univ.erase k₀, Matrix.updateRow M i r (σ k) k) =
-      ∏ k ∈ Finset.univ.erase k₀, M (σ k) k := by
-    apply Finset.prod_congr rfl
-    intro k hk
-    have hkne : k ≠ k₀ := (Finset.mem_erase.mp hk).1
-    have hsne : σ k ≠ i := fun h => hkne (σ.injective (h.trans hk0.symm))
-    rw [Matrix.updateRow_ne hsne]
-  rw [h1, hrest, mul_assoc]
-
-private lemma sum_det_updateRow_mul {n : ℕ} {e : Fin n → ℕ} (he : StrictMono e)
-    (M : Matrix (Fin n) (Fin n) ℚ) :
-    (∑ i : Fin n, (Matrix.updateRow M i (fun j => ((e i : ℚ) - (j.val : ℚ)) * M i j)).det) =
-      (boxes e : ℚ) * M.det := by
-  have hterm : ∀ i : Fin n,
-      (Matrix.updateRow M i (fun j => ((e i : ℚ) - (j.val : ℚ)) * M i j)).det =
-        ∑ σ : Equiv.Perm (Fin n),
-          ((e i : ℚ) - ((σ⁻¹ i).val : ℚ)) *
-            (((Equiv.Perm.sign σ : ℤ) : ℚ) * ∏ k : Fin n, M (σ k) k) := by
-    intro i
-    rw [Matrix.det_apply']
-    apply Finset.sum_congr rfl
-    intro σ _
-    rw [prod_updateRow M i _ (fun j => (e i : ℚ) - (j.val : ℚ)) (fun _ => rfl) σ]
+private theorem fact_step {r j : ℕ} (hr : 0 < r) :
+    factEntry (r-1) j = ((r : ℚ) - j) * factEntry r j := by
+  by_cases hj : j < r
+  · obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hj)
+    have h₁ : r - 1 - j = k := by omega
+    have h₂ : r - j = k + 1 := by omega
+    simp [factEntry, show j ≤ r-1 by omega, hj.le, h₁, h₂, Nat.factorial_succ]
+    have hcast : (r : ℚ) = j + k + 1 := by exact_mod_cast (show r=j+k+1 by omega)
+    rw [hcast]
+    field_simp
     ring
-  simp_rw [hterm]
-  rw [Finset.sum_comm]
-  have hinner : ∀ σ : Equiv.Perm (Fin n),
-      (∑ i : Fin n, ((e i : ℚ) - ((σ⁻¹ i).val : ℚ)) *
-        (((Equiv.Perm.sign σ : ℤ) : ℚ) * ∏ k : Fin n, M (σ k) k)) =
-      (boxes e : ℚ) * (((Equiv.Perm.sign σ : ℤ) : ℚ) * ∏ k : Fin n, M (σ k) k) := by
-    intro σ
-    rw [← Finset.sum_mul]
-    congr 1
-    have hperm : (∑ i : Fin n, ((σ⁻¹ i).val : ℚ)) = ∑ i : Fin n, (i.val : ℚ) :=
-      Fintype.sum_equiv σ⁻¹ _ _ (fun _ => rfl)
-    rw [Finset.sum_sub_distrib, hperm, ← Finset.sum_sub_distrib]
-    dsimp only [boxes]
-    rw [Nat.cast_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    exact (Nat.cast_sub (strictMono_val_le he i)).symm
-  simp_rw [hinner]
-  rw [← Finset.mul_sum, ← Matrix.det_apply']
+  · rcases eq_or_lt_of_le (Nat.le_of_not_gt hj) with h | h
+    · subst j
+      simp [factEntry, show ¬ r ≤ r-1 by omega]
+    · simp [factEntry, show ¬ j ≤ r-1 by omega, Nat.not_le_of_lt h]
 
-private lemma det_factMat_eq_card_div {n : ℕ} :
-    ∀ (d : ℕ) (e : Fin n → ℕ), StrictMono e → boxes e = d →
-      (factMat e).det = (Fintype.card (Filling d e) : ℚ) / (d.factorial : ℚ) := by
+private def adjusted {n : ℕ} (e : Fin n → ℕ) (i : Fin n) : Matrix (Fin n) (Fin n) ℚ :=
+  Matrix.of fun k j => (if k = i then (e k : ℚ) - j.val else 1) * F e k j
+
+/-- Summing the row adjustments multiplies each Leibniz term by the number of boxes:
+    the sum of column indices is invariant under permutation. -/
+private theorem det_sum_adjusted {n : ℕ} {e : Fin n → ℕ} (he : StrictMono e) :
+    (∑ i, (adjusted e i).det) = (boxes e : ℚ) * (F e).det := by
   classical
-  intro d
-  induction d with
-  | zero =>
-    intro e he hbox
-    have he0 : e = Fin.val := (boxes_eq_zero_iff he).mp hbox
-    subst he0
-    rw [det_factMat_zero]
-    have hcard : Fintype.card (Filling 0 (Fin.val : Fin n → ℕ)) = 1 := by
-      unfold Filling
-      simp
-    rw [hcard]
+  have term (σ : Equiv.Perm (Fin n)) (i : Fin n) :
+      (∏ k, (adjusted e i).transpose (σ k) k) =
+      ((e i : ℚ) - (σ i).val) * ∏ k, (F e).transpose (σ k) k := by
+    simp only [adjusted, Matrix.transpose_apply, Matrix.of_apply, Finset.prod_mul_distrib]
     simp
-  | succ d ih =>
-    intro e he hbox
-    have hsum_rows : (∑ i : Fin n,
-        (Matrix.updateRow (factMat e) i
-          (fun j => ((e i : ℚ) - (j.val : ℚ)) * factMat e i j)).det) =
-        ((d + 1 : ℕ) : ℚ) * (factMat e).det := by
-      rw [sum_det_updateRow_mul he (factMat e), hbox]
-    have hfilter : (∑ i : Fin n,
-        (Matrix.updateRow (factMat e) i
-          (fun j => ((e i : ℚ) - (j.val : ℚ)) * factMat e i j)).det) =
-        ∑ i ∈ Finset.univ.filter (available e),
-          (Fintype.card (Filling d (lower e i)) : ℚ) / (d.factorial : ℚ) := by
-      rw [Finset.sum_filter]
-      apply Finset.sum_congr rfl
-      intro i _
-      by_cases ha : available e i
-      · rw [if_pos ha]
-        have hpos : 0 < e i := ha.1
-        have hmat : Matrix.updateRow (factMat e) i
-            (fun j => ((e i : ℚ) - (j.val : ℚ)) * factMat e i j) = factMat (lower e i) := by
-          ext r j
-          by_cases hr : r = i
-          · subst hr
-            simp only [Matrix.updateRow_self, factMat, Matrix.of_apply, lower, Function.update_self]
-            exact factEntry_lower_pos hpos j.val
-          · simp [Matrix.updateRow_ne hr, factMat, lower, Function.update_of_ne hr]
-        have hbox' : boxes (lower e i) = d := by
-          have hb := boxes_lower he ha
-          omega
-        rw [hmat, ih (lower e i) ha.2 hbox']
-      · rw [if_neg ha]
-        by_cases hpos : 0 < e i
-        · have hnsm : ¬ StrictMono (lower e i) := fun hsm => ha ⟨hpos, hsm⟩
-          obtain ⟨a, hne, hea⟩ := unavailable_eq_prev he hpos hnsm
-          apply Matrix.det_zero_of_row_eq hne
-          ext j
-          simp only [Matrix.updateRow_self, Matrix.updateRow_ne hne, factMat, Matrix.of_apply]
-          rw [factEntry_lower_pos hpos j.val, hea]
-        · have he0 : e i = 0 := Nat.eq_zero_of_not_pos hpos
-          apply Matrix.det_eq_zero_of_row_eq_zero i
-          intro j
-          simp only [Matrix.updateRow_self, factMat, Matrix.of_apply, he0]
-          exact factEntry_lower_zero j.val
-    have hcard : (Fintype.card (Filling (d + 1) e) : ℚ) =
-        ∑ i ∈ Finset.univ.filter (available e), (Fintype.card (Filling d (lower e i)) : ℚ) := by
-      unfold Filling
-      rw [Fintype.card_sigma, Nat.cast_sum]
-      exact (Finset.sum_subtype (Finset.univ.filter (available e))
-        (fun x => Finset.mem_filter.trans ⟨fun h => h.2, fun h => ⟨Finset.mem_univ x, h⟩⟩)
-        (fun j => (Fintype.card (Filling d (lower e j)) : ℚ))).symm
-    have hsum2 : (∑ i ∈ Finset.univ.filter (available e),
-        (Fintype.card (Filling d (lower e i)) : ℚ) / (d.factorial : ℚ)) =
-        (Fintype.card (Filling (d + 1) e) : ℚ) / (d.factorial : ℚ) := by
-      rw [← Finset.sum_div, hcard]
-    rw [hfilter, hsum2] at hsum_rows
-    have hd1 : ((d : ℚ) + 1) ≠ 0 := by positivity
-    have hmul : ((d : ℚ) + 1) * (factMat e).det =
-        (Fintype.card (Filling (d + 1) e) : ℚ) / (d.factorial : ℚ) := by
-      simpa [Nat.cast_add, Nat.cast_one] using hsum_rows.symm
-    rw [Nat.factorial_succ]
-    push_cast
-    calc
-      (factMat e).det = (((d : ℚ) + 1) * (factMat e).det) / ((d : ℚ) + 1) := by
-        field_simp [hd1]
-      _ = ((Fintype.card (Filling (d + 1) e) : ℚ) / (d.factorial : ℚ)) / ((d : ℚ) + 1) := by
-        rw [hmul]
-      _ = (Fintype.card (Filling (d + 1) e) : ℚ) / (((d : ℚ) + 1) * (d.factorial : ℚ)) := by
-        rw [div_div, mul_comm (d.factorial : ℚ) ((d : ℚ) + 1)]
-
-private lemma revPerm_val {n : ℕ} (r : Slot n) : (Fin.revPerm r).val = n + n - (r.val + 1) :=
-  Fin.val_rev r
-
-private lemma color_val {n : ℕ} (r : Slot n) :
-    (color r).val = if r.val < n then r.val else n + n - (r.val + 1) := by
-  by_cases h : r.val < n
-  · have hr : r = Fin.castAdd n ⟨r.val, h⟩ := by ext; simp
-    rw [hr, color, Fin.addCases_left]
-    simp [h]
-  · have hr : r = Fin.natAdd n ⟨r.val - n, by omega⟩ := by ext; simp; omega
-    rw [hr, color, Fin.addCases_right]
-    simp only [Fin.val_rev, Fin.val_natAdd]
-    rw [if_neg (by omega)]
-    omega
-
-private lemma color_revPerm {n : ℕ} (r : Slot n) : color (Fin.revPerm r) = color r := by
-  ext
-  rw [color_val, color_val, revPerm_val]
-  split_ifs <;> omega
-
-private lemma revPerm_ne_self {n : ℕ} (r : Slot n) : Fin.revPerm r ≠ r := by
-  intro h
-  have hv := congrArg Fin.val h
-  rw [revPerm_val] at hv
-  omega
-
-private lemma color_eq_iff {n : ℕ} (r₁ r₂ : Slot n) :
-    color r₁ = color r₂ ↔ r₁ = r₂ ∨ r₁ = Fin.revPerm r₂ := by
-  constructor
-  · intro h
-    have hv := congrArg Fin.val h
-    rw [color_val, color_val] at hv
-    simp only [Fin.ext_iff, revPerm_val]
-    split_ifs at hv <;> omega
-  · rintro (rfl | rfl)
-    · rfl
-    · exact color_revPerm r₂
-
-private lemma transpose_eq_self_iff {n : ℕ} (s : Diagram n) :
-    S_mo_435254.transpose s = s ↔
-      ∀ r₁ ∈ s.val, ∀ r₂ ∈ s.val, color r₁ = color r₂ → r₁ = r₂ := by
-  constructor
-  · intro hs r₁ hr₁ r₂ hr₂ hcol
-    rcases (color_eq_iff r₁ r₂).mp hcol with rfl | hrev
-    · rfl
-    · exfalso
-      have h1 : Fin.revPerm r₂ ∈ s.val := hrev ▸ hr₁
-      rw [← hs] at h1
-      dsimp only [S_mo_435254.transpose] at h1
-      obtain ⟨u, hu, hu2⟩ := Finset.mem_map.mp h1
-      have hu' : u = r₂ := Fin.revPerm.injective hu2
-      subst hu'
-      exact (Finset.mem_compl.mp hu) hr₂
-  · intro hinj
-    apply Subtype.ext
-    symm
-    apply Finset.eq_of_subset_of_card_le
-    · intro r hr
-      change r ∈ s.valᶜ.map Fin.revPerm.toEmbedding
-      rw [Finset.mem_map]
-      refine ⟨Fin.revPerm r, Finset.mem_compl.mpr ?_, ?_⟩
-      · intro hmem
-        exact revPerm_ne_self r (hinj (Fin.revPerm r) hmem r hr (color_revPerm r))
-      · change Fin.revPerm (Fin.revPerm r) = r
-        ext; rw [revPerm_val, revPerm_val]; omega
-    · rw [(S_mo_435254.transpose s).property, s.property]
-
-private lemma sum_single_eq_ones_iff {n : ℕ} (f : Fin n → Fin n) :
-    (∑ i : Fin n, Finsupp.single (f i) 1) = ones n ↔ Function.Bijective f := by
-  constructor
-  · intro h
-    refine (Fintype.bijective_iff_surjective_and_card f).mpr ⟨?_, rfl⟩
-    intro j
-    have hj := congrFun (congrArg DFunLike.coe h) j
-    have hL : (∑ i : Fin n, Finsupp.single (f i) 1) j = ∑ i : Fin n, if f i = j then 1 else 0 := by
-      simp [Finsupp.single_apply]
-    have hR : ones n j = 1 := by
-      simp [ones, Finsupp.single_apply]
-    rw [hL, hR] at hj
-    by_contra hne
-    push Not at hne
-    have h0 : (∑ x : Fin n, if f x = j then 1 else 0) = 0 := by
-      apply Finset.sum_eq_zero
-      intro x _
-      simp [hne x]
-    rw [h0] at hj
-    exact Nat.zero_ne_one hj
-  · intro hf
-    let e : Fin n ≃ Fin n := Equiv.ofBijective f hf
-    exact Fintype.sum_equiv e (fun i => Finsupp.single (f i) 1) (fun j => Finsupp.single j 1)
-      (fun _ => rfl)
-
-private noncomputable def diagOfInj {n : ℕ} (R : Fin n → Slot n)
-    (hRinj : Function.Injective R) : Diagram n :=
-  ⟨Finset.univ.image R, by rw [Finset.card_image_of_injective _ hRinj, Finset.card_fin]⟩
-
-private noncomputable def rangeEquiv {n : ℕ} (R : Fin n → Slot n)
-    (hRinj : Function.Injective R) : Fin n ≃ (diagOfInj R hRinj).val :=
-  Equiv.ofBijective (fun i => ⟨R i, Finset.mem_image_of_mem R (Finset.mem_univ i)⟩)
-    ((Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨fun a b h => hRinj (congrArg Subtype.val h), by simp [(diagOfInj R hRinj).property]⟩)
-
-private noncomputable def elemEquiv {n : ℕ} (s : Diagram n) : Fin n ≃ s.val :=
-  Equiv.ofBijective
-    (fun k => ⟨s.val.orderEmbOfFin s.property k, Finset.orderEmbOfFin_mem s.val s.property k⟩)
-    ((Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨fun a b h => (s.val.orderEmbOfFin s.property).injective (congrArg Subtype.val h),
-       by simp [s.property]⟩)
-
-private noncomputable def validPerm {n : ℕ} (R : Fin n → Slot n) (hRinj : Function.Injective R) :
-    Equiv.Perm (Fin n) :=
-  (rangeEquiv R hRinj).trans (elemEquiv (diagOfInj R hRinj)).symm
-
-private lemma validPerm_apply {n : ℕ} (R : Fin n → Slot n) (hRinj : Function.Injective R) (i : Fin n) :
-    (diagOfInj R hRinj).val.orderEmbOfFin (diagOfInj R hRinj).property (validPerm R hRinj i) = R i := by
-  have h1 : (elemEquiv (diagOfInj R hRinj) (validPerm R hRinj i)).1 =
-      (rangeEquiv R hRinj i).1 :=
-    congrArg Subtype.val ((elemEquiv (diagOfInj R hRinj)).apply_symm_apply (rangeEquiv R hRinj i))
-  exact h1
-
-private noncomputable def validREquiv (n : ℕ) :
-    {R : Fin n → Slot n // Function.Bijective (color ∘ R)} ≃
-      {s : Diagram n // S_mo_435254.transpose s = s} × Equiv.Perm (Fin n) where
-  toFun := fun ⟨R, hR⟩ =>
-    have hRinj : Function.Injective R := fun a b hab => hR.1 (congrArg color hab)
-    have hs : S_mo_435254.transpose (diagOfInj R hRinj) = diagOfInj R hRinj :=
-      (transpose_eq_self_iff (diagOfInj R hRinj)).mpr (by
-        intro r₁ hr₁ r₂ hr₂ hcol
-        obtain ⟨i₁, _, rfl⟩ := Finset.mem_image.mp hr₁
-        obtain ⟨i₂, _, rfl⟩ := Finset.mem_image.mp hr₂
-        exact congrArg R (hR.1 hcol))
-    (⟨diagOfInj R hRinj, hs⟩, validPerm R hRinj)
-  invFun := fun ⟨⟨s, hs⟩, τ⟩ =>
-    ⟨fun i => s.val.orderEmbOfFin s.property (τ i), by
-      refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, rfl⟩
-      intro i₁ i₂ hcol
-      have hmem₁ : s.val.orderEmbOfFin s.property (τ i₁) ∈ s.val :=
-        Finset.orderEmbOfFin_mem s.val s.property (τ i₁)
-      have hmem₂ : s.val.orderEmbOfFin s.property (τ i₂) ∈ s.val :=
-        Finset.orderEmbOfFin_mem s.val s.property (τ i₂)
-      have hinj := (transpose_eq_self_iff s).mp hs _ hmem₁ _ hmem₂ hcol
-      have hemb := (s.val.orderEmbOfFin s.property).injective hinj
-      exact τ.injective hemb⟩
-  left_inv := fun ⟨R, hR⟩ => by
-    apply Subtype.ext
-    funext i
-    exact validPerm_apply R (fun a b hab => hR.1 (congrArg color hab)) i
-  right_inv := fun ⟨⟨s, hs⟩, τ⟩ => by
-    dsimp only
-    let R : Fin n → Slot n := fun i => s.val.orderEmbOfFin s.property (τ i)
-    have hRinj : Function.Injective R := fun a b h =>
-      τ.injective ((s.val.orderEmbOfFin s.property).injective h)
-    have himg : (diagOfInj R hRinj).val = s.val := by
-      apply Finset.eq_of_subset_of_card_le
-      · intro r hr
-        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hr
-        exact Finset.orderEmbOfFin_mem s.val s.property (τ i)
-      · rw [(diagOfInj R hRinj).property, s.property]
-    have hs'_eq : diagOfInj R hRinj = s := Subtype.ext himg
-    apply Prod.ext
-    · exact Subtype.ext hs'_eq
-    · apply Equiv.ext
-      intro i
-      have hval := validPerm_apply R hRinj i
-      have hcongr : (diagOfInj R hRinj).val.orderEmbOfFin (diagOfInj R hRinj).property
-          (validPerm R hRinj i) =
-          s.val.orderEmbOfFin s.property (validPerm R hRinj i) :=
-        congrArg (fun d : Diagram n => d.val.orderEmbOfFin d.property _) hs'_eq
-      rw [hcongr] at hval
-      exact (s.val.orderEmbOfFin s.property).injective hval
-
-private lemma prod_X_eq_monomial {K : Type} [CommRing K] {n : ℕ} (f : Fin n → Fin n) :
-    (∏ i : Fin n, (X (f i) : MvPolynomial (Fin n) K)) =
-      monomial (∑ i : Fin n, Finsupp.single (f i) 1) 1 := by
-  have h : ∀ s : Finset (Fin n),
-      (∏ i ∈ s, (X (f i) : MvPolynomial (Fin n) K)) =
-        monomial (∑ i ∈ s, Finsupp.single (f i) 1) 1 := by
-    intro s
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s has ih =>
-      rw [Finset.prod_insert has, Finset.sum_insert has, ih, X, monomial_mul, one_mul]
-  exact h Finset.univ
-
-private lemma sum_ite_eq_sum_subtype {α M : Type*} [Fintype α] [AddCommMonoid M]
-    (p : α → Prop) [DecidablePred p] (f : α → M) [Fintype {a : α // p a}] :
-    (∑ a : α, if p a then f a else 0) = ∑ a : {a : α // p a}, f a.1 := by
-  rw [← Finset.sum_filter]
-  convert Finset.sum_subtype (Finset.univ.filter p)
-    (fun _ => Finset.mem_filter.trans (and_iff_right (Finset.mem_univ _))) f
-
-private lemma intCast_coeff {K : Type} [CommRing K] {n : ℕ} (m : Fin n →₀ ℕ)
-    (u : ℤˣ) (p : MvPolynomial (Fin n) K) :
-    MvPolynomial.coeff m (((u : ℤ) : MvPolynomial (Fin n) K) * p) =
-      ((u : ℤ) : K) * MvPolynomial.coeff m p := by
-  rw [← map_intCast (MvPolynomial.C : K →+* MvPolynomial (Fin n) K), MvPolynomial.coeff_C_mul]
-
-private lemma det_transpose_apply' {R : Type*} [CommRing R] {n : ℕ} (M : Matrix (Fin n) (Fin n) R) :
-    M.det = ∑ σ : Equiv.Perm (Fin n), ((Equiv.Perm.sign σ : ℤ) : R) * ∏ k : Fin n, M k (σ k) := by
-  rw [← Matrix.det_transpose, Matrix.det_apply']
+  have deg (σ : Equiv.Perm (Fin n)) :
+      (∑ i, ((e i : ℚ) - (σ i).val)) = (boxes e : ℚ) := by
+    simp only [boxes, Nat.cast_sum, Nat.cast_sub (dominates he _), Finset.sum_sub_distrib]
+    rw [Equiv.sum_comp σ (fun i : Fin n => (i.val : ℚ))]
+  conv_lhs => arg 2; ext i; rw [← Matrix.det_transpose (adjusted e i), Matrix.det_apply']
+  rw [← Matrix.det_transpose (F e), Matrix.det_apply', Finset.sum_comm, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro σ _
-  simp only [Matrix.transpose_apply]
+  simp_rw [term]
+  rw [← deg σ, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
 
-private lemma coeff_ones_kernel_det {K : Type} [CommRing K] [Algebra ℚ K] {n : ℕ} (x : Fin n → K) :
-    MvPolynomial.coeff (ones n) (kernel x).det =
-      ∑ s : Diagram n, if S_mo_435254.transpose s = s then
-        algebraMap ℚ K (factMat (positions s)).det * schur (List.ofFn x) s else 0 := by
+private theorem adjusted_lower {n : ℕ} {e : Fin n → ℕ} {i : Fin n} (hi : 0 < e i) :
+    adjusted e i = F (lower e i) := by
+  ext k j
+  by_cases h : k=i
+  · subst k
+    simp [adjusted, F, lower, fact_step hi]
+  · simp [adjusted, F, lower, h]
+
+/-- Lowering a row that is not a removable corner gives a zero row or repeats a row. -/
+private theorem adjusted_zero {n : ℕ} {e : Fin n → ℕ} (he : StrictMono e) {i : Fin n}
+    (hi : ¬ available e i) : (adjusted e i).det = 0 := by
   classical
-  rw [Matrix.det_apply', MvPolynomial.coeff_sum]
-  have hσ : ∀ σ : Equiv.Perm (Fin n),
-      MvPolynomial.coeff (ones n)
-          (((Equiv.Perm.sign σ : ℤ) : MvPolynomial (Fin n) K) * ∏ i : Fin n, (kernel x) (σ i) i) =
-        ∑ R : Fin n → Slot n,
-          ((Equiv.Perm.sign σ : ℤ) : K) *
-            if Function.Bijective (color ∘ R) then
-              ∏ i : Fin n, algebraMap ℚ K (factEntry (R i) (σ i)) * hEntry (List.ofFn x) (R i) i
-            else 0 := by
-    intro σ
-    rw [intCast_coeff]
-    have hprod : (∏ i : Fin n, (kernel x) (σ i) i) =
-        ∑ R : Fin n → Slot n,
-          (C (∏ i : Fin n, algebraMap ℚ K (factEntry (R i) (σ i)) *
-            hEntry (List.ofFn x) (R i) i)) *
-            monomial (∑ i : Fin n, Finsupp.single (color (R i)) 1) 1 := by
-      simp only [kernel, Matrix.of_apply]
-      rw [Fintype.prod_sum]
-      apply Finset.sum_congr rfl
-      intro R _
-      rw [Finset.prod_mul_distrib, mul_comm, prod_X_eq_monomial, map_prod]
-    rw [hprod, MvPolynomial.coeff_sum]
-    have hsumR : (∑ R : Fin n → Slot n,
-        MvPolynomial.coeff (ones n)
-          (C (∏ i : Fin n, algebraMap ℚ K (factEntry (R i) (σ i)) * hEntry (List.ofFn x) (R i) i) *
-            monomial (∑ i : Fin n, Finsupp.single (color (R i)) 1) 1)) =
-        ∑ R : Fin n → Slot n,
-          if Function.Bijective (color ∘ R) then
-            ∏ i : Fin n, algebraMap ℚ K (factEntry (R i) (σ i)) * hEntry (List.ofFn x) (R i) i
-          else 0 := by
-      apply Finset.sum_congr rfl
-      intro R _
-      rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]
-      by_cases hR : Function.Bijective (color ∘ R)
-      · have heq : (∑ i : Fin n, Finsupp.single (color (R i)) 1) = ones n :=
-          (sum_single_eq_ones_iff (color ∘ R)).mpr hR
-        rw [if_pos heq, mul_one, if_pos hR]
-      · have hne : (∑ i : Fin n, Finsupp.single (color (R i)) 1) ≠ ones n :=
-          fun h => hR ((sum_single_eq_ones_iff (color ∘ R)).mp h)
-        rw [if_neg hne, mul_zero, if_neg hR]
-    rw [hsumR, Finset.mul_sum]
-  simp_rw [hσ]
-  rw [Finset.sum_comm]
-  have hsub : (∑ R : Fin n → Slot n, ∑ σ : Equiv.Perm (Fin n),
-      ((Equiv.Perm.sign σ : ℤ) : K) * if Function.Bijective (color ∘ R) then
-        ∏ i : Fin n, algebraMap ℚ K (factEntry (R i) (σ i)) * hEntry (List.ofFn x) (R i) i
-      else 0) =
-      ∑ R : {R : Fin n → Slot n // Function.Bijective (color ∘ R)},
-        ∑ σ : Equiv.Perm (Fin n),
-          ((Equiv.Perm.sign σ : ℤ) : K) *
-            ∏ i : Fin n, algebraMap ℚ K (factEntry (R.1 i) (σ i)) *
-              hEntry (List.ofFn x) (R.1 i) i := by
-    have hlhs : (∑ R : Fin n → Slot n, ∑ σ : Equiv.Perm (Fin n),
-        ((Equiv.Perm.sign σ : ℤ) : K) * if Function.Bijective (color ∘ R) then
-          ∏ i : Fin n, algebraMap ℚ K (factEntry (R i) (σ i)) * hEntry (List.ofFn x) (R i) i
-        else 0) =
-        ∑ R : Fin n → Slot n, if Function.Bijective (color ∘ R) then
-          ∑ σ : Equiv.Perm (Fin n),
-            ((Equiv.Perm.sign σ : ℤ) : K) *
-              ∏ i : Fin n, algebraMap ℚ K (factEntry (R i) (σ i)) * hEntry (List.ofFn x) (R i) i
-        else 0 := by
-      apply Finset.sum_congr rfl
-      intro R _
-      by_cases hR : Function.Bijective (color ∘ R)
-      · simp only [if_pos hR]
-      · simp only [if_neg hR, mul_zero, Finset.sum_const_zero]
-    rw [hlhs, sum_ite_eq_sum_subtype]
-  rw [hsub]
-  rw [Fintype.sum_equiv (validREquiv n) _ (fun p =>
-      ∑ σ : Equiv.Perm (Fin n),
-        ((Equiv.Perm.sign σ : ℤ) : K) *
-          ∏ i : Fin n,
-            algebraMap ℚ K (factEntry (positions p.1.1 (p.2 i)) (σ i)) *
-              hEntry (List.ofFn x) (positions p.1.1 (p.2 i)) i)]
-  · rw [Fintype.sum_prod_type]
-    have hdiag : ∀ s : {s : Diagram n // S_mo_435254.transpose s = s},
-        (∑ τ : Equiv.Perm (Fin n), ∑ σ : Equiv.Perm (Fin n),
-          ((Equiv.Perm.sign σ : ℤ) : K) * ∏ i : Fin n,
-            algebraMap ℚ K (factEntry (positions s.1 (τ i)) (σ i)) *
-              hEntry (List.ofFn x) (positions s.1 (τ i)) i) =
-          algebraMap ℚ K (factMat (positions s.1)).det * schur (List.ofFn x) s.1 := by
-      intro ⟨s, _⟩
-      let e := positions s
-      have hre : ∀ τ : Equiv.Perm (Fin n),
-          (∑ σ : Equiv.Perm (Fin n),
-            ((Equiv.Perm.sign σ : ℤ) : K) * ∏ i : Fin n,
-              algebraMap ℚ K (factEntry (e (τ i)) (σ i)) *
-                hEntry (List.ofFn x) (e (τ i)) i) =
-          (∑ ρ : Equiv.Perm (Fin n),
-            ((Equiv.Perm.sign ρ : ℤ) : K) * ∏ k : Fin n, algebraMap ℚ K (factEntry (e k) (ρ k))) *
-          (((Equiv.Perm.sign τ⁻¹ : ℤ) : K) * ∏ k : Fin n, hEntry (List.ofFn x) (e k) (τ⁻¹ k)) := by
-        intro τ
-        have hmul : (∑ σ : Equiv.Perm (Fin n),
-            ((Equiv.Perm.sign σ : ℤ) : K) * ∏ i : Fin n,
-              algebraMap ℚ K (factEntry (e (τ i)) (σ i)) * hEntry (List.ofFn x) (e (τ i)) i) =
-            ∑ ρ : Equiv.Perm (Fin n),
-              ((Equiv.Perm.sign (ρ * τ) : ℤ) : K) * ∏ i : Fin n,
-                algebraMap ℚ K (factEntry (e (τ i)) ((ρ * τ) i)) *
-                  hEntry (List.ofFn x) (e (τ i)) i :=
-          (Fintype.sum_equiv (Equiv.mulRight τ) _ _ (fun _ => rfl)).symm
-        rw [hmul, Finset.sum_mul]
-        apply Finset.sum_congr rfl
-        intro ρ _
-        have hsign : Equiv.Perm.sign (ρ * τ) = Equiv.Perm.sign ρ * Equiv.Perm.sign τ := map_mul _ _ _
-        have hsign_inv : Equiv.Perm.sign τ⁻¹ = Equiv.Perm.sign τ := Equiv.Perm.sign_inv τ
-        have hp1 : (∏ i : Fin n, algebraMap ℚ K (factEntry (e (τ i)) ((ρ * τ) i))) =
-            ∏ k : Fin n, algebraMap ℚ K (factEntry (e k) (ρ k)) :=
-          Fintype.prod_equiv τ _ (fun k => algebraMap ℚ K (factEntry (e k) (ρ k)))
-            (fun i => by simp [Equiv.Perm.mul_apply])
-        have hp2 : (∏ i : Fin n, hEntry (List.ofFn x) (e (τ i)) i) =
-            ∏ k : Fin n, hEntry (List.ofFn x) (e k) (τ⁻¹ k) :=
-          Fintype.prod_equiv τ _ (fun k => hEntry (List.ofFn x) (e k) (τ⁻¹ k))
-            (fun i => by simp)
-        rw [Finset.prod_mul_distrib, hp1, hp2, hsign, ← hsign_inv]
-        push_cast
-        ring
-      rw [Finset.sum_congr rfl (fun τ _ => hre τ), ← Finset.mul_sum]
-      have hschur : (∑ τ : Equiv.Perm (Fin n),
-          ((Equiv.Perm.sign τ⁻¹ : ℤ) : K) * ∏ k : Fin n, hEntry (List.ofFn x) (e k) (τ⁻¹ k)) =
-          schur (List.ofFn x) s := by
-        calc (∑ τ : Equiv.Perm (Fin n),
-              ((Equiv.Perm.sign τ⁻¹ : ℤ) : K) * ∏ k : Fin n, hEntry (List.ofFn x) (e k) (τ⁻¹ k))
-            = ∑ τ : Equiv.Perm (Fin n),
-                ((Equiv.Perm.sign τ : ℤ) : K) * ∏ k : Fin n, hEntry (List.ofFn x) (e k) (τ k) :=
-              Fintype.sum_equiv (Equiv.inv (Equiv.Perm (Fin n))) _ _ (fun _ => rfl)
-          _ = (Matrix.of fun i j : Fin n => hEntry (List.ofFn x) (e i) j.val).det := by
-              rw [det_transpose_apply']
-              simp only [Matrix.of_apply]
-          _ = schur (List.ofFn x) s := rfl
-      have hfact : (∑ ρ : Equiv.Perm (Fin n),
-          ((Equiv.Perm.sign ρ : ℤ) : K) * ∏ k : Fin n, algebraMap ℚ K (factEntry (e k) (ρ k))) =
-          algebraMap ℚ K (factMat e).det := by
-        rw [det_transpose_apply', map_sum]
-        apply Finset.sum_congr rfl
-        intro ρ _
-        rw [map_mul, map_intCast, map_prod]
+  by_cases hz : e i = 0
+  · apply Matrix.det_eq_zero_of_row_eq_zero i
+    intro j
+    by_cases hj : j.val = 0 <;> simp [adjusted, F, factEntry, hz, hj]
+  have hp : 0 < e i := Nat.pos_of_ne_zero hz
+  rw [adjusted_lower hp]
+  have hbad : ¬ StrictMono (lower e i) := fun h => hi ⟨hp,h⟩
+  unfold StrictMono at hbad
+  push Not at hbad
+  obtain ⟨j,k,hjk,hkj⟩ := hbad
+  have hold := he hjk
+  by_cases hk : k = i
+  · subst k
+    have hji := hjk.ne
+    simp [lower, hji] at hkj
+    have heq : e i - 1 = e j := by omega
+    apply Matrix.det_zero_of_row_eq hji
+    ext l
+    simp [F, lower, hji, heq]
+  · simp [lower, hk] at hkj
+    by_cases hj : j = i
+    · subst j
+      simp at hkj
+      omega
+    · simp [hj] at hkj
+      omega
+
+private theorem lower_boxes {n : ℕ} {e : Fin n → ℕ} {i : Fin n}
+    (h : available e i) : boxes (lower e i) + 1 = boxes e := by
+  classical
+  have hi := dominates h.2 i
+  simp only [lower, Function.update_self] at hi
+  have hj : 0 < e i := h.1
+  unfold boxes
+  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i),
+    ← Finset.sum_erase_add _ (fun k : Fin n => e k - k.val) (Finset.mem_univ i)]
+  have hs : (∑ k ∈ univ.erase i, (lower e i k - k.val)) =
+      ∑ k ∈ univ.erase i, (e k - k.val) := by
+    apply Finset.sum_congr rfl
+    intro k hk
+    simp [lower, (Finset.mem_erase.mp hk).1]
+  rw [hs]
+  simp only [lower, Function.update_self]
+  omega
+
+/-- Removing the largest entry gives the same recurrence as the determinant,
+    after multiplying by the factorial of the number of boxes. -/
+private theorem filling_det {n : ℕ} (d : ℕ) (e : Fin n → ℕ) (he : StrictMono e)
+    (hd : boxes e = d) :
+    (Fintype.card (Filling d e) : ℚ) = (d.factorial : ℚ) * (F e).det := by
+  classical
+  induction d generalizing e with
+  | zero =>
+    have eq : e = Fin.val := by
+      funext i
+      have hi : e i - i.val ≤ boxes e :=
+        Finset.single_le_sum (fun k _ => Nat.zero_le (e k-k.val)) (mem_univ i)
+      have hl := dominates he i
+      omega
+    subst e
+    have ht : (F (Fin.val (n := n))).IsLowerTriangular := by
+      intro i j hij
+      exact if_neg (Nat.not_le_of_lt hij)
+    rw [Matrix.det_of_isLowerTriangular _ ht]
+    simp [Filling, F, factEntry]
+    exact (Fintype.card_fin _).trans (if_pos rfl)
+  | succ d ih =>
+    let A := {i : Fin n // available e i}
+    have count_corner (i : A) : (Fintype.card (Filling d (lower e i.val)) : ℚ) =
+        (d.factorial : ℚ) * (adjusted e i.val).det := by
+      rw [adjusted_lower i.property.1]
+      apply ih _ i.property.2
+      have hi := lower_boxes i.property
+      omega
+    have sumA : (∑ i : A, (adjusted e i.val).det) = ∑ i, (adjusted e i).det := by
+      have extra : (∑ i : {j : Fin n // ¬ available e j}, (adjusted e i.val).det) = 0 :=
+        Finset.sum_eq_zero fun i _ => adjusted_zero he i.property
+      have all := Fintype.sum_subtype_add_sum_subtype (available e) (fun i => (adjusted e i).det)
+      rwa [extra, add_zero] at all
+    change (Fintype.card ((i : A) × Filling d (lower e i.val)) : ℚ) = _
+    rw [Fintype.card_sigma, Nat.cast_sum]
+    simp_rw [count_corner]
+    rw [← Finset.mul_sum, sumA, det_sum_adjusted he, hd, Nat.factorial_succ]
+    push_cast
+    ring
+
+private abbrev slots {n : ℕ} (s : Diagram n) := s.val.orderEmbOfFin s.property
+
+private theorem sum_injections {n : ℕ} {K : Type*} [AddCommMonoid K]
+    (f : (Fin n → Slot n) → K) (hz : ∀ g, ¬ Function.Injective g → f g = 0) :
+    ∑ g, f g = ∑ s : Diagram n, ∑ σ : Equiv.Perm (Fin n), f (slots s ∘ σ) := by
+  classical
+  let sel (u : Diagram n × Equiv.Perm (Fin n)) := slots u.1 ∘ u.2
+  have rangeSel (s : Diagram n) (σ : Equiv.Perm (Fin n)) :
+      Set.range (sel (s, σ)) = (s.val : Set (Slot n)) := by
+    change Set.range (slots s ∘ σ) = _
+    rw [Set.range_comp, σ.range_eq_univ, Set.image_univ, Finset.range_orderEmbOfFin]
+  have inj : Function.Injective sel := by
+    rintro ⟨s,σ⟩ ⟨t,τ⟩ hh
+    have hst : s = t := Subtype.ext (Finset.coe_injective
+      ((rangeSel s σ).symm.trans ((congrArg Set.range hh).trans (rangeSel t τ))))
+    subst t
+    congr
+    exact Equiv.ext fun i => (slots s).injective (congrFun hh i)
+  have covers (g : Fin n → Slot n) (hg : Function.Injective g) : ∃ u, sel u = g := by
+    let s : Diagram n := ⟨univ.image g, by simp [Finset.card_image_of_injective _ hg]⟩
+    let t (i : Fin n) : s.val := ⟨g i, mem_image_of_mem g (mem_univ i)⟩
+    have surj : Function.Surjective t := by
+      rintro ⟨r, hr⟩
+      obtain ⟨i, _, hi⟩ := mem_image.mp hr
+      exact ⟨i, Subtype.ext hi⟩
+    let σ := (Equiv.ofBijective t ⟨fun _ _ h => hg (congrArg Subtype.val h), surj⟩).trans
+      (s.val.orderIsoOfFin s.property).symm.toEquiv
+    refine ⟨(s,σ), funext fun i => ?_⟩
+    change ↑((s.val.orderIsoOfFin s.property) ((s.val.orderIsoOfFin s.property).symm (t i))) = g i
+    simp [t]
+  rw [← Fintype.sum_prod_type']
+  symm
+  calc
+    _ = ∑ g ∈ univ.filter Function.Injective, f g := by
+      apply Finset.sum_bij (fun u _ => sel u)
+      · intro u _
+        exact mem_filter.mpr ⟨mem_univ _, (slots u.1).injective.comp u.2.injective⟩
+      · exact fun _ _ _ _ h => inj h
+      · intro g hg
+        obtain ⟨u,hu⟩ := covers g (mem_filter.mp hg).2
+        exact ⟨u,mem_univ _,hu⟩
+      · intro u _
         rfl
-      rw [hschur, hfact]
-    simp_rw [hdiag]
-    exact (sum_ite_eq_sum_subtype (fun s : Diagram n => S_mo_435254.transpose s = s)
-      (fun s => algebraMap ℚ K (factMat (positions s)).det * schur (List.ofFn x) s)).symm
-  · intro ⟨R, hR⟩
+    _ = _ := Finset.sum_subset (Finset.filter_subset _ _) fun g _ h =>
+      hz g (by simpa using h)
+
+/-- Cauchy–Binet with the minors indexed by their increasingly ordered slots. -/
+private theorem rectangular_det {K : Type*} [CommRing K] {n : ℕ}
+    (A : Matrix (Fin n) (Slot n) K) (B : Matrix (Slot n) (Fin n) K) :
+    (A * B).det = ∑ s : Diagram n,
+      (A.submatrix id (slots s)).det * (B.submatrix (slots s) id).det := by
+  classical
+  let term (g : Fin n → Slot n) := (A.submatrix id g).det * ∏ j, B (g j) j
+  have expand : (A * B).det = ∑ g, term g := by
+    rw [Matrix.det_apply']
+    simp only [Matrix.mul_apply, Finset.prod_univ_sum, Fintype.piFinset_univ, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro g _
+    simp only [term, Matrix.det_apply', Matrix.submatrix_apply, id_eq, Finset.sum_mul,
+      Finset.prod_mul_distrib, mul_assoc]
+  rw [expand, sum_injections term]
+  · apply Finset.sum_congr rfl
+    intro s _
+    rw [Matrix.det_apply' (B.submatrix _ _), Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro σ _
-    congr 1
-    apply Finset.prod_congr rfl
-    intro i _
-    have hpos' : positions ((validREquiv n) ⟨R, hR⟩).1.1 (((validREquiv n) ⟨R, hR⟩).2 i) = (R i).val :=
-      congrArg Fin.val (congrFun (congrArg Subtype.val ((validREquiv n).left_inv ⟨R, hR⟩)) i)
-    rw [hpos']
+    change ((A.submatrix id (slots s)).submatrix id σ).det * _ = _
+    rw [Matrix.det_permute']
+    simp [Matrix.submatrix_apply, mul_left_comm, mul_assoc]
+  · intro g hg
+    obtain ⟨i,j,hgij,hij⟩ : ∃ i j, g i = g j ∧ i ≠ j := by
+      simpa [Function.Injective] using hg
+    have hzero : (A.submatrix id g).det = 0 :=
+      Matrix.det_zero_of_column_eq hij (fun k => by simp [hgij])
+    simp [term, hzero]
 
-end OMA.P_mo_435254
+private noncomputable def marks {n : ℕ} (s : Diagram n) : Fin n →₀ ℕ :=
+  ∑ i : Fin n, Finsupp.single (color (slots s i)) 1
 
-/-- Proves the closed determinant formula for the sum over self-conjugate diagrams by expanding
-the determinant at monomial `ones n`, bijecting valid slot selections with self-conjugate diagrams
-times row permutations, and identifying the resulting factorial matrix determinant with the number
-of standard fillings divided by `|λ|!`. -/
-theorem OMA.solution : type_of% @OMA.S_mo_435254.main := by
-  intro K _ _ n x
-  rw [OMA.P_mo_435254.coeff_ones_kernel_det]
+private theorem marks_apply {n : ℕ} (s : Diagram n) (c : Fin n) :
+    marks s c = (if Fin.castAdd n c ∈ s.val then 1 else 0) +
+      (if Fin.natAdd n c.rev ∈ s.val then 1 else 0) := by
+  classical
+  let v (r : Slot n) := if color r = c then 1 else 0
+  have h : marks s c = ∑ r ∈ s.val, v r := by
+    calc
+      _ = ∑ i : Fin n, v (slots s i) := by simp [marks, v, Finsupp.finsetSum_apply, Finsupp.single_apply]
+      _ = ∑ r : s.val, v r.val := Equiv.sum_comp (s.val.orderIsoOfFin s.property).toEquiv (fun r : s.val => v r.val)
+      _ = _ := Finset.sum_finset_coe v s.val
+  rw [h]
+  have extend : (∑ r ∈ s.val, v r) = ∑ r : Slot n, if r ∈ s.val then v r else 0 := by
+    rw [Finset.sum_ite_mem, univ_inter]
+  rw [extend, Fin.sum_univ_add]
+  congr 1
+  · calc
+      _ = ∑ i : Fin n, if i = c then (if Fin.castAdd n i ∈ s.val then 1 else 0) else 0 := by
+        apply Finset.sum_congr rfl
+        intro i _
+        by_cases hi : i = c <;> simp [v, color, hi]
+      _ = _ := Fintype.sum_ite_eq' _ _
+  · calc
+      _ = ∑ i : Fin n, if i = c.rev then (if Fin.natAdd n i ∈ s.val then 1 else 0) else 0 := by
+        apply Finset.sum_congr rfl
+        intro i _
+        have hr : i.rev = c ↔ i = c.rev := by
+          constructor <;> intro h <;> simpa using congrArg Fin.rev h
+        simp only [v, color, Fin.addCases_right, hr]
+        by_cases hi : i = c.rev <;> simp [hi]
+      _ = _ := Fintype.sum_ite_eq' _ _
+
+/-- A self-conjugate diagram occupies exactly one of each pair of reflected slots,
+    so its marker monomial contains each of the n variables exactly once. -/
+private theorem marks_iff {n : ℕ} (s : Diagram n) : marks s = ones n ↔ transpose s = s := by
+  classical
+  have one (i : Fin n) : ones n i = 1 := by simp [ones, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  have leftrev (i : Fin n) : (Fin.castAdd n i).rev = Fin.natAdd n i.rev := by
+    apply Fin.ext
+    simp [Fin.rev]
+    omega
+  have rightrev (i : Fin n) : (Fin.natAdd n i).rev = Fin.castAdd n i.rev := by
+    simpa using (congrArg Fin.rev (leftrev i.rev)).symm
+  have trans_mem (r : Slot n) : r ∈ (transpose s).val ↔ r.rev ∉ s.val := by
+    change r ∈ s.valᶜ.map Fin.revPerm.toEmbedding ↔ _
+    rw [Finset.mem_map_equiv, Finset.mem_compl]
+    rfl
+  constructor
+  · intro h
+    have pair (i : Fin n) := congrArg (fun x : Fin n →₀ ℕ => x i) h
+    simp only [marks_apply, one] at pair
+    apply Subtype.ext
+    ext r
+    rw [trans_mem]
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) r
+    · rw [leftrev]
+      specialize pair i
+      split_ifs at pair <;> first | omega | tauto
+    · rw [rightrev]
+      specialize pair i.rev
+      simp only [Fin.rev_rev] at pair
+      split_ifs at pair <;> first | omega | tauto
+  · intro h
+    ext i
+    rw [marks_apply, one]
+    have hp := trans_mem (Fin.castAdd n i)
+    rw [h, leftrev] at hp
+    by_cases hl : Fin.castAdd n i ∈ s.val
+    · rw [if_pos hl, if_neg (hp.mp hl)]
+    · rw [if_neg hl, if_pos (not_not.mp (mt hp.mpr hl))]
+
+open MvPolynomial
+
+private theorem mark_coeff {K : Type*} [CommRing K] {n : ℕ} (s : Diagram n) :
+    coeff (ones n) (∏ i : Fin n, (X (color (slots s i)) : MvPolynomial (Fin n) K)) =
+    if transpose s = s then 1 else 0 := by
+  classical
+  change coeff _ (∏ i, monomial (Finsupp.single (color (slots s i)) 1) (1 : K)) = _
+  rw [← MvPolynomial.monomial_sum_one, MvPolynomial.coeff_monomial]
+  change (if marks s = ones n then _ else _) = _
+  simp only [marks_iff]
+
+private theorem kernel_coeff {K : Type} [CommRing K] [Algebra ℚ K] {n : ℕ} (x : Fin n → K) :
+    coeff (ones n) (kernel x).det = ∑ s : Diagram n, if transpose s = s then
+      algebraMap ℚ K (F (positions s)).det * schur (List.ofFn x) s else 0 := by
+  classical
+  let R := MvPolynomial (Fin n) K
+  let φ : ℚ →+* R := C.comp (algebraMap ℚ K)
+  let A : Matrix (Fin n) (Slot n) R := Matrix.of fun i r => X (color r) * φ (factEntry r i)
+  let B : Matrix (Slot n) (Fin n) R := Matrix.of fun r j => C (hEntry (List.ofFn x) r j)
+  have factor : kernel x = A * B := by
+    ext i j : 2
+    simp only [kernel, A, B, φ, Matrix.mul_apply, Matrix.of_apply, RingHom.comp_apply, map_mul, mul_assoc]
+  rw [factor, rectangular_det, MvPolynomial.coeff_sum]
   apply Finset.sum_congr rfl
   intro s _
-  split_ifs with hs
-  · have hsm : StrictMono (OMA.S_mo_435254.positions s) := by
-      intro a b hab
-      exact (s.val.orderEmbOfFin s.property).strictMono hab
-    rw [OMA.P_mo_435254.det_factMat_eq_card_div (OMA.S_mo_435254.boxes (OMA.S_mo_435254.positions s))
-      (OMA.S_mo_435254.positions s) hsm rfl]
-  · rfl
+  let M := F (positions s)
+  have left : (A.submatrix id (slots s)).det = (∏ i, X (color (slots s i))) * φ M.det := by
+    change (Matrix.of fun i j => X (color (slots s j)) * (φ.mapMatrix M.transpose) i j).det = _
+    rw [Matrix.det_mul_row, ← φ.map_det, Matrix.det_transpose]
+  have right : (B.submatrix (slots s) id).det = C (schur (List.ofFn x) s) := by
+    exact (RingHom.map_det C _).symm
+  rw [left, right]
+  have hcomm (z : R) (a b : K) : z * C a * C b = C (a*b) * z := by rw [map_mul]; ring
+  change coeff _ ((_ * C (algebraMap ℚ K M.det)) * _) = _
+  rw [hcomm, coeff_C_mul, mark_coeff]
+  split <;> simp_all [M]
 
+end SchurSumProof
+
+open SchurSumProof in
+theorem OMA.solution : type_of% @OMA.S_mo_435254.main := by
+  intro K _ _ n x
+  rw [kernel_coeff]
+  apply Finset.sum_congr rfl
+  intro s _
+  have he : StrictMono (positions s) :=
+    Fin.val_strictMono.comp (slots s).strictMono
+  have count := filling_det (boxes (positions s)) (positions s) he rfl
+  rw [count, mul_div_cancel_left₀ _ (by positivity)]

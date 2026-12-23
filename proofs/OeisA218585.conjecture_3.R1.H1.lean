@@ -312,12 +312,6 @@ def H2 : Prop := ∀ f : ℕ → ℝ, (∀ n, 0 ≤ f n ∧ f n ≤ 2*Λ n) →
     Set.EqOn G (fun s => LSeries (fun n => (f n : ℂ)) s - 1/(s-1)) {s | 1 < s.re}) →
   Tendsto (fun N : ℕ => (∑ n ∈ range N, f n)/N) atTop (𝓝 1)
 
-/-- The ordinary prime number theorem and its theta form, with the same strict cutoff. -/
-def H3 : Prop :=
-  let P (N : ℕ) := (range N).filter fun p => p.Prime ∧ p%3=1
-  Tendsto (fun N : ℕ => ((P N).card:ℝ)*Real.log N/N) atTop (𝓝 (1/2:ℝ)) ∧
-  Tendsto (fun N : ℕ => (∑ p ∈ P N, Real.log p)/N) atTop (𝓝 (1/2:ℝ))
-
 end OMA.R_OeisA218585_conjecture_4_R1_H2_R1_H1_R1
 end
 
@@ -824,24 +818,12 @@ theorem majorant (m : ℕ) (w j s : ℂ) (hw : w≠0) (hs : 1 ≤ s.re) :
   · rw [if_neg good]
     exact hc u t (Metric.ball_subset_closedBall ht)
 
-theorem translated_abs (m : ℕ) (w j s : ℂ) (hw : w≠0) (hs : 1 ≤ s.re) :
-    Summable (fun u : ℤ×ℤ => ‖g m s (w*z u+j)-g m s (w*z u)‖) := by
-  obtain ⟨M,hM,bound⟩ := majorant m w j s hw hs
-  exact hM.of_nonneg_of_le (fun _ => norm_nonneg _) (fun u => bound u s (Metric.mem_ball_self (by norm_num)))
-
 theorem translated (m : ℕ) (w j s : ℂ) (hw : w≠0) (hs : 1 ≤ s.re) :
     AnalyticAt ℂ (fun t => ∑' u : ℤ×ℤ, (g m t (w*z u+j)-g m t (w*z u))) s := by
   obtain ⟨M,hM,bound⟩ := majorant m w j s hw hs
   exact (Complex.differentiableOn_tsum_of_summable_norm hM (fun u =>
     ((differentiable_g m (w*z u+j)).sub (differentiable_g m (w*z u))).differentiableOn)
     Metric.isOpen_ball bound).analyticAt (Metric.ball_mem_nhds _ (by norm_num))
-
-theorem shifted (m : ℕ) (w j s : ℂ) (hw : w≠0) (hs : 1 < s.re) :
-    Summable (fun u : ℤ×ℤ => ‖g m s (w*z u+j)‖) :=
-  ((translated_abs m w j s hw hs.le).add (original_scaled m w s hw hs)).of_nonneg_of_le
-    (fun _ => norm_nonneg _) (fun u => by
-      simpa only [sub_add_cancel] using norm_add_le
-        (g m s (w*z u+j)-g m s (w*z u)) (g m s (w*z u)))
 
 end OMA.AngularTail
 
@@ -2370,12 +2352,6 @@ namespace Function
 
 variable {α : Type*} [Zero α]
 
-theorem support_id : support (id : α → α) = {0}ᶜ := by
-  ext; simp
-
-theorem support_id' {α : Type*} [Zero α] : support (fun x : α ↦ x) = {0}ᶜ :=
-  support_id
-
 end Function
 
 
@@ -2406,16 +2382,6 @@ end Asymptotics
 
 
 open Filter Real
-
-/-- log^b x / x^a goes to zero at infinity if a is positive. -/
-theorem Real.tendsto_pow_log_div_pow_atTop (a : ℝ) (b : ℝ) (ha : 0 < a) :
-    Filter.Tendsto (fun x ↦ log x ^ b / x^a) Filter.atTop (nhds 0) := by
-  apply Asymptotics.isLittleO_iff_tendsto' _|>.mp <| isLittleO_log_rpow_rpow_atTop _ ha
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  intro h
-  rw [rpow_eq_zero hx.le ha.ne.symm] at h
-  exfalso
-  linarith
 
 end PNTX_Base
 
@@ -2882,54 +2848,6 @@ lemma smooth_urysohn_support_Ioo {a b c d : ℝ} (h1 : a < b) (h3 : c < d) :
     simp only [Function.mem_support, ne_eq, mem_Ioo, ← hΨ0, not_or, not_le]
 
 
-
-lemma SmoothExistence :
-    ∃ (ν : ℝ → ℝ), (ContDiff ℝ ∞ ν) ∧ (∀ x, 0 ≤ ν x) ∧
-    ν.support ⊆ Icc (1 / 2) 2 ∧ ∫ x in Ici 0, ν x / x = 1 := by
-  suffices h : ∃ (ν : ℝ → ℝ), (ContDiff ℝ ∞ ν) ∧ (∀ x, 0 ≤ ν x) ∧
-      ν.support ⊆ Set.Icc (1 / 2) 2 ∧ 0 < ∫ x in Set.Ici 0, ν x / x by
-    obtain ⟨ν, hν, hνnonneg, hνsupp, hνpos⟩ := h
-    let c := (∫ x in Ici 0, ν x / x)
-    use fun y ↦ ν y / c
-    refine ⟨hν.div_const c, fun y ↦ div_nonneg (hνnonneg y) (le_of_lt hνpos), ?_, ?_⟩
-    · rw [Function.support_div, Function.support_const (ne_of_lt hνpos).symm, inter_univ]
-      convert hνsupp
-    · simp only [div_right_comm _ c _, integral_div c, div_self <| ne_of_gt hνpos, c]
-  have := smooth_urysohn_support_Ioo (a := 1 / 2) (b := 1) (c := 3 / 2) (d := 2)
-    (by linarith) (by linarith)
-  obtain ⟨ν, hνContDiff, _, hν0, hν1, hνSupport⟩ := this
-  use ν, hνContDiff
-  unfold indicator at hν0 hν1
-  simp only [mem_Icc, Pi.one_apply, Pi.le_def, mem_Ioo] at hν0 hν1
-  simp only [hνSupport, subset_def, mem_Ioo, mem_Icc, and_imp]
-  split_ands
-  · exact fun x ↦ le_trans (by simp [apply_ite]) (hν0 x)
-  · exact fun y hy hy' ↦ ⟨by linarith, by linarith⟩
-  · rw [integral_pos_iff_support_of_nonneg]
-    · simp only [Function.support_div, measurableSet_Ici, Measure.restrict_apply',
-        hνSupport, Function.support_id']
-      have : (Ioo (1 / 2 : ℝ) 2 ∩ {0}ᶜ ∩ Ici 0) = Ioo (1 / 2) 2 := by
-        ext x
-        simp only [one_div, mem_inter_iff, mem_Ioo, mem_compl_iff, mem_singleton_iff, mem_Ici]
-        bound
-      simp only [this, volume_Ioo, ENNReal.ofReal_pos, sub_pos, gt_iff_lt]
-      linarith
-    · simp_rw [Pi.le_def, Pi.zero_apply]
-      intro y
-      by_cases h : y ∈ Function.support ν
-      · apply div_nonneg <| le_trans (by simp [apply_ite]) (hν0 y)
-        rw [hνSupport, mem_Ioo] at h
-        linarith [h.left]
-      · simp only [Function.mem_support, ne_eq, not_not] at h
-        simp [h]
-    · have : (fun x ↦ ν x / x).support ⊆ Icc (1 / 2) 2 := by
-        rw [Function.support_div, hνSupport]
-        exact (inter_subset_left).trans Ioo_subset_Icc_self
-      apply (integrableOn_iff_integrable_of_support_subset this).mp
-      apply ContinuousOn.integrableOn_compact isCompact_Icc
-      apply hνContDiff.continuous.continuousOn.div continuousOn_id ?_
-      simp only [mem_Icc, ne_eq, and_imp, id_eq]
-      intros; linarith
 
 end PNTX_Smooth
 
@@ -4938,23 +4856,6 @@ theorem vonMangoldt_cheby : cheby Λ := by
 -- version of the Wiener-Ikehara theorem proved above (with the `cheby`
 -- hypothesis)
 
-theorem WeakPNT : Tendsto (fun N ↦ cumsum Λ N / N) atTop (𝓝 1) := by
-  let F := vonMangoldt.LFunctionResidueClassAux (q := 1) 1
-  have hnv := riemannZeta_ne_zero_of_one_le_re
-  have l1 (n : ℕ) : 0 ≤ Λ n := vonMangoldt_nonneg
-  have l2 s (hs : 1 < s.re) : F s = LSeries Λ s - 1 / (s - 1) := by
-    have := vonMangoldt.eqOn_LFunctionResidueClassAux (q := 1) isUnit_one hs
-    simp only [F, this, vonMangoldt.residueClass, Nat.totient_one, Nat.cast_one, inv_one, one_div, sub_left_inj]
-    apply LSeries_congr
-    intro n _
-    simp only [ofReal_inj, indicator_apply_eq_self, mem_ofPred_eq]
-    exact fun hn ↦ absurd (Subsingleton.eq_one _) hn
-  have l3 : ContinuousOn F {s | 1 ≤ s.re} := vonMangoldt.continuousOn_LFunctionResidueClassAux 1
-  have l4 : cheby Λ := vonMangoldt_cheby
-  have l5 (σ' : ℝ) (hσ' : 1 < σ') : Summable (nterm Λ σ') := by
-    simpa only [← nterm_eq_norm_term] using (@ArithmeticFunction.LSeriesSummable_vonMangoldt σ' hσ').norm
-  apply WienerIkeharaTheorem' l1 l5 l4 l3 l2
-
 end PNTX_Wiener
 
 -- Ported from PrimeNumberTheoremAnd: Consequences.lean (selected lemmas up to chebyshev_asymptotic), followed by the new proof of H1
@@ -4975,52 +4876,6 @@ theorem Asymptotics.IsEquivalent.add_isLittleO'' {α : Type*} {β : Type*} [Norm
   rw [← sub_sub_self u w]
   exact sub_isLittleO huv hwu
 
-theorem WeakPNT' : Tendsto (fun N ↦ (∑ n ∈ Iic N, Λ n) / N) atTop (nhds 1) := by
-  have : (fun N ↦ (∑ n ∈ Iic N, Λ n) / N) =
-      (fun N ↦ (∑ n ∈ range N, Λ n)/N + Λ N / N) := by
-    ext N
-    have : N ∈ Iic N := mem_Iic.mpr (le_refl _)
-    rw [← Finset.sum_erase_add _ _ this, ← Nat.Iio_eq_range, Iic_erase]
-    exact add_div _ _ _
-
-  rw [this, ← add_zero 1]
-  apply Tendsto.add WeakPNT
-  convert squeeze_zero (f := fun N ↦ Λ N / N) (g := fun N ↦ log N / N) (t₀ := atTop) ?_ ?_ ?_
-  · intro N
-    exact div_nonneg vonMangoldt_nonneg (cast_nonneg N)
-  · intro N
-    exact div_le_div_of_nonneg_right vonMangoldt_le_log (cast_nonneg N)
-  have := Real.tendsto_pow_log_div_pow_atTop 1 1 Real.zero_lt_one
-  simp only [rpow_one] at this
-  exact Tendsto.comp this tendsto_natCast_atTop_atTop
-
-/-- An alternate form of the Weak PNT. -/
-theorem WeakPNT'' : ψ ~[atTop] (fun x ↦ x) := by
-    rw [(by rfl : ψ = (fun x ↦ ψ x))]
-    simp_rw [Chebyshev.psi_eq_sum_Icc]
-    apply IsEquivalent.trans (v := fun x ↦ (⌊x⌋₊:ℝ))
-    · rw [isEquivalent_iff_tendsto_one]
-      · convert! Tendsto.comp WeakPNT' tendsto_nat_floor_atTop
-        infer_instance
-      rw [eventually_iff]
-      simp only [ne_eq, cast_eq_zero, floor_eq_zero, not_lt, mem_atTop_sets,
-        Set.mem_ofPred_eq]
-      use 1
-      simp only [imp_self, implies_true]
-    apply IsLittleO.isEquivalent
-    rw [← isLittleO_neg_left]
-    apply IsLittleO.of_bound
-    intro ε hε
-    simp only [Pi.sub_apply, neg_sub, norm_eq_abs, eventually_atTop]
-    use ε⁻¹
-    intro b hb
-    have hb' : 0 ≤ b := le_of_lt (lt_of_lt_of_le (inv_pos_of_pos hε) hb)
-    rw [abs_of_nonneg, abs_of_nonneg hb']
-    · apply LE.le.trans _ ((inv_le_iff_one_le_mul₀' hε).mp hb)
-      linarith [Nat.lt_floor_add_one b]
-    rw [sub_nonneg]
-    exact floor_le hb'
-
 /-- `√x · log x = o(x)` as `x → ∞`. -/
 lemma isLittleO_sqrt_mul_log : (fun x : ℝ ↦ x.sqrt * x.log) =o[atTop] _root_.id := by
   have : (fun x : ℝ ↦ x.sqrt * x.log) =o[atTop] fun x ↦ x := by
@@ -5029,16 +4884,6 @@ lemma isLittleO_sqrt_mul_log : (fun x : ℝ ↦ x.sqrt * x.log) =o[atTop] _root_
     · convert! isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2) using 2 with x
       rw [div_sqrt, sqrt_eq_rpow]
   exact this
-
-theorem chebyshev_asymptotic : θ ~[atTop] id := by
-  refine WeakPNT''.add_isLittleO'' (IsBigO.trans_isLittleO (g := fun x ↦ 2 * x.sqrt * x.log) ?_ ?_)
-  · rw [isBigO_iff']; refine ⟨1, one_pos, ?_⟩
-    simp only [one_mul, eventually_atTop]
-    exact ⟨2, fun x hx ↦ by
-      rw [Pi.sub_apply, norm_eq_abs, norm_eq_abs, abs_of_nonneg (by bound : 0 ≤ 2 * √x * log x)]
-      exact (abs_of_nonneg (sub_nonneg.mpr (Chebyshev.theta_le_psi x))).symm ▸
-        Chebyshev.abs_psi_sub_theta_le_sqrt_mul_log (by linarith : 1 ≤ x)⟩
-  · simpa only [mul_assoc] using! isLittleO_sqrt_mul_log.const_mul_left 2
 
 end PNTConseq
 end PNTX_Conseq
@@ -5186,145 +5031,8 @@ private lemma mem_primesTo {p : ℕ} {x : ℝ} (hx : 0 ≤ x) :
     p ∈ primesTo x ↔ (p : ℝ) ≤ x ∧ p.Prime ∧ p % 3 = 1 := by
   simp only [primesTo, mem_filter, mem_Iic, Nat.le_floor_iff hx]
 
-private lemma small_weight : ∀ᶠ x : ℝ in atTop,
-    x ^ (3/4 : ℝ) * log x ≤ x / 100 := by
-  have h := (isLittleO_log_rpow_atTop (by norm_num : 0 < (1/4 : ℝ))).bound
-    (show (0 : ℝ) < 1/100 by norm_num)
-  filter_upwards [h, eventually_ge_atTop (1 : ℝ)] with x h hx
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (log_nonneg hx),
-    abs_of_nonneg (rpow_nonneg (by linarith) _)] at h
-  have he : x ^ (3/4 : ℝ) * x ^ (1/4 : ℝ) = x := by
-    rw [← rpow_add (by linarith : 0 < x)]
-    norm_num
-  calc
-    _ ≤ x ^ (3/4 : ℝ) * (1/100 * x ^ (1/4 : ℝ)) :=
-      mul_le_mul_of_nonneg_left h (rpow_nonneg (by linarith) _)
-    _ = x / 100 := by linarith only [he]
-
-/-- The primes below the cutoff contribute at most one count per positive integer.
-Above the cutoff, each prime contributes at least three quarters of log x. -/
-private lemma upper_count (x : ℝ) (hx : 1 ≤ x)
-    (hsmall : x ^ (3/4 : ℝ) * log x ≤ x / 100) :
-    ((primesTo x).card : ℝ) * (3/4 * log x) ≤ theta x + x / 100 := by
-  classical
-  let A := primesTo x
-  let y := x ^ (3/4 : ℝ)
-  let S : Finset ℕ := A.filter fun p : ℕ => (p : ℝ) ≤ y
-  have hSA : S ⊆ A := filter_subset _ _
-  have hy : 0 ≤ y := rpow_nonneg (by linarith) _
-  have hS : S ⊆ Icc 1 ⌊y⌋₊ := by
-    intro p hp
-    obtain ⟨hpA, hpy⟩ := mem_filter.mp hp
-    exact mem_Icc.mpr ⟨((mem_primesTo (by linarith : 0 ≤ x)).mp hpA).2.1.one_lt.le,
-      Nat.le_floor hpy⟩
-  have hScard : (S.card : ℝ) ≤ y := calc
-    _ ≤ (⌊y⌋₊ : ℝ) := by exact_mod_cast (by simpa using card_le_card hS : S.card ≤ ⌊y⌋₊)
-    _ ≤ y := Nat.floor_le hy
-  have hlarge : ((A \ S).card : ℝ) * (3/4 * log x) ≤ theta x := calc
-    _ = ∑ _p ∈ A \ S, 3/4 * log x := by simp
-    _ ≤ ∑ p ∈ A \ S, log (p : ℝ) := by
-      apply sum_le_sum
-      intro p hp
-      obtain ⟨hpA, hpS⟩ := mem_sdiff.mp hp
-      have hyp : y < p := lt_of_not_ge fun h => hpS (mem_filter.mpr ⟨hpA,h⟩)
-      simpa [y, log_rpow (by linarith : 0 < x)] using log_le_log
-        (rpow_pos_of_pos (by linarith : 0 < x) (3/4 : ℝ)) hyp.le
-    _ ≤ theta x := sum_le_sum_of_subset_of_nonneg sdiff_subset fun p hp _ =>
-      log_nonneg (by exact_mod_cast ((mem_primesTo (by linarith : 0 ≤ x)).mp hp).2.1.one_lt.le)
-  have hc : ((A \ S).card : ℝ) + S.card = A.card := by
-    exact_mod_cast card_sdiff_add_card_eq_card hSA
-  have hSlog := mul_le_mul_of_nonneg_right hScard (log_nonneg hx)
-  change (A.card : ℝ) * _ ≤ _
-  have hs0 := mul_nonneg (Nat.cast_nonneg (α := ℝ) S.card) (log_nonneg hx)
-  change y * log x ≤ x / 100 at hsmall
-  rw [← hc, add_mul]
-  linarith
-
-private lemma interval_weight (x : ℝ) (hx : 1 ≤ x) :
-    theta x - theta (x/2) ≤ ((primesTo x \ primesTo (x/2)).card : ℝ) * log x := by
-  have hsub : primesTo (x/2) ⊆ primesTo x := by
-    intro p hp
-    obtain ⟨hh,hp,hm⟩ := (mem_primesTo (by linarith : 0 ≤ x/2)).mp hp
-    exact (mem_primesTo (by linarith : 0 ≤ x)).mpr ⟨by linarith,hp,hm⟩
-  have he := sum_sdiff hsub (f := fun p : ℕ => log (p : ℝ))
-  unfold theta
-  rw [← he, add_sub_cancel_right]
-  calc
-    _ ≤ ∑ _p ∈ primesTo x \ primesTo (x/2), log x := by
-      apply sum_le_sum
-      intro p hp
-      obtain ⟨hh,hpr,_⟩ := (mem_primesTo (by linarith : 0 ≤ x)).mp (mem_sdiff.mp hp).1
-      exact log_le_log (by exact_mod_cast hpr.pos) hh
-    _ = _ := by simp
-
-private theorem dyadic (hθ : theta ~[atTop] fun x : ℝ => x / 2) :
-    OMA.R_OeisA218585_conjecture_3_R1.H2 := by
-  have h := hθ.isLittleO.bound (show (0 : ℝ) < 1/100 by norm_num)
-  have hb : ∀ᶠ x : ℝ in atTop, 49/100 * x ≤ theta x ∧ theta x ≤ 51/100 * x := by
-    filter_upwards [h, eventually_ge_atTop (0 : ℝ)] with x hh hx
-    simp only [Pi.sub_apply, Real.norm_eq_abs, abs_of_nonneg (by linarith : 0 ≤ x/2)] at hh
-    obtain ⟨h₁,h₂⟩ := abs_le.mp hh
-    constructor <;> linarith
-  have hhalf : Tendsto (fun x : ℝ => x / 2) atTop atTop :=
-    tendsto_id.atTop_div_const (by norm_num)
-  have hreal : ∀ᶠ x : ℝ in atTop,
-      (primesTo x).card ≤ 3 * (primesTo x \ primesTo (x/2)).card := by
-    filter_upwards [hb,hhalf.eventually hb,small_weight,eventually_gt_atTop (1 : ℝ)]
-      with x hx hhalf hsmall hxone
-    have hlow := interval_weight x hxone.le
-    have hu := upper_count x hxone.le hsmall
-    change 49/100 * (x/2) ≤ theta (x/2) ∧ theta (x/2) ≤ 51/100 * (x/2) at hhalf
-    have hscaled : (primesTo x).card * log x ≤
-        (3 * ((primesTo x \ primesTo (x/2)).card : ℝ)) * log x := by
-      nlinarith only [hlow,hu,hx.1,hx.2,hhalf.2,le_of_lt hxone]
-    exact_mod_cast (le_of_mul_le_mul_right hscaled (log_pos hxone))
-  have htop : Tendsto (fun n : ℕ => (n : ℝ) - 1) atTop atTop :=
-    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
-  filter_upwards [htop.eventually hreal, eventually_ge_atTop 2] with n hn hn2
-  let P := (range n).filter fun p : ℕ => p.Prime ∧ p % 3 = 1
-  have hpos : (0 : ℝ) ≤ (n : ℝ)-1 := by
-    have : (2 : ℝ) ≤ n := by exact_mod_cast hn2
-    linarith
-  have he : primesTo (n-1 : ℝ) = P := by
-    ext p
-    rw [mem_primesTo hpos]
-    simp only [P, mem_filter, mem_range]
-    constructor <;> rintro ⟨hl, hp, hm⟩ <;> refine ⟨?_,hp,hm⟩
-    · exact_mod_cast (by linarith : (p : ℝ) + 1 ≤ n)
-    · have hh : (p : ℝ) + 1 ≤ n := by exact_mod_cast hl
-      linarith
-  have hd : primesTo (n-1 : ℝ) \ primesTo ((n-1 : ℝ)/2) = P.filter (fun p => n ≤ 2*p) := by
-    ext p
-    simp only [Finset.mem_sdiff, he, mem_filter, mem_primesTo (by linarith : 0 ≤ ((n:ℝ)-1)/2)]
-    constructor
-    · rintro ⟨hp, hn⟩
-      refine ⟨hp, ?_⟩
-      have hprime := (mem_filter.mp hp).2
-      have hh : ¬ (p : ℝ) ≤ ((n:ℝ)-1)/2 := fun h => hn ⟨h,hprime⟩
-      have hh' : ¬ 2 * p + 1 ≤ n := by
-        intro h
-        have hr : (2 : ℝ) * p + 1 ≤ n := by exact_mod_cast h
-        exact hh (by linarith)
-      omega
-    · rintro ⟨hp, h⟩
-      refine ⟨hp, ?_⟩
-      rintro ⟨hle, -⟩
-      linarith [show (n:ℝ) ≤ 2*p by exact_mod_cast h]
-  change (primesTo (n-1 : ℝ)).card ≤ 3 * (primesTo (n-1 : ℝ) \ primesTo ((n-1 : ℝ)/2)).card at hn
-  rwa [hd,he] at hn
-
 end OMA.SplitPrimes
 
-theorem OMA.splitDyadic : OMA.R_OeisA218585_conjecture_3_R1.H2 := by
-  apply OMA.SplitPrimes.dyadic
-  have ht := Fact727AP.chebyshev_asymptotic_pnt (q := 3) (a := 1)
-    (by decide) (by decide) (by decide)
-  have he (x : ℝ) : OMA.SplitPrimes.theta x =
-      ∑ p ∈ (Finset.Iic ⌊x⌋₊).filter Nat.Prime, if p % 3 = 1 then Real.log (p : ℝ) else 0 := by
-    classical
-    simp only [OMA.SplitPrimes.theta, OMA.SplitPrimes.primesTo, ← Finset.sum_filter, Finset.filter_filter]
-  rw [funext he]
-  simpa only [show Nat.totient 3 = 2 by decide, Nat.cast_ofNat] using ht
 end
 
 section

@@ -1,31 +1,27 @@
 import OMAStatements.S_mo_203469
-import Mathlib
 
-open CategoryTheory in
+open CategoryTheory
+
 theorem OMA.solution : type_of% @OMA.S_mo_203469.main := by
+  classical
   intro C _ A B D f g _ _ _ hg _ _
-  by_contra hcon
-  push Not at hcon
+  by_contra! lifts
   apply hg
   constructor
   intro Z u v huv
-  obtain ⟨P, e, a, he, h1⟩ := hcon Z u
-  obtain ⟨Q, e', a', he', h2⟩ := hcon P (e ≫ v)
-  have h3 : (e' ≫ a) ≫ (f ≫ g) = a' ≫ (f ≫ g) := by
-    calc (e' ≫ a) ≫ (f ≫ g) = e' ≫ ((a ≫ f) ≫ g) := by simp only [Category.assoc]
-      _ = e' ≫ ((e ≫ u) ≫ g) := by rw [h1]
-      _ = e' ≫ ((e ≫ v) ≫ g) := by simp only [Category.assoc, huv]
-      _ = (e' ≫ (e ≫ v)) ≫ g := by simp only [Category.assoc]
-      _ = (a' ≫ f) ≫ g := by rw [h2]
-      _ = a' ≫ (f ≫ g) := by simp only [Category.assoc]
-  have h4 : e' ≫ a = a' := (cancel_mono (f ≫ g)).mp h3
-  have h5 : (e' ≫ e) ≫ u = (e' ≫ e) ≫ v := by
-    calc (e' ≫ e) ≫ u = e' ≫ (e ≫ u) := by simp only [Category.assoc]
-      _ = e' ≫ (a ≫ f) := by rw [h1]
-      _ = (e' ≫ a) ≫ f := by simp only [Category.assoc]
-      _ = a' ≫ f := by rw [h4]
-      _ = e' ≫ (e ≫ v) := h2.symm
-      _ = (e' ≫ e) ≫ v := by simp only [Category.assoc]
-  haveI := he
-  haveI := he'
-  exact (cancel_epi (e' ≫ e)).mp h5
+  obtain ⟨P,e,a,he,ha⟩ := lifts Z u
+  obtain ⟨Q,d,b,hd,hb⟩ := lifts P (e ≫ v)
+  have same : (d ≫ a) ≫ (f ≫ g) = b ≫ (f ≫ g) := by
+    calc
+      (d ≫ a) ≫ (f ≫ g) = (d ≫ (a ≫ f)) ≫ g := by simp
+      _ = d ≫ e ≫ (u ≫ g) := by rw [←ha]; simp
+      _ = d ≫ e ≫ (v ≫ g) := by rw [huv]
+      _ = (d ≫ (e ≫ v)) ≫ g := by simp
+      _ = b ≫ (f ≫ g) := by rw [hb]; simp
+  have factor : d ≫ a = b := (cancel_mono (f ≫ g)).mp same
+  apply (cancel_epi e).mp
+  apply (cancel_epi d).mp
+  calc
+    d ≫ (e ≫ u) = (d ≫ a) ≫ f := by rw [ha]; simp
+    _ = b ≫ f := by rw [factor]
+    _ = d ≫ (e ≫ v) := hb.symm

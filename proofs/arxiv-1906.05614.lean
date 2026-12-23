@@ -1,157 +1,87 @@
 import OMAStatements.S_arxiv_1906_05614
+import Mathlib
 
--- Adapted from the Apache-2.0 open batch PR #187111 by xor2k.
+open OMA.S_arxiv_1906_05614 Filter
 
-open scoped BigOperators
-open Filter OMA.S_arxiv_1906_05614
+private abbrev M : Matrix (Fin 0) (Fin 2) ℤ := 0
 
-private def emptyMatrix : Matrix (Fin 0) (Fin 2) ℤ := 0
+private abbrev fam (_ : Fin 2) := M
 
-private def emptySystem : ∀ _ : Fin 2, Matrix (Fin 0) (Fin 2) ℤ :=
-  fun _ => emptyMatrix
-
-private theorem emptyRowRank {W : Type} [Fintype W] (M : Matrix (Fin 0) W ℤ) :
-    rationalRank M = 0 := by
-  unfold rationalRank
-  have h := Matrix.rank_le_card_height (M.map fun a => (a : ℚ))
-  simpa using h
-
-private theorem emptyMatrix_isRado : IsRadoMatrix emptyMatrix := by
-  refine ⟨le_rfl, emptyRowRank _, ⟨fun j => ⟨j.val + 1, by omega⟩, ?_, ?_⟩, ?_⟩
-  · intro j k h
-    apply Fin.ext
-    have he := congrArg Subtype.val h
-    dsimp at he
-    omega
-  · intro i
-    exact Fin.elim0 i
-  · intro q _ color
-    let a : PositiveNat := ⟨1, Nat.one_pos⟩
-    exact ⟨color a, fun _ => a, fun i => Fin.elim0 i, fun _ => rfl⟩
-
-private theorem twoColumnCard (W : Finset (Fin 2)) (h : 2 ≤ W.card) : W.card = 2 := by
-  have hle : W.card ≤ 2 := by simpa using Finset.card_le_univ W
-  exact le_antisymm hle h
-
-private theorem emptyMatrix_dimension (W : Finset (Fin 2)) :
-    projectedDimension emptyMatrix W = W.card := by
-  simp [projectedDimension, emptyRowRank]
-
-private theorem emptyMatrix_density : density emptyMatrix = 1 := by
-  unfold density
-  have h : {v : ℝ | ∃ W : Finset (Fin 2), 2 ≤ W.card ∧
-      v = ((W.card : ℝ) - 1) / (projectedDimension emptyMatrix W - 1)} = {1} := by
-    ext v
-    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨W, hW, rfl⟩
-      norm_num [emptyMatrix_dimension, twoColumnCard W hW]
-    · rintro rfl
-      exact ⟨Finset.univ, by simp, by norm_num [emptyMatrix_dimension]⟩
-  rw [h, csSup_singleton]
-
-private theorem emptyMatrix_asymmetricDensity : asymmetricDensity emptyMatrix emptyMatrix = 1 := by
-  unfold asymmetricDensity
-  have h : {v : ℝ | ∃ W : Finset (Fin 2), 2 ≤ W.card ∧
-      v = (W.card : ℝ) / (projectedDimension emptyMatrix W - 1 +
-        (density emptyMatrix)⁻¹)} = {1} := by
-    ext v
-    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨W, hW, rfl⟩
-      norm_num [emptyMatrix_dimension, twoColumnCard W hW, emptyMatrix_density]
-    · rintro rfl
-      exact ⟨Finset.univ, by simp, by norm_num [emptyMatrix_dimension, emptyMatrix_density]⟩
-  rw [h, csSup_singleton]
-
-private theorem emptySample_fails (n : ℕ) :
-    ¬ HasAsymmetricRadoProperty emptySystem (∅ : Finset (Fin n)) := by
-  intro h
-  obtain ⟨_, x, _⟩ := h (fun _ => 0)
-  exact Finset.notMem_empty _ (x 0).property
-
-private theorem sum_sample_weights (n : ℕ) (p : ℝ) :
-    (∑ X : Finset (Fin n), p ^ X.card * (1 - p) ^ (n - X.card)) = 1 := by
+private lemma bound (n : ℕ) (p : ℝ) (hp : p ∈ Set.Icc (0:ℝ) 1) : radoProbability fam n p ≤ 1 - (1-p)^n := by
   classical
-  have h := Finset.prod_add (fun _ : Fin n => p) (fun _ => 1 - p) Finset.univ
-  simpa [Finset.card_sdiff] using h.symm
-
-private theorem probability_le_one_sub_empty (n : ℕ) (p : Set.Icc (0 : ℝ) 1) :
-    radoProbability emptySystem n p.val ≤ 1 - (1 - p.val) ^ n := by
+  have no : ¬ HasAsymmetricRadoProperty fam (∅ : Finset (Fin n)) := by
+    intro h
+    obtain ⟨i,x,_⟩ := h (fun _ => 0)
+    exact Finset.notMem_empty _ (x 0).property
+  rw [le_sub_iff_add_le]
+  unfold radoProbability
+  have tot := Finset.prod_add (fun _ : Fin n => p) (fun _ => 1-p) Finset.univ
   classical
-  let weight (X : Finset (Fin n)) := p.val ^ X.card * (1 - p.val) ^ (n - X.card)
-  have hweight (X : Finset (Fin n)) : 0 ≤ weight X :=
-    mul_nonneg (pow_nonneg p.property.1 _) (pow_nonneg (sub_nonneg.mpr p.property.2) _)
-  have hempty : weight ∅ = (1 - p.val) ^ n := by simp [weight]
-  apply le_sub_iff_add_le.mpr
   calc
-    radoProbability emptySystem n p.val + (1 - p.val) ^ n =
-        ∑ X : Finset (Fin n), ((if HasAsymmetricRadoProperty emptySystem X then weight X else 0) +
-          (if X = ∅ then weight X else 0)) := by
-      rw [Finset.sum_add_distrib, Finset.sum_ite_eq', if_pos (Finset.mem_univ _), hempty]
-      rfl
-    _ ≤ ∑ X : Finset (Fin n), weight X := by
+    _ = ∑ X : Finset (Fin n), ((if HasAsymmetricRadoProperty fam X then p^X.card*(1-p)^(n-X.card) else 0) + if X = ∅ then (1-p)^n else 0) := by rw [Finset.sum_add_distrib]; simp
+    _ ≤ ∑ X : Finset (Fin n), p^X.card*(1-p)^(n-X.card) := by
       apply Finset.sum_le_sum
       intro X _
-      by_cases hX : X = ∅
-      · subst X
-        simp [emptySample_fails]
-      · by_cases hr : HasAsymmetricRadoProperty emptySystem X <;> simp [hX, hr, hweight X]
-    _ = 1 := sum_sample_weights n p.val
+      by_cases e : X = ∅
+      · subst X; simp [no]
+      · simp [e]; split <;> first | rfl | positivity | exact mul_nonneg (pow_nonneg hp.1 _) (pow_nonneg (sub_nonneg.mpr hp.2) _)
+    _ = 1 := by simpa [Finset.card_sdiff] using tot.symm
 
-/-- The two zero-row matrices give exponent `-1`, while the empty sample has uniformly
-positive probability at any fixed positive multiple of this scale. -/
+private lemma good : IsRadoMatrix M := by
+  refine ⟨by decide, by simp [rationalRank, M], ?_, ?_⟩
+  · refine ⟨fun j => ⟨j.val+1, by omega⟩, ?_, fun i => by fin_cases i⟩
+    intro a b h
+    have := congrArg Subtype.val h
+    apply Fin.ext
+    simpa using this
+  · intro q h col
+    exact ⟨col ⟨1, by decide⟩, fun _ => ⟨1, by decide⟩, (fun i => by fin_cases i), fun _ => rfl⟩
+
+private lemma proj (W : Finset (Fin 2)) : projectedDimension M W = W.card := by
+  have z {T : Type} [Fintype T] (B : Matrix (Fin 0) T ℤ) : rationalRank B = 0 := Nat.eq_zero_of_le_zero (by simpa [rationalRank] using (B.map fun a => (a : ℚ)).rank_le_card_height)
+  simp [projectedDimension, z]
+
+private lemma den : density M = 1 := by
+  unfold density
+  convert csSup_singleton (α := ℝ) 1 using 1
+  congr 1
+  ext v
+  simp only [Set.mem_setOf_eq, Set.mem_singleton_iff, proj]
+  constructor
+  · rintro ⟨W,h,rfl⟩
+    have := W.card_le_univ
+    simp at this
+    have e : W.card = 2 := by omega
+    norm_num [e]
+  · rintro rfl
+    exact ⟨Finset.univ, by decide, by norm_num⟩
+
+private lemma aden : asymmetricDensity M M = 1 := by
+  unfold asymmetricDensity
+  convert csSup_singleton (α := ℝ) 1 using 1
+  congr 1
+  ext v
+  simp only [Set.mem_setOf_eq, Set.mem_singleton_iff, proj, den]
+  constructor
+  · rintro ⟨W,h,rfl⟩
+    have := W.card_le_univ
+    simp at this
+    have e : W.card = 2 := by omega
+    norm_num [e]
+  · rintro rfl
+    exact ⟨Finset.univ, by decide, by norm_num⟩
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1906_05614.main) := by
-  intro h
-  obtain ⟨c, C, hc, hcC, hbound⟩ :=
-    h 0 (fun _ => 0) (fun _ => 2) emptySystem (fun _ => emptyMatrix_isRado)
-      (fun _ _ _ => le_rfl)
-  have hC : 0 < C := hc.trans hcC
-  let D := 2 * C
-  have hD : 0 < D := by dsimp [D]; positivity
-  let p (n : ℕ) : Set.Icc (0 : ℝ) 1 := ⟨D / ((n : ℝ) + D), by
-    constructor
-    · positivity
-    · exact (div_le_one (by positivity)).mpr (le_add_of_nonneg_left (Nat.cast_nonneg n))⟩
-  have hlarge : ∀ᶠ n : ℕ in atTop, D ≤ (n : ℝ) := by
-    obtain ⟨N, hN⟩ := exists_nat_ge D
-    exact eventually_atTop.mpr ⟨N, fun n hn => hN.trans (Nat.cast_le.mpr hn)⟩
-  have hexponent : -(asymmetricDensity (emptySystem 0) (emptySystem 1))⁻¹ = (-1 : ℝ) := by
-    change -(asymmetricDensity emptyMatrix emptyMatrix)⁻¹ = _
-    rw [emptyMatrix_asymmetricDensity, inv_one]
-  have hupper : ∀ᶠ n : ℕ in atTop, C * (n : ℝ) ^ (-1 : ℝ) ≤ (p n).val := by
-    filter_upwards [hlarge] with n hnD
-    have hn : (0 : ℝ) < n := hD.trans_le hnD
-    rw [Real.rpow_neg_one, ← div_eq_mul_inv]
-    change C / (n : ℝ) ≤ D / ((n : ℝ) + D)
-    apply (div_le_div_iff₀ hn (by positivity)).mpr
-    have hm := mul_nonneg hC.le (sub_nonneg.mpr hnD)
-    dsimp [D] at hm ⊢
-    nlinarith
-  have hlimit : Tendsto (fun n => radoProbability emptySystem n (p n).val) atTop (nhds 1) := by
-    apply (hbound p).1
-    rwa [hexponent]
-  have hlosing : ∀ᶠ n : ℕ in atTop,
-      radoProbability emptySystem n (p n).val ≤ 1 - Real.exp (-D) := by
-    filter_upwards [hlarge] with n hnD
-    have hn : (0 : ℝ) < n := hD.trans_le hnD
-    have hbase : Real.exp (-(D / (n : ℝ))) ≤ 1 - (p n).val := by
-      rw [Real.exp_neg]
-      have he : 1 + D / (n : ℝ) ≤ Real.exp (D / (n : ℝ)) := by
-        simpa [add_comm] using Real.add_one_le_exp (D / (n : ℝ))
-      calc
-        _ ≤ (1 + D / (n : ℝ))⁻¹ := inv_anti₀ (by positivity) he
-        _ = _ := by
-          change (1 + D / (n : ℝ))⁻¹ = 1 - D / ((n : ℝ) + D)
-          field_simp
-          ring
-    have hpow : Real.exp (-D) ≤ (1 - (p n).val) ^ n := by
-      calc
-        Real.exp (-D) = Real.exp (-(D / (n : ℝ))) ^ n := by
-          rw [← Real.exp_nat_mul]
-          congr 1
-          field_simp
-        _ ≤ _ := pow_le_pow_left₀ (Real.exp_pos _).le hbase n
-    exact (probability_le_one_sub_empty n (p n)).trans (sub_le_sub_left hpow 1)
-  have hcontra := le_of_tendsto_of_tendsto hlimit tendsto_const_nhds hlosing
-  linarith [Real.exp_pos (-D)]
+  intro H
+  obtain ⟨c,C,hc,hC,h⟩ := H 0 (fun _ => 0) (fun _ => 2) fam (fun _ => good) (fun _ _ _ => le_rfl)
+  have hpos : 0 ≤ C := by linarith
+  let p (n : ℕ) : Set.Icc (0:ℝ) 1 := ⟨min 1 (C / n), le_min zero_le_one (div_nonneg hpos (Nat.cast_nonneg _)), min_le_left ..⟩
+  have ev : ∀ᶠ n : ℕ in atTop, C ≤ (n:ℝ) ∧ 0 < n := by filter_upwards [eventually_ge_atTop (⌈C⌉₊+1)] with n hn; exact ⟨le_trans (Nat.le_ceil C) (by exact_mod_cast (show ⌈C⌉₊ ≤ n by omega)), by omega⟩
+  have pe : ∀ᶠ n : ℕ in atTop, (p n).val = C / n := by
+    filter_upwards [ev] with n hn
+    exact min_eq_right ((div_le_one (by exact_mod_cast hn.2)).2 hn.1)
+  have lim := (h p).1 (by filter_upwards [pe] with n hn; rw [hn]; simp [fam, aden, div_eq_mul_inv, Real.rpow_neg_one])
+  have L := Real.tendsto_one_add_div_pow_exp (-C)
+  have hl : Tendsto (fun n : ℕ => (1-(p n).val)^n) atTop (nhds (Real.exp (-C))) := L.congr' (by filter_upwards [pe] with n hn; simp [hn, sub_eq_add_neg, neg_div])
+  have := le_of_tendsto_of_tendsto' lim (tendsto_const_nhds.sub hl) (fun n => bound n _ (p n).property)
+  linarith [Real.exp_pos (-C)]

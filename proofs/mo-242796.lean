@@ -1,157 +1,110 @@
 import OMAStatements.S_mo_242796
-import Mathlib
-
-namespace OMA.P_mo_242796
 
 open OMA.S_mo_242796
-open MeasureTheory Set
 open scoped ContDiff
+open Set MeasureTheory
 
-private theorem smooth_space_slice {u : ℝ → ℝ → ℝ}
-    (hu : ContDiff ℝ ∞ (Function.uncurry u)) (t : ℝ) :
-    ContDiff ℝ ∞ (fun x => u x t) :=
-  hu.comp (contDiff_prodMk_left t)
+private theorem smooth_dx {u : ℝ → ℝ → ℝ} (hu : ContDiff ℝ ∞ (Function.uncurry u)) :
+    ContDiff ℝ ∞ (Function.uncurry (dx u)) := by
+  have hd : ContDiff ℝ ∞
+      (fun p : ℝ × ℝ => fderiv ℝ (Function.uncurry u) p (1, 0)) :=
+    (hu.fderiv_right (by simp : ∞ + 1 ≤ (∞ : ℕ∞ω))).clm_apply contDiff_const
+  convert hd using 1
+  funext p
+  have hline : HasDerivAt (fun y : ℝ => (y, p.2)) (1, 0) p.1 :=
+    (hasDerivAt_id p.1).prodMk (hasDerivAt_const p.1 p.2)
+  exact (HasFDerivAt.comp_hasDerivAt_of_eq p.1
+    (hu.differentiable (by simp) p).hasFDerivAt hline (Prod.eta p).symm).deriv
 
-private theorem smooth_time_slice {u : ℝ → ℝ → ℝ}
-    (hu : ContDiff ℝ ∞ (Function.uncurry u)) (x : ℝ) :
-    ContDiff ℝ ∞ (u x) :=
-  hu.comp (contDiff_prodMk_right x)
-
-private noncomputable def dt (u : ℝ → ℝ → ℝ) (x t : ℝ) : ℝ :=
-  deriv (u x) t
-
-private theorem smooth_dx {u : ℝ → ℝ → ℝ}
-    (hu : ContDiff ℝ ∞ (Function.uncurry u)) : ContDiff ℝ ∞ (Function.uncurry (dx u)) := by
-  have heq : Function.uncurry (dx u) =
-      fun p => fderiv ℝ (Function.uncurry u) p ((1, 0) : ℝ × ℝ) := by
-    funext p
-    have hline : HasDerivAt (fun x : ℝ => (x, p.2)) (1, 0) p.1 :=
-      (hasDerivAt_id' p.1).prodMk (hasDerivAt_const p.1 p.2)
-    exact ((hu.differentiable (by simp) p).hasFDerivAt.comp_hasDerivAt p.1 hline).deriv
-  rw [heq]
-  exact (contDiff_infty_iff_fderiv.mp hu).2.clm_apply contDiff_const
-
-private theorem smooth_dt {u : ℝ → ℝ → ℝ}
-    (hu : ContDiff ℝ ∞ (Function.uncurry u)) : ContDiff ℝ ∞ (Function.uncurry (dt u)) := by
-  have heq : Function.uncurry (dt u) =
-      fun p => fderiv ℝ (Function.uncurry u) p ((0, 1) : ℝ × ℝ) := by
-    funext p
-    have hline : HasDerivAt (fun t : ℝ => (p.1, t)) (0, 1) p.2 :=
-      (hasDerivAt_const p.2 p.1).prodMk (hasDerivAt_id' p.2)
-    exact ((hu.differentiable (by simp) p).hasFDerivAt.comp_hasDerivAt p.2 hline).deriv
-  rw [heq]
-  exact (contDiff_infty_iff_fderiv.mp hu).2.clm_apply contDiff_const
-
-private theorem periodic_dx {u : ℝ → ℝ → ℝ} {t L : ℝ}
-    (hp : Function.Periodic (fun x => u x t) L) :
+private theorem periodic_dx {u : ℝ → ℝ → ℝ} {L t : ℝ}
+    (hu : Function.Periodic (fun x => u x t) L) :
     Function.Periodic (fun x => dx u x t) L := by
   intro x
-  change deriv (fun y => u y t) (x + L) = deriv (fun y => u y t) x
-  rw [← deriv_comp_add_const, hp.funext]
+  have hshift : (fun y => u (y + L) t) = fun y => u y t := funext hu
+  simpa only [dx, hshift] using (deriv_comp_add_const (fun y => u y t) L x).symm
 
-private noncomputable def momentum (u : ℝ → ℝ → ℝ) (x t : ℝ) : ℝ :=
-  u x t - dx (dx u) x t
-
-private noncomputable def flux (u : ℝ → ℝ → ℝ) (x t : ℝ) : ℝ :=
-  u x t * dx (dx u) x t + dx u x t ^ 2 - (4 / 3) * u x t ^ 3
-
-private theorem flux_derivative {u : ℝ → ℝ → ℝ}
-    (hu : ContDiff ℝ ∞ (Function.uncurry u)) (x t : ℝ) :
-    HasDerivAt (fun y => flux u y t)
-      (u x t * dx (dx (dx u)) x t + 3 * dx u x t * dx (dx u) x t -
-        4 * u x t ^ 2 * dx u x t) x := by
-  have h0 : HasDerivAt (fun y => u y t) (dx u x t) x :=
-    ((smooth_space_slice hu t).differentiable (by simp) x).hasDerivAt
-  have h1 : HasDerivAt (fun y => dx u y t) (dx (dx u) x t) x :=
-    ((smooth_space_slice (smooth_dx hu) t).differentiable (by simp) x).hasDerivAt
-  have h2 : HasDerivAt (fun y => dx (dx u) y t) (dx (dx (dx u)) x t) x :=
-    ((smooth_space_slice (smooth_dx (smooth_dx hu)) t).differentiable
-      (by simp) x).hasDerivAt
-  have hvalue :
-      dx u x t * dx (dx u) x t + u x t * dx (dx (dx u)) x t +
-          2 * dx u x t ^ 1 * dx (dx u) x t - (4 / 3) * (3 * u x t ^ 2 * dx u x t) =
-        u x t * dx (dx (dx u)) x t + 3 * dx u x t * dx (dx u) x t -
-          4 * u x t ^ 2 * dx u x t := by ring
-  rw [← hvalue]
-  exact ((h0.mul h2).add (h1.pow 2)).sub ((h0.pow 3).const_mul (4 / 3))
-
-private theorem integral_momentum {u : ℝ → ℝ → ℝ} {L t : ℝ}
-    (hu : ContDiff ℝ ∞ (Function.uncurry u)) (hp : Function.Periodic (fun x => u x t) L) :
-    (∫ x in (0 : ℝ)..L, momentum u x t) = ∫ x in (0 : ℝ)..L, u x t := by
-  have hs := smooth_space_slice (smooth_dx hu) t
-  have hper : dx u L t = dx u 0 t := by simpa using periodic_dx hp 0
-  have hz : (∫ x in (0 : ℝ)..L, dx (dx u) x t) = 0 := by
-    change (∫ x in (0 : ℝ)..L, deriv (fun y => dx u y t) x) = 0
-    rw [intervalIntegral.integral_deriv_of_contDiffOn_uIcc
-      (hs.of_le (by simp : (1 : ℕ∞ω) ≤ ∞)).contDiffOn, hper, sub_self]
-  unfold momentum
-  rw [intervalIntegral.integral_sub
-    ((smooth_space_slice hu t).continuous.intervalIntegrable 0 L)
-    ((smooth_space_slice (smooth_dx (smooth_dx hu)) t).continuous.intervalIntegrable 0 L),
-    hz, sub_zero]
-
-private theorem integral_momentum_change {u : ℝ → ℝ → ℝ} {L a b : ℝ}
+private theorem period_momentum {u : ℝ → ℝ → ℝ} {L a b : ℝ}
     (hu : ContDiff ℝ ∞ (Function.uncurry u))
-    (hp : ∀ t, Function.Periodic (fun x => u x t) L)
-    (he : ∀ t ∈ uIcc a b, Equation u t) :
-    (∫ x in (0 : ℝ)..L, momentum u x b) =
-      ∫ x in (0 : ℝ)..L, momentum u x a := by
-  have hm : ContDiff ℝ ∞ (Function.uncurry (momentum u)) :=
-    hu.sub (smooth_dx (smooth_dx hu))
-  have hdt := smooth_dt hm
-  have hzero (t : ℝ) (ht : t ∈ uIcc a b) : (∫ x in (0 : ℝ)..L, dt (momentum u) x t) = 0 := by
-    have hf (x : ℝ) : HasDerivAt (fun y => flux u y t) (dt (momentum u) x t) x := by
-      change HasDerivAt (fun y => flux u y t) (deriv (fun s => u x s - dx (dx u) x s) t) x
-      rw [he t ht x]
-      exact flux_derivative hu x t
-    have hperiod : flux u L t = flux u 0 t := by
-      have h0 : u L t = u 0 t := by simpa using hp t 0
-      have h1 : dx u L t = dx u 0 t := by simpa using periodic_dx (hp t) 0
-      have h2 : dx (dx u) L t = dx (dx u) 0 t := by
-        simpa using periodic_dx (periodic_dx (hp t)) 0
-      simp only [flux, h0, h1, h2]
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hf x)
-      ((smooth_space_slice hdt t).continuous.intervalIntegrable 0 L), hperiod, sub_self]
-  have hintegrable :
-      IntegrableOn (Function.uncurry (dt (momentum u)))
-        (uIoc (0 : ℝ) L ×ˢ uIoc a b) :=
-    (hdt.continuous.continuousOn.integrableOn_compact (isCompact_uIcc.prod isCompact_uIcc)).mono_set
+    (hper : ∀ t, Function.Periodic (fun x => u x t) L)
+    (heq : ∀ t ∈ uIcc a b, Equation u t) :
+    (∫ x in (0 : ℝ)..L, (u x a - dx (dx u) x a)) =
+      ∫ x in (0 : ℝ)..L, (u x b - dx (dx u) x b) := by
+  have hux := smooth_dx hu
+  have huxx := smooth_dx hux
+  have huxxx := smooth_dx huxx
+  let rhs (x t : ℝ) :=
+    u x t * dx (dx (dx u)) x t + 3 * dx u x t * dx (dx u) x t - 4 * u x t ^ 2 * dx u x t
+  let flux (x t : ℝ) := u x t * dx (dx u) x t + dx u x t ^ 2 - (4 / 3) * u x t ^ 3
+  have hrhs : Continuous (Function.uncurry rhs) :=
+    ((hu.continuous.mul huxxx.continuous).add
+      ((continuous_const.mul hux.continuous).mul huxx.continuous)).sub
+        ((continuous_const.mul (hu.continuous.pow 2)).mul hux.continuous)
+  have spatial {v : ℝ → ℝ → ℝ} (hv : ContDiff ℝ ∞ (Function.uncurry v)) (x t : ℝ) :
+      HasDerivAt (fun y => v y t) (dx v x t) x := by
+    have hh : ContDiff ℝ ∞ (fun y : ℝ => (y, t)) := by fun_prop
+    exact ((hv.comp hh).differentiable (by simp) x).hasDerivAt
+  have hflux (x t : ℝ) : HasDerivAt (fun y => flux y t) (rhs x t) x := by
+    have hd : HasDerivAt (fun y => flux y t) _ x :=
+      (((spatial hu x t).mul (spatial huxx x t)).add
+        ((spatial hux x t).pow 2)).sub (((spatial hu x t).pow 3).const_mul (4 / 3))
+    convert hd using 1
+    dsimp [rhs]
+    ring
+  have hintegrate (t : ℝ) : (∫ x in (0 : ℝ)..L, rhs x t) = 0 := by
+    have hcont : Continuous fun x => rhs x t :=
+      hrhs.comp (continuous_id.prodMk continuous_const)
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hflux x t)
+      (hcont.intervalIntegrable 0 L)]
+    have h₀ : u L t = u 0 t := by simpa using hper t 0
+    have h₁ : dx u L t = dx u 0 t := by simpa using periodic_dx (hper t) 0
+    have h₂ : dx (dx u) L t = dx (dx u) 0 t := by
+      simpa using periodic_dx (periodic_dx (hper t)) 0
+    simp [flux, h₀, h₁, h₂]
+  have htime (x : ℝ) : (∫ t in a..b, rhs x t) =
+      (u x b - dx (dx u) x b) - (u x a - dx (dx u) x a) := by
+    have hcont : Continuous fun t => rhs x t :=
+      hrhs.comp (continuous_const.prodMk continuous_id)
+    have hline : ContDiff ℝ ∞ (fun t : ℝ => (x, t)) := by fun_prop
+    have hm : ContDiff ℝ ∞ (fun t => u x t - dx (dx u) x t) :=
+      (hu.comp hline).sub (huxx.comp hline)
+    refine intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (f := fun t => u x t - dx (dx u) x t) (fun t ht => ?_)
+      (hcont.intervalIntegrable a b)
+    have hd := (hm.differentiable (by simp) t).hasDerivAt
+    rw [heq t ht x] at hd
+    exact hd
+  have hswap : IntegrableOn (Function.uncurry rhs) (uIoc 0 L ×ˢ uIoc a b) :=
+    (hrhs.continuousOn.integrableOn_compact (isCompact_uIcc.prod isCompact_uIcc)).mono_set
       (Set.prod_mono uIoc_subset_uIcc uIoc_subset_uIcc)
-  have htime (x : ℝ) : (∫ t in a..b, dt (momentum u) x t) =
-      momentum u x b - momentum u x a :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun t _ => ((smooth_time_slice hm x).differentiable (by simp) t).hasDerivAt)
-      ((smooth_time_slice hdt x).continuous.intervalIntegrable a b)
-  apply sub_eq_zero.mp
-  rw [← intervalIntegral.integral_sub
-    ((smooth_space_slice hm b).continuous.intervalIntegrable 0 L)
-    ((smooth_space_slice hm a).continuous.intervalIntegrable 0 L)]
-  simp_rw [← htime]
-  rw [intervalIntegral_intervalIntegral_swap hintegrable]
-  calc
-    _ = ∫ _ in a..b, (0 : ℝ) := intervalIntegral.integral_congr (fun t ht => hzero t ht)
-    _ = 0 := by simp
+  have hzero : (∫ x in (0 : ℝ)..L,
+      ((u x b - dx (dx u) x b) - (u x a - dx (dx u) x a))) = 0 := by
+    simp_rw [← htime]
+    rw [intervalIntegral_intervalIntegral_swap hswap]
+    simp_rw [hintegrate, intervalIntegral.integral_zero]
+  have hm (t : ℝ) : Continuous fun x => u x t - dx (dx u) x t :=
+    (hu.continuous.sub huxx.continuous).comp (continuous_id.prodMk continuous_const)
+  rw [intervalIntegral.integral_sub ((hm b).intervalIntegrable 0 L)
+    ((hm a).intervalIntegrable 0 L),
+    sub_eq_zero] at hzero
+  exact hzero.symm
 
-private theorem order_zero_integral (L : ℝ) (u : ℝ → ℝ → ℝ) (t : ℝ) :
-    conservedIntegral (n := 0) (fun f => f 0) L u t = ∫ x in (0 : ℝ)..L, u x t := by
-  simp [conservedIntegral, iteratedDeriv_zero]
+private theorem integral_momentum (L : ℝ) (u : ℝ → ℝ → ℝ) (t : ℝ) :
+    conservedIntegral (n := 2) (fun z => z 0 - z 2) L u t =
+      ∫ x in (0 : ℝ)..L, (u x t - dx (dx u) x t) := by
+  simp only [conservedIntegral]
+  congr 1
+  funext x
+  change iteratedDeriv 0 (fun y => u y t) x - iteratedDeriv 2 (fun y => u y t) x = _
+  rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_zero]
+  rfl
 
-private theorem constant_equation (c : ℝ) (t : ℝ) : Equation (fun _ _ => c) t := by
-  intro x
-  simp [dx]
-
-end OMA.P_mo_242796
-
-open OMA.S_mo_242796 OMA.P_mo_242796 in
 theorem OMA.solution : type_of% @OMA.S_mo_242796.main := by
-  refine ⟨0, fun f => f 0, contDiff_apply ℝ ℝ 0, ?_⟩
+  refine ⟨2, fun z => z 0 - z 2, (contDiff_apply ℝ ℝ 0).sub (contDiff_apply ℝ ℝ 2), ?_⟩
   intro L hL
   constructor
-  · intro u a b hu hp he
-    rw [order_zero_integral, order_zero_integral, ← integral_momentum hu (hp a),
-      ← integral_momentum hu (hp b)]
-    exact (integral_momentum_change hu hp he).symm
+  · intro u a b hu hper heq
+    simpa only [integral_momentum] using period_momentum hu hper heq
   · refine ⟨fun _ _ => 0, fun _ _ => 1, contDiff_const, contDiff_const, ?_, ?_⟩
-    · exact fun t => ⟨fun _ => rfl, fun _ => rfl, constant_equation 0 t, constant_equation 1 t⟩
-    · rw [order_zero_integral, order_zero_integral]
-      simpa [intervalIntegral.integral_const] using hL.ne
+    · intro t
+      refine ⟨fun _ => rfl, fun _ => rfl, ?_, ?_⟩ <;> simp [Equation, dx]
+    · simpa [integral_momentum, dx] using hL.ne

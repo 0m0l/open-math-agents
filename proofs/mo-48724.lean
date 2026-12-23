@@ -1,217 +1,100 @@
 import OMAStatements.S_mo_48724
-
-open Real Set Filter
-open scoped Topology
-open OMA.S_mo_48724
-
-namespace Counterexample
-
-noncomputable def forcing (y x : ℝ) : ℝ :=
-  -π ^ 2 * y + min (sin (π * x)) |y|
-
-lemma sine_nonneg {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    0 ≤ sin (π * x) := by
-  apply sin_nonneg_of_nonneg_of_le_pi
-  · exact mul_nonneg pi_pos.le hx.1
-  · nlinarith [pi_pos, hx.2]
-
-lemma sine_pos {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    0 < sin (π * x) := by
-  apply sin_pos_of_pos_of_lt_pi
-  · exact mul_pos pi_pos hx.1
-  · nlinarith [pi_pos, hx.2]
-
-lemma forcing_lipschitz : ∃ L : NNReal,
-    LipschitzOnWith L (fun p : ℝ × ℝ => forcing p.1 p.2)
-      (univ ×ˢ Icc (0 : ℝ) 1) := by
-  have hmul (c : ℝ) : LipschitzWith ‖c‖₊ (fun x : ℝ => c * x) := by
-    apply LipschitzWith.of_dist_le_mul
-    intro x y
-    simp [dist_eq_norm, ← mul_sub, norm_mul]
-  have hf₁ : LipschitzWith 1 (Prod.fst : ℝ × ℝ → ℝ) := LipschitzWith.prod_fst
-  have hf₂ : LipschitzWith 1 (Prod.snd : ℝ × ℝ → ℝ) := LipschitzWith.prod_snd
-  have hs := lipschitzWith_sin.comp ((hmul π).comp hf₂)
-  have ha := lipschitzWith_one_norm.comp hf₁
-  have hf := ((hmul (-π ^ 2)).comp hf₁).add (hs.min ha)
-  exact ⟨_, by simpa only [forcing, Function.comp_apply, Real.norm_eq_abs] using hf.lipschitzOnWith⟩
-
-lemma zero_solution : IsSolution forcing 0 0 (fun _ => 0) := by
-  refine ⟨rfl, rfl, fun _ => 0, ?_⟩
-  intro x hx
-  have hf : forcing 0 x = 0 := by simp [forcing, min_eq_right (sine_nonneg hx)]
-  rw [hf]
-  exact ⟨hasDerivWithinAt_const _ _ _, hasDerivWithinAt_const _ _ _⟩
-
-lemma unique_solution (z : ℝ → ℝ) (hz : IsSolution forcing 0 0 z) :
-    EqOn z (fun _ => 0) (Icc 0 1) := by
-  rcases hz with ⟨hz0, hz1, v, hv⟩
-  let W : ℝ → ℝ := fun x => v x * sin (π * x) - π * z x * cos (π * x)
-  have hW : ∀ x ∈ Icc (0 : ℝ) 1,
-      HasDerivWithinAt W (sin (π * x) * min (sin (π * x)) |z x|) (Icc 0 1) x := by
+import Mathlib
+open OMA.S_mo_48724 Set Real Filter
+private noncomputable def G (s t : ℝ) := -π^2*s + min |π^2*s| |sin (π*t)|
+private lemma scaleLip (c : ℝ) : LipschitzWith ⟨|c|, abs_nonneg _⟩ (fun x : ℝ => c*x) := by
+  apply LipschitzWith.of_dist_le_mul
+  intro x y
+  change dist (c*x) (c*y) ≤ |c| * dist x y
+  simp [Real.dist_eq, ← mul_sub, abs_mul]
+private lemma absLip : LipschitzWith 1 (fun x : ℝ => |x|) := by
+  apply LipschitzWith.of_dist_le_mul
+  intro x y
+  simpa [Real.dist_eq] using abs_abs_sub_abs_le_abs_sub x y
+private lemma lipG : ∃ L : NNReal, LipschitzOnWith L (fun p : ℝ × ℝ => G p.1 p.2) (univ ×ˢ Icc 0 1) := by
+  refine ⟨_, (((scaleLip (-π^2)).comp LipschitzWith.prod_fst).add ((absLip.comp ((scaleLip (π^2)).comp LipschitzWith.prod_fst)).min (absLip.comp (Real.lipschitzWith_sin.comp ((scaleLip π).comp LipschitzWith.prod_snd))))).lipschitzOnWith⟩
+private lemma zeroG : IsSolution G 0 0 (fun _ => 0) := by
+  refine ⟨rfl,rfl,fun _ => 0, fun x hx => ⟨?_,?_⟩⟩ <;> simpa [G, abs_nonneg] using (hasDerivWithinAt_const x (Icc (0:ℝ) 1) (0:ℝ))
+private lemma uniqG (z : ℝ → ℝ) (hz : IsSolution G 0 0 z) : EqOn z (fun _ => 0) (Icc 0 1) := by
+  obtain ⟨z0,z1,v,hv⟩ := hz
+  let D := Icc (0:ℝ) 1
+  let W := fun x => v x * sin (π*x) - z x * (π*cos (π*x))
+  let P := fun x => min |π^2*z x| |sin (π*x)| * sin (π*x)
+  have der (x) (hx : x ∈ D) : HasDerivWithinAt W (P x) D x := by
+    have d := (hasDerivAt_id x).const_mul π
+    have s := ((Real.hasDerivAt_sin _).comp x d).hasDerivWithinAt (s := D)
+    have c := (((Real.hasDerivAt_cos _).comp x d).const_mul π).hasDerivWithinAt (s := D)
+    obtain ⟨a,b⟩ := hv x hx
+    convert (b.mul s).sub (a.mul c) using 1 <;> try rfl
+    all_goals dsimp [P,G] <;> ring
+  have mono : MonotoneOn W D := by
+    apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc ..) (fun x hx => (der x hx).continuousWithinAt) (fun x hx => (der x (interior_subset hx)).mono interior_subset)
     intro x hx
-    have hs := ((hasDerivAt_id x).const_mul π).sin.hasDerivWithinAt (s := Icc 0 1)
-    have hc := ((hasDerivAt_id x).const_mul π).cos.hasDerivWithinAt (s := Icc 0 1)
-    convert ((hv x hx).2.mul hs).sub (((hv x hx).1.const_mul π).mul hc) using 1 <;>
-      first | rfl | (dsimp only [forcing, id]; ring)
-  have hm : MonotoneOn W (Icc 0 1) := by
-    apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
-      (fun x hx => (hW x hx).continuousWithinAt)
-    · intro x hx
-      exact (hW x (interior_subset hx)).mono interior_subset
-    · intro x hx
-      exact mul_nonneg (sine_nonneg (interior_subset hx))
-        (le_min (sine_nonneg (interior_subset hx)) (abs_nonneg _))
-  have hw0 : W 0 = 0 := by simp [W, hz0]
-  have hw1 : W 1 = 0 := by simp [W, hz1]
-  have hwzero : EqOn W (fun _ => 0) (Icc 0 1) := by
-    intro x hx
-    have h0 := hm (show (0 : ℝ) ∈ Icc 0 1 by simp) hx hx.1
-    have h1 := hm hx (show (1 : ℝ) ∈ Icc 0 1 by simp) hx.2
-    rw [hw0] at h0
-    rw [hw1] at h1
-    exact le_antisymm h1 h0
+    obtain ⟨h0,h1⟩ := interior_subset hx
+    apply mul_nonneg (le_min (abs_nonneg _) (abs_nonneg _))
+    apply sin_nonneg_of_mem_Icc
+    exact ⟨mul_nonneg pi_pos.le h0, by nlinarith [mul_nonneg pi_pos.le (sub_nonneg.mpr h1)]⟩
+  have eqW (x) (hx : x ∈ D) : W x = 0 := by
+    have a := mono (show 0 ∈ D by simp [D]) hx hx.1
+    have b := mono hx (show 1 ∈ D by simp [D]) hx.2
+    exact le_antisymm (by simpa [W,z1] using b) (by simpa [W,z0] using a)
   intro x hx
-  by_cases h0 : x = 0
-  · simpa [h0] using hz0
-  by_cases h1 : x = 1
-  · simpa [h1] using hz1
-  have hxi : x ∈ Ioo (0 : ℝ) 1 := ⟨lt_of_le_of_ne hx.1 (Ne.symm h0),
-    lt_of_le_of_ne hx.2 h1⟩
-  have hnhds : Icc (0 : ℝ) 1 ∈ nhds x := Icc_mem_nhds hxi.1 hxi.2
-  have hd := (hW x hx).hasDerivAt hnhds
-  have he : W =ᶠ[nhds x] fun _ => 0 := Filter.eventually_of_mem hnhds hwzero
-  have hd0 : HasDerivAt W 0 x := (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq he
-  have hp : min (sin (π * x)) |z x| = 0 :=
-    (mul_eq_zero.mp (hd.unique hd0)).resolve_left (ne_of_gt (sine_pos hxi))
-  have habs : |z x| = 0 := by
-    rcases le_total (sin (π * x)) |z x| with h | h
-    · rw [min_eq_left h] at hp
-      exact False.elim ((ne_of_gt (sine_pos hxi)) hp)
-    · rwa [min_eq_right h] at hp
-  exact abs_eq_zero.mp habs
-
-noncomputable def gap (n : ℕ) : ℝ :=
-  π ^ 2 - (2 * (n + 1 : ℝ) * sin (π / (2 * (n + 1 : ℝ)))) ^ 2
-
-lemma gap_pos (n : ℕ) : 0 < gap n := by
-  have hn : 0 < (n + 1 : ℝ) := by positivity
-  have ht : π / (2 * (n + 1 : ℝ)) ≠ 0 := ne_of_gt (by positivity)
-  have h := mul_lt_mul_of_pos_left (sin_sq_lt_sq ht) (sq_pos_of_pos (show 0 < 2 * (n + 1 : ℝ) by positivity))
-  have he : (2 * (n + 1 : ℝ)) ^ 2 * (π / (2 * (n + 1 : ℝ))) ^ 2 = π ^ 2 := by
-    field_simp
-  rw [he] at h
-  dsimp [gap]
-  nlinarith
-
-lemma gap_sinc (n : ℕ) : gap n =
-    π ^ 2 - (π * sinc (π / (2 * (n + 1 : ℝ)) )) ^ 2 := by
-  rw [sinc_of_ne_zero (ne_of_gt (show 0 < π / (2 * (n + 1 : ℝ)) by positivity))]
-  dsimp [gap]
-  field_simp
-
-lemma gap_tendsto : Tendsto gap atTop (nhds 0) := by
-  have ht : Tendsto (fun n : ℕ => π / (2 * (n + 1 : ℝ))) atTop (nhds 0) := by
-    convert (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (π / 2) using 1
-    · ext n
-      field_simp
-    · ring
-  have hs := continuous_sinc.continuousAt.tendsto.comp ht
-  have h : Tendsto (fun n : ℕ => π ^ 2 - (π * sinc (π / (2 * (n + 1 : ℝ)))) ^ 2)
-      atTop (nhds (π ^ 2 - (π * sinc 0) ^ 2)) :=
-    tendsto_const_nhds.sub ((hs.const_mul π).pow 2)
-  simpa only [sinc_zero, mul_one, sub_self, ← gap_sinc] using h
-
-lemma sine_difference (a x t : ℝ) :
-    a * sin (x + t) - 2 * (a * sin x) + a * sin (x - t) =
-      -(2 * sin (t / 2)) ^ 2 * (a * sin x) := by
-  have hc : cos t = 1 - 2 * sin (t / 2) ^ 2 := by
-    have h := cos_two_mul (t / 2)
-    rw [show 2 * (t / 2) = t by ring] at h
-    nlinarith [sin_sq_add_cos_sq (t / 2)]
-  rw [sin_add, sin_sub, hc]
-  ring
-
-noncomputable def gain (n : ℕ) : ℝ := if gap n ≤ 1 then (gap n)⁻¹ else 0
-
-noncomputable def grid (n i : ℕ) : ℝ := gain n * sin (π * (i : ℝ) / (n + 1 : ℝ))
-
-lemma gain_cases (n : ℕ) : gain n = 0 ∨ (1 ≤ gain n ∧ gain n * gap n = 1) := by
-  by_cases h : gap n ≤ 1
-  · right
-    simp only [gain, if_pos h]
-    exact ⟨(one_le_inv₀ (gap_pos n)).mpr h, inv_mul_cancel₀ (ne_of_gt (gap_pos n))⟩
-  · left
-    simp [gain, h]
-
-lemma grid_discrete (n : ℕ) : IsDiscreteSolution forcing 0 0 n (grid n) := by
-  have hn : (n + 1 : ℝ) ≠ 0 := ne_of_gt (by positivity)
-  refine ⟨by simp [grid], ?_, ?_⟩
-  · simp only [grid, Nat.cast_add, Nat.cast_one, mul_div_cancel_right₀ _ hn, sin_pi, mul_zero]
-  intro i hi hin
-  have hxi : (i : ℝ) / (n + 1 : ℝ) ∈ Icc (0 : ℝ) 1 := by
-    constructor
-    · positivity
-    · apply (div_le_one (by positivity)).mpr
-      exact_mod_cast Nat.le_of_lt hin
-  have hs : 0 ≤ sin (π * (i : ℝ) / (n + 1 : ℝ)) := by
-    simpa only [mul_div_assoc] using sine_nonneg hxi
-  rcases gain_cases n with hz | ⟨ha, he⟩
-  · simp [grid, hz, forcing, min_eq_right (by simpa [mul_div_assoc] using hs)]
-  have hu : sin (π * (i : ℝ) / (n + 1 : ℝ)) ≤ |grid n i| := by
-    rw [grid, abs_of_nonneg (mul_nonneg (by linarith) hs)]
-    nlinarith
-  have hf : forcing (grid n i) ((i : ℝ) / (n + 1 : ℝ)) =
-      -π ^ 2 * grid n i + sin (π * (i : ℝ) / (n + 1 : ℝ)) := by
-    simp only [forcing, ← mul_div_assoc, min_eq_left hu]
-  rw [hf]
-  have hip : (↑(i + 1) : ℝ) = i + 1 := by push_cast; rfl
-  have him : (↑(i - 1) : ℝ) = i - 1 := by exact_mod_cast (Nat.cast_sub (show 1 ≤ i by omega) : (↑(i - 1) : ℝ) = _)
-  have ht := sine_difference (gain n) (π * (i : ℝ) / (n + 1 : ℝ)) (π / (n + 1 : ℝ))
-  have hp : π * (i + 1 : ℝ) / (n + 1 : ℝ) = π * (i : ℝ) / (n + 1 : ℝ) + π / (n + 1 : ℝ) := by ring
-  have hm : π * (i - 1 : ℝ) / (n + 1 : ℝ) = π * (i : ℝ) / (n + 1 : ℝ) - π / (n + 1 : ℝ) := by ring
-  simp only [grid, hip, him, hp, hm]
-  rw [ht]
-  have ht₂ : π / (n + 1 : ℝ) / 2 = π / (2 * (n + 1 : ℝ)) := by field_simp
-  rw [ht₂]
-  dsimp [gap] at he
-  field_simp
-  nlinarith [he]
-
-lemma center_value (k : ℕ) : grid (2 * k + 1) (k + 1) = gain (2 * k + 1) := by
-  have h : π * (↑(k + 1) : ℝ) / (↑(2 * k + 1) + 1 : ℝ) = π / 2 := by
-    push_cast
-    field_simp
-    ring
-  simp only [grid, h, sin_pi_div_two, mul_one]
-
-lemma error_lower (k : ℕ) (hk : gap (2 * k + 1) ≤ 1) :
-    1 ≤ maxError (fun _ => 0) (2 * k + 1) (grid (2 * k + 1)) := by
-  have hg : 1 ≤ gain (2 * k + 1) := by
-    simp only [gain, if_pos hk]
-    exact (one_le_inv₀ (gap_pos _)).mpr hk
-  have hmem : k + 1 ∈ Finset.range (2 * k + 1 + 2) := by
-    simp only [Finset.mem_range]
-    omega
-  have hl := Finset.le_sup' (fun i => |(0 : ℝ) - grid (2 * k + 1) i|) hmem
-  change |(0 : ℝ) - grid (2 * k + 1) (k + 1)| ≤ maxError (fun _ => 0) (2 * k + 1) (grid (2 * k + 1)) at hl
-  rw [center_value, zero_sub, abs_neg, abs_of_nonneg (by linarith)] at hl
-  exact hg.trans hl
-
-lemma not_convergent : ¬ Tendsto (fun n => maxError (fun _ => 0) n (grid n)) atTop (nhds 0) := by
-  intro h
-  have he : ∀ᶠ n in atTop, maxError (fun _ => 0) n (grid n) < 1 :=
-    h.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))
-  have hg : ∀ᶠ n in atTop, gap n < 1 :=
-    gap_tendsto.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (he.and hg)
-  have hp := hN (2 * N + 1) (by omega)
-  exact (not_lt_of_ge (error_lower N hp.2.le)) hp.1
-
-end Counterexample
+  by_cases a : x = 0
+  · simpa [a] using z0
+  by_cases b : x = 1
+  · simpa [b] using z1
+  have s : 0 < sin (π*x) := sin_pos_of_pos_of_lt_pi (mul_pos pi_pos (lt_of_le_of_ne hx.1 (Ne.symm a))) (by nlinarith [mul_pos pi_pos (sub_pos.mpr (lt_of_le_of_ne hx.2 b))])
+  have d := (hasDerivWithinAt_const x D (0:ℝ)).congr eqW (eqW x hx)
+  have e := (der x hx).derivWithin (uniqueDiffOn_Icc (by norm_num : (0:ℝ)<1) x hx)
+  rw [d.derivWithin (uniqueDiffOn_Icc (by norm_num : (0:ℝ)<1) x hx)] at e
+  change z x = 0
+  by_contra h
+  exact (ne_of_gt (mul_pos (lt_min (abs_pos.mpr (mul_ne_zero (pow_ne_zero _ pi_ne_zero) h)) (abs_pos.mpr s.ne')) s)) e.symm
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_48724.main) := by
   intro h
-  exact Counterexample.not_convergent
-    (h Counterexample.forcing Counterexample.forcing_lipschitz 0 0 (fun _ => 0)
-      Counterexample.zero_solution Counterexample.unique_solution
-      Counterexample.grid Counterexample.grid_discrete)
+  specialize h G lipG 0 0 _ zeroG uniqG
+  let m (n : ℕ) : ℝ := n+1
+  let q (n : ℕ) := π / m n
+  let D (n : ℕ) := π^2 - (2*m n*sin (q n/2))^2
+  let u (n i : ℕ) := sin (q n * i) / D n
+  have mp (n) : 0 < m n := by dsimp [m]; positivity
+  have qm (n) : q n*m n = π := div_mul_cancel₀ _ (mp n).ne'
+  have dp (n) : 0 < D n := by
+    have qp : 0 < q n := div_pos pi_pos (mp n)
+    have k : q n/2 < π := by dsimp [q,m]; rw [div_div, div_lt_iff₀ (by positivity)]; nlinarith [pi_pos,mul_nonneg pi_pos.le (Nat.cast_nonneg n : (0:ℝ) ≤ n)]
+    have s := sin_pos_of_pos_of_lt_pi (half_pos qp) k
+    have b := mul_lt_mul_of_pos_left (sin_lt (half_pos qp)) (mul_pos (by norm_num : (0:ℝ)<2) (mp n))
+    have c : 2*m n*sin (q n/2) < π := by linarith [qm n]
+    exact sub_pos.mpr (pow_lt_pow_left₀ c (mul_nonneg (mul_nonneg (by norm_num) (mp n).le) s.le) (by decide))
+  have du (n) : D n ≤ π^2 := sub_le_self _ (sq_nonneg _)
+  have disc (n) : IsDiscreteSolution G 0 0 n (u n) := by
+    refine ⟨by simp [u], ?_, ?_⟩
+    · change sin (q n * ((n+1 : ℕ):ℝ)) / D n = 0
+      push_cast
+      change sin (q n * m n) / D n = 0
+      simp [qm]
+    intro i hi hin
+    have hi' : (i:ℝ) ≤ m n := by dsimp [m]; exact_mod_cast hin.le
+    have sn : 0 ≤ sin (q n*i) := sin_nonneg_of_mem_Icc ⟨mul_nonneg (div_pos pi_pos (mp n)).le (Nat.cast_nonneg _), (mul_le_mul_of_nonneg_left hi' (div_pos pi_pos (mp n)).le).trans_eq (qm n)⟩
+    have eqs : π*((i:ℝ)/m n) = q n*i := by dsimp [q]; ring
+    have sat : sin (q n*i) ≤ π^2 * (sin (q n*i)/D n) := by rw [← mul_div_assoc, le_div_iff₀ (dp n)]; nlinarith [mul_le_mul_of_nonneg_left (du n) sn]
+    change sin (q n * ((i+1:ℕ):ℝ))/D n - 2*(sin (q n*i)/D n) + sin (q n*((i-1:ℕ):ℝ))/D n = (1/m n)^2 * G (sin (q n*i)/D n) (i/m n)
+    rw [Nat.cast_add, Nat.cast_sub (by omega : 1 ≤ i), Nat.cast_one, mul_add, mul_sub, mul_one, sin_add, sin_sub]
+    simp only [G, eqs, abs_of_nonneg sn, abs_of_nonneg (sn.trans sat), min_eq_right sat]
+    have co := cos_two_mul (q n/2)
+    rw [show 2*(q n/2) = q n by ring] at co
+    have de : D n = π^2 - (2*m n*sin (q n/2))^2 := rfl
+    have rel : 2*(m n)^2*(cos (q n)-1) = D n - π^2 := by rw [co,de]; have := sin_sq_add_cos_sq (q n/2); linear_combination 4*(m n)^2*this
+    field_simp [(dp n).ne', (mp n).ne']
+    linear_combination sin (q n*i)*rel
+  obtain ⟨N,hN⟩ := Metric.tendsto_atTop.mp (h u disc) (1/π^2) (by positivity)
+  let n := 2*N+1
+  have hlt := hN n (by dsimp [n]; omega)
+  have lower := Finset.le_sup' (s := Finset.range (n+2)) (fun i : ℕ => |(0:ℝ)-u n i|) (b := N+1) (by simp [n]; omega)
+  change |0-u n (N+1)| ≤ maxError (fun _ => 0) n (u n) at lower
+  have mid : q n*((N+1:ℕ):ℝ) = π/2 := by dsimp [q,m,n]; push_cast; field_simp; ring
+  rw [show u n (N+1) = 1/D n by unfold u; rw [mid,sin_pi_div_two], zero_sub, abs_neg, abs_of_pos (one_div_pos.mpr (dp n))] at lower
+  rw [Real.dist_eq, sub_zero] at hlt
+  have bound := one_div_le_one_div_of_le (dp n) (du n)
+  linarith [le_abs_self (maxError (fun _ => 0) n (u n))]

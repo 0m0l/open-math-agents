@@ -10,8 +10,7 @@ noncomputable def S (k : ℕ) : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ :=
 lemma entry (k : ℕ) (a b : ℝ) (i j : Fin (k + 1)) :
     (a • (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) + b • S k) i j =
       (if i = j then a else 0) + (if j = i + 1 then b else 0) := by
-  simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, S, smul_eq_mul]
-  split_ifs <;> simp
+  simp [Matrix.one_apply, S, mul_ite]
 
 lemma two_term (k : ℕ) (a b : ℝ) :
     (a • (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) + b • S k).det = a ^ (k + 1) - (-b) ^ (k + 1) := by
@@ -20,9 +19,11 @@ lemma two_term (k : ℕ) (a b : ℝ) :
     simp
   rw [Matrix.det_succ_row _ (Fin.last (k + 1))]
   have hne : (Fin.last (k + 1)) ≠ (0 : Fin (k + 2)) := by
-    intro h; have := congrArg Fin.val h; simp at this
+    simp
   have hcs : ∀ i : Fin (k + 1), ((Fin.castSucc i + 1 : Fin (k + 2)) : ℕ) = i + 1 := by
-    intro i; rw [Fin.val_add_one_of_lt (by simp [Fin.castSucc_lt_last])]; simp
+    intro i
+    rw [Fin.val_add_one_of_lt (Fin.castSucc_lt_last i)]
+    rfl
   rw [Fintype.sum_eq_add (Fin.last (k + 1)) 0 hne]
   · rw [entry, entry]
     simp only [Fin.last_add_one, if_true, hne, if_false, hne.symm]
@@ -43,7 +44,7 @@ lemma two_term (k : ℕ) (a b : ℝ) :
       · have hs : ∀ i : Fin (k + 1), i.succ = i.castSucc + 1 := by
           intro i; ext; rw [hcs]; simp
         have hn : ∀ i : Fin (k + 1), i.castSucc ≠ i.succ := by
-          intro i h; have := congrArg Fin.val h; simp at this
+          exact fun _ => Fin.castSucc_lt_succ.ne
         simp only [submatrix_apply, Fin.succAbove_last, Fin.succAbove_zero, entry]
         simp [← hs, hn]
       · intro i j hij
@@ -114,12 +115,9 @@ lemma LC (k : ℕ) (hk : 1 ≤ k) :
   have h1v : ((1 : Fin (k + 1)) : ℕ) = 1 := by
     rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
   have hij1 : (j = i + 1) ↔ (d : ℕ) = 1 := by
-    constructor
-    · intro h; rw [hd, h, add_sub_cancel_left, h1v]
-    · intro h
-      have h' : d = 1 := Fin.ext (by rw [h, h1v])
-      rw [hd] at h'
-      rw [← h', add_sub_cancel]
+    calc
+      j = i + 1 ↔ d = 1 := by rw [hd, sub_eq_iff_eq_add, add_comm (1 : Fin (k + 1)) i]
+      _ ↔ (d : ℕ) = 1 := by simp only [Fin.ext_iff, h1v]
   have v1 := sub_one_val k hk d
   have v2 := sub_one_val k hk (d - 1)
   rw [v1] at v2
@@ -150,22 +148,13 @@ lemma det_C_neg (k : ℕ) (hk : 1 ≤ k) (hodd : Odd k) : (C k).det < 0 := by
   set c1 : ℝ := 1 - Real.sqrt 2 with hc1
   set c2 : ℝ := 1 + Real.sqrt 2 with hc2
   have hs2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have hsl : 1 < Real.sqrt 2 := by
-    rw [show (1 : ℝ) = Real.sqrt 1 by simp]; exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  have hsl := Real.one_lt_sqrt_two
   have hsu : Real.sqrt 2 < 2 := by nlinarith
-  have hprodf : (c1 • (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) + (1 : ℝ) • S k) *
-      (c2 • (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) + (1 : ℝ) • S k) =
-      (c1 * c2) • (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) + (c1 + c2) • S k + S k * S k := by
-    simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, one_mul, mul_one, one_smul]
-    module
-  have h12 : c1 * c2 = -1 := by rw [hc1, hc2]; nlinarith
-  have hsum : c1 + c2 = 2 := by rw [hc1, hc2]; ring
   have hL : (1 - (2 : ℝ) • S k - S k * S k) =
       -((c1 • (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) + (1 : ℝ) • S k) *
         (c2 • (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) + (1 : ℝ) • S k)) := by
-    rw [hprodf, h12, hsum]
-    simp only [neg_smul, one_smul]
-    abel
+    simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, one_mul, mul_one, one_smul]
+    match_scalars <;> nlinarith [hs2]
   have hdetL : (1 - (2 : ℝ) • S k - S k * S k).det = (c1 ^ (k + 1) - 1) * (c2 ^ (k + 1) - 1) := by
     rw [hL, Matrix.det_neg, Matrix.det_mul, two_term, two_term, Fintype.card_fin,
       hev.neg_one_pow]
@@ -176,7 +165,8 @@ lemma det_C_neg (k : ℕ) (hk : 1 ≤ k) (hodd : Odd k) : (C k).det < 0 := by
     rw [abs_lt]; constructor <;> linarith
   have hc2p : 1 < c2 ^ (k + 1) := one_lt_pow₀ (by linarith) (by omega)
   have hLneg : (1 - (2 : ℝ) • S k - S k * S k).det < 0 := by
-    rw [hdetL]; nlinarith
+    rw [hdetL]
+    exact mul_neg_of_neg_of_pos (sub_neg.mpr hc1p) (sub_pos.mpr hc2p)
   have hM : ((-(pell (k + 1) : ℝ)) • (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) +
       (1 - (pell k : ℝ)) • S k).det > 0 := by
     rw [two_term, hev.neg_pow, hev.neg_pow]
@@ -191,9 +181,7 @@ lemma det_C_neg (k : ℕ) (hk : 1 ≤ k) (hodd : Odd k) : (C k).det < 0 := by
   rw [Matrix.det_mul] at hprod
   by_contra hC
   push_neg at hC
-  have : (1 - (2 : ℝ) • S k - S k * S k).det * (C k).det ≤ 0 :=
-    mul_nonpos_of_nonpos_of_nonneg hLneg.le hC
-  linarith
+  exact not_le_of_gt hM (hprod ▸ mul_nonpos_of_nonpos_of_nonneg hLneg.le hC)
 
 lemma d_neg (k : ℕ) (hk : 1 ≤ k) (hodd : Odd k) : (d (k + 1) : ℝ) < 0 := by
   have h := det_C_neg k hk hodd
@@ -210,11 +198,8 @@ theorem main : ¬ Tendsto (fun n : ℕ => (a n : ℝ) / (d n : ℝ)) atTop (nhds
   have hev := (tendsto_order.1 h).1 0 (by norm_num)
   obtain ⟨N, hN⟩ := eventually_atTop.1 hev
   have hk : Odd (2 * N + 3) := ⟨N + 1, by ring⟩
-  have := hN (2 * N + 3 + 1) (by omega)
   have hn := d_neg (2 * N + 3) (by omega) hk
-  have : (a (2 * N + 3 + 1) : ℝ) / (d (2 * N + 3 + 1) : ℝ) ≤ 0 :=
-    div_nonpos_of_nonneg_of_nonpos (a_nonneg _) hn.le
-  linarith
+  exact (div_nonpos_of_nonneg_of_nonpos (a_nonneg _) hn.le).not_gt (hN _ (by omega))
 
 end OMA.A392132Disproof
 

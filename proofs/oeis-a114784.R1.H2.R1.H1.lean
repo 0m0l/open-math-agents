@@ -1,5 +1,10 @@
 import OMAReductions.R_oeis_a114784_R1_H2_R1
 import Mathlib
+set_option maxRecDepth 8192 in
+section
+set_option maxHeartbeats 3200000 in
+section
+
 
 /-! A Pocklington certificate for the prime obtained from 204 twos and 17.
 The factor data come from FactorDB, and all products, coprimalities and modular
@@ -87,23 +92,15 @@ private theorem primeFromLucas (p a : ℕ) (L : List (ℕ × ℕ)) (hc : checkLu
   nlinarith only [hsmall,hbs,hs]
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert0 : Nat.Prime 11 := by
   decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert1 : Nat.Prime 83 := by
   decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert2 : Nat.Prime 151 := by
   decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert3 : Nat.Prime 1511 := by
   apply primeFromLucas 1511 2 [(151, 1)] (by decide) (by decide)
   intro x hx
@@ -111,8 +108,6 @@ private theorem cert3 : Nat.Prime 1511 := by
   subst x
   exact cert2
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert4 : Nat.Prime 3023 := by
   apply primeFromLucas 3023 2 [(1511, 1)] (by decide) (by decide)
   intro x hx
@@ -120,18 +115,12 @@ private theorem cert4 : Nat.Prime 3023 := by
   subst x
   exact cert3
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert5 : Nat.Prime 29 := by
   decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert6 : Nat.Prime 73 := by
   decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert7 : Nat.Prime 334487 := by
   apply primeFromLucas 334487 2 [(29, 1), (73, 1)] (by decide) (by decide)
   intro x hx
@@ -140,8 +129,6 @@ private theorem cert7 : Nat.Prime 334487 := by
   · exact cert5
   · exact cert6
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert8 : Nat.Prime 10629592223430188772061 := by
   apply primeFromLucas 10629592223430188772061 2 [(11, 1), (83, 1), (3023, 1), (334487, 1)] (by decide) (by decide)
   intro x hx
@@ -152,8 +139,6 @@ private theorem cert8 : Nat.Prime 10629592223430188772061 := by
   · exact cert4
   · exact cert7
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert9 : Nat.Prime 125666129758763237501585403112546423 := by
   apply primeFromLucas 125666129758763237501585403112546423 2 [(10629592223430188772061, 1)] (by decide) (by decide)
   intro x hx
@@ -161,8 +146,6 @@ private theorem cert9 : Nat.Prime 125666129758763237501585403112546423 := by
   subst x
   exact cert8
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert10 : Nat.Prime 1205279684448647815045630801013224923842299 := by
   apply primeFromLucas 1205279684448647815045630801013224923842299 2 [(125666129758763237501585403112546423, 1)] (by decide) (by decide)
   intro x hx
@@ -170,8 +153,6 @@ private theorem cert10 : Nat.Prime 1205279684448647815045630801013224923842299 :
   subst x
   exact cert9
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert11 : Nat.Prime 306963040594750522831451343663650150054004393919 := by
   apply primeFromLucas 306963040594750522831451343663650150054004393919 2 [(1205279684448647815045630801013224923842299, 1)] (by decide) (by decide)
   intro x hx
@@ -179,28 +160,18 @@ private theorem cert11 : Nat.Prime 306963040594750522831451343663650150054004393
   subst x
   exact cert10
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert12 : Nat.Prime 2 := by
   decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert13 : Nat.Prime 5 := by
   decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert14 : Nat.Prime 13 := by
   decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert15 : Nat.Prime 59 := by
   decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert16 : Nat.Prime 1601261 := by
   apply primeFromLucas 1601261 2 [(59, 2)] (by decide) (by decide)
   intro x hx
@@ -208,8 +179,6 @@ private theorem cert16 : Nat.Prime 1601261 := by
   subst x
   exact cert15
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert17 : Nat.Prime 4124026842023969909081 := by
   apply primeFromLucas 4124026842023969909081 3 [(2, 3), (5, 1), (13, 1), (83, 1), (1601261, 1)] (by decide) (by decide)
   intro x hx
@@ -221,8 +190,6 @@ private theorem cert17 : Nat.Prime 4124026842023969909081 := by
   · exact cert1
   · exact cert16
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert18 : Nat.Prime 6525721284819388509446454188027 := by
   apply primeFromLucas 6525721284819388509446454188027 2 [(4124026842023969909081, 1)] (by decide) (by decide)
   intro x hx
@@ -230,8 +197,6 @@ private theorem cert18 : Nat.Prime 6525721284819388509446454188027 := by
   subst x
   exact cert17
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert19 : Nat.Prime 22149068075788613288905380195757825187 := by
   apply primeFromLucas 22149068075788613288905380195757825187 2 [(6525721284819388509446454188027, 1)] (by decide) (by decide)
   intro x hx
@@ -239,8 +204,6 @@ private theorem cert19 : Nat.Prime 22149068075788613288905380195757825187 := by
   subst x
   exact cert18
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert20 : Nat.Prime 26093395160339721542576274761129564666234887651 := by
   apply primeFromLucas 26093395160339721542576274761129564666234887651 2 [(22149068075788613288905380195757825187, 1)] (by decide) (by decide)
   intro x hx
@@ -248,8 +211,6 @@ private theorem cert20 : Nat.Prime 260933951603397215425762747611295646662348876
   subst x
   exact cert19
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert21 : Nat.Prime 713863104796574101961801724914982630138854056356059 := by
   apply primeFromLucas 713863104796574101961801724914982630138854056356059 2 [(26093395160339721542576274761129564666234887651, 1)] (by decide) (by decide)
   intro x hx
@@ -257,8 +218,6 @@ private theorem cert21 : Nat.Prime 713863104796574101961801724914982630138854056
   subst x
   exact cert20
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert22 : Nat.Prime 1000559094040135820198884839261538634194179511637328567109 := by
   apply primeFromLucas 1000559094040135820198884839261538634194179511637328567109 2 [(713863104796574101961801724914982630138854056356059, 1)] (by decide) (by decide)
   intro x hx
@@ -266,8 +225,6 @@ private theorem cert22 : Nat.Prime 100055909404013582019888483926153863419417951
   subst x
   exact cert21
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 3200000 in
 private theorem cert23 : Nat.Prime 22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222217 := by
   apply primeFromLucas 22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222217 2 [(306963040594750522831451343663650150054004393919, 1), (1000559094040135820198884839261538634194179511637328567109, 1)] (by decide) (by decide)
   intro x hx
@@ -286,3 +243,6 @@ theorem prefixedPrime : OMA.S_oeis_a114784.HasPrime 7 := by
 end A114784Certificate
 
 theorem OMA.solution : OMA.R_oeis_a114784_R1_H2_R1.H1 := A114784Certificate.prefixedPrime
+
+end
+end

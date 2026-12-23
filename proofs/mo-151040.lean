@@ -1,103 +1,94 @@
 import OMAStatements.S_mo_151040
+import Mathlib
 
-namespace OMA.Aux_mo151040
+namespace OMA.P151040
 
-open OMA.S_mo_151040
+lemma expand (s : Finset ℕ) (w y z : ℕ → ℝ) (ca cb : ℝ) :
+    ∑ i ∈ s, w i * ((y i - ca) * (z i - cb)) =
+      (∑ i ∈ s, w i * (y i * z i)) - cb * ∑ i ∈ s, w i * y i - ca * ∑ i ∈ s, w i * z i +
+        ca * cb * ∑ i ∈ s, w i := by
+  simp only [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
 
-lemma sumrec {V : Type*} [AddCommGroup V] [Module ℝ V] (α : ℝ) (f : ℕ → V) (t : ℕ) :
-    ∑ i ∈ Finset.Icc 1 (t + 1), (α * (1 - α) ^ (t + 1 - i)) • f i =
-      (1 - α) • ∑ i ∈ Finset.Icc 1 t, (α * (1 - α) ^ (t - i)) • f i + α • f (t + 1) := by
-  rw [Finset.sum_Icc_succ_top (by omega), Finset.smul_sum]
-  have : ∀ i ∈ Finset.Icc 1 t, (α * (1 - α) ^ (t + 1 - i)) • f i =
-      (1 - α) • ((α * (1 - α) ^ (t - i)) • f i) := by
-    intro i hi
-    have hi' := Finset.mem_Icc.mp hi
-    have : t + 1 - i = (t - i) + 1 := by omega
-    rw [this, smul_smul]; congr 1; ring
-  rw [Finset.sum_congr rfl this]
-  simp
+end OMA.P151040
 
-lemma psd {N : ℕ} (α : ℝ) (x : ℕ → Fin N → ℝ) (m : Fin N → ℝ)
-    (C : Matrix (Fin N) (Fin N) ℝ) (h0 : 0 < α) (h1 : α ≤ 1) (hC : C.PosSemidef) (t : ℕ) :
-    (state α x m C t).2.PosSemidef := by
-  induction t with
-  | zero => simpa [state] using hC
-  | succ t ih =>
-    simp only [state, step]
-    refine Matrix.PosSemidef.smul (ih.add (Matrix.PosSemidef.smul ?_ h0.le)) (by linarith)
-    simpa using Matrix.posSemidef_vecMulVec_self_star (x (t + 1) - (state α x m C t).1)
-
-lemma core {N : ℕ} (α : ℝ) (x : ℕ → Fin N → ℝ) (m : Fin N → ℝ)
-    (C : Matrix (Fin N) (Fin N) ℝ) (t : ℕ) :
-    ((1 - α) ^ t + ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) = 1) ∧
-    ((state α x m C t).1 = (1 - α) ^ t • m + ∑ i ∈ Finset.Icc 1 t, (α * (1 - α) ^ (t - i)) • x i) ∧
-    ((state α x m C t).2 = (1 - α) ^ t • (C + Matrix.vecMulVec m m) +
-        ∑ i ∈ Finset.Icc 1 t, (α * (1 - α) ^ (t - i)) • Matrix.vecMulVec (x i) (x i)
-        - Matrix.vecMulVec (state α x m C t).1 (state α x m C t).1) := by
-  induction t with
-  | zero => simp [state]
-  | succ t ih =>
-    obtain ⟨h1, h2, h3⟩ := ih
-    have e1 := sumrec α (fun _ => (1:ℝ)) t
-    have e2 := sumrec α x t
-    have e3 := sumrec α (fun i => Matrix.vecMulVec (x i) (x i)) t
-    simp only [smul_eq_mul, mul_one] at e1
-    refine ⟨?_, ?_, ?_⟩
-    · rw [e1, pow_succ]
-      have : (1 - α) ^ t * (1 - α) + ((1 - α) * ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) + α) = (1-α) * ((1 - α) ^ t + ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i)) + α := by ring
-      rw [this, h1]; ring
-    · rw [e2, pow_succ]
-      simp only [state, step]
-      rw [h2]
-      ext j
-      simp [Pi.add_apply, Finset.sum_apply]
-      ring
-    · rw [e3, pow_succ]
-      have hμ : (state α x m C (t+1)).1 = (state α x m C t).1 + α • (x (t+1) - (state α x m C t).1) := rfl
-      have hS : (state α x m C (t+1)).2 = (1 - α) • ((state α x m C t).2 + α • Matrix.vecMulVec (x (t+1) - (state α x m C t).1) (x (t+1) - (state α x m C t).1)) := rfl
-      rw [hS, hμ, h3]
-      generalize (state α x m C t).1 = μ
-      generalize ∑ i ∈ Finset.Icc 1 t, (α * (1 - α) ^ (t - i)) • Matrix.vecMulVec (x i) (x i) = B
-      generalize (1 - α) ^ t = q
-      generalize x (t + 1) = y
-      ext j k
-      simp [Matrix.vecMulVec_apply, Matrix.add_apply]
-      ring
-
-lemma alg (p W X1 X2 Y m1 m2 mu1 mu2 : ℝ) (hW : p + W = 1) (h1 : mu1 = p * m1 + X1)
-    (h2 : mu2 = p * m2 + X2) :
-    p * (m1 - mu1) * (m2 - mu2) + (Y - mu2 * X1 - mu1 * X2 + mu1 * mu2 * W) =
-      p * (m1 * m2) + Y - mu1 * mu2 := by
-  have : W = 1 - p := by linarith
-  subst this h1 h2
-  ring
-
-end OMA.Aux_mo151040
-
+open OMA.S_mo_151040 in
 theorem OMA.solution : type_of% @OMA.S_mo_151040.main := by
-  intro N α x m C h0 h1 hC t
-  obtain ⟨hw, hmu, hS⟩ := OMA.Aux_mo151040.core α x m C t
-  refine ⟨hw, hmu, ?_, OMA.Aux_mo151040.psd α x m C h0 h1 hC t⟩
-  show (OMA.S_mo_151040.state α x m C t).2 = _
-  generalize hμ : (OMA.S_mo_151040.state α x m C t).1 = μ at hmu hS ⊢
-  rw [hS]
-  ext j k
-  have hj := congrFun hmu j
-  have hk := congrFun hmu k
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_apply] at hj hk
-  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.vecMulVec_apply,
-    Matrix.sum_apply, smul_eq_mul, Pi.sub_apply]
-  have e : ∀ i, (α * (1 - α) ^ (t - i)) * ((x i j - μ j) * (x i k - μ k)) =
-      (α * (1 - α) ^ (t - i)) * (x i j * x i k) - μ k * ((α * (1 - α) ^ (t - i)) * x i j)
-      - μ j * ((α * (1 - α) ^ (t - i)) * x i k) + μ j * μ k * (α * (1 - α) ^ (t - i)) := by
-    intro i; ring
-  rw [Finset.sum_congr rfl (fun i _ => e i)]
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
-  have := OMA.Aux_mo151040.alg ((1 - α) ^ t) (∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i))
-    (∑ i ∈ Finset.Icc 1 t, (α * (1 - α) ^ (t - i)) * x i j)
-    (∑ i ∈ Finset.Icc 1 t, (α * (1 - α) ^ (t - i)) * x i k)
-    (∑ i ∈ Finset.Icc 1 t, (α * (1 - α) ^ (t - i)) * (x i j * x i k)) (m j) (m k) (μ j) (μ k)
-    hw hj hk
-  have hs : ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) = α * ∑ i ∈ Finset.Icc 1 t, (1 - α) ^ (t - i) := by
-    rw [Finset.mul_sum]
-  linear_combination (-1 : ℝ) * this + (μ j * μ k) * hs
+  intro N α x m C hα0 hα1 hC
+  have key : ∀ t : ℕ,
+      ((1 - α) ^ t + ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) = 1) ∧
+      (∀ a, (state α x m C t).1 a =
+        (1 - α) ^ t * m a + ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) * x i a) ∧
+      (∀ a b, (state α x m C t).2 a b =
+        (1 - α) ^ t * (C a b + (m a - (state α x m C t).1 a) * (m b - (state α x m C t).1 b)) +
+        ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) *
+          ((x i a - (state α x m C t).1 a) * (x i b - (state α x m C t).1 b))) := by
+    intro t
+    induction t with
+    | zero => simp [state]
+    | succ t ih =>
+      obtain ⟨h1, h2, h3⟩ := ih
+      have hμ' : ∀ a, (state α x m C (t + 1)).1 a =
+          (state α x m C t).1 a + α * (x (t + 1) a - (state α x m C t).1 a) := by
+        intro a
+        simp [state, step]
+      have hS' : ∀ a b, (state α x m C (t + 1)).2 a b =
+          (1 - α) * ((state α x m C t).2 a b + α * ((x (t + 1) a - (state α x m C t).1 a) *
+            (x (t + 1) b - (state α x m C t).1 b))) := by
+        intro a b
+        simp [state, step, Matrix.vecMulVec_apply]
+        ring
+      have hw : ∀ i ∈ Finset.Icc 1 t,
+          α * (1 - α) ^ (t + 1 - i) = (1 - α) * (α * (1 - α) ^ (t - i)) := by
+        intro i hi
+        rw [Finset.mem_Icc] at hi
+        rw [show t + 1 - i = (t - i) + 1 by omega, pow_succ]
+        ring
+      have hsplit : ∀ g : ℕ → ℝ, ∑ i ∈ Finset.Icc 1 (t + 1), α * (1 - α) ^ (t + 1 - i) * g i =
+          (1 - α) * ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) * g i + α * g (t + 1) := by
+        intro g
+        rw [Finset.sum_Icc_succ_top (by omega), Finset.mul_sum]
+        congr 1
+        · refine Finset.sum_congr rfl fun i hi => ?_
+          rw [hw i hi]
+          ring
+        · simp
+      refine ⟨?_, ?_, ?_⟩
+      · have := hsplit (fun _ => 1)
+        simp only [mul_one] at this
+        rw [this, pow_succ]
+        linear_combination (1 - α) * h1
+      · intro a
+        rw [hμ', hsplit (fun i => x i a), h2 a, pow_succ]
+        ring
+      · intro a b
+        rw [hS', hsplit (fun i => (x i a - (state α x m C (t + 1)).1 a) *
+          (x i b - (state α x m C (t + 1)).1 b)), h3 a b, hμ' a, hμ' b]
+        simp only [OMA.P151040.expand]
+        have hW : ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) = 1 - (1 - α) ^ t := by
+          linarith
+        have hQa : ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) * x i a =
+            (state α x m C t).1 a - (1 - α) ^ t * m a := by linarith [h2 a]
+        have hQb : ∑ i ∈ Finset.Icc 1 t, α * (1 - α) ^ (t - i) * x i b =
+            (state α x m C t).1 b - (1 - α) ^ t * m b := by linarith [h2 b]
+        rw [hW, hQa, hQb, pow_succ]
+        ring
+  have hpsd : ∀ t, (state α x m C t).2.PosSemidef := by
+    intro t
+    induction t with
+    | zero => exact hC
+    | succ t ih =>
+      have hv : (Matrix.vecMulVec (x (t + 1) - (state α x m C t).1)
+          (x (t + 1) - (state α x m C t).1)).PosSemidef := by
+        simpa using Matrix.posSemidef_vecMulVec_self_star (x (t + 1) - (state α x m C t).1)
+      exact (ih.add (hv.smul hα0.le)).smul (by linarith)
+  intro t μ S
+  obtain ⟨h1, h2, h3⟩ := key t
+  refine ⟨h1, ?_, ?_, hpsd t⟩
+  · funext a
+    simp only [Pi.add_apply, Pi.smul_apply, Finset.sum_apply, smul_eq_mul]
+    exact h2 a
+  · ext a b
+    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sum_apply, Matrix.vecMulVec_apply,
+      smul_eq_mul, Pi.sub_apply]
+    exact h3 a b

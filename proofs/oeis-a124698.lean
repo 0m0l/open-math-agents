@@ -108,27 +108,16 @@ private theorem shifted (m : ℕ) : (1) * (a (m+5) : ℚ) + (-5) * (a (m+4) : �
     Matrix.trace_smul, smul_eq_mul, Matrix.trace_zero, ← count_trace] at h
   linear_combination h
 
-private noncomputable def term (c : ℚ) (j : ℕ) : ℚ⟦X⟧ := C c * X ^ j
-
-private theorem coeff_mulTerm (s : ℚ⟦X⟧) (c : ℚ) (n j : ℕ) :
-    coeff n (s * term c j) = if j ≤ n then c * coeff (n-j) s else 0 := by
-  rw [term, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C]
-  split_ifs <;> ring
-
-private theorem coeff_term (c : ℚ) (n j : ℕ) :
-    coeff n (term c j) = if n = j then c else 0 := coeff_C_mul_X_pow c j n
-
 set_option maxRecDepth 15000 in
 private theorem generating : mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 2 * X) * (1 - 2 * X - 2 * X ^ 2)) = 1 - 6 * X ^ 2 - 4 * X ^ 3 + 12 * X ^ 4 := by
-  have hD : (((1 - X) * (1 - 2 * X) * (1 - 2 * X - 2 * X ^ 2)) : ℚ⟦X⟧) = term (1) 0 + term (-5) 1 + term (6) 2 + term (2) 3 + term (-4) 4 := by simp [term, map_neg, map_ofNat]; ring
-  have hN : (1 - 6 * X ^ 2 - 4 * X ^ 3 + 12 * X ^ 4 : ℚ⟦X⟧) = term (1) 0 + term (-6) 2 + term (-4) 3 + term (12) 4 := by simp [term, map_neg, map_ofNat]; ring
-  rw [hD,hN]
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
+    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
   ext n
-  simp only [mul_add,map_add,coeff_mulTerm,coeff_term,coeff_mk]
+  rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) * (1 - 2 * X) * (1 - 2 * X - 2 * X ^ 2)) = g - 5 * (g * X) + 6 * (g * X ^ 2) + 2 * (g * X ^ 3) - 4 * (g * X ^ 4) by intro; ring]
   by_cases hn : n ≤ 4
-  · interval_cases n <;> simp only [a_zero,count_trace] <;> decide +kernel
+  · interval_cases n <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, a_zero,count_trace] <;> decide +kernel
   · obtain ⟨m,rfl⟩ : ∃ m, n = m+5 := ⟨n-5, by omega⟩
-    simp
+    simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X]
     linear_combination shifted m
 
 end OMA.CircularDigitWalks

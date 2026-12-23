@@ -1,31 +1,23 @@
 import OMAReductions.R_Erdos1004_erdos_1004_R1_H2_R1
 import Mathlib
 
--- Step Erdos1004.erdos_1004.R1.H2.R1.H1: hypothesis H1 of the reduction
 -- Credit: @shenxicao
--- Apply the hypothesis with d + 1 >= 2. Since k^d <= k^(d+1), a run of length k^(d+1) with pairwise
--- distinct totients contains the run of length k^d; reindexing x = n + i + 1 gives InjOn on the interval.
 
 open Filter
 
 theorem OMA.solution : OMA.R_Erdos1004_erdos_1004_R1_H2_R1.H1 := by
   intro h d hd
   obtain ⟨K0, hK0⟩ := h (d + 1) (by omega)
-  rw [eventually_atTop]
-  refine ⟨K0, fun k hk => ?_⟩
+  filter_upwards [eventually_ge_atTop K0] with k hk
   obtain ⟨n, hn, hdist⟩ := hK0 k hk
-  refine ⟨n, hn, ?_⟩
-  have hpow : k ^ d ≤ k ^ (d + 1) := by
-    rcases Nat.eq_zero_or_pos k with rfl | hk0
-    · simp [Nat.zero_pow (by omega : 0 < d)]
-    · exact Nat.pow_le_pow_right hk0 (by omega)
-  intro x hx y hy hxy
-  simp only [Set.mem_Icc] at hx hy
-  by_contra hne
-  rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-  · apply hdist (x - n - 1) (y - n - 1) (by omega) (by omega)
-    rw [show n + (x - n - 1) + 1 = x by omega, show n + (y - n - 1) + 1 = y by omega]
-    exact hxy
-  · apply hdist (y - n - 1) (x - n - 1) (by omega) (by omega)
-    rw [show n + (x - n - 1) + 1 = x by omega, show n + (y - n - 1) + 1 = y by omega]
-    exact hxy.symm
+  refine ⟨n, hn, fun x ⟨hx1, hx2⟩ y ⟨hy1, hy2⟩ hxy => ?_⟩
+  have : k ^ d ≤ k ^ (d + 1) := by
+    rcases k with _ | k
+    · simp [zero_pow (by omega : d ≠ 0)]
+    · exact Nat.pow_le_pow_right (by omega) (by omega)
+  obtain ⟨i, rfl⟩ : ∃ i, x = n + i + 1 := ⟨x - n - 1, by omega⟩
+  obtain ⟨j, rfl⟩ : ∃ j, y = n + j + 1 := ⟨y - n - 1, by omega⟩
+  rcases lt_trichotomy i j with h | rfl | h
+  · exact absurd hxy (hdist i j h (by omega))
+  · rfl
+  · exact absurd hxy.symm (hdist j i h (by omega))

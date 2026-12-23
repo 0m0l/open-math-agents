@@ -1,38 +1,29 @@
 import OMAReductions.R_BusyBeaver_BB_5_R1_H1_R1
 
-/-!
-Credit: @AmitPinchasi (PR137612) for step1_cfg and the analogous 0LB invariant.
-This proves non-halting for the distinct 0RB/1LB branch.
-Credit: @bouchetcyril-commits
--/
-
-open Turing Turing.BusyBeaver
+/-! After the second step the head only sees fresh zeros as it moves left.
+Uses step1_cfg from reductions/BusyBeaver.BB_5.R1.H1.R1.lean (Apache-2.0). -/
+open Turing Turing.BusyBeaver BusyBeaver
 
 theorem OMA.solution : OMA.R_BusyBeaver_BB_5_R1_H1_R1.H2 := by
-  intro M h00 h10 hhalt
-  have hnever : ¬ M.IsHalting := by
-    rw [Machine.not_isHalting_iff_forall_isSome_multiStep]
-    have hhead : (default : ListBlank (Fin 2)).head = (0 : Fin 2) := rfl
-    have htail : (default : ListBlank (Fin 2)).tail = (default : ListBlank (Fin 2)) := rfl
-    have h1 := BB5Branch0RB.step1_cfg M 0 h00
-    have h2 : M.multiStep (Machine.init []) 2 =
-        some ⟨some 1, ⟨0, default, (default : ListBlank (Fin 2)).cons 1⟩⟩ := by
-      rw [Machine.multiStep_succ, h1]
-      simp only [Option.bind_some, Machine.step, h10, Option.map_some, Tape.write, Tape.move,
+  intro M hA hB hhalt k hk
+  suffices h : ¬ M.IsHalting from (h hhalt).elim
+  rw [Machine.not_isHalting_iff_forall_isSome_multiStep]
+  have first := BB5Branch0RB.step1_cfg M 0 hA
+  have run (n : ℕ) : ∃ r : ListBlank (Fin 2),
+      M.multiStep (Machine.init []) (n + 2) = some ⟨some 1, ⟨0, default, r⟩⟩ := by
+    induction n with
+    | zero =>
+      refine ⟨(default : ListBlank (Fin 2)).cons 1, ?_⟩
+      rw [show 0 + 2 = 1 + 1 by rfl, Machine.multiStep_succ, first]
+      simp only [Option.bind_some, Machine.step, hB, Option.map_some, Tape.write, Tape.move,
         ListBlank.head_cons, ListBlank.tail_cons]
-    have hinv : ∀ n : ℕ, M.multiStep (Machine.init []) (n + 2) =
-        some ⟨some 1, ⟨0, default, ListBlank.append (List.replicate (n + 1) 1) default⟩⟩ := by
-      intro n
-      induction n with
-      | zero => exact h2
-      | succ n ih =>
-        change M.multiStep (Machine.init []) ((n + 2) + 1) = _
-        rw [Machine.multiStep_succ, ih]
-        simp only [Option.bind_some, Machine.step, h10, Option.map_some, Tape.write, Tape.move,
-          hhead, htail]
-        rfl
-    intro m
-    rcases m with _ | n
-    · rw [show 0 + 1 = 1 by rfl, h1]; rfl
-    · rw [show n + 1 + 1 = n + 2 by omega, hinv n]; rfl
-  exact (hnever hhalt).elim
+    | succ n ih =>
+      obtain ⟨r, hr⟩ := ih
+      refine ⟨r.cons 1, ?_⟩
+      rw [show n.succ + 2 = (n + 2) + 1 by omega, Machine.multiStep_succ, hr]
+      simp only [Option.bind_some, Machine.step, hB, Option.map_some, Tape.write, Tape.move]
+      rfl
+  intro n
+  cases n with
+  | zero => rw [show 0 + 1 = 1 by rfl, first]; rfl
+  | succ n => obtain ⟨r, hr⟩ := run n; rw [hr]; rfl

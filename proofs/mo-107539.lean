@@ -1,42 +1,39 @@
 import OMAStatements.S_mo_107539
 import Mathlib
 
-namespace OMA.P_mo_107539
-
 open FirstOrder OMA.S_mo_107539
 
-private def natTerm : ℕ → Language.ring.Term Unit
+private def nt : ℕ → Language.ring.Term Unit
   | 0 => 0
-  | n + 1 => natTerm n + 1
+  | n + 1 => nt n + 1
 
-private def intTerm : ℤ → Language.ring.Term Unit
-  | .ofNat n => natTerm n
-  | .negSucc n => -natTerm (n + 1)
+private def it : ℤ → Language.ring.Term Unit
+  | .ofNat n => nt n
+  | .negSucc n => -nt (n + 1)
 
-private theorem realizeNat {K : Type} [Field K] [Ring.CompatibleRing K]
-    (v : Unit → K) (n : ℕ) : (natTerm n).realize v = n := by
+private theorem rn {K : Type} [Field K] [Ring.CompatibleRing K]
+    (v : Unit → K) (n : ℕ) : (nt n).realize v = n := by
   induction n with
-  | zero => simp [natTerm]
-  | succ n ih => simp [natTerm, ih]
+  | zero => simp [nt]
+  | succ n ih => simp [nt, ih]
 
-private theorem realizeInt {K : Type} [Field K] [Ring.CompatibleRing K]
-    (v : Unit → K) (a : ℤ) : (intTerm a).realize v = a := by
-  cases a <;> simp [intTerm, realizeNat]
+private theorem ri {K : Type} [Field K] [Ring.CompatibleRing K]
+    (v : Unit → K) (a : ℤ) : (it a).realize v = a := by
+  cases a <;> simp [it, rn]
 
-private def rationalSentence : CountableSentence :=
-  ⟨fun (a, b) => (natTerm (b + 1) * Language.Term.var ()).equal (intTerm a)⟩
+private def rs : CountableSentence :=
+  ⟨fun (a, b) => (nt (b + 1) * Language.Term.var ()).equal (it a)⟩
 
-private theorem rationalHolds (K : Type) [Field K] :
-    rationalSentence.Holds K ↔
+private theorem rh (K : Type) [Field K] :
+    rs.Holds K ↔
       ∀ x : K, ∃ (a : ℤ) (b : ℕ), ((b + 1 : ℕ) : K) * x = (a : K) := by
-  simp [CountableSentence.Holds, rationalSentence, Language.Formula.realize_equal,
-    realizeNat, realizeInt, Prod.exists]
+  simp [CountableSentence.Holds, rs, Language.Formula.realize_equal,
+    rn, ri, Prod.exists]
 
-theorem main : ∃ s : CountableSentence,
-    ∀ (K : Type) [Field K] [CharZero K], s.Holds K ↔ Nonempty (ℚ ≃+* K) := by
-  refine ⟨rationalSentence, ?_⟩
+theorem OMA.solution : type_of% @OMA.S_mo_107539.main := by
+  refine ⟨rs, ?_⟩
   intro K _ _
-  rw [rationalHolds]
+  rw [rh]
   constructor
   · intro hx
     refine ⟨RingEquiv.ofBijective (algebraMap ℚ K) ⟨(algebraMap ℚ K).injective, ?_⟩⟩
@@ -58,7 +55,3 @@ theorem main : ∃ s : CountableSentence,
     change e ((q.den : ℚ) * q) = e (q.num : ℚ) at hmap
     rw [map_mul, map_natCast, map_intCast] at hmap
     exact hmap
-
-end OMA.P_mo_107539
-
-theorem OMA.solution : type_of% @OMA.S_mo_107539.main := OMA.P_mo_107539.main

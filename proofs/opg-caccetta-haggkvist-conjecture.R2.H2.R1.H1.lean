@@ -1,457 +1,418 @@
 import OMAReductions.R_opg_caccetta_haggkvist_conjecture_R2_H2_R1
 
-/- An outside-successor forest for the outdegree-two case of the
-   Caccetta–Häggkvist bound. Each outside root has two distinct exits to
-   the shortest cycle; their cyclic predecessor arcs bound its fiber. -/
+/-!
+Short directed cycles at outdegree two.
 
-open Finset Function
-namespace CHTwo
-variable {V : Type} {A : V → V → Prop}
+Adapted from merged open-math-agents main at
+5944580668901f05890813d961f9bf7d36df96f3:
+proofs/opg-caccetta-haggkvist-conjecture.R1.H1.lean, credit @yongukpark
+and @qtyan0721; and the closed-walk helpers from
+reductions/opg-caccetta-haggkvist-conjecture.R1.lean, credit @qtyan0721.
+Reused under the Apache-2.0 license.
 
-private def Walk (A : V → V → Prop) (n : ℕ) (u v : V) : Prop :=
-  ∃ p : ℕ → V, p 0 = u ∧ p n = v ∧ ∀ i < n, A (p i) (p (i+1))
+Choose a smallest nonempty set with fewer than two exterior neighbors.
+An internal successor gives a cycle if that set is small. Otherwise its
+unique exit supports two consecutive expanding searches; their size
+bounds give a positive closed walk of length at most the required ceiling.
+-/
 
-private theorem Walk.edge {u v : V} (h : A u v) : Walk A 1 u v :=
-  ⟨fun i => if i = 0 then u else v, by simp, by simp, fun i hi => by
-    have : i = 0 := by omega
-    simpa [this] using h⟩
+namespace OMA.DegreeTwoReuse
 
-private theorem Walk.append {m n : ℕ} {u v w : V} (h : Walk A m u v) (k : Walk A n v w) :
-    Walk A (m+n) u w := by
-  obtain ⟨p,hp₀,hpₘ,hp⟩ := h
-  obtain ⟨q,hq₀,hqₙ,hq⟩ := k
-  let r (i : ℕ) := if i < m then p i else q (i-m)
-  have rp (i : ℕ) (hi : i ≤ m) : r i = p i := by
-    by_cases hlt : i < m
-    · simp [r,hlt]
-    · have he : i = m := by omega
-      simp [r,he,hpₘ,hq₀]
-  refine ⟨r,(rp 0 (Nat.zero_le _)).trans hp₀,by simp [r,hqₙ],?_⟩
-  intro i hi
-  by_cases hlt : i < m
-  · rw [rp i hlt.le, rp (i+1) (by omega)]
-    exact hp i hlt
-  · have hm : m ≤ i := by omega
-    simpa [r,hlt,show ¬ i+1 < m by omega,show i+1-m = i-m+1 by omega] using hq (i-m) (by omega)
+open OMA.S_opg_caccetta_haggkvist_conjecture
 
-private theorem iterateWalk (f : V → V) (hf : ∀ v, A v (f v)) (u : V) (n : ℕ) :
-    Walk A n u (f^[n] u) :=
-  ⟨fun i => f^[i] u,rfl,rfl,fun i _ => by simpa [iterate_succ_apply'] using hf (f^[i] u)⟩
-
-private def HasClosed (A : V → V → Prop) (n : ℕ) : Prop := 0 < n ∧ ∃ x, Walk A n x x
-
-private theorem closed_of_repeat {f : V → V} (hf : ∀ v, A v (f v))
-    {x : V} {i j : ℕ} (hij : i < j) (he : f^[i] x = f^[j] x) : HasClosed A (j-i) := by
-  refine ⟨by omega,f^[i] x,?_⟩
-  have h := iterateWalk f hf (f^[i] x) (j-i)
-  rwa [← iterate_add_apply, Nat.sub_add_cancel hij.le, ← he] at h
-
-private theorem exists_closed [Finite V] [Nonempty V] (f : V → V) (hf : ∀ v, A v (f v)) :
-    ∃ n, HasClosed A n := by
-  let x : V := Classical.choice inferInstance
-  have h := not_injective_infinite_finite (fun i : ℕ => f^[i] x)
-  unfold Injective at h
-  push Not at h
-  obtain ⟨i,j,e,hn⟩ := h
-  rcases lt_or_gt_of_ne hn with h | h
-  · exact ⟨_,closed_of_repeat hf h e⟩
-  · exact ⟨_,closed_of_repeat hf h e.symm⟩
-
-private theorem minimal_cycle {n : ℕ} (h : HasClosed A n) (minimal : ∀ k < n, ¬ HasClosed A k)
-    (hl : ∀ x, ¬ A x x) :
-    2 ≤ n ∧ ∃ c : Fin n → V, Injective c ∧ ∀ i, A (c i) (c (finRotate n i)) := by
-  obtain ⟨hn,x,p,hp₀,hpₙ,hp⟩ := h
-  have he : p n = p 0 := hpₙ.trans hp₀.symm
-  refine ⟨?_,fun i => p i.val,?_,?_⟩
-  · by_contra! hsmall
-    have hn' : n=1 := by omega
-    exact hl (p 0) (by simpa [← hn',he] using hp 0 hn)
-  · intro i j hij
-    by_contra hnij
-    have hne : i.val ≠ j.val := fun e => hnij (Fin.ext e)
-    have forbidden (l r : Fin n) (hlt : l.val < r.val) (eq : p l.val = p r.val) : False := by
-      apply minimal (r.val-l.val) (by omega)
-      refine ⟨by omega,p l.val,fun t => p (t+l.val),by simp,?_,?_⟩
-      · change p (r.val-l.val+l.val) = p l.val
-        rw [Nat.sub_add_cancel hlt.le,← eq]
-      · intro t ht
-        simpa [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using hp (t+l.val) (by omega)
-    rcases lt_or_gt_of_ne hne with hh | hh
-    · exact forbidden i j hh hij
-    · exact forbidden j i hh hij.symm
-  · intro i
-    let := i.neZero
-    have next : (finRotate n i).val = (i.val+1)%n := by
-      rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
-    change A (p i.val) (p (finRotate n i).val)
-    rw [next]
-    by_cases hlt : i.val+1 < n
-    · rw [Nat.mod_eq_of_lt hlt]
-      exact hp i.val i.isLt
-    · have e : i.val+1=n := by omega
-      rw [e,Nat.mod_self,← he]
-      simpa [e] using hp i.val i.isLt
-
-private def rot {g : ℕ} (i : Fin g) (d : ℕ) : Fin g :=
-  ⟨(i.val+d)%g, Nat.mod_lt _ (by have := i.isLt; omega)⟩
-
-private theorem rot_zero {g : ℕ} (i : Fin g) : rot i 0 = i := by
-  ext
-  simp [rot,Nat.mod_eq_of_lt i.isLt]
-
-private theorem rot_succ {g : ℕ} (i : Fin g) (d : ℕ) : rot i (d+1) = finRotate g (rot i d) := by
-  let := i.neZero
-  apply Fin.ext
-  change (i.val+(d+1))%g = (finRotate g (rot i d)).val
-  rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
-  change (i.val+(d+1))%g = ((i.val+d)%g+1)%g
-  rw [Nat.mod_add_mod]
-  simp [Nat.add_assoc]
-
-private def dist {g : ℕ} (i j : Fin g) : ℕ := (j.val+g-i.val)%g
-
-private theorem dist_lt {g : ℕ} (i j : Fin g) : dist i j < g := Nat.mod_lt _ (by have := i.isLt; omega)
-
-private theorem dist_apply {g : ℕ} (i j : Fin g) : rot i (dist i j) = j := by
-  apply Fin.ext
-  change (i.val+((j.val+g-i.val)%g))%g = j.val
-  rw [Nat.add_mod_mod]
-  have he : i.val + (j.val+g-i.val) = j.val+g := by omega
-  rw [he,Nat.add_mod_right,Nat.mod_eq_of_lt j.isLt]
-
-private theorem dist_rot {g : ℕ} (i : Fin g) {d : ℕ} (hd : d < g) : dist i (rot i d) = d := by
-  change (((i.val+d)%g)+g-i.val)%g = d
-  by_cases he : i.val+d < g
-  · rw [Nat.mod_eq_of_lt he,show i.val+d+g-i.val=d+g by omega,Nat.add_mod_right,Nat.mod_eq_of_lt hd]
-  · have hab : (i.val+d)%g = i.val+d-g := by
-      rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega)]
-    rw [hab,show i.val+d-g+g-i.val = d by omega,Nat.mod_eq_of_lt hd]
-
-private theorem dist_zero {g : ℕ} {i j : Fin g} : dist i j = 0 ↔ i = j := by
-  constructor
-  · intro h
-    have h₂ := dist_apply i j
-    rwa [h,rot_zero] at h₂
-  · rintro rfl
-    simpa [rot_zero] using dist_rot i (d:=0) (by have := i.isLt; omega)
-
-private theorem dist_compl {g : ℕ} {i j : Fin g} (h : i ≠ j) : dist j i = g - dist i j := by
-  have hv : i.val ≠ j.val := fun e => h (Fin.ext e)
-  unfold dist
-  rcases lt_or_gt_of_ne hv with hlt | hlt
-  · have h₁ : i.val+g-j.val < g := by omega
-    have h₂ : (j.val+g-i.val)%g = j.val-i.val := by
-      rw [show j.val+g-i.val = j.val-i.val+g by omega,Nat.add_mod_right,Nat.mod_eq_of_lt (by omega)]
-    rw [h₂,Nat.mod_eq_of_lt h₁]
-    omega
-  · have h₁ : j.val+g-i.val < g := by omega
-    have h₂ : (i.val+g-j.val)%g = i.val-j.val := by
-      rw [show i.val+g-j.val = i.val-j.val+g by omega,Nat.add_mod_right,Nat.mod_eq_of_lt (by omega)]
-    rw [h₂,Nat.mod_eq_of_lt h₁]
-    omega
-
-private theorem cycleWalk {g : ℕ} {c : Fin g → V} (hc : ∀ i, A (c i) (c (finRotate g i)))
-    (i j : Fin g) : Walk A (dist i j) (c i) (c j) := by
-  refine ⟨fun d => c (rot i d), by simp [rot_zero], by simp [dist_apply],?_⟩
-  intro d _
-  change A (c (rot i d)) (c (rot i (d+1)))
-  rw [rot_succ]
-  exact hc _
-
-private theorem no_shortcut {g l : ℕ} {c : Fin g → V}
-    (hc : ∀ i, A (c i) (c (finRotate g i))) (hn : ∀ k < g, ¬ HasClosed A k)
-    {i j : Fin g} (hl : 0 < l) (hlt : l < g) (hw : Walk A l (c i) (c j)) :
-    0 < dist i j ∧ dist i j ≤ l := by
-  have hne : i ≠ j := by
-    rintro rfl
-    exact hn l hlt ⟨hl,_,hw⟩
-  have hpos : 0 < dist i j := Nat.pos_of_ne_zero (fun e => hne (dist_zero.mp e))
-  refine ⟨hpos,?_⟩
-  by_contra! hh
-  have hb : l+dist j i < g := by
-    rw [dist_compl hne]
-    have := dist_lt i j
-    omega
-  exact hn _ hb ⟨by omega,_,hw.append (cycleWalk hc j i)⟩
-
-private theorem rot_add {g : ℕ} (i : Fin g) (a b : ℕ) : rot (rot i a) b = rot i (a+b) := by
-  apply Fin.ext
-  change ((i.val+a)%g+b)%g = (i.val+(a+b))%g
-  rw [Nat.mod_add_mod, Nat.add_assoc]
-
-private theorem rot_injective {g : ℕ} {a : ℕ} (ha : a < g) : Injective (fun i : Fin g => rot i a) := by
-  intro i j h
-  have h' : (i.val+a)%g = (j.val+a)%g := congrArg Fin.val h
-  have norm (i : Fin g) : (i.val+a)%g = if i.val+a < g then i.val+a else i.val+a-g := by
-    split
-    · exact Nat.mod_eq_of_lt (by assumption)
-    · rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega)]
-  rw [norm i,norm j] at h'
-  split at h' <;> split at h' <;> exact Fin.ext (by omega)
-
-private theorem dist_injective {g : ℕ} (j : Fin g) : Injective (fun i => dist i j) := by
-  intro i k h
-  have hi := dist_apply i j
-  have hk := dist_apply k j
-  change dist i j = dist k j at h
-  rw [← h] at hk
-  exact rot_injective (dist_lt i j) (hi.trans hk.symm)
-
-private theorem rot_one {g : ℕ} (i : Fin g) : rot i 1 = finRotate g i := by
-  simpa only [rot_zero] using rot_succ i 0
-
-private theorem dist_succ {g : ℕ} {i j : Fin g} (h : 0 < dist i j) :
-    dist (finRotate g i) j = dist i j-1 := by
-  have h' : rot (finRotate g i) (dist i j-1) = j := by
-    rw [← rot_one,rot_add,show 1+(dist i j-1)=dist i j by omega,dist_apply]
-  conv_lhs => rw [← h']
-  exact dist_rot _ (by have := dist_lt i j; omega)
-
-private noncomputable def arc {g : ℕ} (j : Fin g) (l : ℕ) : Finset (Fin g) :=
-  univ.filter (fun i => 0 < dist i j ∧ dist i j ≤ l)
-
-private theorem mem_arc {g : ℕ} {i j : Fin g} {l : ℕ} :
-    i ∈ arc j l ↔ 0 < dist i j ∧ dist i j ≤ l := by simp [arc]
-
-private theorem arc_bound {g : ℕ} (j : Fin g) (l : ℕ) : (arc j l).card ≤ l := by
+/-- A nonempty closed walk in a loopless digraph contains a simple cycle through
+its starting vertex. Delete excursions between repeated vertices, keeping the base. -/
+theorem cycle_through_of_closed_walk {V : Type} (G : Digraph V)
+    (hloop : ∀ v, ¬ G.Adj v v) (N : ℕ) (f : ℕ → V)
+    (hN : 0 < N) (hclose : f N = f 0)
+    (hstep : ∀ i < N, G.Adj (f i) (f (i + 1))) :
+    ∃ k, k ≤ N ∧ 2 ≤ k ∧ ∃ c : Fin k → V, Function.Injective c ∧
+      (∀ i, G.Adj (c i) (c (finRotate k i))) ∧ f 0 ∈ Set.range c := by
   classical
-  calc
-    (arc j l).card ≤ (Icc 1 l).card := card_le_card_of_injOn (fun i => dist i j)
-      (fun i hi => mem_Icc.mpr ⟨(mem_arc.mp hi).1,(mem_arc.mp hi).2⟩)
-      (fun i _ k _ h => dist_injective j h)
-    _ ≤ l := by simp
+  induction N using Nat.strong_induction_on generalizing f with
+  | h N ih =>
+    by_cases hi : Function.Injective (fun i : Fin N => f i.val)
+    · have htwo : 2 ≤ N := by
+        by_contra hn
+        have heq : N = 1 := by omega
+        subst N
+        exact hloop (f 0) (by simpa only [Nat.zero_add, hclose] using hstep 0 (by omega))
+      refine ⟨N, le_rfl, htwo, (fun i => f i.val), hi, ?_, ⟨⟨0, hN⟩, rfl⟩⟩
+      intro i
+      have : NeZero N := ⟨by omega⟩
+      rw [finRotate_apply]
+      change G.Adj (f i.val) (f (↑(i + 1) : ℕ))
+      rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (show 1 < N by omega)]
+      by_cases hlast : i.val + 1 = N
+      · rw [hlast, Nat.mod_self, ← hclose]
+        simpa only [hlast] using hstep i.val i.isLt
+      · rw [Nat.mod_eq_of_lt (by omega)]
+        exact hstep i.val i.isLt
+    · obtain ⟨i, j, heq, hne⟩ := Function.not_injective_iff.mp hi
+      have splice (a b : Fin N) (hab : a.val < b.val) (he : f a.val = f b.val) :
+          ∃ k, k ≤ N ∧ 2 ≤ k ∧ ∃ c : Fin k → V, Function.Injective c ∧
+            (∀ i, G.Adj (c i) (c (finRotate k i))) ∧ f 0 ∈ Set.range c := by
+        let gap := b.val - a.val
+        let M := N - gap
+        have hgap : a.val + gap = b.val := by dsimp [gap]; omega
+        have hM : M + gap = N := by dsimp [M, gap]; omega
+        have haM : a.val < M := by omega
+        have hlt : M < N := by omega
+        let walk (t : ℕ) := if t ≤ a.val then f t else f (t + gap)
+        have hstart : walk 0 = f 0 := by simp [walk]
+        have hfinish : walk M = walk 0 := by
+          simpa [walk, Nat.not_le.mpr haM, hM] using hclose
+        have hwalk : ∀ t < M, G.Adj (walk t) (walk (t + 1)) := by
+          intro t ht
+          by_cases hpre : t + 1 ≤ a.val
+          · simpa [walk, hpre, show t ≤ a.val by omega] using hstep t (by omega)
+          · by_cases hat : t = a.val
+            · subst t
+              have hnext : a.val + 1 + gap = b.val + 1 := by omega
+              simpa [walk, hnext, he] using hstep b.val b.isLt
+            · have hpost : ¬ t ≤ a.val := by omega
+              have hadd : t + 1 + gap = t + gap + 1 := by omega
+              simpa [walk, hpre, hpost, hadd] using hstep (t + gap) (by omega)
+        obtain ⟨k, hk, htwo, c, hi', hs, hv⟩ :=
+          ih M hlt walk (by omega) hfinish hwalk
+        exact ⟨k, hk.trans hlt.le, htwo, c, hi', hs, hstart ▸ hv⟩
+      rcases lt_or_gt_of_ne (fun e => hne (Fin.ext e)) with hij | hji
+      · exact splice i j hij heq
+      · exact splice j i hji heq.symm
 
-private theorem arc_inter_bound {g : ℕ} {j k : Fin g} {l : ℕ} (hjk : j ≠ k)
-    (hl : 0 < l) (hlt : l < g) : ((arc j l) ∩ (arc k l)).card < l := by
+/-- Every nonempty closed walk in a loopless digraph contains a simple directed cycle. -/
+theorem cycle_of_closed_walk {V : Type} (G : Digraph V)
+    (hloop : ∀ v, ¬ G.Adj v v) (N : ℕ) (f : ℕ → V)
+    (hN : 0 < N) (hclose : f N = f 0)
+    (hstep : ∀ i < N, G.Adj (f i) (f (i + 1))) :
+    ∃ k, k ≤ N ∧ HasDirectedCycleOfLength G k := by
+  obtain ⟨k, hk, ht, c, hi, hs, _⟩ := cycle_through_of_closed_walk G hloop N f hN hclose hstep
+  exact ⟨k, hk, ht, c, hi, hs⟩
+
+
+/-- Positive minimum outdegree forces a simple cycle whose length is at most the order. -/
+theorem cycle_of_min_outdegree_pos {V : Type} [Fintype V] [Nonempty V]
+    (G : Digraph V) [DecidableRel G.Adj]
+    (hloop : ∀ v, ¬ G.Adj v v) (hdegree : ∀ v, 1 ≤ outdegree G v) :
+    ∃ k, k ≤ Fintype.card V ∧ HasDirectedCycleOfLength G k := by
   classical
-  have hg : 1 < g := by omega
-  have exit {i t : Fin g} (hi : i ∈ arc t l) (hn : finRotate g i ∉ arc t l) :
-      finRotate g i = t := by
-    have h := mem_arc.mp hi
-    rw [← dist_zero,dist_succ h.1]
-    by_contra! hne
-    apply hn
-    exact mem_arc.mpr (by rw [dist_succ h.1]; omega)
-  have pred (t : Fin g) : ∃ i : Fin g, finRotate g i = t ∧ i ∈ arc t l ∧ t ∉ arc t l := by
-    let i := (finRotate g).symm t
-    have hi : finRotate g i = t := (finRotate g).apply_symm_apply t
-    have d : dist i t = 1 := by rw [← hi,← rot_one,dist_rot i hg]
-    exact ⟨i,hi,mem_arc.mpr (by omega),fun h => (Nat.ne_of_gt (mem_arc.mp h).1) (dist_zero.mpr rfl)⟩
-  have notsub : ¬ arc j l ⊆ arc k l ∨ ¬ arc k l ⊆ arc j l := by
+  have hnext : ∀ v : V, ∃ w : V, G.Adj v w := by
+    intro v
+    have hpos : 0 < (Finset.univ.filter (fun w => G.Adj v w)).card :=
+      hdegree v
+    obtain ⟨w, hw⟩ := Finset.card_pos.mp hpos
+    exact ⟨w, (Finset.mem_filter.mp hw).2⟩
+  choose next hnext using hnext
+  let start : V := Classical.choice inferInstance
+  let f : ℕ → V := fun i => next^[i] start
+  have hf : ∀ i, G.Adj (f i) (f (i + 1)) := by
+    intro i
+    simpa only [f, Function.iterate_succ_apply'] using hnext (next^[i] start)
+  have hnotinj : ¬ Function.Injective (fun i : Fin (Fintype.card V + 1) => f i.val) :=
+    Fintype.not_injective_of_card_lt _ (by simp)
+  obtain ⟨i, j, heq, hne⟩ := Function.not_injective_iff.mp hnotinj
+  have produce (a b : Fin (Fintype.card V + 1)) (hab : a.val < b.val)
+      (he : f a.val = f b.val) :
+      ∃ k, k ≤ Fintype.card V ∧ HasDirectedCycleOfLength G k := by
+    obtain ⟨k, hk, hc⟩ := cycle_of_closed_walk G hloop
+      (b.val - a.val) (fun t => f (a.val + t))
+      (by omega)
+      (by simpa [Nat.add_sub_of_le hab.le] using he.symm)
+      (by intro t ht; simpa [Nat.add_assoc] using hf (a.val + t))
+    exact ⟨k, hk.trans (by omega), hc⟩
+  rcases lt_or_gt_of_ne (fun h => hne (Fin.ext h)) with hij | hji
+  · exact produce i j hij heq
+  · exact produce j i hji heq.symm
+
+
+namespace Expansion
+
+variable {V : Type} [Fintype V]
+
+open scoped Classical in
+/-- Vertices outside a set that receive an arc from it. -/
+noncomputable def frontier (G : Digraph V) (U : Finset V) : Finset V :=
+  Finset.univ.filter fun y => y ∉ U ∧ ∃ x ∈ U, G.Adj x y
+
+theorem mem_frontier {G : Digraph V} {U : Finset V} {y : V} :
+    y ∈ frontier G U ↔ y ∉ U ∧ ∃ x ∈ U, G.Adj x y := by
+  classical
+  simp [frontier]
+
+open scoped Classical in
+private noncomputable def ball (G : Digraph V) (A : Finset V) : ℕ → Finset V
+  | 0 => A
+  | i + 1 => ball G A i ∪ frontier G (ball G A i)
+
+private theorem ball_step (G : Digraph V) (A : Finset V) (i : ℕ) :
+    ball G A i ⊆ ball G A (i+1) := by
+  classical
+  exact Finset.subset_union_left
+
+private theorem ball_nonempty (G : Digraph V) {A : Finset V} (hA : A.Nonempty) (i : ℕ) :
+    (ball G A i).Nonempty := by
+  induction i with
+  | zero => exact hA
+  | succ i ih => exact ih.mono (ball_step G A i)
+
+private theorem card_ball_step (G : Digraph V) (A : Finset V) (i : ℕ) :
+    (ball G A (i+1)).card = (ball G A i).card + (frontier G (ball G A i)).card := by
+  classical
+  apply Finset.card_union_of_disjoint
+  exact Finset.disjoint_left.mpr (fun _ hx hy => (mem_frontier.mp hy).1 hx)
+
+private def WalkOfLength (G : Digraph V) (x y : V) (k : ℕ) : Prop :=
+  ∃ f : ℕ → V, f 0 = x ∧ f k = y ∧ ∀ i < k, G.Adj (f i) (f (i+1))
+
+omit [Fintype V] in
+private theorem walk_append {G : Digraph V} {x y z : V} {k l : ℕ}
+    (p : WalkOfLength G x y k) (q : WalkOfLength G y z l) :
+    WalkOfLength G x z (k+l) := by
+  obtain ⟨f, hf, hk, ef⟩ := p
+  obtain ⟨g, hg, hl, eg⟩ := q
+  let w (i : ℕ) := if i < k then f i else g (i-k)
+  refine ⟨w, ?_, ?_, ?_⟩
+  · by_cases h : 0 < k
+    · simpa [w, h] using hf
+    · have he : k = 0 := by omega
+      subst k
+      simpa [w, ← hk, hf] using hg
+  · simpa [w] using hl
+  · intro i hi
+    by_cases h : i+1 < k
+    · simpa [w, h, show i < k by omega] using ef i (by omega)
+    · by_cases he : i+1 = k
+      · have hs := ef i (by omega)
+        simpa [w, h, show i < k by omega, he, hk, hg] using hs
+      · have ha : ¬ i < k := by omega
+        have hs := eg (i-k) (by omega)
+        simpa [w, h, ha, show i+1-k = (i-k)+1 by omega] using hs
+
+private theorem ball_walk (G : Digraph V) (A : Finset V) (i : ℕ) {v : V}
+    (hv : v ∈ ball G A i) : ∃ u ∈ A, ∃ k ≤ i, WalkOfLength G u v k := by
+  classical
+  induction i generalizing v with
+  | zero => exact ⟨v, hv, 0, le_rfl, fun _ => v, rfl, rfl, by simp⟩
+  | succ i ih =>
+    rcases Finset.mem_union.mp hv with h | h
+    · obtain ⟨u, hu, k, hk, p⟩ := ih h
+      exact ⟨u, hu, k, by omega, p⟩
+    · obtain ⟨w, hw, e⟩ := (mem_frontier.mp h).2
+      obtain ⟨u, hu, k, hk, p⟩ := ih hw
+      have q : WalkOfLength G w v 1 := by
+        refine ⟨fun j => if j = 0 then w else v, by simp, by simp, ?_⟩
+        intro j hj
+        have : j = 0 := by omega
+        simpa [this] using e
+      exact ⟨u, hu, k+1, by omega, walk_append p q⟩
+
+/-- Before leaving a region, a ball gains r vertices at each step for
+which it and the next ball both stay inside. -/
+private theorem first_exit (G : Digraph V) (A S : Finset V) (hA : A.Nonempty)
+    (hAS : A ⊆ S) (r : ℕ) (hr : 0 < r) (hfull : (frontier G S).Nonempty)
+    (hexpand : ∀ U : Finset V, U.Nonempty → U ⊂ S → frontier G U ⊆ S →
+      r ≤ (frontier G U).card) :
+    ∃ j, ball G A j ⊆ S ∧ ¬ ball G A (j+1) ⊆ S ∧
+      A.card + r*j ≤ (ball G A j).card := by
+  classical
+  have bound (i : ℕ) (h : ball G A i ⊆ S) : A.card + r*i ≤ (ball G A i).card := by
+    induction i with
+    | zero => simp [ball]
+    | succ i ih =>
+      have hsub := (ball_step G A i).trans h
+      have hne : ball G A i ≠ S := by
+        intro eq
+        obtain ⟨w, hw⟩ := hfull
+        have hm : w ∈ frontier G (ball G A i) := eq ▸ hw
+        exact (mem_frontier.mp hw).1 (h (Finset.mem_union_right _ hm))
+      have hfsub : frontier G (ball G A i) ⊆ S := fun _ hv => h (Finset.mem_union_right _ hv)
+      have he := hexpand _ (ball_nonempty G hA i) (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩) hfsub
+      have hp := ih hsub
+      rw [card_ball_step, Nat.mul_succ]
+      omega
+  have leaves : ∃ i, ¬ ball G A i ⊆ S := by
+    by_contra! hall
+    have h := bound (S.card+1) (hall _)
+    have hc := Finset.card_le_card (hall (S.card+1))
+    have hm := Nat.mul_le_mul_right (S.card+1) hr
+    simp only [Nat.one_mul] at hm
+    omega
+  have hx := Nat.find_spec leaves
+  cases he : Nat.find leaves with
+  | zero => rw [he] at hx; exact (hx hAS).elim
+  | succ j =>
+    have hin : ball G A j ⊆ S := by
+      by_contra bad
+      have := Nat.find_min' leaves bad
+      omega
+    rw [he] at hx
+    exact ⟨j, hin, hx, bound j hin⟩
+
+open scoped Classical in
+/-- A unique exit gives a short cycle through that very exit. On the inside,
+a nonempty proper subset must gain r vertices while its frontier stays inside. On the
+outside this must hold for every nonempty subset, including the whole outside.
+The graph itself need not be strongly connected or have a transitive action. -/
+theorem cycle_through_single_exit (G : Digraph V) (hloop : ∀ w, ¬ G.Adj w w)
+    (S : Finset V) (z : V) (hcut : frontier G S = {z}) (r : ℕ) (hr : 0 < r)
+    (hin : ∀ U : Finset V, U.Nonempty → U ⊂ S → frontier G U ⊆ S → r ≤ (frontier G U).card)
+    (hout : ∀ U : Finset V, U.Nonempty → U ⊆ Sᶜ → r ≤ (frontier G U).card) :
+    ∃ k, k ≤ ⌈(Fintype.card V : ℚ) / r⌉₊ ∧ 2 ≤ k ∧ ∃ c : Fin k → V,
+      Function.Injective c ∧ (∀ i, G.Adj (c i) (c (finRotate k i))) ∧ z ∈ Set.range c := by
+  classical
+  let C := Sᶜ
+  have hzf : z ∈ frontier G S := by rw [hcut]; simp
+  have hz : z ∉ S := (mem_frontier.mp hzf).1
+  have hzc : z ∈ C := Finset.mem_compl.mpr hz
+  have hZ : ({z} : Finset V) ⊆ C := by simpa using hzc
+  have hcpos : (frontier G C).Nonempty := Finset.card_pos.mp
+    (hr.trans_le (hout C ⟨z, hzc⟩ (Finset.Subset.refl _)))
+  obtain ⟨j, hpre, houtside, hcount⟩ := first_exit G {z} C (Finset.singleton_nonempty z)
+    hZ r hr hcpos (fun U hU hsub _ => hout U hU hsub.subset)
+  let P := ball G {z} (j+1)
+  let A := P \ C
+  have hA : A.Nonempty := by
+    obtain ⟨x, hx, hxc⟩ := Finset.not_subset.mp houtside
+    exact ⟨x, Finset.mem_sdiff.mpr ⟨hx, hxc⟩⟩
+  have hAS : A ⊆ S := by
+    intro x hx
+    simpa [C] using (Finset.mem_sdiff.mp hx).2
+  have hfirst : 1 + r*(j+1) ≤ C.card + A.card := by
+    have hf := hout _ (ball_nonempty G (Finset.singleton_nonempty z) j) hpre
+    have hp := Finset.card_le_card_sdiff_add_card (s := P) (t := C)
+    change (ball G {z} (j+1)).card ≤ A.card + C.card at hp
+    rw [card_ball_step] at hp
+    simp only [Finset.card_singleton] at hcount
+    rw [Nat.mul_succ]
+    omega
+  obtain ⟨i, hbefore, hexit, hlast⟩ := first_exit G A S hA hAS r hr ⟨z, hzf⟩ hin
+  obtain ⟨w, hw, hws⟩ := Finset.not_subset.mp hexit
+  have hwz : w = z := by
+    rcases Finset.mem_union.mp hw with h | h
+    · exact (hws (hbefore h)).elim
+    · obtain ⟨x, hx, e⟩ := (mem_frontier.mp h).2
+      have hf : w ∈ frontier G S := mem_frontier.mpr ⟨hws, x, hbefore hx, e⟩
+      simpa only [hcut, Finset.mem_singleton] using hf
+  subst w
+  obtain ⟨a, ha, t, ht, back⟩ := ball_walk G A (i+1) hw
+  obtain ⟨u, hu, l, hl, out⟩ := ball_walk G {z} (j+1) (Finset.mem_sdiff.mp ha).1
+  have huz : u = z := Finset.mem_singleton.mp hu
+  subst u
+  have hpos : 0 < l := by
     by_contra! h
-    obtain ⟨i,hi,ha,hout⟩ := pred j
-    have hb : finRotate g i ∉ arc k l := fun e => hout (h.2 (hi ▸ e))
-    exact hjk (hi.symm.trans (exit (h.1 ha) hb))
-  rcases notsub with h | h
-  · have hs : arc j l ∩ arc k l ⊂ arc j l := Finset.ssubset_iff_subset_ne.mpr
-      ⟨inter_subset_left,fun e => h (fun i hi => (mem_inter.mp (e.symm ▸ hi)).2)⟩
-    exact (card_lt_card hs).trans_le (arc_bound j l)
-  · have hs : arc j l ∩ arc k l ⊂ arc k l := Finset.ssubset_iff_subset_ne.mpr
-      ⟨inter_subset_right,fun e => h (fun i hi => (mem_inter.mp (e.symm ▸ hi)).1)⟩
-    exact (card_lt_card hs).trans_le (arc_bound k l)
+    have he : l = 0 := by omega
+    obtain ⟨f, hf, hf', _⟩ := out
+    rw [he, hf] at hf'
+    exact hz (by simpa only [hf'] using hAS ha)
+  have hsize : C.card + S.card = Fintype.card V := by
+    exact Finset.card_compl_add_card S
+  have hlast' := hlast.trans (Finset.card_le_card hbefore)
+  have hprod : (j+1+i)*r < Fintype.card V := by
+    rw [Nat.mul_comm, Nat.mul_add]
+    omega
+  have hrq : (0 : ℚ) < (r : ℚ) := by exact_mod_cast hr
+  have hceil : j+1+i < ⌈(Fintype.card V : ℚ) / r⌉₊ := by
+    apply Nat.lt_ceil.mpr
+    apply (lt_div_iff₀ hrq).mpr
+    exact_mod_cast hprod
+  obtain ⟨f, hzero, hend, hedge⟩ := walk_append out back
+  obtain ⟨k, hk, htwo, c, hc, e, hroot⟩ :=
+    cycle_through_of_closed_walk G hloop (l+t) f (by omega) (hend.trans hzero.symm) hedge
+  exact ⟨k, by omega, htwo, c, hc, e, hzero ▸ hroot⟩
 
-private theorem iterate_hits [Fintype V] {g : ℕ} (hn : ∀ k < g, ¬ HasClosed A k)
-    (O : Finset V) (ho : O.card < g) {f : V → V} (hf : ∀ x, A x (f x)) (x : V) :
-    ∃ n, f^[n] x ∉ O := by
+omit [Fintype V] in
+/-- If every vertex in a finite region has an internal successor, there is a
+simple cycle of length at most the region size. -/
+private theorem cycle_in_region (G : Digraph V) (hloop : ∀ w, ¬ G.Adj w w)
+    (S : Finset V) (hS : S.Nonempty) (hsucc : ∀ x ∈ S, ∃ y ∈ S, G.Adj x y) :
+    ∃ k, k ≤ S.card ∧ HasDirectedCycleOfLength G k := by
   classical
-  by_contra! Hall
-  let e (i : Fin (O.card+1)) : {y // y ∈ O} := ⟨f^[i.val] x,Hall i.val⟩
-  have hei : Injective e := by
-    intro i j hh
-    by_contra hij
-    have hne : i.val ≠ j.val := fun h => hij (Fin.ext h)
-    have he : f^[i.val] x = f^[j.val] x := congrArg Subtype.val hh
-    rcases lt_or_gt_of_ne hne with hil | hjl
-    · exact hn _ (by omega) (closed_of_repeat hf hil he)
-    · exact hn _ (by omega) (closed_of_repeat hf hjl he.symm)
-  have hcard := Fintype.card_le_of_injective e hei
-  simp at hcard
+  let D : Digraph {x // x ∈ S} := ⟨fun x y => G.Adj x.1 y.1⟩
+  obtain ⟨v, hv⟩ := hS
+  let : Nonempty {x // x ∈ S} := ⟨⟨v, hv⟩⟩
+  have hdegree (x : {x // x ∈ S}) : 1 ≤ outdegree D x := by
+    obtain ⟨y, hy, hxy⟩ := hsucc x.1 x.2
+    apply Finset.card_pos.mpr
+    exact ⟨⟨y, hy⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxy⟩⟩
+  obtain ⟨k, hk, htwo, c, hc, e⟩ := cycle_of_min_outdegree_pos D (fun x => hloop x.1) hdegree
+  exact ⟨k, by simpa using hk, htwo, (fun i => (c i).1), Subtype.val_injective.comp hc, e⟩
 
-private theorem first_hit_orbit {O : Finset V} {f : V → V} {x : V} {n i : ℕ}
-    (h : f^[n] x ∉ O) (hprior : ∀ k < n, f^[k] x ∈ O) (hi : i ≤ n) :
-    f^[n-i] (f^[i] x) ∉ O ∧ ∀ k < n-i, f^[k] (f^[i] x) ∈ O := by
-  constructor
-  · rwa [← iterate_add_apply,Nat.sub_add_cancel hi]
-  · intro k hk
-    rw [← iterate_add_apply]
-    exact hprior _ (by omega)
-
-private theorem card_fibers {X Y : Type} [DecidableEq X] [DecidableEq Y]
-    (S : Finset X) (T : Finset Y) (f : X → Y) (h : ∀ x ∈ S, f x ∈ T) :
-    S.card = ∑ t ∈ T, (S.filter fun x => f x = t).card := by
-  exact (card_eq_sum_card_fiberwise h)
-
-/- Pick an outside successor whenever one exists. Its first entry into the
-   cycle defines a forest of outside vertices, rooted at vertices with two
-   distinct exits into the cycle. -/
-private theorem girth_bound [Fintype V] {g : ℕ} (hg : 2 ≤ g) {c : Fin g → V}
-    (hc : Injective c) (hcycle : ∀ i, A (c i) (c (finRotate g i)))
-    (hmin : ∀ k < g, ¬ HasClosed A k)
-    (out : ∀ x : V, ∃ y z, y ≠ z ∧ A x y ∧ A x z) :
-    2*g ≤ Fintype.card V+1 := by
+/-- A short cycle for arbitrary finite loopless digraphs of minimum outdegree
+at least two (Caccetta–Häggkvist, 1978). Choose a smallest set with fewer
+than two exterior neighbors. It either contains the required cycle or has a
+unique exit to which the two successive expanding searches return. -/
+theorem cycle_of_min_outdegree_two [Nonempty V] (G : Digraph V) [DecidableRel G.Adj]
+    (hloop : ∀ w, ¬ G.Adj w w) (hdegree : ∀ w, 2 ≤ outdegree G w) :
+    ∃ k, k ≤ ⌈(Fintype.card V : ℚ) / 2⌉₊ ∧ HasDirectedCycleOfLength G k := by
   classical
-  let C : Finset V := univ.image c
-  let O : Finset V := univ \ C
-  have C_def (x : V) : x ∈ C ↔ ∃ i, c i = x := by simp [C]
-  have O_def (x : V) : x ∈ O ↔ x ∉ C := by simp [O]
-  have C_card : C.card = g := by
-    simp [C,card_image_of_injective _ hc]
-  have sum_card : O.card + g = Fintype.card V := by
-    have H := card_sdiff_add_card_eq_card (subset_univ C)
-    simpa [O,C_card] using H
-  by_contra! hsize
-  have small : O.card+1 < g := by omega
-  have outside_choice (x : V) : ∃ y, A x y ∧ ((∃ z, z ∈ O ∧ A x z) → y ∈ O) := by
-    by_cases h : ∃ z, z ∈ O ∧ A x z
-    · obtain ⟨z,hz,he⟩ := h
-      exact ⟨z,he,fun _ => hz⟩
-    · obtain ⟨y,z,_,hy,_⟩ := out x
-      exact ⟨y,hy,fun hh => (h hh).elim⟩
-  choose f hf using outside_choice
-  have hedge (x : V) := (hf x).1
-  have hits (x : V) := iterate_hits hmin O (by omega) hedge x
-  let len (x : V) := Nat.find (hits x)
-  have hlen (x : V) : f^[len x] x ∉ O := Nat.find_spec (hits x)
-  have pre (x : V) {i : ℕ} (hi : i < len x) : f^[i] x ∈ O := by
-    by_contra he
-    exact (Nat.not_le_of_lt hi) (Nat.find_min' (hits x) he)
-  have pos (x : V) (hx : x ∈ O) : 0 < len x := by
-    by_contra! hz
-    have he : len x = 0 := by omega
-    have H := hlen x
-    rw [he,iterate_zero_apply] at H
-    exact H hx
-  let root (x : V) := f^[len x-1] x
-  have root_mem (x : V) (hx : x ∈ O) : root x ∈ O := pre x (by have := pos x hx; omega)
-  have root_end (x : V) (hx : x ∈ O) : ∀ y, A (root x) y → y ∈ C := by
-    intro y hy
-    by_contra hy₀
-    have he : f (root x) = f^[len x] x := by
-      change f (f^[len x-1] x) = f^[len x] x
-      rw [← iterate_succ_apply' (f := f) (len x-1) x,
-        show (len x-1).succ = len x by have := pos x hx; omega]
-    exact hlen x (he ▸ (hf (root x)).2 ⟨y,(O_def y).mpr hy₀,hy⟩)
-  have root_same (x : V) {i : ℕ} (hi : i < len x) : root (f^[i] x) = root x := by
-    obtain ⟨hb,hpre⟩ := first_hit_orbit (hlen x) (fun k hk => pre x hk) hi.le
-    have hl : len (f^[i] x) = len x-i := by
-      apply le_antisymm
-      · exact Nat.find_min' (hits _) hb
-      · by_contra! ht
-        exact hlen _ (hpre _ ht)
-    change f^[len (f^[i] x)-1] (f^[i] x) = f^[len x-1] x
-    rw [hl,← iterate_add_apply,show len x-i-1+i=len x-1 by omega]
-  let tree (r : V) := O.filter (fun x => root x = r)
-  have len_le (x : V) (hx : x ∈ O) : len x ≤ (tree (root x)).card := by
-    have hn (i : ℕ) (hi : i < len x) : f^[i] x ∈ tree (root x) :=
-      mem_filter.mpr ⟨pre x hi,root_same x hi⟩
-    let e (i : Fin (len x)) : {y // y ∈ tree (root x)} := ⟨f^[i.val] x,hn i.val i.isLt⟩
-    have he : Injective e := by
-      intro i j hh
-      have eq : f^[i.val] x = f^[j.val] x := congrArg Subtype.val hh
-      have contradiction_of_lt (i j : Fin (len x)) (hij : i.val < j.val)
-          (eij : f^[i.val] x = f^[j.val] x) : False := by
-        have hs : f^[len x-j.val] (f^[j.val] x) ∉ O :=
-          (first_hit_orbit (hlen x) (fun k hk => pre x hk) j.isLt.le).1
-        rw [← eij,← iterate_add_apply] at hs
-        exact hs (pre x (by omega))
-      rcases lt_trichotomy i.val j.val with h | h | h
-      · exact (contradiction_of_lt i j h eq).elim
-      · exact Fin.ext h
-      · exact (contradiction_of_lt j i h eq.symm).elim
-    simpa using Fintype.card_le_of_injective e he
-  have step_outside (i : Fin g) : ∃ x ∈ O, A (c i) x := by
-    obtain ⟨y,z,hyz,hy,hz⟩ := out (c i)
-    have unique (w : V) (hw : w ∈ C) (he : A (c i) w) : w = c (finRotate g i) := by
-      obtain ⟨j,rfl⟩ := (C_def w).mp hw
-      have hd := no_shortcut hcycle hmin (by decide : 0 < 1) (by omega) (Walk.edge he)
-      have hr : dist i j = 1 := by omega
-      have h := dist_apply i j
-      rw [hr,rot_one] at h
-      exact congrArg c h.symm
-    by_contra! hh
-    have yc : y ∈ C := by by_contra h; exact hh y ((O_def y).mpr h) hy
-    have zc : z ∈ C := by by_contra h; exact hh z ((O_def z).mpr h) hz
-    exact hyz ((unique y yc hy).trans (unique z zc hz).symm)
-  choose x hx using step_outside
-  let groups (r : V) : Finset (Fin g) := univ.filter (fun i => root (x i) = r)
-  have group_bound (r : V) : (groups r).card ≤ (tree r).card := by
-    by_cases hn : (groups r).Nonempty
-    · obtain ⟨i,hi⟩ := hn
-      have e : root (x i) = r := (mem_filter.mp hi).2
-      obtain ⟨y,z,hyz,hy,hz⟩ := out r
-      have E : ∀ w, A r w → w ∈ C := by
-        rw [← e]
-        exact root_end (x i) (hx i).1
-      obtain ⟨j,hj⟩ := (C_def y).mp (E _ hy)
-      obtain ⟨k,hk⟩ := (C_def z).mp (E _ hz)
-      have jk : j ≠ k := fun he => hyz (hj.symm.trans ((congrArg c he).trans hk))
-      let m := (tree r).card
-      have hm : m ≤ O.card := card_le_card (filter_subset _ _)
-      have hs : groups r ⊆ arc j (m+1) ∩ arc k (m+1) := by
-        intro a ha
-        have hroot : root (x a) = r := (mem_filter.mp ha).2
-        have hlen_m : len (x a) ≤ m := by simpa [m,hroot] using len_le (x a) (hx a).1
-        have p : Walk A (len (x a)-1) (x a) r := by
-          simpa only [← hroot,root] using iterateWalk f hedge (x a) (len (x a)-1)
-        have pd (t : Fin g) (ht : A r (c t)) : a ∈ arc t (m+1) := by
-          have whole := ((Walk.edge (hx a).2).append p).append (Walk.edge ht)
-          have L : 0 < 1+(len (x a)-1)+1 := by omega
-          have lenpos := pos (x a) (hx a).1
-          have length_eq : 1+(len (x a)-1)+1 = len (x a)+1 := by omega
-          have hm_small : m+1 < g := (Nat.add_le_add_right hm 1).trans_lt small
-          have Lt : 1+(len (x a)-1)+1 < g :=
-            length_eq ▸ (Nat.add_le_add_right hlen_m 1).trans_lt hm_small
-          have h := no_shortcut hcycle hmin L Lt whole
-          exact mem_arc.mpr ⟨h.1,h.2.trans (length_eq ▸ Nat.add_le_add_right hlen_m 1)⟩
-        exact mem_inter.mpr ⟨pd j (hj ▸ hy),pd k (hk ▸ hz)⟩
-      have hb := arc_inter_bound jk (show 0 < m+1 by omega)
-        ((Nat.add_le_add_right hm 1).trans_lt small)
-      exact (card_le_card hs).trans (Nat.le_of_lt_succ hb)
-    · have hzero := not_nonempty_iff_eq_empty.mp hn
-      simp [hzero]
-  have hcount : g ≤ O.card := calc
-    g = (univ : Finset (Fin g)).card := by simp
-    _ = ∑ r ∈ O, (groups r).card := card_fibers univ O (fun i => root (x i))
-      (fun i _ => root_mem (x i) (hx i).1)
-    _ ≤ ∑ r ∈ O, (tree r).card := sum_le_sum (fun r _ => group_bound r)
-    _ = O.card := (card_fibers O O root root_mem).symm
-  omega
+  let candidates := (Finset.univ : Finset (Finset V)).filter fun U =>
+    U.Nonempty ∧ (frontier G U).card < 2
+  have hempty : frontier G Finset.univ = ∅ := by ext x; simp [mem_frontier]
+  have hcan : candidates.Nonempty := by
+    refine ⟨Finset.univ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.univ_nonempty, ?_⟩⟩
+    simp [hempty]
+  obtain ⟨S, hS, hmin⟩ := Finset.exists_min_image candidates Finset.card hcan
+  obtain ⟨hs, hcut⟩ := (Finset.mem_filter.mp hS).2
+  have growth (U : Finset V) (hu : U.Nonempty) (hlt : U.card < S.card) :
+      2 ≤ (frontier G U).card := by
+    by_contra! hf
+    have hc := hmin U (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu, hf⟩)
+    omega
+  have succ_in (x : V) (hx : x ∈ S) : ∃ y ∈ S, G.Adj x y := by
+    have hlt : (frontier G S).card < (Finset.univ.filter (G.Adj x)).card :=
+      hcut.trans_le (hdegree x)
+    obtain ⟨y, hy, hout⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+    have e := (Finset.mem_filter.mp hy).2
+    refine ⟨y, ?_, e⟩
+    by_contra hyn
+    exact hout (mem_frontier.mpr ⟨hyn, x, hx, e⟩)
+  by_cases hsmall : S.card ≤ ⌈(Fintype.card V : ℚ) / 2⌉₊
+  · obtain ⟨k, hk, hc⟩ := cycle_in_region G hloop S hs succ_in
+    exact ⟨k, hk.trans hsmall, hc⟩
+  have comp_lt : Sᶜ.card < S.card := by
+    have htotal := Finset.card_compl_add_card S
+    have hnat : Fintype.card V ≤ 2 * ⌈(Fintype.card V : ℚ) / 2⌉₊ := by
+      have h := Nat.le_ceil ((Fintype.card V : ℚ) / 2)
+      have h' := (div_le_iff₀ (by norm_num : (0:ℚ)<2)).mp h
+      rw [mul_comm] at h'
+      exact_mod_cast h'
+    omega
+  obtain ⟨x, hx⟩ := hs
+  obtain ⟨y, hy, hxy⟩ := succ_in x hx
+  have hyx : y ≠ x := by
+    intro h
+    exact hloop x (by simpa only [h] using hxy)
+  have Tne : (S.erase x).Nonempty := ⟨y, Finset.mem_erase.mpr ⟨hyx, hy⟩⟩
+  have hex : (frontier G S).Nonempty := by
+    by_contra hn
+    have hf : frontier G (S.erase x) ⊆ {x} := by
+      intro t ht
+      obtain ⟨hnot, u, hu, e⟩ := mem_frontier.mp ht
+      have htS : t ∈ S := by
+        by_contra htS
+        exact hn ⟨t, mem_frontier.mpr ⟨htS, u, (Finset.mem_erase.mp hu).2, e⟩⟩
+      by_contra htne
+      exact hnot (Finset.mem_erase.mpr ⟨fun h => htne (Finset.mem_singleton.mpr h), htS⟩)
+    have he := growth _ Tne (Finset.card_erase_lt_of_mem hx)
+    have hle := Finset.card_le_card hf
+    simp only [Finset.card_singleton] at hle
+    omega
+  obtain ⟨z, hz⟩ := Finset.card_eq_one.mp (show (frontier G S).card = 1 by
+    have := Finset.card_pos.mpr hex
+    omega)
+  obtain ⟨k, hk, ht, c, hi, he, _⟩ := cycle_through_single_exit G hloop S z hz 2 (by decide)
+    (fun U hU hprop _ => growth U hU (Finset.card_lt_card hprop))
+    (fun U hU hsub => growth U hU ((Finset.card_le_card hsub).trans_lt comp_lt))
+  exact ⟨k, by simpa using hk, ht, c, hi, he⟩
 
-private theorem short_cycle [Fintype V] [Nonempty V] (hl : ∀ x, ¬ A x x)
-    (out : ∀ x : V, ∃ y z, y ≠ z ∧ A x y ∧ A x z) :
-    ∃ k, k ≤ ⌈(Fintype.card V : ℚ)/2⌉₊ ∧
-      2 ≤ k ∧ ∃ c : Fin k → V, Injective c ∧ ∀ i, A (c i) (c (finRotate k i)) := by
-  classical
-  have hy (x : V) : ∃ y, A x y := by obtain ⟨y,z,_,hy,_⟩ := out x; exact ⟨y,hy⟩
-  choose f hf using hy
-  have h : ∃ k, HasClosed A k := exists_closed f hf
-  let g := Nat.find h
-  have hg : HasClosed A g := Nat.find_spec h
-  have hmin (k : ℕ) (hk : k < g) : ¬ HasClosed A k := fun he =>
-    (Nat.not_le_of_lt hk) (Nat.find_min' h he)
-  obtain ⟨h2,c,hc,hcycle⟩ := minimal_cycle hg hmin hl
-  have gg := girth_bound h2 hc hcycle hmin out
-  let n := Fintype.card V
-  let k := ⌈(n : ℚ)/2⌉₊
-  have he : (n : ℚ)/2 ≤ (k : ℚ) := Nat.le_ceil _
-  have hh : n ≤ 2*k := by
-    have H : (n : ℚ) ≤ 2*(k : ℚ) := by linarith
-    exact_mod_cast H
-  change 2*g ≤ n+1 at gg
-  exact ⟨g,show g ≤ k by omega,h2,c,hc,hcycle⟩
+end Expansion
 
-end CHTwo
+end OMA.DegreeTwoReuse
 
-open OMA.S_opg_caccetta_haggkvist_conjecture in
 theorem OMA.solution : OMA.R_opg_caccetta_haggkvist_conjecture_R2_H2_R1.H1 := by
-  intro V _ _ G _ ho _ hd _
-  have noLoop (x : V) : ¬ G.Adj x x := fun h => ho x x h h
-  have twoNeighbors (x : V) : ∃ y z, y ≠ z ∧ G.Adj x y ∧ G.Adj x z := by
-    classical
-    let N := Finset.univ.filter (G.Adj x)
-    have hcard : N.card = 2 := hd x
-    obtain ⟨y,z,hyz,he⟩ := Finset.card_eq_two.mp hcard
-    have hy : y ∈ N := by simp [he]
-    have hz : z ∈ N := by simp [he]
-    exact ⟨y,z,hyz,(Finset.mem_filter.mp hy).2,(Finset.mem_filter.mp hz).2⟩
-  exact CHTwo.short_cycle noLoop twoNeighbors
+  intro V _ _ G _ oriented _ degree _
+  apply OMA.DegreeTwoReuse.Expansion.cycle_of_min_outdegree_two G
+  · intro v hv
+    exact oriented v v hv hv
+  · intro v
+    exact (degree v).symm.le

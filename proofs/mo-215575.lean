@@ -1,48 +1,45 @@
 import OMAStatements.S_mo_215575
 import Mathlib
 
-/-!
-Chain rule: the real derivative of `f ∘ φ` at `z` is `L ∘ D` with `L = f'(φ z)`, `D = φ'(z)`.
-Conformality gives `D I = I * d` with `d = D 1`. Writing `d = r + s I` and expanding the real-linear
-map `L` on `d` and `I * d`, one finds `fz (f ∘ φ) z = fz f (φ z) * d` and
-`fbarz (f ∘ φ) z = fbarz f (φ z) * star d`; the quotient gives the formula.
--/
+namespace LocalProof
+open Complex
+lemma expand (L : ℂ →L[ℝ] ℂ) (w : ℂ) :
+    L w = (w.re : ℂ) * L 1 + (w.im : ℂ) * L I := by
+  conv_lhs => rw [← Complex.re_add_im w]
+  rw [map_add]
+  have h (r : ℝ) (v : ℂ) : L ((r : ℂ) * v) = (r : ℂ) * L v := by
+    simpa only [Complex.real_smul] using L.map_smul r v
+  rw [h]
+  simpa using congrArg (fun t => t + (w.im : ℂ) * L I) (h w.re 1)
+lemma minus (L : ℂ →L[ℝ] ℂ) (c : ℂ) :
+    L c - I * L (I * c) = c * (L 1 - I * L I) := by
+  rw [expand L c, expand L (I*c)]
+  apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im] <;> ring
+lemma plus (L : ℂ →L[ℝ] ℂ) (c : ℂ) :
+    L c + I * L (I * c) = star c * (L 1 + I * L I) := by
+  rw [expand L c, expand L (I*c)]
+  apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im] <;> ring
+end LocalProof
 
 open OMA.S_mo_215575 in
-theorem OMA.solution : type_of% @OMA.S_mo_215575.main := by
-  intro f φ z hf hφ hconf _ _
-  have hL : ∀ (M : ℂ →L[ℝ] ℂ) (v : ℂ), M v = v.re * M 1 + v.im * M Complex.I := by
-    intro M v
-    have hv : v = v.re • (1 : ℂ) + v.im • Complex.I := by
-      simp only [Complex.real_smul, mul_one]
-      exact (Complex.re_add_im v).symm
-    calc M v = M (v.re • (1 : ℂ) + v.im • Complex.I) := congrArg M hv
-      _ = v.re * M 1 + v.im * M Complex.I := by
-        rw [map_add, map_smul, map_smul, Complex.real_smul, Complex.real_smul]
-  have hchain : fderiv ℝ (f ∘ φ) z = (fderiv ℝ f (φ z)).comp (fderiv ℝ φ z) :=
-    fderiv_comp z hf hφ
-  have hI : fderiv ℝ φ z Complex.I = Complex.I * fderiv ℝ φ z 1 := by
-    have h := hconf 1
-    rwa [mul_one] at h
-  have hs : star (fderiv ℝ φ z 1) =
-      ((fderiv ℝ φ z 1).re : ℂ) - (fderiv ℝ φ z 1).im * Complex.I :=
-    Complex.ext (by simp) (by simp)
-  have hfz : fz (f ∘ φ) z = fz f (φ z) * fderiv ℝ φ z 1 := by
+ theorem OMA.solution : type_of% @OMA.S_mo_215575.main := by
+  intro f φ z hf hφ hI hc hz
+  have chain := fderiv_comp z hf hφ
+  have hi : fderiv ℝ φ z Complex.I = Complex.I * fderiv ℝ φ z 1 := by
+    simpa using hI 1
+  have hz' : fz (f ∘ φ) z = fderiv ℝ φ z 1 * fz f (φ z) := by
     unfold fz
-    rw [hchain, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hI,
-      hL (fderiv ℝ f (φ z)) (fderiv ℝ φ z 1),
-      hL (fderiv ℝ f (φ z)) (Complex.I * fderiv ℝ φ z 1), Complex.I_mul_re, Complex.I_mul_im]
-    conv_rhs => rw [← Complex.re_add_im (fderiv ℝ φ z 1)]
-    push_cast
-    linear_combination
-      (1 / 2 * ((fderiv ℝ φ z 1).im : ℂ) * fderiv ℝ f (φ z) Complex.I) * Complex.I_mul_I
-  have hfb : fbarz (f ∘ φ) z = fbarz f (φ z) * star (fderiv ℝ φ z 1) := by
+    rw [chain]
+    simp only [ContinuousLinearMap.comp_apply, hi]
+    rw [LocalProof.minus]
+    ring
+  have hb' : fbarz (f ∘ φ) z = star (fderiv ℝ φ z 1) * fbarz f (φ z) := by
     unfold fbarz
-    rw [hchain, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hI,
-      hL (fderiv ℝ f (φ z)) (fderiv ℝ φ z 1),
-      hL (fderiv ℝ f (φ z)) (Complex.I * fderiv ℝ φ z 1), Complex.I_mul_re, Complex.I_mul_im, hs]
-    push_cast
-    linear_combination
-      (1 / 2 * ((fderiv ℝ φ z 1).im : ℂ) * fderiv ℝ f (φ z) Complex.I) * Complex.I_mul_I
+    rw [chain]
+    simp only [ContinuousLinearMap.comp_apply, hi]
+    rw [LocalProof.plus]
+    ring
   unfold beltrami
-  rw [hfz, hfb, div_mul_eq_mul_div, div_div]
+  rw [hz', hb']
+  field_simp
+  <;> ring

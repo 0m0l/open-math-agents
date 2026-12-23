@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_427615
 
+-- Credit: Original Lean proof by @evnsnclr (#185359).
+-- Source: Agelos's answer https://mathoverflow.net/a/428537 and Ian Agol's comment
+-- https://mathoverflow.net/questions/427615#comment1099766_427615
+
 /- Crux: for every natural n with 2 ≤ n, every compact totally disconnected
    C ⊆ Sphere n, every c ∈ C, and every open U ⊆ Sphere n with c ∈ U,
    there is an open V ⊆ U containing c such that V \ C is nonempty and connected. -/
@@ -8,63 +12,8 @@ open OMA.S_mo_427615 Set Topology Function Filter Metric unitInterval
 
 namespace OMA.Mo427615
 
-private theorem circle_homotopy_lift {X : Type*} [MetricSpace X] [CompactSpace X]
-    (H : I × X → AddCircle (1 : ℝ)) (hH : Continuous H)
-    (a : ℝ) (h₀ : ∀ x, H (0, x) = (a : AddCircle (1 : ℝ))) :
-    ∃ g : X → ℝ, Continuous g ∧ ∀ x, (g x : AddCircle (1 : ℝ)) = H (1, x) := by
-  let q : ℝ → AddCircle (1 : ℝ) := (↑)
-  obtain ⟨e, he, heq⟩ := AddCircle.isLocalHomeomorph_coe (1 : ℝ) 0
-  have hz : (0 : AddCircle (1 : ℝ)) ∈ e.target := by
-    simpa [← heq] using e.map_source he
-  obtain ⟨ε, hε, hεe⟩ := Metric.isOpen_iff.1 e.open_target 0 hz
-  obtain ⟨δ, hδ, hδH⟩ := Metric.uniformContinuous_iff.1
-    (CompactSpace.uniformContinuous_of_continuous hH) ε hε
-  obtain ⟨N, hN⟩ := exists_nat_gt (max (1 : ℝ) δ⁻¹)
-  have hN₀ : 0 < (N : ℝ) := by
-    have := (le_max_left (1 : ℝ) δ⁻¹).trans_lt hN
-    linarith
-  have hNδ : 1 / (N : ℝ) < δ := by
-    rw [div_lt_iff₀ hN₀, mul_comm, ← inv_lt_iff_one_lt_mul₀ hδ]
-    exact (le_max_right (1 : ℝ) δ⁻¹).trans_lt hN
-  let t (i : ℕ) (hi : i ≤ N) : I := ⟨(i : ℝ) / (N : ℝ), div_nonneg (by positivity) hN₀.le,
-    (div_le_one hN₀).2 (by exact_mod_cast hi)⟩
-  have ht₀ (h : 0 ≤ N) : t 0 h = 0 := by ext; simp [t]
-  have ht₁ (h : N ≤ N) : t N h = 1 := by ext; simp [t, hN₀.ne']
-  have aux (i : ℕ) (hi : i ≤ N) :
-      ∃ g : X → ℝ, Continuous g ∧ ∀ x, q (g x) = H (t i hi, x) := by
-    induction i with
-    | zero => exact ⟨fun _ => a, continuous_const, fun x => by simp [q, ht₀, h₀]⟩
-    | succ i ih =>
-      have hi' : i ≤ N := (Nat.le_succ i).trans hi
-      obtain ⟨g, hg, hqg⟩ := ih hi'
-      let d (x : X) := H (t (i + 1) hi, x) - H (t i hi', x)
-      have hd : Continuous d := by
-        exact (hH.comp (continuous_const.prodMk continuous_id)).sub
-          (hH.comp (continuous_const.prodMk continuous_id))
-      have hde (x : X) : d x ∈ e.target := by
-        apply hεe
-        rw [mem_ball, dist_zero_right]
-        change ‖H (t (i + 1) hi, x) - H (t i hi', x)‖ < ε
-        rw [← dist_eq_norm]
-        apply hδH
-        rw [dist_prod_same_right, Subtype.dist_eq, Real.dist_eq]
-        change |((i + 1 : ℕ) : ℝ) / (N : ℝ) - (i : ℝ) / (N : ℝ)| < δ
-        rw [← sub_div, Nat.cast_succ, add_sub_cancel_left, abs_of_nonneg (by positivity)]
-        exact hNδ
-      refine ⟨fun x => g x + e.symm (d x),
-        hg.add (e.continuousOn_invFun.comp_continuous hd hde), fun x => ?_⟩
-      have hx : (e.symm (d x) : AddCircle (1 : ℝ)) = d x := by
-        rw [heq]
-        exact e.right_inv (hde x)
-      change ((g x + e.symm (d x) : ℝ) : AddCircle (1 : ℝ)) = _
-      rw [AddCircle.coe_add, show (g x : AddCircle (1 : ℝ)) = _ from hqg x, hx]
-      exact add_sub_cancel _ _
-  obtain ⟨g, hg, hqg⟩ := aux N le_rfl
-  exact ⟨g, hg, fun x => by simpa [ht₁] using hqg x⟩
-
 private theorem joinedIn_compl_union {X : Type*} [MetricSpace X] [LocallyPathConnectedSpace X]
-    (lift : ∀ F : X → AddCircle (1 : ℝ), Continuous F →
-      ∃ g : X → ℝ, Continuous g ∧ ∀ z, (g z : AddCircle (1 : ℝ)) = F z)
+    [SimplyConnectedSpace X]
     {A B : Set X} (hA : IsClosed A) (hB : IsClosed B) (hAB : Disjoint A B)
     {x y : X} (hxyA : JoinedIn Aᶜ x y) (hxyB : JoinedIn Bᶜ x y) :
     JoinedIn (A ∪ B)ᶜ x y := by
@@ -122,34 +71,26 @@ private theorem joinedIn_compl_union {X : Type*} [MetricSpace X] [LocallyPathCon
       continuousOn_union_iff_of_isOpen hA.isOpen_compl hB.isOpen_compl]
     exact ⟨(hcover.continuous.comp_continuousOn hlarge).congr (fun z _ => (hvalues z).symm),
       hcover.continuous.comp_continuousOn hsmall⟩
-  obtain ⟨g, hg, hgF⟩ := lift F hF
+  -- Fix the lift at x, where the two branches agree. Uniqueness then
+  -- forces the same lift to follow each branch along its own path.
+  obtain ⟨g, ⟨hgx, hg⟩, _⟩ :=
+    hcover.existsUnique_continuousMap_lifts (⟨F, hF⟩ : C(X, AddCircle (1 : ℝ))) x (small x) rfl
+  have hgF (z : X) : q (g z) = F z := congrFun hg z
   have hx : x ∈ P :=
     mem_pathComponentIn_self (by simpa using ⟨hxyA.source_mem, hxyB.source_mem⟩)
   have hsa : small x = t x := piecewise_eq_of_mem P _ _ hx
   have hla : large x = t x := piecewise_eq_of_mem P _ _ hx
-  let g' (z : X) := g z - (g x - small x)
-  have hg' : Continuous g' := hg.sub continuous_const
-  have hg'F (z : X) : q (g' z) = F z := by
-    change ((g z - (g x - small x) : ℝ) : AddCircle (1 : ℝ)) = _
-    rw [AddCircle.coe_sub, AddCircle.coe_sub, hgF z, hgF x]
-    change F z - (F x - F x) = F z
-    simp
-  have hg'x : g' x = small x := by dsimp [g']; ring
-  let R := range hxyA.somePath
-  let S := range hxyB.somePath
-  have hR : IsPreconnected R := isPreconnected_range hxyA.somePath.continuous
-  have hS : IsPreconnected S := isPreconnected_range hxyB.somePath.continuous
-  have hRA : R ⊆ Aᶜ := by rintro _ ⟨s, rfl⟩; exact hxyA.somePath_mem s
-  have hSB : S ⊆ Bᶜ := by rintro _ ⟨s, rfl⟩; exact hxyB.somePath_mem s
-  have hR' := hcover.eqOn_of_comp_eqOn hR hg'.continuousOn (hlarge.mono hRA)
-    (fun z _ => (hg'F z).trans (hvalues z).symm)
-    (show x ∈ R from ⟨0, hxyA.somePath.source⟩) (hg'x.trans (hsa.trans hla.symm))
-    (show y ∈ R from ⟨1, hxyA.somePath.target⟩)
-  have hS' := hcover.eqOn_of_comp_eqOn hS hg'.continuousOn (hsmall.mono hSB)
-    (fun z _ => hg'F z) (show x ∈ S from ⟨0, hxyB.somePath.source⟩) hg'x
-    (show y ∈ S from ⟨1, hxyB.somePath.target⟩)
+  have agree {U : Set X} (hpath : JoinedIn U x y) {u : X → ℝ} (hu : ContinuousOn u U)
+      (hq : ∀ z, q (u z) = F z) (hux : g x = u x) : g y = u y :=
+    hcover.eqOn_of_comp_eqOn
+      (isPathConnected_pathComponentIn hpath.source_mem).isConnected.isPreconnected
+      g.continuous.continuousOn (hu.mono pathComponentIn_subset)
+      (fun z _ => (hgF z).trans (hq z).symm)
+      (mem_pathComponentIn_self hpath.source_mem) hux hpath
+  have hlarge_y := agree hxyA hlarge hvalues (hgx.trans (hsa.trans hla.symm))
+  have hsmall_y := agree hxyB hsmall (fun _ => rfl) hgx
   have hy : y ∉ P := hxy
-  have heq := hR'.symm.trans hS'
+  have heq := hlarge_y.symm.trans hsmall_y
   simp only [small, large, piecewise_eq_of_notMem P _ _ hy] at heq
   linarith
 
@@ -173,10 +114,8 @@ private theorem compact_split {X : Type*} [TopologicalSpace X] [T2Space X]
 
 private theorem joinedIn_compl_of_totallyDisconnected {X : Type*}
     [MetricSpace X] [CompactSpace X] [LocallyPathConnectedSpace X]
-    (lift : ∀ F : X → AddCircle (1 : ℝ), Continuous F →
-      ∃ g : X → ℝ, Continuous g ∧ ∀ z, (g z : AddCircle (1 : ℝ)) = F z)
+    [SimplyConnectedSpace X]
     {D : Set X} (hD : IsClosed D) (hTD : IsTotallyDisconnected D) {x y : X}
-    (hjoin : Joined x y)
     (hpoints : ∀ p ∈ D, JoinedIn ({p} : Set X)ᶜ x y) :
     JoinedIn Dᶜ x y := by
   classical
@@ -220,9 +159,9 @@ private theorem joinedIn_compl_of_totallyDisconnected {X : Type*}
       by_contra hcut
       have hEq := hM.eq_of_superset ⟨hBM.trans hM.1.1, hB.isClosed, hcut⟩ hBM
       exact disjoint_left.1 hd hpA (hEq ▸ hp)
-    exact hM.1.2.2 (heq ▸ joinedIn_compl_union lift hA.isClosed hB.isClosed hd hxyA hxyB)
+    exact hM.1.2.2 (heq ▸ joinedIn_compl_union hA.isClosed hB.isClosed hd hxyA hxyB)
   rcases M.eq_empty_or_nonempty with h | ⟨p, hp⟩
-  · exact hM.1.2.2 (by simpa [h] using joinedIn_univ.2 hjoin)
+  · exact hM.1.2.2 (by simpa [h] using joinedIn_univ.2 (PathConnectedSpace.joined x y))
   · have hEq : M = {p} := Subset.antisymm (fun z hz => mem_singleton_iff.2 (hsub hz hp))
       (singleton_subset_iff.2 hp)
     exact hM.1.2.2 (hEq.symm ▸ hpoints p (hM.1.1 hp))
@@ -271,21 +210,8 @@ private theorem pathConnected_compl_closed_totallyDisconnected {E : Type*}
   have hTD' : IsTotallyDisconnected D' := by
     apply Topology.IsEmbedding.subtypeVal.isTotallyDisconnected_image.mp
     exact fun u hu => hTD u (hu.trans (image_preimage_subset _ _))
-  have hlift (F : S → AddCircle (1 : ℝ)) (hF : Continuous F) :
-      ∃ g : S → ℝ, Continuous g ∧ ∀ z, (g z : AddCircle (1 : ℝ)) = F z := by
-    let H (p : I × S) : S :=
-      ⟨(1 - (p.1 : ℝ)) • x + (p.1 : ℝ) • (p.2 : E), hS x'.2 p.2.2
-        (sub_nonneg.2 p.1.2.2) p.1.2.1 (sub_add_cancel _ _)⟩
-    have hH : Continuous H := by fun_prop
-    have h₀ (z : S) : H (0, z) = x' := by apply Subtype.ext; simp [H, x']
-    have h₁ (z : S) : H (1, z) = z := by apply Subtype.ext; simp [H]
-    obtain ⟨a, ha⟩ := QuotientAddGroup.mk_surjective (F x')
-    obtain ⟨g, hg, hqg⟩ := circle_homotopy_lift (F ∘ H) (hF.comp hH) a
-      (fun z => by simp [h₀, ha])
-    exact ⟨g, hg, fun z => by simpa [h₁] using hqg z⟩
-  have : PathConnectedSpace S :=
-    isPathConnected_iff_pathConnectedSpace.mp (hS.isPathConnected ⟨x, x'.2⟩)
-  have hjoin : Joined x' y' := PathConnectedSpace.joined _ _
+  -- Contractibility supplies both simple connectivity for lifting and path connectivity.
+  let : ContractibleSpace S := Metric.contractibleSpace_closedBall hr.le
   have hs (p : S) (hpD : p ∈ D') : JoinedIn ({p} : Set S)ᶜ x' y' := by
     have hball : JoinedIn (ball (0 : E) r \ {(p : E)}) x y := by
       by_cases hp : (p : E) ∈ ball (0 : E) r
@@ -314,7 +240,7 @@ private theorem pathConnected_compl_closed_totallyDisconnected {E : Type*}
     · exact γ.continuous.subtype_mk _
     · intro t ht
       exact (hγ t).2 (congrArg Subtype.val (mem_singleton_iff.1 ht))
-  exact ((joinedIn_compl_of_totallyDisconnected hlift hD' hTD' hjoin hs).map
+  exact ((joinedIn_compl_of_totallyDisconnected hD' hTD' hs).map
     continuous_subtype_val).mono (by rintro _ ⟨z, hz, rfl⟩; exact hz)
 
 private theorem sphere_punctured_basis (n : ℕ) (hn : 2 ≤ n) (C : Set (Sphere n))
@@ -405,7 +331,6 @@ private theorem compactification_of_punctured_basis {Y : Type*}
     have hck : (c : Y) ∈ (j '' k.val)ᶜ := by
       rintro ⟨z, _, hz⟩
       apply z.2
-      change z.val ∈ C
       change z.val = c.val at hz
       rw [hz]
       exact c.2

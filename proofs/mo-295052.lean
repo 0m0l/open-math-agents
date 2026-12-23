@@ -16,12 +16,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_295052.main := by
   intro R _ I _ hP Q hQ
   obtain ⟨⟨hQprime, hIQ⟩, hQmin⟩ := hQ
   haveI := hQprime
-  have hPprime : (Q.comap (C : R →+* R[X])).IsPrime := inferInstance
-  have hIP : I ≤ Q.comap (C : R →+* R[X]) := Ideal.map_le_iff_le_comap.mp hIQ
-  have hQle : Q ≤ (Q.comap (C : R →+* R[X])).map C :=
+  let P := Q.comap (C : R →+* R[X])
+  have hPprime : P.IsPrime := inferInstance
+  have hIP : I ≤ P := Ideal.map_le_iff_le_comap.mp hIQ
+  have hQle : Q ≤ P.map C :=
     hQmin ⟨(isPrime_map_C_iff_isPrime _).mpr hPprime, Ideal.map_mono hIP⟩ Ideal.map_comap_le
-  have hQeq : Q = (Q.comap (C : R →+* R[X])).map C := le_antisymm hQle Ideal.map_comap_le
-  have hmem : Q.comap (C : R →+* R[X]) ∈ I.minimalPrimes := by
+  have hQeq : Q = P.map C := le_antisymm hQle Ideal.map_comap_le
+  have hmem : P ∈ I.minimalPrimes := by
     refine ⟨⟨hPprime, hIP⟩, ?_⟩
     rintro P' ⟨hP'prime, hIP'⟩ hP'P
     have h1 : Q ≤ P'.map (C : R →+* R[X]) :=
@@ -33,3 +34,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_295052.main := by
     simpa using h3
   rw [hQeq]
   exact (hP _ hmem).map C
+

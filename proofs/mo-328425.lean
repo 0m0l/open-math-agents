@@ -1,15 +1,15 @@
 import OMAStatements.S_mo_328425
 
 theorem OMA.solution : type_of% @OMA.S_mo_328425.main := by
-  intro G H _ _ K _ L _ f h hs
+  intro G H _ _ K _ L _ f h hsur
   constructor
-  · intro a b hab
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective a
-    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective b
-    simp only [QuotientGroup.map_mk] at hab
-    rw [QuotientGroup.eq] at hab ⊢
+  · apply (injective_iff_map_eq_one _).2
+    intro q
+    refine QuotientGroup.induction_on q ?_
+    intro g hg
+    apply (QuotientGroup.eq_one_iff g).2
     rw [h]
-    simpa using hab
+    exact (QuotientGroup.eq_one_iff (f g)).1 hg
   · intro y
-    obtain ⟨g, hg⟩ := hs y
-    exact ⟨QuotientGroup.mk g, by simpa using hg⟩
+    obtain ⟨g, hg⟩ := hsur y
+    exact ⟨QuotientGroup.mk g, hg⟩

@@ -1,67 +1,63 @@
 import OMAStatements.S_mo_312107
-
-open OMA.S_mo_312107
-
-private theorem avoidZeros {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (s : Finset (V →ₗ[ℝ] ℝ)) (h : ∀ f ∈ s, ∃ x, f x ≠ 0) :
-    ∃ x, ∀ f ∈ s, f x ≠ 0 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | @insert g s _ ih =>
-    obtain ⟨x, hx⟩ := ih (fun f hf => h f (Finset.mem_insert_of_mem hf))
-    obtain ⟨y, hy⟩ := h g (Finset.mem_insert_self g s)
-    obtain ⟨t, ht⟩ := ((insert g s).image (fun f => -f x / f y)).exists_notMem
-    refine ⟨x + t • y, fun f hf hzero => ?_⟩
-    have hz : f x + t * f y = 0 := by simpa using hzero
-    by_cases hfy : f y = 0
-    · rcases Finset.mem_insert.mp hf with rfl | hf'
-      · exact hy hfy
-      · exact hx f hf' (by simpa [hfy] using hz)
-    · apply ht
-      refine Finset.mem_image.mpr ⟨f, hf, ?_⟩
-      symm
-      exact (eq_div_iff hfy).2 (by linarith)
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_312107.main := by
-  classical
   intro n _ parts _
-  let W := withinBlockSpan parts
-  let U := W.dualCoannihilator
-  have hz (p : Placement n) (c : Fin 3) (i j : Fin n) :
-      lineDifference c i j p = 0 ↔ lineValue c (p i) = lineValue c (p j) := by
-    change lineValue c (p i) - lineValue c (p j) = 0 ↔ _
-    exact sub_eq_zero
-  have hmem (c : Fin 3) (i j : Fin n) (h : (parts c).r i j) :
-      lineDifference c i j ∈ W := Submodule.subset_span ⟨c, i, j, h, rfl⟩
+  classical
+  have key : ∀ (c : Fin 3) (i j : Fin n) (p : OMA.S_mo_312107.Placement n),
+      OMA.S_mo_312107.lineDifference c i j p =
+        OMA.S_mo_312107.lineValue c (p i) - OMA.S_mo_312107.lineValue c (p j) := by
+    intro c i j p
+    simp [OMA.S_mo_312107.lineDifference]
   constructor
-  · rintro ⟨p, hp⟩ c i j hij hW
-    have hle : W ≤ (Module.Dual.eval ℝ (Placement n) p).ker := by
-      apply Submodule.span_le.mpr
-      rintro f ⟨a, b, d, hab, rfl⟩
-      exact (hz p a b d).2 ((hp a b d).1 hab)
-    exact hij ((hp c i j).2 ((hz p c i j).1 (hle hW)))
+  · rintro ⟨p, hp⟩ c i j hr hmem
+    apply hr
+    rw [hp]
+    have h0 : ∀ f ∈ OMA.S_mo_312107.withinBlockSpan parts, f p = 0 := by
+      intro f hf
+      induction hf using Submodule.span_induction with
+      | mem x hx =>
+        obtain ⟨c', i', j', hr', rfl⟩ := hx
+        rw [key]
+        exact sub_eq_zero.mpr ((hp c' i' j').mp hr')
+      | zero => simp
+      | add x y _ _ hx hy => simp [hx, hy]
+      | smul a x _ hx => simp [hx]
+    have := h0 _ hmem
+    rw [key] at this
+    exact sub_eq_zero.mp this
   · intro h
-    let triples := (Finset.univ : Finset (Fin 3 × Fin n × Fin n)).filter
-      (fun a => ¬ (parts a.1).r a.2.1 a.2.2)
-    let f (a : Fin 3 × Fin n × Fin n) : U →ₗ[ℝ] ℝ :=
-      (lineDifference a.1 a.2.1 a.2.2).comp U.subtype
-    have hall : ∀ l ∈ triples.image f, ∃ p, l p ≠ 0 := by
-      intro l hl
-      obtain ⟨⟨c, i, j⟩, ha, rfl⟩ := Finset.mem_image.mp hl
-      have hn : ¬ (parts c).r i j := (Finset.mem_filter.mp ha).2
-      by_contra! hnz
-      apply h c i j hn
-      change lineDifference c i j ∈ W
-      rw [show W = U.dualAnnihilator from Subspace.dualCoannihilator_dualAnnihilator_eq.symm]
-      exact (Submodule.mem_dualAnnihilator _).mpr (fun w hw => hnz ⟨w, hw⟩)
-    obtain ⟨p, hp⟩ := avoidZeros (triples.image f) hall
-    refine ⟨p.1, fun c i j => ?_⟩
-    rw [← hz]
-    constructor
-    · intro hij
-      exact (Submodule.mem_dualCoannihilator p.1).mp p.2 _ (hmem c i j hij)
-    · intro he
-      by_contra hn
-      exact hp (f (c, i, j)) (Finset.mem_image.mpr
-        ⟨(c, i, j), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hn⟩, rfl⟩) he
+    set W : Subspace ℝ (Module.Dual ℝ (OMA.S_mo_312107.Placement n)) :=
+      OMA.S_mo_312107.withinBlockSpan parts with hW
+    set Z := W.dualCoannihilator with hZ
+    let ι := {t : Fin 3 × Fin n × Fin n // ¬ (parts t.1).r t.2.1 t.2.2}
+    let P : ι → Subspace ℝ Z := fun t =>
+      (LinearMap.ker (OMA.S_mo_312107.lineDifference t.1.1 t.1.2.1 t.1.2.2)).comap Z.subtype
+    have hne : ⋃ t, (P t : Set Z) ≠ Set.univ := by
+      intro hcov
+      obtain ⟨t, ht⟩ := Subspace.exists_eq_top_of_iUnion_eq_univ hcov
+      apply h t.1.1 t.1.2.1 t.1.2.2 t.2
+      have hmem : OMA.S_mo_312107.lineDifference t.1.1 t.1.2.1 t.1.2.2 ∈
+          Z.dualAnnihilator := by
+        rw [Submodule.mem_dualAnnihilator]
+        intro z hz
+        have : (⟨z, hz⟩ : Z) ∈ P t := by rw [ht]; trivial
+        simpa [P] using this
+      rw [hZ, Subspace.dualCoannihilator_dualAnnihilator_eq] at hmem
+      exact hmem
+    obtain ⟨z, hz⟩ : ∃ z : Z, z ∉ ⋃ t, (P t : Set Z) := by
+      by_contra hc
+      exact hne (Set.eq_univ_of_forall fun z => not_not.mp fun h' => hc ⟨z, h'⟩)
+    refine ⟨z.1, fun c i j => ⟨fun hr => ?_, fun he => ?_⟩⟩
+    · have hm : OMA.S_mo_312107.lineDifference c i j ∈ W :=
+        Submodule.subset_span ⟨c, i, j, hr, rfl⟩
+      have := (Submodule.mem_dualCoannihilator _).mp z.2 _ hm
+      rw [key] at this
+      exact sub_eq_zero.mp this
+    · by_contra hr
+      apply hz
+      rw [Set.mem_iUnion]
+      refine ⟨⟨(c, i, j), hr⟩, ?_⟩
+      show z ∈ P _
+      simp only [P, Submodule.mem_comap, LinearMap.mem_ker, Submodule.subtype_apply]
+      rw [key, he, sub_self]
