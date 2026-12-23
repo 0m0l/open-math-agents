@@ -65,7 +65,7 @@ lemma sq_short {n x : ℕ} (large : 100≤n) (hx : x≤n^2) : S x<n := by
   rw [show e-2+2=e by omega] at s
   have cap : x<10^((e+1)*2) := by
     rw [pow_mul]
-    exact lt_of_le_of_lt hx (Nat.pow_lt_pow_left top (by decide))
+    nlinarith
   have dig := bound cap
   omega
 open OMA.S_oeis_a120740
@@ -89,8 +89,7 @@ lemma necessary {n : ℕ} (h : IsTerm n) : n=4 ∨ n%9=0 ∨ n%9=5 := by
     have congr := Nat.modEq_nine_digits_sum (k*(k-n))
     change (k*(k-n))%9=S (k*(k-n))%9 at congr
     rw [h] at congr
-    have add : (k*(k-n)+k*n)%9=(n+k*n)%9 := by
-      simpa only [Nat.ModEq] using (show k*(k-n) ≡ n [MOD 9] from congr).add_right (k*n)
+    have add : (k*(k-n)+k*n)%9=(n+k*n)%9 := by omega
     rw [←Nat.mul_add, Nat.sub_add_cancel (by omega)] at add
     have table : ∀ a b : Fin 9,(a.val*a.val)%9=(b.val+a.val*b.val)%9 → b.val=0 ∨ b.val=5 := by decide
     apply Or.inr
@@ -115,13 +114,7 @@ lemma witness {n t C : ℕ} (pos : 0<C) (npositive : 0<n) (lim : C*n≤10^t)
   have comp := complement (a := D-C*n) (b := C*n-1) (t := t) (by change _=D; omega)
   have sm := append (C*C-1) t (D-C*n) (by change D-C*n<D; dsimp [D]; omega)
   have cp2 : 1≤C*C := Nat.mul_pos pos pos
-  have form : C*D*(C*D-n)=((C*C-1)*D+(D-C*n))*D := by
-    have h1 := Nat.sub_add_cancel nl
-    have h2 := Nat.sub_add_cancel lim
-    have h3 := Nat.sub_add_cancel cp2
-    change D-C*n+C*n=D at h2
-    nlinarith only [congrArg (fun v : ℕ => C*D*v) h1,
-      congrArg (fun v : ℕ => v*D) h2,congrArg (fun v : ℕ => v*D^2) h3]
+  have form : C*D*(C*D-n)=((C*C-1)*D+(D-C*n))*D := by grind
   refine ⟨C*D,?_⟩
   change S (C*D*Int.natAbs ((n:ℤ)-(C*D:ℕ)))=n
   rw [natabs,form,shift]
@@ -171,10 +164,10 @@ def F (m : ℕ) : ℕ := if m=0 then 0 else if m=1 then 4 else
 
 lemma Fe (u : ℕ) : F (2*u+2)=9*u+5 := by
   unfold F
-  rw [if_neg (by omega),if_neg (by omega),show (2*u+2-2)/2=u by omega,show (2*u+2)%2=0 by omega]
+  simp
 lemma Fo (u : ℕ) : F (2*u+3)=9*u+9 := by
   unfold F
-  rw [if_neg (by omega),if_neg (by omega),show (2*u+3-2)/2=u by omega,show (2*u+3)%2=1 by omega]
+  grind
 lemma casesF (i : ℕ) : i=0 ∨ i=1 ∨ ∃ u : ℕ,i=2*u+2 ∨ i=2*u+3 := by
   by_cases a : i=0
   · exact Or.inl a
@@ -235,7 +228,7 @@ lemma series : PowerSeries.mk (fun n => (val n : ℚ)) * ((1-X)^2*(1+X)) =
   let f := PowerSeries.mk (fun n => (val n : ℚ))
   change f*((1-X)^2*(1+X))=X^2*(4+X+4*X^3)
   have lhs : f*((1-X)^2*(1+X))=f-f*X^1-f*X^2+f*X^3 := by ring
-  have rhs : (X:PowerSeries ℚ)^2*(4+X+4*X^3)=4 • X^2+X^3+4 • X^5 := by simp only [nsmul_eq_mul]; ring
+  have rhs : (X:PowerSeries ℚ)^2*(4+X+4*X^3)=4 • X^2+X^3+4 • X^5 := by grind
   rw [lhs,rhs]
   ext n
   simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,f,coeff_mk]

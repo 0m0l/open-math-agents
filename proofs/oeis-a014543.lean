@@ -1,839 +1,864 @@
 import OMAStatements.S_oeis_a014543
-import Mathlib
 
-namespace OMA.Aux14543
-open OMA.S_oeis_a014543 Set
+/-! An explicit drawing of the complete graph on eleven vertices. The integer coordinates
 
-def pr (p : ℝ × ℝ) : Torus := ((p.1 : AddCircle (1:ℝ)), (p.2 : AddCircle (1:ℝ)))
+are in units of 1/1000003, and the crossing table is verified by kernel computation. -/
 
-lemma coe_eq_iff (x y : ℝ) :
-    ((x : AddCircle (1:ℝ)) = (y : AddCircle (1:ℝ))) ↔ ∃ k : ℤ, x - y = k := by
-  rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
-  constructor
-  · rintro ⟨n, hn⟩; exact ⟨n, by simpa using hn.symm⟩
-  · rintro ⟨n, hn⟩; exact ⟨n, by simpa using hn.symm⟩
+/- CertificateData -/
+namespace OMA.S_oeis_a014543.Certificate
 
-lemma pr_eq_iff (p q : ℝ × ℝ) :
-    pr p = pr q ↔ ∃ k1 k2 : ℤ, p.1 - q.1 = k1 ∧ p.2 - q.2 = k2 := by
-  unfold pr
-  rw [Prod.mk.injEq, coe_eq_iff, coe_eq_iff]
-  constructor
-  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩; exact ⟨a, b, ha, hb⟩
-  · rintro ⟨a, b, ha, hb⟩; exact ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
+abbrev Edge := Fin 55
+abbrev Offset := Fin 3
+abbrev Row := Edge × Edge × Offset × Offset
 
-lemma int_eq_zero (k : ℤ) (h : |(k:ℝ)| < 1) : k = 0 := by
-  have h1 := (abs_lt.mp h).1
-  have h2 := (abs_lt.mp h).2
-  have h3 : (-1 : ℤ) < k := by exact_mod_cast h1
-  have h4 : k < 1 := by exact_mod_cast h2
+def scale : ℤ := 1000003
+
+private def vertexTable : Vector (ℤ × ℤ) 11 := #v[
+  (72274, 67850), (98894, 799102), (249762, 557955),
+  (324824, 277419), (389614, 939525), (445396, 731385),
+  (600048, 425141), (693687, 151707), (789156, 898854),
+  (868620, 581268), (964160, 307750)]
+
+def point (vertex : Fin 11) : ℤ × ℤ := vertexTable[vertex]
+
+private def edgeTable : Vector (Fin 11 × Fin 11) 55 := #v[
+  (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8),
+  (0, 9), (0, 10), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7),
+  (1, 8), (1, 9), (1, 10), (2, 3), (2, 4), (2, 5), (2, 6), (2, 7),
+  (2, 8), (2, 9), (2, 10), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8),
+  (3, 9), (3, 10), (4, 5), (4, 6), (4, 7), (4, 8), (4, 9), (4, 10),
+  (5, 6), (5, 7), (5, 8), (5, 9), (5, 10), (6, 7), (6, 8), (6, 9),
+  (6, 10), (7, 8), (7, 9), (7, 10), (8, 9), (8, 10), (9, 10)]
+
+def source (edge : Edge) : Fin 11 := edgeTable[edge].1
+def target (edge : Edge) : Fin 11 := edgeTable[edge].2
+
+/-- Index of an edge whose endpoints are in increasing order. -/
+def index (i j : Fin 11) : Edge :=
+  Fin.ofNat 55 (i.val * (21 - i.val) / 2 + (j.val - i.val - 1))
+
+private def shiftTable : Vector (ℤ × ℤ) 55 := #v[
+  (0, -1), (0, -1), (0, 0), (0, -1), (0, -1), (-1, 0), (0, 0), (-1, -1),
+  (-1, 0), (-1, 0), (0, 0), (0, 0), (0, 0), (0, 0), (-1, 1), (-1, 1),
+  (-1, 0), (-1, 0), (-1, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0),
+  (-1, 0), (-1, 0), (0, 0), (0, -1), (0, 0), (0, 0), (0, 0), (-1, 0),
+  (-1, 0), (-1, 0), (0, 0), (0, 1), (0, 1), (0, 0), (0, 0), (-1, 1),
+  (0, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, -1), (0, 0),
+  (0, 0), (0, -1), (0, -1), (0, 0), (0, 0), (0, 1), (0, 0)]
+
+def shift (edge : Edge) : ℤ × ℤ := shiftTable[edge]
+
+def start (edge : Edge) : ℤ × ℤ := point (source edge)
+
+def finish (edge : Edge) : ℤ × ℤ :=
+  ((point (target edge)).1 + scale * (shift edge).1,
+   (point (target edge)).2 + scale * (shift edge).2)
+
+def direction (edge : Edge) : ℤ × ℤ :=
+  ((finish edge).1 - (start edge).1, (finish edge).2 - (start edge).2)
+
+def offset (value : Offset) : ℤ := (value.val : ℤ) - 1
+
+def det (a b : ℤ × ℤ) : ℤ := a.1 * b.2 - a.2 * b.1
+
+def vertexDelta (i : Edge) (v : Fin 11) (a b : Offset) : ℤ × ℤ :=
+  ((point v).1 + scale * offset a - (start i).1,
+   (point v).2 + scale * offset b - (start i).2)
+
+def relative (i j : Edge) (a b : Offset) : ℤ × ℤ :=
+  vertexDelta i (source j) a b
+
+def den (i j : Edge) : ℤ := det (direction i) (direction j)
+def firstNum (i j : Edge) (a b : Offset) : ℤ := det (relative i j a b) (direction j)
+def secondNum (i j : Edge) (a b : Offset) : ℤ := det (relative i j a b) (direction i)
+
+def between (num denom : ℤ) : Prop :=
+  (0 < num ∧ num < denom) ∨ (denom < num ∧ num < 0)
+
+instance (num denom : ℤ) : Decidable (between num denom) := by unfold between; infer_instance
+
+def IsCrossing (i j : Edge) (a b : Offset) : Prop :=
+  i < j ∧ between (firstNum i j a b) (den i j) ∧ between (secondNum i j a b) (den i j)
+
+instance (i j : Edge) (a b : Offset) : Decidable (IsCrossing i j a b) := by
+  unfold IsCrossing
+  infer_instance
+
+/-- The second lifted segment is translated by `(offset a, offset b)` in row `(i,j,a,b)`. -/
+def crossings : List Row := [
+  (1, 12, 1, 0), (1, 13, 1, 0), (2, 39, 1, 0), (4, 12, 1, 0), (4, 20, 1, 0),
+  (5, 18, 1, 0), (5, 51, 0, 1), (5, 53, 0, 0), (6, 27, 1, 1), (6, 35, 1, 0),
+  (6, 39, 1, 0), (7, 14, 1, 0), (7, 15, 1, 0), (7, 18, 1, 0), (8, 33, 1, 1),
+  (8, 39, 1, 0), (11, 24, 1, 1), (11, 25, 1, 1), (13, 20, 1, 1), (14, 51, 0, 2),
+  (14, 53, 0, 1), (15, 46, 0, 2), (15, 53, 0, 1), (17, 24, 1, 1), (17, 31, 1, 1),
+  (22, 28, 1, 1), (23, 28, 1, 1), (23, 29, 1, 1), (23, 35, 1, 0), (25, 31, 1, 1),
+  (26, 28, 1, 1), (26, 40, 1, 1), (26, 47, 1, 1), (30, 35, 1, 0), (37, 41, 1, 1),
+  (37, 50, 1, 2), (38, 41, 1, 1), (38, 42, 1, 1), (42, 50, 1, 2), (44, 47, 1, 1),
+  (46, 51, 1, 1)]
+
+end OMA.S_oeis_a014543.Certificate
+
+/- Certificate -/
+namespace OMA.S_oeis_a014543.Certificate
+
+theorem scale_pos : 0 < scale := by decide +kernel
+
+theorem source_lt_target : ∀ i : Edge, source i < target i := by decide +kernel
+
+private theorem index_check : ∀ i j : Fin 11, i < j →
+    source (index i j) = i ∧ target (index i j) = j := by decide +kernel
+
+theorem source_index {i j : Fin 11} (h : i < j) : source (index i j) = i :=
+  (index_check i j h).1
+
+theorem target_index {i j : Fin 11} (h : i < j) : target (index i j) = j :=
+  (index_check i j h).2
+
+theorem index_source_target : ∀ i : Edge, index (source i) (target i) = i := by
+  decide +kernel
+
+theorem index_injective :
+    Function.Injective (fun e : {p : Fin 11 × Fin 11 // p.1 < p.2} =>
+      index e.val.1 e.val.2) := by
+  intro i j h
+  apply Subtype.ext
+  exact Prod.ext
+    (by simpa only [source_index i.property, source_index j.property] using congrArg source h)
+    (by simpa only [target_index i.property, target_index j.property] using congrArg target h)
+
+theorem point_bounds : ∀ v : Fin 11,
+    0 ≤ (point v).1 ∧ (point v).1 < scale ∧ 0 ≤ (point v).2 ∧ (point v).2 < scale := by
+  decide +kernel
+
+theorem point_first_injective : Function.Injective (fun v : Fin 11 => (point v).1) := by
+  change ∀ v w : Fin 11, (point v).1 = (point w).1 → v = w
+  decide +kernel
+
+theorem start_bounds : ∀ i : Edge,
+    -500000 < (start i).1 ∧ (start i).1 < 1500000 ∧
+    -500000 < (start i).2 ∧ (start i).2 < 1500000 := by
+  decide +kernel
+
+theorem finish_bounds : ∀ i : Edge,
+    -500000 < (finish i).1 ∧ (finish i).1 < 1500000 ∧
+    -500000 < (finish i).2 ∧ (finish i).2 < 1500000 := by
+  decide +kernel
+
+theorem direction_bounds : ∀ i : Edge,
+    -scale < (direction i).1 ∧ (direction i).1 < scale ∧
+    -scale < (direction i).2 ∧ (direction i).2 < scale := by
+  decide +kernel
+
+theorem direction_first_ne_zero : ∀ i : Edge, (direction i).1 ≠ 0 := by
+  decide +kernel
+
+theorem offset_bounds : ∀ a : Offset, -1 ≤ offset a ∧ offset a ≤ 1 := by decide +kernel
+
+theorem offset_onto {value : ℤ} (lo : -1 ≤ value) (hi : value ≤ 1) :
+    ∃ a : Offset, offset a = value := by
+  refine ⟨⟨(value + 1).toNat, by omega⟩, ?_⟩
+  change ((value + 1).toNat : ℤ) - 1 = value
   omega
 
-def I (a d : ℝ × ℝ) : Set Torus :=
-  (fun t : ℝ => pr (a.1 + t * d.1, a.2 + t * d.2)) '' Ioo 0 1
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem den_nonzero : ∀ i j : Edge, i ≠ j → den i j ≠ 0 := by
+  intro i
+  fin_cases i <;> decide +kernel
 
-lemma bnd (p q c1 c2 ε : ℝ) (hp : |p| < 1 + ε) (hq : |q| < ε) (hc1 : 2 * ε ≤ 1 - |c1|)
-    (hc2 : |c2| < 1) : |p * c1 - q * c2| < 1 := by
-  have e1 : |p * c1| ≤ (1 + ε) * |c1| := by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_right hp.le (abs_nonneg _)
-  have e2 : |q * c2| < ε := by
-    rw [abs_mul]; nlinarith [abs_nonneg q, abs_nonneg c2]
-  have e3 := abs_sub (p * c1) (q * c2)
-  have : 0 ≤ ε := le_trans (abs_nonneg q) hq.le
-  have : |c1| ≤ 1 := by linarith
-  nlinarith [abs_nonneg c1]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem vertex_collinear : ∀ (i : Edge) (v : Fin 11) (a b : Offset),
+    det (direction i) (vertexDelta i v a b) = 0 →
+    vertexDelta i v a b = (0, 0) ∨ vertexDelta i v a b = direction i := by
+  intro i
+  fin_cases i <;> decide +kernel
 
-lemma axis (X Y v w : ℝ × ℝ) (u0 u α β ε : ℝ) (k1 k2 : ℤ)
-    (hk1 : Y.1 + u0 * v.1 - X.1 = k1) (hk2 : Y.2 + u0 * v.2 - X.2 = k2)
-    (hu0 : u0 ∈ Ioo (0:ℝ) 1) (hu : u ∈ Ioo (0:ℝ) 1)
-    (hα : |α| < ε) (hβ : |β| < ε) (hv1 : 2 * ε ≤ 1 - |v.1|) (hv2 : 2 * ε ≤ 1 - |v.2|)
-    (hw1 : |w.1| < 1) (hw2 : |w.2| < 1) (hdet : v.1 * w.2 - v.2 * w.1 ≠ 0)
-    (h : pr (Y.1 + u * v.1, Y.2 + u * v.2) =
-      pr (X.1 + α * v.1 + β * w.1, X.2 + α * v.2 + β * w.2)) :
-    β = 0 ∧ u = u0 + α := by
-  obtain ⟨j1, j2, h1, h2⟩ := (pr_eq_iff _ _).mp h
-  simp only at h1 h2
-  have hp : |u - u0 - α| < 1 + ε := by
-    have := abs_sub (u - u0) α
-    have : |u - u0| < 1 := by
-      rw [abs_lt]; constructor <;> linarith [hu.1, hu.2, hu0.1, hu0.2]
-    linarith
-  have n1 : ((j1 - k1 : ℤ) : ℝ) = (u - u0 - α) * v.1 - β * w.1 := by
-    push_cast; linarith
-  have n2 : ((j2 - k2 : ℤ) : ℝ) = (u - u0 - α) * v.2 - β * w.2 := by
-    push_cast; linarith
-  have z1 := int_eq_zero _ (by rw [n1]; exact bnd _ _ _ _ ε hp hβ hv1 hw1)
-  have z2 := int_eq_zero _ (by rw [n2]; exact bnd _ _ _ _ ε hp hβ hv2 hw2)
-  rw [z1] at n1; rw [z2] at n2
-  push_cast at n1 n2
-  have hb : β * (v.1 * w.2 - v.2 * w.1) = 0 := by linear_combination v.1 * n2 - v.2 * n1
-  have hp0 : (u - u0 - α) * (v.1 * w.2 - v.2 * w.1) = 0 := by
-    linear_combination w.1 * n2 - w.2 * n1
-  have hb' := (mul_eq_zero.mp hb).resolve_right hdet
-  have hp' := (mul_eq_zero.mp hp0).resolve_right hdet
-  exact ⟨hb', by linarith⟩
+private def rowsAt (i : Edge) : List Row :=
+  (List.finRange 55).flatMap fun j =>
+    (List.finRange 3).flatMap fun a =>
+      (List.finRange 3).map fun b => (i, j, a, b)
 
-noncomputable def Lh (X d e : ℝ × ℝ) (h : d.1 * e.2 - d.2 * e.1 ≠ 0) : ℝ × ℝ ≃ₜ ℝ × ℝ where
-  toFun z := (X.1 + z.1 * d.1 + z.2 * e.1, X.2 + z.1 * d.2 + z.2 * e.2)
-  invFun w := (((w.1 - X.1) * e.2 - (w.2 - X.2) * e.1) / (d.1 * e.2 - d.2 * e.1),
-    ((w.2 - X.2) * d.1 - (w.1 - X.1) * d.2) / (d.1 * e.2 - d.2 * e.1))
+private theorem rowsAt_contains (i j : Edge) (a b : Offset) :
+    (i, j, a, b) ∈ rowsAt i := by
+  exact List.mem_flatMap.mpr ⟨j, List.mem_finRange j,
+    List.mem_flatMap.mpr ⟨a, List.mem_finRange a,
+      List.mem_map.mpr ⟨b, List.mem_finRange b, rfl⟩⟩⟩
+
+private def computedAt (i : Edge) : List Row :=
+  (rowsAt i).filter fun row => decide (IsCrossing row.1 row.2.1 row.2.2.1 row.2.2.2)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+private theorem computedAt_eq : ∀ i : Edge,
+    computedAt i = crossings.filter (fun row => row.1 == i) := by
+  intro i
+  fin_cases i <;> decide +kernel
+
+theorem mem_crossings (i j : Edge) (a b : Offset) :
+    (i, j, a, b) ∈ crossings ↔ IsCrossing i j a b := by
+  have h : (i, j, a, b) ∈ computedAt i ↔ (i, j, a, b) ∈ crossings := by
+    rw [computedAt_eq]
+    simp
+  rw [← h]
+  simp [computedAt, rowsAt_contains]
+
+theorem crossings_length : crossings.length = 41 := rfl
+
+private def rowFirstNum (row : Row) : ℤ := firstNum row.1 row.2.1 row.2.2.1 row.2.2.2
+private def rowDen (row : Row) : ℤ := den row.1 row.2.1
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+private theorem parameters_distinct_check :
+    crossings.all (fun r => crossings.all fun s => decide
+      (r.1 = s.1 → rowFirstNum r * rowDen s = rowFirstNum s * rowDen r → r = s)) = true := by
+  decide +kernel
+
+theorem crossings_parameter_unique {i j k : Edge} {a b c d : Offset}
+    (hr : (i, j, a, b) ∈ crossings) (hs : (i, k, c, d) ∈ crossings)
+    (ht : firstNum i j a b * den i k = firstNum i k c d * den i j) : j = k := by
+  have h := List.all_eq_true.mp (List.all_eq_true.mp parameters_distinct_check _ hr) _ hs
+  exact congrArg (fun row : Row => row.2.1) ((of_decide_eq_true h) rfl ht)
+
+end OMA.S_oeis_a014543.Certificate
+
+/- Projection -/
+namespace OMA.S_oeis_a014543
+
+private theorem scaled_eq_iff (m : ℝ) (hm : m ≠ 0) (x y : ℝ) :
+    ((x / m : ℝ) : AddCircle (1 : ℝ)) = (y / m : ℝ) ↔
+      ∃ a : ℤ, x - y = (a : ℝ) * m := by
+  rw [← sub_eq_zero, ← QuotientAddGroup.mk_sub, AddCircle.coe_eq_zero_iff]
+  constructor
+  · rintro ⟨a, ha⟩
+    refine ⟨a, ?_⟩
+    rw [zsmul_eq_mul, mul_one, ← sub_div] at ha
+    exact ((div_eq_iff hm).mp ha.symm)
+  · rintro ⟨a, ha⟩
+    refine ⟨a, ?_⟩
+    rw [zsmul_eq_mul, mul_one, ← sub_div]
+    exact ((div_eq_iff hm).mpr ha).symm
+
+noncomputable def scaledProject (m : ℝ) (p : ℝ × ℝ) : Torus :=
+  ((p.1 / m : ℝ), (p.2 / m : ℝ))
+
+theorem scaledProject_eq_iff (m : ℝ) (hm : m ≠ 0) (p q : ℝ × ℝ) :
+    scaledProject m p = scaledProject m q ↔
+      ∃ a b : ℤ, p.1 - q.1 = (a : ℝ) * m ∧ p.2 - q.2 = (b : ℝ) * m := by
+  simp only [scaledProject, Prod.mk.injEq, scaled_eq_iff m hm]
+  aesop
+
+theorem continuous_scaledProject (m : ℝ) : Continuous (scaledProject m) := by
+  exact (continuous_quotient_mk'.comp (continuous_fst.div_const m)).prodMk
+    (continuous_quotient_mk'.comp (continuous_snd.div_const m))
+
+def intPoint (p : ℤ × ℤ) : ℝ × ℝ := ((p.1 : ℝ), (p.2 : ℝ))
+
+def linePoint (p v : ℤ × ℤ) (t : ℝ) : ℝ × ℝ :=
+  (p.1 + t * v.1, p.2 + t * v.2)
+
+theorem continuous_linePoint (p v : ℤ × ℤ) : Continuous (linePoint p v) := by
+  unfold linePoint
+  fun_prop
+
+theorem abs_parameter_diff (s t : unitInterval) : |(s : ℝ) - (t : ℝ)| ≤ 1 := by
+  have hs := s.property
+  have ht := t.property
+  rw [abs_le]
+  exact ⟨by linarith [hs.1, ht.2], by linarith [hs.2, ht.1]⟩
+
+theorem int_eq_zero_of_abs_mul_lt {m : ℝ} (hm : 0 < m) {a : ℤ}
+    (ha : |(a : ℝ) * m| < m) : a = 0 := by
+  have h' : |(a : ℝ)| < 1 := by
+    rw [abs_mul, abs_of_pos hm] at ha
+    by_contra! hn
+    nlinarith only [ha, mul_nonneg (sub_nonneg.mpr hn) hm.le]
+  have hlo : (-1 : ℤ) < a := by exact_mod_cast (abs_lt.mp h').1
+  have hhi : a < (1 : ℤ) := by exact_mod_cast (abs_lt.mp h').2
+  omega
+
+theorem scaledLine_injective {m : ℝ} (hm : 0 < m) (p v : ℤ × ℤ)
+    (hvx : |(v.1 : ℝ)| < m) (hvy : |(v.2 : ℝ)| < m)
+    (hv : v.1 ≠ 0 ∨ v.2 ≠ 0) :
+    Function.Injective (fun t : unitInterval => scaledProject m (linePoint p v t)) := by
+  intro s t h
+  obtain ⟨a, b, ha, hb⟩ := (scaledProject_eq_iff m hm.ne' _ _).mp h
+  have hx : ((s : ℝ) - t) * v.1 = (a : ℝ) * m := by
+    dsimp [linePoint] at ha
+    linarith only [ha, sub_mul (s : ℝ) (t : ℝ) (v.1 : ℝ)]
+  have hy : ((s : ℝ) - t) * v.2 = (b : ℝ) * m := by
+    dsimp [linePoint] at hb
+    linarith only [hb, sub_mul (s : ℝ) (t : ℝ) (v.2 : ℝ)]
+  have ha0 : a = 0 := int_eq_zero_of_abs_mul_lt hm (by
+    rw [← hx, abs_mul]
+    exact lt_of_le_of_lt (mul_le_of_le_one_left (abs_nonneg _) (abs_parameter_diff s t)) hvx)
+  have hb0 : b = 0 := int_eq_zero_of_abs_mul_lt hm (by
+    rw [← hy, abs_mul]
+    exact lt_of_le_of_lt (mul_le_of_le_one_left (abs_nonneg _) (abs_parameter_diff s t)) hvy)
+  subst a b
+  push_cast at hx hy
+  rw [zero_mul] at hx hy
+  apply Subtype.ext
+  rcases hv with hv | hv
+  · exact sub_eq_zero.mp ((mul_eq_zero.mp hx).resolve_right (by exact_mod_cast hv))
+  · exact sub_eq_zero.mp ((mul_eq_zero.mp hy).resolve_right (by exact_mod_cast hv))
+
+theorem scaledVertex_injective {n : ℕ} {m : ℝ} (hm : 0 < m) (point : Fin n → ℤ × ℤ)
+    (hinj : Function.Injective point)
+    (hbox : ∀ i, 0 ≤ (point i).1 ∧ (point i).1 < m ∧
+      0 ≤ (point i).2 ∧ (point i).2 < m) :
+    Function.Injective (fun i => scaledProject m (intPoint (point i))) := by
+  intro i j h
+  obtain ⟨a, b, ha, hb⟩ := (scaledProject_eq_iff m hm.ne' _ _).mp h
+  simp only [intPoint] at ha hb
+  obtain ⟨hix, hix', hiy, hiy'⟩ := hbox i
+  obtain ⟨hjx, hjx', hjy, hjy'⟩ := hbox j
+  have hix0 : (0 : ℝ) ≤ (point i).1 := by exact_mod_cast hix
+  have hiy0 : (0 : ℝ) ≤ (point i).2 := by exact_mod_cast hiy
+  have hjx0 : (0 : ℝ) ≤ (point j).1 := by exact_mod_cast hjx
+  have hjy0 : (0 : ℝ) ≤ (point j).2 := by exact_mod_cast hjy
+  have ha0 : a = 0 := int_eq_zero_of_abs_mul_lt hm (by rw [← ha, abs_lt]; constructor <;> linarith)
+  have hb0 : b = 0 := int_eq_zero_of_abs_mul_lt hm (by rw [← hb, abs_lt]; constructor <;> linarith)
+  subst a b
+  push_cast at ha hb
+  rw [zero_mul] at ha hb
+  exact hinj (Prod.ext (by exact_mod_cast sub_eq_zero.mp ha) (by exact_mod_cast sub_eq_zero.mp hb))
+
+end OMA.S_oeis_a014543
+
+/- SegmentAlgebra -/
+namespace OMA.S_oeis_a014543
+
+def detR (p q : ℝ × ℝ) : ℝ := p.1*q.2 - p.2*q.1
+
+theorem cramer_scaled {v w d : ℝ × ℝ} {s t : ℝ}
+    (hx : s*v.1 - t*w.1 = d.1) (hy : s*v.2 - t*w.2 = d.2) :
+    s * detR v w = detR d w ∧ t * detR v w = detR d v := by
+  unfold detR
+  rw [← hx, ← hy]
+  constructor <;> ring
+
+theorem signedBounds {t d n : ℝ} (ht : 0 < t ∧ t < 1) (h : t*d = n) (hd : d ≠ 0) :
+    (0 < n ∧ n < d) ∨ (d < n ∧ n < 0) := by
+  rcases lt_or_gt_of_ne hd with hd | hd
+  · right
+    rw [← h]
+    exact ⟨by nlinarith [mul_neg_of_pos_of_neg (sub_pos.mpr ht.2) hd], mul_neg_of_pos_of_neg ht.1 hd⟩
+  · left
+    rw [← h]
+    exact ⟨mul_pos ht.1 hd, by nlinarith [mul_pos (sub_pos.mpr ht.2) hd]⟩
+
+theorem segment_coordinate_box {a b t : ℝ} (ha : -500000 < a ∧ a < 1500000)
+    (hb : -500000 < b ∧ b < 1500000) (ht : 0 ≤ t ∧ t ≤ 1) :
+    -500000 < a + t * (b - a) ∧ a + t * (b - a) < 1500000 := by
+  rcases le_total a b with h | h
+  · have hlo := mul_nonneg ht.1 (sub_nonneg.mpr h)
+    have hhi := mul_nonneg (sub_nonneg.mpr ht.2) (sub_nonneg.mpr h)
+    constructor <;> nlinarith [ha.1, hb.2]
+  · have hhi := mul_nonneg ht.1 (sub_nonneg.mpr h)
+    have hlo := mul_nonneg (sub_nonneg.mpr ht.2) (sub_nonneg.mpr h)
+    constructor <;> nlinarith [ha.2, hb.1]
+
+theorem small_offsets {x y : ℝ} {a : ℤ}
+    (hx : -500000 < x ∧ x < 1500000) (hy : -500000 < y ∧ y < 1500000)
+    (ha : x - y = (a : ℝ) * 1000003) : -1 ≤ a ∧ a ≤ 1 := by
+  have hlo : (-2 : ℝ) < (a : ℝ) := by linarith [hx.1, hy.2]
+  have hhi : (a : ℝ) < (2 : ℝ) := by linarith [hx.2, hy.1]
+  have hlo' : (-2 : ℤ) < a := by exact_mod_cast hlo
+  have hhi' : a < (2 : ℤ) := by exact_mod_cast hhi
+  omega
+
+end OMA.S_oeis_a014543
+
+/- Construction -/
+namespace OMA.S_oeis_a014543
+
+open Certificate
+
+private theorem scale_pos : (0 : ℝ) < (scale : ℝ) := by norm_num [scale]
+
+noncomputable def vertexOf (i : Fin 11) : Torus := scaledProject scale (intPoint (point i))
+
+noncomputable def segment (i : Edge) (t : unitInterval) : Torus :=
+  scaledProject scale (linePoint (start i) (direction i) t)
+
+theorem continuous_segment (i : Edge) : Continuous (segment i) :=
+  (continuous_scaledProject _).comp ((continuous_linePoint _ _).comp continuous_subtype_val)
+
+theorem injective_segment (i : Edge) : Function.Injective (segment i) := by
+  apply scaledLine_injective scale_pos
+  · rw [abs_lt]
+    exact_mod_cast (And.intro (direction_bounds i).1 (direction_bounds i).2.1)
+  · rw [abs_lt]
+    exact_mod_cast (direction_bounds i).2.2
+  · exact Or.inl (direction_first_ne_zero i)
+
+theorem segment_zero (i : Edge) : segment i 0 = vertexOf (source i) := by
+  simp [segment, vertexOf, linePoint, intPoint, start]
+
+theorem segment_one (i : Edge) : segment i 1 = vertexOf (target i) := by
+  apply (scaledProject_eq_iff _ scale_pos.ne' _ _).2
+  refine ⟨(shift i).1, (shift i).2, ?_, ?_⟩ <;>
+    dsimp [linePoint, intPoint, direction, finish] <;> push_cast <;> ring
+
+def parameterPoint (i : Edge) (t : unitInterval) : ℝ × ℝ :=
+  linePoint (start i) (direction i) t
+
+private theorem parameterPoint_box (i : Edge) (t : unitInterval) :
+    (-500000 < (parameterPoint i t).1 ∧ (parameterPoint i t).1 < 1500000) ∧
+    (-500000 < (parameterPoint i t).2 ∧ (parameterPoint i t).2 < 1500000) := by
+  obtain ⟨halx, haux, haly, hauy⟩ := start_bounds i
+  obtain ⟨hblx, hbux, hbly, hbuy⟩ := finish_bounds i
+  have ht : 0 ≤ (t : ℝ) ∧ (t : ℝ) ≤ 1 := t.property
+  constructor <;> dsimp [parameterPoint, linePoint, direction] <;> push_cast
+  · exact segment_coordinate_box (by exact_mod_cast (And.intro halx haux))
+      (by exact_mod_cast (And.intro hblx hbux)) ht
+  · exact segment_coordinate_box (by exact_mod_cast (And.intro haly hauy))
+      (by exact_mod_cast (And.intro hbly hbuy)) ht
+
+private theorem intPoint_box (i : Fin 11) :
+    (-500000 < (intPoint (point i)).1 ∧ (intPoint (point i)).1 < 1500000) ∧
+    (-500000 < (intPoint (point i)).2 ∧ (intPoint (point i)).2 < 1500000) := by
+  obtain ⟨hx, hx', hy, hy'⟩ := point_bounds i
+  change ((-500000 : ℝ) < ((point i).1 : ℝ) ∧ ((point i).1 : ℝ) < 1500000) ∧
+    ((-500000 : ℝ) < ((point i).2 : ℝ) ∧ ((point i).2 : ℝ) < 1500000)
+  change (point i).1 < 1000003 at hx'
+  change (point i).2 < 1000003 at hy'
+  exact_mod_cast (show ((-500000 : ℤ) < (point i).1 ∧ (point i).1 < 1500000) ∧
+     ((-500000 : ℤ) < (point i).2 ∧ (point i).2 < 1500000) by
+    constructor <;> constructor <;> omega)
+
+private def toOffset (a : ℤ) (ha : -1 ≤ a ∧ a ≤ 1) : Offset :=
+  ⟨(a + 1).toNat, by omega⟩
+
+private theorem offset_toOffset (a : ℤ) (ha : -1 ≤ a ∧ a ≤ 1) :
+    offset (toOffset a ha) = a := by
+  change ((a + 1).toNat : ℤ) - 1 = a
+  omega
+
+private theorem recover_offsets (p q : ℝ × ℝ)
+    (hp : (-500000 < p.1 ∧ p.1 < 1500000) ∧ (-500000 < p.2 ∧ p.2 < 1500000))
+    (hq : (-500000 < q.1 ∧ q.1 < 1500000) ∧ (-500000 < q.2 ∧ q.2 < 1500000))
+    (h : scaledProject scale p = scaledProject scale q) :
+    ∃ a b : Offset, p.1 - q.1 = (offset a : ℝ) * scale ∧
+      p.2 - q.2 = (offset b : ℝ) * scale := by
+  obtain ⟨a, b, hx, hy⟩ := (scaledProject_eq_iff _ scale_pos.ne' _ _).1 h
+  refine ⟨toOffset a (small_offsets hp.1 hq.1 hx), toOffset b (small_offsets hp.2 hq.2 hy), ?_, ?_⟩
+  · simpa only [offset_toOffset] using hx
+  · simpa only [offset_toOffset] using hy
+
+theorem segment_avoids (i : Edge) (t : unitInterval) (ht : t ∈ Set.Ioo (0 : unitInterval) 1)
+    (j : Fin 11) : segment i t ≠ vertexOf j := by
+  intro h
+  obtain ⟨a, b, hx, hy⟩ := recover_offsets _ _ (parameterPoint_box i t) (intPoint_box j) h
+  have hx' : (t : ℝ) * (direction i).1 = (vertexDelta i j a b).1 := by
+    dsimp [parameterPoint, linePoint, intPoint] at hx
+    dsimp [vertexDelta]
+    push_cast
+    linarith only [hx, mul_comm (offset a : ℝ) (scale : ℝ)]
+  have hy' : (t : ℝ) * (direction i).2 = (vertexDelta i j a b).2 := by
+    dsimp [parameterPoint, linePoint, intPoint] at hy
+    dsimp [vertexDelta]
+    push_cast
+    linarith only [hy, mul_comm (offset b : ℝ) (scale : ℝ)]
+  have hdet : det (direction i) (vertexDelta i j a b) = 0 := by
+    suffices ((det (direction i) (vertexDelta i j a b) : ℤ) : ℝ) = 0 by exact_mod_cast this
+    unfold det
+    push_cast
+    rw [← hx', ← hy']
+    ring
+  have hdir : ((direction i).1 : ℝ) ≠ 0 := by exact_mod_cast direction_first_ne_zero i
+  have hts : 0 < (t : ℝ) ∧ (t : ℝ) < 1 := ht
+  rcases vertex_collinear i j a b hdet with hs | hs
+  · simp only [hs, Int.cast_zero] at hx'
+    exact hdir ((mul_eq_zero.mp hx').resolve_left hts.1.ne')
+  · rw [hs] at hx'
+    have hz : ((t : ℝ) - 1) * (direction i).1 = 0 := by linarith only [hx', sub_mul (t : ℝ) 1 (direction i).1]
+    exact hdir ((mul_eq_zero.mp hz).resolve_left (sub_ne_zero.mpr hts.2.ne))
+
+def edgeIndex (i : CompleteEdge 11) : Edge := index i.val.1 i.val.2
+
+theorem edgeIndex_injective : Function.Injective edgeIndex := by
+  intro a b h
+  apply Subtype.ext
+  exact Prod.ext (by simpa [edgeIndex, source_index a.property, source_index b.property] using congrArg source h)
+    (by simpa [edgeIndex, target_index a.property, target_index b.property] using congrArg target h)
+
+noncomputable def continuousDrawing : ContinuousDrawing (completeGraph 11) where
+  vertex := vertexOf
+  vertex_injective := scaledVertex_injective scale_pos _ (fun _ _ h => point_first_injective (congrArg Prod.fst h)) (by
+    intro i
+    obtain ⟨hx, hx', hy, hy'⟩ := point_bounds i
+    exact ⟨hx, by exact_mod_cast hx', hy, by exact_mod_cast hy'⟩)
+  edge := fun i => {
+    toContinuousMap := ⟨segment (edgeIndex i), continuous_segment _⟩
+    source' := by simpa [edgeIndex, completeGraph, source_index i.property] using segment_zero (edgeIndex i)
+    target' := by simpa [edgeIndex, completeGraph, target_index i.property] using segment_one (edgeIndex i)
+  }
+  edge_injective := fun i => injective_segment (edgeIndex i)
+  interior_avoids_vertices := fun i => segment_avoids (edgeIndex i)
+
+theorem decode_crossing {i j : Edge} {s t : unitInterval} (hij : i < j)
+    (hs : s ∈ Set.Ioo (0 : unitInterval) 1) (ht : t ∈ Set.Ioo (0 : unitInterval) 1)
+    (heq : segment i s = segment j t) :
+    ∃ a b : Offset, (i,j,a,b) ∈ crossings ∧
+      (s : ℝ) * (den i j : ℝ) = (firstNum i j a b : ℝ) ∧
+      (t : ℝ) * (den i j : ℝ) = (secondNum i j a b : ℝ) := by
+  obtain ⟨a, b, hx, hy⟩ := recover_offsets _ _ (parameterPoint_box i s) (parameterPoint_box j t) heq
+  have hx' : (s : ℝ) * (direction i).1 - (t : ℝ) * (direction j).1 = (relative i j a b).1 := by
+    dsimp [parameterPoint, linePoint] at hx
+    dsimp [relative, vertexDelta, start] at hx ⊢
+    push_cast
+    linarith only [hx, mul_comm (offset a : ℝ) (scale : ℝ)]
+  have hy' : (s : ℝ) * (direction i).2 - (t : ℝ) * (direction j).2 = (relative i j a b).2 := by
+    dsimp [parameterPoint, linePoint] at hy
+    dsimp [relative, vertexDelta, start] at hy ⊢
+    push_cast
+    linarith only [hy, mul_comm (offset b : ℝ) (scale : ℝ)]
+  obtain ⟨hfirst, hsecond⟩ := cramer_scaled (v := intPoint (direction i))
+    (w := intPoint (direction j)) (d := intPoint (relative i j a b)) hx' hy'
+  have hfirst' : (s : ℝ) * (den i j : ℝ) = (firstNum i j a b : ℝ) := by
+    simpa only [den, firstNum, det, Int.cast_sub, Int.cast_mul, detR, intPoint] using hfirst
+  have hsecond' : (t : ℝ) * (den i j : ℝ) = (secondNum i j a b : ℝ) := by
+    simpa only [den, secondNum, det, Int.cast_sub, Int.cast_mul, detR, intPoint] using hsecond
+  have hn : (den i j : ℝ) ≠ 0 := by exact_mod_cast den_nonzero i j hij.ne
+  refine ⟨a, b, (mem_crossings i j a b).2 ⟨hij, ?_, ?_⟩, hfirst', hsecond'⟩
+  · unfold between
+    exact_mod_cast signedBounds hs hfirst' hn
+  · unfold between
+    exact_mod_cast signedBounds ht hsecond' hn
+
+end OMA.S_oeis_a014543
+
+/- CrossingCount -/
+namespace OMA.S_oeis_a014543
+
+open Certificate
+
+private noncomputable def crossingLocation (r : Row) : Torus :=
+  let (i,j,a,b) := r
+  scaledProject scale (linePoint (start i) (direction i)
+    ((firstNum i j a b : ℝ) / (den i j : ℝ)))
+
+private noncomputable def witnessPoints : Finset Torus := by
+  classical
+  exact crossings.toFinset.image crossingLocation
+
+private theorem crossing_mem_table {i j : Edge} {s t : unitInterval} {p : Torus}
+    (hij : i < j) (hs : s ∈ Set.Ioo (0 : unitInterval) 1)
+    (ht : t ∈ Set.Ioo (0 : unitInterval) 1) (hsp : segment i s = p) (htp : segment j t = p) :
+    p ∈ witnessPoints := by
+  classical
+  obtain ⟨a, b, hrow, hfirst, _⟩ := decode_crossing hij hs ht (hsp.trans htp.symm)
+  have hn : (den i j : ℝ) ≠ 0 := by exact_mod_cast den_nonzero i j hij.ne
+  have hparameter := (eq_div_iff hn).mpr hfirst
+  refine Finset.mem_image.mpr ⟨(i,j,a,b), List.mem_toFinset.mpr hrow, ?_⟩
+  change scaledProject scale (linePoint (start i) (direction i) _) = p
+  rw [← hparameter]
+  exact hsp
+
+theorem crossing_subset : crossingPoints continuousDrawing ⊆ (witnessPoints : Set Torus) := by
+  intro p hp
+  rcases hp with ⟨i, j, hij, ⟨s, hs, hsp⟩, ⟨t, ht, htp⟩⟩
+  have hne := fun h => hij (edgeIndex_injective h)
+  rcases lt_or_gt_of_ne hne with h | h
+  · exact crossing_mem_table h hs ht hsp htp
+  · exact crossing_mem_table h ht hs htp hsp
+
+theorem finite_crossings : (crossingPoints continuousDrawing).Finite :=
+  witnessPoints.finite_toSet.subset crossing_subset
+
+private theorem no_three_min {i j k : Edge} {s t u : unitInterval} {p : Torus}
+    (hij : i < j) (hik : i < k) (hjk : j ≠ k)
+    (hs : s ∈ Set.Ioo (0 : unitInterval) 1) (ht : t ∈ Set.Ioo (0 : unitInterval) 1)
+    (hu : u ∈ Set.Ioo (0 : unitInterval) 1)
+    (hsp : segment i s = p) (htp : segment j t = p) (hup : segment k u = p) : False := by
+  obtain ⟨a, b, hrow, hfirst, _⟩ := decode_crossing hij hs ht (hsp.trans htp.symm)
+  obtain ⟨c, d, hrow', hfirst', _⟩ := decode_crossing hik hs hu (hsp.trans hup.symm)
+  apply hjk (crossings_parameter_unique hrow hrow' ?_)
+  have heq : (firstNum i j a b : ℝ) * (den i k : ℝ) =
+      (firstNum i k c d : ℝ) * (den i j : ℝ) := by
+    rw [← hfirst, ← hfirst']
+    ring
+  exact_mod_cast heq
+
+theorem no_triple_crossings (i j k : CompleteEdge 11) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
+    edgeInterior continuousDrawing i ∩ edgeInterior continuousDrawing j ∩
+      edgeInterior continuousDrawing k = ∅ := by
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  rintro p ⟨⟨⟨s, hs, hsp⟩, ⟨t, ht, htp⟩⟩, ⟨u, hu, hup⟩⟩
+  have hneij : edgeIndex i ≠ edgeIndex j := fun h => hij (edgeIndex_injective h)
+  have hneik : edgeIndex i ≠ edgeIndex k := fun h => hik (edgeIndex_injective h)
+  have hnejk : edgeIndex j ≠ edgeIndex k := fun h => hjk (edgeIndex_injective h)
+  rcases lt_or_gt_of_ne hneij with hij | hij
+  · rcases lt_or_gt_of_ne hneik with hik | hik
+    · exact no_three_min hij hik hnejk hs ht hu hsp htp hup
+    · exact no_three_min hik (hik.trans hij) hneij hu hs ht hup hsp htp
+  · rcases lt_or_gt_of_ne hnejk with hjk | hjk
+    · exact no_three_min hij hjk hneik ht hs hu htp hsp hup
+    · exact no_three_min (hjk.trans hij) hjk hneij hu hs ht hup hsp htp
+
+theorem count_bound (drawing : AdmissibleDrawing (completeGraph 11))
+    (h : drawing.toContinuousDrawing = continuousDrawing) : crossingCount drawing ≤ 41 := by
+  classical
+  calc
+    crossingCount drawing ≤ witnessPoints.card := by
+      apply Finset.card_le_card
+      intro p hp
+      apply crossing_subset
+      rw [← h]
+      exact (Set.Finite.mem_toFinset _).mp hp
+    _ ≤ crossings.toFinset.card := Finset.card_image_le
+    _ ≤ crossings.length := List.toFinset_card_le _
+    _ = 41 := crossings_length
+
+end OMA.S_oeis_a014543
+
+/- Charts -/
+open Set
+
+namespace OMA.S_oeis_a014543
+
+def torusProjectionForChart (z : ℝ × ℝ) : Torus := (z.1, z.2)
+
+theorem torusProjectionForChart_add (p q : ℝ × ℝ) :
+    torusProjectionForChart (p + q) = torusProjectionForChart p + torusProjectionForChart q := rfl
+
+private theorem torusProjectionForChart_isLocalHomeomorph :
+    IsLocalHomeomorph torusProjectionForChart := by
+  intro p
+  obtain ⟨e₁, hp₁, he₁⟩ := AddCircle.isLocalHomeomorph_coe (1 : ℝ) p.1
+  obtain ⟨e₂, hp₂, he₂⟩ := AddCircle.isLocalHomeomorph_coe (1 : ℝ) p.2
+  refine ⟨e₁.prod e₂, ⟨hp₁, hp₂⟩, ?_⟩
+  funext z
+  change ((↑z.1 : AddCircle (1 : ℝ)), (↑z.2 : AddCircle (1 : ℝ))) = (e₁ z.1, e₂ z.2)
+  rw [← he₁, ← he₂]
+
+private noncomputable def straighteningHomeomorph (p v w : ℝ × ℝ)
+    (hdet : v.1 * w.2 - v.2 * w.1 ≠ 0) : (ℝ × ℝ) ≃ₜ (ℝ × ℝ) where
+  toFun z := (p.1 + z.1 * v.1 + z.2 * w.1, p.2 + z.1 * v.2 + z.2 * w.2)
+  invFun z := (((z.1 - p.1) * w.2 - (z.2 - p.2) * w.1) / (v.1 * w.2 - v.2 * w.1),
+    (v.1 * (z.2 - p.2) - v.2 * (z.1 - p.1)) / (v.1 * w.2 - v.2 * w.1))
   left_inv z := by
-    ext
-    · show ((X.1 + z.1 * d.1 + z.2 * e.1 - X.1) * e.2 - (X.2 + z.1 * d.2 + z.2 * e.2 - X.2) * e.1)
-        / (d.1 * e.2 - d.2 * e.1) = z.1
-      rw [div_eq_iff h]; ring
-    · show ((X.2 + z.1 * d.2 + z.2 * e.2 - X.2) * d.1 - (X.1 + z.1 * d.1 + z.2 * e.1 - X.1) * d.2)
-        / (d.1 * e.2 - d.2 * e.1) = z.2
-      rw [div_eq_iff h]; ring
-  right_inv w := by
-    ext
-    · show X.1 + ((w.1 - X.1) * e.2 - (w.2 - X.2) * e.1) / (d.1 * e.2 - d.2 * e.1) * d.1
-        + ((w.2 - X.2) * d.1 - (w.1 - X.1) * d.2) / (d.1 * e.2 - d.2 * e.1) * e.1 = w.1
-      rw [add_assoc, div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div,
-        show ((w.1 - X.1) * e.2 - (w.2 - X.2) * e.1) * d.1 + ((w.2 - X.2) * d.1
-          - (w.1 - X.1) * d.2) * e.1 = (w.1 - X.1) * (d.1 * e.2 - d.2 * e.1) by ring,
-        mul_div_assoc, div_self h, mul_one]; ring
-    · show X.2 + ((w.1 - X.1) * e.2 - (w.2 - X.2) * e.1) / (d.1 * e.2 - d.2 * e.1) * d.2
-        + ((w.2 - X.2) * d.1 - (w.1 - X.1) * d.2) / (d.1 * e.2 - d.2 * e.1) * e.2 = w.2
-      rw [add_assoc, div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div,
-        show ((w.1 - X.1) * e.2 - (w.2 - X.2) * e.1) * d.2 + ((w.2 - X.2) * d.1
-          - (w.1 - X.1) * d.2) * e.2 = (w.2 - X.2) * (d.1 * e.2 - d.2 * e.1) by ring,
-        mul_div_assoc, div_self h, mul_one]; ring
+    apply Prod.ext <;> dsimp only <;> apply (div_eq_iff hdet).2 <;> ring
+  right_inv z := by
+    apply Prod.ext <;> dsimp only <;> apply mul_right_cancel₀ hdet
+    all_goals
+      simp only [add_mul, mul_right_comm (_ / _) _ (v.1 * w.2 - v.2 * w.1),
+        div_mul_cancel₀ _ hdet]
+      ring
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
-noncomputable def Phi (X d e : ℝ × ℝ) (h : d.1 * e.2 - d.2 * e.1 ≠ 0) :
-    OpenPartialHomeomorph (ℝ × ℝ) Torus :=
-  (Lh X d e h).toOpenPartialHomeomorph.trans
-    ((AddCircle.openPartialHomeomorphCoe (1:ℝ) (X.1 - 1/2)).prod
-      (AddCircle.openPartialHomeomorphCoe (1:ℝ) (X.2 - 1/2)))
+private theorem straighteningHomeomorph_horizontal (p v w : ℝ × ℝ) (hdet) (r : ℝ) :
+    straighteningHomeomorph p v w hdet (r, 0) = p + r • v := by
+  ext <;> simp [straighteningHomeomorph, smul_eq_mul]
 
-lemma Phi_apply (X d e : ℝ × ℝ) (h : d.1 * e.2 - d.2 * e.1 ≠ 0) (z : ℝ × ℝ) :
-    Phi X d e h z = pr (X.1 + z.1 * d.1 + z.2 * e.1, X.2 + z.1 * d.2 + z.2 * e.2) := rfl
+private theorem straighteningHomeomorph_vertical (p v w : ℝ × ℝ) (hdet) (r : ℝ) :
+    straighteningHomeomorph p v w hdet (0, r) = p + r • w := by
+  ext <;> simp [straighteningHomeomorph, smul_eq_mul]
 
-lemma small (z1 z2 c1 c2 ε : ℝ) (h1 : |z1| < ε) (h2 : |z2| < ε) (hc1 : |c1| < 1)
-    (hc2 : |c2| < 1) : |z1 * c1 + z2 * c2| < 2 * ε := by
-  have e1 : |z1 * c1| < ε := by rw [abs_mul]; nlinarith [abs_nonneg z1, abs_nonneg c1]
-  have e2 : |z2 * c2| < ε := by rw [abs_mul]; nlinarith [abs_nonneg z2, abs_nonneg c2]
-  have := abs_add_le (z1 * c1) (z2 * c2)
+private theorem translatedInterior (r : unitInterval) {s : ℝ}
+    (hs : s ∈ Ioo (-(r : ℝ)) (1 - (r : ℝ))) :
+    ∃ t ∈ Ioo (0 : unitInterval) 1, (t : ℝ) - (r : ℝ) = s := by
+  have h₀ : 0 < s + (r : ℝ) := by linarith [hs.1]
+  have h₁ : s + (r : ℝ) < 1 := by linarith [hs.2]
+  exact ⟨⟨s + (r : ℝ), h₀.le, h₁.le⟩, ⟨h₀, h₁⟩, by simp⟩
+
+/-- Two simple projected straight segments with distinct directions cross properly at a
+common interior lift. -/
+theorem projectedSegments_properCrossing
+    {first second : unitInterval → Torus} {time otherTime : unitInterval}
+    {p v w : ℝ × ℝ}
+    (hfcont : Continuous first) (hgcont : Continuous second)
+    (hfinj : Function.Injective first) (hginj : Function.Injective second)
+    (ht : time ∈ Ioo (0 : unitInterval) 1) (hu : otherTime ∈ Ioo (0 : unitInterval) 1)
+    (hdet : v.1 * w.2 - v.2 * w.1 ≠ 0)
+    (hf : ∀ t : unitInterval, first t = torusProjectionForChart (p + ((t : ℝ) - (time : ℝ)) • v))
+    (hg : ∀ t : unitInterval, second t =
+      torusProjectionForChart (p + ((t : ℝ) - (otherTime : ℝ)) • w)) :
+    ProperCrossing (first '' Ioo (0 : unitInterval) 1) (second '' Ioo (0 : unitInterval) 1)
+      (torusProjectionForChart p) := by
+  let A := straighteningHomeomorph p v w hdet
+  obtain ⟨e, hzero, he⟩ := (torusProjectionForChart_isLocalHomeomorph.comp A.isLocalHomeomorph)
+    ((0, 0) : ℝ × ℝ)
+  have hcenter : e (0, 0) = torusProjectionForChart p := by
+    rw [← he]
+    change torusProjectionForChart (A (0, 0)) = torusProjectionForChart p
+    rw [straighteningHomeomorph_horizontal, zero_smul, add_zero]
+  let horizontal (s : ℝ) : ℝ × ℝ := (s, 0)
+  let vertical (s : ℝ) : ℝ × ℝ := (0, s)
+  have hfirst (t : unitInterval) : first t = e (horizontal ((t : ℝ) - (time : ℝ))) := by
+    rw [hf, ← he]
+    change _ = torusProjectionForChart (A (((t : ℝ) - (time : ℝ)), 0))
+    rw [straighteningHomeomorph_horizontal]
+  have hsecond (t : unitInterval) : second t = e (vertical ((t : ℝ) - (otherTime : ℝ))) := by
+    rw [hg, ← he]
+    change _ = torusProjectionForChart (A (0, (t : ℝ) - (otherTime : ℝ)))
+    rw [straighteningHomeomorph_vertical]
+  -- Compactness rules out other pieces of either arc returning arbitrarily close to the center.
+  let far (f : unitInterval → Torus) (r : unitInterval) (axis : ℝ → ℝ × ℝ) :=
+    f '' ((fun t : unitInterval => axis ((t : ℝ) - (r : ℝ))) ⁻¹' e.source)ᶜ
+  have farComplOpen (f : unitInterval → Torus) (r : unitInterval) (axis : ℝ → ℝ × ℝ)
+      (hcf : Continuous f) (haxis : Continuous axis) : IsOpen (far f r axis)ᶜ := by
+    have hpar : Continuous (fun t : unitInterval => axis ((t : ℝ) - (r : ℝ))) :=
+      haxis.comp (continuous_subtype_val.sub continuous_const)
+    have hcompact := (e.open_source.preimage hpar).isClosed_compl.isCompact.image hcf
+    exact hcompact.isClosed.isOpen_compl
+  have centerNotFar (f : unitInterval → Torus) (r : unitInterval) (axis : ℝ → ℝ × ℝ)
+      (hinj : Function.Injective f) (haxis : axis 0 = (0, 0))
+      (hlocal : ∀ t : unitInterval, f t = e (axis ((t : ℝ) - (r : ℝ)))) :
+      e (0, 0) ∈ (far f r axis)ᶜ := by
+    rintro ⟨t, ht, heq⟩
+    have hfr : f r = e (0, 0) := by rw [hlocal, sub_self, haxis]
+    have htr : t = r := hinj (heq.trans hfr.symm)
+    subst t
+    apply ht
+    change axis ((r : ℝ) - (r : ℝ)) ∈ e.source
+    simpa only [sub_self, haxis] using hzero
+  let good := (far first time horizontal)ᶜ ∩ (far second otherTime vertical)ᶜ
+  have hgood : IsOpen good :=
+    (farComplOpen first time horizontal hfcont (by dsimp [horizontal]; fun_prop)).inter
+      (farComplOpen second otherTime vertical hgcont (by dsimp [vertical]; fun_prop))
+  have centerGood : e (0, 0) ∈ good :=
+    ⟨centerNotFar first time horizontal hfinj rfl hfirst,
+      centerNotFar second otherTime vertical hginj rfl hsecond⟩
+  -- The rectangle keeps both coordinate axes within the open parameter intervals.
+  let rect := Ioo (-(time : ℝ)) (1 - (time : ℝ)) ×ˢ
+    Ioo (-(otherTime : ℝ)) (1 - (otherTime : ℝ))
+  have hrect : IsOpen rect := isOpen_Ioo.prod isOpen_Ioo
+  have zeroRect : (0, 0) ∈ rect := by
+    have ht₀ : 0 < (time : ℝ) := ht.1
+    have ht₁ : (time : ℝ) < 1 := ht.2
+    have hu₀ : 0 < (otherTime : ℝ) := hu.1
+    have hu₁ : (otherTime : ℝ) < 1 := hu.2
+    exact ⟨⟨neg_lt_zero.mpr ht₀, sub_pos.mpr ht₁⟩, ⟨neg_lt_zero.mpr hu₀, sub_pos.mpr hu₁⟩⟩
+  let rectChart := e.restrOpen rect hrect
+  let chart := rectChart.symm.restrOpen good hgood
+  have pointSource : e (0, 0) ∈ chart.source :=
+    ⟨rectChart.map_source ⟨hzero, zeroRect⟩, centerGood⟩
+  have targetRect (z) (hz : z ∈ chart.target) : z ∈ rect := by
+    exact hz.1.2
+  have axisImage (f : unitInterval → Torus) (r : unitInterval)
+      (axis : ℝ → ℝ × ℝ) (coord : ℝ × ℝ → ℝ)
+      (hlocal : ∀ t : unitInterval, f t = e (axis ((t : ℝ) - (r : ℝ))))
+      (hcoord : ∀ s, coord (axis s) = 0) (hfar : good ⊆ (far f r axis)ᶜ)
+      (hin : ∀ z ∈ rect, coord z = 0 →
+        ∃ t ∈ Ioo (0 : unitInterval) 1, axis ((t : ℝ) - (r : ℝ)) = z) :
+      chart '' (chart.source ∩ f '' Ioo (0 : unitInterval) 1) =
+        chart.target ∩ {z | coord z = 0} := by
+    ext z
+    constructor
+    · rintro ⟨x, ⟨hx, t, ht, rfl⟩, rfl⟩
+      have haxis : axis ((t : ℝ) - (r : ℝ)) ∈ e.source := by
+        by_contra hbad
+        exact hfar hx.2 ⟨t, hbad, rfl⟩
+      refine ⟨chart.map_source hx, ?_⟩
+      change coord (e.symm (f t)) = 0
+      rw [hlocal, e.left_inv haxis, hcoord]
+    · rintro ⟨hz, hc⟩
+      obtain ⟨t, ht, htz⟩ := hin z (targetRect z hz) hc
+      refine ⟨chart.symm z, ⟨chart.map_target hz, t, ht, ?_⟩, chart.right_inv hz⟩
+      change f t = e z
+      rw [hlocal, htz]
+  refine ⟨chart, hcenter ▸ pointSource, ?_, ?_, ?_⟩
+  · rw [← hcenter]
+    exact e.left_inv hzero
+  · apply axisImage first time horizontal Prod.snd hfirst (fun _ => rfl) (fun _ hx => hx.1)
+    intro z hz hc
+    obtain ⟨t, ht, heq⟩ := translatedInterior time hz.1
+    exact ⟨t, ht, Prod.ext heq hc.symm⟩
+  · apply axisImage second otherTime vertical Prod.fst hsecond (fun _ => rfl) (fun _ hx => hx.2)
+    intro z hz hc
+    obtain ⟨t, ht, heq⟩ := translatedInterior otherTime hz.2
+    exact ⟨t, ht, Prod.ext hc.symm heq⟩
+
+/-- The interior lifts may differ by a period in either coordinate. -/
+theorem projectedSegments_properCrossing_of_eq
+    {first second : unitInterval → Torus} {time otherTime : unitInterval}
+    {p q v w : ℝ × ℝ}
+    (hfcont : Continuous first) (hgcont : Continuous second)
+    (hfinj : Function.Injective first) (hginj : Function.Injective second)
+    (ht : time ∈ Ioo (0 : unitInterval) 1) (hu : otherTime ∈ Ioo (0 : unitInterval) 1)
+    (hdet : v.1 * w.2 - v.2 * w.1 ≠ 0)
+    (hf : ∀ t : unitInterval, first t = torusProjectionForChart (p + ((t : ℝ) - (time : ℝ)) • v))
+    (hg : ∀ t : unitInterval, second t =
+      torusProjectionForChart (q + ((t : ℝ) - (otherTime : ℝ)) • w))
+    (hpoint : first time = second otherTime) :
+    ProperCrossing (first '' Ioo (0 : unitInterval) 1) (second '' Ioo (0 : unitInterval) 1)
+      (first time) := by
+  have hfp : first time = torusProjectionForChart p := by
+    simpa only [sub_self, zero_smul, add_zero] using hf time
+  have hgq : second otherTime = torusProjectionForChart q := by
+    simpa only [sub_self, zero_smul, add_zero] using hg otherTime
+  have hproj := hfp.symm.trans (hpoint.trans hgq)
+  rw [hfp]
+  apply projectedSegments_properCrossing hfcont hgcont hfinj hginj ht hu hdet hf
+  intro t
+  rw [hg, torusProjectionForChart_add, ← hproj, ← torusProjectionForChart_add]
+
+end OMA.S_oeis_a014543
+
+/- Disproof -/
+namespace OMA.S_oeis_a014543
+
+open Certificate
+
+private noncomputable def normalizedPoint (p : ℝ × ℝ) : ℝ × ℝ :=
+  (p.1 / (scale : ℝ), p.2 / (scale : ℝ))
+
+private theorem segment_in_chart (i : Edge) (s t : unitInterval) :
+    segment i t = torusProjectionForChart
+      (normalizedPoint (parameterPoint i s) + ((t : ℝ) - (s : ℝ)) •
+        normalizedPoint (intPoint (direction i))) := by
+  change torusProjectionForChart (normalizedPoint (parameterPoint i t)) = _
+  congr 1
+  apply Prod.ext <;>
+    simp only [normalizedPoint, parameterPoint, linePoint, intPoint, Prod.fst_add, Prod.snd_add,
+      Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;> ring
+
+private theorem segmentDirections_det_ne_zero {i j : Edge} (h : i ≠ j) :
+    detR (normalizedPoint (intPoint (direction i))) (normalizedPoint (intPoint (direction j))) ≠ 0 := by
+  have hn : (den i j : ℝ) ≠ 0 := by exact_mod_cast den_nonzero i j h
+  intro hz
+  apply hn
+  unfold den det
+  push_cast
+  unfold detR normalizedPoint intPoint at hz
+  dsimp only at hz
+  have hm := scale_pos.ne'
+  field_simp [hm] at hz
   linarith
 
-lemma Phi_src (X d e : ℝ × ℝ) (h : d.1 * e.2 - d.2 * e.1 ≠ 0) (ε : ℝ) (hε : 4 * ε ≤ 1)
-    (hd1 : |d.1| < 1) (hd2 : |d.2| < 1) (he1 : |e.1| < 1) (he2 : |e.2| < 1)
-    (z : ℝ × ℝ) (hz1 : |z.1| < ε) (hz2 : |z.2| < ε) : z ∈ (Phi X d e h).source := by
-  have a1 := abs_lt.mp (small _ _ _ _ ε hz1 hz2 hd1 he1)
-  have a2 := abs_lt.mp (small _ _ _ _ ε hz1 hz2 hd2 he2)
-  simp only [Phi, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.prod_source,
-    Homeomorph.toOpenPartialHomeomorph_source, univ_inter, mem_preimage,
-    Homeomorph.toOpenPartialHomeomorph_apply, mem_prod, AddCircle.openPartialHomeomorphCoe_source]
-  show (X.1 + z.1 * d.1 + z.2 * e.1 ∈ Ioo _ _) ∧ (X.2 + z.1 * d.2 + z.2 * e.2 ∈ Ioo _ _)
-  constructor <;> constructor <;> linarith
+private theorem chart_at_crossing (i j : CompleteEdge 11) (hij : i ≠ j) (p : Torus)
+    (hp : p ∈ edgeInterior continuousDrawing i) (hq : p ∈ edgeInterior continuousDrawing j) :
+    ProperCrossing (edgeInterior continuousDrawing i) (edgeInterior continuousDrawing j) p := by
+  rcases hp with ⟨s, hs, hsp⟩
+  rcases hq with ⟨t, ht, htp⟩
+  change segment (edgeIndex i) s = p at hsp
+  change segment (edgeIndex j) t = p at htp
+  rw [← hsp]
+  exact projectedSegments_properCrossing_of_eq
+    (continuous_segment _) (continuous_segment _) (injective_segment _) (injective_segment _)
+    hs ht (segmentDirections_det_ne_zero (fun h => hij (edgeIndex_injective h)))
+    (segment_in_chart _ s) (segment_in_chart _ t) (hsp.trans htp.symm)
 
-lemma proper (a d b e : ℝ × ℝ) (hd1 : |d.1| < 1) (hd2 : |d.2| < 1) (he1 : |e.1| < 1)
-    (he2 : |e.2| < 1) (hdet : d.1 * e.2 - d.2 * e.1 ≠ 0) (x : Torus) (hx1 : x ∈ I a d)
-    (hx2 : x ∈ I b e) : ProperCrossing (I a d) (I b e) x := by
-  obtain ⟨s0, hs0, rfl⟩ := hx1
-  obtain ⟨t0, ht0, hxe⟩ := hx2
-  obtain ⟨k1, k2, hk1, hk2⟩ := (pr_eq_iff _ _).mp hxe
-  simp only at hk1 hk2
-  set X : ℝ × ℝ := (a.1 + s0 * d.1, a.2 + s0 * d.2) with hX
-  set m1 := min s0 (1 - s0)
-  set m2 := min t0 (1 - t0)
-  set m3 := min ((1 - |d.1|) / 2) ((1 - |d.2|) / 2)
-  set m4 := min ((1 - |e.1|) / 2) ((1 - |e.2|) / 2)
-  set ε := min (min m1 m2) (min (1 / 4) (min m3 m4)) with hεdef
-  have hA : ε ≤ min m1 m2 := min_le_left _ _
-  have hB : ε ≤ min (1 / 4) (min m3 m4) := min_le_right _ _
-  have h1 : ε ≤ m1 := hA.trans (min_le_left _ _)
-  have h2 : ε ≤ m2 := hA.trans (min_le_right _ _)
-  have h3 : ε ≤ 1 / 4 := hB.trans (min_le_left _ _)
-  have h34 : ε ≤ min m3 m4 := hB.trans (min_le_right _ _)
-  have h3' : ε ≤ m3 := h34.trans (min_le_left _ _)
-  have h4' : ε ≤ m4 := h34.trans (min_le_right _ _)
-  have hεs1 : ε ≤ s0 := h1.trans (min_le_left _ _)
-  have hεs2 : ε ≤ 1 - s0 := h1.trans (min_le_right _ _)
-  have hεt1 : ε ≤ t0 := h2.trans (min_le_left _ _)
-  have hεt2 : ε ≤ 1 - t0 := h2.trans (min_le_right _ _)
-  have hεd1 : 2 * ε ≤ 1 - |d.1| := by have := h3'.trans (min_le_left _ _); linarith
-  have hεd2 : 2 * ε ≤ 1 - |d.2| := by have := h3'.trans (min_le_right _ _); linarith
-  have hεe1 : 2 * ε ≤ 1 - |e.1| := by have := h4'.trans (min_le_left _ _); linarith
-  have hεe2 : 2 * ε ≤ 1 - |e.2| := by have := h4'.trans (min_le_right _ _); linarith
-  have hε4 : 4 * ε ≤ 1 := by linarith
-  have hε0 : 0 < ε := by
-    have := hs0.1; have := hs0.2; have := ht0.1; have := ht0.2
-    simp only [hεdef, m1, m2, m3, m4, lt_min_iff]
-    refine ⟨⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩, by norm_num,
-      ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
-  set B : Set (ℝ × ℝ) := Ioo (-ε) ε ×ˢ Ioo (-ε) ε with hBdef
-  have hBo : IsOpen B := isOpen_Ioo.prod isOpen_Ioo
-  set Φ := Phi X d e hdet with hΦ
-  have hsrcB : ∀ z ∈ B, z ∈ Φ.source := fun z hz =>
-    Phi_src X d e hdet ε hε4 hd1 hd2 he1 he2 z (abs_lt.mpr ⟨hz.1.1, hz.1.2⟩)
-      (abs_lt.mpr ⟨hz.2.1, hz.2.2⟩)
-  have h0B : (0 : ℝ × ℝ) ∈ B := ⟨⟨by simp; linarith, by simpa using hε0⟩,
-    ⟨by simp; linarith, by simpa using hε0⟩⟩
-  have h0s := hsrcB 0 h0B
-  have h0 : Φ 0 = pr X := by rw [hΦ, Phi_apply]; simp
-  refine ⟨⟨(Φ.restrOpen B hBo).symm, ?_, ?_, ?_, ?_⟩⟩
-  · show pr X ∈ Φ.target ∩ Φ.symm ⁻¹' B
-    refine ⟨h0 ▸ Φ.map_source h0s, ?_⟩
-    show Φ.symm (pr X) ∈ B
-    rw [← h0, Φ.left_inv h0s]; exact h0B
-  · show Φ.symm (pr X) = (0, 0)
-    rw [← h0, Φ.left_inv h0s]; rfl
-  · show Φ.symm '' ((Φ.target ∩ Φ.symm ⁻¹' B) ∩ I a d) = (Φ.source ∩ B) ∩ {image | image.2 = 0}
-    ext w; constructor
-    · rintro ⟨y, ⟨⟨hyT, hyB⟩, s, hs, rfl⟩, rfl⟩
-      have hz := Φ.map_target hyT
-      have hzy := Φ.right_inv hyT
-      have hzB : Φ.symm _ ∈ B := hyB
-      rw [hΦ, Phi_apply] at hzy
-      obtain ⟨hβ, -⟩ := axis X a d e s0 s _ _ ε 0 0 (by rw [hX]; simp) (by rw [hX]; simp) hs0 hs
-        (abs_lt.mpr ⟨hzB.1.1, hzB.1.2⟩) (abs_lt.mpr ⟨hzB.2.1, hzB.2.2⟩) hεd1 hεd2 he1 he2 hdet
-        hzy.symm
-      exact ⟨⟨hz, hzB⟩, hβ⟩
-    · rintro ⟨⟨hzS, hzB⟩, hz2⟩
-      simp only [mem_setOf_eq] at hz2
-      refine ⟨Φ w, ⟨⟨Φ.map_source hzS, ?_⟩, s0 + w.1, ?_, ?_⟩, Φ.left_inv hzS⟩
-      · show Φ.symm (Φ w) ∈ B
-        rw [Φ.left_inv hzS]; exact hzB
-      · exact ⟨by linarith [hzB.1.1], by linarith [hzB.1.2]⟩
-      · show pr (a.1 + (s0 + w.1) * d.1, a.2 + (s0 + w.1) * d.2) = Φ w
-        rw [hΦ, Phi_apply, hz2]
-        congr 1; ext <;> simp only [hX] <;> ring
-  · show Φ.symm '' ((Φ.target ∩ Φ.symm ⁻¹' B) ∩ I b e) = (Φ.source ∩ B) ∩ {image | image.1 = 0}
-    ext w; constructor
-    · rintro ⟨y, ⟨⟨hyT, hyB⟩, t, ht, rfl⟩, rfl⟩
-      have hz := Φ.map_target hyT
-      have hzy := Φ.right_inv hyT
-      have hzB : Φ.symm _ ∈ B := hyB
-      rw [hΦ, Phi_apply] at hzy
-      have hzy' := hzy.symm
-      rw [show ∀ p q : ℝ, pr (X.1 + p * d.1 + q * e.1, X.2 + p * d.2 + q * e.2) =
-        pr (X.1 + q * e.1 + p * d.1, X.2 + q * e.2 + p * d.2) from fun p q => by
-          congr 1; ext <;> simp only <;> ring] at hzy'
-      obtain ⟨hβ, -⟩ := axis X b e d t0 t _ _ ε k1 k2 hk1 hk2 ht0 ht
-        (abs_lt.mpr ⟨hzB.2.1, hzB.2.2⟩) (abs_lt.mpr ⟨hzB.1.1, hzB.1.2⟩) hεe1 hεe2 hd1 hd2
-        (fun h => hdet (by linarith)) hzy'
-      exact ⟨⟨hz, hzB⟩, hβ⟩
-    · rintro ⟨⟨hzS, hzB⟩, hz1⟩
-      simp only [mem_setOf_eq] at hz1
-      refine ⟨Φ w, ⟨⟨Φ.map_source hzS, ?_⟩, t0 + w.2, ?_, ?_⟩, Φ.left_inv hzS⟩
-      · show Φ.symm (Φ w) ∈ B
-        rw [Φ.left_inv hzS]; exact hzB
-      · exact ⟨by linarith [hzB.2.1], by linarith [hzB.2.2]⟩
-      · show pr (b.1 + (t0 + w.2) * e.1, b.2 + (t0 + w.2) * e.2) = Φ w
-        rw [hΦ, Phi_apply, hz1]
-        apply (pr_eq_iff _ _).mpr
-        refine ⟨k1, k2, ?_, ?_⟩
-        · simp only; linear_combination hk1
-        · simp only; linear_combination hk2
+private noncomputable def witnessDrawing : AdmissibleDrawing (completeGraph 11) where
+  toContinuousDrawing := continuousDrawing
+  crossings_finite := finite_crossings
+  crossings_proper := chart_at_crossing
+  no_triples := no_triple_crossings
 
-def Pl : List (ℤ × ℤ) := [(5, 19), (33, 8), (9, 20), (28, 26), (39, 27), (0, 16), (22, 15), (38, 22), (6, 33), (31, 30), (13, 5)]
-def Wl : List (List (ℤ × ℤ)) := [
-  [(0, 0), (0, 1), (0, 0), (0, 0), (-1, 0), (0, 0), (0, 0), (-1, 0), (0, 0), (-1, -1), (0, 0)],
-  [(0, 0), (0, 0), (0, -1), (0, -1), (-1, -1), (1, 0), (0, 0), (0, 0), (0, -1), (0, -1), (0, 0)],
-  [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)],
-  [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (1, 1), (0, 0), (0, 0), (1, 0), (0, 0), (1, 1)],
-  [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (1, 0), (0, 0), (0, 0), (1, 0), (0, 0), (1, 1)],
-  [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (-1, 0), (0, 0), (-1, -1), (0, 0)],
-  [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, -1), (-1, -1), (0, 0)],
-  [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, -1), (0, -1), (0, 0)],
-  [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (-1, 0), (0, 1)],
-  [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (1, 1)],
-  [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)]
-]
-def Lc : List (ℕ × ℕ × ℕ × ℕ × ℤ × ℤ) := [
-  (0, 1, 2, 8, 0, 0),
-  (0, 3, 1, 2, 0, 1),
-  (0, 3, 2, 8, 0, 0),
-  (0, 3, 2, 9, 0, 0),
-  (0, 4, 5, 8, 0, 0),
-  (0, 6, 2, 5, 0, 0),
-  (0, 6, 2, 10, 0, 0),
-  (0, 7, 4, 5, -1, 0),
-  (0, 7, 5, 8, 0, 0),
-  (0, 8, 1, 4, 0, 1),
-  (0, 9, 2, 5, 0, 0),
-  (0, 9, 5, 6, 0, 0),
-  (0, 9, 5, 10, 0, 0),
-  (0, 10, 2, 5, 0, 0),
-  (0, 10, 5, 6, 0, 0),
-  (0, 10, 6, 9, 0, 0),
-  (1, 3, 2, 9, 0, -1),
-  (1, 4, 2, 8, 0, -1),
-  (1, 4, 5, 8, 0, -1),
-  (1, 5, 7, 9, 0, 0),
-  (1, 6, 7, 8, 0, 0),
-  (1, 6, 7, 10, 0, 0),
-  (1, 9, 3, 5, 0, -1),
-  (1, 10, 6, 8, 0, 0),
-  (1, 10, 7, 8, 0, 0),
-  (2, 4, 3, 6, 0, 0),
-  (2, 4, 3, 7, 0, 0),
-  (2, 7, 3, 6, 0, 0),
-  (2, 7, 4, 6, 0, 0),
-  (2, 9, 3, 5, 0, 0),
-  (2, 10, 5, 6, 0, 0),
-  (2, 10, 6, 9, 0, 0),
-  (3, 5, 7, 9, 0, 1),
-  (3, 7, 4, 6, 0, 0),
-  (3, 8, 4, 9, 0, 0),
-  (3, 8, 4, 10, 0, 0),
-  (3, 10, 4, 9, 0, 0),
-  (3, 10, 8, 9, 1, 0),
-  (4, 10, 8, 9, 1, 0),
-  (5, 10, 6, 9, 0, 0),
-  (6, 8, 7, 10, 0, 0)]
-def ET : List (ℕ × ℕ × ℤ × ℤ × ℤ × ℤ) := [
-  (0, 1, 5, 19, 28, 29),
-  (0, 2, 5, 19, 4, 1),
-  (0, 3, 5, 19, 23, 7),
-  (0, 4, 5, 19, -6, 8),
-  (0, 5, 5, 19, -5, -3),
-  (0, 6, 5, 19, 17, -4),
-  (0, 7, 5, 19, -7, 3),
-  (0, 8, 5, 19, 1, 14),
-  (0, 9, 5, 19, -14, -29),
-  (0, 10, 5, 19, 8, -14),
-  (1, 2, 33, 8, -24, -28),
-  (1, 3, 33, 8, -5, -22),
-  (1, 4, 33, 8, -34, -21),
-  (1, 5, 33, 8, 7, 8),
-  (1, 6, 33, 8, -11, 7),
-  (1, 7, 33, 8, 5, 14),
-  (1, 8, 33, 8, -27, -15),
-  (1, 9, 33, 8, -2, -18),
-  (1, 10, 33, 8, -20, -3),
-  (2, 3, 9, 20, 19, 6),
-  (2, 4, 9, 20, 30, 7),
-  (2, 5, 9, 20, -9, -4),
-  (2, 6, 9, 20, 13, -5),
-  (2, 7, 9, 20, 29, 2),
-  (2, 8, 9, 20, -3, 13),
-  (2, 9, 9, 20, 22, 10),
-  (2, 10, 9, 20, 4, -15),
-  (3, 4, 28, 26, 11, 1),
-  (3, 5, 28, 26, 12, 30),
-  (3, 6, 28, 26, -6, -11),
-  (3, 7, 28, 26, 10, -4),
-  (3, 8, 28, 26, 18, 7),
-  (3, 9, 28, 26, 3, 4),
-  (3, 10, 28, 26, 25, 19),
-  (4, 5, 39, 27, 1, -11),
-  (4, 6, 39, 27, -17, -12),
-  (4, 7, 39, 27, -1, -5),
-  (4, 8, 39, 27, 7, 6),
-  (4, 9, 39, 27, -8, 3),
-  (4, 10, 39, 27, 14, 18),
-  (5, 6, 0, 16, 22, -1),
-  (5, 7, 0, 16, -2, 6),
-  (5, 8, 0, 16, 6, 17),
-  (5, 9, 0, 16, -9, -26),
-  (5, 10, 0, 16, 13, -11),
-  (6, 7, 22, 15, 16, 7),
-  (6, 8, 22, 15, -16, -22),
-  (6, 9, 22, 15, -31, -25),
-  (6, 10, 22, 15, -9, -10),
-  (7, 8, 38, 22, -32, -29),
-  (7, 9, 38, 22, -7, -32),
-  (7, 10, 38, 22, -25, -17),
-  (8, 9, 6, 33, -15, -3),
-  (8, 10, 6, 33, 7, 12),
-  (9, 10, 31, 30, 22, 15)]
+theorem toroidalCrossingNumber_K11_le_41 : toroidalCrossingNumber (completeGraph 11) ≤ 41 := by
+  have hmin : toroidalCrossingNumber (completeGraph 11) ≤ crossingCount witnessDrawing := by
+    exact Nat.sInf_le ⟨witnessDrawing, rfl⟩
+  exact hmin.trans (count_bound witnessDrawing rfl)
 
-def P (i : ℕ) : ℤ × ℤ := Pl.getD i (0, 0)
-def W (u v : ℕ) : ℤ × ℤ := (Wl.getD u []).getD v (0, 0)
-def Dv (u v : ℕ) : ℤ × ℤ :=
-  ((P v).1 + 40 * (W u v).1 - (P u).1, (P v).2 + 40 * (W u v).2 - (P u).2)
-def btw (n d : ℤ) : Bool := (decide (0 < n) && decide (n < d)) || (decide (d < n) && decide (n < 0))
-def ms : List ℤ := [-2, -1, 0, 1, 2]
-def pairOK (u1 v1 u2 v2 : ℕ) (A1 A2 D1 D2 B1 B2 F1 F2 : ℤ) : Bool :=
-  decide (D1 * -F2 + F1 * D2 ≠ 0) && ms.all fun m1 => ms.all fun m2 =>
-    !(btw ((B1 + 40 * m1 - A1) * -F2 + F1 * (B2 + 40 * m2 - A2)) (D1 * -F2 + F1 * D2) &&
-      btw (D1 * (B2 + 40 * m2 - A2) - D2 * (B1 + 40 * m1 - A1)) (D1 * -F2 + F1 * D2))
-    || Lc.contains (u1, v1, u2, v2, m1, m2)
-def vokR (A1 A2 D1 D2 : ℤ) (x : ℕ) (m1 m2 : ℤ) : Bool :=
-  !(decide (((P x).1 + 40 * m1 - A1) * D2 = ((P x).2 + 40 * m2 - A2) * D1) &&
-    (btw ((P x).1 + 40 * m1 - A1) D1 || (decide (D1 = 0) && btw ((P x).2 + 40 * m2 - A2) D2)))
-def rowOK (e : ℕ × ℕ × ℤ × ℤ × ℤ × ℤ) : Bool :=
-  (ET.all fun f => !decide (11 * e.1 + e.2.1 < 11 * f.1 + f.2.1) ||
-    pairOK e.1 e.2.1 f.1 f.2.1 e.2.2.1 e.2.2.2.1 e.2.2.2.2.1 e.2.2.2.2.2
-      f.2.2.1 f.2.2.2.1 f.2.2.2.2.1 f.2.2.2.2.2) &&
-  ((List.range 11).all fun x => ms.all fun m1 => ms.all fun m2 =>
-    vokR e.2.2.1 e.2.2.2.1 e.2.2.2.2.1 e.2.2.2.2.2 x m1 m2)
-def row (u v : ℕ) : ℕ × ℕ × ℤ × ℤ × ℤ × ℤ := (u, v, (P u).1, (P u).2, (Dv u v).1, (Dv u v).2)
+end OMA.S_oeis_a014543
 
-theorem link_ok : ∀ u < 11, ∀ v < 11, u < v → ET.contains (row u v) = true := by decide +kernel
-
-theorem allC_ok : ∀ e ∈ ET, rowOK e = true := by
-  intro e he
-  simp only [ET, List.mem_cons, List.not_mem_nil, or_false] at he
-  obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl := he
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
-def detI (u1 v1 u2 v2 : ℕ) : ℤ := (Dv u1 v1).1 * -(Dv u2 v2).2 + (Dv u2 v2).1 * (Dv u1 v1).2
-def r1I (u1 u2 : ℕ) (m1 : ℤ) : ℤ := (P u2).1 + 40 * m1 - (P u1).1
-def r2I (u1 u2 : ℕ) (m2 : ℤ) : ℤ := (P u2).2 + 40 * m2 - (P u1).2
-def snI (u1 v1 u2 v2 : ℕ) (m1 m2 : ℤ) : ℤ :=
-  r1I u1 u2 m1 * -(Dv u2 v2).2 + (Dv u2 v2).1 * r2I u1 u2 m2
-def tnI (u1 v1 u2 v2 : ℕ) (m1 m2 : ℤ) : ℤ :=
-  (Dv u1 v1).1 * r2I u1 u2 m2 - (Dv u1 v1).2 * r1I u1 u2 m1
-def N1 (l : ℕ × ℕ × ℕ × ℕ × ℤ × ℤ) : ℤ :=
-  (P l.1).1 * detI l.1 l.2.1 l.2.2.1 l.2.2.2.1 +
-    snI l.1 l.2.1 l.2.2.1 l.2.2.2.1 l.2.2.2.2.1 l.2.2.2.2.2 * (Dv l.1 l.2.1).1
-def N2 (l : ℕ × ℕ × ℕ × ℕ × ℤ × ℤ) : ℤ :=
-  (P l.1).2 * detI l.1 l.2.1 l.2.2.1 l.2.2.2.1 +
-    snI l.1 l.2.1 l.2.2.1 l.2.2.2.1 l.2.2.2.2.1 l.2.2.2.2.2 * (Dv l.1 l.2.1).2
-def den (l : ℕ × ℕ × ℕ × ℕ × ℤ × ℤ) : ℤ := 40 * detI l.1 l.2.1 l.2.2.1 l.2.2.2.1
-def ptNe (l l' : ℕ × ℕ × ℕ × ℕ × ℤ × ℤ) : Bool :=
-  decide ((N1 l * den l' - N1 l' * den l) % (den l * den l') ≠ 0) ||
-  decide ((N2 l * den l' - N2 l' * den l) % (den l * den l') ≠ 0)
-
-theorem dist_ok : Lc.Pairwise (fun l l' => ptNe l l' = true) := by decide +kernel
-theorem den_ok : ∀ l ∈ Lc, den l ≠ 0 := by decide +kernel
-theorem len_ok : Lc.length = 41 := by decide +kernel
-theorem bnd_ok : ∀ u < 11, 0 ≤ (P u).1 ∧ (P u).1 ≤ 39 ∧ 0 ≤ (P u).2 ∧ (P u).2 ≤ 39 := by
-  decide +kernel
-theorem dbnd_ok : ∀ u < 11, ∀ v < 11, u < v → -39 ≤ (Dv u v).1 ∧ (Dv u v).1 ≤ 39 ∧
-    -39 ≤ (Dv u v).2 ∧ (Dv u v).2 ≤ 39 ∧ ((Dv u v).1 ≠ 0 ∨ (Dv u v).2 ≠ 0) := by decide +kernel
-theorem pinj_ok : ∀ i < 11, ∀ j < 11, P i = P j → i = j := by decide +kernel
-
-
-noncomputable def aR (u : ℕ) : ℝ × ℝ := (((P u).1 : ℝ) / 40, ((P u).2 : ℝ) / 40)
-noncomputable def dR (u v : ℕ) : ℝ × ℝ := (((Dv u v).1 : ℝ) / 40, ((Dv u v).2 : ℝ) / 40)
-noncomputable def ptOf (l : ℕ × ℕ × ℕ × ℕ × ℤ × ℤ) : Torus :=
-  pr ((aR l.1).1 + ((snI l.1 l.2.1 l.2.2.1 l.2.2.2.1 l.2.2.2.2.1 l.2.2.2.2.2 : ℝ) /
-      (detI l.1 l.2.1 l.2.2.1 l.2.2.2.1 : ℝ)) * (dR l.1 l.2.1).1,
-    (aR l.1).2 + ((snI l.1 l.2.1 l.2.2.1 l.2.2.2.1 l.2.2.2.2.1 l.2.2.2.2.2 : ℝ) /
-      (detI l.1 l.2.1 l.2.2.1 l.2.2.2.1 : ℝ)) * (dR l.1 l.2.1).2)
-
-lemma ptOf_eq (l : ℕ × ℕ × ℕ × ℕ × ℤ × ℤ) (h : den l ≠ 0) :
-    ptOf l = pr ((N1 l : ℝ) / (den l : ℝ), (N2 l : ℝ) / (den l : ℝ)) := by
-  have hd : (detI l.1 l.2.1 l.2.2.1 l.2.2.2.1 : ℝ) ≠ 0 := by
-    intro h0; apply h
-    have : ((40 * detI l.1 l.2.1 l.2.2.1 l.2.2.2.1 : ℤ) : ℝ) = 0 := by push_cast; rw [h0]; ring
-    unfold den; exact_mod_cast this
-  unfold ptOf; congr 1; ext <;> simp only [aR, dR, N1, N2, den] <;> push_cast <;>
-    field_simp <;> ring
-
-lemma ptNe_sound (l l' : ℕ × ℕ × ℕ × ℕ × ℤ × ℤ) (h : ptNe l l' = true) (hl : den l ≠ 0)
-    (hl' : den l' ≠ 0) : ptOf l ≠ ptOf l' := by
-  intro heq
-  rw [ptOf_eq l hl, ptOf_eq l' hl', pr_eq_iff] at heq
-  obtain ⟨k1, k2, h1, h2⟩ := heq
-  simp only at h1 h2
-  have hl1 : (den l : ℝ) ≠ 0 := by exact_mod_cast hl
-  have hl2 : (den l' : ℝ) ≠ 0 := by exact_mod_cast hl'
-  rw [div_sub_div _ _ hl1 hl2, div_eq_iff (mul_ne_zero hl1 hl2)] at h1 h2
-  have e1 : N1 l * den l' - N1 l' * den l = k1 * (den l * den l') := by
-    exact_mod_cast (by linear_combination h1 :
-      ((N1 l : ℝ) * den l' - N1 l' * den l = k1 * (den l * den l')))
-  have e2 : N2 l * den l' - N2 l' * den l = k2 * (den l * den l') := by
-    exact_mod_cast (by linear_combination h2 :
-      ((N2 l : ℝ) * den l' - N2 l' * den l = k2 * (den l * den l')))
-  simp only [ptNe, Bool.or_eq_true, decide_eq_true_eq] at h
-  rcases h with h | h
-  · rw [e1, Int.mul_emod_left] at h; exact h rfl
-  · rw [e2, Int.mul_emod_left] at h; exact h rfl
-
-lemma btw_of (s : ℝ) (hs : s ∈ Ioo (0:ℝ) 1) (n d : ℤ) (hd : d ≠ 0) (h : s * d = n) :
-    btw n d = true := by
-  have hs0 := hs.1; have hs1 := hs.2
-  simp only [btw, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
-  rcases lt_or_gt_of_ne hd with hd | hd
-  · right
-    have hd' : (d : ℝ) < 0 := by exact_mod_cast hd
-    constructor
-    · have : (d : ℝ) < n := by rw [← h]; nlinarith
-      exact_mod_cast this
-    · have : (n : ℝ) < 0 := by rw [← h]; nlinarith
-      exact_mod_cast this
-  · left
-    have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-    constructor
-    · have : (0 : ℝ) < n := by rw [← h]; nlinarith
-      exact_mod_cast this
-    · have : (n : ℝ) < d := by rw [← h]; nlinarith
-      exact_mod_cast this
-
-lemma mem_ms (k : ℤ) (h1 : -2 ≤ k) (h2 : k ≤ 2) : k ∈ ms := by
-  have : k = -2 ∨ k = -1 ∨ k = 0 ∨ k = 1 ∨ k = 2 := by omega
-  rcases this with rfl | rfl | rfl | rfl | rfl <;> decide
-
-lemma kbound (k : ℤ) (x : ℝ) (hx1 : -120 < x) (hx2 : x < 120) (h : x = 40 * k) :
-    -2 ≤ k ∧ k ≤ 2 := by
-  have a1 : (-3 : ℝ) < k := by linarith
-  have a2 : (k : ℝ) < 3 := by linarith
-  have b1 : (-3 : ℤ) < k := by exact_mod_cast a1
-  have b2 : k < 3 := by exact_mod_cast a2
-  omega
-
-lemma Pb (u : ℕ) (hu : u < 11) : (0 : ℝ) ≤ (P u).1 ∧ ((P u).1 : ℝ) ≤ 39 ∧ (0 : ℝ) ≤ (P u).2 ∧
-    ((P u).2 : ℝ) ≤ 39 := by
-  obtain ⟨a, b, c, d⟩ := bnd_ok u hu
-  exact ⟨by exact_mod_cast a, by exact_mod_cast b, by exact_mod_cast c, by exact_mod_cast d⟩
-
-lemma Db (u v : ℕ) (hu : u < 11) (hv : v < 11) (huv : u < v) :
-    (-39 : ℝ) ≤ (Dv u v).1 ∧ ((Dv u v).1 : ℝ) ≤ 39 ∧ (-39 : ℝ) ≤ (Dv u v).2 ∧
-    ((Dv u v).2 : ℝ) ≤ 39 := by
-  obtain ⟨a, b, c, d, -⟩ := dbnd_ok u hu v hv huv
-  exact ⟨by exact_mod_cast a, by exact_mod_cast b, by exact_mod_cast c, by exact_mod_cast d⟩
-
-lemma cross_sound (u1 v1 u2 v2 : ℕ) (hu1 : u1 < 11) (hv1 : v1 < 11) (h1 : u1 < v1)
-    (hu2 : u2 < 11) (hv2 : v2 < 11) (h2 : u2 < v2) (s t : ℝ) (hs : s ∈ Ioo (0:ℝ) 1)
-    (ht : t ∈ Ioo (0:ℝ) 1)
-    (h : pr ((aR u1).1 + s * (dR u1 v1).1, (aR u1).2 + s * (dR u1 v1).2) =
-      pr ((aR u2).1 + t * (dR u2 v2).1, (aR u2).2 + t * (dR u2 v2).2)) :
-    ∃ m1 m2 : ℤ, m1 ∈ ms ∧ m2 ∈ ms ∧ s * detI u1 v1 u2 v2 = snI u1 v1 u2 v2 m1 m2 ∧
-      t * detI u1 v1 u2 v2 = tnI u1 v1 u2 v2 m1 m2 := by
-  obtain ⟨k1, k2, e1, e2⟩ := (pr_eq_iff _ _).mp h
-  simp only [aR, dR] at e1 e2
-  obtain ⟨p1, p2, p3, p4⟩ := Pb u1 hu1
-  obtain ⟨q1, q2, q3, q4⟩ := Pb u2 hu2
-  obtain ⟨d1, d2, d3, d4⟩ := Db u1 v1 hu1 hv1 h1
-  obtain ⟨f1, f2, f3, f4⟩ := Db u2 v2 hu2 hv2 h2
-  have hs0 := hs.1; have hs1 := hs.2; have ht0 := ht.1; have ht1 := ht.2
-  have E1 : s * (Dv u1 v1).1 - t * (Dv u2 v2).1 = (P u2).1 + 40 * k1 - (P u1).1 := by
-    linear_combination 40 * e1
-  have E2 : s * (Dv u1 v1).2 - t * (Dv u2 v2).2 = (P u2).2 + 40 * k2 - (P u1).2 := by
-    linear_combination 40 * e2
-  have B1 := kbound k1 ((P u1).1 - (P u2).1 + s * (Dv u1 v1).1 - t * (Dv u2 v2).1)
-    (by nlinarith) (by nlinarith) (by linarith)
-  have B2 := kbound k2 ((P u1).2 - (P u2).2 + s * (Dv u1 v1).2 - t * (Dv u2 v2).2)
-    (by nlinarith) (by nlinarith) (by linarith)
-  refine ⟨k1, k2, mem_ms _ B1.1 B1.2, mem_ms _ B2.1 B2.2, ?_, ?_⟩
-  · simp only [detI, snI, r1I, r2I]; push_cast
-    linear_combination (-((Dv u2 v2).2 : ℝ)) * E1 + ((Dv u2 v2).1 : ℝ) * E2
-  · simp only [detI, tnI, r1I, r2I]; push_cast
-    linear_combination (-((Dv u1 v1).2 : ℝ)) * E1 + ((Dv u1 v1).1 : ℝ) * E2
-
-lemma vert_sound (u v x : ℕ) (hu : u < 11) (hv : v < 11) (huv : u < v) (hx : x < 11)
-    (s : ℝ) (hs : s ∈ Ioo (0:ℝ) 1)
-    (h : pr ((aR u).1 + s * (dR u v).1, (aR u).2 + s * (dR u v).2) = pr (aR x)) : False := by
-  obtain ⟨k1, k2, e1, e2⟩ := (pr_eq_iff _ _).mp h
-  simp only [aR, dR] at e1 e2
-  obtain ⟨p1, p2, p3, p4⟩ := Pb u hu
-  obtain ⟨q1, q2, q3, q4⟩ := Pb x hx
-  obtain ⟨d1, d2, d3, d4⟩ := Db u v hu hv huv
-  have hnz := (dbnd_ok u hu v hv huv).2.2.2.2
-  have hs0 := hs.1; have hs1 := hs.2
-  have E1 : s * (Dv u v).1 = (P x).1 + 40 * k1 - (P u).1 := by linear_combination 40 * e1
-  have E2 : s * (Dv u v).2 = (P x).2 + 40 * k2 - (P u).2 := by linear_combination 40 * e2
-  have B1 := kbound k1 ((P u).1 - (P x).1 + s * (Dv u v).1) (by nlinarith) (by nlinarith)
-    (by linarith)
-  have B2 := kbound k2 ((P u).2 - (P x).2 + s * (Dv u v).2) (by nlinarith) (by nlinarith)
-    (by linarith)
-  have hrow := allC_ok (row u v) (List.contains_iff_mem.mp (link_ok u hu v hv huv))
-  simp only [rowOK, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hrow
-  have hv' : vokR (P u).1 (P u).2 (Dv u v).1 (Dv u v).2 x k1 k2 = true :=
-    hrow.2 x hx k1 (mem_ms _ B1.1 B1.2) k2 (mem_ms _ B2.1 B2.2)
-  simp only [vokR, Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not] at hv'
-  have hcol : ((P x).1 + 40 * k1 - (P u).1) * (Dv u v).2 =
-      ((P x).2 + 40 * k2 - (P u).2) * (Dv u v).1 := by
-    have : (((P x).1 + 40 * k1 - (P u).1 : ℤ) : ℝ) * (Dv u v).2 =
-        (((P x).2 + 40 * k2 - (P u).2 : ℤ) : ℝ) * (Dv u v).1 := by
-      push_cast; rw [← E1, ← E2]; ring
-    exact_mod_cast this
-  rcases hv' with hv' | hv'
-  · exact hv' hcol
-  · simp only [Bool.or_eq_false_iff, Bool.and_eq_false_iff, decide_eq_false_iff_not] at hv'
-    by_cases hd1 : (Dv u v).1 = 0
-    · have hd2 : (Dv u v).2 ≠ 0 := hnz.resolve_left (not_not.mpr hd1)
-      have := btw_of s hs ((P x).2 + 40 * k2 - (P u).2) _ hd2 (by push_cast; exact E2)
-      rcases hv'.2 with h' | h'
-      · exact h' hd1
-      · rw [this] at h'; exact Bool.noConfusion h'
-    · have := btw_of s hs ((P x).1 + 40 * k1 - (P u).1) _ hd1 (by push_cast; exact E1)
-      rw [this] at hv'; exact Bool.noConfusion hv'.1
-
-lemma pair_ok (u1 v1 u2 v2 : ℕ) (hu1 : u1 < 11) (hv1 : v1 < 11) (h1 : u1 < v1)
-    (hu2 : u2 < 11) (hv2 : v2 < 11) (h2 : u2 < v2) (hk : 11 * u1 + v1 < 11 * u2 + v2) :
-    pairOK u1 v1 u2 v2 (P u1).1 (P u1).2 (Dv u1 v1).1 (Dv u1 v1).2 (P u2).1 (P u2).2
-      (Dv u2 v2).1 (Dv u2 v2).2 = true := by
-  have hrow := allC_ok (row u1 v1) (List.contains_iff_mem.mp (link_ok u1 hu1 v1 hv1 h1))
-  simp only [rowOK, Bool.and_eq_true, List.all_eq_true] at hrow
-  have := hrow.1 (row u2 v2) (List.contains_iff_mem.mp (link_ok u2 hu2 v2 hv2 h2))
-  simp only [row] at this
-  rw [Bool.or_eq_true] at this
-  rcases this with h | h
-  · exfalso; simp at h
-    first | exact Bool.false_ne_true (h.symm.trans (decide_eq_true hk)) | exact absurd h (by simp [hk]) | omega
-  · exact h
-
-lemma det_ok (u1 v1 u2 v2 : ℕ) (hu1 : u1 < 11) (hv1 : v1 < 11) (h1 : u1 < v1)
-    (hu2 : u2 < 11) (hv2 : v2 < 11) (h2 : u2 < v2) (hk : 11 * u1 + v1 < 11 * u2 + v2) :
-    detI u1 v1 u2 v2 ≠ 0 := by
-  have hp := pair_ok u1 v1 u2 v2 hu1 hv1 h1 hu2 hv2 h2 hk
-  simp only [pairOK, Bool.and_eq_true, decide_eq_true_eq] at hp
-  exact hp.1
-
-lemma cross_mem (u1 v1 u2 v2 : ℕ) (hu1 : u1 < 11) (hv1 : v1 < 11) (h1 : u1 < v1)
-    (hu2 : u2 < 11) (hv2 : v2 < 11) (h2 : u2 < v2) (hk : 11 * u1 + v1 < 11 * u2 + v2)
-    (s t : ℝ) (hs : s ∈ Ioo (0:ℝ) 1) (ht : t ∈ Ioo (0:ℝ) 1)
-    (h : pr ((aR u1).1 + s * (dR u1 v1).1, (aR u1).2 + s * (dR u1 v1).2) =
-      pr ((aR u2).1 + t * (dR u2 v2).1, (aR u2).2 + t * (dR u2 v2).2)) :
-    ∃ l ∈ Lc, l.1 = u1 ∧ l.2.1 = v1 ∧ l.2.2.1 = u2 ∧ l.2.2.2.1 = v2 ∧
-      pr ((aR u1).1 + s * (dR u1 v1).1, (aR u1).2 + s * (dR u1 v1).2) = ptOf l := by
-  obtain ⟨m1, m2, hm1, hm2, hs', ht'⟩ := cross_sound u1 v1 u2 v2 hu1 hv1 h1 hu2 hv2 h2 s t hs ht h
-  have hdet := det_ok u1 v1 u2 v2 hu1 hv1 h1 hu2 hv2 h2 hk
-  have hp := pair_ok u1 v1 u2 v2 hu1 hv1 h1 hu2 hv2 h2 hk
-  simp only [pairOK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
-    Bool.not_eq_true', Bool.and_eq_false_iff] at hp
-  have b1 : btw (snI u1 v1 u2 v2 m1 m2) (detI u1 v1 u2 v2) = true := btw_of s hs _ _ hdet hs'
-  have b2 : btw (tnI u1 v1 u2 v2 m1 m2) (detI u1 v1 u2 v2) = true := btw_of t ht _ _ hdet ht'
-  rcases hp.2 m1 hm1 m2 hm2 with h' | h'
-  · exfalso
-    rcases h' with h' | h'
-    · have : btw (snI u1 v1 u2 v2 m1 m2) (detI u1 v1 u2 v2) = false := h'
-      rw [b1] at this; exact Bool.noConfusion this
-    · have : btw (tnI u1 v1 u2 v2 m1 m2) (detI u1 v1 u2 v2) = false := h'
-      rw [b2] at this; exact Bool.noConfusion this
-  · refine ⟨(u1, v1, u2, v2, m1, m2), List.contains_iff_mem.mp h', rfl, rfl, rfl, rfl, ?_⟩
-    have hd : (detI u1 v1 u2 v2 : ℝ) ≠ 0 := by exact_mod_cast hdet
-    have hs2 : s = (snI u1 v1 u2 v2 m1 m2 : ℝ) / (detI u1 v1 u2 v2 : ℝ) := by
-      rw [eq_div_iff hd]; exact hs'
-    unfold ptOf; rw [hs2]
-
-
-lemma pr_cont : Continuous pr :=
-  ((AddCircle.continuous_mk' (1:ℝ)).comp continuous_fst).prodMk
-    ((AddCircle.continuous_mk' (1:ℝ)).comp continuous_snd)
-
-noncomputable def vtx (i : Fin 11) : Torus := pr (aR i.val)
-
-lemma endpt (u v : ℕ) : pr ((aR u).1 + 1 * (dR u v).1, (aR u).2 + 1 * (dR u v).2) = pr (aR v) := by
-  apply (pr_eq_iff _ _).mpr
-  refine ⟨(W u v).1, (W u v).2, ?_, ?_⟩ <;> simp only [aR, dR, Dv] <;> push_cast <;> ring
-
-noncomputable def ePath (e : CompleteEdge 11) : Path (vtx e.val.1) (vtx e.val.2) where
-  toFun t := pr ((aR e.val.1.val).1 + (t : ℝ) * (dR e.val.1.val e.val.2.val).1,
-    (aR e.val.1.val).2 + (t : ℝ) * (dR e.val.1.val e.val.2.val).2)
-  continuous_toFun := pr_cont.comp (by fun_prop)
-  source' := by simp [vtx]
-  target' := by simpa [vtx] using endpt e.val.1.val e.val.2.val
-
-lemma dRb (u v : ℕ) (hu : u < 11) (hv : v < 11) (huv : u < v) :
-    |(dR u v).1| < 1 ∧ |(dR u v).2| < 1 := by
-  obtain ⟨d1, d2, d3, d4⟩ := Db u v hu hv huv
-  simp only [dR]
-  constructor <;> rw [abs_lt] <;> constructor <;> linarith
-
-lemma int_zero_of (k : ℤ) (h1 : (-1 : ℝ) < k) (h2 : (k : ℝ) < 1) : k = 0 := by
-  have b1 : (-1 : ℤ) < k := by exact_mod_cast h1
-  have b2 : k < 1 := by exact_mod_cast h2
-  omega
-
-lemma seg_inj (u v : ℕ) (hu : u < 11) (hv : v < 11) (huv : u < v) (t t' : ℝ)
-    (ht : t ∈ Icc (0:ℝ) 1) (ht' : t' ∈ Icc (0:ℝ) 1)
-    (h : pr ((aR u).1 + t * (dR u v).1, (aR u).2 + t * (dR u v).2) =
-      pr ((aR u).1 + t' * (dR u v).1, (aR u).2 + t' * (dR u v).2)) : t = t' := by
-  obtain ⟨k1, k2, e1, e2⟩ := (pr_eq_iff _ _).mp h
-  simp only [aR, dR] at e1 e2
-  obtain ⟨d1, d2, d3, d4⟩ := Db u v hu hv huv
-  have hnz := (dbnd_ok u hu v hv huv).2.2.2.2
-  have := ht.1; have := ht.2; have := ht'.1; have := ht'.2
-  have z1 : k1 = 0 := int_zero_of k1 (by nlinarith) (by nlinarith)
-  have z2 : k2 = 0 := int_zero_of k2 (by nlinarith) (by nlinarith)
-  rw [z1] at e1; rw [z2] at e2
-  push_cast at e1 e2
-  have f1 : (t - t') * ((Dv u v).1 : ℝ) = 0 := by linear_combination 40 * e1
-  have f2 : (t - t') * ((Dv u v).2 : ℝ) = 0 := by linear_combination 40 * e2
-  rcases hnz with hn | hn
-  · have : ((Dv u v).1 : ℝ) ≠ 0 := by exact_mod_cast hn
-    have := (mul_eq_zero.mp f1).resolve_right this; linarith
-  · have : ((Dv u v).2 : ℝ) ≠ 0 := by exact_mod_cast hn
-    have := (mul_eq_zero.mp f2).resolve_right this; linarith
-
-noncomputable def CD : ContinuousDrawing (completeGraph 11) where
-  vertex := vtx
-  vertex_injective := by
-    intro i j h
-    obtain ⟨k1, k2, e1, e2⟩ := (pr_eq_iff _ _).mp h
-    simp only [aR] at e1 e2
-    obtain ⟨p1, p2, p3, p4⟩ := Pb i.val i.2
-    obtain ⟨q1, q2, q3, q4⟩ := Pb j.val j.2
-    have z1 : k1 = 0 := int_zero_of k1 (by linarith) (by linarith)
-    have z2 : k2 = 0 := int_zero_of k2 (by linarith) (by linarith)
-    rw [z1] at e1; rw [z2] at e2
-    push_cast at e1 e2
-    have f1 : (P i.val).1 = (P j.val).1 := by
-      have : ((P i.val).1 : ℝ) = (P j.val).1 := by linear_combination 40 * e1
-      exact_mod_cast this
-    have f2 : (P i.val).2 = (P j.val).2 := by
-      have : ((P i.val).2 : ℝ) = (P j.val).2 := by linear_combination 40 * e2
-      exact_mod_cast this
-    exact Fin.ext (pinj_ok i.val i.2 j.val j.2 (Prod.ext f1 f2))
-  edge := ePath
-  edge_injective sel := by
-    intro t t' h
-    exact Subtype.ext (seg_inj _ _ sel.val.1.2 sel.val.2.2 sel.2 t t' t.2 t'.2 h)
-  interior_avoids_vertices sel time htime other := by
-    intro h
-    exact vert_sound _ _ other.val sel.val.1.2 sel.val.2.2 sel.2 other.2 time
-      ⟨htime.1, htime.2⟩ h
-
-lemma interior_eq (e : CompleteEdge 11) :
-    edgeInterior CD e = I (aR e.val.1.val) (dR e.val.1.val e.val.2.val) := by
-  ext x; constructor
-  · rintro ⟨t, ht, rfl⟩
-    exact ⟨t.val, ⟨ht.1, ht.2⟩, rfl⟩
-  · rintro ⟨s, hs, rfl⟩
-    exact ⟨⟨s, hs.1.le, hs.2.le⟩, ⟨hs.1, hs.2⟩, rfl⟩
-
-lemma edge_ext (e f : CompleteEdge 11) (h1 : e.val.1.val = f.val.1.val)
-    (h2 : e.val.2.val = f.val.2.val) : e = f :=
-  Subtype.ext (Prod.ext (Fin.ext h1) (Fin.ext h2))
-
-lemma crossing_in (e f : CompleteEdge 11) (hne : e ≠ f) (x : Torus)
-    (h1 : x ∈ edgeInterior CD e) (h2 : x ∈ edgeInterior CD f) :
-    ∃ l ∈ Lc, x = ptOf l ∧
-      ((l.1 = e.val.1.val ∧ l.2.1 = e.val.2.val ∧ l.2.2.1 = f.val.1.val ∧
-        l.2.2.2.1 = f.val.2.val) ∨
-       (l.1 = f.val.1.val ∧ l.2.1 = f.val.2.val ∧ l.2.2.1 = e.val.1.val ∧
-        l.2.2.2.1 = e.val.2.val)) := by
-  rw [interior_eq] at h1 h2
-  obtain ⟨s, hs, rfl⟩ := h1
-  obtain ⟨t, ht, hxt⟩ := h2
-  have a1 := e.val.1.2; have a2 := e.val.2.2; have a3 := f.val.1.2; have a4 := f.val.2.2
-  have a5 : e.val.1.val < e.val.2.val := e.2
-  have a6 : f.val.1.val < f.val.2.val := f.2
-  have hk : 11 * e.val.1.val + e.val.2.val ≠ 11 * f.val.1.val + f.val.2.val := by
-    intro hk; exact hne (edge_ext e f (by omega) (by omega))
-  rcases lt_or_gt_of_ne hk with hk | hk
-  · obtain ⟨l, hl, q1, q2, q3, q4, hx⟩ := cross_mem _ _ _ _ a1 a2 a5 a3 a4 a6 hk s t hs ht hxt.symm
-    exact ⟨l, hl, hx, Or.inl ⟨q1, q2, q3, q4⟩⟩
-  · obtain ⟨l, hl, q1, q2, q3, q4, hx⟩ := cross_mem _ _ _ _ a3 a4 a6 a1 a2 a5 hk t s ht hs hxt
-    exact ⟨l, hl, hxt.symm.trans hx, Or.inr ⟨q1, q2, q3, q4⟩⟩
-
-lemma pts_ne : Lc.Pairwise (fun l l' => ptOf l ≠ ptOf l') :=
-  dist_ok.imp_of_mem fun ha hb h => ptNe_sound _ _ h (den_ok _ ha) (den_ok _ hb)
-
-open Classical in
-noncomputable def S : Finset Torus := (Lc.map ptOf).toFinset
-
-lemma cross_sub : crossingPoints CD ⊆ (S : Set Torus) := by
-  rintro x ⟨e, f, hne, h1, h2⟩
-  obtain ⟨l, hl, rfl, -⟩ := crossing_in e f hne x h1 h2
-  simp only [S, Finset.mem_coe, List.mem_toFinset, List.mem_map]
-  exact ⟨l, hl, rfl⟩
-
-lemma real_det (e f : CompleteEdge 11) (hne : e ≠ f) :
-    (dR e.val.1.val e.val.2.val).1 * (dR f.val.1.val f.val.2.val).2 -
-      (dR e.val.1.val e.val.2.val).2 * (dR f.val.1.val f.val.2.val).1 ≠ 0 := by
-  have a1 := e.val.1.2; have a2 := e.val.2.2; have a3 := f.val.1.2; have a4 := f.val.2.2
-  have a5 : e.val.1.val < e.val.2.val := e.2
-  have a6 : f.val.1.val < f.val.2.val := f.2
-  have hk : 11 * e.val.1.val + e.val.2.val ≠ 11 * f.val.1.val + f.val.2.val := by
-    intro hk; exact hne (edge_ext e f (by omega) (by omega))
-  intro h0
-  simp only [dR] at h0
-  rcases lt_or_gt_of_ne hk with hk | hk
-  · apply det_ok _ _ _ _ a1 a2 a5 a3 a4 a6 hk
-    have : (detI e.val.1.val e.val.2.val f.val.1.val f.val.2.val : ℝ) = 0 := by
-      simp only [detI]; push_cast; linear_combination (-1600 : ℝ) * h0
-    exact_mod_cast this
-  · apply det_ok _ _ _ _ a3 a4 a6 a1 a2 a5 hk
-    have : (detI f.val.1.val f.val.2.val e.val.1.val e.val.2.val : ℝ) = 0 := by
-      simp only [detI]; push_cast; linear_combination (1600 : ℝ) * h0
-    exact_mod_cast this
-
-noncomputable def AD : AdmissibleDrawing (completeGraph 11) where
-  toContinuousDrawing := CD
-  crossings_finite := S.finite_toSet.subset cross_sub
-  crossings_proper e f hne x h1 h2 := by
-    have b1 := dRb _ _ e.val.1.2 e.val.2.2 e.2
-    have b2 := dRb _ _ f.val.1.2 f.val.2.2 f.2
-    rw [interior_eq] at h1 h2 ⊢
-    rw [interior_eq]
-    exact proper _ _ _ _ b1.1 b1.2 b2.1 b2.2 (real_det e f hne) x h1 h2
-  no_triples e f g hef heg hfg := by
-    ext x
-    simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
-    rintro ⟨h1, h2⟩ h3
-    obtain ⟨l, hl, hx, hle⟩ := crossing_in e f hef x h1 h2
-    obtain ⟨l', hl', hx', hle'⟩ := crossing_in e g heg x h1 h3
-    by_cases hll : l = l'
-    · subst hll
-      have a1 := e.val.1.2; have a2 := e.val.2.2; have a3 := f.val.1.2; have a4 := f.val.2.2
-      have a7 := g.val.1.2; have a8 := g.val.2.2
-      rcases hle with ⟨q1, q2, q3, q4⟩ | ⟨q1, q2, q3, q4⟩ <;>
-        rcases hle' with ⟨r1, r2, r3, r4⟩ | ⟨r1, r2, r3, r4⟩
-      · exact hfg (edge_ext f g (by omega) (by omega))
-      · exact heg (edge_ext e g (by omega) (by omega))
-      · exact hef (edge_ext e f (by omega) (by omega))
-      · exact hfg (edge_ext f g (by omega) (by omega))
-    · have : Std.Symm (fun l l' : ℕ × ℕ × ℕ × ℕ × ℤ × ℤ => ptOf l ≠ ptOf l') :=
-        ⟨fun _ _ h => Ne.symm h⟩
-      exact pts_ne.forall hl hl' hll (hx.symm.trans hx')
-
-lemma AD_count : crossingCount AD ≤ 41 := by
-  unfold crossingCount
-  calc AD.crossings_finite.toFinset.card ≤ S.card :=
-        Finset.card_le_card (Set.Finite.toFinset_subset.mpr cross_sub)
-    _ ≤ (Lc.map ptOf).length := List.toFinset_card_le _
-    _ = 41 := by rw [List.length_map, len_ok]
-
-theorem final : toroidalCrossingNumber (completeGraph 11) ≠ 42 := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a014543.main) := by
   intro h
-  have h1 : toroidalCrossingNumber (completeGraph 11) ≤ crossingCount AD :=
-    Nat.sInf_le ⟨AD, rfl⟩
-  have := AD_count
+  have hb := OMA.S_oeis_a014543.toroidalCrossingNumber_K11_le_41
+  change OMA.S_oeis_a014543.toroidalCrossingNumber (OMA.S_oeis_a014543.completeGraph 11) = 42 at h
   omega
-
-end OMA.Aux14543
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a014543.main) := OMA.Aux14543.final

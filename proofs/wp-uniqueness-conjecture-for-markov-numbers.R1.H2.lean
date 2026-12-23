@@ -31,25 +31,6 @@ lemma split_power {p k x y : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     exact Or.inr (((hp.coprime_iff_not_dvd.mpr hnot).pow_left k).dvd_of_dvd_mul_left hpow)
   · exact Or.inl (((hp.coprime_iff_not_dvd.mpr hs).pow_left k).dvd_of_dvd_mul_right hpow)
 
-lemma below_half_ordered {p k x y : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
-    (hy : 0 < y) (hycop : ¬ p ∣ y) (hle : y ≤ x) (hx : 2 * x < p ^ k)
-    (hmod : y ^ 2 ≡ x ^ 2 [MOD p ^ k]) : x = y := by
-  have hh : y ^ 2 ≤ x ^ 2 := Nat.pow_le_pow_left hle 2
-  rcases split_power hp hp2 hycop hle ((Nat.modEq_iff_dvd' hh).mp hmod) with h | h
-  · by_contra hne
-    have hh := Nat.le_of_dvd (show 0 < x-y by omega) h
-    omega
-  · have hh := Nat.le_of_dvd (show 0 < x+y by omega) h
-    omega
-
-theorem below_half {p k x y : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
-    (hx : 0 < x) (hy : 0 < y) (hxp : ¬ p ∣ x) (hyp : ¬ p ∣ y)
-    (hxhalf : 2*x < p^k) (hyhalf : 2*y < p^k)
-    (hmod : x^2 ≡ y^2 [MOD p^k]) : x = y := by
-  rcases le_total x y with h | h
-  · exact (below_half_ordered hp hp2 hx hxp h hyhalf hmod).symm
-  · exact below_half_ordered hp hp2 hy hyp h hxhalf hmod.symm
-
 lemma below_half_twice_ordered {p k x y : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     (hy : 0 < y) (hycop : ¬ p ∣ y) (hle : y ≤ x) (hx : 2 * x < 2 * p ^ k)
     (hxo : Odd x) (hyo : Odd y)
@@ -97,15 +78,6 @@ lemma root_square_congr {m x y : ℕ} (hx : m ∣ x^2 + 1) (hy : m ∣ y^2 + 1) 
   have hx0 : 0 ≡ x^2 + 1 [MOD m] := Nat.modEq_of_dvd' (Nat.zero_le _) (by simpa using hx)
   have hy0 : 0 ≡ y^2 + 1 [MOD m] := Nat.modEq_of_dvd' (Nat.zero_le _) (by simpa using hy)
   exact Nat.ModEq.add_left_cancel' 1 (by simpa [Nat.add_comm] using hx0.symm.trans hy0)
-
-theorem root_unique_prime_power {p k x y : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hk : k ≠ 0)
-    (hx : 0 < x) (hy : 0 < y)
-    (hxhalf : 2*x < p^k) (hyhalf : 2*y < p^k)
-    (hxroot : p^k ∣ x^2 + 1) (hyroot : p^k ∣ y^2 + 1) : x = y := by
-  obtain ⟨j,rfl⟩ : ∃ j, k = j + 1 := ⟨k-1, by omega⟩
-  have hpm : p ∣ p^(j+1) := by rw [pow_succ]; exact dvd_mul_left _ _
-  exact below_half hp hp2 hx hy (square_root_coprime_factor hp hpm hxroot)
-    (square_root_coprime_factor hp hpm hyroot) hxhalf hyhalf (root_square_congr hxroot hyroot)
 
 theorem root_unique_twice_prime_power {p k x y : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hk : k ≠ 0)
     (hx : 0 < x) (hy : 0 < y)
@@ -481,22 +453,6 @@ theorem known_unique {a b a' b' c : ℕ}
     obtain ⟨rfl,rfl⟩ := all_one a' b' ha' hab' hbc' h'
     exact ⟨rfl,rfl⟩
 
-theorem odd_case_roots {c : ℕ} (hodd : Odd c) (hcard : c.primeFactors.card = 1) :
-    ∀ x y : ℕ, 0 < x → 0 < y → 2*x<c → 2*y<c →
-      c ∣ x^2+1 → c ∣ y^2+1 → x=y := by
-  obtain ⟨p,k,hp,hk,rfl⟩ :=
-    (isPrimePow_nat_iff c).mp (isPrimePow_iff_card_primeFactors_eq_one.mpr hcard)
-  have hp2 : p ≠ 2 := by
-    intro he
-    subst p
-    have h2 : 2 ∣ 2^k := by
-      obtain ⟨j,rfl⟩ : ∃ j, k=j+1 := ⟨k-1, by omega⟩
-      rw [pow_succ]
-      exact dvd_mul_left _ _
-    obtain ⟨r, hr⟩ := hodd
-    omega
-  exact fun _ _ => HalfRoots.root_unique_prime_power hp hp2 hk.ne'
-
 theorem twice_case_roots {c : ℕ} (heven : Even c) (hfour : c % 4 ≠ 0)
     (hcard : (c.primeFactors.erase 2).card = 1) :
     ∀ x y : ℕ, 0 < x → 0 < y → 2*x<c → 2*y<c →
@@ -616,14 +572,6 @@ theorem normalized_unique_of_roots {a b a' b' c : ℕ}
 
 def SortedMarkov (a b c : ℕ) : Prop :=
   0<a ∧ a≤b ∧ b≤c ∧ a^2+b^2+c^2=3*a*b*c
-
-theorem normalized_unique_odd_prime_power :
-    ∀ a b c a' b' : ℕ, SortedMarkov a b c → SortedMarkov a' b' c →
-      Odd c → c.primeFactors.card=1 → a=a' ∧ b=b' := by
-  intro a b c a' b' h h' ho hp
-  obtain ⟨ha,hab,hbc,he⟩ := h
-  obtain ⟨ha',hab',hbc',he'⟩ := h'
-  exact normalized_unique_of_roots ha hab hbc ha' hab' hbc' he he' (odd_case_roots ho hp)
 
 theorem normalized_unique_twice_prime_power :
     ∀ a b c a' b' : ℕ, SortedMarkov a b c → SortedMarkov a' b' c →

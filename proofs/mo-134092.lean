@@ -22,9 +22,6 @@ theorem core {r : ℕ} (bb y : Bool) (a : Fin r → Bool) (c : Fin r → ℝ) :
     rw [this]
     constructor <;> intro h <;> linarith
 
-theorem bit_inj (u v : Bool) (h : bit u = bit v) : u = v := by
-  cases u <;> cases v <;> simp_all [bit]
-
 theorem sol : ∀ D r : ℕ, ∀ (b : Fin D → Bool) (a : Fin r → Fin D → Bool)
     (y : Fin D → Bool), affineMember b a y ↔ profileTest b a y := by
   intro D r b a y

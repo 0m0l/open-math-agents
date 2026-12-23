@@ -6,17 +6,9 @@ lemma square_obstruction {c d k j w : ℕ} (hd : d^2 < c) (he : c < (d+1)^2)
     (hk : c^2 ∣ k) (hw : w^2 = c + 4*k*j) : False := by
   obtain ⟨q, rfl⟩ := hk
   have hc : Nat.Coprime c (c * (4*q*j) + 1) := by simp
-  have hu : IsUnit (gcd c (c * (4*q*j) + 1)) := by
-    change IsUnit (Nat.gcd _ _)
-    rw [hc.gcd_eq_one]
-    exact isUnit_one
-  obtain ⟨v,hv⟩ := exists_eq_pow_of_mul_eq_pow hu
+  obtain ⟨v,hv⟩ := exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr hc)
     (show c * (c * (4*q*j) + 1) = w^2 by rw [hw]; ring)
-  by_cases h : v ≤ d
-  · have := Nat.pow_le_pow_left h 2
-    omega
-  · have := Nat.pow_le_pow_left (show d+1 ≤ v by omega) 2
-    omega
+  exact Nat.not_exists_sq' hd he ⟨v,hv.symm⟩
 
 lemma discr {x y w k j m r d : ℕ} (hdiff : w+x = y)
     (hs : x+y = 2*k+j) (hr : x*y+r = m) (hm : m+d^2 = k^2) :
