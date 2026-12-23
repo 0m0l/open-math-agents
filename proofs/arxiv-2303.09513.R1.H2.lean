@@ -51,19 +51,12 @@ lemma gaussianPower_mod_five (n : ℕ) :
 
 def InMiddle (x : ℝ) : Prop := ∃ m : ℤ, 1 / 3 ≤ x - m ∧ x - m ≤ 2 / 3
 
-lemma inMiddle_add_int (x : ℝ) (m : ℤ) : InMiddle (x + m) ↔ InMiddle x := by
-  constructor
-  · rintro ⟨k, h₁, h₂⟩
-    exact ⟨k - m, by push_cast; linarith, by push_cast; linarith⟩
-  · rintro ⟨k, h₁, h₂⟩
-    exact ⟨k + m, by push_cast; linarith, by push_cast; linarith⟩
+lemma inMiddle_add_int (x : ℝ) (m : ℤ) : InMiddle (x + m) ↔ InMiddle x :=
+  ⟨fun ⟨k, h₁, h₂⟩ => ⟨k - m, by push_cast; linarith, by push_cast; linarith⟩,
+    fun ⟨k, h₁, h₂⟩ => ⟨k + m, by push_cast; linarith, by push_cast; linarith⟩⟩
 
 lemma inMiddle_neg (x : ℝ) : InMiddle (-x) ↔ InMiddle x := by
-  constructor
-  · rintro ⟨k, h₁, h₂⟩
-    exact ⟨-k - 1, by push_cast; linarith, by push_cast; linarith⟩
-  · rintro ⟨k, h₁, h₂⟩
-    exact ⟨-k - 1, by push_cast; linarith, by push_cast; linarith⟩
+  constructor <;> exact fun ⟨k, h₁, h₂⟩ => ⟨-k - 1, by push_cast; linarith, by push_cast; linarith⟩
 
 lemma inMiddle_of_unit_interval {x : ℝ} (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1)
     (h : InMiddle x) : 1 / 3 ≤ x ∧ x ≤ 2 / 3 := by
@@ -172,9 +165,7 @@ lemma approximation_zero {p q : ℝ} (h : RotationBounds 0 p q) :
   · refine ⟨6 * m + 3, 6 * n + 3, x, y, ?_, ?_, Or.inl ⟨by omega, by omega, hxy⟩⟩ <;>
       simp [x, y] <;> ring
   · have sq_bound (z : ℝ) (hz : -(1 / 6 : ℝ) ≤ z ∧ z ≤ 1 / 6) : z ^ 2 ≤ 1 / 36 := by
-      have ha : 0 ≤ z + 1 / 6 := by linarith [hz.1]
-      have hb : 0 ≤ 1 / 6 - z := by linarith [hz.2]
-      nlinarith [mul_nonneg ha hb]
+      nlinarith [hz.1, hz.2]
     have hx2 := sq_bound x hx
     have hy2 := sq_bound y hy
     have hx' : (x - 1 / 6) * (x + 1 / 6) = 0 := by nlinarith
@@ -182,8 +173,8 @@ lemma approximation_zero {p q : ℝ} (h : RotationBounds 0 p q) :
     have boundary (z : ℝ) (j : ℤ) (hz : (z - j - 1 / 2 - 1 / 6) * (z - j - 1 / 2 + 1 / 6) = 0) :
         ∃ a : ℤ, z = (1 / 6 : ℝ) * a ∧ a % 6 ∈ ({2, 4} : Finset ℤ) := by
       rcases mul_eq_zero.mp hz with hj | hj
-      · exact ⟨6 * j + 4, by push_cast; linarith, by simp <;> omega⟩
-      · exact ⟨6 * j + 2, by push_cast; linarith, by simp <;> omega⟩
+      · exact ⟨6 * j + 4, by push_cast; linarith, by simp⟩
+      · exact ⟨6 * j + 2, by push_cast; linarith, by simp⟩
     obtain ⟨a, ha, ha'⟩ := boundary p m hx'
     obtain ⟨b, hb, hb'⟩ := boundary q n hy'
     exact ⟨a, b, 0, 0, by simpa using ha, by simpa using hb, Or.inr ⟨ha', hb', rfl, rfl⟩⟩
@@ -224,32 +215,16 @@ lemma gaussian_carry {u v : ℤ} {x y : ℝ}
   have hv : v ≠ 0 := by rintro rfl; apply hc; omega
   have hbig : 2 ≤ |u| ∨ 2 ≤ |v| := by
     by_contra h
-    simp only [not_or, not_le] at h
-    simp only [abs_lt] at h
+    simp only [not_or, not_le, abs_lt] at h
     have hu' : u = 1 ∨ u = -1 := by omega
     have hv' : v = 1 ∨ v = -1 := by omega
     rcases hu' with rfl | rfl <;> rcases hv' with rfl | rfl <;> norm_num at hcong
-  have hu₁ : 1 ≤ |u| := by rcases abs_cases u with h | h <;> omega
-  have hv₁ : 1 ≤ |v| := by rcases abs_cases v with h | h <;> omega
-  have hx := carry_sq hx₁ hx₂ (n := 1) (by decide) hu₁
-  have hy := carry_sq hy₁ hy₂ (n := 1) (by decide) hv₁
-  rcases hbig with hu₂ | hv₂
-  · have hx' := carry_sq hx₁ hx₂ (n := 2) (by decide) hu₂
-    norm_num at hx' hy
-    have hx'' : (7 / 30 : ℝ) ≤ |x| := by linarith
-    have hy'' : (1 / 30 : ℝ) ≤ |y| := by linarith
-    have hxs := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 7 / 30) hx'' 2
-    have hys := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 1 / 30) hy'' 2
-    rw [sq_abs] at hxs hys
-    linarith
-  · have hy' := carry_sq hy₁ hy₂ (n := 2) (by decide) hv₂
-    norm_num at hy' hx
-    have hx'' : (1 / 30 : ℝ) ≤ |x| := by linarith
-    have hy'' : (7 / 30 : ℝ) ≤ |y| := by linarith
-    have hxs := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 1 / 30) hx'' 2
-    have hys := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 7 / 30) hy'' 2
-    rw [sq_abs] at hxs hys
-    linarith
+  have hx := carry_sq hx₁ hx₂ (n := 1) (by decide) (by rcases abs_cases u with h | h <;> omega)
+  have hy := carry_sq hy₁ hy₂ (n := 1) (by decide) (by rcases abs_cases v with h | h <;> omega)
+  rcases hbig with h | h <;> [have := carry_sq hx₁ hx₂ (n := 2) (by decide) h;
+    have := carry_sq hy₁ hy₂ (n := 2) (by decide) h] <;> norm_num at this hx hy <;>
+    nlinarith [mul_self_le_mul_self (by norm_num) this, mul_self_le_mul_self (by norm_num) hx,
+      mul_self_le_mul_self (by norm_num) hy, sq_abs x, sq_abs y]
 
 lemma gaussian_linear_carry {a b r t U V : ℤ} {x y N : ℝ} (hN : 0 < N)
     (ha : a % 2 = 1) (hb : b % 2 = 0)
@@ -300,15 +275,12 @@ lemma gaussian_linear_carry {a b r t U V : ℤ} {x y N : ℝ} (hN : 0 < N)
       hu₁ hu₂ hv₁ hv₂ hn
     omega
   · simp only [mul_zero, add_zero, sub_zero, zero_div] at h₁ h₂
-    have hdiv (r t : ℤ) (hr : r = 2 ∨ r = 4) (ht : t = 2 ∨ t = 4) :
-        (a * r + b * t) % 2 = 0 ∧ (a * r + b * t) % 3 ≠ 0 := by
-      rcases hr with rfl | rfl <;> rcases ht with rfl | rfl <;> omega
-    have hdiv' (r t : ℤ) (hr : r = 2 ∨ r = 4) (ht : t = 2 ∨ t = 4) :
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hr ht
+    have hdiv : (a * r + b * t) % 2 = 0 ∧ (a * r + b * t) % 3 ≠ 0 ∧
         (a * t - b * r) % 2 = 0 ∧ (a * t - b * r) % 3 ≠ 0 := by
       rcases hr with rfl | rfl <;> rcases ht with rfl | rfl <;> omega
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hr ht
-    have hX := third_phase_carry (hdiv r t hr ht).1 (hdiv r t hr ht).2 h₁
-    have hY := third_phase_carry (hdiv' r t hr ht).1 (hdiv' r t hr ht).2 h₂
+    have hX := third_phase_carry hdiv.1 hdiv.2.1 h₁
+    have hY := third_phase_carry hdiv.2.2.1 hdiv.2.2.2 h₂
     change X % 5 = 0 ∨ X % 5 = 1 ∨ X % 5 = 4 at hX
     change Y % 5 = 0 ∨ Y % 5 = 1 ∨ Y % 5 = 4 at hY
     change X % 5 = 0
@@ -337,9 +309,7 @@ lemma approximation_step {k : ℕ} {p q : ℝ} (hr : RotationApproximation k p q
   have hfamily : (r = 3 ∧ t = 3 ∧ x ^ 2 + y ^ 2 < 1 / 18) ∨
       (r ∈ ({2, 4} : Finset ℤ) ∧ t ∈ ({2, 4} : Finset ℤ) ∧ x = 0 ∧ y = 0) := by
     simp only [Finset.mem_insert, Finset.mem_singleton] at htype ⊢
-    rcases htype with htype | htype
-    · exact Or.inl ⟨by omega, by omega, htype.2.2⟩
-    · exact Or.inr ⟨by omega, by omega, htype.2.2⟩
+    rcases htype with h | h <;> [left; right] <;> exact ⟨by omega, by omega, h.2.2⟩
   let a := (gaussianPower (k + 1)).1
   let b := (gaussianPower (k + 1)).2
   have ⟨ha, hb⟩ : a % 2 = 1 ∧ b % 2 = 0 := gaussianPower_parity (k + 1)
@@ -353,34 +323,12 @@ lemma approximation_step {k : ℕ} {p q : ℝ} (hr : RotationApproximation k p q
       (hc₁ : InMiddle ((a * (N / 6 * E + x) + b' * (N / 6 * F + y)) / (5 * N)))
       (hc₂ : InMiddle ((a * (N / 6 * F + y) - b' * (N / 6 * E + x)) / (5 * N))) :
       (a * U + b' * V) % 5 = 0 := by
-    have e₁ : (a * (N / 6 * E + x) + b' * (N / 6 * F + y)) / (5 * N) =
-      ((a * r + b' * t : ℤ) : ℝ) / 6 + ((a * U + b' * V : ℤ) : ℝ) / 5 +
-        (a * x + b' * y) / (5 * N) := by
-      rw [hE, hF]
-      push_cast
-      field_simp
-      ring
-    have e₂ : (a * (N / 6 * F + y) - b' * (N / 6 * E + x)) / (5 * N) =
-      ((a * t - b' * r : ℤ) : ℝ) / 6 + ((a * V - b' * U : ℤ) : ℝ) / 5 +
-        (a * y - b' * x) / (5 * N) := by
-      rw [hE, hF]
-      push_cast
-      field_simp
-      ring
-    rw [e₁] at hc₁
-    rw [e₂] at hc₂
     exact gaussian_linear_carry hN ha (by omega) (by omega) (by omega)
-      (by rcases he with rfl | rfl <;> simpa using hnorm) hfamily hc₁ hc₂
+      (by rcases he with rfl | rfl <;> simpa using hnorm) hfamily
+      (by convert hc₁ using 1; rw [hE, hF]; push_cast; field_simp; ring)
+      (by convert hc₂ using 1; rw [hE, hF]; push_cast; field_simp; ring)
   have hp := h (k + 1) le_rfl 1 (Or.inl rfl)
   have hm := h (k + 1) le_rfl (-1) (Or.inr rfl)
-  change InMiddle ((a * (N / 6 * E + x) + (1 * b : ℤ) * (N / 6 * F + y)) /
-      (5 : ℝ) ^ (k + 1)) ∧
-    InMiddle ((a * (N / 6 * F + y) - (1 * b : ℤ) * (N / 6 * E + x)) /
-      (5 : ℝ) ^ (k + 1)) at hp
-  change InMiddle ((a * (N / 6 * E + x) + (-1 * b : ℤ) * (N / 6 * F + y)) /
-      (5 : ℝ) ^ (k + 1)) ∧
-    InMiddle ((a * (N / 6 * F + y) - (-1 * b : ℤ) * (N / 6 * E + x)) /
-      (5 : ℝ) ^ (k + 1)) at hm
   simp only [hN', one_mul, neg_mul] at hp hm
   have hp₅ := step b (Or.inl rfl) hp.1 hp.2
   have hm₅ := step (-b) (Or.inr rfl) hm.1 hm.2
@@ -399,9 +347,7 @@ lemma approximation_step {k : ℕ} {p q : ℝ} (hr : RotationApproximation k p q
     ring
   · clear h hp hm hp₅ hm₅ step hnorm
     simp only [Finset.mem_insert, Finset.mem_singleton] at hfamily ⊢
-    rcases hfamily with hfamily | hfamily
-    · exact Or.inl ⟨by omega, by omega, hfamily.2.2⟩
-    · exact Or.inr ⟨by omega, by omega, hfamily.2.2⟩
+    rcases hfamily with h | h <;> [left; right] <;> exact ⟨by omega, by omega, h.2.2⟩
 
 lemma rotation_approximation (k : ℕ) {p q : ℝ} (h : RotationBounds k p q) :
     RotationApproximation k p q := by
@@ -421,9 +367,7 @@ lemma rotation_round (k : ℕ) {p q : ℝ} (h : RotationBounds k p q) :
   rcases hx with ⟨hm, -, hsq⟩ | ⟨-, -, rfl, -⟩
   · have hx : -(1 / 4 : ℝ) ≤ x ∧ x ≤ 1 / 4 := by
       constructor <;> nlinarith [sq_nonneg y]
-    have hp' : InMiddle p := by
-      have := (h 0 (by omega) 1 (Or.inl rfl)).1
-      simpa [gaussianPower] using this
+    have hp' : InMiddle p := by simpa [gaussianPower] using (h 0 (by omega) 1 (Or.inl rfl)).1
     have hk := five_pow_mod_two k
     have htwice : ((5 : ℤ) ^ k * m) % 6 = 3 := by
       rw [Int.mul_emod, hm]
@@ -534,13 +478,9 @@ lemma walkSign_closed_translation (hS : ∀ s ∈ S, -s ∈ S)
     have h :=
       walkSign_permutation hc (List.perm_middle (l₁ := l) (a := s) (l₂ := [-s])) g
         (by
-          intro x hx
-          rcases List.mem_append.mp hx with hx | hx
-          · exact hl x hx
-          · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-            rcases hx with rfl | rfl
-            · exact hs
-            · exact hS s hs)
+          simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
+          rintro x (hx | rfl | rfl)
+          exacts [hl x hx, hs, hS s hs])
     simp only [walkSign_append, hzero, add_zero, walkSign] at h
     omega
   | zero => rw [add_zero]
@@ -707,10 +647,7 @@ lemma mean_walkSign (c : G → ZMod 3) (steps l : List G) (hl : ∀ s ∈ l, s �
       boxMean_translate _ _ _ (hl s (by simp)) (fun g => walkSign_bound c l g),
       ih (fun v hv => hl v (by simp [hv]))]
 
-lemma negated_directions_sum (l : List G) : (l.map Neg.neg).sum = -l.sum := by
-  induction l with
-  | nil => simp
-  | cons v l ih => simp [ih, add_comm]
+lemma negated_directions_sum (l : List G) : (l.map Neg.neg).sum = -l.sum := (List.sum_neg l).symm
 
 lemma list_of_generators {S : Set G} (hS : ∀ s ∈ S, -s ∈ S) {g : G}
     (hg : g ∈ AddSubgroup.closure S) : ∃ l : List G, (∀ s ∈ l, s ∈ S) ∧ l.sum = g := by
@@ -749,11 +686,9 @@ lemma character_from_walks {S : Set G} (hS : ∀ s ∈ S, -s ∈ S)
   have hm (l l' : List G) (hl : ∀ s ∈ l, s ∈ S) (hl' : ∀ s ∈ l', s ∈ S) (he : l.sum = l'.sum) :
       (l.map a).sum = (l'.map a).sum := by
     have hz := hclosed (l ++ l'.map Neg.neg) (by
-      intro v hv
-      rcases List.mem_append.mp hv with hv | hv
-      · exact hl v hv
-      · obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hv
-        exact hS s (hl' s hs)) (by simp [List.sum_append, negated_directions_sum, he])
+      simp only [List.mem_append, List.mem_map]
+      rintro v (hv | ⟨s, hs, rfl⟩)
+      exacts [hl v hv, hS s (hl' s hs)]) (by simp [List.sum_append, negated_directions_sum, he])
     rw [List.map_append, List.sum_append, hnegs l' hl', ← sub_eq_add_neg] at hz
     exact sub_eq_zero.mp hz
   choose L hL hs using (fun g : AddSubgroup.closure S => list_of_generators hS g.property)
@@ -805,10 +740,7 @@ lemma character_of_coloring {S : Set G} (hfin : S.Finite) (hS : ∀ s ∈ S, -s 
     rw [← List.map_map, ← map_list_sum, hreal l, ← hmean]
     rw [show ((walkSign c 0 l : ℝ) + 3 * l.length) / 6 = m by linarith]
     exact (AddCircle.coe_eq_zero_iff _).2 ⟨m, by simp [zsmul_eq_mul]⟩)
-  refine ⟨χ, fun v hv => ⟨a v, ?_, ?_, (hχ v hv).symm⟩⟩
-  · have h := abs_le.mp (boxMean_bound steps _ (fun g => sign_bound c g v))
-    dsimp [a, F]
-    linarith
+  refine ⟨χ, fun v hv => ⟨a v, ?_, ?_, (hχ v hv).symm⟩⟩ <;>
   · have h := abs_le.mp (boxMean_bound steps _ (fun g => sign_bound c g v))
     dsimp [a, F]
     linarith
@@ -827,15 +759,14 @@ def Shell (d : ℝ) : Set Point := {v | (lengthSq v : ℝ) = d ^ 2}
 lemma shell_neg (d : ℝ) {v : Point} (hv : v ∈ Shell d) : -v ∈ Shell d := by
   simpa [Shell, lengthSq] using hv
 
+lemma shell_of_eq {d : ℝ} {v w : Point} (h : lengthSq w = lengthSq v) (hv : v ∈ Shell d) :
+    w ∈ Shell d := by
+  simpa [Shell, h] using hv
+
 def cycle (v : Point) : Point := (v.2.1, v.2.2, v.1)
 
-lemma shell_cycle (d : ℝ) {v : Point} (hv : v ∈ Shell d) : cycle v ∈ Shell d := by
-  change (lengthSq (cycle v) : ℝ) = d ^ 2
-  have he : lengthSq (cycle v) = lengthSq v := by
-    simp only [lengthSq, cycle]
-    ring
-  rw [he]
-  exact hv
+lemma shell_cycle (d : ℝ) {v : Point} (hv : v ∈ Shell d) : cycle v ∈ Shell d :=
+  shell_of_eq (by simp only [lengthSq, cycle]; ring) hv
 
 def xy (v : Point) : Point := (v.1, v.2.1, 0)
 def zaxis (v : Point) : Point := (0, 0, v.2.2)
@@ -845,34 +776,23 @@ def rotateXY (a b D : ℚ) (v : Point) : Point :=
 
 lemma shell_rotateXY (d : ℝ) {a b D : ℚ} (hD : D ≠ 0) (h : a ^ 2 + b ^ 2 = D ^ 2)
     {v : Point} (hv : v ∈ Shell d) : rotateXY a b D v ∈ Shell d := by
-  change (lengthSq (rotateXY a b D v) : ℝ) = d ^ 2
-  have he : lengthSq (rotateXY a b D v) = lengthSq v := by
-    simp only [rotateXY, lengthSq, div_pow, ← add_div]
-    rw [show (a * v.1 + b * v.2.1) ^ 2 + (a * v.2.1 - b * v.1) ^ 2 =
-      (a ^ 2 + b ^ 2) * (v.1 ^ 2 + v.2.1 ^ 2) by ring, h]
-    field_simp
-  rw [he]
-  exact hv
+  refine shell_of_eq ?_ hv
+  simp only [rotateXY, lengthSq, div_pow, ← add_div]
+  rw [show (a * v.1 + b * v.2.1) ^ 2 + (a * v.2.1 - b * v.1) ^ 2 =
+    (a ^ 2 + b ^ 2) * (v.1 ^ 2 + v.2.1 ^ 2) by ring, h]
+  field_simp
 
 def signs (a b c : ℚ) (v : Point) : Point := (a * v.1, b * v.2.1, c * v.2.2)
 
 lemma shell_signs (d : ℝ) {a b c : ℚ}
     (ha : a ^ 2 = 1) (hb : b ^ 2 = 1) (hc : c ^ 2 = 1)
-    {v : Point} (hv : v ∈ Shell d) : signs a b c v ∈ Shell d := by
-  change (lengthSq (signs a b c v) : ℝ) = d ^ 2
-  have he : lengthSq (signs a b c v) = lengthSq v := by
-    simp only [lengthSq, signs, mul_pow, ha, hb, hc, one_mul]
-  rw [he]
-  exact hv
+    {v : Point} (hv : v ∈ Shell d) : signs a b c v ∈ Shell d :=
+  shell_of_eq (by simp only [lengthSq, signs, mul_pow, ha, hb, hc, one_mul]) hv
 
 def swapXY (v : Point) : Point := (v.2.1, v.1, v.2.2)
 
-lemma shell_swapXY (d : ℝ) {v : Point} (hv : v ∈ Shell d) : swapXY v ∈ Shell d := by
-  change (lengthSq (swapXY v) : ℝ) = d ^ 2
-  have he : lengthSq (swapXY v) = lengthSq v := by
-    simp only [lengthSq, swapXY, add_comm (v.2.1 ^ 2)]
-  rw [he]
-  exact hv
+lemma shell_swapXY (d : ℝ) {v : Point} (hv : v ∈ Shell d) : swapXY v ∈ Shell d :=
+  shell_of_eq (by simp only [lengthSq, swapXY, add_comm (v.2.1 ^ 2)]) hv
 
 def reflect (a b : ℚ) (v : Point) : Point :=
   let t := (2 / 3 : ℚ) * (v.1 + a * v.2.1 + b * v.2.2)
@@ -880,16 +800,13 @@ def reflect (a b : ℚ) (v : Point) : Point :=
 
 lemma shell_reflect (d : ℝ) {a b : ℚ} (ha : a ^ 2 = 1) (hb : b ^ 2 = 1)
     {v : Point} (hv : v ∈ Shell d) : reflect a b v ∈ Shell d := by
-  change (lengthSq (reflect a b v) : ℝ) = d ^ 2
-  have he : lengthSq (reflect a b v) = lengthSq v := by
-    let t := (2 / 3 : ℚ) * (v.1 + a * v.2.1 + b * v.2.2)
-    change (v.1 - t) ^ 2 + (v.2.1 - a * t) ^ 2 + (v.2.2 - b * t) ^ 2 = lengthSq v
-    calc
-      _ = lengthSq v + (1 + a ^ 2 + b ^ 2) * t ^ 2 -
-          2 * t * (v.1 + a * v.2.1 + b * v.2.2) := by unfold lengthSq; ring
-      _ = _ := by rw [ha, hb]; dsimp [t]; ring
-  rw [he]
-  exact hv
+  refine shell_of_eq ?_ hv
+  let t := (2 / 3 : ℚ) * (v.1 + a * v.2.1 + b * v.2.2)
+  change (v.1 - t) ^ 2 + (v.2.1 - a * t) ^ 2 + (v.2.2 - b * t) ^ 2 = lengthSq v
+  calc
+    _ = lengthSq v + (1 + a ^ 2 + b ^ 2) * t ^ 2 -
+        2 * t * (v.1 + a * v.2.1 + b * v.2.2) := by unfold lengthSq; ring
+    _ = _ := by rw [ha, hb]; dsimp [t]; ring
 
 def turn (b : ℚ) (v : Point) : Point := rotateXY (-7) b 25 v
 
@@ -922,35 +839,18 @@ def directionSum (l : List (ℤ × Point)) : Point := (l.map fun (m, v) => m •
 def relationWeight (l : List (ℤ × Point)) : ℕ := (l.map fun (m, _) => m.natAbs).sum
 
 lemma directionSum_reflection (v : Point) : directionSum (reflectionRelation v) = 0 := by
-  apply Prod.ext
-  · simp [directionSum, reflectionRelation, reflect, zsmul_eq_mul]
-    ring
-  · apply Prod.ext <;> simp [directionSum, reflectionRelation, reflect, zsmul_eq_mul] <;> ring
+  ext <;> simp [directionSum, reflectionRelation, reflect, zsmul_eq_mul] <;> ring
 
 lemma directionSum_turn (b : ℤ) (v : Point) : directionSum (turnRelation b v) = 0 := by
-  apply Prod.ext
-  · simp [directionSum, turnRelation, turn, rotateXY, signs, swapXY, zsmul_eq_mul]
-    push_cast
-    ring
-  · apply Prod.ext <;>
-      simp [directionSum, turnRelation, turn, rotateXY, signs, swapXY, zsmul_eq_mul] <;>
-      push_cast <;> ring
+  ext <;> simp [directionSum, turnRelation, turn, rotateXY, signs, swapXY, zsmul_eq_mul] <;> ring
 
 lemma directionSum_conjugate (b : ℤ) (v : Point) : directionSum (conjugateRelation b v) = 0 := by
-  apply Prod.ext
-  · simp [directionSum, conjugateRelation, turnRelation, cycle, turn, rotateXY, signs, swapXY, zsmul_eq_mul] <;>
-      push_cast <;> ring
-  · apply Prod.ext <;>
-      simp [directionSum, conjugateRelation, turnRelation, cycle, turn, rotateXY, signs, swapXY,
-        zsmul_eq_mul] <;> push_cast <;> ring
+  ext <;> simp [directionSum, conjugateRelation, turnRelation, cycle, turn, rotateXY, signs, swapXY,
+    zsmul_eq_mul] <;> ring
 
 lemma directionSum_grid (v : Point) : directionSum (turnsGrid v) = 0 := by
-  apply Prod.ext
-  · simp [directionSum, turnsGrid, conjugateTurns, turns, conjugateTurn, cycle, turn, rotateXY, zsmul_eq_mul]
-    ring
-  · apply Prod.ext <;>
-      simp [directionSum, turnsGrid, conjugateTurns, turns, conjugateTurn, cycle, turn, rotateXY,
-        zsmul_eq_mul] <;> ring
+  ext <;> simp [directionSum, turnsGrid, conjugateTurns, turns, conjugateTurn, cycle, turn, rotateXY,
+    zsmul_eq_mul] <;> ring
 
 lemma shell_turn (d : ℝ) {v : Point} (hv : v ∈ Shell d) {b : ℚ} (hb : b = 24 ∨ b = -24) :
     turn b v ∈ Shell d := by
@@ -975,7 +875,6 @@ lemma phase_add (a : ℝ × ℝ × ℝ) (v w : Point) :
 lemma phase_zsmul (a : ℝ × ℝ × ℝ) (v : Point) (n : ℤ) :
     phase a (n • v) = n * phase a v := by
   simp [phase, zsmul_eq_mul]
-  push_cast
   ring
 
 lemma phase_directionSum (a : ℝ × ℝ × ℝ) (l : List (ℤ × Point)) :
@@ -1069,7 +968,7 @@ lemma hom_has_phase (H : AddSubgroup Point) (f : H →+ ℝ) (a : ℚ) (ha : a �
   change (D : ℝ) * (f e₀ / a * x + f e₁ / a * y + f e₂ / a * z) = _
   rw [show (D : ℝ) * (f e₀ / a * x + f e₁ / a * y + f e₂ / a * z) =
     f e₀ / a * (D * x) + f e₁ / a * (D * y) + f e₂ / a * (D * z) by ring, hxR, hyR, hzR, hv]
-  field_simp <;> ring
+  field_simp
 
 lemma phase_of_coloring {S : Set Point} (hfin : S.Finite) (hs : ∀ v ∈ S, -v ∈ S)
     (a : ℚ) (ha : a ≠ 0) (h₀ : (a, 0, 0) ∈ AddSubgroup.closure S)
@@ -1131,11 +1030,8 @@ lemma gaussianChecks_shell (d : ℝ) (k : ℕ) {v w : Point}
         ((5 : ℚ) ^ j) ^ 2 := by
       rw [← pow_mul, mul_comm j]
       exact_mod_cast gaussianPower_norm j
-    rcases hr with rfl | rfl | rfl | rfl
-    · exact shell_rotateXY d (by positivity) he hv
-    · exact shell_rotateXY d (by positivity) (by simpa using he) hv
-    · exact shell_rotateXY d (by positivity) (by simpa [add_comm] using he) hv
-    · exact shell_rotateXY d (by positivity) (by simpa [add_comm] using he) hv
+    rcases hr with rfl | rfl | rfl | rfl <;>
+      exact shell_rotateXY d (by positivity) (by simpa [add_comm] using he) hv
 
 lemma vectorChecks_shell (d : ℝ) (k : ℕ) {v w : Point}
     (hv : v ∈ Shell d) (hw : w ∈ vectorChecks k v) : w ∈ Shell d := by
@@ -1248,16 +1144,12 @@ lemma vectorChecks_round (k : ℕ) (a : ℝ × ℝ × ℝ) (v : Point)
   obtain ⟨m₀, e₀, h₀, hb₀⟩ := gaussianChecks_round k a v (fun w hw =>
     h w (by simp [vectorChecks, hw]))
   obtain ⟨m₁, e₁, h₁, hb₁⟩ := gaussianChecks_round k (cyclePhase a) (cycle v) (fun w hw => by
-    have hm : cycle (cycle w) ∈ vectorChecks k v :=
-      List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨w, hw, rfl⟩))
-    have := h _ hm
-    rwa [phase_cycle_cycle] at this)
+    rw [← phase_cycle_cycle]
+    exact h _ (List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨w, hw, rfl⟩))))
   obtain ⟨m₂, e₂, h₂, hb₂⟩ := gaussianChecks_round k (cyclePhase (cyclePhase a)) (cycle (cycle v))
     (fun w hw => by
-      have hm : cycle w ∈ vectorChecks k v :=
-        List.mem_append_right _ (List.mem_map.mpr ⟨w, hw, rfl⟩)
-      have := h _ hm
-      rwa [phase_cycle] at this)
+      rw [← phase_cycle]
+      exact h _ (List.mem_append_right _ (List.mem_map.mpr ⟨w, hw, rfl⟩)))
   refine ⟨m₀ + m₁ + m₂, (e₀ + e₁ + e₂) / 2, ?_, ?_⟩
   · simp only [phase, xy, cyclePhase, cycle, Rat.cast_zero, mul_zero, add_zero] at h₀ h₁ h₂
     push_cast
@@ -1312,20 +1204,13 @@ lemma exact_rounding (a : ℝ × ℝ × ℝ) (N : ℝ) (E : Point → ℤ) (e : 
   rw [hzero] at hsum
   simp [phase] at hsum
   have hnorm := abs_le.mp (realValue_bound e R (fun p hp => (hb p hp).2))
-  have hNz : 0 < N := by
-    have hw : (0 : ℝ) ≤ relationWeight R := by positivity
-    linarith
+  have hNz : 0 < N := by linarith [(by positivity : (0 : ℝ) ≤ relationWeight R)]
   have h1 : integerValue E R = 0 := by
-    rcases lt_trichotomy (integerValue E R) 0 with hn | hn | hn
-    · exfalso
-      have hn' : ((integerValue E R : ℤ) : ℝ) ≤ -1 := by
-        exact_mod_cast (show integerValue E R ≤ -1 by omega)
-      nlinarith [mul_nonneg hNz.le (show 0 ≤ -1 - (integerValue E R : ℝ) by linarith), hnorm.2]
-    · exact hn
-    · exfalso
-      have hn' : 1 ≤ ((integerValue E R : ℤ) : ℝ) := by
-        exact_mod_cast (show 1 ≤ integerValue E R by omega)
-      nlinarith [mul_nonneg hNz.le (show 0 ≤ (integerValue E R : ℝ) - 1 by linarith), hnorm.1]
+    by_contra hn
+    rcases Int.lt_or_lt_of_ne hn with hn | hn <;>
+      [have : (integerValue E R : ℝ) ≤ -1 := (by exact_mod_cast (by omega : integerValue E R ≤ -1));
+        have : (1 : ℝ) ≤ integerValue E R := (by exact_mod_cast (by omega : 1 ≤ integerValue E R))] <;>
+      nlinarith [hnorm.1, hnorm.2]
   exact ⟨h1, by simpa [h1] using hsum.symm⟩
 
 def stepRelations (v : Point) : List (List (ℤ × Point)) :=
@@ -1377,7 +1262,7 @@ lemma shell_stepRelations (d : ℝ) {v : Point} (hv : v ∈ Shell d)
   · exact shell_turnRelation d hv (Or.inr rfl) hp
   · have hw' : w ∈ Shell d := shell_grid d hv (List.mem_flatMap.mpr
       ⟨(m, w), hw, List.mem_map.mpr ⟨(14, w), by simp [conjugateTurns], rfl⟩⟩)
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    simp only [List.not_mem_nil, or_false] at h
     obtain ⟨b, hb, rfl⟩ : ∃ b : ℤ, (b = 3 ∨ b = -3) ∧ R = conjugateRelation b w := by
       rcases h with rfl | rfl
       · exact ⟨3, Or.inl rfl, rfl⟩
@@ -1502,14 +1387,12 @@ lemma inMiddle_grid_residue (k : ℕ) (v : Point) (E : Point → ℤ) (e : Point
     linarith only [hnR]
   have hf : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 := by omega
   rcases hf with ht | ht | ht | ht
-  · have ⟨hg, he⟩ := hnormalized 196 v hv
-    simp [ht] at hg
-    have : InMiddle (e v + 1) := by simpa only [Int.cast_one] using (inMiddle_add_int (e v) 1).mpr hg
-    rcases le_total 0 (e v) with hn | hn
-    · have := inMiddle_of_unit_interval hn (by linarith [(abs_le.mp he).2]) hg
-      linarith [(abs_le.mp he).2]
-    · have := inMiddle_of_unit_interval (by linarith [(abs_le.mp he).1] : 0 ≤ e v + 1) (by linarith) this
-      linarith [(abs_le.mp he).1]
+  · obtain ⟨⟨m, h1, h2⟩, he⟩ := hnormalized 196 v hv
+    obtain ⟨h5, h6⟩ := abs_le.mp he
+    simp only [ht, Int.cast_zero, zero_div, zero_add] at h1 h2
+    have : (-1 : ℝ) < m ∧ (m : ℝ) < 0 := ⟨by linarith, by linarith⟩
+    norm_cast at this
+    omega
   · have hpos := sum_realValue_nonneg e (turnsGrid v) (1 / 12) (by
       rintro ⟨m, w⟩ hw
       have ⟨hg, he⟩ := hnormalized m w hw
@@ -1597,19 +1480,8 @@ lemma axialChecks_generate {S : Set Point} (v : Point) (h : ∀ w ∈ axialCheck
     (hm (cycle (signs (-1) 1 1 v)) (by simp [axialChecks]))
   have h₂ := (AddSubgroup.closure S).sub_mem (hm (cycle (cycle v)) (by simp [axialChecks]))
     (hm (cycle (cycle (signs (-1) 1 1 v))) (by simp [axialChecks]))
-  refine ⟨?_, ?_, ?_⟩
-  · convert h₀ using 1
-    apply Prod.ext
-    · simp [signs]; ring
-    · simp [signs]
-  · convert h₂ using 1
-    apply Prod.ext
-    · simp [cycle, signs]
-    · apply Prod.ext <;> simp [cycle, signs] <;> ring
-  · convert h₁ using 1
-    apply Prod.ext
-    · simp [cycle, signs]
-    · apply Prod.ext <;> simp [cycle, signs] <;> ring
+  refine ⟨?_, ?_, ?_⟩ <;> [convert h₀ using 1; convert h₂ using 1; convert h₁ using 1] <;>
+    ext <;> simp [cycle, signs] <;> ring
 
 lemma shell_has_nonzero_first (d : ℝ) (hd : 0 < d) {v : Point} (hv : v ∈ Shell d) :
     ∃ p ∈ Shell d, p.1 ≠ 0 := by
@@ -1683,11 +1555,8 @@ lemma finite_phase_certificate (d : ℝ) (c : Point → ZMod 3)
     have hweight : (relationWeight R : ℝ) ≤ (L.map relationWeight).sum := by
       exact_mod_cast list_weight_le R L hR
     have hpow := five_pow_ge k
-    have hk : (k : ℝ) = 3 * ((L.map relationWeight).sum : ℝ) := by
-      dsimp only [k]
-      rw [Nat.cast_mul, Nat.cast_ofNat]
-    rw [hk] at hpow
-    linarith only [hweight, hpow]
+    simp only [k, Nat.cast_mul, Nat.cast_ofNat] at hpow
+    linarith
 
 lemma closed_shell_walk_even (d : ℝ) (hd : 0 < d) (c : Point → ZMod 3)
     (hc : ∀ v, ∀ w ∈ Shell d, c (v + w) ≠ c v)
@@ -1734,10 +1603,8 @@ lemma distGraph_shell_iff (d : ℝ) (hd : 0 < d) (x y : Fin 3 → ℚ) :
     simp only [lengthSq, Fin.sum_univ_three, pointOf, Prod.fst_sub, Prod.snd_sub]
     push_cast <;> rfl
   have hsym : (∑ i : Fin 3, ((x i : ℝ) - (y i : ℝ)) ^ 2) =
-      ∑ i : Fin 3, ((y i : ℝ) - (x i : ℝ)) ^ 2 := by
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
+      ∑ i : Fin 3, ((y i : ℝ) - (x i : ℝ)) ^ 2 :=
+    Finset.sum_congr rfl fun _ _ => by ring
   simp only [Shell, Set.mem_setOf_eq, hnorm, OMA.S_arxiv_2303_09513.distGraph, SimpleGraph.fromRel_adj,
     hsym, or_self]
   refine ⟨And.right, fun h => ⟨?_, h⟩⟩
@@ -1762,8 +1629,7 @@ lemma walk_directions (d : ℝ) (hd : 0 < d)
 
 end OMA.RationalDistance
 
-open OMA.RationalDistance
-
+open OMA.RationalDistance in
 theorem OMA.rootSolution_arxiv_2303_09513 : type_of% @OMA.S_arxiv_2303_09513.main := by
   classical
   intro d hd hthree
@@ -1791,8 +1657,4 @@ theorem OMA.rootSolution_arxiv_2303_09513 : type_of% @OMA.S_arxiv_2303_09513.mai
   norm_num at this
 
 theorem OMA.solution : OMA.R_arxiv_2303_09513_R1.H2 :=
-  by
-  intro k hk _ _
-  apply OMA.rootSolution_arxiv_2303_09513
-  apply Real.sqrt_pos.mpr
-  exact_mod_cast (show 0 < 2 * k by omega)
+  fun k hk _ _ => OMA.rootSolution_arxiv_2303_09513 _ (Real.sqrt_pos.2 (by norm_cast; omega))

@@ -658,12 +658,18 @@ for line in sys.stdin.buffer:
   if [[ -f "$ROOT/writer-selection.json" ]]; then
     cp "$ROOT/writer-selection.json" "$D/writer-selection.json" || return 1
   else : > "$D/writer-selection.json" || return 1; fi
+  # Which review reports tools/review_vote.py has read (REVIEW_VOTE_STATE): without it a new merger read them all again.
+  # Optional: absent until a review pass has run; a lost copy only costs reads.
+  local RV_STATE=()
+  if [[ -s "$ROOT/review_vote_state.json" ]] && cp "$ROOT/review_vote_state.json" "$D/review_vote_state.json"; then
+    RV_STATE=(review_vote_state.json)
+  fi
   # Intake (tools/merger_intake.sh): heads whose reviews gave up their record; the file exists only when there are any
   # (so with the switch off the checkpoint is the same as without it).
   INTAKE_OFF=()
   if declare -F intake_off_save >/dev/null; then intake_off_save "$D" || :; fi
   [[ ! -s "$D/intake-off.tsv" ]] || INTAKE_OFF=(intake-off.tsv)
-  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}"; do
+  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}" "${RV_STATE[@]}"; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 1
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 1
   # Round 8: a failed push is a failed save (it returned 0, so no caller's "could not save" line ever fired). The
@@ -731,6 +737,10 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   if grep -Fqx intake-off.tsv <<< "$files" && declare -F intake_off_load >/dev/null; then
     $G show "$ref:intake-off.tsv" > "$D/intake-off.tsv" && intake_off_load "$D/intake-off.tsv" ||
       echo "merger: intake markers not restored" >&2
+  fi
+  if grep -Fqx review_vote_state.json <<< "$files"; then
+    $G show "$ref:review_vote_state.json" > "$D/review_vote_state.json" &&
+      mv "$D/review_vote_state.json" "$ROOT/review_vote_state.json" || echo "merger: review-vote state not restored" >&2
   fi
   if [[ -s "$D/writer-receipt.cursor" ]]; then
     mv "$D/writer-receipt.cursor" "$ROOT/writer-receipt.cursor" || return 1

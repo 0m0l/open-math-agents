@@ -153,6 +153,7 @@ class GitHub(ThreadingHTTPServer):
             commits = git(self.repo, "rev-list", "--reverse", f"{m[1]}..{head}").decode().split()
             files = self.changed(m[1], head)[:300]
             return {"status": "ahead" if commits else "identical", "base_commit": describe(m[1]),
+                    "merge_base_commit": describe(git(self.repo, "merge-base", m[1], head).decode().strip()),
                     "commits": [describe(sha) for sha in commits[-250:]], "files": files}
         if m := re.fullmatch(r"actions/runs/(\d+)/artifacts", path):
             return {"artifacts": [a["row"] for a in self.artifacts if a["run"]["id"] == int(m[1])]}
@@ -624,8 +625,90 @@ exec {sys.executable} "$@"
 
     def test_only_the_head_of_this_event(self):
         self.fault({STEP: PROOF}, "not the one of this pull request's head", head="1" * 40)
-        self.github.commit_edit = lambda commit: {**commit, "files": []}
-        self.fault({STEP: PROOF}, "lists no file")
+
+    # ---- GitHub answers before it has the merge commit's list of files
+    def late(self, empty, comparison=None):
+        """The first `empty` answers for the merge commit have no file; the comparison with its parent gives this."""
+        left, read = [empty], type(self.github).read
+
+        def commit_edit(commit):
+            left[0] -= 1
+            return {**commit, "files": []} if left[0] >= 0 else commit
+
+        def edited(path, query):
+            answer = read(self.github, path, query)
+            ours = path.startswith("compare/") and not path.endswith("...main")
+            return {**answer, **comparison} if ours and comparison is not None else answer
+        self.github.commit_edit, self.github.read = commit_edit, edited
+
+    def asked(self):
+        """(times the merge commit was asked, times the comparison with its parent was)"""
+        return (sum(call.startswith("commits/") for call in self.github.calls),
+                sum(call.startswith("compare/") and not call.endswith("...main") for call in self.github.calls))
+
+    def test_a_late_list_is_asked_again(self):
+        for empty in (1, 2, 4):
+            with self.subTest(empty=empty):
+                self.late(empty)
+                self.reaches_lean({STEP: PROOF})
+                self.assertEqual((self.work / STEP).read_text(), PROOF)
+                self.assertEqual(self.asked(), (empty + 1, 0))
+                self.assertEqual(len(self.waits()), empty)
+                self.assertGreaterEqual(min(self.waits()), 5)
+                self.assertEqual(self.waits(), sorted(self.waits()))
+
+    def test_then_the_comparison_gives_the_list(self):
+        self.late(10 ** 6)
+        self.reaches_lean({STEP: PROOF})
+        self.assertEqual((self.work / STEP).read_text(), PROOF)
+        self.assertEqual(self.asked(), (5, 1))
+        self.assertLess(sum(self.waits()), 200)
+
+    def test_a_late_list_is_judged_like_any_other(self):
+        for empty in (1, 10 ** 6):  # from the commit asked again, then from the comparison
+            for files, reason in (({STEP: PROOF, "proofs/b.lean": PROOF}, ONE_FILE),
+                                  ({STEP: PROOF, "tools/check.sh": "exit 0\n"}, ONE_FILE),
+                                  ({"tools/check.sh": "exit 0\n"}, NEW_FILE), ({"statements/fixture.lean": None}, NEW_FILE),
+                                  ({"statements/fixture.lean": None, "statements/moved.lean": STATEMENT}, NEW_FILE)):
+                with self.subTest(empty=empty, files=list(files)):
+                    self.late(empty)
+                    self.rejected(files, reason)
+
+    def test_no_list_anywhere_is_a_fault(self):
+        for comparison, reason in (({"files": []}, "lists no file"), ({"files": None}, "lists no file"),
+                                   ({"status": "diverged"}, "not the one of this merge commit"),
+                                   ({"merge_base_commit": {"sha": "1" * 40}}, "not the one of this merge commit"),
+                                   ({"base_commit": {"sha": "1" * 40}}, "not the one of this merge commit")):
+            with self.subTest(comparison=comparison):
+                self.late(10 ** 6, comparison)
+                self.fault({STEP: PROOF}, reason)
+                self.assertFalse(self.accepted)
+                self.assertFalse((self.work / STEP).exists())
+                self.assertEqual(self.asked(), (5, 1))
+        self.late(10 ** 6)
+        self.github.faults = [{"path": r"^compare/\w+\.\.\.(?!main)", "code": 404, "body": b"{}", "times": 10 ** 6}]
+        self.fault({STEP: PROOF}, "GitHub answered HTTP 404 for compare/")
+
+    def test_a_later_answer_about_another_commit_is_a_fault(self):
+        for change in ({"sha": "1" * 40}, {"parents": [{"sha": "1" * 40}, {"sha": "2" * 40}]}):
+            with self.subTest(change=change):
+                answers = [{"files": []}]
+                self.github.commit_edit = lambda commit: {**commit, **(answers.pop() if answers else change)}
+                self.fault({STEP: PROOF}, "about another commit")
+
+    def test_a_change_without_any_file_is_not_waited_for(self):
+        self.rejected({}, ONE_FILE)
+        self.assertEqual((self.waits(), self.asked()), ([], (1, 0)))
+
+    def test_the_wait_for_a_late_list_is_within_the_checks_patience(self):
+        self.late(10 ** 6)
+        patched = self.tmp / "patched.py"  # without jitter
+        patched.write_text("import random\nrandom.uniform = lambda low, high: low\n" + patched.read_text())
+        # the read before it has used most of the 15 minutes
+        self.github.faults = [{"path": "^git/commits/", "code": 429, "headers": {"Retry-After": "850"}, "times": 1}]
+        self.reaches_lean({STEP: PROOF})
+        self.assertEqual(self.waits(), [851, 5, 15])
+        self.assertEqual(self.asked(), (3, 1))
 
     # ---- already on main
     def test_duplicates(self):

@@ -311,13 +311,34 @@ slot_refresh_age() {
   return 0
 }
 
+# How long a copy that is only too old may still be used while other slots renew theirs: 2 to 10 minutes more, by slot,
+# so they don't all come due together again. Never past 5 minutes before MERGER_RECENT_MAIN_KEEP (2700 s: base/ keeps the
+# main a slot was copied from that long), and not at all below 8 GB free (a renewed copy gives back 300-470 MB).
+slot_copy_limit() {  # $1 slot: SLOT_COPY_LIMIT, seconds
+  local age=${SLOT_REFRESH_AGE:-900} most=$(( ${MERGER_RECENT_MAIN_KEEP:-2700} - 300 ))
+  SLOT_COPY_LIMIT=$(( age + 120 * (1 + $1 % 5) ))
+  (( SLOT_COPY_LIMIT <= most )) || SLOT_COPY_LIMIT=$(( age < most ? most : age ))
+  [[ ${REVIEW_DISK_FREE:-} =~ ^[0-9]+$ ]] && (( REVIEW_DISK_FREE >= 8192 )) || SLOT_COPY_LIMIT=$age
+}
+
+# 22 Dec: every copy is made in the same minutes, so all came due together every 30 minutes, three at a time, and the
+# others waited their turn without a review: 12 to 20 of 36 slots busy for some ten minutes. A copy at the tools in use
+# that is only too old now works on until it can be renewed, or until its limit. A tools/ change, a failed copy (its
+# stamp is dropped first) or a slot without a copy still waits for the new one, as before.
 ready_review_slot() {
-  local slot=$1
+  local slot=$1 old=0
   [[ -z ${SYNC_PIDS[$slot]:-} ]] || return 1
   review_disk_allows_work || return 1
   if [[ ${SLOT_REFRESH_AT:-} != "$NOW" ]]; then SLOT_REFRESH_AT=$NOW; slot_refresh_age; cold_checkouts; fi
   if [[ -d "$ROOT/base_$slot" && ${SYNCED[$slot]:-} == "$TOOLS_REV" ]] &&
-      (( NOW - ${SYNCED_AT[$slot]:-0} < ${SLOT_REFRESH_AGE:-900} )); then return 0; fi
+      old=$(( NOW - ${SYNCED_AT[$slot]:-0} )) && (( old < ${SLOT_REFRESH_AGE:-900} )); then return 0; fi
+  if start_slot_copy "$slot"; then return 1; fi
+  slot_copy_limit "$slot"
+  (( old > 0 && old < SLOT_COPY_LIMIT ))
+}
+
+start_slot_copy() {  # $1 an idle slot: true once its copy is started
+  local slot=$1
   (( NOW >= ${SYNC_RETRY[$slot]:-0} )) || return 1
   # The dispatcher's refresh has found base.lock busy three times running: start no new copy until it gets the lock.
   (( ! ${REFRESH_YIELD:-0} )) || return 1
@@ -329,7 +350,7 @@ ready_review_slot() {
   SYNC_REVS[$slot]=$TOOLS_REV
   SYNC_NEED[$slot]=$PREPARED_NEED
   sync_slot "$slot" "$PREPARED_NEED" & SYNC_PIDS[$slot]=$!
-  return 1
+  return 0
 }
 
 # A slot's copy must be refreshed when a tools/ file its review reads changes. These files are read only from the
@@ -344,7 +365,7 @@ REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv ba
   batch_check_yml.py batch_pr.sh batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
-  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh
+  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py
   proof_checkout.py pr_ledger.py pr_ingest.py"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
@@ -444,7 +465,9 @@ review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
     if (( growth <= 256 )); then discount=0
     elif (( discount > growth - 256 )); then discount=$(( growth - 256 )); fi
     linked_cost=$(( sparse - linked_mib - discount ))
-    linked_slots=$(( (free - 3072 - room - linked_mib) / linked_cost ))
+    # (used: what the existing slots hold, shared packs counted once at most. A restart in place without it counted
+    # fewer slots than the run's start: 22 Dec, 46 then 39.)
+    linked_slots=$(( (free + used - 3072 - room - linked_mib) / linked_cost ))
     (( linked_slots <= linked_limit )) || linked_slots=$linked_limit
     (( linked_slots <= limit )) || linked_slots=$limit
     (( linked_slots <= ${MAX_TRIAL_SLOTS:-48} )) || linked_slots=${MAX_TRIAL_SLOTS:-48}

@@ -1,31 +1,33 @@
 import OMAStatements.S_mo_469066
-import Mathlib
 
-namespace OMA.MO469066
-
+open OMA.S_mo_469066
 open CategoryTheory Opposite Simplicial
 
-def tOf (x : (SSet.stdSimplex.{0}.obj ⦋1⦌).obj (op ⦋0⦌)) :
-    (SSet.stdSimplex ⋙ coyoneda.obj (op (SSet.stdSimplex.{0}.obj ⦋1⦌))) ⟶ coyoneda.obj (op ⦋0⦌) where
-  app n := TypeCat.ofHom (fun f : SSet.stdSimplex.{0}.obj ⦋1⦌ ⟶ SSet.stdSimplex.{0}.obj n =>
-    SSet.stdSimplex.objEquiv (f.app (op ⦋0⦌) x))
-  naturality n n' g := by
-    ext f
+namespace OMA.P_mo_469066
+
+def X : SSet.{0} := (Functor.const SimplexCategoryᵒᵖ).obj Bool
+
+def evalVertex (b : Bool) :
+    (SSet.stdSimplex ⋙ coyoneda.obj (op X)) ⟶ coyoneda.obj (op ⦋0⦌) where
+  app n := ↾fun f ↦ SSet.stdSimplex.objEquiv (f.app (op ⦋0⦌) b)
+  naturality _ _ g := by
     rfl
 
-end OMA.MO469066
+def testMap : X ⟶ SSet.stdSimplex.obj ⦋1⦌ where
+  app m := ↾fun b ↦ SSet.stdSimplex.objEquiv.symm
+    (SimplexCategory.const m.unop ⦋1⦌ (if (show Bool from b) then 1 else 0))
+  naturality _ _ g := by
+    rfl
 
-open CategoryTheory Opposite Simplicial in
+end OMA.P_mo_469066
+
+open OMA.P_mo_469066
+
 theorem OMA.solution : type_of% @OMA.S_mo_469066.main := by
-  refine ⟨SSet.stdSimplex.obj ⦋1⦌, ⟨SSet.stdSimplex.obj₀Equiv.symm 0⟩,
-    OMA.MO469066.tOf (SSet.stdSimplex.obj₀Equiv.symm 0),
-    OMA.MO469066.tOf (SSet.stdSimplex.obj₀Equiv.symm 1), ?_⟩
+  refine ⟨X, ⟨false⟩, evalVertex false, evalVertex true, ?_⟩
   intro h
-  have h0 : (OMA.MO469066.tOf (SSet.stdSimplex.obj₀Equiv.symm 0)).app ⦋1⦌ =
-      (OMA.MO469066.tOf (SSet.stdSimplex.obj₀Equiv.symm 1)).app ⦋1⦌ :=
-    congrArg (fun t => t.app ⦋1⦌) h
-  have h1 := ConcreteCategory.congr_hom h0 (𝟙 (SSet.stdSimplex.{0}.obj ⦋1⦌))
-  have h2 : SSet.stdSimplex.obj₀Equiv.{0}.symm (0 : Fin (1 + 1)) = SSet.stdSimplex.obj₀Equiv.{0}.symm 1 :=
-    SSet.stdSimplex.objEquiv.injective h1
-  have h3 := SSet.stdSimplex.obj₀Equiv.symm.injective h2
-  exact absurd h3 (by decide)
+  have he := congrArg (fun t : (SSet.stdSimplex ⋙ coyoneda.obj (op X)) ⟶
+    coyoneda.obj (op ⦋0⦌) ↦ (t.app ⦋1⦌) testMap) h
+  change SimplexCategory.const ⦋0⦌ ⦋1⦌ 0 = SimplexCategory.const ⦋0⦌ ⦋1⦌ 1 at he
+  exact (by decide : SimplexCategory.const ⦋0⦌ ⦋1⦌ 0 ≠
+    SimplexCategory.const ⦋0⦌ ⦋1⦌ 1) he

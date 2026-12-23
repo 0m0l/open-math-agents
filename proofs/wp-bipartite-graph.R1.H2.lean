@@ -252,7 +252,7 @@ def Uniform {V : Type*} [DecidableEq V] (k : ℕ) (w : List V) : Prop :=
 
 def Represents {V : Type*} [DecidableEq V] (G : SimpleGraph V)
     (k : ℕ) (w : List V) : Prop :=
-  0 < k ∧ Uniform k w ∧ ∀ a b, a ≠ b → (G.Adj a b ↔ Alternates w a b)
+  Uniform k w ∧ ∀ a b, a ≠ b → (G.Adj a b ↔ Alternates w a b)
 
 
 def KRepresentable {V : Type*} [DecidableEq V] (G : SimpleGraph V) (k : ℕ) : Prop :=
@@ -306,15 +306,15 @@ theorem represents_equiv {W : Type*} [DecidableEq W]
     (he : ∀ a b, H.Adj (e a) (e b) ↔ G.Adj a b)
     {k : ℕ} {w : List V} (h : Represents G k w) :
     Represents H k (w.map e) := by
-  refine ⟨h.1, ?_, ?_⟩
+  refine ⟨?_, ?_⟩
   · intro v
     obtain ⟨u, rfl⟩ := e.surjective v
-    simpa only [List.count_map_of_injective w e e.injective] using h.2.1 u
+    simpa only [List.count_map_of_injective w e e.injective] using h.1 u
   · intro a b hab
     obtain ⟨a, rfl⟩ := e.surjective a
     obtain ⟨b, rfl⟩ := e.surjective b
     rw [he, co e e.injective]
-    exact h.2.2 a b (fun hh => hab (congrArg e hh))
+    exact h.2 a b (fun hh => hab (congrArg e hh))
 
 
 
@@ -358,8 +358,8 @@ theorem bz (p : V → Prop) [DecidablePred p]
 theorem represents_induce {G : SimpleGraph V} {k : ℕ} {w : List V}
     (h : Represents G k w) (p : V → Prop) [DecidablePred p] :
     Represents (G.induce {v | p v}) k (ac p w) := by
-  refine ⟨h.1, fun a => ?_, fun a b hab => ?_⟩
-  · have ha := (bz p w a).trans (h.2.1 a.val)
+  refine ⟨fun a => ?_, fun a b hab => ?_⟩
+  · have ha := (bz p w a).trans (h.1 a.val)
     have hcount : @List.count _ instBEqOfDecidableEq a (ac p w) =
         @List.count _ Subtype.instBEq a (ac p w) := by
       apply List.countP_congr
@@ -367,7 +367,7 @@ theorem represents_induce {G : SimpleGraph V} {k : ℕ} {w : List V}
       simp only [beq_iff_eq]
     exact hcount.trans ha
   · rw [bd]
-    exact h.2.2 a.val b.val (fun he => hab (Subtype.ext he))
+    exact h.2 a.val b.val (fun he => hab (Subtype.ext he))
 
 theorem ce {G : SimpleGraph V} {k : ℕ}
     (h : KRepresentable G k) (p : V → Prop) [DecidablePred p] :
@@ -397,25 +397,9 @@ end Crown
 /- Source module Crown.Ranks -/
 namespace Crown.Ranks
 
-universe u v w
-variable {I : Type u} {V : Type v} {X : Type w}
+abbrev CompletedRow (I : Type*) := I → Fin 5
 
-abbrev InitialRow (I : Type u) := I → Option (Fin 3)
-abbrev CompletedRow (I : Type u) := I → Fin 5
-
-variable {ρ σ : InitialRow I} {r : CompletedRow I}
-
-def prescribed (u : Fin 3) : Fin 5 := ⟨u.val + 1, by omega⟩
-
-def completeEntry (a : Option (Fin 3)) (t : Bool) : Fin 5 :=
-  match a with
-  | none => if t then 4 else 0
-  | some u => prescribed u
-
-def complete (ρ : InitialRow I) (t : Bool) : CompletedRow I :=
-  fun i => completeEntry (ρ i) t
-
-def StrictBelow (r s : CompletedRow I) : Prop := ∀ i, r i < s i
+def StrictBelow {I : Type*} (r s : CompletedRow I) : Prop := ∀ i, r i < s i
 
 end Crown.Ranks
 
@@ -598,6 +582,9 @@ local instance : LawfulBEq (Alphabet k B) where
   eq_of_beq := of_decide_eq_true
   rfl := of_decide_eq_self_eq_true _
 
+theorem bw (q : Fin 5) : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 := by
+  omega
+
 def x (i : Fin k) : Alphabet k B := Sum.inl (i, false)
 def y (i : Fin k) : Alphabet k B := Sum.inl (i, true)
 
@@ -645,11 +632,7 @@ theorem count_block_left (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → 
 
 theorem count_block_right (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
     (i : Fin k) (b : B) : (ai r π i).count (Sum.inr b) = (π i).count b := by
-  have hb : r b i = 0 ∨ r b i = 1 ∨ r b i = 2 ∨ r b i = 3 ∨ r b i = 4 := by
-    have hv := (r b i).isLt
-    simp only [Fin.ext_iff]
-    omega
-  rcases hb with hb | hb | hb | hb | hb <;>
+  rcases bw (r b i) with hb | hb | hb | hb | hb <;>
     simp [ai, x, y, cb, hb]
 
 theorem ca (is : List (Fin k)) (a b : Bool) (j : Fin k) :
@@ -802,12 +785,8 @@ theorem buckets_eq (rank : B → Fin 5) (l : List B)
       rw [he'] at hh
       exact (not_le_of_gt hj) hh
     have hi := ih hl
-    have hr : rank d = 0 ∨ rank d = 1 ∨ rank d = 2 ∨ rank d = 3 ∨ rank d = 4 := by
-      have hv := (rank d).isLt
-      simp only [Fin.ext_iff]
-      omega
     conv_rhs => rw [← hi]
-    rcases hr with hr | hr | hr | hr | hr <;>
+    rcases bw (rank d) with hr | hr | hr | hr | hr <;>
       simp [buckets, hr, hz]
 
 theorem cu (l : List B) (hn : l.Nodup) (rank : B → Fin 5)
@@ -992,29 +971,13 @@ theorem bp (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
   by_cases hj : j = i <;> by_cases hi : i ≠ j ∧ i ≠ finRotate k j <;>
     simp [ap, ae, hj, hi, -finRotate_apply]
 
-theorem bt (hk : 3 ≤ k) (a b : Fin k) :
-    ∃ i : Fin k, i ≠ a ∧ i ≠ b := by
-  classical
-  apply Classical.byContradiction
-  intro hn
-  have h : ∀ i : Fin k, i = a ∨ i = b := by
-    intro i
-    by_cases ha : i = a
-    · exact Or.inl ha
-    exact Or.inr (Classical.byContradiction (fun hb => hn ⟨i, ha, hb⟩))
-  have h0 := h ⟨0, by omega⟩
-  have h1 := h ⟨1, by omega⟩
-  have h2 := h ⟨2, by omega⟩
-  simp only [Fin.ext_iff] at h0 h1 h2
-  omega
-
 theorem bi (hk : 3 ≤ k)
     (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B) (i : Fin k) :
     ¬ Crown.Alternates (bv r π) (x i) (y i) := by
   have ht : true ∈ (List.finRange k).flatMap (ap i) := by
     exact List.mem_flatMap.mpr ⟨i, List.mem_finRange i, by simp [ap]⟩
   have hf : false ∈ (List.finRange k).flatMap (ap i) := by
-    obtain ⟨j, hji, hjr⟩ := bt hk i ((finRotate k).symm i)
+    obtain ⟨j, hji, hjr⟩ := Fin.exists_ne_and_ne_of_two_lt i ((finRotate k).symm i) hk
     have hir : i ≠ finRotate k j := by
       intro he
       apply hjr
@@ -1034,11 +997,6 @@ def az (q : Fin 5) (side : Bool) : ℕ :=
 def ar (q : Fin 5) (side : Bool) (a b : Alphabet k B) : List (Alphabet k B) :=
   List.replicate (az q side) a ++ [b] ++
     List.replicate (2 - az q side) a
-
-theorem bw (q : Fin 5) : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 := by
-  have hq := q.isLt
-  simp only [Fin.ext_iff]
-  omega
 
 omit [DecidableEq B] in
 theorem crossLocal_edge (q : Fin 5) (side : Bool) (a b : Alphabet k B)
@@ -1219,7 +1177,7 @@ theorem word_represents_rankGraph (hk : 3 ≤ k)
   have hk2 : 2 ≤ k := by omega
   have hc : ∀ b j, (π j).count b = 1 :=
     fun b j => List.count_eq_one_of_mem (hπ j).1 ((hπ j).2 b)
-  refine ⟨by omega, word_uniform hk2 r π hπ, ?_⟩
+  refine ⟨word_uniform hk2 r π hπ, ?_⟩
   intro a b hab
   cases a with
   | inl a =>
@@ -1239,89 +1197,7 @@ theorem word_represents_rankGraph (hk : 3 ≤ k)
       exact ⟨False.elim, fun ha => False.elim (hn ha)⟩
 
 
-def initialRankGraph (rows : B → Ranks.InitialRow (Fin k)) : SimpleGraph (Alphabet k B) :=
-  rankGraph (fun b => Ranks.complete (rows b) false)
-
 end Crown.Blocks
-
-/- Source module Crown.Orientations -/
-namespace Crown.Orientations
-
-open Crown.Ranks
-
-abbrev NeighbourRow (I : Type*) := I → Bool × Bool
-
-def entry : Bool × Bool → Bool → Option (Fin 3)
-  | (false, false), _ => none
-  | (true, true), _ => some 1
-  | (true, false), o => if o then some 2 else some 0
-  | (false, true), o => if o then some 0 else some 2
-
-def row {I : Type*} (N : NeighbourRow I) (o : I → Bool) : InitialRow I :=
-  fun i => entry (N i) (o i)
-
-end Crown.Orientations
-
-/- Source module Crown.BalancedLarge -/
-namespace Crown.BalancedLarge
-
-variable {k : ℕ} {B : Type*}
-
-def bit (p : Bool × Bool) (side : Bool) : Bool := if side then p.2 else p.1
-
-def rawGraph (N : B → Orientations.NeighbourRow (Fin k)) :
-    SimpleGraph (Blocks.Alphabet k B) where
-  Adj a b := match a, b with
-    | Sum.inl p, Sum.inr b => bit (N b p.1) p.2 = true
-    | Sum.inr b, Sum.inl p => bit (N b p.1) p.2 = true
-    | _, _ => False
-  symm := ⟨by intro a b; cases a <;> cases b <;> exact id⟩
-  loopless := ⟨by intro a; cases a <;> simp⟩
-
-def endpointSwap (o : Fin k → Bool) : (Fin k × Bool) ≃ (Fin k × Bool) where
-  toFun p := (p.1, xor p.2 (o p.1))
-  invFun p := (p.1, xor p.2 (o p.1))
-  left_inv := by rintro ⟨i, s⟩; cases s <;> cases h : o i <;> simp [h]
-  right_inv := by rintro ⟨i, s⟩; cases s <;> cases h : o i <;> simp [h]
-
-def alphabetSwap (o : Fin k → Bool) : Blocks.Alphabet k B ≃ Blocks.Alphabet k B :=
-  Equiv.sumCongr (endpointSwap o) (Equiv.refl B)
-
-theorem cm : ∀ p : Bool × Bool, ∀ o s : Bool,
-    Blocks.RankAdjacent (Ranks.completeEntry (Orientations.entry p o) false) s ↔
-      bit p (xor s o) = true := by
-  rintro ⟨a, b⟩ o s
-  cases a <;> cases b <;> cases o <;> cases s <;>
-    simp [Blocks.RankAdjacent, Ranks.completeEntry, Ranks.prescribed, Orientations.entry, bit]
-
-theorem swap_adj (N : B → Orientations.NeighbourRow (Fin k)) (o : Fin k → Bool)
-    (a b : Blocks.Alphabet k B) :
-    (rawGraph N).Adj (alphabetSwap o a) (alphabetSwap o b) ↔
-      (Blocks.initialRankGraph (fun b => Orientations.row (N b) o)).Adj a b := by
-  cases a with
-  | inl a =>
-    cases b with
-    | inl b => rfl
-    | inr b => exact (cm (N b a.1) (o a.1) a.2).symm
-  | inr a =>
-    cases b with
-    | inl b => exact (cm (N a b.1) (o b.1) b.2).symm
-    | inr b => rfl
-
-
-def matrixGraph {A B : Type*} (M : A → B → Bool) : SimpleGraph (A ⊕ B) where
-  Adj a b := match a, b with
-    | Sum.inl a, Sum.inr b => M a b = true
-    | Sum.inr b, Sum.inl a => M a b = true
-    | _, _ => False
-  symm := ⟨by intro a b; cases a <;> cases b <;> exact id⟩
-  loopless := ⟨by intro a; cases a <;> simp⟩
-
-noncomputable def pairEquiv (k : ℕ) : (Fin k × Bool) ≃ Fin (2 * k) :=
-  Fintype.equivFinOfCardEq (by simp [Nat.mul_comm])
-
-
-end Crown.BalancedLarge
 
 /- Source module Crown.Baseline -/
 namespace Crown.Baseline
@@ -1346,199 +1222,30 @@ theorem bg (z : Fin k) (r : B → Ranks.CompletedRow (Fin k))
   have hc := (r c z).isLt
   omega
 
-def alphabetEmbedding : Blocks.Alphabet k B ↪ Blocks.Alphabet (k + 1) B where
-  toFun := Sum.map (fun p => (p.1.castSucc, p.2)) id
-  inj' := by
-    intro a b h
-    cases a with
-    | inl a =>
-      cases b with
-      | inl b =>
-        simp only [Sum.map_inl, Sum.inl.injEq, Prod.mk.injEq] at h
-        have hi := Fin.castSucc_injective k h.1
-        exact congrArg Sum.inl (Prod.ext hi h.2)
-      | inr b => cases h
-    | inr a =>
-      cases b with
-      | inl b => cases h
-      | inr b => exact congrArg Sum.inr (Sum.inr.inj h)
-
-
-theorem bq [Fintype B] [DecidableEq B] (hk : 2 ≤ k)
-    (r : B → Ranks.CompletedRow (Fin k)) :
-    Crown.KRepresentable (Blocks.rankGraph r) (k + 1) := by
-  let z : Fin k := ⟨0, by omega⟩
-  obtain ⟨π, hπ, hm, ho⟩ := Orders.coordinate_orders (by omega : 2 ≤ k + 1)
-    (aj z r) (fun b c _ => bg z r b c)
-  have hrep : Crown.KRepresentable (Blocks.rankGraph (aj z r)) (k + 1) :=
-    ⟨_, Blocks.word_represents_rankGraph (by omega) _ π hπ hm ho⟩
-  apply Crown.kRepresentable_of_inducedEmbedding alphabetEmbedding _ hrep
-  intro a b
-  cases a with
-  | inl a =>
-    cases b with
-    | inl b => rfl
-    | inr b =>
-      change Blocks.RankAdjacent (r b a.1) a.2 ↔
-        Blocks.RankAdjacent (Fin.lastCases (ci (r b z)) (r b) a.1.castSucc) a.2
-      rw [Fin.lastCases_castSucc]
-  | inr a =>
-    cases b with
-    | inl b =>
-      change Blocks.RankAdjacent (r a b.1) b.2 ↔
-        Blocks.RankAdjacent (Fin.lastCases (ci (r a z)) (r a) b.1.castSucc) b.2
-      rw [Fin.lastCases_castSucc]
-    | inr b => rfl
-
-theorem raw_representable [Fintype B] [DecidableEq B] (hk : 2 ≤ k)
-    (N : B → Orientations.NeighbourRow (Fin k)) :
-    Crown.KRepresentable (BalancedLarge.rawGraph N) (k + 1) := by
-  let rows := fun b => Orientations.row (N b) (fun _ => false)
-  obtain ⟨w, hw⟩ := bq hk (fun b => Ranks.complete (rows b) false)
-  exact ⟨w.map (BalancedLarge.alphabetSwap (fun _ => false)),
-    Crown.represents_equiv (BalancedLarge.alphabetSwap (fun _ => false))
-      (BalancedLarge.swap_adj N (fun _ => false)) hw⟩
-
-
-theorem matrix_representable [Fintype B] [DecidableEq B] (k : ℕ) (hk : 2 ≤ k)
-    (M : Fin (2 * k) → B → Bool) :
-    Crown.KRepresentable (BalancedLarge.matrixGraph M) (k + 1) := by
-  let N : B → Orientations.NeighbourRow (Fin k) :=
-    fun b i => (M (BalancedLarge.pairEquiv k (i, false)) b,
-      M (BalancedLarge.pairEquiv k (i, true)) b)
-  let e := Equiv.sumCongr (BalancedLarge.pairEquiv k) (Equiv.refl B)
-  obtain ⟨w, hw⟩ := raw_representable hk N
-  refine ⟨w.map e, Crown.represents_equiv e ?_ hw⟩
-  intro a b
-  cases a with
-  | inl a =>
-    cases b with
-    | inl b => rfl
-    | inr b => cases a with | mk i s => cases s <;> rfl
-  | inr a =>
-    cases b with
-    | inl b => cases b with | mk i s => cases s <;> rfl
-    | inr b => rfl
-
-
 end Crown.Baseline
 
-/- Source module Crown.GraphPadding -/
-namespace Crown.GraphPadding
-open Crown.BalancedLarge
-
-variable {A B A' B' : Type*} [Fintype A] [Fintype B] [Fintype A'] [Fintype B']
-  [DecidableEq A] [DecidableEq B] [DecidableEq A'] [DecidableEq B']
-
-omit [Fintype A] [Fintype B] [Fintype A'] [Fintype B'] in
-theorem of_embeddings (f : A ↪ A') (g : B ↪ B') (k : ℕ)
-    (h : ∀ M' : A' → B' → Bool, KRepresentable (matrixGraph M') k)
-    (M : A → B → Bool) : KRepresentable (matrixGraph M) k := by
-  classical
-  let expanded : A' → B' → Bool := Function.extend f
-    (fun a => Function.extend g (M a) (fun _ => false)) (fun _ _ => false)
-  have hexp (a : A) (b : B) : expanded (f a) (g b) = M a b := by
-    dsimp [expanded]
-    rw [f.injective.extend_apply, g.injective.extend_apply]
-  apply kRepresentable_of_inducedEmbedding (f.sumMap g) ?_ (h expanded)
-  intro a b
-  cases a with
-  | inl a =>
-    cases b with
-    | inl b => rfl
-    | inr b =>
-      change M a b = true ↔ expanded (f a) (g b) = true
-      rw [hexp]
-  | inr a =>
-    cases b with
-    | inl b =>
-      change M b a = true ↔ expanded (f b) (g a) = true
-      rw [hexp]
-    | inr b => rfl
-
-theorem of_card_le (hA : Fintype.card A ≤ Fintype.card A')
-    (hB : Fintype.card B ≤ Fintype.card B') (k : ℕ)
-    (h : ∀ M' : A' → B' → Bool, KRepresentable (matrixGraph M') k)
-    (M : A → B → Bool) : KRepresentable (matrixGraph M) k := by
-  classical
-  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le hA
-  obtain ⟨g⟩ := Function.Embedding.nonempty_of_card_le hB
-  exact of_embeddings f g k h M
-
-theorem baseline (k : ℕ) (hk : 2 ≤ k) (hA : Fintype.card A ≤ 2*k)
-    (M : A → B → Bool) : KRepresentable (matrixGraph M) (k+1) := by
-  apply of_card_le (A' := Fin (2*k)) (B' := B) (by simpa using hA) le_rfl
-  exact Crown.Baseline.matrix_representable k hk
-
-theorem at_most_four (hA : Fintype.card A ≤ 4) (M : A → B → Bool) :
-    KRepresentable (matrixGraph M) 3 := baseline 2 (by decide) hA M
-
-end Crown.GraphPadding
-
-/- Source module Crown.SmallEight -/
-namespace Crown.SmallEight
-open Crown.BalancedLarge
-
-theorem matrix {A B : Type*} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
-    (M : A → B → Bool) (hN : Fintype.card A + Fintype.card B ≤ 8) :
-    KRepresentable (matrixGraph M) 3 := by
-  by_cases hA : Fintype.card A ≤ 4
-  · exact GraphPadding.at_most_four hA M
-  · obtain ⟨w, hw⟩ := GraphPadding.at_most_four (by omega : Fintype.card B ≤ 4)
-      (fun b a => M a b)
-    refine ⟨w.map (Equiv.sumComm B A), represents_equiv (Equiv.sumComm B A) ?_ hw⟩
-    intro a b
-    cases a <;> cases b <;> rfl
-
-theorem graph {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) (hb : G.IsBipartite) (hN : Fintype.card V ≤ 8) :
-    KRepresentable G 3 := by
-  classical
-  obtain ⟨c, hc⟩ := hb
-  let p : V → Prop := fun v => c v = 0
-  let A := {v // p v}
-  let B := {v // ¬p v}
-  let e : A ⊕ B ≃ V := Equiv.sumCompl p
-  let M : A → B → Bool := fun a b => decide (G.Adj a.val b.val)
-  have hcard : Fintype.card A + Fintype.card B = Fintype.card V := by
-    simpa using Fintype.card_congr e
-  obtain ⟨w, hw⟩ := matrix M (by omega)
-  refine ⟨w.map e, represents_equiv e ?_ hw⟩
-  intro a b
-  cases a with
-  | inl a =>
-    cases b with
-    | inl b =>
-      change G.Adj a.val b.val ↔ False
-      refine ⟨fun h => ?_, False.elim⟩
-      have hne := hc h
-      have ha := a.property
-      have hb := b.property
-      change c a.val = 0 at ha
-      change c b.val = 0 at hb
-      exact hne (ha.trans hb.symm)
-    | inr b =>
-      change G.Adj a.val b.val ↔ decide (G.Adj a.val b.val) = true
-      simp
-  | inr a =>
-    cases b with
-    | inl b =>
-      change G.Adj a.val b.val ↔ decide (G.Adj b.val a.val) = true
-      simpa using G.adj_comm a.val b.val
-    | inr b =>
-      change G.Adj a.val b.val ↔ False
-      refine ⟨fun h => ?_, False.elim⟩
-      have hne := hc h
-      have ha := a.property
-      have hb := b.property
-      change c a.val ≠ 0 at ha
-      change c b.val ≠ 0 at hb
-      change c a.val ≠ c b.val at hne
-      omega
-
-end Crown.SmallEight
-
 theorem OMA.solution : OMA.R_wp_bipartite_graph_R1.H2 := by
-  intro V instV instD G hcard hb
-  obtain ⟨w, hw⟩ := Crown.SmallEight.graph G hb hcard.le
-  exact ⟨w, hw.2⟩
+  intro V _ _ G h ⟨c, hc⟩
+  classical
+  obtain ⟨i, hi⟩ := Fintype.exists_card_fiber_le_of_card_le_mul (f := c) (n := 4) (by simp [h])
+  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le (α := {v // c v = i}) (β := Fin 2 × Bool)
+    (by simpa [Fintype.card_subtype] using hi)
+  let R : V → Fin 2 → Fin 5 := fun b j =>
+    if ∃ a, f a = (j, false) ∧ G.Adj a b then (if ∃ a, f a = (j, true) ∧ G.Adj a b then 2 else 1)
+    else (if ∃ a, f a = (j, true) ∧ G.Adj a b then 3 else 0)
+  have key : ∀ b j s, Crown.Blocks.RankAdjacent (R b j) s ↔ ∃ a, f a = (j, s) ∧ G.Adj a b := by
+    intro b j s
+    cases s <;> simp only [R] <;> split_ifs <;> simp_all [Crown.Blocks.RankAdjacent]
+  obtain ⟨π, hπ, hm, ho⟩ := Crown.Orders.coordinate_orders (by omega) (Crown.Baseline.aj 0 R)
+    (fun b c _ => Crown.Baseline.bg 0 R b c)
+  let φ : V → Crown.Blocks.Alphabet 3 V := fun v =>
+    if h : c v = i then .inl ((f ⟨v, h⟩).1.castSucc, (f ⟨v, h⟩).2) else .inr v
+  refine Crown.kRepresentable_of_inducedEmbedding ⟨φ, ?_⟩ ?_
+    ⟨_, Crown.Blocks.word_represents_rankGraph (by omega) _ π hπ hm ho⟩
+  · intro a b e
+    by_cases ha : c a = i <;> by_cases hb : c b = i <;> simpa [φ, ha, hb, ← Prod.ext_iff] using e
+  · intro a b
+    show _ ↔ (Crown.Blocks.rankGraph _).Adj (φ a) (φ b)
+    simp only [φ]
+    split_ifs with ha hb hb <;> simp [Crown.Blocks.rankGraph, Crown.Baseline.aj, key, G.adj_comm a b]
+    all_goals exact fun h => hc h (by omega)
