@@ -26,7 +26,7 @@ on:
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
-      lane: { description: "A site lane alone (site-0 to site-5, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml)", required: false }
+      lane: { description: "A site lane alone (site-0 to site-6, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml)", required: false }
       after_failure: { description: "A loop or site lane started once after its previous run failed before work (a clone or setup step): if this one fails so too, it does not restart after setup failure again", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
@@ -108,14 +108,14 @@ jobs:
       # filled every claim (4 Dec: about a third of the queue, most claims landing 1-2 files)
       SITE_ORDER_RETRY_SECONDS: "21600"
       # the only values of the input lane; the loop's shard 0 starts the first SITE_LANE_COUNT of them (the repository
-      # variable, default 2: site-0 and site-1, as before; 1 to 6). Throughput step 2: the owner sets it to 6 for a
+      # variable, default 2: site-0 and site-1, as before; 1 to 6, or 7: site-6 too, a lane for a new checking server, SITE_AX_LANE). Throughput step 2: the owner sets it to 6 for a
       # measured window (each lane holds a hosted runner for its 200 minutes: site-gate.yml's runner reserve counts them);
       # rollback: the variable back to 2, or revert the commit. A lane past the count winds down, never cancelled (a
       # cancelled lane leaves a leased claim): its run ends at its time, its claims landed or reported, and its next
       # run ends at its start, before its clone (the variable is read at each run's start: tools/site_lanes.sh past).
       # site-gate.yml's reserve with 6 lanes: 25 (21 with 2), 29 under the site lane split, of the account's limit
       # SITE_GATE_RUNNER_LIMIT (60, Team)
-      SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5"
+      SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5 site-6"
       # Landings (every job here: the loop's [batch] groups and the site lanes' [site] claims) keep the shared push gap
       # alone (BATCH_PUSH_GAP, 150 s), not the 480 s starved gap while the merger's newest group on main is over
       # BATCH_MERGER_YIELD (600 s) old (tools/batch_lib.sh gap_wait_for). Throughput step 1 (18 Dec, owner and Julian:
@@ -211,8 +211,8 @@ jobs:
             echo "could not list the runs of batch-pr: the site lanes are left to the next loop run" >&2; exit 0
           fi
           gate=""; [[ ${GATE_WORKERS:-0} =~ ^0*[1-9][0-9]{0,5}$ ]] && gate=gate
-          # (the first SITE_LANE_COUNT lanes: the variable, default 2, clamped to 1..6; not a number: 2)
-          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          # (the first SITE_LANE_COUNT lanes: the variable, default 2, clamped to 1..6; 7: site-6 too; not a number: 2)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 7 )) || nl=6
           lanes=""; for l in $SITE_LANES; do [[ $l =~ ^site-([0-9])$ ]] && (( ${BASH_REMATCH[1]} < nl )) && lanes="$lanes $l"; done
           for lane in $lanes $gate; do
             if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
@@ -234,7 +234,7 @@ jobs:
         run: |
           case $SHARD in
             [0-5]) d=$(( SHARD * 25 )) ;;
-            site-[0-5]) d=$(( (6 + ${SHARD#site-}) * 25 )) ;;
+            site-[0-6]) d=$(( (6 + ${SHARD#site-}) * 25 )) ;;
             *) d=0 ;;
           esac
           echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
@@ -351,8 +351,9 @@ jobs:
           STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
         run: |
-          # (a lane past SITE_LANE_COUNT: no clone, no claim, not started again; its run ends green)
-          if [[ $SHARD == site-* ]] && bash tools/site_lanes.sh past "$SHARD"; then echo "past=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # (a lane past SITE_LANE_COUNT: no clone, no claim, not started again; its run ends green. site-6 runs at 7 only,
+          # which tools/site_lanes.sh does not know: it is not asked then)
+          if [[ $SHARD == site-* ]] && ! [[ $SHARD == site-6 && $LANE_COUNT =~ ^0{0,2}7$ ]] && bash tools/site_lanes.sh past "$SHARD"; then echo "past=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           [[ $STEP =~ ^[0-9]{1,3}$ ]] && STEP=$(( 10#$STEP )) || STEP=60
           (( STEP <= 120 )) || STEP=120
           case $SHARD in
@@ -882,7 +883,7 @@ jobs:
           # reads it at its start and ends there, before its clone. No checkout, e.g. a lane dispatched with dry_run, pr,
           # credit_only or site_release fails before it: past would exit 127, not 1, and the lane would be restarted)
           [[ -f tools/site_lanes.sh ]] || { echo "no checkout here (tools/site_lanes.sh): the lane's next run is left to the loop"; exit 0; }
-          if bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi
+          if ! [[ $LANE == site-6 && $LANE_COUNT =~ ^0{0,2}7$ ]] && bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi
           [[ -n $js ]] || { js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( $(date +%s) - 280 * 60 )); }
           deadline=$(( js + 293 * 60 )); t=0
           while :; do
@@ -1107,7 +1108,7 @@ jobs:
           bad() { echo "::error title=SITE_AX_LANE::$1: no lane uses the new checking server"; exit 1; }
           [[ -z $SPLIT ]] || bad "the site lane split is on, and a split lane keeps its usual server"
           # (the first SITE_LANE_COUNT lanes, as Start the site lanes counts them)
-          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 7 )) || nl=6
           if [[ ! $AX_LANE =~ ^site-([0-9])$ ]] || (( ${BASH_REMATCH[1]} >= nl )); then
             bad "no site lane '${AX_LANE//[^A-Za-z0-9_-]/?}' runs (the lanes now: site-0 to site-$(( nl - 1 )), SITE_LANE_COUNT)"
           fi
@@ -1173,7 +1174,7 @@ jobs:
       landed: ${{ steps.claim.outputs.landed }}
       correlation: ${{ steps.claim.outputs.correlation }}
     env:
-      SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5"   # (as the batch job's)
+      SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5 site-6"   # (as the batch job's)
       SITE_ORDER_RETRY_SECONDS: "21600"
       BATCH_MAP_KEEP: /mnt/oma/open-map
     steps:
@@ -1215,7 +1216,7 @@ jobs:
           SHARD: ${{ inputs.lane }}
         run: |
           case $SHARD in
-            site-[0-5]) d=$(( (6 + ${SHARD#site-}) * 25 )) ;;
+            site-[0-6]) d=$(( (6 + ${SHARD#site-}) * 25 )) ;;
             *) d=0 ;;
           esac
           if (( d > 0 )); then echo "checkout spread out: $SHARD waits ${d}s before reading GitHub"; sleep "$d"; fi
@@ -1241,7 +1242,7 @@ jobs:
           STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
         run: |
-          if bash tools/site_lanes.sh past "$LANE"; then echo "past=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if ! [[ $LANE == site-6 && $LANE_COUNT =~ ^0{0,2}7$ ]] && bash tools/site_lanes.sh past "$LANE"; then echo "past=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           d=$(bash tools/site_lanes.sh slot "$LANE") && [[ $d =~ ^[0-9]+$ ]] || d=0
           (( d <= 2100 )) || d=2100   # (the job's 35 extra minutes)
           if (( d > 0 )); then
@@ -1524,7 +1525,7 @@ jobs:
         run: |
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
           # (a lane past SITE_LANE_COUNT is not started again, as the hosted lane's restart: tools/site_lanes.sh)
-          if bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi
+          if ! [[ $LANE == site-6 && $LANE_COUNT =~ ^0{0,2}7$ ]] && bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi
           n=0; [[ $EMPTIES =~ ^[0-9]{1,3}$ ]] && n=$(( 10#$EMPTIES ))
           if [[ -n $EMPTY ]]; then n=$(( n + 1 )); else n=0; fi
           # (SITE_LANE_MAX_EMPTIES, the variable, default 8 (was 3; 0: never stops): after that many empty runs in a row
