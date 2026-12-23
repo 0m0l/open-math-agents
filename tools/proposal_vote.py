@@ -107,6 +107,12 @@ def trusted():
     return _trusted
 
 
+def check_empty_search(result):
+    """Only a complete, explicit zero rules out a merged contribution."""
+    if result.get("incomplete_results") or result.get("total_count") != 0:
+        raise RuntimeError("inconclusive merged pull request search")
+
+
 def merge_history(login):
     """(days, first): the distinct UTC days on which a pull request of `login` was merged here, and the first merge
     time (None when there is none). One search page of the 100 oldest is enough for nearly everyone; the 100 newest are
@@ -124,6 +130,8 @@ def merge_history(login):
                 t = ts(m)
                 days.add(t.date())
                 first = t if first is None or t < first else first
+        if first is None:  # a later objection reuses this history
+            check_empty_search(r)
         if r.get("total_count", 0) <= len(items) or len(days) >= MIN_MERGED_DAYS:
             break
     _hist[login] = (days, first)
@@ -135,7 +143,11 @@ def has_merged(login):
     if login in _hist:
         return _hist[login][1] is not None
     q = urllib.parse.quote(f"repo:{REPO} is:pr is:merged author:{login}")
-    return api(f"search/issues?q={q}&per_page=1")["total_count"] > 0
+    result = api(f"search/issues?q={q}&per_page=1") or {}
+    if result.get("total_count", 0) > 0:
+        return True
+    check_empty_search(result)
+    return False
 
 
 def qualifies(login, strict=True):
@@ -275,6 +287,9 @@ def process(num, kind="proposal"):
         # an objection needs only the lighter rule: a stricter rule must not let a contested item through
         ok, why = qualifies(login, strict=r["state"] != "CHANGES_REQUESTED")
         if not ok:
+            if r["state"] == "CHANGES_REQUESTED" and why.startswith("lookup failed"):
+                print(f"#{num}: cannot verify objection by @{login}, retry later")
+                return
             ignored.append(f"@{login} ({why})")
             continue
         if r["state"] == "CHANGES_REQUESTED":
