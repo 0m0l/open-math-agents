@@ -71,3 +71,25 @@ Set the mode to `off` to stop new workers using the cache. Active workers
 keep their startup environment until they finish. An expired receipt always
 misses. The tests generate temporary keys and exercise both paths with
 `bash tests/test_batch_check_yml.sh`.
+
+## Campaign signer keys
+
+A campaign for `tools/hf_gate.py` names one witness and one reviewer public
+key. The gate uses them only when `tools/hf_trusted_keys.json` on main lists
+each key for its role:
+
+```json
+{"schema": "lts/hf-trusted-keys/1",
+ "witness": [{"key": "<base64 DER Ed25519 public key>", "not_after": 1800000000}],
+ "reviewer": [{"key": "<base64 DER Ed25519 public key>"}]}
+```
+
+`not_after` is optional. A key is refused from that Unix time on. A key may
+not appear twice or under both roles, and no other field is accepted. The
+file ships empty, so every campaign receipt is refused. Adding, rotating or
+removing a key is a separate reviewed change to main. Pinning a campaign
+with a repository variable cannot add a key.
+
+A worker reads main when it starts. A busy batch-check shard can keep an
+older list until its run ends (up to 45 min), so to revoke a key at once,
+remove it on main and then cancel the running batch-check jobs.

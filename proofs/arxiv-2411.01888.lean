@@ -9,7 +9,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2411_01888.main := by
     intro n
     rw [Nat.ceil_eq_iff (by omega)]
     push_cast
-    constructor <;> (simp; try linarith)
+    grind
   have hIcc : ∀ (f : ℕ → ℝ) (n : ℕ), ∏ i ∈ Finset.Icc 1 n, f i = ∏ i ∈ Finset.range n, f (i + 1) := by
     intro f n
     induction n with
@@ -60,8 +60,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2411_01888.main := by
       have hf : (m.factorial : ℝ) = (m : ℝ) * ((m - 1).factorial : ℝ) := by
         obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
         simp [Nat.factorial_succ]
-      have hpos : (0 : ℝ) < ((m - 1).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
-      have hpos2 : (0 : ℝ) < (m.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+      have hpos : (0 : ℝ) < ((m - 1).factorial : ℝ) := by positivity
+      have hpos2 : (0 : ℝ) < (m.factorial : ℝ) := by grind
       have hg : 0 < Real.Gamma ((m : ℝ) + 1 / 2) := Real.Gamma_pos_of_pos (by positivity)
       push_cast
       rw [hstep m, Nat.factorial_succ]
@@ -71,16 +71,12 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2411_01888.main := by
         nlinarith
       · nlinarith
   refine ⟨?_, ?_⟩
-  · rintro n _ k rfl
-    rw [hfl n, hIcc, hprod n]
+  · simp_all
   · rintro k (⟨n, hn, rfl⟩ | ⟨n, hn, rfl⟩)
     · obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
       rw [Nat.floor_natCast, Nat.ceil_natCast, Nat.add_sub_cancel]
       push_cast
       rw [Real.Gamma_nat_eq_factorial]
-      have hpos : (0 : ℝ) < (j.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+      have hpos : (0 : ℝ) < (j.factorial : ℝ) := by positivity
       constructor <;> linarith
-    · obtain ⟨h1, h2⟩ := hbd n hn
-      rw [hfl n, hcl n, Nat.add_sub_cancel]
-      have hpos : (0 : ℝ) < ((n - 1).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
-      constructor <;> linarith
+    · grind

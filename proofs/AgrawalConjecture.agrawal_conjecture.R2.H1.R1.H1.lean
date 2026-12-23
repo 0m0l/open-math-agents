@@ -7,11 +7,9 @@ coprime to `r` square to `1` (checked by `decide`), and the others contradict `n
 theorem OMA.solution : OMA.R_AgrawalConjecture_agrawal_conjecture_R2_H1_R1.H1 := by
   unfold OMA.R_AgrawalConjecture_agrawal_conjecture_R2_H1_R1.H1
   intro n r _ _ _ hr0 hcop hr4
-  have hmod : ((n % r : ℕ) : ZMod r) = (n : ZMod r) := ZMod.natCast_mod n r
-  rw [← hmod]
-  have hlt : n % r < r := Nat.mod_lt n hr0
-  obtain ⟨s, hs⟩ : ∃ s, s = n % r := ⟨_, rfl⟩
-  rw [← hs] at hlt ⊢
+  rw [← ZMod.natCast_mod n r]
+  have hlt := Nat.mod_lt n hr0
+  generalize hs : n % r = s at hlt ⊢
   interval_cases r <;> interval_cases s <;>
     first
     | decide

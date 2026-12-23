@@ -1,5 +1,13 @@
 import OMAReductions.R_SidorenkoConjecture_sidorenko_conjecture_graphon_R1_H1_R1_H1_R1_H1_R2
 import Mathlib
+open Finite renaming of_injective → 𝓨
+open Finset renaming card_univ → 𝒢,sum_const → 𝒣,univ → 𝒦,sum_le_sum → 𝒩,sum_congr → 𝒭,inf_insert → 𝒯,inf_singleton → 𝒲,prod_mul_distrib → 𝒳,sum_add_distrib → 𝒴,mul_sum → 𝒸,prod_const → 𝒹,prod_le_prod → 𝒻,sum_sub_distrib → 𝒾,mem_filter → 𝒿,prod_pow_eq_pow_sum → 𝓌,sum_comm → 𝓐,mem_univ → 𝓑,filter_subset → 𝓓,sum_ite_mem → 𝓗,sup_insert → 𝓙,sum_insert → 𝓚,sum_filter → 𝓛,sum_fiberwise → 𝓢,prod_le_prod' → 𝓣,mem_singleton → 𝓥,induction_on → 𝓧,sup_eq_iSup → 𝓩,univ_inter → 𝓫,sum_ite_eq → 𝓬,mem_insert → 𝓭,sup_image → 𝓮,sum_boole → 𝓯,mem_image → 𝓰,sum_mul → 𝓲,sum_div → 𝓳,sup_univ_eq_iSup → 𝓾,sup_mono → 𝓿,sup_le → 𝔀,sup_empty → 𝔁,supIndep_empty → 𝔂,sum_singleton → 𝔃,sum_pair → 𝔄,sum_nonneg → 𝔅,sum_neg_distrib → 𝔆,sum_ite_irrel → 𝔇,sum_image → 𝔈,sum_const_zero → 𝔉,prod_pos → 𝔊,prod_nonneg → 𝔋,prod_div_distrib → 𝔌,not_disjoint_iff → 𝔍,mem_insert_self → 𝔎,mem_insert_of_mem → 𝔏,inf_le → 𝔐,induction → 𝔑,image → 𝔒,filter_insert → 𝔓,filter_image → 𝔔,eq_of_subset_of_card_le → 𝔕,disjoint_left → 𝔖,card_eq_two → 𝔗
+open Fintype renaming card → 𝒜,card_pos → 𝒥,ofFinite → 𝒧,card_fin → 𝒨,one_lt_card → 𝓁,sum_prod_type → 𝓃,card_subtype → 𝓅,card_sigma → 𝓋,sum_sigma → 𝓹,sum_fiberwise → 𝓺,equivFin → 𝓻,card_coe → 𝓼
+open Function renaming Injective → 𝒤,Surjective → 𝒺,Bijective → 𝓊,comp_def → 𝓎
+open Nat renaming card → 𝒝,card_eq_fintype_card → 𝒞,card_le_card_of_injective → 𝒠,card_congr → 𝒡,cast_nonneg → 𝒪,cast_sum → 𝒬,cast_sub → 𝒰,card_sigma → 𝒱,cast_mul → 𝒶,cast_choose_two → 𝒼,cast_ofNat → 𝒽,card_prod → 𝓀,cast_add → 𝓂,cast_pow → 𝓄,cast_zero → 𝓆,cast_prod → 𝓇,cast_id → 𝓈,pow_le_pow_right → 𝓉,cast_one → 𝓍,card_eq_zero → 𝓏,sub_le → 𝓒,sub_add_cancel → 𝓜,zero_add → 𝓠,sub_sub_self → 𝓡,mul_comm → 𝓦,card_pi → 𝓪,cast_injective → 𝓱,card_fun → 𝓶
+open Real renaming rpow_natCast → 𝒵,rpow_nonneg → 𝒷,rpow_sum_of_pos → 𝓔,rpow_add → 𝓘,rpow_sub → 𝓴,rpow_neg → 𝓵
+open Set renaming range → 𝓖
+
 /-! Adapted under Apache-2.0 from openai/math Sidorenko formalization. -/
 
 namespace OAI
@@ -27,7 +35,7 @@ def H : SimpleGraph PatternVertex where
 
 
 noncomputable def edgeDensity {W : Type*} (G : SimpleGraph W) : ℝ :=
-  2 * (Nat.card G.edgeSet : ℝ) / (Nat.card W : ℝ) ^ 2
+  2 * (𝒝     G.edgeSet : ℝ) / (𝒝     W : ℝ) ^ 2
 
 end SidorenkoCounterexample
 
@@ -47,13 +55,13 @@ abbrev IndependentTuple (K V : Type*) [Field K] [AddCommGroup V] [Module K V] (k
 omit [Fintype K] in
  theorem tuple_spans (k : ℕ) (U : DimSubspace K V k)
     (s : IndependentTuple K U.val k) :
-    Submodule.span K (Set.range (fun i => (s.val i : V))) = U.val := by
-  have hs : Submodule.span K (Set.range s.val) = ⊤ := by
+    Submodule.span K (𝓖      (fun i => (s.val i : V))) = U.val := by
+  have hs : Submodule.span K (𝓖      s.val) = ⊤ := by
     apply Submodule.eq_top_of_finrank_eq
-    rw [finrank_span_eq_card s.property, Fintype.card_fin, U.property]
+    rw [finrank_span_eq_card s.property, 𝒨            , U.property]
   have h := congrArg (Submodule.map U.val.subtype) hs
   simpa only [Submodule.map_span, Submodule.map_top, Submodule.range_subtype,
-    ← Set.range_comp, Function.comp_def, Submodule.subtype_apply] using h
+    ← Set.range_comp, 𝓎             , Submodule.subtype_apply] using h
 
 noncomputable def tupleForget {k : ℕ}
     (s : Σ U : DimSubspace K V k, IndependentTuple K U.val k) :
@@ -63,7 +71,7 @@ noncomputable def tupleForget {k : ℕ}
 
 omit [Fintype K] in
  theorem tupleForget_bijective (k : ℕ) :
-    Function.Bijective (tupleForget (K := K) (V := V) (k := k)) := by
+    𝓊               (tupleForget (K := K) (V := V) (k := k)) := by
   constructor
   · rintro ⟨U,s⟩ ⟨W,t⟩ heq
     have hval : (fun i => (s.val i : V)) = (fun i => (t.val i : V)) :=
@@ -77,67 +85,63 @@ omit [Fintype K] in
     funext i
     exact Subtype.ext (congrFun hval i)
   · intro s
-    let U : DimSubspace K V k := ⟨Submodule.span K (Set.range s.val), by
-      rw [finrank_span_eq_card s.property, Fintype.card_fin]⟩
+    let U : DimSubspace K V k := ⟨Submodule.span K (𝓖      s.val), by
+      rw [finrank_span_eq_card s.property, 𝒨            ]⟩
     let t : Fin k → U.val := fun i => ⟨s.val i, Submodule.subset_span ⟨i,rfl⟩⟩
     have ht : LinearIndependent K t := LinearIndependent.of_comp U.val.subtype s.property
     refine ⟨⟨U,⟨t,ht⟩⟩, ?_⟩
     rfl
 
  theorem subspace_count_identity (k : ℕ) (hk : k ≤ finrank K V) :
-    Nat.card (DimSubspace K V k) *
-      (∏ i : Fin k, (Fintype.card K ^ k - Fintype.card K ^ i.val)) =
-        ∏ i : Fin k, (Fintype.card K ^ finrank K V - Fintype.card K ^ i.val) := by
+    𝒝     (DimSubspace K V k) *
+      (∏ i : Fin k, (𝒜         K ^ k - 𝒜         K ^ i.val)) =
+        ∏ i : Fin k, (𝒜         K ^ finrank K V - 𝒜         K ^ i.val) := by
   classical
-  let : Fintype (DimSubspace K V k) := Fintype.ofFinite _
-  have h := Nat.card_congr (Equiv.ofBijective _ (tupleForget_bijective (K := K) (V := V) k))
-  rw [Nat.card_sigma] at h
-  have hcard (U : DimSubspace K V k) : Nat.card (IndependentTuple K U.val k) =
-      ∏ i : Fin k, (Fintype.card K ^ k - Fintype.card K ^ i.val) := by
+  let : Fintype (DimSubspace K V k) := 𝒧             _
+  have h := 𝒡           (Equiv.ofBijective _ (tupleForget_bijective (K := K) (V := V) k))
+  rw [𝒱          ] at h
+  have hcard (U : DimSubspace K V k) : 𝒝     (IndependentTuple K U.val k) =
+      ∏ i : Fin k, (𝒜         K ^ k - 𝒜         K ^ i.val) := by
     rw [IndependentTuple, card_linearIndependent (by rw [U.property]), U.property]
-  simp only [hcard, Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Nat.cast_id] at h
-  rw [Nat.card_eq_fintype_card, h]
+  simp only [hcard, 𝒣            , nsmul_eq_mul, 𝒢            , 𝓈       ] at h
+  rw [𝒞                    , h]
   exact card_linearIndependent hk
 
  theorem independent_tuple_count_pos (k : ℕ) :
-    0 < ∏ i : Fin k, (Fintype.card K ^ k - Fintype.card K ^ i.val) := by
-  apply Finset.prod_pos
+    0 < ∏ i : Fin k, (𝒜         K ^ k - 𝒜         K ^ i.val) := by
+  apply 𝔊           
   intro i _
   apply Nat.sub_pos_of_lt
-  exact Nat.pow_lt_pow_right Fintype.one_lt_card i.isLt
+  exact Nat.pow_lt_pow_right 𝓁                i.isLt
 
  theorem subspace_count_real (k : ℕ) (hk : k ≤ finrank K V) :
-    (Nat.card (DimSubspace K V k) : ℝ) =
-      ∏ i : Fin k, ((Fintype.card K : ℝ) ^ finrank K V - (Fintype.card K : ℝ)^i.val) /
-        ((Fintype.card K : ℝ)^k - (Fintype.card K : ℝ)^i.val) := by
+    (𝒝     (DimSubspace K V k) : ℝ) =
+      ∏ i : Fin k, ((𝒜         K : ℝ) ^ finrank K V - (𝒜         K : ℝ)^i.val) /
+        ((𝒜         K : ℝ)^k - (𝒜         K : ℝ)^i.val) := by
   have h := subspace_count_identity (K := K) (V := V) k hk
   have hp := independent_tuple_count_pos (K := K) k
-  have hle (i : Fin k) : Fintype.card K ^ i.val ≤ Fintype.card K ^ k :=
-    Nat.pow_le_pow_right (by exact Fintype.card_pos) i.isLt.le
-  have hle' (i : Fin k) : Fintype.card K ^ i.val ≤ Fintype.card K ^ finrank K V :=
-    Nat.pow_le_pow_right (by exact Fintype.card_pos) (i.isLt.le.trans hk)
-  have hr : (Nat.card (DimSubspace K V k) : ℝ) *
-      (∏ i : Fin k, ((Fintype.card K : ℝ)^k - (Fintype.card K : ℝ)^i.val)) =
-      ∏ i : Fin k, ((Fintype.card K : ℝ)^finrank K V - (Fintype.card K : ℝ)^i.val) := by
+  have hle (i : Fin k) : 𝒜         K ^ i.val ≤ 𝒜         K ^ k := 𝓉                 (by exact 𝒥            ) i.isLt.le
+  have hle' (i : Fin k) : 𝒜         K ^ i.val ≤ 𝒜         K ^ finrank K V := 𝓉                 (by exact 𝒥            ) (i.isLt.le.trans hk)
+  have hr : (𝒝     (DimSubspace K V k) : ℝ) *
+      (∏ i : Fin k, ((𝒜         K : ℝ)^k - (𝒜         K : ℝ)^i.val)) =
+      ∏ i : Fin k, ((𝒜         K : ℝ)^finrank K V - (𝒜         K : ℝ)^i.val) := by
     have hc := congrArg (fun n : ℕ => (n : ℝ)) h
-    simpa only [Nat.cast_mul, Nat.cast_prod, Nat.cast_sub (hle _),
-      Nat.cast_sub (hle' _), Nat.cast_pow] using hc
-  have hpr : (0 : ℝ) < ∏ i : Fin k, ((Fintype.card K : ℝ)^k -
-      (Fintype.card K : ℝ)^i.val) := by
-    have hpc : (0 : ℝ) < ((∏ i : Fin k, (Fintype.card K ^ k -
-        Fintype.card K ^ i.val)) : ℕ) := by exact_mod_cast hp
-    simpa only [Nat.cast_prod, Nat.cast_sub (hle _), Nat.cast_pow] using hpc
-  rw [Finset.prod_div_distrib]
+    simpa only [𝒶        , 𝓇         , 𝒰         (hle _), 𝒰         (hle' _), 𝓄        ] using hc
+  have hpr : (0 : ℝ) < ∏ i : Fin k, ((𝒜         K : ℝ)^k -
+      (𝒜         K : ℝ)^i.val) := by
+    have hpc : (0 : ℝ) < ((∏ i : Fin k, (𝒜         K ^ k - 𝒜         K ^ i.val)) : ℕ) := by exact_mod_cast hp
+    simpa only [𝓇         , 𝒰         (hle _), 𝓄        ] using hpc
+  rw [𝔌                   ]
   exact (eq_div_iff hpr.ne').mpr hr
 
  theorem subspace_count_upper (k : ℕ) (hk : k ≤ finrank K V) :
-    (Nat.card (DimSubspace K V k) : ℝ) ≤
-      2^k * (Fintype.card K : ℝ)^(k * (finrank K V - k)) := by
+    (𝒝     (DimSubspace K V k) : ℝ) ≤
+      2^k * (𝒜         K : ℝ)^(k * (finrank K V - k)) := by
   rw [subspace_count_real k hk]
-  let q : ℝ := Fintype.card K
+  let q : ℝ := 𝒜         K
   have hq : 2 ≤ q := by
-    have hcard : 2 ≤ Fintype.card K := Fintype.one_lt_card
-    change (2 : ℝ) ≤ (Fintype.card K : ℝ)
+    have hcard : 2 ≤ 𝒜         K := 𝓁               
+    change (2 : ℝ) ≤ (𝒜         K : ℝ)
     exact_mod_cast hcard
   have hq0 : 0 < q := by linarith
   have hpow (i : Fin k) : 2 * q^i.val ≤ q^k := by
@@ -148,7 +152,7 @@ omit [Fintype K] in
   have hfac (i : Fin k) : (q^finrank K V - q^i.val)/(q^k-q^i.val) ≤
       2 * q^(finrank K V - k) := by
     have hid : q^finrank K V = q^(finrank K V - k) * q^k := by
-      rw [← pow_add, Nat.sub_add_cancel hk]
+      rw [← pow_add, 𝓜               hk]
     have hp : 0 < q^i.val := pow_pos hq0 _
     have hd : 0 < q^k-q^i.val := by linarith [hpow i]
     apply (div_le_iff₀ hd).mpr
@@ -158,7 +162,7 @@ omit [Fintype K] in
   calc
     (∏ i : Fin k, (q^finrank K V - q^i.val)/(q^k-q^i.val)) ≤
         ∏ _i : Fin k, 2 * q^(finrank K V-k) := by
-      apply Finset.prod_le_prod
+      apply 𝒻               
       · intro i _
         apply div_nonneg
         · exact sub_nonneg.mpr (pow_le_pow_right₀ (by linarith) (i.isLt.le.trans hk))
@@ -166,8 +170,7 @@ omit [Fintype K] in
       · intro i _
         exact hfac i
     _ = 2^k * q^(k * (finrank K V-k)) := by
-      rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, mul_pow, ← pow_mul,
-        Nat.mul_comm (finrank K V-k) k]
+      rw [𝒹             , 𝒢            , 𝒨            , mul_pow, ← pow_mul, 𝓦         (finrank K V-k) k]
 
 end SubspaceCount
 end SidorenkoCounterexample
@@ -196,9 +199,8 @@ def symMatrixCoordinates (D : ℕ) : SymMatrix K D ≃ (Sym2 (Fin D) → K) :=
       exact h j i)).trans Sym2.lift
 
  theorem symMatrix_card [Fintype K] (D : ℕ) :
-    Nat.card (SymMatrix K D) = Fintype.card K ^ ((D+1).choose 2) := by
-  rw [Nat.card_congr (symMatrixCoordinates K D), Nat.card_fun,
-    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Sym2.card, Fintype.card_fin]
+    𝒝     (SymMatrix K D) = 𝒜         K ^ ((D+1).choose 2) := by
+  rw [𝒡           (symMatrixCoordinates K D), 𝓶        , 𝒞                    , 𝒞                    , Sym2.card, 𝒨            ]
 
 variable (V : Type*) [AddCommGroup V] [Module K V]
 
@@ -213,8 +215,8 @@ instance symForm_finite [Finite K] [FiniteDimensional K V] : Finite (SymForm K V
   Finite.of_equiv (SymMatrix K (finrank K V)) (symFormMatrix K V).symm
 
  theorem symForm_card [Fintype K] [FiniteDimensional K V] :
-    Nat.card (SymForm K V) = Fintype.card K ^ ((finrank K V + 1).choose 2) := by
-  rw [Nat.card_congr (symFormMatrix K V), symMatrix_card]
+    𝒝     (SymForm K V) = 𝒜         K ^ ((finrank K V + 1).choose 2) := by
+  rw [𝒡           (symFormMatrix K V), symMatrix_card]
 
 variable {K V}
 
@@ -225,8 +227,7 @@ variable {K V}
     u*(n-u) + (n-u+1).choose 2 + (u+1).choose 2 = (n+1).choose 2 := by
   have h : ((u*(n-u) + (n-u+1).choose 2 + (u+1).choose 2 : ℕ) : ℚ) =
       ((n+1).choose 2 : ℚ) := by
-    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_choose_two, Nat.cast_one,
-      Nat.cast_sub hu]
+    simp only [𝓂        , 𝒶        , 𝒼               , 𝓍        , 𝒰         hu]
     ring
   exact_mod_cast h
 
@@ -345,7 +346,7 @@ def formGraphProjection (U : Submodule K V) (B : LinearMap.BilinForm K U) :
 
 omit [FiniteDimensional K V] in
  theorem formGraphProjection_surj (U : Submodule K V) (B : LinearMap.BilinForm K U) :
-    Function.Surjective (formGraphProjection U B) := by
+    𝒺                (formGraphProjection U B) := by
   intro u
   obtain ⟨f,hf⟩ := Subspace.dualRestrict_surjective (W := U) (B u)
   exact ⟨⟨(u.val,f),u,rfl,hf⟩,rfl⟩
@@ -381,7 +382,7 @@ noncomputable def graphVerticalEquiv (U : Submodule K V) (B : LinearMap.BilinFor
 
  theorem surjective_finrank_eq {E F : Type*} [AddCommGroup E] [Module K E]
     [AddCommGroup F] [Module K F] [FiniteDimensional K E]
-    (p : E →ₗ[K] F) (hp : Function.Surjective p) :
+    (p : E →ₗ[K] F) (hp : 𝒺                p) :
     finrank K E = finrank K F + finrank K p.ker := by
   have h := LinearMap.finrank_range_add_finrank_ker p
   rw [LinearMap.range_eq_top.mpr hp, finrank_top] at h
@@ -402,7 +403,7 @@ noncomputable def graphLagrangian (U : Submodule K V) (B : SymForm K U) :
       Module.finrank_prod, Subspace.dual_finrank_eq, formGraph_finrank, Nat.add_sub_cancel_left]⟩
 
  theorem graphLagrangian_form_injective (U : Submodule K V) :
-    Function.Injective (graphLagrangian (K := K) U) := by
+    𝒤               (graphLagrangian (K := K) U) := by
   intro B C h
   apply Subtype.ext
   apply LinearMap.ext
@@ -423,14 +424,14 @@ omit [FiniteDimensional K V] in
   exact hq' p hp
 
  theorem graphLagrangian_surjective :
-    Function.Surjective (fun S : Σ U : Submodule K V, SymForm K U => graphLagrangian S.1 S.2) := by
+    𝒺                (fun S : Σ U : Submodule K V, SymForm K U => graphLagrangian S.1 S.2) := by
   intro L
   let U := L.val.map (LinearMap.fst K V (Module.Dual K V))
   let p : L.val →ₗ[K] U := {
     toFun := fun x => ⟨x.val.1, ⟨x.val,x.property,rfl⟩⟩
     map_add' := fun _ _ => rfl
     map_smul' := fun _ _ => rfl }
-  have hp : Function.Surjective p := by
+  have hp : 𝒺                p := by
     rintro ⟨x,y,hy,hyx⟩
     exact ⟨⟨y,hy⟩,Subtype.ext hyx⟩
   obtain ⟨s,hs⟩ := p.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hp)
@@ -475,12 +476,12 @@ noncomputable def lagrangianGraphEquiv :
     graphLagrangian_surjective⟩
 
  theorem lagrangian_card_sum [Fintype K] [Finite V] :
-    letI := Fintype.ofFinite (Submodule K V)
-    Nat.card (Lagrangian (K := K) (V := V)) =
-      ∑ U : Submodule K V, (Fintype.card K)^((finrank K U+1).choose 2) := by
+    letI := 𝒧             (Submodule K V)
+    𝒝     (Lagrangian (K := K) (V := V)) =
+      ∑ U : Submodule K V, (𝒜         K)^((finrank K U+1).choose 2) := by
   classical
-  let := Fintype.ofFinite (Submodule K V)
-  rw [← Nat.card_congr (lagrangianGraphEquiv (K := K) (V := V)), Nat.card_sigma]
+  let := 𝒧             (Submodule K V)
+  rw [← 𝒡           (lagrangianGraphEquiv (K := K) (V := V)), 𝒱          ]
   simp only [symForm_card]
 
 end LagrangianCharts
@@ -499,7 +500,7 @@ omit [FiniteDimensional K E] in
     symplecticProjection ω L x l = ω l.val x := rfl
 
  theorem symplecticProjection_surjective (hω : ω.Nondegenerate) :
-    Function.Surjective (symplecticProjection ω L) := by
+    𝒺                (symplecticProjection ω L) := by
   intro f
   obtain ⟨g,hg⟩ := Subspace.dualRestrict_surjective (W := L) f
   let e := ω.flip.toDual (LinearMap.BilinForm.nondegenerate_flip_iff.mpr hω)
@@ -574,7 +575,7 @@ omit [FiniteDimensional K E] in
     change symplecticProjection ω L (x.1.val + s x.2) = x.2
     rw [map_add, hp, zero_add]
     exact LinearMap.congr_fun hs x.2
-  have hinj : Function.Injective e := by
+  have hinj : 𝒤               e := by
     apply (LinearMap.ker_eq_bot).mp
     apply (Submodule.eq_bot_iff _).mpr
     intro x hx
@@ -584,7 +585,7 @@ omit [FiniteDimensional K E] in
     · apply Subtype.ext
       simpa [e,hf] using hx0
     · exact hf
-  have hsurj : Function.Surjective e := by
+  have hsurj : 𝒺                e := by
     intro x
     let f := symplecticProjection ω L x
     have hz : x - s f ∈ L := by
@@ -751,7 +752,7 @@ noncomputable def pairStratumEquiv (h : ℕ) (hh : h ≤ finrank K V) :
       Lagrangian (K := K) (V := V) := fun S => graphLagrangian S.1.val S.2
   have he (S) : finrank K ↥((e S).val ⊓ verticalSpace (K := K) (V := V)) = h := by
     exact (graph_vertical_intersection_finrank S.1.val S.2.val).trans (by
-      rw [S.1.property, Nat.sub_sub_self hh])
+      rw [S.1.property, 𝓡             hh])
   refine Equiv.ofBijective (fun S => ⟨e S,he S⟩) ⟨?_, ?_⟩
   · rintro ⟨⟨U,hU⟩,B⟩ ⟨⟨W,hW⟩,C⟩ hEq
     have h : graphLagrangian U B = graphLagrangian W C := congrArg Subtype.val hEq
@@ -776,27 +777,25 @@ noncomputable def pairStratumEquiv (h : ℕ) (hh : h ≤ finrank K V) :
     refine ⟨⟨⟨U,hU⟩,B⟩, Subtype.ext hUB⟩
 
  theorem vertical_pair_count [Fintype K] [Finite V] (h : ℕ) (hh : h ≤ finrank K V) :
-    Nat.card {L : Lagrangian (K := K) (V := V) // finrank K ↥(L.val ⊓ verticalSpace (K := K) (V := V)) = h} =
-    Nat.card {U : Submodule K V // finrank K U = finrank K V-h} *
-      (Fintype.card K)^((finrank K V-h+1).choose 2) := by
+    𝒝     {L : Lagrangian (K := K) (V := V) // finrank K ↥(L.val ⊓ verticalSpace (K := K) (V := V)) = h} = 𝒝     {U : Submodule K V // finrank K U = finrank K V-h} *
+      (𝒜         K)^((finrank K V-h+1).choose 2) := by
   classical
-  let := Fintype.ofFinite {U : Submodule K V // finrank K U = finrank K V-h}
-  rw [← Nat.card_congr (pairStratumEquiv (K := K) (V := V) h hh), Nat.card_sigma]
+  let := 𝒧             {U : Submodule K V // finrank K U = finrank K V-h}
+  rw [← 𝒡           (pairStratumEquiv (K := K) (V := V) h hh), 𝒱          ]
   simp only [symForm_card]
   have hd (U : {U : Submodule K V // finrank K U = finrank K V-h}) :
       finrank K U.val = finrank K V-h := U.property
   simp_rw [hd]
-  simp [Nat.card_eq_fintype_card]
+  simp [𝒞                    ]
 
 omit [FiniteDimensional K V] in
  theorem pair_stratum_card_congr (A B : Lagrangian (K := K) (V := V))
     (e : (V × Module.Dual K V) ≃ₗ[K] (V × Module.Dual K V))
     (he : ∀ x y, canonicalSymplectic (e x) (e y) = canonicalSymplectic x y)
     (hAB : A.val.map e.toLinearMap = B.val) (h : ℕ) :
-    Nat.card {L : Lagrangian (K := K) (V := V) // finrank K ↥(L.val ⊓ A.val) = h} =
-    Nat.card {L : Lagrangian (K := K) (V := V) // finrank K ↥(L.val ⊓ B.val) = h} := by
+    𝒝     {L : Lagrangian (K := K) (V := V) // finrank K ↥(L.val ⊓ A.val) = h} = 𝒝     {L : Lagrangian (K := K) (V := V) // finrank K ↥(L.val ⊓ B.val) = h} := by
   let f := lagrangianIsometryEquiv canonicalSymplectic e he
-  apply Nat.card_congr (f.subtypeEquiv _)
+  apply 𝒡           (f.subtypeEquiv _)
   intro L
   have hdim : finrank K ↥((f L).val ⊓ B.val) = finrank K ↥(L.val ⊓ A.val) := by
     change finrank K ↥(L.val.map e.toLinearMap ⊓ B.val) = _
@@ -806,9 +805,8 @@ omit [FiniteDimensional K V] in
 
  theorem lagrangian_pair_count [Fintype K] [Finite V] (h2 : (2 : K) ≠ 0)
     (A : Lagrangian (K := K) (V := V)) (h : ℕ) (hh : h ≤ finrank K V) :
-    Nat.card {L : Lagrangian (K := K) (V := V) // finrank K ↥(L.val ⊓ A.val) = h} =
-    Nat.card {U : Submodule K V // finrank K U = finrank K V-h} *
-      (Fintype.card K)^((finrank K V-h+1).choose 2) := by
+    𝒝     {L : Lagrangian (K := K) (V := V) // finrank K ↥(L.val ⊓ A.val) = h} = 𝒝     {U : Submodule K V // finrank K U = finrank K V-h} *
+      (𝒜         K)^((finrank K V-h+1).choose 2) := by
   obtain ⟨e,he,hAe⟩ := lagrangian_transitivity canonicalSymplectic A.val h2
     canonicalSymplectic_alt canonicalSymplectic_nondegenerate A.property
     verticalLagrangian.val verticalLagrangian.property
@@ -843,18 +841,18 @@ section Bounds
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Fintype K] [Finite V]
 
 theorem subspace_count_lower (k : ℕ) (hk : k ≤ finrank K V) :
-    (Fintype.card K : ℝ)^(k*(finrank K V-k)) ≤ Nat.card (DimSubspace K V k) := by
+    (𝒜         K : ℝ)^(k*(finrank K V-k)) ≤ 𝒝     (DimSubspace K V k) := by
   rw [subspace_count_real k hk]
-  let q : ℝ := Fintype.card K
+  let q : ℝ := 𝒜         K
   have hq : 1 < q := by
     dsimp [q]
-    exact_mod_cast (Fintype.one_lt_card (α := K))
+    exact_mod_cast (𝓁                (α := K))
   have hq0 : 0 < q := by linarith
   have hfac (i : Fin k) : q^(finrank K V-k) ≤
       (q^finrank K V-q^i.val)/(q^k-q^i.val) := by
     have hd : 0 < q^k-q^i.val := sub_pos.mpr (pow_lt_pow_right₀ hq i.isLt)
     have hid : q^finrank K V = q^(finrank K V-k)*q^k := by
-      rw [←pow_add,Nat.sub_add_cancel hk]
+      rw [←pow_add,𝓜               hk]
     apply (le_div_iff₀ hd).mpr
     rw [hid]
     have hp : 1 ≤ q^(finrank K V-k) := one_le_pow₀ hq.le
@@ -862,9 +860,9 @@ theorem subspace_count_lower (k : ℕ) (hk : k ≤ finrank K V) :
     nlinarith
   calc
     q^(k*(finrank K V-k)) = ∏ _i : Fin k, q^(finrank K V-k) := by
-      simp only [Finset.prod_const,Finset.card_univ,Fintype.card_fin,←pow_mul]
-      rw [Nat.mul_comm]
-    _ ≤ _ := Finset.prod_le_prod (fun _ _ => pow_nonneg hq0.le _) (fun i _ => hfac i)
+      simp only [𝒹             ,𝒢            ,𝒨            ,←pow_mul]
+      rw [𝓦        ]
+    _ ≤ _ := 𝒻                (fun _ _ => pow_nonneg hq0.le _) (fun i _ => hfac i)
 
 end Bounds
 end SidorenkoCounterexample
@@ -1016,7 +1014,7 @@ theorem reduce_lift (T : Submodule K (ReducedSpace ω S)) :
       refine ⟨z,?_,rfl⟩
       exact (mem_liftReduction ω S T z.val).mpr ⟨z.property,hz⟩
 
-theorem liftReduction_injective : Function.Injective (liftReduction ω S) := by
+theorem liftReduction_injective : 𝒤               (liftReduction ω S) := by
   intro T U h
   have hh := congrArg (reduceSubspace ω S) h
   simpa only [reduce_lift] using hh
@@ -1184,7 +1182,7 @@ theorem exists_reduction_isometry_extension (ha : ω.IsAlt)
   have hg (x y : ReducedSpace ω S) : ω (g x) (g y) =
       symplecticReductionForm ω S ha x y :=
     reduction_section_isometry ω S ha s hs x y
-  have hginj : Function.Injective g := by
+  have hginj : 𝒤               g := by
     intro x y h
     have h' : s x = s y := Subtype.ext h
     simpa only [hπ] using congrArg π h'
@@ -1433,7 +1431,7 @@ theorem exists_transverse_pair_coordinates (ha : ω.IsAlt) (hω : ω.Nondegenera
       (∀ x, e x ∈ L ↔ x.2 = 0) ∧ (∀ x, e x ∈ M ↔ x.1 = 0) ∧
       ∀ x y, ω (e x) (e y) = canonicalSymplectic x y := by
   let p := (symplecticProjection ω L).comp M.subtype
-  have hp : Function.Injective p := by
+  have hp : 𝒤               p := by
     apply (LinearMap.ker_eq_bot).mp
     apply (Submodule.eq_bot_iff _).mpr
     intro m hm
@@ -1936,7 +1934,7 @@ def BilinAut (B : LinearMap.BilinForm K E) :=
   {e : E ≃ₗ[K] E // ∀ x y, B (e x) (e y) = B x y}
 
 instance (B : LinearMap.BilinForm K E) [Finite E] : Finite (BilinAut B) := by
-  apply Finite.of_injective (fun e : BilinAut B => (e.val : E → E))
+  apply 𝓨                (fun e : BilinAut B => (e.val : E → E))
   intro e f h
   apply Subtype.ext
   exact LinearEquiv.ext (congrFun h)
@@ -1955,7 +1953,7 @@ noncomputable def restrictBilinAut (B : LinearMap.BilinForm K E)
         _ = 0 := hz x (Submodule.mem_span_singleton_self x)
     simp [hh]
   let g : P →ₗ[K] P := e.val.toLinearMap.restrict hp
-  have hg : Function.Injective g := by
+  have hg : 𝒤               g := by
     intro z w h
     apply Subtype.ext
     exact e.val.injective (congrArg Subtype.val h)
@@ -1995,7 +1993,7 @@ noncomputable def linearAutTuple : (E ≃ₗ[K] E) →
   ⟨fun i => e (finBasis K E i), (finBasis K E).linearIndependent.map' e.toLinearMap
     (LinearMap.ker_eq_bot.mpr e.injective)⟩
 
-theorem linearAutTuple_bijective : Function.Bijective (linearAutTuple (K := K) (E := E)) := by
+theorem linearAutTuple_bijective : 𝓊               (linearAutTuple (K := K) (E := E)) := by
   constructor
   · intro e f h
     apply LinearEquiv.toLinearMap_injective
@@ -2003,9 +2001,9 @@ theorem linearAutTuple_bijective : Function.Bijective (linearAutTuple (K := K) (
     intro i
     exact congrFun (congrArg Subtype.val h) i
   · intro v
-    have hspan : Submodule.span K (Set.range v.val) = ⊤ := by
+    have hspan : Submodule.span K (𝓖      v.val) = ⊤ := by
       apply Submodule.eq_top_of_finrank_eq
-      rw [finrank_span_eq_card v.property,Fintype.card_fin]
+      rw [finrank_span_eq_card v.property,𝒨            ]
     let b : Basis (Fin (finrank K E)) K E := Basis.mk v.property (by rw [hspan])
     refine ⟨(finBasis K E).equiv b (Equiv.refl _),?_⟩
     apply Subtype.ext
@@ -2014,40 +2012,37 @@ theorem linearAutTuple_bijective : Function.Bijective (linearAutTuple (K := K) (
 
 variable [Fintype K] [Finite E]
 
-theorem linearAut_card : Nat.card (E ≃ₗ[K] E) =
-    ∏ i : Fin (finrank K E), (Fintype.card K ^ finrank K E - Fintype.card K ^ i.val) := by
-  rw [Nat.card_congr (Equiv.ofBijective _ (linearAutTuple_bijective (K := K) (E := E)))]
+theorem linearAut_card : 𝒝     (E ≃ₗ[K] E) =
+    ∏ i : Fin (finrank K E), (𝒜         K ^ finrank K E - 𝒜         K ^ i.val) := by
+  rw [𝒡           (Equiv.ofBijective _ (linearAutTuple_bijective (K := K) (E := E)))]
   exact card_linearIndependent le_rfl
 
 
-instance linearAut_finite : Finite (E ≃ₗ[K] E) :=
-  Finite.of_injective (fun e : E ≃ₗ[K] E => (e : E → E))
+instance linearAut_finite : Finite (E ≃ₗ[K] E) := 𝓨                (fun e : E ≃ₗ[K] E => (e : E → E))
     (fun _ _ h => LinearEquiv.ext (congrFun h))
 
 
 
 
 
-theorem linearAut_card_lower : Fintype.card K ^ (finrank K E * finrank K E) ≤
-    2 ^ finrank K E * Nat.card (E ≃ₗ[K] E) := by
+theorem linearAut_card_lower : 𝒜         K ^ (finrank K E * finrank K E) ≤
+    2 ^ finrank K E * 𝒝     (E ≃ₗ[K] E) := by
   rw [linearAut_card]
-  have hq : 2 ≤ Fintype.card K := Fintype.one_lt_card
-  have hfac (i : Fin (finrank K E)) : Fintype.card K ^ finrank K E ≤
-      2 * (Fintype.card K ^ finrank K E - Fintype.card K ^ i.val) := by
-    have hle : Fintype.card K ^ (i.val+1) ≤ Fintype.card K ^ finrank K E :=
-      Nat.pow_le_pow_right (by omega) i.isLt
-    have hh : 2 * Fintype.card K ^ i.val ≤ Fintype.card K ^ finrank K E := by
+  have hq : 2 ≤ 𝒜         K := 𝓁               
+  have hfac (i : Fin (finrank K E)) : 𝒜         K ^ finrank K E ≤
+      2 * (𝒜         K ^ finrank K E - 𝒜         K ^ i.val) := by
+    have hle : 𝒜         K ^ (i.val+1) ≤ 𝒜         K ^ finrank K E := 𝓉                 (by omega) i.isLt
+    have hh : 2 * 𝒜         K ^ i.val ≤ 𝒜         K ^ finrank K E := by
       calc
-        _ ≤ Fintype.card K * Fintype.card K ^ i.val := Nat.mul_le_mul_right _ hq
-        _ = Fintype.card K ^ (i.val+1) := by rw [pow_succ]; ring
+        _ ≤ 𝒜         K * 𝒜         K ^ i.val := Nat.mul_le_mul_right _ hq
+        _ = 𝒜         K ^ (i.val+1) := by rw [pow_succ]; ring
         _ ≤ _ := hle
     omega
   calc
-    _ = ∏ _i : Fin (finrank K E), Fintype.card K ^ finrank K E := by
-      simp only [Finset.prod_const,Finset.card_univ,Fintype.card_fin,←pow_mul]
-    _ ≤ ∏ i : Fin (finrank K E), 2 * (Fintype.card K ^ finrank K E - Fintype.card K ^ i.val) :=
-      Finset.prod_le_prod' (fun i _ => hfac i)
-    _ = _ := by rw [Finset.prod_mul_distrib]; simp
+    _ = ∏ _i : Fin (finrank K E), 𝒜         K ^ finrank K E := by
+      simp only [𝒹             ,𝒢            ,𝒨            ,←pow_mul]
+    _ ≤ ∏ i : Fin (finrank K E), 2 * (𝒜         K ^ finrank K E - 𝒜         K ^ i.val) := 𝓣                 (fun i _ => hfac i)
+    _ = _ := by rw [𝒳                   ]; simp
 
 variable [Invertible (2 : K)]
 
@@ -2103,23 +2098,21 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
   [Fintype K] [Finite V]
 
 theorem lagrangian_card_by_dimension :
-    Nat.card (Lagrangian (K := K) (V := V)) =
-      ∑ k : Fin (finrank K V+1), Nat.card (DimSubspace K V k.val) *
-        Fintype.card K ^ (k.val+1).choose 2 := by
+    𝒝     (Lagrangian (K := K) (V := V)) =
+      ∑ k : Fin (finrank K V+1), 𝒝     (DimSubspace K V k.val) * 𝒜         K ^ (k.val+1).choose 2 := by
   classical
-  let := Fintype.ofFinite (Submodule K V)
+  let := 𝒧             (Submodule K V)
   let d : Submodule K V → Fin (finrank K V+1) :=
     fun U => ⟨finrank K U,Nat.lt_succ_of_le (Submodule.finrank_le U)⟩
-  rw [lagrangian_card_sum,← Fintype.sum_fiberwise d]
-  apply Finset.sum_congr rfl
+  rw [lagrangian_card_sum,← 𝓺                  d]
+  apply 𝒭             rfl
   intro k _
-  have hc : Nat.card {U : Submodule K V // d U = k} = Nat.card (DimSubspace K V k.val) :=
-    Nat.card_congr (Equiv.subtypeEquivRight (fun U => by
+  have hc : 𝒝     {U : Submodule K V // d U = k} = 𝒝     (DimSubspace K V k.val) := 𝒡           (Equiv.subtypeEquivRight (fun U => by
       change (⟨finrank K U,_⟩ : Fin _)=k ↔ finrank K U=k.val
       exact Fin.ext_iff))
   have he (U : {U : Submodule K V // d U = k}) : finrank K U.val = k.val :=
     congrArg Fin.val U.property
-  simp only [he,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,←Nat.card_eq_fintype_card,hc,Nat.cast_id]
+  simp only [he,𝒣            ,𝒢            ,nsmul_eq_mul,←𝒞                    ,hc,𝓈       ]
 
 noncomputable def lagrangianConstant (n : ℕ) : ℝ := (n+1) * 2^n
 
@@ -2128,21 +2121,21 @@ theorem lagrangianConstant_pos (n : ℕ) : 0 < lagrangianConstant n := by
   positivity
 
 theorem lagrangian_card_upper :
-    (Nat.card (Lagrangian (K := K) (V := V)) : ℝ) ≤
-      lagrangianConstant (finrank K V) * (Fintype.card K : ℝ)^((finrank K V+1).choose 2) := by
-  rw [lagrangian_card_by_dimension,Nat.cast_sum]
+    (𝒝     (Lagrangian (K := K) (V := V)) : ℝ) ≤
+      lagrangianConstant (finrank K V) * (𝒜         K : ℝ)^((finrank K V+1).choose 2) := by
+  rw [lagrangian_card_by_dimension,𝒬        ]
   let n := finrank K V
-  let q : ℝ := Fintype.card K
+  let q : ℝ := 𝒜         K
   have hq : 1 ≤ q := by
     dsimp [q]
-    exact_mod_cast (Nat.succ_le_iff.mpr (Fintype.card_pos (α := K)))
+    exact_mod_cast (Nat.succ_le_iff.mpr (𝒥             (α := K)))
   have hterm (k : Fin (n+1)) :
-      (Nat.card (DimSubspace K V k.val) : ℝ) * q^(k.val+1).choose 2 ≤
+      (𝒝     (DimSubspace K V k.val) : ℝ) * q^(k.val+1).choose 2 ≤
         2^n*q^(n+1).choose 2 := by
     have hk : k.val ≤ n := Nat.le_of_lt_succ k.isLt
     have he : k.val*(n-k.val)+(k.val+1).choose 2 ≤ (n+1).choose 2 := by
-      have hh := symmetric_nullity_exponent n (n-k.val) (Nat.sub_le n k.val)
-      rw [Nat.sub_sub_self hk] at hh
+      have hh := symmetric_nullity_exponent n (n-k.val) (𝓒       n k.val)
+      rw [𝓡             hk] at hh
       nlinarith
     calc
       _ ≤ (2^k.val*q^(k.val*(n-k.val)))*q^(k.val+1).choose 2 :=
@@ -2152,21 +2145,20 @@ theorem lagrangian_card_upper :
         (pow_le_pow_right₀ (by norm_num) hk) (pow_le_pow_right₀ hq he) (by positivity) (by positivity)
   calc
     _ ≤ ∑ _k : Fin (n+1), 2^n*q^(n+1).choose 2 := by
-      apply Finset.sum_le_sum
+      apply 𝒩             
       intro k _
-      simpa only [Nat.cast_mul,Nat.cast_pow] using hterm k
+      simpa only [𝒶        ,𝓄        ] using hterm k
     _ = _ := by simp [lagrangianConstant,n,q]; ring
 
 theorem lagrangian_card_lower :
-    (Fintype.card K : ℝ)^((finrank K V+1).choose 2) ≤
-      Nat.card (Lagrangian (K := K) (V := V)) := by
+    (𝒜         K : ℝ)^((finrank K V+1).choose 2) ≤ 𝒝     (Lagrangian (K := K) (V := V)) := by
   let : Finite (Module.Dual K V) := Module.finite_of_finite K
-  have h := Nat.card_le_card_of_injective (graphLagrangian (K := K) (V := V) (⊤ : Submodule K V))
+  have h := 𝒠                          (graphLagrangian (K := K) (V := V) (⊤ : Submodule K V))
     (graphLagrangian_form_injective (⊤ : Submodule K V))
   rw [symForm_card] at h
-  simpa only [finrank_top,Nat.cast_pow] using (show
-    ((Fintype.card K^((finrank K ↥(⊤ : Submodule K V)+1).choose 2) : ℕ) : ℝ) ≤
-      (Nat.card (Lagrangian (K := K) (V := V)) : ℝ) from by exact_mod_cast h)
+  simpa only [finrank_top,𝓄        ] using (show
+    ((𝒜         K^((finrank K ↥(⊤ : Submodule K V)+1).choose 2) : ℕ) : ℝ) ≤
+      (𝒝     (Lagrangian (K := K) (V := V)) : ℝ) from by exact_mod_cast h)
 
 end UniformCountingBounds
 end SidorenkoCounterexample
@@ -2217,16 +2209,16 @@ variable (ω : LinearMap.BilinForm K E)
 
  theorem symplecticLagrangian_card_bounds (h2 : (2 : K) ≠ 0)
     (ha : ω.IsAlt) (hω : ω.Nondegenerate) (D : ℕ) (hD : 2*D = finrank K E) :
-    (Fintype.card K : ℝ)^((D+1).choose 2) ≤ Nat.card (SymplecticLagrangian ω) ∧
-      (Nat.card (SymplecticLagrangian ω) : ℝ) ≤
-        lagrangianConstant D * (Fintype.card K : ℝ)^((D+1).choose 2) := by
+    (𝒜         K : ℝ)^((D+1).choose 2) ≤ 𝒝     (SymplecticLagrangian ω) ∧
+      (𝒝     (SymplecticLagrangian ω) : ℝ) ≤
+        lagrangianConstant D * (𝒜         K : ℝ)^((D+1).choose 2) := by
   obtain ⟨L,_,hL⟩ := exists_containing_lagrangian ω ha ⊥ bot_le
   have hd : finrank K L = D := by
     have h := self_orthogonal_twice_finrank ω L hω hL
     omega
   obtain ⟨e,_,he⟩ := exists_lagrangian_coordinates ω L h2 ha hω hL
-  have hc := Nat.card_congr (symplecticLagrangianEquiv canonicalSymplectic ω e he)
-  change Nat.card (Lagrangian (K := K) (V := L)) = _ at hc
+  have hc := 𝒡           (symplecticLagrangianEquiv canonicalSymplectic ω e he)
+  change 𝒝     (Lagrangian (K := K) (V := L)) = _ at hc
   rw [←hc,←hd]
   exact ⟨lagrangian_card_lower,lagrangian_card_upper⟩
 
@@ -2242,18 +2234,17 @@ omit [Fintype K] in
  theorem containingLagrangian_card_bounds (h2 : (2 : K) ≠ 0)
     (ha : ω.IsAlt) (hω : ω.Nondegenerate) (D : ℕ) (hD : 2*D = finrank K E)
     (S : Submodule K E) (hS : S ≤ ω.orthogonal S) :
-    (Fintype.card K : ℝ)^((D-finrank K S+1).choose 2) ≤
-        Nat.card {L : SymplecticLagrangian ω // S ≤ L.val} ∧
-      (Nat.card {L : SymplecticLagrangian ω // S ≤ L.val} : ℝ) ≤
+    (𝒜         K : ℝ)^((D-finrank K S+1).choose 2) ≤ 𝒝     {L : SymplecticLagrangian ω // S ≤ L.val} ∧
+      (𝒝     {L : SymplecticLagrangian ω // S ≤ L.val} : ℝ) ≤
         lagrangianConstant (D-finrank K S) *
-          (Fintype.card K : ℝ)^((D-finrank K S+1).choose 2) := by
+          (𝒜         K : ℝ)^((D-finrank K S+1).choose 2) := by
   let e : {L : SymplecticLagrangian ω // S ≤ L.val} ≃
       {L : Submodule K E // ω.orthogonal L = L ∧ S ≤ L} :=
     { toFun := fun L => ⟨L.val.val,L.val.property,L.property⟩
       invFun := fun L => ⟨⟨L.val,L.property.1⟩,L.property.2⟩
       left_inv := fun L => rfl
       right_inv := fun L => rfl }
-  have he := Nat.card_congr (e.trans (containingLagrangianEquiv ω S ha hS))
+  have he := 𝒡           (e.trans (containingLagrangianEquiv ω S ha hS))
   have hc := reducedSpace_finrank ω S hω hS
   have hs := isotropic_finrank_le_half ω hω D hD S hS
   let : Finite (ReducedSpace ω S) := Module.finite_of_finite K
@@ -2294,9 +2285,7 @@ noncomputable def isotropicIncidenceEquiv (c : ℕ) :
 
 omit [Fintype K] [Finite E] in
  theorem isotropic_incidence_card (c : ℕ) :
-    Nat.card (Σ S : IsotropicDimspace ω c, {L : SymplecticLagrangian ω // S.val ≤ L.val}) =
-      Nat.card (Σ L : SymplecticLagrangian ω, DimSubspace K L.val c) :=
-  Nat.card_congr (isotropicIncidenceEquiv ω c)
+    𝒝     (Σ S : IsotropicDimspace ω c, {L : SymplecticLagrangian ω // S.val ≤ L.val}) = 𝒝     (Σ L : SymplecticLagrangian ω, DimSubspace K L.val c) := 𝒡           (isotropicIncidenceEquiv ω c)
 end GenericCounts
 end SidorenkoCounterexample
 
@@ -2310,7 +2299,7 @@ def isotropicExponent (D c : ℕ) : ℕ :=
  theorem isotropicExponent_add (D c : ℕ) (hc : c ≤ D) :
     isotropicExponent D c + (D-c+1).choose 2 = (D+1).choose 2 + c*(D-c) := by
   have h := symmetric_nullity_exponent D c hc
-  exact Nat.sub_add_cancel (by omega)
+  exact 𝓜               (by omega)
 
 section IsotropicCounts
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
@@ -2320,63 +2309,59 @@ variable (ω : LinearMap.BilinForm K E)
  theorem isotropic_card_bounds (h2 : (2 : K) ≠ 0)
     (ha : ω.IsAlt) (hω : ω.Nondegenerate) (D : ℕ) (hD : 2*D = finrank K E)
     (c : ℕ) (hc : c ≤ D) :
-    (Fintype.card K : ℝ)^(isotropicExponent D c) ≤
-        lagrangianConstant (D-c) * Nat.card (IsotropicDimspace ω c) ∧
-      (Nat.card (IsotropicDimspace ω c) : ℝ) ≤
-        (lagrangianConstant D * 2^c) * (Fintype.card K : ℝ)^(isotropicExponent D c) := by
+    (𝒜         K : ℝ)^(isotropicExponent D c) ≤
+        lagrangianConstant (D-c) * 𝒝     (IsotropicDimspace ω c) ∧
+      (𝒝     (IsotropicDimspace ω c) : ℝ) ≤
+        (lagrangianConstant D * 2^c) * (𝒜         K : ℝ)^(isotropicExponent D c) := by
   classical
-  let := Fintype.ofFinite (IsotropicDimspace ω c)
-  let := Fintype.ofFinite (SymplecticLagrangian ω)
-  let q : ℝ := Fintype.card K
+  let := 𝒧             (IsotropicDimspace ω c)
+  let := 𝒧             (SymplecticLagrangian ω)
+  let q : ℝ := 𝒜         K
   have hq : 0 < q := by
     dsimp [q]
-    exact_mod_cast Fintype.card_pos (α := K)
+    exact_mod_cast 𝒥             (α := K)
   have hdim (L : SymplecticLagrangian ω) : finrank K L.val = D := by
     have h := self_orthogonal_twice_finrank ω L.val hω L.property
     omega
   have hs (S : IsotropicDimspace ω c) :=
     containingLagrangian_card_bounds ω h2 ha hω D hD S.val S.property.1
   have hs' (S : IsotropicDimspace ω c) :
-      q^((D-c+1).choose 2) ≤ Nat.card {L : SymplecticLagrangian ω // S.val ≤ L.val} ∧
-      (Nat.card {L : SymplecticLagrangian ω // S.val ≤ L.val} : ℝ) ≤
+      q^((D-c+1).choose 2) ≤ 𝒝     {L : SymplecticLagrangian ω // S.val ≤ L.val} ∧
+      (𝒝     {L : SymplecticLagrangian ω // S.val ≤ L.val} : ℝ) ≤
         lagrangianConstant (D-c)*q^((D-c+1).choose 2) := by
     simpa only [S.property.2] using hs S
   have hsum : (∑ S : IsotropicDimspace ω c,
-      (Nat.card {L : SymplecticLagrangian ω // S.val ≤ L.val} : ℝ)) =
-        ∑ L : SymplecticLagrangian ω, (Nat.card (DimSubspace K L.val c) : ℝ) := by
+      (𝒝     {L : SymplecticLagrangian ω // S.val ≤ L.val} : ℝ)) =
+        ∑ L : SymplecticLagrangian ω, (𝒝     (DimSubspace K L.val c) : ℝ) := by
     have h := isotropic_incidence_card ω c
-    rw [Nat.card_sigma,Nat.card_sigma] at h
+    rw [𝒱          ,𝒱          ] at h
     exact_mod_cast h
   have hgrass (L : SymplecticLagrangian ω) :
-      q^(c*(D-c)) ≤ Nat.card (DimSubspace K L.val c) ∧
-        (Nat.card (DimSubspace K L.val c) : ℝ) ≤ 2^c*q^(c*(D-c)) := by
+      q^(c*(D-c)) ≤ 𝒝     (DimSubspace K L.val c) ∧
+        (𝒝     (DimSubspace K L.val c) : ℝ) ≤ 2^c*q^(c*(D-c)) := by
     have hcL : c ≤ finrank K L.val := (hdim L).symm ▸ hc
     constructor
     · simpa only [hdim L] using subspace_count_lower (K := K) (V := L.val) c hcL
     · simpa only [hdim L] using subspace_count_upper (K := K) (V := L.val) c hcL
-  have hu : (Nat.card (IsotropicDimspace ω c) : ℝ)*q^((D-c+1).choose 2) ≤
-      (Nat.card (SymplecticLagrangian ω) : ℝ)*(2^c*q^(c*(D-c))) := by
+  have hu : (𝒝     (IsotropicDimspace ω c) : ℝ)*q^((D-c+1).choose 2) ≤
+      (𝒝     (SymplecticLagrangian ω) : ℝ)*(2^c*q^(c*(D-c))) := by
     calc
       _ = ∑ _S : IsotropicDimspace ω c, q^((D-c+1).choose 2) := by
-        simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
+        simp only [𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
       _ ≤ ∑ S : IsotropicDimspace ω c,
-          (Nat.card {L : SymplecticLagrangian ω // S.val ≤ L.val} : ℝ) :=
-        Finset.sum_le_sum (fun S _ => (hs' S).1)
+          (𝒝     {L : SymplecticLagrangian ω // S.val ≤ L.val} : ℝ) := 𝒩              (fun S _ => (hs' S).1)
       _ = _ := hsum
-      _ ≤ ∑ _L : SymplecticLagrangian ω, 2^c*q^(c*(D-c)) :=
-        Finset.sum_le_sum (fun L _ => (hgrass L).2)
-      _ = _ := by simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
-  have hl : (Nat.card (SymplecticLagrangian ω) : ℝ)*q^(c*(D-c)) ≤
-      (Nat.card (IsotropicDimspace ω c) : ℝ)*(lagrangianConstant (D-c)*q^((D-c+1).choose 2)) := by
+      _ ≤ ∑ _L : SymplecticLagrangian ω, 2^c*q^(c*(D-c)) := 𝒩              (fun L _ => (hgrass L).2)
+      _ = _ := by simp only [𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
+  have hl : (𝒝     (SymplecticLagrangian ω) : ℝ)*q^(c*(D-c)) ≤
+      (𝒝     (IsotropicDimspace ω c) : ℝ)*(lagrangianConstant (D-c)*q^((D-c+1).choose 2)) := by
     calc
       _ = ∑ _L : SymplecticLagrangian ω, q^(c*(D-c)) := by
-        simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
-      _ ≤ ∑ L : SymplecticLagrangian ω, (Nat.card (DimSubspace K L.val c) : ℝ) :=
-        Finset.sum_le_sum (fun L _ => (hgrass L).1)
+        simp only [𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
+      _ ≤ ∑ L : SymplecticLagrangian ω, (𝒝     (DimSubspace K L.val c) : ℝ) := 𝒩              (fun L _ => (hgrass L).1)
       _ = _ := hsum.symm
-      _ ≤ ∑ _S : IsotropicDimspace ω c, lagrangianConstant (D-c)*q^((D-c+1).choose 2) :=
-        Finset.sum_le_sum (fun S _ => (hs' S).2)
-      _ = _ := by simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
+      _ ≤ ∑ _S : IsotropicDimspace ω c, lagrangianConstant (D-c)*q^((D-c+1).choose 2) := 𝒩              (fun S _ => (hs' S).2)
+      _ = _ := by simp only [𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
   have hlag := symplecticLagrangian_card_bounds ω h2 ha hω D hD
   have he : q^(isotropicExponent D c)*q^((D-c+1).choose 2) =
       q^((D+1).choose 2)*q^(c*(D-c)) := by
@@ -2385,7 +2370,7 @@ variable (ω : LinearMap.BilinForm K E)
   · apply (mul_le_mul_iff_left₀ (pow_pos hq ((D-c+1).choose 2))).mp
     calc
       _ = q^((D+1).choose 2)*q^(c*(D-c)) := he
-      _ ≤ (Nat.card (SymplecticLagrangian ω) : ℝ)*q^(c*(D-c)) :=
+      _ ≤ (𝒝     (SymplecticLagrangian ω) : ℝ)*q^(c*(D-c)) :=
         mul_le_mul_of_nonneg_right hlag.1 (by positivity)
       _ ≤ _ := hl
       _ = _ := by ring
@@ -2469,13 +2454,11 @@ variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
 variable [Fintype K] [Finite E]
 
 
- theorem linearAut_card_upper : Nat.card (E ≃ₗ[K] E) ≤
-    Fintype.card K ^ (finrank K E * finrank K E) := by
+ theorem linearAut_card_upper : 𝒝     (E ≃ₗ[K] E) ≤ 𝒜         K ^ (finrank K E * finrank K E) := by
   rw [linearAut_card]
   calc
-    _ ≤ ∏ _i : Fin (finrank K E), Fintype.card K ^ finrank K E :=
-      Finset.prod_le_prod' (fun i _ => Nat.sub_le _ _)
-    _ = _ := by simp only [Finset.prod_const,Finset.card_univ,Fintype.card_fin,←pow_mul]
+    _ ≤ ∏ _i : Fin (finrank K E), 𝒜         K ^ finrank K E := 𝓣                 (fun i _ => 𝓒       _ _)
+    _ = _ := by simp only [𝒹             ,𝒢            ,𝒨            ,←pow_mul]
 
 
 end Decompositions
@@ -2577,7 +2560,7 @@ noncomputable def tripleLinearStabilizerRestriction (U V W : Submodule K E) :
 
  theorem tripleLinearStabilizerRestriction_bijective (U V W : Submodule K E)
     (hU : IsCompl U (V ⊔ W)) (hVW : Disjoint V W) :
-    Function.Bijective (tripleLinearStabilizerRestriction U V W) := by
+    𝓊               (tripleLinearStabilizerRestriction U V W) := by
   let c := tripleSumEquiv U V W hU hVW
   constructor
   · intro e f hh
@@ -2624,63 +2607,60 @@ variable [Finite E]
 
  theorem tripleLinearOrbit_card_identity (U V W : Submodule K E)
     (hU : IsCompl U (V ⊔ W)) (hVW : Disjoint V W) :
-    Nat.card (TripleLinearOrbit U V W) *
-      (Nat.card (U ≃ₗ[K] U)*(Nat.card (V ≃ₗ[K] V)*Nat.card (W ≃ₗ[K] W))) = Nat.card (E ≃ₗ[K] E) := by
+    𝒝     (TripleLinearOrbit U V W) *
+      (𝒝     (U ≃ₗ[K] U)*(𝒝     (V ≃ₗ[K] V)*𝒝     (W ≃ₗ[K] W))) = 𝒝     (E ≃ₗ[K] E) := by
   classical
-  let := Fintype.ofFinite (TripleLinearOrbit U V W)
-  have hc : Nat.card (TripleLinearStabilizer U V W) =
-      Nat.card (U ≃ₗ[K] U)*(Nat.card (V ≃ₗ[K] V)*Nat.card (W ≃ₗ[K] W)) := by
-    rw [Nat.card_congr (Equiv.ofBijective _ (tripleLinearStabilizerRestriction_bijective U V W hU hVW)),
-      Nat.card_prod,Nat.card_prod]
-  have he := (Nat.card_congr (Equiv.sigmaFiberEquiv (tripleLinearOrbitMap U V W))).symm
-  rw [Nat.card_sigma] at he
-  have hf (p : TripleLinearOrbit U V W) : Nat.card {e : E ≃ₗ[K] E // tripleLinearOrbitMap U V W e = p} =
-      Nat.card (U ≃ₗ[K] U)*(Nat.card (V ≃ₗ[K] V)*Nat.card (W ≃ₗ[K] W)) :=
-    (Nat.card_congr (tripleLinearOrbitFiberEquiv U V W p)).trans hc
-  simpa only [hf,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card,Nat.cast_id] using he.symm
+  let := 𝒧             (TripleLinearOrbit U V W)
+  have hc : 𝒝     (TripleLinearStabilizer U V W) = 𝒝     (U ≃ₗ[K] U)*(𝒝     (V ≃ₗ[K] V)*𝒝     (W ≃ₗ[K] W)) := by
+    rw [𝒡           (Equiv.ofBijective _ (tripleLinearStabilizerRestriction_bijective U V W hU hVW)), 𝓀         ,𝓀         ]
+  have he := (𝒡           (Equiv.sigmaFiberEquiv (tripleLinearOrbitMap U V W))).symm
+  rw [𝒱          ] at he
+  have hf (p : TripleLinearOrbit U V W) : 𝒝     {e : E ≃ₗ[K] E // tripleLinearOrbitMap U V W e = p} = 𝒝     (U ≃ₗ[K] U)*(𝒝     (V ≃ₗ[K] V)*𝒝     (W ≃ₗ[K] W)) :=
+    (𝒡           (tripleLinearOrbitFiberEquiv U V W p)).trans hc
+  simpa only [hf,𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ,𝓈       ] using he.symm
 
 variable [Fintype K]
 
  theorem tripleLinearOrbit_card_bounds (U V W : Submodule K E)
     (hU : IsCompl U (V ⊔ W)) (hVW : Disjoint V W) :
-    (Fintype.card K : ℝ)^(2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W)) ≤
-      2^(finrank K E)*(Nat.card (TripleLinearOrbit U V W) : ℝ) ∧
-    (Nat.card (TripleLinearOrbit U V W) : ℝ) ≤
-      2^(finrank K E)*(Fintype.card K : ℝ)^(2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W)) := by
+    (𝒜         K : ℝ)^(2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W)) ≤
+      2^(finrank K E)*(𝒝     (TripleLinearOrbit U V W) : ℝ) ∧
+    (𝒝     (TripleLinearOrbit U V W) : ℝ) ≤
+      2^(finrank K E)*(𝒜         K : ℝ)^(2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W)) := by
   let u := finrank K U
   let v := finrank K V
   let w := finrank K W
   let n := finrank K E
-  let q : ℝ := Fintype.card K
+  let q : ℝ := 𝒜         K
   have hn : u+(v+w) = n := by
     simpa only [Module.finrank_prod] using (tripleSumEquiv U V W hU hVW).finrank_eq
   have he : n*n = 2*(u*v+u*w+v*w) + (u*u+(v*v+w*w)) := by rw [←hn]; ring
-  have hq : 0 < q := by dsimp [q]; exact_mod_cast Fintype.card_pos (α := K)
-  have hi : (Nat.card (TripleLinearOrbit U V W) : ℝ)*
-      ((Nat.card (U ≃ₗ[K] U) : ℝ)*(Nat.card (V ≃ₗ[K] V)*Nat.card (W ≃ₗ[K] W))) = Nat.card (E ≃ₗ[K] E) := by
+  have hq : 0 < q := by dsimp [q]; exact_mod_cast 𝒥             (α := K)
+  have hi : (𝒝     (TripleLinearOrbit U V W) : ℝ)*
+      ((𝒝     (U ≃ₗ[K] U) : ℝ)*(𝒝     (V ≃ₗ[K] V)*𝒝     (W ≃ₗ[K] W))) = 𝒝     (E ≃ₗ[K] E) := by
     exact_mod_cast tripleLinearOrbit_card_identity U V W hU hVW
-  have hu : (Nat.card (U ≃ₗ[K] U) : ℝ) ≤ q^(u*u) := by dsimp [q,u]; exact_mod_cast linearAut_card_upper (K := K) (E := U)
-  have hv : (Nat.card (V ≃ₗ[K] V) : ℝ) ≤ q^(v*v) := by dsimp [q,v]; exact_mod_cast linearAut_card_upper (K := K) (E := V)
-  have hw : (Nat.card (W ≃ₗ[K] W) : ℝ) ≤ q^(w*w) := by dsimp [q,w]; exact_mod_cast linearAut_card_upper (K := K) (E := W)
-  have hl : q^(n*n) ≤ 2^n*(Nat.card (E ≃ₗ[K] E) : ℝ) := by dsimp [q,n]; exact_mod_cast linearAut_card_lower (K := K) (E := E)
-  have hu' : q^(u*u) ≤ 2^u*(Nat.card (U ≃ₗ[K] U) : ℝ) := by dsimp [q,u]; exact_mod_cast linearAut_card_lower (K := K) (E := U)
-  have hv' : q^(v*v) ≤ 2^v*(Nat.card (V ≃ₗ[K] V) : ℝ) := by dsimp [q,v]; exact_mod_cast linearAut_card_lower (K := K) (E := V)
-  have hw' : q^(w*w) ≤ 2^w*(Nat.card (W ≃ₗ[K] W) : ℝ) := by dsimp [q,w]; exact_mod_cast linearAut_card_lower (K := K) (E := W)
-  have hn' : (Nat.card (E ≃ₗ[K] E) : ℝ) ≤ q^(n*n) := by dsimp [q,n]; exact_mod_cast linearAut_card_upper (K := K) (E := E)
+  have hu : (𝒝     (U ≃ₗ[K] U) : ℝ) ≤ q^(u*u) := by dsimp [q,u]; exact_mod_cast linearAut_card_upper (K := K) (E := U)
+  have hv : (𝒝     (V ≃ₗ[K] V) : ℝ) ≤ q^(v*v) := by dsimp [q,v]; exact_mod_cast linearAut_card_upper (K := K) (E := V)
+  have hw : (𝒝     (W ≃ₗ[K] W) : ℝ) ≤ q^(w*w) := by dsimp [q,w]; exact_mod_cast linearAut_card_upper (K := K) (E := W)
+  have hl : q^(n*n) ≤ 2^n*(𝒝     (E ≃ₗ[K] E) : ℝ) := by dsimp [q,n]; exact_mod_cast linearAut_card_lower (K := K) (E := E)
+  have hu' : q^(u*u) ≤ 2^u*(𝒝     (U ≃ₗ[K] U) : ℝ) := by dsimp [q,u]; exact_mod_cast linearAut_card_lower (K := K) (E := U)
+  have hv' : q^(v*v) ≤ 2^v*(𝒝     (V ≃ₗ[K] V) : ℝ) := by dsimp [q,v]; exact_mod_cast linearAut_card_lower (K := K) (E := V)
+  have hw' : q^(w*w) ≤ 2^w*(𝒝     (W ≃ₗ[K] W) : ℝ) := by dsimp [q,w]; exact_mod_cast linearAut_card_lower (K := K) (E := W)
+  have hn' : (𝒝     (E ≃ₗ[K] E) : ℝ) ≤ q^(n*n) := by dsimp [q,n]; exact_mod_cast linearAut_card_upper (K := K) (E := E)
   constructor
   · apply (mul_le_mul_iff_left₀ (pow_pos hq (u*u+(v*v+w*w)))).mp
     calc
       _ = q^(n*n) := by rw [←pow_add,←he]
       _ ≤ _ := hl
-      _ = 2^n*((Nat.card (TripleLinearOrbit U V W) : ℝ)*
-          ((Nat.card (U ≃ₗ[K] U) : ℝ)*(Nat.card (V ≃ₗ[K] V)*Nat.card (W ≃ₗ[K] W)))) := by rw [hi]
-      _ ≤ 2^n*((Nat.card (TripleLinearOrbit U V W) : ℝ)*(q^(u*u)*(q^(v*v)*q^(w*w)))) := by gcongr
+      _ = 2^n*((𝒝     (TripleLinearOrbit U V W) : ℝ)*
+          ((𝒝     (U ≃ₗ[K] U) : ℝ)*(𝒝     (V ≃ₗ[K] V)*𝒝     (W ≃ₗ[K] W)))) := by rw [hi]
+      _ ≤ 2^n*((𝒝     (TripleLinearOrbit U V W) : ℝ)*(q^(u*u)*(q^(v*v)*q^(w*w)))) := by gcongr
       _ = _ := by simp only [pow_add]; ring
   · apply (mul_le_mul_iff_left₀ (pow_pos hq (u*u+(v*v+w*w)))).mp
     calc
-      _ = (Nat.card (TripleLinearOrbit U V W) : ℝ)*(q^(u*u)*(q^(v*v)*q^(w*w))) := by simp only [pow_add]
-      _ ≤ (Nat.card (TripleLinearOrbit U V W) : ℝ)*((2^u*Nat.card (U ≃ₗ[K] U))*((2^v*Nat.card (V ≃ₗ[K] V))*(2^w*Nat.card (W ≃ₗ[K] W)))) := by gcongr
-      _ = 2^n*Nat.card (E ≃ₗ[K] E) := by rw [←hi,←hn]; simp only [pow_add]; ring
+      _ = (𝒝     (TripleLinearOrbit U V W) : ℝ)*(q^(u*u)*(q^(v*v)*q^(w*w))) := by simp only [pow_add]
+      _ ≤ (𝒝     (TripleLinearOrbit U V W) : ℝ)*((2^u*𝒝     (U ≃ₗ[K] U))*((2^v*𝒝     (V ≃ₗ[K] V))*(2^w*𝒝     (W ≃ₗ[K] W)))) := by gcongr
+      _ = 2^n*𝒝     (E ≃ₗ[K] E) := by rw [←hi,←hn]; simp only [pow_add]; ring
       _ ≤ 2^n*q^(n*n) := mul_le_mul_of_nonneg_left hn' (by positivity)
       _ = _ := by rw [he,pow_add]; ring
 
@@ -2881,7 +2861,7 @@ variable [FiniteDimensional K E] [Finite E]
     (hU : U ≤ S) (hV : V ≤ S) (hW : W ≤ S) (hsum : U ⊔ V ⊔ W = S) :
     ∃ f : IsotropicDimspace ω (finrank K S) ×
       TripleLinearOrbit (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype) →
-        OrderedTripleOrbit ω U V W, Function.Injective f := by
+        OrderedTripleOrbit ω U V W, 𝒤               f := by
   classical
   have ht (T : IsotropicDimspace ω (finrank K S)) := isotropic_transitivity ω h2 ha hω
     S T.val hS T.property.1 T.property.2.symm
@@ -2976,19 +2956,18 @@ theorem pair_cost_cancellation (D u v w : ℕ) (h : u+v+w ≤ D) :
   have hi' : (isotropicExponent D (u+v+w) : ℚ) =
       ((D+1).choose 2 : ℚ) + (u+v+w)*(D-(u+v+w)) - ((D-(u+v+w)+1).choose 2 : ℚ) := by
     have hiq := congrArg (fun x : ℕ => (x:ℚ)) hi
-    simp only [Nat.cast_add,Nat.cast_mul,Nat.cast_sub h] at hiq
+    simp only [𝓂        ,𝒶        ,𝒰         h] at hiq
     linarith
-  apply @Nat.cast_injective ℚ
-  simp only [Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat,hi',Nat.cast_choose_two,Nat.cast_one,
-    Nat.cast_sub hu,Nat.cast_sub hv,Nat.cast_sub hw,Nat.cast_sub h]
+  apply @𝓱               ℚ
+  simp only [𝓂        ,𝒶        ,𝒽          ,hi',𝒼               ,𝓍        , 𝒰         hu,𝒰         hv,𝒰         hw,𝒰         h]
   ring
 
 theorem common_cost_cancellation (D c : ℕ) (hc : c ≤ D) :
     isotropicExponent D c + 3*(D-c+1).choose 2 + (D+1)*c = 3*(D+1).choose 2 := by
   have hi := isotropicExponent_add D c hc
   have h : 2*((D-c+1).choose 2) + (D+1)*c + c*(D-c) = 2*((D+1).choose 2) := by
-    apply @Nat.cast_injective ℚ
-    simp only [Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat,Nat.cast_choose_two,Nat.cast_one,Nat.cast_sub hc]
+    apply @𝓱               ℚ
+    simp only [𝓂        ,𝒶        ,𝒽          ,𝒼               ,𝓍        ,𝒰         hc]
     ring
   omega
 
@@ -3078,7 +3057,7 @@ variable (ω : LinearMap.BilinForm K E)
     (hU : U ≤ S) (hV : V ≤ S) (hW : W ≤ S) (_hsum : U ⊔ V ⊔ W = S) :
     ∃ f : IsotropicDimspace ω (finrank K S) ×
       TripleLinearOrbit (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype) →
-        OrderedTripleOrbit ω U V W, Function.Surjective f := by
+        OrderedTripleOrbit ω U V W, 𝒺                f := by
   classical
   have ht (T : IsotropicDimspace ω (finrank K S)) := isotropic_transitivity ω h2 ha hω
     S T.val hS T.property.1 T.property.2.symm
@@ -3134,13 +3113,12 @@ variable (ω : LinearMap.BilinForm K E)
  theorem triple_subspace_orbit_card_identity (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (S U V W : Submodule K E) (hS : S ≤ ω.orthogonal S)
     (hU : U ≤ S) (hV : V ≤ S) (hW : W ≤ S) (hsum : U ⊔ V ⊔ W = S) :
-    Nat.card (OrderedTripleOrbit ω U V W) = Nat.card (IsotropicDimspace ω (finrank K S)) *
-      Nat.card (TripleLinearOrbit (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype)) := by
+    𝒝     (OrderedTripleOrbit ω U V W) = 𝒝     (IsotropicDimspace ω (finrank K S)) * 𝒝     (TripleLinearOrbit (U.comap S.subtype) (V.comap S.subtype) (W.comap S.subtype)) := by
   apply le_antisymm
   · obtain ⟨f,hf⟩ := triple_subspace_orbit_surjection ω h2 ha hω S U V W hS hU hV hW hsum
-    simpa only [Nat.card_prod] using Nat.card_le_card_of_surjective f hf
+    simpa only [𝓀         ] using Nat.card_le_card_of_surjective f hf
   · obtain ⟨f,hf⟩ := triple_subspace_orbit_injection ω h2 ha hω S U V W hS hU hV hW hsum
-    simpa only [Nat.card_prod] using Nat.card_le_card_of_injective f hf
+    simpa only [𝓀         ] using 𝒠                          f hf
 end ConfigurationUpper
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -3256,8 +3234,8 @@ variable (ω : LinearMap.BilinForm K E)
     (S U V W : Submodule K E) (hS : S ≤ ω.orthogonal S)
     (hU : U ≤ S) (hV : V ≤ S) (hW : W ≤ S) (hsum : U ⊔ V ⊔ W = S)
     (hdis : Disjoint U (V ⊔ W)) (hVW : Disjoint V W) :
-    (Nat.card (OrderedTripleOrbit ω U V W) : ℝ) ≤
-      (lagrangianConstant D * 4^D) * (Fintype.card K : ℝ)^(isotropicExponent D (finrank K S) +
+    (𝒝     (OrderedTripleOrbit ω U V W) : ℝ) ≤
+      (lagrangianConstant D * 4^D) * (𝒜         K : ℝ)^(isotropicExponent D (finrank K S) +
         2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W)) := by
   have hconst := lagrangianConstant_pos D
   let U' := U.comap S.subtype
@@ -3280,12 +3258,12 @@ variable (ω : LinearMap.BilinForm K E)
     calc
       _ = (4:ℝ)^(finrank K S) := by rw [←mul_pow]; norm_num
       _ ≤ _ := pow_le_pow_right₀ (by norm_num) hs
-  rw [triple_subspace_orbit_card_identity ω h2 ha hω S U V W hS hU hV hW hsum,Nat.cast_mul]
+  rw [triple_subspace_orbit_card_identity ω h2 ha hω S U V W hS hU hV hW hsum,𝒶        ]
   calc
-    _ ≤ ((lagrangianConstant D*2^(finrank K S))*(Fintype.card K : ℝ)^isotropicExponent D (finrank K S)) *
-      (2^(finrank K S)*(Fintype.card K : ℝ)^(2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W))) :=
-        mul_le_mul hi hb (Nat.cast_nonneg _) (by positivity)
-    _ = (lagrangianConstant D*(2^(finrank K S)*2^(finrank K S))) * (Fintype.card K : ℝ)^(isotropicExponent D (finrank K S) +
+    _ ≤ ((lagrangianConstant D*2^(finrank K S))*(𝒜         K : ℝ)^isotropicExponent D (finrank K S)) *
+      (2^(finrank K S)*(𝒜         K : ℝ)^(2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W))) :=
+        mul_le_mul hi hb (𝒪            _) (by positivity)
+    _ = (lagrangianConstant D*(2^(finrank K S)*2^(finrank K S))) * (𝒜         K : ℝ)^(isotropicExponent D (finrank K S) +
         2*(finrank K U*finrank K V+finrank K U*finrank K W+finrank K V*finrank K W)) := by rw [pow_add]; ring
     _ ≤ _ := by gcongr
 end ConfigurationBound
@@ -3307,8 +3285,7 @@ variable [Finite E]
       OrderedTripleOrbit ω (L.val ⊓ M.val) (L.val ⊓ N.val) (M.val ⊓ N.val) ×
       {P : SymplecticLagrangian ω // (L.val ⊓ M.val) ⊔ (L.val ⊓ N.val) ≤ P.val} ×
       {P : SymplecticLagrangian ω // (L.val ⊓ M.val) ⊔ (M.val ⊓ N.val) ≤ P.val} ×
-      {P : SymplecticLagrangian ω // (L.val ⊓ N.val) ⊔ (M.val ⊓ N.val) ≤ P.val},
-      Function.Injective f := by
+      {P : SymplecticLagrangian ω // (L.val ⊓ N.val) ⊔ (M.val ⊓ N.val) ≤ P.val}, 𝒤               f := by
   classical
   let O := OrderedTripleOrbit ω (L.val ⊓ M.val) (L.val ⊓ N.val) (M.val ⊓ N.val)
   have ht (p : CommonZeroDimProfile ω L M N) :
@@ -3384,9 +3361,8 @@ variable (ω : LinearMap.BilinForm K E)
  theorem commonZeroProfile_card_upper (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D = finrank K E)
     (L M N : SymplecticLagrangian ω) (h0 : (L.val ⊓ M.val) ⊓ N.val = ⊥) :
-    (Fintype.card K : ℝ)^((finrank K ↥(L.val ⊓ M.val)+1).choose 2 +
-      (finrank K ↥(L.val ⊓ N.val)+1).choose 2 + (finrank K ↥(M.val ⊓ N.val)+1).choose 2) *
-      Nat.card (CommonZeroDimProfile ω L M N) ≤ profileMassConstant D * (Fintype.card K : ℝ)^(3*(D+1).choose 2) := by
+    (𝒜         K : ℝ)^((finrank K ↥(L.val ⊓ M.val)+1).choose 2 +
+      (finrank K ↥(L.val ⊓ N.val)+1).choose 2 + (finrank K ↥(M.val ⊓ N.val)+1).choose 2) * 𝒝     (CommonZeroDimProfile ω L M N) ≤ profileMassConstant D * (𝒜         K : ℝ)^(3*(D+1).choose 2) := by
   have hconst := lagrangianConstant_pos D
   let u := finrank K ↥(L.val ⊓ M.val)
   let v := finrank K ↥(L.val ⊓ N.val)
@@ -3413,10 +3389,10 @@ variable (ω : LinearMap.BilinForm K E)
     (le_sup_of_le_left le_sup_left) (le_sup_of_le_left le_sup_right) le_sup_right rfl hd.1 hd.2
   rw [hdim] at hc
   have hcont (P : SymplecticLagrangian ω) (T : Submodule K E) (hT : T ≤ P.val) :
-      (Nat.card {Q : SymplecticLagrangian ω // T ≤ Q.val} : ℝ) ≤
-        lagrangianConstant D * (Fintype.card K : ℝ)^((D-finrank K T+1).choose 2) :=
+      (𝒝     {Q : SymplecticLagrangian ω // T ≤ Q.val} : ℝ) ≤
+        lagrangianConstant D * (𝒜         K : ℝ)^((D-finrank K T+1).choose 2) :=
     ((containingLagrangian_card_bounds ω h2 ha hω D hD T (his P T hT)).2).trans
-      (mul_le_mul_of_nonneg_right (lagrangianConstant_mono (Nat.sub_le _ _)) (by positivity))
+      (mul_le_mul_of_nonneg_right (lagrangianConstant_mono (𝓒       _ _)) (by positivity))
   have h₁ := hcont L A hA
   have h₂ := hcont M B hB
   have h₃ := hcont N C hC
@@ -3424,26 +3400,25 @@ variable (ω : LinearMap.BilinForm K E)
   rw [hdimB] at h₂
   rw [hdimC] at h₃
   obtain ⟨f,hf⟩ := commonZeroProfile_injection ω h2 ha hω L M N h0
-  have hcard : (Nat.card (CommonZeroDimProfile ω L M N) : ℝ) ≤
-      Nat.card (OrderedTripleOrbit ω (L.val ⊓ M.val) (L.val ⊓ N.val) (M.val ⊓ N.val)) *
-        ((Nat.card {Q : SymplecticLagrangian ω // A ≤ Q.val} : ℝ) *
-          (Nat.card {Q : SymplecticLagrangian ω // B ≤ Q.val} * Nat.card {Q : SymplecticLagrangian ω // C ≤ Q.val})) := by
-    have hh := Nat.card_le_card_of_injective f hf
-    rw [Nat.card_prod,Nat.card_prod,Nat.card_prod] at hh
+  have hcard : (𝒝     (CommonZeroDimProfile ω L M N) : ℝ) ≤ 𝒝     (OrderedTripleOrbit ω (L.val ⊓ M.val) (L.val ⊓ N.val) (M.val ⊓ N.val)) *
+        ((𝒝     {Q : SymplecticLagrangian ω // A ≤ Q.val} : ℝ) *
+          (𝒝     {Q : SymplecticLagrangian ω // B ≤ Q.val} * 𝒝     {Q : SymplecticLagrangian ω // C ≤ Q.val})) := by
+    have hh := 𝒠                          f hf
+    rw [𝓀         ,𝓀         ,𝓀         ] at hh
     exact_mod_cast hh
-  have hb : (Nat.card (CommonZeroDimProfile ω L M N) : ℝ) ≤
-      profileMassConstant D * (Fintype.card K : ℝ)^(isotropicExponent D (u+v+w)+2*(u*v+u*w+v*w)+
+  have hb : (𝒝     (CommonZeroDimProfile ω L M N) : ℝ) ≤
+      profileMassConstant D * (𝒜         K : ℝ)^(isotropicExponent D (u+v+w)+2*(u*v+u*w+v*w)+
         ((D-(u+v)+1).choose 2+(D-(u+w)+1).choose 2+(D-(v+w)+1).choose 2)) := by
     calc
       _ ≤ _ := hcard
-      _ ≤ ((lagrangianConstant D*4^D)*(Fintype.card K : ℝ)^(isotropicExponent D (u+v+w)+2*(u*v+u*w+v*w))) *
-        ((lagrangianConstant D*(Fintype.card K : ℝ)^((D-(u+v)+1).choose 2))*
-          ((lagrangianConstant D*(Fintype.card K : ℝ)^((D-(u+w)+1).choose 2))*
-            (lagrangianConstant D*(Fintype.card K : ℝ)^((D-(v+w)+1).choose 2)))) := by
+      _ ≤ ((lagrangianConstant D*4^D)*(𝒜         K : ℝ)^(isotropicExponent D (u+v+w)+2*(u*v+u*w+v*w))) *
+        ((lagrangianConstant D*(𝒜         K : ℝ)^((D-(u+v)+1).choose 2))*
+          ((lagrangianConstant D*(𝒜         K : ℝ)^((D-(u+w)+1).choose 2))*
+            (lagrangianConstant D*(𝒜         K : ℝ)^((D-(v+w)+1).choose 2)))) := by
           gcongr
       _ = _ := by unfold profileMassConstant; simp only [pow_add]; ring
   have hh := mul_le_mul_of_nonneg_right hb
-    (show 0 ≤ (Fintype.card K : ℝ)^((u+1).choose 2+(v+1).choose 2+(w+1).choose 2) by positivity)
+    (show 0 ≤ (𝒜         K : ℝ)^((u+1).choose 2+(v+1).choose 2+(w+1).choose 2) by positivity)
   rw [mul_assoc,←pow_add,pair_cost_cancellation D u v w haD] at hh
   simpa only [mul_comm] using hh
 end CommonZeroMass
@@ -3474,7 +3449,7 @@ noncomputable def tripleProfileCommon {c u v w : ℕ} (p : TripleDimProfile ω c
 
  omit [FiniteDimensional K E] in
  theorem reduceLagrangian_injective (S : Submodule K E) :
-    Function.Injective (fun P : {P : SymplecticLagrangian ω // S ≤ P.val} => reduceSubspace ω S P.val.val) := by
+    𝒤               (fun P : {P : SymplecticLagrangian ω // S ≤ P.val} => reduceSubspace ω S P.val.val) := by
   intro P Q h
   apply Subtype.ext
   apply Subtype.ext
@@ -3491,7 +3466,7 @@ noncomputable def tripleProfileCommon {c u v w : ℕ} (p : TripleDimProfile ω c
       finrank K ↥(L.val ⊓ N.val) = v-c ∧
       finrank K ↥(M.val ⊓ N.val) = w-c ∧
       ∃ f : {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S} →
-        CommonZeroDimProfile (symplecticReductionForm ω S.val ha) L M N, Function.Injective f := by
+        CommonZeroDimProfile (symplecticReductionForm ω S.val ha) L M N, 𝒤               f := by
   let F := {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S}
   have heq (p : F) : (p.val.val.1.val ⊓ p.val.val.2.1.val) ⊓ p.val.val.2.2.val = S.val :=
     congrArg Subtype.val p.property
@@ -3539,9 +3514,8 @@ variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Fini
 variable (ω : LinearMap.BilinForm K E)
  theorem fixedCommonProfile_card_upper (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D = finrank K E) {c u v w : ℕ} (S : IsotropicDimspace ω c) :
-    (Fintype.card K : ℝ)^((u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2) *
-      Nat.card {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S} ≤
-        profileMassConstant (D-c) * (Fintype.card K : ℝ)^(3*(D-c+1).choose 2) := by
+    (𝒜         K : ℝ)^((u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2) * 𝒝     {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S} ≤
+        profileMassConstant (D-c) * (𝒜         K : ℝ)^(3*(D-c+1).choose 2) := by
   classical
   let F := {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S}
   by_cases hF : Nonempty F
@@ -3557,13 +3531,13 @@ variable (ω : LinearMap.BilinForm K E)
       (symplecticReductionForm_alt ω S.val ha) (symplecticReductionForm_nondegenerate ω S.val ha hω)
       (D-c) hdim L M N hzero
     rw [hu,hv,hw] at hp
-    have hc : (Nat.card F : ℝ) ≤ Nat.card (CommonZeroDimProfile (symplecticReductionForm ω S.val ha) L M N) := by
-      exact_mod_cast Nat.card_le_card_of_injective f hf
+    have hc : (𝒝     F : ℝ) ≤ 𝒝     (CommonZeroDimProfile (symplecticReductionForm ω S.val ha) L M N) := by
+      exact_mod_cast 𝒠                          f hf
     exact (mul_le_mul_of_nonneg_left hc (by positivity)).trans hp
   · have h_empty : IsEmpty F := not_nonempty_iff.mp hF
-    have hc : Nat.card F = 0 := Nat.card_eq_zero.mpr (Or.inl h_empty)
-    change _ * (Nat.card F : ℝ) ≤ _
-    rw [hc,Nat.cast_zero,mul_zero]
+    have hc : 𝒝     F = 0 := 𝓏.mpr             (Or.inl h_empty)
+    change _ * (𝒝     F : ℝ) ≤ _
+    rw [hc,𝓆         ,mul_zero]
     exact mul_nonneg (le_of_lt (profileMassConstant_pos _)) (by positivity)
 
 noncomputable def fullProfileConstant (D : ℕ) : ℝ := lagrangianConstant D * 2^D * profileMassConstant D
@@ -3572,34 +3546,32 @@ noncomputable def fullProfileConstant (D : ℕ) : ℝ := lagrangianConstant D * 
 
  theorem tripleProfile_card_upper (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D = finrank K E) (c u v w : ℕ) (hc : c ≤ D) :
-    (Fintype.card K : ℝ)^((D+1)*c + ((u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2)) *
-      Nat.card (TripleDimProfile ω c u v w) ≤ fullProfileConstant D * (Fintype.card K : ℝ)^(3*(D+1).choose 2) := by
+    (𝒜         K : ℝ)^((D+1)*c + ((u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2)) * 𝒝     (TripleDimProfile ω c u v w) ≤ fullProfileConstant D * (𝒜         K : ℝ)^(3*(D+1).choose 2) := by
   classical
-  let := Fintype.ofFinite (IsotropicDimspace ω c)
+  let := 𝒧             (IsotropicDimspace ω c)
   let δ := (u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2
-  let q : ℝ := Fintype.card K
+  let q : ℝ := 𝒜         K
   have hi := (isotropic_card_bounds ω h2 ha hω D hD c hc).2
-  have hsum : (Nat.card (TripleDimProfile ω c u v w) : ℝ) =
-      ∑ S : IsotropicDimspace ω c, (Nat.card {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S} : ℝ) := by
-    have hh := (Nat.card_congr (Equiv.sigmaFiberEquiv (tripleProfileCommon ω (c := c) (u := u) (v := v) (w := w)))).symm
-    rw [Nat.card_sigma] at hh
+  have hsum : (𝒝     (TripleDimProfile ω c u v w) : ℝ) =
+      ∑ S : IsotropicDimspace ω c, (𝒝     {p : TripleDimProfile ω c u v w // tripleProfileCommon ω p = S} : ℝ) := by
+    have hh := (𝒡           (Equiv.sigmaFiberEquiv (tripleProfileCommon ω (c := c) (u := u) (v := v) (w := w)))).symm
+    rw [𝒱          ] at hh
     exact_mod_cast hh
-  have hbase : q^δ * Nat.card (TripleDimProfile ω c u v w) ≤
-      (Nat.card (IsotropicDimspace ω c) : ℝ) * (profileMassConstant (D-c)*q^(3*(D-c+1).choose 2)) := by
-    rw [hsum,Finset.mul_sum]
+  have hbase : q^δ * 𝒝     (TripleDimProfile ω c u v w) ≤
+      (𝒝     (IsotropicDimspace ω c) : ℝ) * (profileMassConstant (D-c)*q^(3*(D-c+1).choose 2)) := by
+    rw [hsum,𝒸          ]
     calc
-      _ ≤ ∑ _S : IsotropicDimspace ω c, profileMassConstant (D-c)*q^(3*(D-c+1).choose 2) :=
-        Finset.sum_le_sum (fun S _ => fixedCommonProfile_card_upper ω h2 ha hω D hD S)
-      _ = _ := by simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
+      _ ≤ ∑ _S : IsotropicDimspace ω c, profileMassConstant (D-c)*q^(3*(D-c+1).choose 2) := 𝒩              (fun S _ => fixedCommonProfile_card_upper ω h2 ha hω D hD S)
+      _ = _ := by simp only [𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
   have hk : (lagrangianConstant D*2^c)*profileMassConstant (D-c) ≤ fullProfileConstant D := by
     exact mul_le_mul
       (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by norm_num) hc) (le_of_lt (lagrangianConstant_pos _)))
-      (profileMassConstant_mono (Nat.sub_le D c)) (le_of_lt (profileMassConstant_pos _))
+      (profileMassConstant_mono (𝓒       D c)) (le_of_lt (profileMassConstant_pos _))
       (mul_nonneg (le_of_lt (lagrangianConstant_pos _)) (by positivity))
   have hconst := fullProfileConstant_pos D
   calc
-    _ = q^((D+1)*c) * (q^δ * Nat.card (TripleDimProfile ω c u v w)) := by rw [pow_add,mul_assoc]
-    _ ≤ q^((D+1)*c) * ((Nat.card (IsotropicDimspace ω c) : ℝ)*(profileMassConstant (D-c)*q^(3*(D-c+1).choose 2))) :=
+    _ = q^((D+1)*c) * (q^δ * 𝒝     (TripleDimProfile ω c u v w)) := by rw [pow_add,mul_assoc]
+    _ ≤ q^((D+1)*c) * ((𝒝     (IsotropicDimspace ω c) : ℝ)*(profileMassConstant (D-c)*q^(3*(D-c+1).choose 2))) :=
       mul_le_mul_of_nonneg_left hbase (by positivity)
     _ ≤ q^((D+1)*c) * (((lagrangianConstant D*2^c)*q^isotropicExponent D c)*(profileMassConstant (D-c)*q^(3*(D-c+1).choose 2))) := by
       gcongr
@@ -3619,8 +3591,7 @@ variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Fini
 variable (ω : LinearMap.BilinForm K E)
  theorem symplectic_pair_count (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (A : SymplecticLagrangian ω) (h : ℕ) (hh : h ≤ finrank K A.val) :
-    Nat.card {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} =
-      Nat.card (DimSubspace K A.val (finrank K A.val-h)) * (Fintype.card K)^((finrank K A.val-h+1).choose 2) := by
+    𝒝     {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} = 𝒝     (DimSubspace K A.val (finrank K A.val-h)) * (𝒜         K)^((finrank K A.val-h+1).choose 2) := by
   classical
   obtain ⟨e,_,he⟩ := exists_lagrangian_coordinates ω A.val h2 ha hω A.property
   let f := symplecticLagrangianEquiv canonicalSymplectic ω e he
@@ -3633,46 +3604,42 @@ variable (ω : LinearMap.BilinForm K E)
       _ = finrank K ↥(L.val.map e.toLinearMap ⊓ A₀.val.map e.toLinearMap) :=
         congrArg (fun S : Submodule K E => finrank K ↥(L.val.map e.toLinearMap ⊓ S)) hm.symm
       _ = _ := by rw [←Submodule.map_inf e.toLinearMap e.injective]; exact e.finrank_map_eq _
-  have hc : Nat.card {L : Lagrangian (K := K) (V := A.val) // finrank K ↥(L.val ⊓ A₀.val) = h} =
-      Nat.card {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} :=
-    Nat.card_congr (f.subtypeEquiv (fun L => by rw [hd]))
+  have hc : 𝒝     {L : Lagrangian (K := K) (V := A.val) // finrank K ↥(L.val ⊓ A₀.val) = h} = 𝒝     {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} := 𝒡           (f.subtypeEquiv (fun L => by rw [hd]))
   rw [←hc]
   exact lagrangian_pair_count h2 A₀ h hh
 
  theorem symplectic_pair_card_bounds (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D = finrank K E) (A : SymplecticLagrangian ω) (h : ℕ) (hh : h ≤ D) :
-    (Fintype.card K : ℝ)^((D+1).choose 2) ≤ (Fintype.card K : ℝ)^((h+1).choose 2) *
-      Nat.card {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} ∧
-    (Fintype.card K : ℝ)^((h+1).choose 2) *
-      Nat.card {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} ≤
-        2^D*(Fintype.card K : ℝ)^((D+1).choose 2) := by
+    (𝒜         K : ℝ)^((D+1).choose 2) ≤ (𝒜         K : ℝ)^((h+1).choose 2) * 𝒝     {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} ∧
+    (𝒜         K : ℝ)^((h+1).choose 2) * 𝒝     {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} ≤
+        2^D*(𝒜         K : ℝ)^((D+1).choose 2) := by
   have hd : finrank K A.val = D := by
     have h := self_orthogonal_twice_finrank ω A.val hω A.property
     omega
   have hhA : h ≤ finrank K A.val := by omega
   have hcount := symplectic_pair_count ω h2 ha hω A h hhA
   rw [hd] at hcount
-  rw [hcount,Nat.cast_mul,Nat.cast_pow]
+  rw [hcount,𝒶        ,𝓄        ]
   have hl := subspace_count_lower (K := K) (V := A.val) (D-h) (by omega)
   have hu := subspace_count_upper (K := K) (V := A.val) (D-h) (by omega)
-  rw [hd,Nat.sub_sub_self hh] at hl hu
-  have he : (Fintype.card K : ℝ)^((h+1).choose 2) *
-      ((Fintype.card K : ℝ)^((D-h)*h)*(Fintype.card K : ℝ)^((D-h+1).choose 2)) =
-      (Fintype.card K : ℝ)^((D+1).choose 2) := by
+  rw [hd,𝓡             hh] at hl hu
+  have he : (𝒜         K : ℝ)^((h+1).choose 2) *
+      ((𝒜         K : ℝ)^((D-h)*h)*(𝒜         K : ℝ)^((D-h+1).choose 2)) =
+      (𝒜         K : ℝ)^((D+1).choose 2) := by
     rw [←pow_add,←pow_add]
     congr 1
     have hexp := symmetric_nullity_exponent D h hh
-    rw [Nat.mul_comm h (D-h)] at hexp
+    rw [𝓦         h (D-h)] at hexp
     omega
   constructor
   · rw [←he]
     gcongr
   · calc
-      _ ≤ (Fintype.card K : ℝ)^((h+1).choose 2) *
-        ((2^(D-h)*(Fintype.card K : ℝ)^((D-h)*h))*(Fintype.card K : ℝ)^((D-h+1).choose 2)) := by gcongr
-      _ = 2^(D-h)*(Fintype.card K : ℝ)^((D+1).choose 2) := by rw [←he]; ring
+      _ ≤ (𝒜         K : ℝ)^((h+1).choose 2) *
+        ((2^(D-h)*(𝒜         K : ℝ)^((D-h)*h))*(𝒜         K : ℝ)^((D-h+1).choose 2)) := by gcongr
+      _ = 2^(D-h)*(𝒜         K : ℝ)^((D+1).choose 2) := by rw [←he]; ring
       _ ≤ _ := mul_le_mul_of_nonneg_right
-        (pow_le_pow_right₀ (by norm_num) (Nat.sub_le D h)) (by positivity)
+        (pow_le_pow_right₀ (by norm_num) (𝓒       D h)) (by positivity)
 
 abbrev OrderedPairDim (h : ℕ) := {p : SymplecticLagrangian ω × SymplecticLagrangian ω //
   finrank K ↥(p.1.val ⊓ p.2.val) = h}
@@ -3685,21 +3652,21 @@ noncomputable def orderedPairDimEquiv (h : ℕ) : OrderedPairDim ω h ≃
 
  theorem orderedPairDim_card_lower (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D = finrank K E) (h : ℕ) (hh : h ≤ D) :
-    (Fintype.card K : ℝ)^(2*(D+1).choose 2) ≤ (Fintype.card K : ℝ)^((h+1).choose 2) * Nat.card (OrderedPairDim ω h) := by
+    (𝒜         K : ℝ)^(2*(D+1).choose 2) ≤ (𝒜         K : ℝ)^((h+1).choose 2) * 𝒝     (OrderedPairDim ω h) := by
   classical
-  let := Fintype.ofFinite (SymplecticLagrangian ω)
-  have hc : (Nat.card (OrderedPairDim ω h) : ℝ) =
-      ∑ A : SymplecticLagrangian ω, (Nat.card {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} : ℝ) := by
-    rw [Nat.card_congr (orderedPairDimEquiv ω h),Nat.card_sigma,Nat.cast_sum]
-  rw [hc,Finset.mul_sum]
+  let := 𝒧             (SymplecticLagrangian ω)
+  have hc : (𝒝     (OrderedPairDim ω h) : ℝ) =
+      ∑ A : SymplecticLagrangian ω, (𝒝     {L : SymplecticLagrangian ω // finrank K ↥(L.val ⊓ A.val) = h} : ℝ) := by
+    rw [𝒡           (orderedPairDimEquiv ω h),𝒱          ,𝒬        ]
+  rw [hc,𝒸          ]
   have he : 2*(D+1).choose 2 = (D+1).choose 2+(D+1).choose 2 := by omega
   rw [he,pow_add]
   calc
-    _ ≤ (Nat.card (SymplecticLagrangian ω) : ℝ)*(Fintype.card K : ℝ)^((D+1).choose 2) :=
+    _ ≤ (𝒝     (SymplecticLagrangian ω) : ℝ)*(𝒜         K : ℝ)^((D+1).choose 2) :=
       mul_le_mul_of_nonneg_right (symplecticLagrangian_card_bounds ω h2 ha hω D hD).1 (by positivity)
-    _ = ∑ _A : SymplecticLagrangian ω, (Fintype.card K : ℝ)^((D+1).choose 2) := by
-      simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
-    _ ≤ _ := Finset.sum_le_sum (fun A _ => (symplectic_pair_card_bounds ω h2 ha hω D hD A h hh).1)
+    _ = ∑ _A : SymplecticLagrangian ω, (𝒜         K : ℝ)^((D+1).choose 2) := by
+      simp only [𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
+    _ ≤ _ := 𝒩              (fun A _ => (symplectic_pair_card_bounds ω h2 ha hω D hD A h hh).1)
 end GeneralPairCounts
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -3715,7 +3682,7 @@ abbrev PairCompletion (L M : SymplecticLagrangian ω) (c v w : ℕ) :=
  theorem pairCompletion_card_congr (L M L' M' : SymplecticLagrangian ω)
     (e : E ≃ₗ[K] E) (he : ∀ x y, ω (e x) (e y) = ω x y)
     (hL : L.val.map e.toLinearMap = L'.val) (hM : M.val.map e.toLinearMap = M'.val) (c v w : ℕ) :
-    Nat.card (PairCompletion ω L M c v w) = Nat.card (PairCompletion ω L' M' c v w) := by
+    𝒝     (PairCompletion ω L M c v w) = 𝒝     (PairCompletion ω L' M' c v w) := by
   let f := lagrangianIsometryEquiv ω e he
   have hp (A B : Submodule K E) : finrank K ↥(A.map e.toLinearMap ⊓ B.map e.toLinearMap) = finrank K ↥(A ⊓ B) := by
     rw [←Submodule.map_inf e.toLinearMap e.injective]
@@ -3730,7 +3697,7 @@ abbrev PairCompletion (L M : SymplecticLagrangian ω) (c v w : ℕ) :=
   have hw (P : SymplecticLagrangian ω) : finrank K ↥(M'.val ⊓ (f P).val) = finrank K ↥(M.val ⊓ P.val) := by
     change finrank K ↥(M'.val ⊓ P.val.map e.toLinearMap) = _
     rw [←hM,hp]
-  exact Nat.card_congr (f.subtypeEquiv (fun P => by rw [hc,hv,hw]))
+  exact 𝒡           (f.subtypeEquiv (fun P => by rw [hc,hv,hw]))
 
 noncomputable def profilePairCompletionEquiv (c u v w : ℕ) : TripleDimProfile ω c u v w ≃
     Σ p : OrderedPairDim ω u, PairCompletion ω p.val.1 p.val.2 c v w where
@@ -3742,29 +3709,28 @@ noncomputable def profilePairCompletionEquiv (c u v w : ℕ) : TripleDimProfile 
 variable [Finite E]
  theorem tripleProfile_completion_card (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (L M : SymplecticLagrangian ω) (c v w : ℕ) :
-    Nat.card (TripleDimProfile ω c (finrank K ↥(L.val ⊓ M.val)) v w) =
-      Nat.card (OrderedPairDim ω (finrank K ↥(L.val ⊓ M.val))) * Nat.card (PairCompletion ω L M c v w) := by
+    𝒝     (TripleDimProfile ω c (finrank K ↥(L.val ⊓ M.val)) v w) = 𝒝     (OrderedPairDim ω (finrank K ↥(L.val ⊓ M.val))) * 𝒝     (PairCompletion ω L M c v w) := by
   classical
-  let := Fintype.ofFinite (OrderedPairDim ω (finrank K ↥(L.val ⊓ M.val)))
-  rw [Nat.card_congr (profilePairCompletionEquiv ω c (finrank K ↥(L.val ⊓ M.val)) v w),Nat.card_sigma]
+  let := 𝒧             (OrderedPairDim ω (finrank K ↥(L.val ⊓ M.val)))
+  rw [𝒡           (profilePairCompletionEquiv ω c (finrank K ↥(L.val ⊓ M.val)) v w),𝒱          ]
   have hc (p : OrderedPairDim ω (finrank K ↥(L.val ⊓ M.val))) :
-      Nat.card (PairCompletion ω p.val.1 p.val.2 c v w) = Nat.card (PairCompletion ω L M c v w) := by
+      𝒝     (PairCompletion ω p.val.1 p.val.2 c v w) = 𝒝     (PairCompletion ω L M c v w) := by
     obtain ⟨e,he,hL,hM⟩ := ordered_pair_transitivity ω h2 ha hω
       p.val.1.val p.val.2.val L.val M.val p.val.1.property p.val.2.property L.property M.property p.property
     exact pairCompletion_card_congr ω p.val.1 p.val.2 L M e he hL hM c v w
-  simp only [hc,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
-  simp only [Nat.cast_id]
+  simp only [hc,𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
+  simp only [𝓈       ]
 
 variable [Fintype K]
  theorem conditionalProfile_card_upper (h2 : (2:K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D = finrank K E) (L M : SymplecticLagrangian ω) (c v w : ℕ) (hc : c ≤ D) :
-    (Fintype.card K : ℝ)^((D+1)*c + ((finrank K ↥(L.val ⊓ M.val)-c+1).choose 2+
-      (v-c+1).choose 2+(w-c+1).choose 2)) * Nat.card (PairCompletion ω L M c v w) ≤
-        fullProfileConstant D * (Fintype.card K : ℝ)^((finrank K ↥(L.val ⊓ M.val)+1).choose 2+(D+1).choose 2) := by
+    (𝒜         K : ℝ)^((D+1)*c + ((finrank K ↥(L.val ⊓ M.val)-c+1).choose 2+
+      (v-c+1).choose 2+(w-c+1).choose 2)) * 𝒝     (PairCompletion ω L M c v w) ≤
+        fullProfileConstant D * (𝒜         K : ℝ)^((finrank K ↥(L.val ⊓ M.val)+1).choose 2+(D+1).choose 2) := by
   let u := finrank K ↥(L.val ⊓ M.val)
   let δ := (D+1)*c + ((u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2)
-  let q : ℝ := Fintype.card K
-  have hq : 0 < q := by dsimp [q]; exact_mod_cast Fintype.card_pos (α := K)
+  let q : ℝ := 𝒜         K
+  have hq : 0 < q := by dsimp [q]; exact_mod_cast 𝒥             (α := K)
   have hu : u ≤ D := by
     have h := self_orthogonal_twice_finrank ω L.val hω L.property
     have hle := Submodule.finrank_mono (show L.val ⊓ M.val ≤ L.val from inf_le_left)
@@ -3772,14 +3738,14 @@ variable [Fintype K]
     omega
   have hp := orderedPairDim_card_lower ω h2 ha hω D hD u hu
   have ht := tripleProfile_card_upper ω h2 ha hω D hD c u v w hc
-  have hi : (Nat.card (TripleDimProfile ω c u v w) : ℝ) =
-      (Nat.card (OrderedPairDim ω u) : ℝ)*Nat.card (PairCompletion ω L M c v w) := by
+  have hi : (𝒝     (TripleDimProfile ω c u v w) : ℝ) =
+      (𝒝     (OrderedPairDim ω u) : ℝ)*𝒝     (PairCompletion ω L M c v w) := by
     exact_mod_cast tripleProfile_completion_card ω h2 ha hω L M c v w
   apply (mul_le_mul_iff_right₀ (pow_pos hq (2*(D+1).choose 2))).mp
   calc
-    _ = q^δ*(q^(2*(D+1).choose 2)*Nat.card (PairCompletion ω L M c v w)) := by ring
-    _ ≤ q^δ*((q^((u+1).choose 2)*Nat.card (OrderedPairDim ω u))*Nat.card (PairCompletion ω L M c v w)) := by gcongr
-    _ = q^((u+1).choose 2)*(q^δ*Nat.card (TripleDimProfile ω c u v w)) := by rw [hi]; ring
+    _ = q^δ*(q^(2*(D+1).choose 2)*𝒝     (PairCompletion ω L M c v w)) := by ring
+    _ ≤ q^δ*((q^((u+1).choose 2)*𝒝     (OrderedPairDim ω u))*𝒝     (PairCompletion ω L M c v w)) := by gcongr
+    _ = q^((u+1).choose 2)*(q^δ*𝒝     (TripleDimProfile ω c u v w)) := by rw [hi]; ring
     _ ≤ q^((u+1).choose 2)*(fullProfileConstant D*q^(3*(D+1).choose 2)) :=
       mul_le_mul_of_nonneg_left ht (by positivity)
     _ = q^(2*(D+1).choose 2)*(fullProfileConstant D*q^((u+1).choose 2+(D+1).choose 2)) := by
@@ -3807,15 +3773,15 @@ namespace SidorenkoCounterexample
 open Module
 open scoped BigOperators
  theorem real_card_sigma_le {B : Type*} [Finite B] {C : B → Type*} [∀ b, Finite (C b)]
-    (m : ℝ) (h : ∀ b, (Nat.card (C b) : ℝ) ≤ m) :
-    (Nat.card (Σ b, C b) : ℝ) ≤ Nat.card B*m := by
+    (m : ℝ) (h : ∀ b, (𝒝     (C b) : ℝ) ≤ m) :
+    (𝒝     (Σ b, C b) : ℝ) ≤ 𝒝     B*m := by
   classical
-  let := Fintype.ofFinite B
-  let _ (b : B) := Fintype.ofFinite (C b)
-  simp only [Nat.card_eq_fintype_card,Fintype.card_sigma,Nat.cast_sum]
+  let := 𝒧             B
+  let _ (b : B) := 𝒧             (C b)
+  simp only [𝒞                    ,𝓋              ,𝒬        ]
   calc
-    (∑ b, (Fintype.card (C b):ℝ)) ≤ ∑ _b : B, m := Finset.sum_le_sum (fun b _ => by simpa only [Nat.card_eq_fintype_card] using h b)
-    _ = (Fintype.card B:ℝ)*m := by simp
+    (∑ b, (𝒜         (C b):ℝ)) ≤ ∑ _b : B, m := 𝒩              (fun b _ => by simpa only [𝒞                    ] using h b)
+    _ = (𝒜         B:ℝ)*m := by simp
 
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -3842,8 +3808,8 @@ namespace SidorenkoCounterexample
 open scoped BigOperators
 noncomputable def triangular (n : ℝ) : ℝ := n*(n+1)/2
  theorem triangular_nat (n : ℕ) : ((n+1).choose 2 : ℝ) = triangular n := by
-  rw [Nat.cast_choose_two]
-  simp only [Nat.cast_add,Nat.cast_one]
+  rw [𝒼               ]
+  simp only [𝓂        ,𝓍        ]
   unfold triangular
   ring
 end SidorenkoCounterexample
@@ -3853,11 +3819,11 @@ def pairVertices : Fin 33 → Finset (Fin 13) := ![{0,2}, {0,3}, {2,3}, {0,9}, {
 def facePair : Fin 22 → Fin 3 → Fin 33 := ![![5, 1, 6], ![5, 3, 9], ![0, 1, 2], ![0, 3, 4], ![6, 11, 12], ![19, 11, 20], ![19, 15, 23], ![9, 15, 16], ![2, 7, 8], ![7, 4, 10], ![8, 13, 14], ![12, 13, 21], ![17, 10, 18], ![17, 14, 22], ![32, 25, 30], ![32, 27, 29], ![25, 26, 20], ![26, 27, 21], ![30, 31, 23], ![28, 29, 22], ![28, 31, 24], ![18, 24, 16]]
 def pairFace : Fin 33 → Fin 2 → Fin 22 := ![![2, 3], ![0, 2], ![2, 8], ![1, 3], ![3, 9], ![0, 1], ![0, 4], ![8, 9], ![8, 10], ![1, 7], ![9, 12], ![4, 5], ![4, 11], ![10, 11], ![10, 13], ![6, 7], ![7, 21], ![12, 13], ![12, 21], ![5, 6], ![5, 16], ![11, 17], ![13, 19], ![6, 18], ![20, 21], ![14, 16], ![16, 17], ![15, 17], ![19, 20], ![15, 19], ![14, 18], ![18, 20], ![14, 15]]
 def faceBit : Fin 22 → Fin 3 → Bool := ![![false, false, false], ![false, true, false], ![false, false, true], ![true, true, false], ![false, false, true], ![false, false, false], ![true, false, false], ![true, true, false], ![true, false, true], ![true, false, false], ![true, true, true], ![true, false, true], ![true, false, true], ![false, true, true], ![false, false, false], ![true, true, false], ![false, true, false], ![true, true, true], ![false, false, true], ![false, true, false], ![false, true, true], ![true, true, true]]
-def separationCount (e : Fin 33) : ℕ := (Finset.univ.filter fun b => faceBit (pairFace e 0) b ≠ faceBit (pairFace e 1) b).card
+def separationCount (e : Fin 33) : ℕ := (𝒦.filter        fun b => faceBit (pairFace e 0) b ≠ faceBit (pairFace e 1) b).card
 
  theorem pairVertices_card : ∀ e, (pairVertices e).card = 2 := by decide
- theorem pairVertices_injective : Function.Injective pairVertices := by decide
- theorem facePair_injective : ∀ j, Function.Injective (facePair j) := by decide
+ theorem pairVertices_injective : 𝒤               pairVertices := by decide
+ theorem facePair_injective : ∀ j, 𝒤               (facePair j) := by decide
  theorem separationCount_le : ∀ e, separationCount e ≤ 3 := by decide
 
 end SidorenkoCounterexample
@@ -3901,19 +3867,18 @@ noncomputable def validSeqSuccEquiv (k : ℕ) (R : (Fin k → A) → Prop)
 
  theorem validSeq_card_bound (k : ℕ) (R : (Fin k → A) → Prop)
     (P : (n : ℕ) → (Fin (k+n) → A) → A → Prop) (B : ℕ → ℝ)
-    (hB : ∀ n, 0≤B n) (hb : ∀ n (x : ValidSeq k R P n), (Nat.card {a : A // P n x.val a}:ℝ) ≤ B n)
-    (n : ℕ) : (Nat.card (ValidSeq k R P n):ℝ) ≤
-      Nat.card {x : Fin k → A // R x} * ∏ i : Fin n, B i.val := by
+    (hB : ∀ n, 0≤B n) (hb : ∀ n (x : ValidSeq k R P n), (𝒝     {a : A // P n x.val a}:ℝ) ≤ B n)
+    (n : ℕ) : (𝒝     (ValidSeq k R P n):ℝ) ≤ 𝒝     {x : Fin k → A // R x} * ∏ i : Fin n, B i.val := by
   classical
   induction n with
   | zero => simp only [Fin.prod_univ_zero,mul_one]; exact le_rfl
   | succ n ih =>
-    let := Fintype.ofFinite (ValidSeq k R P n)
-    rw [Nat.card_congr (validSeqSuccEquiv k R P n),Nat.card_sigma,Nat.cast_sum]
+    let := 𝒧             (ValidSeq k R P n)
+    rw [𝒡           (validSeqSuccEquiv k R P n),𝒱          ,𝒬        ]
     calc
-      _ ≤ ∑ _x : ValidSeq k R P n, B n := Finset.sum_le_sum (fun x _ => hb n x)
-      _ = (Nat.card (ValidSeq k R P n):ℝ)*B n := by simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
-      _ ≤ (Nat.card {x : Fin k → A // R x} * ∏ i : Fin n, B i.val)*B n := mul_le_mul_of_nonneg_right ih (hB n)
+      _ ≤ ∑ _x : ValidSeq k R P n, B n := 𝒩              (fun x _ => hb n x)
+      _ = (𝒝     (ValidSeq k R P n):ℝ)*B n := by simp only [𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
+      _ ≤ (𝒝     {x : Fin k → A // R x} * ∏ i : Fin n, B i.val)*B n := mul_le_mul_of_nonneg_right ih (hB n)
       _ = _ := by rw [Fin.prod_univ_castSucc]; simp only [Fin.val_castSucc,Fin.val_last]; ring
 end Sequential
 end SidorenkoCounterexample
@@ -3930,7 +3895,7 @@ def classNewPairOne : Fin 6 → Fin 10 → Fin 33 := ![![9, 2, 12, 20, 26, 30, 2
 def classParent : Fin 6 → Fin 10 → Fin 11 := ![![0, 0, 0, 3, 4, 5, 6, 7, 8, 9], ![0, 1, 2, 3, 4, 5, 1, 7, 8, 9], ![0, 1, 2, 3, 0, 5, 5, 7, 8, 9], ![0, 0, 2, 3, 4, 5, 6, 5, 8, 9], ![0, 1, 2, 1, 4, 5, 6, 7, 8, 9], ![0, 1, 2, 3, 3, 2, 6, 7, 8, 9]]
 
  theorem faceVertex_correct : ∀ j, faces j={faceVertex j 0,faceVertex j 1,faceVertex j 2} := by decide
- theorem classPoint_bijective : ∀ c, Function.Bijective (classPoint c) := by decide
+ theorem classPoint_bijective : ∀ c, 𝓊               (classPoint c) := by decide
  theorem classOldZero_lt : ∀ c n, (classOldZero c n).val<3+n.val := by decide
  theorem classOldOne_lt : ∀ c n, (classOldOne c n).val<3+n.val := by decide
  theorem classRoot_correct : ∀ c, faces (classFace c 0)={classPoint c 0,classPoint c 1,classPoint c 2} := by decide
@@ -3946,8 +3911,8 @@ def classParent : Fin 6 → Fin 10 → Fin 11 := ![![0, 0, 0, 3, 4, 5, 6, 7, 8, 
  instance (c : Fin 6) (j : Fin 22) : Decidable (classContains c j) := inferInstanceAs (Decidable (∃ n, classFace c n=j))
  def classInternal (c : Fin 6) (e : Fin 33) : Prop := ∀ k, classContains c (pairFace e k)
  instance (c : Fin 6) (e : Fin 33) : Decidable (classInternal c e) := inferInstanceAs (Decidable (∀ k, classContains c (pairFace e k)))
- theorem classFace_occurs : ∀ j, (Finset.univ.filter fun cn : Fin 6 × Fin 11 => classFace cn.1 cn.2=j).card=3 := by decide
- theorem classStep_pairs : ∀ c n, Finset.image (facePair (classFace c n.succ)) Finset.univ =
+ theorem classFace_occurs : ∀ j, (𝒦.filter        fun cn : Fin 6 × Fin 11 => classFace cn.1 cn.2=j).card=3 := by decide
+ theorem classStep_pairs : ∀ c n, 𝔒         (facePair (classFace c n.succ)) 𝒦        =
     {classOldPair c n,classNewPairZero c n,classNewPairOne c n} := by decide
  theorem classStep_pairs_distinct : ∀ c n, classOldPair c n≠classNewPairZero c n ∧
     classOldPair c n≠classNewPairOne c n ∧ classNewPairZero c n≠classNewPairOne c n := by decide
@@ -3957,13 +3922,13 @@ def classParent : Fin 6 → Fin 10 → Fin 11 := ![![0, 0, 0, 3, 4, 5, 6, 7, 8, 
  theorem classRootPairZero : ∀ c, pairVertices (facePair (classFace c 0) 0)={classPoint c 0,classPoint c 1} := by decide
  theorem classRootPairOne : ∀ c, pairVertices (facePair (classFace c 0) 1)={classPoint c 0,classPoint c 2} := by decide
  theorem classRootPairTwo : ∀ c, pairVertices (facePair (classFace c 0) 2)={classPoint c 1,classPoint c 2} := by decide
- theorem classTree_occurs : ∀ e, (Finset.univ.filter fun cn : Fin 6 × Fin 10 => classOldPair cn.1 cn.2=e).card=3-separationCount e := by decide
+ theorem classTree_occurs : ∀ e, (𝒦.filter        fun cn : Fin 6 × Fin 10 => classOldPair cn.1 cn.2=e).card=3-separationCount e := by decide
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
 open Module
  theorem inverse_power_inequality (q C L N : ℝ) (a : ℕ) (hq : 0<q)
     (h : q^a*N≤C*L) : N≤C*L*q^(-(a:ℝ)) := by
-  rw [Real.rpow_neg hq.le,Real.rpow_natCast,←div_eq_mul_inv]
+  rw [𝓵          hq.le,𝒵             ,←div_eq_mul_inv]
   apply (le_div_iff₀ (pow_pos hq a)).mpr
   simpa only [mul_comm] using h
 section RawProfile
@@ -3973,13 +3938,13 @@ def naturalProfileCost (D c u v w : ℕ) : ℕ :=
   (D+1)*c+((u-c+1).choose 2+(v-c+1).choose 2+(w-c+1).choose 2)
  theorem tripleProfile_card_raw (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (c u v w : ℕ) (hc : c≤D) :
-    (Nat.card (TripleDimProfile ω c u v w):ℝ) ≤ fullProfileConstant D *
-      (Nat.card (SymplecticLagrangian ω):ℝ)^3 * (Fintype.card K:ℝ)^(-(naturalProfileCost D c u v w:ℝ)) := by
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
+    (𝒝     (TripleDimProfile ω c u v w):ℝ) ≤ fullProfileConstant D *
+      (𝒝     (SymplecticLagrangian ω):ℝ)^3 * (𝒜         K:ℝ)^(-(naturalProfileCost D c u v w:ℝ)) := by
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
   have hb := (symplecticLagrangian_card_bounds ω h2 ha hω D hD).1
   apply inverse_power_inequality _ _ _ _ _ hq
   calc
-    _ ≤ fullProfileConstant D*(Fintype.card K:ℝ)^(3*(D+1).choose 2) :=
+    _ ≤ fullProfileConstant D*(𝒜         K:ℝ)^(3*(D+1).choose 2) :=
       tripleProfile_card_upper ω h2 ha hω D hD c u v w hc
     _ ≤ _ := by
       gcongr
@@ -3988,27 +3953,27 @@ def naturalProfileCost (D c u v w : ℕ) : ℕ :=
         exact pow_le_pow_left₀ (by positivity) hb 3
  theorem conditionalProfile_card_raw (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (L M : SymplecticLagrangian ω) (c v w : ℕ) (hc : c≤D) :
-    (Nat.card (PairCompletion ω L M c v w):ℝ) ≤ fullProfileConstant D *
-      (Nat.card (SymplecticLagrangian ω):ℝ) * (Fintype.card K:ℝ)^
+    (𝒝     (PairCompletion ω L M c v w):ℝ) ≤ fullProfileConstant D *
+      (𝒝     (SymplecticLagrangian ω):ℝ) * (𝒜         K:ℝ)^
         (((finrank K ↥(L.val ⊓ M.val)+1).choose 2:ℝ)-(naturalProfileCost D c (finrank K ↥(L.val ⊓ M.val)) v w:ℝ)) := by
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
   have hb := (symplecticLagrangian_card_bounds ω h2 ha hω D hD).1
   have hh := conditionalProfile_card_upper ω h2 ha hω D hD L M c v w hc
-  have hh' : (Fintype.card K:ℝ)^(naturalProfileCost D c (finrank K ↥(L.val ⊓ M.val)) v w)*
-      (Nat.card (PairCompletion ω L M c v w):ℝ) ≤ fullProfileConstant D*
-        ((Nat.card (SymplecticLagrangian ω):ℝ)*(Fintype.card K:ℝ)^((finrank K ↥(L.val ⊓ M.val)+1).choose 2)) := by
-    change (Fintype.card K:ℝ)^(naturalProfileCost D c (finrank K ↥(L.val ⊓ M.val)) v w)*
-      (Nat.card (PairCompletion ω L M c v w):ℝ) ≤ _ at hh
+  have hh' : (𝒜         K:ℝ)^(naturalProfileCost D c (finrank K ↥(L.val ⊓ M.val)) v w)*
+      (𝒝     (PairCompletion ω L M c v w):ℝ) ≤ fullProfileConstant D*
+        ((𝒝     (SymplecticLagrangian ω):ℝ)*(𝒜         K:ℝ)^((finrank K ↥(L.val ⊓ M.val)+1).choose 2)) := by
+    change (𝒜         K:ℝ)^(naturalProfileCost D c (finrank K ↥(L.val ⊓ M.val)) v w)*
+      (𝒝     (PairCompletion ω L M c v w):ℝ) ≤ _ at hh
     refine hh.trans ?_
     rw [pow_add]
     calc
-      _ ≤ fullProfileConstant D*((Fintype.card K:ℝ)^((finrank K ↥(L.val ⊓ M.val)+1).choose 2)*
-        (Nat.card (SymplecticLagrangian ω):ℝ)) := by gcongr; exact (fullProfileConstant_pos D).le
+      _ ≤ fullProfileConstant D*((𝒜         K:ℝ)^((finrank K ↥(L.val ⊓ M.val)+1).choose 2)*
+        (𝒝     (SymplecticLagrangian ω):ℝ)) := by gcongr; exact (fullProfileConstant_pos D).le
       _ = _ := by ring
   have hh'' := inverse_power_inequality _ _ _ _ _ hq hh'
   convert hh'' using 1
-  rw [Real.rpow_sub hq,Real.rpow_natCast,Real.rpow_natCast]
-  rw [Real.rpow_neg hq.le,Real.rpow_natCast]
+  rw [𝓴          hq,𝒵             ,𝒵             ]
+  rw [𝓵          hq.le,𝒵             ]
   ring
 end RawProfile
 end SidorenkoCounterexample
@@ -4030,13 +3995,12 @@ def faceNaturalCost (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (j : Fin
     naturalProfileCost D (c (classFace κ n.succ)) (h (classOldPair κ n))
       (h (classNewPairZero κ n)) (h (classNewPairOne κ n))=faceNaturalCost D c h (classFace κ n.succ) := by
   let f (e : Fin 33) := (h e-c (classFace κ n.succ)+1).choose 2
-  have hs : (∑ e ∈ Finset.univ.image (facePair (classFace κ n.succ)), f e)=
-      ∑ k : Fin 3, f (facePair (classFace κ n.succ) k) :=
-    Finset.sum_image (fun a _ b _ hab => facePair_injective _ hab)
+  have hs : (∑ e ∈ 𝒦.image        (facePair (classFace κ n.succ)), f e)=
+      ∑ k : Fin 3, f (facePair (classFace κ n.succ) k) := 𝔈             (fun a _ b _ hab => facePair_injective _ hab)
   rw [classStep_pairs] at hs
   obtain ⟨h01,h02,h12⟩ := classStep_pairs_distinct κ n
-  simp only [Finset.sum_insert,Finset.mem_insert,Finset.mem_singleton,h01,h02,h12,
-    or_self,not_false_eq_true,Finset.sum_singleton] at hs
+  simp only [𝓚             ,𝓭             ,𝓥                ,h01,h02,h12,
+    or_self,not_false_eq_true,𝔃                ] at hs
   unfold naturalProfileCost faceNaturalCost
   change _ = (D+1)*c (classFace κ n.succ)+∑ k, f (facePair (classFace κ n.succ) k)
   rw [←hs]
@@ -4059,16 +4023,16 @@ def LocalProfile (c u v w : ℕ) (L M N : SymplecticLagrangian ω) : Prop :=
   unfold PointProfile at hL
   refine ⟨?_,?_,?_,?_⟩
   · have hh := hL.1 j
-    rw [hj,Finset.inf_insert,Finset.inf_insert,Finset.inf_singleton,←inf_assoc] at hh
+    rw [hj,𝒯             ,𝒯             ,𝒲                ,←inf_assoc] at hh
     exact hh
   · have hh := hL.2 e
-    rw [he,Finset.inf_insert,Finset.inf_singleton] at hh
+    rw [he,𝒯             ,𝒲                ] at hh
     exact hh
   · have hh := hL.2 f
-    rw [hf,Finset.inf_insert,Finset.inf_singleton] at hh
+    rw [hf,𝒯             ,𝒲                ] at hh
     exact hh
   · have hh := hL.2 g
-    rw [hg,Finset.inf_insert,Finset.inf_singleton] at hh
+    rw [hg,𝒯             ,𝒲                ] at hh
     exact hh
 
 def classRootConstraint (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (κ : Fin 6) (x : Fin 3 → SymplecticLagrangian ω) : Prop :=
@@ -4091,20 +4055,20 @@ noncomputable def rootConstraintEquiv (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) 
 
 variable [Fintype K] [Finite E]
 noncomputable def classStepBound (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (κ : Fin 6) (n : ℕ) : ℝ :=
-  if hn : n<10 then fullProfileConstant D*(Nat.card (SymplecticLagrangian ω):ℝ)*
-    (Fintype.card K:ℝ)^(((h (classOldPair κ ⟨n,hn⟩)+1).choose 2:ℝ)-(faceNaturalCost D c h (classFace κ ⟨n+1,by omega⟩):ℝ))
+  if hn : n<10 then fullProfileConstant D*(𝒝     (SymplecticLagrangian ω):ℝ)*
+    (𝒜         K:ℝ)^(((h (classOldPair κ ⟨n,hn⟩)+1).choose 2:ℝ)-(faceNaturalCost D c h (classFace κ ⟨n+1,by omega⟩):ℝ))
   else 0
  omit [Finite E] in
  theorem classStepBound_nonneg (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (κ : Fin 6) (n : ℕ) :
     0≤classStepBound ω D c h κ n := by
   unfold classStepBound
   split_ifs
-  · exact mul_nonneg (mul_nonneg (fullProfileConstant_pos D).le (by positivity)) (Real.rpow_nonneg (by positivity) _)
+  · exact mul_nonneg (mul_nonneg (fullProfileConstant_pos D).le (by positivity)) (𝒷             (by positivity) _)
   · exact le_rfl
  theorem classStep_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (hc : ∀ j, c j≤D)
     (κ : Fin 6) (n : ℕ) (x : Fin (3+n) → SymplecticLagrangian ω) :
-    (Nat.card {Y : SymplecticLagrangian ω // classStepConstraint ω c h κ n x Y}:ℝ) ≤ classStepBound ω D c h κ n := by
+    (𝒝     {Y : SymplecticLagrangian ω // classStepConstraint ω c h κ n x Y}:ℝ) ≤ classStepBound ω D c h κ n := by
   classical
   by_cases hn : n<10
   · let L := x ⟨(classOldZero κ ⟨n,hn⟩).val,classOldZero_lt κ ⟨n,hn⟩⟩
@@ -4116,8 +4080,8 @@ noncomputable def classStepBound (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → 
     have hp : ∀ Y, classStepConstraint ω c h κ n x Y ↔ LocalProfile ω (c j) (h e) (h f) (h g) L M Y := by
       intro Y; simp only [classStepConstraint,dif_pos hn]; rfl
     by_cases hh : finrank K ↥(L.val ⊓ M.val)=h e
-    · have heq : Nat.card {Y // classStepConstraint ω c h κ n x Y}=Nat.card (PairCompletion ω L M (c j) (h f) (h g)) := by
-        apply Nat.card_congr
+    · have heq : 𝒝     {Y // classStepConstraint ω c h κ n x Y}=𝒝     (PairCompletion ω L M (c j) (h f) (h g)) := by
+        apply 𝒡          
         exact Equiv.subtypeEquivRight (fun Y => by rw [hp]; exact ⟨fun hY => ⟨hY.1,hY.2.2⟩,fun hY => ⟨hY.1,hh,hY.2⟩⟩)
       rw [heq]
       have hb := conditionalProfile_card_raw ω h2 ha hω D hD L M (c j) (h f) (h g) (hc j)
@@ -4127,12 +4091,12 @@ noncomputable def classStepBound (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → 
       rw [hcost] at hb
       simpa only [classStepBound,dif_pos hn, e,j] using hb
     · have hem : IsEmpty {Y // classStepConstraint ω c h κ n x Y} := ⟨fun Y => hh ((hp Y.val).mp Y.property).2.1⟩
-      have hz := Nat.card_eq_zero.mpr (Or.inl hem)
-      rw [hz,Nat.cast_zero]
+      have hz := 𝓏.mpr             (Or.inl hem)
+      rw [hz,𝓆         ]
       exact classStepBound_nonneg ω D c h κ n
   · have hem : IsEmpty {Y // classStepConstraint ω c h κ n x Y} :=
       ⟨fun Y => by simpa only [classStepConstraint,dif_neg hn] using Y.property⟩
-    rw [Nat.card_eq_zero.mpr (Or.inl hem),Nat.cast_zero,classStepBound,dif_neg hn]
+    rw [𝓏.mpr             (Or.inl hem),𝓆         ,classStepBound,dif_neg hn]
 
 noncomputable def classPrefix (κ : Fin 6) (L : Fin 13 → SymplecticLagrangian ω)
     (n : ℕ) (hn : n≤10) : Fin (3+n) → SymplecticLagrangian ω :=
@@ -4168,10 +4132,10 @@ noncomputable def pointProfile_class_injection (c : Fin 22 → ℕ) (h : Fin 33 
     simpa only [hj] using hh
  theorem classRoot_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (hc : ∀ j, c j≤D)
-    (κ : Fin 6) : (Nat.card {x : Fin 3 → SymplecticLagrangian ω // classRootConstraint ω c h κ x}:ℝ) ≤
-      fullProfileConstant D*(Nat.card (SymplecticLagrangian ω):ℝ)^3*
-        (Fintype.card K:ℝ)^(-(faceNaturalCost D c h (classFace κ 0):ℝ)) := by
-  rw [Nat.card_congr (rootConstraintEquiv ω c h κ)]
+    (κ : Fin 6) : (𝒝     {x : Fin 3 → SymplecticLagrangian ω // classRootConstraint ω c h κ x}:ℝ) ≤
+      fullProfileConstant D*(𝒝     (SymplecticLagrangian ω):ℝ)^3*
+        (𝒜         K:ℝ)^(-(faceNaturalCost D c h (classFace κ 0):ℝ)) := by
+  rw [𝒡           (rootConstraintEquiv ω c h κ)]
   have hb := tripleProfile_card_raw ω h2 ha hω D hD (c (classFace κ 0))
     (h (facePair (classFace κ 0) 0)) (h (facePair (classFace κ 0) 1))
     (h (facePair (classFace κ 0) 2)) (hc _)
@@ -4183,74 +4147,72 @@ noncomputable def classExponent (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → �
  omit [Finite E] in
  theorem classStepBound_product (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (κ : Fin 6) :
     (∏ n : Fin 10, classStepBound ω D c h κ n.val)=
-      (fullProfileConstant D*(Nat.card (SymplecticLagrangian ω):ℝ))^10*
-        (Fintype.card K:ℝ)^(∑ n : Fin 10,
+      (fullProfileConstant D*(𝒝     (SymplecticLagrangian ω):ℝ))^10*
+        (𝒜         K:ℝ)^(∑ n : Fin 10,
           (((h (classOldPair κ n)+1).choose 2:ℝ)-(faceNaturalCost D c h (classFace κ n.succ):ℝ))) := by
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
-  simp only [classStepBound,dif_pos (Fin.isLt _),Fin.eta,Finset.prod_mul_distrib,
-    Finset.prod_const,Finset.card_univ,Fintype.card_fin]
-  rw [Real.rpow_sum_of_pos hq,mul_pow]
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
+  simp only [classStepBound,dif_pos (Fin.isLt _),Fin.eta,𝒳                   , 𝒹             ,𝒢            ,𝒨            ]
+  rw [𝓔                 hq,mul_pow]
   rfl
  theorem pointProfile_class_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (hc : ∀ j, c j≤D)
-    (κ : Fin 6) : (Nat.card {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ) ≤
-      (fullProfileConstant D)^11*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-        (Fintype.card K:ℝ)^(classExponent D c h κ) := by
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
+    (κ : Fin 6) : (𝒝     {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ) ≤
+      (fullProfileConstant D)^11*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+        (𝒜         K:ℝ)^(classExponent D c h κ) := by
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
   have hs := validSeq_card_bound 3 (classRootConstraint ω c h κ) (classStepConstraint ω c h κ)
     (classStepBound ω D c h κ) (classStepBound_nonneg ω D c h κ)
     (fun n x => classStep_card_bound ω h2 ha hω D hD c h hc κ n x.val) 10
   have hr := classRoot_card_bound ω h2 ha hω D hD c h hc κ
-  have hi : (Nat.card {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ) ≤
-      Nat.card (ValidSeq 3 (classRootConstraint ω c h κ) (classStepConstraint ω c h κ) 10) := by
-    exact_mod_cast Nat.card_le_card_of_injective _ (pointProfile_class_injection ω c h κ).injective
+  have hi : (𝒝     {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ) ≤ 𝒝     (ValidSeq 3 (classRootConstraint ω c h κ) (classStepConstraint ω c h κ) 10) := by
+    exact_mod_cast 𝒠                          _ (pointProfile_class_injection ω c h κ).injective
   calc
     _ ≤ _ := hi.trans hs
-    _ ≤ (fullProfileConstant D*(Nat.card (SymplecticLagrangian ω):ℝ)^3*
-        (Fintype.card K:ℝ)^(-(faceNaturalCost D c h (classFace κ 0):ℝ)))*
+    _ ≤ (fullProfileConstant D*(𝒝     (SymplecticLagrangian ω):ℝ)^3*
+        (𝒜         K:ℝ)^(-(faceNaturalCost D c h (classFace κ 0):ℝ)))*
         ∏ n : Fin 10,classStepBound ω D c h κ n.val :=
-      mul_le_mul_of_nonneg_right hr (Finset.prod_nonneg fun n _ => classStepBound_nonneg ω D c h κ n.val)
+      mul_le_mul_of_nonneg_right hr (𝔋               fun n _ => classStepBound_nonneg ω D c h κ n.val)
     _ = _ := by
       rw [classStepBound_product]
       have he : -(faceNaturalCost D c h (classFace κ 0):ℝ)+
           (∑ n : Fin 10, (((h (classOldPair κ n)+1).choose 2:ℝ)-
             (faceNaturalCost D c h (classFace κ n.succ):ℝ)))=classExponent D c h κ := by
         unfold classExponent
-        rw [Fin.sum_univ_succ (fun i : Fin 11 => (faceNaturalCost D c h (classFace κ i):ℝ)),Finset.sum_sub_distrib]
+        rw [Fin.sum_univ_succ (fun i : Fin 11 => (faceNaturalCost D c h (classFace κ i):ℝ)),𝒾                  ]
         ring
-      rw [←he,Real.rpow_add hq]
+      rw [←he,𝓘          hq]
       ring
 end ExposureProfile
 
  theorem sum_class_faces (f : Fin 22 → ℝ) :
     (∑ κ : Fin 6, ∑ n : Fin 11, f (classFace κ n))=3*∑ j, f j := by
-  rw [←Fintype.sum_prod_type (fun p : Fin 6 × Fin 11 => f (classFace p.1 p.2))]
-  rw [←Finset.sum_fiberwise Finset.univ (fun p : Fin 6 × Fin 11 => classFace p.1 p.2)]
-  have he (j : Fin 22) : (∑ p ∈ Finset.univ.filter (fun p : Fin 6 × Fin 11 => classFace p.1 p.2=j),
+  rw [←𝓃                  (fun p : Fin 6 × Fin 11 => f (classFace p.1 p.2))]
+  rw [←𝓢                 𝒦        (fun p : Fin 6 × Fin 11 => classFace p.1 p.2)]
+  have he (j : Fin 22) : (∑ p ∈ 𝒦.filter        (fun p : Fin 6 × Fin 11 => classFace p.1 p.2=j),
       f (classFace p.1 p.2))=3*f j := by
-    calc _ = ∑ _p ∈ Finset.univ.filter (fun p : Fin 6 × Fin 11 => classFace p.1 p.2=j), f j := by
-            apply Finset.sum_congr rfl
+    calc _ = ∑ _p ∈ 𝒦.filter        (fun p : Fin 6 × Fin 11 => classFace p.1 p.2=j), f j := by
+            apply 𝒭             rfl
             intro p hp
-            rw [(Finset.mem_filter.mp hp).2]
-         _ = _ := by rw [Finset.sum_const,classFace_occurs]; simp only [nsmul_eq_mul,Nat.cast_ofNat]
+            rw [(𝒿.mp              hp).2]
+         _ = _ := by rw [𝒣            ,classFace_occurs]; simp only [nsmul_eq_mul,𝒽          ]
   simp_rw [he]
-  rw [Finset.mul_sum]
+  rw [𝒸          ]
  theorem sum_class_old_pairs (f : Fin 33 → ℝ) :
     (∑ κ : Fin 6, ∑ n : Fin 10, f (classOldPair κ n))=∑ e, (3-(separationCount e:ℝ))*f e := by
-  rw [←Fintype.sum_prod_type (fun p : Fin 6 × Fin 10 => f (classOldPair p.1 p.2))]
-  rw [←Finset.sum_fiberwise Finset.univ (fun p : Fin 6 × Fin 10 => classOldPair p.1 p.2)]
-  apply Finset.sum_congr rfl
+  rw [←𝓃                  (fun p : Fin 6 × Fin 10 => f (classOldPair p.1 p.2))]
+  rw [←𝓢                 𝒦        (fun p : Fin 6 × Fin 10 => classOldPair p.1 p.2)]
+  apply 𝒭             rfl
   intro e _
-  calc _ = ∑ _p ∈ Finset.univ.filter (fun p : Fin 6 × Fin 10 => classOldPair p.1 p.2=e), f e := by
-          apply Finset.sum_congr rfl
+  calc _ = ∑ _p ∈ 𝒦.filter        (fun p : Fin 6 × Fin 10 => classOldPair p.1 p.2=e), f e := by
+          apply 𝒭             rfl
           intro p hp
-          rw [(Finset.mem_filter.mp hp).2]
-       _ = _ := by rw [Finset.sum_const,classTree_occurs]; simp only [nsmul_eq_mul,Nat.cast_sub (separationCount_le e),Nat.cast_ofNat]
+          rw [(𝒿.mp              hp).2]
+       _ = _ := by rw [𝒣            ,classTree_occurs]; simp only [nsmul_eq_mul,𝒰         (separationCount_le e),𝒽          ]
 noncomputable def profileCost (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) : ℝ :=
   (∑ j, (faceNaturalCost D c h j:ℝ))/2-(∑ e, (3-(separationCount e:ℝ))*triangular (h e))/6
  theorem sum_class_exponent (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) :
     (∑ κ, classExponent D c h κ)= -6*profileCost D c h := by
-  simp only [classExponent,Finset.sum_add_distrib,Finset.sum_neg_distrib,triangular_nat]
+  simp only [classExponent,𝒴                  ,𝔆                  ,triangular_nat]
   rw [sum_class_faces (fun j => (faceNaturalCost D c h j:ℝ)),sum_class_old_pairs (fun e => triangular (h e))]
   unfold profileCost
   ring
@@ -4260,19 +4222,19 @@ variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Fini
 variable (ω : LinearMap.BilinForm K E)
  theorem pointProfile_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (hc : ∀ j, c j≤D) :
-    (Nat.card {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ) ≤
-      (fullProfileConstant D)^11*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-        (Fintype.card K:ℝ)^(-profileCost D c h) := by
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
-  have hb := Finset.prod_le_prod (s:=Finset.univ) (f:=fun _κ : Fin 6 =>
-      (Nat.card {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ))
-    (fun _κ _ => Nat.cast_nonneg _) (fun κ _ => pointProfile_class_card_bound ω h2 ha hω D hD c h hc κ)
-  simp only [Finset.prod_mul_distrib,Finset.prod_const,Finset.card_univ,Fintype.card_fin] at hb
-  rw [←Real.rpow_sum_of_pos hq,sum_class_exponent] at hb
+    (𝒝     {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ) ≤
+      (fullProfileConstant D)^11*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+        (𝒜         K:ℝ)^(-profileCost D c h) := by
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
+  have hb := 𝒻                (s:=𝒦       ) (f:=fun _κ : Fin 6 =>
+      (𝒝     {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ))
+    (fun _κ _ => 𝒪            _) (fun κ _ => pointProfile_class_card_bound ω h2 ha hω D hD c h hc κ)
+  simp only [𝒳                   ,𝒹             ,𝒢            ,𝒨            ] at hb
+  rw [←𝓔                 hq,sum_class_exponent] at hb
   have he : -6*profileCost D c h=(-profileCost D c h)*(6:ℕ) := by norm_num; ring
   rw [he,Real.rpow_mul_natCast hq.le] at hb
   have hC := fullProfileConstant_pos D
-  apply (pow_le_pow_iff_left₀ (Nat.cast_nonneg _) (by positivity) (by norm_num : (6:ℕ)≠0)).mp
+  apply (pow_le_pow_iff_left₀ (𝒪            _) (by positivity) (by norm_num : (6:ℕ)≠0)).mp
   simpa only [mul_pow] using hb
 end GlobalExposure
 end SidorenkoCounterexample
@@ -4310,20 +4272,20 @@ noncomputable def zeroValidSeqSuccEquiv
 
  theorem zeroValidSeq_card_bound
     (P : (n : ℕ) → (Fin n → A) → A → Prop) (B : ℕ → ℝ)
-    (hB : ∀ n, 0≤B n) (hb : ∀ n (x : ZeroValidSeq P n), (Nat.card {a : A // P n x.val a}:ℝ) ≤ B n)
-    (n : ℕ) : (Nat.card (ZeroValidSeq P n):ℝ) ≤
+    (hB : ∀ n, 0≤B n) (hb : ∀ n (x : ZeroValidSeq P n), (𝒝     {a : A // P n x.val a}:ℝ) ≤ B n)
+    (n : ℕ) : (𝒝     (ZeroValidSeq P n):ℝ) ≤
       ∏ i : Fin n, B i.val := by
   classical
   induction n with
   | zero =>
     rw [Fin.prod_univ_zero]
-    norm_num [ZeroValidSeq,ZeroSeqValid,Nat.card_eq_fintype_card,Fintype.card_subtype]
+    norm_num [ZeroValidSeq,ZeroSeqValid,𝒞                    ,𝓅                ]
   | succ n ih =>
-    let := Fintype.ofFinite (ZeroValidSeq P n)
-    rw [Nat.card_congr (zeroValidSeqSuccEquiv P n),Nat.card_sigma,Nat.cast_sum]
+    let := 𝒧             (ZeroValidSeq P n)
+    rw [𝒡           (zeroValidSeqSuccEquiv P n),𝒱          ,𝒬        ]
     calc
-      _ ≤ ∑ _x : ZeroValidSeq P n, B n := Finset.sum_le_sum (fun x _ => hb n x)
-      _ = (Nat.card (ZeroValidSeq P n):ℝ)*B n := by simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
+      _ ≤ ∑ _x : ZeroValidSeq P n, B n := 𝒩              (fun x _ => hb n x)
+      _ = (𝒝     (ZeroValidSeq P n):ℝ)*B n := by simp only [𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
       _ ≤ (∏ i : Fin n, B i.val)*B n := mul_le_mul_of_nonneg_right ih (hB n)
       _ = _ := by rw [Fin.prod_univ_castSucc]; simp only [Fin.val_castSucc,Fin.val_last]
 end ZeroSequential
@@ -4359,7 +4321,7 @@ abbrev OrthogonalTuple (R : ℕ → ℕ → Prop) (n : ℕ) :=
     refine ⟨ih ⟨Fin.init x.val,hli,hrel⟩,?_,?_⟩
     · simpa only [Fin.snoc_init_self] using x.property.1
     · intro i hir
-      exact x.property.2 i.castSucc (Fin.last n) i.isLt (by simpa only [Fin.val_castSucc,Fin.val_last,Nat.zero_add] using hir)
+      exact x.property.2 i.castSucc (Fin.last n) i.isLt (by simpa only [Fin.val_castSucc,Fin.val_last,𝓠        ] using hir)
 noncomputable def orthogonalTupleToSeq (R : ℕ → ℕ → Prop) (n : ℕ) :
     OrthogonalTuple ω R n ↪ ZeroValidSeq (OrthogonalStep ω R) n where
   toFun x := ⟨x.val,orthogonalTuple_valid ω R n x⟩
@@ -4367,17 +4329,16 @@ noncomputable def orthogonalTupleToSeq (R : ℕ → ℕ → Prop) (n : ℕ) :
     intro x y h
     apply Subtype.ext
     exact congrArg (fun z : ZeroValidSeq (OrthogonalStep ω R) n => z.val) h
-noncomputable def priorConstraintCount (R : ℕ → ℕ → Prop) (n : ℕ) : ℕ :=
-  Nat.card {i : Fin n // R i.val n}
+noncomputable def priorConstraintCount (R : ℕ → ℕ → Prop) (n : ℕ) : ℕ := 𝒝     {i : Fin n // R i.val n}
 variable [Fintype K] [Finite E]
  theorem independent_orthogonal_card (hω : ω.Nondegenerate) {n : ℕ} (x : Fin n → E)
     (hx : LinearIndependent K x) (s : Finset (Fin n)) :
-    Nat.card {y : E // ∀ i∈s, ω (x i) y=0}=(Fintype.card K)^(finrank K E-s.card) := by
+    𝒝     {y : E // ∀ i∈s, ω (x i) y=0}=(𝒜         K)^(finrank K E-s.card) := by
   classical
   let z : s → E := fun i => x i.val
-  let S : Submodule K E := Submodule.span K (Set.range z)
+  let S : Submodule K E := Submodule.span K (𝓖      z)
   have hli : LinearIndependent K z := hx.comp (fun i : s => i.val) Subtype.val_injective
-  have hdim : finrank K S=s.card := by rw [finrank_span_eq_card hli,Fintype.card_coe]
+  have hdim : finrank K S=s.card := by rw [finrank_span_eq_card hli,𝓼            ]
   have he : {y : E // ∀ i∈s, ω (x i) y=0} ≃ ω.orthogonal S :=
     Equiv.subtypeEquivRight (fun y => by
       constructor
@@ -4391,18 +4352,17 @@ variable [Fintype K] [Finite E]
         exact hh hv
       · intro hy i hi
         exact hy (x i) (Submodule.subset_span ⟨⟨i,hi⟩,rfl⟩))
-  rw [Nat.card_congr he,Module.natCard_eq_pow_finrank (K := K),Nat.card_eq_fintype_card,
+  rw [𝒡           he,Module.natCard_eq_pow_finrank (K := K),𝒞                    ,
     ω.finrank_orthogonal hω S,hdim]
  theorem orthogonalStep_card_bound (hω : ω.Nondegenerate) (R : ℕ → ℕ → Prop)
     (n : ℕ) (x : ZeroValidSeq (OrthogonalStep ω R) n) :
-    (Nat.card {y : E // OrthogonalStep ω R n x.val y}:ℝ) ≤
-      (Fintype.card K:ℝ)^(finrank K E-priorConstraintCount R n) := by
+    (𝒝     {y : E // OrthogonalStep ω R n x.val y}:ℝ) ≤
+      (𝒜         K:ℝ)^(finrank K E-priorConstraintCount R n) := by
   classical
-  let s : Finset (Fin n) := Finset.univ.filter fun i => R i.val n
+  let s : Finset (Fin n) := 𝒦.filter        fun i => R i.val n
   have he : s.card=priorConstraintCount R n := by
-    rw [priorConstraintCount,Nat.card_eq_fintype_card,Fintype.card_subtype]
-  have hi : Nat.card {y : E // OrthogonalStep ω R n x.val y} ≤ Nat.card {y : E // ∀ i∈s, ω (x.val i) y=0} :=
-    Nat.card_le_card_of_injective (fun y => ⟨y.val,fun i hi => y.property.2 i (Finset.mem_filter.mp hi).2⟩)
+    rw [priorConstraintCount,𝒞                    ,𝓅                ]
+  have hi : 𝒝     {y : E // OrthogonalStep ω R n x.val y} ≤ 𝒝     {y : E // ∀ i∈s, ω (x.val i) y=0} := 𝒠                          (fun y => ⟨y.val,fun i hi => y.property.2 i (𝒿.mp              hi).2⟩)
       (by
         intro a b h
         apply Subtype.ext
@@ -4410,15 +4370,15 @@ variable [Fintype K] [Finite E]
   rw [independent_orthogonal_card ω hω x.val (orthogonalSeq_independent ω R n x),he] at hi
   exact_mod_cast hi
  theorem orthogonalTuple_card_bound (hω : ω.Nondegenerate) (R : ℕ → ℕ → Prop) (n : ℕ) :
-    (Nat.card (OrthogonalTuple ω R n):ℝ) ≤
-      (Fintype.card K:ℝ)^(∑ i : Fin n, (finrank K E-priorConstraintCount R i.val)) := by
+    (𝒝     (OrthogonalTuple ω R n):ℝ) ≤
+      (𝒜         K:ℝ)^(∑ i : Fin n, (finrank K E-priorConstraintCount R i.val)) := by
   classical
   have hs := zeroValidSeq_card_bound (OrthogonalStep ω R)
-    (fun i => (Fintype.card K:ℝ)^(finrank K E-priorConstraintCount R i))
+    (fun i => (𝒜         K:ℝ)^(finrank K E-priorConstraintCount R i))
     (fun _ => by positivity) (orthogonalStep_card_bound ω hω R) n
-  rw [Finset.prod_pow_eq_pow_sum] at hs
-  have hh : (Nat.card (OrthogonalTuple ω R n):ℝ) ≤ Nat.card (ZeroValidSeq (OrthogonalStep ω R) n) := by
-    exact_mod_cast Nat.card_le_card_of_injective _ (orthogonalTupleToSeq ω R n).injective
+  rw [𝓌                      ] at hs
+  have hh : (𝒝     (OrthogonalTuple ω R n):ℝ) ≤ 𝒝     (ZeroValidSeq (OrthogonalStep ω R) n) := by
+    exact_mod_cast 𝒠                          _ (orthogonalTupleToSeq ω R n).injective
   exact hh.trans hs
 end OrthogonalTuple
 end SidorenkoCounterexample
@@ -4431,36 +4391,34 @@ noncomputable def constraintPairCount (R : ℕ → ℕ → Prop) (n : ℕ) : ℕ
  theorem sum_priorConstraintCount (R : ℕ → ℕ → Prop) (n : ℕ) :
     (∑ i : Fin n, priorConstraintCount R i.val)=constraintPairCount R n := by
   classical
-  apply Finset.sum_congr rfl
+  apply 𝒭             rfl
   intro j _
   let e : {i : Fin j.val // R i.val j.val} ≃ {i : Fin n // i.val<j.val ∧ R i.val j.val} :=
-    { toFun := fun i => ⟨⟨i.val.val,lt_trans (by simpa only [Nat.zero_add] using i.val.isLt) j.isLt⟩,by simpa only [Nat.zero_add] using i.val.isLt,i.property⟩
-      invFun := fun i => ⟨⟨i.val.val,by simpa only [Nat.zero_add] using i.property.1⟩,i.property.2⟩
+    { toFun := fun i => ⟨⟨i.val.val,lt_trans (by simpa only [𝓠        ] using i.val.isLt) j.isLt⟩,by simpa only [𝓠        ] using i.val.isLt,i.property⟩
+      invFun := fun i => ⟨⟨i.val.val,by simpa only [𝓠        ] using i.property.1⟩,i.property.2⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-  rw [priorConstraintCount,Nat.card_congr e,Nat.card_eq_fintype_card,Fintype.card_subtype]
-  simp only [Finset.sum_boole,Nat.cast_id]
+  rw [priorConstraintCount,𝒡           e,𝒞                    ,𝓅                ]
+  simp only [𝓯            ,𝓈       ]
 section TupleRpow
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Finite E]
 variable (ω : LinearMap.BilinForm K E)
  theorem orthogonalTuple_card_rpow (hω : ω.Nondegenerate) (R : ℕ → ℕ → Prop) (n : ℕ)
     (hn : n≤finrank K E) :
-    (Nat.card {x : Fin n → E // LinearIndependent K x ∧
+    (𝒝     {x : Fin n → E // LinearIndependent K x ∧
       ∀ i j : Fin n, i.val<j.val → R i.val j.val → ω (x i) (x j)=0}:ℝ) ≤
-      (Fintype.card K:ℝ)^((n:ℝ)*finrank K E-constraintPairCount R n) := by
+      (𝒜         K:ℝ)^((n:ℝ)*finrank K E-constraintPairCount R n) := by
   classical
   have hb := orthogonalTuple_card_bound ω hω R n
   have hle (i : Fin n) : priorConstraintCount R i.val≤finrank K E := by
-    have hh : Nat.card {j : Fin i.val // R j.val i.val} ≤ Nat.card (Fin i.val) :=
-      Nat.card_le_card_of_injective _ Subtype.val_injective
-    simp only [Nat.card_eq_fintype_card,Fintype.card_fin] at hh
-    simpa only [priorConstraintCount,Nat.card_eq_fintype_card] using hh.trans (i.isLt.le.trans hn)
+    have hh : 𝒝     {j : Fin i.val // R j.val i.val} ≤ 𝒝     (Fin i.val) := 𝒠                          _ Subtype.val_injective
+    simp only [𝒞                    ,𝒨            ] at hh
+    simpa only [priorConstraintCount,𝒞                    ] using hh.trans (i.isLt.le.trans hn)
   have he : ((∑ i : Fin n, (finrank K E-priorConstraintCount R i.val):ℕ):ℝ)=
       (n:ℝ)*finrank K E-constraintPairCount R n := by
-    rw [Nat.cast_sum]
-    simp only [Nat.cast_sub (hle _),Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,
-      Fintype.card_fin,nsmul_eq_mul,←Nat.cast_sum,sum_priorConstraintCount]
-  rw [←Real.rpow_natCast,he] at hb
+    rw [𝒬        ]
+    simp only [𝒰         (hle _),𝒾                  ,𝒣            ,𝒢            , 𝒨            ,nsmul_eq_mul,←𝒬        ,sum_priorConstraintCount]
+  rw [←𝒵             ,he] at hb
   unfold OrthogonalTuple at hb
   exact hb
 end TupleRpow
@@ -4469,14 +4427,14 @@ namespace SidorenkoCounterexample
 open Module
 open scoped BigOperators
  theorem nat_card_subtype_sum {A : Type*} [Fintype A] (P : A → Prop) [DecidablePred P] :
-    Nat.card {a : A // P a}=∑ a : A, if P a then (1:ℕ) else 0 := by
+    𝒝     {a : A // P a}=∑ a : A, if P a then (1:ℕ) else 0 := by
   classical
-  simp only [Nat.card_eq_fintype_card,Fintype.card_subtype,Finset.sum_boole,Nat.cast_id]
+  simp only [𝒞                    ,𝓅                ,𝓯            ,𝓈       ]
  theorem double_constraintPairCount (R : ℕ → ℕ → Prop) (n : ℕ)
     (hR : ∀ i j, R i j → R j i) :
-    2*constraintPairCount R n = Nat.card {p : Fin n × Fin n // p.1≠p.2 ∧ R p.1.val p.2.val} := by
+    2*constraintPairCount R n = 𝒝     {p : Fin n × Fin n // p.1≠p.2 ∧ R p.1.val p.2.val} := by
   classical
-  rw [nat_card_subtype_sum,Fintype.sum_prod_type]
+  rw [nat_card_subtype_sum,𝓃                 ]
   have he (i j : Fin n) :
       (if i≠j ∧ R i.val j.val then (1:ℕ) else 0)=
       (if i.val<j.val ∧ R i.val j.val then 1 else 0)+
@@ -4489,8 +4447,8 @@ open scoped BigOperators
       simp [hij]
     · have hne : i≠j := fun hh => by subst j; exact (lt_irrefl _ h)
       simp [hne,h,not_lt.mpr h.le,←hr]
-  simp_rw [he,Finset.sum_add_distrib]
-  rw [Finset.sum_comm (f:=fun i j : Fin n => if i.val<j.val ∧ R i.val j.val then (1:ℕ) else 0)]
+  simp_rw [he,𝒴                  ]
+  rw [𝓐            (f:=fun i j : Fin n => if i.val<j.val ∧ R i.val j.val then (1:ℕ) else 0)]
   unfold constraintPairCount
   omega
 section AbstractTuple
@@ -4498,36 +4456,36 @@ variable {K E A : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Fi
 variable (ω : LinearMap.BilinForm K E)
 abbrev ConstrainedTuple (R : A → A → Prop) :=
   {x : A → E // LinearIndependent K x ∧ ∀ a b, R a b → ω (x a) (x b)=0}
-noncomputable def enumeratedRelation (R : A → A → Prop) (e : Fin (Fintype.card A) ≃ A) : ℕ → ℕ → Prop :=
-  fun i j => ∃ (hi : i<Fintype.card A) (hj : j<Fintype.card A), R (e ⟨i,hi⟩) (e ⟨j,hj⟩)
+noncomputable def enumeratedRelation (R : A → A → Prop) (e : Fin (𝒜         A) ≃ A) : ℕ → ℕ → Prop :=
+  fun i j => ∃ (hi : i<𝒜         A) (hj : j<𝒜         A), R (e ⟨i,hi⟩) (e ⟨j,hj⟩)
  theorem enumeratedRelation_symm (R : A → A → Prop) (hR : ∀ a b, R a b → R b a)
-    (e : Fin (Fintype.card A) ≃ A) (i j : ℕ) :
+    (e : Fin (𝒜         A) ≃ A) (i j : ℕ) :
     enumeratedRelation R e i j → enumeratedRelation R e j i := by
   rintro ⟨hi,hj,h⟩
   exact ⟨hj,hi,hR _ _ h⟩
  theorem constrainedTuple_card_rpow (hω : ω.Nondegenerate) (R : A → A → Prop)
-    (hR : ∀ a b, R a b → R b a) (hn : Fintype.card A≤finrank K E) :
-    (Nat.card (ConstrainedTuple ω R):ℝ) ≤
-      (Fintype.card K:ℝ)^((Fintype.card A:ℝ)*finrank K E-
-        (Nat.card {p : A×A // p.1≠p.2 ∧ R p.1 p.2}:ℝ)/2) := by
+    (hR : ∀ a b, R a b → R b a) (hn : 𝒜         A≤finrank K E) :
+    (𝒝     (ConstrainedTuple ω R):ℝ) ≤
+      (𝒜         K:ℝ)^((𝒜         A:ℝ)*finrank K E-
+        (𝒝     {p : A×A // p.1≠p.2 ∧ R p.1 p.2}:ℝ)/2) := by
   classical
-  let e : Fin (Fintype.card A) ≃ A := (Fintype.equivFin A).symm
+  let e : Fin (𝒜         A) ≃ A := (𝓻             A).symm
   let Q := enumeratedRelation R e
-  have hb := orthogonalTuple_card_rpow ω hω Q (Fintype.card A) hn
+  have hb := orthogonalTuple_card_rpow ω hω Q (𝒜         A) hn
   let f : ConstrainedTuple ω R →
-      {x : Fin (Fintype.card A) → E // LinearIndependent K x ∧ ∀ i j, i.val<j.val → Q i.val j.val → ω (x i) (x j)=0} :=
+      {x : Fin (𝒜         A) → E // LinearIndependent K x ∧ ∀ i j, i.val<j.val → Q i.val j.val → ω (x i) (x j)=0} :=
     fun x => ⟨fun i=>x.val (e i),x.property.1.comp e e.injective,by
       intro i j _ hij
       obtain ⟨hi,hj,h⟩ := hij
       exact x.property.2 _ _ h⟩
-  have hf : Function.Injective f := by
+  have hf : 𝒤               f := by
     intro x y h
     apply Subtype.ext
     funext a
     have hh := congrArg (fun z => z.val (e.symm a)) h
     simpa only [f,Equiv.apply_symm_apply] using hh
-  have hc := Nat.card_le_card_of_injective f hf
-  have he : {p : Fin (Fintype.card A) × Fin (Fintype.card A) // p.1≠p.2 ∧ Q p.1.val p.2.val} ≃
+  have hc := 𝒠                          f hf
+  have he : {p : Fin (𝒜         A) × Fin (𝒜         A) // p.1≠p.2 ∧ Q p.1.val p.2.val} ≃
       {p : A×A // p.1≠p.2 ∧ R p.1 p.2} :=
     (e.prodCongr e).subtypeEquiv (by
       intro p
@@ -4538,14 +4496,14 @@ noncomputable def enumeratedRelation (R : A → A → Prop) (e : Fin (Fintype.ca
         exact ⟨hne,h⟩
       · rintro ⟨hne,h⟩
         exact ⟨hne,p.1.isLt,p.2.isLt,h⟩)
-  have hd := double_constraintPairCount Q (Fintype.card A) (enumeratedRelation_symm R hR e)
-  rw [Nat.card_congr he] at hd
-  have hd' : (constraintPairCount Q (Fintype.card A):ℝ)=
-      (Nat.card {p : A×A // p.1≠p.2 ∧ R p.1 p.2}:ℝ)/2 := by
-    have hdc : (2:ℝ)*constraintPairCount Q (Fintype.card A)=(Nat.card {p : A×A // p.1≠p.2 ∧ R p.1 p.2}:ℝ) := by exact_mod_cast hd
+  have hd := double_constraintPairCount Q (𝒜         A) (enumeratedRelation_symm R hR e)
+  rw [𝒡           he] at hd
+  have hd' : (constraintPairCount Q (𝒜         A):ℝ)=
+      (𝒝     {p : A×A // p.1≠p.2 ∧ R p.1 p.2}:ℝ)/2 := by
+    have hdc : (2:ℝ)*constraintPairCount Q (𝒜         A)=(𝒝     {p : A×A // p.1≠p.2 ∧ R p.1 p.2}:ℝ) := by exact_mod_cast hd
     linarith
   rw [hd'] at hb
-  exact (by exact_mod_cast hc : (Nat.card (ConstrainedTuple ω R):ℝ)≤_).trans hb
+  exact (by exact_mod_cast hc : (𝒝     (ConstrainedTuple ω R):ℝ)≤_).trans hb
 end AbstractTuple
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -4554,59 +4512,58 @@ open scoped BigOperators
 section ResidualCount
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Finite E]
  theorem independentTuples_card_lower (k : ℕ) (hE : finrank K E=k) :
-    (Fintype.card K:ℝ)^(k*k) ≤ 2^k*(Nat.card (IndependentTuple K E k):ℝ) := by
+    (𝒜         K:ℝ)^(k*k) ≤ 2^k*(𝒝     (IndependentTuple K E k):ℝ) := by
   classical
-  have hq : (2:ℝ)≤Fintype.card K := by exact_mod_cast (Fintype.one_lt_card (α:=K))
-  have hq0 : (0:ℝ)<Fintype.card K := by linarith
-  have hle (i : Fin k) : Fintype.card K ^ i.val ≤ Fintype.card K ^ k :=
-    Nat.pow_le_pow_right Fintype.card_pos i.isLt.le
-  have hp (i : Fin k) : (Fintype.card K:ℝ)^k ≤
-      2*((Fintype.card K:ℝ)^k-(Fintype.card K:ℝ)^i.val) := by
-    have h₁ : 2*(Fintype.card K:ℝ)^i.val ≤ (Fintype.card K:ℝ)^(i.val+1) := by
+  have hq : (2:ℝ)≤𝒜         K := by exact_mod_cast (𝓁                (α:=K))
+  have hq0 : (0:ℝ)<𝒜         K := by linarith
+  have hle (i : Fin k) : 𝒜         K ^ i.val ≤ 𝒜         K ^ k := 𝓉                 𝒥             i.isLt.le
+  have hp (i : Fin k) : (𝒜         K:ℝ)^k ≤
+      2*((𝒜         K:ℝ)^k-(𝒜         K:ℝ)^i.val) := by
+    have h₁ : 2*(𝒜         K:ℝ)^i.val ≤ (𝒜         K:ℝ)^(i.val+1) := by
       rw [pow_succ]
       nlinarith [pow_nonneg hq0.le i.val]
-    have h₂ : (Fintype.card K:ℝ)^(i.val+1) ≤ (Fintype.card K:ℝ)^k :=
+    have h₂ : (𝒜         K:ℝ)^(i.val+1) ≤ (𝒜         K:ℝ)^k :=
       pow_le_pow_right₀ (by linarith) i.isLt
     linarith
-  have h := Finset.prod_le_prod (s:=Finset.univ) (fun _i : Fin k => fun _ => pow_nonneg hq0.le k)
+  have h := 𝒻                (s:=𝒦       ) (fun _i : Fin k => fun _ => pow_nonneg hq0.le k)
     (fun i _ => hp i)
-  rw [IndependentTuple,card_linearIndependent (by omega),hE,Nat.cast_prod]
-  simp only [Nat.cast_sub (hle _),Nat.cast_pow] 
-  simpa only [Finset.prod_const,Finset.card_univ,Fintype.card_fin,←pow_mul,Finset.prod_mul_distrib] using h
+  rw [IndependentTuple,card_linearIndependent (by omega),hE,𝓇         ]
+  simp only [𝒰         (hle _),𝓄        ] 
+  simpa only [𝒹             ,𝒢            ,𝒨            ,←pow_mul,𝒳                   ] using h
 
 variable (ω : LinearMap.BilinForm K E)
  theorem containingLagrangian_card_rpow (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (S : Submodule K E) :
-    (Nat.card {L : SymplecticLagrangian ω // S≤L.val}:ℝ) ≤
-      lagrangianConstant D * (Nat.card (SymplecticLagrangian ω):ℝ) *
-        (Fintype.card K:ℝ)^(-(D:ℝ)*finrank K S+(finrank K S:ℝ)*(finrank K S-1)/2) := by
+    (𝒝     {L : SymplecticLagrangian ω // S≤L.val}:ℝ) ≤
+      lagrangianConstant D * (𝒝     (SymplecticLagrangian ω):ℝ) *
+        (𝒜         K:ℝ)^(-(D:ℝ)*finrank K S+(finrank K S:ℝ)*(finrank K S-1)/2) := by
   classical
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
   by_cases his : S≤ω.orthogonal S
   · have hs := isotropic_finrank_le_half ω hω D hD S his
     have h := (containingLagrangian_card_bounds ω h2 ha hω D hD S his).2
     have hl := (symplecticLagrangian_card_bounds ω h2 ha hω D hD).1
-    have hC := lagrangianConstant_mono (Nat.sub_le D (finrank K S))
+    have hC := lagrangianConstant_mono (𝓒       D (finrank K S))
     have he : (((D-finrank K S+1).choose 2:ℕ):ℝ) =
         ((D+1).choose 2:ℕ) + (-(D:ℝ)*finrank K S+(finrank K S:ℝ)*(finrank K S-1)/2) := by
-      rw [Nat.cast_choose_two,Nat.cast_choose_two]
-      simp only [Nat.cast_add,Nat.cast_one,Nat.cast_sub hs]
+      rw [𝒼               ,𝒼               ]
+      simp only [𝓂        ,𝓍        ,𝒰         hs]
       ring
-    rw [←Real.rpow_natCast,he,Real.rpow_add hq] at h
+    rw [←𝒵             ,he,𝓘          hq] at h
     calc
       _ ≤ _ := h
       _ ≤ _ := by
-        rw [Real.rpow_natCast,←mul_assoc]
-        exact mul_le_mul_of_nonneg_right (mul_le_mul hC hl (by positivity) (lagrangianConstant_pos D).le) (Real.rpow_nonneg hq.le _)
-  · have hz : Nat.card {L : SymplecticLagrangian ω // S≤L.val}=0 := by
+        rw [𝒵             ,←mul_assoc]
+        exact mul_le_mul_of_nonneg_right (mul_le_mul hC hl (by positivity) (lagrangianConstant_pos D).le) (𝒷             hq.le _)
+  · have hz : 𝒝     {L : SymplecticLagrangian ω // S≤L.val}=0 := by
       let : IsEmpty {L : SymplecticLagrangian ω // S≤L.val} := ⟨fun L => his (by
         calc
           S ≤ L.val.val := L.property
           _ = ω.orthogonal L.val.val := L.val.property.symm
           _ ≤ ω.orthogonal S := ω.orthogonal_le L.property)⟩
-      exact Nat.card_eq_zero.mpr (Or.inl inferInstance)
-    rw [hz,Nat.cast_zero]
-    exact mul_nonneg (mul_nonneg (lagrangianConstant_pos D).le (Nat.cast_nonneg _)) (Real.rpow_nonneg hq.le _)
+      exact 𝓏.mpr             (Or.inl inferInstance)
+    rw [hz,𝓆         ]
+    exact mul_nonneg (mul_nonneg (lagrangianConstant_pos D).le (𝒪            _)) (𝒷             hq.le _)
 end ResidualCount
 end SidorenkoCounterexample
 namespace SidorenkoCounterexample
@@ -4623,7 +4580,7 @@ noncomputable def familySpanCoding (h : I → ℕ) (k : ℕ) (A : FamilySpanStra
     (A.val i) (le_iSup (fun i => (A.val i).val) i)⟩
 omit [Fintype I] [Finite E] in
  theorem familySpanCoding_injective (h : I → ℕ) (k : ℕ) :
-    Function.Injective (familySpanCoding (K:=K) (E:=E) h k) := by
+    𝒤               (familySpanCoding (K:=K) (E:=E) h k) := by
   let recover : (Σ W : DimSubspace K E k, (i : I) → DimSubspace K W.val (h i)) → (I → Submodule K E) :=
     fun x i => (x.2 i).val.map x.1.val.subtype
   have he (A : FamilySpanStratum (K:=K) (E:=E) h k) : recover (familySpanCoding h k A)=fun i => (A.val i).val := by
@@ -4639,26 +4596,25 @@ omit [Fintype I] [Finite E] in
   exact Subtype.ext (congrFun hh i)
 variable [Fintype K]
  theorem familySpan_card_upper (h : I → ℕ) (k : ℕ) (hk : k≤finrank K E) (hh : ∀ i, h i≤k) :
-    (Nat.card (FamilySpanStratum (K:=K) (E:=E) h k):ℝ) ≤
-      2^(k+∑ i, h i)*(Fintype.card K:ℝ)^(k*(finrank K E-k)+∑ i, h i*(k-h i)) := by
+    (𝒝     (FamilySpanStratum (K:=K) (E:=E) h k):ℝ) ≤
+      2^(k+∑ i, h i)*(𝒜         K:ℝ)^(k*(finrank K E-k)+∑ i, h i*(k-h i)) := by
   classical
-  let := Fintype.ofFinite (DimSubspace K E k)
+  let := 𝒧             (DimSubspace K E k)
   have hf (W : DimSubspace K E k) :
-      (Nat.card ((i : I) → DimSubspace K W.val (h i)):ℝ) ≤
-      (2:ℝ)^(∑ i, h i)*(Fintype.card K:ℝ)^(∑ i, h i*(k-h i)) := by
-    rw [Nat.card_pi,Nat.cast_prod]
+      (𝒝     ((i : I) → DimSubspace K W.val (h i)):ℝ) ≤
+      (2:ℝ)^(∑ i, h i)*(𝒜         K:ℝ)^(∑ i, h i*(k-h i)) := by
+    rw [𝓪       ,𝓇         ]
     have hh' (i : I) := subspace_count_upper (K:=K) (V:=W.val) (h i) (by rw [W.property];exact hh i)
     simp only [W.property] at hh'
-    have hp := Finset.prod_le_prod (s:=Finset.univ) (fun i _ => Nat.cast_nonneg (Nat.card (DimSubspace K W.val (h i)))) (fun i _ => hh' i)
-    simpa only [Finset.prod_mul_distrib,Finset.prod_pow_eq_pow_sum] using hp
+    have hp := 𝒻                (s:=𝒦       ) (fun i _ => 𝒪            (𝒝     (DimSubspace K W.val (h i)))) (fun i _ => hh' i)
+    simpa only [𝒳                   ,𝓌                      ] using hp
   have hs := real_card_sigma_le (B:=DimSubspace K E k) _ hf
-  have hi : (Nat.card (FamilySpanStratum (K:=K) (E:=E) h k):ℝ) ≤
-      Nat.card (Σ W : DimSubspace K E k, (i : I) → DimSubspace K W.val (h i)) := by
-    exact_mod_cast Nat.card_le_card_of_injective _ (familySpanCoding_injective (K:=K) (E:=E) h k)
+  have hi : (𝒝     (FamilySpanStratum (K:=K) (E:=E) h k):ℝ) ≤ 𝒝     (Σ W : DimSubspace K E k, (i : I) → DimSubspace K W.val (h i)) := by
+    exact_mod_cast 𝒠                          _ (familySpanCoding_injective (K:=K) (E:=E) h k)
   calc
     _ ≤ _ := hi.trans hs
-    _ ≤ (2^k*(Fintype.card K:ℝ)^(k*(finrank K E-k))) *
-        (2^(∑ i, h i)*(Fintype.card K:ℝ)^(∑ i, h i*(k-h i))) :=
+    _ ≤ (2^k*(𝒜         K:ℝ)^(k*(finrank K E-k))) *
+        (2^(∑ i, h i)*(𝒜         K:ℝ)^(∑ i, h i*(k-h i))) :=
       mul_le_mul_of_nonneg_right (subspace_count_upper k hk) (by positivity)
     _ = _ := by rw [pow_add,pow_add];ring
 end FamilySpan
@@ -4684,7 +4640,7 @@ omit [Fintype I] in
   · intro i
     exact (b i).property.map' (A.val i).val.subtype (Submodule.ker_subtype _)
   · intro i t _ hi
-    have he (j : I) : Submodule.span K (Set.range (fun a => (((b j).val a : (A.val j).val):E)))=(A.val j).val :=
+    have he (j : I) : Submodule.span K (𝓖      (fun a => (((b j).val a : (A.val j).val):E)))=(A.val j).val :=
       tuple_spans (h j) (A.val j) (b j)
     simp_rw [he]
     exact A.property.1.disjoint_biSup hi
@@ -4695,7 +4651,7 @@ noncomputable def directBasisForget (h : I → ℕ) (R : I → I → Prop)
     fun a b hr => x.1.property.2 a.1 b.1 hr _ ((x.2 a.1).val a.2).property _ ((x.2 b.1).val b.2).property⟩
 omit [Fintype I] in
  theorem directBasisForget_injective (h : I → ℕ) (R : I → I → Prop) :
-    Function.Injective (directBasisForget ω h R) := by
+    𝒤               (directBasisForget ω h R) := by
   rintro ⟨A,s⟩ ⟨B,t⟩ hh
   have hv (i : I) (a : Fin (h i)) : ((s i).val a:E)=((t i).val a:E) :=
     congrArg (fun x : ConstrainedTuple ω (fun a b : Σ i, Fin (h i) => R a.1 b.1) => x.val ⟨i,a⟩) hh
@@ -4714,42 +4670,41 @@ omit [Fintype I] in
   exact Subtype.ext (hv i a)
 variable [Fintype K]
  theorem familyBases_card_lower {h : I → ℕ} {R : I → I → Prop} (A : DirectFamily ω h R) :
-    (Fintype.card K:ℝ)^(∑ i, h i*h i) ≤ 2^(∑ i, h i)*(Nat.card (FamilyBases ω A):ℝ) := by
+    (𝒜         K:ℝ)^(∑ i, h i*h i) ≤ 2^(∑ i, h i)*(𝒝     (FamilyBases ω A):ℝ) := by
   classical
-  have hp := Finset.prod_le_prod (s:=Finset.univ)
-    (fun i _ => pow_nonneg (Nat.cast_nonneg (Fintype.card K)) (h i*h i))
+  have hp := 𝒻                (s:=𝒦       )
+    (fun i _ => pow_nonneg (𝒪            (𝒜         K)) (h i*h i))
     (fun i _ => independentTuples_card_lower (E:=(A.val i).val) (h i) (A.val i).property)
-  rw [FamilyBases,Nat.card_pi,Nat.cast_prod]
-  simpa only [Finset.prod_mul_distrib,Finset.prod_pow_eq_pow_sum] using hp
+  rw [FamilyBases,𝓪       ,𝓇         ]
+  simpa only [𝒳                   ,𝓌                      ] using hp
  theorem directFamily_card_bound (hω : ω.Nondegenerate) (h : I → ℕ) (R : I → I → Prop)
     (hR : ∀ i j, R i j → R j i) (hn : (∑ i, h i)≤finrank K E) :
-    (Nat.card (DirectFamily ω h R):ℝ) ≤ 2^(∑ i,h i)*
-      (Fintype.card K:ℝ)^((finrank K E:ℝ)*(∑ i, h i)-
-        (Nat.card {p : (Σ i, Fin (h i))×(Σ i, Fin (h i)) // p.1≠p.2 ∧ R p.1.1 p.2.1}:ℝ)/2-
+    (𝒝     (DirectFamily ω h R):ℝ) ≤ 2^(∑ i,h i)*
+      (𝒜         K:ℝ)^((finrank K E:ℝ)*(∑ i, h i)-
+        (𝒝     {p : (Σ i, Fin (h i))×(Σ i, Fin (h i)) // p.1≠p.2 ∧ R p.1.1 p.2.1}:ℝ)/2-
         ∑ i, (h i:ℝ)^2) := by
   classical
-  let := Fintype.ofFinite (DirectFamily ω h R)
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
+  let := 𝒧             (DirectFamily ω h R)
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
   have hb := constrainedTuple_card_rpow ω hω (fun a b : Σ i, Fin (h i) => R a.1 b.1)
-    (fun a b hr => hR _ _ hr) (by simpa only [Fintype.card_sigma,Fintype.card_fin] using hn)
-  have hf : (Nat.card (Σ A : DirectFamily ω h R, FamilyBases ω A):ℝ) ≤
-      Nat.card (ConstrainedTuple ω (fun a b : Σ i, Fin (h i) => R a.1 b.1)) := by
-    exact_mod_cast Nat.card_le_card_of_injective _ (directBasisForget_injective ω h R)
-  have hl : (Nat.card (DirectFamily ω h R):ℝ)*(Fintype.card K:ℝ)^(∑ i, h i*h i) ≤
-      2^(∑ i, h i)*(Nat.card (Σ A : DirectFamily ω h R, FamilyBases ω A):ℝ) := by
-    rw [Nat.card_sigma,Nat.cast_sum,Finset.mul_sum]
+    (fun a b hr => hR _ _ hr) (by simpa only [𝓋              ,𝒨            ] using hn)
+  have hf : (𝒝     (Σ A : DirectFamily ω h R, FamilyBases ω A):ℝ) ≤ 𝒝     (ConstrainedTuple ω (fun a b : Σ i, Fin (h i) => R a.1 b.1)) := by
+    exact_mod_cast 𝒠                          _ (directBasisForget_injective ω h R)
+  have hl : (𝒝     (DirectFamily ω h R):ℝ)*(𝒜         K:ℝ)^(∑ i, h i*h i) ≤
+      2^(∑ i, h i)*(𝒝     (Σ A : DirectFamily ω h R, FamilyBases ω A):ℝ) := by
+    rw [𝒱          ,𝒬        ,𝒸          ]
     calc
-      _ = ∑ _A : DirectFamily ω h R, (Fintype.card K:ℝ)^(∑ i, h i*h i) := by
-        simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.card_eq_fintype_card]
-      _ ≤ _ := Finset.sum_le_sum (fun A _ => familyBases_card_lower ω A)
+      _ = ∑ _A : DirectFamily ω h R, (𝒜         K:ℝ)^(∑ i, h i*h i) := by
+        simp only [𝒣            ,𝒢            ,nsmul_eq_mul,𝒞                    ]
+      _ ≤ _ := 𝒩              (fun A _ => familyBases_card_lower ω A)
   have hm := hl.trans (mul_le_mul_of_nonneg_left (hf.trans hb) (by positivity : (0:ℝ)≤2^(∑ i,h i)))
-  have he : ((∑ i, h i*h i:ℕ):ℝ)=∑ i, (h i:ℝ)^2 := by simp only [Nat.cast_sum,Nat.cast_mul,pow_two]
-  rw [←Real.rpow_natCast,he] at hm
-  have hsum : (Fintype.card (Σ i, Fin (h i)):ℝ)=∑ i, (h i:ℝ) := by simp only [Fintype.card_sigma,Fintype.card_fin,Nat.cast_sum]
+  have he : ((∑ i, h i*h i:ℕ):ℝ)=∑ i, (h i:ℝ)^2 := by simp only [𝒬        ,𝒶        ,pow_two]
+  rw [←𝒵             ,he] at hm
+  have hsum : (𝒜         (Σ i, Fin (h i)):ℝ)=∑ i, (h i:ℝ) := by simp only [𝓋              ,𝒨            ,𝒬        ]
   rw [hsum] at hm
   apply (le_div_iff₀ (Real.rpow_pos_of_pos hq _)).mpr at hm
-  rw [mul_div_assoc,←Real.rpow_sub hq] at hm
-  simpa only [Nat.cast_sum,mul_comm (∑ i, (h i:ℝ)) (finrank K E:ℝ)] using hm
+  rw [mul_div_assoc,←𝓴          hq] at hm
+  simpa only [𝒬        ,mul_comm (∑ i, (h i:ℝ)) (finrank K E:ℝ)] using hm
 end DirectFamilies
 end SidorenkoCounterexample
 
@@ -4765,8 +4720,7 @@ def localSpan (s : Finset (Finset P)) (H : Finset P → Submodule K V) (i : P) :
 
 omit [FiniteDimensional K V] [Fintype P] in
 private theorem localSpan_le (s : Finset (Finset P)) (H : Finset P → Submodule K V)
-    (i : P) : localSpan s H i ≤ s.sup H :=
-  Finset.sup_mono (Finset.filter_subset _ _)
+    (i : P) : localSpan s H i ≤ s.sup H := 𝓿            (𝓓                 _ _)
 
 omit [FiniteDimensional K V] [Fintype P] in
 private theorem localSpan_insert (s : Finset (Finset P)) (e : Finset P)
@@ -4774,7 +4728,7 @@ private theorem localSpan_insert (s : Finset (Finset P)) (e : Finset P)
     localSpan (insert e s) H i = if i ∈ e then H e ⊔ localSpan s H i
       else localSpan s H i := by
   classical
-  simp only [localSpan, Finset.filter_insert]
+  simp only [localSpan, 𝔓                ]
   split_ifs <;> simp
 
 private theorem local_rank_insert (s : Finset (Finset P)) (e : Finset P)
@@ -4791,8 +4745,8 @@ private theorem local_rank_insert (s : Finset (Finset P)) (e : Finset P)
       exact (Submodule.finrank_sup_add_finrank_inf_eq (H e) (localSpan s H i)).trans (Nat.add_comm _ _)
     · rw [localSpan_insert, if_neg hi, if_neg hi, if_neg hi]
   have h := congrArg (fun f : P → ℕ => ∑ i, f i) (funext heq)
-  simpa only [Finset.sum_add_distrib, Finset.sum_ite_mem, Finset.sum_const,
-    smul_eq_mul, Finset.univ_inter] using h
+  simpa only [𝒴                  , 𝓗              , 𝒣            ,
+    smul_eq_mul, 𝓫             ] using h
 
 theorem span_inequality_with_rigidity (s : Finset (Finset P))
     (H : Finset P → Submodule K V) (hs : ∀ e ∈ s, e.card = 2) :
@@ -4800,28 +4754,28 @@ theorem span_inequality_with_rigidity (s : Finset (Finset P))
     ((∑ i, finrank K (localSpan s H i)) = 2 * finrank K (s.sup H : Submodule K V) →
       s.SupIndep H) := by
   classical
-  induction s using Finset.induction with
+  induction s using 𝔑             with
   | empty =>
-    rw [Finset.sup_empty]
+    rw [𝔁            ]
     constructor
     · simp
     · intro _
-      exact Finset.supIndep_empty H
+      exact 𝔂                  H
   | @insert e s he ih =>
-    have hse : ∀ f ∈ s, f.card = 2 := fun f hf => hs f (Finset.mem_insert_of_mem hf)
+    have hse : ∀ f ∈ s, f.card = 2 := fun f hf => hs f (𝔏                     hf)
     obtain ⟨hbound, hrigid⟩ := ih hse
-    have hecard := hs e (Finset.mem_insert_self _ _)
-    obtain ⟨a, b, hab, heab⟩ := Finset.card_eq_two.mp hecard
+    have hecard := hs e (𝔎                   _ _)
+    obtain ⟨a, b, hab, heab⟩ := 𝔗.mp               hecard
     have hr := local_rank_insert s e H
     rw [hecard, heab] at hr
-    simp only [Finset.sum_pair hab] at hr
+    simp only [𝔄            hab] at hr
     rw [← heab] at hr
     have hg := Submodule.finrank_sup_add_finrank_inf_eq (H e) (s.sup H)
     have hda := Submodule.finrank_mono
       (inf_le_inf_left (H e) (localSpan_le s H a))
     have hdb := Submodule.finrank_mono
       (inf_le_inf_left (H e) (localSpan_le s H b))
-    rw [Finset.sup_insert]
+    rw [𝓙             ]
     constructor
     · omega
     · intro heq
@@ -4832,20 +4786,20 @@ theorem span_inequality_with_rigidity (s : Finset (Finset P))
           finrank K (H e ⊓ s.sup H : Submodule K V) := by omega
       have hind := hrigid hold
       have hfilters : Disjoint (s.filter fun f => a ∈ f) (s.filter fun f => b ∈ f) := by
-        rw [Finset.disjoint_left]
+        rw [𝔖                ]
         intro f hfa hfb
-        obtain ⟨hf, haf⟩ := Finset.mem_filter.mp hfa
-        have hbf := (Finset.mem_filter.mp hfb).2
+        obtain ⟨hf, haf⟩ := 𝒿.mp              hfa
+        have hbf := (𝒿.mp              hfb).2
         have hef : e ⊆ f := by
           rw [heab]
           intro x hx
-          rcases Finset.mem_insert.mp hx with hxa | hxb
+          rcases 𝓭.mp              hx with hxa | hxb
           · exact hxa ▸ haf
-          · exact (Finset.mem_singleton.mp hxb) ▸ hbf
-        have heqf : e = f := Finset.eq_of_subset_of_card_le hef (by rw [hse f hf, hecard])
+          · exact (𝓥.mp                 hxb) ▸ hbf
+        have heqf : e = f := 𝔕                           hef (by rw [hse f hf, hecard])
         exact he (heqf.symm ▸ hf)
       have hdis : Disjoint (localSpan s H a) (localSpan s H b) :=
-        hind.disjoint_sup_sup (Finset.filter_subset _ _) (Finset.filter_subset _ _) hfilters
+        hind.disjoint_sup_sup (𝓓                 _ _) (𝓓                 _ _) hfilters
       have hAe := Submodule.eq_of_le_of_finrank_eq
         (inf_le_inf_left (H e) (localSpan_le s H a)) hA
       have hBe := Submodule.eq_of_le_of_finrank_eq
@@ -4877,56 +4831,56 @@ variable {K E I : Type*} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensio
  theorem finrank_finset_sup_le (s : Finset I) (A : I → Submodule K E) :
     finrank K ↥(s.sup A) ≤ ∑ i∈s, finrank K (A i) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓧                with
   | empty => simp
   | @insert i s hi ih =>
-    rw [Finset.sup_insert,Finset.sum_insert hi]
+    rw [𝓙             ,𝓚              hi]
     have := Submodule.finrank_sup_add_finrank_inf_eq (A i) (s.sup A)
     omega
  theorem finrank_finite_iSup_le [Fintype I] (A : I → Submodule K E) :
     finrank K ↥(⨆ i,A i) ≤ ∑ i, finrank K (A i) := by
-  have hh := finrank_finset_sup_le Finset.univ A
+  have hh := finrank_finset_sup_le 𝒦        A
   exact (le_of_eq (congrArg (fun S : Submodule K E=>finrank K S)
-    (Finset.sup_univ_eq_iSup A).symm)).trans hh
+    (𝓾                    A).symm)).trans hh
  theorem finrank_finset_sup_direct (s : Finset I) (A : I → Submodule K E)
     (ha : iSupIndep A) : finrank K ↥(s.sup A) = ∑ i∈s, finrank K (A i) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓧                with
   | empty => simp
   | @insert i s hi ih =>
     have hd : Disjoint (A i) (s.sup A) := by
-      rw [Finset.sup_eq_iSup]
+      rw [𝓩              ]
       exact ha.disjoint_biSup hi
     have hh := Submodule.finrank_sup_add_finrank_inf_eq (A i) (s.sup A)
     rw [hd.eq_bot,finrank_bot,add_zero] at hh
-    rw [Finset.sup_insert,Finset.sum_insert hi,hh,ih]
+    rw [𝓙             ,𝓚              hi,hh,ih]
 end FiniteSpans
 
-def incidentPairs (i : Fin 13) : Finset (Fin 33) := Finset.univ.filter (fun e => i∈pairVertices e)
+def incidentPairs (i : Fin 13) : Finset (Fin 33) := 𝒦.filter        (fun e => i∈pairVertices e)
 def pairRelated (e f : Fin 33) : Prop := ¬Disjoint (pairVertices e) (pairVertices f)
 instance (e f : Fin 33) : Decidable (pairRelated e f) := inferInstanceAs (Decidable (¬Disjoint _ _))
  theorem pairRelated_symm (e f : Fin 33) : pairRelated e f → pairRelated f e := by
   unfold pairRelated; intro h hf; exact h hf.symm
  theorem incidentPairs_card_le : ∀ i, (incidentPairs i).card≤6 := by decide
- theorem pair_shared_card : ∀ e f, (Finset.univ.filter (fun i => e∈incidentPairs i ∧ f∈incidentPairs i)).card =
+ theorem pair_shared_card : ∀ e f, (𝒦.filter        (fun i => e∈incidentPairs i ∧ f∈incidentPairs i)).card =
     if e=f then 2 else if pairRelated e f then 1 else 0 := by decide
  theorem sum_incident (f : Fin 33 → ℝ) :
     (∑ i : Fin 13, ∑ e∈incidentPairs i, f e)=2*∑ e,f e := by
-  simp only [incidentPairs,Finset.sum_filter]
-  rw [Finset.sum_comm]
+  simp only [incidentPairs,𝓛             ]
+  rw [𝓐           ]
   have hh (e : Fin 33) : (∑ i : Fin 13, if i∈pairVertices e then f e else 0)=2*f e := by
-    rw [←Finset.sum_filter,Finset.sum_const]
-    have hc : (Finset.univ.filter (fun i=>i∈pairVertices e)).card=2 := by
-      have he : Finset.univ.filter (fun i=>i∈pairVertices e)=pairVertices e := by ext i; simp
+    rw [←𝓛             ,𝒣            ]
+    have hc : (𝒦.filter        (fun i=>i∈pairVertices e)).card=2 := by
+      have he : 𝒦.filter        (fun i=>i∈pairVertices e)=pairVertices e := by ext i; simp
       rw [he,pairVertices_card]
-    rw [hc]; simp only [nsmul_eq_mul,Nat.cast_ofNat]
+    rw [hc]; simp only [nsmul_eq_mul,𝒽          ]
   simp_rw [hh]
-  rw [Finset.mul_sum]
+  rw [𝒸          ]
 noncomputable def localPairDim (h : Fin 33 → ℕ) (i : Fin 13) : ℕ := ∑ e∈incidentPairs i,h e
  theorem localPairDim_le (h : Fin 33 → ℕ) (hh : ∀ e,h e≤2) (i : Fin 13) : localPairDim h i≤2*(incidentPairs i).card := by
   unfold localPairDim
-  calc _ ≤ ∑ _e∈incidentPairs i, 2 := Finset.sum_le_sum (fun e _=>hh e)
-       _ = _ := by simp only [Finset.sum_const,nsmul_eq_mul,Nat.cast_id]; omega
+  calc _ ≤ ∑ _e∈incidentPairs i, 2 := 𝒩              (fun e _=>hh e)
+       _ = _ := by simp only [𝒣            ,nsmul_eq_mul,𝓈       ]; omega
  theorem localPairDim_le_twelve (h : Fin 33 → ℕ) (hh : ∀ e,h e≤2) (i : Fin 13) : localPairDim h i≤12 := by
   have := localPairDim_le h hh i
   have := incidentPairs_card_le i
@@ -4937,21 +4891,21 @@ noncomputable def incidentSpan (A : Fin 33 → Submodule K E) (i : Fin 13) : Sub
   (incidentPairs i).sup A
  theorem incidentSpan_le {A : Fin 33 → Submodule K E} {i : Fin 13} {L : Submodule K E}
     (h : ∀ e, i∈pairVertices e → A e≤L) : incidentSpan A i≤L := by
-  apply Finset.sup_le
+  apply 𝔀         
   intro e he
-  exact h e (Finset.mem_filter.mp he).2
+  exact h e (𝒿.mp              he).2
 variable [FiniteDimensional K E]
  theorem incidentSpan_finrank_le (h : Fin 33 → ℕ) (A : (e : Fin 33) → DimSubspace K E (h e)) (i : Fin 13) :
     finrank K (incidentSpan (fun e=>(A e).val) i)≤localPairDim h i := by
   unfold incidentSpan localPairDim
   calc _ ≤ ∑ e∈incidentPairs i, finrank K (A e).val := finrank_finset_sup_le _ _
-       _ = _ := Finset.sum_congr rfl (fun e _ => (A e).property)
+       _ = _ := 𝒭             rfl (fun e _ => (A e).property)
  theorem incidentSpan_finrank_direct (h : Fin 33 → ℕ) (A : (e : Fin 33) → DimSubspace K E (h e))
     (ha : iSupIndep (fun e=>(A e).val)) (i : Fin 13) :
     finrank K (incidentSpan (fun e=>(A e).val) i)=localPairDim h i := by
   unfold incidentSpan localPairDim
   calc _ = ∑ e∈incidentPairs i, finrank K (A e).val := finrank_finset_sup_direct _ _ ha
-       _ = _ := Finset.sum_congr rfl (fun e _ => (A e).property)
+       _ = _ := 𝒭             rfl (fun e _ => (A e).property)
 noncomputable def extendPairSpace (A : Fin 33 → Submodule K E) : Finset (Fin 13) → Submodule K E :=
   Function.extend pairVertices A (fun _=>⊥)
 omit [FiniteDimensional K E] in
@@ -4959,30 +4913,29 @@ omit [FiniteDimensional K E] in
     extendPairSpace A (pairVertices e)=A e := pairVertices_injective.extend_apply _ _ _
 omit [FiniteDimensional K E] in
  theorem extend_global_span (A : Fin 33 → Submodule K E) :
-    (Finset.univ.image pairVertices).sup (extendPairSpace A)=⨆ e,A e := by
-  rw [Finset.sup_image]
-  simp only [Function.comp_def,extendPairSpace_apply,Finset.sup_eq_iSup,Finset.mem_univ,iSup_pos]
+    (𝒦.image        pairVertices).sup (extendPairSpace A)=⨆ e,A e := by
+  rw [𝓮            ]
+  simp only [𝓎             ,extendPairSpace_apply,𝓩              ,𝓑           ,iSup_pos]
 omit [FiniteDimensional K E] in
  theorem extend_local_span (A : Fin 33 → Submodule K E) (i : Fin 13) :
-    localSpan (Finset.univ.image pairVertices) (extendPairSpace A) i=incidentSpan A i := by
+    localSpan (𝒦.image        pairVertices) (extendPairSpace A) i=incidentSpan A i := by
   unfold localSpan incidentSpan incidentPairs
-  rw [Finset.filter_image,Finset.sup_image]
-  simp only [Function.comp_def,extendPairSpace_apply]
+  rw [𝔔               ,𝓮            ]
+  simp only [𝓎             ,extendPairSpace_apply]
  theorem indexed_strict_span (A : Fin 33 → Submodule K E) (ha : ¬iSupIndep A) :
     2*finrank K ↥(⨆ e,A e)+1≤∑ i,finrank K (incidentSpan A i) := by
-  have hn : ¬(Finset.univ.image pairVertices).SupIndep (extendPairSpace A) := by
+  have hn : ¬(𝒦.image        pairVertices).SupIndep (extendPairSpace A) := by
     intro hs
     have hi := hs.independent
-    have hj := hi.comp (f := fun e : Fin 33 => (⟨pairVertices e,Finset.mem_image.mpr ⟨e,Finset.mem_univ _,rfl⟩⟩ : ↥(Finset.univ.image pairVertices))) (by
+    have hj := hi.comp (f := fun e : Fin 33 => (⟨pairVertices e,𝓰.mpr             ⟨e,𝓑            _,rfl⟩⟩ : ↥(𝒦.image        pairVertices))) (by
       intro e f hef
       exact pairVertices_injective (congrArg Subtype.val hef))
     apply ha
-    simpa only [Function.comp_def,extendPairSpace_apply] using hj
-  have hb := strict_span_inequality (Finset.univ.image pairVertices) (extendPairSpace A)
-    (by intro e he; obtain ⟨f,_,rfl⟩:=Finset.mem_image.mp he; exact pairVertices_card f) hn
+    simpa only [𝓎             ,extendPairSpace_apply] using hj
+  have hb := strict_span_inequality (𝒦.image        pairVertices) (extendPairSpace A)
+    (by intro e he; obtain ⟨f,_,rfl⟩:=𝓰.mp             he; exact pairVertices_card f) hn
   rw [extend_global_span] at hb
-  have hs : (∑ i : Fin 13,finrank K (localSpan (Finset.univ.image pairVertices) (extendPairSpace A) i))=∑ i,finrank K (incidentSpan A i) :=
-    Finset.sum_congr rfl (fun i _ => congrArg (fun S : Submodule K E => finrank K S) (extend_local_span A i))
+  have hs : (∑ i : Fin 13,finrank K (localSpan (𝒦.image        pairVertices) (extendPairSpace A) i))=∑ i,finrank K (incidentSpan A i) := 𝒭             rfl (fun i _ => congrArg (fun S : Submodule K E => finrank K S) (extend_local_span A i))
   rw [hs] at hb
   exact hb
 end GraphSpans
@@ -4996,51 +4949,51 @@ open scoped BigOperators
   rw [hb] at hc
   simp at hc
  theorem related_label_count (h : Fin 33 → ℕ) :
-    (Nat.card {p : (Σ e, Fin (h e))×(Σ e, Fin (h e)) // p.1≠p.2 ∧ pairRelated p.1.1 p.2.1}:ℝ)=
+    (𝒝     {p : (Σ e, Fin (h e))×(Σ e, Fin (h e)) // p.1≠p.2 ∧ pairRelated p.1.1 p.2.1}:ℝ)=
       (∑ e, ∑ f, if pairRelated e f then (h e:ℝ)*h f else 0)-∑ e,(h e:ℝ) := by
   classical
-  rw [nat_card_subtype_sum,Nat.cast_sum,Fintype.sum_prod_type]
+  rw [nat_card_subtype_sum,𝒬        ,𝓃                 ]
   have he (a b : Σ e, Fin (h e)) :
       (if a≠b ∧ pairRelated a.1 b.1 then (1:ℝ) else 0)=
         (if pairRelated a.1 b.1 then (1:ℝ) else 0)-(if a=b then 1 else 0) := by
     by_cases hab : a=b
     · subst b; simp [pairRelated_self]
     · by_cases hr : pairRelated a.1 b.1 <;> simp [hab,hr]
-  simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-  simp only [he,Finset.sum_sub_distrib]
-  simp only [Finset.sum_ite_eq,Finset.mem_univ,ite_true,Finset.sum_const,Finset.card_univ,
-    nsmul_eq_mul,mul_one,Fintype.card_sigma,Fintype.card_fin,Nat.cast_sum]
+  simp only [Nat.cast_ite, 𝓍        , 𝓆         ]
+  simp only [he,𝒾                  ]
+  simp only [𝓬             ,𝓑           ,ite_true,𝒣            ,𝒢            ,
+    nsmul_eq_mul,mul_one,𝓋              ,𝒨            ,𝒬        ]
   congr 1
-  simp_rw [Fintype.sum_sigma]
-  simp [Finset.sum_const,Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp_rw [𝓹             ]
+  simp [𝒣            ,𝒸          ]
+  apply 𝒭             rfl
   intro e _
-  apply Finset.sum_congr rfl
+  apply 𝒭             rfl
   intro f _
   by_cases hr : pairRelated e f <;> simp [hr]
 
  theorem sum_local_products (f g : Fin 33 → ℝ) :
     (∑ i : Fin 13, (∑ e∈incidentPairs i,f e)*(∑ e∈incidentPairs i,g e))=
-      ∑ e,∑ a, ((Finset.univ.filter (fun i=>e∈incidentPairs i ∧ a∈incidentPairs i)).card:ℝ)*f e*g a := by
+      ∑ e,∑ a, ((𝒦.filter        (fun i=>e∈incidentPairs i ∧ a∈incidentPairs i)).card:ℝ)*f e*g a := by
   classical
   have hf (i : Fin 13) : (∑ e∈incidentPairs i,∑ a∈incidentPairs i,f e*g a)=
       ∑ e : Fin 33,∑ a : Fin 33, if e∈incidentPairs i ∧ a∈incidentPairs i then f e*g a else 0 := by
     symm
     simp only [ite_and]
-    simp_rw [Finset.sum_ite_irrel,Finset.sum_ite_mem]
-    simp only [Finset.sum_const_zero, Finset.sum_ite_mem, Finset.univ_inter]
+    simp_rw [𝔇                ,𝓗              ]
+    simp only [𝔉                 , 𝓗              , 𝓫             ]
   have hp (i : Fin 13) : (∑ e∈incidentPairs i,f e)*(∑ e∈incidentPairs i,g e)=
       ∑ e∈incidentPairs i,∑ a∈incidentPairs i,f e*g a := by
-    rw [Finset.sum_mul]
-    simp_rw [Finset.mul_sum]
+    rw [𝓲          ]
+    simp_rw [𝒸          ]
   simp_rw [hp,hf]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [𝓐           ]
+  apply 𝒭             rfl
   intro e _
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [𝓐           ]
+  apply 𝒭             rfl
   intro a _
-  rw [←Finset.sum_filter,Finset.sum_const]
+  rw [←𝓛             ,𝒣            ]
   simp only [nsmul_eq_mul,mul_assoc]
 
  theorem sum_local_squares (h : Fin 33 → ℕ) :
@@ -5049,36 +5002,36 @@ open scoped BigOperators
   classical
   have he : (∑ i : Fin 13,(localPairDim h i:ℝ)^2)=
       ∑ i : Fin 13,(∑ e∈incidentPairs i,(h e:ℝ))*(∑ e∈incidentPairs i,(h e:ℝ)) := by
-    simp only [localPairDim,Nat.cast_sum,pow_two]
+    simp only [localPairDim,𝒬        ,pow_two]
   rw [he,sum_local_products]
   have hp (e f : Fin 33) :
-      ((Finset.univ.filter (fun i=>e∈incidentPairs i ∧ f∈incidentPairs i)).card:ℝ)*(h e:ℝ)*h f=
+      ((𝒦.filter        (fun i=>e∈incidentPairs i ∧ f∈incidentPairs i)).card:ℝ)*(h e:ℝ)*h f=
       (if e=f then (h e:ℝ)^2 else 0)+(if pairRelated e f then (h e:ℝ)*h f else 0) := by
     rw [pair_shared_card]
     by_cases hef : e=f
-    · subst f; simp only [ite_true,pairRelated_self,Nat.cast_ofNat,pow_two]; ring
+    · subst f; simp only [ite_true,pairRelated_self,𝒽          ,pow_two]; ring
     · by_cases hr : pairRelated e f <;> simp [hef,hr]
-  simp_rw [hp,Finset.sum_add_distrib]
-  simp only [Finset.sum_ite_eq,Finset.mem_univ,ite_true]
+  simp_rw [hp,𝒴                  ]
+  simp only [𝓬             ,𝓑           ,ite_true]
 
  theorem sum_localPairDim (h : Fin 33 → ℕ) : (∑ i,(localPairDim h i:ℝ))=2*∑ e,(h e:ℝ) := by
-  simpa only [localPairDim,Nat.cast_sum] using sum_incident (fun e=>(h e:ℝ))
+  simpa only [localPairDim,𝒬        ] using sum_incident (fun e=>(h e:ℝ))
 
  theorem residual_direct_exponent (D : ℕ) (h : Fin 33 → ℕ) :
     2*(D:ℝ)*(∑ e,(h e:ℝ))-
-      (Nat.card {p : (Σ e, Fin (h e))×(Σ e, Fin (h e)) // p.1≠p.2 ∧ pairRelated p.1.1 p.2.1}:ℝ)/2-
+      (𝒝     {p : (Σ e, Fin (h e))×(Σ e, Fin (h e)) // p.1≠p.2 ∧ pairRelated p.1.1 p.2.1}:ℝ)/2-
       (∑ e,(h e:ℝ)^2)+(∑ i : Fin 13, (-(D:ℝ)*localPairDim h i+(localPairDim h i:ℝ)*(localPairDim h i-1)/2))=
       -∑ e,triangular (h e) := by
   rw [related_label_count]
   have hl : (∑ i : Fin 13, (-(D:ℝ)*localPairDim h i+(localPairDim h i:ℝ)*(localPairDim h i-1)/2))=
       -(D:ℝ)*(∑ i,(localPairDim h i:ℝ))+((∑ i,(localPairDim h i:ℝ)^2)-(∑ i,(localPairDim h i:ℝ)))/2 := by
     simp only [mul_sub,mul_one,sub_div,←pow_two]
-    simp only [Finset.sum_add_distrib,Finset.sum_sub_distrib,Finset.sum_div,Finset.mul_sum]
+    simp only [𝒴                  ,𝒾                  ,𝓳          ,𝒸          ]
   rw [hl,sum_localPairDim,sum_local_squares]
   have ht : (∑ e,triangular (h e))=((∑ e,(h e:ℝ)^2)+(∑ e,(h e:ℝ)))/2 := by
     unfold triangular
     simp only [mul_add,mul_one,←pow_two]
-    rw [←Finset.sum_div,Finset.sum_add_distrib]
+    rw [←𝓳          ,𝒴                  ]
   rw [ht]
   ring
 end SidorenkoCounterexample
@@ -5089,9 +5042,9 @@ open scoped BigOperators
     (∑ i : Fin 13, (ki i:ℝ)*(ki i-1)/2)≤618 := by
   have hb : (∑ i : Fin 13,(ki i).choose 2)≤618 := by
     rw [←degree_choose_sum]
-    exact Finset.sum_le_sum (fun i _=>Nat.choose_le_choose 2 (hk i))
+    exact 𝒩              (fun i _=>Nat.choose_le_choose 2 (hk i))
   have hc : (∑ i : Fin 13, ((ki i).choose 2:ℝ))≤618 := by exact_mod_cast hb
-  simpa only [Nat.cast_choose_two] using hc
+  simpa only [𝒼               ] using hc
  theorem residual_nondirect_exponent (D k : ℕ) (h : Fin 33 → ℕ) (ki : Fin 13 → ℕ)
     (hh : ∀ e,h e=0 ∨ h e=2) (hk : ∀ i,ki i≤2*(incidentPairs i).card)
     (hs : 2*k+1≤∑ i,ki i) :
@@ -5100,20 +5053,20 @@ open scoped BigOperators
   have hsq (e : Fin 33) : (h e:ℝ)^2=2*(h e:ℝ) := by rcases hh e with he|he <;> rw [he] <;> norm_num
   have hle (e : Fin 33) : (h e:ℝ)≤2 := by rcases hh e with he|he <;> rw [he] <;> norm_num
   have hb : (∑ e,(h e:ℝ))≤66 := by
-    calc _ ≤ ∑ _e : Fin 33,(2:ℝ) := Finset.sum_le_sum (fun e _=>hle e)
+    calc _ ≤ ∑ _e : Fin 33,(2:ℝ) := 𝒩              (fun e _=>hle e)
          _ = _ := by norm_num
-  have hn : 0≤∑ e,(h e:ℝ) := Finset.sum_nonneg (fun _ _=>Nat.cast_nonneg _)
+  have hn : 0≤∑ e,(h e:ℝ) := 𝔅              (fun _ _=>𝒪            _)
   have hs' : 2*(k:ℝ)+1≤∑ i,(ki i:ℝ) := by exact_mod_cast hs
   have hc := local_choose_sum_bound ki hk
   have hh' : (∑ e,(h e:ℝ)*(k-h e))=(k:ℝ)*(∑ e,(h e:ℝ))-2*(∑ e,(h e:ℝ)) := by
     simp_rw [mul_sub,←pow_two,hsq]
-    rw [Finset.sum_sub_distrib,←Finset.sum_mul,←Finset.mul_sum]
+    rw [𝒾                  ,←𝓲          ,←𝒸          ]
     ring
   have hg : (∑ i : Fin 13, (-(D:ℝ)*ki i+(ki i:ℝ)*(ki i-1)/2))=
       -(D:ℝ)*(∑ i,(ki i:ℝ))+(∑ i : Fin 13,(ki i:ℝ)*(ki i-1)/2) := by
-    rw [Finset.sum_add_distrib,←Finset.mul_sum]
+    rw [𝒴                  ,←𝒸          ]
   rw [hh',hg]
-  have hd := mul_nonneg (Nat.cast_nonneg D) (sub_nonneg.mpr hs')
+  have hd := mul_nonneg (𝒪            D) (sub_nonneg.mpr hs')
   have hm := mul_nonneg hn (sub_nonneg.mpr hb)
   nlinarith [sq_nonneg ((k:ℝ)-(∑ e,(h e:ℝ))/2)]
 end SidorenkoCounterexample
@@ -5126,14 +5079,14 @@ variable (ω : LinearMap.BilinForm K E)
 noncomputable def pairSpaces (L : Fin 13 → SymplecticLagrangian ω) (e : Fin 33) : Submodule K E :=
   (pairVertices e).inf (fun i=>(L i).val)
  theorem pairSpaces_le (L : Fin 13 → SymplecticLagrangian ω) (e : Fin 33) (i : Fin 13)
-    (hi : i∈pairVertices e) : pairSpaces ω L e≤(L i).val := Finset.inf_le hi
+    (hi : i∈pairVertices e) : pairSpaces ω L e≤(L i).val := 𝔐          hi
  theorem incidentPairSpaces_le (L : Fin 13 → SymplecticLagrangian ω) (i : Fin 13) :
     incidentSpan (pairSpaces ω L) i≤(L i).val :=
   incidentSpan_le (fun e he=>pairSpaces_le ω L e i he)
  theorem pairSpaces_orthogonal (L : Fin 13 → SymplecticLagrangian ω) (e f : Fin 33)
     (hr : pairRelated e f) {x y : E} (hx : x∈pairSpaces ω L e) (hy : y∈pairSpaces ω L f) : ω x y=0 := by
   classical
-  obtain ⟨i,he,hf⟩ := Finset.not_disjoint_iff.mp hr
+  obtain ⟨i,he,hf⟩ := 𝔍.mp                    hr
   have hxi := pairSpaces_le ω L e i he hx
   have hyi := pairSpaces_le ω L f i hf hy
   have hyO : y∈ω.orthogonal (L i).val := (L i).property.symm ▸ hyi
@@ -5150,7 +5103,7 @@ noncomputable def directPairProfileCoding (h : Fin 33 → ℕ) (L : DirectPairPr
     fun e f hr _ hx _ hy=>pairSpaces_orthogonal ω L.val.val e f hr hx hy⟩,
     fun i=>⟨L.val.val i,incidentPairSpaces_le ω L.val.val i⟩⟩
  theorem directPairProfileCoding_injective (h : Fin 33 → ℕ) :
-    Function.Injective (directPairProfileCoding ω h) := by
+    𝒤               (directPairProfileCoding ω h) := by
   let recover : (Σ A : DirectFamily ω h pairRelated, FamilyContainment ω (fun e=>(A.val e).val)) →
       (Fin 13 → SymplecticLagrangian ω) := fun x i=>(x.2 i).val
   intro x y hxy
@@ -5161,47 +5114,46 @@ variable [Fintype K] [Finite E]
  theorem familyContainment_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (A : Fin 33 → Submodule K E) (ki : Fin 13 → ℕ)
     (hk : ∀ i,finrank K (incidentSpan A i)=ki i) :
-    (Nat.card (FamilyContainment ω A):ℝ) ≤ (lagrangianConstant D)^13*
-      (Nat.card (SymplecticLagrangian ω):ℝ)^13*(Fintype.card K:ℝ)^(containmentExponent D ki) := by
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
-  have hp (i : Fin 13) : (Nat.card {L : SymplecticLagrangian ω // incidentSpan A i≤L.val}:ℝ) ≤
-      lagrangianConstant D*(Nat.card (SymplecticLagrangian ω):ℝ)*
-        (Fintype.card K:ℝ)^(-(D:ℝ)*ki i+(ki i:ℝ)*(ki i-1)/2) := by
+    (𝒝     (FamilyContainment ω A):ℝ) ≤ (lagrangianConstant D)^13*
+      (𝒝     (SymplecticLagrangian ω):ℝ)^13*(𝒜         K:ℝ)^(containmentExponent D ki) := by
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
+  have hp (i : Fin 13) : (𝒝     {L : SymplecticLagrangian ω // incidentSpan A i≤L.val}:ℝ) ≤
+      lagrangianConstant D*(𝒝     (SymplecticLagrangian ω):ℝ)*
+        (𝒜         K:ℝ)^(-(D:ℝ)*ki i+(ki i:ℝ)*(ki i-1)/2) := by
     simpa only [hk i] using containingLagrangian_card_rpow ω h2 ha hω D hD (incidentSpan A i)
-  have hh := Finset.prod_le_prod (s:=Finset.univ) (fun i _=>Nat.cast_nonneg (Nat.card {L : SymplecticLagrangian ω // incidentSpan A i≤L.val})) (fun i _=>hp i)
-  rw [FamilyContainment,Nat.card_pi,Nat.cast_prod]
+  have hh := 𝒻                (s:=𝒦       ) (fun i _=>𝒪            (𝒝     {L : SymplecticLagrangian ω // incidentSpan A i≤L.val})) (fun i _=>hp i)
+  rw [FamilyContainment,𝓪       ,𝓇         ]
   calc _ ≤ _ := hh
        _ = _ := by
-        rw [Finset.prod_mul_distrib,Finset.prod_const,Finset.card_univ,Fintype.card_fin,
-          mul_pow,←Real.rpow_sum_of_pos hq]
+        rw [𝒳                   ,𝒹             ,𝒢            ,𝒨            ,
+          mul_pow,←𝓔                 hq]
         rfl
  theorem directPairProfile_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (h : Fin 33 → ℕ) (hn : (∑ e,h e)≤2*D) :
-    (Nat.card (DirectPairProfile ω h):ℝ) ≤
-      2^(∑ e,h e)*(lagrangianConstant D)^13*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-        (Fintype.card K:ℝ)^(-(∑ e,triangular (h e))) := by
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
-  have hs : ∀ A : DirectFamily ω h pairRelated, (Nat.card (FamilyContainment ω (fun e=>(A.val e).val)):ℝ) ≤
-      (lagrangianConstant D)^13*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-        (Fintype.card K:ℝ)^(containmentExponent D (localPairDim h)) := by
+    (𝒝     (DirectPairProfile ω h):ℝ) ≤
+      2^(∑ e,h e)*(lagrangianConstant D)^13*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+        (𝒜         K:ℝ)^(-(∑ e,triangular (h e))) := by
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
+  have hs : ∀ A : DirectFamily ω h pairRelated, (𝒝     (FamilyContainment ω (fun e=>(A.val e).val)):ℝ) ≤
+      (lagrangianConstant D)^13*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+        (𝒜         K:ℝ)^(containmentExponent D (localPairDim h)) := by
     intro A
     exact familyContainment_card_bound ω h2 ha hω D hD _ _ (incidentSpan_finrank_direct h A.val A.property.1)
-  have hi : (Nat.card (DirectPairProfile ω h):ℝ)≤
-      Nat.card (Σ A : DirectFamily ω h pairRelated,FamilyContainment ω (fun e=>(A.val e).val)) := by
-    exact_mod_cast Nat.card_le_card_of_injective _ (directPairProfileCoding_injective ω h)
+  have hi : (𝒝     (DirectPairProfile ω h):ℝ)≤ 𝒝     (Σ A : DirectFamily ω h pairRelated,FamilyContainment ω (fun e=>(A.val e).val)) := by
+    exact_mod_cast 𝒠                          _ (directPairProfileCoding_injective ω h)
   have hn' : (∑ e,h e)≤finrank K E := hD ▸ hn
   have hf := directFamily_card_bound ω hω h pairRelated pairRelated_symm hn'
-  rw [←hD,Nat.cast_mul,Nat.cast_ofNat,Nat.cast_sum] at hf
-  have hc : 0 ≤ (lagrangianConstant D)^13*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-      (Fintype.card K:ℝ)^(containmentExponent D (localPairDim h)) :=
+  rw [←hD,𝒶        ,𝒽          ,𝒬        ] at hf
+  have hc : 0 ≤ (lagrangianConstant D)^13*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+      (𝒜         K:ℝ)^(containmentExponent D (localPairDim h)) :=
     mul_nonneg (mul_nonneg (pow_nonneg (lagrangianConstant_pos D).le _)
-      (pow_nonneg (Nat.cast_nonneg _) _)) (Real.rpow_nonneg hq.le _)
+      (pow_nonneg (𝒪            _) _)) (𝒷             hq.le _)
   calc _ ≤ _ := hi.trans (real_card_sigma_le _ hs)
        _ ≤ _ := mul_le_mul_of_nonneg_right hf hc
        _ = _ := by
         have he := residual_direct_exponent D h
         change _+containmentExponent D (localPairDim h)=_ at he
-        rw [←he,Real.rpow_add hq]
+        rw [←he,𝓘          hq]
         ring
 end Containment
 end SidorenkoCounterexample
@@ -5224,7 +5176,7 @@ noncomputable def pairSpanStratumCoding (h : Fin 33 → ℕ) (k : ℕ) (ki : Fin
     fun i=>⟨L.val.val i,incidentPairSpaces_le ω L.val.val i⟩⟩
 omit [Fintype K] [Finite E] in
  theorem pairSpanStratumCoding_injective (h : Fin 33 → ℕ) (k : ℕ) (ki : Fin 13 → ℕ) :
-    Function.Injective (pairSpanStratumCoding ω h k ki) := by
+    𝒤               (pairSpanStratumCoding ω h k ki) := by
   let recover : (Σ A : LocalFamilyStratum (K:=K) (E:=E) h k ki,
       FamilyContainment ω (fun e=>(A.val.val e).val)) → (Fin 13 → SymplecticLagrangian ω) :=
     fun x i=>(x.2 i).val
@@ -5232,45 +5184,41 @@ omit [Fintype K] [Finite E] in
   exact Subtype.ext (Subtype.ext (congrArg recover hxy))
  theorem localFamilyStratum_card_bound (h : Fin 33 → ℕ) (k : ℕ) (ki : Fin 13 → ℕ)
     (hk : k≤finrank K E) (hh : ∀ e,h e≤k) :
-    (Nat.card (LocalFamilyStratum (K:=K) (E:=E) h k ki):ℝ)≤
-      2^(k+∑ e,h e)*(Fintype.card K:ℝ)^(k*(finrank K E-k)+∑ e,h e*(k-h e)) := by
-  have hi : Nat.card (LocalFamilyStratum (K:=K) (E:=E) h k ki)≤
-      Nat.card (FamilySpanStratum (K:=K) (E:=E) h k) :=
-    Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
+    (𝒝     (LocalFamilyStratum (K:=K) (E:=E) h k ki):ℝ)≤
+      2^(k+∑ e,h e)*(𝒜         K:ℝ)^(k*(finrank K E-k)+∑ e,h e*(k-h e)) := by
+  have hi : 𝒝     (LocalFamilyStratum (K:=K) (E:=E) h k ki)≤ 𝒝     (FamilySpanStratum (K:=K) (E:=E) h k) := 𝒠                          Subtype.val Subtype.val_injective
   exact (Nat.cast_le.mpr hi).trans (familySpan_card_upper h k hk hh)
  theorem familySpan_exponent_cast (h : Fin 33 → ℕ) (k n : ℕ) (hk : k≤n) (hh : ∀ e,h e≤k) :
     ((k*(n-k)+∑ e,h e*(k-h e):ℕ):ℝ)=
       (k:ℝ)*(n-k)+∑ e,(h e:ℝ)*(k-h e) := by
-  simp only [Nat.cast_add,Nat.cast_mul,Nat.cast_sub hk,Nat.cast_sum,Nat.cast_sub (hh _)]
+  simp only [𝓂        ,𝒶        ,𝒰         hk,𝒬        ,𝒰         (hh _)]
  theorem pairSpanStratum_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (h : Fin 33 → ℕ) (k : ℕ) (ki : Fin 13 → ℕ)
     (hk : k≤2*D) (hh : ∀ e,h e≤k) :
-    (Nat.card (PairSpanStratum ω h k ki):ℝ)≤
-      2^(k+∑ e,h e)*(lagrangianConstant D)^13*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-      (Fintype.card K:ℝ)^((k:ℝ)*(2*D-k)+(∑ e,(h e:ℝ)*(k-h e))+containmentExponent D ki) := by
-  have hq : 0<(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
+    (𝒝     (PairSpanStratum ω h k ki):ℝ)≤
+      2^(k+∑ e,h e)*(lagrangianConstant D)^13*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+      (𝒜         K:ℝ)^((k:ℝ)*(2*D-k)+(∑ e,(h e:ℝ)*(k-h e))+containmentExponent D ki) := by
+  have hq : 0<(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
   have hs : ∀ A : LocalFamilyStratum (K:=K) (E:=E) h k ki,
-      (Nat.card (FamilyContainment ω (fun e=>(A.val.val e).val)):ℝ) ≤
-      (lagrangianConstant D)^13*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-        (Fintype.card K:ℝ)^(containmentExponent D ki) := by
+      (𝒝     (FamilyContainment ω (fun e=>(A.val.val e).val)):ℝ) ≤
+      (lagrangianConstant D)^13*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+        (𝒜         K:ℝ)^(containmentExponent D ki) := by
     intro A
     exact familyContainment_card_bound ω h2 ha hω D hD _ _ A.property
-  have hi : (Nat.card (PairSpanStratum ω h k ki):ℝ)≤
-      Nat.card (Σ A : LocalFamilyStratum (K:=K) (E:=E) h k ki,FamilyContainment ω (fun e=>(A.val.val e).val)) := by
-    exact_mod_cast Nat.card_le_card_of_injective _ (pairSpanStratumCoding_injective ω h k ki)
+  have hi : (𝒝     (PairSpanStratum ω h k ki):ℝ)≤ 𝒝     (Σ A : LocalFamilyStratum (K:=K) (E:=E) h k ki,FamilyContainment ω (fun e=>(A.val.val e).val)) := by
+    exact_mod_cast 𝒠                          _ (pairSpanStratumCoding_injective ω h k ki)
   have hn : k≤finrank K E := hD ▸ hk
   have hf := localFamilyStratum_card_bound h k ki hn hh
-  rw [←Real.rpow_natCast (Fintype.card K:ℝ),familySpan_exponent_cast h k _ hn hh,←hD,
-    Nat.cast_mul,Nat.cast_ofNat] at hf
-  have hc : 0 ≤ (lagrangianConstant D)^13*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-      (Fintype.card K:ℝ)^(containmentExponent D ki) :=
+  rw [←𝒵              (𝒜         K:ℝ),familySpan_exponent_cast h k _ hn hh,←hD, 𝒶        ,𝒽          ] at hf
+  have hc : 0 ≤ (lagrangianConstant D)^13*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+      (𝒜         K:ℝ)^(containmentExponent D ki) :=
     mul_nonneg (mul_nonneg (pow_nonneg (lagrangianConstant_pos D).le _)
-      (pow_nonneg (Nat.cast_nonneg _) _)) (Real.rpow_nonneg hq.le _)
+      (pow_nonneg (𝒪            _) _)) (𝒷             hq.le _)
   calc _ ≤ _ := hi.trans (real_card_sigma_le _ hs)
        _ ≤ _ := mul_le_mul_of_nonneg_right hf hc
-       _ = _ := by simp only [Real.rpow_add hq];ring
+       _ = _ := by simp only [𝓘          hq];ring
  theorem residual_h_sum_le (h : Fin 33 → ℕ) (hh : ∀ e,h e=0 ∨ h e=2) : (∑ e,h e)≤66 := by
-  calc _ ≤ ∑ _e : Fin 33,2 := Finset.sum_le_sum (fun e _=>by rcases hh e with he|he <;> omega)
+  calc _ ≤ ∑ _e : Fin 33,2 := 𝒩              (fun e _=>by rcases hh e with he|he <;> omega)
        _ = _ := by decide
 omit [Fintype K] in
  theorem pairProfile_global_dim_le (h : Fin 33 → ℕ) (L : PairDimProfile ω h) :
@@ -5302,7 +5250,7 @@ noncomputable def nondirectFiberInjection (h : Fin 33 → ℕ) (hh : ∀ e,h e=0
     exact congrArg (fun b : ResidualDimensionBox=>(b.2 i).val) L.property
 omit [Fintype K] in
  theorem nondirectFiberInjection_injective (h : Fin 33 → ℕ) (hh : ∀ e,h e=0 ∨ h e=2)
-    (b : ResidualDimensionBox) : Function.Injective (nondirectFiberInjection ω h hh b) := by
+    (b : ResidualDimensionBox) : 𝒤               (nondirectFiberInjection ω h hh b) := by
   intro x y hxy
   apply Subtype.ext
   apply Subtype.ext
@@ -5311,11 +5259,11 @@ omit [Fintype K] in
     (D : ℕ) (hD : 2*D=finrank K E) (h : Fin 33 → ℕ) (hh : ∀ e,h e=0 ∨ h e=2)
     (b : ResidualDimensionBox) (hk : b.1.val≤2*D) (he : ∀ e,h e≤b.1.val)
     (hki : ∀ i,(b.2 i).val≤2*(incidentPairs i).card) (hs : 2*b.1.val+1≤∑ i,(b.2 i).val) :
-    (Nat.card (PairSpanStratum ω h b.1.val (fun i=>(b.2 i).val)):ℝ)≤
-      2^132*(lagrangianConstant D)^13*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-        (Fintype.card K:ℝ)^(-(D:ℝ)+1575) := by
+    (𝒝     (PairSpanStratum ω h b.1.val (fun i=>(b.2 i).val)):ℝ)≤
+      2^132*(lagrangianConstant D)^13*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+        (𝒜         K:ℝ)^(-(D:ℝ)+1575) := by
   have hf := pairSpanStratum_card_bound ω h2 ha hω D hD h b.1.val (fun i=>(b.2 i).val) hk he
-  have hq : 1≤(Fintype.card K:ℝ) := by exact_mod_cast Fintype.card_pos (α:=K)
+  have hq : 1≤(𝒜         K:ℝ) := by exact_mod_cast 𝒥             (α:=K)
   have hfexp := Real.rpow_le_rpow_of_exponent_le hq
     (residual_nondirect_exponent D b.1.val h (fun i=>(b.2 i).val) hh hki hs)
   have hbpow : (2:ℝ)^(b.1.val+∑ e,h e)≤2^132 := by
@@ -5324,17 +5272,17 @@ omit [Fintype K] in
     have := residual_h_sum_le h hh
     omega
   have hC := pow_nonneg (lagrangianConstant_pos D).le 13
-  have hL : 0≤(Nat.card (SymplecticLagrangian ω):ℝ)^13 := pow_nonneg (Nat.cast_nonneg _) _
+  have hL : 0≤(𝒝     (SymplecticLagrangian ω):ℝ)^13 := pow_nonneg (𝒪            _) _
   have hP : (0:ℝ)≤2^132 := pow_nonneg (by norm_num) _
   refine hf.trans ?_
   exact mul_le_mul (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hbpow hC) hL)
-    hfexp (Real.rpow_nonneg (le_trans (by norm_num) hq) _) (mul_nonneg (mul_nonneg hP hC) hL)
+    hfexp (𝒷             (le_trans (by norm_num) hq) _) (mul_nonneg (mul_nonneg hP hC) hL)
  theorem nondirectFiber_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (h : Fin 33 → ℕ) (hh : ∀ e,h e=0 ∨ h e=2)
     (b : ResidualDimensionBox) :
-    (Nat.card {L : NonDirectPairProfile ω h // nondirectDimension ω h hh L=b}:ℝ)≤
-      2^132*(lagrangianConstant D)^13*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-        (Fintype.card K:ℝ)^(-(D:ℝ)+1575) := by
+    (𝒝     {L : NonDirectPairProfile ω h // nondirectDimension ω h hh L=b}:ℝ)≤
+      2^132*(lagrangianConstant D)^13*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+        (𝒜         K:ℝ)^(-(D:ℝ)+1575) := by
   classical
   by_cases hex : Nonempty {L : NonDirectPairProfile ω h // nondirectDimension ω h hh L=b}
   · obtain ⟨L⟩ := hex
@@ -5359,25 +5307,24 @@ omit [Fintype K] in
       change 2*finrank K ↥(⨆ e,pairSpaces ω L.val.val.val e)+1≤
         ∑ i,finrank K (incidentSpan (pairSpaces ω L.val.val.val) i) at hs
       simpa only [hb.1,hb.2] using hs
-    have hi : (Nat.card {L : NonDirectPairProfile ω h // nondirectDimension ω h hh L=b}:ℝ)≤
-        Nat.card (PairSpanStratum ω h b.1.val (fun i=>(b.2 i).val)) := by
-      exact_mod_cast Nat.card_le_card_of_injective _ (nondirectFiberInjection_injective ω h hh b)
+    have hi : (𝒝     {L : NonDirectPairProfile ω h // nondirectDimension ω h hh L=b}:ℝ)≤ 𝒝     (PairSpanStratum ω h b.1.val (fun i=>(b.2 i).val)) := by
+      exact_mod_cast 𝒠                          _ (nondirectFiberInjection_injective ω h hh b)
     exact hi.trans (pairStratum_residual_bound ω h2 ha hω D hD h hh b hk he hki hs)
   · have : IsEmpty {L : NonDirectPairProfile ω h // nondirectDimension ω h hh L=b} := not_nonempty_iff.mp hex
-    rw [Nat.card_of_isEmpty,Nat.cast_zero]
+    rw [Nat.card_of_isEmpty,𝓆         ]
     exact mul_nonneg (mul_nonneg (mul_nonneg (pow_nonneg (by norm_num) _)
-      (pow_nonneg (lagrangianConstant_pos D).le _)) (pow_nonneg (Nat.cast_nonneg _) _))
-        (Real.rpow_nonneg (Nat.cast_nonneg _) _)
+      (pow_nonneg (lagrangianConstant_pos D).le _)) (pow_nonneg (𝒪            _) _))
+        (𝒷             (𝒪            _) _)
  theorem nondirectPairProfile_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (h : Fin 33 → ℕ) (hh : ∀ e,h e=0 ∨ h e=2) :
-    (Nat.card (NonDirectPairProfile ω h):ℝ)≤
-      (67*13^13)*2^132*(lagrangianConstant D)^13*(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-        (Fintype.card K:ℝ)^(-(D:ℝ)+1575) := by
-  have he := Nat.card_congr (Equiv.sigmaFiberEquiv (nondirectDimension ω h hh))
+    (𝒝     (NonDirectPairProfile ω h):ℝ)≤
+      (67*13^13)*2^132*(lagrangianConstant D)^13*(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+        (𝒜         K:ℝ)^(-(D:ℝ)+1575) := by
+  have he := 𝒡           (Equiv.sigmaFiberEquiv (nondirectDimension ω h hh))
   rw [←he]
   have hb := real_card_sigma_le _ (nondirectFiber_card_bound ω h2 ha hω D hD h hh)
   convert hb using 1
-  simp only [ResidualDimensionBox,Nat.card_prod,Nat.card_fin,Nat.card_fun,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
+  simp only [ResidualDimensionBox,𝓀         ,Nat.card_fin,𝓶        ,𝒶        ,𝓄        ,𝒽          ]
   ring
 end Nondirect
 end SidorenkoCounterexample
@@ -5441,44 +5388,44 @@ variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [Fintype K] [Fini
 variable (ω : LinearMap.BilinForm K E)
 omit [Fintype K] in
  theorem pairDimProfile_card_split (h : Fin 33 → ℕ) :
-    Nat.card (PairDimProfile ω h)=Nat.card (DirectPairProfile ω h)+Nat.card (NonDirectPairProfile ω h) := by
+    𝒝     (PairDimProfile ω h)=𝒝     (DirectPairProfile ω h)+𝒝     (NonDirectPairProfile ω h) := by
   classical
-  exact (Nat.card_congr (Equiv.sumCompl (fun L : PairDimProfile ω h=>iSupIndep (pairSpaces ω L.val)))).symm.trans Nat.card_sum
+  exact (𝒡           (Equiv.sumCompl (fun L : PairDimProfile ω h=>iSupIndep (pairSpaces ω L.val)))).symm.trans Nat.card_sum
  theorem pairDimProfile_residual_card_bound (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (h : Fin 33 → ℕ) (hh : ∀ e,h e=0 ∨ h e=2) (hlarge : 33≤D) :
-    (Nat.card (PairDimProfile ω h):ℝ)≤(Nat.card (SymplecticLagrangian ω):ℝ)^13*
-      (residualDirectConstant D h*(Fintype.card K:ℝ)^(-(∑ e,triangular (h e)))+
-        residualNondirectConstant D*(Fintype.card K:ℝ)^(-(D:ℝ)+1575)) := by
-  rw [pairDimProfile_card_split,Nat.cast_add]
+    (𝒝     (PairDimProfile ω h):ℝ)≤(𝒝     (SymplecticLagrangian ω):ℝ)^13*
+      (residualDirectConstant D h*(𝒜         K:ℝ)^(-(∑ e,triangular (h e)))+
+        residualNondirectConstant D*(𝒜         K:ℝ)^(-(D:ℝ)+1575)) := by
+  rw [pairDimProfile_card_split,𝓂        ]
   have hd := directPairProfile_card_bound ω h2 ha hω D hD h
     ((residual_h_sum_le h hh).trans (by omega))
   have hn := nondirectPairProfile_card_bound ω h2 ha hω D hD h hh
   exact (add_le_add hd hn).trans_eq (by unfold residualDirectConstant residualNondirectConstant;ring)
 omit [Fintype K] in
  theorem pointProfile_card_le_pair (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) :
-    Nat.card {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}≤Nat.card (PairDimProfile ω h) := by
+    𝒝     {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}≤𝒝     (PairDimProfile ω h) := by
   let f : {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L} → PairDimProfile ω h :=
     fun L=>⟨L.val,L.property.2⟩
-  exact Nat.card_le_card_of_injective f (fun x y hxy=>Subtype.ext (congrArg (fun L : PairDimProfile ω h=>L.val) hxy))
+  exact 𝒠                          f (fun x y hxy=>Subtype.ext (congrArg (fun L : PairDimProfile ω h=>L.val) hxy))
 noncomputable def normalizedPointProfileCount (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) : ℝ :=
-  (Nat.card {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ)/(Nat.card (SymplecticLagrangian ω):ℝ)^13
+  (𝒝     {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ)/(𝒝     (SymplecticLagrangian ω):ℝ)^13
  theorem lagrangianRealCard_pos (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
-    (D : ℕ) (hD : 2*D=finrank K E) : (0:ℝ)<Nat.card (SymplecticLagrangian ω) := by
-  have hq : (0:ℝ)<Fintype.card K := by exact_mod_cast Fintype.card_pos (α:=K)
+    (D : ℕ) (hD : 2*D=finrank K E) : (0:ℝ)<𝒝     (SymplecticLagrangian ω) := by
+  have hq : (0:ℝ)<𝒜         K := by exact_mod_cast 𝒥             (α:=K)
   exact (pow_pos hq _).trans_le (symplecticLagrangian_card_bounds ω h2 ha hω D hD).1
  theorem normalizedPointProfileCount_exposure (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (hc : ∀ j,c j≤D) :
-    normalizedPointProfileCount ω c h≤(fullProfileConstant D)^11*(Fintype.card K:ℝ)^(-profileCost D c h) := by
+    normalizedPointProfileCount ω c h≤(fullProfileConstant D)^11*(𝒜         K:ℝ)^(-profileCost D c h) := by
   apply (div_le_iff₀ (pow_pos (lagrangianRealCard_pos ω h2 ha hω D hD) 13)).mpr
   exact (pointProfile_card_bound ω h2 ha hω D hD c h hc).trans_eq (by ring)
  theorem normalizedPointProfileCount_residual (h2 : (2:K)≠0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2*D=finrank K E) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ)
     (hh : ∀ e,h e=0 ∨ h e=2) (hlarge : 33≤D) :
     normalizedPointProfileCount ω c h≤
-      residualDirectConstant D h*(Fintype.card K:ℝ)^(-(∑ e,triangular (h e)))+
-        residualNondirectConstant D*(Fintype.card K:ℝ)^(-(D:ℝ)+1575) := by
+      residualDirectConstant D h*(𝒜         K:ℝ)^(-(∑ e,triangular (h e)))+
+        residualNondirectConstant D*(𝒜         K:ℝ)^(-(D:ℝ)+1575) := by
   apply (div_le_iff₀ (pow_pos (lagrangianRealCard_pos ω h2 ha hω D hD) 13)).mpr
-  have hi : (Nat.card {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ)≤Nat.card (PairDimProfile ω h) :=
+  have hi : (𝒝     {L : Fin 13 → SymplecticLagrangian ω // PointProfile ω c h L}:ℝ)≤𝒝     (PairDimProfile ω h) :=
     by exact_mod_cast pointProfile_card_le_pair ω c h
   exact (hi.trans (pairDimProfile_residual_card_bound ω h2 ha hω D hD h hh hlarge)).trans_eq (mul_comm _ _)
 end Actual
@@ -5502,7 +5449,7 @@ def TargetH1 : Prop :=
   let ptP D (q : Q) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) (L : Fin 13 → Lag D q) :=
     (∀ j, rk (((L (t j 0)).1 ⊓ (L (t j 1)).1) ⊓ (L (t j 2)).1) = c j) ∧
     (∀ j k, rk ((L (t j (sL k))).1 ⊓ (L (t j (sR k))).1) = h (p j k))
-  let pCnt D (q : Q) c h := (Nat.card {L // ptP D q c h L} : ℝ) / (Nat.card (Lag D q) : ℝ)^13
+  let pCnt D (q : Q) c h := (𝒝     {L // ptP D q c h L} : ℝ) / (𝒝     (Lag D q) : ℝ)^13
   let pCost (D : ℕ) (c : Fin 22 → ℕ) (h : Fin 33 → ℕ) :=
     (∑ j, (((D+1)*c j + ∑ k, (h (p j k)-c j+1).choose 2 : ℕ) : ℝ))/2 - (∑ e, (3-(sep e : ℝ))*tri (h e))/6
   ∀ D c h,
@@ -5546,11 +5493,9 @@ theorem leaf1_proved : TargetH1 := by
   let sR : Fin 3 → Fin 3 := ![1,2,2]
   have ht_eq : t = faceVertex := rfl
   have hp_eq : p = facePair := rfl
-  have hLag_card : ∀ (q : {q : ℕ // q.Prime ∧ q ≠ 2}) [Fact q.1.Prime],
-      Nat.card {L : Submodule (ZMod q.1) ((Fin D → ZMod q.1) × Dual (ZMod q.1) (Fin D → ZMod q.1)) //
-        ∀ w, (∀ x ∈ L, w.2 x.1 - x.2 w.1 = 0) ↔ w ∈ L} =
-      Nat.card (SymplecticLagrangian (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1))) :=
-    fun q _ => (Nat.card_congr (lag_equiv_symp D q)).symm
+  have hLag_card : ∀ (q : {q : ℕ // q.Prime ∧ q ≠ 2}) [Fact q.1.Prime], 𝒝     {L : Submodule (ZMod q.1) ((Fin D → ZMod q.1) × Dual (ZMod q.1) (Fin D → ZMod q.1)) //
+        ∀ w, (∀ x ∈ L, w.2 x.1 - x.2 w.1 = 0) ↔ w ∈ L} = 𝒝     (SymplecticLagrangian (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1))) :=
+    fun q _ => (𝒡           (lag_equiv_symp D q)).symm
   have hPt_equiv : ∀ (q : {q : ℕ // q.Prime ∧ q ≠ 2}) [Fact q.1.Prime],
       {L : Fin 13 → SymplecticLagrangian (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1)) //
         PointProfile (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1)) c h L} ≃
@@ -5567,29 +5512,27 @@ theorem leaf1_proved : TargetH1 := by
       refine ⟨?_, ?_⟩
       · intro j
         have hj := hL.1 j
-        rw [faceVertex_correct j, Finset.inf_insert, Finset.inf_insert, Finset.inf_singleton, ← inf_assoc] at hj
+        rw [faceVertex_correct j, 𝒯             , 𝒯             , 𝒲                , ← inf_assoc] at hj
         exact hj
       · intro j k
         have he := hL.2 (p j k)
-        rw [hp_eq, facePair_vertices j k, Finset.inf_insert, Finset.inf_singleton] at he
+        rw [hp_eq, facePair_vertices j k, 𝒯             , 𝒲                ] at he
         exact he
     · intro hL
       refine ⟨?_, ?_⟩
       · intro j
-        rw [faceVertex_correct j, Finset.inf_insert, Finset.inf_insert, Finset.inf_singleton, ← inf_assoc]
+        rw [faceVertex_correct j, 𝒯             , 𝒯             , 𝒲                , ← inf_assoc]
         exact hL.1 j
       · intro e0
         obtain ⟨j, k, rfl⟩ := facePair_covers e0
-        rw [facePair_vertices j k, Finset.inf_insert, Finset.inf_singleton]
+        rw [facePair_vertices j k, 𝒯             , 𝒲                ]
         exact hL.2 j k
-  have hPt_card : ∀ (q : {q : ℕ // q.Prime ∧ q ≠ 2}) [Fact q.1.Prime],
-      Nat.card {L : Fin 13 → {L : Submodule (ZMod q.1) ((Fin D → ZMod q.1) × Dual (ZMod q.1) (Fin D → ZMod q.1)) //
+  have hPt_card : ∀ (q : {q : ℕ // q.Prime ∧ q ≠ 2}) [Fact q.1.Prime], 𝒝     {L : Fin 13 → {L : Submodule (ZMod q.1) ((Fin D → ZMod q.1) × Dual (ZMod q.1) (Fin D → ZMod q.1)) //
         ∀ w, (∀ x ∈ L, w.2 x.1 - x.2 w.1 = 0) ↔ w ∈ L} //
         (∀ j, finrank (ZMod q.1) ↥(((L (t j 0)).1 ⊓ (L (t j 1)).1) ⊓ (L (t j 2)).1) = c j) ∧
-        (∀ j k, finrank (ZMod q.1) ↥((L (t j (sL k))).1 ⊓ (L (t j (sR k))).1) = h (p j k))} =
-      Nat.card {L : Fin 13 → SymplecticLagrangian (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1)) //
+        (∀ j k, finrank (ZMod q.1) ↥((L (t j (sL k))).1 ⊓ (L (t j (sR k))).1) = h (p j k))} = 𝒝     {L : Fin 13 → SymplecticLagrangian (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1)) //
         PointProfile (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1)) c h L} :=
-    fun q _ => (Nat.card_congr (hPt_equiv q)).symm
+    fun q _ => (𝒡           (hPt_equiv q)).symm
   have hCost_eq :
       profileCost D c h =
         (∑ j, (((D+1)*c j + ∑ k, (h (p j k)-c j+1).choose 2 : ℕ) : ℝ))/2 -
@@ -5636,7 +5579,7 @@ theorem leaf1_proved : TargetH1 := by
     let : Finite (Dual (ZMod q.1) (Fin D → ZMod q.1)) := Module.finite_of_finite (ZMod q.1)
     have hE := normalizedPointProfileCount_exposure (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1))
       (h2_ne q) canonicalSymplectic_alt canonicalSymplectic_nondegenerate D (hDim q) c h hc
-    change (Nat.card _ : ℝ) / (Nat.card _ : ℝ) ^ 13 ≤ _
+    change (𝒝     _ : ℝ) / (𝒝     _ : ℝ) ^ 13 ≤ _
     rw [hPt_card q, hLag_card q]
     change normalizedPointProfileCount (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1)) c h ≤ _
     simp only [ZMod.card] at hE
@@ -5650,7 +5593,7 @@ theorem leaf1_proved : TargetH1 := by
     let : Finite (Dual (ZMod q.1) (Fin D → ZMod q.1)) := Module.finite_of_finite (ZMod q.1)
     have hR := normalizedPointProfileCount_residual (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1))
       (h2_ne q) canonicalSymplectic_alt canonicalSymplectic_nondegenerate D (hDim q) c h hh hD
-    change (Nat.card _ : ℝ) / (Nat.card _ : ℝ) ^ 13 ≤ _
+    change (𝒝     _ : ℝ) / (𝒝     _ : ℝ) ^ 13 ≤ _
     rw [hPt_card q, hLag_card q]
     change normalizedPointProfileCount (canonicalSymplectic (K := ZMod q.1) (V := Fin D → ZMod q.1)) c h ≤ _
     simp only [ZMod.card] at hR
@@ -5660,8 +5603,8 @@ theorem leaf1_proved : TargetH1 := by
       _ ≤ max (residualDirectConstant D h) (residualNondirectConstant D) * (q.1 : ℝ) ^ (-(∑ e, triangular (h e))) +
             max (residualDirectConstant D h) (residualNondirectConstant D) * (q.1 : ℝ) ^ (-(D : ℝ) + 1575) := by
           refine add_le_add ?_ ?_
-          · exact mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.rpow_nonneg (Nat.cast_nonneg _) _)
-          · exact mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg (Nat.cast_nonneg _) _)
+          · exact mul_le_mul_of_nonneg_right (le_max_left _ _) (𝒷             (𝒪            _) _)
+          · exact mul_le_mul_of_nonneg_right (le_max_right _ _) (𝒷             (𝒪            _) _)
       _ = max (residualDirectConstant D h) (residualNondirectConstant D) *
             ((q.1 : ℝ) ^ (-(∑ e, triangular (h e))) + (q.1 : ℝ) ^ (-(D : ℝ) + 1575)) := by ring
 

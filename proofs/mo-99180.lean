@@ -12,10 +12,9 @@ lemma norm_const_one_two {X : Type*} [MeasurableSpace X] (ν : Measure X) :
       (Iic (1 : ℝ)).indicator (fun _ => (ν univ) ^ (1 / (2 : ℝ))) := by
     funext t
     by_cases ht : t ∈ Iic (1 : ℝ)
-    · have hs : {x : X | t ≤ (1 : ℝ)} = univ := by ext x; simp [mem_Iic.mp ht]
-      rw [hs, indicator_of_mem ht]
+    · simp_all
     · have hs : {x : X | t ≤ (1 : ℝ)} = ∅ := by ext x; simp [show ¬ t ≤ 1 from ht]
-      rw [hs, measure_empty, indicator_of_notMem ht, ENNReal.zero_rpow_of_pos (by norm_num)]
+      simp_all
   have hi : Iic (1 : ℝ) ∩ Ici 0 = Icc 0 1 := by ext t; simp [and_comm]
   unfold lorentzNorm
   norm_num only [Nat.cast_ofNat]
@@ -66,8 +65,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_99180.main) := by
     intro s _ _
     first | apply eventuallyEmptyOrUniv_iff.mpr | apply eventuallyConst_set.mpr
     by_cases hs : ULift.up () ∈ s
-    · exact Or.inl (Eventually.of_forall fun x => by rcases x with ⟨⟨⟩⟩; exact hs)
-    · exact Or.inr (Eventually.of_forall fun x => by rcases x with ⟨⟨⟩⟩; exact hs)
+    · aesop
+    · aesop
   obtain ⟨ω, hω⟩ := (h 2 (by decide) μ hm hp he (fun _ => 1) (integrable_const 1)).exists
   have hnorm : lorentzNorm 2 μ (fun _ => 1) = 2 := by rw [norm_const_one_two, measure_univ, ENNReal.one_rpow, mul_one]
   rw [hnorm, EuclideanSpace.volume_ball_fin_two] at hω
@@ -82,4 +81,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_99180.main) := by
         (show (1 / (2 : ℝ)) < 1 by norm_num)
   apply ht.ne
   apply (ENNReal.mul_right_inj (a := 2) (by norm_num) (by simp)).mp
-  simpa only [mul_comm] using eq
+  grind

@@ -2,7 +2,7 @@ import OMAStatements.S_mo_194987
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Integral.Layercake
-import Mathlib.MeasureTheory.Integral.MeanInequalities
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -22,9 +22,8 @@ private theorem setBound {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsF
     have hfin : μ B ≠ ⊤ := measure_ne_top μ B
     calc ∫⁻ ω in B, ENNReal.ofReal |X ω| ∂μ
         = μ B ^ (1 - 1 / p) * (μ B ^ (1 / p - 1) * ∫⁻ ω in B, ENNReal.ofReal |X ω| ∂μ) := by
-          rw [← mul_assoc, ← ENNReal.rpow_add _ _ h0 hfin]
-          have : (1 - 1 / p + (1 / p - 1) : ℝ) = 0 := by ring
-          rw [this, ENNReal.rpow_zero, one_mul]
+          rw [← mul_assoc, ← ENNReal.rpow_add _ _ h0 hfin,
+            sub_add_sub_cancel, sub_self, ENNReal.rpow_zero, one_mul]
       _ ≤ μ B ^ (1 - 1 / p) * weakNorm μ p X := by gcongr
       _ = _ := mul_comm _ _
 
@@ -47,8 +46,6 @@ private theorem layerBound {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (w
     rw [lintegral_withDensity_eq_lintegral_mul μ hw hf.ennreal_ofReal] at h2
     simp_rw [withDensity_apply _ (measurableSet_lt measurable_const hf)] at h2
     simpa only [Pi.mul_apply, mul_comm] using h2
-  have e2 : ∫⁻ ω, ENNReal.ofReal (f ω) ∂μ = ∫⁻ t in Set.Ioi 0, G t :=
-    lintegral_eq_lintegral_meas_lt μ hf0 hf.aemeasurable
   have hGr : Measurable fun t => G t ^ r := hGm.pow_const r
   have cutoff : ∫⁻ t in Set.Ioi (0 : ℝ), G t ^ r = ∫⁻ t in Set.Ioc (0 : ℝ) 1, G t ^ r := by
     rw [← Set.Ioi_inter_Iic, Set.inter_comm, ← Measure.restrict_restrict measurableSet_Iic]
@@ -56,21 +53,15 @@ private theorem layerBound {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (w
     refine setLIntegral_eq_of_support_subset (Function.support_subset_iff'.2 ?_)
     intro t ht
     rw [hG1 t (lt_of_not_ge ht), ENNReal.zero_rpow_of_pos hr0]
-  have hconj : (r⁻¹).HolderConjugate ((1 - r)⁻¹) := by
-    rw [Real.holderConjugate_iff]
-    refine ⟨(one_lt_inv₀ hr0).2 hr1, ?_⟩
-    rw [inv_inv, inv_inv]
-    ring
   have s3 : ∫⁻ t in Set.Ioc (0:ℝ) 1, G t ^ r ≤ (∫⁻ t in Set.Ioc (0:ℝ) 1, G t) ^ r := by
-    have h3 := ENNReal.lintegral_mul_le_Lp_mul_Lq (volume.restrict (Set.Ioc (0:ℝ) 1)) hconj
-      (f := fun t => G t ^ r) (g := fun _ => 1) hGr.aemeasurable aemeasurable_const
-    have h4 : ∀ t, (G t ^ r) ^ r⁻¹ = G t := by
-      intro t
-      rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hr0.ne', ENNReal.rpow_one]
-    simp only [Pi.mul_apply, mul_one, h4, ENNReal.one_rpow, lintegral_const, one_div, inv_inv,
-      Measure.restrict_apply MeasurableSet.univ, Set.univ_inter, Real.volume_Ioc, sub_zero,
-      ENNReal.ofReal_one] at h3
-    exact h3
+    let ν := volume.restrict (Set.Ioc (0 : ℝ) 1)
+    let : IsProbabilityMeasure ν := ⟨by simp [ν, Real.volume_Ioc]⟩
+    have h := eLpNorm_le_eLpNorm_of_exponent_le (μ := ν)
+      (ENNReal.ofReal_le_one.2 hr1.le) hGm.aestronglyMeasurable
+    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (ENNReal.ofReal_ne_zero_iff.2 hr0)
+      ENNReal.ofReal_ne_top, eLpNorm_one_eq_lintegral_enorm] at h
+    simpa [one_div, ENNReal.toReal_ofReal hr0.le, ← ENNReal.rpow_mul, hr0.ne'] using
+      ENNReal.rpow_le_rpow h hr0.le
   calc ∫⁻ ω, ENNReal.ofReal (f ω) * w ω ∂μ
       = ∫⁻ t in Set.Ioi 0, ∫⁻ ω in {ω | t < f ω}, w ω ∂μ := e1
     _ ≤ ∫⁻ t in Set.Ioi (0:ℝ), N * G t ^ r := lintegral_mono fun t => h t
@@ -81,7 +72,12 @@ private theorem layerBound {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (w
     _ ≤ N * (∫⁻ t in Set.Ioi (0:ℝ), G t) ^ r := by
         gcongr
         exact Set.Ioc_subset_Ioi_self
-    _ = _ := by rw [e2]
+    _ = _ := by rw [lintegral_eq_lintegral_meas_lt μ hf0 hf.aemeasurable]
+
+private theorem absIntegral {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} (h : Integrable X μ) (A : Set Ω) :
+    ENNReal.ofReal (∫ ω in A, |X ω| ∂μ) = ∫⁻ ω in A, ENNReal.ofReal |X ω| ∂μ :=
+  ofReal_integral_eq_lintegral_ofReal h.abs.restrict (ae_of_all _ fun _ => abs_nonneg _)
 
 theorem OMA.solution : type_of% @OMA.S_mo_194987.main := by
   intro Ω 𝒜 F μ _ h𝒜 p hp X hX _
@@ -96,14 +92,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_194987.main := by
     rw [hasFiniteIntegral_iff_norm]
     simp only [Real.norm_eq_abs]
     exact lt_of_le_of_lt h1 (lt_top_iff_ne_top.mpr hNtop)
-  have hr0 : 0 < 1 - 1 / p := by
-    have : 1 / p < 1 := by
-      rw [div_lt_one (by linarith)]
-      exact hp
-    linarith
-  have hr1 : 1 - 1 / p < 1 := by
-    have : 0 < 1 / p := by positivity
-    linarith
+  have hr0 : 0 < 1 - 1 / p := sub_pos.mpr ((div_lt_one (by linarith)).2 hp)
+  have hr1 : 1 - 1 / p < 1 := sub_lt_self _ (by positivity)
   have key : ∀ A : Set Ω, MeasurableSet A →
       ∫⁻ ω in A, ENNReal.ofReal |(μ[X | 𝒜]) ω| ∂μ ≤ N * μ A ^ (1 - 1 / p) := by
     intro A hA
@@ -123,8 +113,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_194987.main := by
       rw [condExp_const h𝒜 (1:ℝ)] at h2
       exact h2
     have hφint : Integrable φ μ := integrable_condExp
-    have hgi : Integrable (fun ω => |Y ω|) μ :=
-      (integrable_condExp (f := X) (m := 𝒜) (μ := μ)).abs
+    have hYi : Integrable Y μ := integrable_condExp
     have prod_eq : ((fun ω => |Y ω|) * A.indicator (fun _ => (1 : ℝ))) =
         A.indicator (fun ω => |Y ω|) := by
       funext ω
@@ -132,7 +121,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_194987.main := by
         (Set.indicator_mul_right A (fun ω => |Y ω|) (fun _ => (1 : ℝ)) (i := ω)).symm
     have hprod : Integrable ((fun ω => |Y ω|) * A.indicator (fun _ => (1 : ℝ))) μ := by
       rw [prod_eq]
-      exact hgi.indicator hA
+      exact hYi.abs.indicator hA
     have pull := condExp_mul_of_stronglyMeasurable_left (m := 𝒜) (μ := μ) hgsm hprod h1int
     have hpull : ∫ ω in A, |Y ω| ∂μ = ∫ ω, |Y ω| * φ ω ∂μ := by
       rw [← integral_indicator hA, ← prod_eq]
@@ -140,34 +129,28 @@ theorem OMA.solution : type_of% @OMA.S_mo_194987.main := by
     have hgφint : Integrable (fun ω => |Y ω| * φ ω) μ :=
       (integrable_congr pull).mp integrable_condExp
     have hL : ∫⁻ ω in A, ENNReal.ofReal |Y ω| ∂μ = ∫⁻ ω, ENNReal.ofReal (φ ω) * ENNReal.ofReal |Y ω| ∂μ := by
-      rw [← ofReal_integral_eq_lintegral_ofReal hgi.restrict (ae_of_all _ fun ω => abs_nonneg _), hpull,
+      rw [← absIntegral hYi, hpull,
         ofReal_integral_eq_lintegral_ofReal hgφint]
       · apply lintegral_congr
         intro ω
         rw [ENNReal.ofReal_mul (abs_nonneg _), mul_comm]
       · filter_upwards [hφ0] with ω hω
         exact mul_nonneg (abs_nonneg _) hω
-    have hlevel : ∀ t : ℝ, ∫⁻ ω in {ω | t < φ ω}, ENNReal.ofReal |Y ω| ∂μ ≤
-        N * μ {ω | t < φ ω} ^ (1 - 1 / p) := by
-      intro t
-      have hB𝒜 : MeasurableSet[𝒜] {ω | t < φ ω} := measurableSet_lt measurable_const hφm𝒜
-      have hB : MeasurableSet {ω | t < φ ω} := h𝒜 _ hB𝒜
-      have h6 := setIntegral_abs_condExp_le (μ := μ) hB𝒜 X
-      have h7 : ∫⁻ ω in {ω | t < φ ω}, ENNReal.ofReal |Y ω| ∂μ ≤
-          ∫⁻ ω in {ω | t < φ ω}, ENNReal.ofReal |X ω| ∂μ := by
-        rw [← ofReal_integral_eq_lintegral_ofReal hgi.restrict (ae_of_all _ fun ω => abs_nonneg _),
-          ← ofReal_integral_eq_lintegral_ofReal hXint.abs.restrict (ae_of_all _ fun ω => abs_nonneg _)]
-        exact ENNReal.ofReal_le_ofReal h6
-      exact h7.trans (setBound μ p X _ hB)
-    have hcore := layerBound μ (fun ω => ENNReal.ofReal |Y ω|) hgm.ennreal_ofReal φ hφm hφ0 hφ1 N
-      (1 - 1 / p) hr0 hr1 hlevel
     have hφA : ∫⁻ ω, ENNReal.ofReal (φ ω) ∂μ = μ A := by
       rw [← ofReal_integral_eq_lintegral_ofReal hφint hφ0, hφ, integral_condExp h𝒜,
         integral_indicator_const _ hA, smul_eq_mul, mul_one, measureReal_def,
         ENNReal.ofReal_toReal (measure_ne_top μ A)]
-    rw [hL]
-    rw [hφA] at hcore
-    exact hcore
+    rw [hL, ← hφA]
+    refine layerBound μ _ hgm.ennreal_ofReal φ hφm hφ0 hφ1 N _ hr0 hr1 fun t => ?_
+    have hB𝒜 : MeasurableSet[𝒜] {ω | t < φ ω} := measurableSet_lt measurable_const hφm𝒜
+    have hB : MeasurableSet {ω | t < φ ω} := h𝒜 _ hB𝒜
+    have h6 := setIntegral_abs_condExp_le (μ := μ) hB𝒜 X
+    have h7 : ∫⁻ ω in {ω | t < φ ω}, ENNReal.ofReal |Y ω| ∂μ ≤
+        ∫⁻ ω in {ω | t < φ ω}, ENNReal.ofReal |X ω| ∂μ := by
+      rw [← absIntegral hYi,
+        ← absIntegral hXint]
+      exact ENNReal.ofReal_le_ofReal h6
+    exact h7.trans (setBound μ p X _ hB)
   unfold weakNorm
   refine iSup_le fun A => iSup_le fun hA => iSup_le fun hApos => ?_
   calc μ A ^ (1 / p - 1) * ∫⁻ ω in A, ENNReal.ofReal |(μ[X | 𝒜]) ω| ∂μ
@@ -175,6 +158,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_194987.main := by
         gcongr
         exact key A hA
     _ = N := by
-        rw [mul_left_comm, ← ENNReal.rpow_add _ _ hApos.ne' (measure_ne_top μ A)]
-        have : (1 / p - 1 + (1 - 1 / p) : ℝ) = 0 := by ring
-        rw [this, ENNReal.rpow_zero, mul_one]
+        rw [mul_left_comm, ← ENNReal.rpow_add _ _ hApos.ne' (measure_ne_top μ A),
+          sub_add_sub_cancel, sub_self, ENNReal.rpow_zero, mul_one]

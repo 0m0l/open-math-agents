@@ -56,14 +56,10 @@ lemma deriv_factor (k m : ℕ) :
   ring
 
 lemma two_dvd_deriv_P2 (N : ℕ) : (2 : PowerSeries ℤ) ∣ derivative ℤ (P N 2) := by
-  apply dvd_deriv_prod
-  intro m
-  simpa using deriv_factor 2 m
+  exact dvd_deriv_prod 2 _ _ (deriv_factor 2)
 
 lemma four_dvd_deriv_P4 (N : ℕ) : (4 : PowerSeries ℤ) ∣ derivative ℤ (P N 4) := by
-  apply dvd_deriv_prod
-  intro m
-  simpa using deriv_factor 4 m
+  exact dvd_deriv_prod 4 _ _ (deriv_factor 4)
 
 lemma two_dvd_sq_sub (N : ℕ) : (2 : PowerSeries ℤ) ∣ P N 2 ^ 2 - P N 4 := by
   apply prod_sq_sub
@@ -93,11 +89,7 @@ lemma constantCoeff_P (N k : ℕ) (hk : 0 < k) : constantCoeff (P N k) = 1 := by
 
 lemma map_P (N k : ℕ) :
     PowerSeries.map (Int.castRingHom ℚ) (P N k) = OMA.S_mo_432452.euler N k := by
-  unfold P OMA.S_mo_432452.euler
-  rw [map_prod]
-  apply Finset.prod_congr rfl
-  intro m _
-  rw [map_sub, map_one, map_pow, map_X]
+  simp [P, OMA.S_mo_432452.euler]
 
 lemma exists_inv (p : PowerSeries ℤ) (hp : constantCoeff p = 1) :
     ∃ q : PowerSeries ℤ, p * q = 1 ∧
@@ -112,9 +104,7 @@ lemma exists_inv (p : PowerSeries ℤ) (hp : constantCoeff p = 1) :
 
 lemma deriv_three_mul (y : PowerSeries ℤ) :
     derivative ℤ (3 * y) = 3 * derivative ℤ y := by
-  have h3 : (3 : PowerSeries ℤ) = C (3 : ℤ) := (map_ofNat C 3).symm
-  rw [h3, Derivation.leibniz, derivative_C]
-  simp
+  simpa [nsmul_eq_mul] using map_nsmul (derivative ℤ) 3 y
 
 lemma deriv_inv (p q : PowerSeries ℤ) (h : p * q = 1) :
     derivative ℤ q = -q ^ 2 * derivative ℤ p := by
@@ -167,23 +157,17 @@ lemma coeff_ofNat_mul (a : ℕ) [a.AtLeastTwo] (n : ℕ) (H : PowerSeries ℤ) :
 lemma general (N n : ℕ) :
     ∃ z : ℤ, coeff n (OMA.S_mo_432452.f N) = (z : ℚ) ∧ (48 : ℤ) ∣ (n : ℤ) * z := by
   have c1 : constantCoeff (P N 1 ^ 24) = 1 := by
-    rw [map_pow, constantCoeff_P N 1 (by norm_num), one_pow]
+    simp [constantCoeff_P N 1 (by decide)]
   have c4 : constantCoeff (P N 4 ^ 24) = 1 := by
-    rw [map_pow, constantCoeff_P N 4 (by norm_num), one_pow]
+    simp [constantCoeff_P N 4 (by decide)]
   obtain ⟨ai, hA, mA⟩ := exists_inv _ c1
   obtain ⟨ci, hC, mC⟩ := exists_inv _ c4
   have dA : (24 : PowerSeries ℤ) ∣ derivative ℤ (P N 1 ^ 24) := by
-    have := dvd_deriv_pow 1 (P N 1) 24 (one_dvd _)
-    have e : ((24 : ℕ) : PowerSeries ℤ) * 1 = 24 := by norm_num
-    rwa [e] at this
+    simpa using dvd_deriv_pow 1 (P N 1) 24 (one_dvd _)
   have dC : (96 : PowerSeries ℤ) ∣ derivative ℤ (P N 4 ^ 24) := by
-    have := dvd_deriv_pow 4 (P N 4) 24 (four_dvd_deriv_P4 N)
-    have e : ((24 : ℕ) : PowerSeries ℤ) * 4 = 96 := by norm_num
-    rwa [e] at this
+    convert dvd_deriv_pow 4 (P N 4) 24 (four_dvd_deriv_P4 N) using 1 <;> norm_num
   have db : (96 : PowerSeries ℤ) ∣ derivative ℤ (P N 2 ^ 48) := by
-    have := dvd_deriv_pow 2 (P N 2) 48 (two_dvd_deriv_P2 N)
-    have e : ((48 : ℕ) : PowerSeries ℤ) * 2 = 96 := by norm_num
-    rwa [e] at this
+    convert dvd_deriv_pow 2 (P N 2) 48 (two_dvd_deriv_P2 N) using 1 <;> norm_num
   obtain ⟨⟨H, hH⟩, ⟨K, hK⟩⟩ := core _ ai _ _ ci hA hC dA dC db (four_dvd_pow_sub N)
   set G : PowerSeries ℤ := ai * (1 + 3 * (P N 2 ^ 48 * ci)) with hG
   have hf : OMA.S_mo_432452.f N = C (1 / 2 : ℚ) * PowerSeries.map (Int.castRingHom ℚ) G := by
