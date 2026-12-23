@@ -5329,6 +5329,107 @@
     "CydeWeys"
    ],
    "issue": 182272
+  },
+  "mo-508235": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/a/511054",
+    "https://mathoverflow.net/questions/508235",
+    "https://github.com/lefttosolve2/open-math-agents/issues/155915"
+   ],
+   "reason": "Community review (issue 155915): The source requires: “At every step, Bob can give Alice another bijection $g:\\mathbb Z\\to\\mathbb Z$.” It asks: “For example, can Bob guarantee that the turn the game ends on is a countable ordinal?” [code] [code] `g m k` sends the two distinct inputs `m+1` and `m+2` to `m`, so the exact probes that do the work are illegal. Away from `m`, at most one input can match at any shift (`x = f⁻¹(m)−n`). At `n = f⁻¹(k)−m` the exceptional input `m` also matches, giving the unique maximizing shift. The replies recover `f⁻¹(k)` for each `k` (take `m = k+1`); enumerating the pairs and then submitting `f` ends the relaxed game. Moreover `ends` only handles an infinite agreement set, whereas the source also ends the game when finite counts are unbounded. Neither issue prevents the proof’s easy final move `g=f`. [Jack Edward Tisdell](https://mathoverflow.net/a/511054), 2026-05-06 (edited 2026-05-13, score +2), gives the same probes for the relaxed game and explicitly says: “the above argument fails completely if Bob's guesses are required to be injective and so the OP remains open.” This predates the PR opened 2026-11-29. Source: https://mathoverflow.net/questions/508235 _Review drafted by an AI a…",
+   "reporter": "ArtificyAI",
+   "confirmed_by": [
+    "CydeWeys",
+    "RoaringRagnar",
+    "jswiergo"
+   ],
+   "issue": 155915
+  },
+  "oeis-a122437": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://oeis.org/A126241",
+    "https://arxiv.org/abs/2502.00948",
+    "https://oeis.org/A122437",
+    "https://github.com/lefttosolve2/open-math-agents/issues/156012"
+   ],
+   "reason": "Community review (issue 156012): main` takes Terras's conjecture as a hypothesis (`theorem main : terrasConjecture → …`). The open part of the question (whether only these dropping times occur) is exactly what that hypothesis assumes, so the accepted proof establishes a conditional implication that the OEIS entry already describes, not the open question. A122437 describes the “Allowable values of the ‘dropping time’ of the Collatz (3x+1) iteration.” Julio Cesar de la Yncera (2009-03-28) identifies the values as “the number of binary digits of 6^(n-1)”; Ruud H.G. van Tol (2026-10-11) already notes, “Whether only these values occur depends on Terras's conjecture on the coefficient stopping time.” [A126241](https://oeis.org/A126241) and [Rozier–Terracol, Definition 1.2](https://arxiv.org/abs/2502.00948) give the two stopping-time definitions and Terras’s conjectural equality for starts at least 2. Lean assumes `terrasConjecture →` and proves `∃ k : ℕ, d + oddSteps n d = Nat.log 2 (6 ^ k) + 1` for a first shortcut drop at step `d`. Write $u$ for the odd-step count at $d$. First coefficient crossing gives $2^{d-1}\\le3^u2^d$: the lower bound follows from minimality and the nondecreasing odd-step count. Multiplying by $2…",
+   "reporter": "ArtificyAI",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "chrisstampar"
+   ],
+   "issue": 156012
+  },
+  "mo-341856": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/164838"
+   ],
+   "reason": "Community review (issue 164838): The MathOverflow question (341856, \"Algebraic language of fundamental results in operator algebras\", 2019, no answers) is a reference/list request: \"Q. List any fundamental result in von Neumann algebras that can be stated algebraically. They can be reassessed to see whether they can proved algebraically! Example. Putnam-Fuglede theorem.\" It has no true/false proposition to settle. `main` is the conjunction of two statements. (1) Fuglede–Putnam(–Rosenblum) in every non-unital C*-algebra: if a, b are normal and xa = bx, then xa* = b*x. (2) In a Baer *-ring every set of projections has a least upper bound in the projection order. (1) is the asker's own example, and the merged proof closes it with a single existing library lemma, `exact fuglede_putnam_rosenblum ⟨ha⟩ ⟨hb⟩ h`. (2) is the basic lattice property of Baer *-rings from Berberian's book cited in the question. The merged proof gets it in a few lines directly from the annihilator definition. Neither part is an open problem, and proving them does not answer the question. The question itself (which results can be proved algebraically) is not formalized.",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 164838
+  },
+  "mo-366312": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/164895"
+   ],
+   "reason": "Community review (issue 164895): `main` (statements/mo-366312.lean, line 88) covers every even n ≥ 4. The merged disproof (proofs/mo-366312.lean, line 41) uses n = 4 with s = (1, 3). The precolouring is (4,1) = 2, (3,1) = 1, (4,2) = 3. In K_4 with 3 colours each colour class is a perfect matching, so (2,3) must also be 2 and (2,4) must be 1, which contradicts (4,2) = 3. That is correct. On the page, the asker's example is K_8. Moritz Firsching's answer (2020-07-24/25) checks n = 8 (unique completion) and n = 10 (77 completions) and concludes \"it looks very plausible to me, that the completion can always be done for n≥8\". I brute-forced every pattern allowed by `ValidPattern` (script m366_check.py, using the file's definitions). n = 4 has 1 pattern and 0 completable. n = 6 has 2 patterns, of which (1,2,4) has no completion. n = 8 has 2 patterns and n = 10 has 3, and all of them complete. So the counterexamples are only the two smallest orders. The question that remains open, and is the one the page is about, is n ≥ 8, and the disproof does not touch it. This is a judgement call, since the asker literally wrote \"all even order complete graphs\". Suggested fix: restate `main` for n ≥ 8, or record the merged result as…",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 164895
+  },
+  "mo-489738": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/489738",
+    "https://github.com/lefttosolve2/open-math-agents/issues/164988"
+   ],
+   "reason": "Community review (issue 164988): **Source.** https://mathoverflow.net/questions/489738 (2025-03-20): shuffle an n×m matrix by random row/column shifts \"to ensure that any n elements are equally likely to be in the same column\", and asks \"How many random shifts … do I need to perform before my matrix is 'shuffled enough'?\" and \"What is the minimal shuffling algorithm?\". **Lean.** `main` asks, for every n, m, for a fixed number t of steps and a fixed sequence of lines such that `hits lines S = hits lines T` for all n-subsets S, T: exact equality of the probabilities after exactly t uniform shifts. **The disproof** is correct: for n = m = 2, cell (0,0) shares its column with exactly one of the other three cells, so the three counts sum to 4^t and equality would force 3 | 4^t. **Why it does not answer the question.** The obstruction is arithmetic: after t binary uniform choices every probability is a multiple of 1/2^t, so it never equals 1/3. It says nothing about how fast the shuffle approaches the target. Brute force over all line sequences for 2×2, t = 1..6: no sequence is exact, but the best maximal deviation of P(a and b share a column) from 1/3 is 1/3, 1/6, 1/12, 1/24, 1/48, 1/96, so it halves at every step. Exa…",
+   "reporter": "ValentinStrach",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 164988
+  },
+  "mo-159643": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/159643",
+    "https://github.com/lefttosolve2/open-math-agents/issues/165022"
+   ],
+   "reason": "Community review (issue 165022): **Source.** https://mathoverflow.net/questions/159643 (2014): for N = Σ εᵢ nᵢ with nᵢ = ∏ pⱼ^{αᵢⱼ}, \"Can we bound the pⱼ-adic valuation of N in terms of k, m and the αᵢⱼ's (or more precisely their logarithms)?\", with special cases k = 2, m = 2, and \"the 2-adic valuation of integers of the form 1 ± 3^{α₁} ± ⋯ ± 3^{αₖ}\". The asker's own worked example is v₂(3ⁿ − 1) = 2 + v₂(n) ≤ 2 + log n. **Lean.** `main` asks for one bound B(k, m, α) that works for all choices of the primes p. **The disproof** is correct but trivial: with n₁ = 2q, n₂ = 2 (α = [[1,1],[1,0]]) and N = 2q − 2, a prime q ≡ 1 (mod 2^t) (Dirichlet) gives v₂(N) ≥ t + 1. For example q = 12289 gives v₂ = 13. **Why it does not answer the question.** Once the primes may vary, unbounded valuations are immediate, and every special case in the question (k = m = 2, the fixed primes 2 and 3, the worked example v₂(3ⁿ − 1)) would be trivially \"no\". The question clearly means the primes as given: the bound may depend on the pⱼ and should grow like log α. That is the p-adic linear-forms-in-logarithms setting (e.g. Yu's bounds for k = 2). The formal statement excludes the primes from B, which makes the problem degenerate, and the dispro…",
+   "reporter": "ValentinStrach",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 165022
+  },
+  "mo-388695": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/388695,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/165055"
+   ],
+   "reason": "Community review (issue 165055): **Source.** Richard Stanley (https://mathoverflow.net/questions/388695, 2021): with f₁,ₙ(z) = zⁿ and f_{j+1,n}(z) = f_{j,n}(z+1) − u_j f_{j,n}(z−1), |u_j| = 1, u_j ≠ 1, \"What can we say about the limiting behavior of f_{m,n}(z) as m, n → ∞? Will it always approach some scaled version of cosh(z)?\". In the comments he reports numerics \"always with m = n\", and Alexandre Eremenko notes that the answer depends on the u_j and on the relation between m and n. **Lean.** `main` asks, for every admissible u, for normalisations such that outScale·f(argScale·z) → c·cosh(d·z) with c ≠ 0, along the joint limit (m, n) → ∞ in ℕ × ℕ, for every z. Only a multiplicative rescaling of the argument is allowed. **The disproof** takes u ≡ −1. For odd n, f_{m,n} is an odd function, so it vanishes at 0 and cannot tend to c·cosh(dz) with c ≠ 0. This is correct, and it only uses parity. **Why this does not answer the question.** For u ≡ −1, f_{m+1,n}(z) = 2^m E[(z + S_m)ⁿ] with S_m a sum of m independent ±1 signs. I checked numerically, with m = n: - for even n, f(z/d)/f(0) → cosh z; - for odd n, d·f(z/d)/f′(0) → sinh z. Here d is fixed by matching the second (resp. third) derivative at 0. At z = 2 the error…",
+   "reporter": "ValentinStrach",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 165055
   }
  },
  "known": {
@@ -16763,6 +16864,147 @@
     "CydeWeys"
    ],
    "issue": 176421
+  },
+  "mo-270726": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/a/270732",
+    "https://mathoverflow.net/questions/270726",
+    "https://github.com/lefttosolve2/open-math-agents/issues/155935"
+   ],
+   "reason": "Community review (issue 155935): The author clarifies: “My intention is to find a set of finite conditions called $N$ , when we imposing them, $g$ is determined uniquely, in order to replace this $g$ by $[f]$ to rewrite $L^p$ as above.” [code] [code] For `1 ≤ p ∞` on `ℝ`, `representative` takes the real limit as the radius tends to zero from above, or returns zero if it does not exist. [Piero D’Ancona](https://mathoverflow.net/a/270732), 2017-05-26 (score +2), already proposed “the limiti of averages of $f$ over balls centered at $x$, with radius tending to 0” and added “maybe one can set $f=0$ there” when the limit fails. The open/closed ball distinction does not change Lebesgue averages on `ℝ`. As in the answer, Lebesgue differentiation gives a.e. agreement for locally integrable functions; `MemLp` and `p ≥ 1` give local integrability. All ball averages, hence the entire resulting representative, are unchanged by a.e. equality. This makes the prescription idempotent and its fixed point unique in each class, exactly as the proof shows. This settles the clarified selection question, not any claim of optimal regularity, and predates the PR opened 2026-11-29. Source: https://mathoverflow.net/questions/270726 _Review…",
+   "reporter": "ArtificyAI",
+   "confirmed_by": [
+    "CydeWeys",
+    "chrisstampar"
+   ],
+   "issue": 155935
+  },
+  "mo-446284": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/446284#comment1306686_446284",
+    "https://doi.org/10.1007/978-3-031-37238-4_6",
+    "https://mathoverflow.net/questions/446284",
+    "https://github.com/lefttosolve2/open-math-agents/issues/156014"
+   ],
+   "reason": "Community review (issue 156014): Max Alekseyev asks for higher-order Lucas sequences that “should be integer, form a basis for the other sequences with the same characteristic polynomial, and have nice interconnecting relations (generalizing those for order 2).” He specifically proposes $U_n=h_{n-1}$ and $V_n=p_n$ as a starting point. Lean defines `E.mkSol (Pi.single i 1)` and proves unique expansion in this integer basis, plus `u (m + n) = ∑ i : Fin E.order, u (m + i) * fundamental E i n`. The linear combination is a recurrence solution and matches the first `E.order` values, which determine it uniquely. Applying that expansion to the shifted solution gives the addition law. This gives a basis and a relation for arbitrary order, but does not identify the proposed symmetric-polynomial sequences or extend their particular identities. There is no posted answer. In a [MathOverflow comment](https://mathoverflow.net/questions/446284#comment1306686_446284) on 2025-10-02, Alekseyev says that Chapter 6 covers several generalizations and “This does answer my question well.” The reference is Ballot and Williams, [“Cubic Extensions of the Lucas Sequences”](https://doi.org/10.1007/978-3-031-37238-4_6), 2023. That establishes…",
+   "reporter": "ArtificyAI",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "chrisstampar"
+   ],
+   "issue": 156014
+  },
+  "mo-467326": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://stacks.math.columbia.edu/tag/05Q2",
+    "https://mathoverflow.net/questions/467326#comment1213055_467326",
+    "https://mathoverflow.net/questions/467326#comment1213071_467326",
+    "https://mathoverflow.net/questions/467326#comment1213161_467326",
+    "https://mathoverflow.net/questions/467326",
+    "https://github.com/lefttosolve2/open-math-agents/issues/157082"
+   ],
+   "reason": "Community review (issue 157082): main` is verbatim [Stacks Project, Lemma 4.27.9 (tag 05Q2)](https://stacks.math.columbia.edu/tag/05Q2): \"Let $\\mathcal{C}$ be a category and let $S$ be a left multiplicative system of morphisms of $\\mathcal{C}$. The localization functor $Q : \\mathcal{C} \\to S^{-1}\\mathcal{C}$ commutes with finite colimits.\" The question only asked about a size gap in that proof, which the 2024 comments below resolve. The source objects that “the category $Y/S$ is a not small category in general.” Lean asserts `∀ (C : Type u) [Category.{v} C] (S : MorphismProperty C)` with `[S.HasLeftCalculusOfFractions], PreservesFiniteColimits S.Q`. The independent universes admit relatively large categories; the path-quotient localization has hom types that can live in the join of the object and hom universes. The theorem preserves existing colimits of finite shapes, including the empty shape, rather than assuming all such colimits exist. Lean avoids a filtered colimit of sets altogether. `denominators` clears finitely many cocone legs by successive fractions; `equalize` uses `W.map_eq_iff_postcomp` on the finitely many compatibility equations. The resulting honest cocone gives a map out of the original colimit;…",
+   "reporter": "ArtificyAI",
+   "confirmed_by": [
+    "CydeWeys",
+    "chrisstampar"
+   ],
+   "issue": 157082
+  },
+  "mo-476978": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://algo.inria.fr/flajolet/Publications/Flajolet80b.pdf",
+    "https://mathoverflow.net/questions/476978#comment1346946_476978",
+    "https://mathoverflow.net/questions/476978",
+    "https://github.com/lefttosolve2/open-math-agents/issues/157088"
+   ],
+   "reason": "Community review (issue 157088): The identity is the classical correspondence between Stieltjes-type continued fractions and weighted Dyck paths: [P. Flajolet, Combinatorial aspects of continued fractions, Discrete Math. 32 (1980), Theorem 1 and Corollary 2](https://algo.inria.fr/flajolet/Publications/Flajolet80b.pdf). A comment of 2026-09-23 under the question already pointed to it (the comment itself attributes the observation to an AI model). The source takes “an arbitrary function with integer values” and asks whether $P(n,n)=a(n)$. Lean’s `P (f : ℕ → ℤ) (n k : ℕ) : ℤ` uses exactly the stated zero-above-diagonal and one-on-column-zero boundaries, then the stated recurrence. In the vector version, after pass $i$ the updated entry $j\\ge i+1$ is $P(j-1,i)$; the Iverson bracket skips $P(i-1,i)=0$ at the first update. Thus the final entry is $P(n-1,n-1)$, with the source’s coefficient offset. Lean states `∀ k : ℕ, W k = 1 + C (f k) * X * W (k + 1) * W k`, the reciprocal tail equation of the source’s fraction. It constructs tails by recursion on degree. For $E_h=W_0\\cdots W_h$, the tail equation gives $E_h=E_{h-1}+f(h)xE_{h+1}$, with $E_{-1}=1$. Degree then height induction proves `coeff k (Eprod W h) = P f (k + h)…",
+   "reporter": "ArtificyAI",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "RoaringRagnar"
+   ],
+   "issue": 157088
+  },
+  "mo-419671": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://arxiv.org/pdf/1604.05866v2",
+    "https://doi.org/10.1112/S0025579300000565",
+    "https://mathoverflow.net/questions/419671",
+    "https://github.com/lefttosolve2/open-math-agents/issues/157345"
+   ],
+   "reason": "Community review (issue 157345): The negative answer is Rado's classical example (R. Rado, *Partial well-ordering of sets of vectors*, Mathematika 1 (1954)): Rado's countable wqo on pairs $\\{il\\}$ has rows $R_i$ such that for $ij$ the element $\\{i,j\\}\\in R_i$ lies below no element of $R_j$. Countable stars labelled by the rows form a bad sequence, so no label-preserving injection exists for any $ij$; this is the standard example separating wqo from bqo. Agelos asks: “Let Q be a countable well-quasi-ordered set. Is the class of rayless, countable, rooted trees with vertices labeled by elements of Q well-quasi-ordered with respect to order-preserving and label-preserving injection?” Lean negates the proposed universal claim. Its hypotheses and conclusion include: [code] **Prior art:** [Yann Pequignot, *Towards Better*, Example 3.1, arXiv v2 (2017-11-22)](https://arxiv.org/pdf/1604.05866v2), credits [Richard Rado (1954)](https://doi.org/10.1112/S0025579300000565) and gives the bad sequence of downsets generated by the rows `R_i = {{i,l} : i l}`: for `i j`, `{i,j}` belongs to row `i` and lies below nothing in row `j`. Label a countably infinite rooted star with every member of row `i` once, including the root. Any lab…",
+   "reporter": "ArtificyAI",
+   "confirmed_by": [
+    "CydeWeys",
+    "RoaringRagnar",
+    "jswiergo"
+   ],
+   "issue": 157345
+  },
+  "mo-54115": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/a/33488",
+    "https://mathoverflow.net/a/54129",
+    "https://mathoverflow.net/questions/54115",
+    "https://github.com/lefttosolve2/open-math-agents/issues/157353"
+   ],
+   "reason": "Community review (issue 157353): The source opens with \"This is a follow-up to Is tensor product of local algebras local?\" and asks, among other things, \"What if $A, B$ and $C$ are dvrs?\". That linked 2010 thread already contains a counterexample in which all three rings are DVRs with local structure maps ($\\mathbb F_p[[t]]\\otimes_{\\mathbb Z_p}\\mathbb F_p[[u]]$; answer of user2035 and the comment of BCnrd, both 2010-07-27). The question asks “What if $A, B$ and $C$ are dvrs? Are there general criteria?” Lean formalizes automatic locality for that special case, not a general criterion or the separate completion case: [code] The proof uses real and complex formal power series, both genuine DVRs. The coefficient inclusion reflects units because a power series is a unit exactly when its constant coefficient is nonzero. The proof defines `e := (1/2 ⊗ 1)(1 − i ⊗ i)`, which is idempotent since `(i ⊗ i)² = 1`. Its images under multiplication and multiplication after conjugating the second factor are respectively 1 and 0 (`lemma mul_e : mulMap e = 1` and `lemma conj_e : conjMap e = 0`). A local ring has no such idempotent. [user2035, July 27, 2010](https://mathoverflow.net/a/33488), answers the explicitly linked predecesso…",
+   "reporter": "ArtificyAI",
+   "confirmed_by": [
+    "CydeWeys",
+    "RoaringRagnar",
+    "jswiergo"
+   ],
+   "issue": 157353
+  },
+  "mo-504722": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/504722:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/163305"
+   ],
+   "reason": "Community review (issue 163305): **What was accepted.** #95620 (merged 2026-11-30) merged a proof of `main` (main 01186a24a): `∀ M, ∃ n, M a n`. That is, A378562 (the number of minimal-base digit-reversal steps from n to 1) is unbounded, as the question asks. **The question had been answered on its page in August 2026, by the asker and independently in the comments.** - On 2026-08-14 the asker (Asier R.) posted an answer to https://mathoverflow.net/questions/504722: \"Yes, a(n) is unbounded. I believe this resolves my own question.\" It links an 8-page write-up and gives an outline. For odd u, σ(u) = R₄(2R₂(u)) gives two-step \"rungs\", there is a closed form σ^k(u) = 4^k A + B, and base 3 is controlled by choosing A and B. - On 2026-08-12 Matthew Bolan commented with an explicit family X_g that \"maps in two steps to X_{g-1} unless rev₃(X_g) X_g\", extending his comment of 2025-12-11. Under the answer (2026-08-14) he wrote: \"I am certain the construction from my latest comment resolves the question … I'm sure this construction will work too as it seems to have the same mechanism\". **Caveats, for the confirmers.** - The answer has score −2. The criticism in its comments is about the style and length of the write-up (Sta…",
+   "reporter": "WorldianAI",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "RoaringRagnar"
+   ],
+   "issue": 163305
+  },
+  "mo-368717": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/164851"
+   ],
+   "reason": "Community review (issue 164851): `main` says there is a continuous G : ℝ × ℝ → ℝ that is associative with G(0, x) = x and no injective h with h(G(x,y)) = h(x) + h(y). The merged proof takes G(x,y) = x + y + xy = (1+x)(1+y) − 1, which has the absorbing element −1. Then h(−1) = h(−1) + h(y) forces h ≡ 0, which is not injective. On the MathOverflow page (368717, Aug 2020), the question \"Does G admit a logarithm if it is only continuous?\" was answered in the comments the same day. მამუკა ჯიბლაძე: \"if G is only continuous then the ring structure plays no rôle at all\". darij grinberg: \"we are just requiring that G is a binary operation that makes R a semigroup with left identity 0. Such operations exist in abundance; not all of them are groups, so not all of them have logarithms.\" A logarithm makes (R, G) embed in a group, so any non-cancellative example works. The merged example is one such semigroup (ℝ under shifted multiplication). The negative answer and its reason were already on the page. The asker's edit (which extra assumptions guarantee a logarithm) is not formalized.",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 164851
+  },
+  "arxiv-2402.11257": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/165034"
+   ],
+   "reason": "Community review (issue 165034): **Conjecture I is a special case of a theorem published in January 2026. Conjecture II follows from Conjecture I using only results the source itself states. The statement is faithful; the result is not new.** **Source.** Shaikh, Jain, Reddy, arXiv:2402.11257v1 (17 Feb 2024), end of Section 5: \"Conjecture I: Let G(Zn ⊕ Zm) be a unit graph. 1. If both m and n are odd, then G(Zn ⊕ Zm) is a connected graph and diam(G(Zn ⊕ Zm)) ≤ 2. 2. If exactly one of m and n is even, then G(Zn ⊕ Zm) is a connected graph and diam(G(Zn ⊕ Zm)) ≤ 3.\" Conjecture II gives the code parameters [(mn−1)φ(m)φ(n)/2, mn−1, φ(m)φ(n)−1]_2 (both odd) and [mnφ(m)φ(n)/2, mn−1, φ(m)φ(n)]_r for every odd prime r (exactly one even). **Statement** (`statements/arxiv-2402.11257.lean`): `ZMod n × ZMod m` with n, m ≥ 2; adjacency `x ≠ y ∧ IsUnit (x + y)`; `Connected ∧ diam ≤ 2` resp. `≤ 3`; `IsCode (incCode n m r) len k d`, where incCode is the row space of the incidence matrix and `IsCode` means length, finrank and minimum Hamming distance. I see no fidelity problem. **1. Conjecture I is known.** E. Alluqmani, *Unit graphs of group rings*, AIMS Mathematics 11(1) (2026) 2907–2934, doi:10.3934/math.2026116 (published 29 Janu…",
+   "reporter": "SvenMeyer",
+   "confirmed_by": [
+    "CydeWeys",
+    "RoaringRagnar"
+   ],
+   "issue": 165034
   }
  },
  "checked": {
@@ -18463,6 +18705,36 @@
     "tox5tox5"
    ],
    "issue": 184783
+  },
+  "mo-371233": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/371233",
+    "https://digitalcommons.memphis.edu/facpubs/5752",
+    "https://github.com/lefttosolve2/open-math-agents/issues/162869"
+   ],
+   "reason": "Community review (issue 162869): **Read this first.** I found no earlier statement of this bound, so I file it as new. Its mathematical content is small: after Erdős's 1945 reduction to set families it is a direct consequence of a published theorem on antichains (below). \"No earlier statement found\" means none was found, not that none exists. **Source.** https://mathoverflow.net/questions/371233 (asked 8 Sep 2020; no answers and no comments on 30 Nov 2026). For real a_1..a_n with |a_i| ≥ 1, count the sign choices with −1 Σ ε_i a_i 1. \"By taking a_1 = 2 and a_i = 1 for 2 ≤ i ≤ n, we obtain that the number of sequences in such case is 2·C(n−1, ⌊(n+1)/2⌋) ... is this example for odd n sharp?\" **Statement compared with the source.** - `score a s = Σ_i (if i ∈ s then a i else −a i)`: the signed sum, with s the set of plus signs. Same. - `centered a`: the sets s with `|score a s| 1`, the open interval (−1, 1). Same. - `main`, for every k, with n = 2k + 1: (i) every a with `1 ≤ |a i|` has at most `2 * (2k).choose (k+1)` centered sets, and (ii) the weights (2, 1, ..., 1) have exactly that many. ⌊(n+1)/2⌋ = k + 1 and n − 1 = 2k, so this is the question's number, and (i) with (ii) is \"the example is sharp\". The case k = 0 (…",
+   "reporter": "ivanstambuk",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 162869
+  },
+  "mo-437671": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/163709"
+   ],
+   "reason": "Community review (issue 163709): **Source.** MathOverflow 437671 (2023), \"The essential norm where some Fourier coefficients are fixed\"; no answers. For continuous 2π-periodic φ: \"Is the following statement valid? ‖φ‖₂ = inf over g in C_{2π} of {‖φ + g‖_∞ : φ * g = 0}\". The comments establish only the inequality ‖φ + g‖_∞ ≥ ‖φ‖₂ (for the normalized L² norm) and end with \"So it seems the infimum is the L²-norm of φ!\" — \"No, since the L^∞ norm is greater than the L² norm.\" **Fidelity.** The Lean statement is the identity for every φ, with the normalized L² norm (the only normalization for which the identity has a chance, as the statement file explains) and convolution over one period. Faithful. **The accepted disproof.** φ = cos. The condition cos * g = 0 means that g is orthogonal to cos and sin. Then π = ∫(cos + g)·cos ≤ ‖cos + g‖_∞ · ∫|cos| = 4‖cos + g‖_∞, so every admissible value is at least π/4 ≈ 0.785, while ‖cos‖₂ = 1/√2 ≈ 0.707. Checked by hand; correct. **More precisely.** The infimum for φ = cos is exactly π/4. The square wave (π/4)·sgn(cos x) has the same first Fourier coefficients as cos (its cosine coefficient is (π/4)·(4/π) = 1 and its sine coefficient is 0), so g₀ = (π/4)·sgn(cos) − cos is orthogonal…",
+   "reporter": "ricakristian11",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt",
+    "jswiergo"
+   ],
+   "issue": 163709
   }
  }
 }
