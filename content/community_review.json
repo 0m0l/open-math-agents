@@ -6832,6 +6832,197 @@
     "PRabahy"
    ],
    "issue": 186054
+  },
+  "mo-427152": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/427152",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-427152.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-427152.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186057"
+   ],
+   "reason": "Community review (issue 186057): The formal statement misrepresents the MathOverflow question by turning a false premise that the poster already identified as contradictory into the target theorem. The poster already argued that an elliptic PDE with C 0 on a closed manifold does not share the zero-integral solvability condition of the Poisson equation and asked how they misread a textbook reference, yet the Lean disproof merely repeats that same elementary observation on the circle. Source: https://mathoverflow.net/questions/427152 In the original question (\"Question about the second order linear elliptic PDE on closed manifold\"), the author notes a reference saying solvability of $\\Delta u + B^i(x) u_i + C(x) u = f$ matches $\\Delta u = f$, immediately points out the contradiction when $C 0$ (\"we don't need the $f$ to be $\\int_M f = 0$\"), and asks: \"There must be something wrong, could someone help me.\" In `statements/mo-427152.lean`, `theorem main` formalizes that exact false equivalence on the circle: [code] `proofs/mo-427152.lean` simply plugs in constant functions `B = 0`, `C = -1`, `f = 1` (solved by `u = -1`, while `∫_0^L v'' = 0 ≠ L`), reproducing the contradiction the poster already knew: [code] Statement:…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186057
+  },
+  "mo-441147": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/441147",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-441147.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-441147.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186058"
+   ],
+   "reason": "Community review (issue 186058): The formal statement misrepresents both the MathOverflow question and the cited theorem in D. Schneider (2002). The poster asks for an explanation of why Theorem 3 of Schneider (2002) uses the non-holonomic virtual variation delta y = delta g g^{-1} a_0 instead of a history-dependent variation, whereas the Lean statement falsely formalizes this as a vakonomic implication for 1-parameter families of constrained curves—an implication neither Schneider nor the poster claimed. Source: https://mathoverflow.net/questions/441147 In the original question (\"A variational problem\"), the author cites D. Schneider (2002) with constraint $\\dot{y} = \\dot{g} g^{-1} a_0$ and writes: \"Theorem 3 of the paper takes such variation to be $\\delta y = \\delta g\\,g^{-1}\\,a_0$. I can't figure out why, neither mathematically nor physically (I would expect the variation $\\delta y$ at some point $t$ would depend on all variations $\\delta g$ from $0$ to $t$). Clues anyone ?\" In non-holonomic Lagrange-d'Alembert mechanics, virtual variations are prescribed instantaneously in the constraint distribution ($\\delta y = \\delta g g^{-1} a_0$) and do not come from a 1-parameter family of trajectories obeying the non-ho…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186058
+  },
+  "mo-445293": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/445293",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-445293.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-445293.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186059"
+   ],
+   "reason": "Community review (issue 186059): The formal statement does not formalize the MathOverflow question about when an almost complex structure on E x T^{2n}_R is integrable. Instead, it exploits the post's informal conflation of the moduli space GL(2n,Z)\\GL(2n,R)/GL(n,C) with marked complex structures on a fixed torus, reducing the problem to checking literal matrix equality between two GL(2,Z)-conjugate 2x2 matrices. Source: https://mathoverflow.net/questions/445293 In the original question (\"Complex structure on the product of two real torus\"), the author considers $M_n = E \\times T^{2n}_{\\mathbb{R}}$ with $J := J_E + J_{f(y_1)}$ and asks: \"I am wondering when $J$ is a complex structure. I guess that $J$ is integrable if and only if $f$ is holomorphic in some sense.\" In `statements/mo-445293.lean`, no elliptic curve, smooth map, or integrability condition appears. Instead, `theorem main` specializes to constant `n = 1` matrices and demands literal entrywise equality `ProductJ A = ProductJ B` whenever `B * U = U * A` for some `U ∈ GL(2, ℤ)`: [code] `proofs/mo-445293.lean` then simply conjugates `A := !![0, -1; 1, 0]` by `U := !![1, 1; 0, 1]` to get `B := !![1, -2; 1, -1]` and compares the `(0, 0)` entries (`0 ≠ 1`). S…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186059
+  },
+  "mo-449503": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/449503",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-449503.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-449503.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186060"
+   ],
+   "reason": "Community review (issue 186060): The formal statement misrepresents the MathOverflow question by formalizing a misheard uniqueness claim that the poster already refuted inside the question itself. Rather than clarifying the missing hypothesis in the theory of elementary modifications as requested, the Lean disproof simply translates the poster's own counterexample from P^1 to Spec Z. Source: https://mathoverflow.net/questions/449503 In the original question (\"Unicity of modifications of vector bundle on a regular base\"), the author explicitly asks \"for either a reference or an explanation about why hearing must be slightly faulty and a clarification about what must actually have been said\" and immediately provides the counterexample: \"I think that I must be misunderstanding something very basic, because it seems like $\\mathcal{O}(-2x)\\to\\mathcal{O}(-x)\\to\\mathcal{O}$ for $X=\\mathbb{P}^1$ and $D=\\{x\\}$ some closed point gives a counter-example\". In `statements/mo-449503.lean`, `theorem main` formalizes that exact already-refuted uniqueness claim specialized to `Spec ℤ` at `(2)`: [code] `proofs/mo-449503.lean` then disproves it with `J := Ideal.span ({2} : Set ℤ)` and `K := Ideal.span ({4} : Set ℤ)`, directly duplic…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186060
+  },
+  "mo-262946": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/262946",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-262946.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-262946.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186062"
+   ],
+   "reason": "Community review (issue 186062): The MathOverflow post is a textbook-notation question asking how a map printed as $d_{B/A} \\otimes 1$ in Grothendieck's EGA $0_{\\mathrm{IV}}$ 20.5.4 is defined given that $d_{B/A}$ is not a $B$-module homomorphism. Instead of addressing the EGA construction (where base change of the $A$-linear derivation $d_{B/A}$ applies to the cocartesian tensor product $B \\otimes_A A'$), `statements/mo-262946.lean` converts the question into a universal existence theorem for every commutative square of commutative rings. As a result, `proofs/mo-262946.lean` refutes it immediately using the non-injective evaluation map `ℤ[X] → ℤ` (`X ↦ 0`), which merely exploits the non-cocartesian misreading in the prompt. Source: https://mathoverflow.net/questions/262946 Verbatim source excerpt: For a (not necessarily cocartesian) commutative square of commutative rings, A - B, A - A', B - B', A' - B', in EGA 0$_{IV}$20.5.4 there is a map written as $d_{B/A} \\otimes 1: B' \\to \\Omega_{B/A} \\otimes_B B'$, where $d_{B/A}: B \\to \\Omega_{B/A}$ is the canonical derivation. Since $d_{B/A}$ is not a $B$-module homomorphism, how is this map defined? Exact Lean statement (`statements/mo-262946.lean`, lines 13-17): [code]…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186062
+  },
+  "mo-307511": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/307511",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-307511.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-307511.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186065"
+   ],
+   "reason": "Community review (issue 186065): The MathOverflow post asks *when* the Chern classes of a principal $G$-bundle agree with those of an associated complex vector bundle, and the author explicitly notes within the question itself that both the trivial line bundle and the canonical line bundle are associated to the same Hopf fibration $S^3 \\to \\mathbb{CP}^1$. Instead of formalizing the 'when' condition, `statements/mo-307511.lean` asserts unconditionally that `chernNumber g = chernNumber (fun z = ρ (g z))` for every transition function `g` and every character `ρ : Circle →* Circle`. Consequently, `proofs/mo-307511.lean` simply plugs the trivial character `ρ = 1` into the Hopf bundle `ContinuousMap.id Circle`, reproducing the exact observation already stated in the question body. Source: https://mathoverflow.net/questions/307511 Verbatim source excerpt: Title: When is the Chern class of a principal $G$-bundle same to the Chern class of the associated complex vector bundle? Take the canonical line bundle over $\\mathbb{CP}^{1}$ as an example. The total space of the principal bundle is $S^{3}$, which is non-trivial. However, starting from the principal bundle $S^{3}\\rightarrow\\mathbb{CP}^{1}$, the adjoint bundle seems to…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186065
+  },
+  "mo-361517": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/361517",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-361517.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-361517.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186093"
+   ],
+   "reason": "Community review (issue 186093): The MathOverflow post asks how to construct a natural Agmon-type distance metric preserving the matrix structure of a matrix potential $M : \\mathbb{R}^d \\to \\mathbb{M}^{n \\times n}$ when $n \\neq d$, mentioning the $n = d$ Riemannian path integral only as background motivation. Instead of addressing $n \\neq d$, `statements/mo-361517.lean` packages an existential negation that allows `proofs/mo-361517.lean` to set $n = d = 2$ and destroy the background integral by setting `M z = 0` on the Lebesgue-null line `z 1 = 0`. Thus the proof never uses $n \\neq d$ at all and merely exploits a measure-zero pointwise loophole in the background formula. Source: https://mathoverflow.net/questions/361517 Verbatim source excerpt: If we are lucky and have $n = d$ then $M$ canonically induces a metric on $\\mathbb{R}^d$. Namely, just define $d(x, y) = \\inf_\\gamma \\int_0^1 \\langle M(\\gamma(t)) \\gamma '(t), \\gamma'(t) \\rangle_{\\mathbb{R}^d}^{1/2} \\, dt$ where the infimum is over all absolutely continuous curves $\\gamma : [0, 1] \\to \\mathbb{R}^d$ where $\\gamma(0) = x$ and $\\gamma(1) = y$. If $n \\neq d$ then there seems no natural way to do this while \"preserving\" the matrix structure of $M$. That is, I do…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186093
+  },
+  "mo-202294": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/202294",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186103"
+   ],
+   "reason": "Community review (issue 186103): This proof solely exploits a casual slip in the MathOverflow question — writing \"real-valued function `f_v : ℝ → ℝ`\" and \"`u_v : ℌ → ℝ`\" while discussing a complex principal series representation `Ind_B^G(α)` for a complex character `α : B → ℂ^*`. The proof discards the hyperbolic Dirichlet PDE completely and proves only that a nonzero `ℂ`-linear map cannot take purely real values. Source: https://mathoverflow.net/questions/202294",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186103
+  },
+  "mo-247441": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/247441",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-247441.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-247441.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186105"
+   ],
+   "reason": "Community review (issue 186105): The formal statement misrepresents the MathOverflow degeneracy-locus question by omitting expected codimension and testing only a codimension-0 indicator on a section identically proportional to the given projective section. The actual question asks for a Chern-class formula for the proportionality locus (answered on the MathOverflow thread via the Thom-Porteous formula for the morphism O + L - E in expected codimension r - 1), whereas the Lean file simply checks that the constant vector (1, 0) lies in the span of (1, 0) while (0, 1) does not. Source: https://mathoverflow.net/questions/247441 In the original question (\"Class of the locus where two sections are proportional\"), the author asks: \"Is there a way to express, in term of chern classes of $\\mathcal E$ and $\\mu^*\\mathcal O_{P(\\mathcal E)}(1)$, the class in $X$ of the locus (which contains the zero locus of $\\sigma$) where $span(\\sigma,\\mu)$ is one dimensional ?\" On the same thread, Allen Knutson answers this using the Thom-Porteous formula for the vector bundle map $\\mathcal{O} \\oplus L \\to \\mathcal{E}$ (where $L = \\mu^* \\mathcal{O}_{P(\\mathcal{E})}(1)$). In `statements/mo-247441.lean`, expected codimension ($r - 1 = 1$) an…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186105
+  },
+  "mo-252659": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/252659",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-252659.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-252659.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186106"
+   ],
+   "reason": "Community review (issue 186106): The formal statement misrepresents the MathOverflow question by choosing the degenerate trivial group action on the domain surface, contradicting the faithful-action context explicit in the post. Instead of formalizing Riemann surfaces, faithful automorphism actions, or meromorphic functions, the Lean statement asks whether a set-theoretic function on Option C can take a common fixed point of z - -z and z - 1/z. Source: https://mathoverflow.net/questions/252659 In the original question (\"Equivariant meromorphic functions\"), the author asks whether an equivariant meromorphic function $f : M^2 \\to S^2$ exists for a subgroup $G \\subset \\mathrm{PSL}_2\\mathbb{C}$ acting on $M^2$ by automorphisms, and explicitly writes: \"I am particularly interested in the case when $M^2$ is compact of genus greater than one (in which case $G$ is again finite), since it is not even clear (to me) whether such a function exists.\" By Hurwitz's theorem, $\\mathrm{Aut}(M^2)$ is finite for genus $ 1$, so $G$ is forced to be finite precisely because the action of $G$ on $M^2$ is faithful. In `statements/mo-252659.lean`, faithfulness, Riemann surfaces, and meromorphicity are all omitted; the statement takes the t…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 186106
+  },
+  "mo-282899": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/282899",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-282899.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-282899.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186107"
+   ],
+   "reason": "Community review (issue 186107): The formal statement fails to capture the MathOverflow question, which asks for explicit characterizations or formulae in terms of the centers and radii of the intersecting balls. Instead, the Lean statement proves only three standard textbook facts—maximum attainment, 1-Lipschitzness of the furthest-point distance, and uniqueness of the Euclidean Chebyshev center—that hold for any nonempty compact subset of R^n without using the ball-intersection structure. Source: https://mathoverflow.net/questions/282899 In the original question (\"Smallest ball containing the intersection of a family of balls\"), the author asks: \"Is it possible to give explicit characterizations (formulae) for each of these questions?\" and in the UPDATE reiterates: \"we are looking for answers (explicit formulae if possible) to the following questions: (1) What is $g: \\mathbf{R}^n \\to \\mathbf{R}$, $g(c) = \\inf \\{R \\in \\mathbf{R} : \\cap_{i} B(u_i, R_i) \\subseteq B(c, R) \\}$\". In `statements/mo-282899.lean`, `radius S c` is simply defined as `sSup ((fun x ↦ dist x c) '' S)` and `theorem main` states only generic properties of any nonempty compact set `S`: [code] Accordingly, `proofs/mo-282899.lean` uses `u` and `r`…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186107
+  },
+  "mo-467010": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/467010",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-467010.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-467010.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186108"
+   ],
+   "reason": "Community review (issue 186108): The MathOverflow question does not ask whether the identity holds. It says the identity is already proved and asks for a combinatorial interpretation of it. The Lean statement is the identity itself, so the accepted proof establishes something the source presents as known and leaves the question that was asked untouched. Source: https://mathoverflow.net/questions/467010 (\"Combinatorial interpretation of a pfaffian identity?\", asked 2024-03-13, 0 answers and 0 comments when fetched on 2026-12-03). After displaying the identity, the question body ends: This identity was obtained in a rather roundabout way using (the Ising) conformal field theory. One can also prove this identity by induction, which is not very enlightening. I would like to know if there is a more interesting combinatorial derivation or interpretation of this identity. `statements/mo-467010.lean`, `theorem main`: [code] Side by side: the source's request is \"a more interesting combinatorial derivation or interpretation of this identity\"; the Lean conclusion is `pfaffian (m + 1) (original z) * vandermondeProduct z = (2 * pfaffian m (midpoint x a b) - pfaffian m (scaled x a b)) * vandermondeProduct x`, i.e. the identity…",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 186108
   }
  },
  "known": {
@@ -20717,6 +20908,83 @@
     "drdedge"
    ],
    "issue": 186056
+  },
+  "mo-294222": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/294222",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-294222.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-294222.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186064"
+   ],
+   "reason": "Community review (issue 186064): The MathOverflow question asking whether the Kontsevich–Zagier period conjecture implies that $\\int_C \\omega \\neq 0$ for every nonzero algebraic de Rham class $\\omega$ and nonzero rational homology class $C$ was already settled negatively in the comments on the source thread itself. Jason Starr gave an immediate product counterexample, and a follow-up comment gave an explicit smooth geometrically connected counterexample on $\\mathbb{A}^1 \\setminus \\{0, 1\\}$. Refuting the same claim in Lean using the 0-dimensional finite étale variety $\\operatorname{Spec} \\mathbb{Q}(i)$ does not resolve an open problem. Source: https://mathoverflow.net/questions/294222 Verbatim comments on https://mathoverflow.net/questions/294222 - Jason Starr: I do not know the Kontsevich-Zagier period conjecture, but if you take $X$ to be a product $Y \\times Z$, if you define $\\omega$ to be the pullback of a class from $Y$, and if you define $C$ to be a cycle in a fiber of projection to $Y$, then $P$ equals 0. - Follow-up comment: @JasonStarr Thank you. A non-product counterexample is $X = \\mathbb{A}^1 \\setminus \\{0,1\\}$, $\\omega = dz/z$, and $\\gamma$ is a loop around $1$. Exact Lean statement (`statements/mo-294…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186064
+  },
+  "mo-358571": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/358571",
+    "https://ncatlab.org/nlab/show/equivalence+of+2-categories",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186070"
+   ],
+   "reason": "Community review (issue 186070): The submitted disproof specializes to one-object strict 2-categories with only identity 3-cells and shows that a locally equivalent strict 2-functor (`ℤ → ℤ/2ℤ`) need not admit a strict quasi-inverse. That obstruction is already classical prior art in 2-category theory (Stephen Lack, 2002, Example 3.1), and for weak 3-categories the inverse functor `G` is allowed to be weak rather than a strict homomorphism. Sources: https://mathoverflow.net/questions/358571 https://ncatlab.org/nlab/show/equivalence+of+2-categories",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186070
+  },
+  "mo-408150": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/408150",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186078"
+   ],
+   "reason": "Community review (issue 186078): The question (https://mathoverflow.net/questions/408150) asks: \"Is there a human proof that every 3-uniform hypergraph with 7 vertices and 24 edges contains a tetrahedron?\" `statements/mo-408150.lean`'s `main` asserts exactly that: every 3-uniform hypergraph on all 7 vertices with exactly 24 edges contains a 4-set all of whose 3-subsets are edges (i.e. t₃(7,4) = 23). The page answers that the statement is a known instance of a proven conjecture, and the linked paper states the proved range that covers the case `main` asserts: \"This paper gives a conjecture that has been proved up to 13 vertices, but I don't have easy access to the paper of Spencer which is supposed to have that proof.\" (Answer, Brendan McKay, 2021-11-10) + paper: \"For small values of n, the conjectured values for t3(n,4), n ≤ 13, have been verified [8]\" Chung–Lu prove the conjecture for n ≤ 13, so the verified range includes n = 7: the value of t₃(7,4) is the conjectured one, 23, which is exactly the claim `main` states. The in-page answer and the cited paper together settle that case before the pull request.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "tomo3141592653"
+   ],
+   "issue": 186078
+  },
+  "mo-509992": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/509992",
+    "https://arxiv.org/abs/2608.24331",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-509992.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-509992.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186092"
+   ],
+   "reason": "Community review (issue 186092): The MathOverflow question asks whether the step in Kapranov's proof of Proposition 2.4.3 (*Heisenberg doubles and derived categories*, used in Cramer's *Double Hall algebras and derived equivalences*) is genuinely flawed and whether the proof can be salvaged. Although `proofs/mo-509992.lean` gives a mathematically valid counterexample in the hereditary finitary category of finite abelian groups showing that $\\operatorname{Stab}(\\varphi)$ can be nontrivial, this exact failure of Kapranov's Proposition 2.4.3 and the resulting counting formula in Cramer's proof were already established in a prior arXiv paper by Igor Burban and Daniel Perniok in August 2026. Therefore the question was already settled elsewhere. Source: https://mathoverflow.net/questions/509992 Prior art (Igor Burban and Daniel Perniok, *Double Hall algebras and derived equivalences revisited*, August 25, 2026): https://arxiv.org/abs/2608.24331 Verbatim excerpts from https://arxiv.org/abs/2608.24331 - Abstract: Let $\\mathbb{k}$ be a finite field and $\\mathcal{A}, \\mathcal{B}$ be $\\mathbb{k}$-linear $\\mathsf{Ext}$-finite hereditary abelian categories. A theorem of Cramer asserts that, under suitable assumptions, a derive…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 186092
+  },
+  "mo-106501": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/106501",
+    "https://arxiv.org/abs/2602.19318",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186095"
+   ],
+   "reason": "Community review (issue 186095): The failure of Deligne's decomposition theorem and the Leray filtration to admit a cup-product-compatible splitting on projective bundles `ℙ(V) → Y` (such as `ℙ(O ⊕ O(1)) → ℙ^2`) is already standard prior art in algebraic geometry. Furthermore, the formalization encodes no algebraic varieties, derived pushforwards, or cohomology rings, checking only a hardcoded 6-dimensional multiplication table. Sources: https://mathoverflow.net/questions/106501 https://arxiv.org/abs/2602.19318",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186095
   }
  },
  "checked": {
