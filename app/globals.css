@@ -977,15 +977,15 @@ html { scroll-padding-block-start: 76px; }
 .q-pill { border-radius: 999px; padding: 3px 12px; font-size: 0.82rem; font-weight: 650; white-space: nowrap; background: var(--bg-2); color: var(--muted); }
 .q-pill.ok { background: #e6f4ea; color: #14652b; }
 .q-pill.slow { background: #fff3d1; color: #7a5200; }
-.q-pill.down { background: var(--live); color: #fff; }
+.q-pill.down { background: var(--live-tint, #fdeaeb); color: var(--live); }
 .q-note { color: var(--faint); font-size: 0.85rem; }
 .q-key { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 6px; padding: 0; font-size: 0.85rem; color: var(--muted); }
 .q-key li { display: flex; align-items: center; gap: 7px; margin: 0; }
 .q-key li::before { content: ""; width: 12px; height: 12px; border-radius: 4px; background: var(--q); }
-.queue .wait { --q: #d69a00; --q-bg: #fff7e0; --q-ink: #7a5200; }
+.queue .wait { --q: #d69a00; --q-bg: var(--warn-tint, #fff7e0); --q-ink: var(--warn, #7a5200); }
 .queue .work { --q: var(--accent); --q-bg: var(--accent-tint); --q-ink: var(--accent); }
-.queue .done { --q: var(--ok); --q-bg: #e9f6ed; --q-ink: #14652b; }
-.queue .stop { --q: var(--live); --q-bg: #fdeaeb; --q-ink: #a3151f; }
+.queue .done { --q: var(--ok); --q-bg: var(--ok-chip, #e9f6ed); --q-ink: var(--text); }
+.queue .stop { --q: var(--live); --q-bg: var(--live-tint, #fdeaeb); --q-ink: var(--live); }
 .queue .late { --q: #e0661a; }
 .queue .off { --q: #a3a3a3; }
 .q-lane { margin: 34px 0 0; }

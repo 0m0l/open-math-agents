@@ -49,7 +49,8 @@ async function readSite(db: D1Like, now: number): Promise<{ site: Sample["site"]
   if (!store) return { site: null, hours: [] };
   const since = new Date(now - CHART_HOURS * 3_600_000).toISOString();
   const [live, c, r] = await Promise.all([submitLiveStrict(), store.counts(),
-    db.prepare("SELECT substr(landed_at, 1, 13) AS h, COUNT(*) AS n, MAX(landed_at) AS last FROM sub_queue WHERE state = 'landed' AND landed_at >= ?1 GROUP BY h ORDER BY h")
+    // Match migration 0021’s partial index when present. Accepted files have not landed yet.
+    db.prepare("SELECT substr(landed_at, 1, 13) AS h, COUNT(*) AS n, MAX(landed_at) AS last FROM sub_queue WHERE state IN ('landed', 'accepted') AND state = 'landed' AND landed_at >= ?1 GROUP BY h ORDER BY h")
       .bind(since).all<{ h: string; n: number; last: string }>()]);
   if (live === null) return { site: null, hours: [] };
   return { site: { live, waiting: c.queued ?? 0, landed: c.landed ?? 0, rejected: c.rejected ?? 0, lastLandedAt: time(r.results.at(-1)?.last), creditOwed: c.credit_owed ?? 0 },

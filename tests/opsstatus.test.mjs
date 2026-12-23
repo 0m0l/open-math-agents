@@ -112,6 +112,7 @@ test("the Worker leaves the index name of migration 0021 alone (tools/reject_cau
 test("the collector: one sample per five minutes, merges counted once, one alert, and recovery", async () => {
   const db = new DatabaseSync(":memory:");
   db.exec("CREATE TABLE sub_queue (seq INTEGER PRIMARY KEY, state TEXT, landed_at TEXT)");
+  db.exec("INSERT INTO sub_queue (state, landed_at) VALUES ('accepted', '2026-12-23T16:49:00Z')");
   const land = (t) => db.prepare("INSERT INTO sub_queue (state, landed_at) VALUES ('landed', ?)").run(t);
   ["2026-12-23T14:10:00Z", "2026-12-23T15:10:00Z", "2026-12-23T16:41:50Z"].forEach(land);
   const iso = (t) => new Date(t).toISOString();

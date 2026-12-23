@@ -2,7 +2,8 @@
 
 `/live/status` says whether the bots are working. `/live/queue` shows where submissions are and how fast they land.
 Both read one stored sample, so a visit never calls GitHub or counts the queue. A rendered page is kept for a minute and
-never served older (`OPS_PAGE` in `worker/entry.ts`), so an old "working" is not shown as current.
+expires then (`OPS_PAGE` in `worker/entry.ts`). The underlying view is also cached for a minute, so a new sample can
+take up to two minutes to appear. The displayed time is the sample time.
 
 - **Collector:** `runOpsSample` in `lib/opsstatus.ts`, from the Worker's own cron (`worker/entry.ts`). The cron runs every
   minute; one run in five does the work. It reads the merger's saved files on the `merger-state` branch, the submission
@@ -23,8 +24,8 @@ The queue thresholds are five checked PRs and 50 website files. A recovery messa
 after the alert. Pausing intake or reducing the backlog alone cannot trigger recovery. A refused message is retried
 at the next qualifying sample.
 
-The collector adds no index to the submission queue. Its history query reads the landed rows through `sub_queue_state`, once
-per sample. The name `sub_queue_landed_at` belongs to `migrations/submissions/0021`, which `tools/reject_causes.py` names in
+The collector adds no index to the submission queue. Its history query can use the existing partial index when available,
+and otherwise reads landed rows once per sample. The name `sub_queue_landed_at` belongs to `migrations/submissions/0021`, which `tools/reject_causes.py` names in
 its query and which the owner applies by hand: the Worker must not create an index under that name.
 
 The pages name nobody and list nobody's place in the queue: `/track` answers that for one submission.
