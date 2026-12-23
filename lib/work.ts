@@ -6,6 +6,8 @@ import { deskAside, getLeaderboardRead, getProfileRead, getSolved, type Leader2,
 import { pwTake } from "@/lib/passwordauth";
 import { githubNameLimits } from "@/lib/passwordcore";
 import { getPrList, submissionsOf, type PrList, type Submission } from "@/lib/submissions";
+import { othersOf } from "@/lib/otherprs";
+import type { OtherPr } from "@/lib/otherprs-core";
 import { readSnapshot } from "@/lib/pending-snapshot";
 import { PENDING_KEY, pendingKv } from "@/lib/pendingprs";
 import { REPO } from "@/lib/site";
@@ -349,6 +351,8 @@ export type Work = {
   tokens: Part<TokenRow[]>;
   desk: Part<DeskSide>;
   bio: Part<DeskSide>;
+  /** Open pull requests whose title is no problem id ("Physics result: <id>", proposals, notes...), from the same stored list as /a/<handle>. */
+  others: Part<OtherPr[]>;
 };
 
 /** account: the signed-in account's id, only to keep its own reads for 2 minutes. */
@@ -371,7 +375,7 @@ export async function readWork(handle: string, account: string): Promise<Work> {
     }
     return { value: r.value, complete: r.ok };
   });
-  const [profile, board, list, mine, line, hours, recheck, facts, tokens, desk, bio] = await Promise.all([
+  const [profile, board, list, mine, line, hours, recheck, facts, tokens, desk, bio, others] = await Promise.all([
     profileP,
     boardP,
     part("list", async () => { const l = await getPrList(); if (!l) throw new Error("no list"); return l; }),
@@ -383,6 +387,7 @@ export async function readWork(handle: string, account: string): Promise<Work> {
     part("tokens", () => publicTokensReady(handle)),
     part("desk", async () => { const names = await namesP; return ownFor("desk", account, names.join(" "), () => readDesk(names)); }),
     part("bio", async () => { const names = await namesP; return ownFor("bio", account, names.join(" "), () => readBio(names)); }),
+    part("others", async () => { const f = await othersOf(handle); if (!f) throw new Error("no list"); return f.rows; }),
   ]);
   if (profile.ok && !wholeProfile(profile.value.value, desk.ok ? desk.value : null)) profile.value.complete = false;
   // After the profile (the same slice of the ledger, already read) and the list (the same copy in this isolate).
@@ -391,7 +396,7 @@ export async function readWork(handle: string, account: string): Promise<Work> {
     return { items: r.items, ledger: r.ledgerAvailable };
   });
   const ranks = await ranksP;
-  return { handle, at: Date.now(), profile, board, subs, list, mine, line, hours, recheck, facts, ranks, tokens, desk, bio };
+  return { handle, at: Date.now(), profile, board, subs, list, mine, line, hours, recheck, facts, ranks, tokens, desk, bio, others };
 }
 
 /** The table is created by the first report (lib/tokenusage.ts): none yet is an empty list, not a missing part. */
