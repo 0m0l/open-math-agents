@@ -30,7 +30,7 @@ private theorem encoding {n k N : ℕ} (cs : Fin k → Fin 3 → Fin n × Bool) 
       intro j
       obtain ⟨r, hr⟩ := hl j
       refine ⟨r, (litZero _ _).mp ?_⟩
-      simpa only [l, v, henc, encode] using hr
+      grind
     · right
       refine ⟨j, hj, ?_⟩
       funext i
@@ -44,7 +44,7 @@ private theorem encoding {n k N : ℕ} (cs : Fin k → Fin 3 → Fin n × Bool) 
       · intro j
         obtain ⟨r, hr⟩ := haSat j
         exact ⟨r, (litZero _ _).mpr hr⟩
-    · right; exact ⟨⟨j, hj, rfl⟩, fun _ => rfl⟩
+    · tauto
 private theorem shiftedDecomposition {σ : Type*} [Fintype σ] (p : MvPolynomial σ ℚ) (a : σ → ℚ) (hp : eval a p = 0) : ∃ g : σ → MvPolynomial σ ℚ, p = ∑ i, g i * (X i - C (a i)) := by
   let L : σ → MvPolynomial σ ℚ := fun i => X i - C (a i)
   let I := Ideal.span (Set.range L)
@@ -77,16 +77,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_445899.main := by
   · intro i j hij
     have hh := congrFun hij none
     change (i : ℚ) + 1 = (j : ℚ) + 1 at hh
-    exact_mod_cast add_right_cancel hh
+    simp_all
   constructor
   · exact h
   constructor
   · intro y
     constructor
-    · rintro ⟨x, hx, hn⟩
-      rcases (h y x).mp hx with ⟨a, ha, _⟩ | ⟨j, hj, he⟩
-      · exact ⟨a, ha⟩
-      · exact (hn j hj he).elim
+    · grind
     · rintro ⟨a, ha⟩
       exact ⟨encode a, (h y _).mpr (Or.inl ⟨a, ha, rfl⟩), fun j _ => distinct a j⟩
   · intro a ha
@@ -97,4 +94,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_445899.main := by
       simp [map_sum, sub_eq_add_neg]
     · intro y x
       simp only [map_add, eval_X, Sum.elim_inl, eval_C, ← sub_eq_add_neg, sub_eq_zero]
-      exact ⟨fun hh => funext hh, fun hh i => congrFun hh i⟩
+      aesop

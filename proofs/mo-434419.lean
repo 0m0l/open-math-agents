@@ -1,124 +1,92 @@
 import OMAStatements.S_mo_434419
-import Mathlib.Algebra.BigOperators.Finsupp.Basic
-import Mathlib.Data.Finsupp.SMul
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.LinearCombination
+import Mathlib
+
+-- Problem: mo-434419
+-- Upstream: https://mathoverflow.net/questions/434419
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open OMA.S_mo_434419
+namespace OMA.Aux_mo_434419
+open Finsupp
+variable (m : ℤ) (f g h : (ℕ × ℕ) →₀ ℚ)
 
-private def omegaSign (m : ℤ) (u v : ℕ × ℕ) : ℚ :=
-  (-1 : ℚ) ^ (m * ((u.1 : ℤ) * (v.2 : ℤ) - (u.2 : ℤ) * (v.1 : ℤ)))
-
-private lemma omegaSign_cocycle (m : ℤ) (u v w : ℕ × ℕ) :
-    omegaSign m u v * omegaSign m (u.1 + v.1, u.2 + v.2) w =
-    omegaSign m v w * omegaSign m u (v.1 + w.1, v.2 + w.2) := by
-  unfold omegaSign
-  rw [← zpow_add₀ (by norm_num : (-1 : ℚ) ≠ 0), ← zpow_add₀ (by norm_num : (-1 : ℚ) ≠ 0)]
-  congr 1
-  push_cast
-  ring
-
-private lemma ksMul_single_single (m : ℤ) (u v : ℕ × ℕ) (c d : ℚ) :
-    ksMul m (Finsupp.single u c) (Finsupp.single v d) =
-      Finsupp.single (u.1 + v.1, u.2 + v.2) (omegaSign m u v * c * d) := by
-  unfold ksMul omegaSign
-  rw [Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)]
-
-private lemma ksMul_add_left (m : ℤ) (f₁ f₂ g : (ℕ × ℕ) →₀ ℚ) :
-    ksMul m (f₁ + f₂) g = ksMul m f₁ g + ksMul m f₂ g := by
+lemma left : ksMul m (f + g) h = ksMul m f h + ksMul m g h := by
   unfold ksMul
-  rw [Finsupp.sum_add_index']
-  · intro u
+  apply sum_add_index'
+  · intro a
     simp
-  · intro u c₁ c₂
-    rw [← Finsupp.sum_add]
-    refine Finsupp.sum_congr fun v _ => ?_
-    rw [← Finsupp.single_add]
-    congr 1
-    ring
+  · intro a b c
+    simp only [mul_add, add_mul, single_add, sum_add]
 
-private lemma ksMul_add_right (m : ℤ) (f g₁ g₂ : (ℕ × ℕ) →₀ ℚ) :
-    ksMul m f (g₁ + g₂) = ksMul m f g₁ + ksMul m f g₂ := by
+lemma right : ksMul m f (g + h) = ksMul m f g + ksMul m f h := by
   unfold ksMul
-  rw [← Finsupp.sum_add]
-  refine Finsupp.sum_congr fun u _ => ?_
-  rw [Finsupp.sum_add_index']
-  · intro v; simp
-  · intro v d₁ d₂
-    rw [← Finsupp.single_add]
-    congr 1
-    ring
+  rw [← sum_add]
+  apply Finset.sum_congr rfl
+  intro i _
+  apply sum_add_index'
+  · intro a
+    simp
+  · intro a b c
+    simp only [mul_add, single_add]
+
+lemma zl : ksMul m 0 f = 0 := by simp [ksMul]
+lemma zr : ksMul m f 0 = 0 := by simp [ksMul]
+
+lemma mono (u v : ℕ × ℕ) (x y : ℚ) :
+    ksMul m (single u x) (single v y) =
+      single (u.1 + v.1, u.2 + v.2)
+        (((-1 : ℚ) ^ (m * ((u.1 : ℤ) * v.2 - (u.2 : ℤ) * v.1))) * x * y) := by
+  unfold ksMul
+  rw [sum_single_index, sum_single_index] <;> simp
+
+end OMA.Aux_mo_434419
+
+open OMA.Aux_mo_434419
 
 theorem OMA.solution : type_of% @OMA.S_mo_434419.main := by
   intro m
-  refine ⟨?_, ?_, ?_, ksMul_add_left m, ksMul_add_right m, ?_⟩
+  refine ⟨?_, ?_, ?_, left m, right m, ?_⟩
   · intro a b c d
-    rw [ksMul_single_single]
-    simp [omegaSign, Finsupp.smul_single]
+    simp [mono, Finsupp.smul_single]
   · intro f
-    constructor
-    · unfold ksMul ksOne
-      rw [Finsupp.sum_single_index (by simp)]
-      conv_rhs => rw [← Finsupp.sum_single f]
-      refine Finsupp.sum_congr fun v _ => ?_
-      simp
-    · unfold ksMul ksOne
-      conv_rhs => rw [← Finsupp.sum_single f]
-      refine Finsupp.sum_congr fun u _ => ?_
-      rw [Finsupp.sum_single_index (by simp)]
-      simp
+    induction f using Finsupp.induction_linear with
+    | zero => simp [zl, zr]
+    | add f g hf hg => simp [left, right, hf, hg]
+    | single u x => simp [ksOne, mono]
   · intro f g h
     induction f using Finsupp.induction_linear with
-    | zero => simp [ksMul]
-    | add f₁ f₂ ih₁ ih₂ =>
-      rw [ksMul_add_left, ksMul_add_left, ksMul_add_left, ih₁, ih₂]
-    | single u c =>
+    | zero => simp [zl]
+    | add f f' hf hf' => simp only [left, hf, hf']
+    | single u x =>
       induction g using Finsupp.induction_linear with
-      | zero => simp [ksMul]
-      | add g₁ g₂ ih₁ ih₂ =>
-        rw [ksMul_add_right, ksMul_add_left, ksMul_add_left, ksMul_add_right, ih₁, ih₂]
-      | single v d =>
+      | zero => simp [zl, zr]
+      | add g g' hg hg' => simp only [left, right, hg, hg']
+      | single v y =>
         induction h using Finsupp.induction_linear with
-        | zero => simp [ksMul]
-        | add h₁ h₂ ih₁ ih₂ =>
-          rw [ksMul_add_right, ksMul_add_right, ksMul_add_right, ih₁, ih₂]
-        | single w e =>
-          rw [ksMul_single_single, ksMul_single_single, ksMul_single_single, ksMul_single_single]
-          have hidx : (u.1 + v.1 + w.1, u.2 + v.2 + w.2) = (u.1 + (v.1 + w.1), u.2 + (v.2 + w.2)) := by
-            ext <;> omega
-          rw [hidx]
+        | zero => simp [zr]
+        | add h h' hh hh' => simp only [right, hh, hh']
+        | single w z =>
+          simp only [mono, add_assoc, Nat.cast_add]
           congr 1
-          have hcoc := omegaSign_cocycle m u v w
-          linear_combination c * d * e * hcoc
+          have he : m * ((u.1 + (v.1 : ℤ)) * w.2 - (u.2 + (v.2 : ℤ)) * w.1) +
+              m * ((u.1 : ℤ) * v.2 - (u.2 : ℤ) * v.1) =
+              m * ((u.1 : ℤ) * (v.2 + (w.2 : ℤ)) - (u.2 : ℤ) * (v.1 + (w.1 : ℤ))) +
+              m * ((v.1 : ℤ) * w.2 - (v.2 : ℤ) * w.1) := by ring
+          have hp := congrArg (fun n : ℤ => (-1 : ℚ) ^ n) he
+          rw [zpow_add₀ (by norm_num : (-1 : ℚ) ≠ 0), zpow_add₀ (by norm_num : (-1 : ℚ) ≠ 0)] at hp
+          simp only [← mul_assoc]
+          rw [hp]
+          ring
   · intro r f g
-    constructor
-    · induction f using Finsupp.induction_linear with
-      | zero => simp [ksMul]
-      | add f₁ f₂ ih₁ ih₂ =>
-        rw [smul_add, ksMul_add_left, ksMul_add_left, smul_add, ih₁, ih₂]
-      | single u c =>
-        induction g using Finsupp.induction_linear with
-        | zero => simp [ksMul]
-        | add g₁ g₂ ih₁ ih₂ =>
-          rw [ksMul_add_right, ksMul_add_right, smul_add, ih₁, ih₂]
-        | single v d =>
-          rw [Finsupp.smul_single, ksMul_single_single, ksMul_single_single, Finsupp.smul_single]
-          congr 1
-          simp [smul_eq_mul]
-          ring
-    · induction f using Finsupp.induction_linear with
-      | zero => simp [ksMul]
-      | add f₁ f₂ ih₁ ih₂ =>
-        rw [ksMul_add_left, ksMul_add_left, smul_add, ih₁, ih₂]
-      | single u c =>
-        induction g using Finsupp.induction_linear with
-        | zero => simp [ksMul]
-        | add g₁ g₂ ih₁ ih₂ =>
-          rw [smul_add, ksMul_add_right, ksMul_add_right, smul_add, ih₁, ih₂]
-        | single v d =>
-          rw [Finsupp.smul_single, ksMul_single_single, ksMul_single_single, Finsupp.smul_single]
-          congr 1
-          simp [smul_eq_mul]
-          ring
+    induction f using Finsupp.induction_linear with
+    | zero => simp [zl]
+    | add f f' hf hf' => simp [smul_add, left, hf, hf']
+    | single u x =>
+      induction g using Finsupp.induction_linear with
+      | zero => simp [zr]
+      | add g g' hg hg' => simp only [smul_add, right, hg.1, hg.2, hg'.1, hg'.2, and_self]
+      | single v y =>
+        simp only [Finsupp.smul_single, mono, smul_eq_mul]
+        constructor <;> congr 1 <;> ring
