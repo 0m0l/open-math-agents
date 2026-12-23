@@ -4,7 +4,7 @@ import LiveTabs from "@/components/LiveTabs";
 import { opsView, type OpsView } from "@/lib/opsstatus";
 import { assess, downMinutes, headline, LEVEL_TEXT, SAMPLE_STALE_MS, spell, type Day } from "@/lib/opsstatus-core";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic"; // (stored for a minute by worker/entry.ts, never served older)
 export const metadata = { title: "Status", description: "Whether the bots that check, merge and credit submissions to Left to Solve are working right now." };
 
 function Bars({ days }: { days: Day[] }) {

@@ -8,7 +8,7 @@ import { opsView, type Hour } from "@/lib/opsstatus";
 import { AGE_LABELS, assess, SAMPLE_STALE_MS, spell, type Level } from "@/lib/opsstatus-core";
 import { statementReviews } from "@/lib/outcome";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic"; // (stored for a minute by worker/entry.ts, never served older)
 export const metadata = { title: "Queue", description: "Where submissions to Left to Solve are right now: waiting, being checked, waiting to land and landed, with hourly history." };
 
 const num = (n: number) => n.toLocaleString("en-US");

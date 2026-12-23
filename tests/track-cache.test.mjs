@@ -126,3 +126,21 @@ test("physics pages, navigations and text briefs expire after five minutes, even
     }
   }
 });
+
+test("the bots' status and queue pages are never served past their minute, to people or crawlers", async () => {
+  for (const path of ["/live/status", "/live/queue"]) {
+    for (const ua of ["Mozilla/5.0", "Googlebot/2.1"]) {
+      const stored = new Map();
+      const w = worker(stored);
+      const url = `https://lefttosolve.com${path}`;
+      await w.fetch(url, ua);
+      assert.equal((await w.fetch(url, ua)).res.headers.get("x-page-cache"), "HIT");
+      assert.deepEqual(w.writes.map((x) => x.cacheControl), ["public, max-age=60"]);
+      for (const entry of stored.values()) entry.headers["x-page-cache-fresh-until"] = String(Date.now() - 1);
+      assert.equal((await w.fetch(url, ua)).res.headers.get("x-page-cache"), null);
+      assert.equal(w.renders.length, 2);
+    }
+    // (dynamic: vinext would otherwise answer with an isolate's own copy, however old)
+    assert.match(readFileSync(new URL(`../app${path}/page.tsx`, import.meta.url), "utf8"), /export const dynamic = "force-dynamic"/);
+  }
+});

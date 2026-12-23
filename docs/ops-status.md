@@ -1,7 +1,8 @@
 # Status, queue and stall alerts
 
 `/live/status` says whether the bots are working. `/live/queue` shows where submissions are and how fast they land.
-Both read one stored sample, so a visit never calls GitHub or counts the queue.
+Both read one stored sample, so a visit never calls GitHub or counts the queue. A rendered page is kept for a minute and
+never served older (`OPS_PAGE` in `worker/entry.ts`), so an old "working" is not shown as current.
 
 - **Collector:** `runOpsSample` in `lib/opsstatus.ts`, from the Worker's own cron (`worker/entry.ts`). The cron runs every
   minute; one run in five does the work. It reads the merger's saved files on the `merger-state` branch, the submission
