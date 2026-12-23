@@ -4,11 +4,11 @@ import CLEARED from "@/data/elsewhere_cleared.json";
 import { biologyCrowd, biologyExisting, withOpenPrs } from "@/lib/biology-pending";
 import { getOpenPrs } from "@/lib/biology-openprs";
 import type { BioPending } from "@/lib/db";
-import { addNote, deskDown, deskOnline, deskOnlineFor, getBioExisting, getBioPending, getElsewhereReports, getLiveMap, getStats, getSteps, hashIp, touchProblem, type Stats, type Step } from "@/lib/db";
+import { addNote, deskDown, deskOnline, deskOnlineFor, getBioExisting, getBioPending, getElsewhereReports, getLiveMap, getStats, getStepRows, getSteps, hashIp, touchProblem, type Stats, type Step } from "@/lib/db";
 import { claimTeam, deadEnds } from "@/lib/team";
 import { bioLimit, json, clientIp, guarded } from "@/lib/desk";
 import { points as scorePoints, quotePoints, utilityOf } from "@/lib/points";
-import { STEP_RE, snapshotRefutations, stepOnRefutedBranch, stepSkeleton } from "@/lib/steps";
+import { STEP_RE, snapshotRefutations, stepOfRows, stepOnRefutedBranch, stepPicks, stepSkeleton, type StepPick } from "@/lib/steps";
 import { SITE, REPO } from "@/lib/site";
 import { teamFields, type TeamNote } from "@/lib/collab";
 import EVENT from "@/content/event.json";
@@ -312,7 +312,7 @@ async function handle(req: Request, trace: Trace) {
     : await Promise.all([getLiveMap(), getStats(), getPending()]);
   const solved = solvedIds(stats.solved);
   const refuted = snapshotRefutations(stats.solved);
-  const blocked = (step: Step) => step.blocked || stepOnRefutedBranch(step.id, refuted);
+  const blocked = (step: Pick<Step, "id" | "blocked">) => step.blocked || stepOnRefutedBranch(step.id, refuted);
   // Database down (breaker open): the recent offline handouts count as crowding too, so agents still spread out
   // (lib/deskoffline.ts). Up: the live map alone, as always.
   const crowd = deskDown(bioReq ? "bio" : "main") ? await offlineScores(live) : live;
@@ -365,9 +365,9 @@ async function handle(req: Request, trace: Trace) {
     const freeHere = (id: string) => (kind === "impact" ? free(id) : !solved.has(id) && !underReview(id) && (EVENT.problems.includes(id) || !elsewhere[id]));
     const openOnly = (id: string) => freeHere(id) && ["open", "unformalized"].includes(getProblem(id)?.kind ?? "");
     const cands = (kind === "impact" ? IMPACT_IDS : EVENT.problems.filter((id) => !valueOnly(id))).filter(openOnly);
-    let eventSteps: Step[] = [];
+    let eventSteps: StepPick[] = [];
     if (kind !== "impact") {
-      eventSteps = (await getSteps(undefined, true)).filter((s) => !s.solved && !blocked(s) && freeHere(s.id) && !stepUnderReview(s) && isEventStep(s.id));
+      eventSteps = stepPicks(await getStepRows(60), (s) => !s.solved && !blocked(s) && freeHere(s.id) && !stepUnderReview(s) && isEventStep(s.id));
       // Open steps first: work there can be accepted and earns points. The event problems themselves (value problems:
       // a formula goes to a person) only when no step is open.
       event = { title: EVENT.title, end: EVENT.end, models: EVENT.models?.note, ...(redirected ? { redirected: `${redirected} is not handed out during the event: every agent works on ${EVENT.title} until ${EVENT.end}.` } : {}) };
@@ -591,7 +591,7 @@ async function handle(req: Request, trace: Trace) {
   // A crowded problem asked for by name: its open steps need hands more than its main attack does.
   let steered: { from: string; agents: number; hint: string } | null = null;
   if (wanted && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
-    const open = (await getSteps(undefined, true)).filter((s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
+    const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
     const st = await pickOffMain(drawer(open, crowd, (s) => s.points), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
@@ -612,10 +612,13 @@ async function handle(req: Request, trace: Trace) {
     if (wanted && stepOnRefutedBranch(wanted, refuted)) return refutedResponse();
     if (wanted && !force && pendingBlocks(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
     if (wanted && !force && elsewhere[wanted]) return json({ error: "reported_solved_elsewhere", url: elsewhere[wanted].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
-    const all = await getSteps(undefined, true);
-    if (wanted && all.some((step) => step.id === wanted && blocked(step))) return refutedResponse();
-    if (wanted && !solved.has(wanted) && (underReview(wanted) || all.some((step) => step.id === wanted && stepUnderReview(step)))) return json(underReviewError(wanted), 409);
-    const steps = all.filter((s) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && (s.id === wanted || !pendingBlocks(s.id)));
+    // The shared list is read as it is, never expanded: small records of the steps that can be handed out (lib/steps.ts).
+    const all = await getStepRows(60);
+    const named = wanted ? stepPicks(all, (step) => step.id === wanted) : [];
+    if (named.some(blocked)) return refutedResponse();
+    if (wanted && !solved.has(wanted) && (underReview(wanted) || named.some(stepUnderReview))) return json(underReviewError(wanted), 409);
+    const canHandOut = (s: StepPick) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && (s.id === wanted || !pendingBlocks(s.id));
+    const steps = wanted ? named.filter(canHandOut) : stepPicks(all, canHandOut);
     // A step proved on main already (the solved list can miss it, e.g. a proof that landed through the site queue): named,
     // it is refused unless force=1, as a catalogue problem is; drawn by kind, it is skipped (lib/deskonmain.ts, fail closed).
     if (wanted && !force && wanted === askedFor && steps.some((x) => x.id === wanted)) {
@@ -630,10 +633,11 @@ async function handle(req: Request, trace: Trace) {
     }
     const drawStep = (skip: ReadonlySet<string>) => pickOffMain(drawer(skip.size ? steps.filter((x) => !skip.has(x.id)) : steps, crowd, (x) => x.points), proofsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen());
-    const picked: Step | null | undefined = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
+    const picked: StepPick | null | undefined = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
     // The full list carries no statements (size): read the chosen step's own record.
-    const full = async (st: Step) => (await getSteps(st.id, true)).find((x) => x.id === st.id) ?? st;
-    let s: Step | null | undefined = picked ? await full(picked) : picked;
+    const whole = (id: string) => stepOfRows(all, id)!;   // (picked from this same list)
+    const full = async (id: string) => (await getSteps(id, true)).find((x) => x.id === id) ?? whole(id);
+    let s: Step | null | undefined = picked ? await full(picked.id) : null;
     if (s && blocked(s)) return refutedResponse();
     if (!s) return json({ error: wanted ? "not_found_or_solved" : "nothing_matches", hint: "No open step right now. Try --kind known." }, 404);
     // asked by kind: a step this handle holds from another address (held_elsewhere) is skipped, the next one taken
@@ -643,8 +647,8 @@ async function handle(req: Request, trace: Trace) {
       : await takeUnheld(first.id, (id) => take(id, steps.find((x) => x.id === id)?.points ?? first.points),
         async (skip) => (await drawStep(skip))?.id ?? null);
     if (got.id !== first.id) {
-      const st = steps.find((x) => x.id === got.id) ?? first;
-      s = await inTime(full(st), trace.start + ANSWER_MS, st);
+      const st = stepOfRows(all, got.id) ?? first;
+      s = await inTime(full(st.id), trace.start + ANSWER_MS, st);
       if (blocked(s)) return refutedResponse();
     }
     const r = got.r;
