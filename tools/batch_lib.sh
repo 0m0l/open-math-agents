@@ -54,7 +54,7 @@ build_open_paths() {
   local -A unread=() moved=()
   local t0_map=$(date +%s)
   [[ -r $queue ]] || { echo "open batches map: the list $queue cannot be read" >&2; return 1; }
-  : > "$out" && : > "$out.missing" && : > "$out.nohead" && : > "$out.moved" && rm -f "$out.partial" "$out.expired" "$out.unheard" ||
+  : > "$out" && : > "$out.missing" && : > "$out.nohead" && : > "$out.moved" && rm -f "$out.partial" "$out.expired" "$out.unheard" "$out.exact" ||
     { echo "open batches map: cannot write $out" >&2; return 1; }
   while read -r n a c; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
   (( ${#nums[@]} )) || return 0
@@ -205,12 +205,16 @@ build_open_paths() {
   # (refs/batch/open/<n>, ~14,000), each offered to GitHub as a "have" by default (18 Dec, site-0: main not fetched in 3
   # tries, the claims' files handed back twice).
   # Never fetched: the map is read on main as this clone already has it (refs/batch/main: for a site claim, the main it
-  # claimed on, START), when there is one, instead of failing (a claim already checked handed back, exit 4). Safe: a
-  # head's files are diffed from its merge-base with that main; an older main only moves that merge-base back, so the
-  # diff can only list MORE files (main's own changes since, as the batch's), never fewer: a file of an open batch is
-  # never missed, at worst one more file waits (an entry kept so self-invalidates: its root is a commit of main's,
-  # _open_map_valid, once main is fetched again).
-  local mtries msleep msl main_had="" ntips=()
+  # claimed on, START), when there is one, instead of failing (a claim already checked handed back, exit 4). main_old: that
+  # commit. A head that does not contain it has no newer commit of main either, so its merge-base, and its files, are the
+  # ones that the newest main gives. A head that contains it (its merge-base is main_old itself) may be on a newer main,
+  # whose changes would be taken for the batch's: a file too many (a later batch turned away for nothing), or, where main
+  # changed a file that the batch puts back, one missing (a later batch goes first). It is left unread, never guessed
+  # (23 Dec). The kept entries follow the same rule (_open_map_valid), and none is deleted then.
+  # No refs/batch/main yet (a [batch] shard whose job started while GitHub refused fetches: 23 Dec, four shards, every pass
+  # of three hours unread, so no batch at all): the same, for this map alone, on the main that the job's setup left in this
+  # clone (refs/remotes/origin/main, main_setup). refs/batch/main is not made from it, and the map is not shared.
+  local mtries msleep msl main_had="" main_old="" main_setup="" main_tip="" newer=0 ntips=()
   mtries=$(_sob_n "${BATCH_MAP_MAIN_TRIES:-}" 3 1 10); msleep=$(_sob_n "${BATCH_MAP_RETRY_SLEEP:-}" 10 0 600)
   main_had=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || main_had=""
   for t in ${BATCH_MAIN_REF:-refs/batch/main} HEAD; do
@@ -223,16 +227,28 @@ build_open_paths() {
     (( mt > 0 )) && timeout "$mt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" && break
     # (past that deadline: no try again, the main here used as below)
     if (( t >= mtries )) || { (( mdl > 0 )) && ! _heads_left 5 "$mdl" > /dev/null; }; then
+      if [[ -z $main_had ]] && ! GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" > /dev/null 2>&1; then
+        main_setup=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}' 2>/dev/null) || main_setup=""
+      fi
+      if [[ -n $main_setup ]]; then
+        local BATCH_MAIN_REF=refs/remotes/origin/main
+        echo "open batches map: main could not be fetched ($mtries tries): read on main as the job's setup left it (${main_setup:0:12}, committed $(git -C "$WS" log -1 --format=%cI "$main_setup" 2>/dev/null))" >&2
+        main_old=$main_setup
+        break
+      fi
       [[ -n $main_had ]] && [[ $(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) == "$main_had" ]] ||
         { echo "open batches map: main could not be fetched ($mtries tries)" >&2; return 1; }
       (( t >= mtries )) || echo "open batches map: main not fetched again: the claim's heads deadline (SITE_HEADS_READ_SECONDS) reached" >&2
       echo "open batches map: main could not be fetched ($mtries tries): read on main as already fetched here (${main_had:0:12}, committed $(git -C "$WS" log -1 --format=%cI "$main_had" 2>/dev/null))" >&2
+      main_old=$main_had
       break
     fi
     msl=$(( msleep * (1 << (t - 1)) )); (( msl <= 300 )) || msl=300   # (10, 20, 40 s ...; at most 300)
     (( mdl > 0 && msl > mdl - $(date +%s) )) && msl=$(( mdl - $(date +%s) )); (( msl > 0 )) && sleep "$msl"
   done
   mkdir -p "$kept" || { echo "open batches map: cannot create $kept" >&2; return 1; }
+  # (main as GitHub just gave it: the entries that are exact on it are listed in <kept>/.exact, _open_map_valid)
+  [[ -n $main_old ]] || main_tip=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || main_tip=""
   # the commit graph makes the checks and each merge-base below quick on this long history (written once, then kept up
   # to date)
   git -C "$WS" config fetch.writeCommitGraph true
@@ -245,7 +261,8 @@ build_open_paths() {
   while IFS= read -r sha; do
     if [[ $sha =~ ^[0-9a-f]{40}$ ]]; then good[$sha]=1; elif [[ $sha == ok ]]; then checked=1; fi
   done < <(_open_map_valid "$kept" "$out.heads")
-  if [[ -n $checked ]]; then   # (an entry of a listed head that is not right goes now: read again below, written anew)
+  if [[ -n $checked && -n $main_old ]]; then :   # (not used here is not wrong: it may only be of a newer main)
+  elif [[ -n $checked ]]; then   # (an entry of a listed head that is not right goes now: read again below, written anew)
     while IFS= read -r sha; do
       if [[ -z ${good[$sha]:-} && -e $kept/$sha ]]; then rm -f -- "$kept/$sha"; fi
     done < <(awk '$1 ~ /^[0-9a-f]{40}$/ { print $1 }' "$out.heads" | sort -u)
@@ -398,6 +415,7 @@ build_open_paths() {
     # off, so it is "not read", never "cannot land")
     if (( rc == 1 )) && [[ $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false ]]; then echo "$n" >> "$out.nohead"; continue; fi
     if (( rc != 0 )); then _bop_unread "$n"; continue; fi
+    if [[ -n $main_old && $mb == "$main_old" ]]; then newer=$(( newer + 1 )); moved[$n]=1; : > "$out.partial"; _bop_unread "$n"; continue; fi   # (main_old, above; it holds any file, however old: what its description lists may not be all, and only a fetch of main tells)
     # (a diff that fails or times out: this batch is not read, as above; the rest of the map stands)
     if (( hdl > 0 )); then gt=$(_heads_left 60 "$hdl") || { _bop_unread "$n"; : > "$out.partial"; hhit=1; continue; }; fi
     if [[ -f $out.rest/files/$sha ]]; then
@@ -406,11 +424,23 @@ build_open_paths() {
     else files=$(GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$WS" diff --name-only --no-renames "$mb" "$sha"); fi || { _bop_unread "$n"; continue; }
     # kept (_open_map_entry): with the merge-base and the head's root commits, so a later read can tell whether main has
     # taken any of the head's commits since (the list would then be wrong)
-    _open_map_entry "$kept" "$sha" "$mb" "$files" && fresh=$(( fresh + 1 ))
+    _open_map_entry "$kept" "$sha" "$mb" "$files" && { fresh=$(( fresh + 1 )); [[ -z $main_tip || $mb == "$main_tip" ]] || echo "$sha $mb" >> "$out.exact"; }
     [[ -z $files ]] || awk -v n="$n" -v a="$a" -v c="${c:-}" 'NF { print $0 "\t" n "\t" a "\t" c }' <<< "$files" >> "$out" || return 1
   done < "$order"
   if [[ -n $alt0 ]]; then export GIT_ALTERNATE_OBJECT_DIRECTORIES=$alt0; else unset GIT_ALTERNATE_OBJECT_DIRECTORIES; fi
   rm -rf -- "$out.rest"
+  # (whole or not written: another pass or claim may read it meanwhile. The lines of the heads that this pass did not have,
+  # its listing refused or cut, stay as they were while their entries are kept)
+  if [[ -n $main_tip ]]; then
+    [[ -z $checked ]] || : >> "$out.exact"   # (no entry to check: none begun)
+    if [[ -n $checked && -f $kept/.exact && ! -L $kept/.exact ]]; then
+      while read -r sha mb; do [[ $sha =~ ^[0-9a-f]{40}$ && -f $kept/$sha ]] && printf '%s %s\n' "$sha" "$mb"; done \
+        < <(awk 'FILENAME == ARGV[1] { h[$1] = 1; next } NF == 2 && !($1 in h)' "$out.heads" "$kept/.exact") >> "$out.exact" || true
+    fi
+    { [[ -n $checked && -f $out.exact ]] && mv -f "$out.exact" "$kept/.exact.$BASHPID" && mv -f "$kept/.exact.$BASHPID" "$kept/.exact"; } 2>/dev/null ||
+      rm -f "$out.exact" "$kept/.exact.$BASHPID" "$kept/.exact"
+  fi
+  (( newer == 0 )) || echo "open batches map: $newer batches opened on the main read here or a newer one: left unread until main is fetched" >&2
   t_read=$(date +%s)
   [[ -s $out.missing ]] || rm -f "$out.partial"   # (every batch read after all: nothing to wait for)
   _map_unread_since "$kept" "$out"
@@ -443,7 +473,7 @@ build_open_paths() {
   if (( listed )); then
     { printf 'oma-nohead 1 %s\n' "$(date +%s)" && sort -un "$out.nohead"; } > "$kept/.nohead.tmp" 2>/dev/null &&
       mv -f "$kept/.nohead.tmp" "$kept/.nohead" 2>/dev/null || rm -f "$kept/.nohead.tmp" 2>/dev/null
-    _open_map_publish "$out" "$queue" "$t0_map"
+    [[ -n $main_setup ]] || _open_map_publish "$out" "$queue" "$t0_map"
   fi
   unset GIT_NO_LAZY_FETCH
   return 0
@@ -1482,6 +1512,8 @@ _open_blocker_has() {  # $1 the map, $2 the batch, $3 the path: 0 it has the fil
   # pushed again since: its files now, from this checkout (fetched above, or held from before)
   GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$cur^{commit}" 2>/dev/null || return 2
   mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base ${BATCH_MAIN_REF:-refs/batch/main} "$cur" 2>/dev/null) || return 2
+  # (on the last commit of main here: it may be on a newer one, whose own changes that diff would show or hide)
+  [[ $mb != "$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null)" ]] || return 2
   out=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" diff --name-only --no-renames "$mb" "$cur" -- ":(literal)$p" 2>/dev/null) || return 2
   [[ -n $out ]]
 }
@@ -1512,8 +1544,12 @@ _open_map_entry() {  # $1 kept dir, $2 head, $3 merge-base, $4 files (lines)
 # The heads of $2 ("<sha> <ref>" lines) whose entry in $1 can be used, one sha a line: the entry is whole (its header,
 # its counts of roots and paths, its last line) and main as fetched (refs/batch/main) has its merge-base but none of
 # the head's root commits (then main has none of the head's commits: the list is the one git diff would give now).
-# Any other entry is read again from the head. Batched: one awk over all entries, one git cat-file, one update-ref, one
-# for-each-ref --merged, each with a time limit; if any step fails, no entry is used (all are read from the heads) and
+# Any other entry is read again from the head. With main not fetched (build_open_paths' main_old): an entry is used when
+# main has its merge-base; one whose merge-base is main_old itself, or one that main_old lacks (made on a newer main), only
+# when <kept>/.exact lists it, "<head> <merge-base>": found right on a main that GitHub had just given, and not
+# that main's own last commit (so the head has no commit of a later main, and no later main changes its files). With main
+# fetched (main_tip) that list is begun here, in $out.exact, for build_open_paths to end and keep. Batched: one awk over all
+# entries, one git cat-file, one update-ref, one for-each-ref --merged, each with a time limit; if any step fails, no entry is used (all are read from the heads) and
 # the last line "ok" is missing.
 _open_map_valid() {
   local kept=$1 heads=$2 f ok=1
@@ -1545,8 +1581,13 @@ _open_map_valid() {
       sed 's/^update /delete /; s/ [0-9a-f]*$//' "$f/refs" | GIT_NO_LAZY_FETCH=1 timeout 120 git -C "$WS" update-ref --stdin || true
       (( rc == 0 )) || exit 1
     fi
-    awk 'FILENAME == ARGV[1] { m[$1] = 1; next }
-      { if (!($2 in m)) next; for (i = 3; i <= NF; i++) if ($i in m) next; print $1 }' "$f/merged" "$f/e" > "$f/good" || exit 1
+    : > "$f/exact"
+    if [[ -n ${main_old:-} && -f $kept/.exact && ! -L $kept/.exact ]]; then cat "$kept/.exact" > "$f/exact" || exit 1; fi
+    awk -v old="${main_old:-}" 'FILENAME == ARGV[1] { m[$1] = 1; next } FILENAME == ARGV[2] { x[$1 " " $2] = 1; next }
+      { if (!(old != "" && ($1 " " $2) in x) && ($2 == old || !($2 in m))) next
+        for (i = 3; i <= NF; i++) if ($i in m) next; print $1, $2 }' "$f/merged" "$f/exact" "$f/e" > "$f/used" || exit 1
+    if [[ -n ${main_tip:-} ]]; then awk -v tip="$main_tip" '$2 != tip' "$f/used" > "$out.exact" || exit 1; fi
+    awk '{ print $1 }' "$f/used" > "$f/good" || exit 1
   ) 2>/dev/null || ok=0
   git -C "$WS" for-each-ref --format='delete %(refname)' refs/batch/omv/ 2>/dev/null | git -C "$WS" update-ref --stdin 2>/dev/null
   # (the last line "ok" says the check ran to the end; without it the caller uses no entry and deletes none)
@@ -1564,7 +1605,7 @@ prune_open_map() {
   [[ -d $kept ]] || { echo "0 0 0"; return 0; }
   [[ -s $kept/.live && -f $kept/.live && ! -L $kept/.live ]] || rm -rf -- "$kept/.live"
   find "$kept" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | while IFS= read -r x; do
-    if [[ $x == .live || ( ( $x == .nohead || $x == .throttled || $x == .unread || $x == .heads ) && -f $kept/$x && ! -L $kept/$x ) ]]; then continue
+    if [[ $x == .live || ( ( $x == .nohead || $x == .throttled || $x == .unread || $x == .heads || $x == .exact ) && -f $kept/$x && ! -L $kept/$x ) ]]; then continue
     elif [[ ! $x =~ ^[0-9a-f]{40}$ || ! -f $kept/$x || -L $kept/$x ]]; then rm -rf -- "${kept:?}/$x"
     elif [[ -f $kept/.live ]] && ! grep -qxF -- "$x" "$kept/.live"; then rm -f -- "$kept/$x"; fi
   done

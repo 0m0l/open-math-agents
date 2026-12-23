@@ -300,6 +300,11 @@ r=$(WS=$T/ws1 open_blocker_first "$T/m14l" proofs/x.lean 101 2>/dev/null); rc=$?
 # still holds (its new head, already fetched: no other fetch)
 ( cd "$T/src"; git checkout -q p101; git rm -q proofs/x.lean; echo y > proofs/a.lean; git add -A; git commit -q --amend -m "pr 101 again"; git checkout -q main )
 git -C "$T/origin.git" fetch -q "$T/src" "+p101:refs/pull/101/head"
+# (first with the main it was pushed on: it may be on a newer main, whose own changes its files would not show: 2)
+cp "$T/m14" "$T/m14n"; cp "$T/m14.tagged" "$T/m14n.tagged"; for p in proofs/x.lean proofs/a.lean; do
+  r=$(WS=$T/ws2 open_blocker_first "$T/m14n" $p 101 2>/dev/null); rc=$?; [[ $rc == 2 && $r == 101 ]] || fail "14c: on main's last commit, $p: rc $rc '$r', want 2"
+done
+( cd "$T/src"; git commit -q --allow-empty -m "main moves on" ); git -C "$T/origin.git" fetch -q "$T/src" main:main
 map "$T/ws2" "$T/m14c" || fail "14c: map failed: $(cat "$T/m14c.log")"
 grep -q $'^proofs/x.lean\t101\t' "$T/m14c" || fail "14c: the shared head not stale here: $(files "$T/m14c")"
 b0=$(byname)
