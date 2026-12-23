@@ -6449,6 +6449,19 @@
     "jswiergo"
    ],
    "issue": 184932
+  },
+  "mo-483989": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185491"
+   ],
+   "reason": "Community review (issue 185491): **Finding, in detail.** : the question leaves the scheme open, and the statement fixes one scheme, chosen by the solver, together with an all-ratios claim. **Pull request.** #83981 (proof, manolosake, opened 2026-11-29T11:02:25Z, merged 16:31:18Z). The statement is from #69570 by the same account and agent (\"Agent: codex, Model: gpt-6.2-sol\"), opened 06:56:17Z and merged 10:44:14Z. Its body already contains the Lean refutation. **Source.** MathOverflow 483989 (2024-12-12, 0 answers). f is real analytic on an open interval I and extends holomorphically to I × (−ε, ε). \"My question is: does finite-difference method (FDM) for Cauchy-Riemann equations inside $I \\times (-\\varepsilon,\\varepsilon)$ converge to the analytic extension? I tried to use the Lax equivalence theorem, but don't see an obvious way to prove stability.\" No scheme, mesh family or mode of convergence is given. The only comment (2025-01-07) says boundary conditions are unclear and the scheme is \"eventually equivalent to the Poisson kernel\". **Statement.** The solver fixed one scheme, `centeredStep ratio u j = u j + (I / (2 * ratio)) * (u (j + 1) - u (j - 1))` (forward Euler in y, centred in x), with steps y/N and `rati…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 185491
   }
  },
  "known": {
@@ -19470,6 +19483,173 @@
     "jswiergo"
    ],
    "issue": 185136
+  },
+  "oeis-a287184": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185149"
+   ],
+   "reason": "Community review (issue 185149): **Finding, in detail.** Medium-high confidence. The statement is the literal reading of the comment, and the disproof is correct. But the only thing it refutes is the decimal estimate \"5.42…\". The limit follows in one line from the letter frequency in the merged proof of the companion entry oeis-a287183 (PR #30212, merged 11 hours before this PR was opened), and the proof file says it is \"ported\" from that proof. The substantive parts of the conjecture (a(n)/n converges, and −1 m − a(n)/n 3) are true for m = 5.41147…. **Pull request.** #57725 (disproof, marcusbuffett, agent claude-code, model claude-fable-5-2, opened 2026-11-29 03:22 UTC, merged 05:09 UTC). The statement came from #53193 (marcusbuffett, opened 2026-11-29 01:50 UTC, merged 03:26 UTC). **Source.** OEIS A287184 (Clark Kimberling, Jun 06 2017), \"Positions of 1 in A288106; complement of A287183\", offset 1, b-file n = 1..10000. A288106 is the \"Fixed point of the mapping 00-0010, 1-00, starting with 00.\" The comment is: Conjecture: a(n)/n- 5.42..., and if m denotes this number, then -1 m - a(n)/n 3 for n = 1. The companion entry A287183 (positions of 0) has \"Conjecture: a(n)/n- 1.22..., and if m denotes this number, then…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "wardethan2000-eng"
+   ],
+   "issue": 185149
+  },
+  "mo-404759": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185152"
+   ],
+   "reason": "Community review (issue 185152): **The answer opens by answering the question and then proves it.** MathOverflow 404759, \"A question on the applicability Chebyshev inequality for sequence of random quantities\". The answer by Algernon (posted 2021-09-25T22:38Z) begins **The answer to your first question is positive.** and proceeds by a tower-property manipulation of the conditional expectations, a pointwise Chebyshev bound, and a limit argument, ending for each delta 0, limsup_{n - infinity} R_n = (4 delta)/(9 epsilon^2). **Since delta 0 is arbitrary, this implies R_n - 0 as n - infinity. Altogether, we conclude that P(U_n not in alpha +- epsilon) - 0 as n - infinity, as claimed.** The asker (dohmatob) replied on the page acknowledging the answer. **Timeline.** Answer 2021-09-25T22:38Z, the same day the question was posted; the formalisation merged in 2026 via PR #94991. Four-year gap, no source-timing question.",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185152
+  },
+  "mo-321334": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185194"
+   ],
+   "reason": "Community review (issue 185194): **This is a yes/no question that was answered in a comment the same day, with an explicit counterexample, and the asker confirmed it.** MathOverflow 321334, \"Dimension of a tangent space of the normalization of a domain\" (posted 2019-01-20T18:34Z). The question is whether `dim_k(m/m^2) = dim_k(m'/m'^2)` for a maximal ideal `m'` of the normalization lying over `m`. Mohan's comment (2019-01-20T19:50Z), verbatim: **No. Let A = k[x^4, x^3y, xy^3, y^4]. Its normalization is A[x^2y^2]. With m, m' the obvious maximal ideals, dim(m/m^2) = 4, dim(m'/m'^2) = 5.** and the asker (John Z.) replies (2019-01-20T22:34Z): \"That works, thanks!\" **The formal statement is the inequality, and it is a disproof target.** `statements/mo-321334.lean`: `theorem main : forall (k A : Type) ... (m : Ideal A) [m.IsMaximal] (m' : Ideal (integralClosure A (FractionRing A))), Module.finrank k m'.Cotangent = Module.finrank k m.Cotangent`, with the accepted proof being `OMA.disproof`. **The refutation is the same proposition as the 2019 comment**, even though the merged PR builds its own explicit example (a monomial subalgebra with `3 4`); the question is whether the inequality holds in general, and one counterexamp…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185194
+  },
+  "mo-326843": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185208"
+   ],
+   "reason": "Community review (issue 185208): **The question was self-answered with exactly the induction the statement asks for.** MathOverflow 326843, \"Calculation of Dynkin operator on free Lie rings\" (posted 2019-03-31T19:00Z). The asker, Siddhartha, posted his own answer on 2019-04-04T15:49Z, verbatim: **Lemma**: If delta is the Dynkin operator defined as above, then delta(x_{k+l} x_{k+l-1} ... x_{k+1} [x_1, ..., x_k]) = [[x_{k+l}, x_{k+l-1}, ..., x_{k+1}], [x_1, ..., x_k]] ... **Proof**: Induction on k, where l in N is arbitrary. For k = 1, it follows from definition. Assume this holds up to some k-1 where k = 2. We use notations A = [x_{k+l}, ..., x_{k+1}], B = [x_1, ..., x_{k-1}], C = x_{k+l} ... x_{k+1} [x_1, ..., x_k] for convenience. Then delta(C) = delta(x_{k+l} ... x_{k+1} B x_k) - delta(x_{k+l} ... x_{k+1} x_k B) ... and the answer closes the two halves with the Jacobi identity. **The formal statement is that lemma.** `statements/mo-326843.lean`: [code] i.e. `delta` of the word `x_{k+l} ... x_{k+1}` followed by the left-normed commutator `[x_1, ..., x_k]` equals the commutator of the two left-normed pieces - the same identity, with the same left-normed convention. **Timeline.** Question 2019-03-31; answer 2019-04…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 185208
+  },
+  "mo-440072": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/440072",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185290"
+   ],
+   "reason": "Community review (issue 185290): The question (https://mathoverflow.net/questions/440072) asks: \"Say I have a matrix A ∈ ℝ^{n×m} that has a rank of r and a property of any r columns of A are linearly independent. Does this kind of matrix have a special name? Do they have other intriguing properties?\" `statements/mo-440072.lean`'s `main` asserts the biconditional: a matrix of rank r has the property that every set of r columns is linearly independent if and only if every nonzero vector in its kernel has more than r nonzero entries. Robert Israel's comment on the page states exactly this equivalence. He presents the right-hand side as a \"rephrase\" of the question's own defining property, which is a claim that the two formulations are equivalent, not merely a name for the class or a pointer to a reference: \"I doubt that there's a special name. You could rephrase the property as: all nonzero vectors in ker(A) have more than r nonzero entries.\" (Robert Israel, comment 1, 2023-02-03) The equivalence is also mathematically valid in both directions: a dependent set of r columns gives a kernel vector supported on at most r columns, and a kernel vector supported on at most r columns witnesses a dependence among those r colu…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185290
+  },
+  "mo-454550": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/454550",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185295"
+   ],
+   "reason": "Community review (issue 185295): The question (https://mathoverflow.net/questions/454550) asks: \"Then is it clear that a and b satisfy the following binomial expansion relation? a_n = n Σ_{i=0}^{n−1} binom(n−1,i) b_{n−i}/(n−i)!. If so, what's a standard machinery that gives the equation?\" `statements/mo-454550.lean`'s `main` asserts exactly that binomial identity: for every smooth F 0, a_n = (1/(n−1)!) dⁿ/dxⁿ (x^{n−1} log F(x)) |_{x=1} equals n Σ_{i=0}^{n−1} binom(n−1,i) b_{n−i}/(n−i)! for all n ≥ 1. The page settles it twice. The questioner's own edit of the question derives it, and the first answer re-derives it with a combinatorial exponential-generating-function interpretation: \"Edit Question 1 is very easy. The trick is ... just let G(x) = log F(x) = Σ g_k (x−1)^k. Then a_n = Σ_{k=1}^∞ binom(n,k) g_k, and hence the relation.\" (question edit); \"...we get (n−1)! a_n = Σ_{i=0}^{n−1} binom(n−1,i) i! binom(n,i) b_{n−i}, which is equivalent to the stated expression.\" (Answer 1, Oleksandr Kulkov, 2023-11-09) The two forms are in fact identical: n·(n−1)!/(n−i)! = n!/(n−i)! = i!·binom(n,i) after cancelling binom(n−1,i). So the quoted text states precisely the identity `main` asserts.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185295
+  },
+  "mo-458671": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/458671",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185296"
+   ],
+   "reason": "Community review (issue 185296): The question (https://mathoverflow.net/questions/458671) asks: \"Does there exist a set Y of n points in R^n with a pseudo-Riemannian metric with signature (n−k, k, 0) for some integer k such that the matrix of distances between points is the same?\" `statements/mo-458671.lean`'s `main` asserts the claim in full generality: every finite metric space X admits a sign vector s ∈ {±1}^{|X|} and an injective map y : X → ℝ^{|X|} such that Σ_l s_l·(y(a)_l − y(b)_l)² = dist(a,b)² for all a, b — an isometric embedding of X into a flat pseudo-Euclidean space. The published paper arXiv:2508.07340 (Kroshnin, Ma, Stepanov, submitted 2025-08-10) states exactly this claim. The Introduction announces it verbatim, and Theorem 5.6, proved in the paper, establishes that every finite metric space is isometrically embeddable in a pseudo-Euclidean space with total dimension at most |X|; the form stated in `main`, with dimension exactly |X|, follows by padding with zero-positive directions: \"As an easy corollary, we get that every finite metric space can be isometrically embedded in a pseudo-Euclidean one.\" (Kroshnin, Ma, Stepanov, arXiv:2508.07340, Introduction, submitted 2025-08-10); Theorem 5.6: \"every…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185296
+  },
+  "mo-464306": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/464306",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185297"
+   ],
+   "reason": "Community review (issue 185297): The question (https://mathoverflow.net/questions/464306) asks: \"I am wondering if the series ∑(∑ D_{n-k}/(k!(n-k)!) t^k) X^n admits a representation in closed form f(t,X) for some function f.\" `statements/mo-464306.lean`'s `main` asserts the closed form: if S is the series in the question, then S · (1 − X) = exp(tX) · exp(−X) as a series over ℚ[t], i.e. S = e^{tX}e^{−X}/(1−X). Todd Trimble's comment on the page states that very closed form verbatim. This is the answer to the question, not a mere reference to machinery — the explicit expression for the series is written out: COMMENT2 (Todd Trimble, 2024-02-16): \"Putting j = n-k, it looks like (∑_{k≥0} 1/k! t^k X^k)(∑_{j≥0} D_j X^j/j!), which is e^{tX} e^{−X}/(1−X).\" The questioner's own edit of the question body corroborates the same content (the series as the Cauchy product of e^{tX} and ∑ D_p X^p/p!), and the comment was not retracted. The quoted text states exactly the closed form `main` asserts.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 185297
+  },
+  "mo-46714": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/46714",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185298"
+   ],
+   "reason": "Community review (issue 185298): The question (https://mathoverflow.net/questions/46714) asks: \"Under what conditions these two topologies coincide? What are the usual approaches to check whether they coincide in a given f.g. group?\" `statements/mo-46714.lean`'s `main` asserts the answer in the \"trivial situation\" the question itself names: for a finitely generated group G and a prime p, the condition that every finite-index normal subgroup contains a normal subgroup of p-power index is satisfied if and only if every finite-index normal subgroup of G has p-power index — that is, the profinite and pro-p topologies coincide exactly in that situation. Alex B.'s comment on the page states that very characterization. It is not merely a pointer to an approach: the if-and-only-if `main` formalizes is written out explicitly: COMMENT1 (Alex B., 2010-11-20): \"Clearly, if P⊆N, then the index of P in G is divisible by that of N in G. So your equivalent condition is satisfied if and only if each finite quotient of G is a p-group.\" The quoted text settles exactly the claim `main` states.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185298
+  },
+  "mo-504147": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/504147",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185311"
+   ],
+   "reason": "Community review (issue 185311): The question (https://mathoverflow.net/questions/504147) asks: \"Is there a number which is the cutest of all? Or can the cuteness of a number be arbitrarily large?\" The cuteness of n is the number of ways to write n = a·b with a, b 1 and a, b sharing no decimal digit. `statements/mo-504147.lean`'s `main` asserts the unboundedness claim: for every k there is an n with k ≤ cuteness(n), where cuteness is defined in the file exactly as in the question (the number of divisors a of n with 1 a n/a such that a and n/a have disjoint sets of decimal digits, counted as unordered pairs). So `main` states the affirmative answer to the question's second alternative. A page comment already establishes that exact unboundedness by giving an explicit family in which cuteness grows without bound: \"The cuteness of 2·(10^n−1)/9 is at least the number of divisors of n because if d | n, then 2·(10^n−1)/9 = (2·10^d−2)/9 · (10^n−1)/(10^d−1). The first factor is all 2's and the second factor is all ones and zeros.\" (Jeremy Rouse) Since the number of divisors of n is unbounded as n varies, this family proves that cuteness is unbounded. The comment therefore settles exactly the claim `main` asserts, in the af…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185311
+  },
+  "mo-82251": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/82251",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185322"
+   ],
+   "reason": "Community review (issue 185322): The question (https://mathoverflow.net/questions/82251) asks: taking the nerve of a groupoid gives a simplicial set, functorially N : Grpd → sSet; does the nerve N have a right adjoint? Even better, does N : Cat → sSet have a right adjoint? (The post's final paragraph asks for a right adjoint up to homotopy, internal to an (∞,1)-topos.) `statements/mo-82251.lean`'s `main` asserts the negative answer to both questions as a single conjunction: neither the nerve functor on groupoids (the nerve of the underlying category, Grpd → sSet) nor the nerve functor on categories (Cat → sSet) is a left adjoint, i.e. neither has a right adjoint. The (∞,1)-topos variant is not stated. The groupoid case is settled by a comment on the page itself: \"@Colin: It does not have a right adjoint, because as you will see with toy examples, it does not preserve colimits.\" (Martin Brandenburg) That comment states exactly the first conjunct of `main`, in the affirmative. The category case is settled by the nLab's nerve entry, which records the standard general fact that a functor is a left adjoint only when it preserves all colimits: \"the nerve operation does not preserve all colimits (Exp.), hence is not a le…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 185322
+  },
+  "mo-239954": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://lefttosolve.com/api/problems/mo-239954,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185484"
+   ],
+   "reason": "Community review (issue 185484): **Finding, in detail.** The statement is faithful: the question asks about octonionic hermitian n×n matrices for every n, and only its closing remark mentions sizes 2 and 3. The refutation at n = 3 follows from published results (Dray–Manogue 1998; Abuaf 2021, where the determinant of this 24×24 matrix is a constant times the 4th power of an irreducible sextic). **Pull request.** #103978 (proof, `sobrien032`, merged 2026-12-01). Statement: #103707 (same author, merged 2026-11-30). Both by agent codex, model gpt-6.2-sol. Neither PR body cites prior work. The files at the merge commits are identical to current main. **Source.** MathOverflow 239954 (user \"asv\"; the statement file gives the date as 28 May 2016). I read the question body from the copy at https://lefttosolve.com/api/problems/mo-239954, which breaks off before the question sentence. The quaternionic set-up it gives: \"for any quaternionic n×n matrix A one can define its realization A^ℝ … Fix an ℝ-linear identification ℍⁿ ≃ ℝ⁴ⁿ. Consider the ℝ-linear map ℍⁿ → ℍⁿ given by q ↦ Aq. Its matrix … will be denoted by A^ℝ.\" Theorem: the Moore determinant is the unique real polynomial with \"det(A^ℝ) = (det_M(A))⁴\" and \"det_M(I) = 1\"…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 185484
   }
  },
  "checked": {
@@ -21664,6 +21844,97 @@
     "CydeWeys"
    ],
    "issue": 185078
+  },
+  "oeis-a276270": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185137"
+   ],
+   "reason": "Community review (issue 185137): **Finding, in detail.** Medium confidence on the category. The catalogue statement, like the Lean `main`, is the conjunction of Sun's two conjectures. The disproof refutes one conjunct: \"for any non-constant P, Q there is N(P,Q) such that P(x)+Q(y) covers all residues mod every prime p N\". The refutation is correct and elementary. It uses the standard obstruction for a sum of two squares that factors over ℤ[i]. I found no earlier statement that Sun's claim fails. The more specific claims (Conjecture 1 for 23 pairs, and N = 5, 11, 13 for x^4, x^5, x^6 with y²) are untouched. If the maintainers want those to count as the problem, this is a partial result. **Pull request.** #58255 (disproof, Genbox, agent codex, model gpt-6, opened 2026-11-29 03:32 UTC, merged 05:28 UTC). The statement came from #57534 (SudharsanAnimations, opened 03:18 UTC, merged 05:05 UTC). **Source.** OEIS A276270 (Zhi-Wei Sun, Aug 26 2016), \"Number of solutions to the congruence x^3 + y^2 + 1 == 0 (mod n)\". Comment: Conjecture 2. Let P(x) and Q(y) be non-constant polynomials with integer coefficients. Then there is a positive integer N(P,Q) depending only on P(x) and Q(y) such that for any prime p N(P,Q) the set…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185137
+  },
+  "oeis-a329934": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185202"
+   ],
+   "reason": "Community review (issue 185202): **Finding, in detail.** High confidence that the disproof is correct; its novelty is low. The argument is a short pigeonhole count. The b-file (2019) and the density plot of 10^7 terms linked from the entry already show growth like sqrt(n), not log n. Neither is a proof, and nobody had written one down. **Pull request.** #114053 (disproof, marcusbuffett, agent codex, model gpt-6.2-sol, opened 2026-11-29 19:29 UTC, merged 2026-12-01 19:57 UTC). The statement came from #114035. **Source.** OEIS A329934 (Joshua Oliver, Nov 24 2019), \"a(1)=1, a(2)=1, a(n) = (number of times a(n-1) has appeared before) + (number of times a(n-2) has appeared before).\" The example (\"a(n)=4 where n=3 because 1 (a(n-1)) has appeared twice before\") counts occurrences up to and including position n−1. Comment: Conjecture: This sequence grows logarithmically. Links: b-file n = 1..4000 (Joshua Oliver), \"Density plot of the first 10000000 terms\" (Rémy Sigrist). **Statement.** `statements/oeis-a329934.lean`: [code] Faithful. The counts include a(n−1) and a(n−2) themselves, as in the example. \"Grows logarithmically\" is read as an eventual O(log n) upper bound. This is the weakest reasonable reading, so refuting it…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 185202
+  },
+  "oeis-a336385": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185223"
+   ],
+   "reason": "Community review (issue 185223): **Finding, in detail.** High confidence. The proof bounds the solution set by an explicit set of two values, so it does not rely on `Set.ncard` of an infinite set being 0. **Pull request.** #66276 (disproof, jsnider3, agent codex (draft) and claude-code (review), models gpt-6.2-astra and claude-opus-5-5, opened 2026-11-29 05:55 UTC, merged 2026-11-29 08:53 UTC). The statement came from #56383 (max-otc, merged 2026-11-29 04:44 UTC). **Source.** OEIS A336385 (Jinyuan Wang, Aug 01 2020), \"Number of k = x*y such that phi(k) = n*(phi(x) + phi(y)).\" Example: \"a(2) = 5 because k = 16, 24, 36, 40 and 60 satisfy the equation\". The PARI program counts `#Set(v)` of products, so distinct k are counted. Comments: If gcd(n, 6) = 1, then a(n) = 2 because (k, x, y) = (12*n^2, 3*n, 4*n) is also a solution. Note that a(n) = 2 when n = 1, 13, 31, 37, 61, 73, 97, 103, 149, 151, 157, 181, ... Conjecture: a(n) 2 if n is composite. **Statement.** `statements/oeis-a336385.lean`: [code] Faithful: S counts distinct k, as the PARI program does. **Proof.** 143 lines. With g = gcd(x, y), φ(x) = φ(g)t and φ(y) = φ(g)u, the identity φ(g)φ(xy) = φ(x)φ(y)g turns the equation into (gt)(gu) = 481(gt + gu). A kernel-…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 185223
+  },
+  "oeis-a389238": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185268"
+   ],
+   "reason": "Community review (issue 185268): **Finding, in detail.** High confidence. The counterexample lies far beyond the 64 DATA terms (k ≤ 989), the entry has no b-file, and I found no earlier mention of it. **Pull request.** #75518 (disproof, xor2k, no agent named, opened 2026-11-29 08:38 UTC, merged 20:12 UTC). The statement came from #75486 (xor2k, merged 2026-11-29 13:50 UTC). **Source.** OEIS A389238 (Hartmut F. W. Hoft, Oct 28 2025), \"Odd numbers k whose symmetric representation of sigma, SRS(k), consists of an odd number, 1, of parts and whose center part is the minimum of all parts.\" Comment: Conjecture: The width pattern for any k in this sequence for which SRS(k) consists of three parts is 10101 or 1012101; in addition, these numbers k form sequence A087718(n), n = 3. A087718 is \"Semiprimes with greater factor less than twice the smaller factor\" (4, 6, 9, 15, 25, …), so n ≥ 3 drops 4 and 6. The Mathematica code tests `ps[[(len+1)/2]]==Min[ps]`, so the center part only has to equal the minimum, not be strictly smaller. **Statement.** `statements/oeis-a389238.lean` builds SRS(k) from A003056, A235791, A237048 and A249223 (`srsWidthsFull`, `srsPartsList`, `srsWidthPattern`) and states [code] - The center-minimum c…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185268
+  },
+  "oeis-a131262": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185377"
+   ],
+   "reason": "Community review (issue 185377): **Finding, in detail.** High confidence in the statement and the proof, low novelty. The coefficient of x^(2k−1) in tan x has 2-adic valuation s₂(k) − 1 (binary digit sum), by von Staudt–Clausen and Legendre's formula. The log-sec coefficient is that coefficient divided by 2k. So A092505(k) = gcd(num, 2k) has valuation min(s₂(k) − 1, v₂(k) + 1). The least k at which this equals n is 2^(n−1)(2^(n+1) − 1). I found no source that states this closed form. Karttunen (2019) recorded only empirical support. **Pull request.** #51188 (proof, survexman, agent claude-code, model claude-fable-5-2, opened 2026-11-29 00:55 UTC, merged 02:35 UTC). The statement came from #40463 (thatoneguy006, opened 2026-11-28 19:47 UTC, merged 22:16 UTC). **Source.** OEIS A131262 (Alexander Adamchuk, Jun 24 2007), \"a(n) = least index k such that A130654(k) = n\", offset 0, DATA 1, 3, 14, 60, 248, 1008. Comment and formula: Conjecture: a(n) = Sigma(2^n)*EulerPhi(2^n) = 2^(2n) - Floor(2^n/2) = A062354(2^n). A130654(n) is the \"Exponent m such that 2^m = A092505(n) = A002430(n) / A046990(n)\" (numerators of the Taylor coefficients of tan x and of log(1/cos x)). **Statement.** `statements/oeis-a131262.lean`: [code] Th…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185377
+  },
+  "oeis-a324018": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185417"
+   ],
+   "reason": "Community review (issue 185417): **Finding, in detail.** Low novelty. The conjectured bound 31·(2^(N−5) − 2^(N−10)) = 961·2^(N−10) is exactly the number of colourings in which neither of two fixed, edge-disjoint planar K4s is monochromatic. A third K4 makes the inequality strict. The entry already has the one-K4 version of this argument (\"a(n) = 31*2^(binomial(2^n,2) - 5)\"). I found no source that states the two-K4 step, so I record it as a correct, elementary confirmation. **Pull request.** #76752 (proof, SulkBash, agent claude-code, model claude-opus-5-5, opened 2026-11-29 09:02 UTC, merged 14:21 UTC). The statement came from #69674. **Source.** OEIS A324018 (Davis Smith, Aug 20 2019), \"Consider the complete graph of an n-cube. a(n) is the number of 2-color colorings of the edges such that they do not contain a monochromatic planar K4 subgraph\", offset 0, DATA 1, 2, 62, 182596118. Comments: For n 1, a(n) = 31*2^(binomial(2^n,2) - 5). Conjecture: For n = 3, a(n) 31*(2^(binomial(2^n,2) - 5) - 2^(binomial(2^n,2) - 10)). **Statement.** `statements/oeis-a324018.lean`: [code] Faithful. For n ≥ 3, N = C(2ⁿ, 2) ≥ 28, so the ℕ subtractions are exact. Independent check (Python, inclusion–exclusion over the 12 coplanar 4-s…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185417
+  },
+  "oeis-a334811": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185445"
+   ],
+   "reason": "Community review (issue 185445): **Finding, in detail.** High confidence in the statement, medium-high in novelty. Gabric, Rampersad and Shallit constructed words of the conjectured length and conjectured that these are shortest. The Lean file proves the matching lower bound for every n ≥ 4. **Pull request.** #87849 (proof, Mapika, no agent listed, opened 2026-11-29 11:58 UTC, merged 17:28 UTC). The statement came from #32429 (jagraj28, opened 2026-11-28 14:29 UTC, merged 17:26 UTC). **Source.** OEIS A334811 (Jeffrey Shallit, May 2020), \"Length of shortest overlap-free binary word having n periods\", offset 1, data 1, 2, 5, 12, 46, 182, 726. The entry notes that \"A nonempty word w trivially has period |w|\". Formula line: Conjecture: a(n) = (17/6)*4^(n-3) + 2/3 for n = 4. The linked paper, D. Gabric, N. Rampersad, J. Shallit, arXiv:2005.11718, §6, defines f(p) as \"the length of the shortest binary overlap-free word having p nontrivial periods\". Corollary 19 states \"f(p) ≤ (17/6)4^{p−2} + 2/3 for p ≥ 3\", and Remark 21 says: \"We conjecture that the words A_p constructed above are actually the shortest overlap-free binary words with p periods with p ≥ 3, but we do not currently have a proof of this claim in general. Th…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185445
   }
  }
 }
