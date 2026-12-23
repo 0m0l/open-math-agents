@@ -4,6 +4,7 @@
 # each hold of the same head, 3600 s at most. Not marked done while held. Any other outcome forgets the wait, and the
 # switch turned off on main (.github/merger-site-yield) ends every wait at once.
 set -eu -o pipefail
+unset OMA_SITE_YIELD_RECHECK OMA_SITE_YIELD_RECHECK_MAX OMA_SITE_YIELD_BUSY_RECHECK
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 source "$root/tools/site_receipt.sh"
