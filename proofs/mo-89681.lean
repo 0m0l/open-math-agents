@@ -1,284 +1,218 @@
 import OMAStatements.S_mo_89681
 
-open OMA.S_mo_89681 OMA.S_mo_89681.Projection
+open OMA.S_mo_89681.Projection
+
+namespace OMA_Helpers
+
 noncomputable section
-namespace Twelve
 
--- Reye configuration in the coordinate frame of four of its points.
 def pts : List Space :=
-  [(1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1),
-   (1,1,-1,1),(-1,1,-1,1),(-1,1,1,1),(-1,-1,1,1),
-   (1,-1,1,1),(1,-1,-1,1),(1,1,1,1),(-1,-1,-1,1)]
+  [(1,0,-1,0),(0,1,-1,0),(1,-1,0,0),
+   (1,1,0,0),(1,0,0,1),(0,-1,0,1),
+   (0,1,1,0),(0,1,0,1),(0,0,-1,1),
+   (1,0,1,0),(0,0,1,1),(-1,0,0,1)]
 
-lemma span_pts : Spans pts := by
+def F (a b c x y z : ℂ) : ℂ :=
+  b*c*x*(x*x-y*y-z*z) + c*a*y*(y*y-z*z-x*x) +
+  a*b*z*(z*z-x*x-y*y) + (a*a+b*b+c*c-1)*x*y*z
+
+def L (a b c x y z : ℂ) : ℂ := c*(x-y) - (a-b+1)*z
+
+def G (a b c x y z : ℂ) : ℂ :=
+  (x+y+z)*L a b c x y z*L b c a y z x*L c a b z x y
+
+def Ray (x y z i j k : ℂ) := ∃ t : ℂ, (x,y,z) = t • ((i,j,k) : Plane)
+
+variable (a b c x y z : ℂ)
+
+theorem cycle (i j k : ℂ) : Ray y z x i j k ↔ Ray x y z k i j := by
+  simp only [Ray, Prod.smul_mk, Prod.mk.injEq]
+  exact exists_congr fun t => by tauto
+
+theorem rot : F b c a y z x = F a b c x y z := by unfold F; ring
+
+theorem flat (h : (a+b+c-1)*(a+b+c+1) ≠ 0) :
+    F a b c x y z = 0 ∧ x+y+z = 0 ↔
+    Ray x y z 1 0 (-1) ∨ Ray x y z 0 1 (-1) ∨ Ray x y z 1 (-1) 0 := by
+  constructor
+  · rintro ⟨hf, hl⟩
+    have hz : z = -x-y := by linear_combination hl
+    subst z
+    have e : x*y*(x+y)*((a+b+c-1)*(a+b+c+1)) = 0 := by
+      unfold F at hf
+      linear_combination -hf
+    simp only [mul_eq_zero, h, or_false] at e
+    rcases e with (ex | ey) | es
+    · subst x
+      exact .inr (.inl ⟨y, by simp [Prod.smul_mk]⟩)
+    · subst y
+      exact .inl ⟨x, by simp [Prod.smul_mk]⟩
+    · have : y = -x := by linear_combination es
+      subst y
+      exact .inr (.inr ⟨x, by simp [Prod.smul_mk]⟩)
+  · simp only [Ray, Prod.smul_mk, smul_eq_mul, Prod.mk.injEq]
+    rintro (⟨t,rfl,rfl,rfl⟩ | ⟨t,rfl,rfl,rfl⟩ | ⟨t,rfl,rfl,rfl⟩) <;>
+      unfold F <;> constructor <;> ring
+
+theorem side (hc : c ≠ 0) (h : (a-b-c+1)*(a-b+c+1) ≠ 0) :
+    F a b c x y z = 0 ∧ L a b c x y z = 0 ↔
+    Ray x y z 1 1 0 ∨ Ray x y z (1+a) b c ∨ Ray x y z a (-1+b) c := by
+  constructor
+  · rintro ⟨hf, hl⟩
+    unfold L at hl
+    let t := z / c
+    let u := y - t*b
+    have hz : z = t*c := (div_mul_cancel₀ z hc).symm
+    have hy : y = t*b+u := by unfold u; ring
+    have hx : x = t*(a+1)+u := by
+      apply mul_left_cancel₀ hc
+      linear_combination hl + c*hy + (a-b+1)*hz
+    rw [hx, hy, hz] at hf
+    have e : c * (t*u*(t+u)) * ((a-b-c+1)*(a-b+c+1)) = 0 := by
+      unfold F at hf
+      linear_combination -hf
+    have w := (mul_eq_zero.mp ((mul_eq_zero.mp e).resolve_right h)).resolve_left hc
+    simp only [mul_eq_zero] at w
+    rw [hx, hy, hz]
+    rcases w with (ht | hu) | hs
+    · exact .inl ⟨u, by simp [ht, Prod.smul_mk]⟩
+    · exact .inr (.inl ⟨t, by simp [hu, Prod.smul_mk, add_comm]⟩)
+    · have he : u = -t := by linear_combination hs
+      exact .inr (.inr ⟨t, by
+        simp only [Prod.smul_mk, smul_eq_mul, Prod.mk.injEq, he]
+        exact ⟨by ring, by ring, trivial⟩⟩)
+  · simp only [Ray, Prod.smul_mk, smul_eq_mul, Prod.mk.injEq]
+    rintro (⟨t,rfl,rfl,rfl⟩ | ⟨t,rfl,rfl,rfl⟩ | ⟨t,rfl,rfl,rfl⟩) <;>
+      unfold F L <;> constructor <;> ring
+
+def Ok (a b c : ℂ) : Prop :=
+  (a+b+c-1)*(a+b+c+1) ≠ 0 ∧ c ≠ 0 ∧ (a-b-c+1)*(a-b+c+1) ≠ 0 ∧
+  a ≠ 0 ∧ (b-c-a+1)*(b-c+a+1) ≠ 0 ∧ b ≠ 0 ∧ (c-a-b+1)*(c-a+b+1) ≠ 0
+
+theorem cone (h : Ok a b c) :
+    (F a b c x y z = 0 ∧ G a b c x y z = 0) ↔
+      ∃ p ∈ pts.map (proj a b c), ∃ t : ℂ, (x,y,z) = t • p := by
+  obtain ⟨h₀,hc,h₁,ha,h₂,hb,h₃⟩ := h
+  have e₂ := side b c a y z x ha h₂
+  have e₃ := side c a b z x y hb h₃
+  rw [rot a b c, cycle x y z, cycle x y z, cycle x y z] at e₂
+  rw [rot b c a, rot a b c] at e₃
+  simp only [cycle y z x, cycle x y z] at e₃
+  simp only [G, mul_eq_zero, and_or_left, flat a b c x y z h₀,
+    side a b c x y z hc h₁, e₂, e₃, pts, List.map_cons, List.map_nil,
+    List.exists_mem_cons_iff, List.not_mem_nil, false_and, exists_false, or_false,
+    proj, mul_one, mul_zero, add_zero, zero_add, Ray, or_assoc]
+
+open Form in
+theorem forms : Form 3 (F a b c) ∧ Form 4 (G a b c) := by
+  exact ⟨add (add (add
+      (mul (mul (const _) Form.x) (sub (sub (mul Form.x Form.x) (mul Form.y Form.y)) (mul Form.z Form.z)))
+      (mul (mul (const _) Form.y) (sub (sub (mul Form.y Form.y) (mul Form.z Form.z)) (mul Form.x Form.x))))
+      (mul (mul (const _) Form.z) (sub (sub (mul Form.z Form.z) (mul Form.x Form.x)) (mul Form.y Form.y))))
+      (mul (mul (mul (const _) Form.x) Form.y) Form.z),
+      mul (mul (mul (add (add Form.x Form.y) Form.z)
+        (sub (mul (const _) (sub Form.x Form.y)) (mul (const _) Form.z)))
+        (sub (mul (const _) (sub Form.y Form.z)) (mul (const _) Form.x)))
+        (sub (mul (const _) (sub Form.z Form.x)) (mul (const _) Form.y))⟩
+
+theorem ok_basic : Basic Ok := by
+  unfold Ok
+  repeat' first | apply Basic.inter | apply Basic.nz | apply Poly.mul |
+    apply Poly.sub | apply Poly.add | exact Poly.x | exact Poly.y | exact Poly.z |
+    apply OMA.S_mo_89681.Projection.Poly.const
+
+def val (k : ℂ) (p : Plane) := p.1 + k*p.2.1 + (5*k-3)*p.2.2
+
+def sep (p q : Plane) : Prop := val 1 p * val 2 q - val 1 q * val 2 p ≠ 0
+
+def Good (s : List Space) (a b c : ℂ) : Prop :=
+  (∀ p ∈ s, val 2 (proj a b c p) ≠ 0) ∧
+    s.Pairwise (fun p q => sep (proj a b c p) (proj a b c q))
+
+theorem all_basic (s : List Space) (P : Space → ℂ → ℂ → ℂ → Prop)
+    (h : ∀ p, Basic (P p)) : Basic (fun a b c => ∀ p ∈ s, P p a b c) := by
+  induction s with
+  | nil => simp only [List.not_mem_nil, false_implies, implies_true]; exact Basic.univ
+  | cons p s ih =>
+    simp only [List.forall_mem_cons]
+    exact Basic.inter (h p) ih
+
+theorem val_poly (k : ℂ) (p : Space) : Poly (fun a b c => val k (proj a b c p)) := by
+  unfold val proj
+  repeat' first | apply Poly.add | apply Poly.mul | exact Poly.x | exact Poly.y |
+    exact Poly.z | apply OMA.S_mo_89681.Projection.Poly.const
+
+theorem good_basic (s : List Space) : Basic (Good s) := by
+  unfold Good
+  refine Basic.inter (all_basic s (fun p a b c => val 2 (proj a b c p) ≠ 0)
+    (fun p => Basic.nz (val_poly 2 p))) ?_
+  induction s with
+  | nil => simp; exact Basic.univ
+  | cons p s ih =>
+    simp only [List.pairwise_cons]
+    refine Basic.inter (all_basic s (fun q a b c => sep (proj a b c p) (proj a b c q)) ?_) ih
+    intro q
+    exact Basic.nz (Poly.sub (Poly.mul (val_poly 1 p) (val_poly 2 q))
+      (Poly.mul (val_poly 1 q) (val_poly 2 p)))
+
+theorem good_pts : Good pts 2 4 8 := by
+  norm_num [Good, pts, sep, val, proj, List.pairwise_cons, List.forall_mem_cons]
+
+theorem projected {s : List Space} (h : Good s a b c) :
+    Reduced (s.map (proj a b c)) := by
+  constructor
+  · intro p hp
+    obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
+    intro e
+    apply h.1 q hq
+    rw [e]
+    simp [val]
+  · rw [List.pairwise_map]
+    refine h.2.imp ?_
+    intro p q hpq t e
+    apply hpq
+    rw [e]
+    simp only [val, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    ring
+
+theorem reduced_pts : Reduced pts := by
+  obtain ⟨h₁,h₂⟩ := projected 2 4 8 good_pts
+  rw [List.pairwise_map] at h₂
+  constructor
+  · intro p hp e
+    apply h₁ _ (List.mem_map_of_mem hp)
+    rw [e]
+    simp [proj]
+  · refine h₂.imp ?_
+    intro p q hpq t e
+    apply hpq t
+    rw [e]
+    simp only [proj, Prod.smul_fst, Prod.smul_snd, Prod.smul_mk, smul_eq_mul,
+      Prod.mk.injEq]
+    exact ⟨by ring, by ring, by ring⟩
+
+theorem spans_pts : Spans pts := by
   intro r s t u h
   simp [pts] at h
-  exact ⟨h.1,h.2.1,h.2.2.1,h.2.2.2.1⟩
+  grind
 
-set_option maxHeartbeats 2000000 in
-lemma no_quad : ¬ Quadric pts := by
-  rintro ⟨A,B,C,D,E,F,G,H,I,J,ne,h⟩
-  apply ne
-  norm_num [pts] at h
-  rcases h with ⟨h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12⟩
-  refine ⟨h1,h2,h3,h4,?_,?_,?_,?_,?_,?_⟩
-  · linear_combination (h5 - h6 - h7 + h8 - h9 - h10 + h11 + h12) / 8
-  · linear_combination (- h5 + h6 - h7 - h8 + h9 - h10 + h11 + h12) / 8
-  · linear_combination (h5 - h6 - h7 - h8 + h9 + h10 + h11 - h12) / 8
-  · linear_combination (- h5 - h6 + h7 - h8 - h9 + h10 + h11 + h12) / 8
-  · linear_combination (h5 + h6 + h7 - h8 - h9 - h10 + h11 - h12) / 8
-  · linear_combination (- h5 - h6 + h7 + h8 + h9 - h10 + h11 - h12) / 8
+theorem no_quad : ¬ Quadric pts := by
+  rintro ⟨A,B,C,D,E,F',G',H,I,J,hn,h⟩
+  apply hn
+  simp [pts] at h
+  grind
 
-def top (p : Plane) := p.1 + 2*p.2.1 + p.2.2
-def bot (p : Plane) := p.1 + p.2.1 + 2*p.2.2
-def sep (p q : Plane) := top p * bot q - top q * bot p ≠ 0
-def good (L : List Plane) := (∀ p ∈ L, bot p ≠ 0) ∧ L.Pairwise sep
-
-lemma red {a b c : ℂ} {L : List Space} (h : good (L.map (proj a b c))) :
-    Reduced L ∧ Reduced (L.map (proj a b c)) := by
-  have hr : Reduced (L.map (proj a b c)) := by
-    refine ⟨fun p hp e => h.1 p hp (by rw [e]; simp [bot]), h.2.imp ?_⟩
-    intro p q hs t e
-    apply hs
-    rw [e]
-    simp [top, bot]
-    ring
-  refine ⟨⟨?_, ?_⟩, hr⟩
-  · intro p hp e
-    exact hr.1 _ (List.mem_map_of_mem (f := proj a b c) hp) (by rw [e]; simp [proj])
-  · apply (List.pairwise_map.mp hr.2).imp
-    intro p q hs t e
-    apply hs t
-    rw [e]
-    ext <;> simp [proj] <;> ring
-
-lemma allBasic {α : Type} (L : List α) (P : α → ℂ → ℂ → ℂ → Prop)
-    (h : ∀ p, Basic (P p)) : Basic (fun a b c => ∀ p ∈ L, P p a b c) := by
-  induction L with
-  | nil => simpa using Basic.univ
-  | cons p L ih => simpa only [List.forall_mem_cons] using (h p).inter ih
-
-lemma pbot (p : Space) : Poly (fun a b c => bot (proj a b c p)) :=
-  ((Projection.Poly.const p.1).add (Projection.Poly.x.mul (.const p.2.2.2))).add
-    ((Projection.Poly.const p.2.1).add (Projection.Poly.y.mul (.const p.2.2.2))) |>.add
-      ((Projection.Poly.const 2).mul ((Projection.Poly.const p.2.2.1).add (Projection.Poly.z.mul (.const p.2.2.2))))
-
-lemma ptop (p : Space) : Poly (fun a b c => top (proj a b c p)) :=
-  ((Projection.Poly.const p.1).add (Projection.Poly.x.mul (.const p.2.2.2))).add
-    ((Projection.Poly.const 2).mul ((Projection.Poly.const p.2.1).add (Projection.Poly.y.mul (.const p.2.2.2)))) |>.add
-      ((Projection.Poly.const p.2.2.1).add (Projection.Poly.z.mul (.const p.2.2.2)))
-
-lemma basicGood (L : List Space) : Basic (fun a b c => good (L.map (proj a b c))) := by
-  simp only [good, List.forall_mem_map, List.pairwise_map]
-  refine Basic.inter (allBasic L (fun p a b c => bot (proj a b c p) ≠ 0)
-    (fun p => .nz (pbot p))) ?_
-  induction L with
-  | nil => simpa using Basic.univ
-  | cons p L ih =>
-    simp only [List.pairwise_cons]
-    exact (allBasic L (fun q a b c => sep (proj a b c p) (proj a b c q))
-      (fun q => .nz (((ptop p).mul (pbot q)).sub ((ptop q).mul (pbot p))))).inter ih
-
-set_option maxHeartbeats 2000000 in
-lemma sample : good (pts.map (proj 2 4 8)) := by
-  norm_num [good, pts, List.pairwise_cons, sep, top, bot, proj]
-
-def cubic (a b c x y z : ℂ) :=
-  (a*(1-c*c))*x*y*y + (a*(b*b-1))*x*z*z +
-  (b*(c*c-1))*y*x*x + (b*(1-a*a))*y*z*z +
-  (c*(1-b*b))*z*x*x + (c*(a*a-1))*z*y*y
-
-def quartic (a b c x y z : ℂ) :=
-  ((b+1)*z-(c-1)*y) * ((c+1)*x-(a-1)*z) *
-  ((a+1)*y-(b-1)*x) * ((a-b)*z-(a-c)*y+(b-c)*x)
-
-lemma cubicForm (a b c : ℂ) : Form 3 (cubic a b c) :=
-  ((((((Form.const (a*(1-c*c))).mul .x |>.mul .y |>.mul .y).add
-    ((Form.const (a*(b*b-1))).mul .x |>.mul .z |>.mul .z)).add
-    ((Form.const (b*(c*c-1))).mul .y |>.mul .x |>.mul .x)).add
-    ((Form.const (b*(1-a*a))).mul .y |>.mul .z |>.mul .z)).add
-    ((Form.const (c*(1-b*b))).mul .z |>.mul .x |>.mul .x)).add
-    ((Form.const (c*(a*a-1))).mul .z |>.mul .y |>.mul .y)
-
-lemma quarticForm (a b c : ℂ) : Form 4 (quartic a b c) :=
-  ((((Form.const (b+1)).mul .z).sub ((Form.const (c-1)).mul .y)).mul
-    (((Form.const (c+1)).mul .x).sub ((Form.const (a-1)).mul .z)) |>.mul
-    (((Form.const (a+1)).mul .y).sub ((Form.const (b-1)).mul .x)) |>.mul
-    ((((Form.const (a-b)).mul .z).sub ((Form.const (a-c)).mul .y)).add
-      ((Form.const (b-c)).mul .x)))
-
-def ray (v p : Plane) := ∃ t : ℂ, v = t • p
-
-lemma line (v p q r : Plane) (M : ℂ → ℂ → Plane) (L F : Plane → ℂ) (k : ℂ)
-    (hk : k ≠ 0)
-    (param : L v = 0 ↔ ∃ t u, v = M t u)
-    (factor : ∀ t u, F (M t u) = k*u*(t-u)*(t+u))
-    (e₁ : ∀ t, M t 0 = t • p)
-    (e₂ : ∀ t, M t t = t • q)
-    (e₃ : ∀ t, M (-t) t = t • r) :
-    (F v = 0 ∧ L v = 0) ↔ ray v p ∨ ray v q ∨ ray v r := by
-  rw [param]
-  constructor
-  · rintro ⟨h,t,u,e⟩
-    rw [e, factor] at h
-    simp only [mul_eq_zero, hk, false_or, sub_eq_zero, add_eq_zero_iff_eq_neg] at h
-    rcases h with ((h|h)|h)
-    · exact .inl ⟨t, by rw [e,h,e₁]⟩
-    · exact .inr (.inl ⟨u, by rw [e,h,e₂]⟩)
-    · exact .inr (.inr ⟨u, by rw [e,h,e₃]⟩)
-  · rintro (⟨t,e⟩|⟨t,e⟩|⟨t,e⟩)
-    · rw [e, ← e₁]
-      exact ⟨by rw [factor]; ring, t, 0, rfl⟩
-    · rw [e, ← e₂]
-      exact ⟨by rw [factor]; ring, t, t, rfl⟩
-    · rw [e, ← e₃]
-      exact ⟨by rw [factor]; ring, -t, t, rfl⟩
-
-lemma ray_neg (v p : Plane) : ray v (-p) ↔ ray v p := by
-  constructor
-  · rintro ⟨t,rfl⟩
-    exact ⟨-t, by simp⟩
-  · rintro ⟨t,rfl⟩
-    exact ⟨-t, by simp⟩
-
-set_option maxHeartbeats 2000000 in
-lemma row1 (a b c x y z : ℂ) (hd : b+1 ≠ 0) (hk : (b+1)*(b+c)*(c-1) ≠ 0) :
-    (cubic a b c x y z = 0 ∧ (b+1)*z-(c-1)*y = 0) ↔
-    ray (x,y,z) (proj a b c (1,0,0,0)) ∨ ray (x,y,z) (proj a b c (1,1,-1,1)) ∨ ray (x,y,z) (proj a b c (-1,1,-1,1)) := by
-  refine line (x,y,z) (proj a b c (1,0,0,0)) (proj a b c (1,1,-1,1)) (proj a b c (-1,1,-1,1))
-    (fun t u => (t+u*a,u*(b+1),u*(c-1)))
-    (fun v => (b+1)*v.2.2-(c-1)*v.2.1) (fun v => cubic a b c v.1 v.2.1 v.2.2)
-    _ hk ?_ ?_ ?_ ?_ ?_
-  · simp only [Prod.mk.injEq]
-    constructor
-    · intro h
-      let u := y/(b+1)
-      have hu : u*(b+1) = y := div_mul_cancel₀ _ hd
-      refine ⟨x-u*a,u,?_,?_,?_⟩
-      · ring
-      · exact hu.symm
-      · apply mul_left_cancel₀ hd
-        linear_combination h - (c-1)*hu
-    · rintro ⟨t,u,rfl,rfl,rfl⟩
-      ring
-  · intro t u
-    unfold cubic
-    ring
-  all_goals intro t; ext <;> simp only [proj, Prod.smul_mk, smul_eq_mul] <;> ring
-
-set_option maxHeartbeats 2000000 in
-lemma row2 (a b c x y z : ℂ) (hd : c+1 ≠ 0) (hk : (a-1)*(a+c)*(c+1) ≠ 0) :
-    (cubic a b c x y z = 0 ∧ (c+1)*x-(a-1)*z = 0) ↔
-    ray (x,y,z) (proj a b c (0,1,0,0)) ∨ ray (x,y,z) (proj a b c (-1,1,1,1)) ∨ ray (x,y,z) (proj a b c (-1,-1,1,1)) := by
-  refine line (x,y,z) (proj a b c (0,1,0,0)) (proj a b c (-1,1,1,1)) (proj a b c (-1,-1,1,1))
-    (fun t u => (u*(a-1),t+u*b,u*(c+1)))
-    (fun v => (c+1)*v.1-(a-1)*v.2.2) (fun v => cubic a b c v.1 v.2.1 v.2.2)
-    _ hk ?_ ?_ ?_ ?_ ?_
-  · simp only [Prod.mk.injEq]
-    constructor
-    · intro h
-      let u := z/(c+1)
-      have hu : u*(c+1) = z := div_mul_cancel₀ _ hd
-      refine ⟨y-u*b,u,?_,?_,?_⟩
-      · apply mul_left_cancel₀ hd
-        linear_combination h - (a-1)*hu
-      · ring
-      · exact hu.symm
-    · rintro ⟨t,u,rfl,rfl,rfl⟩
-      ring
-  · intro t u
-    unfold cubic
-    ring
-  all_goals intro t; ext <;> simp only [proj, Prod.smul_mk, smul_eq_mul] <;> ring
-
-set_option maxHeartbeats 2000000 in
-lemma row3 (a b c x y z : ℂ) (hd : a+1 ≠ 0) (hk : (a+1)*(a+b)*(b-1) ≠ 0) :
-    (cubic a b c x y z = 0 ∧ (a+1)*y-(b-1)*x = 0) ↔
-    ray (x,y,z) (proj a b c (0,0,1,0)) ∨ ray (x,y,z) (proj a b c (1,-1,1,1)) ∨ ray (x,y,z) (proj a b c (1,-1,-1,1)) := by
-  refine line (x,y,z) (proj a b c (0,0,1,0)) (proj a b c (1,-1,1,1)) (proj a b c (1,-1,-1,1))
-    (fun t u => (u*(a+1),u*(b-1),t+u*c))
-    (fun v => (a+1)*v.2.1-(b-1)*v.1) (fun v => cubic a b c v.1 v.2.1 v.2.2)
-    _ hk ?_ ?_ ?_ ?_ ?_
-  · simp only [Prod.mk.injEq]
-    constructor
-    · intro h
-      let u := x/(a+1)
-      have hu : u*(a+1) = x := div_mul_cancel₀ _ hd
-      refine ⟨z-u*c,u,?_,?_,?_⟩
-      · exact hu.symm
-      · apply mul_left_cancel₀ hd
-        linear_combination h - (b-1)*hu
-      · ring
-    · rintro ⟨t,u,rfl,rfl,rfl⟩
-      ring
-  · intro t u
-    unfold cubic
-    ring
-  all_goals intro t; ext <;> simp only [proj, Prod.smul_mk, smul_eq_mul] <;> ring
-
-set_option maxHeartbeats 2000000 in
-lemma row4 (a b c x y z : ℂ) (hd : a-b ≠ 0) (hk : (a-b)*(a-c)*(b-c) ≠ 0) :
-    (cubic a b c x y z = 0 ∧ (a-b)*z-(a-c)*y+(b-c)*x = 0) ↔
-    ray (x,y,z) (proj a b c (0,0,0,1)) ∨ ray (x,y,z) (proj a b c (1,1,1,1)) ∨ ray (x,y,z) (proj a b c (-1,-1,-1,1)) := by
-  rw [← ray_neg (x,y,z) (proj a b c (-1,-1,-1,1))]
-  refine line (x,y,z) (proj a b c (0,0,0,1)) (proj a b c (1,1,1,1)) (-(proj a b c (-1,-1,-1,1)))
-    (fun t u => (t*a+u,t*b+u,t*c+u))
-    (fun v => (a-b)*v.2.2-(a-c)*v.2.1+(b-c)*v.1) (fun v => cubic a b c v.1 v.2.1 v.2.2)
-    _ hk ?_ ?_ ?_ ?_ ?_
-  · simp only [Prod.mk.injEq]
-    constructor
-    · intro h
-      let t := (x-y)/(a-b)
-      have ht : t*(a-b) = x-y := div_mul_cancel₀ _ hd
-      refine ⟨t,x-t*a,?_,?_,?_⟩
-      · ring
-      · linear_combination ht
-      · apply mul_left_cancel₀ hd
-        linear_combination h + (a-c)*ht
-    · rintro ⟨t,u,rfl,rfl,rfl⟩
-      ring
-  · intro t u
-    unfold cubic
-    ring
-  all_goals intro t; ext <;> simp [proj] <;> ring
-
-def ok (a b c : ℂ) :=
-  (b+1)*(b+c)*(c-1) ≠ 0 ∧ (a-1)*(a+c)*(c+1) ≠ 0 ∧
-  (a+1)*(a+b)*(b-1) ≠ 0 ∧ (a-b)*(a-c)*(b-c) ≠ 0
-
-lemma okBasic : Basic ok := by
-  have A := Projection.Poly.x
-  have B := Projection.Poly.y
-  have C := Projection.Poly.z
-  have I := Projection.Poly.const 1
-  exact Basic.inter (.nz (((B.add I).mul (B.add C)).mul (C.sub I))) <|
-    Basic.inter (.nz (((A.sub I).mul (A.add C)).mul (C.add I))) <|
-    Basic.inter (.nz (((A.add I).mul (A.add B)).mul (B.sub I)))
-      (.nz (((A.sub B).mul (A.sub C)).mul (B.sub C)))
-
-set_option maxHeartbeats 2000000 in
-lemma projected : General (fun a b c => CI 3 4 (pts.map (proj a b c))) := by
-  refine ⟨_, okBasic.inter (basicGood pts), ⟨2,4,8,by norm_num [ok],sample⟩, ?_⟩
-  rintro a b c ⟨⟨h₁,h₂,h₃,h₄⟩,hg⟩
-  refine ⟨rfl, (red hg).2, cubic a b c, quartic a b c, cubicForm a b c,
-    quarticForm a b c, ?_⟩
-  intro x y z
-  have d₁ : b+1 ≠ 0 := left_ne_zero_of_mul (left_ne_zero_of_mul h₁)
-  have d₂ : c+1 ≠ 0 := right_ne_zero_of_mul h₂
-  have d₃ : a+1 ≠ 0 := left_ne_zero_of_mul (left_ne_zero_of_mul h₃)
-  have d₄ : a-b ≠ 0 := left_ne_zero_of_mul (left_ne_zero_of_mul h₄)
-  simp only [quartic, mul_eq_zero, and_or_left]
-  rw [row1 a b c x y z d₁ h₁, row2 a b c x y z d₂ h₂,
-    row3 a b c x y z d₃ h₃, row4 a b c x y z d₄ h₄]
-  simp only [pts, List.map_cons, List.map_nil, List.exists_mem_cons_iff,
-    List.not_mem_nil, false_and, exists_false, or_false, ray]
-  apply Iff.of_eq
-  ac_rfl
-
-end Twelve
 end
+end OMA_Helpers
+
+open OMA_Helpers
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_89681.main) := by
   intro h
-  exact Twelve.no_quad (h 3 4 Twelve.pts (by decide) (by decide) rfl
-    (Twelve.red Twelve.sample).1 Twelve.span_pts Twelve.projected)
+  apply no_quad
+  apply h 3 4 pts (by decide) (by decide) rfl reduced_pts spans_pts
+  refine ⟨_, Basic.inter ok_basic (good_basic pts),
+    ⟨2, 4, 8, by norm_num [Ok], good_pts⟩, ?_⟩
+  intro a b c habc
+  exact ⟨by simp [pts], projected a b c habc.2, F a b c, G a b c,
+    (forms a b c).1, (forms a b c).2, fun x y z => cone a b c x y z habc.1⟩
