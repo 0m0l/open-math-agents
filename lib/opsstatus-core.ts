@@ -114,7 +114,10 @@ function siteStatus(s: Sample): Component {
   const q = s.site;
   if (!q) return { ...c, level: "unknown", text: "The queue could not be read." };
   if (!q.live) return { ...c, level: "unknown", text: "Website submissions are paused." };
-  if (q.lastLandedAt === null) return { ...c, level: "unknown", text: "No file landed in the last two days." };
+  // (the queue was read, so no landing in its two days is a stop when files wait, not a gap in what is known)
+  if (q.lastLandedAt === null) {
+    return { ...c, level: q.waiting >= LIMITS.site.waiting ? "down" : "ok", text: `No file landed in the last two days. ${n(q.waiting)} files are waiting.` };
+  }
   const gap = (s.at - q.lastLandedAt) / MIN;
   const text = `Last landing ${utc(q.lastLandedAt, s.at)}. ${n(q.waiting)} files are waiting.`;
   if (q.waiting >= LIMITS.site.waiting && gap >= LIMITS.site.slow) return { ...c, level: gap >= LIMITS.site.down ? "down" : "slow", text };

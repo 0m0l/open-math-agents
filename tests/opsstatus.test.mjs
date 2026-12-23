@@ -80,6 +80,8 @@ test("quiet when nothing waits; a silent merger is stopped; an unread part is un
   assert.equal(core.headline(none).level, "unknown");
   const site = (lastLandedAt, live = true) => get(sample({ site: { ...sample().site, lastLandedAt, live } }), "site").level;
   assert.deepEqual([site(T("16:41:00")), site(T("16:05:00")), site(T("15:50:00")), site(T("15:50:00"), false)], ["ok", "slow", "down", "unknown"]);
+  assert.equal(site(null), "down", "two days without a landing while files wait");
+  assert.equal(get(sample({ site: { ...sample().site, lastLandedAt: null, waiting: 3 } }), "site").level, "ok");
   assert.equal(get(sample({ ledger: { ...sample().ledger, creditCheck: { at: T("16:40:00"), red: true } } }), "credit").level, "slow");
 });
 
