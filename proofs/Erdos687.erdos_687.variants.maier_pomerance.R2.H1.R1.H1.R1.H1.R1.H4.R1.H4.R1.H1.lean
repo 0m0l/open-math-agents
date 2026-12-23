@@ -1,5 +1,19 @@
 import OMAReductions.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H1_R1_H4_R1_H4_R1
 import Mathlib
+open Bool renaming false_eq_true → 𝒨,not_false → 𝓖,not_true → 𝔥
+open ENNReal renaming ofReal_lt_top → 𝓙,ofReal → 𝓪,tsum_coe_ne_top_iff_summable → 𝔄
+open Filter renaming eventuallyEq_of_mem → 𝓆,Tendsto → 𝓔,eventually_of_mem → 𝓗
+open Filter.Eventually renaming of_forall → 𝒸
+open Finset renaming range → 𝒷,sum_range_succ → 𝓏,sum_empty → 𝓓,Icc → 𝓡,range_zero → 𝓧,mem_range → 𝓩,Ico → 𝓱,sum_subset → 𝔆,sum_range_zero → 𝔇,sum_range_succ' → 𝔈,sum_range_one → 𝔉,sum_neg_distrib → 𝔊,sum_div → 𝔋,sum_congr → 𝔌,range_mono → 𝔍,Ioc → 𝔎
+open Function renaming comp_def → 𝓈,iterate_succ_apply' → 𝔃
+open MeasureTheory renaming IntegrableOn → 𝒝,ae_restrict_mem → 𝒞,integral_indicator → 𝒢,setIntegral_congr_fun → 𝒦,integral_undef → 𝒯,tendsto_integral_filter_of_dominated_convergence → 𝒼,integrable_congr → 𝒿,integrable_of_integral_eq_one → 𝓇,integral_integral_swap → 𝓌,integrable_prod_iff → 𝓐,setIntegral_union → 𝓷,measure_singleton → 𝓸,measure_eq_zero_iff_ae_notMem → 𝓹,integral_sub → 𝓺,integral_neg → 𝓻,integral_mul_const → 𝓼,integral_div → 𝓽,integral_congr_ae → 𝓾,integral_Ioi_of_hasDerivAt_of_nonpos' → 𝓿,integral_Icc_eq_integral_Ioc → 𝔀,integrable_indicator_iff → 𝔁
+open MeasureTheory.AEStronglyMeasurable renaming mul → 𝒧
+open MeasureTheory.Integrable renaming mono' → 𝓉,congr → 𝓊,indicator → 𝓚,add → 𝓛
+open MeasureTheory.IntegrableOn renaming mono_set → 𝒲,union → 𝓄
+open Nat renaming cast_nonneg → 𝒩,cast_zero → 𝒳,le_ceil → 𝒵,factorial_ne_zero → 𝒹,factorial_succ → 𝓀,cast_mul → 𝓜,le_induction → 𝓮,zero_add → 𝓴,cast_sub → 𝓵,cast_one → 𝓶
+open Real renaming exp → 𝒜,log → 𝒠,exp_pos → 𝒡,norm_eq_abs → 𝒣,eulerMascheroniConstant → 𝒤,continuous_exp → 𝒥,norm_of_nonneg → 𝒪,Gamma → 𝒶,log_le_sub_one_of_pos → 𝒺,exp_le_one_iff → 𝒽,exp_add → 𝓂,exp_nonneg → 𝓃,measurable_log → 𝓅,Gamma_eq_integral → 𝓎,log_nonneg → 𝓑,tendsto_exp_neg_atTop_nhds_zero → 𝓒,rpow_one → 𝓘,continuousAt_log → 𝓠,rpow_def_of_pos → 𝓢,hasDerivAt_log → 𝓣,exp_lt_one_iff → 𝓥,add_one_le_exp → 𝓦,rpow_nonneg → 𝓫,volume_Icc → 𝓬,exp_le_exp → 𝓭,exp_zero → 𝓯,exp_log → 𝓰,tendsto_pow_mul_exp_neg_atTop_nhds_zero → 𝔏,rpow_natCast → 𝔐,rpow_le_rpow_of_exponent_le → 𝔑,rpow_le_one → 𝔒,rpow_intCast → 𝔓,one_lt_exp_iff → 𝔔,one_le_exp → 𝔕,one_half_lt_eulerMascheroniConstant → 𝔖,log_pos → 𝔗,log_one → 𝔘,log_nonpos → 𝔙,log_lt_log → 𝔚,log_le_log → 𝔛,log_exp → 𝔜,log_div → 𝔝,exp_sub → 𝔞,exp_one_gt_two → 𝔟,eulerMascheroniConstant_eq_neg_deriv → 𝔡,differentiableAt_Gamma → 𝔢,continuous_mul_log → 𝔣,GammaIntegral_convergent → 𝔤
+open Set renaming mem_Ioi → 𝒬,uIcc_of_le → 𝒭,Ioi_subset_Ioi → 𝒱,indicator_of_mem → 𝒻,indicator → 𝒾,indicator_of_notMem → 𝓁,Ioi_subset_Ici_self → 𝓍,indicator_apply → 𝓨,mem_uIcc → 𝓳,mem_Iio → 𝔂
+
 
 
 -- Step Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H4.R1.H1: hypothesis H1 of reduction Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H4.R1
@@ -55,11 +69,11 @@ theorem feedback_lower_bound_upto {b : ℝ → ℝ} {r m : ℝ} (hr : 0 < r)
     · have hbase : r + 1 + n < s := lt_of_not_ge hsn
       apply mass_lower_bound (l := r + 1 + n) (by positivity) hbase.le
       · exact hc.mono (fun t ht => by change r ≤ t; linarith [ht.1])
-      · exact ih _ ⟨by linarith [Nat.cast_nonneg (α := ℝ) n], le_rfl⟩
+      · exact ih _ ⟨by linarith [𝒩 (α := ℝ) n], le_rfl⟩
       · intro t ht
-        obtain ⟨v, hv, hvb⟩ := hd t (by linarith [ht.1, Nat.cast_nonneg (α := ℝ) n])
+        obtain ⟨v, hv, hvb⟩ := hd t (by linarith [ht.1, 𝒩 (α := ℝ) n])
         refine ⟨v, hv, le_trans (ih (t - 1) ⟨?_, ?_⟩) hvb⟩
-        · linarith [ht.1, Nat.cast_nonneg (α := ℝ) n]
+        · linarith [ht.1, 𝒩 (α := ℝ) n]
         · push_cast at hs
           linarith [ht.2, hs.2]
 
@@ -228,11 +242,11 @@ def PairwiseCoprime (A : Finset ℕ) : Prop :=
   (A : Set ℕ).Pairwise Nat.Coprime
 
 def Admissible (n : ℕ) (A : Finset ℕ) : Prop :=
-  A ⊆ Finset.Ico 1 n ∧ PairwiseCoprime A
+  A ⊆ 𝓱 1 n ∧ PairwiseCoprime A
 
 noncomputable def admissibleSets (n : ℕ) : Finset (Finset ℕ) := by
   classical
-  exact (Finset.Ico 1 n).powerset.filter (Admissible n)
+  exact (𝓱 1 n).powerset.filter (Admissible n)
 
 @[simp]
 theorem mem_admissibleSets {n : ℕ} {A : Finset ℕ} :
@@ -264,7 +278,7 @@ noncomputable section
 
 noncomputable def roughSet (x y : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Icc 1 x).filter fun m ↦ IsRough m y
+  exact (𝓡 1 x).filter fun m ↦ IsRough m y
 
 @[simp]
 theorem mem_roughSet {x y m : ℕ} :
@@ -274,7 +288,7 @@ theorem mem_roughSet {x y m : ℕ} :
 
 noncomputable def roughLayer (x y z : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Icc 2 x).filter fun m ↦ y < m.minFac ∧ m.minFac ≤ z
+  exact (𝓡 2 x).filter fun m ↦ y < m.minFac ∧ m.minFac ≤ z
 
 @[simp]
 theorem mem_roughLayer {x y z m : ℕ} :
@@ -285,7 +299,7 @@ theorem mem_roughLayer {x y z m : ℕ} :
 
 noncomputable def leastPrimeFiber (x p : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Icc 2 x).filter fun m ↦ m.minFac = p
+  exact (𝓡 2 x).filter fun m ↦ m.minFac = p
 
 @[simp]
 theorem mem_leastPrimeFiber {x p m : ℕ} :
@@ -294,7 +308,7 @@ theorem mem_leastPrimeFiber {x p m : ℕ} :
   simp [leastPrimeFiber, and_assoc]
 
 def layerPrimes (y z : ℕ) : Finset ℕ :=
-  (Finset.Ioc y z).filter Nat.Prime
+  (𝔎 y z).filter Nat.Prime
 
 @[simp]
 theorem mem_layerPrimes {y z p : ℕ} :
@@ -340,247 +354,247 @@ open scoped NNReal ENNReal
 lemma integrableOn_one_sub_exp_neg_div :
     IntegrableOn (fun t => (1 - exp (-t)) / t) (Ioc 0 1) := by
 
-  have h_bound : ∀ t ∈ Set.Ioc 0 1, (1 - Real.exp (-t)) / t ≤ 1 := by
-    exact fun t ht => by rw [ div_le_iff₀ ht.1 ] ; linarith [ Real.add_one_le_exp ( -t ) ] ;
-  refine' MeasureTheory.Integrable.mono' _ _ _;
-  exacts [ fun t => 1, by norm_num, by exact Measurable.aestronglyMeasurable ( by exact Measurable.div ( measurable_const.sub ( Real.continuous_exp.measurable.comp ( measurable_neg ) ) ) measurable_id' ), Filter.eventually_of_mem ( MeasureTheory.ae_restrict_mem measurableSet_Ioc ) fun t ht => by rw [ Real.norm_of_nonneg ( div_nonneg ( sub_nonneg.2 <| Real.exp_le_one_iff.2 <| by linarith [ ht.1, ht.2 ] ) ht.1.le ) ] ; exact h_bound t ht ]
+  have h_bound : ∀ t ∈ Set.Ioc 0 1, (1 - 𝒜 (-t)) / t ≤ 1 := by
+    exact fun t ht => by rw [ div_le_iff₀ ht.1 ] ; linarith [ 𝓦 ( -t ) ] ;
+  refine' 𝓉 _ _ _;
+  exacts [ fun t => 1, by norm_num, by exact Measurable.aestronglyMeasurable ( by exact Measurable.div ( measurable_const.sub ( 𝒥.measurable.comp ( measurable_neg ) ) ) measurable_id' ), 𝓗 ( 𝒞 measurableSet_Ioc ) fun t ht => by rw [ 𝒪 ( div_nonneg ( sub_nonneg.2 <| 𝒽.2 <| by linarith [ ht.1, ht.2 ] ) ht.1.le ) ] ; exact h_bound t ht ]
 
 lemma integrableOn_exp_neg_div_Ioi :
     IntegrableOn (fun t => exp (-t) / t) (Ioi 1) := by
 
-  have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => Real.exp (-t)) (Set.Ioi 1) := by
-    exact MeasureTheory.IntegrableOn.mono_set ( by exact MeasureTheory.integrable_of_integral_eq_one ( by simpa using integral_exp_neg_Ioi_zero ) ) ( Set.Ioi_subset_Ioi zero_le_one );
+  have h_integrable : 𝒝 (fun t : ℝ => 𝒜 (-t)) (Set.Ioi 1) := by
+    exact 𝒲 ( by exact 𝓇 ( by simpa using integral_exp_neg_Ioi_zero ) ) ( 𝒱 zero_le_one );
   refine' h_integrable.mono' _ _;
   · exact ContinuousOn.aestronglyMeasurable ( fun t ht => ContinuousAt.continuousWithinAt ( by exact ContinuousAt.div ( ContinuousAt.rexp ( continuousAt_id.neg ) ) continuousAt_id ( by linarith [ ht.out ] ) ) ) measurableSet_Ioi;
-  · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with x hx using by rw [ Real.norm_of_nonneg ( div_nonneg ( Real.exp_pos _ |> le_of_lt ) ( by linarith [ hx.out ] ) ) ] ; exact div_le_self ( Real.exp_pos _ |> le_of_lt ) ( by linarith [ hx.out ] ) ;
+  · filter_upwards [ 𝒞 measurableSet_Ioi ] with x hx using by rw [ 𝒪 ( div_nonneg ( 𝒡 _ |> le_of_lt ) ( by linarith [ hx.out ] ) ) ] ; exact div_le_self ( 𝒡 _ |> le_of_lt ) ( by linarith [ hx.out ] ) ;
 
 lemma tendsto_integral_one_sub_exp_neg_div :
     Tendsto (fun ε => ∫ t in ε..1, (1 - exp (-t)) / t)
       (𝓝[>] (0 : ℝ)) (𝓝 (∫ t in (0:ℝ)..1, (1 - exp (-t)) / t)) := by
 
-  have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => (1 - Real.exp (-t)) / t) (Set.Ioc 0 1) := by
+  have h_integrable : 𝒝 (fun t : ℝ => (1 - 𝒜 (-t)) / t) (Set.Ioc 0 1) := by
     exact integrableOn_one_sub_exp_neg_div;
 
-  have h_cont : ContinuousOn (fun ε => ∫ t in (ε)..1, (1 - Real.exp (-t)) / t) (Set.Icc 0 1) := by
-    have h_cont : ContinuousOn (fun ε => ∫ t in (1 : ℝ)..ε, (1 - Real.exp (-t)) / t) (Set.Icc 0 1) := by
+  have h_cont : ContinuousOn (fun ε => ∫ t in (ε)..1, (1 - 𝒜 (-t)) / t) (Set.Icc 0 1) := by
+    have h_cont : ContinuousOn (fun ε => ∫ t in (1 : ℝ)..ε, (1 - 𝒜 (-t)) / t) (Set.Icc 0 1) := by
       intro ε hε; apply_rules [ intervalIntegral.continuousWithinAt_primitive ] ; aesop;
       rw [ intervalIntegrable_iff_integrableOn_Ioc_of_le ] <;> aesop;
     exact ContinuousOn.congr ( h_cont.fun_neg ) fun x hx => by rw [ ← intervalIntegral.integral_symm ] ;
   have := h_cont 0 ( by norm_num );
-  convert this.tendsto.mono_left _ using 2 ; norm_num [ Set.Ioi_subset_Ici_self ];
-  exact nhdsWithin_mono _ <| Set.Ioi_subset_Ici_self
+  convert this.tendsto.mono_left _ using 2 ; norm_num [ 𝓍 ];
+  exact nhdsWithin_mono _ <| 𝓍
 
 lemma eulerMascheroni_eq_integral :
     eulerMascheroniConstant =
       (∫ t in (0:ℝ)..1, (1 - exp (-t)) / t) - ∫ t in Ioi (1:ℝ), exp (-t) / t := by
 
-  have h_gamma_deriv : Real.eulerMascheroniConstant = -∫ t in Set.Ioi 0, Real.exp (-t) * Real.log t := by
-    have h_gamma_deriv : deriv Real.Gamma 1 = ∫ t in Set.Ioi 0, Real.exp (-t) * Real.log t := by
+  have h_gamma_deriv : 𝒤 = -∫ t in Set.Ioi 0, 𝒜 (-t) * 𝒠 t := by
+    have h_gamma_deriv : deriv 𝒶 1 = ∫ t in Set.Ioi 0, 𝒜 (-t) * 𝒠 t := by
 
-      have h_gamma_deriv : deriv Real.Gamma 1 = ∫ t in Set.Ioi 0, t^0 * Real.exp (-t) * Real.log t := by
-        have h_def : ∀ s > 0, Real.Gamma s = ∫ t in Set.Ioi 0, t^(s-1) * Real.exp (-t) := by
-          exact fun s hs => by rw [ Real.Gamma_eq_integral hs ] ; congr; ext; ring;
+      have h_gamma_deriv : deriv 𝒶 1 = ∫ t in Set.Ioi 0, t^0 * 𝒜 (-t) * 𝒠 t := by
+        have h_def : ∀ s > 0, 𝒶 s = ∫ t in Set.Ioi 0, t^(s-1) * 𝒜 (-t) := by
+          exact fun s hs => by rw [ 𝓎 hs ] ; congr; ext; ring;
 
-        have h_dominated : Filter.Tendsto (fun h => ∫ t in Set.Ioi 0, (t^h - 1) / h * Real.exp (-t)) (nhdsWithin 0 (Set.Ioi 0)) (nhds (∫ t in Set.Ioi 0, Real.log t * Real.exp (-t))) := by
+        have h_dominated : 𝓔 (fun h => ∫ t in Set.Ioi 0, (t^h - 1) / h * 𝒜 (-t)) (nhdsWithin 0 (Set.Ioi 0)) (nhds (∫ t in Set.Ioi 0, 𝒠 t * 𝒜 (-t))) := by
 
-          have h_dominate : ∀ h ∈ Set.Ioo 0 1, ∀ t ∈ Set.Ioi 0, abs ((t^h - 1) / h * Real.exp (-t)) ≤ abs (Real.log t) * Real.exp (-t) * (t + 1) := by
+          have h_dominate : ∀ h ∈ Set.Ioo 0 1, ∀ t ∈ Set.Ioi 0, abs ((t^h - 1) / h * 𝒜 (-t)) ≤ abs (𝒠 t) * 𝒜 (-t) * (t + 1) := by
             intros h hh t ht
-            have h_abs : abs ((t^h - 1) / h) ≤ abs (Real.log t) * (t + 1) := by
+            have h_abs : abs ((t^h - 1) / h) ≤ abs (𝒠 t) * (t + 1) := by
 
-              obtain ⟨c, hc⟩ : ∃ c ∈ Set.Ioo 0 h, t^h - 1 = h * t^c * Real.log t := by
+              obtain ⟨c, hc⟩ : ∃ c ∈ Set.Ioo 0 h, t^h - 1 = h * t^c * 𝒠 t := by
 
                 have h_mean_value : ∃ c ∈ Set.Ioo 0 h, deriv (fun x => t^x) c = (t^h - 1) / h := by
                   have := exists_deriv_eq_slope ( f := fun x => t ^ x ) hh.1;
                   simpa using this ( continuousOn_of_forall_continuousAt fun x hx => by exact ContinuousAt.rpow continuousAt_const continuousAt_id <| Or.inl <| by linarith [ ht.out ] ) ( fun x hx => by exact DifferentiableAt.differentiableWithinAt <| by exact DifferentiableAt.rpow ( differentiableAt_const _ ) differentiableAt_id <| by linarith [ ht.out ] );
-                norm_num [ Real.rpow_def_of_pos ht, mul_assoc, mul_comm, mul_left_comm ] at *;
+                norm_num [ 𝓢 ht, mul_assoc, mul_comm, mul_left_comm ] at *;
                 exact h_mean_value.imp fun x hx => ⟨ hx.1, by rw [ hx.2, mul_div_cancel₀ _ hh.1.ne' ] ⟩;
               by_cases h_zero : h = 0 <;> simp_all +decide [ abs_mul, mul_assoc, mul_comm ];
               by_cases h₂ : t ≤ 1;
-              · exact mul_le_mul_of_nonneg_right ( by rw [ abs_of_nonneg ( Real.rpow_nonneg ht.le _ ) ] ; exact le_trans ( Real.rpow_le_one ht.le h₂ ( by linarith ) ) ( by linarith ) ) ( abs_nonneg _ );
-              · exact mul_le_mul_of_nonneg_right ( by rw [ abs_of_nonneg ( Real.rpow_nonneg ht.le _ ) ] ; exact le_trans ( Real.rpow_le_rpow_of_exponent_le ( by linarith ) ( show c ≤ 1 by linarith ) ) ( by norm_num ) ) ( abs_nonneg _ );
-            rw [ abs_mul, abs_of_nonneg ( Real.exp_pos _ |> LT.lt.le ) ] ; nlinarith [ Real.exp_pos ( -t ) ];
+              · exact mul_le_mul_of_nonneg_right ( by rw [ abs_of_nonneg ( 𝓫 ht.le _ ) ] ; exact le_trans ( 𝔒 ht.le h₂ ( by linarith ) ) ( by linarith ) ) ( abs_nonneg _ );
+              · exact mul_le_mul_of_nonneg_right ( by rw [ abs_of_nonneg ( 𝓫 ht.le _ ) ] ; exact le_trans ( 𝔑 ( by linarith ) ( show c ≤ 1 by linarith ) ) ( by norm_num ) ) ( abs_nonneg _ );
+            rw [ abs_mul, abs_of_nonneg ( 𝒡 _ |> LT.lt.le ) ] ; nlinarith [ 𝒡 ( -t ) ];
 
-          have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => abs (Real.log t) * Real.exp (-t) * (t + 1)) (Set.Ioi 0) := by
-            have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => abs (Real.log t) * Real.exp (-t) * t) (Set.Ioi 0) := by
-              have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => t * Real.exp (-t) * abs (Real.log t)) (Set.Ioi 0) := by
-                have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => t * Real.exp (-t) * abs (Real.log t)) (Set.Ioc 0 1) := by
-                  have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => t * abs (Real.log t)) (Set.Ioc 0 1) := by
-                    have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => t * Real.log t) (Set.Ioc 0 1) := by
-                      exact Continuous.integrableOn_Ioc ( Real.continuous_mul_log );
+          have h_integrable : 𝒝 (fun t : ℝ => abs (𝒠 t) * 𝒜 (-t) * (t + 1)) (Set.Ioi 0) := by
+            have h_integrable : 𝒝 (fun t : ℝ => abs (𝒠 t) * 𝒜 (-t) * t) (Set.Ioi 0) := by
+              have h_integrable : 𝒝 (fun t : ℝ => t * 𝒜 (-t) * abs (𝒠 t)) (Set.Ioi 0) := by
+                have h_integrable : 𝒝 (fun t : ℝ => t * 𝒜 (-t) * abs (𝒠 t)) (Set.Ioc 0 1) := by
+                  have h_integrable : 𝒝 (fun t : ℝ => t * abs (𝒠 t)) (Set.Ioc 0 1) := by
+                    have h_integrable : 𝒝 (fun t : ℝ => t * 𝒠 t) (Set.Ioc 0 1) := by
+                      exact Continuous.integrableOn_Ioc ( 𝔣 );
                     refine' h_integrable.norm.congr _;
-                    filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioc ] with t ht using by rw [ Real.norm_eq_abs, abs_mul, abs_of_nonneg ht.1.le ] ;
+                    filter_upwards [ 𝒞 measurableSet_Ioc ] with t ht using by rw [ 𝒣, abs_mul, abs_of_nonneg ht.1.le ] ;
                   refine' h_integrable.mono' _ _;
-                  · exact MeasureTheory.AEStronglyMeasurable.mul ( MeasureTheory.AEStronglyMeasurable.mul ( measurable_id.aestronglyMeasurable ) ( Real.continuous_exp.comp_aestronglyMeasurable ( measurable_neg.aestronglyMeasurable ) ) ) ( Real.measurable_log.norm.aestronglyMeasurable );
-                  · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioc ] with t ht using by rw [ Real.norm_of_nonneg ( mul_nonneg ( mul_nonneg ht.1.le ( Real.exp_nonneg _ ) ) ( abs_nonneg _ ) ) ] ; exact mul_le_mul_of_nonneg_right ( mul_le_of_le_one_right ht.1.le ( Real.exp_le_one_iff.mpr ( neg_nonpos.mpr ht.1.le ) ) ) ( abs_nonneg _ ) ;
-                have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => t * Real.exp (-t) * abs (Real.log t)) (Set.Ioi 1) := by
-                  have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => t * Real.exp (-t) * t) (Set.Ioi 1) := by
-                    have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => t^2 * Real.exp (-t)) (Set.Ioi 1) := by
-                      have h_gamma : ∫ t in Set.Ioi 0, t^2 * Real.exp (-t) = Real.Gamma 3 := by
+                  · exact 𝒧 ( 𝒧 ( measurable_id.aestronglyMeasurable ) ( 𝒥.comp_aestronglyMeasurable ( measurable_neg.aestronglyMeasurable ) ) ) ( 𝓅.norm.aestronglyMeasurable );
+                  · filter_upwards [ 𝒞 measurableSet_Ioc ] with t ht using by rw [ 𝒪 ( mul_nonneg ( mul_nonneg ht.1.le ( 𝓃 _ ) ) ( abs_nonneg _ ) ) ] ; exact mul_le_mul_of_nonneg_right ( mul_le_of_le_one_right ht.1.le ( 𝒽.mpr ( neg_nonpos.mpr ht.1.le ) ) ) ( abs_nonneg _ ) ;
+                have h_integrable : 𝒝 (fun t : ℝ => t * 𝒜 (-t) * abs (𝒠 t)) (Set.Ioi 1) := by
+                  have h_integrable : 𝒝 (fun t : ℝ => t * 𝒜 (-t) * t) (Set.Ioi 1) := by
+                    have h_integrable : 𝒝 (fun t : ℝ => t^2 * 𝒜 (-t)) (Set.Ioi 1) := by
+                      have h_gamma : ∫ t in Set.Ioi 0, t^2 * 𝒜 (-t) = 𝒶 3 := by
                         rw [ h_def ] <;> norm_num;
-                      exact MeasureTheory.IntegrableOn.mono_set ( by exact ( by contrapose! h_gamma; rw [ MeasureTheory.integral_undef h_gamma ] ; positivity ) ) ( Set.Ioi_subset_Ioi zero_le_one );
+                      exact 𝒲 ( by exact ( by contrapose! h_gamma; rw [ 𝒯 h_gamma ] ; positivity ) ) ( 𝒱 zero_le_one );
                     exact h_integrable.congr_fun ( fun x hx => by ring ) measurableSet_Ioi;
                   refine' h_integrable.mono' _ _;
-                  · exact Measurable.aestronglyMeasurable ( by exact Measurable.mul ( measurable_id.mul ( Real.continuous_exp.measurable.comp measurable_neg ) ) ( Real.measurable_log.norm ) );
-                  · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with t ht using by rw [ Real.norm_of_nonneg ( mul_nonneg ( mul_nonneg ( by linarith [ ht.out ] ) ( Real.exp_nonneg _ ) ) ( abs_nonneg _ ) ) ] ; exact mul_le_mul_of_nonneg_left ( by rw [ abs_of_nonneg ( Real.log_nonneg ( by linarith [ ht.out ] ) ) ] ; exact le_trans ( Real.log_le_sub_one_of_pos ( by linarith [ ht.out ] ) ) ( by linarith [ ht.out ] ) ) ( mul_nonneg ( by linarith [ ht.out ] ) ( Real.exp_nonneg _ ) ) ;
-                convert MeasureTheory.IntegrableOn.union ‹IntegrableOn ( fun t : ℝ => t * Real.exp ( -t ) * |log t| ) ( Set.Ioc 0 1 ) volume› ‹IntegrableOn ( fun t : ℝ => t * Real.exp ( -t ) * |log t| ) ( Set.Ioi 1 ) volume› using 1 ; norm_num;
+                  · exact Measurable.aestronglyMeasurable ( by exact Measurable.mul ( measurable_id.mul ( 𝒥.measurable.comp measurable_neg ) ) ( 𝓅.norm ) );
+                  · filter_upwards [ 𝒞 measurableSet_Ioi ] with t ht using by rw [ 𝒪 ( mul_nonneg ( mul_nonneg ( by linarith [ ht.out ] ) ( 𝓃 _ ) ) ( abs_nonneg _ ) ) ] ; exact mul_le_mul_of_nonneg_left ( by rw [ abs_of_nonneg ( 𝓑 ( by linarith [ ht.out ] ) ) ] ; exact le_trans ( 𝒺 ( by linarith [ ht.out ] ) ) ( by linarith [ ht.out ] ) ) ( mul_nonneg ( by linarith [ ht.out ] ) ( 𝓃 _ ) ) ;
+                convert 𝓄 ‹IntegrableOn ( fun t : ℝ => t * 𝒜 ( -t ) * |log t| ) ( Set.Ioc 0 1 ) volume› ‹IntegrableOn ( fun t : ℝ => t * 𝒜 ( -t ) * |log t| ) ( Set.Ioi 1 ) volume› using 1 ; norm_num;
               exact h_integrable.congr_fun ( fun x hx => by ring ) measurableSet_Ioi;
-            have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => abs (Real.log t) * Real.exp (-t)) (Set.Ioi 0) := by
-              have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => abs (Real.log t) * Real.exp (-t)) (Set.Ioc 0 1) := by
-                have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => abs (Real.log t)) (Set.Ioc 0 1) := by
-                  have h_integrable : ∫ t in Set.Ioc 0 1, abs (Real.log t) = 1 := by
-                    rw [ MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => abs_of_nonpos ( Real.log_nonpos hx.1.le hx.2 ), ← intervalIntegral.integral_of_le ] <;> norm_num;
-                  exact ( by contrapose! h_integrable; rw [ MeasureTheory.integral_undef h_integrable ] ; norm_num );
+            have h_integrable : 𝒝 (fun t : ℝ => abs (𝒠 t) * 𝒜 (-t)) (Set.Ioi 0) := by
+              have h_integrable : 𝒝 (fun t : ℝ => abs (𝒠 t) * 𝒜 (-t)) (Set.Ioc 0 1) := by
+                have h_integrable : 𝒝 (fun t : ℝ => abs (𝒠 t)) (Set.Ioc 0 1) := by
+                  have h_integrable : ∫ t in Set.Ioc 0 1, abs (𝒠 t) = 1 := by
+                    rw [ 𝒦 measurableSet_Ioc fun x hx => abs_of_nonpos ( 𝔙 hx.1.le hx.2 ), ← intervalIntegral.integral_of_le ] <;> norm_num;
+                  exact ( by contrapose! h_integrable; rw [ 𝒯 h_integrable ] ; norm_num );
                 refine' h_integrable.mono' _ _;
-                · exact MeasureTheory.AEStronglyMeasurable.mul ( h_integrable.aestronglyMeasurable ) ( Continuous.aestronglyMeasurable ( by continuity ) );
-                · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioc ] with t ht using by simpa [ abs_mul ] using mul_le_mul_of_nonneg_left ( Real.exp_le_one_iff.mpr <| neg_nonpos.mpr ht.1.le ) <| abs_nonneg <| Real.log t;
-              have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => abs (Real.log t) * Real.exp (-t)) (Set.Ioi 1) := by
-                have h_integrable : MeasureTheory.IntegrableOn (fun t : ℝ => t * Real.exp (-t)) (Set.Ioi 1) := by
+                · exact 𝒧 ( h_integrable.aestronglyMeasurable ) ( Continuous.aestronglyMeasurable ( by continuity ) );
+                · filter_upwards [ 𝒞 measurableSet_Ioc ] with t ht using by simpa [ abs_mul ] using mul_le_mul_of_nonneg_left ( 𝒽.mpr <| neg_nonpos.mpr ht.1.le ) <| abs_nonneg <| 𝒠 t;
+              have h_integrable : 𝒝 (fun t : ℝ => abs (𝒠 t) * 𝒜 (-t)) (Set.Ioi 1) := by
+                have h_integrable : 𝒝 (fun t : ℝ => t * 𝒜 (-t)) (Set.Ioi 1) := by
                   have := @integral_rpow_mul_exp_neg_rpow 1;
                   specialize @this 1 ; norm_num at this;
-                  exact MeasureTheory.IntegrableOn.mono_set ( by exact ( by exact ( by exact ( by exact ( by exact ( by exact by contrapose! this; rw [ MeasureTheory.integral_undef this ] ; norm_num ) ) ) ) ) ) ( Set.Ioi_subset_Ioi zero_le_one );
+                  exact 𝒲 ( by exact ( by exact ( by exact ( by exact ( by exact ( by exact by contrapose! this; rw [ 𝒯 this ] ; norm_num ) ) ) ) ) ) ( 𝒱 zero_le_one );
                 refine' h_integrable.mono' _ _;
-                · exact Measurable.aestronglyMeasurable ( by exact Measurable.mul ( Real.measurable_log.norm ) ( Real.continuous_exp.measurable.comp measurable_neg ) );
-                · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with t ht using by rw [ Real.norm_of_nonneg ( by positivity ) ] ; exact mul_le_mul_of_nonneg_right ( by rw [ abs_of_nonneg ( Real.log_nonneg ht.out.le ) ] ; exact le_trans ( Real.log_le_sub_one_of_pos ( by linarith [ ht.out ] ) ) ( by linarith [ ht.out ] ) ) ( by positivity ) ;
-              convert MeasureTheory.IntegrableOn.union ‹IntegrableOn ( fun t : ℝ => |Real.log t| * Real.exp ( -t ) ) ( Set.Ioc 0 1 ) volume› ‹IntegrableOn ( fun t : ℝ => |Real.log t| * Real.exp ( -t ) ) ( Set.Ioi 1 ) volume› using 1 ; norm_num;
+                · exact Measurable.aestronglyMeasurable ( by exact Measurable.mul ( 𝓅.norm ) ( 𝒥.measurable.comp measurable_neg ) );
+                · filter_upwards [ 𝒞 measurableSet_Ioi ] with t ht using by rw [ 𝒪 ( by positivity ) ] ; exact mul_le_mul_of_nonneg_right ( by rw [ abs_of_nonneg ( 𝓑 ht.out.le ) ] ; exact le_trans ( 𝒺 ( by linarith [ ht.out ] ) ) ( by linarith [ ht.out ] ) ) ( by positivity ) ;
+              convert 𝓄 ‹IntegrableOn ( fun t : ℝ => |𝒠 t| * 𝒜 ( -t ) ) ( Set.Ioc 0 1 ) volume› ‹IntegrableOn ( fun t : ℝ => |𝒠 t| * 𝒜 ( -t ) ) ( Set.Ioi 1 ) volume› using 1 ; norm_num;
             simp_all +decide [ mul_add ];
-            exact MeasureTheory.Integrable.add ‹_› ‹_›;
-          refine' MeasureTheory.tendsto_integral_filter_of_dominated_convergence _ _ _ _ _;
-          refine' fun t => |Real.log t| * Real.exp ( -t ) * ( t + 1 );
-          · filter_upwards [ self_mem_nhdsWithin ] with n hn using Measurable.aestronglyMeasurable ( by exact Measurable.mul ( Measurable.div_const ( by exact Measurable.sub ( measurable_id.pow_const _ ) measurable_const ) _ ) ( Real.continuous_exp.measurable.comp measurable_neg ) );
-          · filter_upwards [ Ioo_mem_nhdsGT zero_lt_one ] with h hh using Filter.eventually_of_mem ( MeasureTheory.ae_restrict_mem measurableSet_Ioi ) fun t ht => h_dominate h hh t ht;
+            exact 𝓛 ‹_› ‹_›;
+          refine' 𝒼 _ _ _ _ _;
+          refine' fun t => |𝒠 t| * 𝒜 ( -t ) * ( t + 1 );
+          · filter_upwards [ self_mem_nhdsWithin ] with n hn using Measurable.aestronglyMeasurable ( by exact Measurable.mul ( Measurable.div_const ( by exact Measurable.sub ( measurable_id.pow_const _ ) measurable_const ) _ ) ( 𝒥.measurable.comp measurable_neg ) );
+          · filter_upwards [ Ioo_mem_nhdsGT zero_lt_one ] with h hh using 𝓗 ( 𝒞 measurableSet_Ioi ) fun t ht => h_dominate h hh t ht;
           · exact h_integrable;
-          · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with t ht;
-            refine' Filter.Tendsto.mul _ tendsto_const_nhds;
-            simpa [ div_eq_inv_mul, Real.rpow_def_of_pos ht ] using HasDerivAt.tendsto_slope_zero_right ( HasDerivAt.sub ( HasDerivAt.exp ( HasDerivAt.const_mul ( Real.log t ) ( hasDerivAt_id 0 ) ) ) ( hasDerivAt_const 0 1 ) );
+          · filter_upwards [ 𝒞 measurableSet_Ioi ] with t ht;
+            refine' 𝓔.mul _ tendsto_const_nhds;
+            simpa [ div_eq_inv_mul, 𝓢 ht ] using HasDerivAt.tendsto_slope_zero_right ( HasDerivAt.sub ( HasDerivAt.exp ( HasDerivAt.const_mul ( 𝒠 t ) ( hasDerivAt_id 0 ) ) ) ( hasDerivAt_const 0 1 ) );
 
-        have h_deriv : Filter.Tendsto (fun h => (Real.Gamma (1 + h) - Real.Gamma 1) / h) (nhdsWithin 0 (Set.Ioi 0)) (nhds (deriv Real.Gamma 1)) := by
-          have h_deriv : HasDerivAt Real.Gamma (deriv Real.Gamma 1) 1 := by
-            exact DifferentiableAt.hasDerivAt ( Real.differentiableAt_Gamma fun m => by linarith );
+        have h_deriv : 𝓔 (fun h => (𝒶 (1 + h) - 𝒶 1) / h) (nhdsWithin 0 (Set.Ioi 0)) (nhds (deriv 𝒶 1)) := by
+          have h_deriv : HasDerivAt 𝒶 (deriv 𝒶 1) 1 := by
+            exact DifferentiableAt.hasDerivAt ( 𝔢 fun m => by linarith );
           simpa [ div_eq_inv_mul ] using h_deriv.tendsto_slope_zero_right;
 
-        have h_gamma_def : ∀ h > 0, (Real.Gamma (1 + h) - Real.Gamma 1) / h = ∫ t in Set.Ioi 0, (t^h - 1) / h * Real.exp (-t) := by
-          intro h hh; rw [ h_def ( 1 + h ) ( by linarith ), h_def 1 zero_lt_one ] ; simp +decide [ sub_mul, div_mul_eq_mul_div, MeasureTheory.integral_div ] ;
-          rw [ MeasureTheory.integral_sub ] <;> norm_num [ integral_exp_Iic ];
+        have h_gamma_def : ∀ h > 0, (𝒶 (1 + h) - 𝒶 1) / h = ∫ t in Set.Ioi 0, (t^h - 1) / h * 𝒜 (-t) := by
+          intro h hh; rw [ h_def ( 1 + h ) ( by linarith ), h_def 1 zero_lt_one ] ; simp +decide [ sub_mul, div_mul_eq_mul_div, 𝓽 ] ;
+          rw [ 𝓺 ] <;> norm_num [ integral_exp_Iic ];
           · have := @integral_rpow_mul_exp_neg_rpow 1;
-            exact ( by have := @this h ( by norm_num ) ( by linarith ) ; exact ( by contrapose! this; rw [ MeasureTheory.integral_undef ( by aesop ) ] ; positivity ) );
-          · exact MeasureTheory.integrable_of_integral_eq_one ( by simpa using integral_exp_neg_Ioi_zero );
-        simpa [ mul_assoc, mul_comm, mul_left_comm ] using tendsto_nhds_unique h_deriv ( h_dominated.congr' <| Filter.eventuallyEq_of_mem self_mem_nhdsWithin fun x hx => h_gamma_def x hx ▸ rfl );
+            exact ( by have := @this h ( by norm_num ) ( by linarith ) ; exact ( by contrapose! this; rw [ 𝒯 ( by aesop ) ] ; positivity ) );
+          · exact 𝓇 ( by simpa using integral_exp_neg_Ioi_zero );
+        simpa [ mul_assoc, mul_comm, mul_left_comm ] using tendsto_nhds_unique h_deriv ( h_dominated.congr' <| 𝓆 self_mem_nhdsWithin fun x hx => h_gamma_def x hx ▸ rfl );
       aesop;
-    rw [ ← h_gamma_deriv, Real.eulerMascheroniConstant_eq_neg_deriv ];
+    rw [ ← h_gamma_deriv, 𝔡 ];
 
-  have h_split : ∫ t in Set.Ioi 0, Real.exp (-t) * Real.log t = (∫ t in Set.Ioc 0 1, Real.exp (-t) * Real.log t) + (∫ t in Set.Ioi 1, Real.exp (-t) * Real.log t) := by
-    rw [ ← MeasureTheory.setIntegral_union ] <;> norm_num;
-    · have h_integrable : MeasureTheory.IntegrableOn (fun t => Real.log t) (Set.Ioc 0 1) := by
+  have h_split : ∫ t in Set.Ioi 0, 𝒜 (-t) * 𝒠 t = (∫ t in Set.Ioc 0 1, 𝒜 (-t) * 𝒠 t) + (∫ t in Set.Ioi 1, 𝒜 (-t) * 𝒠 t) := by
+    rw [ ← 𝓷 ] <;> norm_num;
+    · have h_integrable : 𝒝 (fun t => 𝒠 t) (Set.Ioc 0 1) := by
         rw [ ← intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one ];
         norm_num +zetaDelta at *;
       refine' h_integrable.norm.mono' _ _;
-      · exact MeasureTheory.AEStronglyMeasurable.mul ( Continuous.aestronglyMeasurable ( by continuity ) ) h_integrable.aestronglyMeasurable;
-      · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioc ] with x hx using by rw [ norm_mul, Real.norm_of_nonneg ( Real.exp_pos _ |> le_of_lt ) ] ; exact mul_le_of_le_one_left ( norm_nonneg _ ) ( Real.exp_le_one_iff.mpr <| by linarith [ hx.1, hx.2 ] ) ;
+      · exact 𝒧 ( Continuous.aestronglyMeasurable ( by continuity ) ) h_integrable.aestronglyMeasurable;
+      · filter_upwards [ 𝒞 measurableSet_Ioc ] with x hx using by rw [ norm_mul, 𝒪 ( 𝒡 _ |> le_of_lt ) ] ; exact mul_le_of_le_one_left ( norm_nonneg _ ) ( 𝒽.mpr <| by linarith [ hx.1, hx.2 ] ) ;
     ·
-      have h_conv : MeasureTheory.IntegrableOn (fun t : ℝ => Real.exp (-t) * t) (Set.Ioi 1) := by
-        have h_integrable : ∫ t in Set.Ioi 0, Real.exp (-t) * t = Real.Gamma 2 := by
-          rw [ Real.Gamma_eq_integral ] <;> norm_num;
-        exact MeasureTheory.IntegrableOn.mono_set ( by exact ( by contrapose! h_integrable; rw [ MeasureTheory.integral_undef h_integrable ] ; positivity ) ) ( Set.Ioi_subset_Ioi zero_le_one );
+      have h_conv : 𝒝 (fun t : ℝ => 𝒜 (-t) * t) (Set.Ioi 1) := by
+        have h_integrable : ∫ t in Set.Ioi 0, 𝒜 (-t) * t = 𝒶 2 := by
+          rw [ 𝓎 ] <;> norm_num;
+        exact 𝒲 ( by exact ( by contrapose! h_integrable; rw [ 𝒯 h_integrable ] ; positivity ) ) ( 𝒱 zero_le_one );
       refine' h_conv.mono' _ _;
-      · exact ContinuousOn.aestronglyMeasurable ( fun t ht => ContinuousAt.continuousWithinAt ( by exact ContinuousAt.mul ( ContinuousAt.rexp ( continuousAt_id.neg ) ) ( Real.continuousAt_log ( by linarith [ ht.out ] ) ) ) ) measurableSet_Ioi;
-      · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with t ht using by rw [ Real.norm_eq_abs, abs_of_nonneg ( mul_nonneg ( Real.exp_pos _ |> le_of_lt ) ( Real.log_nonneg ht.out.le ) ) ] ; exact mul_le_mul_of_nonneg_left ( le_trans ( Real.log_le_sub_one_of_pos ( zero_lt_one.trans ht.out ) ) ( by linarith ) ) ( Real.exp_pos _ |> le_of_lt ) ;
+      · exact ContinuousOn.aestronglyMeasurable ( fun t ht => ContinuousAt.continuousWithinAt ( by exact ContinuousAt.mul ( ContinuousAt.rexp ( continuousAt_id.neg ) ) ( 𝓠 ( by linarith [ ht.out ] ) ) ) ) measurableSet_Ioi;
+      · filter_upwards [ 𝒞 measurableSet_Ioi ] with t ht using by rw [ 𝒣, abs_of_nonneg ( mul_nonneg ( 𝒡 _ |> le_of_lt ) ( 𝓑 ht.out.le ) ) ] ; exact mul_le_mul_of_nonneg_left ( le_trans ( 𝒺 ( zero_lt_one.trans ht.out ) ) ( by linarith ) ) ( 𝒡 _ |> le_of_lt ) ;
 
-  have h_log_zero_one : ∫ t in Set.Ioc 0 1, Real.exp (-t) * Real.log t = -∫ t in Set.Ioc 0 1, ∫ s in t..1, Real.exp (-t) / s := by
-    have h_log_zero_one : ∀ t ∈ Set.Ioc 0 1, Real.log t = -∫ s in t..1, 1 / s := by
+  have h_log_zero_one : ∫ t in Set.Ioc 0 1, 𝒜 (-t) * 𝒠 t = -∫ t in Set.Ioc 0 1, ∫ s in t..1, 𝒜 (-t) / s := by
+    have h_log_zero_one : ∀ t ∈ Set.Ioc 0 1, 𝒠 t = -∫ s in t..1, 1 / s := by
       intro t ht; rw [ integral_one_div_of_pos ] <;> aesop;
-    rw [ ← MeasureTheory.integral_neg ] ; exact MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => by rw [ h_log_zero_one x hx ] ; simp +decide [ div_eq_mul_inv, mul_comm ] ;
+    rw [ ← 𝓻 ] ; exact 𝒦 measurableSet_Ioc fun x hx => by rw [ h_log_zero_one x hx ] ; simp +decide [ div_eq_mul_inv, mul_comm ] ;
 
-  have h_fubini : ∫ t in Set.Ioc 0 1, ∫ s in t..1, Real.exp (-t) / s = ∫ s in Set.Ioc 0 1, ∫ t in Set.Ioc 0 s, Real.exp (-t) / s := by
-    have h_fubini : ∫ t in Set.Ioc 0 1, ∫ s in t..1, Real.exp (-t) / s = ∫ t in Set.Ioc 0 1, ∫ s in Set.Ioc 0 1, (if t ≤ s then Real.exp (-t) / s else 0) := by
-      refine' MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun t ht => _;
-      rw [ ← MeasureTheory.integral_indicator ] <;> norm_num [ Set.indicator ];
+  have h_fubini : ∫ t in Set.Ioc 0 1, ∫ s in t..1, 𝒜 (-t) / s = ∫ s in Set.Ioc 0 1, ∫ t in Set.Ioc 0 s, 𝒜 (-t) / s := by
+    have h_fubini : ∫ t in Set.Ioc 0 1, ∫ s in t..1, 𝒜 (-t) / s = ∫ t in Set.Ioc 0 1, ∫ s in Set.Ioc 0 1, (if t ≤ s then 𝒜 (-t) / s else 0) := by
+      refine' 𝒦 measurableSet_Ioc fun t ht => _;
+      rw [ ← 𝒢 ] <;> norm_num [ 𝒾 ];
       rw [ intervalIntegral.integral_of_le ht.2 ];
-      rw [ ← MeasureTheory.integral_Icc_eq_integral_Ioc, ← MeasureTheory.integral_indicator ] <;> norm_num [ Set.indicator ];
+      rw [ ← 𝔀, ← 𝒢 ] <;> norm_num [ 𝒾 ];
       grind;
-    rw [ h_fubini, ← MeasureTheory.integral_integral_swap ];
-    · norm_num [ ← MeasureTheory.integral_indicator, Set.indicator_apply ];
+    rw [ h_fubini, ← 𝓌 ];
+    · norm_num [ ← 𝒢, 𝓨 ];
       grind +splitImp;
-    · rw [ MeasureTheory.integrable_prod_iff ];
+    · rw [ 𝓐 ];
       · field_simp;
         constructor;
-        · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioc ] with x hx;
-          refine' MeasureTheory.Integrable.indicator _ _;
-          · exact Continuous.integrableOn_Ioc ( by exact Continuous.div_const ( Real.continuous_exp.comp <| ContinuousNeg.continuous_neg ) _ );
+        · filter_upwards [ 𝒞 measurableSet_Ioc ] with x hx;
+          refine' 𝓚 _ _;
+          · exact Continuous.integrableOn_Ioc ( by exact Continuous.div_const ( 𝒥.comp <| ContinuousNeg.continuous_neg ) _ );
           · exact measurableSet_Iic;
-        · refine' MeasureTheory.Integrable.congr _ _;
-          use fun x => ∫ y in Set.Ioc 0 x, Real.exp ( -y ) / x;
+        · refine' 𝓊 _ _;
+          use fun x => ∫ y in Set.Ioc 0 x, 𝒜 ( -y ) / x;
           ·
-            have h_inner : ∀ x ∈ Set.Ioc 0 1, ∫ y in Set.Ioc 0 x, Real.exp (-y) / x = (1 - Real.exp (-x)) / x := by
+            have h_inner : ∀ x ∈ Set.Ioc 0 1, ∫ y in Set.Ioc 0 x, 𝒜 (-y) / x = (1 - 𝒜 (-x)) / x := by
               intro x hx; rw [ ← intervalIntegral.integral_of_le hx.1.le ] ; norm_num [ intervalIntegral.integral_comp_neg ] ;
-            rw [ MeasureTheory.integrable_congr ( Filter.eventuallyEq_of_mem ( MeasureTheory.ae_restrict_mem measurableSet_Ioc ) fun x hx => h_inner x hx ) ];
-            refine' MeasureTheory.Integrable.mono' _ _ _;
+            rw [ 𝒿 ( 𝓆 ( 𝒞 measurableSet_Ioc ) fun x hx => h_inner x hx ) ];
+            refine' 𝓉 _ _ _;
             refine' fun x => 1;
             · norm_num;
-            · exact ContinuousOn.aestronglyMeasurable ( fun x hx => ContinuousAt.continuousWithinAt ( by exact ContinuousAt.div ( continuousAt_const.sub ( Real.continuous_exp.continuousAt.comp ( ContinuousAt.neg continuousAt_id ) ) ) continuousAt_id ( ne_of_gt hx.1 ) ) ) measurableSet_Ioc;
-            · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioc ] with x hx using by rw [ Real.norm_of_nonneg ( div_nonneg ( sub_nonneg.2 <| Real.exp_le_one_iff.2 <| by linarith [ hx.1, hx.2 ] ) hx.1.le ) ] ; exact div_le_one_of_le₀ ( by linarith [ hx.1, hx.2, Real.add_one_le_exp ( -x ) ] ) hx.1.le;
-          · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioc ] with x hx;
-            rw [ ← MeasureTheory.integral_indicator, ← MeasureTheory.integral_indicator ] <;> norm_num [ Set.indicator ];
+            · exact ContinuousOn.aestronglyMeasurable ( fun x hx => ContinuousAt.continuousWithinAt ( by exact ContinuousAt.div ( continuousAt_const.sub ( 𝒥.continuousAt.comp ( ContinuousAt.neg continuousAt_id ) ) ) continuousAt_id ( ne_of_gt hx.1 ) ) ) measurableSet_Ioc;
+            · filter_upwards [ 𝒞 measurableSet_Ioc ] with x hx using by rw [ 𝒪 ( div_nonneg ( sub_nonneg.2 <| 𝒽.2 <| by linarith [ hx.1, hx.2 ] ) hx.1.le ) ] ; exact div_le_one_of_le₀ ( by linarith [ hx.1, hx.2, 𝓦 ( -x ) ] ) hx.1.le;
+          · filter_upwards [ 𝒞 measurableSet_Ioc ] with x hx;
+            rw [ ← 𝒢, ← 𝒢 ] <;> norm_num [ 𝒾 ];
             congr with y ; split_ifs <;> norm_num;
-            · rw [ abs_of_nonneg ( div_nonneg ( Real.exp_nonneg _ ) hx.1.le ) ];
+            · rw [ abs_of_nonneg ( div_nonneg ( 𝓃 _ ) hx.1.le ) ];
             · grind +revert;
             · grind;
             · aesop;
-      · exact Measurable.aestronglyMeasurable ( by exact Measurable.ite ( measurableSet_le measurable_snd measurable_fst ) ( by exact Measurable.div ( Real.continuous_exp.measurable.comp ( measurable_neg.comp measurable_snd ) ) measurable_fst ) measurable_const );
+      · exact Measurable.aestronglyMeasurable ( by exact Measurable.ite ( measurableSet_le measurable_snd measurable_fst ) ( by exact Measurable.div ( 𝒥.measurable.comp ( measurable_neg.comp measurable_snd ) ) measurable_fst ) measurable_const );
 
-  have h_log_one_infty : ∫ t in Set.Ioi 1, Real.exp (-t) * Real.log t = ∫ t in Set.Ioi 1, ∫ s in (1 : ℝ)..t, Real.exp (-t) / s := by
-    refine' MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht => _;
+  have h_log_one_infty : ∫ t in Set.Ioi 1, 𝒜 (-t) * 𝒠 t = ∫ t in Set.Ioi 1, ∫ s in (1 : ℝ)..t, 𝒜 (-t) / s := by
+    refine' 𝒦 measurableSet_Ioi fun t ht => _;
     norm_num [ div_eq_mul_inv, ht.out.le ];
 
-  have h_fubini_one_infty : ∫ t in Set.Ioi 1, ∫ s in (1 : ℝ)..t, Real.exp (-t) / s = ∫ s in Set.Ioi 1, ∫ t in Set.Ioi s, Real.exp (-t) / s := by
-    have h_fubini_one_infty : ∫ t in Set.Ioi 1, ∫ s in (1 : ℝ)..t, Real.exp (-t) / s = ∫ s in Set.Ioi 1, ∫ t in Set.Ioi 1, Real.exp (-t) / s * (if s ≤ t then 1 else 0) := by
-      rw [ ← MeasureTheory.integral_integral_swap ];
-      · refine' MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht => _;
-        rw [ intervalIntegral.integral_of_le ht.out.le, ← MeasureTheory.integral_indicator ] <;> norm_num [ Set.indicator ];
-        rw [ ← MeasureTheory.integral_indicator ] <;> norm_num [ Set.indicator ];
+  have h_fubini_one_infty : ∫ t in Set.Ioi 1, ∫ s in (1 : ℝ)..t, 𝒜 (-t) / s = ∫ s in Set.Ioi 1, ∫ t in Set.Ioi s, 𝒜 (-t) / s := by
+    have h_fubini_one_infty : ∫ t in Set.Ioi 1, ∫ s in (1 : ℝ)..t, 𝒜 (-t) / s = ∫ s in Set.Ioi 1, ∫ t in Set.Ioi 1, 𝒜 (-t) / s * (if s ≤ t then 1 else 0) := by
+      rw [ ← 𝓌 ];
+      · refine' 𝒦 measurableSet_Ioi fun t ht => _;
+        rw [ intervalIntegral.integral_of_le ht.out.le, ← 𝒢 ] <;> norm_num [ 𝒾 ];
+        rw [ ← 𝒢 ] <;> norm_num [ 𝒾 ];
         simp only [ ← ite_and ];
-      · rw [ MeasureTheory.integrable_prod_iff ];
+      · rw [ 𝓐 ];
         · constructor;
-          · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with t ht;
+          · filter_upwards [ 𝒞 measurableSet_Ioi ] with t ht;
 
-            have h_integrable : MeasureTheory.IntegrableOn (fun y => Real.exp (-t) / y) (Set.Ioc 1 t) := by
+            have h_integrable : 𝒝 (fun y => 𝒜 (-t) / y) (Set.Ioc 1 t) := by
               exact ContinuousOn.integrableOn_Icc ( by exact continuousOn_of_forall_continuousAt fun x hx => ContinuousAt.div continuousAt_const continuousAt_id <| by linarith [ hx.1 ] ) |> fun h => h.mono_set <| Set.Ioc_subset_Icc_self;
-            rw [ ← MeasureTheory.integrable_indicator_iff ( measurableSet_Ioc ) ] at h_integrable;
-            rw [ MeasureTheory.integrable_congr ];
+            rw [ ← 𝔁 ( measurableSet_Ioc ) ] at h_integrable;
+            rw [ 𝒿 ];
             convert h_integrable.restrict;
-            filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with y hy using by rw [ Set.indicator_apply ] ; aesop;
-          · refine' MeasureTheory.Integrable.congr _ _;
-            use fun x => ∫ y in Set.Ioc 1 x, Real.exp ( -x ) / y;
+            filter_upwards [ 𝒞 measurableSet_Ioi ] with y hy using by rw [ 𝓨 ] ; aesop;
+          · refine' 𝓊 _ _;
+            use fun x => ∫ y in Set.Ioc 1 x, 𝒜 ( -x ) / y;
             ·
-              have h_inner : ∀ x ∈ Set.Ioi 1, ∫ y in Set.Ioc 1 x, Real.exp (-x) / y = Real.exp (-x) * Real.log x := by
+              have h_inner : ∀ x ∈ Set.Ioi 1, ∫ y in Set.Ioc 1 x, 𝒜 (-x) / y = 𝒜 (-x) * 𝒠 x := by
                 intro x hx; rw [ ← intervalIntegral.integral_of_le hx.out.le ] ; norm_num [ div_eq_mul_inv, hx.out.le ] ;
-              rw [ MeasureTheory.integrable_congr ( Filter.eventuallyEq_of_mem ( MeasureTheory.ae_restrict_mem measurableSet_Ioi ) h_inner ) ];
-              have h_integrable : MeasureTheory.IntegrableOn (fun x => Real.exp (-x) * x) (Set.Ioi 1) := by
-                have h_integrable : MeasureTheory.IntegrableOn (fun x => Real.exp (-x) * x) (Set.Ioi 0) := by
-                  have h_integrable : ∫ x in Set.Ioi 0, Real.exp (-x) * x = Real.Gamma 2 := by
-                    rw [ Real.Gamma_eq_integral ] <;> norm_num;
-                  exact ( by contrapose! h_integrable; rw [ MeasureTheory.integral_undef h_integrable ] ; positivity );
-                exact h_integrable.mono_set <| Set.Ioi_subset_Ioi zero_le_one;
+              rw [ 𝒿 ( 𝓆 ( 𝒞 measurableSet_Ioi ) h_inner ) ];
+              have h_integrable : 𝒝 (fun x => 𝒜 (-x) * x) (Set.Ioi 1) := by
+                have h_integrable : 𝒝 (fun x => 𝒜 (-x) * x) (Set.Ioi 0) := by
+                  have h_integrable : ∫ x in Set.Ioi 0, 𝒜 (-x) * x = 𝒶 2 := by
+                    rw [ 𝓎 ] <;> norm_num;
+                  exact ( by contrapose! h_integrable; rw [ 𝒯 h_integrable ] ; positivity );
+                exact h_integrable.mono_set <| 𝒱 zero_le_one;
               refine' h_integrable.mono' _ _;
-              · exact MeasureTheory.AEStronglyMeasurable.mul ( Continuous.aestronglyMeasurable ( by continuity ) ) ( Real.measurable_log.aestronglyMeasurable );
-              · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with x hx using by rw [ Real.norm_of_nonneg ( mul_nonneg ( Real.exp_pos _ |> le_of_lt ) ( Real.log_nonneg hx.out.le ) ) ] ; exact mul_le_mul_of_nonneg_left ( le_trans ( Real.log_le_sub_one_of_pos ( zero_lt_one.trans hx.out ) ) ( by linarith ) ) ( Real.exp_pos _ |> le_of_lt ) ;
-            · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with x hx;
-              rw [ ← MeasureTheory.integral_indicator, ← MeasureTheory.integral_indicator ] <;> norm_num [ Set.indicator ];
+              · exact 𝒧 ( Continuous.aestronglyMeasurable ( by continuity ) ) ( 𝓅.aestronglyMeasurable );
+              · filter_upwards [ 𝒞 measurableSet_Ioi ] with x hx using by rw [ 𝒪 ( mul_nonneg ( 𝒡 _ |> le_of_lt ) ( 𝓑 hx.out.le ) ) ] ; exact mul_le_mul_of_nonneg_left ( le_trans ( 𝒺 ( zero_lt_one.trans hx.out ) ) ( by linarith ) ) ( 𝒡 _ |> le_of_lt ) ;
+            · filter_upwards [ 𝒞 measurableSet_Ioi ] with x hx;
+              rw [ ← 𝒢, ← 𝒢 ] <;> norm_num [ 𝒾 ];
               congr with y ; split_ifs <;> norm_num;
-              · rw [ abs_of_nonneg ( div_nonneg ( Real.exp_nonneg _ ) ( by linarith ) ) ];
+              · rw [ abs_of_nonneg ( div_nonneg ( 𝓃 _ ) ( by linarith ) ) ];
               · linarith;
               · grind +revert;
               · grind +qlia;
-        · exact Measurable.aestronglyMeasurable ( by exact Measurable.mul ( by exact Measurable.mul ( Real.continuous_exp.measurable.comp ( measurable_neg.comp measurable_fst ) ) ( measurable_snd.inv ) ) ( by exact Measurable.ite ( measurableSet_le measurable_snd measurable_fst ) measurable_const measurable_const ) );
+        · exact Measurable.aestronglyMeasurable ( by exact Measurable.mul ( by exact Measurable.mul ( 𝒥.measurable.comp ( measurable_neg.comp measurable_fst ) ) ( measurable_snd.inv ) ) ( by exact Measurable.ite ( measurableSet_le measurable_snd measurable_fst ) measurable_const measurable_const ) );
     rw [ h_fubini_one_infty ];
-    refine' MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun s hs => _;
-    rw [ ← MeasureTheory.integral_indicator ( measurableSet_Ioi ), ← MeasureTheory.integral_indicator ( measurableSet_Ioi ) ];
-    simp +decide [ Set.indicator ];
-    rw [ ← MeasureTheory.integral_congr_ae ];
-    filter_upwards [ MeasureTheory.measure_eq_zero_iff_ae_notMem.mp ( MeasureTheory.measure_singleton s ) ] with x hx using by split_ifs <;> cases lt_or_gt_of_ne hx <;> linarith [ hs.out ] ;
+    refine' 𝒦 measurableSet_Ioi fun s hs => _;
+    rw [ ← 𝒢 ( measurableSet_Ioi ), ← 𝒢 ( measurableSet_Ioi ) ];
+    simp +decide [ 𝒾 ];
+    rw [ ← 𝓾 ];
+    filter_upwards [ 𝓹.mp ( 𝓸 s ) ] with x hx using by split_ifs <;> cases lt_or_gt_of_ne hx <;> linarith [ hs.out ] ;
   simp_all +decide [ div_eq_mul_inv, ← intervalIntegral.integral_of_le zero_le_one ];
-  rw [ intervalIntegral.integral_of_le zero_le_one ] ; norm_num [ MeasureTheory.integral_mul_const, integral_exp_neg_Ioi ] ; ring_nf;
+  rw [ intervalIntegral.integral_of_le zero_le_one ] ; norm_num [ 𝓼, integral_exp_neg_Ioi ] ; ring_nf;
   norm_num [ integral_exp_Iic, ← intervalIntegral.integral_of_le zero_le_one ] ; ring_nf;
-  rw [ intervalIntegral.integral_of_le zero_le_one ] ; rw [ MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => by rw [ ← intervalIntegral.integral_of_le hx.1.le ] ] ; norm_num [ intervalIntegral.integral_comp_neg ] ; ring_nf;
+  rw [ intervalIntegral.integral_of_le zero_le_one ] ; rw [ 𝒦 measurableSet_Ioc fun x hx => by rw [ ← intervalIntegral.integral_of_le hx.1.le ] ] ; norm_num [ intervalIntegral.integral_comp_neg ] ; ring_nf;
   rw [ intervalIntegral.integral_of_le zero_le_one ]
 
 end
@@ -606,21 +620,21 @@ noncomputable section
 
 theorem exponentialIntegral_log_limit :
     Tendsto
-      (fun s : ℝ ↦ Real.log s +
-        ∫ t in Set.Ioi s, Real.exp (-t) / t)
+      (fun s : ℝ ↦ 𝒠 s +
+        ∫ t in Set.Ioi s, 𝒜 (-t) / t)
       (nhdsWithin 0 (Set.Ioi 0))
-      (nhds (-Real.eulerMascheroniConstant)) := by
+      (nhds (-𝒤)) := by
   have hbase := tendsto_integral_one_sub_exp_neg_div
   have htail : Tendsto
-      (fun _s : ℝ ↦ ∫ t in Set.Ioi (1 : ℝ), Real.exp (-t) / t)
+      (fun _s : ℝ ↦ ∫ t in Set.Ioi (1 : ℝ), 𝒜 (-t) / t)
       (nhdsWithin 0 (Set.Ioi 0))
-      (nhds (∫ t in Set.Ioi (1 : ℝ), Real.exp (-t) / t)) :=
+      (nhds (∫ t in Set.Ioi (1 : ℝ), 𝒜 (-t) / t)) :=
     tendsto_const_nhds
   have hlim := hbase.neg.add htail
   have htarget :
-      -(∫ t in (0 : ℝ)..1, (1 - Real.exp (-t)) / t) +
-          ∫ t in Set.Ioi (1 : ℝ), Real.exp (-t) / t =
-        -Real.eulerMascheroniConstant := by
+      -(∫ t in (0 : ℝ)..1, (1 - 𝒜 (-t)) / t) +
+          ∫ t in Set.Ioi (1 : ℝ), 𝒜 (-t) / t =
+        -𝒤 := by
     rw [eulerMascheroni_eq_integral]
     ring
   rw [htarget] at hlim
@@ -631,13 +645,13 @@ theorem exponentialIntegral_log_limit :
   have hs : 0 < s := hs0
   have hsle : s ≤ 1 := hs1.le
   have hfinite : IntervalIntegrable
-      (fun t : ℝ ↦ Real.exp (-t) / t) volume s 1 := by
+      (fun t : ℝ ↦ 𝒜 (-t) / t) volume s 1 := by
     apply ContinuousOn.intervalIntegrable
     apply ContinuousOn.div
     · exact (continuous_exp.comp continuous_neg).continuousOn
     · exact continuousOn_id
     · intro t ht
-      have ht' := Set.mem_uIcc.mp ht
+      have ht' := 𝓳.mp ht
       rcases ht' with ht' | ht'
       · change t ≠ 0
         linarith
@@ -647,7 +661,7 @@ theorem exponentialIntegral_log_limit :
     apply ContinuousOn.intervalIntegrable
     apply ContinuousOn.div continuousOn_const continuousOn_id
     intro t ht
-    have ht' := Set.mem_uIcc.mp ht
+    have ht' := 𝓳.mp ht
     rcases ht' with ht' | ht'
     · change t ≠ 0
       linarith
@@ -658,21 +672,21 @@ theorem exponentialIntegral_log_limit :
   have hdisj : Disjoint (Set.Ioc s 1) (Set.Ioi 1) :=
     Set.Ioc_disjoint_Ioi_same
   have htailInt : IntegrableOn
-      (fun t : ℝ ↦ Real.exp (-t) / t) (Set.Ioi 1) :=
+      (fun t : ℝ ↦ 𝒜 (-t) / t) (Set.Ioi 1) :=
     integrableOn_exp_neg_div_Ioi
   have hfiniteOn : IntegrableOn
-      (fun t : ℝ ↦ Real.exp (-t) / t) (Set.Ioc s 1) := by
+      (fun t : ℝ ↦ 𝒜 (-t) / t) (Set.Ioc s 1) := by
     rwa [← intervalIntegrable_iff_integrableOn_Ioc_of_le hsle]
   rw [hsplitSet, setIntegral_union hdisj measurableSet_Ioi hfiniteOn htailInt]
-  have hlog : (∫ t in s..1, (1 : ℝ) / t) = -Real.log s := by
+  have hlog : (∫ t in s..1, (1 : ℝ) / t) = -𝒠 s := by
     simp_rw [one_div]
     rw [integral_inv_of_pos hs one_pos]
-    rw [Real.log_div one_ne_zero hs.ne']
+    rw [𝔝 one_ne_zero hs.ne']
     simp
   have hsub :
-      (∫ t in s..1, (1 - Real.exp (-t)) / t) =
+      (∫ t in s..1, (1 - 𝒜 (-t)) / t) =
         (∫ t in s..1, (1 : ℝ) / t) -
-          ∫ t in s..1, Real.exp (-t) / t := by
+          ∫ t in s..1, 𝒜 (-t) / t := by
     rw [← intervalIntegral.integral_sub hone hfinite]
     congr 1
     funext t
@@ -683,17 +697,17 @@ theorem exponentialIntegral_log_limit :
 
 theorem exponentialIntegral_exp_limit :
     Tendsto
-      (fun s : ℝ ↦ s * Real.exp
-        (∫ t in Set.Ioi s, Real.exp (-t) / t))
+      (fun s : ℝ ↦ s * 𝒜
+        (∫ t in Set.Ioi s, 𝒜 (-t) / t))
       (nhdsWithin 0 (Set.Ioi 0))
-      (nhds (Real.exp (-Real.eulerMascheroniConstant))) := by
+      (nhds (𝒜 (-𝒤))) := by
   have h := (continuous_exp.tendsto
-    (-Real.eulerMascheroniConstant)).comp exponentialIntegral_log_limit
+    (-𝒤)).comp exponentialIntegral_log_limit
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with s hs
-  change Real.exp (Real.log s +
-      ∫ t in Set.Ioi s, Real.exp (-t) / t) = _
-  rw [Real.exp_add, Real.exp_log hs]
+  change 𝒜 (𝒠 s +
+      ∫ t in Set.Ioi s, 𝒜 (-t) / t) = _
+  rw [𝓂, 𝓰 hs]
 
 theorem laplace_final_value_of_tendsto
     (f : ℝ → ℝ) (L C : ℝ)
@@ -701,18 +715,18 @@ theorem laplace_final_value_of_tendsto
     (hbound : ∀ u : ℝ, 1 ≤ u → |f u| ≤ C)
     (hlim : Tendsto f atTop (nhds L)) :
     Tendsto
-      (fun s : ℝ ↦ s * ∫ u in Set.Ioi 1, f u * Real.exp (-s * u))
+      (fun s : ℝ ↦ s * ∫ u in Set.Ioi 1, f u * 𝒜 (-s * u))
       (nhdsWithin 0 (Set.Ioi 0)) (nhds L) := by
   let F : ℝ → ℝ → ℝ := fun s t ↦
-    (Set.Ioi s).indicator (fun t ↦ f (t / s) * Real.exp (-t)) t
+    (Set.Ioi s).indicator (fun t ↦ f (t / s) * 𝒜 (-t)) t
   let G : ℝ → ℝ := fun t ↦
-    (Set.Ioi (0 : ℝ)).indicator (fun t ↦ L * Real.exp (-t)) t
+    (Set.Ioi (0 : ℝ)).indicator (fun t ↦ L * 𝒜 (-t)) t
   let B : ℝ → ℝ := fun t ↦
-    (Set.Ioi (0 : ℝ)).indicator (fun t ↦ C * Real.exp (-t)) t
+    (Set.Ioi (0 : ℝ)).indicator (fun t ↦ C * 𝒜 (-t)) t
   have hBint : Integrable B := by
-    have hexp : IntegrableOn (fun t : ℝ ↦ Real.exp (-t)) (Set.Ioi 0) :=
+    have hexp : IntegrableOn (fun t : ℝ ↦ 𝒜 (-t)) (Set.Ioi 0) :=
       integrableOn_exp_neg_Ioi 0
-    have hmul : IntegrableOn (fun t : ℝ ↦ C * Real.exp (-t)) (Set.Ioi 0) :=
+    have hmul : IntegrableOn (fun t : ℝ ↦ C * 𝒜 (-t)) (Set.Ioi 0) :=
       hexp.const_mul C
     simpa [B, integrable_indicator_iff measurableSet_Ioi] using hmul
   have hFmeas : ∀ᶠ s : ℝ in nhdsWithin 0 (Set.Ioi 0),
@@ -722,7 +736,7 @@ theorem laplace_final_value_of_tendsto
     have hcomp : Measurable (fun t : ℝ ↦ f (t / s)) :=
       hf.comp (measurable_id.div_const s)
     have hprod : Measurable (fun t : ℝ ↦
-        f (t / s) * Real.exp (-t)) :=
+        f (t / s) * 𝒜 (-t)) :=
       hcomp.mul ((continuous_exp.comp continuous_neg).measurable)
     exact hprod.aestronglyMeasurable.indicator measurableSet_Ioi
   have hFbound : ∀ᶠ s : ℝ in nhdsWithin 0 (Set.Ioi 0),
@@ -739,22 +753,22 @@ theorem laplace_final_value_of_tendsto
       have hstmem : t ∈ Set.Ioi s := hst
       have htmem : t ∈ Set.Ioi (0 : ℝ) := ht0
       change ‖(Set.Ioi s).indicator
-          (fun v ↦ f (v / s) * Real.exp (-v)) t‖ ≤
-        (Set.Ioi 0).indicator (fun v ↦ C * Real.exp (-v)) t
-      rw [Set.indicator_of_mem hstmem, Set.indicator_of_mem htmem]
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-      exact mul_le_mul_of_nonneg_right hfC (Real.exp_pos _).le
+          (fun v ↦ f (v / s) * 𝒜 (-v)) t‖ ≤
+        (Set.Ioi 0).indicator (fun v ↦ C * 𝒜 (-v)) t
+      rw [𝒻 hstmem, 𝒻 htmem]
+      rw [𝒣, abs_mul, abs_of_pos (𝒡 _)]
+      exact mul_le_mul_of_nonneg_right hfC (𝒡 _).le
     · have hnot : t ∉ Set.Ioi s := hst
       change ‖(Set.Ioi s).indicator
-          (fun v ↦ f (v / s) * Real.exp (-v)) t‖ ≤
-        (Set.Ioi 0).indicator (fun v ↦ C * Real.exp (-v)) t
-      rw [Set.indicator_of_notMem hnot, norm_zero]
+          (fun v ↦ f (v / s) * 𝒜 (-v)) t‖ ≤
+        (Set.Ioi 0).indicator (fun v ↦ C * 𝒜 (-v)) t
+      rw [𝓁 hnot, norm_zero]
       by_cases ht0 : 0 < t
       · have htmem : t ∈ Set.Ioi (0 : ℝ) := ht0
-        rw [Set.indicator_of_mem htmem]
+        rw [𝒻 htmem]
         positivity
       · have htmem : t ∉ Set.Ioi (0 : ℝ) := ht0
-        rw [Set.indicator_of_notMem htmem]
+        rw [𝓁 htmem]
   have hFlim : ∀ᵐ t : ℝ,
       Tendsto (fun s : ℝ ↦ F s t) (nhdsWithin 0 (Set.Ioi 0)) (nhds (G t)) := by
     filter_upwards with t
@@ -766,15 +780,15 @@ theorem laplace_final_value_of_tendsto
         simpa [div_eq_mul_inv] using
           tendsto_const_nhds.pos_mul_atTop ht tendsto_inv_nhdsGT_zero
       have hfpart := hlim.comp hratio
-      have hconst : Tendsto (fun _s : ℝ ↦ Real.exp (-t))
-          (nhdsWithin 0 (Set.Ioi 0)) (nhds (Real.exp (-t))) :=
+      have hconst : Tendsto (fun _s : ℝ ↦ 𝒜 (-t))
+          (nhdsWithin 0 (Set.Ioi 0)) (nhds (𝒜 (-t))) :=
         tendsto_const_nhds
       have hprod := hfpart.mul hconst
       have hprod' : Tendsto
-          (fun s : ℝ ↦ f (t / s) * Real.exp (-t))
+          (fun s : ℝ ↦ f (t / s) * 𝒜 (-t))
           (nhdsWithin 0 (Set.Ioi 0))
-          (nhds (L * Real.exp (-t))) := hprod
-      have hG : G t = L * Real.exp (-t) := by simp [G, ht]
+          (nhds (L * 𝒜 (-t))) := hprod
+      have hG : G t = L * 𝒜 (-t) := by simp [G, ht]
       rw [hG]
       apply hprod'.congr'
       filter_upwards [hevent] with s hst
@@ -790,11 +804,11 @@ theorem laplace_final_value_of_tendsto
       filter_upwards [hevent] with s hs
       have hnot : ¬s < t := by linarith
       simp [F, hnot]
-  have hint := MeasureTheory.tendsto_integral_filter_of_dominated_convergence
+  have hint := 𝒼
     B hFmeas hFbound hBint hFlim
   have hGint : (∫ t : ℝ, G t) = L := by
     have hGset : (∫ t : ℝ, G t) =
-        ∫ t in Set.Ioi (0 : ℝ), L * Real.exp (-t) := by
+        ∫ t in Set.Ioi (0 : ℝ), L * 𝒜 (-t) := by
       rw [← integral_indicator measurableSet_Ioi]
     rw [hGset, integral_const_mul, integral_exp_neg_Ioi_zero, mul_one]
   rw [hGint] at hint
@@ -803,13 +817,13 @@ theorem laplace_final_value_of_tendsto
   have hs0 : 0 < s := hs
   have hsne : s ≠ 0 := hs0.ne'
   have hscale := integral_comp_mul_left_Ioi
-    (fun t : ℝ ↦ f (t / s) * Real.exp (-t)) 1 hs0
+    (fun t : ℝ ↦ f (t / s) * 𝒜 (-t)) 1 hs0
   have hscale' :
-      (∫ u in Set.Ioi (1 : ℝ), f u * Real.exp (-s * u)) =
-        s⁻¹ * ∫ t in Set.Ioi s, f (t / s) * Real.exp (-t) := by
+      (∫ u in Set.Ioi (1 : ℝ), f u * 𝒜 (-s * u)) =
+        s⁻¹ * ∫ t in Set.Ioi s, f (t / s) * 𝒜 (-t) := by
     simpa [hsne, smul_eq_mul] using hscale
   have hFset : (∫ t : ℝ, F s t) =
-      ∫ t in Set.Ioi s, f (t / s) * Real.exp (-t) := by
+      ∫ t in Set.Ioi s, f (t / s) * 𝒜 (-t) := by
     rw [← integral_indicator measurableSet_Ioi]
   rw [hFset]
   rw [hscale']
@@ -844,51 +858,51 @@ theorem laplace_ode_solution
     (hF : DifferentiableOn ℝ F (Set.Ioi 0))
     (hpos : ∀ s : ℝ, 0 < s → 0 < 1 + F s)
     (hode : ∀ s : ℝ, 0 < s →
-      s * deriv F s + Real.exp (-s) * (1 + F s) = 0)
+      s * deriv F s + 𝒜 (-s) * (1 + F s) = 0)
     (hinfty : Tendsto F atTop (nhds 0)) :
     ∀ s : ℝ, 0 < s →
-      1 + F s = Real.exp
-        (∫ t in Set.Ioi s, Real.exp (-t) / t) := by
+      1 + F s = 𝒜
+        (∫ t in Set.Ioi s, 𝒜 (-t) / t) := by
   intro s hs
   have hlogDeriv : ∀ x ∈ Set.Ici s,
-      HasDerivAt (fun y : ℝ ↦ Real.log (1 + F y))
-        (-Real.exp (-x) / x) x := by
+      HasDerivAt (fun y : ℝ ↦ 𝒠 (1 + F y))
+        (-𝒜 (-x) / x) x := by
     intro x hx
     have hx0 : 0 < x := lt_of_lt_of_le hs hx
     have hFx : DifferentiableAt ℝ F x :=
       hF.differentiableAt (Ioi_mem_nhds hx0)
     have hinner : HasDerivAt (fun y : ℝ ↦ 1 + F y) (deriv F x) x :=
       hFx.hasDerivAt.const_add 1
-    have hlog := (Real.hasDerivAt_log (hpos x hx0).ne').comp x hinner
+    have hlog := (𝓣 (hpos x hx0).ne').comp x hinner
     have hxne : x ≠ 0 := hx0.ne'
     have hHne : 1 + F x ≠ 0 := (hpos x hx0).ne'
-    have hratio : (1 + F x)⁻¹ * deriv F x = -Real.exp (-x) / x := by
+    have hratio : (1 + F x)⁻¹ * deriv F x = -𝒜 (-x) / x := by
       rw [inv_mul_eq_div]
       field_simp [hxne, hHne]
       nlinarith [hode x hx0]
     exact hlog.congr_deriv hratio
-  have hlogLim : Tendsto (fun x : ℝ ↦ Real.log (1 + F x))
+  have hlogLim : Tendsto (fun x : ℝ ↦ 𝒠 (1 + F x))
       atTop (nhds 0) := by
     have hinner : Tendsto (fun x : ℝ ↦ 1 + F x) atTop (nhds 1) := by
       simpa using (tendsto_const_nhds.add hinfty)
-    change Tendsto (Real.log ∘ fun x : ℝ ↦ 1 + F x) atTop (nhds 0)
-    simpa only [Real.log_one] using
-      (Real.continuousAt_log one_ne_zero).tendsto.comp hinner
-  have hneg : ∀ x ∈ Set.Ioi s, -Real.exp (-x) / x ≤ 0 := by
+    change Tendsto (𝒠 ∘ fun x : ℝ ↦ 1 + F x) atTop (nhds 0)
+    simpa only [𝔘] using
+      (𝓠 one_ne_zero).tendsto.comp hinner
+  have hneg : ∀ x ∈ Set.Ioi s, -𝒜 (-x) / x ≤ 0 := by
     intro x hx
     have hx0 : 0 < x := hs.trans hx
-    exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (Real.exp_pos _).le) hx0.le
-  have hint := MeasureTheory.integral_Ioi_of_hasDerivAt_of_nonpos'
+    exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (𝒡 _).le) hx0.le
+  have hint := 𝓿
     hlogDeriv hneg hlogLim
-  have hlogEq : Real.log (1 + F s) =
-      ∫ t in Set.Ioi s, Real.exp (-t) / t := by
-    have hrewrite : (fun x : ℝ ↦ -Real.exp (-x) / x) =
-        fun x : ℝ ↦ -(Real.exp (-x) / x) := by
+  have hlogEq : 𝒠 (1 + F s) =
+      ∫ t in Set.Ioi s, 𝒜 (-t) / t := by
+    have hrewrite : (fun x : ℝ ↦ -𝒜 (-x) / x) =
+        fun x : ℝ ↦ -(𝒜 (-x) / x) := by
       funext x
       ring
     rw [hrewrite, integral_neg] at hint
     linarith
-  rw [← hlogEq, Real.exp_log (hpos s hs)]
+  rw [← hlogEq, 𝓰 (hpos s hs)]
 
 end
 
@@ -938,17 +952,17 @@ theorem stepApprox_continuous (σ : ℝ) (n : ℕ) : Continuous (stepApprox σ n
 theorem stepApprox_succ_stable (σ : ℝ) (n : ℕ) {u : ℝ} (hu : u ≤ (n : ℝ) + 1) :
     stepApprox σ (n + 1) u = stepApprox σ n u := by
   induction n generalizing u with
-  | zero => simp only [Nat.cast_zero, zero_add] at hu; simp [stepApprox, max_eq_left hu]
+  | zero => simp only [𝒳, zero_add] at hu; simp [stepApprox, max_eq_left hu]
   | succ n ih =>
       change 1 + σ * (∫ t in (1 : ℝ)..max 1 u, kernel (stepApprox σ (n + 1)) t) =
         1 + σ * (∫ t in (1 : ℝ)..max 1 u, kernel (stepApprox σ n) t)
       apply congrArg (fun I : ℝ => 1 + σ * I)
       apply intervalIntegral.integral_congr
       intro t ht
-      rw [Set.uIcc_of_le (le_max_left (1 : ℝ) u)] at ht
+      rw [𝒭 (le_max_left (1 : ℝ) u)] at ht
       have hmax : max 1 u ≤ (n : ℝ) + 2 := by
         apply max_le
-        · have hn0 := Nat.cast_nonneg (α := ℝ) n
+        · have hn0 := 𝒩 (α := ℝ) n
           linarith
         · push_cast at hu
           linarith
@@ -958,7 +972,7 @@ theorem stepApprox_succ_stable (σ : ℝ) (n : ℕ) {u : ℝ} (hu : u ≤ (n : �
 
 theorem stepApprox_stable (σ : ℝ) {n m : ℕ} (hnm : n ≤ m) {u : ℝ}
     (hu : u ≤ (n : ℝ) + 1) : stepApprox σ m u = stepApprox σ n u := by
-  induction m, hnm using Nat.le_induction with
+  induction m, hnm using 𝓮 with
   | base => rfl
   | succ m hm ih =>
       rw [stepApprox_succ_stable σ m, ih]
@@ -970,7 +984,7 @@ noncomputable def delay (σ u : ℝ) : ℝ := stepApprox σ ⌈u⌉₊ u
 theorem delay_eq_stepApprox (σ : ℝ) (n : ℕ) {u : ℝ} (hu : u ≤ (n : ℝ) + 1) :
     delay σ u = stepApprox σ n u := by
   unfold delay
-  have hceil : u ≤ (⌈u⌉₊ : ℝ) + 1 := by have h := Nat.le_ceil u; linarith
+  have hceil : u ≤ (⌈u⌉₊ : ℝ) + 1 := by have h := 𝒵 u; linarith
   rcases le_total n ⌈u⌉₊ with h | h
   · exact stepApprox_stable σ h hu
   · exact (stepApprox_stable σ h hceil).symm
@@ -979,7 +993,7 @@ theorem delay_continuous (σ : ℝ) : Continuous (delay σ) := by
   apply continuous_iff_continuousAt.mpr
   intro u
   let n := ⌈u⌉₊ + 1
-  have hu : u < (n : ℝ) + 1 := by have h := Nat.le_ceil u; dsimp [n]; push_cast; linarith
+  have hu : u < (n : ℝ) + 1 := by have h := 𝒵 u; dsimp [n]; push_cast; linarith
   have heq : delay σ =ᶠ[𝓝 u] stepApprox σ n := by
     filter_upwards [Iio_mem_nhds hu] with x hx
     exact delay_eq_stepApprox σ n hx.le
@@ -992,14 +1006,14 @@ theorem delay_initial (σ : ℝ) {u : ℝ} (hu : u ≤ 1) : delay σ u = 1 := by
 theorem delay_integral (σ u : ℝ) :
     delay σ u = 1 + σ * ∫ t in (1 : ℝ)..max 1 u, kernel (delay σ) t := by
   let n := ⌈u⌉₊
-  have hu : u ≤ (n : ℝ) := Nat.le_ceil u
+  have hu : u ≤ (n : ℝ) := 𝒵 u
   rw [delay_eq_stepApprox σ (n + 1) (by push_cast; linarith)]
   change 1 + σ * (∫ t in (1 : ℝ)..max 1 u, kernel (stepApprox σ n) t) = _
   apply congrArg (fun I : ℝ => 1 + σ * I)
   apply intervalIntegral.integral_congr
   intro t ht
-  rw [Set.uIcc_of_le (le_max_left (1 : ℝ) u)] at ht
-  have hmax : max 1 u ≤ (n : ℝ) + 1 := max_le (by have hn0 := Nat.cast_nonneg (α := ℝ) n; linarith) (by linarith)
+  rw [𝒭 (le_max_left (1 : ℝ) u)] at ht
+  have hmax : max 1 u ≤ (n : ℝ) + 1 := max_le (by have hn0 := 𝒩 (α := ℝ) n; linarith) (by linarith)
   have htbound : t - 1 ≤ (n : ℝ) + 1 := by linarith [ht.2]
   unfold kernel
   rw [delay_eq_stepApprox σ n htbound]
@@ -1010,7 +1024,7 @@ theorem delay_integral_of_one_le (σ : ℝ) {u : ℝ} (hu : 1 ≤ u) :
   apply congrArg (fun I : ℝ => 1 + σ * I)
   apply intervalIntegral.integral_congr
   intro t ht
-  rw [Set.uIcc_of_le hu] at ht
+  rw [𝒭 hu] at ht
   simp only [kernel, max_eq_right ht.1]
 
 theorem delay_hasDerivAt (σ : ℝ) {u : ℝ} (hu : 1 < u) :
@@ -1042,7 +1056,7 @@ theorem shifted_unique_upto (σ : ℝ) (F G : ℝ → ℝ)
   induction n with
   | zero =>
       intro u hu1 hu2
-      have hu : u ≤ 2 := by simpa only [Nat.cast_zero, zero_add] using hu2
+      have hu : u ≤ 2 := by simpa only [𝒳, zero_add] using hu2
       rw [hFinit u hu1 hu, hGinit u hu1 hu]
   | succ n ih =>
       intro u hu1 hun
@@ -1053,7 +1067,7 @@ theorem shifted_unique_upto (σ : ℝ) (F G : ℝ → ℝ)
         apply congrArg (fun I : ℝ => 1 + σ * I)
         apply intervalIntegral.integral_congr
         intro t ht
-        rw [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] at ht
+        rw [𝒭 (by linarith : (1 : ℝ) ≤ u - 1)] at ht
         change F t / t = G t / t
         rw [ih t ht.1 (by push_cast at hun; linarith [ht.2])]
 
@@ -1064,7 +1078,7 @@ theorem shifted_unique (σ : ℝ) (F G : ℝ → ℝ)
     (hGrec : ∀ u : ℝ, 2 < u → G u = 1 + σ * ∫ t in (1 : ℝ)..u - 1, G t / t)
     {u : ℝ} (hu : 1 ≤ u) : F u = G u := by
   apply shifted_unique_upto σ F G hFinit hGinit hFrec hGrec ⌈u⌉₊ u hu
-  have h := Nat.le_ceil u
+  have h := 𝒵 u
   linarith
 
 end NumberTheoryLean.DelayUniqueness
@@ -1092,12 +1106,12 @@ theorem rho_integral {u : ℝ} (hu : 1 ≤ u) :
     rho u = 1 - ∫ t in (1 : ℝ)..u, rho (t - 1) / t := by
   simpa only [rho, neg_one_mul, sub_eq_add_neg] using DelayConstruction.delay_integral_of_one_le (-1) hu
 
-theorem rho_first_interval {u : ℝ} (hu1 : 1 ≤ u) (hu2 : u ≤ 2) : rho u = 1 - Real.log u := by
+theorem rho_first_interval {u : ℝ} (hu1 : 1 ≤ u) (hu2 : u ≤ 2) : rho u = 1 - 𝒠 u := by
   rw [rho_integral hu1]
   have hInt : (∫ t in (1 : ℝ)..u, rho (t - 1) / t) = ∫ t in (1 : ℝ)..u, 1 / t := by
     apply intervalIntegral.integral_congr
     intro t ht
-    rw [Set.uIcc_of_le hu1] at ht
+    rw [𝒭 hu1] at ht
     change rho (t - 1) / t = 1 / t
     rw [rho_initial (by linarith [ht.2])]
   rw [hInt, integral_one_div_of_pos (by norm_num) (by linarith), div_one]
@@ -1136,7 +1150,7 @@ theorem identityDifference_one : identityDifference 1 = 0 := by
       (∫ t in (0 : ℝ)..1, rho t) = ∫ _t in (0 : ℝ)..1, (1 : ℝ) := by
         apply intervalIntegral.integral_congr
         intro t ht
-        rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at ht
+        rw [𝒭 (by norm_num : (0 : ℝ) ≤ 1)] at ht
         exact rho_initial ht.2
       _ = 1 := by simp
   have hp0 : primitive 0 = 0 := by simp [primitive]
@@ -1172,7 +1186,7 @@ theorem rho_nonneg_upto (n : ℕ) : ∀ u : ℝ, 0 ≤ u → u ≤ (n : ℝ) + 1
   induction n with
   | zero =>
       intro u _ hu
-      rw [rho_initial (by simpa only [Nat.cast_zero, zero_add] using hu)]
+      rw [rho_initial (by simpa only [𝒳, zero_add] using hu)]
       norm_num
   | succ n ih =>
       intro u hu0 hu
@@ -1201,7 +1215,7 @@ theorem rho_nonneg (u : ℝ) : 0 ≤ rho u := by
   by_cases hu : u ≤ 1
   · rw [rho_initial hu]; norm_num
   · apply rho_nonneg_upto ⌈u⌉₊ u (by linarith)
-    have h := Nat.le_ceil u
+    have h := 𝒵 u
     linarith
 
 theorem rho_antitone : Antitone rho := by
@@ -1229,7 +1243,7 @@ theorem rho_half_step {u : ℝ} (hu : 1 ≤ u) : rho (u - 1 / 2) ≤ 2 * u * rho
   have hsub := intervalIntegral.integral_mono_interval (μ := volume)
     (a := u - 1) (b := u - 1 / 2) (c := u - 1) (d := u)
     le_rfl (by linarith) (by linarith)
-    (Filter.Eventually.of_forall (fun t => rho_nonneg t))
+    (𝒸 (fun t => rho_nonneg t))
     (rho_continuous.intervalIntegrable (μ := volume) (u - 1) u)
   rw [← rho_unit_integral hu] at hsub
   nlinarith
@@ -1251,15 +1265,15 @@ theorem rho_pos_initial {u : ℝ} (hu : u ≤ 2) : 0 < rho u := by
   · rw [rho_initial hu1]; norm_num
   · have hu1' : 1 < u := lt_of_not_ge hu1
     rw [rho_first_interval hu1'.le hu]
-    have hlog2 : Real.log 2 < 1 := by
-      have h := Real.log_lt_log (by norm_num : (0 : ℝ) < 2) Real.exp_one_gt_two
-      simpa only [Real.log_exp] using h
-    have hlogu := Real.log_le_log (show 0 < u by linarith) hu
+    have hlog2 : 𝒠 2 < 1 := by
+      have h := 𝔚 (by norm_num : (0 : ℝ) < 2) 𝔟
+      simpa only [𝔜] using h
+    have hlogu := 𝔛 (show 0 < u by linarith) hu
     linarith
 
 theorem rho_pos_upto (n : ℕ) : ∀ u : ℝ, u ≤ (n : ℝ) + 2 → 0 < rho u := by
   induction n with
-  | zero => intro u hu; exact rho_pos_initial (by simpa only [Nat.cast_zero, zero_add] using hu)
+  | zero => intro u hu; exact rho_pos_initial (by simpa only [𝒳, zero_add] using hu)
   | succ n ih =>
       intro u hu
       by_cases hu2 : u ≤ 2
@@ -1274,7 +1288,7 @@ theorem rho_pos_upto (n : ℕ) : ∀ u : ℝ, u ≤ (n : ℝ) + 2 → 0 < rho u 
 
 theorem rho_pos (u : ℝ) : 0 < rho u := by
   apply rho_pos_upto ⌈u⌉₊ u
-  have h := Nat.le_ceil u
+  have h := 𝒵 u
   linarith
 
 theorem rho_upper_comparison {u : ℝ} (hu : 1 ≤ u) : u * rho u ≤ rho (u - 1) := by
@@ -1318,12 +1332,12 @@ theorem deriv_le_of_hazard {u rate : ℝ} (hu : 1 < u) (hrate : rate ≤ hazard 
 
 theorem rho_exponential_comparison (T rate a b : ℝ) (hT : 2 ≤ T)
     (htail : ∀ t : ℝ, T ≤ t → rate ≤ hazard t) (ha : T ≤ a) (hab : a ≤ b) :
-    rho b ≤ rho a * Real.exp (-rate * (b - a)) := by
-  let H : ℝ → ℝ := fun t => Real.exp (rate * t) * rho t
+    rho b ≤ rho a * 𝒜 (-rate * (b - a)) := by
+  let H : ℝ → ℝ := fun t => 𝒜 (rate * t) * rho t
   have hCont : Continuous H :=
-    (Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul rho_continuous
+    (𝒥.comp (continuous_const.mul continuous_id)).mul rho_continuous
   have hDeriv : ∀ t ∈ Set.Ioo a b,
-      HasDerivAt H (Real.exp (rate * t) * (deriv rho t + rate * rho t)) t := by
+      HasDerivAt H (𝒜 (rate * t) * (deriv rho t + rate * rho t)) t := by
     intro t ht
     have ht1 : 1 < t := by linarith [ht.1]
     have hExp := ((hasDerivAt_id t).const_mul rate).exp
@@ -1340,43 +1354,43 @@ theorem rho_exponential_comparison (T rate a b : ℝ) (hT : 2 ≤ T)
     · intro t ht
       rw [interior_Icc] at ht
       rw [(hDeriv t ht).deriv]
-      apply mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le
+      apply mul_nonpos_of_nonneg_of_nonpos (𝒡 _).le
       have hd := deriv_le_of_hazard (u := t) (rate := rate) (by linarith [ht.1]) (htail t (by linarith [ht.1]))
       linarith
   have hHb : H b ≤ H a := hMono ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
-  have hQ : rho b ≤ Real.exp (rate * a) * rho a / Real.exp (rate * b) := by
-    apply (le_div_iff₀ (Real.exp_pos _)).mpr
+  have hQ : rho b ≤ 𝒜 (rate * a) * rho a / 𝒜 (rate * b) := by
+    apply (le_div_iff₀ (𝒡 _)).mpr
     dsimp [H] at hHb
     nlinarith
   calc
-    rho b ≤ Real.exp (rate * a) * rho a / Real.exp (rate * b) := hQ
-    _ = rho a * (Real.exp (rate * a) / Real.exp (rate * b)) := by ring
-    _ = rho a * Real.exp (-rate * (b - a)) := by rw [← Real.exp_sub]; congr 1; congr 1; ring
+    rho b ≤ 𝒜 (rate * a) * rho a / 𝒜 (rate * b) := hQ
+    _ = rho a * (𝒜 (rate * a) / 𝒜 (rate * b)) := by ring
+    _ = rho a * 𝒜 (-rate * (b - a)) := by rw [← 𝔞]; congr 1; congr 1; ring
 
 theorem unit_exponential_integral (rate u : ℝ) (hrate : rate ≠ 0) :
-    (∫ t in u - 1..u, Real.exp (-rate * (t - (u - 1)))) = (1 - Real.exp (-rate)) / rate := by
-  rw [intervalIntegral.integral_comp_sub_right (fun t : ℝ => Real.exp (-rate * t)) (u - 1)]
+    (∫ t in u - 1..u, 𝒜 (-rate * (t - (u - 1)))) = (1 - 𝒜 (-rate)) / rate := by
+  rw [intervalIntegral.integral_comp_sub_right (fun t : ℝ => 𝒜 (-rate * t)) (u - 1)]
   simp only [sub_self, sub_sub_cancel]
-  rw [intervalIntegral.integral_comp_mul_left Real.exp (neg_ne_zero.mpr hrate), integral_exp]
-  simp only [mul_zero, mul_one, Real.exp_zero, smul_eq_mul]
+  rw [intervalIntegral.integral_comp_mul_left 𝒜 (neg_ne_zero.mpr hrate), integral_exp]
+  simp only [mul_zero, mul_one, 𝓯, smul_eq_mul]
   field_simp
   ring
 
 theorem hazard_bootstrap (T rate u : ℝ) (hT : 2 ≤ T) (hrate : 0 < rate)
     (htail : ∀ t : ℝ, T ≤ t → rate ≤ hazard t) (hu : T + 1 ≤ u) :
-    rate / (1 - Real.exp (-rate)) ≤ hazard u := by
+    rate / (1 - 𝒜 (-rate)) ≤ hazard u := by
   have hu1 : 1 ≤ u := by linarith
   have hcomp : ∀ t ∈ Set.Icc (u - 1) u,
-      rho t ≤ rho (u - 1) * Real.exp (-rate * (t - (u - 1))) := by
+      rho t ≤ rho (u - 1) * 𝒜 (-rate * (t - (u - 1))) := by
     intro t ht
     exact rho_exponential_comparison T rate (u - 1) t hT htail (by linarith) ht.1
-  have hCont : Continuous (fun t : ℝ => rho (u - 1) * Real.exp (-rate * (t - (u - 1)))) := by fun_prop
+  have hCont : Continuous (fun t : ℝ => rho (u - 1) * 𝒜 (-rate * (t - (u - 1)))) := by fun_prop
   have hInt := intervalIntegral.integral_mono_on (by linarith : u - 1 ≤ u)
     (rho_continuous.intervalIntegrable (μ := volume) (u - 1) u)
     (hCont.intervalIntegrable (μ := volume) (u - 1) u) hcomp
   rw [← rho_unit_integral hu1, intervalIntegral.integral_const_mul,
     unit_exponential_integral rate u (ne_of_gt hrate)] at hInt
-  have he : 0 < 1 - Real.exp (-rate) := sub_pos.mpr (Real.exp_lt_one_iff.mpr (by linarith))
+  have he : 0 < 1 - 𝒜 (-rate) := sub_pos.mpr (𝓥.mpr (by linarith))
   unfold hazard
   apply (div_le_div_iff₀ he (mul_pos (show 0 < u by linarith) (rho_pos u))).mpr
   rw [← mul_div_assoc] at hInt
@@ -1384,33 +1398,33 @@ theorem hazard_bootstrap (T rate u : ℝ) (hT : 2 ≤ T) (hrate : 0 < rate)
   nlinarith
 
 theorem bootstrap_uniform_gain (L rate : ℝ) (hrate1 : 1 ≤ rate) (hrateL : rate ≤ L) :
-    rate + Real.exp (-L) ≤ rate / (1 - Real.exp (-rate)) := by
+    rate + 𝒜 (-L) ≤ rate / (1 - 𝒜 (-rate)) := by
   have hrate0 : 0 < rate := by linarith
-  have he0 : 0 < Real.exp (-rate) := Real.exp_pos _
-  have hd0 : 0 < Real.exp (-L) := Real.exp_pos _
-  have hle : Real.exp (-L) ≤ Real.exp (-rate) := Real.exp_le_exp.mpr (by linarith)
-  have hden : 0 < 1 - Real.exp (-rate) := sub_pos.mpr (Real.exp_lt_one_iff.mpr (by linarith))
+  have he0 : 0 < 𝒜 (-rate) := 𝒡 _
+  have hd0 : 0 < 𝒜 (-L) := 𝒡 _
+  have hle : 𝒜 (-L) ≤ 𝒜 (-rate) := 𝓭.mpr (by linarith)
+  have hden : 0 < 1 - 𝒜 (-rate) := sub_pos.mpr (𝓥.mpr (by linarith))
   apply (le_div_iff₀ hden).mpr
   nlinarith [mul_nonneg (show 0 ≤ rate - 1 by linarith) he0.le, mul_nonneg hd0.le he0.le]
 
 theorem hazard_step_bound (L : ℝ) (hL : 1 ≤ L) (n : ℕ) :
     ∀ u : ℝ, (n : ℝ) + 2 ≤ u →
-      min L (1 + (n : ℝ) * Real.exp (-L)) ≤ hazard u := by
+      min L (1 + (n : ℝ) * 𝒜 (-L)) ≤ hazard u := by
   induction n with
   | zero =>
       intro u hu
-      simp only [Nat.cast_zero, zero_mul, add_zero, min_eq_right hL]
-      exact hazard_ge_one (by simpa only [Nat.cast_zero, zero_add] using hu)
+      simp only [𝒳, zero_mul, add_zero, min_eq_right hL]
+      exact hazard_ge_one (by simpa only [𝒳, zero_add] using hu)
   | succ n ih =>
       intro u hu
-      let d := Real.exp (-L)
+      let d := 𝒜 (-L)
       let rate := min L (1 + (n : ℝ) * d)
-      have hd : 0 < d := Real.exp_pos _
-      have hr1 : 1 ≤ rate := le_min hL (by have hn := Nat.cast_nonneg (α := ℝ) n; nlinarith)
+      have hd : 0 < d := 𝒡 _
+      have hr1 : 1 ≤ rate := le_min hL (by have hn := 𝒩 (α := ℝ) n; nlinarith)
       have hrL : rate ≤ L := min_le_left _ _
       have htail : ∀ t : ℝ, (n : ℝ) + 2 ≤ t → rate ≤ hazard t := fun t ht => ih t ht
       have hboost := hazard_bootstrap ((n : ℝ) + 2) rate u
-        (by have hn := Nat.cast_nonneg (α := ℝ) n; linarith) (by linarith) htail
+        (by have hn := 𝒩 (α := ℝ) n; linarith) (by linarith) htail
         (by push_cast at hu; linarith)
       have hgain := bootstrap_uniform_gain L rate hr1 hrL
       have hstep : min L (1 + ((n + 1 : ℕ) : ℝ) * d) ≤ rate + d := by
@@ -1428,14 +1442,14 @@ theorem hazard_step_bound (L : ℝ) (hL : 1 ≤ L) (n : ℕ) :
 theorem exists_hazard_tail (rate : ℝ) :
     ∃ T : ℝ, 2 ≤ T ∧ ∀ u : ℝ, T ≤ u → rate ≤ hazard u := by
   let L := max 1 rate
-  let d := Real.exp (-L)
+  let d := 𝒜 (-L)
   have hL : 1 ≤ L := le_max_left _ _
-  have hd : 0 < d := Real.exp_pos _
+  have hd : 0 < d := 𝒡 _
   obtain ⟨n, hn⟩ := exists_nat_ge ((L - 1) / d)
   have hreach : L ≤ 1 + (n : ℝ) * d := by
     have h := (div_le_iff₀ hd).mp hn
     linarith
-  refine ⟨(n : ℝ) + 2, by have h := Nat.cast_nonneg (α := ℝ) n; linarith, ?_⟩
+  refine ⟨(n : ℝ) + 2, by have h := 𝒩 (α := ℝ) n; linarith, ?_⟩
   intro u hu
   have h := hazard_step_bound L hL n u hu
   rw [min_eq_left hreach] at h
@@ -1443,41 +1457,40 @@ theorem exists_hazard_tail (rate : ℝ) :
 
 theorem rho_exponential_majorant (rate : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∃ T : ℝ, 2 ≤ T ∧ ∀ u : ℝ, T ≤ u →
-      rho u ≤ C * Real.exp (-rate * u) := by
+      rho u ≤ C * 𝒜 (-rate * u) := by
   obtain ⟨T, hT, htail⟩ := exists_hazard_tail rate
-  refine ⟨rho T * Real.exp (rate * T), mul_pos (rho_pos T) (Real.exp_pos _), T, hT, ?_⟩
+  refine ⟨rho T * 𝒜 (rate * T), mul_pos (rho_pos T) (𝒡 _), T, hT, ?_⟩
   intro u hu
   have h := rho_exponential_comparison T rate T u hT htail le_rfl hu
-  have heq : Real.exp (-rate * (u - T)) = Real.exp (rate * T) * Real.exp (-rate * u) := by
-    rw [← Real.exp_add]
+  have heq : 𝒜 (-rate * (u - T)) = 𝒜 (rate * T) * 𝒜 (-rate * u) := by
+    rw [← 𝓂]
     congr 1
     ring
   rw [heq] at h
   simpa only [mul_assoc] using h
 
 theorem rho_faster_than_exponential (rate : ℝ) :
-    Tendsto (fun u : ℝ => Real.exp (rate * u) * rho u) atTop (𝓝 0) := by
+    Tendsto (fun u : ℝ => 𝒜 (rate * u) * rho u) atTop (𝓝 0) := by
   obtain ⟨C, hC, T, _, hbound⟩ := rho_exponential_majorant (rate + 1)
-  have hUpper : (fun u : ℝ => Real.exp (rate * u) * rho u) ≤ᶠ[atTop]
-      (fun u => C * Real.exp (-u)) := by
+  have hUpper : (fun u : ℝ => 𝒜 (rate * u) * rho u) ≤ᶠ[atTop]
+      (fun u => C * 𝒜 (-u)) := by
     apply eventually_atTop.mpr
     refine ⟨T, ?_⟩
     intro u hu
-    have h := mul_le_mul_of_nonneg_left (hbound u hu) (Real.exp_pos (rate * u)).le
-    have heq : Real.exp (rate * u) * (C * Real.exp (-(rate + 1) * u)) = C * Real.exp (-u) := by
+    have h := mul_le_mul_of_nonneg_left (hbound u hu) (𝒡 (rate * u)).le
+    have heq : 𝒜 (rate * u) * (C * 𝒜 (-(rate + 1) * u)) = C * 𝒜 (-u) := by
       calc
-        _ = C * (Real.exp (rate * u) * Real.exp (-(rate + 1) * u)) := by ring
-        _ = _ := by rw [← Real.exp_add]; congr 1; congr 1; ring
+        _ = C * (𝒜 (rate * u) * 𝒜 (-(rate + 1) * u)) := by ring
+        _ = _ := by rw [← 𝓂]; congr 1; congr 1; ring
     rw [heq] at h
     exact h
-  have hLower : (0 : ℝ → ℝ) ≤ᶠ[atTop] (fun u : ℝ => Real.exp (rate * u) * rho u) :=
-    Filter.Eventually.of_forall (fun u => mul_nonneg (Real.exp_pos _).le (rho_nonneg u))
-  have hLimit : Tendsto (fun u : ℝ => C * Real.exp (-u)) atTop (𝓝 0) := by
-    simpa only [mul_zero] using Real.tendsto_exp_neg_atTop_nhds_zero.const_mul C
+  have hLower : (0 : ℝ → ℝ) ≤ᶠ[atTop] (fun u : ℝ => 𝒜 (rate * u) * rho u) := 𝒸 (fun u => mul_nonneg (𝒡 _).le (rho_nonneg u))
+  have hLimit : Tendsto (fun u : ℝ => C * 𝒜 (-u)) atTop (𝓝 0) := by
+    simpa only [mul_zero] using 𝓒.const_mul C
   exact squeeze_zero' hLower hUpper hLimit
 
 theorem rho_tendsto_zero : Tendsto rho atTop (𝓝 0) := by
-  simpa only [zero_mul, Real.exp_zero, one_mul] using rho_faster_than_exponential 0
+  simpa only [zero_mul, 𝓯, one_mul] using rho_faster_than_exponential 0
 
 end NumberTheoryLean.DickmanDecay
 
@@ -1559,7 +1572,7 @@ theorem f_continuousAt_of_ne_zero (A : ℝ) {s : ℝ} (hs : s ≠ 0) : Continuou
       (Dickman.rho_continuous.comp (continuous_id.sub continuous_const)))
   have hraw : ContinuousAt (fun x : ℝ => A * (plus (x - 1) - Dickman.rho (x - 1)) / (2 * x)) s :=
     hnum.continuousAt.div (continuous_const.mul continuous_id).continuousAt (by exact mul_ne_zero (by norm_num) hs)
-  exact (continuousAt_congr (Filter.Eventually.of_forall (f_eq_difference A))).mpr hraw
+  exact (continuousAt_congr (𝒸 (f_eq_difference A))).mpr hraw
 
 theorem f_continuous (A : ℝ) : Continuous (f A) := by
   apply continuous_iff_continuousAt.mpr
@@ -1682,7 +1695,7 @@ theorem buchstabStage_succ_eq_stage {n : ℕ} {u : ℝ}
         apply intervalIntegral.integral_congr
         intro t ht
         have ht' : t ∈ Set.Icc (1 : ℝ) (u - 1) := by
-          simpa [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] using ht
+          simpa [𝒭 (by linarith : (1 : ℝ) ≤ u - 1)] using ht
         have htupper : t ≤ n + 2 := by
           norm_num at hun ⊢
           linarith [ht'.2]
@@ -1692,7 +1705,7 @@ theorem buchstabStage_succ_eq_stage {n : ℕ} {u : ℝ}
 theorem buchstabStage_eq_of_le {m n : ℕ} {u : ℝ}
     (hu1 : 1 ≤ u) (hum : u ≤ m + 2) (hmn : m ≤ n) :
     buchstabStage n u = buchstabStage m u := by
-  induction n, hmn using Nat.le_induction with
+  induction n, hmn using 𝓮 with
   | base => rfl
   | succ n hmn ih =>
       have hun : u ≤ n + 2 := by
@@ -1711,7 +1724,7 @@ theorem buchstabAux_eq_stage {n : ℕ} {u : ℝ}
   rw [buchstabAux, if_neg (not_lt_of_ge hu1)]
   let k : ℕ := max ⌈u⌉₊ n
   have huceil : u ≤ (⌈u⌉₊ : ℝ) + 2 :=
-    (Nat.le_ceil u).trans (by norm_num)
+    (𝒵 u).trans (by norm_num)
   have hceilk : ⌈u⌉₊ ≤ k := le_max_left _ _
   have hnk : n ≤ k := le_max_right _ _
   calc
@@ -1743,7 +1756,7 @@ theorem buchstabAux_eq_one_add_integral {u : ℝ} (hu : 2 < u) :
   have hu1 : 1 ≤ u := by linarith
   have hun : u ≤ ((n + 1 : ℕ) : ℝ) + 2 := by
     dsimp [n]
-    have hceil := Nat.le_ceil u
+    have hceil := 𝒵 u
     norm_num at hceil ⊢
     linarith
   rw [buchstabAux_eq_stage hu1 hun,
@@ -1752,10 +1765,10 @@ theorem buchstabAux_eq_one_add_integral {u : ℝ} (hu : 2 < u) :
   apply intervalIntegral.integral_congr
   intro t ht
   have ht' : t ∈ Set.Icc (1 : ℝ) (u - 1) := by
-    simpa [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] using ht
+    simpa [𝒭 (by linarith : (1 : ℝ) ≤ u - 1)] using ht
   have htn : t ≤ (n : ℝ) + 2 := by
     dsimp [n]
-    have hceil := Nat.le_ceil u
+    have hceil := 𝒵 u
     linarith [ht'.2]
   change buchstabStage n t / t = buchstabFunction t
   rw [← buchstabAux_eq_stage ht'.1 htn,
@@ -1771,7 +1784,7 @@ private theorem integral_buchstabStageIntegrand_eq {n : ℕ} {u : ℝ}
   apply intervalIntegral.integral_congr
   intro t ht
   have ht' : t ∈ Set.Icc (1 : ℝ) (u - 1) := by
-    simpa [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] using ht
+    simpa [𝒭 (by linarith : (1 : ℝ) ≤ u - 1)] using ht
   simp [buchstabStageIntegrand, max_eq_left ht'.1]
 
 private theorem continuous_buchstabStage : ∀ n : ℕ,
@@ -1814,7 +1827,7 @@ theorem continuousOn_buchstabAux : ContinuousOn buchstabAux (Set.Ici 1) := by
   let n : ℕ := ⌈u⌉₊
   have huBound : u < (n : ℝ) + 2 := by
     dsimp [n]
-    have hceil := Nat.le_ceil u
+    have hceil := 𝒵 u
     linarith
   have hlocal : ∀ᶠ v in nhdsWithin u (Set.Ici (1 : ℝ)),
       buchstabAux v = buchstabStage n v := by
@@ -1840,7 +1853,7 @@ private theorem continuous_buchstabContinuousExtension :
   have hmax : Continuous (fun t : ℝ ↦ max t 1) :=
     continuous_id.max continuous_const
   unfold buchstabContinuousExtension
-  simpa only [Function.comp_def] using
+  simpa only [𝓈] using
     continuousOn_buchstabFunction.comp_continuous hmax
       (fun t ↦ le_max_right t 1)
 
@@ -1850,7 +1863,7 @@ private theorem integral_buchstabContinuousExtension_eq {u : ℝ} (hu : 2 ≤ u)
   apply intervalIntegral.integral_congr
   intro t ht
   have ht' : t ∈ Set.Icc (1 : ℝ) (u - 1) := by
-    simpa [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] using ht
+    simpa [𝒭 (by linarith : (1 : ℝ) ≤ u - 1)] using ht
   simp [buchstabContinuousExtension, max_eq_left ht'.1]
 
 theorem hasDerivAt_buchstabAux {u : ℝ} (hu : 2 < u) :
@@ -1930,7 +1943,7 @@ private theorem buchstabStage_one_le : ∀ n : ℕ, ∀ {u : ℝ}, 1 ≤ u →
 theorem buchstabAux_one_le {u : ℝ} (hu : 1 ≤ u) :
     1 ≤ buchstabAux u := by
   rw [buchstabAux_eq_stage (n := ⌈u⌉₊) hu
-    ((Nat.le_ceil u).trans (by norm_num))]
+    ((𝒵 u).trans (by norm_num))]
   exact buchstabStage_one_le _ hu
 
 theorem buchstabFunction_nonneg {u : ℝ} (hu : 1 ≤ u) :
@@ -1961,7 +1974,7 @@ private theorem buchstabFunction_le_one_induction : ∀ n : ℕ,
                 ∫ _t in 1..u - 1, (1 : ℝ) := by
               apply intervalIntegral.integral_mono_on (by linarith)
               · exact ContinuousOn.intervalIntegrable (by
-                  rwa [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)])
+                  rwa [𝒭 (by linarith : (1 : ℝ) ≤ u - 1)])
               · exact continuousOn_const.intervalIntegrable
               · intro t ht
                 have ht1 : 1 ≤ t := ht.1
@@ -1977,7 +1990,7 @@ theorem buchstabFunction_le_one {u : ℝ} (hu : 1 ≤ u) :
   let n : ℕ := ⌈u⌉₊
   apply buchstabFunction_le_one_induction n hu
   dsimp [n]
-  exact (Nat.le_ceil u).trans (by norm_num)
+  exact (𝒵 u).trans (by norm_num)
 
 theorem abs_buchstabFunction_le_one {u : ℝ} (hu : 1 ≤ u) :
     |buchstabFunction u| ≤ 1 := by
@@ -2007,7 +2020,7 @@ theorem abs_buchstabFunction_sub_shift_le_two_div {u : ℝ} (hu : 3 < u) :
   have hbound : ∀ x ∈ Set.Icc (u - 1) u,
       ‖deriv buchstabFunction x‖ ≤ 2 / (u - 1) := by
     intro x hx
-    rw [Real.norm_eq_abs]
+    rw [𝒣]
     calc
       |deriv buchstabFunction x| ≤ 2 / x :=
         abs_deriv_buchstabFunction_le_two_div (by linarith [hx.1])
@@ -2016,7 +2029,7 @@ theorem abs_buchstabFunction_sub_shift_le_two_div {u : ℝ} (hu : 3 < u) :
   have hmv := (convex_Icc (u - 1) u).norm_image_sub_le_of_norm_deriv_le
     hdiff hbound (Set.left_mem_Icc.mpr (by linarith))
       (Set.right_mem_Icc.mpr (by linarith))
-  simpa only [show u - (u - 1) = 1 by ring, norm_one, mul_one, Real.norm_eq_abs] using hmv
+  simpa only [show u - (u - 1) = 1 by ring, norm_one, mul_one, 𝒣] using hmv
 
 theorem abs_deriv_buchstabFunction_le_two_div_mul_sub_one {u : ℝ}
     (hu : 3 < u) :
@@ -2035,7 +2048,7 @@ theorem abs_deriv_buchstabFunction_le_two_div_mul_sub_one {u : ℝ}
 theorem continuousOn_deriv_buchstabFunction :
     ContinuousOn (deriv buchstabFunction) (Set.Ioi 2) := by
   have hω : ContinuousOn buchstabFunction (Set.Ioi (2 : ℝ)) :=
-    continuousOn_buchstabFunction.mono (Set.Ioi_subset_Ici_self.trans
+    continuousOn_buchstabFunction.mono (𝓍.trans
       (Set.Ici_subset_Ici.mpr (by norm_num)))
   have hshift : ContinuousOn (fun u : ℝ ↦ buchstabFunction (u - 1))
       (Set.Ioi 2) := by
@@ -2043,14 +2056,14 @@ theorem continuousOn_deriv_buchstabFunction :
       (continuousOn_id.sub continuousOn_const)
     intro u hu
     change 1 ≤ u - 1
-    linarith [Set.mem_Ioi.mp hu]
+    linarith [𝒬.mp hu]
   have hformula : ContinuousOn
       (fun u : ℝ ↦ (buchstabFunction (u - 1) - buchstabFunction u) / u)
       (Set.Ioi 2) :=
     (hshift.sub hω).div continuousOn_id fun u hu ↦ by
-      exact ne_of_gt (by linarith [Set.mem_Ioi.mp hu])
+      exact ne_of_gt (by linarith [𝒬.mp hu])
   exact hformula.congr fun u hu ↦
-    (hasDerivAt_buchstabFunction (Set.mem_Ioi.mp hu)).deriv
+    (hasDerivAt_buchstabFunction (𝒬.mp hu)).deriv
 
 theorem integrableOn_deriv_buchstabFunction :
     IntegrableOn (deriv buchstabFunction) (Set.Ioi 3) := by
@@ -2060,10 +2073,10 @@ theorem integrableOn_deriv_buchstabFunction :
       (m := (-1 : ℝ)) (by norm_num) (by norm_num)).const_mul 2
   apply hmodel.mono'
   · exact (continuousOn_deriv_buchstabFunction.mono
-      (Set.Ioi_subset_Ioi (by norm_num))).aestronglyMeasurable measurableSet_Ioi
+      (𝒱 (by norm_num))).aestronglyMeasurable measurableSet_Ioi
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    have hx3 : 3 < x := Set.mem_Ioi.mp hx
-    rw [Real.norm_eq_abs]
+    have hx3 : 3 < x := 𝒬.mp hx
+    rw [𝒣]
     calc
       |deriv buchstabFunction x| ≤ 2 / (x * (x - 1)) :=
         abs_deriv_buchstabFunction_le_two_div_mul_sub_one hx3
@@ -2073,8 +2086,7 @@ theorem integrableOn_deriv_buchstabFunction :
           (mul_le_mul_of_nonneg_right (by linarith) (by linarith))
       _ = 2 * (x + (-1)) ^ (-2 : ℝ) := by
         rw [show x + (-1) = x - 1 by ring,
-          show (-2 : ℝ) = ((-2 : ℤ) : ℝ) by norm_num,
-          Real.rpow_intCast]
+          show (-2 : ℝ) = ((-2 : ℤ) : ℝ) by norm_num, 𝔓]
         norm_num [div_eq_mul_inv, zpow_neg]
         field_simp [show x - 1 ≠ 0 by linarith]
 
@@ -2086,17 +2098,17 @@ theorem tendsto_buchstabFunction_atTop :
   exact tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi
     (a := (3 : ℝ))
     (fun x hx ↦ ((hasDerivAt_buchstabFunction
-      (by linarith [Set.mem_Ioi.mp hx])).differentiableAt).hasDerivAt)
+      (by linarith [𝒬.mp hx])).differentiableAt).hasDerivAt)
     integrableOn_deriv_buchstabFunction
 
 noncomputable def buchstabLaplace (s : ℝ) : ℝ :=
-  ∫ u in Set.Ioi (1 : ℝ), buchstabFunction u * Real.exp (-s * u)
+  ∫ u in Set.Ioi (1 : ℝ), buchstabFunction u * 𝒜 (-s * u)
 
 theorem measurable_buchstabFunction : Measurable buchstabFunction := by
   have hlow : ContinuousOn buchstabFunction (Set.Iio (1 : ℝ)) := by
     have hz : ∀ u ∈ Set.Iio (1 : ℝ), buchstabFunction u = 0 := by
       intro u hu
-      rw [buchstabFunction, if_pos (Set.mem_Iio.mp hu)]
+      rw [buchstabFunction, if_pos (𝔂.mp hu)]
     exact continuousOn_const.congr fun u hu ↦ hz u hu
   have hhigh : ContinuousOn buchstabFunction (Set.Ici (1 : ℝ)) :=
     continuousOn_buchstabFunction
@@ -2110,80 +2122,80 @@ theorem measurable_buchstabFunction : Measurable buchstabFunction := by
   exact hhigh.measurable_piecewise
     (continuousOn_const.mono (by
       intro u hu
-      exact Set.mem_Iio.mpr (lt_of_not_ge hu))) measurableSet_Ici
+      exact 𝔂.mpr (lt_of_not_ge hu))) measurableSet_Ici
 
 theorem integrableOn_buchstabLaplace_integrand {s : ℝ} (hs : 0 < s) :
     IntegrableOn (fun u : ℝ ↦
-      buchstabFunction u * Real.exp (-s * u)) (Set.Ioi 1) := by
-  have hexp : IntegrableOn (fun u : ℝ ↦ Real.exp (-s * u)) (Set.Ioi 1) :=
+      buchstabFunction u * 𝒜 (-s * u)) (Set.Ioi 1) := by
+  have hexp : IntegrableOn (fun u : ℝ ↦ 𝒜 (-s * u)) (Set.Ioi 1) :=
     exp_neg_integrableOn_Ioi 1 hs
   apply hexp.mono'
   · have hprod : Measurable (fun u : ℝ ↦
-        buchstabFunction u * Real.exp (-s * u)) :=
+        buchstabFunction u * 𝒜 (-s * u)) :=
       measurable_buchstabFunction.mul
-        ((Real.continuous_exp.comp
+        ((𝒥.comp
           (show Continuous (fun u : ℝ ↦ -s * u) from
             continuous_const.mul continuous_id)).measurable)
     exact hprod.aestronglyMeasurable
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact mul_le_of_le_one_left (Real.exp_pos _).le
-      (abs_buchstabFunction_le_one (Set.mem_Ioi.mp hu).le)
+    rw [𝒣, abs_mul, abs_of_pos (𝒡 _)]
+    exact mul_le_of_le_one_left (𝒡 _).le
+      (abs_buchstabFunction_le_one (𝒬.mp hu).le)
 
 private theorem integrableOn_id_mul_exp_neg_mul {s : ℝ} (hs : 0 < s) :
-    IntegrableOn (fun u : ℝ ↦ u * Real.exp (-s * u)) (Set.Ioi 1) := by
-  let f : ℝ → ℝ := fun t ↦ Real.exp (-t) * t
+    IntegrableOn (fun u : ℝ ↦ u * 𝒜 (-s * u)) (Set.Ioi 1) := by
+  let f : ℝ → ℝ := fun t ↦ 𝒜 (-t) * t
   have hf : IntegrableOn f (Set.Ioi 0) := by
-    have h := Real.GammaIntegral_convergent (s := (2 : ℝ)) (by norm_num)
+    have h := 𝔤 (s := (2 : ℝ)) (by norm_num)
     convert h using 1
     funext u
-    norm_num [f, Real.rpow_one, mul_comm]
+    norm_num [f, 𝓘, mul_comm]
   have hcomp : IntegrableOn (fun u : ℝ ↦ f (s * u)) (Set.Ioi 0) :=
     (integrableOn_Ioi_comp_mul_left_iff f 0 hs).mpr (by simpa using hf)
   have hscaled : IntegrableOn (fun u : ℝ ↦ s⁻¹ * f (s * u)) (Set.Ioi 0) :=
     Integrable.const_mul hcomp s⁻¹
   have htarget : IntegrableOn (fun u : ℝ ↦
-      u * Real.exp (-s * u)) (Set.Ioi 0) := by
+      u * 𝒜 (-s * u)) (Set.Ioi 0) := by
     apply hscaled.congr_fun _ measurableSet_Ioi
     intro u hu
     dsimp [f]
     field_simp [hs.ne']
-  exact htarget.mono_set (Set.Ioi_subset_Ioi (by norm_num))
+  exact htarget.mono_set (𝒱 (by norm_num))
 
 private theorem integrableOn_buchstabLaplace_deriv_integrand {s : ℝ}
     (hs : 0 < s) :
     IntegrableOn (fun u : ℝ ↦
-      -u * buchstabFunction u * Real.exp (-s * u)) (Set.Ioi 1) := by
+      -u * buchstabFunction u * 𝒜 (-s * u)) (Set.Ioi 1) := by
   have hmodel := integrableOn_id_mul_exp_neg_mul hs
   apply hmodel.mono'
   · have hm : Measurable (fun u : ℝ ↦
-        -u * buchstabFunction u * Real.exp (-s * u)) :=
+        -u * buchstabFunction u * 𝒜 (-s * u)) :=
       (measurable_id.neg.mul measurable_buchstabFunction).mul
-        ((Real.continuous_exp.comp
+        ((𝒥.comp
           (show Continuous (fun u : ℝ ↦ -s * u) from
             continuous_const.mul continuous_id)).measurable)
     exact hm.aestronglyMeasurable
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
-    have hu1 : 1 ≤ u := (Set.mem_Ioi.mp hu).le
-    rw [Real.norm_eq_abs, abs_mul, abs_mul,
-      abs_of_pos (Real.exp_pos _), abs_neg, abs_of_pos (by linarith : 0 < u)]
+    have hu1 : 1 ≤ u := (𝒬.mp hu).le
+    rw [𝒣, abs_mul, abs_mul,
+      abs_of_pos (𝒡 _), abs_neg, abs_of_pos (by linarith : 0 < u)]
     calc
-      u * |buchstabFunction u| * Real.exp (-s * u) ≤
-          u * 1 * Real.exp (-s * u) := by
+      u * |buchstabFunction u| * 𝒜 (-s * u) ≤
+          u * 1 * 𝒜 (-s * u) := by
         gcongr
         exact abs_buchstabFunction_le_one hu1
-      _ = u * Real.exp (-s * u) := by ring
+      _ = u * 𝒜 (-s * u) := by ring
 
 theorem hasDerivAt_buchstabLaplace {s : ℝ} (hs : 0 < s) :
     HasDerivAt buchstabLaplace
       (∫ u in Set.Ioi (1 : ℝ),
-        -(u * buchstabFunction u * Real.exp (-s * u))) s := by
+        -(u * buchstabFunction u * 𝒜 (-s * u))) s := by
   let P : ℝ → ℝ → ℝ := fun x u ↦
-    buchstabFunction u * Real.exp (-x * u)
+    buchstabFunction u * 𝒜 (-x * u)
   let P' : ℝ → ℝ → ℝ := fun x u ↦
-    -u * buchstabFunction u * Real.exp (-x * u)
+    -u * buchstabFunction u * 𝒜 (-x * u)
   let b : ℝ → ℝ := fun u ↦
-    u * Real.exp (-(s / 2) * u)
+    u * 𝒜 (-(s / 2) * u)
   have hsHalf : 0 < s / 2 := by linarith
   have hnhds : Set.Ioi (s / 2) ∈ nhds s := Ioi_mem_nhds (by linarith)
   have hPmeas : ∀ᶠ x in nhds s,
@@ -2192,7 +2204,7 @@ theorem hasDerivAt_buchstabLaplace {s : ℝ} (hs : 0 < s) :
     have hm : Measurable (P x) := by
       unfold P
       exact measurable_buchstabFunction.mul
-        ((Real.continuous_exp.comp
+        ((𝒥.comp
           (show Continuous (fun u : ℝ ↦ -x * u) from
             continuous_const.mul continuous_id)).measurable)
     exact hm.aestronglyMeasurable
@@ -2204,7 +2216,7 @@ theorem hasDerivAt_buchstabLaplace {s : ℝ} (hs : 0 < s) :
     have hm : Measurable (P' s) := by
       unfold P'
       exact (measurable_id.neg.mul measurable_buchstabFunction).mul
-        ((Real.continuous_exp.comp
+        ((𝒥.comp
           (show Continuous (fun u : ℝ ↦ -s * u) from
             continuous_const.mul continuous_id)).measurable)
     exact hm.aestronglyMeasurable
@@ -2215,27 +2227,27 @@ theorem hasDerivAt_buchstabLaplace {s : ℝ} (hs : 0 < s) :
       ∀ x ∈ Set.Ioi (s / 2), ‖P' x u‖ ≤ b u := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
     intro x hx
-    have hu1 : 1 ≤ u := (Set.mem_Ioi.mp hu).le
+    have hu1 : 1 ≤ u := (𝒬.mp hu).le
     have hu0 : 0 ≤ u := zero_le_one.trans hu1
-    have hexp : Real.exp (-x * u) ≤ Real.exp (-(s / 2) * u) := by
-      apply Real.exp_le_exp.mpr
-      nlinarith [Set.mem_Ioi.mp hx]
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_neg,
-      abs_of_nonneg hu0, abs_of_pos (Real.exp_pos _)]
+    have hexp : 𝒜 (-x * u) ≤ 𝒜 (-(s / 2) * u) := by
+      apply 𝓭.mpr
+      nlinarith [𝒬.mp hx]
+    rw [𝒣, abs_mul, abs_mul, abs_neg,
+      abs_of_nonneg hu0, abs_of_pos (𝒡 _)]
     dsimp [P', b]
     calc
-      u * |buchstabFunction u| * Real.exp (-x * u) ≤
-          u * 1 * Real.exp (-x * u) := by
+      u * |buchstabFunction u| * 𝒜 (-x * u) ≤
+          u * 1 * 𝒜 (-x * u) := by
         gcongr
         exact abs_buchstabFunction_le_one hu1
-      _ ≤ u * Real.exp (-(s / 2) * u) := by
+      _ ≤ u * 𝒜 (-(s / 2) * u) := by
         simpa using mul_le_mul_of_nonneg_left hexp hu0
   have hdiff : ∀ᵐ u ∂(volume.restrict (Set.Ioi 1)),
       ∀ x ∈ Set.Ioi (s / 2), HasDerivAt (P · u) (P' x u) x := by
     filter_upwards with u
     intro x hx
-    have hexp : HasDerivAt (fun y : ℝ ↦ Real.exp (-y * u))
-        (-u * Real.exp (-x * u)) x := by
+    have hexp : HasDerivAt (fun y : ℝ ↦ 𝒜 (-y * u))
+        (-u * 𝒜 (-x * u)) x := by
       have hinner : HasDerivAt (fun y : ℝ ↦ -y * u) (-u) x := by
         simpa [mul_neg, neg_mul] using (hasDerivAt_id x).mul_const (-u)
       apply hinner.exp.congr_deriv
@@ -2249,64 +2261,63 @@ theorem hasDerivAt_buchstabLaplace {s : ℝ} (hs : 0 < s) :
     hnhds hPmeas hPint hP'meas hbound hbint hdiff
   change HasDerivAt
     (fun n : ℝ ↦ ∫ u in Set.Ioi (1 : ℝ),
-      buchstabFunction u * Real.exp (-n * u))
+      buchstabFunction u * 𝒜 (-n * u))
     (∫ u in Set.Ioi (1 : ℝ),
-      -(u * buchstabFunction u * Real.exp (-s * u))) s
+      -(u * buchstabFunction u * 𝒜 (-s * u))) s
   simpa [P, P'] using hmain.2
 
 theorem differentiableOn_buchstabLaplace :
     DifferentiableOn ℝ buchstabLaplace (Set.Ioi 0) := by
   intro s hs
   exact DifferentiableAt.differentiableWithinAt
-    (hasDerivAt_buchstabLaplace (Set.mem_Ioi.mp hs)).differentiableAt
+    (hasDerivAt_buchstabLaplace (𝒬.mp hs)).differentiableAt
 
 private theorem integrableOn_buchstabShift_mul_exp {s : ℝ} (hs : 0 < s) :
     IntegrableOn (fun u : ℝ ↦
-      buchstabFunction (u - 1) * Real.exp (-s * u)) (Set.Ioi 2) := by
-  have hexp : IntegrableOn (fun u : ℝ ↦ Real.exp (-s * u)) (Set.Ioi 2) :=
+      buchstabFunction (u - 1) * 𝒜 (-s * u)) (Set.Ioi 2) := by
+  have hexp : IntegrableOn (fun u : ℝ ↦ 𝒜 (-s * u)) (Set.Ioi 2) :=
     exp_neg_integrableOn_Ioi 2 hs
   apply hexp.mono'
   · have hm : Measurable (fun u : ℝ ↦
-        buchstabFunction (u - 1) * Real.exp (-s * u)) :=
+        buchstabFunction (u - 1) * 𝒜 (-s * u)) :=
       (measurable_buchstabFunction.comp
         (measurable_id.sub measurable_const)).mul
-        ((Real.continuous_exp.comp
+        ((𝒥.comp
           (show Continuous (fun u : ℝ ↦ -s * u) from
             continuous_const.mul continuous_id)).measurable)
     exact hm.aestronglyMeasurable
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
-    have hu1 : 1 ≤ u - 1 := by linarith [Set.mem_Ioi.mp hu]
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact mul_le_of_le_one_left (Real.exp_pos _).le
+    have hu1 : 1 ≤ u - 1 := by linarith [𝒬.mp hu]
+    rw [𝒣, abs_mul, abs_of_pos (𝒡 _)]
+    exact mul_le_of_le_one_left (𝒡 _).le
       (abs_buchstabFunction_le_one hu1)
 
 private theorem integrableOn_mul_buchstab_mul_exp_deriv {s : ℝ} (hs : 0 < s) :
     IntegrableOn (fun u : ℝ ↦
-      (u * buchstabFunction u) * (-s * Real.exp (-s * u))) (Set.Ioi 2) := by
+      (u * buchstabFunction u) * (-s * 𝒜 (-s * u))) (Set.Ioi 2) := by
   have hbase := integrableOn_buchstabLaplace_deriv_integrand hs
   have hscaled : IntegrableOn (fun u : ℝ ↦
-      s * (-u * buchstabFunction u * Real.exp (-s * u))) (Set.Ioi 1) :=
+      s * (-u * buchstabFunction u * 𝒜 (-s * u))) (Set.Ioi 1) :=
     Integrable.const_mul hbase s
   have hcongr : IntegrableOn (fun u : ℝ ↦
-      (u * buchstabFunction u) * (-s * Real.exp (-s * u))) (Set.Ioi 1) := by
+      (u * buchstabFunction u) * (-s * 𝒜 (-s * u))) (Set.Ioi 1) := by
     apply hscaled.congr_fun _ measurableSet_Ioi
     intro u hu
     ring
-  exact hcongr.mono_set (Set.Ioi_subset_Ioi (by norm_num))
+  exact hcongr.mono_set (𝒱 (by norm_num))
 
 theorem integral_mul_buchstab_mul_exp_Ioi_two {s : ℝ} (hs : 0 < s) :
     (∫ u in Set.Ioi (2 : ℝ),
-      (u * buchstabFunction u) * Real.exp (-s * u)) =
-      Real.exp (-s * 2) / s +
+      (u * buchstabFunction u) * 𝒜 (-s * u)) = 𝒜 (-s * 2) / s +
         (1 / s) * ∫ u in Set.Ioi (2 : ℝ),
-          buchstabFunction (u - 1) * Real.exp (-s * u) := by
+          buchstabFunction (u - 1) * 𝒜 (-s * u) := by
   let g : ℝ → ℝ := fun u ↦ u * buchstabFunction u
   let g' : ℝ → ℝ := fun u ↦ buchstabFunction (u - 1)
-  let e : ℝ → ℝ := fun u ↦ Real.exp (-s * u)
-  let e' : ℝ → ℝ := fun u ↦ -s * Real.exp (-s * u)
+  let e : ℝ → ℝ := fun u ↦ 𝒜 (-s * u)
+  let e' : ℝ → ℝ := fun u ↦ -s * 𝒜 (-s * u)
   have hg : ∀ u ∈ Set.Ioi (2 : ℝ), HasDerivAt g (g' u) u := by
     intro u hu
-    exact hasDerivAt_mul_buchstabFunction (Set.mem_Ioi.mp hu)
+    exact hasDerivAt_mul_buchstabFunction (𝒬.mp hu)
   have he : ∀ u ∈ Set.Ioi (2 : ℝ), HasDerivAt e (e' u) u := by
     intro u hu
     dsimp [e, e']
@@ -2316,50 +2327,50 @@ theorem integral_mul_buchstab_mul_exp_Ioi_two {s : ℝ} (hs : 0 < s) :
     ring
   have hge' : IntegrableOn (g * e') (Set.Ioi (2 : ℝ)) := by
     change IntegrableOn (fun u : ℝ ↦
-      (u * buchstabFunction u) * (-s * Real.exp (-s * u))) (Set.Ioi 2)
+      (u * buchstabFunction u) * (-s * 𝒜 (-s * u))) (Set.Ioi 2)
     exact integrableOn_mul_buchstab_mul_exp_deriv hs
   have hg'e : IntegrableOn (g' * e) (Set.Ioi (2 : ℝ)) := by
     change IntegrableOn (fun u : ℝ ↦
-      buchstabFunction (u - 1) * Real.exp (-s * u)) (Set.Ioi 2)
+      buchstabFunction (u - 1) * 𝒜 (-s * u)) (Set.Ioi 2)
     exact integrableOn_buchstabShift_mul_exp hs
   have hzero : Tendsto (g * e) (nhdsWithin 2 (Set.Ioi 2))
-      (nhds (Real.exp (-s * 2))) := by
+      (nhds (𝒜 (-s * 2))) := by
     have hω2 : ContinuousAt buchstabFunction 2 :=
       continuousOn_buchstabFunction.continuousAt
         (Ici_mem_nhds (by norm_num))
     have hprod : ContinuousAt (fun u : ℝ ↦
-        (u * buchstabFunction u) * Real.exp (-s * u)) 2 :=
+        (u * buchstabFunction u) * 𝒜 (-s * u)) 2 :=
       (continuousAt_id.mul hω2).mul
-        (Real.continuous_exp.continuousAt.comp
+        (𝒥.continuousAt.comp
           ((continuousAt_const.mul continuousAt_id)))
     have ht : Tendsto (fun u : ℝ ↦
-        (u * buchstabFunction u) * Real.exp (-s * u))
+        (u * buchstabFunction u) * 𝒜 (-s * u))
         (nhdsWithin 2 (Set.Ioi 2))
-        (nhds ((2 * buchstabFunction 2) * Real.exp (-s * 2))) :=
+        (nhds ((2 * buchstabFunction 2) * 𝒜 (-s * 2))) :=
       hprod.tendsto.mono_left inf_le_left
     change Tendsto (fun u : ℝ ↦
-      (u * buchstabFunction u) * Real.exp (-s * u))
-      (nhdsWithin 2 (Set.Ioi 2)) (nhds (Real.exp (-s * 2)))
+      (u * buchstabFunction u) * 𝒜 (-s * u))
+      (nhdsWithin 2 (Set.Ioi 2)) (nhds (𝒜 (-s * 2)))
     simpa [buchstabFunction_eq_inv (u := (2 : ℝ))
       (by norm_num) (by norm_num)] using ht
   have hinfty : Tendsto (g * e) atTop (nhds 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     apply squeeze_zero' (g := fun u : ℝ ↦
-      u ^ (1 : ℝ) * Real.exp (-s * u))
+      u ^ (1 : ℝ) * 𝒜 (-s * u))
     · filter_upwards with u
       exact norm_nonneg _
     · filter_upwards [eventually_ge_atTop (1 : ℝ)] with u hu
       have hu0 : 0 ≤ u := zero_le_one.trans hu
-      change ‖(u * buchstabFunction u) * Real.exp (-s * u)‖ ≤ _
-      rw [Real.norm_eq_abs, abs_mul, abs_mul,
-        abs_of_nonneg hu0, abs_of_pos (Real.exp_pos _)]
+      change ‖(u * buchstabFunction u) * 𝒜 (-s * u)‖ ≤ _
+      rw [𝒣, abs_mul, abs_mul,
+        abs_of_nonneg hu0, abs_of_pos (𝒡 _)]
       calc
-        u * |buchstabFunction u| * Real.exp (-s * u) ≤
-            u * 1 * Real.exp (-s * u) := by
+        u * |buchstabFunction u| * 𝒜 (-s * u) ≤
+            u * 1 * 𝒜 (-s * u) := by
           gcongr
           exact abs_buchstabFunction_le_one hu
-        _ = u ^ (1 : ℝ) * Real.exp (-s * u) := by
-          rw [Real.rpow_one, mul_one]
+        _ = u ^ (1 : ℝ) * 𝒜 (-s * u) := by
+          rw [𝓘, mul_one]
     · exact tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 s hs
   have hibp := integral_Ioi_mul_deriv_eq_deriv_mul
     hg he hge' hg'e hzero hinfty
@@ -2374,10 +2385,10 @@ theorem integral_mul_buchstab_mul_exp_Ioi_two {s : ℝ} (hs : 0 < s) :
   dsimp [g, g', e] at hibp ⊢
   have hs0 : s ≠ 0 := hs.ne'
   let A := ∫ u in Set.Ioi (2 : ℝ),
-    u * buchstabFunction u * Real.exp (-s * u)
+    u * buchstabFunction u * 𝒜 (-s * u)
   let B := ∫ u in Set.Ioi (2 : ℝ),
-    buchstabFunction (u - 1) * Real.exp (-s * u)
-  let E := Real.exp (-s * 2)
+    buchstabFunction (u - 1) * 𝒜 (-s * u)
+  let E := 𝒜 (-s * 2)
   have hAB : s * A = E + B := by
     dsimp [A, B, E]
     linarith [hibp]
@@ -2388,47 +2399,44 @@ theorem integral_mul_buchstab_mul_exp_Ioi_two {s : ℝ} (hs : 0 < s) :
 
 theorem integral_buchstabShift_mul_exp_Ioi_two {s : ℝ} :
     (∫ u in Set.Ioi (2 : ℝ),
-      buchstabFunction (u - 1) * Real.exp (-s * u)) =
-      Real.exp (-s) * buchstabLaplace s := by
+      buchstabFunction (u - 1) * 𝒜 (-s * u)) = 𝒜 (-s) * buchstabLaplace s := by
   let h : ℝ → ℝ := fun u ↦
-    buchstabFunction (u - 1) * Real.exp (-s * u)
+    buchstabFunction (u - 1) * 𝒜 (-s * u)
   calc
     (∫ u in Set.Ioi (2 : ℝ),
-        buchstabFunction (u - 1) * Real.exp (-s * u)) =
+        buchstabFunction (u - 1) * 𝒜 (-s * u)) =
         ∫ u : ℝ, (Set.Ioi (2 : ℝ)).indicator h u := by
       rw [integral_indicator measurableSet_Ioi]
     _ = ∫ v : ℝ, (Set.Ioi (2 : ℝ)).indicator h (v + 1) := by
       rw [integral_add_right_eq_self]
     _ = ∫ v : ℝ, (Set.Ioi (1 : ℝ)).indicator
-        (fun v ↦ Real.exp (-s) *
-          (buchstabFunction v * Real.exp (-s * v))) v := by
+        (fun v ↦ 𝒜 (-s) *
+          (buchstabFunction v * 𝒜 (-s * v))) v := by
       apply integral_congr_ae
       filter_upwards with v
       by_cases hv : 1 < v
-      · rw [Set.indicator_of_mem (show v + 1 ∈ Set.Ioi (2 : ℝ) by
-            exact Set.mem_Ioi.mpr (by linarith)),
-          Set.indicator_of_mem (Set.mem_Ioi.mpr hv)]
+      · rw [𝒻 (show v + 1 ∈ Set.Ioi (2 : ℝ) by
+            exact 𝒬.mpr (by linarith)), 𝒻 (𝒬.mpr hv)]
         dsimp [h]
         rw [show v + 1 - 1 = v by ring,
-          show -s * (v + 1) = -s + (-s * v) by ring, Real.exp_add]
+          show -s * (v + 1) = -s + (-s * v) by ring, 𝓂]
         ring_nf
-      · rw [Set.indicator_of_notMem (show v + 1 ∉ Set.Ioi (2 : ℝ) by
+      · rw [𝓁 (show v + 1 ∉ Set.Ioi (2 : ℝ) by
             intro hv'
-            exact hv (by linarith [Set.mem_Ioi.mp hv'])),
-          Set.indicator_of_notMem (show v ∉ Set.Ioi (1 : ℝ) by exact hv)]
-    _ = ∫ v in Set.Ioi (1 : ℝ), Real.exp (-s) *
-          (buchstabFunction v * Real.exp (-s * v)) := by
+            exact hv (by linarith [𝒬.mp hv'])), 𝓁 (show v ∉ Set.Ioi (1 : ℝ) by exact hv)]
+    _ = ∫ v in Set.Ioi (1 : ℝ), 𝒜 (-s) *
+          (buchstabFunction v * 𝒜 (-s * v)) := by
       rw [integral_indicator measurableSet_Ioi]
-    _ = Real.exp (-s) * buchstabLaplace s := by
+    _ = 𝒜 (-s) * buchstabLaplace s := by
       rw [integral_const_mul]
       rfl
 
 theorem integral_mul_buchstab_mul_exp_Ioi_one {s : ℝ} (hs : 0 < s) :
     (∫ u in Set.Ioi (1 : ℝ),
-      (u * buchstabFunction u) * Real.exp (-s * u)) =
-      (Real.exp (-s) / s) * (1 + buchstabLaplace s) := by
+      (u * buchstabFunction u) * 𝒜 (-s * u)) =
+      (𝒜 (-s) / s) * (1 + buchstabLaplace s) := by
   let q : ℝ → ℝ := fun u ↦
-    (u * buchstabFunction u) * Real.exp (-s * u)
+    (u * buchstabFunction u) * 𝒜 (-s * u)
   have hq1 : IntegrableOn q (Set.Ioi (1 : ℝ)) := by
     have h := (integrableOn_buchstabLaplace_deriv_integrand hs).neg
     apply h.congr_fun _ measurableSet_Ioi
@@ -2436,25 +2444,25 @@ theorem integral_mul_buchstab_mul_exp_Ioi_one {s : ℝ} (hs : 0 < s) :
     dsimp [q]
     ring
   have hq2 : IntegrableOn q (Set.Ioi (2 : ℝ)) :=
-    hq1.mono_set (Set.Ioi_subset_Ioi (by norm_num))
+    hq1.mono_set (𝒱 (by norm_num))
   have hsplit := intervalIntegral.integral_interval_add_Ioi hq1 hq2
   have hfinite : (∫ u in (1 : ℝ)..2, q u) =
-      ∫ u in (1 : ℝ)..2, Real.exp (-s * u) := by
+      ∫ u in (1 : ℝ)..2, 𝒜 (-s * u) := by
     apply intervalIntegral.integral_congr
     intro u hu
     have hu' : u ∈ Set.Icc (1 : ℝ) 2 := by
-      simpa [Set.uIcc_of_le (by norm_num : (1 : ℝ) ≤ 2)] using hu
+      simpa [𝒭 (by norm_num : (1 : ℝ) ≤ 2)] using hu
     dsimp [q]
     rw [buchstabFunction_eq_inv hu'.1 hu'.2]
     have hu0 : u ≠ 0 := ne_of_gt (zero_lt_one.trans_le hu'.1)
     field_simp [hu0]
-  have hexp1 : IntegrableOn (fun u : ℝ ↦ Real.exp (-s * u))
+  have hexp1 : IntegrableOn (fun u : ℝ ↦ 𝒜 (-s * u))
       (Set.Ioi 1) := exp_neg_integrableOn_Ioi 1 hs
-  have hexp2 : IntegrableOn (fun u : ℝ ↦ Real.exp (-s * u))
+  have hexp2 : IntegrableOn (fun u : ℝ ↦ 𝒜 (-s * u))
       (Set.Ioi 2) := exp_neg_integrableOn_Ioi 2 hs
   have hexpSplit := intervalIntegral.integral_interval_add_Ioi hexp1 hexp2
   have hexpTail (c : ℝ) :
-      (∫ u in Set.Ioi c, Real.exp (-s * u)) = Real.exp (-s * c) / s := by
+      (∫ u in Set.Ioi c, 𝒜 (-s * u)) = 𝒜 (-s * c) / s := by
     have h := integral_exp_mul_Ioi (a := -s) (by linarith) c
     rw [h]
     field_simp [hs.ne']
@@ -2472,12 +2480,11 @@ theorem buchstabLaplace_nonneg {s : ℝ} : 0 ≤ buchstabLaplace s := by
   apply setIntegral_nonneg measurableSet_Ioi
   intro u hu
   exact mul_nonneg
-    (buchstabFunction_nonneg (Set.mem_Ioi.mp hu).le)
-    (Real.exp_pos _).le
+    (buchstabFunction_nonneg (𝒬.mp hu).le)
+    (𝒡 _).le
 
 theorem buchstabLaplace_ode {s : ℝ} (hs : 0 < s) :
-    s * deriv buchstabLaplace s +
-      Real.exp (-s) * (1 + buchstabLaplace s) = 0 := by
+    s * deriv buchstabLaplace s + 𝒜 (-s) * (1 + buchstabLaplace s) = 0 := by
   have hd := (hasDerivAt_buchstabLaplace hs).deriv
   rw [integral_neg] at hd
   have htotal := integral_mul_buchstab_mul_exp_Ioi_one hs
@@ -2487,39 +2494,38 @@ theorem buchstabLaplace_ode {s : ℝ} (hs : 0 < s) :
 
 theorem tendsto_buchstabLaplace_atTop :
     Tendsto buchstabLaplace atTop (nhds 0) := by
-  apply squeeze_zero' (g := fun s : ℝ ↦ Real.exp (-s))
+  apply squeeze_zero' (g := fun s : ℝ ↦ 𝒜 (-s))
   · filter_upwards with s
     exact buchstabLaplace_nonneg
   · filter_upwards [eventually_ge_atTop (1 : ℝ)] with s hs1
     have hs : 0 < s := zero_lt_one.trans_le hs1
     have hFint := integrableOn_buchstabLaplace_integrand hs
-    have hexp : IntegrableOn (fun u : ℝ ↦ Real.exp (-s * u))
+    have hexp : IntegrableOn (fun u : ℝ ↦ 𝒜 (-s * u))
         (Set.Ioi 1) := exp_neg_integrableOn_Ioi 1 hs
     have hle : buchstabLaplace s ≤
-        ∫ u in Set.Ioi (1 : ℝ), Real.exp (-s * u) := by
+        ∫ u in Set.Ioi (1 : ℝ), 𝒜 (-s * u) := by
       apply setIntegral_mono_on hFint hexp measurableSet_Ioi
       intro u hu
-      exact mul_le_of_le_one_left (Real.exp_pos _).le
-        (buchstabFunction_le_one (Set.mem_Ioi.mp hu).le)
-    have heval : (∫ u in Set.Ioi (1 : ℝ), Real.exp (-s * u)) =
-        Real.exp (-s) / s := by
+      exact mul_le_of_le_one_left (𝒡 _).le
+        (buchstabFunction_le_one (𝒬.mp hu).le)
+    have heval : (∫ u in Set.Ioi (1 : ℝ), 𝒜 (-s * u)) = 𝒜 (-s) / s := by
       have h := integral_exp_mul_Ioi (a := -s) (by linarith) 1
       rw [h]
       field_simp [hs.ne']
     rw [heval] at hle
-    exact hle.trans (div_le_self (Real.exp_pos _).le hs1)
-  · exact Real.tendsto_exp_neg_atTop_nhds_zero
+    exact hle.trans (div_le_self (𝒡 _).le hs1)
+  · exact 𝓒
 
 theorem one_add_buchstabLaplace_eq_exponentialIntegral {s : ℝ} (hs : 0 < s) :
-    1 + buchstabLaplace s = Real.exp
-      (∫ t in Set.Ioi s, Real.exp (-t) / t) := by
+    1 + buchstabLaplace s = 𝒜
+      (∫ t in Set.Ioi s, 𝒜 (-t) / t) := by
   exact laplace_ode_solution differentiableOn_buchstabLaplace
     (fun x hx ↦ by linarith [buchstabLaplace_nonneg (s := x)])
     (fun x hx ↦ buchstabLaplace_ode hx)
     tendsto_buchstabLaplace_atTop s hs
 
 theorem buchstabLimit_eq_exp_neg_eulerMascheroniConstant :
-    buchstabLimit = Real.exp (-Real.eulerMascheroniConstant) := by
+    buchstabLimit = 𝒜 (-𝒤) := by
   let l := nhdsWithin (0 : ℝ) (Set.Ioi 0)
   have hzero : Tendsto (fun s : ℝ ↦ s) l (nhds 0) :=
     tendsto_id.mono_left inf_le_left
@@ -2535,7 +2541,7 @@ theorem buchstabLimit_eq_exp_neg_eulerMascheroniConstant :
     simpa [mul_add] using hsum
   have hright : Tendsto (fun s : ℝ ↦
       s * (1 + buchstabLaplace s)) l
-      (nhds (Real.exp (-Real.eulerMascheroniConstant))) := by
+      (nhds (𝒜 (-𝒤))) := by
     apply exponentialIntegral_exp_limit.congr'
     filter_upwards [self_mem_nhdsWithin] with s hs
     rw [one_add_buchstabLaplace_eq_exponentialIntegral hs]
@@ -2570,7 +2576,7 @@ theorem plus_eq_buchstabAux {s : ℝ} (hs : 1 ≤ s) :
     apply congrArg (fun I : ℝ => 1 + I)
     apply intervalIntegral.integral_congr
     intro t ht
-    rw [Set.uIcc_of_le (by linarith : (1 : ℝ) ≤ u - 1)] at ht
+    rw [𝒭 (by linarith : (1 : ℝ) ≤ u - 1)] at ht
     exact ErdosAverageCertificates.buchstabFunction_eq_aux_div ht.1
   · exact hs
 
@@ -2587,20 +2593,20 @@ theorem pair_sum_eq_buchstab (A : ℝ) {s : ℝ} (hs : 1 ≤ s) :
   field_simp
   ring
 
-noncomputable def sieveA : ℝ := 2 * Real.exp Real.eulerMascheroniConstant
+noncomputable def sieveA : ℝ := 2 * 𝒜 𝒤
 
 theorem sieveA_pos : 0 < sieveA := by unfold sieveA; positivity
 
 theorem sieveA_gt_two : 2 < sieveA := by
-  have hgamma : 0 < Real.eulerMascheroniConstant := by
-    linarith [Real.one_half_lt_eulerMascheroniConstant]
-  have hexp : 1 < Real.exp Real.eulerMascheroniConstant := Real.one_lt_exp_iff.mpr hgamma
+  have hgamma : 0 < 𝒤 := by
+    linarith [𝔖]
+  have hexp : 1 < 𝒜 𝒤 := 𝔔.mpr hgamma
   unfold sieveA
   linarith
 
-theorem sieveA_normalization : sieveA * Real.exp (-Real.eulerMascheroniConstant) = 2 := by
+theorem sieveA_normalization : sieveA * 𝒜 (-𝒤) = 2 := by
   unfold sieveA
-  rw [mul_assoc, ← Real.exp_add]
+  rw [mul_assoc, ← 𝓂]
   simp
 
 theorem normalized_pair_sum_tendsto_two :
@@ -2875,47 +2881,47 @@ open scoped Topology
 namespace Erdos970Dependency.StandardBoundary
 open NumberTheoryLean.Dickman NumberTheoryLean.DickmanDecay
 
-theorem rho_exp_bound {x : ℝ} (hx : 0 ≤ x) : rho x ≤ Real.exp 2 * Real.exp (-x) := by
+theorem rho_exp_bound {x : ℝ} (hx : 0 ≤ x) : rho x ≤ 𝒜 2 * 𝒜 (-x) := by
   have hle (y : ℝ) (hy : 0 ≤ y) : rho y ≤ 1 := by
     simpa only [rho_initial (by norm_num : (0:ℝ) ≤ 1)] using rho_antitone hy
   by_cases h2 : 2 ≤ x
   · have h := rho_exponential_comparison 2 1 2 x le_rfl
       (fun t ht => hazard_ge_one ht) le_rfl h2
-    have h' := mul_le_mul_of_nonneg_right (hle 2 (by norm_num)) (Real.exp_pos (-(1:ℝ)*(x-2))).le
-    have he : Real.exp (-(1:ℝ)*(x-2)) = Real.exp 2 * Real.exp (-x) := by
-      rw [← Real.exp_add]; congr 1; ring
+    have h' := mul_le_mul_of_nonneg_right (hle 2 (by norm_num)) (𝒡 (-(1:ℝ)*(x-2))).le
+    have he : 𝒜 (-(1:ℝ)*(x-2)) = 𝒜 2 * 𝒜 (-x) := by
+      rw [← 𝓂]; congr 1; ring
     simpa only [one_mul, he] using h.trans h'
   · apply (hle x hx).trans
-    rw [← Real.exp_add]
-    exact Real.one_le_exp (by linarith)
+    rw [← 𝓂]
+    exact 𝔕 (by linarith)
 
 theorem rho_moment_integrable (n : ℕ) :
     IntegrableOn (fun x : ℝ => x^n*rho x) (Ioi 0) := by
-  have hg : IntegrableOn (fun x : ℝ => x^n*Real.exp (-x)) (Ioi 0) := by
+  have hg : IntegrableOn (fun x : ℝ => x^n*𝒜 (-x)) (Ioi 0) := by
     have h := integrableOn_rpow_mul_exp_neg_mul_rpow (s := (n:ℝ)) (p := 1)
-      (by have hn := Nat.cast_nonneg (α := ℝ) n; linarith) (by norm_num) (by norm_num : (0:ℝ)<1)
-    simpa only [Real.rpow_natCast,Real.rpow_one,neg_one_mul] using! h
-  apply (hg.const_mul (Real.exp 2)).mono'
+      (by have hn := 𝒩 (α := ℝ) n; linarith) (by norm_num) (by norm_num : (0:ℝ)<1)
+    simpa only [𝔐,𝓘,neg_one_mul] using! h
+  apply (hg.const_mul (𝒜 2)).mono'
     (((continuous_id.pow n).mul rho_continuous).aestronglyMeasurable.restrict)
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
   have hx0 : 0 ≤ x := le_of_lt hx
-  change ‖x^n*rho x‖ ≤ Real.exp 2*(x^n*Real.exp (-x))
-  rw [Real.norm_eq_abs,abs_mul,abs_of_nonneg (pow_nonneg hx0 n),abs_of_nonneg (rho_nonneg x)]
+  change ‖x^n*rho x‖ ≤ 𝒜 2*(x^n*𝒜 (-x))
+  rw [𝒣,abs_mul,abs_of_nonneg (pow_nonneg hx0 n),abs_of_nonneg (rho_nonneg x)]
   calc
-    _ ≤ x^n*(Real.exp 2*Real.exp (-x)) := mul_le_mul_of_nonneg_left (rho_exp_bound hx0) (pow_nonneg hx0 n)
-    _ = Real.exp 2*(x^n*Real.exp (-x)) := by ring
+    _ ≤ x^n*(𝒜 2*𝒜 (-x)) := mul_le_mul_of_nonneg_left (rho_exp_bound hx0) (pow_nonneg hx0 n)
+    _ = 𝒜 2*(x^n*𝒜 (-x)) := by ring
 
 theorem rho_moment_tendsto_zero (n : ℕ) :
     Tendsto (fun x : ℝ => x^n*rho x) atTop (𝓝 0) := by
-  have hl := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero n).const_mul (Real.exp 2)
+  have hl := (𝔏 n).const_mul (𝒜 2)
   simp only [mul_zero] at hl
   apply squeeze_zero' ?_ ?_ hl
   · filter_upwards [eventually_ge_atTop (0:ℝ)] with x hx
     exact mul_nonneg (pow_nonneg hx n) (rho_nonneg x)
   · filter_upwards [eventually_ge_atTop (0:ℝ)] with x hx
     calc
-      _ ≤ x^n*(Real.exp 2*Real.exp (-x)) := mul_le_mul_of_nonneg_left (rho_exp_bound hx) (pow_nonneg hx n)
-      _ = Real.exp 2*(x^n*Real.exp (-x)) := by ring
+      _ ≤ x^n*(𝒜 2*𝒜 (-x)) := mul_le_mul_of_nonneg_left (rho_exp_bound hx) (pow_nonneg hx n)
+      _ = 𝒜 2*(x^n*𝒜 (-x)) := by ring
 
 theorem halfline_shift (a b : ℝ) (g : ℝ → ℝ) :
     ((∫ x in Ioi (a+b),g x) = ∫ x in Ioi a,g (x+b)) ∧
@@ -3096,7 +3102,7 @@ theorem shifted_deficit_moments_integrable :
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with y hy
     have hy0 : 0 < y := hy
     change ‖y^2*b (y+1)‖ ≤ sieveA*(y^2*rho y/(y+1))
-    rw [Real.norm_eq_abs,abs_of_nonneg (mul_nonneg (sq_nonneg y) (hb y hy0).1)]
+    rw [𝒣,abs_of_nonneg (mul_nonneg (sq_nonneg y) (hb y hy0).1)]
     calc
       _ ≤ y^2*(sieveA*rho y/(y+1)) := mul_le_mul_of_nonneg_left (hb y hy0).2 (sq_nonneg y)
       _ = _ := by ring
@@ -3213,7 +3219,7 @@ theorem gateIterate_eq_iterate (n : ℕ) (H : Profile) :
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [gateIterate, Function.iterate_succ_apply', ih]
+    rw [gateIterate, 𝔃, ih]
 
 theorem upperCutoff_bounds (i : Bool) (r b : ℝ) :
     1 ≤ upperCutoff i r b ∧ upperCutoff i r b ≤ 2 := by
@@ -3234,7 +3240,7 @@ theorem cutoff_le_base (i : Bool) (r b : ℝ) : upperCutoff i r b ≤ baseCutoff
 
 theorem upperCutoff_continuous (i : Bool) :
     Continuous (fun p : ℝ × ℝ => upperCutoff i p.1 p.2) := by
-  cases i <;> simp only [upperCutoff, Bool.false_eq_true, ↓reduceIte] <;> fun_prop
+  cases i <;> simp only [upperCutoff, 𝒨, ↓reduceIte] <;> fun_prop
 
 theorem baseCutoff_continuous : Continuous baseCutoff := by
   unfold baseCutoff
@@ -3280,7 +3286,7 @@ theorem mem_omission_window (r b x : ℝ) :
 theorem omissionForce_continuous : JointContinuous omissionForce := by
   intro i
   cases i
-  · simpa only [omissionForce, Bool.false_eq_true, ↓reduceIte] using continuous_const
+  · simpa only [omissionForce, 𝒨, ↓reduceIte] using continuous_const
   · simp only [omissionForce, ↓reduceIte]
     have h1 := (upperCutoff_continuous true).inv₀ (fun p => ne_of_gt
       ((by norm_num : (0 : ℝ) < 1).trans_le (upperCutoff_bounds true p.1 p.2).1))
@@ -3290,17 +3296,17 @@ theorem omissionForce_continuous : JointContinuous omissionForce := by
 
 theorem omissionForce_nonnegative (i : Bool) (r b : ℝ) : 0 ≤ omissionForce i r b := by
   cases i
-  · simp only [omissionForce, Bool.false_eq_true, ↓reduceIte, le_refl]
+  · simp only [omissionForce, 𝒨, ↓reduceIte, le_refl]
   · simp only [omissionForce, ↓reduceIte]
     apply sub_nonneg.mpr
     have h := one_div_le_one_div_of_le
       ((by norm_num : (0 : ℝ) < 1).trans_le (upperCutoff_bounds true r b).1)
       (cutoff_le_base true r b)
-    simpa only [one_div, upperCutoff, baseCutoff, Bool.false_eq_true, ↓reduceIte] using h
+    simpa only [one_div, upperCutoff, baseCutoff, 𝒨, ↓reduceIte] using h
 
 theorem omissionForce_le_one (i : Bool) (r b : ℝ) : omissionForce i r b ≤ 1 := by
   cases i
-  · simp only [omissionForce, Bool.false_eq_true, ↓reduceIte, zero_le_one]
+  · simp only [omissionForce, 𝒨, ↓reduceIte, zero_le_one]
   · simp only [omissionForce, ↓reduceIte]
     have hc : (upperCutoff true r b)⁻¹ ≤ (1 : ℝ) :=
       (inv_le_one₀ ((by norm_num : (0 : ℝ) < 1).trans_le (upperCutoff_bounds true r b).1)).mpr
@@ -3372,7 +3378,7 @@ theorem omission_wrong_parity_zero (n : ℕ) :
   induction n with
   | zero =>
     constructor
-    · intro r b; simp only [gateIterate, omissionForce, Bool.false_eq_true, ↓reduceIte]
+    · intro r b; simp only [gateIterate, omissionForce, 𝒨, ↓reduceIte]
     · intro r b
       exact gate_zero_of_side omissionForce true (fun _ _ => by simp [omissionForce]) r b
   | succ n ih =>
@@ -3405,8 +3411,8 @@ noncomputable def omissionLossTerm (n : ℕ) : ℝ :=
 theorem sourceWeight_nonnegative (i : Bool) {y : ℝ} (hy : y ∈ sourceDomain i) :
     0 ≤ sourceWeight i y := by
   cases i
-  · simp only [sourceDomain, Bool.false_eq_true, ↓reduceIte, mem_Ioi] at hy
-    simp only [sourceWeight, Bool.false_eq_true, ↓reduceIte]
+  · simp only [sourceDomain, 𝒨, ↓reduceIte, mem_Ioi] at hy
+    simp only [sourceWeight, 𝒨, ↓reduceIte]
     nlinarith
   · simp only [sourceWeight, ↓reduceIte]
     exact sq_nonneg y
@@ -3438,7 +3444,7 @@ theorem omissionLossTerm_nonnegative (n : ℕ) : 0 ≤ omissionLossTerm n := by
 
 theorem force_high_zero (i : Bool) {r b : ℝ} (hr : 6 ≤ r) : omissionForce i r b = 0 := by
   cases i
-  · simp only [omissionForce, Bool.false_eq_true, ↓reduceIte]
+  · simp only [omissionForce, 𝒨, ↓reduceIte]
   · have hc : upperCutoff true r b = upperCutoff false r b := by
       change max 1 (min (min 2 b) ((r - 2) / 2)) = max 1 (min 2 b)
       rw [min_eq_left ((min_le_left 2 b).trans (by linarith))]
@@ -3447,7 +3453,7 @@ theorem force_high_zero (i : Bool) {r b : ℝ} (hr : 6 ≤ r) : omissionForce i 
 theorem iterated_force_high_zero (n : ℕ) (i : Bool) {r b : ℝ}
     (hr : 2 * (n : ℝ) + 6 ≤ r) : gateIterate n omissionForce i r b = 0 := by
   induction n generalizing i r b with
-  | zero => exact force_high_zero i (by simpa only [Nat.cast_zero, mul_zero, zero_add] using hr)
+  | zero => exact force_high_zero i (by simpa only [𝒳, mul_zero, zero_add] using hr)
   | succ n ih =>
     rw [gateIterate, gate]
     calc
@@ -3469,7 +3475,7 @@ theorem omissionDensity_integrable (n : ℕ) (i : Bool) :
   let a : ℝ := if i then 0 else 1
   let Y : ℝ := (n : ℝ) + 2
   have haY : a ≤ Y := by
-    cases i <;> dsimp [a, Y] <;> linarith [Nat.cast_nonneg (α := ℝ) n]
+    cases i <;> dsimp [a, Y] <;> linarith [𝒩 (α := ℝ) n]
   have hdom : sourceDomain i = Ioi a := by
     cases i <;> simp [sourceDomain, a]
   rw [hdom]
@@ -3565,12 +3571,12 @@ theorem bounded_rectangle_integrable {f : ℝ × ℝ → ℝ} (hf : Measurable f
   let ν : Measure ℝ := volume.restrict (Icc c d)
   let : IsFiniteMeasure μ := ⟨by
     dsimp [μ]
-    rw [Measure.restrict_apply_univ, Real.volume_Icc]
-    exact ENNReal.ofReal_lt_top⟩
+    rw [Measure.restrict_apply_univ, 𝓬]
+    exact 𝓙⟩
   let : IsFiniteMeasure ν := ⟨by
     dsimp [ν]
-    rw [Measure.restrict_apply_univ, Real.volume_Icc]
-    exact ENNReal.ofReal_lt_top⟩
+    rw [Measure.restrict_apply_univ, 𝓬]
+    exact 𝓙⟩
   have hmem : ∀ᵐ p : ℝ × ℝ ∂μ.prod ν, p.1 ∈ Icc a b ∧ p.2 ∈ Icc c d := by
     apply (Measure.ae_prod_iff_ae_ae (measurableSet_Icc.prod measurableSet_Icc)).mpr
     filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
@@ -3578,7 +3584,7 @@ theorem bounded_rectangle_integrable {f : ℝ × ℝ → ℝ} (hf : Measurable f
     exact ⟨hx, hy⟩
   apply (integrable_const C).mono' hf.aestronglyMeasurable
   filter_upwards [hmem] with p hp
-  simpa only [Real.norm_eq_abs] using hbound p.1 hp.1 p.2 hp.2
+  simpa only [𝒣] using hbound p.1 hp.1 p.2 hp.2
 
 theorem bounded_rectangle_swap {f : ℝ × ℝ → ℝ} (hf : Measurable f)
     (a b c d C : ℝ)
@@ -3793,7 +3799,7 @@ theorem second_loss_bounded : omissionLossTerm 1 = ∫ y : ℝ in 1..3, omission
     apply setIntegral_eq_zero_of_forall_eq_zero
     intro y _hy
     have h := (omission_wrong_parity_zero 0).2 (2 * y + 2) 2
-    norm_num only [Nat.mul_zero, Nat.zero_add] at h
+    norm_num only [Nat.mul_zero, 𝓴] at h
     rw [omissionDensity, h, mul_zero]
   have hz : (∫ y in Ioi (3 : ℝ), omissionDensity 1 false y) = 0 := by
     apply setIntegral_eq_zero_of_forall_eq_zero
@@ -3969,9 +3975,9 @@ theorem gate_force_bounds (i : Bool) (r b : ℝ) :
     exact (div_le_one hd).mpr ((omissionForce_le_one _ _ _).trans (le_max_left 1 x))
   have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 1) (b := upperCutoff i r b)
     (C := 1) (f := fun x => omissionForce (!i) (r - x) x / max 1 x)
-    (fun x _ => by simpa only [Real.norm_eq_abs] using hb x)
+    (fun x _ => by simpa only [𝒣] using hb x)
   have hc := upperCutoff_bounds i r b
-  rw [Real.norm_eq_abs, one_mul, abs_of_nonneg (by linarith : 0 ≤ upperCutoff i r b - 1)] at h
+  rw [𝒣, one_mul, abs_of_nonneg (by linarith : 0 ≤ upperCutoff i r b - 1)] at h
   change |gate omissionForce i r b| ≤ upperCutoff i r b - 1 at h
   rw [abs_of_nonneg hnon] at h
   linarith
@@ -4042,7 +4048,7 @@ theorem third_even_gate (y : ℝ) {x : ℝ} (hx : x ∈ Icc (1 : ℝ) 2) :
   rw [gate, hc, ← intervalIntegral.integral_const_mul]
   apply intervalIntegral.integral_congr
   intro u _hu
-  simp only [thirdInnerKernel, Bool.not_false]
+  simp only [thirdInnerKernel, 𝓖]
   ring
 
 theorem thirdInner_integral {x u : ℝ} (hx : x ∈ Icc (1 : ℝ) 2) (hu : u ∈ Icc (1 : ℝ) x) :
@@ -4194,19 +4200,19 @@ theorem thirdUpperIntegral_continuous : Continuous thirdUpperIntegral := by
 theorem thirdLowerIntegral_bound (p : ℝ × ℝ) : |thirdLowerIntegral p| ≤ 64 := by
   have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 1) (b := baseCutoff p.2)
     (C := 64) (f := fun t => clampedThird p.1 p.2 t)
-    (fun t _ => by simpa only [Real.norm_eq_abs] using clampedThird_bound p.1 p.2 t)
+    (fun t _ => by simpa only [𝒣] using clampedThird_bound p.1 p.2 t)
   have hc := baseCutoff_bounds p.2
   change |thirdLowerIntegral p| ≤ 64
-  rw [Real.norm_eq_abs, abs_of_nonneg (by linarith : 0 ≤ baseCutoff p.2 - 1)] at h
+  rw [𝒣, abs_of_nonneg (by linarith : 0 ≤ baseCutoff p.2 - 1)] at h
   exact h.trans (by nlinarith)
 
 theorem thirdUpperIntegral_bound (p : ℝ × ℝ) : |thirdUpperIntegral p| ≤ 64 := by
   have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := baseCutoff p.1) (b := 2)
     (C := 64) (f := fun x => clampedThird x p.1 p.2)
-    (fun x _ => by simpa only [Real.norm_eq_abs] using clampedThird_bound x p.1 p.2)
+    (fun x _ => by simpa only [𝒣] using clampedThird_bound x p.1 p.2)
   have hc := baseCutoff_bounds p.1
   change |thirdUpperIntegral p| ≤ 64
-  rw [Real.norm_eq_abs, abs_of_nonneg (by linarith : 0 ≤ 2 - baseCutoff p.1)] at h
+  rw [𝒣, abs_of_nonneg (by linarith : 0 ≤ 2 - baseCutoff p.1)] at h
   exact h.trans (by nlinarith)
 
 theorem thirdLowerIntegral_eq {x u : ℝ} (hx : x ∈ Icc (1 : ℝ) 2) (hu : u ∈ Icc (1 : ℝ) 2) :
@@ -4407,7 +4413,7 @@ theorem freeGate_total {H : Profile} (hH : JointContinuous H) (r b : ℝ) :
   rw [← intervalIntegral.integral_add he ho]
   apply intervalIntegral.integral_congr
   intro x _
-  simp only [Bool.not_false, Bool.not_true]
+  simp only [𝓖, 𝔥]
   ring
 
 theorem freeGateIterate_total {H : Profile} (hH : JointContinuous H) (n : ℕ) (r b : ℝ) :
@@ -4458,7 +4464,7 @@ theorem actual_combined_density_le (k : ℕ) (y : ℝ) :
     by_cases h : 1 < y
     · rw [if_pos h]
       have hh := mul_le_mul_of_nonneg_left he (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) (sq_nonneg y))
-      simp only [omissionDensity, sourceWeight, Bool.false_eq_true, ↓reduceIte]
+      simp only [omissionDensity, sourceWeight, 𝒨, ↓reduceIte]
       nlinarith
     · rw [if_neg h]
       exact mul_nonneg (mul_nonneg (by norm_num) (sq_nonneg y)) hfE
@@ -4504,7 +4510,7 @@ theorem terminalBlock_high {r b : ℝ} (hr : 10 ≤ r) : terminalBlock r b = 0 :
 theorem scalarFreeIterate_high (n : ℕ) {r b : ℝ} (hr : 2 * (n : ℝ) + 10 ≤ r) :
     scalarFreeIterate n terminalBlock r b = 0 := by
   induction n generalizing r b with
-  | zero => exact terminalBlock_high (by simpa only [Nat.cast_zero, mul_zero, zero_add] using hr)
+  | zero => exact terminalBlock_high (by simpa only [𝒳, mul_zero, zero_add] using hr)
   | succ n ih =>
     rw [scalarFreeIterate, scalarFreeGate]
     calc
@@ -4573,7 +4579,7 @@ theorem combinedDensity_integral (n : ℕ) :
 theorem actual_loss_le_scalarTailMass (k : ℕ) : omissionLossTerm (k + 2) ≤ scalarTailMass k 0 2 := by
   rw [← combinedDensity_integral]
   apply integral_mono_ae (combinedDensity_integrable (k + 2)) (scalarTailIntegrand_integrable k 0 2)
-  exact Filter.Eventually.of_forall (fun y => by
+  exact 𝒸 (fun y => by
     simpa only [scalarTailIntegrand, sub_zero] using actual_combined_density_le k y)
 
 theorem scalarTailMass_bounded (n : ℕ) (S b Y : ℝ) (hY : 0 ≤ Y)
@@ -4702,7 +4708,7 @@ theorem last_window_mean_bound (k : ℕ) {S a b c : ℝ}
       (((k : ℝ) + 4) ^ 2 / 2) * (3 * (S + a + b + c) / ((k : ℝ) + 3) - 2) := by
   let m : ℝ := (k : ℝ) + 3
   let T : ℝ := S + a + b + c
-  have hk : 0 ≤ (k : ℝ) := Nat.cast_nonneg k
+  have hk : 0 ≤ (k : ℝ) := 𝒩 k
   have hm : 0 < m := by dsimp [m]; linarith
   have hTlo : m ≤ T := by dsimp [m, T]; linarith
   have hThi : T ≤ 2 * m := by dsimp [m, T]; linarith
@@ -4862,7 +4868,7 @@ theorem evenGate_weighted_swap (S a l Y : ℝ) (ha1 : 1 ≤ a) (ha2 : a ≤ 2)
       ← intervalIntegral.integral_const_mul]
     apply intervalIntegral.integral_congr
     intro u _hu
-    simp only [G, Bool.not_false]
+    simp only [G, 𝓖]
     ring
   rw [hl', hs']
   apply intervalIntegral.integral_congr
@@ -4948,7 +4954,7 @@ theorem windowOuter_continuous (S : ℝ) : Continuous (windowOuter S) := by
     continuous_variable_upper_integral (fun p u => windowMiddle S p.1 u) hF (fun p => baseCutoff p.1) hcap
   have hmap : Continuous (fun a : ℝ => (a, (0 : ℝ))) := by fun_prop
   change Continuous (fun a : ℝ => ∫ u : ℝ in 1..baseCutoff a, windowMiddle S a u)
-  simpa only [Function.comp_def] using! hh.comp hmap
+  simpa only [𝓈] using! hh.comp hmap
 
 theorem windowKernel_literal {S a u c : ℝ} (ha : 1 ≤ a) (hu : 1 ≤ u) (hc : 1 ≤ c) :
     windowKernel S a u c = lastWindowCoefficient S a u c / (a * u * c) := by
@@ -4988,23 +4994,23 @@ theorem orderedMass_continuous (n : ℕ) : Continuous (orderedMass n) := by
       (continuous_const.max (continuous_const.min continuous_id))
 
 theorem log_power_primitive (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (fun x : ℝ => (Real.log x) ^ (n + 1) / ((n + 1).factorial : ℝ))
-      ((Real.log x) ^ n / ((n.factorial : ℝ) * x)) x := by
-  have hh := ((Real.hasDerivAt_log hx.ne').pow (n + 1)).div_const ((n + 1).factorial : ℝ)
+    HasDerivAt (fun x : ℝ => (𝒠 x) ^ (n + 1) / ((n + 1).factorial : ℝ))
+      ((𝒠 x) ^ n / ((n.factorial : ℝ) * x)) x := by
+  have hh := ((𝓣 hx.ne').pow (n + 1)).div_const ((n + 1).factorial : ℝ)
   convert! hh using 1
-  simp only [Nat.add_sub_cancel_right, Nat.factorial_succ, Nat.cast_mul]
-  have hn : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
+  simp only [Nat.add_sub_cancel_right, 𝓀, 𝓜]
+  have hn : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast 𝒹 n
   have hn1 : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   field_simp
 
 theorem orderedMass_eq (n : ℕ) {b : ℝ} (hb1 : 1 ≤ b) (hb2 : b ≤ 2) :
-    orderedMass n b = (Real.log b) ^ n / (n.factorial : ℝ) := by
+    orderedMass n b = (𝒠 b) ^ n / (n.factorial : ℝ) := by
   induction n generalizing b with
   | zero => norm_num [orderedMass]
   | succ n ih =>
     rw [orderedMass, baseCutoff_on hb1 hb2]
     have he : (∫ x in (1 : ℝ)..b, orderedMass n x / max 1 x) =
-        ∫ x in (1 : ℝ)..b, (Real.log x) ^ n / ((n.factorial : ℝ) * x) := by
+        ∫ x in (1 : ℝ)..b, (𝒠 x) ^ n / ((n.factorial : ℝ) * x) := by
       apply intervalIntegral.integral_congr
       intro x hx
       rw [uIcc_of_le hb1] at hx
@@ -5012,16 +5018,16 @@ theorem orderedMass_eq (n : ℕ) {b : ℝ} (hb1 : 1 ≤ b) (hb2 : b ≤ 2) :
       rw [ih hx.1 (hx.2.trans hb2), max_eq_right hx.1]
       ring
     rw [he]
-    have hn : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-    have hc : ContinuousOn (fun x : ℝ => (Real.log x) ^ n / ((n.factorial : ℝ) * x)) (uIcc 1 b) := by
+    have hn : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast 𝒹 n
+    have hc : ContinuousOn (fun x : ℝ => (𝒠 x) ^ n / ((n.factorial : ℝ) * x)) (uIcc 1 b) := by
       rw [uIcc_of_le hb1]
       intro x hx
       have hx0 : x ≠ 0 := by linarith [hx.1]
       apply ContinuousAt.continuousWithinAt
       fun_prop (disch := simp_all)
     have hd : ∀ x ∈ uIcc (1 : ℝ) b, HasDerivAt
-        (fun x : ℝ => (Real.log x) ^ (n + 1) / ((n + 1).factorial : ℝ))
-        ((Real.log x) ^ n / ((n.factorial : ℝ) * x)) x := by
+        (fun x : ℝ => (𝒠 x) ^ (n + 1) / ((n + 1).factorial : ℝ))
+        ((𝒠 x) ^ n / ((n.factorial : ℝ) * x)) x := by
       intro x hx
       rw [uIcc_of_le hb1] at hx
       exact log_power_primitive n (by linarith [hx.1])
@@ -5045,15 +5051,15 @@ theorem orderedFirstMoment_continuous (n : ℕ) : Continuous (orderedFirstMoment
       (continuous_const.max (continuous_const.min continuous_id))
 
 theorem first_moment_primitive (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (fun x : ℝ => (x - 1) * ((Real.log x) ^ (n + 1) / ((n + 1).factorial : ℝ)))
-      ((Real.log x) ^ (n + 1) / ((n + 1).factorial : ℝ) + (x - 1) * ((Real.log x) ^ n / (n.factorial : ℝ)) / x) x := by
+    HasDerivAt (fun x : ℝ => (x - 1) * ((𝒠 x) ^ (n + 1) / ((n + 1).factorial : ℝ)))
+      ((𝒠 x) ^ (n + 1) / ((n + 1).factorial : ℝ) + (x - 1) * ((𝒠 x) ^ n / (n.factorial : ℝ)) / x) x := by
   have hh := ((hasDerivAt_id x).sub_const 1).mul (log_power_primitive n hx)
   convert! hh using 1
   simp only [id_eq, one_mul]
   ring
 
 theorem orderedFirstMoment_eq (n : ℕ) {b : ℝ} (hb1 : 1 ≤ b) (hb2 : b ≤ 2) :
-    orderedFirstMoment (n + 1) b = (b - 1) * ((Real.log b) ^ n / (n.factorial : ℝ)) := by
+    orderedFirstMoment (n + 1) b = (b - 1) * ((𝒠 b) ^ n / (n.factorial : ℝ)) := by
   induction n generalizing b with
   | zero =>
     rw [orderedFirstMoment, baseCutoff_on hb1 hb2]
@@ -5069,8 +5075,8 @@ theorem orderedFirstMoment_eq (n : ℕ) {b : ℝ} (hb1 : 1 ≤ b) (hb2 : b ≤ 2
   | succ n ih =>
     rw [orderedFirstMoment, baseCutoff_on hb1 hb2]
     have he : (∫ x in (1 : ℝ)..b, (x * orderedMass (n + 1) x + orderedFirstMoment (n + 1) x) / max 1 x) =
-        ∫ x in (1 : ℝ)..b, ((Real.log x) ^ (n + 1) / ((n + 1).factorial : ℝ) +
-          (x - 1) * ((Real.log x) ^ n / (n.factorial : ℝ)) / x) := by
+        ∫ x in (1 : ℝ)..b, ((𝒠 x) ^ (n + 1) / ((n + 1).factorial : ℝ) +
+          (x - 1) * ((𝒠 x) ^ n / (n.factorial : ℝ)) / x) := by
       apply intervalIntegral.integral_congr
       intro x hx
       rw [uIcc_of_le hb1] at hx
@@ -5079,19 +5085,19 @@ theorem orderedFirstMoment_eq (n : ℕ) {b : ℝ} (hb1 : 1 ≤ b) (hb2 : b ≤ 2
       rw [orderedMass_eq (n + 1) hx.1 (hx.2.trans hb2), ih hx.1 (hx.2.trans hb2), max_eq_right hx.1]
       field_simp
     rw [he]
-    have hn : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-    have hn1 : ((n + 1).factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (n + 1)
-    have hc : ContinuousOn (fun x : ℝ => (Real.log x) ^ (n + 1) / ((n + 1).factorial : ℝ) +
-        (x - 1) * ((Real.log x) ^ n / (n.factorial : ℝ)) / x) (uIcc 1 b) := by
+    have hn : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast 𝒹 n
+    have hn1 : ((n + 1).factorial : ℝ) ≠ 0 := by exact_mod_cast 𝒹 (n + 1)
+    have hc : ContinuousOn (fun x : ℝ => (𝒠 x) ^ (n + 1) / ((n + 1).factorial : ℝ) +
+        (x - 1) * ((𝒠 x) ^ n / (n.factorial : ℝ)) / x) (uIcc 1 b) := by
       rw [uIcc_of_le hb1]
       intro x hx
       have hx0 : x ≠ 0 := by linarith [hx.1]
       apply ContinuousAt.continuousWithinAt
       fun_prop (disch := simp_all)
     have hd : ∀ x ∈ uIcc (1 : ℝ) b, HasDerivAt
-        (fun x : ℝ => (x - 1) * ((Real.log x) ^ (n + 1) / ((n + 1).factorial : ℝ)))
-        ((Real.log x) ^ (n + 1) / ((n + 1).factorial : ℝ) +
-          (x - 1) * ((Real.log x) ^ n / (n.factorial : ℝ)) / x) x := by
+        (fun x : ℝ => (x - 1) * ((𝒠 x) ^ (n + 1) / ((n + 1).factorial : ℝ)))
+        ((𝒠 x) ^ (n + 1) / ((n + 1).factorial : ℝ) +
+          (x - 1) * ((𝒠 x) ^ n / (n.factorial : ℝ)) / x) x := by
       intro x hx
       rw [uIcc_of_le hb1] at hx
       exact first_moment_primitive n (by linarith [hx.1])
@@ -5144,14 +5150,14 @@ theorem orderedAffine_succ (m : ℝ) (n : ℕ) (S b : ℝ) :
 
 theorem orderedAffine_at_two (n : ℕ) :
     orderedAffine ((n + 1 : ℕ) : ℝ) (n + 1) 0 2 =
-      (3 / Real.log 2 - 2) * (Real.log 2) ^ (n + 1) / ((n + 1).factorial : ℝ) := by
+      (3 / 𝒠 2 - 2) * (𝒠 2) ^ (n + 1) / ((n + 1).factorial : ℝ) := by
   rw [orderedAffine, orderedMass_eq (n + 1) (by norm_num) le_rfl,
     orderedFirstMoment_eq n (by norm_num) le_rfl]
   norm_num only [mul_zero, zero_div, zero_sub, sub_self, sub_zero, show (2 : ℝ) - 1 = 1 by norm_num, one_mul]
-  rw [Nat.factorial_succ, pow_succ, Nat.cast_mul]
+  rw [𝓀, pow_succ, 𝓜]
   have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-  have hf : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-  have hl : Real.log 2 ≠ 0 := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne'
+  have hf : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast 𝒹 n
+  have hl : 𝒠 2 ≠ 0 := (𝔗 (by norm_num : (1 : ℝ) < 2)).ne'
   field_simp
   ring
 
@@ -5161,7 +5167,7 @@ theorem terminal_mass_affine_bound (k : ℕ) {S b : ℝ}
     scalarTailMass 0 S b ≤ (((k : ℝ) + 4) ^ 2 / 2) * orderedAffine ((k : ℝ) + 3) 3 S b := by
   let m : ℝ := (k : ℝ) + 3
   let C : ℝ := ((k : ℝ) + 4) ^ 2 / 2
-  have hk : 0 ≤ (k : ℝ) := Nat.cast_nonneg k
+  have hk : 0 ≤ (k : ℝ) := 𝒩 k
   have hS : 0 ≤ S := hk.trans hSlo
   have hmiddle : ∀ a ∈ Icc (1 : ℝ) b, ∀ u ∈ Icc (1 : ℝ) a,
       windowMiddle S a u ≤ C / (a * u) * orderedAffine m 1 (S + a + u) u := by
@@ -5172,7 +5178,7 @@ theorem terminal_mass_affine_bound (k : ℕ) {S b : ℝ}
     have hu0 : 0 < u := by linarith [hu.1]
     have hpmap : Continuous (fun c : ℝ => ((a, u), c)) := by fun_prop
     have hlower : Continuous (windowKernel S a u) := by
-      simpa only [Function.comp_def] using! (windowKernel_continuous S).comp hpmap
+      simpa only [𝓈] using! (windowKernel_continuous S).comp hpmap
     have hupper := (orderedAffine_shift_div_continuous m 0 (S + a + u)).const_mul (C / (a * u))
     have hh := intervalIntegral.integral_mono_on hu.1
       (hlower.intervalIntegrable (μ := volume) 1 u) (hupper.intervalIntegrable (μ := volume) 1 u) (fun c hc => by
@@ -5194,7 +5200,7 @@ theorem terminal_mass_affine_bound (k : ℕ) {S b : ℝ}
     have ha2 : a ≤ 2 := ha.2.trans hb2
     have hpmap : Continuous (fun u : ℝ => (a, u)) := by fun_prop
     have hlower : Continuous (windowMiddle S a) := by
-      simpa only [Function.comp_def] using! (windowMiddle_continuous S).comp hpmap
+      simpa only [𝓈] using! (windowMiddle_continuous S).comp hpmap
     have hupper := (orderedAffine_shift_div_continuous m 1 (S + a)).const_mul (C / a)
     have hh := intervalIntegral.integral_mono_on ha.1
       (hlower.intervalIntegrable (μ := volume) 1 a) (hupper.intervalIntegrable (μ := volume) 1 a) (fun u hu => by
@@ -5225,11 +5231,11 @@ theorem scalarTailMass_affine_bound (n k : ℕ) {S b : ℝ}
       orderedAffine ((k : ℝ) + (n : ℝ) + 3) (n + 3) S b := by
   induction n generalizing k S b with
   | zero =>
-    simpa only [Nat.cast_zero, add_zero, Nat.zero_add] using terminal_mass_affine_bound k hSlo hShi hSb hb1 hb2
+    simpa only [𝒳, add_zero, 𝓴] using terminal_mass_affine_bound k hSlo hShi hSb hb1 hb2
   | succ n ih =>
-    have hk : 0 ≤ (k : ℝ) := Nat.cast_nonneg k
+    have hk : 0 ≤ (k : ℝ) := 𝒩 k
     have hS : 0 ≤ S := hk.trans hSlo
-    simp only [Nat.cast_add, Nat.cast_one]
+    simp only [Nat.cast_add, 𝓶]
     rw [show (k : ℝ) + ((n : ℝ) + 1) + 4 = (k : ℝ) + (n : ℝ) + 5 by ring,
       show (k : ℝ) + ((n : ℝ) + 1) + 3 = (k : ℝ) + (n : ℝ) + 4 by ring,
       show (n + 1) + 3 = (n + 3) + 1 by omega]
@@ -5274,39 +5280,39 @@ noncomputable def firstExpTerm (x : ℝ) (n : ℕ) : ℝ := (n : ℝ) * expTerm 
 noncomputable def secondExpTerm (x : ℝ) (n : ℕ) : ℝ := (n : ℝ) * ((n : ℝ) - 1) * expTerm x n
 noncomputable def weightedExpTerm (x : ℝ) (n : ℕ) : ℝ := ((n : ℝ) + 1) ^ 2 * expTerm x n
 
-theorem expTerm_hasSum (x : ℝ) : HasSum (expTerm x) (Real.exp x) := by
+theorem expTerm_hasSum (x : ℝ) : HasSum (expTerm x) (𝒜 x) := by
   simpa only [Real.exp_eq_exp_ℝ] using! NormedSpace.expSeries_div_hasSum_exp x
 
 theorem firstExpTerm_succ (x : ℝ) (n : ℕ) : firstExpTerm x (n + 1) = x * expTerm x n := by
   unfold firstExpTerm expTerm
-  rw [Nat.factorial_succ, pow_succ, Nat.cast_mul]
+  rw [𝓀, pow_succ, 𝓜]
   have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   field_simp
 
 theorem secondExpTerm_add_two (x : ℝ) (n : ℕ) : secondExpTerm x (n + 2) = x ^ 2 * expTerm x n := by
   unfold secondExpTerm expTerm
-  rw [show n + 2 = (n + 1) + 1 by omega, Nat.factorial_succ, Nat.factorial_succ, pow_succ, pow_succ]
+  rw [show n + 2 = (n + 1) + 1 by omega, 𝓀, 𝓀, pow_succ, pow_succ]
   push_cast
   have hn1 : (n : ℝ) + 1 ≠ 0 := by positivity
   have hn2 : (n : ℝ) + 1 + 1 ≠ 0 := by positivity
   field_simp
   ring
 
-theorem firstExpTerm_hasSum (x : ℝ) : HasSum (firstExpTerm x) (x * Real.exp x) := by
+theorem firstExpTerm_hasSum (x : ℝ) : HasSum (firstExpTerm x) (x * 𝒜 x) := by
   apply (hasSum_nat_add_iff' 1).mp
   have hh := (expTerm_hasSum x).mul_left x
   simp_rw [firstExpTerm_succ]
-  simpa only [Finset.sum_range_one, firstExpTerm, Nat.cast_zero, zero_mul, sub_zero] using! hh
+  simpa only [𝔉, firstExpTerm, 𝒳, zero_mul, sub_zero] using! hh
 
-theorem secondExpTerm_hasSum (x : ℝ) : HasSum (secondExpTerm x) (x ^ 2 * Real.exp x) := by
+theorem secondExpTerm_hasSum (x : ℝ) : HasSum (secondExpTerm x) (x ^ 2 * 𝒜 x) := by
   apply (hasSum_nat_add_iff' 2).mp
   have hh := (expTerm_hasSum x).mul_left (x ^ 2)
   simp_rw [secondExpTerm_add_two]
-  simpa only [Finset.sum_range_succ, Finset.sum_range_zero, Finset.sum_empty,
-    secondExpTerm, Nat.cast_zero, Nat.cast_one, zero_mul, sub_self, mul_zero, add_zero, sub_zero] using! hh
+  simpa only [𝓏, 𝔇, 𝓓,
+    secondExpTerm, 𝒳, 𝓶, zero_mul, sub_self, mul_zero, add_zero, sub_zero] using! hh
 
 theorem weightedExpTerm_hasSum (x : ℝ) :
-    HasSum (weightedExpTerm x) ((x ^ 2 + 3 * x + 1) * Real.exp x) := by
+    HasSum (weightedExpTerm x) ((x ^ 2 + 3 * x + 1) * 𝒜 x) := by
   have hh := ((secondExpTerm_hasSum x).add ((firstExpTerm_hasSum x).mul_left 3)).add (expTerm_hasSum x)
   convert! hh using 1
   · funext n
@@ -5315,15 +5321,15 @@ theorem weightedExpTerm_hasSum (x : ℝ) :
   · ring
 
 theorem weighted_log_two_tail_summable :
-    Summable (fun n : ℕ => weightedExpTerm (Real.log 2) (n + 4)) :=
-  ((hasSum_nat_add_iff' 4).mpr (weightedExpTerm_hasSum (Real.log 2))).summable
+    Summable (fun n : ℕ => weightedExpTerm (𝒠 2) (n + 4)) :=
+  ((hasSum_nat_add_iff' 4).mpr (weightedExpTerm_hasSum (𝒠 2))).summable
 
 theorem actual_omission_factorial_bound (n : ℕ) :
     omissionLossTerm (n + 3) ≤
-      (1 : ℝ) / 2 * (3 / Real.log 2 - 2) * weightedExpTerm (Real.log 2) (n + 4) := by
+      (1 : ℝ) / 2 * (3 / 𝒠 2 - 2) * weightedExpTerm (𝒠 2) (n + 4) := by
   have hh := scalarTailMass_affine_bound (n + 1) 0 (S := 0) (b := 2)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) le_rfl
-  norm_num only [Nat.cast_zero, zero_add] at hh
+  norm_num only [𝒳, zero_add] at hh
   have hm : ((n + 1 : ℕ) : ℝ) + 3 = ((n + 4 : ℕ) : ℝ) := by push_cast; ring
   rw [hm, show (n + 1) + 3 = n + 4 by omega, show n + 4 = (n + 3) + 1 by omega, orderedAffine_at_two] at hh
   have hc := (actual_loss_le_scalarTailMass (n + 1)).trans hh
@@ -5337,23 +5343,23 @@ theorem actual_omission_factorial_bound (n : ℕ) :
 theorem omissionLossTerm_summable_and_bound :
     Summable omissionLossTerm ∧
       (∑' n, omissionLossTerm n) ≤
-        1 + L2 + L3 + (1 / 2 : ℝ) * (3 / Real.log 2 - 2) *
-          (∑' n, weightedExpTerm (Real.log 2) (n + 4)) := by
+        1 + L2 + L3 + (1 / 2 : ℝ) * (3 / 𝒠 2 - 2) *
+          (∑' n, weightedExpTerm (𝒠 2) (n + 4)) := by
   have hmaj : Summable (fun n : ℕ =>
-      (1 : ℝ) / 2 * (3 / Real.log 2 - 2) * weightedExpTerm (Real.log 2) (n + 4)) :=
+      (1 : ℝ) / 2 * (3 / 𝒠 2 - 2) * weightedExpTerm (𝒠 2) (n + 4)) :=
     weighted_log_two_tail_summable.mul_left _
   have htail : Summable (fun n : ℕ => omissionLossTerm (n + 3)) :=
     Summable.of_nonneg_of_le (fun n => omissionLossTerm_nonnegative (n + 3))
       actual_omission_factorial_bound hmaj
   have hsum : Summable omissionLossTerm := (summable_nat_add_iff 3).mp htail
   refine ⟨hsum, ?_⟩
-  have hsplit : (∑ n ∈ Finset.range 3, omissionLossTerm n) + (∑' n, omissionLossTerm (n + 3)) =
+  have hsplit : (∑ n ∈ 𝒷 3, omissionLossTerm n) + (∑' n, omissionLossTerm (n + 3)) =
       ∑' n, omissionLossTerm n := hsum.sum_add_tsum_nat_add 3
-  have hfirst3 : (∑ n ∈ Finset.range 3, omissionLossTerm n) = 1 + L2 + L3 := by
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
+  have hfirst3 : (∑ n ∈ 𝒷 3, omissionLossTerm n) = 1 + L2 + L3 := by
+    simp only [𝓏, 𝓧, 𝓓, zero_add,
       actual_first_loss_eq_one, actual_second_loss_eq_L2, actual_third_loss_eq_L3]
   have htail_le : (∑' n, omissionLossTerm (n + 3)) ≤
-      (1 / 2 : ℝ) * (3 / Real.log 2 - 2) * (∑' n, weightedExpTerm (Real.log 2) (n + 4)) := by
+      (1 / 2 : ℝ) * (3 / 𝒠 2 - 2) * (∑' n, weightedExpTerm (𝒠 2) (n + 4)) := by
     have h := htail.tsum_le_tsum actual_omission_factorial_bound hmaj
     simpa only [tsum_mul_left] using h
   linarith
@@ -5378,9 +5384,9 @@ theorem gate_mul (c : ℝ) (H : Profile) (i : Bool) (r b : ℝ) :
 
 theorem gate_sum (N : ℕ) (H : ℕ → Profile) (hH : ∀ n,JointContinuous (H n))
     (i : Bool) (r b : ℝ) :
-    gate (fun j s t => ∑ n ∈ Finset.range N,H n j s t) i r b=
-      ∑ n ∈ Finset.range N,gate (H n) i r b := by
-  simp only [gate,Finset.sum_div]
+    gate (fun j s t => ∑ n ∈ 𝒷 N,H n j s t) i r b=
+      ∑ n ∈ 𝒷 N,gate (H n) i r b := by
+  simp only [gate,𝔋]
   exact intervalIntegral.integral_finsetSum (fun n _ => (gate_integrand_continuous (hH n) i r).intervalIntegrable 1 _)
 
 theorem gate_odd_small (H : Profile) {r b : ℝ} (hr : r ≤ 4) : gate H true r b=0 := by
@@ -5419,7 +5425,7 @@ theorem gateIterate_zero_of_index (H : Profile) {N : ℕ} (hN : 2 ≤ N) (i : Bo
   have he : N=(N-2)+2 := by omega
   rw [he]
   apply gateIterate_depth_zero
-  have hc : ((N-2:ℕ):ℝ)=(N:ℝ)-2 := by rw [Nat.cast_sub hN]; norm_num
+  have hc : ((N-2:ℕ):ℝ)=(N:ℝ)-2 := by rw [𝓵 hN]; norm_num
   linarith
 
 theorem gateIterate_add {H G : Profile} (hH : JointContinuous H) (hG : JointContinuous G)
@@ -5441,7 +5447,7 @@ theorem gateIterate_gate (n : ℕ) (H : Profile) : gateIterate n (gate H)=gateIt
 
 theorem finite_forcing_expansion {H F : Profile} (hH : JointContinuous H) (hF : JointContinuous F)
     (heq : ∀ i r b,H i r b=F i r b+gate H i r b) (N : ℕ) (i : Bool) (r b : ℝ) :
-    H i r b=(∑ n ∈ Finset.range N,gateIterate n F i r b)+gateIterate N H i r b := by
+    H i r b=(∑ n ∈ 𝒷 N,gateIterate n F i r b)+gateIterate N H i r b := by
   have hf : H=(fun j s t => F j s t+gate H j s t) := by funext j s t; exact heq j s t
   have hs (n : ℕ) : gateIterate n H i r b=gateIterate n F i r b+gateIterate (n+1) H i r b := by
     calc
@@ -5449,9 +5455,9 @@ theorem finite_forcing_expansion {H F : Profile} (hH : JointContinuous H) (hF : 
       _ = gateIterate n F i r b+gateIterate n (gate H) i r b := gateIterate_add hF (gate_continuous hH) n i r b
       _ = _ := by rw [gateIterate_gate]
   induction N with
-  | zero => simp only [Finset.range_zero,Finset.sum_empty,zero_add,gateIterate]
+  | zero => simp only [𝓧,𝓓,zero_add,gateIterate]
   | succ n ih =>
-    rw [Finset.sum_range_succ,add_assoc,← hs n]
+    rw [𝓏,add_assoc,← hs n]
     exact ih
 
 
@@ -5461,30 +5467,30 @@ theorem boundaryTerm_continuous (n : ℕ) : JointContinuous (boundaryTerm n) :=
 theorem boundaryTerm_depth_zero (n : ℕ) (i : Bool) {r b : ℝ} (hr : r ≤ (n:ℝ)+1) :
   boundaryTerm (n+2) i r b=0 := gateIterate_depth_zero _ n i hr
 noncomputable def truncatedReference (N : ℕ) (i : Bool) (r b : ℝ) : ℝ :=
-  ∑ n ∈ Finset.range N,(-1:ℝ)^n*boundaryTerm n i r b
+  ∑ n ∈ 𝒷 N,(-1:ℝ)^n*boundaryTerm n i r b
 
 theorem boundaryTerm_zero_of_index (n : ℕ) (hn : 2 ≤ n) (i : Bool) {r b : ℝ}
     (hr : r ≤ (n:ℝ)-1) : boundaryTerm n i r b=0 := by
   have he : n=(n-2)+2 := by omega
   rw [he]
   apply boundaryTerm_depth_zero
-  have hc : ((n-2:ℕ):ℝ)=(n:ℝ)-2 := by rw [Nat.cast_sub hn]; norm_num
+  have hc : ((n-2:ℕ):ℝ)=(n:ℝ)-2 := by rw [𝓵 hn]; norm_num
   linarith
 
 theorem truncatedReference_stable {N M : ℕ} (hN : 2 ≤ N) (hNM : N ≤ M)
     (i : Bool) {r b : ℝ} (hr : r ≤ (N:ℝ)-1) :
     truncatedReference N i r b=truncatedReference M i r b := by
   unfold truncatedReference
-  apply Finset.sum_subset (Finset.range_mono hNM)
+  apply 𝔆 (𝔍 hNM)
   intro n _hnM hnN
-  have hNn : N ≤ n := le_of_not_gt (by simpa only [Finset.mem_range] using hnN)
+  have hNn : N ≤ n := le_of_not_gt (by simpa only [𝓩] using hnN)
   have hrn : r ≤ (n:ℝ)-1 := hr.trans (sub_le_sub_right (by exact_mod_cast hNn) 1)
   rw [boundaryTerm_zero_of_index n (hN.trans hNn) i hrn,mul_zero]
 
 noncomputable def referenceDepth (r : ℝ) : ℕ := ⌈max r 0⌉₊+3
 
 theorem referenceDepth_bounds (r : ℝ) : 2 ≤ referenceDepth r ∧ r ≤ (referenceDepth r : ℝ)-1 := by
-  have h := Nat.le_ceil (max r 0)
+  have h := 𝒵 (max r 0)
   have hr : r ≤ max r 0 := le_max_left _ _
   unfold referenceDepth
   constructor
@@ -5523,11 +5529,11 @@ theorem boundaryReference_continuous (i : Bool) :
 
 theorem gate_truncatedReference (N : ℕ) (i : Bool) (r b : ℝ) :
     gate (truncatedReference N) i r b=
-      ∑ n ∈ Finset.range N,(-1:ℝ)^n*boundaryTerm (n+1) i r b := by
-  change gate (fun j s t => ∑ n ∈ Finset.range N,(-1:ℝ)^n*boundaryTerm n j s t) i r b=_
+      ∑ n ∈ 𝒷 N,(-1:ℝ)^n*boundaryTerm (n+1) i r b := by
+  change gate (fun j s t => ∑ n ∈ 𝒷 N,(-1:ℝ)^n*boundaryTerm n j s t) i r b=_
   rw [gate_sum N (fun n j s t => (-1:ℝ)^n*boundaryTerm n j s t)
     (fun n j => continuous_const.mul (boundaryTerm_continuous n j))]
-  apply Finset.sum_congr rfl
+  apply 𝔌 rfl
   intro n _hn
   rw [gate_mul]
   rfl
@@ -5535,14 +5541,14 @@ theorem gate_truncatedReference (N : ℕ) (i : Bool) (r b : ℝ) :
 theorem truncatedReference_recurrence (N : ℕ) (i : Bool) (r b : ℝ) :
     truncatedReference (N+1) i r b=1-gate (truncatedReference N) i r b := by
   have hfirst : truncatedReference (N+1) i r b=
-      (∑ n ∈ Finset.range N,(-1:ℝ)^(n+1)*boundaryTerm (n+1) i r b)+1 := by
-    rw [truncatedReference,Finset.sum_range_succ']
+      (∑ n ∈ 𝒷 N,(-1:ℝ)^(n+1)*boundaryTerm (n+1) i r b)+1 := by
+    rw [truncatedReference,𝔈]
     simp only [pow_zero,show boundaryTerm 0 i r b=(1:ℝ) by rfl,one_mul]
   have hs (n : ℕ) : (-1:ℝ)^(n+1)*boundaryTerm (n+1) i r b=
       -((-1:ℝ)^n*boundaryTerm (n+1) i r b) := by rw [pow_succ]; ring
   rw [hfirst]
   simp_rw [hs]
-  rw [Finset.sum_neg_distrib,← gate_truncatedReference]
+  rw [𝔊,← gate_truncatedReference]
   ring
 
 theorem boundaryReference_recurrence (i : Bool) (r b : ℝ) :
@@ -5639,7 +5645,7 @@ theorem actual_defect_forcing (i : Bool) (r b : ℝ) :
 
 theorem actual_finite_omission_expansion (N : ℕ) (hN : 2 ≤ N) (i : Bool)
     {r b : ℝ} (hr : r ≤ (N:ℝ)-1) :
-    omissionDefect i r b=∑ n ∈ Finset.range N,gateIterate n omissionForce i r b := by
+    omissionDefect i r b=∑ n ∈ 𝒷 N,gateIterate n omissionForce i r b := by
   have h := finite_forcing_expansion omissionDefect_continuous omissionForce_continuous actual_defect_forcing N i r b
   rw [gateIterate_zero_of_index omissionDefect hN i hr,add_zero] at h
   exact h
@@ -5657,7 +5663,7 @@ theorem actual_omission_hasSum (i : Bool) (r b : ℝ) :
   apply hasSum_sum_of_ne_finset_zero
   intro n hn
   apply omission_terms_vanish i r b n
-  exact le_of_not_gt (by simpa only [Finset.mem_range] using hn)
+  exact le_of_not_gt (by simpa only [𝓩] using hn)
 
 
 end ErdosOmissionH3
@@ -5689,7 +5695,7 @@ theorem integral_loss_density (hs : Summable omissionLossTerm) (i : Bool) :
     have he : (∫ y, ‖V n y‖ ∂μ) = ∫ y, V n y ∂μ := by
       apply integral_congr_ae
       filter_upwards [pos i n] with y hy
-      exact Real.norm_of_nonneg hy
+      exact 𝒪 hy
     rw [he]
     cases i
     · exact le_add_of_nonneg_right (pn true n)
@@ -5697,11 +5703,11 @@ theorem integral_loss_density (hs : Summable omissionLossTerm) (i : Bool) :
   have hh (n : ℕ) : ∫⁻ y, ‖V n y‖ₑ ∂μ = ‖∫ y, ‖V n y‖ ∂μ‖ₑ := by
     dsimp [enorm]
     rw [lintegral_coe_eq_integral _ (is n).norm, coe_nnreal_eq, coe_nnnorm]
-    change ENNReal.ofReal (∫ y, ‖V n y‖ ∂μ) = ENNReal.ofReal ‖∫ y, ‖V n y‖ ∂μ‖
-    rw [Real.norm_of_nonneg (integral_nonneg (fun y => norm_nonneg (V n y)))]
+    change 𝓪 (∫ y, ‖V n y‖ ∂μ) = 𝓪 ‖∫ y, ‖V n y‖ ∂μ‖
+    rw [𝒪 (integral_nonneg (fun y => norm_nonneg (V n y)))]
   have top : (∑' n, ∫⁻ y, ‖V n y‖ₑ ∂μ) ≠ ∞ := by
     rw [funext hh]
-    exact ENNReal.tsum_coe_ne_top_iff_summable.2 (NNReal.summable_coe.1 sum.abs)
+    exact 𝔄.2 (NNReal.summable_coe.1 sum.abs)
   have he (y : ℝ) : (∑' n, V n y) = lossDensity i y := (lossDensity_hasSum i y).tsum_eq
   constructor
   · have hc : Continuous (lossDensity i) := by
@@ -5798,5 +5804,4 @@ theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R
   have hg : omissionForce = (fun (i : Bool) (r b : ℝ) => if i then (max 1 (min (min 2 b) ((r-2)/2)))⁻¹ - (max 1 (min 2 b))⁻¹ else 0) := rfl
   simpa only [boundaryReference, truncatedReference, referenceDepth, boundaryTerm, gateIterate_eq_iterate,
     omissionLossTerm, omissionDensity, sourceDomain, sourceWeight, hk, hg, upperCutoff, f, F, sieveA, plus,
-    OAI.Erdos970.NumberTheoryLean.Dickman.rho, OAI.Erdos970.NumberTheoryLean.DelayConstruction.delay,
-    Bool.false_eq_true, ↓reduceIte] using h
+    OAI.Erdos970.NumberTheoryLean.Dickman.rho, OAI.Erdos970.NumberTheoryLean.DelayConstruction.delay, 𝒨, ↓reduceIte] using h

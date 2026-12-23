@@ -1,397 +1,219 @@
 import OMAStatements.S_mo_443835
-import Mathlib
-
-/-!
-Solution to MathOverflow 443835 (Weak maximum principle for the |x|²-weighted Laplacian):
-Introduce the singular barrier `barrier x = (weight x)^(-1/4)` (`|x|^(-1/2)`). For every
-`n ≥ 1` and `x ≠ 0`, `∑_i ∂_i (|x|² ∂_i (|x|^(-1/2))) = -((2n - 1)/4) |x|^(-1/2) < 0`.
-Perturbing `w_δ = u - δ * barrier` (`δ > 0`) repels interior maxima away from `x = 0` and
-`frontier Ω`, and a 1D weighted-flux mean-value test along coordinate lines yields a
-contradiction if `u > 0` on `Ω \ {0}`. Continuity extends `u ≤ 0` to `x = 0 ∈ Ω`.
--/
 
 section Proof
 
 open OMA.S_mo_443835 Set Filter Topology
 
-private lemma weight_nonneg {n : ℕ} (x : Fin n → ℝ) : 0 ≤ weight x :=
-  Finset.sum_nonneg fun i _ => sq_nonneg (x i)
+private lemma wpos {n : ℕ} {x : Fin n → ℝ} (hx : x ≠ 0) : 0 < weight x := by
+  refine lt_of_le_of_ne (Finset.sum_nonneg fun i _ => sq_nonneg (x i)) fun h0 => hx (funext fun i => ?_)
+  exact sq_eq_zero_iff.mp ((Finset.sum_eq_zero_iff_of_nonneg fun j _ => sq_nonneg (x j)).mp
+    h0.symm i (Finset.mem_univ i))
 
-private lemma weight_pos_of_ne_zero {n : ℕ} {x : Fin n → ℝ} (hx : x ≠ 0) : 0 < weight x := by
-  have hle := weight_nonneg x
-  refine lt_of_le_of_ne hle (fun h0 => hx ?_)
-  funext i
-  have hsq : x i ^ 2 = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg fun j _ => sq_nonneg (x j)).mp h0.symm i (Finset.mem_univ i)
-  exact sq_eq_zero_iff.mp hsq
-
-private lemma continuous_weight (n : ℕ) : Continuous (weight (n := n)) :=
+private lemma contW (n : ℕ) : Continuous (weight (n := n)) :=
   continuous_finsetSum _ fun i _ => (continuous_apply i).pow 2
 
-private lemma hasDerivAt_coordLine_weight {n : ℕ} (x : Fin n → ℝ) (i : Fin n) (t : ℝ) :
-    HasDerivAt (coordLine weight x i) (2 * t) t := by
-  have heq : coordLine weight x i =
-      fun s => s ^ 2 + ∑ j ∈ Finset.univ.erase i, x j ^ 2 := by
-    funext s
-    unfold coordLine weight
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-    congr 1
-    · simp
-    · refine Finset.sum_congr rfl fun j hj => ?_
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-  rw [heq]
-  simpa using ((hasDerivAt_pow 2 t).add_const (∑ j ∈ Finset.univ.erase i, x j ^ 2))
-
-private noncomputable def barrier {n : ℕ} (x : Fin n → ℝ) : ℝ :=
-  (weight x) ^ (-(1 / 4 : ℝ))
-
-private lemma hasDerivAt_coordLine_barrier {n : ℕ} {x : Fin n → ℝ} (hx : x ≠ 0) (i : Fin n) :
-    HasDerivAt (coordLine barrier x i) (-(1 / 2 : ℝ) * (weight x) ^ (-(5 / 4 : ℝ)) * x i) (x i) := by
-  have hw_pos : 0 < weight x := weight_pos_of_ne_zero hx
-  have hw_eq : coordLine weight x i (x i) = weight x := by simp [coordLine]
-  have hd := (hasDerivAt_coordLine_weight x i (x i)).rpow_const (p := -(1 / 4 : ℝ))
-    (Or.inl (hw_eq.symm ▸ hw_pos.ne'))
-  have hfun : (fun t => (coordLine weight x i t) ^ (-(1 / 4 : ℝ))) = coordLine barrier x i := rfl
-  have hval : 2 * x i * -(1 / 4 : ℝ) * coordLine weight x i (x i) ^ (-(1 / 4 : ℝ) - 1) =
-      -(1 / 2 : ℝ) * (weight x) ^ (-(5 / 4 : ℝ)) * x i := by
-    rw [hw_eq, show (-(1 / 4 : ℝ)) - 1 = -(5 / 4 : ℝ) by norm_num]
-    ring
-  rwa [hfun, hval] at hd
-
-private lemma rpow_mul_neg54 {w : ℝ} (hw : 0 < w) :
-    w * w ^ (-(5 / 4 : ℝ)) = w ^ (-(1 / 4 : ℝ)) := by
-  have h := Real.rpow_add hw 1 (-(5 / 4 : ℝ))
-  rw [Real.rpow_one] at h
-  rw [← h]
-  norm_num
-
-private lemma flux_barrier_eq {n : ℕ} {y : Fin n → ℝ} (hy : y ≠ 0) (i : Fin n) :
-    flux barrier i y = -(1 / 2 : ℝ) * (weight y) ^ (-(1 / 4 : ℝ)) * y i := by
-  have hw_pos : 0 < weight y := weight_pos_of_ne_zero hy
-  unfold flux
-  rw [(hasDerivAt_coordLine_barrier hy i).deriv]
-  calc
-    weight y * (-(1 / 2 : ℝ) * weight y ^ (-(5 / 4 : ℝ)) * y i) =
-        -(1 / 2 : ℝ) * (weight y * weight y ^ (-(5 / 4 : ℝ))) * y i := by ring
-    _ = -(1 / 2 : ℝ) * weight y ^ (-(1 / 4 : ℝ)) * y i := by rw [rpow_mul_neg54 hw_pos]
-
-private lemma continuous_coordUpdate {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
-    Continuous (fun t : ℝ => Function.update x i t) :=
+private lemma contU {n : ℕ} (x : Fin n → ℝ) (i : Fin n) : Continuous (Function.update x i) :=
   continuous_pi fun j => by
     by_cases hj : j = i
-    · subst hj
-      have h : (fun t : ℝ => Function.update x j t j) = fun t => t := by
-        funext t; simp
-      rw [h]; exact continuous_id
-    · have h : (fun t : ℝ => Function.update x i t j) = fun _ => x j := by
-        funext t; exact Function.update_of_ne hj _ _
-      rw [h]; exact continuous_const
+    · subst hj; exact continuous_id.congr fun t => by simp
+    · exact (continuous_const (y := x j)).congr fun t => by simp [Function.update_of_ne hj]
 
-private lemma hasDerivAt_coordLine_flux_barrier {n : ℕ} {x : Fin n → ℝ} (hx : x ≠ 0) (i : Fin n) :
-    HasDerivAt (coordLine (flux barrier i) x i)
-      (-(1 / 2 : ℝ) * (weight x) ^ (-(1 / 4 : ℝ)) +
-        (1 / 4 : ℝ) * (weight x) ^ (-(5 / 4 : ℝ)) * x i ^ 2) (x i) := by
-  have hw_pos : 0 < weight x := weight_pos_of_ne_zero hx
-  have hev_ne : ∀ᶠ t in 𝓝 (x i), Function.update x i t ≠ 0 := by
-    have hopen : IsOpen ({0}ᶜ : Set (Fin n → ℝ)) := isOpen_compl_singleton
-    have hmem : Function.update x i (x i) ∈ ({0}ᶜ : Set (Fin n → ℝ)) := by simpa using hx
-    exact (continuous_coordUpdate x i).continuousAt.preimage_mem_nhds (hopen.mem_nhds hmem)
-  let g : ℝ → ℝ := fun t => (-(1 / 2 : ℝ) * (coordLine weight x i t) ^ (-(1 / 4 : ℝ))) * t
-  have heq : coordLine (flux barrier i) x i =ᶠ[𝓝 (x i)] g := by
-    filter_upwards [hev_ne] with t ht
-    unfold coordLine
-    rw [flux_barrier_eq ht i]
-    simp [g, coordLine]
-  have hw_eq : coordLine weight x i (x i) = weight x := by simp [coordLine]
-  have hd_pow := (hasDerivAt_coordLine_weight x i (x i)).rpow_const (p := -(1 / 4 : ℝ))
-    (Or.inl (hw_eq.symm ▸ hw_pos.ne'))
-  have hd_id : HasDerivAt (fun t : ℝ => t) 1 (x i) := hasDerivAt_id (x i)
-  have hd_g := (hd_pow.const_mul (-(1 / 2 : ℝ))).mul hd_id
-  have hval : (-(1 / 2 : ℝ) * (2 * x i * -(1 / 4 : ℝ) *
-        coordLine weight x i (x i) ^ (-(1 / 4 : ℝ) - 1))) * x i +
-      (-(1 / 2 : ℝ) * coordLine weight x i (x i) ^ (-(1 / 4 : ℝ))) * 1 =
-      -(1 / 2 : ℝ) * (weight x) ^ (-(1 / 4 : ℝ)) +
-        (1 / 4 : ℝ) * (weight x) ^ (-(5 / 4 : ℝ)) * x i ^ 2 := by
-    rw [hw_eq, show (-(1 / 4 : ℝ)) - 1 = -(5 / 4 : ℝ) by norm_num]
-    ring
-  change HasDerivAt g _ (x i) at hd_g
-  rw [hval] at hd_g
-  exact hd_g.congr_of_eventuallyEq heq
+private lemma cl_upd {n : ℕ} (f : (Fin n → ℝ) → ℝ) (x : Fin n → ℝ) (i : Fin n) (t : ℝ) :
+    coordLine f (Function.update x i t) i = coordLine f x i :=
+  funext fun _ => by simp [coordLine]
 
-private lemma sum_deriv_flux_barrier {n : ℕ} [NeZero n] {x : Fin n → ℝ} (hx : x ≠ 0) :
-    0 < -∑ i : Fin n, deriv (coordLine (flux barrier i) x i) (x i) := by
-  have hw_pos : 0 < weight x := weight_pos_of_ne_zero hx
-  have hsum : (∑ i : Fin n, deriv (coordLine (flux barrier i) x i) (x i)) =
-      -((2 * (n : ℝ) - 1) / 4) * (weight x) ^ (-(1 / 4 : ℝ)) := by
-    have hd : ∀ i : Fin n, deriv (coordLine (flux barrier i) x i) (x i) =
-        -(1 / 2 : ℝ) * (weight x) ^ (-(1 / 4 : ℝ)) +
-          (1 / 4 : ℝ) * (weight x) ^ (-(5 / 4 : ℝ)) * x i ^ 2 :=
-      fun i => (hasDerivAt_coordLine_flux_barrier hx i).deriv
-    simp_rw [hd, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, ← Finset.mul_sum]
+private lemma hdW {n : ℕ} (x : Fin n → ℝ) (i : Fin n) (t : ℝ) :
+    HasDerivAt (coordLine weight x i) (2 * t) t := by
+  have heq : coordLine weight x i = fun s => s ^ 2 + ∑ j ∈ Finset.univ.erase i, x j ^ 2 :=
+    funext fun s => by
+      unfold coordLine weight
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), Function.update_self]
+      exact congrArg _ (Finset.sum_congr rfl fun j hj => by rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)])
+  rw [heq]; simpa using (hasDerivAt_pow 2 t).add_const (∑ j ∈ Finset.univ.erase i, x j ^ 2)
+
+private noncomputable def bar {n : ℕ} (x : Fin n → ℝ) : ℝ := weight x ^ (-(1 / 4 : ℝ))
+
+private lemma rpow54 {w : ℝ} (hw : 0 < w) : w * w ^ (-(5 / 4 : ℝ)) = w ^ (-(1 / 4 : ℝ)) := by
+  have h := Real.rpow_add hw 1 (-(5 / 4 : ℝ)); rw [Real.rpow_one] at h; rw [← h]; norm_num
+
+private lemma hdB {n : ℕ} {x : Fin n → ℝ} (hx : x ≠ 0) (i : Fin n) :
+    HasDerivAt (coordLine bar x i) (-(1 / 2 : ℝ) * weight x ^ (-(5 / 4 : ℝ)) * x i) (x i) := by
+  have hw : coordLine weight x i (x i) = weight x := by simp [coordLine]
+  refine ((hdW x i (x i)).rpow_const (p := -(1 / 4 : ℝ))
+    (Or.inl (hw.symm ▸ (wpos hx).ne'))).congr_deriv ?_
+  rw [hw, show (-(1 / 4 : ℝ)) - 1 = -(5 / 4 : ℝ) by norm_num]; ring
+
+private lemma fluxB {n : ℕ} {y : Fin n → ℝ} (hy : y ≠ 0) (i : Fin n) :
+    flux bar i y = -(1 / 2 : ℝ) * weight y ^ (-(1 / 4 : ℝ)) * y i := by
+  unfold flux; rw [(hdB hy i).deriv]
+  calc weight y * (-(1 / 2 : ℝ) * weight y ^ (-(5 / 4 : ℝ)) * y i)
+      = -(1 / 2 : ℝ) * (weight y * weight y ^ (-(5 / 4 : ℝ))) * y i := by ring
+    _ = _ := by rw [rpow54 (wpos hy)]
+
+private lemma hdFB {n : ℕ} {x : Fin n → ℝ} (hx : x ≠ 0) (i : Fin n) :
+    HasDerivAt (coordLine (flux bar i) x i)
+      (-(1 / 2 : ℝ) * weight x ^ (-(1 / 4 : ℝ)) +
+        (1 / 4 : ℝ) * weight x ^ (-(5 / 4 : ℝ)) * x i ^ 2) (x i) := by
+  have hev : ∀ᶠ t in 𝓝 (x i), Function.update x i t ≠ 0 :=
+    (contU x i).continuousAt.preimage_mem_nhds (isOpen_compl_singleton.mem_nhds (by simpa using hx))
+  have heq : coordLine (flux bar i) x i =ᶠ[𝓝 (x i)]
+      fun t => (-(1 / 2 : ℝ) * coordLine weight x i t ^ (-(1 / 4 : ℝ))) * t := by
+    filter_upwards [hev] with t ht
+    simp [coordLine, fluxB ht i]
+  have hw : coordLine weight x i (x i) = weight x := by simp [coordLine]
+  have hdp := (hdW x i (x i)).rpow_const (p := -(1 / 4 : ℝ)) (Or.inl (hw.symm ▸ (wpos hx).ne'))
+  refine (((hdp.const_mul (-(1 / 2 : ℝ))).mul (hasDerivAt_id (x i))).congr_of_eventuallyEq heq).congr_deriv ?_
+  rw [hw, show (-(1 / 4 : ℝ)) - 1 = -(5 / 4 : ℝ) by norm_num]; simp only [id_eq]; ring
+
+private lemma sumFB {n : ℕ} [NeZero n] {x : Fin n → ℝ} (hx : x ≠ 0) :
+    0 < -∑ i : Fin n, deriv (coordLine (flux bar i) x i) (x i) := by
+  have hw := wpos hx
+  have hsum : ∑ i : Fin n, deriv (coordLine (flux bar i) x i) (x i) =
+      -((2 * (n : ℝ) - 1) / 4) * weight x ^ (-(1 / 4 : ℝ)) := by
+    simp_rw [fun i => (hdFB hx i).deriv, Finset.sum_add_distrib, Finset.sum_const,
+      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
     change (n : ℝ) * (-(1 / 2 : ℝ) * weight x ^ (-(1 / 4 : ℝ))) +
         (1 / 4 : ℝ) * weight x ^ (-(5 / 4 : ℝ)) * weight x = _
-    calc
-      (n : ℝ) * (-(1 / 2 : ℝ) * weight x ^ (-(1 / 4 : ℝ))) +
-          (1 / 4 : ℝ) * weight x ^ (-(5 / 4 : ℝ)) * weight x =
-          (n : ℝ) * (-(1 / 2 : ℝ) * weight x ^ (-(1 / 4 : ℝ))) +
-            (1 / 4 : ℝ) * (weight x * weight x ^ (-(5 / 4 : ℝ))) := by ring
-      _ = (n : ℝ) * (-(1 / 2 : ℝ) * weight x ^ (-(1 / 4 : ℝ))) +
-            (1 / 4 : ℝ) * weight x ^ (-(1 / 4 : ℝ)) := by rw [rpow_mul_neg54 hw_pos]
-      _ = -((2 * (n : ℝ) - 1) / 4) * weight x ^ (-(1 / 4 : ℝ)) := by ring
+    rw [show (1 / 4 : ℝ) * weight x ^ (-(5 / 4 : ℝ)) * weight x =
+      (1 / 4 : ℝ) * (weight x * weight x ^ (-(5 / 4 : ℝ))) by ring, rpow54 hw]
+    ring
   rw [hsum]
-  have hn : (1 : ℝ) ≤ (n : ℝ) := Nat.one_le_cast.mpr NeZero.one_le
-  have hrp : 0 < (weight x) ^ (-(1 / 4 : ℝ)) := Real.rpow_pos_of_pos hw_pos _
+  have hn : (1 : ℝ) ≤ n := Nat.one_le_cast.mpr NeZero.one_le
+  have hrp : 0 < weight x ^ (-(1 / 4 : ℝ)) := Real.rpow_pos_of_pos hw _
   nlinarith
 
-private lemma deriv_weighted_flux_nonpos {g W F : ℝ → ℝ} {t₀ : ℝ}
-    (hmax : IsLocalMax g t₀)
-    (hW_pos : ∀ᶠ t in 𝓝 t₀, 0 < W t)
-    (hg_diff : ∀ᶠ t in 𝓝 t₀, DifferentiableAt ℝ g t)
-    (hF_eq : ∀ᶠ t in 𝓝 t₀, F t = W t * deriv g t)
-    (hF_diff : DifferentiableAt ℝ F t₀) :
-    deriv F t₀ ≤ 0 := by
+private lemma flux_nonpos {g W F : ℝ → ℝ} {t₀ : ℝ}
+    (hmax : IsLocalMax g t₀) (hW : ∀ᶠ t in 𝓝 t₀, 0 < W t)
+    (hgd : ∀ᶠ t in 𝓝 t₀, DifferentiableAt ℝ g t) (hF : ∀ᶠ t in 𝓝 t₀, F t = W t * deriv g t)
+    (hFd : DifferentiableAt ℝ F t₀) : deriv F t₀ ≤ 0 := by
   by_contra hlt
-  have hpos : 0 < deriv F t₀ := lt_of_not_ge hlt
-  have hg0 : deriv g t₀ = 0 := hmax.deriv_eq_zero
-  have hF0 : F t₀ = 0 := by
-    rw [hF_eq.self_of_nhds, hg0, mul_zero]
-  have htend := hF_diff.hasDerivAt.tendsto_slope_zero_right
-  have hev_slope : ∀ᶠ h in 𝓝[>] (0 : ℝ), 0 < h⁻¹ • (F (t₀ + h) - F t₀) :=
-    htend.eventually (lt_mem_nhds hpos)
-  have hall_nhds : ∀ᶠ t in 𝓝 t₀, g t ≤ g t₀ ∧ 0 < W t ∧ DifferentiableAt ℝ g t ∧
-      F t = W t * deriv g t := by
-    filter_upwards [hmax, hW_pos, hg_diff, hF_eq] with t h1 h2 h3 h4
-    exact ⟨h1, h2, h3, h4⟩
-  rw [Metric.eventually_nhds_iff] at hall_nhds
-  obtain ⟨ε₁, hε₁_pos, hball⟩ := hall_nhds
-  rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff] at hev_slope
-  obtain ⟨ε₂, hε₂_pos, hslope_ball⟩ := hev_slope
-  let η := min (ε₁ / 2) (ε₂ / 2)
-  have hη_pos : 0 < η := lt_min (half_pos hε₁_pos) (half_pos hε₂_pos)
-  have hsub1 : ∀ t ∈ Icc t₀ (t₀ + η), dist t t₀ < ε₁ := by
-    intro t ht
+  have hF0 : F t₀ = 0 := by rw [hF.self_of_nhds, hmax.deriv_eq_zero, mul_zero]
+  have hall : ∀ᶠ t in 𝓝 t₀, g t ≤ g t₀ ∧ 0 < W t ∧ DifferentiableAt ℝ g t ∧ F t = W t * deriv g t := by
+    filter_upwards [hmax, hW, hgd, hF] with _ a b c d using ⟨a, b, c, d⟩
+  obtain ⟨ε₁, hε₁, hb1⟩ := Metric.eventually_nhds_iff.mp hall
+  obtain ⟨ε₂, hε₂, hb2⟩ := Metric.eventually_nhds_iff.mp
+    (eventually_nhdsWithin_iff.mp (hFd.hasDerivAt.tendsto_slope_zero_right.eventually
+      (lt_mem_nhds (lt_of_not_ge hlt))))
+  set η := min (ε₁ / 2) (ε₂ / 2)
+  have hη : 0 < η := lt_min (half_pos hε₁) (half_pos hε₂)
+  have hsub1 : ∀ t ∈ Icc t₀ (t₀ + η), dist t t₀ < ε₁ := fun t ht => by
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr ht.1)]
-    have : η ≤ ε₁ / 2 := min_le_left _ _
-    linarith [ht.2]
-  have hcont_Icc : ContinuousOn g (Icc t₀ (t₀ + η)) :=
-    fun t ht => (hball (hsub1 t ht)).2.2.1.continuousAt.continuousWithinAt
-  have hdiff_Ioo : DifferentiableOn ℝ g (Ioo t₀ (t₀ + η)) :=
-    fun t ht => (hball (hsub1 t (Ioo_subset_Icc_self ht))).2.2.1.differentiableWithinAt
-  obtain ⟨ξ, hξ_mem, hξ_eq⟩ := exists_deriv_eq_slope g (lt_add_of_pos_right t₀ hη_pos)
-    hcont_Icc hdiff_Ioo
-  have hξ_b1 := hball (hsub1 ξ (Ioo_subset_Icc_self hξ_mem))
-  let h := ξ - t₀
-  have hh_pos : 0 < h := sub_pos.mpr hξ_mem.1
-  have hh_d2 : dist h 0 < ε₂ := by
-    rw [Real.dist_eq, sub_zero, abs_of_pos hh_pos]
-    have : η ≤ ε₂ / 2 := min_le_right _ _
-    dsimp [h]
-    linarith [hξ_mem.2]
-  have hFξ : 0 < h⁻¹ • (F (t₀ + h) - F t₀) := hslope_ball hh_d2 hh_pos
-  have ht0h : t₀ + h = ξ := by dsimp [h]; ring
-  rw [ht0h, hF0, sub_zero, smul_eq_mul, hξ_b1.2.2.2] at hFξ
-  have hF_pos : 0 < W ξ * deriv g ξ := pos_of_mul_pos_right hFξ (inv_pos.mpr hh_pos).le
-  have hdg_pos : 0 < deriv g ξ := pos_of_mul_pos_right hF_pos hξ_b1.2.1.le
-  have htop_le : g (t₀ + η) ≤ g t₀ :=
-    (hball (hsub1 (t₀ + η) (right_mem_Icc.mpr (le_add_of_nonneg_right hη_pos.le)))).1
-  have hslope_nonpos : (g (t₀ + η) - g t₀) / (t₀ + η - t₀) ≤ 0 :=
-    div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr htop_le) (by linarith)
+    linarith [ht.2, min_le_left (ε₁ / 2) (ε₂ / 2)]
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_deriv_eq_slope g (lt_add_of_pos_right t₀ hη)
+    (fun t ht => (hb1 (hsub1 t ht)).2.2.1.continuousAt.continuousWithinAt)
+    (fun t ht => (hb1 (hsub1 t (Ioo_subset_Icc_self ht))).2.2.1.differentiableWithinAt)
+  have hξb := hb1 (hsub1 ξ (Ioo_subset_Icc_self hξ))
+  have hh : 0 < ξ - t₀ := sub_pos.mpr hξ.1
+  have hFξ : 0 < (ξ - t₀)⁻¹ • (F (t₀ + (ξ - t₀)) - F t₀) := hb2
+    (by rw [Real.dist_eq, sub_zero, abs_of_pos hh]; linarith [hξ.2, min_le_right (ε₁ / 2) (ε₂ / 2)]) hh
+  rw [add_sub_cancel, hF0, sub_zero, smul_eq_mul, hξb.2.2.2] at hFξ
+  have hdg : 0 < deriv g ξ := pos_of_mul_pos_right (pos_of_mul_pos_right hFξ (inv_pos.mpr hh).le) hξb.2.1.le
+  have htop := (hb1 (hsub1 (t₀ + η) (right_mem_Icc.mpr (le_add_of_nonneg_right hη.le)))).1
+  have hslope : (g (t₀ + η) - g t₀) / (t₀ + η - t₀) ≤ 0 :=
+    div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr htop) (by linarith)
   linarith
 
 theorem OMA.solution : type_of% @OMA.S_mo_443835.main := by
-  intro n _ Ω u hΩ_open hΩ_bdd hu_cont hu_diff hu_sub hu_bdry
+  intro n _ Ω u hΩo hΩb huc hud hus hub
   have h_away : ∀ x ∈ Ω, x ≠ 0 → u x ≤ 0 := by
-    intro xstar hxstar_mem hxstar_ne
-    by_contra h_not_le
-    have hux_pos : 0 < u xstar := lt_of_not_ge h_not_le
-    have hw_star : 0 < weight xstar := weight_pos_of_ne_zero hxstar_ne
-    have hbar_star : 0 < barrier xstar := Real.rpow_pos_of_pos hw_star _
-    let δ : ℝ := u xstar / (2 * barrier xstar)
-    have hδ_pos : 0 < δ := div_pos hux_pos (by linarith)
-    let w : (Fin n → ℝ) → ℝ := fun y => u y - δ * barrier y
-    have hw_xstar : 0 < w xstar := by
-      dsimp [w, δ]
-      have hne : barrier xstar ≠ 0 := hbar_star.ne'
-      have : u xstar - u xstar / (2 * barrier xstar) * barrier xstar = u xstar / 2 := by
-        field_simp [hne]; ring
+    intro xs hxs hxs0
+    by_contra hnl
+    have hux : 0 < u xs := lt_of_not_ge hnl
+    have hws : 0 < weight xs := wpos hxs0
+    have hbs : 0 < bar xs := Real.rpow_pos_of_pos hws _
+    let δ : ℝ := u xs / (2 * bar xs)
+    have hδ : 0 < δ := div_pos hux (by linarith)
+    let w (y : Fin n → ℝ) : ℝ := u y - δ * bar y
+    have hwxs : 0 < w xs := by
+      dsimp [w, δ]; rw [show u xs - u xs / (2 * bar xs) * bar xs = u xs / 2 by field_simp [hbs.ne']; ring]
       linarith
-    have hK_compact : IsCompact (closure Ω) := Metric.isCompact_of_isClosed_isBounded isClosed_closure hΩ_bdd.closure
-    have hK_ne : (closure Ω).Nonempty := ⟨xstar, subset_closure hxstar_mem⟩
-    obtain ⟨yM, hyM_mem, hyM_max⟩ := hK_compact.exists_isMaxOn hK_ne hu_cont
+    have hKc : IsCompact (closure Ω) := Metric.isCompact_of_isClosed_isBounded isClosed_closure hΩb.closure
+    obtain ⟨yM, _, hyM⟩ := hKc.exists_isMaxOn ⟨xs, subset_closure hxs⟩ huc
     let M : ℝ := max 1 (u yM)
-    have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
-    have hu_le_M : ∀ y ∈ closure Ω, u y ≤ M := fun y hy =>
-      (hyM_max hy).trans (le_max_right _ _)
     let B : ℝ := M / δ + 1
-    have hB_pos : 0 < B := by positivity
-    let r : ℝ := min (weight xstar / 2) (B ^ (-4 : ℝ))
-    have hr_pos : 0 < r := lt_min (half_pos hw_star) (Real.rpow_pos_of_pos hB_pos _)
-    have hr_le_B : r ≤ B ^ (-4 : ℝ) := min_le_right _ _
-    have hsmall_neg : ∀ y ∈ closure Ω, 0 < weight y → weight y ≤ B ^ (-4 : ℝ) → w y < 0 := by
-      intro y hy hwy_pos hwy_le
-      have h1 : (B ^ (-4 : ℝ)) ^ (-(1 / 4 : ℝ)) ≤ (weight y) ^ (-(1 / 4 : ℝ)) :=
-        Real.rpow_le_rpow_of_nonpos hwy_pos hwy_le (by norm_num)
-      have hB_eq : (B ^ (-4 : ℝ)) ^ (-(1 / 4 : ℝ)) = B := by
-        rw [← Real.rpow_mul hB_pos.le]
-        norm_num
-      rw [hB_eq] at h1
-      have hbar_ge : B ≤ barrier y := h1
-      have huy : u y ≤ M := hu_le_M y hy
-      have hδB : M < δ * B := by
-        dsimp [B]
-        have : δ * (M / δ + 1) = M + δ := by field_simp [hδ_pos.ne']
-        linarith
-      dsimp [w]
-      nlinarith
+    have hB : 0 < B := by dsimp [B, M]; positivity
+    let r : ℝ := min (weight xs / 2) (B ^ (-4 : ℝ))
+    have hr : 0 < r := lt_min (half_pos hws) (Real.rpow_pos_of_pos hB _)
+    have hsm : ∀ y ∈ closure Ω, 0 < weight y → weight y ≤ B ^ (-4 : ℝ) → w y < 0 := fun y hy hwy hwle => by
+      have hbar : B ≤ bar y := by
+        calc B = (B ^ (-4 : ℝ)) ^ (-(1 / 4 : ℝ)) := by rw [← Real.rpow_mul hB.le]; norm_num
+          _ ≤ bar y := Real.rpow_le_rpow_of_nonpos hwy hwle (by norm_num)
+      have huy : u y ≤ M := (hyM hy).trans (le_max_right _ _)
+      have hδB : δ * B = M + δ := by dsimp [B]; field_simp [hδ.ne']
+      dsimp [w]; nlinarith
     let Kr : Set (Fin n → ℝ) := closure Ω ∩ {y | r ≤ weight y}
-    have hKr_compact : IsCompact Kr :=
-      hK_compact.inter_right (isClosed_le continuous_const (continuous_weight n))
-    have hxstar_Kr : xstar ∈ Kr := ⟨subset_closure hxstar_mem, by
-      dsimp [r]; exact (min_le_left _ _).trans (by linarith)⟩
-    have hw_cont_Kr : ContinuousOn w Kr := by
-      refine hu_cont.mono inter_subset_left |>.sub (continuousOn_const.mul ?_)
-      intro y hy
-      have hwy : 0 < weight y := lt_of_lt_of_le hr_pos hy.2
-      exact ((continuous_weight n).continuousAt.rpow_const (Or.inl hwy.ne')).continuousWithinAt
-    obtain ⟨x₀, hx₀_Kr, hx₀_max⟩ := hKr_compact.exists_isMaxOn ⟨xstar, hxstar_Kr⟩ hw_cont_Kr
-    have hwx₀_pos : 0 < w x₀ := lt_of_lt_of_le hw_xstar (hx₀_max hxstar_Kr)
-    have hw_x₀_pos : 0 < weight x₀ := lt_of_lt_of_le hr_pos hx₀_Kr.2
-    have hx₀_ne : x₀ ≠ 0 := fun h0 => by simp [h0, weight] at hw_x₀_pos
-    have hx₀_not_fr : x₀ ∉ frontier Ω := by
-      intro hfr
-      have hu0 : u x₀ = 0 := hu_bdry x₀ hfr
-      have hbar0 : 0 < barrier x₀ := Real.rpow_pos_of_pos hw_x₀_pos _
-      have : w x₀ < 0 := by dsimp [w]; rw [hu0]; nlinarith
-      linarith
-    have hx₀_mem : x₀ ∈ Ω := by
-      have hcl : closure Ω = interior Ω ∪ frontier Ω := closure_eq_interior_union_frontier (s := Ω)
-      rcases (hcl ▸ hx₀_Kr.1) with hint | hfr
-      · rwa [hΩ_open.interior_eq] at hint
-      · exact False.elim (hx₀_not_fr hfr)
-    have hw_x₀_gt_B : B ^ (-4 : ℝ) < weight x₀ := by
-      by_contra hle
-      exact absurd hwx₀_pos (not_lt.mpr (hsmall_neg x₀ hx₀_Kr.1 hw_x₀_pos (not_lt.mp hle)).le)
-    have hr_lt_wx₀ : r < weight x₀ := lt_of_le_of_lt hr_le_B hw_x₀_gt_B
-    have hloc_max : ∀ᶠ y in 𝓝 x₀, w y ≤ w x₀ := by
-      have hopen_U : IsOpen (Ω ∩ {y | r < weight y}) :=
-        hΩ_open.inter (isOpen_lt continuous_const (continuous_weight n))
-      filter_upwards [hopen_U.mem_nhds ⟨hx₀_mem, hr_lt_wx₀⟩] with y hy
-      exact hx₀_max ⟨subset_closure hy.1, le_of_lt (show r < weight y from hy.2)⟩
-    -- Apply 1D weighted flux test along every coordinate i!
-    have hcoord_nonpos : ∀ i : Fin n,
-        deriv (coordLine (flux u i) x₀ i) (x₀ i) -
-          δ * deriv (coordLine (flux barrier i) x₀ i) (x₀ i) ≤ 0 := by
-      intro i
-      let g : ℝ → ℝ := fun t => coordLine u x₀ i t - δ * coordLine barrier x₀ i t
-      let Wline : ℝ → ℝ := coordLine weight x₀ i
-      let F : ℝ → ℝ := fun t => coordLine (flux u i) x₀ i t - δ * coordLine (flux barrier i) x₀ i t
-      have hopen_dom : IsOpen (Ω ∩ ({0}ᶜ : Set (Fin n → ℝ))) :=
-        hΩ_open.inter isOpen_compl_singleton
-      have hmem_dom : Function.update x₀ i (x₀ i) ∈ Ω ∩ ({0}ᶜ : Set (Fin n → ℝ)) := by
-        simpa using ⟨hx₀_mem, hx₀_ne⟩
-      have hev_dom : ∀ᶠ t in 𝓝 (x₀ i), Function.update x₀ i t ∈ Ω ∧ Function.update x₀ i t ≠ 0 :=
-        (continuous_coordUpdate x₀ i).continuousAt.preimage_mem_nhds (hopen_dom.mem_nhds hmem_dom)
-      have hmax_g : IsLocalMax g (x₀ i) := by
-        have hupd0 : Function.update x₀ i (x₀ i) = x₀ := by simp
-        have hev := (continuous_coordUpdate x₀ i).continuousAt.tendsto.eventually (hupd0.symm ▸ hloc_max)
-        filter_upwards [hev] with t ht
+    have hxsK : xs ∈ Kr := ⟨subset_closure hxs, (min_le_left (weight xs / 2) _).trans (by linarith)⟩
+    have hwK : ContinuousOn w Kr := (huc.mono inter_subset_left).sub (continuousOn_const.mul fun y hy =>
+      ((contW n).continuousAt.rpow_const (Or.inl (lt_of_lt_of_le hr hy.2).ne')).continuousWithinAt)
+    obtain ⟨x₀, hx₀K, hx₀m⟩ := (hKc.inter_right (isClosed_le continuous_const (contW n))).exists_isMaxOn
+      ⟨xs, hxsK⟩ hwK
+    have hwx₀ : 0 < w x₀ := lt_of_lt_of_le hwxs (hx₀m hxsK)
+    have hwx₀p : 0 < weight x₀ := lt_of_lt_of_le hr hx₀K.2
+    have hx₀0 : x₀ ≠ 0 := fun h0 => by simp [h0, weight] at hwx₀p
+    have hx₀mΩ : x₀ ∈ Ω := by
+      rcases (closure_eq_interior_union_frontier (s := Ω) ▸ hx₀K.1) with hi | hf
+      · rwa [hΩo.interior_eq] at hi
+      · exfalso; have := Real.rpow_pos_of_pos hwx₀p (-(1 / 4 : ℝ))
+        dsimp [w, bar] at hwx₀; rw [hub x₀ hf] at hwx₀; nlinarith
+    have hrlt : r < weight x₀ := lt_of_le_of_lt (min_le_right _ _)
+      (by by_contra hle; exact absurd hwx₀ (not_lt.mpr (hsm x₀ hx₀K.1 hwx₀p (not_lt.mp hle)).le))
+    have hloc : ∀ᶠ y in 𝓝 x₀, w y ≤ w x₀ := by
+      filter_upwards [(hΩo.inter (isOpen_lt continuous_const (contW n))).mem_nhds ⟨hx₀mΩ, hrlt⟩] with y hy
+      exact hx₀m ⟨subset_closure hy.1, le_of_lt (show r < weight y from hy.2)⟩
+    have hcn : ∀ i : Fin n, deriv (coordLine (flux u i) x₀ i) (x₀ i) -
+        δ * deriv (coordLine (flux bar i) x₀ i) (x₀ i) ≤ 0 := fun i => by
+      let g (t : ℝ) : ℝ := coordLine u x₀ i t - δ * coordLine bar x₀ i t
+      let F (t : ℝ) : ℝ := coordLine (flux u i) x₀ i t - δ * coordLine (flux bar i) x₀ i t
+      have hev : ∀ᶠ t in 𝓝 (x₀ i), Function.update x₀ i t ∈ Ω ∧ Function.update x₀ i t ≠ 0 :=
+        (contU x₀ i).continuousAt.preimage_mem_nhds
+          ((hΩo.inter isOpen_compl_singleton).mem_nhds (by simpa using ⟨hx₀mΩ, hx₀0⟩))
+      have hmaxg : IsLocalMax g (x₀ i) := by
+        have hupd : Function.update x₀ i (x₀ i) = x₀ := by simp
+        filter_upwards [(contU x₀ i).continuousAt.tendsto.eventually (hupd.symm ▸ hloc)] with t ht
         simpa [g, w, coordLine] using ht
-      have hW_pos : ∀ᶠ t in 𝓝 (x₀ i), 0 < Wline t := by
-        filter_upwards [hev_dom] with t ht
-        exact weight_pos_of_ne_zero ht.2
-      have hg_diff : ∀ᶠ t in 𝓝 (x₀ i), DifferentiableAt ℝ g t := by
-        filter_upwards [hev_dom] with t ht
-        have hu_t : DifferentiableAt ℝ (coordLine u x₀ i) t := by
-          have h := (hu_diff (Function.update x₀ i t) ht.1 ht.2 i).1
-          have heq_cl : coordLine u (Function.update x₀ i t) i = coordLine u x₀ i := by
-            funext s; simp [coordLine]
-          simpa [heq_cl] using h
-        have hb_t : DifferentiableAt ℝ (coordLine barrier x₀ i) t := by
-          have h := (hasDerivAt_coordLine_barrier ht.2 i).differentiableAt
-          have heq_cl : coordLine barrier (Function.update x₀ i t) i = coordLine barrier x₀ i := by
-            funext s; simp [coordLine]
-          simpa [heq_cl] using h
-        exact hu_t.sub (hb_t.const_mul δ)
-      have hF_eq : ∀ᶠ t in 𝓝 (x₀ i), F t = Wline t * deriv g t := by
-        filter_upwards [hev_dom] with t ht
-        have hu_t : DifferentiableAt ℝ (coordLine u x₀ i) t := by
-          have h := (hu_diff (Function.update x₀ i t) ht.1 ht.2 i).1
-          have heq_cl : coordLine u (Function.update x₀ i t) i = coordLine u x₀ i := by
-            funext s; simp [coordLine]
-          simpa [heq_cl] using h
-        have hb_t : DifferentiableAt ℝ (coordLine barrier x₀ i) t := by
-          have h := (hasDerivAt_coordLine_barrier ht.2 i).differentiableAt
-          have heq_cl : coordLine barrier (Function.update x₀ i t) i = coordLine barrier x₀ i := by
-            funext s; simp [coordLine]
-          simpa [heq_cl] using h
-        have hd_g : deriv g t = deriv (coordLine u x₀ i) t - δ * deriv (coordLine barrier x₀ i) t :=
+      have hdiff_both : ∀ᶠ t in 𝓝 (x₀ i), DifferentiableAt ℝ (coordLine u x₀ i) t ∧
+          DifferentiableAt ℝ (coordLine bar x₀ i) t := by
+        filter_upwards [hev] with t ht
+        exact ⟨by simpa [cl_upd] using (hud _ ht.1 ht.2 i).1,
+          by simpa [cl_upd] using (hdB ht.2 i).differentiableAt⟩
+      have hF_eq : ∀ᶠ t in 𝓝 (x₀ i), F t = coordLine weight x₀ i t * deriv g t := by
+        filter_upwards [hdiff_both] with t ⟨hu_t, hb_t⟩
+        have hdg : deriv g t = deriv (coordLine u x₀ i) t - δ * deriv (coordLine bar x₀ i) t :=
           (hu_t.hasDerivAt.sub (hb_t.hasDerivAt.const_mul δ)).deriv
-        have hfu : coordLine (flux u i) x₀ i t = Wline t * deriv (coordLine u x₀ i) t := by
-          have heq_cl : coordLine u (Function.update x₀ i t) i = coordLine u x₀ i := by
-            funext s; simp [coordLine]
-          change flux u i (Function.update x₀ i t) = weight (Function.update x₀ i t) * _
-          unfold flux
-          rw [heq_cl]
-          simp
-        have hfb : coordLine (flux barrier i) x₀ i t = Wline t * deriv (coordLine barrier x₀ i) t := by
-          have heq_cl : coordLine barrier (Function.update x₀ i t) i = coordLine barrier x₀ i := by
-            funext s; simp [coordLine]
-          change flux barrier i (Function.update x₀ i t) = weight (Function.update x₀ i t) * _
-          unfold flux
-          rw [heq_cl]
-          simp
-        dsimp [F]
-        rw [hfu, hfb, hd_g]
-        ring
-      have hdu_f := (hu_diff x₀ hx₀_mem hx₀_ne i).2
-      have hdb_f := (hasDerivAt_coordLine_flux_barrier hx₀_ne i).differentiableAt
-      have hF_diff : DifferentiableAt ℝ F (x₀ i) := hdu_f.sub (hdb_f.const_mul δ)
-      have hle := deriv_weighted_flux_nonpos hmax_g hW_pos hg_diff hF_eq hF_diff
+        have hfu : coordLine (flux u i) x₀ i t = coordLine weight x₀ i t * deriv (coordLine u x₀ i) t := by
+          change flux u i (Function.update x₀ i t) = _; unfold flux; rw [cl_upd]; simp [coordLine]
+        have hfb : coordLine (flux bar i) x₀ i t = coordLine weight x₀ i t * deriv (coordLine bar x₀ i) t := by
+          change flux bar i (Function.update x₀ i t) = _; unfold flux; rw [cl_upd]; simp [coordLine]
+        dsimp [F]; rw [hfu, hfb, hdg]; ring
+      have hduf := (hud x₀ hx₀mΩ hx₀0 i).2
+      have hdbf := (hdFB hx₀0 i).differentiableAt
+      have hle := flux_nonpos hmaxg (hev.mono fun _ ht => wpos ht.2)
+        (hdiff_both.mono fun _ h => h.1.sub (h.2.const_mul δ)) hF_eq (hduf.sub (hdbf.const_mul δ))
       have hdF : deriv F (x₀ i) = deriv (coordLine (flux u i) x₀ i) (x₀ i) -
-          δ * deriv (coordLine (flux barrier i) x₀ i) (x₀ i) :=
-        (hdu_f.hasDerivAt.sub (hdb_f.hasDerivAt.const_mul δ)).deriv
+          δ * deriv (coordLine (flux bar i) x₀ i) (x₀ i) :=
+        (hduf.hasDerivAt.sub (hdbf.hasDerivAt.const_mul δ)).deriv
       linarith
-    have hsum_le : ∑ i : Fin n, (deriv (coordLine (flux u i) x₀ i) (x₀ i) -
-        δ * deriv (coordLine (flux barrier i) x₀ i) (x₀ i)) ≤ 0 :=
-      Finset.sum_nonpos fun i _ => hcoord_nonpos i
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum_le
-    have hsub_u : 0 ≤ ∑ i : Fin n, deriv (coordLine (flux u i) x₀ i) (x₀ i) := by
-      have h := mul_nonpos_of_nonpos_of_nonneg (hu_sub x₀ hx₀_mem hx₀_ne) hw_x₀_pos.le
-      rw [div_mul_cancel₀ _ hw_x₀_pos.ne'] at h
-      linarith
-    have hbar_strict : 0 < -∑ i : Fin n, deriv (coordLine (flux barrier i) x₀ i) (x₀ i) :=
-      sum_deriv_flux_barrier hx₀_ne
-    nlinarith
+    have hsum : ∑ i : Fin n, (deriv (coordLine (flux u i) x₀ i) (x₀ i) -
+        δ * deriv (coordLine (flux bar i) x₀ i) (x₀ i)) ≤ 0 := Finset.sum_nonpos fun i _ => hcn i
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum
+    have hsubu : 0 ≤ ∑ i : Fin n, deriv (coordLine (flux u i) x₀ i) (x₀ i) := by
+      have h := mul_nonpos_of_nonpos_of_nonneg (hus x₀ hx₀mΩ hx₀0) hwx₀p.le
+      rw [div_mul_cancel₀ _ hwx₀p.ne'] at h; linarith
+    nlinarith [sumFB hx₀0]
   intro x hx
-  by_cases hx_ne : x ≠ 0
-  · exact h_away x hx hx_ne
-  · push Not at hx_ne
-    subst hx_ne
+  by_cases hx0 : x ≠ 0
+  · exact h_away x hx hx0
+  · push Not at hx0; subst hx0
     let i₀ : Fin n := ⟨0, NeZero.pos n⟩
-    have hcont0 : ContinuousAt u 0 :=
-      hu_cont.continuousAt (hΩ_open.mem_nhds hx |> fun h => Filter.mem_of_superset h subset_closure)
-    have hseq_tend : Tendsto (fun k : ℕ => Function.update (0 : Fin n → ℝ) i₀ (((k : ℝ) + 1)⁻¹))
-        atTop (𝓝 0) := by
+    have hseq : Tendsto (fun k : ℕ => Function.update (0 : Fin n → ℝ) i₀ (((k : ℝ) + 1)⁻¹)) atTop (𝓝 0) := by
       have ht : Tendsto (fun k : ℕ => (((k : ℝ) + 1)⁻¹)) atTop (𝓝 0) :=
         tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-      have hc : ContinuousAt (fun t : ℝ => Function.update (0 : Fin n → ℝ) i₀ t) 0 :=
-        (continuous_coordUpdate (0 : Fin n → ℝ) i₀).continuousAt
-      have h00 : Function.update (0 : Fin n → ℝ) i₀ 0 = 0 := by simp
-      have htend_upd : Tendsto (fun t : ℝ => Function.update (0 : Fin n → ℝ) i₀ t) (𝓝 0) (𝓝 0) := by
-        simpa [h00] using hc.tendsto
-      exact htend_upd.comp ht
-    have hev_mem : ∀ᶠ k : ℕ in atTop,
-        Function.update (0 : Fin n → ℝ) i₀ (((k : ℝ) + 1)⁻¹) ∈ Ω :=
-      hseq_tend.eventually (hΩ_open.mem_nhds hx)
-    have hev_le : ∀ᶠ k : ℕ in atTop,
-        u (Function.update (0 : Fin n → ℝ) i₀ (((k : ℝ) + 1)⁻¹)) ≤ 0 := by
-      filter_upwards [hev_mem] with k hk
-      refine h_away _ hk (fun h0 => ?_)
-      have hval : Function.update (0 : Fin n → ℝ) i₀ (((k : ℝ) + 1)⁻¹) i₀ = 0 :=
-        congrFun h0 i₀
-      simp at hval
-      linarith [Nat.cast_nonneg (α := ℝ) k]
-    exact le_of_tendsto (hcont0.tendsto.comp hseq_tend) hev_le
+      have hu0 : Tendsto (Function.update (0 : Fin n → ℝ) i₀) (𝓝 0) (𝓝 0) := by
+        simpa using ((contU (0 : Fin n → ℝ) i₀).continuousAt (x := 0)).tendsto
+      exact hu0.comp ht
+    refine le_of_tendsto ((huc.continuousAt (Filter.mem_of_superset (hΩo.mem_nhds hx) subset_closure)).tendsto.comp hseq) ?_
+    filter_upwards [hseq.eventually (hΩo.mem_nhds hx)] with k hk
+    exact h_away _ hk fun h0 => by
+      have := congrFun h0 i₀; simp at this; linarith [Nat.cast_nonneg (α := ℝ) k]
 
 end Proof
