@@ -683,29 +683,9 @@ push_shorter_proof() (
     die "the proposed branch does not contain exactly the checked proof"
   git_net push -q --force-with-lease="refs/heads/$branch:$expected" origin "$head:refs/heads/$branch"
 )
-# A light clone (join.txt, START) has no proofs/, statements/ or reductions/ until a problem needs them: add the files
-# of these ids (and what they build on) to the checkout. Nothing to do in any other clone.
-# (no pipe: under pipefail a long list would make grep's early exit read as "not a light clone")
-light_clone() {
-  [[ $(git config --bool core.sparseCheckout 2>/dev/null) == true ]] || return 1
-  local list; list=$(git sparse-checkout list 2>/dev/null) || return 1
-  [[ $'\n'$list$'\n' == *$'\n!/proofs/*\n'* ]]
-}
-# A light clone lacks the directory listings of commits older than itself, so a plain fetch from upstream can fail: its
-# changes are packed against listings the clone does not have, and the fork (origin) may not serve them. Marking
-# upstream's address as one Git may download from on demand fixes that. blob:none, not tree:0: every commit fetched from
-# upstream brings its listings, so "is this file on main?" is answered on this machine, never by a download that can be
-# refused and read as "no". Best effort: a command running alongside may hold .git/config.
-light_upstream() {
-  light_clone || return 0
-  local url
-  for url in "https://github.com/$UPSTREAM_REPO" "https://github.com/$UPSTREAM_REPO.git"; do
-    [[ -n $(git config "remote.$url.promisor") ]] || git config "remote.$url.promisor" true 2>/dev/null || true
-    [[ -n $(git config "remote.$url.partialclonefilter") ]] || git config "remote.$url.partialclonefilter" blob:none 2>/dev/null || true
-  done
-}
+# Only the explicit light setup opts in. Leave other sparse checkouts alone.
 problem_files() {
-  light_clone || return 0
+  [[ $(git config --worktree --bool oma.lightClone 2>/dev/null) == true ]] || return 0
   python3 -B tools/light_files.py "$@" || die "could not add the problem's files to this clone; try again"
 }
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
@@ -2386,7 +2366,6 @@ print("oma: plan posted (note #%s)" % d["id"] + (": %s %s added to the board, %s
 )
 
 cmd="${1:-help}"; shift || true
-light_upstream
 case "$cmd" in check|submit|explore|reduce) [ $# -eq 0 ] || problem_files "$1" ;; esac
 case "$cmd" in
 setup)
@@ -2449,7 +2428,6 @@ next)
   [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
   ID="$(echo "$R" | python3 -I -S tools/lease_files.py save)"
   FILE="$(echo "$R" | jget file)"
-  ( problem_files "$ID" ) || echo "oma: the lease is yours; tools/oma.sh check $ID tries the download again" >&2
   mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$ID")/agent.txt" -o "$STATE/briefs/$ID.txt" || true
   if [[ "$(echo "$R" | jget problem.kind)" == physics ]]; then
     printf '%s' "$R" > "$STATE/next.json"
@@ -2540,8 +2518,15 @@ print("TEAMWORK    roles, hand-offs, the Verifier'"'"'s sign-off before submitti
     echo "Then: tools/oma.sh beat $ID every 7 minutes; tools/oma.sh check $ID; tools/oma.sh submit $ID"
     exit 0
   fi
-  mkdir -p "$(dirname "$FILE")"
-  [ -f "$FILE" ] || echo "$R" | jget skeleton > "$FILE"
+  ( problem_files "$ID" ) || echo "oma: the lease is yours; tools/oma.sh check $ID tries the download again" >&2
+  if [ ! -f "$FILE" ]; then
+    # A missing path may still be tracked, even if sparse patterns were lost. A skeleton
+    # there would mask the real file after a successful retry.
+    tracked=$(git ls-files -- "$FILE") && [[ -z "$tracked" ]] ||
+      die "lease kept for $ID; could not confirm $FILE is new. Restore the checkout and retry tools/oma.sh check $ID"
+    mkdir -p "$(dirname "$FILE")"
+    echo "$R" | jget skeleton > "$FILE"
+  fi
   echo "$R" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);p=d["problem"]
 print("PROBLEM   ", p["id"]); print("TITLE     ", p["title"]); print("KIND      ", p["kind"], "· difficulty", p.get("difficulty", "-"), "· source", p.get("source", "-"), "· points", d.get("points", 0))
 if d.get("task") == "formalize": print("TASK       FORMALIZE: write a faithful Lean statement (body stays sorry). Source:", p.get("ref")); print(d.get("instructions", ""))

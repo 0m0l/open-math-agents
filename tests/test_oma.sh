@@ -761,10 +761,27 @@ git add -- reductions/light.R1.lean reductions/other-base.R1.lean statements/lig
 git commit -qm "files for the light clone" && git push -q origin HEAD:main
 git --git-dir="$T/origin.git" symbolic-ref HEAD refs/heads/main
 git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/origin.git" "$T/light" && cd "$T/light" || exit 1
+git sparse-checkout set --no-cone '/*' '!/proofs/*' && git checkout -q main
+before=$(git sparse-checkout list)
+tools/oma.sh explore unrelated >/dev/null 2>&1
+check "custom sparse checkout: no new patterns or upstream remotes" \
+  '[ "$(git sparse-checkout list)" = "$before" ] && [ "$(git remote)" = origin ]'
 git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
 git fetch -q --unshallow --filter=tree:0 origin
 check "light clone: the history is there, the three large folders are not" \
   '[ "$(git rev-parse --is-shallow-repository)" = false ] && [ ! -e proofs ] && [ ! -e statements ] && [ ! -e reductions ]'
+python3 -B tools/light_files.py --setup || exit 1
+# Simulate an unavailable helper after the desk has already assigned the problem.
+mv tools/light_files.py "$T/disabled"
+OUT="$(tools/oma.sh next --problem unrelated 2>&1)"; RC=$?
+mv "$T/disabled" tools/light_files.py
+check "light clone: a failed download keeps the lease and never masks a tracked proof" \
+  '[[ $RC != 0 && "$OUT" == *"lease kept for unrelated"* && -s .oma/leases/unrelated && ! -e proofs/unrelated.lean ]]'
+mv .git/info/sparse-checkout "$T/patterns"
+OUT="$(tools/oma.sh next --problem unrelated 2>&1)"; RC=$?
+mv "$T/patterns" .git/info/sparse-checkout
+check "light clone: absent sparse patterns cannot turn a tracked proof into a skeleton" \
+  '[[ $RC != 0 && -s .oma/leases/unrelated && ! -e proofs/unrelated.lean ]]'
 python3 -B tools/light_files.py light.R1.H2
 check "light clone: a step brings its reduction, statement and imports" \
   '[ -f reductions/light.R1.lean ] && [ -f statements/light.lean ] && [ -f reductions/other-base.R1.lean ] && [ ! -e proofs/unrelated.lean ]'

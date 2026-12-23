@@ -16,7 +16,7 @@ import time
 
 from proof_checkout import lint_prerequisites
 
-LIGHT = "!/proofs/*"
+EXCLUSIONS = {"!/proofs/*", "!/reductions/*", "!/statements/*"}
 WAITS = (10, 30, 60)
 LOCKS = []
 # No gitignore wildcard or escape can pass: every path below is used as a sparse-checkout pattern.
@@ -30,7 +30,21 @@ def git(*args, **kwargs):
 
 def is_light():
     listed = subprocess.run(["git", "sparse-checkout", "list"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    return listed.returncode == 0 and LIGHT in listed.stdout.decode("utf-8").splitlines()
+    return listed.returncode == 0 and EXCLUSIONS.issubset(listed.stdout.decode("utf-8").splitlines())
+
+
+def setup():
+    """Configure the two upstream URLs used by pull and the client, once per new light clone."""
+    if not is_light():
+        sys.exit("Set the sparse checkout as shown in join.txt before light setup.")
+    # Pulling across a merge may need an old tree absent from the fork. Fetch new trees
+    # up front so checking a path on main does not need another round trip.
+    for suffix in ("", ".git"):
+        remote = "remote.https://github.com/lefttosolve2/open-math-agents" + suffix
+        git("config", remote + ".skipDefaultUpdate", "true")
+        git("config", remote + ".partialclonefilter", "blob:none")
+        git("config", remote + ".promisor", "true")
+    git("config", "--worktree", "oma.lightClone", "true")
 
 
 def patterns_of(problem):
@@ -70,10 +84,13 @@ def imported(patterns):
     """Patterns for the merged modules that the files now on disk import and that are not on disk themselves."""
     wanted = {}
     for directory in ("proofs", "statements", "reductions"):
+        if not os.path.isdir(directory):
+            continue
+        names = os.listdir(directory)
         for pattern in patterns:
-            if not pattern.startswith(f"/{directory}/") or not os.path.isdir(directory):
+            if not pattern.startswith(f"/{directory}/"):
                 continue
-            for name in os.listdir(directory):
+            for name in names:
                 if not fnmatch.fnmatchcase(f"{directory}/{name}", pattern[1:]):
                     continue
                 with open(f"{directory}/{name}", encoding="utf-8", errors="replace") as source:
@@ -103,7 +120,12 @@ def lock():
 
 def main(ids):
     os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if ids == ["--setup"]:
+        return setup()
     if not is_light():
+        # A missing pattern file must not make reduce reuse an existing reduction number.
+        if subprocess.run(["git", "config", "--bool", "core.sparseCheckout"], stdout=subprocess.PIPE).stdout.strip() == b"true":
+            sys.exit("Light checkout patterns missing. Restore the sparse-checkout rules from join.txt before retrying.")
         return
     patterns = [p for problem in ids if ID.fullmatch(problem) for p in patterns_of(problem)]
     lock()

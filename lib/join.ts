@@ -406,7 +406,8 @@ START
        git checkout -q main &&
        git fetch --unshallow --filter=tree:0 origin &&
        git remote set-url origin "https://github.com/$me/open-math-agents" &&
-       git remote set-branches origin '*'
+       git remote set-branches origin '*' &&
+       python3 -B tools/light_files.py --setup
                                      a light clone, about 220 MB, needs Git 2.39 or newer: the commit history
                                      (tools/oma.sh needs it), and not the 170,000 files under proofs/, statements/
                                      and reductions/. tools/oma.sh adds a problem's files when you take it (next,

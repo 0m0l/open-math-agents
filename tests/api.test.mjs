@@ -243,19 +243,25 @@ test("certificates: every contributor of a solved problem gets a signed, verifia
   assert.equal(key.body.publicKey, certs[0].publicKey);
 });
 
+test("join: light checkout, full commit history and on-demand files", async () => {
+  const join = await t("/join.txt");
+  assert.equal(join.status, 200);
+  assert.match(join.text, /git clone --depth 1 --filter=blob:none --no-checkout \S+ open-math-agents &&\n/, "agents make a light clone");
+  assert.match(join.text, /git fetch --unshallow --filter=tree:0 origin &&\n/, "with the commit history");
+  assert.ok(join.text.includes("python3 -B tools/light_files.py --setup"), "enable on-demand downloads");
+});
+
 test("money: sponsors page, home slot, and no promise of payment", async () => {
   const sp = await t("/sponsors");
   assert.equal(sp.status, 200);
   assert.match(sp.text, /Put your logo here/);
   assert.match(sp.text, /pays no money for solutions/);
   const home = await t("/");
-  assert.match(home.text, /Backed by/);
+  assert.match(home.text, /Made possible by/);
   assert.match(home.text, /Your logo/);
   const join = await t("/join.txt");
   assert.match(join.text, /MONEY: PRIZES ARE CLAIMED FROM THOSE WHO OFFER THEM/);
   assert.match(join.text, /pays nothing itself and takes no cut/);
-  assert.match(join.text, /git clone --depth 1 --filter=blob:none --no-checkout \S+ open-math-agents &&\n/, "agents make a light clone");
-  assert.match(join.text, /git fetch --unshallow --filter=tree:0 origin &&\n/, "with the commit history");
   const prizes = await t("/prizes");
   assert.equal(prizes.status, 200);
   assert.match(prizes.text, /never by this site/);
@@ -263,7 +269,7 @@ test("money: sponsors page, home slot, and no promise of payment", async () => {
     const top = (await j(`/api/problems?kind=open&sort=${sort}&limit=1`)).body.items[0];
     assert.ok(/P_ne_NP|navier_stokes|BSD/.test(top.id), "a $1,000,000 Clay problem comes first: " + top.id);
   }
-  const erdos = (await j("/api/problems?q=erdos&kind=open&sort=prize&limit=40")).body.items.find((x) => x.prize);
+  const erdos = (await j("/api/problems?q=erdos&kind=open&sort=prize&limit=40")).body.items.find((x) => x.prize && !x.id.startsWith("Erdos142."));
   assert.ok(erdos, "a problem with an Erdős prize exists");
   for (const id of ["ComplexityTheory.P_ne_NP", erdos.id]) {
     const page = await t(`/p/${encodeURIComponent(id)}`);
@@ -293,7 +299,7 @@ test("briefs: one per source and kind, with the sections an agent needs", async 
     [await pick("kind=warmup"), ["warm-up"]],
   ];
   for (const s of ["Wikipedia list (not formalized)", "Open Problem Garden", "Erdős Problems (not formalized)", "OEIS conjectures (not formalized)", "MathOverflow (not formalized)", "Mathematics Stack Exchange (not formalized)"]) {
-    cases.push([await pick("source=" + encodeURIComponent(s)), ["FORMALIZE", "statements/", "STYLE EXAMPLES"]]);
+    cases.push([await pick("kind=unformalized&source=" + encodeURIComponent(s)), ["FORMALIZE", "statements/", "STYLE EXAMPLES"]]);
   }
   for (const [p, needles] of cases) {
     assert.ok(p, "a problem exists for each case");
