@@ -462,8 +462,9 @@ build_open_paths() {
 # Not read so, and left unread (they hold, as before): 300 files or more, over 100 commits, a new file that is executable,
 # a name git quotes, a parent that is not here (a head on a main newer than the one here).
 # Limits: BATCH_MAP_REST_CALLS (30) calls a map, BATCH_MAP_REST_HOUR (90) an hour for all maps of one kept store (a job),
-# BATCH_MAP_REST_SECONDS (60) each time; none once GitHub says that under BATCH_MAP_REST_FLOOR (50) percent of the hour's
-# allowance is left, for every job's token is the same one. No call is made twice: a refusal (403, 429) ends them for
+# BATCH_MAP_REST_SECONDS (60) each time, up to BATCH_MAP_REST_AT_ONCE (4) under way at once (1: one after the other), the
+# first alone, and one alone again after a failure; none once GitHub says that under BATCH_MAP_REST_FLOOR (50) percent of
+# the hour's allowance is left, for every job's token is the same one. No call is made twice: a refusal (403, 429) ends them for
 # BATCH_MAP_THROTTLE_SECONDS, three failures in a row for the map. Off: BATCH_MAP_REST=0, or a file
 # .github/batch-map-rest-off on main.
 _bop_rest_on() {
@@ -495,7 +496,7 @@ _bop_rest_keep() {  # $1 kept, $2 when the heads were listed, $3 the heads, $4 t
 }
 IFS= read -r -d '' _BOP_REST_PY <<'BOP_PY' || true
 # Reads of open batches' heads over REST (build_open_paths). argv: heads|files, the kept store, calls left this map, seconds, ...
-import base64, calendar, concurrent.futures, datetime, fcntl, hashlib, json, os, re, subprocess, sys, time
+import base64, calendar, collections, concurrent.futures, datetime, fcntl, hashlib, json, os, re, subprocess, sys, threading, time
 from email.utils import parsedate_to_datetime
 
 OID = re.compile(r"[0-9a-f]{40}")
@@ -531,6 +532,7 @@ class Api:
         self.hour, self.pause = number("BATCH_MAP_REST_HOUR", 90, 0, 5000), number("BATCH_MAP_THROTTLE_SECONDS", 300, 0, 3600)
         self.floor = number("BATCH_MAP_REST_FLOOR", 50, 0, 100)
         self.made, self.failed, self.why = 0, 0, ""
+        self.lock, self.wide = threading.Lock(), False   # (wide: the last answer was a good one, others may be asked for with the next)
 
     def stop(self, why):
         self.left, self.why = 0, why
@@ -565,16 +567,24 @@ class Api:
 
     def get(self, path):
         """One call, never made again. Stop when no other may follow: the limits, GitHub's refusal, three failures in a row."""
-        if self.left <= 0:
-            self.stop(self.why or "the map's calls are spent")
-        seconds = self.end - time.monotonic()
-        if seconds < 2:
-            self.stop("out of time")
-        why = self.note()
-        if why:
-            self.stop(why)
-        self.left -= 1
-        self.made += 1
+        return self.call(path, self.take())
+
+    def take(self):
+        """Counts one call, in this map and in the hour, before it is made: the seconds it may take."""
+        with self.lock:
+            if self.left <= 0:
+                self.stop(self.why or "the map's calls are spent")
+            seconds = self.end - time.monotonic()
+            if seconds < 2:
+                self.stop("out of time")
+            why = self.note()
+            if why:
+                self.stop(why)
+            self.left -= 1
+            self.made += 1
+            return seconds
+
+    def call(self, path, seconds):   # (safe from several threads)
         try:
             run = subprocess.run(["gh", "api", "-i", f"repos/{self.repo}/{path}"], capture_output=True, timeout=min(20, seconds))
             out, err, rc = run.stdout, run.stderr, run.returncode
@@ -583,21 +593,45 @@ class Api:
         head, _, body = out.replace(b"\r\n", b"\n").partition(b"\n\n")
         status = re.match(rb"HTTP/[0-9.]+ ([0-9]{3})", head)
         status = int(status[1]) if status else 0
-        if status in (403, 429) or re.search(rb"HTTP (403|429)|rate limit", err, re.I):
-            self.note(refused=True)
-            self.stop("GitHub refused a call")
-        left, limit = (re.search(rb"(?im)^x-ratelimit-%s: *([0-9]+)$" % k, head) for k in (b"remaining", b"limit"))
-        if left and limit and int(left[1]) * 100 < int(limit[1]) * self.floor:
-            self.left, self.why = 0, f"under {self.floor}% of the hour's allowance left ({int(left[1])} of {int(limit[1])})"
-        if rc != 0 or status != 200:
-            if status != 404:
-                self.failed += 1
-                if self.failed >= 3:
-                    self.left, self.why = 0, "three calls in a row failed"
-            raise NoAnswer(f"HTTP {status}")
-        self.failed = 0
-        self.date = re.search(rb"(?im)^date: *(.+)$", head)
+        with self.lock:
+            if status in (403, 429) or re.search(rb"HTTP (403|429)|rate limit", err, re.I):
+                self.wide = False
+                self.note(refused=True)
+                self.stop("GitHub refused a call")
+            left, limit = (re.search(rb"(?im)^x-ratelimit-%s: *([0-9]+)$" % k, head) for k in (b"remaining", b"limit"))
+            if left and limit and int(left[1]) * 100 < int(limit[1]) * self.floor:
+                self.left, self.why = 0, f"under {self.floor}% of the hour's allowance left ({int(left[1])} of {int(limit[1])})"
+            if rc != 0 or status != 200:
+                self.wide = False
+                if status != 404:
+                    self.failed += 1
+                    if self.failed >= 3:
+                        self.left, self.why = 0, "three calls in a row failed"
+                raise NoAnswer(f"HTTP {status}")
+            self.failed, self.wide = 0, True
+            self.date = re.search(rb"(?im)^date: *(.+)$", head)
         return json.loads(body)
+
+    def each(self, rows, path):
+        """(row, a function that gives get(path(row)) or raises as it does), in the rows' order, up to BATCH_MAP_REST_AT_ONCE
+        (4) calls under way. One alone first, and again after any answer that is not a good one. The calls are counted here,
+        in the rows' order, so the last ones allowed go to the oldest batches; when no other may follow, those under way end it."""
+        rows, under = collections.deque(rows), collections.deque()
+        most = number("BATCH_MAP_REST_AT_ONCE", 4, 1, 8)
+        with concurrent.futures.ThreadPoolExecutor(most) as pool:
+            while rows or under:
+                while rows and len(under) < (most if self.wide else 1):
+                    try:
+                        seconds = self.take()
+                    except Stop:
+                        rows.clear()
+                        break
+                    row = rows.popleft()
+                    under.append((row, pool.submit(self.call, path(row), seconds)))
+                if under:
+                    row, answer = under.popleft()
+                    concurrent.futures.wait([answer])   # (its outcome first: the next calls depend on it)
+                    yield row, answer.result
 
 
 # The commit as Git stores it (as tools/api_objects.py): kept only when its id is the one asked for.
@@ -702,10 +736,10 @@ def files(api, ws, main, store, out):
         return subprocess.run(["git", "-C", ws, *args], input=data, capture_output=True, check=True, timeout=60, env={**env, **more}).stdout
     trees, read = Trees(git), 0
     own = git("rev-parse", "--path-format=absolute", "--git-path", "objects").decode().strip()
-    for row in [line.split() for line in sys.stdin.read().split("\n") if line]:
-        n, head = row
+    for (n, head), answer in api.each([line.split() for line in sys.stdin.read().split("\n") if line],
+                                      lambda row: f"compare/{main}...{row[1]}?per_page=100"):
         try:
-            said = api.get(f"compare/{main}...{head}?per_page=100")
+            said = answer()
             commits = {c["sha"]: c for c in said["commits"]}
             if said["total_commits"] != len(commits) or head not in commits or len(said["files"]) >= FILES:
                 raise NoAnswer("too many commits or files for one answer")
@@ -739,7 +773,7 @@ def files(api, ws, main, store, out):
             os.replace(f"{out}/.{head}", f"{out}/{head}")
             read += 1
         except Stop:
-            break
+            continue   # (each() asks for no other, and ends with those under way)
         except BAD as error:
             print(f"open batches map: #{n} not read over REST ({type(error).__name__}: {str(error)[:80]})", file=sys.stderr)
     return read
