@@ -3,6 +3,17 @@ import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.NumberTheory.NumberField.Completion.LiesOverInstances
 import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
+open Algebra renaming IsAlgebraic → 𝒝,smul_def → 𝓁
+open Algebra.IsAlgebraic renaming isAlgebraic → 𝒞,tower_top → 𝒵,trans → 𝓊
+open Complex renaming conj_eq_iff_im → 𝓆,ofRealHom → 𝓉,ext → 𝓒,conj_ofReal → 𝓓
+open Field renaming absoluteGaloisGroup → 𝒜
+open Finset renaming univ → 𝒡,sum_congr → 𝒤,mem_univ → 𝒧,mem_coe → 𝒨,sum_sub_distrib → 𝒩,mem_filter → 𝒲,mem_image_of_mem → 𝒳,sum_apply → 𝓃,mem_image → 𝓄,range → 𝓍,sum_range_succ → 𝓖,sum_insert → 𝓗,sum_fiberwise → 𝓘,sum_const → 𝓙,sum_bij → 𝓚,sum_add_distrib → 𝓛,smul_sum → 𝓜,mem_range → 𝓠,mem_insert_self → 𝓡,mem_insert_of_mem → 𝓢,induction → 𝓣,card_univ → 𝓥
+open Fintype renaming card → 𝒿,sum_equiv → 𝓈,ofFinite → 𝓐,card_eq_nat_card → 𝓑
+open Function renaming Injective → 𝒠,comp_apply → 𝒣,Bijective → 𝒰,Surjective → 𝓇
+open Multiset renaming map_map → 𝒦,prod_eq_zero_iff → 𝒱,map_congr → 𝒼,mem_map → 𝓀,prod → 𝓅
+open Polynomial renaming eval → 𝒥,eval_multiset_prod → 𝒪,map_multiset_prod → 𝒬,X → 𝒭,C → 𝒯,aeval_def → 𝒴,eval_sub → 𝒶,eval_map → 𝒷,map_sub → 𝒸,map_map → 𝒹,eval_X → 𝒺,eval_C → 𝒻,map_X → 𝒽,map_C → 𝒾,map → 𝓂,eq_one_of_monic_natDegree_zero → 𝓎,aeval_algHom_apply → 𝓏
+open Set renaming range → 𝒢
+
 
 -- Step WeierstrassCurve.Affine.Rat.weakBSD.R1.H2.R3.H2.R1.H2: hypothesis H2 of reduction WeierstrassCurve.Affine.Rat.weakBSD.R1.H2.R3.H2.R1
 -- Credit: @ANaka
@@ -22,7 +33,7 @@ variable {k : Type w} [Ring k] [TopologicalSpace k]
 
 -- 1. Surjectivity and kernel of π X 1, and injectivity of iCycles 1
 lemma iCycles_one_injective (X : TopRep k G) :
-    Function.Injective ((homogeneousCochains X).iCycles 1).hom := by
+    𝒠 ((homogeneousCochains X).iCycles 1).hom := by
   let K := homogeneousCochains X
   let hk := TopModuleCat.isLimitKer (K.d 1 2)
   let hc := HomologicalComplex.cyclesIsKernel K 1 2 (by simp)
@@ -37,7 +48,7 @@ lemma iCycles_one_injective (X : TopRep k G) :
     exact ha.trans (hab.trans hb.symm)
   exact (ConcreteCategory.bijective_of_isIso e.hom).1 (Subtype.val_injective h1)
 
-lemma pi_one_surj (X : TopRep k G) : Function.Surjective (π X 1).hom := by
+lemma pi_one_surj (X : TopRep k G) : 𝓇 (π X 1).hom := by
   let K := homogeneousCochains X
   let f := K.toCycles 0 1
   let hc := TopModuleCat.isColimitCoker f
@@ -318,7 +329,7 @@ noncomputable def avgInvariants (φ : H →ₜ* G) [Fintype (G ⧸ φ.range)]
         ⟨∑ x : G ⧸ φ.range, Y.ρ (s x) v.1, by
           intro g
           simp only [map_sum]
-          refine Fintype.sum_equiv (MulAction.toPerm g) _ _ fun x ↦ ?_
+          refine 𝓈 (MulAction.toPerm g) _ _ fun x ↦ ?_
           have hmem : (s (g • x))⁻¹ * (g * s x) ∈ φ.range := by
             rw [← QuotientGroup.eq, hs]
             conv_lhs => rw [← hs x]
@@ -333,10 +344,10 @@ noncomputable def avgInvariants (φ : H →ₜ* G) [Fintype (G ⧸ φ.range)]
           rw [hv]⟩
       map_add' := fun u v ↦ by
         apply Subtype.ext
-        simp [Finset.sum_add_distrib]
+        simp [𝓛]
       map_smul' := fun r v ↦ by
         apply Subtype.ext
-        simp [Finset.smul_sum]
+        simp [𝓜]
       cont := by
         refine continuous_induced_rng.2 ?_
         exact continuous_finsetSum _ fun x _ ↦ (Y.ρ (s x)).continuous.comp continuous_subtype_val }
@@ -358,7 +369,7 @@ noncomputable def corCochains (φ : H →ₜ* G) [Fintype (G ⧸ φ.range)]
       ∑ x : G ⧸ φ.range, (resolution'X X (i + 1)).ρ (s x)
         ((pullbackMap φ ρ hρ X (i + 2)).hom ((d (res (φ : H →* G) X) (i + 1)).hom v.1))
     rw [map_sum]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    refine 𝒤 rfl fun x _ ↦ ?_
     refine ((d X (i + 1)).hom.isIntertwining (s x) _).trans ?_
     congr 1
     exact congrArg (fun m ↦ m.hom v.1) (pullbackMap_comp_d φ ρ hρ X (i + 1))
@@ -371,8 +382,8 @@ lemma corCochains_one_apply (φ : H →ₜ* G) [Fintype (G ⧸ φ.range)]
       ∑ q : G ⧸ φ.range, X.ρ (s q) (f.1 (ρ ((s q)⁻¹ * a)) (ρ ((s q)⁻¹ * b))) := by
   change (∑ q : G ⧸ φ.range,
       ((resolution'X X 1).ρ (s q) ((pullbackMap φ ρ hρ X 2).hom f.1))) a b = _
-  rw [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [ContinuousMap.coe_sum, 𝓃, ContinuousMap.coe_sum, 𝓃]
+  refine 𝒤 rfl fun q _ ↦ ?_
   rfl
 
 noncomputable def corMap (φ : H →ₜ* G) [Fintype (G ⧸ φ.range)]
@@ -386,7 +397,7 @@ lemma corMap_comp_res [LocallyCompactSpace G] (φ : H →ₜ* G) [Fintype (G ⧸
     (ρ : C(G, H)) (hρ : ∀ h g, ρ (φ h * g) = h * ρ g)
     (X : TopRep k G) (x : continuousCohomology 1 X) :
     (corMap φ s hs ρ hρ X).hom ((ContinuousCohomology.map φ (𝟙 _) 1).hom x) =
-      (Fintype.card (G ⧸ φ.range)) • x := by
+      (𝒿 (G ⧸ φ.range)) • x := by
   obtain ⟨z, rfl⟩ := pi_one_surj X x
   have h1 : (ContinuousCohomology.map φ (𝟙 _) 1).hom ((π X 1).hom z) =
       (π (res (φ : H →* G) X) 1).hom ((cocyclesMap φ (𝟙 _) 1).hom z) :=
@@ -411,7 +422,7 @@ lemma corMap_comp_res [LocallyCompactSpace G] (φ : H →ₜ* G) [Fintype (G ⧸
     change X.ρ g (∑ q : G ⧸ φ.range, f.1 (g⁻¹ * a) (s q * φ (ρ ((s q)⁻¹ * (g⁻¹ * a))))) =
       ∑ q : G ⧸ φ.range, f.1 a (s q * φ (ρ ((s q)⁻¹ * a)))
     rw [map_sum]
-    refine Fintype.sum_equiv (MulAction.toPerm g) _ _ fun q ↦ ?_
+    refine 𝓈 (MulAction.toPerm g) _ _ fun q ↦ ?_
     have hmem : (s (g • q))⁻¹ * (g * s q) ∈ φ.range := by
       rw [← QuotientGroup.eq, hs]
       conv_lhs => rw [← hs q]
@@ -448,25 +459,24 @@ lemma corMap_comp_res [LocallyCompactSpace G] (φ : H →ₜ* G) [Fintype (G ⧸
   change u_fun b - u_fun a =
     ((((homogeneousCochains X).iCycles 1).hom
       ((HomologicalComplex.cyclesMap (corCochains φ s hs ρ hρ X) 1).hom
-        ((cocyclesMap φ (𝟙 _) 1).hom z))).1 a b - (Fintype.card (G ⧸ φ.range)) • f.1 a b)
+        ((cocyclesMap φ (𝟙 _) 1).hom z))).1 a b - (𝒿 (G ⧸ φ.range)) • f.1 a b)
   rw [hi_cor, hi_res, corCochains_one_apply]
   have hco_sum : (∑ q : G ⧸ φ.range,
       X.ρ (s q) ((((cochainsMap φ (𝟙 _)).f 1).hom f).1 (ρ ((s q)⁻¹ * a)) (ρ ((s q)⁻¹ * b)))) =
-      ∑ q : G ⧸ φ.range, X.ρ (s q) (f.1 (φ (ρ ((s q)⁻¹ * a))) (φ (ρ ((s q)⁻¹ * b)))) :=
-    Finset.sum_congr rfl fun _ _ ↦ rfl
+      ∑ q : G ⧸ φ.range, X.ρ (s q) (f.1 (φ (ρ ((s q)⁻¹ * a))) (φ (ρ ((s q)⁻¹ * b)))) := 𝒤 rfl fun _ _ ↦ rfl
   rw [hco_sum]
   have hsum_eq : (∑ q : G ⧸ φ.range, X.ρ (s q) (f.1 (φ (ρ ((s q)⁻¹ * a))) (φ (ρ ((s q)⁻¹ * b))))) -
-      (Fintype.card (G ⧸ φ.range)) • f.1 a b =
+      (𝒿 (G ⧸ φ.range)) • f.1 a b =
       ∑ q : G ⧸ φ.range, (f.1 (s q * φ (ρ ((s q)⁻¹ * a))) (s q * φ (ρ ((s q)⁻¹ * b))) - f.1 a b) := by
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ]
+    rw [𝒩, 𝓙, 𝓥]
     congr 1
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
+    refine 𝒤 rfl fun q _ ↦ ?_
     rw [invariant_one_mul]
   rw [hsum_eq]
   change (∑ q : G ⧸ φ.range, f.1 b (s q * φ (ρ ((s q)⁻¹ * b)))) -
       (∑ q : G ⧸ φ.range, f.1 a (s q * φ (ρ ((s q)⁻¹ * a)))) = _
-  rw [← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [← 𝒩]
+  refine 𝒤 rfl fun q _ ↦ ?_
   exact (cocycle_one_sub_eq X z (s q * φ (ρ ((s q)⁻¹ * a))) (s q * φ (ρ ((s q)⁻¹ * b))) a b).symm
 
 -- 5. Continuous left-equivariant retraction for open subgroup image
@@ -534,7 +544,7 @@ lemma add_comm_mackey {A : Type*} [AddCommGroup A] {fb fa vb va fab : A}
 
 -- 6. Mackey local triviality for corMap!
 lemma res_cor_eq_zero_of_local [LocallyCompactSpace D] [LocallyCompactSpace H]
-    (φ : H →ₜ* G) (hφ_inj : Function.Injective φ) (hφ_open : IsOpen (φ.range : Set G))
+    (φ : H →ₜ* G) (hφ_inj : 𝒠 φ) (hφ_open : IsOpen (φ.range : Set G))
     (invFun : φ.range → H) (hinv_cont : Continuous invFun)
     (hinv_right : ∀ x, φ (invFun x) = x.1)
     [Fintype (G ⧸ φ.range)]
@@ -576,7 +586,7 @@ lemma res_cor_eq_zero_of_local [LocallyCompactSpace D] [LocallyCompactSpace H]
   have horbit : ∀ O : Quotient orbitSetoid,
       ∃ uO : (homogeneousCochains (res (ψ : D →* G) X)).X 0,
         ∀ a b : D, uO.1 b - uO.1 a =
-          ∑ q ∈ Finset.univ.filter (fun q : G ⧸ φ.range ↦ Quotient.mk orbitSetoid q = O),
+          ∑ q ∈ 𝒡.filter (fun q : G ⧸ φ.range ↦ Quotient.mk orbitSetoid q = O),
             X.ρ (s q) (f.1 (ρ ((s q)⁻¹ * ψ a)) (ρ ((s q)⁻¹ * ψ b))) := by
     intro O
     let q₀ : G ⧸ φ.range := Quotient.out O
@@ -625,10 +635,10 @@ lemma res_cor_eq_zero_of_local [LocallyCompactSpace D] [LocallyCompactSpace H]
       rw [d_zero_one_apply, cochainsMap_one_apply] at h0
       exact h0
     let S : Finset (G ⧸ φ.range) :=
-      Finset.univ.filter (fun q : G ⧸ φ.range ↦ Quotient.mk orbitSetoid q = O)
+      𝒡.filter (fun q : G ⧸ φ.range ↦ Quotient.mk orbitSetoid q = O)
     have hS_ex : ∀ q : G ⧸ φ.range, q ∈ S → ∃ r : D, r • q₀ = q := by
       intro q hq
-      have hrel : orbitSetoid.r q q₀ := Quotient.exact ((Finset.mem_filter.mp hq).2.trans hq₀.symm)
+      have hrel : orbitSetoid.r q q₀ := Quotient.exact ((𝒲.mp hq).2.trans hq₀.symm)
       obtain ⟨r, hr⟩ := hrel
       exact ⟨r, hr⟩
     let r : G ⧸ φ.range → D := fun q ↦ if hq : q ∈ S then (hS_ex q hq).choose else 1
@@ -675,24 +685,24 @@ lemma res_cor_eq_zero_of_local [LocallyCompactSpace D] [LocallyCompactSpace H]
           (f.1 (θγ (ρD ((r q)⁻¹ * d))) (ρ (γ⁻¹ * ψ ((r q)⁻¹ * d))) +
             v.1 (ρD ((r q)⁻¹ * d)))
       rw [map_sum]
-      refine Finset.sum_bij (fun q _ ↦ g • q) ?_ ?_ ?_ ?_
+      refine 𝓚 (fun q _ ↦ g • q) ?_ ?_ ?_ ?_
       · intro q hq
-        rw [Finset.mem_filter] at hq ⊢
-        refine ⟨Finset.mem_univ _, ?_⟩
+        rw [𝒲] at hq ⊢
+        refine ⟨𝒧 _, ?_⟩
         rw [← hq.2]
         exact Quotient.sound (s := orbitSetoid) ⟨g, rfl⟩
       · intro q₁ _ q₂ _ h12
         exact smul_left_cancel g h12
       · intro q hq
         refine ⟨g⁻¹ • q, ?_, smul_inv_smul g q⟩
-        rw [Finset.mem_filter] at hq ⊢
-        refine ⟨Finset.mem_univ _, ?_⟩
+        rw [𝒲] at hq ⊢
+        refine ⟨𝒧 _, ?_⟩
         rw [← hq.2]
         exact Quotient.sound (s := orbitSetoid) ⟨g⁻¹, rfl⟩
       · intro q hq
         have hgq : g • q ∈ S := by
-          rw [Finset.mem_filter] at hq ⊢
-          exact ⟨Finset.mem_univ _, (Quotient.sound (s := orbitSetoid) ⟨g, rfl⟩).trans hq.2⟩
+          rw [𝒲] at hq ⊢
+          exact ⟨𝒧 _, (Quotient.sound (s := orbitSetoid) ⟨g, rfl⟩).trans hq.2⟩
         have hk_mem : (r (g • q))⁻¹ * (g * r q) ∈ Dγ := by
           change γ⁻¹ * ψ ((r (g • q))⁻¹ * (g * r q)) * γ ∈ φ.range
           have hsmul : ((r (g • q))⁻¹ * (g * r q)) • q₀ = q₀ := by
@@ -732,8 +742,8 @@ lemma res_cor_eq_zero_of_local [LocallyCompactSpace D] [LocallyCompactSpace H]
         (f.1 (θγ (ρD ((r q)⁻¹ * b))) (ρ (γ⁻¹ * ψ ((r q)⁻¹ * b))) + v.1 (ρD ((r q)⁻¹ * b)))) -
       (∑ q ∈ S, X.ρ (ψ (r q) * γ)
         (f.1 (θγ (ρD ((r q)⁻¹ * a))) (ρ (γ⁻¹ * ψ ((r q)⁻¹ * a))) + v.1 (ρD ((r q)⁻¹ * a)))) = _
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun q hq ↦ ?_
+    rw [← 𝒩]
+    refine 𝒤 rfl fun q hq ↦ ?_
     rw [hterm_eq q hq a b, ← map_sub]
     congr 1
     have hvb := hv_eq (ρD ((r q)⁻¹ * a)) (ρD ((r q)⁻¹ * b))
@@ -759,11 +769,11 @@ lemma res_cor_eq_zero_of_local [LocallyCompactSpace D] [LocallyCompactSpace H]
   rw [hi_res, hi_cor, cochainsMap_one_apply, corCochains_one_apply]
   have hu_eval : ∀ x : D, u.1 x = ∑ O : Quotient orbitSetoid, (uO O).1 x := fun x ↦ by
     have hcoe : u.1 = ∑ O : Quotient orbitSetoid, (uO O).1 :=
-      map_sum (Submodule.subtype ((resolution'X (res (ψ : D →* G) X) 0).ρ.invariants)) uO Finset.univ
-    rw [hcoe, ContinuousMap.coe_sum, Finset.sum_apply]
-  rw [hu_eval b, hu_eval a, ← Finset.sum_sub_distrib]
+      map_sum (Submodule.subtype ((resolution'X (res (ψ : D →* G) X) 0).ρ.invariants)) uO 𝒡
+    rw [hcoe, ContinuousMap.coe_sum, 𝓃]
+  rw [hu_eval b, hu_eval a, ← 𝒩]
   simp_rw [huO]
-  rw [← Finset.sum_fiberwise (Finset.univ : Finset (G ⧸ φ.range)) (Quotient.mk orbitSetoid)]
+  rw [← 𝓘 (𝒡 : Finset (G ⧸ φ.range)) (Quotient.mk orbitSetoid)]
 
 end Part1_Cohomology
 
@@ -771,31 +781,31 @@ section Part2_Galois
 open CategoryTheory ContinuousCohomology TopRep
 
 -- 0. Helpers for Field.absoluteGaloisGroup (which is a `def`, not an `abbrev`)
-def galApply {F : Type*} [Field F] (σ : Field.absoluteGaloisGroup F) :
+def galApply {F : Type*} [Field F] (σ : 𝒜 F) :
     AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F := σ
 
-lemma gal_ext {F : Type*} [Field F] {σ τ : Field.absoluteGaloisGroup F}
+lemma gal_ext {F : Type*} [Field F] {σ τ : 𝒜 F}
     (h : ∀ x, galApply σ x = galApply τ x) : σ = τ :=
   AlgEquiv.ext h
 
-lemma galApply_mul {F : Type*} [Field F] (σ τ : Field.absoluteGaloisGroup F)
+lemma galApply_mul {F : Type*} [Field F] (σ τ : 𝒜 F)
     (x : AlgebraicClosure F) : galApply (σ * τ) x = galApply σ (galApply τ x) := rfl
 
 lemma galApply_one {F : Type*} [Field F] (x : AlgebraicClosure F) :
-    galApply (1 : Field.absoluteGaloisGroup F) x = x := rfl
+    galApply (1 : 𝒜 F) x = x := rfl
 
 -- 1. Absolute Galois groups in characteristic 0 are compact, T2, hence locally compact
 lemma compactSpace_absoluteGaloisGroup (F : Type*) [Field F] [CharZero F] :
-    CompactSpace (Field.absoluteGaloisGroup F) := by
+    CompactSpace (𝒜 F) := by
   have : IsGalois F (AlgebraicClosure F) := {}
   exact (inferInstance : CompactSpace (AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F))
 
 lemma t2Space_absoluteGaloisGroup (F : Type*) [Field F] :
-    T2Space (Field.absoluteGaloisGroup F) :=
+    T2Space (𝒜 F) :=
   @krullTopology_t2 F (AlgebraicClosure F) _ _ _ _
 
 lemma locallyCompactSpace_absoluteGaloisGroup (F : Type*) [Field F] [CharZero F] :
-    LocallyCompactSpace (Field.absoluteGaloisGroup F) := by
+    LocallyCompactSpace (𝒜 F) := by
   have := compactSpace_absoluteGaloisGroup F
   have := t2Space_absoluteGaloisGroup F
   infer_instance
@@ -810,35 +820,35 @@ lemma algHom_mem_range_of_isAlgebraic {F M : Type*} [Field F] [Field M] [Algebra
     IsAlgClosed.splits _
   have hprod : p.map (algebraMap F (AlgebraicClosure F)) =
       ((p.map (algebraMap F (AlgebraicClosure F))).roots.map
-        fun a ↦ Polynomial.X - Polynomial.C a).prod :=
+        fun a ↦ 𝒭 - 𝒯 a).prod :=
     hsplits.eq_prod_roots_of_monic (hmonic.map _)
   have hcomp : j₂.toRingHom.comp (algebraMap F (AlgebraicClosure F)) = algebraMap F M :=
     j₂.comp_algebraMap
   have hmap : p.map (algebraMap F M) =
       ((p.map (algebraMap F (AlgebraicClosure F))).roots.map
-        fun a ↦ Polynomial.X - Polynomial.C (j₂ a)).prod := by
-    have h1 := congrArg (Polynomial.map j₂.toRingHom) hprod
-    rw [Polynomial.map_map, hcomp, Polynomial.map_multiset_prod, Multiset.map_map] at h1
-    refine h1.trans (congrArg Multiset.prod ?_)
-    refine Multiset.map_congr rfl fun a _ ↦ ?_
-    simp only [Function.comp_apply, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+        fun a ↦ 𝒭 - 𝒯 (j₂ a)).prod := by
+    have h1 := congrArg (𝓂 j₂.toRingHom) hprod
+    rw [𝒹, hcomp, 𝒬, 𝒦] at h1
+    refine h1.trans (congrArg 𝓅 ?_)
+    refine 𝒼 rfl fun a _ ↦ ?_
+    simp only [𝒣, 𝒸, 𝒽, 𝒾]
     rfl
-  have heval : Polynomial.eval (j₁ x) (p.map (algebraMap F M)) = 0 := by
-    rw [Polynomial.eval_map, ← Polynomial.aeval_def, Polynomial.aeval_algHom_apply,
+  have heval : 𝒥 (j₁ x) (p.map (algebraMap F M)) = 0 := by
+    rw [𝒷, ← 𝒴, 𝓏,
       minpoly.aeval, map_zero]
-  rw [hmap, Polynomial.eval_multiset_prod, Multiset.map_map, Multiset.prod_eq_zero_iff] at heval
-  obtain ⟨a, _, ha⟩ := Multiset.mem_map.mp heval
+  rw [hmap, 𝒪, 𝒦, 𝒱] at heval
+  obtain ⟨a, _, ha⟩ := 𝓀.mp heval
   refine ⟨a, ?_⟩
-  simp only [Function.comp_apply, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C,
+  simp only [𝒣, 𝒶, 𝒺, 𝒻,
     sub_eq_zero] at ha
   exact ha
 
 lemma conj_of_two_algHoms {F M : Type*} [Field F] [Field M] [Algebra F M]
     (j₁ j₂ : AlgebraicClosure F →ₐ[F] M) :
-    ∃ γ : Field.absoluteGaloisGroup F, ∀ x, j₁ x = j₂ (galApply γ x) := by
+    ∃ γ : 𝒜 F, ∀ x, j₁ x = j₂ (galApply γ x) := by
   have hex : ∀ x, ∃ y, j₁ x = j₂ y := algHom_mem_range_of_isAlgebraic j₁ j₂
   choose γ_fun hγ using hex
-  have hinj : Function.Injective j₂ := j₂.injective
+  have hinj : 𝒠 j₂ := j₂.injective
   let γHom : AlgebraicClosure F →ₐ[F] AlgebraicClosure F :=
     { toFun := γ_fun
       map_one' := hinj (by rw [← hγ, map_one, map_one])
@@ -846,7 +856,7 @@ lemma conj_of_two_algHoms {F M : Type*} [Field F] [Field M] [Algebra F M]
       map_zero' := hinj (by rw [← hγ, map_zero, map_zero])
       map_add' := fun a b ↦ hinj (by rw [← hγ, map_add, map_add, hγ, hγ])
       commutes' := fun r ↦ hinj (by rw [← hγ, AlgHom.commutes, AlgHom.commutes]) }
-  have hbij : Function.Bijective γHom := by
+  have hbij : 𝒰 γHom := by
     refine ⟨γHom.injective, fun y ↦ ?_⟩
     obtain ⟨x, hx⟩ := algHom_mem_range_of_isAlgebraic j₂ j₁ y
     exact ⟨x, hinj ((hγ x).symm.trans hx.symm)⟩
@@ -867,8 +877,8 @@ lemma mapLift_comp_algebraMap {F L : Type*} [Field F] [Field L] (f : F →+* L) 
     (M := AlgebraicClosure L)).commutes x
 
 lemma mapLift_comm {F L : Type*} [Field F] [Field L] (f : F →+* L)
-    (σ : Field.absoluteGaloisGroup L) (x : AlgebraicClosure F) :
-    mapLift f (galApply (Field.absoluteGaloisGroup.map f σ) x) = galApply σ (mapLift f x) := by
+    (σ : 𝒜 L) (x : AlgebraicClosure F) :
+    mapLift f (galApply (𝒜.map f σ) x) = galApply σ (mapLift f x) := by
   let _ : Algebra F L := f.toAlgebra
   let g : AlgebraicClosure F →ₐ[F] AlgebraicClosure L := IsAlgClosed.lift
   let _ : Algebra (AlgebraicClosure F) (AlgebraicClosure L) := g.toAlgebra
@@ -876,9 +886,9 @@ lemma mapLift_comm {F L : Type*} [Field F] [Field L] (f : F →+* L)
 
 lemma map_comp_conj {F M L : Type*} [Field F] [Field M] [Field L]
     (f₁ : F →+* M) (f₂ : M →+* L) :
-    ∃ γ : Field.absoluteGaloisGroup F, ∀ σ : Field.absoluteGaloisGroup L,
-      ((Field.absoluteGaloisGroup.map f₁).comp (Field.absoluteGaloisGroup.map f₂)) σ =
-        γ⁻¹ * Field.absoluteGaloisGroup.map (f₂.comp f₁) σ * γ := by
+    ∃ γ : 𝒜 F, ∀ σ : 𝒜 L,
+      ((𝒜.map f₁).comp (𝒜.map f₂)) σ =
+        γ⁻¹ * 𝒜.map (f₂.comp f₁) σ * γ := by
   let _ : Algebra F L := (f₂.comp f₁).toAlgebra
   let j₁ : AlgebraicClosure F →ₐ[F] AlgebraicClosure L :=
     { toRingHom := (mapLift f₂).comp (mapLift f₁)
@@ -893,19 +903,19 @@ lemma map_comp_conj {F M L : Type*} [Field F] [Field M] [Field L]
       commutes' := fun r ↦ RingHom.congr_fun (mapLift_comp_algebraMap (f₂.comp f₁)) r }
   obtain ⟨γ, hγ⟩ := conj_of_two_algHoms j₁ j₂
   refine ⟨γ, fun σ ↦ ?_⟩
-  have hmul : γ * ((Field.absoluteGaloisGroup.map f₁).comp
-      (Field.absoluteGaloisGroup.map f₂)) σ =
-      Field.absoluteGaloisGroup.map (f₂.comp f₁) σ * γ := by
+  have hmul : γ * ((𝒜.map f₁).comp
+      (𝒜.map f₂)) σ =
+      𝒜.map (f₂.comp f₁) σ * γ := by
     apply gal_ext
     intro y
     apply j₂.injective
-    change j₂ (galApply (γ * ((Field.absoluteGaloisGroup.map f₁).comp
-        (Field.absoluteGaloisGroup.map f₂)) σ) y) =
-      j₂ (galApply (Field.absoluteGaloisGroup.map (f₂.comp f₁) σ * γ) y)
+    change j₂ (galApply (γ * ((𝒜.map f₁).comp
+        (𝒜.map f₂)) σ) y) =
+      j₂ (galApply (𝒜.map (f₂.comp f₁) σ * γ) y)
     rw [galApply_mul, galApply_mul, ← hγ]
-    change mapLift f₂ (mapLift f₁ (galApply (Field.absoluteGaloisGroup.map f₁
-      (Field.absoluteGaloisGroup.map f₂ σ)) y)) =
-      mapLift (f₂.comp f₁) (galApply (Field.absoluteGaloisGroup.map (f₂.comp f₁) σ) (galApply γ y))
+    change mapLift f₂ (mapLift f₁ (galApply (𝒜.map f₁
+      (𝒜.map f₂ σ)) y)) =
+      mapLift (f₂.comp f₁) (galApply (𝒜.map (f₂.comp f₁) σ) (galApply γ y))
     rw [mapLift_comm f₁, mapLift_comm f₂, mapLift_comm (f₂.comp f₁)]
     exact congrArg (galApply σ) (hγ y)
   rw [mul_assoc, eq_inv_mul_iff_mul_eq]
@@ -914,10 +924,10 @@ lemma map_comp_conj {F M L : Type*} [Field F] [Field M] [Field L]
 lemma map_comp_conj_of_square {F M N L : Type*} [Field F] [Field M] [Field N] [Field L]
     (f₁ : F →+* M) (f₂ : M →+* L) (g₁ : F →+* N) (g₂ : N →+* L)
     (hsq : f₂.comp f₁ = g₂.comp g₁) :
-    ∃ γ : Field.absoluteGaloisGroup F, ∀ σ : Field.absoluteGaloisGroup L,
-      ((Field.absoluteGaloisGroup.map f₁).comp (Field.absoluteGaloisGroup.map f₂)) σ =
-        γ⁻¹ * (((Field.absoluteGaloisGroup.map g₁).comp
-          (Field.absoluteGaloisGroup.map g₂)) σ) * γ := by
+    ∃ γ : 𝒜 F, ∀ σ : 𝒜 L,
+      ((𝒜.map f₁).comp (𝒜.map f₂)) σ =
+        γ⁻¹ * (((𝒜.map g₁).comp
+          (𝒜.map g₂)) σ) * γ := by
   obtain ⟨γ₁, h₁⟩ := map_comp_conj f₁ f₂
   obtain ⟨γ₂, h₂⟩ := map_comp_conj g₁ g₂
   refine ⟨γ₂⁻¹ * γ₁, fun σ ↦ ?_⟩
@@ -926,48 +936,47 @@ lemma map_comp_conj_of_square {F M N L : Type*} [Field F] [Field M] [Field N] [F
 
 -- 4. Bijectivity of AlgebraicClosure F →ₐ[F] M for algebraic extensions
 lemma algHom_bijective_of_isAlgebraic {F M : Type*} [Field F] [Field M] [Algebra F M]
-    [Algebra.IsAlgebraic F M] (h0 : AlgebraicClosure F →ₐ[F] M) :
-    Function.Bijective h0 := by
+    [𝒝 F M] (h0 : AlgebraicClosure F →ₐ[F] M) :
+    𝒰 h0 := by
   refine ⟨h0.injective, fun y ↦ ?_⟩
-  have hint : IsIntegral F y := (Algebra.IsAlgebraic.isAlgebraic y).isIntegral
+  have hint : IsIntegral F y := (𝒞 y).isIntegral
   let p := minpoly F y
   have hmonic : p.Monic := minpoly.monic hint
   have hsplits : (p.map (algebraMap F (AlgebraicClosure F))).Splits :=
     IsAlgClosed.splits _
   have hprod : p.map (algebraMap F (AlgebraicClosure F)) =
       ((p.map (algebraMap F (AlgebraicClosure F))).roots.map
-        fun a ↦ Polynomial.X - Polynomial.C a).prod :=
+        fun a ↦ 𝒭 - 𝒯 a).prod :=
     hsplits.eq_prod_roots_of_monic (hmonic.map _)
   have hcomp : h0.toRingHom.comp (algebraMap F (AlgebraicClosure F)) = algebraMap F M :=
     h0.comp_algebraMap
   have hmap : p.map (algebraMap F M) =
       ((p.map (algebraMap F (AlgebraicClosure F))).roots.map
-        fun a ↦ Polynomial.X - Polynomial.C (h0 a)).prod := by
-    have h1 := congrArg (Polynomial.map h0.toRingHom) hprod
-    rw [Polynomial.map_map, hcomp, Polynomial.map_multiset_prod, Multiset.map_map] at h1
-    refine h1.trans (congrArg Multiset.prod ?_)
-    refine Multiset.map_congr rfl fun a _ ↦ ?_
-    simp only [Function.comp_apply, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+        fun a ↦ 𝒭 - 𝒯 (h0 a)).prod := by
+    have h1 := congrArg (𝓂 h0.toRingHom) hprod
+    rw [𝒹, hcomp, 𝒬, 𝒦] at h1
+    refine h1.trans (congrArg 𝓅 ?_)
+    refine 𝒼 rfl fun a _ ↦ ?_
+    simp only [𝒣, 𝒸, 𝒽, 𝒾]
     rfl
-  have heval : Polynomial.eval y (p.map (algebraMap F M)) = 0 := by
-    rw [Polynomial.eval_map, ← Polynomial.aeval_def, minpoly.aeval]
-  rw [hmap, Polynomial.eval_multiset_prod, Multiset.map_map, Multiset.prod_eq_zero_iff] at heval
-  obtain ⟨a, _, ha⟩ := Multiset.mem_map.mp heval
+  have heval : 𝒥 y (p.map (algebraMap F M)) = 0 := by
+    rw [𝒷, ← 𝒴, minpoly.aeval]
+  rw [hmap, 𝒪, 𝒦, 𝒱] at heval
+  obtain ⟨a, _, ha⟩ := 𝓀.mp heval
   refine ⟨a, ?_⟩
-  simp only [Function.comp_apply, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C,
+  simp only [𝒣, 𝒶, 𝒺, 𝒻,
     sub_eq_zero] at ha
   exact ha.symm
 
 noncomputable def mapLiftEquiv {F L : Type*} [Field F] [Field L] [Algebra F L]
-    [Algebra.IsAlgebraic F L] :
+    [𝒝 F L] :
     AlgebraicClosure F ≃ₐ[F] AlgebraicClosure L :=
   let h0 : AlgebraicClosure F →ₐ[F] AlgebraicClosure L :=
     { toRingHom := mapLift (algebraMap F L)
       commutes' := fun r ↦ by
         have h := RingHom.congr_fun (mapLift_comp_algebraMap (algebraMap F L)) r
         exact h.trans (IsScalarTower.algebraMap_apply F L (AlgebraicClosure L) r).symm }
-  letI : Algebra.IsAlgebraic F (AlgebraicClosure L) :=
-    Algebra.IsAlgebraic.trans F L (AlgebraicClosure L)
+  letI : 𝒝 F (AlgebraicClosure L) := 𝓊 F L (AlgebraicClosure L)
   AlgEquiv.ofBijective h0 (algHom_bijective_of_isAlgebraic h0)
 
 -- 5. Galois group properties for a number field K/ℚ (in Type 0)
@@ -975,10 +984,10 @@ section NumberFieldGalois
 
 variable (K : Type) [Field K] [NumberField K]
 
-noncomputable def phiK : Field.absoluteGaloisGroup K →ₜ* Field.absoluteGaloisGroup ℚ :=
-  Field.absoluteGaloisGroup.map (algebraMap ℚ K)
+noncomputable def phiK : 𝒜 K →ₜ* 𝒜 ℚ :=
+  𝒜.map (algebraMap ℚ K)
 
-lemma phiK_injective : Function.Injective (phiK K) := by
+lemma phiK_injective : 𝒠 (phiK K) := by
   intro σ₁ σ₂ h
   apply gal_ext
   intro y
@@ -1005,7 +1014,7 @@ lemma finrank_subK : Module.finrank ℚ (subK K) = Module.finrank ℚ K :=
 lemma finiteDimensional_subK : FiniteDimensional ℚ (subK K) :=
   (AlgEquiv.ofInjectiveField (embK K)).toLinearEquiv.finiteDimensional
 
-lemma mem_phiK_range_iff (τ : Field.absoluteGaloisGroup ℚ) :
+lemma mem_phiK_range_iff (τ : 𝒜 ℚ) :
     τ ∈ (phiK K).range ↔ ∀ y ∈ subK K, galApply τ y = y := by
   let g := mapLiftEquiv (F := ℚ) (L := K)
   constructor
@@ -1021,7 +1030,7 @@ lemma mem_phiK_range_iff (τ : Field.absoluteGaloisGroup ℚ) :
   · intro hfix
     let σ_ring : AlgebraicClosure K ≃+* AlgebraicClosure K :=
       (g.symm.trans ((galApply τ).trans g)).toRingEquiv
-    let σ : Field.absoluteGaloisGroup K :=
+    let σ : 𝒜 K :=
       ({ toRingEquiv := σ_ring
          commutes' := fun k ↦ by
            change g (galApply τ (g.symm (algebraMap K (AlgebraicClosure K) k))) =
@@ -1039,9 +1048,9 @@ lemma mem_phiK_range_iff (τ : Field.absoluteGaloisGroup ℚ) :
     change g (galApply τ (g.symm (g x))) = g (galApply τ x)
     rw [g.symm_apply_apply]
 
-lemma phiK_range_isOpen : IsOpen ((phiK K).range : Set (Field.absoluteGaloisGroup ℚ)) := by
+lemma phiK_range_isOpen : IsOpen ((phiK K).range : Set (𝒜 ℚ)) := by
   have := finiteDimensional_subK K
-  have hset : ((phiK K).range : Set (Field.absoluteGaloisGroup ℚ)) =
+  have hset : ((phiK K).range : Set (𝒜 ℚ)) =
       ((subK K).fixingSubgroup : Set (AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ)) := by
     ext τ
     have h1 := mem_phiK_range_iff K τ
@@ -1050,11 +1059,11 @@ lemma phiK_range_isOpen : IsOpen ((phiK K).range : Set (Field.absoluteGaloisGrou
   exact hset ▸ IntermediateField.fixingSubgroup_isOpen (subK K)
 
 noncomputable def phiK_quotEquivAlgHom :
-    (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) ≃ (subK K →ₐ[ℚ] AlgebraicClosure ℚ) := by
-  let f : Field.absoluteGaloisGroup ℚ → (subK K →ₐ[ℚ] AlgebraicClosure ℚ) :=
+    (𝒜 ℚ ⧸ (phiK K).range) ≃ (subK K →ₐ[ℚ] AlgebraicClosure ℚ) := by
+  let f : 𝒜 ℚ → (subK K →ₐ[ℚ] AlgebraicClosure ℚ) :=
     fun σ ↦ (galApply σ).toAlgHom.comp (subK K).val
-  have hker : ∀ σ₁ σ₂ : Field.absoluteGaloisGroup ℚ,
-      f σ₁ = f σ₂ ↔ (QuotientGroup.mk σ₁ : Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) =
+  have hker : ∀ σ₁ σ₂ : 𝒜 ℚ,
+      f σ₁ = f σ₂ ↔ (QuotientGroup.mk σ₁ : 𝒜 ℚ ⧸ (phiK K).range) =
         QuotientGroup.mk σ₂ := by
     intro σ₁ σ₂
     rw [QuotientGroup.eq, mem_phiK_range_iff]
@@ -1067,7 +1076,7 @@ noncomputable def phiK_quotEquivAlgHom :
       ext ⟨y, hy⟩
       have h1 : (galApply σ₁).symm (galApply σ₂ y) = y := h y hy
       exact (congrArg (galApply σ₁) h1).symm.trans ((galApply σ₁).apply_symm_apply (galApply σ₂ y))
-  have hsurj : Function.Surjective f := by
+  have hsurj : 𝓇 f := by
     intro e
     have lift_aux : ∀ {F M : Type} [Field F] [Field M] [IsAlgClosed M] (g : F →+* M),
         ∃ h : AlgebraicClosure F →+* M, ∀ x, h (algebraMap F (AlgebraicClosure F) x) = g x := by
@@ -1076,9 +1085,8 @@ noncomputable def phiK_quotEquivAlgHom :
       let h : AlgebraicClosure F →ₐ[F] M := IsAlgClosed.lift
       exact ⟨h.toRingHom, fun x ↦ h.commutes x⟩
     obtain ⟨h_e, hh_e⟩ := lift_aux e.toRingHom
-    haveI : Algebra.IsAlgebraic ℚ (AlgebraicClosure ℚ) := AlgebraicClosure.isAlgebraic ℚ
-    have : Algebra.IsAlgebraic (subK K) (AlgebraicClosure ℚ) :=
-      Algebra.IsAlgebraic.tower_top (K := ℚ) (L := subK K) (A := AlgebraicClosure ℚ)
+    haveI : 𝒝 ℚ (AlgebraicClosure ℚ) := AlgebraicClosure.isAlgebraic ℚ
+    have : 𝒝 (subK K) (AlgebraicClosure ℚ) := 𝒵 (K := ℚ) (L := subK K) (A := AlgebraicClosure ℚ)
     let h_inc : AlgebraicClosure (subK K) ≃ₐ[subK K] AlgebraicClosure ℚ :=
       AlgEquiv.ofBijective (IsAlgClosed.lift (R := subK K) (S := AlgebraicClosure (subK K))
         (M := AlgebraicClosure ℚ))
@@ -1092,7 +1100,7 @@ noncomputable def phiK_quotEquivAlgHom :
               algebraMap (subK K) (AlgebraicClosure ℚ) (algebraMap ℚ (subK K) r) := rfl
           rw [h1, h_inc.symm.commutes, hh_e]
           exact e.commutes r }
-    have hbij : Function.Bijective σQ := by
+    have hbij : 𝒰 σQ := by
       refine ⟨σQ.injective, fun y ↦ ?_⟩
       obtain ⟨γ, hγ⟩ := conj_of_two_algHoms (AlgHom.id ℚ (AlgebraicClosure ℚ)) σQ
       exact ⟨galApply γ y, (hγ y).symm⟩
@@ -1101,10 +1109,10 @@ noncomputable def phiK_quotEquivAlgHom :
     change h_e (h_inc.symm (algebraMap (subK K) (AlgebraicClosure ℚ) ⟨y, hy⟩)) = e ⟨y, hy⟩
     rw [h_inc.symm.commutes, hh_e]
     rfl
-  let liftF : (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) →
+  let liftF : (𝒜 ℚ ⧸ (phiK K).range) →
       (subK K →ₐ[ℚ] AlgebraicClosure ℚ) :=
     Quotient.lift f fun a b hab ↦ by
-      have hab' : (QuotientGroup.mk a : Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) =
+      have hab' : (QuotientGroup.mk a : 𝒜 ℚ ⧸ (phiK K).range) =
           QuotientGroup.mk b := Quotient.sound hab
       exact (hker a b).mpr hab'
   refine Equiv.ofBijective liftF ⟨?_, ?_⟩
@@ -1118,24 +1126,24 @@ noncomputable def phiK_quotEquivAlgHom :
     obtain ⟨σ, rfl⟩ := hsurj e
     exact ⟨QuotientGroup.mk σ, rfl⟩
 
-lemma phiK_finite_quotient : Finite (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) := by
+lemma phiK_finite_quotient : Finite (𝒜 ℚ ⧸ (phiK K).range) := by
   have := finiteDimensional_subK K
   have : Finite (subK K →ₐ[ℚ] AlgebraicClosure ℚ) := inferInstance
   exact Finite.of_equiv _ (phiK_quotEquivAlgHom K).symm
 
-lemma phiK_index_eq_finrank [Fintype (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range)] :
-    Fintype.card (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) = Module.finrank ℚ K := by
+lemma phiK_index_eq_finrank [Fintype (𝒜 ℚ ⧸ (phiK K).range)] :
+    𝒿 (𝒜 ℚ ⧸ (phiK K).range) = Module.finrank ℚ K := by
   have := finiteDimensional_subK K
-  rw [Fintype.card_eq_nat_card, Nat.card_congr (phiK_quotEquivAlgHom K)]
+  rw [𝓑, Nat.card_congr (phiK_quotEquivAlgHom K)]
   rw [AlgHom.natCard_of_splits ℚ (subK K) (AlgebraicClosure ℚ)
     (fun x ↦ IsAlgClosed.splits _)]
   exact finrank_subK K
 
 noncomputable def phiK_homeoRange :
-    Field.absoluteGaloisGroup K ≃ₜ (phiK K).range := by
+    𝒜 K ≃ₜ (phiK K).range := by
   have := compactSpace_absoluteGaloisGroup K
   have := t2Space_absoluteGaloisGroup ℚ
-  let e : Field.absoluteGaloisGroup K ≃ (phiK K).range :=
+  let e : 𝒜 K ≃ (phiK K).range :=
     Equiv.ofBijective (fun σ ↦ ⟨phiK K σ, ⟨σ, rfl⟩⟩)
       ⟨fun _ _ h ↦ phiK_injective K (congrArg Subtype.val h),
        fun ⟨_, ⟨σ, hσ⟩⟩ ↦ ⟨σ, Subtype.ext hσ⟩⟩
@@ -1161,7 +1169,7 @@ lemma baseChange_baseChange_eq (E : WeierstrassCurve.Affine ℚ) :
 
 open scoped Classical in
 lemma pointEqEquiv_map (E : WeierstrassCurve.Affine ℚ)
-    (σ : Field.absoluteGaloisGroup K) (P : (E.baseChange (AlgebraicClosure K)).Point) :
+    (σ : 𝒜 K) (P : (E.baseChange (AlgebraicClosure K)).Point) :
     WeierstrassCurve.Affine.Point.map (W' := E.baseChange K) (galApply σ).toAlgHom
         (pointEqEquiv (baseChange_baseChange_eq K E) P) =
       pointEqEquiv (baseChange_baseChange_eq K E)
@@ -1202,7 +1210,7 @@ noncomputable def galoisRepAddEquiv (E : WeierstrassCurve.Affine ℚ) :
 
 open scoped Classical in
 lemma galoisRepAddEquiv_comm (E : WeierstrassCurve.Affine ℚ)
-    (σ : Field.absoluteGaloisGroup K) (P : (E.baseChange (AlgebraicClosure ℚ)).Point) :
+    (σ : 𝒜 K) (P : (E.baseChange (AlgebraicClosure ℚ)).Point) :
     galoisRepAddEquiv K E
         (WeierstrassCurve.Affine.Point.map (W' := E) (galApply (phiK K σ)).toAlgHom P) =
       WeierstrassCurve.Affine.Point.map (W' := E.baseChange K) (galApply σ).toAlgHom
@@ -1225,7 +1233,7 @@ lemma galoisRepAddEquiv_comm (E : WeierstrassCurve.Affine ℚ)
 
 open scoped Classical in
 noncomputable def galoisRepIso (E : WeierstrassCurve.Affine ℚ) :
-    res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+    res (phiK K : 𝒜 K →* 𝒜 ℚ)
         E.galoisRepresentation ≅ (E.baseChange K).galoisRepresentation := by
   letI : TopologicalSpace (E.baseChange (AlgebraicClosure ℚ)).Point := ⊥
   letI : DiscreteTopology (E.baseChange (AlgebraicClosure ℚ)).Point := ⟨rfl⟩
@@ -1234,7 +1242,7 @@ noncomputable def galoisRepIso (E : WeierstrassCurve.Affine ℚ) :
   haveI : DiscreteTopology E.galoisRepresentation := ⟨rfl⟩
   haveI : DiscreteTopology (E.baseChange K).galoisRepresentation := ⟨rfl⟩
   let e := galoisRepAddEquiv K E
-  let fwd : res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+  let fwd : res (phiK K : 𝒜 K →* 𝒜 ℚ)
       E.galoisRepresentation ⟶ (E.baseChange K).galoisRepresentation :=
     TopRep.ofHom
       { toContinuousLinearMap :=
@@ -1244,7 +1252,7 @@ noncomputable def galoisRepIso (E : WeierstrassCurve.Affine ℚ) :
           ext P
           exact galoisRepAddEquiv_comm K E σ P }
   let bwd : (E.baseChange K).galoisRepresentation ⟶
-      res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+      res (phiK K : 𝒜 K →* 𝒜 ℚ)
         E.galoisRepresentation :=
     TopRep.ofHom
       { toContinuousLinearMap :=
@@ -1353,11 +1361,11 @@ lemma map_iso_ker_iff {k : Type*} [Ring k] [TopologicalSpace k]
 -- 8. Mackey conjugation lemma: θγ is conjugate to (map e_γ').comp κ
 lemma finiteDimensional_adjoin_range_ringHom {L : Type} [Field L] [CharZero L]
     (e : K →+* AlgebraicClosure L) :
-    FiniteDimensional L (IntermediateField.adjoin L (Set.range e)) := by
+    FiniteDimensional L (IntermediateField.adjoin L (𝒢 e)) := by
   classical
   let b := Module.finBasis ℚ K
-  have heq : IntermediateField.adjoin L (Set.range e) =
-      IntermediateField.adjoin L ((Finset.univ.image fun i ↦ e (b i) : Finset (AlgebraicClosure L)) :
+  have heq : IntermediateField.adjoin L (𝒢 e) =
+      IntermediateField.adjoin L ((𝒡.image fun i ↦ e (b i) : Finset (AlgebraicClosure L)) :
         Set (AlgebraicClosure L)) := by
     apply le_antisymm
     · rw [IntermediateField.adjoin_le_iff]
@@ -1365,47 +1373,47 @@ lemma finiteDimensional_adjoin_range_ringHom {L : Type} [Field L] [CharZero L]
       have hk : k = ∑ i, b.repr k i • b i := (b.sum_repr k).symm
       rw [hk, map_sum]
       refine sum_mem fun i _ ↦ ?_
-      rw [Algebra.smul_def, map_mul]
+      rw [𝓁, map_mul]
       have hcast : e (algebraMap ℚ K (b.repr k i)) =
           algebraMap L (AlgebraicClosure L) (b.repr k i : L) := by simp
       rw [hcast]
       have hq : algebraMap L (AlgebraicClosure L) (b.repr k i : L) ∈
-          IntermediateField.adjoin L ((Finset.univ.image fun i ↦ e (b i) : Finset _) : Set _) :=
+          IntermediateField.adjoin L ((𝒡.image fun i ↦ e (b i) : Finset _) : Set _) :=
         IntermediateField.algebraMap_mem _ _
       have hbi : e (b i) ∈
-          IntermediateField.adjoin L ((Finset.univ.image fun i ↦ e (b i) : Finset _) : Set _) :=
+          IntermediateField.adjoin L ((𝒡.image fun i ↦ e (b i) : Finset _) : Set _) :=
         IntermediateField.subset_adjoin L _
-          (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
+          (𝒨.mpr (𝒳 _ (𝒧 i)))
       exact mul_mem hq hbi
     · rw [IntermediateField.adjoin_le_iff]
       rintro _ hx
-      rw [Finset.mem_coe, Finset.mem_image] at hx
+      rw [𝒨, 𝓄] at hx
       obtain ⟨i, _, rfl⟩ := hx
       exact IntermediateField.subset_adjoin L _ ⟨b i, rfl⟩
   rw [heq]
   exact IntermediateField.finiteDimensional_adjoin fun z _ ↦
-    (Algebra.IsAlgebraic.isAlgebraic z).isIntegral
+    (𝒞 z).isIntegral
 
 noncomputable def algClosureEquivOfAlgClosed {F M : Type*} [Field F] [Field M] [Algebra F M]
-    [IsAlgClosed M] [Algebra.IsAlgebraic F M] :
+    [IsAlgClosed M] [𝒝 F M] :
     AlgebraicClosure F ≃ₐ[F] M :=
   let h0 : AlgebraicClosure F →ₐ[F] M := IsAlgClosed.lift
   AlgEquiv.ofBijective h0 (algHom_bijective_of_isAlgebraic h0)
 
 lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
-    (γ : Field.absoluteGaloisGroup ℚ) :
-    let ψ : Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup ℚ :=
-      Field.absoluteGaloisGroup.map i
+    (γ : 𝒜 ℚ) :
+    let ψ : 𝒜 L →ₜ* 𝒜 ℚ :=
+      𝒜.map i
     let e_γ : K →+* AlgebraicClosure L :=
       ((mapLift i).comp (galApply γ).toRingHom).comp (embK K).toRingHom
     let L' : IntermediateField L (AlgebraicClosure L) :=
-      IntermediateField.adjoin L (Set.range e_γ)
+      IntermediateField.adjoin L (𝒢 e_γ)
     let e_γ' : K →+* L' :=
       e_γ.codRestrict L'.toSubring fun k ↦
-        IntermediateField.subset_adjoin L (Set.range e_γ) ⟨k, rfl⟩
-    let Dγ : Subgroup (Field.absoluteGaloisGroup L) :=
+        IntermediateField.subset_adjoin L (𝒢 e_γ) ⟨k, rfl⟩
+    let Dγ : Subgroup (𝒜 L) :=
       (phiK K).range.comap (((conjHom γ).comp ψ : _ →ₜ* _) : _ →* _)
-    let θγ : Dγ →ₜ* Field.absoluteGaloisGroup K :=
+    let θγ : Dγ →ₜ* 𝒜 K :=
       { toFun := fun d ↦ (phiK_homeoRange K).symm ⟨γ⁻¹ * ψ d.1 * γ, by exact d.2⟩
         map_one' := by
           apply phiK_injective K
@@ -1421,8 +1429,8 @@ lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
           (continuous_induced_rng.2
             ((continuous_const.mul (ψ.continuous.comp continuous_subtype_val)).mul
               continuous_const)) }
-    ∃ (κ : Dγ →ₜ* Field.absoluteGaloisGroup L') (δ : Field.absoluteGaloisGroup K),
-      ∀ d : Dγ, θγ d = δ⁻¹ * ((Field.absoluteGaloisGroup.map e_γ').comp κ d) * δ := by
+    ∃ (κ : Dγ →ₜ* 𝒜 L') (δ : 𝒜 K),
+      ∀ d : Dγ, θγ d = δ⁻¹ * ((𝒜.map e_γ').comp κ d) * δ := by
   classical
   intro ψ e_γ L' e_γ' Dγ θγ
   let g := mapLiftEquiv (F := ℚ) (L := K)
@@ -1451,11 +1459,10 @@ lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
     | add a b _ _ ha hb => rw [map_add, ha, hb]
     | mul a b _ _ ha hb => rw [map_mul, ha, hb]
     | inv a _ ha => rw [map_inv₀, ha]
-  haveI : Algebra.IsAlgebraic L' (AlgebraicClosure L) :=
-    Algebra.IsAlgebraic.tower_top (K := L) (L := L') (A := AlgebraicClosure L)
+  haveI : 𝒝 L' (AlgebraicClosure L) := 𝒵 (K := L) (L := L') (A := AlgebraicClosure L)
   let hL' : AlgebraicClosure L' ≃ₐ[L'] AlgebraicClosure L :=
     algClosureEquivOfAlgClosed (F := L') (M := AlgebraicClosure L)
-  let κ_hom : Dγ →* Field.absoluteGaloisGroup L' :=
+  let κ_hom : Dγ →* 𝒜 L' :=
     { toFun := fun d ↦
         ({ toRingEquiv := (hL'.toRingEquiv.trans (galApply d.1).toRingEquiv).trans hL'.symm.toRingEquiv
            commutes' := fun r ↦ by
@@ -1468,7 +1475,7 @@ lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
       map_one' := by
         apply gal_ext
         intro x
-        change hL'.symm (galApply (1 : Field.absoluteGaloisGroup L) (hL' x)) = x
+        change hL'.symm (galApply (1 : 𝒜 L) (hL' x)) = x
         rw [galApply_one, hL'.symm_apply_apply]
       map_mul' := fun a b ↦ by
         apply gal_ext
@@ -1489,7 +1496,7 @@ lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
       have : FiniteDimensional L E := FiniteDimensional.trans L L' E
       let b := Module.finBasis L E
       have hEL_le : E_L = IntermediateField.adjoin L
-          ((Finset.univ.image fun i ↦ hL' (b i).1 : Finset (AlgebraicClosure L)) :
+          ((𝒡.image fun i ↦ hL' (b i).1 : Finset (AlgebraicClosure L)) :
             Set (AlgebraicClosure L)) := by
         apply le_antisymm
         · rw [IntermediateField.adjoin_le_iff]
@@ -1499,8 +1506,8 @@ lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
               (algebraMap L L' (b.repr ⟨x, hx⟩ i))) * (b i).1 := by
             have h1 := congrArg (IntermediateField.val E) hx'
             rw [map_sum] at h1
-            refine h1.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
-            rw [← algebraMap_smul L' (b.repr ⟨x, hx⟩ i) (b i), Algebra.smul_def, map_mul,
+            refine h1.trans (𝒤 rfl fun i _ ↦ ?_)
+            rw [← algebraMap_smul L' (b.repr ⟨x, hx⟩ i) (b i), 𝓁, map_mul,
               E.val.commutes]
             rfl
           change hL' x ∈ _
@@ -1509,19 +1516,19 @@ lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
           rw [map_mul, hL'.commutes]
           exact mul_mem (IntermediateField.algebraMap_mem _ _)
             (IntermediateField.subset_adjoin L _
-              (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ i))))
+              (𝒨.mpr (𝒳 _ (𝒧 i))))
         · rw [IntermediateField.adjoin_le_iff]
           rintro _ hx
-          rw [Finset.mem_coe, Finset.mem_image] at hx
+          rw [𝒨, 𝓄] at hx
           obtain ⟨i, _, rfl⟩ := hx
           exact IntermediateField.subset_adjoin L _ ⟨(b i).1, (b i).2, rfl⟩
       rw [hEL_le]
       exact IntermediateField.finiteDimensional_adjoin fun z _ ↦
-        (Algebra.IsAlgebraic.isAlgebraic z).isIntegral
-    have hopen : IsOpen ((Subtype.val : Dγ → Field.absoluteGaloisGroup L) ⁻¹'
+        (𝒞 z).isIntegral
+    have hopen : IsOpen ((Subtype.val : Dγ → 𝒜 L) ⁻¹'
         (E_L.fixingSubgroup : Set (AlgebraicClosure L ≃ₐ[L] AlgebraicClosure L))) :=
       (IntermediateField.fixingSubgroup_isOpen E_L).preimage continuous_subtype_val
-    have hmem1 : (1 : Dγ) ∈ (Subtype.val : Dγ → Field.absoluteGaloisGroup L) ⁻¹'
+    have hmem1 : (1 : Dγ) ∈ (Subtype.val : Dγ → 𝒜 L) ⁻¹'
         (E_L.fixingSubgroup : Set (AlgebraicClosure L ≃ₐ[L] AlgebraicClosure L)) :=
       E_L.fixingSubgroup.one_mem
     refine Filter.mem_of_superset (hopen.mem_nhds hmem1) fun d hd ↦ ?_
@@ -1534,7 +1541,7 @@ lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
     have hd' : galApply d.1 ∈ E_L.fixingSubgroup := hd
     rw [IntermediateField.mem_fixingSubgroup_iff] at hd'
     exact hd' (hL' x) (IntermediateField.subset_adjoin L _ ⟨x, hx, rfl⟩)
-  let κ : Dγ →ₜ* Field.absoluteGaloisGroup L' :=
+  let κ : Dγ →ₜ* 𝒜 L' :=
     { toMonoidHom := κ_hom
       continuous_toFun := hκ_cont }
   let _ : Algebra K (AlgebraicClosure L) := e_γ.toAlgebra
@@ -1552,12 +1559,12 @@ lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
         rfl }
   obtain ⟨δ, hδ⟩ := conj_of_two_algHoms j₁ j₂
   refine ⟨κ, δ, fun d ↦ ?_⟩
-  have hmul : δ * θγ d = (Field.absoluteGaloisGroup.map e_γ').comp κ d * δ := by
+  have hmul : δ * θγ d = (𝒜.map e_γ').comp κ d * δ := by
     apply gal_ext
     intro x
     apply j₂.injective
     change j₂ (galApply (δ * θγ d) x) =
-      j₂ (galApply ((Field.absoluteGaloisGroup.map e_γ').comp κ d * δ) x)
+      j₂ (galApply ((𝒜.map e_γ').comp κ d * δ) x)
     have hL : j₂ (galApply (δ * θγ d) x) = galApply d.1 (j₂ (galApply δ x)) := by
       rw [galApply_mul, ← hδ, ← hδ]
       change mapLift i (galApply γ (g.symm (galApply (θγ d) x))) =
@@ -1573,10 +1580,10 @@ lemma theta_conj_map_adjoin {L : Type} [Field L] [CharZero L] (i : ℚ →+* L)
       have hsimp : γ * (γ⁻¹ * ψ d.1 * γ) = ψ d.1 * γ := by group
       rw [hsimp, galApply_mul]
       exact mapLift_comm i d.1 (galApply γ (g.symm x))
-    have hR : j₂ (galApply ((Field.absoluteGaloisGroup.map e_γ').comp κ d * δ) x) =
+    have hR : j₂ (galApply ((𝒜.map e_γ').comp κ d * δ) x) =
         galApply d.1 (j₂ (galApply δ x)) := by
       rw [galApply_mul]
-      change hL' (mapLift e_γ' (galApply (Field.absoluteGaloisGroup.map e_γ' (κ d)) (galApply δ x))) =
+      change hL' (mapLift e_γ' (galApply (𝒜.map e_γ' (κ d)) (galApply δ x))) =
         galApply d.1 (hL' (mapLift e_γ' (galApply δ x)))
       rw [mapLift_comm e_γ' (κ d) (galApply δ x)]
       change hL' (hL'.symm (galApply d.1 (hL' (mapLift e_γ' (galApply δ x))))) = _
@@ -1596,45 +1603,45 @@ variable (K : Type) [Field K] [NumberField K]
 
 -- Helper: bijectivity of AlgebraicClosure F →ₐ[F] M for algebraic extensions
 lemma algHom_bij_aux {F M : Type*} [Field F] [Field M] [Algebra F M]
-    [Algebra.IsAlgebraic F M] (h0 : AlgebraicClosure F →ₐ[F] M) :
-    Function.Bijective h0 := by
+    [𝒝 F M] (h0 : AlgebraicClosure F →ₐ[F] M) :
+    𝒰 h0 := by
   refine ⟨h0.injective, fun y ↦ ?_⟩
-  have hint : IsIntegral F y := (Algebra.IsAlgebraic.isAlgebraic y).isIntegral
+  have hint : IsIntegral F y := (𝒞 y).isIntegral
   let p := minpoly F y
   have hmonic : p.Monic := minpoly.monic hint
   have hsplits : (p.map (algebraMap F (AlgebraicClosure F))).Splits := IsAlgClosed.splits _
   have hprod : p.map (algebraMap F (AlgebraicClosure F)) =
       ((p.map (algebraMap F (AlgebraicClosure F))).roots.map
-        fun a ↦ Polynomial.X - Polynomial.C a).prod :=
+        fun a ↦ 𝒭 - 𝒯 a).prod :=
     hsplits.eq_prod_roots_of_monic (hmonic.map _)
   have hcomp : h0.toRingHom.comp (algebraMap F (AlgebraicClosure F)) = algebraMap F M :=
     h0.comp_algebraMap
   have hmap : p.map (algebraMap F M) =
       ((p.map (algebraMap F (AlgebraicClosure F))).roots.map
-        fun a ↦ Polynomial.X - Polynomial.C (h0 a)).prod := by
-    have h1 := congrArg (Polynomial.map h0.toRingHom) hprod
-    rw [Polynomial.map_map, hcomp, Polynomial.map_multiset_prod, Multiset.map_map] at h1
-    refine h1.trans (congrArg Multiset.prod ?_)
-    refine Multiset.map_congr rfl fun a _ ↦ ?_
-    simp only [Function.comp_apply, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+        fun a ↦ 𝒭 - 𝒯 (h0 a)).prod := by
+    have h1 := congrArg (𝓂 h0.toRingHom) hprod
+    rw [𝒹, hcomp, 𝒬, 𝒦] at h1
+    refine h1.trans (congrArg 𝓅 ?_)
+    refine 𝒼 rfl fun a _ ↦ ?_
+    simp only [𝒣, 𝒸, 𝒽, 𝒾]
     rfl
-  have heval : Polynomial.eval y (p.map (algebraMap F M)) = 0 := by
-    rw [Polynomial.eval_map, ← Polynomial.aeval_def, minpoly.aeval]
-  rw [hmap, Polynomial.eval_multiset_prod, Multiset.map_map, Multiset.prod_eq_zero_iff] at heval
-  obtain ⟨a, _, ha⟩ := Multiset.mem_map.mp heval
+  have heval : 𝒥 y (p.map (algebraMap F M)) = 0 := by
+    rw [𝒷, ← 𝒴, minpoly.aeval]
+  rw [hmap, 𝒪, 𝒦, 𝒱] at heval
+  obtain ⟨a, _, ha⟩ := 𝓀.mp heval
   refine ⟨a, ?_⟩
-  simp only [Function.comp_apply, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C,
+  simp only [𝒣, 𝒶, 𝒺, 𝒻,
     sub_eq_zero] at ha
   exact ha.symm
 
 -- Helper: finite-dimensionality of adjoin L (range e)
 lemma finDim_adjoin_aux {L : Type} [Field L] [CharZero L]
     (e : K →+* AlgebraicClosure L) :
-    FiniteDimensional L (IntermediateField.adjoin L (Set.range e)) := by
+    FiniteDimensional L (IntermediateField.adjoin L (𝒢 e)) := by
   classical
   let b := Module.finBasis ℚ K
-  have heq : IntermediateField.adjoin L (Set.range e) =
-      IntermediateField.adjoin L ((Finset.univ.image fun i ↦ e (b i) : Finset (AlgebraicClosure L)) :
+  have heq : IntermediateField.adjoin L (𝒢 e) =
+      IntermediateField.adjoin L ((𝒡.image fun i ↦ e (b i) : Finset (AlgebraicClosure L)) :
         Set (AlgebraicClosure L)) := by
     apply le_antisymm
     · rw [IntermediateField.adjoin_le_iff]
@@ -1642,39 +1649,39 @@ lemma finDim_adjoin_aux {L : Type} [Field L] [CharZero L]
       have hk : k = ∑ i, b.repr k i • b i := (b.sum_repr k).symm
       rw [hk, map_sum]
       refine sum_mem fun i _ ↦ ?_
-      rw [Algebra.smul_def, map_mul]
+      rw [𝓁, map_mul]
       have hcast : e (algebraMap ℚ K (b.repr k i)) =
           algebraMap L (AlgebraicClosure L) (b.repr k i : L) := by
         simp
       rw [hcast]
       have hq : algebraMap L (AlgebraicClosure L) (b.repr k i : L) ∈
-          IntermediateField.adjoin L ((Finset.univ.image fun i ↦ e (b i) : Finset _) : Set _) :=
+          IntermediateField.adjoin L ((𝒡.image fun i ↦ e (b i) : Finset _) : Set _) :=
         IntermediateField.algebraMap_mem _ _
       have hbi : e (b i) ∈
-          IntermediateField.adjoin L ((Finset.univ.image fun i ↦ e (b i) : Finset _) : Set _) :=
+          IntermediateField.adjoin L ((𝒡.image fun i ↦ e (b i) : Finset _) : Set _) :=
         IntermediateField.subset_adjoin L _
-          (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
+          (𝒨.mpr (𝒳 _ (𝒧 i)))
       exact mul_mem hq hbi
     · rw [IntermediateField.adjoin_le_iff]
       rintro _ hx
-      rw [Finset.mem_coe, Finset.mem_image] at hx
+      rw [𝒨, 𝓄] at hx
       obtain ⟨i, _, rfl⟩ := hx
       exact IntermediateField.subset_adjoin L _ ⟨b i, rfl⟩
   rw [heq]
   exact IntermediateField.finiteDimensional_adjoin fun z _ ↦
-    (Algebra.IsAlgebraic.isAlgebraic z).isIntegral
+    (𝒞 z).isIntegral
 
 -- Helper: nonarchimedean bound on finite sums
 lemma norm_finset_sum_lt_of_isNonarchimedean {M : Type*} [NormedAddCommGroup M]
     (hna : IsNonarchimedean (norm : M → ℝ)) {ι : Type*} (s : Finset ι) (f : ι → M)
     {B : ℝ} (hB : 0 < B) (hf : ∀ i ∈ s, ‖f i‖ < B) : ‖∑ i ∈ s, f i‖ < B := by
   classical
-  induction s using Finset.induction with
+  induction s using 𝓣 with
   | empty => simpa using hB
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact lt_of_le_of_lt (hna _ _) (max_lt (hf a (Finset.mem_insert_self a s))
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)))
+    rw [𝓗 ha]
+    exact lt_of_le_of_lt (hna _ _) (max_lt (hf a (𝓡 a s))
+      (ih fun i hi ↦ hf i (𝓢 hi)))
 
 -- Helper: continuous extension of a ring hom F →+* B from WithVal (v.valuation F) to v.adicCompletion F
 lemma exists_adicCompletion_extension {F : Type} [Field F] [NumberField F]
@@ -1827,10 +1834,10 @@ omit [NumberField K] in
 lemma exists_inf_place_of_emb (v : InfinitePlace ℚ)
     (e : K →+* AlgebraicClosure v.Completion) :
     let L' : IntermediateField v.Completion (AlgebraicClosure v.Completion) :=
-      IntermediateField.adjoin v.Completion (Set.range e)
+      IntermediateField.adjoin v.Completion (𝒢 e)
     let e' : K →+* L' :=
       e.codRestrict L'.toSubring fun k ↦
-        IntermediateField.subset_adjoin v.Completion (Set.range e) ⟨k, rfl⟩
+        IntermediateField.subset_adjoin v.Completion (𝒢 e) ⟨k, rfl⟩
     ∃ (w : InfinitePlace K) (f : w.Completion →+* L'),
       f.comp (algebraMap K w.Completion) = e' := by
   classical
@@ -1840,14 +1847,14 @@ lemma exists_inf_place_of_emb (v : InfinitePlace ℚ)
     rw [hv_eq]
     exact Rat.isReal_infinitePlace
   let hR : v.Completion ≃+* ℝ := InfinitePlace.Completion.ringEquivRealOfIsReal hv_real
-  let _ : Algebra v.Completion ℂ := (Complex.ofRealHom.comp hR.toRingHom).toAlgebra
-  have : Algebra.IsAlgebraic v.Completion ℂ := by
+  let _ : Algebra v.Completion ℂ := (𝓉.comp hR.toRingHom).toAlgebra
+  have : 𝒝 v.Completion ℂ := by
     refine ⟨fun z ↦ ?_⟩
-    have hz : IsIntegral ℝ z := (Algebra.IsAlgebraic.isAlgebraic z).isIntegral
+    have hz : IsIntegral ℝ z := (𝒞 z).isIntegral
     obtain ⟨p, hp_monic, hp_eval⟩ := hz
     refine (IsIntegral.isAlgebraic (R := v.Completion) ⟨p.map hR.symm.toRingHom, hp_monic.map _, ?_⟩)
     rw [Polynomial.eval₂_map]
-    have hcomp : (algebraMap v.Completion ℂ).comp hR.symm.toRingHom = Complex.ofRealHom := by
+    have hcomp : (algebraMap v.Completion ℂ).comp hR.symm.toRingHom = 𝓉 := by
       ext r
       change ((hR (hR.symm r) : ℝ) : ℂ) = (r : ℂ)
       rw [hR.apply_symm_apply]
@@ -1897,7 +1904,7 @@ lemma exists_inf_place_of_emb (v : InfinitePlace ℚ)
         split_ifs
         · exact (InfinitePlace.Completion.extensionEmbeddingOfIsReal_apply hw z).symm
         · change starRingEnd ℂ (InfinitePlace.Completion.extensionEmbedding w z) = _
-          rw [← InfinitePlace.Completion.extensionEmbeddingOfIsReal_apply hw z, Complex.conj_ofReal]
+          rw [← InfinitePlace.Completion.extensionEmbeddingOfIsReal_apply hw z, 𝓓]
       obtain ⟨r, hr⟩ := hz_real
       rw [hr]
       exact hreal_mem r
@@ -1908,15 +1915,15 @@ lemma exists_inf_place_of_emb (v : InfinitePlace ℚ)
         ext k
         rcases hw_emb with h | h
         · rw [h]
-          exact Complex.conj_eq_iff_im.mpr (hall k)
+          exact 𝓆.mpr (hall k)
         · rw [h]
-          simp [Complex.conj_eq_iff_im.mpr (hall k)]
+          simp [𝓆.mpr (hall k)]
       obtain ⟨k₀, hk₀⟩ := hex_im
       intro z
       let b : ℝ := (g z).im / (j k₀).im
       let a : ℝ := (g z).re - b * (j k₀).re
       have hgz : g z = (a : ℂ) + (b : ℂ) * j k₀ := by
-        apply Complex.ext
+        apply 𝓒
         · simp [a, b]
         · simp [a, b, div_mul_cancel₀ _ hk₀]
       rw [hgz, map_add, map_mul]
@@ -1950,7 +1957,7 @@ lemma exists_fin_place_of_normed_emb {B : Type} [NormedField B] [CompleteSpace B
       by_contra h0
       push Not at h0
       have hdeg0 : p.natDegree = 0 := Nat.eq_zero_of_le_zero h0
-      have hp1 : p = 1 := Polynomial.eq_one_of_monic_natDegree_zero hp_monic hdeg0
+      have hp1 : p = 1 := 𝓎 hp_monic hdeg0
       rw [hp1, Polynomial.eval₂_one] at hp_eval
       exact one_ne_zero hp_eval
     have heval' : Polynomial.eval₂ (Int.castRingHom B) (e' x.1) p = 0 := by
@@ -1960,16 +1967,16 @@ lemma exists_fin_place_of_normed_emb {B : Type} [NormedField B] [CompleteSpace B
         apply RingHom.ext; intro n; simp
       rw [hcomp] at h
       exact h
-    rw [Polynomial.eval₂_eq_sum_range, Finset.sum_range_succ, hp_monic.coeff_natDegree,
+    rw [Polynomial.eval₂_eq_sum_range, 𝓖, hp_monic.coeff_natDegree,
       map_one, one_mul] at heval'
     have hpow_eq : (e' x.1) ^ p.natDegree =
-        -(∑ i ∈ Finset.range p.natDegree, (p.coeff i : B) * (e' x.1) ^ i) :=
+        -(∑ i ∈ 𝓍 p.natDegree, (p.coeff i : B) * (e' x.1) ^ i) :=
       eq_neg_of_add_eq_zero_right heval'
     have hpow_pos : 0 < ‖e' x.1‖ ^ p.natDegree := pow_pos (lt_trans zero_lt_one hgt) _
-    have hsum_lt : ‖∑ i ∈ Finset.range p.natDegree, (p.coeff i : B) * (e' x.1) ^ i‖ <
+    have hsum_lt : ‖∑ i ∈ 𝓍 p.natDegree, (p.coeff i : B) * (e' x.1) ^ i‖ <
         ‖e' x.1‖ ^ p.natDegree := by
       refine norm_finset_sum_lt_of_isNonarchimedean hna _ _ hpow_pos fun i hi ↦ ?_
-      rw [Finset.mem_range] at hi
+      rw [𝓠] at hi
       rw [norm_mul, norm_pow]
       calc ‖(p.coeff i : B)‖ * ‖e' x.1‖ ^ i
           ≤ 1 * ‖e' x.1‖ ^ i := mul_le_mul_of_nonneg_right (hint_le _) (pow_nonneg (norm_nonneg _) i)
@@ -2060,10 +2067,10 @@ lemma exists_fin_place_of_emb (v : HeightOneSpectrum (𝓞 ℚ))
     (e : K →+* AlgebraicClosure (v.adicCompletion ℚ)) :
     let L := v.adicCompletion ℚ
     let L' : IntermediateField L (AlgebraicClosure L) :=
-      IntermediateField.adjoin L (Set.range e)
+      IntermediateField.adjoin L (𝒢 e)
     let e' : K →+* L' :=
       e.codRestrict L'.toSubring fun k ↦
-        IntermediateField.subset_adjoin L (Set.range e) ⟨k, rfl⟩
+        IntermediateField.subset_adjoin L (𝒢 e) ⟨k, rfl⟩
     ∃ (w : HeightOneSpectrum (𝓞 K)) (f : w.adicCompletion K →+* L'),
       f.comp (algebraMap K (w.adicCompletion K)) = e' := by
   intro L L' e'
@@ -2136,121 +2143,121 @@ lemma locallyCompactSpace_openSubgroup {G : Type} [Group G] [TopologicalSpace G]
 lemma res_mem_inf (K : Type) [Field K] [NumberField K] (E : WeierstrassCurve.Affine ℚ)
     (x : continuousCohomology 1 E.galoisRepresentation)
     (hx : ∀ v : InfinitePlace ℚ,
-      (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap ℚ v.Completion))
+      (ContinuousCohomology.map (𝒜.map (algebraMap ℚ v.Completion))
         (𝟙 _) 1).hom x = 0)
     (w : InfinitePlace K) :
-    (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap K w.Completion))
+    (ContinuousCohomology.map (𝒜.map (algebraMap K w.Completion))
       (𝟙 _) 1).hom
-      ((ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+      ((ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
         (galoisRepIso K E).hom 1).hom
         ((ContinuousCohomology.map (phiK K) (𝟙 _) 1).hom x)) = 0 := by
-  have : LocallyCompactSpace (Field.absoluteGaloisGroup ℚ) :=
+  have : LocallyCompactSpace (𝒜 ℚ) :=
     locallyCompactSpace_absoluteGaloisGroup ℚ
   have : CharZero w.Completion :=
     charZero_of_injective_algebraMap (algebraMap K w.Completion).injective
-  have : LocallyCompactSpace (Field.absoluteGaloisGroup w.Completion) :=
+  have : LocallyCompactSpace (𝒜 w.Completion) :=
     locallyCompactSpace_absoluteGaloisGroup w.Completion
   obtain ⟨v, f, hf⟩ := exists_inf_completion_map K w
   rw [map_iso_ker_iff (galoisRepIso K E)
-    (Field.absoluteGaloisGroup.map (algebraMap K w.Completion))]
+    (𝒜.map (algebraMap K w.Completion))]
   rw [map_comp_eq_zero_iff]
   obtain ⟨γ, hγ⟩ := map_comp_conj_of_square (algebraMap ℚ K) (algebraMap K w.Completion)
     (algebraMap ℚ v.Completion) f hf.symm
-  have hγ' : ∀ σ, ((phiK K).comp (Field.absoluteGaloisGroup.map (algebraMap K w.Completion))) σ =
-      γ⁻¹ * ((Field.absoluteGaloisGroup.map (algebraMap ℚ v.Completion)).comp
-        (Field.absoluteGaloisGroup.map f)) σ * γ := hγ
+  have hγ' : ∀ σ, ((phiK K).comp (𝒜.map (algebraMap K w.Completion))) σ =
+      γ⁻¹ * ((𝒜.map (algebraMap ℚ v.Completion)).comp
+        (𝒜.map f)) σ * γ := hγ
   rw [ker_map_eq_of_conj E.galoisRepresentation γ hγ']
-  exact map_comp_vanish (Field.absoluteGaloisGroup.map (algebraMap ℚ v.Completion))
-    (Field.absoluteGaloisGroup.map f) E.galoisRepresentation x (hx v)
+  exact map_comp_vanish (𝒜.map (algebraMap ℚ v.Completion))
+    (𝒜.map f) E.galoisRepresentation x (hx v)
 
 lemma res_mem_fin (K : Type) [Field K] [NumberField K] (E : WeierstrassCurve.Affine ℚ)
     (x : continuousCohomology 1 E.galoisRepresentation)
     (hx : ∀ v : HeightOneSpectrum (𝓞 ℚ),
-      (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap ℚ (v.adicCompletion ℚ)))
+      (ContinuousCohomology.map (𝒜.map (algebraMap ℚ (v.adicCompletion ℚ)))
         (𝟙 _) 1).hom x = 0)
     (w : HeightOneSpectrum (𝓞 K)) :
-    (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap K (w.adicCompletion K)))
+    (ContinuousCohomology.map (𝒜.map (algebraMap K (w.adicCompletion K)))
       (𝟙 _) 1).hom
-      ((ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+      ((ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
         (galoisRepIso K E).hom 1).hom
         ((ContinuousCohomology.map (phiK K) (𝟙 _) 1).hom x)) = 0 := by
-  have : LocallyCompactSpace (Field.absoluteGaloisGroup ℚ) :=
+  have : LocallyCompactSpace (𝒜 ℚ) :=
     locallyCompactSpace_absoluteGaloisGroup ℚ
   have : CharZero (w.adicCompletion K) :=
     charZero_of_injective_algebraMap (algebraMap K (w.adicCompletion K)).injective
-  have : LocallyCompactSpace (Field.absoluteGaloisGroup (w.adicCompletion K)) :=
+  have : LocallyCompactSpace (𝒜 (w.adicCompletion K)) :=
     locallyCompactSpace_absoluteGaloisGroup (w.adicCompletion K)
   obtain ⟨v, f, hf⟩ := exists_fin_completion_map K w
   rw [map_iso_ker_iff (galoisRepIso K E)
-    (Field.absoluteGaloisGroup.map (algebraMap K (w.adicCompletion K)))]
+    (𝒜.map (algebraMap K (w.adicCompletion K)))]
   rw [map_comp_eq_zero_iff]
   obtain ⟨γ, hγ⟩ := map_comp_conj_of_square (algebraMap ℚ K) (algebraMap K (w.adicCompletion K))
     (algebraMap ℚ (v.adicCompletion ℚ)) f hf.symm
   have hγ' : ∀ σ,
-      ((phiK K).comp (Field.absoluteGaloisGroup.map (algebraMap K (w.adicCompletion K)))) σ =
-      γ⁻¹ * ((Field.absoluteGaloisGroup.map (algebraMap ℚ (v.adicCompletion ℚ))).comp
-        (Field.absoluteGaloisGroup.map f)) σ * γ := hγ
+      ((phiK K).comp (𝒜.map (algebraMap K (w.adicCompletion K)))) σ =
+      γ⁻¹ * ((𝒜.map (algebraMap ℚ (v.adicCompletion ℚ))).comp
+        (𝒜.map f)) σ * γ := hγ
   rw [ker_map_eq_of_conj E.galoisRepresentation γ hγ']
-  exact map_comp_vanish (Field.absoluteGaloisGroup.map (algebraMap ℚ (v.adicCompletion ℚ)))
-    (Field.absoluteGaloisGroup.map f) E.galoisRepresentation x (hx v)
+  exact map_comp_vanish (𝒜.map (algebraMap ℚ (v.adicCompletion ℚ)))
+    (𝒜.map f) E.galoisRepresentation x (hx v)
 
 lemma cor_mem_inf (K : Type) [Field K] [NumberField K] (E : WeierstrassCurve.Affine ℚ)
-    [Fintype (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range)]
-    [LocallyCompactSpace (Field.absoluteGaloisGroup ℚ)]
-    [LocallyCompactSpace (Field.absoluteGaloisGroup K)]
-    (s : (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) → Field.absoluteGaloisGroup ℚ)
+    [Fintype (𝒜 ℚ ⧸ (phiK K).range)]
+    [LocallyCompactSpace (𝒜 ℚ)]
+    [LocallyCompactSpace (𝒜 K)]
+    (s : (𝒜 ℚ ⧸ (phiK K).range) → 𝒜 ℚ)
     (hs : ∀ x, QuotientGroup.mk (s x) = x)
-    (ρ : C(Field.absoluteGaloisGroup ℚ, Field.absoluteGaloisGroup K))
+    (ρ : C(𝒜 ℚ, 𝒜 K))
     (hρ : ∀ b a, ρ (phiK K b * a) = b * ρ a)
     (y : continuousCohomology 1 (E.baseChange K).galoisRepresentation)
     (hy : ∀ w : InfinitePlace K,
-      (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap K w.Completion))
+      (ContinuousCohomology.map (𝒜.map (algebraMap K w.Completion))
         (𝟙 _) 1).hom y = 0)
     (v : InfinitePlace ℚ) :
-    (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap ℚ v.Completion))
+    (ContinuousCohomology.map (𝒜.map (algebraMap ℚ v.Completion))
       (𝟙 _) 1).hom
       ((corMap (phiK K) s hs ρ hρ E.galoisRepresentation).hom
-        ((ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+        ((ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
           (galoisRepIso K E).inv 1).hom y)) = 0 := by
   set i : ℚ →+* v.Completion := algebraMap ℚ v.Completion
-  set ψ := Field.absoluteGaloisGroup.map i
-  set x0 := (ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+  set ψ := 𝒜.map i
+  set x0 := (ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
       (galoisRepIso K E).inv 1).hom y
   have : CharZero v.Completion :=
     charZero_of_injective_algebraMap i.injective
-  have : CompactSpace (Field.absoluteGaloisGroup v.Completion) :=
+  have : CompactSpace (𝒜 v.Completion) :=
     compactSpace_absoluteGaloisGroup v.Completion
-  have : T2Space (Field.absoluteGaloisGroup v.Completion) :=
+  have : T2Space (𝒜 v.Completion) :=
     t2Space_absoluteGaloisGroup v.Completion
-  have : LocallyCompactSpace (Field.absoluteGaloisGroup v.Completion) :=
+  have : LocallyCompactSpace (𝒜 v.Completion) :=
     locallyCompactSpace_absoluteGaloisGroup v.Completion
-  have hφ_inj : Function.Injective (phiK K) := phiK_injective K
-  have hφ_open : IsOpen ((phiK K).range : Set (Field.absoluteGaloisGroup ℚ)) := phiK_range_isOpen K
-  let invFun : (phiK K).range → Field.absoluteGaloisGroup K := (phiK_homeoRange K).symm
+  have hφ_inj : 𝒠 (phiK K) := phiK_injective K
+  have hφ_open : IsOpen ((phiK K).range : Set (𝒜 ℚ)) := phiK_range_isOpen K
+  let invFun : (phiK K).range → 𝒜 K := (phiK_homeoRange K).symm
   have hinv_cont : Continuous invFun := (phiK_homeoRange K).symm.continuous
   have hinv_right : ∀ x : (phiK K).range, phiK K (invFun x) = x.1 := phiK_homeoRange_symm_right K
   have hiso_right :
-      (ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+      (ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
         (galoisRepIso K E).hom 1).hom x0 = y := by
     have hinv := map_id_comp_inv
-      ((galoisRepIso K E).inv : res (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K) : _ →* _)
+      ((galoisRepIso K E).inv : res (ContinuousMonoidHom.id (𝒜 K) : _ →* _)
         (E.baseChange K).galoisRepresentation ⟶
-        res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+        res (phiK K : 𝒜 K →* 𝒜 ℚ)
           E.galoisRepresentation)
-      ((galoisRepIso K E).hom : res (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K) : _ →* _)
-        (res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+      ((galoisRepIso K E).hom : res (ContinuousMonoidHom.id (𝒜 K) : _ →* _)
+        (res (phiK K : 𝒜 K →* 𝒜 ℚ)
           E.galoisRepresentation) ⟶ (E.baseChange K).galoisRepresentation)
       (fun pt ↦ congrArg (fun m ↦ m.hom pt) (galoisRepIso K E).inv_hom_id)
     exact congr_topModule_comp_id hinv y
   refine res_cor_eq_zero_of_local (phiK K) hφ_inj hφ_open invFun hinv_cont hinv_right s hs ρ hρ
     E.galoisRepresentation ψ x0 fun γ ↦ ?_
   dsimp only
-  set Dγ : Subgroup (Field.absoluteGaloisGroup v.Completion) :=
+  set Dγ : Subgroup (𝒜 v.Completion) :=
     (phiK K).range.comap (((conjHom γ).comp ψ : _ →ₜ* _) : _ →* _)
-  have hDγ_open : IsOpen (Dγ : Set (Field.absoluteGaloisGroup v.Completion)) :=
+  have hDγ_open : IsOpen (Dγ : Set (𝒜 v.Completion)) :=
     hφ_open.preimage ((conjHom γ).comp ψ).continuous
   have : LocallyCompactSpace Dγ := locallyCompactSpace_openSubgroup Dγ hDγ_open
-  set θγ : Dγ →ₜ* Field.absoluteGaloisGroup K :=
+  set θγ : Dγ →ₜ* 𝒜 K :=
     { toFun := fun d ↦ invFun ⟨γ⁻¹ * ψ d.1 * γ, d.2⟩
       map_one' := by
         apply hφ_inj
@@ -2267,91 +2274,91 @@ lemma cor_mem_inf (K : Type) [Field K] [NumberField K] (E : WeierstrassCurve.Aff
   let e_γ : K →+* AlgebraicClosure v.Completion :=
     ((mapLift i).comp (galApply γ).toRingHom).comp (embK K).toRingHom
   let L' : IntermediateField v.Completion (AlgebraicClosure v.Completion) :=
-    IntermediateField.adjoin v.Completion (Set.range e_γ)
+    IntermediateField.adjoin v.Completion (𝒢 e_γ)
   let e_γ' : K →+* L' :=
     e_γ.codRestrict L'.toSubring fun k ↦
-      IntermediateField.subset_adjoin v.Completion (Set.range e_γ) ⟨k, rfl⟩
+      IntermediateField.subset_adjoin v.Completion (𝒢 e_γ) ⟨k, rfl⟩
   obtain ⟨w, f, hf⟩ := exists_inf_place_of_emb K v e_γ
   obtain ⟨δ', hδ'⟩ := map_comp_conj (algebraMap K w.Completion) f
   have hconj : ∀ d : Dγ,
       θγ d = (δ'⁻¹ * δ)⁻¹ *
-        (((Field.absoluteGaloisGroup.map (algebraMap K w.Completion)).comp
-          ((Field.absoluteGaloisGroup.map f).comp κ)) d) * (δ'⁻¹ * δ) := by
+        (((𝒜.map (algebraMap K w.Completion)).comp
+          ((𝒜.map f).comp κ)) d) * (δ'⁻¹ * δ) := by
     intro d
-    have h1 : θγ d = δ⁻¹ * ((Field.absoluteGaloisGroup.map e_γ').comp κ d) * δ := hδ d
+    have h1 : θγ d = δ⁻¹ * ((𝒜.map e_γ').comp κ d) * δ := hδ d
     have h2 := hδ' (κ d)
     rw [hf] at h2
     rw [h1]
-    change δ⁻¹ * (Field.absoluteGaloisGroup.map e_γ' (κ d)) * δ = _
-    have h2' : Field.absoluteGaloisGroup.map e_γ' (κ d) =
-        δ' * (((Field.absoluteGaloisGroup.map (algebraMap K w.Completion)).comp
-          (Field.absoluteGaloisGroup.map f)) (κ d)) * δ'⁻¹ := by
+    change δ⁻¹ * (𝒜.map e_γ' (κ d)) * δ = _
+    have h2' : 𝒜.map e_γ' (κ d) =
+        δ' * (((𝒜.map (algebraMap K w.Completion)).comp
+          (𝒜.map f)) (κ d)) * δ'⁻¹ := by
       rw [h2]; dsimp only [e_γ', L']; group
     rw [h2']
-    change δ⁻¹ * (δ' * (((Field.absoluteGaloisGroup.map (algebraMap K w.Completion)).comp
-        ((Field.absoluteGaloisGroup.map f).comp κ)) d) * δ'⁻¹) * δ = _
+    change δ⁻¹ * (δ' * (((𝒜.map (algebraMap K w.Completion)).comp
+        ((𝒜.map f).comp κ)) d) * δ'⁻¹) * δ = _
     group
   rw [ker_map_eq_of_conj (E.baseChange K).galoisRepresentation (δ'⁻¹ * δ) hconj]
-  exact map_comp_vanish (Field.absoluteGaloisGroup.map (algebraMap K w.Completion))
-    ((Field.absoluteGaloisGroup.map f).comp κ) (E.baseChange K).galoisRepresentation y (hy w)
+  exact map_comp_vanish (𝒜.map (algebraMap K w.Completion))
+    ((𝒜.map f).comp κ) (E.baseChange K).galoisRepresentation y (hy w)
 
 lemma cor_mem_fin (K : Type) [Field K] [NumberField K] (E : WeierstrassCurve.Affine ℚ)
-    [Fintype (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range)]
-    [LocallyCompactSpace (Field.absoluteGaloisGroup ℚ)]
-    [LocallyCompactSpace (Field.absoluteGaloisGroup K)]
-    (s : (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) → Field.absoluteGaloisGroup ℚ)
+    [Fintype (𝒜 ℚ ⧸ (phiK K).range)]
+    [LocallyCompactSpace (𝒜 ℚ)]
+    [LocallyCompactSpace (𝒜 K)]
+    (s : (𝒜 ℚ ⧸ (phiK K).range) → 𝒜 ℚ)
     (hs : ∀ x, QuotientGroup.mk (s x) = x)
-    (ρ : C(Field.absoluteGaloisGroup ℚ, Field.absoluteGaloisGroup K))
+    (ρ : C(𝒜 ℚ, 𝒜 K))
     (hρ : ∀ b a, ρ (phiK K b * a) = b * ρ a)
     (y : continuousCohomology 1 (E.baseChange K).galoisRepresentation)
     (hy : ∀ w : HeightOneSpectrum (𝓞 K),
-      (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap K (w.adicCompletion K)))
+      (ContinuousCohomology.map (𝒜.map (algebraMap K (w.adicCompletion K)))
         (𝟙 _) 1).hom y = 0)
     (v : HeightOneSpectrum (𝓞 ℚ)) :
-    (ContinuousCohomology.map (Field.absoluteGaloisGroup.map (algebraMap ℚ (v.adicCompletion ℚ)))
+    (ContinuousCohomology.map (𝒜.map (algebraMap ℚ (v.adicCompletion ℚ)))
       (𝟙 _) 1).hom
       ((corMap (phiK K) s hs ρ hρ E.galoisRepresentation).hom
-        ((ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+        ((ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
           (galoisRepIso K E).inv 1).hom y)) = 0 := by
   set i : ℚ →+* v.adicCompletion ℚ := algebraMap ℚ (v.adicCompletion ℚ)
-  set ψ := Field.absoluteGaloisGroup.map i
-  set x0 := (ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+  set ψ := 𝒜.map i
+  set x0 := (ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
       (galoisRepIso K E).inv 1).hom y
   have : CharZero (v.adicCompletion ℚ) :=
     charZero_of_injective_algebraMap i.injective
-  have : CompactSpace (Field.absoluteGaloisGroup (v.adicCompletion ℚ)) :=
+  have : CompactSpace (𝒜 (v.adicCompletion ℚ)) :=
     compactSpace_absoluteGaloisGroup (v.adicCompletion ℚ)
-  have : T2Space (Field.absoluteGaloisGroup (v.adicCompletion ℚ)) :=
+  have : T2Space (𝒜 (v.adicCompletion ℚ)) :=
     t2Space_absoluteGaloisGroup (v.adicCompletion ℚ)
-  have : LocallyCompactSpace (Field.absoluteGaloisGroup (v.adicCompletion ℚ)) :=
+  have : LocallyCompactSpace (𝒜 (v.adicCompletion ℚ)) :=
     locallyCompactSpace_absoluteGaloisGroup (v.adicCompletion ℚ)
-  have hφ_inj : Function.Injective (phiK K) := phiK_injective K
-  have hφ_open : IsOpen ((phiK K).range : Set (Field.absoluteGaloisGroup ℚ)) := phiK_range_isOpen K
-  let invFun : (phiK K).range → Field.absoluteGaloisGroup K := (phiK_homeoRange K).symm
+  have hφ_inj : 𝒠 (phiK K) := phiK_injective K
+  have hφ_open : IsOpen ((phiK K).range : Set (𝒜 ℚ)) := phiK_range_isOpen K
+  let invFun : (phiK K).range → 𝒜 K := (phiK_homeoRange K).symm
   have hinv_cont : Continuous invFun := (phiK_homeoRange K).symm.continuous
   have hinv_right : ∀ x : (phiK K).range, phiK K (invFun x) = x.1 := phiK_homeoRange_symm_right K
   have hiso_right :
-      (ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+      (ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
         (galoisRepIso K E).hom 1).hom x0 = y := by
     have hinv := map_id_comp_inv
-      ((galoisRepIso K E).inv : res (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K) : _ →* _)
+      ((galoisRepIso K E).inv : res (ContinuousMonoidHom.id (𝒜 K) : _ →* _)
         (E.baseChange K).galoisRepresentation ⟶
-        res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+        res (phiK K : 𝒜 K →* 𝒜 ℚ)
           E.galoisRepresentation)
-      ((galoisRepIso K E).hom : res (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K) : _ →* _)
-        (res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+      ((galoisRepIso K E).hom : res (ContinuousMonoidHom.id (𝒜 K) : _ →* _)
+        (res (phiK K : 𝒜 K →* 𝒜 ℚ)
           E.galoisRepresentation) ⟶ (E.baseChange K).galoisRepresentation)
       (fun pt ↦ congrArg (fun m ↦ m.hom pt) (galoisRepIso K E).inv_hom_id)
     exact congr_topModule_comp_id hinv y
   refine res_cor_eq_zero_of_local (phiK K) hφ_inj hφ_open invFun hinv_cont hinv_right s hs ρ hρ
     E.galoisRepresentation ψ x0 fun γ ↦ ?_
   dsimp only
-  set Dγ : Subgroup (Field.absoluteGaloisGroup (v.adicCompletion ℚ)) :=
+  set Dγ : Subgroup (𝒜 (v.adicCompletion ℚ)) :=
     (phiK K).range.comap (((conjHom γ).comp ψ : _ →ₜ* _) : _ →* _)
-  have hDγ_open : IsOpen (Dγ : Set (Field.absoluteGaloisGroup (v.adicCompletion ℚ))) :=
+  have hDγ_open : IsOpen (Dγ : Set (𝒜 (v.adicCompletion ℚ))) :=
     hφ_open.preimage ((conjHom γ).comp ψ).continuous
   have : LocallyCompactSpace Dγ := locallyCompactSpace_openSubgroup Dγ hDγ_open
-  set θγ : Dγ →ₜ* Field.absoluteGaloisGroup K :=
+  set θγ : Dγ →ₜ* 𝒜 K :=
     { toFun := fun d ↦ invFun ⟨γ⁻¹ * ψ d.1 * γ, d.2⟩
       map_one' := by
         apply hφ_inj
@@ -2368,33 +2375,33 @@ lemma cor_mem_fin (K : Type) [Field K] [NumberField K] (E : WeierstrassCurve.Aff
   let e_γ : K →+* AlgebraicClosure (v.adicCompletion ℚ) :=
     ((mapLift i).comp (galApply γ).toRingHom).comp (embK K).toRingHom
   let L' : IntermediateField (v.adicCompletion ℚ) (AlgebraicClosure (v.adicCompletion ℚ)) :=
-    IntermediateField.adjoin (v.adicCompletion ℚ) (Set.range e_γ)
+    IntermediateField.adjoin (v.adicCompletion ℚ) (𝒢 e_γ)
   let e_γ' : K →+* L' :=
     e_γ.codRestrict L'.toSubring fun k ↦
-      IntermediateField.subset_adjoin (v.adicCompletion ℚ) (Set.range e_γ) ⟨k, rfl⟩
+      IntermediateField.subset_adjoin (v.adicCompletion ℚ) (𝒢 e_γ) ⟨k, rfl⟩
   obtain ⟨w, f, hf⟩ := exists_fin_place_of_emb K v e_γ
   obtain ⟨δ', hδ'⟩ := map_comp_conj (algebraMap K (w.adicCompletion K)) f
   have hconj : ∀ d : Dγ,
       θγ d = (δ'⁻¹ * δ)⁻¹ *
-        (((Field.absoluteGaloisGroup.map (algebraMap K (w.adicCompletion K))).comp
-          ((Field.absoluteGaloisGroup.map f).comp κ)) d) * (δ'⁻¹ * δ) := by
+        (((𝒜.map (algebraMap K (w.adicCompletion K))).comp
+          ((𝒜.map f).comp κ)) d) * (δ'⁻¹ * δ) := by
     intro d
-    have h1 : θγ d = δ⁻¹ * ((Field.absoluteGaloisGroup.map e_γ').comp κ d) * δ := hδ d
+    have h1 : θγ d = δ⁻¹ * ((𝒜.map e_γ').comp κ d) * δ := hδ d
     have h2 := hδ' (κ d)
     rw [hf] at h2
     rw [h1]
-    change δ⁻¹ * (Field.absoluteGaloisGroup.map e_γ' (κ d)) * δ = _
-    have h2' : Field.absoluteGaloisGroup.map e_γ' (κ d) =
-        δ' * (((Field.absoluteGaloisGroup.map (algebraMap K (w.adicCompletion K))).comp
-          (Field.absoluteGaloisGroup.map f)) (κ d)) * δ'⁻¹ := by
+    change δ⁻¹ * (𝒜.map e_γ' (κ d)) * δ = _
+    have h2' : 𝒜.map e_γ' (κ d) =
+        δ' * (((𝒜.map (algebraMap K (w.adicCompletion K))).comp
+          (𝒜.map f)) (κ d)) * δ'⁻¹ := by
       rw [h2]; dsimp only [e_γ', L']; group
     rw [h2']
-    change δ⁻¹ * (δ' * (((Field.absoluteGaloisGroup.map (algebraMap K (w.adicCompletion K))).comp
-        ((Field.absoluteGaloisGroup.map f).comp κ)) d) * δ'⁻¹) * δ = _
+    change δ⁻¹ * (δ' * (((𝒜.map (algebraMap K (w.adicCompletion K))).comp
+        ((𝒜.map f).comp κ)) d) * δ'⁻¹) * δ = _
     group
   rw [ker_map_eq_of_conj (E.baseChange K).galoisRepresentation (δ'⁻¹ * δ) hconj]
-  exact map_comp_vanish (Field.absoluteGaloisGroup.map (algebraMap K (w.adicCompletion K)))
-    ((Field.absoluteGaloisGroup.map f).comp κ) (E.baseChange K).galoisRepresentation y (hy w)
+  exact map_comp_vanish (𝒜.map (algebraMap K (w.adicCompletion K)))
+    ((𝒜.map f).comp κ) (E.baseChange K).galoisRepresentation y (hy w)
 
 lemma res_cor_tateShafarevich (K : Type) [Field K] [NumberField K]
     (E : WeierstrassCurve.Affine ℚ) :
@@ -2402,21 +2409,21 @@ lemma res_cor_tateShafarevich (K : Type) [Field K] [NumberField K]
       (cor : (E.baseChange K).tateShafarevich →+ E.tateShafarevich),
       ∀ x, cor (res x) = Module.finrank ℚ K • x := by
   classical
-  have hφ_inj : Function.Injective (phiK K) := phiK_injective K
-  have hφ_open : IsOpen ((phiK K).range : Set (Field.absoluteGaloisGroup ℚ)) := phiK_range_isOpen K
-  have : Finite (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) := phiK_finite_quotient K
-  let _ : Fintype (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) := Fintype.ofFinite _
-  have : LocallyCompactSpace (Field.absoluteGaloisGroup ℚ) :=
+  have hφ_inj : 𝒠 (phiK K) := phiK_injective K
+  have hφ_open : IsOpen ((phiK K).range : Set (𝒜 ℚ)) := phiK_range_isOpen K
+  have : Finite (𝒜 ℚ ⧸ (phiK K).range) := phiK_finite_quotient K
+  let _ : Fintype (𝒜 ℚ ⧸ (phiK K).range) := 𝓐 _
+  have : LocallyCompactSpace (𝒜 ℚ) :=
     locallyCompactSpace_absoluteGaloisGroup ℚ
-  have : LocallyCompactSpace (Field.absoluteGaloisGroup K) :=
+  have : LocallyCompactSpace (𝒜 K) :=
     locallyCompactSpace_absoluteGaloisGroup K
-  let s : (Field.absoluteGaloisGroup ℚ ⧸ (phiK K).range) → Field.absoluteGaloisGroup ℚ :=
+  let s : (𝒜 ℚ ⧸ (phiK K).range) → 𝒜 ℚ :=
     Quotient.out
   have hs : ∀ x, QuotientGroup.mk (s x) = x := Quotient.out_eq
-  let invFun : (phiK K).range → Field.absoluteGaloisGroup K := (phiK_homeoRange K).symm
+  let invFun : (phiK K).range → 𝒜 K := (phiK_homeoRange K).symm
   have hinv_cont : Continuous invFun := (phiK_homeoRange K).symm.continuous
   have hinv_right : ∀ x : (phiK K).range, phiK K (invFun x) = x.1 := phiK_homeoRange_symm_right K
-  have hinv_left : ∀ h : Field.absoluteGaloisGroup K, invFun ⟨phiK K h, ⟨h, rfl⟩⟩ = h :=
+  have hinv_left : ∀ h : 𝒜 K, invFun ⟨phiK K h, ⟨h, rfl⟩⟩ = h :=
     fun h ↦ (phiK_homeoRange K).symm_apply_apply h
   have hinv_mul : ∀ x y : (phiK K).range, invFun (x * y) = invFun x * invFun y := fun x y ↦ by
     apply hφ_inj
@@ -2424,19 +2431,19 @@ lemma res_cor_tateShafarevich (K : Type) [Field K] [NumberField K]
     rfl
   obtain ⟨ρ, hρ⟩ := exists_retraction_of_isOpen (phiK K) hφ_open invFun hinv_cont hinv_left hinv_mul
   let eIso := galoisRepIso K E
-  let eHom : res (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K) : _ →* _)
-      (res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+  let eHom : res (ContinuousMonoidHom.id (𝒜 K) : _ →* _)
+      (res (phiK K : 𝒜 K →* 𝒜 ℚ)
         E.galoisRepresentation) ⟶ (E.baseChange K).galoisRepresentation := eIso.hom
-  let eInv : res (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K) : _ →* _)
+  let eInv : res (ContinuousMonoidHom.id (𝒜 K) : _ →* _)
       (E.baseChange K).galoisRepresentation ⟶
-      res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+      res (phiK K : 𝒜 K →* 𝒜 ℚ)
         E.galoisRepresentation := eIso.inv
-  let isoFwd := ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+  let isoFwd := ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
     eHom 1
-  let isoBwd := ContinuousCohomology.map (ContinuousMonoidHom.id (Field.absoluteGaloisGroup K))
+  let isoBwd := ContinuousCohomology.map (ContinuousMonoidHom.id (𝒜 K))
     eInv 1
   have hiso_left : ∀ y : continuousCohomology 1
-      (res (phiK K : Field.absoluteGaloisGroup K →* Field.absoluteGaloisGroup ℚ)
+      (res (phiK K : 𝒜 K →* 𝒜 ℚ)
         E.galoisRepresentation),
       isoBwd.hom (isoFwd.hom y) = y := fun y ↦ by
     have hinv := map_id_comp_inv eHom eInv

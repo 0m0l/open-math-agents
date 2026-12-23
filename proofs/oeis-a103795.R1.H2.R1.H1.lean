@@ -18,7 +18,7 @@ namespace A103795Four
 open OMA.S_oeis_a103795
 
 /- The certificate base has multiplicative order divisible by `f` modulo each prime divisor. -/
-private theorem factor_dvd_prime_sub_one {n f a : ℕ} (hn : 2 ≤ n) (hf : f ∣ n - 1)
+theorem factor_dvd_prime_sub_one {n f a : ℕ} (hn : 2 ≤ n) (hf : f ∣ n - 1)
     (ha : a ^ (n - 1) ≡ 1 [MOD n])
     (hcheck : ∀ q : ℕ, q.Prime → q ∣ f → (a ^ ((n - 1) / q) % n - 1).Coprime n)
     {p : ℕ} (hp : p.Prime) (hpn : p ∣ n) : f ∣ p - 1 := by
@@ -57,7 +57,7 @@ private theorem factor_dvd_prime_sub_one {n f a : ℕ} (hn : 2 ≤ n) (hf : f �
 
 /- With `n < f^3`, a composite `n` has exactly two prime factors `fa+1` and `fb+1`,
    counted with multiplicity. The certificate rules out the resulting quadratic. -/
-private theorem prime_of_factor_bound {n f : ℕ} (hn : 2 ≤ n) (hfpos : 0 < f)
+theorem prime_of_factor_bound {n f : ℕ} (hn : 2 ≤ n) (hfpos : 0 < f)
     (hsize : n < f ^ 3) (hfactor : ∀ p : ℕ, p.Prime → p ∣ n → f ∣ p - 1)
     (hdisc : let r := (n - 1) / f
       let d := (r % f) ^ 2 - 4 * (r / f)
@@ -146,7 +146,7 @@ private theorem prime_of_factor_bound {n f : ℕ} (hn : 2 ≤ n) (hfpos : 0 < f)
     exact hnot_square rfl
 
 /- The structurally recursive modular powering strategy is also used in `proofs/oeis-a380475.lean`. -/
-private def powModAux : ℕ → ℕ → ℕ → ℕ → ℕ
+def powModAux : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, n, _ => 1 % n
   | fuel + 1, a, n, e =>
     if e = 0 then 1 % n else
@@ -154,7 +154,7 @@ private def powModAux : ℕ → ℕ → ℕ → ℕ → ℕ
       let square := half * half % n
       if e % 2 = 0 then square else square * a % n
 
-private theorem powModAux_eq (a n : ℕ) : ∀ fuel e, e < 2 ^ fuel →
+theorem powModAux_eq (a n : ℕ) : ∀ fuel e, e < 2 ^ fuel →
     powModAux fuel a n e = a ^ e % n := by
   intro fuel
   induction fuel with
@@ -178,27 +178,27 @@ private theorem powModAux_eq (a n : ℕ) : ∀ fuel e, e < 2 ^ fuel →
     · rw [show 2 * (e / 2) = e by omega]
     · rw [Nat.mod_mul_mod, ← pow_succ, show 2 * (e / 2) + 1 = e by omega]
 
-private def powMod (a n e : ℕ) : ℕ := powModAux 1152 a n e
+def powMod (a n e : ℕ) : ℕ := powModAux 1152 a n e
 
-private theorem powMod_eq (a n e : ℕ) (he : e < 2 ^ 1152) : powMod a n e = a ^ e % n :=
+theorem powMod_eq (a n e : ℕ) (he : e < 2 ^ 1152) : powMod a n e = a ^ e % n :=
   powModAux_eq a n 1152 e he
 
-private def factorProduct (factors : List (ℕ × ℕ)) : ℕ :=
+def factorProduct (factors : List (ℕ × ℕ)) : ℕ :=
   (factors.map fun qe => qe.1 ^ qe.2).prod
 
-private def PrimeFactors (factors : List (ℕ × ℕ)) : Prop :=
+def PrimeFactors (factors : List (ℕ × ℕ)) : Prop :=
   ∀ qe ∈ factors, (qe : ℕ × ℕ).1.Prime
 
-private theorem noFactors : PrimeFactors [] := by simp [PrimeFactors]
+theorem noFactors : PrimeFactors [] := by simp [PrimeFactors]
 
-private theorem factor (e : ℕ) {q : ℕ} {fs : List (ℕ × ℕ)}
+theorem factor (e : ℕ) {q : ℕ} {fs : List (ℕ × ℕ)}
     (hq : q.Prime) (hf : PrimeFactors fs) : PrimeFactors ((q, e) :: fs) := by
   intro qe hm
   rcases List.mem_cons.mp hm with rfl | hm
   · exact hq
   · exact hf _ hm
 
-private theorem factor_mem_of_prime_dvd {q : ℕ} (hq : q.Prime) {fs : List (ℕ × ℕ)}
+theorem factor_mem_of_prime_dvd {q : ℕ} (hq : q.Prime) {fs : List (ℕ × ℕ)}
     (hfs : PrimeFactors fs) (hd : q ∣ factorProduct fs) : ∃ qe ∈ fs, (qe : ℕ × ℕ).1 = q := by
   induction fs with
   | nil => exact (hq.not_dvd_one hd).elim
@@ -211,7 +211,7 @@ private theorem factor_mem_of_prime_dvd {q : ℕ} (hq : q.Prime) {fs : List (ℕ
     · obtain ⟨qe', hm, heq⟩ := ih (fun qe' h => hfs qe' (List.mem_cons_of_mem _ h)) hd
       exact ⟨qe', List.mem_cons_of_mem _ hm, heq⟩
 
-private def checkCertificate (n a : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
+def checkCertificate (n a : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
   let f := factorProduct fs
   let r := (n - 1) / f
   let d := (r % f) ^ 2 - 4 * (r / f)
@@ -220,7 +220,7 @@ private def checkCertificate (n a : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
     powMod a n (n - 1) = 1) &&
     fs.all (fun qe => decide ((powMod a n ((n - 1) / qe.1) - 1).Coprime n))
 
-private theorem certify (a : ℕ) {n : ℕ} {fs : List (ℕ × ℕ)}
+theorem certify (a : ℕ) {n : ℕ} {fs : List (ℕ × ℕ)}
     (hfactors : PrimeFactors fs) (h : checkCertificate n a fs = true) : n.Prime := by
   simp only [checkCertificate, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
   obtain ⟨⟨hn, hbound, hfpos, hfd, hs, hd, ha⟩, hcoprime⟩ := h
@@ -237,242 +237,242 @@ private theorem certify (a : ℕ) {n : ℕ} {fs : List (ℕ × ℕ)}
     rw [powMod_eq _ _ _ hquotient, heq] at hc
     exact hc
 
-private lemma c0 : Nat.Prime 2141 :=
+lemma c0 : Nat.Prime 2141 :=
   by norm_num
 
-private lemma c1 : Nat.Prime 44104601 :=
+lemma c1 : Nat.Prime 44104601 :=
   certify 2 (factor 1 c0 noFactors) (by decide +kernel)
 
-private lemma c2 : Nat.Prime 88209203 :=
+lemma c2 : Nat.Prime 88209203 :=
   certify 2 (factor 1 c1 noFactors) (by decide +kernel)
 
-private lemma c3 : Nat.Prime 59453002823 :=
+lemma c3 : Nat.Prime 59453002823 :=
   certify 2 (factor 1 c2 noFactors) (by decide +kernel)
 
-private lemma c4 : Nat.Prime 71080464397105403 :=
+lemma c4 : Nat.Prime 71080464397105403 :=
   certify 2 (factor 1 c3 noFactors) (by decide +kernel)
 
-private lemma c5 : Nat.Prime 619 :=
+lemma c5 : Nat.Prime 619 :=
   by norm_num
 
-private lemma c6 : Nat.Prime 1499219 :=
+lemma c6 : Nat.Prime 1499219 :=
   certify 2 (factor 1 c5 noFactors) (by decide +kernel)
 
-private lemma c7 : Nat.Prime 137928149 :=
+lemma c7 : Nat.Prime 137928149 :=
   certify 2 (factor 1 c6 noFactors) (by decide +kernel)
 
-private lemma c8 : Nat.Prime 275856299 :=
+lemma c8 : Nat.Prime 275856299 :=
   certify 2 (factor 1 c7 noFactors) (by decide +kernel)
 
-private lemma c9 : Nat.Prime 13241102353 :=
+lemma c9 : Nat.Prime 13241102353 :=
   certify 2 (factor 1 c8 noFactors) (by decide +kernel)
 
-private lemma c10 : Nat.Prime 33685364386033 :=
+lemma c10 : Nat.Prime 33685364386033 :=
   certify 2 (factor 1 c9 noFactors) (by decide +kernel)
 
-private lemma c11 : Nat.Prime 26126771741159407024154726661022582007126551676422442131468770568230221685230103991 :=
+lemma c11 : Nat.Prime 26126771741159407024154726661022582007126551676422442131468770568230221685230103991 :=
   certify 2 (factor 1 c10 (factor 1 c4 noFactors)) (by decide +kernel)
 
-private lemma c12 : Nat.Prime 8179 :=
+lemma c12 : Nat.Prime 8179 :=
   by norm_num
 
-private lemma c13 : Nat.Prime 595365769 :=
+lemma c13 : Nat.Prime 595365769 :=
   certify 2 (factor 1 c12 noFactors) (by decide +kernel)
 
-private lemma c14 : Nat.Prime 330570920300433680401 :=
+lemma c14 : Nat.Prime 330570920300433680401 :=
   certify 2 (factor 1 c13 noFactors) (by decide +kernel)
 
-private lemma c15 : Nat.Prime 127 :=
+lemma c15 : Nat.Prime 127 :=
   by norm_num
 
-private lemma c16 : Nat.Prime 388621 :=
+lemma c16 : Nat.Prime 388621 :=
   certify 2 (factor 1 c15 noFactors) (by decide +kernel)
 
-private lemma c17 : Nat.Prime 776028725239 :=
+lemma c17 : Nat.Prime 776028725239 :=
   certify 2 (factor 1 c16 noFactors) (by decide +kernel)
 
-private lemma c18 : Nat.Prime 2 :=
+lemma c18 : Nat.Prime 2 :=
   by norm_num
 
-private lemma c19 : Nat.Prime 4046849 :=
+lemma c19 : Nat.Prime 4046849 :=
   certify 3 (factor 14 c18 noFactors) (by decide +kernel)
 
-private lemma c20 : Nat.Prime 8093699 :=
+lemma c20 : Nat.Prime 8093699 :=
   certify 2 (factor 1 c19 noFactors) (by decide +kernel)
 
-private lemma c21 : Nat.Prime 189392556601 :=
+lemma c21 : Nat.Prime 189392556601 :=
   certify 2 (factor 1 c20 noFactors) (by decide +kernel)
 
-private lemma c22 : Nat.Prime 673 :=
+lemma c22 : Nat.Prime 673 :=
   by norm_num
 
-private lemma c23 : Nat.Prime 75377 :=
+lemma c23 : Nat.Prime 75377 :=
   certify 2 (factor 1 c22 noFactors) (by decide +kernel)
 
-private lemma c24 : Nat.Prime 15786205111 :=
+lemma c24 : Nat.Prime 15786205111 :=
   certify 2 (factor 1 c23 noFactors) (by decide +kernel)
 
-private lemma c25 : Nat.Prime 29 :=
+lemma c25 : Nat.Prime 29 :=
   by norm_num
 
-private lemma c26 : Nat.Prime 11311 :=
+lemma c26 : Nat.Prime 11311 :=
   certify 2 (factor 1 c25 noFactors) (by decide +kernel)
 
-private lemma c27 : Nat.Prime 441129001 :=
+lemma c27 : Nat.Prime 441129001 :=
   certify 2 (factor 1 c26 noFactors) (by decide +kernel)
 
-private lemma c28 : Nat.Prime 491 :=
+lemma c28 : Nat.Prime 491 :=
   by norm_num
 
-private lemma c29 : Nat.Prime 421279 :=
+lemma c29 : Nat.Prime 421279 :=
   certify 2 (factor 1 c28 noFactors) (by decide +kernel)
 
-private lemma c30 : Nat.Prime 8059 :=
+lemma c30 : Nat.Prime 8059 :=
   by norm_num
 
-private lemma c31 : Nat.Prime 241771 :=
+lemma c31 : Nat.Prime 241771 :=
   certify 2 (factor 1 c30 noFactors) (by decide +kernel)
 
-private lemma c32 : Nat.Prime 49531 :=
+lemma c32 : Nat.Prime 49531 :=
   certify 2 (factor 1 c15 noFactors) (by decide +kernel)
 
-private lemma c33 : Nat.Prime 7411 :=
+lemma c33 : Nat.Prime 7411 :=
   by norm_num
 
-private lemma c34 : Nat.Prime 2861 :=
+lemma c34 : Nat.Prime 2861 :=
   by norm_num
 
-private lemma c35 : Nat.Prime 2671 :=
+lemma c35 : Nat.Prime 2671 :=
   by norm_num
 
-private lemma c36 : Nat.Prime 490636432561574576535243424333273254270006448436471604788034778448274883599889582008891700087280732137275908943724325177228716128739769958758718811445619902092184863389017161513987069522390419216634136644724995241353349173614742805690342588742316710523216801 :=
+lemma c36 : Nat.Prime 490636432561574576535243424333273254270006448436471604788034778448274883599889582008891700087280732137275908943724325177228716128739769958758718811445619902092184863389017161513987069522390419216634136644724995241353349173614742805690342588742316710523216801 :=
   certify 2 (factor 1 c35 (factor 1 c34 (factor 1 c33 (factor 1 c32 (factor 1 c31 (factor 1 c29 (factor 1 c27 (factor 1 c24 (factor 1 c21 (factor 1 c17 (factor 1 c14 noFactors))))))))))) (by decide +kernel)
 
-private lemma c37 : Nat.Prime 3137 :=
+lemma c37 : Nat.Prime 3137 :=
   by norm_num
 
-private lemma c38 : Nat.Prime 1392829 :=
+lemma c38 : Nat.Prime 1392829 :=
   certify 2 (factor 1 c37 noFactors) (by decide +kernel)
 
-private lemma c39 : Nat.Prime 1395614659 :=
+lemma c39 : Nat.Prime 1395614659 :=
   certify 2 (factor 1 c38 noFactors) (by decide +kernel)
 
-private lemma c40 : Nat.Prime 787894255738451 :=
+lemma c40 : Nat.Prime 787894255738451 :=
   certify 2 (factor 1 c39 noFactors) (by decide +kernel)
 
-private lemma c41 : Nat.Prime 1270153299156376518787 :=
+lemma c41 : Nat.Prime 1270153299156376518787 :=
   certify 2 (factor 1 c40 noFactors) (by decide +kernel)
 
-private lemma c42 : Nat.Prime 210845447659958502118643 :=
+lemma c42 : Nat.Prime 210845447659958502118643 :=
   certify 2 (factor 1 c41 noFactors) (by decide +kernel)
 
-private lemma c43 : Nat.Prime 89980654562212138538847396579989449413750314954831461 :=
+lemma c43 : Nat.Prime 89980654562212138538847396579989449413750314954831461 :=
   certify 2 (factor 1 c42 noFactors) (by decide +kernel)
 
-private lemma c44 : Nat.Prime 809 :=
+lemma c44 : Nat.Prime 809 :=
   by norm_num
 
-private lemma c45 : Nat.Prime 2122817 :=
+lemma c45 : Nat.Prime 2122817 :=
   certify 2 (factor 1 c44 noFactors) (by decide +kernel)
 
-private lemma c46 : Nat.Prime 106140851 :=
+lemma c46 : Nat.Prime 106140851 :=
   certify 2 (factor 1 c45 noFactors) (by decide +kernel)
 
-private lemma c47 : Nat.Prime 87377275181290637 :=
+lemma c47 : Nat.Prime 87377275181290637 :=
   certify 2 (factor 1 c46 noFactors) (by decide +kernel)
 
-private lemma c48 : Nat.Prime 22679 :=
+lemma c48 : Nat.Prime 22679 :=
   certify 2 (factor 1 c25 noFactors) (by decide +kernel)
 
-private lemma c49 : Nat.Prime 1592065801 :=
+lemma c49 : Nat.Prime 1592065801 :=
   certify 2 (factor 1 c48 noFactors) (by decide +kernel)
 
-private lemma c50 : Nat.Prime 13995372836850701 :=
+lemma c50 : Nat.Prime 13995372836850701 :=
   certify 2 (factor 1 c49 noFactors) (by decide +kernel)
 
-private lemma c51 : Nat.Prime 577 :=
+lemma c51 : Nat.Prime 577 :=
   by norm_num
 
-private lemma c52 : Nat.Prime 20773 :=
+lemma c52 : Nat.Prime 20773 :=
   certify 2 (factor 1 c51 noFactors) (by decide +kernel)
 
-private lemma c53 : Nat.Prime 2738039191709 :=
+lemma c53 : Nat.Prime 2738039191709 :=
   certify 2 (factor 1 c52 noFactors) (by decide +kernel)
 
-private lemma c54 : Nat.Prime 12947573972242786986401818471975473609388778586888516677637836152424034970294344050190221485369175588168362207473183334694828438832189717384690699050263911998733609557366291154618108166495008349400620375944996074035601203710625831025561134906809414254552279152633697 :=
+lemma c54 : Nat.Prime 12947573972242786986401818471975473609388778586888516677637836152424034970294344050190221485369175588168362207473183334694828438832189717384690699050263911998733609557366291154618108166495008349400620375944996074035601203710625831025561134906809414254552279152633697 :=
   certify 2 (factor 1 c53 (factor 1 c50 (factor 1 c47 (factor 1 c43 noFactors)))) (by decide +kernel)
 
-private lemma c55 : Nat.Prime 163 :=
+lemma c55 : Nat.Prime 163 :=
   by norm_num
 
-private lemma c56 : Nat.Prime 30319 :=
+lemma c56 : Nat.Prime 30319 :=
   certify 2 (factor 1 c55 noFactors) (by decide +kernel)
 
-private lemma c57 : Nat.Prime 77616641 :=
+lemma c57 : Nat.Prime 77616641 :=
   certify 2 (factor 1 c56 noFactors) (by decide +kernel)
 
-private lemma c58 : Nat.Prime 155233283 :=
+lemma c58 : Nat.Prime 155233283 :=
   certify 2 (factor 1 c57 noFactors) (by decide +kernel)
 
-private lemma c59 : Nat.Prime 1699 :=
+lemma c59 : Nat.Prime 1699 :=
   by norm_num
 
-private lemma c60 : Nat.Prime 71359 :=
+lemma c60 : Nat.Prime 71359 :=
   certify 2 (factor 1 c59 noFactors) (by decide +kernel)
 
-private lemma c61 : Nat.Prime 7135901 :=
+lemma c61 : Nat.Prime 7135901 :=
   certify 2 (factor 1 c60 noFactors) (by decide +kernel)
 
-private lemma c62 : Nat.Prime 5050597001635213403786731 :=
+lemma c62 : Nat.Prime 5050597001635213403786731 :=
   certify 2 (factor 1 c61 (factor 1 c58 noFactors)) (by decide +kernel)
 
-private lemma c63 : Nat.Prime 39031013628636929184463857169 :=
+lemma c63 : Nat.Prime 39031013628636929184463857169 :=
   certify 2 (factor 1 c62 noFactors) (by decide +kernel)
 
-private lemma c64 : Nat.Prime 5119 :=
+lemma c64 : Nat.Prime 5119 :=
   by norm_num
 
-private lemma c65 : Nat.Prime 174047 :=
+lemma c65 : Nat.Prime 174047 :=
   certify 2 (factor 1 c64 noFactors) (by decide +kernel)
 
-private lemma c66 : Nat.Prime 21956442933767 :=
+lemma c66 : Nat.Prime 21956442933767 :=
   certify 2 (factor 1 c65 noFactors) (by decide +kernel)
 
-private lemma c67 : Nat.Prime 199 :=
+lemma c67 : Nat.Prime 199 :=
   by norm_num
 
-private lemma c68 : Nat.Prime 16319 :=
+lemma c68 : Nat.Prime 16319 :=
   certify 2 (factor 1 c67 noFactors) (by decide +kernel)
 
-private lemma c69 : Nat.Prime 283 :=
+lemma c69 : Nat.Prime 283 :=
   by norm_num
 
-private lemma c70 : Nat.Prime 6785569740223 :=
+lemma c70 : Nat.Prime 6785569740223 :=
   certify 2 (factor 1 c69 (factor 1 c68 noFactors)) (by decide +kernel)
 
-private lemma c71 : Nat.Prime 1013 :=
+lemma c71 : Nat.Prime 1013 :=
   by norm_num
 
-private lemma c72 : Nat.Prime 324161 :=
+lemma c72 : Nat.Prime 324161 :=
   certify 2 (factor 1 c71 noFactors) (by decide +kernel)
 
-private lemma c73 : Nat.Prime 1377813914401 :=
+lemma c73 : Nat.Prime 1377813914401 :=
   certify 2 (factor 1 c72 noFactors) (by decide +kernel)
 
-private lemma c74 : Nat.Prime 2749 :=
+lemma c74 : Nat.Prime 2749 :=
   by norm_num
 
-private lemma c75 : Nat.Prime 214059133 :=
+lemma c75 : Nat.Prime 214059133 :=
   certify 2 (factor 1 c74 noFactors) (by decide +kernel)
 
-private lemma c76 : Nat.Prime 9846720119 :=
+lemma c76 : Nat.Prime 9846720119 :=
   certify 2 (factor 1 c75 noFactors) (by decide +kernel)
 
-private lemma c77 : Nat.Prime 673740589481502191317873569284078530344805854495770459662322371053870967741935483870967741935483870967741935483870967741935483870967741935483870967741935483870967741935483870967741935483870967741935483871 :=
+lemma c77 : Nat.Prime 673740589481502191317873569284078530344805854495770459662322371053870967741935483870967741935483870967741935483870967741935483870967741935483870967741935483870967741935483870967741935483870967741935483871 :=
   certify 2 (factor 1 c76 (factor 1 c73 (factor 1 c70 (factor 1 c66 (factor 1 c63 noFactors))))) (by decide +kernel)
 
 set_option maxRecDepth 8192 in
-private lemma case28 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 28 + 1) ∧
+lemma case28 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 28 + 1) ∧
     Nat.Prime ((b ^ nthPrime 28 + 1) / (b + 1)) := by
   have hx : nthPrime 28 = 107 := by
     unfold nthPrime
@@ -482,7 +482,7 @@ private lemma case28 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 28 + 1
   exact ⟨6, by decide, by decide +kernel, c11⟩
 
 set_option maxRecDepth 8192 in
-private lemma case32 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 32 + 1) ∧
+lemma case32 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 32 + 1) ∧
     Nat.Prime ((b ^ nthPrime 32 + 1) / (b + 1)) := by
   have hx : nthPrime 32 = 131 := by
     unfold nthPrime
@@ -492,7 +492,7 @@ private lemma case32 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 32 + 1
   exact ⟨96, by decide, by decide +kernel, c36⟩
 
 set_option maxRecDepth 8192 in
-private lemma case33 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 33 + 1) ∧
+lemma case33 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 33 + 1) ∧
     Nat.Prime ((b ^ nthPrime 33 + 1) / (b + 1)) := by
   have hx : nthPrime 33 = 137 := by
     unfold nthPrime
@@ -502,7 +502,7 @@ private lemma case33 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 33 + 1
   exact ⟨89, by decide, by decide +kernel, c54⟩
 
 set_option maxRecDepth 8192 in
-private lemma case34 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 34 + 1) ∧
+lemma case34 : ∃ b : ℕ, 2 ≤ b ∧ (b + 1) ∣ (b ^ nthPrime 34 + 1) ∧
     Nat.Prime ((b ^ nthPrime 34 + 1) / (b + 1)) := by
   have hx : nthPrime 34 = 139 := by
     unfold nthPrime

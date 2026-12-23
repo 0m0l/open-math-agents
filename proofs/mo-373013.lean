@@ -1,393 +1,216 @@
 import OMAStatements.S_mo_373013
 
-namespace OMA.P_mo_373013
-
 open OMA.S_mo_373013
 open CategoryTheory
 open scoped TensorProduct
 
-private lemma cechHom_ext {C₀ C₁ C₂ : Type*} [Category C₀] [Category C₁] [Category C₂]
-    {D : CechDiagram C₀ C₁ C₂} {X Y : CechObj D} {f g : CechHom D X Y}
-    (h : f.hom = g.hom) : f = g := by
-  cases f; cases g; cases h; rfl
+namespace OMA.P_mo_373013
 
-private lemma pseudoConeHom_ext {C₀ C₁ C₂ : Type*} [Category C₀] [Category C₁] [Category C₂]
-    {D : CechDiagram C₀ C₁ C₂} {T : Type*} [Category T] {P Q : PseudoConeObj D T}
-    {f g : PseudoConeHom D T P Q} (h : f.natTrans = g.natTrans) : f = g := by
-  cases f; cases g; cases h; rfl
+section GaloisTensor
 
-private lemma hfpHom_ext {G C : Type*} [Group G] [Category C] {A : StrictCatAction G C}
-    {X Y : HfpObj A} {f g : HfpHom X Y} (h : f.hom = g.hom) : f = g := by
-  cases f; cases g; cases h; rfl
+lemma surjective_of_dual_eq_zero {l V ι : Type*} [Field l] [AddCommGroup V] [Module l V]
+    [Fintype ι] (f : V →ₗ[l] (ι → l))
+    (h : ∀ c : ι → l, (∀ x : V, ∑ i : ι, c i * f x i = 0) → c = 0) :
+    Function.Surjective f := by
+  letI : DecidableEq ι := Classical.decEq ι
+  rw [← LinearMap.range_eq_top]
+  apply Submodule.eq_top_of_finrank_eq
+  have hdual : (LinearMap.range f).dualAnnihilator = ⊥ := by
+    rw [eq_bot_iff]
+    intro φ hφ
+    rw [Submodule.mem_bot]
+    have hc : (fun i => φ (Pi.single i (1 : l) : ι → l)) = 0 := by
+      apply h
+      intro x
+      have hx : φ (f x) = 0 := (Submodule.mem_dualAnnihilator φ).mp hφ (f x) ⟨x, rfl⟩
+      have hfx : f x = ∑ i : ι, f x i • (Pi.single i (1 : l) : ι → l) := by
+        ext j
+        simp [Finset.sum_apply, Pi.single_apply]
+      rw [hfx, map_sum] at hx
+      simpa [map_smul, smul_eq_mul, mul_comm] using hx
+    apply LinearMap.ext
+    intro v
+    have hv : v = ∑ i : ι, v i • (Pi.single i (1 : l) : ι → l) := by
+      ext j
+      simp [Finset.sum_apply, Pi.single_apply]
+    rw [hv, map_sum]
+    simp [map_smul, congrFun hc]
+  have hsum := Subspace.finrank_add_finrank_dualAnnihilator_eq (LinearMap.range f)
+  rw [hdual, finrank_bot, add_zero] at hsum
+  exact hsum
 
-private lemma bmu2Hom_ext {A : Type*} [CommRing A] {u v : BMu2 A} {f g : BMu2Hom u v}
-    (h : f.val = g.val) : f = g := by
-  cases f; cases g; cases h; rfl
+lemma galoisMapTwo_apply_tmul (k l : Type*) [Field k] [Field l] [Algebra k l]
+    (a b : l) (σ : l ≃ₐ[k] l) :
+    galoisMapTwo k l (a ⊗ₜ[k] b) σ = a * σ b := rfl
 
-@[simp]
-private lemma bmu2Hom_id_val {A : Type*} [CommRing A] (u : BMu2 A) :
-    (𝟙 u : BMu2Hom u u).val = 1 := rfl
+lemma galoisMapThree_apply_tmul (k l : Type*) [Field k] [Field l] [Algebra k l]
+    (a b c : l) (σ τ : l ≃ₐ[k] l) :
+    galoisMapThree k l ((a ⊗ₜ[k] b) ⊗ₜ[k] c) (σ, τ) = a * σ b * (σ * τ) c := rfl
 
-@[simp]
-private lemma bmu2Hom_comp_val {A : Type*} [CommRing A] {u v w : BMu2 A} (f : u ⟶ v) (g : v ⟶ w) :
-    (f ≫ g).val = g.val * f.val := rfl
-
-section Part1
-
-private lemma galoisMapTwo_tmul (k l : Type*) [Field k] [Field l] [Algebra k l] (a b : l) :
-    galoisMapTwo k l (a ⊗ₜ[k] b) = fun σ => a * σ b :=
-  rfl
-
-private lemma galoisMapThree_tmul (k l : Type*) [Field k] [Field l] [Algebra k l] (a b c : l) :
-    galoisMapThree k l ((a ⊗ₜ[k] b) ⊗ₜ[k] c) = fun p => a * p.1 b * (p.1 * p.2) c :=
-  rfl
-
-private lemma galoisMapTwo_comp_cech0 (k l : Type*) [Field k] [Field l] [Algebra k l] :
-    ((galoisMapTwo k l).restrictScalars k).comp (cech0 k l) = galoisFace0 k l := by
-  ext x σ
-  change 1 * σ x = σ x
-  exact one_mul _
-
-private lemma galoisMapTwo_comp_cech1 (k l : Type*) [Field k] [Field l] [Algebra k l] :
-    ((galoisMapTwo k l).restrictScalars k).comp (cech1 k l) = galoisFace1 k l := by
-  ext x σ
-  change x * σ 1 = x
-  rw [map_one, mul_one]
-
-private lemma galoisMapThree_comp_cechThree0 (k l : Type*) [Field k] [Field l] [Algebra k l] :
-    ((galoisMapThree k l).restrictScalars k).comp (cechThree0 k l) =
-      (galoisFaceThree0 k l).comp ((galoisMapTwo k l).restrictScalars k) := by
-  apply AlgHom.ext
-  intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a b =>
-    ext p
-    change galoisMapThree k l (((1 ⊗ₜ[k] a) ⊗ₜ[k] 1) * ((1 ⊗ₜ[k] 1) ⊗ₜ[k] b)) p =
-      p.1 (galoisMapTwo k l (a ⊗ₜ[k] b) p.2)
-    rw [map_mul]
-    change (1 * p.1 a * (p.1 * p.2) 1) * (1 * p.1 1 * (p.1 * p.2) b) = p.1 (a * p.2 b)
-    rw [map_one, map_one, one_mul, mul_one, one_mul, one_mul, map_mul, AlgEquiv.mul_apply]
-  | add x y hx hy => simp [map_add, hx, hy]
-
-private lemma galoisMapThree_comp_cechThree1 (k l : Type*) [Field k] [Field l] [Algebra k l] :
-    ((galoisMapThree k l).restrictScalars k).comp (cechThree1 k l) =
-      (galoisFaceThree1 k l).comp ((galoisMapTwo k l).restrictScalars k) := by
-  apply AlgHom.ext
-  intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a b =>
-    ext p
-    change galoisMapThree k l (((a ⊗ₜ[k] 1) ⊗ₜ[k] 1) * ((1 ⊗ₜ[k] 1) ⊗ₜ[k] b)) p =
-      galoisMapTwo k l (a ⊗ₜ[k] b) (p.1 * p.2)
-    rw [map_mul]
-    change (a * p.1 1 * (p.1 * p.2) 1) * (1 * p.1 1 * (p.1 * p.2) b) = a * (p.1 * p.2) b
-    rw [map_one, map_one, mul_one, mul_one, one_mul, one_mul]
-  | add x y hx hy => simp [map_add, hx, hy]
-
-private lemma galoisMapThree_comp_cechThree2 (k l : Type*) [Field k] [Field l] [Algebra k l] :
-    ((galoisMapThree k l).restrictScalars k).comp (cechThree2 k l) =
-      (galoisFaceThree2 k l).comp ((galoisMapTwo k l).restrictScalars k) := by
-  apply AlgHom.ext
-  intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a b =>
-    ext p
-    change (a * p.1 b * (p.1 * p.2) 1) = a * p.1 b
-    rw [map_one, mul_one]
-  | add x y hx hy => simp [map_add, hx, hy]
-
-private lemma galois_aut_linearIndependent (k l : Type*) [Field k] [Field l] [Algebra k l] :
-    LinearIndependent l (fun σ : l ≃ₐ[k] l => (σ : l → l)) := by
-  have hinj : Function.Injective (fun σ : l ≃ₐ[k] l => (σ : l →* l)) := by
-    intro σ τ h
-    ext x
-    exact DFunLike.congr_fun h x
-  exact (linearIndependent_monoidHom l l).comp _ hinj
-
-private noncomputable def tensorThreeAssocL (k l : Type*) [Field k] [Field l] [Algebra k l] :
-    TensorProduct k (TensorProduct k l l) l ≃ₗ[l]
-      TensorProduct k l (TensorProduct k l l) :=
-  { toFun := TensorProduct.assoc k l l l
-    invFun := (TensorProduct.assoc k l l l).symm
-    left_inv := (TensorProduct.assoc k l l l).left_inv
-    right_inv := (TensorProduct.assoc k l l l).right_inv
-    map_add' := fun x y => (TensorProduct.assoc k l l l).map_add x y
-    map_smul' := fun r x => by
-      induction x using TensorProduct.induction_on with
-      | zero => simp
-      | tmul a b =>
-        induction a using TensorProduct.induction_on with
-        | zero => simp
-        | tmul a₁ a₂ =>
-          change (TensorProduct.assoc k l l l) (((r • a₁) ⊗ₜ[k] a₂) ⊗ₜ[k] b) =
-            r • (TensorProduct.assoc k l l l) ((a₁ ⊗ₜ[k] a₂) ⊗ₜ[k] b)
-          rfl
-        | add a₁ a₂ ha₁ ha₂ =>
-          rw [TensorProduct.add_tmul, smul_add]
-          change (TensorProduct.assoc k l l l) (r • (a₁ ⊗ₜ[k] b) + r • (a₂ ⊗ₜ[k] b)) =
-            (RingHom.id l) r • (TensorProduct.assoc k l l l) (a₁ ⊗ₜ[k] b + a₂ ⊗ₜ[k] b)
-          rw [LinearEquiv.map_add, LinearEquiv.map_add, ha₁, ha₂]
-          simp [smul_add]
-      | add x y hx hy =>
-        rw [smul_add]
-        change (TensorProduct.assoc k l l l) (r • x + r • y) =
-          (RingHom.id l) r • (TensorProduct.assoc k l l l) (x + y)
-        rw [LinearEquiv.map_add, LinearEquiv.map_add, hx, hy]
-        simp [smul_add] }
-
-private lemma exists_nonzero_annihilator_of_lt_top {G : Type*} [Fintype G] {l : Type*} [Field l]
-    (W : Submodule l (G → l)) (hW : W ≠ ⊤) :
-    ∃ c : G → l, c ≠ 0 ∧ ∀ x ∈ W, ∑ g : G, c g * x g = 0 := by
-  classical
-  let evalMap : (G → l) →ₗ[l] (W →ₗ[l] l) :=
-    { toFun := fun c =>
-        { toFun := fun x => ∑ g : G, c g * x.1 g
-          map_add' := fun x y => by
-            simp only [Submodule.coe_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
-          map_smul' := fun r x => by
-            simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
-              Finset.mul_sum]
-            refine Finset.sum_congr rfl fun g _ => ?_
-            ring }
-      map_add' := fun c₁ c₂ => by
-        ext x
-        simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, Pi.add_apply, add_mul,
-          Finset.sum_add_distrib]
-      map_smul' := fun r c => by
-        ext x
-        simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, Pi.smul_apply,
-          smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun g _ => ?_
-        ring }
-  have hfin_W : Module.finrank l W < Module.finrank l (G → l) := Submodule.finrank_lt hW
-  have hfin_dual : Module.finrank l (W →ₗ[l] l) = Module.finrank l W := by
-    rw [Module.finrank_linearMap, Module.finrank_self, mul_one]
-  have hker_pos : 0 < Module.finrank l (LinearMap.ker evalMap) := by
-    have hsum := LinearMap.finrank_range_add_finrank_ker evalMap
-    have hle : Module.finrank l (LinearMap.range evalMap) ≤ Module.finrank l (W →ₗ[l] l) :=
-      Submodule.finrank_le _
-    omega
-  have hker_ne : LinearMap.ker evalMap ≠ ⊥ := by
-    intro hbot
-    rw [hbot, finrank_bot] at hker_pos
-    exact Nat.lt_irrefl 0 hker_pos
-  obtain ⟨c, hc_mem, hc_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-  refine ⟨c, hc_ne, fun x hx => ?_⟩
-  have h0 := LinearMap.congr_fun hc_mem ⟨x, hx⟩
-  simpa [evalMap] using h0
-
-private lemma card_galois_eq_finrank (k l : Type*) [Field k] [Field l] [Algebra k l]
-    [FiniteDimensional k l] [IsGalois k l] :
-    Fintype.card (l ≃ₐ[k] l) = Module.finrank k l := by
-  rw [← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank]
-
-private lemma galoisMapTwo_bijective (k l : Type*) [Field k] [Field l] [Algebra k l]
+lemma galoisMapTwo_bijective (k l : Type) [Field k] [Field l] [Algebra k l]
     [FiniteDimensional k l] [IsGalois k l] :
     Function.Bijective (galoisMapTwo k l) := by
-  classical
-  let b := Module.finBasis k l
-  let b2 := b.baseChange l
-  haveI : FiniteDimensional l (TensorProduct k l l) := Module.Finite.of_basis b2
-  have hfin2 : Module.finrank l (TensorProduct k l l) = Module.finrank k l := by
-    rw [Module.finrank_eq_card_basis b2, Fintype.card_fin]
-  have hfinG : Module.finrank l ((l ≃ₐ[k] l) → l) = Module.finrank k l := by
-    rw [Module.finrank_eq_card_basis (Pi.basisFun l (l ≃ₐ[k] l)), card_galois_eq_finrank]
+  have hcard : Nat.card (l ≃ₐ[k] l) = Module.finrank k l := IsGalois.card_aut_eq_finrank k l
+  have hfin : Finite (l ≃ₐ[k] l) :=
+    Nat.finite_of_card_ne_zero (by rw [hcard]; exact Module.finrank_pos.ne')
+  letI : Fintype (l ≃ₐ[k] l) := Fintype.ofFinite (l ≃ₐ[k] l)
+  have hdim : Module.finrank l (TensorProduct k l l) = Module.finrank l ((l ≃ₐ[k] l) → l) := by
+    rw [Module.finrank_baseChange, Module.finrank_pi, Fintype.card_eq_nat_card, hcard]
   have hsurj : Function.Surjective (galoisMapTwo k l).toLinearMap := by
-    rw [← LinearMap.range_eq_top]
-    by_contra hne
-    obtain ⟨c, hc_ne, hc_van⟩ := exists_nonzero_annihilator_of_lt_top _ hne
-    have hsum : ∀ x : l, ∑ σ : l ≃ₐ[k] l, c σ • σ x = 0 := fun x => by
-      have hx : galoisMapTwo k l (1 ⊗ₜ[k] x) ∈ LinearMap.range (galoisMapTwo k l).toLinearMap :=
-        ⟨1 ⊗ₜ[k] x, rfl⟩
-      have hv := hc_van _ hx
-      simpa [galoisMapTwo_tmul, smul_eq_mul] using hv
-    have hli := linearIndependent_iff'.mp (galois_aut_linearIndependent k l) Finset.univ c
-      (by ext x; simpa using hsum x)
-    exact hc_ne (funext fun σ => hli σ (Finset.mem_univ σ))
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hfin2.trans hfinG.symm)).mpr
-    hsurj |> fun hinj => ⟨hinj, hsurj⟩
+    apply surjective_of_dual_eq_zero
+    intro c hc
+    have hli : LinearIndependent l (fun σ : l ≃ₐ[k] l => (σ : l →ₐ[k] l).toLinearMap) :=
+      (linearIndependent_algHom_toLinearMap k l l).comp
+        (fun σ : l ≃ₐ[k] l => (σ : l →ₐ[k] l)) AlgEquiv.coe_toAlgHom_injective
+    have hzero : ∑ σ : l ≃ₐ[k] l, c σ • (σ : l →ₐ[k] l).toLinearMap = 0 := by
+      ext b
+      have hb := hc (1 ⊗ₜ[k] b)
+      simpa [LinearMap.sum_apply, galoisMapTwo_apply_tmul] using hb
+    ext σ
+    exact Fintype.linearIndependent_iff.mp hli c hzero σ
+  haveI : FiniteDimensional l (TensorProduct k l l) :=
+    FiniteDimensional.of_finrank_pos (by rw [hdim]; exact Module.finrank_pos)
+  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mpr hsurj, hsurj⟩
 
-private lemma galoisMapThree_bijective (k l : Type*) [Field k] [Field l] [Algebra k l]
+lemma galoisMapThree_bijective (k l : Type) [Field k] [Field l] [Algebra k l]
     [FiniteDimensional k l] [IsGalois k l] :
     Function.Bijective (galoisMapThree k l) := by
-  classical
-  let b := Module.finBasis k l
-  let b3 : Module.Basis (Fin (Module.finrank k l) × Fin (Module.finrank k l)) l
-      (TensorProduct k (TensorProduct k l l) l) :=
-    ((b.tensorProduct b).baseChange l).map (tensorThreeAssocL k l).symm
-  haveI : FiniteDimensional l (TensorProduct k (TensorProduct k l l) l) :=
-    Module.Finite.of_basis b3
-  have hfin3 : Module.finrank l (TensorProduct k (TensorProduct k l l) l) =
-      Module.finrank k l * Module.finrank k l := by
-    rw [Module.finrank_eq_card_basis b3, Fintype.card_prod, Fintype.card_fin]
-  have hfinG2 : Module.finrank l ((l ≃ₐ[k] l) × (l ≃ₐ[k] l) → l) =
-      Module.finrank k l * Module.finrank k l := by
-    rw [Module.finrank_eq_card_basis (Pi.basisFun l ((l ≃ₐ[k] l) × (l ≃ₐ[k] l))),
-      Fintype.card_prod, card_galois_eq_finrank]
+  have hcard : Nat.card (l ≃ₐ[k] l) = Module.finrank k l := IsGalois.card_aut_eq_finrank k l
+  have hfin : Finite (l ≃ₐ[k] l) :=
+    Nat.finite_of_card_ne_zero (by rw [hcard]; exact Module.finrank_pos.ne')
+  letI : Fintype (l ≃ₐ[k] l) := Fintype.ofFinite (l ≃ₐ[k] l)
+  have hdim : Module.finrank l (TensorProduct k (TensorProduct k l l) l) =
+      Module.finrank l ((l ≃ₐ[k] l) × (l ≃ₐ[k] l) → l) := by
+    rw [Module.finrank_tensorProduct, Module.finrank_baseChange, Module.finrank_pi,
+      Fintype.card_prod, Fintype.card_eq_nat_card, hcard]
   have hsurj : Function.Surjective (galoisMapThree k l).toLinearMap := by
-    rw [← LinearMap.range_eq_top]
-    by_contra hne
-    obtain ⟨c, hc_ne, hc_van⟩ := exists_nonzero_annihilator_of_lt_top _ hne
-    have hsum1 : ∀ (x y : l),
-        ∑ σ : l ≃ₐ[k] l, (∑ τ : l ≃ₐ[k] l, c (σ, τ) * (σ * τ) y) • σ x = 0 := by
-      intro x y
-      have hxy : galoisMapThree k l ((1 ⊗ₜ[k] x) ⊗ₜ[k] y) ∈
-          LinearMap.range (galoisMapThree k l).toLinearMap :=
-        ⟨(1 ⊗ₜ[k] x) ⊗ₜ[k] y, rfl⟩
-      have hv := hc_van _ hxy
-      rw [Fintype.sum_prod_type] at hv
-      rw [← hv]
-      simp only [galoisMapThree_tmul, smul_eq_mul, Finset.sum_mul, AlgEquiv.mul_apply]
-      refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ _ => ?_
-      ring
-    have hmid : ∀ (σ : l ≃ₐ[k] l) (y : l), ∑ τ : l ≃ₐ[k] l, c (σ, τ) * (σ * τ) y = 0 := by
-      intro σ y
-      have hli := linearIndependent_iff'.mp (galois_aut_linearIndependent k l) Finset.univ
-        (fun s => ∑ τ : l ≃ₐ[k] l, c (s, τ) * (s * τ) y)
-        (by ext x; simpa using hsum1 x y)
-      exact hli σ (Finset.mem_univ σ)
-    have hzero : ∀ σ τ : l ≃ₐ[k] l, c (σ, τ) = 0 := by
-      intro σ τ
-      have hreindex : ∀ y : l, ∑ ρ : l ≃ₐ[k] l, c (σ, σ⁻¹ * ρ) • ρ y = 0 := by
-        intro y
-        have h1 : ∑ ρ : l ≃ₐ[k] l, c (σ, σ⁻¹ * ρ) • ρ y =
-            ∑ τ' : l ≃ₐ[k] l, c (σ, τ') * (σ * τ') y := by
-          refine Fintype.sum_equiv (Equiv.mulLeft σ⁻¹) _ _ fun ρ => ?_
-          simp [smul_eq_mul]
-        rw [h1, hmid σ y]
-      have hli := linearIndependent_iff'.mp (galois_aut_linearIndependent k l) Finset.univ
-        (fun ρ => c (σ, σ⁻¹ * ρ)) (by ext y; simpa using hreindex y)
-      have hspec := hli (σ * τ) (Finset.mem_univ _)
-      simpa using hspec
-    exact hc_ne (funext fun p => hzero p.1 p.2)
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hfin3.trans hfinG2.symm)).mpr
-    hsurj |> fun hinj => ⟨hinj, hsurj⟩
+    apply surjective_of_dual_eq_zero
+    intro c hc
+    have hli : LinearIndependent l (fun σ : l ≃ₐ[k] l => (σ : l →ₐ[k] l).toLinearMap) :=
+      (linearIndependent_algHom_toLinearMap k l l).comp
+        (fun σ : l ≃ₐ[k] l => (σ : l →ₐ[k] l)) AlgEquiv.coe_toAlgHom_injective
+    have hmid : ∀ (σ : l ≃ₐ[k] l) (c₀ : l), ∑ τ : l ≃ₐ[k] l, c (σ, τ) * (σ * τ) c₀ = 0 := by
+      intro σ c₀
+      have hzero : ∑ σ' : l ≃ₐ[k] l,
+          (∑ τ : l ≃ₐ[k] l, c (σ', τ) * (σ' * τ) c₀) • (σ' : l →ₐ[k] l).toLinearMap = 0 := by
+        ext b
+        have hb := hc ((1 ⊗ₜ[k] b) ⊗ₜ[k] c₀)
+        rw [Fintype.sum_prod_type] at hb
+        simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, AlgHom.toLinearMap_apply,
+          AlgEquiv.coe_algHom, LinearMap.zero_apply]
+        have hrew : ∀ σ' : l ≃ₐ[k] l,
+            (∑ τ : l ≃ₐ[k] l, c (σ', τ) * (σ' * τ) c₀) * σ' b =
+              ∑ τ : l ≃ₐ[k] l, c (σ', τ) * (galoisMapThree k l ((1 ⊗ₜ[k] b) ⊗ₜ[k] c₀) (σ', τ)) := by
+          intro σ'
+          rw [Finset.sum_mul]
+          refine Finset.sum_congr rfl fun τ _ => ?_
+          simp only [galoisMapThree_apply_tmul, one_mul]
+          ring
+        simp_rw [hrew]
+        exact hb
+      exact Fintype.linearIndependent_iff.mp hli _ hzero σ
+    ext ⟨σ, τ⟩
+    have hli2 : LinearIndependent l (fun τ' : l ≃ₐ[k] l => ((σ * τ' : l ≃ₐ[k] l) : l →ₐ[k] l).toLinearMap) :=
+      hli.comp (fun τ' => σ * τ') (mul_right_injective σ)
+    have hzero2 : ∑ τ' : l ≃ₐ[k] l, c (σ, τ') • ((σ * τ' : l ≃ₐ[k] l) : l →ₐ[k] l).toLinearMap = 0 := by
+      ext c₀
+      simpa [LinearMap.sum_apply] using hmid σ c₀
+    exact Fintype.linearIndependent_iff.mp hli2 (fun τ' => c (σ, τ')) hzero2 τ
+  haveI : FiniteDimensional l (TensorProduct k (TensorProduct k l l) l) :=
+    FiniteDimensional.of_finrank_pos (by rw [hdim]; exact Module.finrank_pos)
+  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mpr hsurj, hsurj⟩
 
-end Part1
+lemma galoisMap_face_equations (k l : Type) [Field k] [Field l] [Algebra k l] :
+    ((galoisMapTwo k l).restrictScalars k).comp (cech0 k l) = galoisFace0 k l ∧
+    ((galoisMapTwo k l).restrictScalars k).comp (cech1 k l) = galoisFace1 k l ∧
+    ((galoisMapThree k l).restrictScalars k).comp (cechThree0 k l) =
+      (galoisFaceThree0 k l).comp ((galoisMapTwo k l).restrictScalars k) ∧
+    ((galoisMapThree k l).restrictScalars k).comp (cechThree1 k l) =
+      (galoisFaceThree1 k l).comp ((galoisMapTwo k l).restrictScalars k) ∧
+    ((galoisMapThree k l).restrictScalars k).comp (cechThree2 k l) =
+      (galoisFaceThree2 k l).comp ((galoisMapTwo k l).restrictScalars k) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · ext x σ
+    change galoisMapTwo k l (1 ⊗ₜ[k] x) σ = σ x
+    simp [galoisMapTwo_apply_tmul]
+  · ext x σ
+    change galoisMapTwo k l (x ⊗ₜ[k] 1) σ = x
+    simp [galoisMapTwo_apply_tmul]
+  · apply Algebra.TensorProduct.ext'
+    intro a b
+    ext ⟨σ, τ⟩
+    simp [cechThree0, galoisFaceThree0, galoisMapThree_apply_tmul, galoisMapTwo_apply_tmul,
+      map_mul, AlgEquiv.mul_apply]
+  · apply Algebra.TensorProduct.ext'
+    intro a b
+    ext ⟨σ, τ⟩
+    change galoisMapThree k l (cechThree1 k l (a ⊗ₜ[k] b)) (σ, τ) =
+      galoisMapTwo k l (a ⊗ₜ[k] b) (σ * τ)
+    simp [cechThree1, galoisMapThree_apply_tmul, galoisMapTwo_apply_tmul]
+  · apply Algebra.TensorProduct.ext'
+    intro a b
+    ext ⟨σ, τ⟩
+    change galoisMapThree k l ((a ⊗ₜ[k] b) ⊗ₜ[k] 1) (σ, τ) =
+      galoisMapTwo k l (a ⊗ₜ[k] b) σ
+    simp [galoisMapThree_apply_tmul, galoisMapTwo_apply_tmul]
 
-section Part2
+end GaloisTensor
 
-@[simp]
-private lemma cechHom_id_hom {C₀ C₁ C₂ : Type*}
-    [Category C₀] [Category C₁] [Category C₂]
-    (D : CechDiagram C₀ C₁ C₂) (X : CechObj D) :
-    (𝟙 X : CechHom D X X).hom = 𝟙 X.obj := rfl
+section TwoLimit
 
-@[simp]
-private lemma cechHom_comp_hom {C₀ C₁ C₂ : Type*}
-    [Category C₀] [Category C₁] [Category C₂]
-    (D : CechDiagram C₀ C₁ C₂) {X Y Z : CechObj D} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (f ≫ g).hom = f.hom ≫ g.hom := rfl
-
-@[simp]
-private lemma pseudoConeHom_id_natTrans {C₀ C₁ C₂ : Type*}
-    [Category C₀] [Category C₁] [Category C₂]
-    (D : CechDiagram C₀ C₁ C₂) (T : Type*) [Category T] (P : PseudoConeObj D T) :
-    (𝟙 P : PseudoConeHom D T P P).natTrans = 𝟙 P.functor := rfl
-
-@[simp]
-private lemma pseudoConeHom_comp_natTrans {C₀ C₁ C₂ : Type*}
-    [Category C₀] [Category C₁] [Category C₂]
-    (D : CechDiagram C₀ C₁ C₂) (T : Type*) [Category T] {P Q R : PseudoConeObj D T}
-    (α : P ⟶ Q) (β : Q ⟶ R) :
-    (α ≫ β).natTrans = α.natTrans ≫ β.natTrans := rfl
-
-private def pseudoConeInvFunctor {C₀ C₁ C₂ : Type*}
-    [Category C₀] [Category C₁] [Category C₂]
-    (D : CechDiagram C₀ C₁ C₂) (T : Type*) [Category T] :
+def pseudoConeEquivInverse {C₀ C₁ C₂ : Type} [Category C₀] [Category C₁] [Category C₂]
+    (D : CechDiagram C₀ C₁ C₂) (T : Type) [Category T] :
     PseudoConeObj D T ⥤ (T ⥤ CechObj D) where
   obj P :=
-    { obj := fun t =>
-        { obj := P.functor.obj t
-          iso := P.natIso.app t
-          cocycle := P.cocycle t }
-      map := fun {t₁ t₂} u =>
-        { hom := P.functor.map u
-          comm := by
-            have h := P.natIso.hom.naturality u
-            simpa using h.symm }
-      map_id := fun _ => by apply cechHom_ext; simp
-      map_comp := fun _ _ => by apply cechHom_ext; simp }
-  map {P Q} α :=
-    { app := fun t =>
-        { hom := α.natTrans.app t
-          comm := α.comm t }
+    { obj := fun t => ⟨P.functor.obj t, P.natIso.app t, P.cocycle t⟩
+      map := fun u => ⟨P.functor.map u, (P.natIso.hom.naturality u).symm⟩
+      map_id := fun t => by
+        change CechHom.mk _ _ = CechHom.mk _ _
+        congr 1
+        exact P.functor.map_id t
+      map_comp := fun f g => by
+        change CechHom.mk _ _ = CechHom.mk _ _
+        congr 1
+        exact P.functor.map_comp f g }
+  map α :=
+    { app := fun t => ⟨α.natTrans.app t, α.comm t⟩
       naturality := fun _ _ u => by
-        apply cechHom_ext
+        change CechHom.mk _ _ = CechHom.mk _ _
+        congr 1
         exact α.natTrans.naturality u }
-  map_id _ := by ext; rfl
-  map_comp _ _ := by ext; rfl
+  map_id P := by
+    ext t
+    rfl
+  map_comp α β := by
+    ext t
+    rfl
 
-private def pseudoConeEquiv {C₀ C₁ C₂ : Type*}
+lemma pseudoConeEquivFunctor_isEquivalence (C₀ C₁ C₂ : Type)
     [Category C₀] [Category C₁] [Category C₂]
-    (D : CechDiagram C₀ C₁ C₂) (T : Type*) [Category T] :
-    (T ⥤ CechObj D) ≌ PseudoConeObj D T :=
-  CategoryTheory.Equivalence.mk (pseudoConeEquivFunctor D T) (pseudoConeInvFunctor D T)
-    (NatIso.ofComponents
-      (fun F => NatIso.ofComponents
-        (fun t =>
-          { hom := ⟨𝟙 (F.obj t).obj, by dsimp [pseudoConeEquivFunctor, pseudoConeInvFunctor]; simp⟩
-            inv := ⟨𝟙 (F.obj t).obj, by dsimp [pseudoConeEquivFunctor, pseudoConeInvFunctor]; simp⟩
-            hom_inv_id := by apply cechHom_ext; dsimp [pseudoConeEquivFunctor, pseudoConeInvFunctor]; simp
-            inv_hom_id := by apply cechHom_ext; dsimp [pseudoConeEquivFunctor, pseudoConeInvFunctor]; simp })
-        (fun u => by apply cechHom_ext; simp [pseudoConeEquivFunctor, pseudoConeInvFunctor]))
-      (fun η => by
-        apply CategoryTheory.NatTrans.ext
-        funext t
-        apply cechHom_ext
-        dsimp [pseudoConeEquivFunctor, pseudoConeInvFunctor]
-        change (η.app t).hom ≫ 𝟙 _ = 𝟙 _ ≫ (η.app t).hom
-        simp))
-    (NatIso.ofComponents
-      (fun P =>
-        { hom := ⟨𝟙 P.functor, fun _ => by simp [pseudoConeEquivFunctor, pseudoConeInvFunctor]⟩
-          inv := ⟨𝟙 P.functor, fun _ => by simp [pseudoConeEquivFunctor, pseudoConeInvFunctor]⟩
-          hom_inv_id := by
-            apply pseudoConeHom_ext; ext t
-            change 𝟙 (P.functor.obj t) ≫ 𝟙 (P.functor.obj t) = 𝟙 _
-            simp
-          inv_hom_id := by
-            apply pseudoConeHom_ext; ext t
-            change 𝟙 (P.functor.obj t) ≫ 𝟙 (P.functor.obj t) = 𝟙 _
-            simp })
-      (fun α => by
-        apply pseudoConeHom_ext
-        ext t
-        dsimp [pseudoConeEquivFunctor, pseudoConeInvFunctor]
-        simp))
+    (D : CechDiagram C₀ C₁ C₂) (T : Type) [Category T] :
+    (pseudoConeEquivFunctor D T).IsEquivalence := by
+  refine Functor.IsEquivalence.mk' (pseudoConeEquivInverse D T) ?_ ?_
+  · refine NatIso.ofComponents (fun F => NatIso.ofComponents (fun t => Iso.refl _) ?_) ?_
+    · intro X Y f
+      simp [pseudoConeEquivFunctor, pseudoConeEquivInverse]
+      rfl
+    · intro F G η
+      ext t
+      simp [pseudoConeEquivFunctor, pseudoConeEquivInverse]
+      rfl
+  · refine NatIso.ofComponents (fun P => ?_) ?_
+    · exact
+        { hom := ⟨𝟙 P.functor, fun t => by simp [pseudoConeEquivFunctor, pseudoConeEquivInverse]⟩
+          inv := ⟨𝟙 P.functor, fun t => by simp [pseudoConeEquivFunctor, pseudoConeEquivInverse]⟩
+          hom_inv_id := by change PseudoConeHom.mk _ _ = PseudoConeHom.mk _ _; congr 1; exact Category.id_comp _
+          inv_hom_id := by change PseudoConeHom.mk _ _ = PseudoConeHom.mk _ _; congr 1; exact Category.id_comp _ }
+    · intro P Q α
+      change PseudoConeHom.mk _ _ = PseudoConeHom.mk _ _
+      congr 1
+      ext t
+      simp [pseudoConeEquivFunctor, pseudoConeEquivInverse]
 
-end Part2
-
-section Part3
-
-@[simp]
-private lemma hfpHom_id_hom {G C : Type*} [Group G] [Category C] {A : StrictCatAction G C}
-    (X : HfpObj A) :
-    (𝟙 X : HfpHom X X).hom = 𝟙 X.obj := rfl
-
-@[simp]
-private lemma hfpHom_comp_hom {G C : Type*} [Group G] [Category C] {A : StrictCatAction G C}
-    {X Y Z : HfpObj A} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (f ≫ g).hom = f.hom ≫ g.hom := rfl
-
-private lemma strictAct_mul_cancel_left' {C : Type*} [Category C] :
-    ∀ {F₁ F₂ : C ⥤ C} (e : F₁ = F₂) (X : C) {Y : C} (k : F₁.obj X ⟶ Y),
-      (eqToIso e).hom.app X ≫ ((eqToIso e.symm).hom.app X ≫ k) = k := by
-  intro F₁ F₂ e X Y k
-  subst e
-  simp
-
-private lemma strictAct_mul_cancel_right' {C : Type*} [Category C] :
-    ∀ {F₁ F₂ : C ⥤ C} (e : F₁ = F₂) (X : C) {Y : C} (k : F₂.obj X ⟶ Y),
-      (eqToIso e.symm).hom.app X ≫ ((eqToIso e).hom.app X ≫ k) = k := by
-  intro F₁ F₂ e X Y k
-  subst e
-  simp
-
-private def cechToHfp {G C : Type*} [Group G] [Category C] (A : StrictCatAction G C) :
+def cechGaloisToHfp {G C : Type} [Group G] [Category C] (A : StrictCatAction G C) :
     CechObj (galoisCechDiagram A) ⥤ HfpObj A where
   obj X :=
     { obj := X.obj
@@ -397,517 +220,479 @@ private def cechToHfp {G C : Type*} [Group G] [Category C] (A : StrictCatAction 
           hom_inv_id := congrFun X.iso.hom_inv_id g
           inv_hom_id := congrFun X.iso.inv_hom_id g }
       cocycle := fun g h => by
-        have hc := congrFun X.cocycle (g, h)
-        dsimp only [galoisCechDiagram, Pi.isoMk, NatIso.ofComponents] at hc
-        change (eqToIso (A.act_mul g h).symm).hom.app X.obj ≫ X.iso.hom (g * h) ≫ 𝟙 X.obj =
-          (A.act g).map (X.iso.hom h) ≫ 𝟙 ((A.act g).obj X.obj) ≫ X.iso.hom g at hc
-        erw [Category.comp_id, Category.id_comp] at hc
-        have h1 : (eqToIso (A.act_mul g h)).hom.app X.obj ≫
-            ((eqToIso (A.act_mul g h).symm).hom.app X.obj ≫ X.iso.hom (g * h)) =
-            X.iso.hom (g * h) :=
-          strictAct_mul_cancel_left' (A.act_mul g h) X.obj (X.iso.hom (g * h))
-        dsimp only
-        exact h1.symm.trans (congrArg ((eqToIso (A.act_mul g h)).hom.app X.obj ≫ ·) hc) }
-  map f :=
-    { hom := f.hom
-      comm := fun g => congrFun f.comm g }
-  map_id _ := by apply hfpHom_ext; rfl
-  map_comp _ _ := by apply hfpHom_ext; rfl
+        let f : ∀ x : G, (A.act x).obj X.obj ⟶ X.obj := fun x => X.iso.hom x
+        have hcoc : (eqToIso (A.act_mul g h).symm).hom.app X.obj ≫ f (g * h) =
+            (A.act g).map (f h) ≫ f g := by
+          have h := congrFun X.cocycle (g, h)
+          dsimp [galoisCechDiagram] at h
+          simp only [Category.comp_id, Category.id_comp] at h
+          exact h
+        have hcancel : (eqToIso (A.act_mul g h)).hom.app X.obj ≫
+            (eqToIso (A.act_mul g h).symm).hom.app X.obj = 𝟙 _ := by
+          have h1 := congrArg (fun α => α.app X.obj)
+            ((eqToIso (A.act_mul g h)).hom_inv_id)
+          simpa using h1
+        change f (g * h) = (eqToIso (A.act_mul g h)).hom.app X.obj ≫ (A.act g).map (f h) ≫ f g
+        rw [← hcoc, ← Category.assoc, hcancel, Category.id_comp] }
+  map f := ⟨f.hom, fun g => congrFun f.comm g⟩
+  map_id _ := rfl
+  map_comp _ _ := rfl
 
-private def hfpToCech {G C : Type*} [Group G] [Category C] (A : StrictCatAction G C) :
+def hfpToCechGalois {G C : Type} [Group G] [Category C] (A : StrictCatAction G C) :
     HfpObj A ⥤ CechObj (galoisCechDiagram A) where
   obj X :=
     { obj := X.obj
       iso := Pi.isoMk X.iso
       cocycle := by
-        ext ⟨g, h⟩
-        dsimp only [galoisCechDiagram, Pi.isoMk, NatIso.ofComponents]
-        change (eqToIso (A.act_mul g h).symm).hom.app X.obj ≫ (X.iso (g * h)).hom ≫ 𝟙 X.obj =
-          (A.act g).map (X.iso h).hom ≫ 𝟙 ((A.act g).obj X.obj) ≫ (X.iso g).hom
-        rw [Category.comp_id, Category.id_comp, X.cocycle g h]
-        exact strictAct_mul_cancel_right' (A.act_mul g h) X.obj _ }
-  map f :=
-    { hom := f.hom
-      comm := by ext g; exact f.comm g }
-  map_id _ := by apply cechHom_ext; rfl
-  map_comp _ _ := by apply cechHom_ext; rfl
+        funext ⟨g, h⟩
+        dsimp [galoisCechDiagram]
+        simp only [Category.comp_id, Category.id_comp]
+        change (eqToIso (A.act_mul g h).symm).hom.app X.obj ≫ (X.iso (g * h)).hom =
+          (A.act g).map (X.iso h).hom ≫ (X.iso g).hom
+        rw [X.cocycle g h]
+        have hcancel : (eqToIso (A.act_mul g h).symm).hom.app X.obj ≫
+            (eqToIso (A.act_mul g h)).hom.app X.obj = 𝟙 _ := by
+          have h1 := congrArg (fun α => α.app X.obj)
+            ((eqToIso (A.act_mul g h)).inv_hom_id)
+          simpa using h1
+        rw [← Category.assoc, hcancel, Category.id_comp] }
+  map f := ⟨f.hom, funext f.comm⟩
+  map_id _ := rfl
+  map_comp _ _ := rfl
 
-private def galoisCechEquiv {G C : Type*} [Group G] [Category C] (A : StrictCatAction G C) :
-    CechObj (galoisCechDiagram A) ≌ HfpObj A :=
-  CategoryTheory.Equivalence.mk (cechToHfp A) (hfpToCech A)
-    (NatIso.ofComponents
+lemma cechGalois_equiv_hfp (G C : Type) [Group G] [Category C] (A : StrictCatAction G C) :
+    Nonempty (CechObj (galoisCechDiagram A) ≌ HfpObj A) := by
+  let unitIso : 𝟭 (CechObj (galoisCechDiagram A)) ≅ cechGaloisToHfp A ⋙ hfpToCechGalois A :=
+    NatIso.ofComponents
       (fun X =>
-        { hom := ⟨𝟙 X.obj, by ext g; dsimp [cechToHfp, hfpToCech]; simp; rfl⟩
-          inv := ⟨𝟙 X.obj, by ext g; dsimp [cechToHfp, hfpToCech]; simp; rfl⟩
-          hom_inv_id := by apply cechHom_ext; dsimp [cechToHfp, hfpToCech]; exact Category.comp_id _
-          inv_hom_id := by apply cechHom_ext; dsimp [cechToHfp, hfpToCech]; exact Category.comp_id _ })
-      (fun f => by apply cechHom_ext; dsimp [cechToHfp, hfpToCech]; simp))
-    (NatIso.ofComponents
+        { hom := ⟨𝟙 X.obj, funext fun g => by
+            let f : (A.act g).obj X.obj ⟶ X.obj := X.iso.hom g
+            change f ≫ 𝟙 X.obj = (A.act g).map (𝟙 X.obj) ≫ f
+            simp⟩
+          inv := ⟨𝟙 X.obj, funext fun g => by
+            let f : (A.act g).obj X.obj ⟶ X.obj := X.iso.hom g
+            change f ≫ 𝟙 X.obj = (A.act g).map (𝟙 X.obj) ≫ f
+            simp⟩
+          hom_inv_id := by change CechHom.mk _ _ = CechHom.mk _ _; congr 1; exact Category.id_comp _
+          inv_hom_id := by change CechHom.mk _ _ = CechHom.mk _ _; congr 1; exact Category.id_comp _ })
+      (fun {X Y} f => by
+        change CechHom.mk _ _ = CechHom.mk _ _
+        congr 1
+        simp [cechGaloisToHfp, hfpToCechGalois])
+  let counitIso : hfpToCechGalois A ⋙ cechGaloisToHfp A ≅ 𝟭 (HfpObj A) :=
+    NatIso.ofComponents
       (fun X =>
         { hom := ⟨𝟙 X.obj, fun g => by
-            dsimp [cechToHfp, hfpToCech, Pi.isoMk]
-            erw [Category.comp_id, (A.act g).map_id, Category.id_comp]⟩
+            change (X.iso g).hom ≫ 𝟙 X.obj = (A.act g).map (𝟙 X.obj) ≫ (X.iso g).hom; simp⟩
           inv := ⟨𝟙 X.obj, fun g => by
-            dsimp [cechToHfp, hfpToCech, Pi.isoMk]
-            erw [Category.comp_id, (A.act g).map_id, Category.id_comp]⟩
-          hom_inv_id := by apply hfpHom_ext; dsimp [cechToHfp, hfpToCech]; exact Category.comp_id _
-          inv_hom_id := by apply hfpHom_ext; dsimp [cechToHfp, hfpToCech]; exact Category.comp_id _ })
-      (fun f => by apply hfpHom_ext; dsimp [cechToHfp, hfpToCech]; simp))
+            change (X.iso g).hom ≫ 𝟙 X.obj = (A.act g).map (𝟙 X.obj) ≫ (X.iso g).hom; simp⟩
+          hom_inv_id := by change HfpHom.mk _ _ = HfpHom.mk _ _; congr 1; exact Category.id_comp _
+          inv_hom_id := by change HfpHom.mk _ _ = HfpHom.mk _ _; congr 1; exact Category.id_comp _ })
+      (fun {X Y} f => by
+        change HfpHom.mk _ _ = HfpHom.mk _ _
+        congr 1
+        simp [cechGaloisToHfp, hfpToCechGalois])
+  exact ⟨CategoryTheory.Equivalence.mk (cechGaloisToHfp A) (hfpToCechGalois A) unitIso counitIso⟩
 
-end Part3
+end TwoLimit
 
-section Part4
+section Counterexamples
 
-private lemma conjAe_apply_star (z : ℂ) : Complex.conjAe z = star z :=
-  rfl
-
-private lemma bmu2_natIso_val {F G : BMu2 ℂ ⥤ BMu2 ℂ} (h : F = G) (x : BMu2 ℂ) :
-    ((eqToIso h).hom.app x).val = 1 := by
-  subst h
-  rfl
-
-private lemma bmu2_hfp_cocycle_eq (X : HfpObj bmu2Action) {g h k : ℂ ≃ₐ[ℝ] ℂ} (e : g * h = k) :
-    (X.iso k).hom.val =
-      (X.iso g).hom.val * Units.map g.toRingHom.toMonoidHom (X.iso h).hom.val := by
-  subst e
-  have hc := congrArg BMu2Hom.val (X.cocycle g h)
-  rw [bmu2Hom_comp_val, bmu2Hom_comp_val, bmu2_natIso_val] at hc
-  simpa [bmu2Action, bmu2Map] using hc
-
-private lemma complex_galois_dichotomy (σ : ℂ ≃ₐ[ℝ] ℂ) :
+lemma galComplex_eq_one_or_conjAe (σ : ℂ ≃ₐ[ℝ] ℂ) :
     σ = 1 ∨ σ = Complex.conjAe := by
-  have hsq : σ Complex.I ^ 2 = -1 := by
-    rw [← map_pow, Complex.I_sq, map_neg, map_one]
+  have hsq : σ Complex.I * σ Complex.I = -1 := by
+    rw [← map_mul, Complex.I_mul_I, map_neg, map_one]
   have hfac : (σ Complex.I - Complex.I) * (σ Complex.I + Complex.I) = 0 := by
-    linear_combination hsq - Complex.I_sq
-  rcases mul_eq_zero.mp hfac with hpos | hneg
+    ring_nf
+    rw [Complex.I_sq]
+    have : σ Complex.I ^ 2 = -1 := by rw [sq]; exact hsq
+    rw [this]
+    ring
+  rcases mul_eq_zero.mp hfac with h1 | h2
   · left
-    refine AlgEquiv.ext fun z => Complex.ext ?_ ?_
-    · have hz := Complex.re_add_im z
-      have hs : σ z = σ (algebraMap ℝ ℂ z.re + algebraMap ℝ ℂ z.im * Complex.I) :=
-        congrArg σ hz.symm
-      rw [map_add, map_mul, σ.commutes, σ.commutes, sub_eq_zero.mp hpos] at hs
-      simpa using congrArg Complex.re hs
-    · have hz := Complex.re_add_im z
-      have hs : σ z = σ (algebraMap ℝ ℂ z.re + algebraMap ℝ ℂ z.im * Complex.I) :=
-        congrArg σ hz.symm
-      rw [map_add, map_mul, σ.commutes, σ.commutes, sub_eq_zero.mp hpos] at hs
-      simpa using congrArg Complex.im hs
+    have hI : σ Complex.I = Complex.I := sub_eq_zero.mp h1
+    ext z
+    rw [← Complex.re_add_im z, map_add, map_mul, hI]
+    have hr : σ (z.re : ℂ) = (z.re : ℂ) := σ.commutes z.re
+    have hi : σ (z.im : ℂ) = (z.im : ℂ) := σ.commutes z.im
+    rw [hr, hi]
+    rfl
   · right
-    refine AlgEquiv.ext fun z => Complex.ext ?_ ?_
-    · have hz := Complex.re_add_im z
-      have hs : σ z = σ (algebraMap ℝ ℂ z.re + algebraMap ℝ ℂ z.im * Complex.I) :=
-        congrArg σ hz.symm
-      rw [map_add, map_mul, σ.commutes, σ.commutes, add_eq_zero_iff_eq_neg.mp hneg] at hs
-      simpa [conjAe_apply_star] using congrArg Complex.re hs
-    · have hz := Complex.re_add_im z
-      have hs : σ z = σ (algebraMap ℝ ℂ z.re + algebraMap ℝ ℂ z.im * Complex.I) :=
-        congrArg σ hz.symm
-      rw [map_add, map_mul, σ.commutes, σ.commutes, add_eq_zero_iff_eq_neg.mp hneg] at hs
-      simpa [conjAe_apply_star] using congrArg Complex.im hs
-
-private lemma hfp_iso_one_eq_one (X : HfpObj bmu2Action) :
-    (X.iso 1).hom.val = 1 := by
-  have hc := bmu2_hfp_cocycle_eq X (mul_one (1 : ℂ ≃ₐ[ℝ] ℂ))
-  have h1 : Units.map (1 : ℂ ≃ₐ[ℝ] ℂ).toRingHom.toMonoidHom (X.iso 1).hom.val = (X.iso 1).hom.val := by
-    ext; rfl
-  rw [h1] at hc
-  have hc' : (X.iso 1).hom.val * 1 = (X.iso 1).hom.val * (X.iso 1).hom.val := by
-    simpa [mul_one] using hc
-  exact (mul_left_cancel hc').symm
-
-private lemma bmu2Pullback_faithful : bmu2Pullback.Faithful where
-  map_injective {r₁ r₂} a b h := by
-    apply bmu2Hom_ext
-    apply Units.ext
-    have hval := congrArg (fun x => ((x.hom.val : ℂ))) h
-    exact Complex.ofReal_injective hval
-
-private lemma bmu2Pullback_full : bmu2Pullback.Full where
-  map_surjective {r₁ r₂} f := by
-    have hcomm := congrArg (Units.val ∘ BMu2Hom.val) (f.comm Complex.conjAe)
-    simp only [Function.comp_apply, bmu2Pullback, bmu2Action, bmu2Map, bmu2Hom_comp_val,
-      Units.val_mul, Units.coe_map] at hcomm
-    have him : (f.hom.val : ℂ).im = 0 := by
-      have hc : (f.hom.val : ℂ) = star (f.hom.val : ℂ) := by
-        simpa [conjAe_apply_star] using hcomm
-      have him2 := congrArg Complex.im hc
-      simp only [Complex.star_def, Complex.conj_im] at him2
-      linarith
-    have hre_ne : (f.hom.val : ℂ).re ≠ 0 := by
-      intro h0
-      apply Units.ne_zero f.hom.val
-      exact Complex.ext h0 him
-    let a₀ : ℝˣ := Units.mk0 (f.hom.val : ℂ).re hre_ne
-    have ha₀_sq : a₀ ^ 2 * r₁.val = r₂.val := by
-      apply Units.ext
-      apply Complex.ofReal_injective
-      have hsq := congrArg (fun u : ℂˣ => (u : ℂ)) f.hom.sq_mul
-      have ha_eq : ((a₀ : ℝ) : ℂ) = (f.hom.val : ℂ) := Complex.ext rfl him.symm
-      have hC : ((a₀ : ℝ) : ℂ) ^ 2 * ((r₁.val : ℝ) : ℂ) = ((r₂.val : ℝ) : ℂ) := by
-        calc ((a₀ : ℝ) : ℂ) ^ 2 * ((r₁.val : ℝ) : ℂ)
-            = (f.hom.val : ℂ) ^ 2 * ((r₁.val : ℝ) : ℂ) := by rw [ha_eq]
-          _ = ((r₂.val : ℝ) : ℂ) := by simpa [bmu2Pullback, bmu2Map] using hsq
-      simpa using hC
-    refine ⟨⟨a₀, ha₀_sq⟩, ?_⟩
-    apply hfpHom_ext
-    apply bmu2Hom_ext
-    apply Units.ext
-    exact Complex.ext rfl him.symm
-
-private lemma bmu2Pullback_essSurj : bmu2Pullback.EssSurj where
-  mem_essImage X := by
-    let c : ℂˣ := (X.iso Complex.conjAe).hom.val
-    have h1 : Complex.conjAe * Complex.conjAe = 1 := by
-      ext z <;> simp [conjAe_apply_star]
-    have hcoc := bmu2_hfp_cocycle_eq X h1
-    rw [hfp_iso_one_eq_one X] at hcoc
-    have hc_norm : star (c : ℂ) * (c : ℂ) = 1 := by
-      have h0 : (1 : ℂ) = (c : ℂ) * star (c : ℂ) := by
-        simpa [c, conjAe_apply_star] using congrArg (fun u : ℂˣ => (u : ℂ)) hcoc
-      simpa [mul_comm] using h0.symm
-    have hex_b : ∃ b : ℂˣ, (b : ℂ) = star (b : ℂ) * (c : ℂ) := by
-      by_cases hc1 : (c : ℂ) = -1
-      · refine ⟨Units.mk0 Complex.I Complex.I_ne_zero, ?_⟩
-        rw [hc1]
-        simp [Complex.star_def]
-      · have hne : (1 + (c : ℂ)) ≠ 0 := fun h0 => hc1 (by linear_combination h0)
-        refine ⟨Units.mk0 (1 + (c : ℂ)) hne, ?_⟩
-        have hmul : (star (c : ℂ) + 1) * (c : ℂ) = 1 + (c : ℂ) := by
-          calc (star (c : ℂ) + 1) * (c : ℂ) = star (c : ℂ) * (c : ℂ) + (c : ℂ) := by ring
-          _ = 1 + (c : ℂ) := by rw [hc_norm]
-        simpa [Complex.star_def, add_comm] using hmul.symm
-    rcases hex_b with ⟨b, hb⟩
-    let rC : ℂˣ := b⁻¹ ^ 2 * X.obj.val
-    have hrC_conj : star (rC : ℂ) = (rC : ℂ) := by
-      have hsq : c ^ 2 * Units.map Complex.conjAe.toRingHom.toMonoidHom X.obj.val = X.obj.val :=
-        (X.iso Complex.conjAe).hom.sq_mul
-      have hsqC : (c : ℂ) ^ 2 * star (X.obj.val : ℂ) = (X.obj.val : ℂ) := by
-        simpa [conjAe_apply_star] using congrArg (fun u : ℂˣ => (u : ℂ)) hsq
-      have hb_inv : (b : ℂ)⁻¹ * (c : ℂ) = (star (b : ℂ))⁻¹ := by
-        have hb_ne : (b : ℂ) ≠ 0 := Units.ne_zero b
-        have hsb_ne : star (b : ℂ) ≠ 0 := star_ne_zero.mpr hb_ne
-        calc (b : ℂ)⁻¹ * (c : ℂ)
-            = (b : ℂ)⁻¹ * ((star (b : ℂ))⁻¹ * (star (b : ℂ) * (c : ℂ))) := by
-                have hcan : (star (b : ℂ))⁻¹ * (star (b : ℂ) * (c : ℂ)) = (c : ℂ) := by
-                  rw [← mul_assoc, inv_mul_cancel₀ hsb_ne, one_mul]
-                rw [hcan]
-          _ = (b : ℂ)⁻¹ * ((star (b : ℂ))⁻¹ * (b : ℂ)) := by rw [← hb]
-          _ = (star (b : ℂ))⁻¹ * ((b : ℂ)⁻¹ * (b : ℂ)) := by ring
-          _ = (star (b : ℂ))⁻¹ := by rw [inv_mul_cancel₀ hb_ne, mul_one]
-      have hcalc : star (rC : ℂ) = ((star (b : ℂ))⁻¹) ^ 2 * star (X.obj.val : ℂ) := by
-        simp [rC]
-      rw [hcalc, ← hb_inv]
-      calc ((b : ℂ)⁻¹ * (c : ℂ)) ^ 2 * star (X.obj.val : ℂ)
-          = ((b : ℂ)⁻¹) ^ 2 * ((c : ℂ) ^ 2 * star (X.obj.val : ℂ)) := by ring
-        _ = ((b : ℂ)⁻¹) ^ 2 * (X.obj.val : ℂ) := by rw [hsqC]
-        _ = (rC : ℂ) := by simp [rC]
-    have hr_im : (rC : ℂ).im = 0 := by
-      have him2 := congrArg Complex.im hrC_conj
-      simp only [Complex.star_def, Complex.conj_im] at him2
-      linarith
-    have hr_re_ne : (rC : ℂ).re ≠ 0 := fun h0 => Units.ne_zero rC (Complex.ext h0 hr_im)
-    let r : BMu2 ℝ := ⟨Units.mk0 (rC : ℂ).re hr_re_ne⟩
-    have hr_eq : (bmu2Map (algebraMap ℝ ℂ)).obj r = ⟨rC⟩ := by
-      apply congrArg BMu2.mk
-      apply Units.ext
-      exact Complex.ext rfl hr_im.symm
-    have hb_sq : b ^ 2 * ((bmu2Map (algebraMap ℝ ℂ)).obj r).val = X.obj.val := by
-      rw [hr_eq]
-      simp [rC, ← mul_assoc]
-    have hb_comm : ∀ σ : ℂ ≃ₐ[ℝ] ℂ,
-        b * ((bmu2Pullback.obj r).iso σ).hom.val =
-          (X.iso σ).hom.val * Units.map σ.toRingHom.toMonoidHom b := by
-      intro σ
-      rcases complex_galois_dichotomy σ with rfl | rfl
-      · apply Units.ext
-        rw [hfp_iso_one_eq_one X]
-        simp [bmu2Pullback]
-      · apply Units.ext
-        simpa [bmu2Pullback, c, conjAe_apply_star, mul_comm] using hb
-    let hb_hom : bmu2Pullback.obj r ⟶ X :=
-      ⟨⟨b, hb_sq⟩, fun σ => bmu2Hom_ext (hb_comm σ)⟩
-    have hb_inv_sq : b⁻¹ ^ 2 * X.obj.val = ((bmu2Map (algebraMap ℝ ℂ)).obj r).val := by
-      rw [hr_eq]
-    have hb_inv_comm : ∀ σ : ℂ ≃ₐ[ℝ] ℂ,
-        b⁻¹ * (X.iso σ).hom.val =
-          ((bmu2Pullback.obj r).iso σ).hom.val * Units.map σ.toRingHom.toMonoidHom b⁻¹ := by
-      intro σ
-      have hc0 := hb_comm σ
-      apply Units.ext
-      have h0 : (b : ℂ) = ((X.iso σ).hom.val : ℂ) * σ (b : ℂ) := by
-        simpa [bmu2Pullback] using congrArg (fun u : ℂˣ => (u : ℂ)) hc0
-      have h1 : (b : ℂ) ≠ 0 := Units.ne_zero b
-      have h2 : σ (b : ℂ) ≠ 0 := (map_ne_zero_iff σ (AlgEquiv.injective σ)).mpr h1
-      rw [Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mul, Units.coe_map]
-      simp only [bmu2Pullback, Units.val_one, one_mul, MonoidHom.coe_coe, RingHom.toMonoidHom_eq_coe,
-        Units.val_inv_eq_inv_val]
-      rw [map_inv₀]
-      calc (b : ℂ)⁻¹ * ((X.iso σ).hom.val : ℂ)
-          = (b : ℂ)⁻¹ * (((X.iso σ).hom.val : ℂ) * σ (b : ℂ)) * (σ (b : ℂ))⁻¹ := by
-              rw [mul_assoc, mul_assoc, mul_inv_cancel₀ h2, mul_one]
-        _ = (b : ℂ)⁻¹ * (b : ℂ) * (σ (b : ℂ))⁻¹ := by rw [← h0]
-        _ = (σ (b : ℂ))⁻¹ := by rw [inv_mul_cancel₀ h1, one_mul]
-    refine ⟨r, ⟨{
-      hom := hb_hom
-      inv := ⟨⟨b⁻¹, hb_inv_sq⟩, fun σ => bmu2Hom_ext (hb_inv_comm σ)⟩
-      hom_inv_id := by
-        apply hfpHom_ext; apply bmu2Hom_ext
-        dsimp [hb_hom]
-        exact inv_mul_cancel b
-      inv_hom_id := by
-        apply hfpHom_ext; apply bmu2Hom_ext
-        dsimp [hb_hom]
-        exact mul_inv_cancel b }⟩⟩
-
-private lemma bmu2PiFunctor_isEquivalence (ι A : Type*) [CommRing A] :
-    (bmu2PiFunctor ι A).IsEquivalence := by
-  let invF : (ι → BMu2 A) ⥤ BMu2 (ι → A) :=
-    { obj := fun u =>
-        ⟨⟨fun i => (u i).val.val, fun i => (u i).val.inv,
-          funext fun i => (u i).val.val_inv, funext fun i => (u i).val.inv_val⟩⟩
-      map := fun {u v} a =>
-        ⟨⟨fun i => (a i).val.val, fun i => (a i).val.inv,
-          funext fun i => (a i).val.val_inv, funext fun i => (a i).val.inv_val⟩,
-          by ext i; simpa using congrArg (fun x : Aˣ => (x : A)) (a i).sq_mul⟩
-      map_id := fun _ => by apply bmu2Hom_ext; apply Units.ext; rfl
-      map_comp := fun _ _ => by apply bmu2Hom_ext; apply Units.ext; rfl }
-  exact (CategoryTheory.Equivalence.mk (bmu2PiFunctor ι A) invF
-    (NatIso.ofComponents
-      (fun u =>
-        { hom := ⟨1, by ext; simp; rfl⟩
-          inv := ⟨1, by ext; simp; rfl⟩
-          hom_inv_id := by apply bmu2Hom_ext; simp
-          inv_hom_id := by apply bmu2Hom_ext; simp })
-      (fun _ => by apply bmu2Hom_ext; apply Units.ext; funext i; simp [invF, bmu2PiFunctor]))
-    (NatIso.ofComponents
-      (fun u => Pi.isoMk fun i =>
-        { hom := ⟨1, by ext; simp; rfl⟩
-          inv := ⟨1, by ext; simp; rfl⟩
-          hom_inv_id := by apply bmu2Hom_ext; simp
-          inv_hom_id := by apply bmu2Hom_ext; simp })
-      (fun _ => by funext i; apply bmu2Hom_ext; apply Units.ext; simp [invF, bmu2PiFunctor]))).isEquivalence_functor
-
-private lemma bmu2_complex_connected (u v : BMu2 ℂ) : Nonempty (u ≅ v) := by
-  let q : ℂ := (v.val : ℂ) / (u.val : ℂ)
-  have hq : q ≠ 0 := div_ne_zero (Units.ne_zero v.val) (Units.ne_zero u.val)
-  let aC : ℂ := Complex.exp (Complex.log q / 2)
-  have haC_ne : aC ≠ 0 := Complex.exp_ne_zero _
-  have haC_sq : aC ^ 2 = q := by
-    dsimp [aC]
-    rw [← Complex.exp_nat_mul]
-    have hmul : (2 : ℂ) * (Complex.log q / 2) = Complex.log q := by ring
-    simpa [hmul] using Complex.exp_log hq
-  let a : ℂˣ := Units.mk0 aC haC_ne
-  have ha_sq : a ^ 2 * u.val = v.val := by
-    apply Units.ext
-    change aC ^ 2 * (u.val : ℂ) = (v.val : ℂ)
-    rw [haC_sq, div_mul_cancel₀ _ (Units.ne_zero u.val)]
-  let aInv : ℂˣ := a⁻¹
-  have haInv_sq : aInv ^ 2 * v.val = u.val := by
-    rw [← ha_sq, inv_pow, ← mul_assoc, inv_mul_cancel, one_mul]
-  exact ⟨{
-    hom := ⟨a, ha_sq⟩
-    inv := ⟨aInv, haInv_sq⟩
-    hom_inv_id := by apply bmu2Hom_ext; simp [aInv]
-    inv_hom_id := by apply bmu2Hom_ext; simp [aInv] }⟩
-
-private lemma bmu2_not_iso_real :
-    IsEmpty (bmu2Pullback.obj ⟨1⟩ ≅ bmu2Pullback.obj ⟨-1⟩) := by
-  refine ⟨fun e => ?_⟩
-  have hcomm := congrArg (Units.val ∘ BMu2Hom.val) (e.hom.comm Complex.conjAe)
-  simp only [Function.comp_apply, bmu2Pullback, bmu2Action, bmu2Map, bmu2Hom_comp_val,
-    Units.val_mul, Units.coe_map] at hcomm
-  have him : (e.hom.hom.val : ℂ).im = 0 := by
-    have hc : (e.hom.hom.val : ℂ) = star (e.hom.hom.val : ℂ) := by
-      simpa [conjAe_apply_star] using hcomm
-    have him2 := congrArg Complex.im hc
-    simp only [Complex.star_def, Complex.conj_im] at him2
-    linarith
-  have hsq := congrArg (fun u : ℂˣ => (u : ℂ)) e.hom.hom.sq_mul
-  simp only [bmu2Pullback, bmu2Map, Units.val_pow_eq_pow_val, Units.coe_map, Units.val_one,
-    Units.val_neg, map_one, mul_one] at hsq
-  have hre : (e.hom.hom.val : ℂ).re ^ 2 = -1 := by
-    have hz : (e.hom.hom.val : ℂ) = ((e.hom.hom.val : ℂ).re : ℂ) := Complex.ext rfl him
-    rw [hz] at hsq
-    have hre0 := congrArg Complex.re hsq
-    simpa [← Complex.ofReal_pow, Complex.ofReal_re] using hre0
-  have hnn : 0 ≤ (e.hom.hom.val : ℂ).re ^ 2 := sq_nonneg _
-  linarith
-
-end Part4
-
-section Part5
-
-open Classical in
-private noncomputable def z2TwistIso : (ℂ ≃ₐ[ℝ] ℂ) → Multiplicative (ZMod 2) :=
-  fun σ => if σ = 1 then 1 else Multiplicative.ofAdd (1 : ZMod 2)
-
-private lemma z2TwistIso_mul (σ τ : ℂ ≃ₐ[ℝ] ℂ) :
-    z2TwistIso (σ * τ) = z2TwistIso σ * z2TwistIso τ := by
-  have hne : Complex.conjAe ≠ (1 : ℂ ≃ₐ[ℝ] ℂ) := by
-    intro h
-    have hi := congrArg (fun f : ℂ ≃ₐ[ℝ] ℂ => (f Complex.I).im) h
-    simp [conjAe_apply_star] at hi
-    linarith
-  rcases complex_galois_dichotomy σ with rfl | rfl <;>
-    rcases complex_galois_dichotomy τ with rfl | rfl
-  · simp [z2TwistIso]
-  · simp [z2TwistIso, if_neg hne]
-    exact fun h => absurd h hne
-  · simp [z2TwistIso, if_neg hne]
-    exact fun h => absurd h hne
-  · have hcc : Complex.conjAe * Complex.conjAe = 1 := by
-      ext z <;> simp [conjAe_apply_star]
-    rw [hcc]
-    simp only [z2TwistIso, ↓reduceIte, if_neg hne]
+    have hI : σ Complex.I = -Complex.I := eq_neg_of_add_eq_zero_left h2
+    ext z
+    rw [← Complex.re_add_im z, map_add, map_mul, hI]
+    simp only [Complex.conjAe_coe, map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
+    have hr := σ.commutes z.re
+    have hi := σ.commutes z.im
+    change σ (algebraMap ℝ ℂ z.re) + σ (algebraMap ℝ ℂ z.im) * (-Complex.I) = _
+    rw [hr, hi]
     rfl
 
-private lemma trivial_act_eqToIso_id {G C : Type*} [Group G] [Category C]
-    (σ τ : G) (x : C) :
-    (eqToIso ((trivialCatAction G C).act_mul σ τ)).hom.app x = 𝟙 x := by
-  have e : ((trivialCatAction G C).act_mul σ τ) = rfl := rfl
-  rw [e]
-  rfl
+lemma complex_eq_ofReal_of_conj_eq {z : ℂ} (h : starRingEnd ℂ z = z) :
+    z = (z.re : ℂ) := by
+  apply Complex.ext
+  · simp
+  · have him := congrArg Complex.im h
+    simp at him ⊢
+    linarith
 
-end Part5
+lemma bmu2Pullback_isEquivalence : bmu2Pullback.IsEquivalence := by
+  have hfaith : bmu2Pullback.Faithful := by
+    refine ⟨fun {r s} {a b} hab => ?_⟩
+    have hval : ((a.val : ℝ) : ℂ) = ((b.val : ℝ) : ℂ) :=
+      congrArg (fun f => (f.hom.val : ℂ)) hab
+    change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+    congr 1
+    apply Units.ext
+    exact Complex.ofReal_injective hval
+  have hfull : bmu2Pullback.Full := by
+    refine ⟨fun {r s} f => ?_⟩
+    have hconj : starRingEnd ℂ (f.hom.val : ℂ) = (f.hom.val : ℂ) := by
+      have hcomm := congrArg (fun g => (g.val : ℂ)) (f.comm Complex.conjAe)
+      change (f.hom.val : ℂ) * 1 = 1 * Complex.conjAe (f.hom.val : ℂ) at hcomm
+      simpa [Complex.conjAe_coe] using hcomm.symm
+    have hreal : (f.hom.val : ℂ) = ((f.hom.val : ℂ).re : ℂ) :=
+      complex_eq_ofReal_of_conj_eq hconj
+    have hne : (f.hom.val : ℂ).re ≠ 0 := by
+      intro h0
+      rw [h0, Complex.ofReal_zero] at hreal
+      exact f.hom.val.ne_zero hreal
+    let u : ℝˣ := Units.mk0 (f.hom.val : ℂ).re hne
+    have hsq : u ^ 2 * r.val = s.val := by
+      apply Units.ext
+      apply Complex.ofReal_injective
+      have hfsq := congrArg Units.val f.hom.sq_mul
+      change (f.hom.val : ℂ) ^ 2 * (r.val : ℝ) = (s.val : ℝ) at hfsq
+      rw [hreal] at hfsq
+      simpa [u] using hfsq
+    refine ⟨⟨u, hsq⟩, ?_⟩
+    change HfpHom.mk _ _ = HfpHom.mk _ _
+    congr 1
+    change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+    congr 1
+    apply Units.ext
+    exact hreal.symm
+  have hess : bmu2Pullback.EssSurj := by
+    refine ⟨fun X => ?_⟩
+    have hcomp : ∀ {u v w : BMu2 ℂ} (a : u ⟶ v) (b : v ⟶ w), (a ≫ b).val = b.val * a.val :=
+      fun _ _ => rfl
+    have hnat : ∀ {F G : BMu2 ℂ ⥤ BMu2 ℂ} (h : F = G) (x : BMu2 ℂ),
+        ((eqToIso h).hom.app x).val = 1 := fun h _ => by subst h; rfl
+    have hcoc : ∀ σ τ : ℂ ≃ₐ[ℝ] ℂ,
+        ((X.iso (σ * τ)).hom.val : ℂ) =
+          ((X.iso σ).hom.val : ℂ) * σ ((X.iso τ).hom.val : ℂ) := by
+      intro σ τ
+      have h := congrArg (fun f => (f.val : ℂ)) (X.cocycle σ τ)
+      simp only [hcomp, Units.val_mul] at h
+      rw [hnat] at h
+      simpa [bmu2Action, bmu2Map] using h
+    have ha1 : ((X.iso 1).hom.val : ℂ) = 1 := by
+      have h := hcoc 1 1
+      simp only [mul_one, AlgEquiv.one_apply] at h
+      exact mul_left_cancel₀ (X.iso 1).hom.val.ne_zero (by rw [mul_one]; exact h.symm)
+    let a : ℂ := ((X.iso Complex.conjAe).hom.val : ℂ)
+    have hnorm : a * starRingEnd ℂ a = 1 := by
+      have h := hcoc Complex.conjAe Complex.conjAe
+      have hsq1 : Complex.conjAe * Complex.conjAe = 1 := by
+        ext z
+        simp [AlgEquiv.mul_apply, Complex.conjAe_coe]
+      rw [hsq1, ha1] at h
+      simpa [a, Complex.conjAe_coe] using h.symm
+    have hc_exists : ∃ c : ℂ, c ≠ 0 ∧ a * starRingEnd ℂ c = c := by
+      by_cases ha : a = -1
+      · refine ⟨Complex.I, Complex.I_ne_zero, ?_⟩
+        rw [ha, Complex.conj_I]
+        ring
+      · refine ⟨1 + a, ?_, ?_⟩
+        · intro h0
+          apply ha
+          linear_combination h0
+        · rw [map_add, map_one, mul_add, mul_one, hnorm, add_comm]
+    rcases hc_exists with ⟨c, hc0, hca⟩
+    let cu : ℂˣ := Units.mk0 c hc0
+    let w : ℂ := (X.obj.val : ℂ) / c ^ 2
+    have hw_ne : w ≠ 0 := div_ne_zero X.obj.val.ne_zero (pow_ne_zero 2 hc0)
+    have hconj_u : a ^ 2 * starRingEnd ℂ (X.obj.val : ℂ) = (X.obj.val : ℂ) := by
+      have h := congrArg Units.val (X.iso Complex.conjAe).hom.sq_mul
+      simpa [a, bmu2Action, bmu2Map, Complex.conjAe_coe] using h
+    have hw_conj : starRingEnd ℂ w = w := by
+      dsimp only [w]
+      rw [map_div₀, map_pow]
+      have hden : starRingEnd ℂ c ^ 2 ≠ 0 := pow_ne_zero 2 (by simp [hc0])
+      rw [div_eq_div_iff hden (pow_ne_zero 2 hc0)]
+      have hcsq : c ^ 2 = a ^ 2 * starRingEnd ℂ c ^ 2 := by
+        calc c ^ 2 = (a * starRingEnd ℂ c) ^ 2 := by rw [hca]
+          _ = a ^ 2 * starRingEnd ℂ c ^ 2 := mul_pow _ _ _
+      rw [hcsq]
+      calc starRingEnd ℂ (X.obj.val : ℂ) * (a ^ 2 * starRingEnd ℂ c ^ 2)
+          = (a ^ 2 * starRingEnd ℂ (X.obj.val : ℂ)) * starRingEnd ℂ c ^ 2 := by ring
+        _ = (X.obj.val : ℂ) * starRingEnd ℂ c ^ 2 := by rw [hconj_u]
+    have hw_real : w = (w.re : ℂ) := complex_eq_ofReal_of_conj_eq hw_conj
+    have hw_re_ne : w.re ≠ 0 := by
+      intro h0
+      rw [h0, Complex.ofReal_zero] at hw_real
+      exact hw_ne hw_real
+    let r : BMu2 ℝ := ⟨Units.mk0 w.re hw_re_ne⟩
+    refine ⟨r, ⟨?_⟩⟩
+    have hsq_hom : cu ^ 2 * ((bmu2Map (algebraMap ℝ ℂ)).obj r).val = X.obj.val := by
+      apply Units.ext
+      change c ^ 2 * (w.re : ℂ) = (X.obj.val : ℂ)
+      rw [← hw_real]
+      dsimp only [w]
+      exact mul_div_cancel₀ _ (pow_ne_zero 2 hc0)
+    have hsq_inv : cu⁻¹ ^ 2 * X.obj.val = ((bmu2Map (algebraMap ℝ ℂ)).obj r).val := by
+      rw [← hsq_hom, ← mul_assoc, ← mul_pow, inv_mul_cancel, one_pow, one_mul]
+    have hcomm_hom : ∀ σ : ℂ ≃ₐ[ℝ] ℂ,
+        ((bmu2Pullback.obj r).iso σ).hom ≫ (⟨cu, hsq_hom⟩ : (bmu2Pullback.obj r).obj ⟶ X.obj) =
+          (bmu2Action.act σ).map ⟨cu, hsq_hom⟩ ≫ (X.iso σ).hom := by
+      intro σ
+      change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+      congr 1
+      apply Units.ext
+      change c * 1 = ((X.iso σ).hom.val : ℂ) * σ c
+      rcases galComplex_eq_one_or_conjAe σ with rfl | rfl
+      · rw [ha1, AlgEquiv.one_apply, mul_one, one_mul]
+      · simpa [a, Complex.conjAe_coe] using hca.symm
+    have hcomm_inv : ∀ σ : ℂ ≃ₐ[ℝ] ℂ,
+        (X.iso σ).hom ≫ (⟨cu⁻¹, hsq_inv⟩ : X.obj ⟶ (bmu2Pullback.obj r).obj) =
+          (bmu2Action.act σ).map ⟨cu⁻¹, hsq_inv⟩ ≫ ((bmu2Pullback.obj r).iso σ).hom := by
+      intro σ
+      change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+      congr 1
+      apply Units.ext
+      change c⁻¹ * ((X.iso σ).hom.val : ℂ) = 1 * σ c⁻¹
+      rw [one_mul, map_inv₀]
+      rcases galComplex_eq_one_or_conjAe σ with rfl | rfl
+      · rw [ha1, AlgEquiv.one_apply, mul_one]
+      · have hσc : starRingEnd ℂ c ≠ 0 := by simp [hc0]
+        rw [Complex.conjAe_coe]
+        change c⁻¹ * a = (starRingEnd ℂ c)⁻¹
+        field_simp [hc0, hσc]
+        exact hca
+    exact
+      { hom := ⟨⟨cu, hsq_hom⟩, hcomm_hom⟩
+        inv := ⟨⟨cu⁻¹, hsq_inv⟩, hcomm_inv⟩
+        hom_inv_id := by
+          change HfpHom.mk _ _ = HfpHom.mk _ _
+          congr 1
+          change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+          congr 1
+          simp
+        inv_hom_id := by
+          change HfpHom.mk _ _ = HfpHom.mk _ _
+          congr 1
+          change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+          congr 1
+          simp }
+  exact { faithful := hfaith, full := hfull, essSurj := hess }
+
+lemma bmu2PiFunctor_isEquivalence (ι A : Type) [CommRing A] :
+    (bmu2PiFunctor ι A).IsEquivalence := by
+  let invF : (ι → BMu2 A) ⥤ BMu2 (ι → A) :=
+    { obj := fun u => ⟨MulEquiv.piUnits.symm (fun i => (u i).val)⟩
+      map := fun a => ⟨MulEquiv.piUnits.symm (fun i => (a i).val), by
+        apply Units.ext
+        funext i
+        exact congrArg Units.val (a i).sq_mul⟩
+      map_id := fun _ => by
+        change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+        congr 1
+      map_comp := fun _ _ => by
+        change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+        congr 1 }
+  refine Functor.IsEquivalence.mk' invF ?_ ?_
+  · refine NatIso.ofComponents (fun u => ?_) (fun {u v} a => ?_)
+    · exact
+        { hom := ⟨1, by apply Units.ext; funext i; simp [bmu2PiFunctor, invF]⟩
+          inv := ⟨1, by apply Units.ext; funext i; simp [bmu2PiFunctor, invF]⟩
+          hom_inv_id := by change BMu2Hom.mk _ _ = BMu2Hom.mk _ _; congr 1; simp
+          inv_hom_id := by change BMu2Hom.mk _ _ = BMu2Hom.mk _ _; congr 1; simp }
+    · change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+      congr 1
+      apply Units.ext
+      funext i
+      simp [bmu2PiFunctor, invF]
+  · refine NatIso.ofComponents (fun u => ?_) (fun {u v} a => ?_)
+    · refine Pi.isoMk fun i =>
+        { hom := ⟨1, by apply Units.ext; simp [bmu2PiFunctor, invF]⟩
+          inv := ⟨1, by apply Units.ext; simp [bmu2PiFunctor, invF]⟩
+          hom_inv_id := by change BMu2Hom.mk _ _ = BMu2Hom.mk _ _; congr 1; simp
+          inv_hom_id := by change BMu2Hom.mk _ _ = BMu2Hom.mk _ _; congr 1; simp }
+    · funext i
+      change BMu2Hom.mk _ _ = BMu2Hom.mk _ _
+      congr 1
+      apply Units.ext
+      simp [bmu2PiFunctor, invF]
+
+lemma bmu2_complex_all_iso (u v : BMu2 ℂ) : Nonempty (u ≅ v) := by
+  obtain ⟨a, ha⟩ := IsAlgClosed.exists_pow_nat_eq ((v.val : ℂ) / (u.val : ℂ)) (by norm_num : 0 < 2)
+  have ha0 : a ≠ 0 := by
+    intro h0
+    rw [h0, zero_pow (by norm_num : 2 ≠ 0)] at ha
+    exact div_ne_zero v.val.ne_zero u.val.ne_zero ha.symm
+  let au : ℂˣ := Units.mk0 a ha0
+  have hsq : au ^ 2 * u.val = v.val := by
+    apply Units.ext
+    change a ^ 2 * (u.val : ℂ) = (v.val : ℂ)
+    rw [ha, div_mul_cancel₀ _ u.val.ne_zero]
+  have hsq' : au⁻¹ ^ 2 * v.val = u.val := by
+    rw [← hsq, ← mul_assoc, ← mul_pow, inv_mul_cancel, one_pow, one_mul]
+  exact ⟨{
+    hom := ⟨au, hsq⟩
+    inv := ⟨au⁻¹, hsq'⟩
+    hom_inv_id := by change BMu2Hom.mk _ _ = BMu2Hom.mk _ _; congr 1; simp
+    inv_hom_id := by change BMu2Hom.mk _ _ = BMu2Hom.mk _ _; congr 1; simp }⟩
+
+lemma bmu2_one_not_iso_neg_one :
+    IsEmpty (bmu2Pullback.obj ⟨1⟩ ≅ bmu2Pullback.obj ⟨-1⟩) := by
+  refine ⟨fun e => ?_⟩
+  haveI : bmu2Pullback.IsEquivalence := bmu2Pullback_isEquivalence
+  let f : (⟨1⟩ : BMu2 ℝ) ⟶ ⟨-1⟩ := bmu2Pullback.preimage e.hom
+  have hsq : (f.val : ℝ) ^ 2 * 1 = -1 := by
+    simpa using congrArg Units.val f.sq_mul
+  have hnn : 0 ≤ (f.val : ℝ) ^ 2 := sq_nonneg _
+  linarith
+
+lemma bmu2_forget_not_full : ¬ (hfpForget bmu2Action).Full := by
+  intro hfull
+  obtain ⟨e⟩ := bmu2_complex_all_iso
+    ((hfpForget bmu2Action).obj (bmu2Pullback.obj ⟨1⟩))
+    ((hfpForget bmu2Action).obj (bmu2Pullback.obj ⟨-1⟩))
+  let f : bmu2Pullback.obj ⟨1⟩ ⟶ bmu2Pullback.obj ⟨-1⟩ := (hfpForget bmu2Action).preimage e.hom
+  haveI : bmu2Pullback.IsEquivalence := bmu2Pullback_isEquivalence
+  let g : (⟨1⟩ : BMu2 ℝ) ⟶ ⟨-1⟩ := bmu2Pullback.preimage f
+  have hsq : (g.val : ℝ) ^ 2 * 1 = -1 := by
+    simpa using congrArg Units.val g.sq_mul
+  have hnn : 0 ≤ (g.val : ℝ) ^ 2 := sq_nonneg _
+  linarith
+
+lemma bmu2_not_equiv_strictFixed :
+    IsEmpty (HfpObj bmu2Action ≌ StrictFixedFullSub bmu2Action) := by
+  refine ⟨fun E => ?_⟩
+  let X := bmu2Pullback.obj ⟨1⟩
+  let Y := bmu2Pullback.obj ⟨-1⟩
+  obtain ⟨e⟩ := bmu2_complex_all_iso (E.functor.obj X).1 (E.functor.obj Y).1
+  let eSub : E.functor.obj X ≅ E.functor.obj Y :=
+    { hom := e.hom
+      inv := e.inv
+      hom_inv_id := e.hom_inv_id
+      inv_hom_id := e.inv_hom_id }
+  exact bmu2_one_not_iso_neg_one.false (E.unitIso.app X ≪≫ E.inverse.mapIso eSub ≪≫ (E.unitIso.app Y).symm)
+
+lemma bmu2_not_equiv_isoInvariant :
+    IsEmpty (HfpObj bmu2Action ≌ IsoInvariantFullSub bmu2Action) := by
+  refine ⟨fun E => ?_⟩
+  let X := bmu2Pullback.obj ⟨1⟩
+  let Y := bmu2Pullback.obj ⟨-1⟩
+  obtain ⟨e⟩ := bmu2_complex_all_iso (E.functor.obj X).1 (E.functor.obj Y).1
+  let eSub : E.functor.obj X ≅ E.functor.obj Y :=
+    { hom := e.hom
+      inv := e.inv
+      hom_inv_id := e.hom_inv_id
+      inv_hom_id := e.inv_hom_id }
+  exact bmu2_one_not_iso_neg_one.false (E.unitIso.app X ≪≫ E.inverse.mapIso eSub ≪≫ (E.unitIso.app Y).symm)
+
+open Classical
+
+noncomputable def galComplexSign (σ : ℂ ≃ₐ[ℝ] ℂ) : Multiplicative (ZMod 2) :=
+  if σ = 1 then 1 else Multiplicative.ofAdd (1 : ZMod 2)
+
+lemma galComplexSign_mul (σ τ : ℂ ≃ₐ[ℝ] ℂ) :
+    galComplexSign (σ * τ) = galComplexSign σ * galComplexSign τ := by
+  have hne : Complex.conjAe ≠ 1 := by
+    intro h
+    have hI := AlgEquiv.congr_fun h Complex.I
+    simp [Complex.conjAe_coe] at hI
+    have hIm := congrArg Complex.im hI
+    norm_num at hIm
+  have hsq : Complex.conjAe * Complex.conjAe = 1 := by
+    ext z
+    simp [AlgEquiv.mul_apply, Complex.conjAe_coe]
+  rcases galComplex_eq_one_or_conjAe σ with rfl | rfl <;>
+  rcases galComplex_eq_one_or_conjAe τ with rfl | rfl
+  · simp [galComplexSign]
+  · simp [galComplexSign, hne]
+  · simp [galComplexSign, hne]
+  · simp only [galComplexSign, hsq, ↓reduceIte, hne]
+    decide
+
+lemma trivial_action_not_equiv_subcat (S : Type) [Category S]
+    (ι : S ⥤ SingleObj (Multiplicative (ZMod 2))) (hι : Function.Injective ι.obj) :
+    IsEmpty (HfpObj (trivialCatAction (ℂ ≃ₐ[ℝ] ℂ) (SingleObj (Multiplicative (ZMod 2)))) ≌ S) := by
+  refine ⟨fun E => ?_⟩
+  let A := trivialCatAction (ℂ ≃ₐ[ℝ] ℂ) (SingleObj (Multiplicative (ZMod 2)))
+  have hsq : Complex.conjAe * Complex.conjAe = 1 := by
+    ext z
+    simp [AlgEquiv.mul_apply, Complex.conjAe_coe]
+  have hne : Complex.conjAe ≠ 1 := by
+    intro h
+    have hI := AlgEquiv.congr_fun h Complex.I
+    simp [Complex.conjAe_coe] at hI
+    have hIm := congrArg Complex.im hI
+    norm_num at hIm
+  have hsign_sq : ∀ σ : ℂ ≃ₐ[ℝ] ℂ, galComplexSign σ * galComplexSign σ = 1 := by
+    intro σ
+    rw [← galComplexSign_mul]
+    rcases galComplex_eq_one_or_conjAe σ with rfl | rfl
+    · simp [galComplexSign]
+    · simp [galComplexSign, hsq]
+  have hnat : ∀ σ τ : ℂ ≃ₐ[ℝ] ℂ,
+      (eqToIso (A.act_mul σ τ)).hom.app (SingleObj.star (Multiplicative (ZMod 2))) = 𝟙 _ :=
+    fun _ _ => rfl
+  let X₀ : HfpObj A :=
+    { obj := SingleObj.star _
+      iso := fun _ => Iso.refl _
+      cocycle := fun σ τ => by
+        rw [hnat σ τ]
+        simp }
+  let X₁ : HfpObj A :=
+    { obj := SingleObj.star _
+      iso := fun σ =>
+        { hom := galComplexSign σ
+          inv := galComplexSign σ
+          hom_inv_id := hsign_sq σ
+          inv_hom_id := hsign_sq σ }
+      cocycle := fun σ τ => by
+        rw [hnat σ τ, Category.id_comp]
+        change galComplexSign (σ * τ) = galComplexSign σ * galComplexSign τ
+        exact galComplexSign_mul σ τ }
+  have heq : E.functor.obj X₀ = E.functor.obj X₁ := hι (Subsingleton.elim _ _)
+  let isoX : X₀ ≅ X₁ :=
+    E.unitIso.app X₀ ≪≫ E.inverse.mapIso (eqToIso heq) ≪≫ (E.unitIso.app X₁).symm
+  have hcomm := isoX.hom.comm Complex.conjAe
+  dsimp [X₀, X₁, A, trivialCatAction] at hcomm
+  rw [Category.id_comp] at hcomm
+  have hinv : isoX.inv.hom ≫ isoX.hom.hom = 𝟙 _ := congrArg HfpHom.hom isoX.inv_hom_id
+  have h1 : (1 : Multiplicative (ZMod 2)) = galComplexSign Complex.conjAe := by
+    change 𝟙 (SingleObj.star (Multiplicative (ZMod 2))) = (X₁.iso Complex.conjAe).hom
+    calc 𝟙 _ = isoX.inv.hom ≫ isoX.hom.hom := hinv.symm
+      _ = isoX.inv.hom ≫ (isoX.hom.hom ≫ (X₁.iso Complex.conjAe).hom) := by rw [← hcomm]
+      _ = (isoX.inv.hom ≫ isoX.hom.hom) ≫ (X₁.iso Complex.conjAe).hom := (Category.assoc _ _ _).symm
+      _ = 𝟙 _ ≫ (X₁.iso Complex.conjAe).hom := by rw [hinv]; rfl
+      _ = (X₁.iso Complex.conjAe).hom := Category.id_comp _
+  simp only [galComplexSign, hne, ↓reduceIte] at h1
+  exact absurd h1.symm (by decide)
+
+end Counterexamples
 
 end OMA.P_mo_373013
 
-open OMA.S_mo_373013 OMA.P_mo_373013 CategoryTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_373013.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro k l _ _ _ _ _
-    exact ⟨galoisMapTwo_bijective k l, galoisMapThree_bijective k l,
-      galoisMapTwo_comp_cech0 k l, galoisMapTwo_comp_cech1 k l,
-      galoisMapThree_comp_cechThree0 k l, galoisMapThree_comp_cechThree1 k l,
-      galoisMapThree_comp_cechThree2 k l⟩
-  · intro C₀ C₁ C₂ _ _ _ D T _
-    exact (pseudoConeEquiv D T).isEquivalence_functor
-  · intro G C _ _ A
-    exact ⟨galoisCechEquiv A⟩
-  · haveI : bmu2Pullback.Faithful := bmu2Pullback_faithful
-    haveI : bmu2Pullback.Full := bmu2Pullback_full
-    haveI : bmu2Pullback.EssSurj := bmu2Pullback_essSurj
-    let invObj (X : HfpObj bmu2Action) : BMu2 ℝ :=
-      Classical.choose (bmu2Pullback_essSurj.mem_essImage X)
-    let invIso (X : HfpObj bmu2Action) : bmu2Pullback.obj (invObj X) ≅ X :=
-      Classical.choice (Classical.choose_spec (bmu2Pullback_essSurj.mem_essImage X))
-    let invF : HfpObj bmu2Action ⥤ BMu2 ℝ :=
-      { obj := invObj
-        map := fun {X Y} f => bmu2Pullback.preimage ((invIso X).hom ≫ f ≫ (invIso Y).inv)
-        map_id := fun X => bmu2Pullback.map_injective (by simp)
-        map_comp := fun {X Y Z} f g => bmu2Pullback.map_injective (by simp) }
-    have hpb : bmu2Pullback.IsEquivalence :=
-      (CategoryTheory.Equivalence.mk bmu2Pullback invF
-        (NatIso.ofComponents
-          (fun r => bmu2Pullback.preimageIso (invIso (bmu2Pullback.obj r)).symm)
-          (fun {r₁ r₂} a => bmu2Pullback.map_injective (by simp [invF])))
-        (NatIso.ofComponents invIso (fun {X Y} f => by simp [invF]))).isEquivalence_functor
-    refine ⟨hpb, ?_, bmu2_complex_connected, ?_, ?_, ?_, ?_, ?_⟩
-    · intro ι A _
-      exact bmu2PiFunctor_isEquivalence ι A
-    · intro σ
-      apply congrArg BMu2.mk
-      apply Units.ext
-      change σ 1 = 1
-      exact map_one σ
-    · intro hfull
-      let X := bmu2Pullback.obj ⟨1⟩
-      let Y := bmu2Pullback.obj ⟨-1⟩
-      have ha_sq : (Units.mk0 Complex.I Complex.I_ne_zero) ^ 2 *
-          ((hfpForget bmu2Action).obj X).val = ((hfpForget bmu2Action).obj Y).val := by
-        ext
-        simp [X, Y, hfpForget, bmu2Pullback, bmu2Map]
-      let fC : (hfpForget bmu2Action).obj X ⟶ (hfpForget bmu2Action).obj Y :=
-        ⟨Units.mk0 Complex.I Complex.I_ne_zero, ha_sq⟩
-      obtain ⟨f, hf⟩ := hfull.map_surjective fC
-      have hcomm := congrArg (Units.val ∘ BMu2Hom.val) (f.comm Complex.conjAe)
-      simp only [Function.comp_apply, X, Y, bmu2Pullback, bmu2Action, bmu2Map, bmu2Hom_comp_val,
-        Units.val_mul, Units.coe_map] at hcomm
-      change f.hom = fC at hf
-      have hfI : (f.hom.val : ℂ) = Complex.I :=
-        congrArg (fun g : BMu2Hom _ _ => (g.val : ℂ)) hf
-      rw [hfI] at hcomm
-      have him := congrArg Complex.im hcomm
-      simp [conjAe_apply_star] at him
-      linarith
-    · refine ⟨bmu2Pullback.obj ⟨1⟩, bmu2Pullback.obj ⟨-1⟩, ?_, bmu2_not_iso_real⟩
-      exact bmu2_complex_connected _ _
-    · refine ⟨fun E => ?_⟩
-      let X := bmu2Pullback.obj ⟨1⟩
-      let Y := bmu2Pullback.obj ⟨-1⟩
-      obtain ⟨eC⟩ := bmu2_complex_connected (E.functor.obj X).1 (E.functor.obj Y).1
-      let eSub : E.functor.obj X ≅ E.functor.obj Y :=
-        { hom := eC.hom
-          inv := eC.inv
-          hom_inv_id := eC.hom_inv_id
-          inv_hom_id := eC.inv_hom_id }
-      exact bmu2_not_iso_real.false (E.functor.preimageIso eSub)
-    · refine ⟨fun E => ?_⟩
-      let X := bmu2Pullback.obj ⟨1⟩
-      let Y := bmu2Pullback.obj ⟨-1⟩
-      obtain ⟨eC⟩ := bmu2_complex_connected (E.functor.obj X).1 (E.functor.obj Y).1
-      let eSub : E.functor.obj X ≅ E.functor.obj Y :=
-        { hom := eC.hom
-          inv := eC.inv
-          hom_inv_id := eC.hom_inv_id
-          inv_hom_id := eC.inv_hom_id }
-      exact bmu2_not_iso_real.false (E.functor.preimageIso eSub)
-  · intro S _ ι hinj
-    refine ⟨fun E => ?_⟩
-    let G := ℂ ≃ₐ[ℝ] ℂ
-    let C := SingleObj (Multiplicative (ZMod 2))
-    let X₀ : HfpObj (trivialCatAction G C) :=
-      { obj := SingleObj.star _
-        iso := fun _ => Iso.refl _
-        cocycle := fun σ τ => by
-          rw [trivial_act_eqToIso_id]
-          simp [trivialCatAction] }
-    let mkIso : Multiplicative (ZMod 2) → (SingleObj.star (Multiplicative (ZMod 2)) ≅
-        SingleObj.star (Multiplicative (ZMod 2))) := fun m =>
-      { hom := m
-        inv := m⁻¹
-        hom_inv_id := by
-          change m⁻¹ * m = 1
-          exact inv_mul_cancel m
-        inv_hom_id := by
-          change m * m⁻¹ = 1
-          exact mul_inv_cancel m }
-    let X₁ : HfpObj (trivialCatAction G C) :=
-      { obj := SingleObj.star _
-        iso := fun σ => mkIso (z2TwistIso σ)
-        cocycle := fun σ τ => by
-          rw [trivial_act_eqToIso_id]
-          change z2TwistIso (σ * τ) = (z2TwistIso σ * z2TwistIso τ) * 1
-          rw [mul_one]
-          exact z2TwistIso_mul σ τ }
-    have hsub : E.functor.obj X₀ = E.functor.obj X₁ :=
-      hinj (Subsingleton.elim _ _)
-    have eIso : X₀ ≅ X₁ := E.functor.preimageIso (eqToIso hsub)
-    have hcomm := eIso.hom.comm Complex.conjAe
-    have hne : Complex.conjAe ≠ (1 : ℂ ≃ₐ[ℝ] ℂ) := by
-      intro h
-      have hi := congrArg (fun f : ℂ ≃ₐ[ℝ] ℂ => (f Complex.I).im) h
-      simp [conjAe_apply_star] at hi
-      linarith
-    have hval : z2TwistIso Complex.conjAe = (1 : Multiplicative (ZMod 2)) := by
-      dsimp [X₀, X₁, mkIso, trivialCatAction] at hcomm
-      rw [Category.id_comp] at hcomm
-      have h_inv : eIso.inv.hom ≫ eIso.hom.hom =
-          𝟙 (SingleObj.star (Multiplicative (ZMod 2))) :=
-        congrArg HfpHom.hom eIso.inv_hom_id
-      have h1 : 𝟙 (SingleObj.star (Multiplicative (ZMod 2))) = z2TwistIso Complex.conjAe := by
-        calc 𝟙 (SingleObj.star (Multiplicative (ZMod 2)))
-            = eIso.inv.hom ≫ eIso.hom.hom := h_inv.symm
-          _ = eIso.inv.hom ≫ (eIso.hom.hom ≫ z2TwistIso Complex.conjAe) :=
-              congrArg (eIso.inv.hom ≫ ·) hcomm
-          _ = (eIso.inv.hom ≫ eIso.hom.hom) ≫ z2TwistIso Complex.conjAe :=
-              (Category.assoc _ _ _).symm
-          _ = 𝟙 (SingleObj.star (Multiplicative (ZMod 2))) ≫ z2TwistIso Complex.conjAe :=
-              congrArg (· ≫ z2TwistIso Complex.conjAe) h_inv
-          _ = z2TwistIso Complex.conjAe := Category.id_comp _
-      exact h1.symm
-    rw [z2TwistIso, if_neg hne] at hval
-    have h01 : (1 : ZMod 2) = 0 := congrArg Multiplicative.toAdd hval
-    exact one_ne_zero h01
+    obtain ⟨h1, h2, h3, h4, h5⟩ := OMA.P_mo_373013.galoisMap_face_equations k l
+    exact ⟨OMA.P_mo_373013.galoisMapTwo_bijective k l,
+      OMA.P_mo_373013.galoisMapThree_bijective k l, h1, h2, h3, h4, h5⟩
+  · exact OMA.P_mo_373013.pseudoConeEquivFunctor_isEquivalence
+  · exact OMA.P_mo_373013.cechGalois_equiv_hfp
+  · refine ⟨OMA.P_mo_373013.bmu2Pullback_isEquivalence,
+      fun ι A _ => OMA.P_mo_373013.bmu2PiFunctor_isEquivalence ι A,
+      OMA.P_mo_373013.bmu2_complex_all_iso,
+      fun σ => by change BMu2.mk _ = BMu2.mk _; congr 1; exact map_one _,
+      OMA.P_mo_373013.bmu2_forget_not_full,
+      ⟨bmu2Pullback.obj ⟨1⟩, bmu2Pullback.obj ⟨-1⟩,
+        OMA.P_mo_373013.bmu2_complex_all_iso _ _,
+        OMA.P_mo_373013.bmu2_one_not_iso_neg_one⟩,
+      OMA.P_mo_373013.bmu2_not_equiv_strictFixed,
+      OMA.P_mo_373013.bmu2_not_equiv_isoInvariant⟩
+  · exact OMA.P_mo_373013.trivial_action_not_equiv_subcat

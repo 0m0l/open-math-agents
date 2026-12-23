@@ -1,68 +1,68 @@
 import OMAStatements.S_mo_410490
 
-namespace OMA.P410490
+open OMA.S_mo_410490
+
+namespace OMA.P_mo_410490
+
 open Polynomial
 
-/-- The image of `X` in `RatFunc F`. -/
-noncomputable abbrev XX (F : Type) [Field F] : RatFunc F := algebraMap F[X] (RatFunc F) X
-
-/-- Exponential coefficients of the Drinfeld module `T + tau^2`. -/
-noncomputable def cc (F : Type) [Field F] (q : ℕ) : ℕ → RatFunc F
+noncomputable def cc (F : Type) [Field F] [Fintype F] : ℕ → RatFunc F
   | 0 => 1
   | 1 => 0
-  | (n + 2) => cc F q n ^ (q ^ 2) / (XX F ^ (q ^ (n + 2)) - XX F)
+  | (n + 2) => cc F n ^ (Fintype.card F ^ 2) /
+      ((algebraMap F[X] (RatFunc F) X) ^ (Fintype.card F ^ (n + 2)) - algebraMap F[X] (RatFunc F) X)
 
-lemma cc_odd (F : Type) [Field F] (q : ℕ) (hq : 0 < q) (k : ℕ) : cc F q (2 * k + 1) = 0 := by
+lemma cc_odd (F : Type) [Field F] [Fintype F] (k : ℕ) : cc F (2 * k + 1) = 0 := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    show cc F q (2 * k + 1 + 2) = 0
-    rw [cc, ih, zero_pow (by positivity), zero_div]
+    have h : 2 * (k + 1) + 1 = (2 * k + 1) + 2 := by ring
+    rw [h, cc, ih]
+    have hq : Fintype.card F ^ 2 ≠ 0 := by positivity
+    simp [zero_pow hq]
 
-lemma denom_ne (F : Type) [Field F] (q : ℕ) (hq : 2 ≤ q) (n : ℕ) :
-    XX F ^ (q ^ (n + 2)) - XX F ≠ 0 := by
+lemma D_ne (F : Type) [Field F] [Fintype F] (m : ℕ) :
+    (algebraMap F[X] (RatFunc F) X) ^ (Fintype.card F ^ (m + 2)) - algebraMap F[X] (RatFunc F) X ≠ 0 := by
+  rw [← map_pow, ← map_sub]
   intro h
-  have h1 : (X : F[X]) ^ (q ^ (n + 2)) = X := by
-    apply IsFractionRing.injective F[X] (RatFunc F)
-    rw [map_pow]
-    exact sub_eq_zero.mp h
-  have h2 := congrArg natDegree h1
-  rw [natDegree_X_pow, natDegree_X] at h2
-  have : 2 ≤ q ^ (n + 2) :=
-    le_trans hq (Nat.le_self_pow (by omega) q)
-  omega
+  have h2 : (X ^ Fintype.card F ^ (m + 2) - X : F[X]) = 0 :=
+    RatFunc.algebraMap_injective F (by rw [h, map_zero])
+  exact FiniteField.X_pow_card_pow_sub_X_ne_zero F (by omega) Fintype.one_lt_card h2
 
-end OMA.P410490
+end OMA.P_mo_410490
 
-open OMA.S_mo_410490 OMA.P410490 Polynomial in
+open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_410490.main := by
   intro F _ _
-  have hq : 2 ≤ Fintype.card F := Fintype.one_lt_card
-  set q := Fintype.card F with hqdef
-  let g : ℕ → F[X] := fun i => if i = 2 then 1 else 0
-  refine ⟨2, g, cc F q, ⟨by norm_num, by simp [g], by simp [g], fun i hi => ?_⟩, ⟨rfl, ?_⟩, ?_⟩
-  · simp only [g]; rw [if_neg (by omega)]
-  · intro n
-    rcases n with _ | _ | m
-    · simp
-      ring
-    · have : (Finset.range (0 + 1 + 1)).erase 0 = {1} := by decide
-      rw [this, Finset.sum_singleton]
-      simp [g, cc]
-    · have hsum : ∑ i ∈ (Finset.range (m + 2 + 1)).erase 0,
-          (algebraMap F[X] (RatFunc F) (g i)) * cc F q (m + 2 - i) ^ (q ^ i) =
-          cc F q m ^ (q ^ 2) := by
-        rw [Finset.sum_eq_single 2]
-        · simp [g]
-        · intro b _ hb
-          simp [g, hb]
-        · intro h
-          exact absurd (Finset.mem_erase.mpr ⟨by norm_num, Finset.mem_range.mpr (by omega)⟩) h
-      rw [hsum]
-      have hd := denom_ne F q hq m
-      show cc F q m ^ (q ^ 2) / (XX F ^ (q ^ (m + 2)) - XX F) * XX F ^ (q ^ (m + 2)) =
-        XX F * (cc F q m ^ (q ^ 2) / (XX F ^ (q ^ (m + 2)) - XX F)) + cc F q m ^ (q ^ 2)
+  refine ⟨2, fun i => if i = 2 then 1 else 0, OMA.P_mo_410490.cc F, ?_, ?_, ?_⟩
+  · refine ⟨by norm_num, by simp, by simp, ?_⟩
+    intro i hi
+    simp only [ite_eq_right_iff]
+    intro h
+    omega
+  · refine ⟨rfl, ?_⟩
+    intro n
+    match n with
+    | 0 => simp [mul_comm]
+    | 1 =>
+      simp [OMA.P_mo_410490.cc]
+    | (m + 2) =>
+      have hmem : 2 ∈ (Finset.range (m + 2 + 1)).erase 0 := by simp
+      rw [Finset.sum_eq_single_of_mem 2 hmem (by
+        intro i _ hi
+        simp [hi])]
+      simp only [if_true, map_one, one_mul]
+      have hD := OMA.P_mo_410490.D_ne F m
+      have hc : OMA.P_mo_410490.cc F (m + 2) = OMA.P_mo_410490.cc F m ^ (Fintype.card F ^ 2) /
+          ((algebraMap F[X] (RatFunc F) X) ^ (Fintype.card F ^ (m + 2)) -
+            algebraMap F[X] (RatFunc F) X) := rfl
+      have hsub : m + 2 - 2 = m := by omega
+      rw [hsub, hc]
       field_simp
       ring
-  · have hinj : Function.Injective (fun k : ℕ => 2 * k + 1) := fun a b h => by simp at h; omega
-    exact Set.infinite_of_injective_forall_mem hinj (fun k => cc_odd F q (by omega) k)
+  · apply Set.infinite_of_injective_forall_mem (f := fun k : ℕ => 2 * k + 1)
+    · intro a b h
+      simp only at h
+      omega
+    · intro k
+      exact OMA.P_mo_410490.cc_odd F k

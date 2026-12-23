@@ -40,6 +40,7 @@ finish_ordered_review() {
     # exclusive lock. A failed lock leaves the original row available to retry.
     ( flock -s -w 30 9 && rm -f -- "${OMA_WRITER_TURN:-$ORDER_ROW}" "$ORDER_ROW" \
       "$ORDER_ROWS/.pr/${ORDER_ROW##*/}" "$ORDER_ROWS/.graphql-merge/${ORDER_ROW##*/}" \
+      "$ORDER_ROWS/.credit/${ORDER_ROW##*/}" \
       "$ORDER_ROWS/.fails/${ORDER_ROW##*/}" ) 9>> "$ROOT/review-checkpoint.lock"
   fi
 }
@@ -98,6 +99,7 @@ missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
   if [[ $title =~ ^batch\ \#([1-9][0-9]*)$ ]]; then pr=${BASH_REMATCH[1]}; fi
   if [[ -n $pr && $sha =~ ^[0-9a-f]{40}$ && ( $id == "b$pr-${sha:0:12}" || $id =~ ^b$pr-${sha:0:12}-r[1-9][0-9]*$ ) ]]; then
     if [[ -e "$ROOT/done/pr.$pr.$sha" ]]; then
+      defer_open_credit_once && return 0
       echo "$(date -u +%H:%M:%S) #$pr row $id.$att: head already given, saved batch row acknowledged" >> "$ROOT/vlog.txt"
       return 0
     fi
@@ -113,11 +115,13 @@ missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
         done < "$ROOT/base/.github/merger-batch-recovery"
       fi
       if (( ! covered )); then
+        defer_open_credit_once && return 0
         echo "$(date -u +%H:%M:%S) #$pr row $id.$att: batch verdict of $upd (run $run) cannot be reloaded on this runner, left to the census for a new check" >> "$ROOT/vlog.txt"
         return 0
       fi
     fi
     if batch_row_dead "$pr" "$sha" "$when"; then
+      if [[ $DEAD_REASON == "pull request closed" ]] && late_credit_without_artifact closed; then return 0; fi
       echo "$(date -u +%H:%M:%S) #$pr row $id.$att: $DEAD_REASON, saved batch row dropped" >> "$ROOT/vlog.txt"
       return 0
     fi

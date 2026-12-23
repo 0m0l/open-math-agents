@@ -19,4 +19,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_414436.main := by
     rw [hden] at hh
     field_simp at hh
     have hh' : (q - 1) * (s x - x) * (a + 1) = 0 := by linear_combination hh
-    exact (mul_ne_zero (mul_ne_zero (sub_ne_zero.mpr hq) (sub_ne_zero.mpr hs)) (by simpa using sub_ne_zero.mpr hm)) hh'
+    grind
