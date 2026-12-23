@@ -64,21 +64,9 @@ lemma inner {L B : ℕ} (hLB : L < B) (x : Fin L → Fin B) (k : ℕ) :
       rw [P_snoc, vals_snoc, hv]
       simp only [hP, true_and, mem_range]
       rcases lt_trichotomy (a : ℕ) d with ha | ha | ha
-      · rw [insert_eq_of_mem (mem_range.2 ha), card_range]
-        constructor
-        · rintro ⟨-, h⟩; exact Or.inl ⟨ha, h⟩
-        · rintro (⟨-, h⟩ | ⟨h, -⟩)
-          · exact ⟨fun v hv' => lt_trans hv' ha, h⟩
-          · omega
-      · rw [ha, ← range_add_one, card_range]
-        constructor
-        · rintro ⟨-, h⟩; exact Or.inr ⟨rfl, by omega⟩
-        · rintro (⟨h, -⟩ | ⟨-, h⟩)
-          · omega
-          · exact ⟨fun v hv' => hv', by omega⟩
-      · constructor
-        · rintro ⟨h, -⟩; exact absurd (h d ha) (lt_irrefl d)
-        · rintro (⟨h, -⟩ | ⟨h, -⟩) <;> omega
+      · grind
+      · grind
+      · grind
     simp only [key]
     rw [← card_filter]
     by_cases h1 : d = k + 1
@@ -113,8 +101,7 @@ lemma cnt_succ {L B : ℕ} (hLB : L < B) (k : ℕ) :
 lemma cnt_zero (B k : ℕ) : cnt 0 B k = if k = 0 then 1 else 0 := by
   unfold cnt
   by_cases hk : k = 0
-  · subst hk
-    simp [vals, P, NewValuesInOrder]
+  · aesop
   · simp [vals, P, NewValuesInOrder, hk, Ne.symm hk]
 
 lemma cnt_succ_zero (L B : ℕ) : cnt (L + 1) B 0 = 0 := by

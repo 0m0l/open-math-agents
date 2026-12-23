@@ -22,7 +22,7 @@ namespace Erdos965
 variable {α : Type u} {β : Type v}
 
 /-- An uncountable set mapped to a countable type has an uncountable fibre. -/
-theorem uncountable_fiber_of_countable_range [Countable β]
+theorem q9 [Countable β]
     (f : α → β) {I : Set α} (hI : ¬ I.Countable) :
     ∃ b, ¬ {x ∈ I | f x = b}.Countable := by
   by_contra! h
@@ -33,7 +33,7 @@ theorem uncountable_fiber_of_countable_range [Countable β]
 
 /-- If all relative fibres of a map are countable, its restriction to an
 uncountable set has uncountable range. -/
-theorem image_uncountable_of_countable_fibers
+theorem q17
     (f : α → β) {I : Set α} (hI : ¬ I.Countable)
     (hfib : ∀ b, {x ∈ I | f x = b}.Countable) :
     ¬ (f '' I).Countable := by
@@ -45,7 +45,7 @@ theorem image_uncountable_of_countable_fibers
 
 /-- On an uncountable set, every map is constant on an uncountable subset or
 injective on an uncountable subset. -/
-theorem uncountable_constant_or_injective
+theorem q41
     (f : α → β) {I : Set α} (hI : ¬ I.Countable) :
     ∃ J ⊆ I, ¬ J.Countable ∧
       ((∃ b, ∀ x ∈ J, f x = b) ∨ InjOn f J) := by
@@ -57,7 +57,7 @@ theorem uncountable_constant_or_injective
     exact hx.2
   · push Not at hbig
     have himage : ¬ (f '' I).Countable :=
-      image_uncountable_of_countable_fibers f hI hbig
+      q17 f hI hbig
     let R := f '' I
     have hsec : ∀ b : R, ∃ x ∈ I, f x = b := by
       rintro ⟨b, x, hx, rfl⟩
@@ -86,7 +86,7 @@ theorem uncountable_constant_or_injective
 /-- The union of all countable relative fibres of a map to a countable type is
 countable.  Equivalently, after deleting this set, every surviving fibre is
 uncountable. -/
-theorem countable_union_of_countable_fibers [Countable β]
+theorem q37 [Countable β]
     (f : α → β) (I : Set α) :
     {x ∈ I | {y ∈ I | f y = f x}.Countable}.Countable := by
   classical
@@ -107,7 +107,7 @@ theorem countable_union_of_countable_fibers [Countable β]
 
 /-- A point can be chosen outside any countable exceptional subset of an
 uncountable set. -/
-theorem exists_mem_not_mem_of_uncountable_of_countable
+theorem q5
     {I C : Set α} (hI : ¬ I.Countable) (hC : C.Countable) :
     ∃ x ∈ I, x ∉ C := by
   by_contra! h
@@ -116,7 +116,7 @@ theorem exists_mem_not_mem_of_uncountable_of_countable
 /-- Lower-countable normalization of an injective map into a well-order.  The
 resulting uncountable set has only countably many earlier elements below each
 of its members (where earlier is measured after applying `p`). -/
-theorem uncountable_lowerNormalized {r : β → β → Prop} [IsWellOrder β r]
+theorem q50 {r : β → β → Prop} [IsWellOrder β r]
     (p : α → β) {I : Set α} (hI : ¬ I.Countable) (hp : InjOn p I) :
     ∃ J ⊆ I, ¬ J.Countable ∧
       ∀ x ∈ J, {y ∈ J | r (p y) (p x)}.Countable := by
@@ -181,45 +181,45 @@ namespace Erdos965
 
 /-- The index type of Mathlib's chosen Hamel basis of `ℝ` over `ℚ`.
 It is definitionally a subtype of `ℝ`, so it inherits the ordinary real order. -/
-abbrev HamelIndex := Module.Basis.ofVectorSpaceIndex ℚ ℝ
+abbrev q1 := Module.Basis.ofVectorSpaceIndex ℚ ℝ
 
 /-- Mathlib's chosen Hamel basis of `ℝ` over `ℚ`. -/
-noncomputable abbrev hamelBasis : Module.Basis HamelIndex ℚ ℝ :=
+noncomputable abbrev hamelBasis : Module.Basis q1 ℚ ℝ :=
   Module.Basis.ofVectorSpace ℚ ℝ
 
 /-- A fixed enumeration of the rationals. -/
-noncomputable def ratEnum : ℕ ≃ ℚ := (Denumerable.eqv ℚ).symm
+noncomputable def q42 : ℕ ≃ ℚ := (Denumerable.eqv ℚ).symm
 
 @[simp] theorem ratEnum_apply_eq (q : ℚ) :
-    ratEnum ((Denumerable.eqv ℚ) q) = q := by
-  simp [ratEnum]
+    q42 ((Denumerable.eqv ℚ) q) = q := by
+  simp [q42]
 
 /-- The rational-cut code of a Hamel index.  The `n`th bit records whether
 the `n`th rational in the fixed enumeration lies strictly below the index. -/
-noncomputable def binaryCode (x : HamelIndex) (n : ℕ) : Bool :=
-  decide (((ratEnum n : ℚ) : ℝ) < (x : ℝ))
+noncomputable def q2 (x : q1) (n : ℕ) : Bool :=
+  decide (((q42 n : ℚ) : ℝ) < (x : ℝ))
 
-theorem binaryCode_mono {x y : HamelIndex} (hxy : x ≤ y) (n : ℕ) :
-    binaryCode x n ≤ binaryCode y n := by
-  by_cases hx : (((ratEnum n : ℚ) : ℝ) < (x : ℝ))
-  · have hy : (((ratEnum n : ℚ) : ℝ) < (y : ℝ)) := hx.trans_le hxy
-    simp [binaryCode, hx, hy]
-  · simp [binaryCode, hx]
+theorem q74 {x y : q1} (hxy : x ≤ y) (n : ℕ) :
+    q2 x n ≤ q2 y n := by
+  by_cases hx : (((q42 n : ℚ) : ℝ) < (x : ℝ))
+  · have hy : (((q42 n : ℚ) : ℝ) < (y : ℝ)) := hx.trans_le hxy
+    simp [q2, hx, hy]
+  · simp [q2, hx]
 
 /-- A `false`/`true` separation at any coordinate forces the corresponding
 ordinary order on the underlying reals. -/
-theorem lt_of_binaryCode_eq_false_true {x y : HamelIndex} {n : ℕ}
-    (hx : binaryCode x n = false) (hy : binaryCode y n = true) : x < y := by
-  have hxq : ¬ (((ratEnum n : ℚ) : ℝ) < (x : ℝ)) := by
+theorem q44 {x y : q1} {n : ℕ}
+    (hx : q2 x n = false) (hy : q2 y n = true) : x < y := by
+  have hxq : ¬ (((q42 n : ℚ) : ℝ) < (x : ℝ)) := by
     apply of_decide_eq_false
     exact hx
-  have hqy : (((ratEnum n : ℚ) : ℝ) < (y : ℝ)) := by
+  have hqy : (((q42 n : ℚ) : ℝ) < (y : ℝ)) := by
     apply of_decide_eq_true
     exact hy
   exact (le_of_not_gt hxq).trans_lt hqy
 
 /-- Rational cuts separate distinct reals, hence also distinct Hamel indices. -/
-theorem binaryCode_injective : Injective binaryCode := by
+theorem binaryCode_injective : Injective q2 := by
   intro x y hxy
   apply Subtype.ext
   by_contra hne
@@ -227,60 +227,60 @@ theorem binaryCode_injective : Injective binaryCode := by
   · obtain ⟨q, hxq, hqy⟩ : ∃ q : ℚ, (x : ℝ) < q ∧ (q : ℝ) < y :=
       exists_rat_btwn hlt
     have hbit := congrFun hxy ((Denumerable.eqv ℚ) q)
-    simp [binaryCode, ratEnum, hxq.not_gt, hqy] at hbit
+    simp [q2, q42, hxq.not_gt, hqy] at hbit
   · obtain ⟨q, hyq, hqx⟩ : ∃ q : ℚ, (y : ℝ) < q ∧ (q : ℝ) < x :=
       exists_rat_btwn hgt
     have hbit := congrFun hxy ((Denumerable.eqv ℚ) q)
-    simp [binaryCode, ratEnum, hqx, hyq.not_gt] at hbit
+    simp [q2, q42, hqx, hyq.not_gt] at hbit
 
 /-- The first position at which the rational-cut codes differ. -/
-noncomputable def firstDiff (x y : HamelIndex) : ℕ :=
-  PiNat.firstDiff (binaryCode x) (binaryCode y)
+noncomputable def firstDiff (x y : q1) : ℕ :=
+  PiNat.firstDiff (q2 x) (q2 y)
 
-theorem binaryCode_ne {x y : HamelIndex} (hxy : x ≠ y) :
-    binaryCode x ≠ binaryCode y :=
+theorem q62 {x y : q1} (hxy : x ≠ y) :
+    q2 x ≠ q2 y :=
   binaryCode_injective.ne hxy
 
-theorem binaryCode_apply_firstDiff_ne {x y : HamelIndex} (hxy : x ≠ y) :
-    binaryCode x (firstDiff x y) ≠ binaryCode y (firstDiff x y) := by
-  exact PiNat.apply_firstDiff_ne (binaryCode_ne hxy)
+theorem q16 {x y : q1} (hxy : x ≠ y) :
+    q2 x (firstDiff x y) ≠ q2 y (firstDiff x y) := by
+  exact PiNat.apply_firstDiff_ne (q62 hxy)
 
-theorem binaryCode_apply_eq_of_lt_firstDiff {x y : HamelIndex} {n : ℕ}
-    (hn : n < firstDiff x y) : binaryCode x n = binaryCode y n := by
+theorem q10 {x y : q1} {n : ℕ}
+    (hn : n < firstDiff x y) : q2 x n = q2 y n := by
   exact PiNat.apply_eq_of_lt_firstDiff hn
 
-theorem firstDiff_comm (x y : HamelIndex) : firstDiff x y = firstDiff y x := by
+theorem firstDiff_comm (x y : q1) : firstDiff x y = firstDiff y x := by
   exact PiNat.firstDiff_comm _ _
 
 /-- At the first difference, the rational-cut code has the same orientation
 as the ordinary order on the underlying reals. -/
-theorem binaryCode_firstDiff_of_lt {x y : HamelIndex} (hxy : x < y) :
-    binaryCode x (firstDiff x y) = false ∧
-      binaryCode y (firstDiff x y) = true := by
-  have hne := binaryCode_apply_firstDiff_ne hxy.ne
-  have hle := binaryCode_mono hxy.le (firstDiff x y)
+theorem q13 {x y : q1} (hxy : x < y) :
+    q2 x (firstDiff x y) = false ∧
+      q2 y (firstDiff x y) = true := by
+  have hne := q16 hxy.ne
+  have hle := q74 hxy.le (firstDiff x y)
   revert hne hle
-  generalize binaryCode x (firstDiff x y) = a
-  generalize binaryCode y (firstDiff x y) = b
+  generalize q2 x (firstDiff x y) = a
+  generalize q2 y (firstDiff x y) = b
   cases a <;> cases b <;> decide
 
 /-- If two different points lie above the same lower point and split from it
 at the same level, then they split from each other strictly later. -/
-theorem firstDiff_lt_firstDiff_of_common_lower {x y z : HamelIndex}
+theorem q30 {x y z : q1}
     (hxy : x < y) (hxz : x < z) (hyz : y ≠ z)
     (hEq : firstDiff x y = firstDiff x z) :
     firstDiff x y < firstDiff y z := by
-  have hyzCode : binaryCode y ≠ binaryCode z := binaryCode_ne hyz
-  have hle := PiNat.min_firstDiff_le (binaryCode y) (binaryCode x) (binaryCode z) hyzCode
+  have hyzCode : q2 y ≠ q2 z := q62 hyz
+  have hle := PiNat.min_firstDiff_le (q2 y) (q2 x) (q2 z) hyzCode
   change min (firstDiff y x) (firstDiff x z) ≤ firstDiff y z at hle
   rw [firstDiff_comm y x, ← hEq, min_self] at hle
   refine hle.lt_of_ne ?_
   intro heq
   have hdiff := PiNat.apply_firstDiff_ne hyzCode
-  have hybit := (binaryCode_firstDiff_of_lt hxy).2
-  have hzbit := (binaryCode_firstDiff_of_lt hxz).2
+  have hybit := (q13 hxy).2
+  have hzbit := (q13 hxz).2
   apply hdiff
-  change binaryCode y (firstDiff y z) = binaryCode z (firstDiff y z)
+  change q2 y (firstDiff y z) = q2 z (firstDiff y z)
   rw [← heq, hybit, hEq, hzbit]
 
 /- ## The canonical critical pair -/
@@ -288,69 +288,69 @@ theorem firstDiff_lt_firstDiff_of_common_lower {x y z : HamelIndex}
 /-- An oriented pair `(x,y)` is critical for `s` when it belongs to `s`,
 maximizes the first-difference level, and its lower endpoint is least among
 all ordered pairs attaining that maximum. -/
-def IsCriticalPair (s : Finset HamelIndex) (x y : HamelIndex) : Prop :=
+def IsCriticalPair (s : Finset q1) (x y : q1) : Prop :=
   x ∈ s ∧ y ∈ s ∧ x < y ∧
     (∀ ⦃a⦄, a ∈ s → ∀ ⦃b⦄, b ∈ s → a ≠ b →
       firstDiff a b ≤ firstDiff x y) ∧
     (∀ ⦃a⦄, a ∈ s → ∀ ⦃b⦄, b ∈ s → a < b →
       firstDiff a b = firstDiff x y → x ≤ a)
 
-theorem IsCriticalPair.fst_mem {s : Finset HamelIndex} {x y : HamelIndex}
+theorem IsCriticalPair.fst_mem {s : Finset q1} {x y : q1}
     (h : IsCriticalPair s x y) : x ∈ s := h.1
 
-theorem IsCriticalPair.snd_mem {s : Finset HamelIndex} {x y : HamelIndex}
+theorem IsCriticalPair.snd_mem {s : Finset q1} {x y : q1}
     (h : IsCriticalPair s x y) : y ∈ s := h.2.1
 
-theorem IsCriticalPair.lt {s : Finset HamelIndex} {x y : HamelIndex}
+theorem IsCriticalPair.lt {s : Finset q1} {x y : q1}
     (h : IsCriticalPair s x y) : x < y := h.2.2.1
 
-theorem IsCriticalPair.maximal {s : Finset HamelIndex} {x y : HamelIndex}
-    (h : IsCriticalPair s x y) {a b : HamelIndex}
+theorem IsCriticalPair.maximal {s : Finset q1} {x y : q1}
+    (h : IsCriticalPair s x y) {a b : q1}
     (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b) :
     firstDiff a b ≤ firstDiff x y :=
   h.2.2.2.1 ha hb hab
 
-theorem IsCriticalPair.le_lower {s : Finset HamelIndex} {x y : HamelIndex}
-    (h : IsCriticalPair s x y) {a b : HamelIndex}
+theorem IsCriticalPair.le_lower {s : Finset q1} {x y : q1}
+    (h : IsCriticalPair s x y) {a b : q1}
     (ha : a ∈ s) (hb : b ∈ s) (hab : a < b)
     (hdiff : firstDiff a b = firstDiff x y) : x ≤ a :=
   h.2.2.2.2 ha hb hab hdiff
 
 /-- The finite set of all ordinarily oriented pairs from `s`. -/
-private noncomputable def orientedPairs (s : Finset HamelIndex) :
-    Finset (HamelIndex × HamelIndex) :=
+private noncomputable def q49 (s : Finset q1) :
+    Finset (q1 × q1) :=
   (s ×ˢ s).filter fun p ↦ p.1 < p.2
 
-private theorem mem_orientedPairs {s : Finset HamelIndex} {p : HamelIndex × HamelIndex} :
-    p ∈ orientedPairs s ↔ p.1 ∈ s ∧ p.2 ∈ s ∧ p.1 < p.2 := by
-  rw [orientedPairs, Finset.mem_filter, Finset.mem_product]
+private theorem mem_orientedPairs {s : Finset q1} {p : q1 × q1} :
+    p ∈ q49 s ↔ p.1 ∈ s ∧ p.2 ∈ s ∧ p.1 < p.2 := by
+  rw [q49, Finset.mem_filter, Finset.mem_product]
   tauto
 
-private theorem orientedPairs_nonempty {s : Finset HamelIndex} (hs : 2 ≤ s.card) :
-    (orientedPairs s).Nonempty := by
+private theorem q64 {s : Finset q1} (hs : 2 ≤ s.card) :
+    (q49 s).Nonempty := by
   obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < s.card)
   rcases lt_or_gt_of_ne hab with hablt | hbalt
   · exact ⟨(a, b), mem_orientedPairs.2 ⟨ha, hb, hablt⟩⟩
   · exact ⟨(b, a), mem_orientedPairs.2 ⟨hb, ha, hbalt⟩⟩
 
 /-- Every finite set with at least two members has a critical pair. -/
-theorem exists_isCriticalPair (s : Finset HamelIndex) (hs : 2 ≤ s.card) :
+theorem q47 (s : Finset q1) (hs : 2 ≤ s.card) :
     ∃ x y, IsCriticalPair s x y := by
   classical
-  let P := orientedPairs s
-  have hP : P.Nonempty := orientedPairs_nonempty hs
+  let P := q49 s
+  have hP : P.Nonempty := q64 hs
   let D : Finset ℕ := P.image fun p ↦ firstDiff p.1 p.2
   have hD : D.Nonempty := hP.image _
   let N : ℕ := D.max' hD
-  let Q : Finset (HamelIndex × HamelIndex) :=
+  let Q : Finset (q1 × q1) :=
     P.filter fun p ↦ firstDiff p.1 p.2 = N
   have hQ : Q.Nonempty := by
     have hNmem : N ∈ D := D.max'_mem hD
     obtain ⟨p, hpP, hpN⟩ := Finset.mem_image.mp hNmem
     exact ⟨p, Finset.mem_filter.2 ⟨hpP, hpN⟩⟩
-  let L : Finset HamelIndex := Q.image Prod.fst
+  let L : Finset q1 := Q.image Prod.fst
   have hL : L.Nonempty := hQ.image _
-  let x : HamelIndex := L.min' hL
+  let x : q1 := L.min' hL
   have hxL : x ∈ L := L.min'_mem hL
   obtain ⟨⟨a, b⟩, hpQ, hax⟩ := Finset.mem_image.mp hxL
   simp only at hax
@@ -378,7 +378,7 @@ theorem exists_isCriticalPair (s : Finset HamelIndex) (hs : 2 ≤ s.card) :
 
 /-- Critical pairs are unique.  The key point is that two distinct upper
 endpoints above the same lower endpoint would have a later first difference. -/
-theorem isCriticalPair_unique {s : Finset HamelIndex} {x y x' y' : HamelIndex}
+theorem q69 {s : Finset q1} {x y x' y' : q1}
     (h : IsCriticalPair s x y) (h' : IsCriticalPair s x' y') :
     x = x' ∧ y = y' := by
   have hdiff_le := h.maximal h'.fst_mem h'.snd_mem h'.lt.ne
@@ -391,77 +391,77 @@ theorem isCriticalPair_unique {s : Finset HamelIndex} {x y x' y' : HamelIndex}
   refine ⟨rfl, ?_⟩
   by_contra hyy'
   have hlate : firstDiff x y < firstDiff y y' :=
-    firstDiff_lt_firstDiff_of_common_lower h.lt h'.lt hyy' hdiff
+    q30 h.lt h'.lt hyy' hdiff
   exact (not_le_of_gt hlate) (h.maximal h.snd_mem h'.snd_mem hyy')
 
-private noncomputable instance : Inhabited HamelIndex :=
+private noncomputable instance : Inhabited q1 :=
   ⟨hamelBasis.index_nonempty.some⟩
 
 /-- The canonical critical pair.  Its value on sets of size at most one is an
 irrelevant default; all specifications below assume `2 ≤ s.card`. -/
-noncomputable def criticalPair (s : Finset HamelIndex) : HamelIndex × HamelIndex :=
+noncomputable def q15 (s : Finset q1) : q1 × q1 :=
   if hs : 2 ≤ s.card then
-    let h := exists_isCriticalPair s hs
+    let h := q47 s hs
     (Classical.choose h, Classical.choose (Classical.choose_spec h))
   else default
 
-theorem criticalPair_spec {s : Finset HamelIndex} (hs : 2 ≤ s.card) :
-    IsCriticalPair s (criticalPair s).1 (criticalPair s).2 := by
-  rw [criticalPair, dif_pos hs]
-  exact Classical.choose_spec (Classical.choose_spec (exists_isCriticalPair s hs))
+theorem q59 {s : Finset q1} (hs : 2 ≤ s.card) :
+    IsCriticalPair s (q15 s).1 (q15 s).2 := by
+  rw [q15, dif_pos hs]
+  exact Classical.choose_spec (Classical.choose_spec (q47 s hs))
 
 /-- Characterization of the canonical pair.  This is the main interface used
 to identify it in structured unions. -/
-theorem criticalPair_eq_iff_isCriticalPair {s : Finset HamelIndex}
-    (hs : 2 ≤ s.card) {x y : HamelIndex} :
-    criticalPair s = (x, y) ↔ IsCriticalPair s x y := by
+theorem q40 {s : Finset q1}
+    (hs : 2 ≤ s.card) {x y : q1} :
+    q15 s = (x, y) ↔ IsCriticalPair s x y := by
   constructor
   · intro hp
-    have h := criticalPair_spec hs
+    have h := q59 hs
     rw [hp] at h
     exact h
   · intro h
-    have hu := isCriticalPair_unique (criticalPair_spec hs) h
+    have hu := q69 (q59 hs) h
     exact Prod.ext hu.1 hu.2
 
 /-- A convenient cross-union characterization: to identify a proposed pair,
 it suffices to prove membership and ordinary orientation, an upper bound for
 every first difference in the union, and leastness of its lower endpoint among
 the maximizing pairs. -/
-theorem criticalPair_eq_of_maximal_least {s : Finset HamelIndex}
-    (hs : 2 ≤ s.card) {x y : HamelIndex}
+theorem q22 {s : Finset q1}
+    (hs : 2 ≤ s.card) {x y : q1}
     (hx : x ∈ s) (hy : y ∈ s) (hxy : x < y)
     (hmax : ∀ ⦃a⦄, a ∈ s → ∀ ⦃b⦄, b ∈ s → a ≠ b →
       firstDiff a b ≤ firstDiff x y)
     (hleast : ∀ ⦃a⦄, a ∈ s → ∀ ⦃b⦄, b ∈ s → a < b →
       firstDiff a b = firstDiff x y → x ≤ a) :
-    criticalPair s = (x, y) := by
-  exact (criticalPair_eq_iff_isCriticalPair hs).2 ⟨hx, hy, hxy, hmax, hleast⟩
+    q15 s = (x, y) := by
+  exact (q40 hs).2 ⟨hx, hy, hxy, hmax, hleast⟩
 
 /- ## The support colouring -/
 
 /-- Colour a finite support by comparing the ordinary orientation of its
 critical pair with the fixed choice well-order. -/
-noncomputable def supportColor (s : Finset HamelIndex) : Fin 2 :=
+noncomputable def q14 (s : Finset q1) : Fin 2 :=
   by
     classical
     exact if hs : 2 ≤ s.card then
-      if WellOrderingRel (criticalPair s).1 (criticalPair s).2 then 0 else 1
+      if WellOrderingRel (q15 s).1 (q15 s).2 then 0 else 1
     else 0
 
-theorem supportColor_eq_zero_of_criticalPair {s : Finset HamelIndex}
-    (hs : 2 ≤ s.card) {x y : HamelIndex}
-    (hp : criticalPair s = (x, y)) (hxy : WellOrderingRel x y) :
-    supportColor s = 0 := by
+theorem q18 {s : Finset q1}
+    (hs : 2 ≤ s.card) {x y : q1}
+    (hp : q15 s = (x, y)) (hxy : WellOrderingRel x y) :
+    q14 s = 0 := by
   classical
-  simp [supportColor, hs, hp, hxy]
+  simp [q14, hs, hp, hxy]
 
-theorem supportColor_eq_one_of_criticalPair {s : Finset HamelIndex}
-    (hs : 2 ≤ s.card) {x y : HamelIndex}
-    (hp : criticalPair s = (x, y)) (hxy : ¬ WellOrderingRel x y) :
-    supportColor s = 1 := by
+theorem q19 {s : Finset q1}
+    (hs : 2 ≤ s.card) {x y : q1}
+    (hp : q15 s = (x, y)) (hxy : ¬ WellOrderingRel x y) :
+    q14 s = 1 := by
   classical
-  simp [supportColor, hs, hp, hxy]
+  simp [q14, hs, hp, hxy]
 
 end Erdos965
 
@@ -478,7 +478,7 @@ namespace Erdos965
 
 variable {ι : Type u} {α : Type v}
 
-private lemma exists_uncountable_fiber {β : Type*} [Countable β]
+private lemma q58 {β : Type*} [Countable β]
     (f : ι → β) {I : Set ι} (hI : ¬ I.Countable) :
     ∃ b, ¬ {i ∈ I | f i = b}.Countable := by
   by_contra! h
@@ -487,7 +487,7 @@ private lemma exists_uncountable_fiber {β : Type*} [Countable β]
   intro i hi
   exact Set.mem_iUnion.2 ⟨f i, hi, rfl⟩
 
-private lemma exists_maximal_pairwiseDisjoint
+private lemma q43
     (F : ι → Finset α) (I : Set ι) :
     ∃ J, Maximal (fun J : Set ι ↦ J ⊆ I ∧ J.Pairwise fun i j ↦ Disjoint (F i) (F j)) J := by
   classical
@@ -504,13 +504,13 @@ private lemma exists_maximal_pairwiseDisjoint
 
 /-- If every point-star of a family of nonempty finite sets is countable, then an
 uncountable index set has an uncountable pairwise-disjoint subset. -/
-private lemma exists_uncountable_pairwiseDisjoint
+private lemma q36
     (F : ι → Finset α) {I : Set ι} (hI : ¬ I.Countable)
     (hne : ∀ i ∈ I, (F i).Nonempty)
     (hstar : ∀ a : α, {i ∈ I | a ∈ F i}.Countable) :
     ∃ J ⊆ I, ¬ J.Countable ∧ J.Pairwise fun i j ↦ Disjoint (F i) (F j) := by
   classical
-  obtain ⟨J, hJmax⟩ := exists_maximal_pairwiseDisjoint F I
+  obtain ⟨J, hJmax⟩ := q43 F I
   refine ⟨J, hJmax.prop.1, ?_, hJmax.prop.2⟩
   intro hJcount
   let _ : Countable J := hJcount.to_subtype
@@ -541,7 +541,7 @@ private lemma exists_uncountable_pairwiseDisjoint
   refine (Set.countable_iUnion fun a : U ↦ ?_).mono hsub
   exact (hstar a).mono fun i hi ↦ hi
 
-private theorem deltaSystem_uniform [DecidableEq α] : ∀ n : ℕ,
+private theorem q53 [DecidableEq α] : ∀ n : ℕ,
     ∀ (F : ι → Finset α) (I : Set ι),
       (∀ i ∈ I, (F i).card = n) → ¬ I.Countable →
       ∃ J ⊆ I, ¬ J.Countable ∧ ∃ r : Finset α,
@@ -565,7 +565,7 @@ private theorem deltaSystem_uniform [DecidableEq α] : ∀ n : ℕ,
           rw [hcard i hi.1] at herase
           omega
         obtain ⟨J, hJIa, hJunc, r, hr⟩ :=
-          deltaSystem_uniform n G Ia hGcard ha
+          q53 n G Ia hGcard ha
         refine ⟨J, hJIa.trans fun i hi ↦ hi.1, hJunc, insert a r, ?_⟩
         intro i hi j hj hij
         have hai : a ∈ F i := (hJIa hi).2
@@ -581,21 +581,21 @@ private theorem deltaSystem_uniform [DecidableEq α] : ∀ n : ℕ,
           rw [hcard i hi]
           omega
         obtain ⟨J, hJI, hJunc, hJdisj⟩ :=
-          exists_uncountable_pairwiseDisjoint F hI hne hstar
+          q36 F hI hne hstar
         refine ⟨J, hJI, hJunc, ∅, ?_⟩
         intro i hi j hj hij
         exact Finset.disjoint_iff_inter_eq_empty.mp (hJdisj hi hj hij)
 
 /-- Every uncountably indexed family of finite sets has an uncountable
 Δ-subsystem. The family need not be injective. -/
-theorem exists_uncountable_deltaSystem [DecidableEq α]
+theorem q46 [DecidableEq α]
     (F : ι → Finset α) {I : Set ι} (hI : ¬ I.Countable) :
     ∃ J ⊆ I, ¬ J.Countable ∧ ∃ r : Finset α,
       ∀ ⦃i⦄, i ∈ J → ∀ ⦃j⦄, j ∈ J → i ≠ j → F i ∩ F j = r := by
-  obtain ⟨n, hn⟩ := exists_uncountable_fiber (fun i ↦ (F i).card) hI
+  obtain ⟨n, hn⟩ := q58 (fun i ↦ (F i).card) hI
   let In : Set ι := {i ∈ I | (F i).card = n}
   obtain ⟨J, hJIn, hJunc, r, hr⟩ :=
-    deltaSystem_uniform n F In (fun _ hi ↦ hi.2) hn
+    q53 n F In (fun _ hi ↦ hi.2) hn
   exact ⟨J, hJIn.trans fun _ hi ↦ hi.1, hJunc, r, hr⟩
 
 end Erdos965
@@ -618,92 +618,92 @@ noncomputable section
 variable {ι : Type u} {α : Type v}
 
 /-- The increasing enumeration of a finite set whose cardinality is known. -/
-def finsetCoord [LinearOrder α] {n : ℕ} (F : ι → Finset α)
+def q4 [LinearOrder α] {n : ℕ} (F : ι → Finset α)
     (hcard : ∀ i, (F i).card = n) (i : ι) : Fin n → α :=
   (F i).orderEmbOfFin (hcard i)
 
-theorem finsetCoord_mem [LinearOrder α] {n : ℕ} (F : ι → Finset α)
+theorem q6 [LinearOrder α] {n : ℕ} (F : ι → Finset α)
     (hcard : ∀ i, (F i).card = n) (i : ι) (j : Fin n) :
-    finsetCoord F hcard i j ∈ F i := by
+    q4 F hcard i j ∈ F i := by
   exact Finset.orderEmbOfFin_mem _ _ _
 
-theorem finsetCoord_injective [LinearOrder α] {n : ℕ} (F : ι → Finset α)
+theorem q70 [LinearOrder α] {n : ℕ} (F : ι → Finset α)
     (hcard : ∀ i, (F i).card = n) (i : ι) :
-    Injective (finsetCoord F hcard i) := by
+    Injective (q4 F hcard i) := by
   exact ((F i).orderEmbOfFin (hcard i)).injective
 
-theorem finsetCoord_strictMono [LinearOrder α] {n : ℕ} (F : ι → Finset α)
+theorem q67 [LinearOrder α] {n : ℕ} (F : ι → Finset α)
     (hcard : ∀ i, (F i).card = n) (i : ι) :
-    StrictMono (finsetCoord F hcard i) := by
+    StrictMono (q4 F hcard i) := by
   exact ((F i).orderEmbOfFin (hcard i)).strictMono
 
-theorem range_finsetCoord [LinearOrder α] {n : ℕ} (F : ι → Finset α)
+theorem q29 [LinearOrder α] {n : ℕ} (F : ι → Finset α)
     (hcard : ∀ i, (F i).card = n) (i : ι) :
-    Set.range (finsetCoord F hcard i) = (F i : Set α) := by
+    Set.range (q4 F hcard i) = (F i : Set α) := by
   exact Finset.range_orderEmbOfFin _ _
 
 /- ## A common finite prefix separating one finite set -/
 
 /-- One more than the largest first-difference level occurring among pairs
 of elements of `s`.  Restriction to this many bits is injective on `s`. -/
-def separationLength (s : Finset HamelIndex) : ℕ :=
+def q12 (s : Finset q1) : ℕ :=
   s.sup fun x ↦ s.sup fun y ↦ firstDiff x y + 1
 
-theorem firstDiff_lt_separationLength {s : Finset HamelIndex} {x y : HamelIndex}
+theorem q48 {s : Finset q1} {x y : q1}
     (hx : x ∈ s) (hy : y ∈ s) :
-    firstDiff x y < separationLength s := by
+    firstDiff x y < q12 s := by
   apply Nat.lt_of_lt_of_le (Nat.lt_succ_self _)
-  dsimp [separationLength]
+  dsimp [q12]
   exact (Finset.le_sup (s := s) (f := fun y ↦ firstDiff x y + 1) hy).trans
     (Finset.le_sup (s := s) (f := fun x ↦
       s.sup fun y ↦ firstDiff x y + 1) hx)
 
 /-- If two finite prefixes differ, the first differing bit occurs inside the
 prefix. -/
-theorem firstDiff_lt_of_res_ne {x y : HamelIndex} {L : ℕ}
-    (hres : PiNat.res (binaryCode x) L ≠ PiNat.res (binaryCode y) L) :
+theorem q66 {x y : q1} {L : ℕ}
+    (hres : PiNat.res (q2 x) L ≠ PiNat.res (q2 y) L) :
     firstDiff x y < L := by
   by_contra h
   apply hres
   rw [PiNat.res_eq_res]
   intro m hm
-  exact binaryCode_apply_eq_of_lt_firstDiff
+  exact q10
     (hm.trans_le (le_of_not_gt h))
 
 /-- A first difference inside the restriction length makes the restrictions
 different. -/
-theorem res_ne_of_firstDiff_lt {x y : HamelIndex} {L : ℕ}
+theorem q63 {x y : q1} {L : ℕ}
     (hxy : x ≠ y) (hfd : firstDiff x y < L) :
-    PiNat.res (binaryCode x) L ≠ PiNat.res (binaryCode y) L := by
+    PiNat.res (q2 x) L ≠ PiNat.res (q2 y) L := by
   intro hres
   have heq := PiNat.res_eq_res.mp hres hfd
-  exact binaryCode_apply_firstDiff_ne hxy heq
+  exact q16 hxy heq
 
-theorem res_separation_injOn (s : Finset HamelIndex) :
-    Set.InjOn (fun x ↦ PiNat.res (binaryCode x) (separationLength s))
-      (s : Set HamelIndex) := by
+theorem q72 (s : Finset q1) :
+    Set.InjOn (fun x ↦ PiNat.res (q2 x) (q12 s))
+      (s : Set q1) := by
   intro x hx y hy hres
   by_contra hxy
-  exact res_ne_of_firstDiff_lt hxy
-    (firstDiff_lt_separationLength (by simpa using hx) (by simpa using hy)) hres
+  exact q63 hxy
+    (q48 (by simpa using hx) (by simpa using hy)) hres
 
 /- ## Uniform-prefix thinning -/
 
 /-- The common data retained when thinning a fixed-size family: a restriction
 length, followed by one finite binary prefix for each ordered coordinate. -/
-abbrev PrefixRecord (n : ℕ) := ℕ × (Fin n → List Bool)
+abbrev q71 (n : ℕ) := ℕ × (Fin n → List Bool)
 
-instance prefixRecord_countable (n : ℕ) : Countable (PrefixRecord n) :=
+instance prefixRecord_countable (n : ℕ) : Countable (q71 n) :=
   inferInstance
 
-def prefixRecord {n : ℕ} (F : ι → Finset HamelIndex)
-    (hcard : ∀ i, (F i).card = n) (i : ι) : PrefixRecord n :=
-  let L := separationLength (F i)
-  (L, fun j ↦ PiNat.res (binaryCode (finsetCoord F hcard i j)) L)
+def q68 {n : ℕ} (F : ι → Finset q1)
+    (hcard : ∀ i, (F i).card = n) (i : ι) : q71 n :=
+  let L := q12 (F i)
+  (L, fun j ↦ PiNat.res (q2 (q4 F hcard i j)) L)
 
 /-- An uncountable subfamily on which the separating restriction length and
 all coordinate prefixes are constant. -/
-structure UniformPrefixWitness {n : ℕ} (F : ι → Finset HamelIndex)
+structure UniformPrefixWitness {n : ℕ} (F : ι → Finset q1)
     (hcard : ∀ i, (F i).card = n) where
   carrier : Set ι
   uncountable : ¬ carrier.Countable
@@ -711,14 +711,14 @@ structure UniformPrefixWitness {n : ℕ} (F : ι → Finset HamelIndex)
   prefixes : Fin n → List Bool
   prefixes_injective : Injective prefixes
   prefix_eq : ∀ i ∈ carrier, ∀ j,
-    PiNat.res (binaryCode (finsetCoord F hcard i j)) L = prefixes j
+    PiNat.res (q2 (q4 F hcard i j)) L = prefixes j
 
 /-- Thin an uncountable fixed-cardinality family to a uniform-prefix witness. -/
-theorem exists_uniformPrefixWitness {n : ℕ} (F : ι → Finset HamelIndex)
+theorem q51 {n : ℕ} (F : ι → Finset q1)
     (hcard : ∀ i, (F i).card = n) {I : Set ι} (hI : ¬ I.Countable) :
     ∃ W : UniformPrefixWitness F hcard, W.carrier ⊆ I := by
-  let recordOf : ι → PrefixRecord n := prefixRecord F hcard
-  obtain ⟨r, hr⟩ := uncountable_fiber_of_countable_range recordOf hI
+  let recordOf : ι → q71 n := q68 F hcard
+  obtain ⟨r, hr⟩ := q9 recordOf hI
   let J : Set ι := {i ∈ I | recordOf i = r}
   have hJ : ¬ J.Countable := hr
   have hJne : J.Nonempty := by
@@ -728,21 +728,21 @@ theorem exists_uniformPrefixWitness {n : ℕ} (F : ι → Finset HamelIndex)
   let L := r.1
   let p : Fin n → List Bool := r.2
   have hrecord₀ : recordOf i₀ = r := hi₀J.2
-  have hL : separationLength (F i₀) = L := congrArg Prod.fst hrecord₀
-  have hp : ∀ j, PiNat.res (binaryCode (finsetCoord F hcard i₀ j)) L = p j := by
+  have hL : q12 (F i₀) = L := congrArg Prod.fst hrecord₀
+  have hp : ∀ j, PiNat.res (q2 (q4 F hcard i₀ j)) L = p j := by
     intro j
     have h := congrFun (congrArg Prod.snd hrecord₀) j
-    simpa [recordOf, prefixRecord, L, p, hL] using h
+    simpa [recordOf, q68, L, p, hL] using h
   have hpinj : Injective p := by
     intro j k hjk
-    apply finsetCoord_injective F hcard i₀
-    apply res_separation_injOn (F i₀)
-    · exact finsetCoord_mem F hcard i₀ j
-    · exact finsetCoord_mem F hcard i₀ k
-    change PiNat.res (binaryCode (finsetCoord F hcard i₀ j))
-        (separationLength (F i₀)) =
-      PiNat.res (binaryCode (finsetCoord F hcard i₀ k))
-        (separationLength (F i₀))
+    apply q70 F hcard i₀
+    apply q72 (F i₀)
+    · exact q6 F hcard i₀ j
+    · exact q6 F hcard i₀ k
+    change PiNat.res (q2 (q4 F hcard i₀ j))
+        (q12 (F i₀)) =
+      PiNat.res (q2 (q4 F hcard i₀ k))
+        (q12 (F i₀))
     rw [hL, hp j, hp k, hjk]
   refine ⟨{
     carrier := J
@@ -753,18 +753,18 @@ theorem exists_uniformPrefixWitness {n : ℕ} (F : ι → Finset HamelIndex)
     prefix_eq := ?_ }, fun _ hi ↦ hi.1⟩
   intro i hi j
   have hrecord : recordOf i = r := hi.2
-  have hLi : separationLength (F i) = L := congrArg Prod.fst hrecord
+  have hLi : q12 (F i) = L := congrArg Prod.fst hrecord
   have h := congrFun (congrArg Prod.snd hrecord) j
-  simpa [recordOf, prefixRecord, L, p, hLi] using h
+  simpa [recordOf, q68, L, p, hLi] using h
 
 /-- Distinct ordered coordinates, even in two different members of the
 uniform family, split before the common restriction length. -/
 theorem UniformPrefixWitness.crossCoordinate_firstDiff_lt {n : ℕ}
-    (F : ι → Finset HamelIndex) (hcard : ∀ i, (F i).card = n)
+    (F : ι → Finset q1) (hcard : ∀ i, (F i).card = n)
     (W : UniformPrefixWitness F hcard) {i k : ι} (hi : i ∈ W.carrier)
     (hk : k ∈ W.carrier) {j l : Fin n} (hjl : j ≠ l) :
-    firstDiff (finsetCoord F hcard i j) (finsetCoord F hcard k l) < W.L := by
-  apply firstDiff_lt_of_res_ne
+    firstDiff (q4 F hcard i j) (q4 F hcard k l) < W.L := by
+  apply q66
   rw [W.prefix_eq i hi j, W.prefix_eq k hk l]
   exact W.prefixes_injective.ne hjl
 
@@ -791,16 +791,16 @@ variable {ι : Type u}
 /-- A coordinate is normalized on `J` if it is constant there, or if it is
 injective and every one of its strict initial segments (for the fixed
 well-order) is countable. -/
-def CoordinateNormalized (p : ι → HamelIndex) (J : Set ι) : Prop :=
+def q11 (p : ι → q1) (J : Set ι) : Prop :=
   (∃ b, ∀ x ∈ J, p x = b) ∨
     InjOn p J ∧ ∀ x ∈ J, {y ∈ J | WellOrderingRel (p y) (p x)}.Countable
 
-namespace CoordinateNormalized
+namespace q11
 
 /-- Coordinate normalization is preserved when the index set is thinned. -/
-theorem mono {p : ι → HamelIndex} {J K : Set ι}
-    (h : CoordinateNormalized p J) (hKJ : K ⊆ J) :
-    CoordinateNormalized p K := by
+theorem mono {p : ι → q1} {J K : Set ι}
+    (h : q11 p J) (hKJ : K ⊆ J) :
+    q11 p K := by
   rcases h with hconst | ⟨hinj, hlower⟩
   · exact Or.inl ⟨hconst.choose, fun x hx ↦ hconst.choose_spec x (hKJ hx)⟩
   · refine Or.inr ⟨hinj.mono hKJ, ?_⟩
@@ -809,21 +809,21 @@ theorem mono {p : ι → HamelIndex} {J K : Set ι}
     intro y hy
     exact ⟨hKJ hy.1, hy.2⟩
 
-end CoordinateNormalized
+end q11
 
 /-- Simultaneous coordinate normalization on an uncountable thinning of an
 initial index set. -/
-structure CoordinateNormalization {n : ℕ} (p : Fin n → ι → HamelIndex)
+structure CoordinateNormalization {n : ℕ} (p : Fin n → ι → q1)
     (I J : Set ι) : Prop where
   subset : J ⊆ I
   uncountable : ¬ J.Countable
-  normalized : ∀ j, CoordinateNormalized (p j) J
+  normalized : ∀ j, q11 (p j) J
 
 namespace CoordinateNormalization
 
 /-- A simultaneous normalization remains valid after any further
 uncountable thinning. -/
-theorem mono {n : ℕ} {p : Fin n → ι → HamelIndex} {I J K : Set ι}
+theorem mono {n : ℕ} {p : Fin n → ι → q1} {I J K : Set ι}
     (h : CoordinateNormalization p I J) (hKJ : K ⊆ J)
     (hKunc : ¬ K.Countable) : CoordinateNormalization p I K where
   subset := hKJ.trans h.subset
@@ -834,11 +834,11 @@ end CoordinateNormalization
 
 /-- Normalize the coordinates in a prescribed finite set.  This is the
 inductive engine used for all coordinates below. -/
-private theorem exists_normalized_on_finset {n : ℕ}
-    (p : Fin n → ι → HamelIndex) (s : Finset (Fin n))
+private theorem q52 {n : ℕ}
+    (p : Fin n → ι → q1) (s : Finset (Fin n))
     (I : Set ι) (hI : ¬ I.Countable) :
     ∃ J ⊆ I, ¬ J.Countable ∧
-      ∀ j ∈ s, CoordinateNormalized (p j) J := by
+      ∀ j ∈ s, q11 (p j) J := by
   classical
   induction s using Finset.induction_on generalizing I with
   | empty =>
@@ -846,7 +846,7 @@ private theorem exists_normalized_on_finset {n : ℕ}
   | @insert a s ha ih =>
       obtain ⟨J, hJI, hJunc, hJnorm⟩ := ih I hI
       obtain ⟨K, hKJ, hKunc, hKcase⟩ :=
-        uncountable_constant_or_injective (p a) hJunc
+        q41 (p a) hJunc
       rcases hKcase with hconst | hinj
       · refine ⟨K, hKJ.trans hJI, hKunc, ?_⟩
         intro j hj
@@ -855,7 +855,7 @@ private theorem exists_normalized_on_finset {n : ℕ}
         · exact Or.inl hconst
         · exact (hJnorm j hj).mono hKJ
       · obtain ⟨L, hLK, hLunc, hlower⟩ :=
-          uncountable_lowerNormalized (r := WellOrderingRel) (p a) hKunc hinj
+          q50 (r := WellOrderingRel) (p a) hKunc hinj
         refine ⟨L, hLK.trans (hKJ.trans hJI), hLunc, ?_⟩
         intro j hj
         rw [Finset.mem_insert] at hj
@@ -866,30 +866,30 @@ private theorem exists_normalized_on_finset {n : ℕ}
 /-- Any finite family of Hamel-index-valued coordinate maps can be
 simultaneously normalized on an uncountable subset. -/
 theorem exists_coordinateNormalization {n : ℕ}
-    (p : Fin n → ι → HamelIndex) {I : Set ι} (hI : ¬ I.Countable) :
+    (p : Fin n → ι → q1) {I : Set ι} (hI : ¬ I.Countable) :
     ∃ J, CoordinateNormalization p I J := by
   obtain ⟨J, hJI, hJunc, hnorm⟩ :=
-    exists_normalized_on_finset p Finset.univ I hI
+    q52 p Finset.univ I hI
   exact ⟨J, hJI, hJunc, fun j ↦ hnorm j (Finset.mem_univ j)⟩
 
 /- ## Ordered coordinates of a uniform finite-set family -/
 
 /-- The `j`th member, in ordinary increasing order, of a uniformly
 `n`-element family of finite sets. -/
-noncomputable def coordinate {n : ℕ} (F : ι → Finset HamelIndex)
-    (hcard : ∀ i, (F i).card = n) (j : Fin n) (i : ι) : HamelIndex :=
-  finsetCoord F hcard i j
+noncomputable def coordinate {n : ℕ} (F : ι → Finset q1)
+    (hcard : ∀ i, (F i).card = n) (j : Fin n) (i : ι) : q1 :=
+  q4 F hcard i j
 
 /-- Normalize all ordered coordinates of a uniform-prefix witness while
 remaining inside its carrier.  Thus every prefix identity furnished by `W`
 is preserved automatically. -/
 theorem exists_coordinateNormalization_of_uniformPrefixWitness {n : ℕ}
-    (F : ι → Finset HamelIndex) (hcard : ∀ i, (F i).card = n)
+    (F : ι → Finset q1) (hcard : ∀ i, (F i).card = n)
     (W : UniformPrefixWitness F hcard) :
     ∃ J, CoordinateNormalization
-      (fun j i ↦ finsetCoord F hcard i j) W.carrier J :=
+      (fun j i ↦ q4 F hcard i j) W.carrier J :=
   Erdos965.FiniteColoring.exists_coordinateNormalization
-    (fun (j : Fin n) (i : ι) ↦ finsetCoord F hcard i j) W.uncountable
+    (fun (j : Fin n) (i : ι) ↦ q4 F hcard i j) W.uncountable
 
 end FiniteColoring
 end Erdos965
@@ -910,29 +910,29 @@ variable {ι : Type u}
 /- ## Countable exceptional prefix fibres -/
 
 /-- The first `n` bits of the rational-cut code of a Hamel index. -/
-noncomputable def codePrefix (n : ℕ) (x : HamelIndex) : Fin n → Bool :=
-  fun i ↦ binaryCode x i
+noncomputable def q7 (n : ℕ) (x : q1) : Fin n → Bool :=
+  fun i ↦ q2 x i
 
 /-- Points which belong to a countable relative prefix fibre at some finite
 depth.  There are only countably many depths and finitely many prefixes at
 each depth, so this is a countable exceptional set. -/
-def badPrefixPoints (p : ι → HamelIndex) (I : Set ι) : Set ι :=
-  {x ∈ I | ∃ n, {y ∈ I | codePrefix n (p y) = codePrefix n (p x)}.Countable}
+def q28 (p : ι → q1) (I : Set ι) : Set ι :=
+  {x ∈ I | ∃ n, {y ∈ I | q7 n (p y) = q7 n (p x)}.Countable}
 
-theorem badPrefixPoints_countable (p : ι → HamelIndex) (I : Set ι) :
-    (badPrefixPoints p I).Countable := by
+theorem q34 (p : ι → q1) (I : Set ι) :
+    (q28 p I).Countable := by
   classical
   refine (Set.countable_iUnion fun n ↦
-    countable_union_of_countable_fibers
-      (fun x ↦ codePrefix n (p x)) I).mono ?_
+    q37
+      (fun x ↦ q7 n (p x)) I).mono ?_
   rintro x ⟨hxI, n, hn⟩
   exact Set.mem_iUnion.2 ⟨n, hxI, hn⟩
 
-/-- A point outside `badPrefixPoints` has an uncountable relative prefix
+/-- A point outside `q28` has an uncountable relative prefix
 fibre at every finite depth. -/
-theorem prefix_fiber_uncountable_of_not_bad (p : ι → HamelIndex) (I : Set ι)
-    {x : ι} (hxI : x ∈ I) (hx : x ∉ badPrefixPoints p I) (n : ℕ) :
-    ¬ {y ∈ I | codePrefix n (p y) = codePrefix n (p x)}.Countable := by
+theorem q20 (p : ι → q1) (I : Set ι)
+    {x : ι} (hxI : x ∈ I) (hx : x ∉ q28 p I) (n : ℕ) :
+    ¬ {y ∈ I | q7 n (p y) = q7 n (p x)}.Countable := by
   intro h
   exact hx ⟨hxI, n, h⟩
 
@@ -941,62 +941,62 @@ theorem prefix_fiber_uncountable_of_not_bad (p : ι → HamelIndex) (I : Set ι)
 /-- If `x` and `y` have the same length-`N+1` prefixes as two distinct
 points `a` and `b`, where `N` is the first difference of `a` and `b`, then
 `N` is also the first difference of `x` and `y`. -/
-theorem firstDiff_eq_of_codePrefix_succ_eq {x y a b : HamelIndex}
+theorem q39 {x y a b : q1}
     (hab : a ≠ b)
-    (hx : codePrefix (firstDiff a b + 1) x = codePrefix (firstDiff a b + 1) a)
-    (hy : codePrefix (firstDiff a b + 1) y = codePrefix (firstDiff a b + 1) b) :
+    (hx : q7 (firstDiff a b + 1) x = q7 (firstDiff a b + 1) a)
+    (hy : q7 (firstDiff a b + 1) y = q7 (firstDiff a b + 1) b) :
     firstDiff x y = firstDiff a b := by
   let N := firstDiff a b
-  have hxN : binaryCode x N = binaryCode a N :=
+  have hxN : q2 x N = q2 a N :=
     congrFun hx ⟨N, by omega⟩
-  have hyN : binaryCode y N = binaryCode b N :=
+  have hyN : q2 y N = q2 b N :=
     congrFun hy ⟨N, by omega⟩
-  have habN : binaryCode a N ≠ binaryCode b N := by
-    simpa only [N] using binaryCode_apply_firstDiff_ne hab
-  have hxyN : binaryCode x N ≠ binaryCode y N := by
+  have habN : q2 a N ≠ q2 b N := by
+    simpa only [N] using q16 hab
+  have hxyN : q2 x N ≠ q2 y N := by
     intro h
     exact habN (hxN.symm.trans (h.trans hyN))
-  have hcodeNe : binaryCode x ≠ binaryCode y := by
+  have hcodeNe : q2 x ≠ q2 y := by
     intro h
     exact hxyN (congrFun h N)
   have hge : N ≤ firstDiff x y := by
     rw [firstDiff]
     refine (PiNat.mem_cylinder_iff_le_firstDiff hcodeNe N).1 ?_
     intro i hi
-    have hxi : binaryCode x i = binaryCode a i :=
+    have hxi : q2 x i = q2 a i :=
       congrFun hx ⟨i, by omega⟩
-    have hyi : binaryCode y i = binaryCode b i :=
+    have hyi : q2 y i = q2 b i :=
       congrFun hy ⟨i, by omega⟩
     calc
-      binaryCode x i = binaryCode a i := hxi
-      _ = binaryCode b i := binaryCode_apply_eq_of_lt_firstDiff hi
-      _ = binaryCode y i := hyi.symm
+      q2 x i = q2 a i := hxi
+      _ = q2 b i := q10 hi
+      _ = q2 y i := hyi.symm
   have hle : firstDiff x y ≤ N := by
     by_contra h
-    exact hxyN (binaryCode_apply_eq_of_lt_firstDiff (Nat.lt_of_not_ge h))
+    exact hxyN (q10 (Nat.lt_of_not_ge h))
   exact le_antisymm hle hge
 
 /-- The same prefix hypotheses also preserve ordinary orientation. -/
-theorem lt_of_codePrefix_succ_eq_of_lt {x y a b : HamelIndex} (hab : a < b)
-    (hx : codePrefix (firstDiff a b + 1) x = codePrefix (firstDiff a b + 1) a)
-    (hy : codePrefix (firstDiff a b + 1) y = codePrefix (firstDiff a b + 1) b) :
+theorem q24 {x y a b : q1} (hab : a < b)
+    (hx : q7 (firstDiff a b + 1) x = q7 (firstDiff a b + 1) a)
+    (hy : q7 (firstDiff a b + 1) y = q7 (firstDiff a b + 1) b) :
     x < y := by
   let N := firstDiff a b
-  have hxN : binaryCode x N = binaryCode a N :=
+  have hxN : q2 x N = q2 a N :=
     congrFun hx ⟨N, by omega⟩
-  have hyN : binaryCode y N = binaryCode b N :=
+  have hyN : q2 y N = q2 b N :=
     congrFun hy ⟨N, by omega⟩
-  have habBits : binaryCode a N = false ∧ binaryCode b N = true := by
-    simpa only [N] using binaryCode_firstDiff_of_lt hab
-  have hxBit : binaryCode x N = false := hxN.trans habBits.1
-  have hyBit : binaryCode y N = true := hyN.trans habBits.2
-  have hxLe : (x : ℝ) ≤ ((ratEnum N : ℚ) : ℝ) := by
-    have : ¬ (((ratEnum N : ℚ) : ℝ) < (x : ℝ)) := by
-      change decide (((ratEnum N : ℚ) : ℝ) < (x : ℝ)) = false at hxBit
+  have habBits : q2 a N = false ∧ q2 b N = true := by
+    simpa only [N] using q13 hab
+  have hxBit : q2 x N = false := hxN.trans habBits.1
+  have hyBit : q2 y N = true := hyN.trans habBits.2
+  have hxLe : (x : ℝ) ≤ ((q42 N : ℚ) : ℝ) := by
+    have : ¬ (((q42 N : ℚ) : ℝ) < (x : ℝ)) := by
+      change decide (((q42 N : ℚ) : ℝ) < (x : ℝ)) = false at hxBit
       exact of_decide_eq_false hxBit
     exact le_of_not_gt this
-  have hyLt : (((ratEnum N : ℚ) : ℝ) < (y : ℝ)) := by
-    change decide (((ratEnum N : ℚ) : ℝ) < (y : ℝ)) = true at hyBit
+  have hyLt : (((q42 N : ℚ) : ℝ) < (y : ℝ)) := by
+    change decide (((q42 N : ℚ) : ℝ) < (y : ℝ)) = true at hyBit
     exact of_decide_eq_true hyBit
   exact hxLe.trans_lt hyLt
 
@@ -1009,7 +1009,7 @@ one fixed orientation.
 
 This is the form needed when identifying the critical pair in a structured
 union of finite supports. -/
-theorem uncountable_cylinder_split (p : ι → HamelIndex) {D U V : Set ι}
+theorem q54 (p : ι → q1) {D U V : Set ι}
     (hp : InjOn p D) (hUD : U ⊆ D) (hVD : V ⊆ D)
     (hU : ¬ U.Countable) (hV : ¬ V.Countable) :
     ∃ (U' V' : Set ι) (N : ℕ),
@@ -1018,14 +1018,14 @@ theorem uncountable_cylinder_split (p : ι → HamelIndex) {D U V : Set ι}
         ((∀ u ∈ U', ∀ v ∈ V', p u < p v) ∨
           ∀ u ∈ U', ∀ v ∈ V', p v < p u) := by
   classical
-  let BU := badPrefixPoints p U
-  let BV := badPrefixPoints p V
-  have hBU : BU.Countable := badPrefixPoints_countable p U
-  have hBV : BV.Countable := badPrefixPoints_countable p V
+  let BU := q28 p U
+  let BV := q28 p V
+  have hBU : BU.Countable := q34 p U
+  have hBV : BV.Countable := q34 p V
   obtain ⟨u₀, hu₀U, hu₀good⟩ :=
-    exists_mem_not_mem_of_uncountable_of_countable hU hBU
+    q5 hU hBU
   obtain ⟨v₀, hv₀V, hv₀good⟩ :=
-    exists_mem_not_mem_of_uncountable_of_countable hV
+    q5 hV
       (hBV.union (Set.countable_singleton u₀))
   have hv₀BV : v₀ ∉ BV := by
     intro hv
@@ -1038,37 +1038,37 @@ theorem uncountable_cylinder_split (p : ι → HamelIndex) {D U V : Set ι}
     exact hv₀ne (hp (hVD hv₀V) (hUD hu₀U) h.symm)
   let N := firstDiff (p u₀) (p v₀)
   let U' : Set ι :=
-    {u ∈ U | codePrefix (N + 1) (p u) = codePrefix (N + 1) (p u₀)}
+    {u ∈ U | q7 (N + 1) (p u) = q7 (N + 1) (p u₀)}
   let V' : Set ι :=
-    {v ∈ V | codePrefix (N + 1) (p v) = codePrefix (N + 1) (p v₀)}
+    {v ∈ V | q7 (N + 1) (p v) = q7 (N + 1) (p v₀)}
   have hU'sub : U' ⊆ U := fun _ h ↦ h.1
   have hV'sub : V' ⊆ V := fun _ h ↦ h.1
   have hU' : ¬ U'.Countable := by
     simpa only [U', N, BU] using
-      prefix_fiber_uncountable_of_not_bad p U hu₀U hu₀good (N + 1)
+      q20 p U hu₀U hu₀good (N + 1)
   have hV' : ¬ V'.Countable := by
     simpa only [V', N, BV] using
-      prefix_fiber_uncountable_of_not_bad p V hv₀V hv₀BV (N + 1)
+      q20 p V hv₀V hv₀BV (N + 1)
   have hdiff : ∀ u ∈ U', ∀ v ∈ V', firstDiff (p u) (p v) = N := by
     intro u hu v hv
     simpa only [N] using
-      firstDiff_eq_of_codePrefix_succ_eq hpne hu.2 hv.2
+      q39 hpne hu.2 hv.2
   refine ⟨U', V', N, hU'sub, hV'sub, hU', hV', hdiff, ?_⟩
   rcases lt_or_gt_of_ne hpne with huv | hvu
   · exact Or.inl fun u hu v hv ↦ by
-      exact lt_of_codePrefix_succ_eq_of_lt huv hu.2 hv.2
+      exact q24 huv hu.2 hv.2
   · exact Or.inr fun u hu v hv ↦ by
       have hvPrefix :
-          codePrefix (firstDiff (p v₀) (p u₀) + 1) (p v) =
-            codePrefix (firstDiff (p v₀) (p u₀) + 1) (p v₀) := by
+          q7 (firstDiff (p v₀) (p u₀) + 1) (p v) =
+            q7 (firstDiff (p v₀) (p u₀) + 1) (p v₀) := by
         rw [firstDiff_comm (p v₀) (p u₀)]
         simpa only [N] using hv.2
       have huPrefix :
-          codePrefix (firstDiff (p v₀) (p u₀) + 1) (p u) =
-            codePrefix (firstDiff (p v₀) (p u₀) + 1) (p u₀) := by
+          q7 (firstDiff (p v₀) (p u₀) + 1) (p u) =
+            q7 (firstDiff (p v₀) (p u₀) + 1) (p u₀) := by
         rw [firstDiff_comm (p v₀) (p u₀)]
         simpa only [N] using hu.2
-      exact lt_of_codePrefix_succ_eq_of_lt hvu hvPrefix huPrefix
+      exact q24 hvu hvPrefix huPrefix
 
 end Erdos965
 
@@ -1088,7 +1088,7 @@ noncomputable section
 /- ## Simultaneous splitting of the varying coordinates -/
 
 structure FiniteSplitWitness {ι : Type u} {n : ℕ}
-    (p : Fin n → ι → HamelIndex) (D : Set ι) (M : Finset (Fin n)) where
+    (p : Fin n → ι → q1) (D : Set ι) (M : Finset (Fin n)) where
   left : Set ι
   right : Set ι
   left_subset : left ⊆ D
@@ -1101,8 +1101,8 @@ structure FiniteSplitWitness {ι : Type u} {n : ℕ}
       ((∀ a ∈ left, ∀ b ∈ right, p j a < p j b) ∨
         ∀ a ∈ left, ∀ b ∈ right, p j b < p j a)
 
-theorem exists_finiteSplitWitness {ι : Type u} {n : ℕ}
-    (p : Fin n → ι → HamelIndex) (D : Set ι) (M : Finset (Fin n))
+theorem q57 {ι : Type u} {n : ℕ}
+    (p : Fin n → ι → q1) (D : Set ι) (M : Finset (Fin n))
     (hD : ¬ D.Countable) (hinj : ∀ j ∈ M, InjOn (p j) D) :
     Nonempty (FiniteSplitWitness p D M) := by
   classical
@@ -1123,7 +1123,7 @@ theorem exists_finiteSplitWitness {ι : Type u} {n : ℕ}
         exact hinj k (Finset.mem_insert_of_mem hk)
       obtain ⟨W⟩ := ih hinjM
       obtain ⟨U, V, N, hUW, hVW, hUunc, hVunc, hdiff, hord⟩ :=
-        uncountable_cylinder_split (p j) (hinj j (Finset.mem_insert_self j M))
+        q54 (p j) (hinj j (Finset.mem_insert_self j M))
           W.left_subset W.right_subset W.left_uncountable W.right_uncountable
       refine ⟨{
         left := U
@@ -1149,60 +1149,60 @@ theorem exists_finiteSplitWitness {ι : Type u} {n : ℕ}
 
 /- ## Structural lemmas for one uniform family -/
 
-private theorem commonPrefix_crossCoordinate_lt {ι : Type u} {n : ℕ}
-    (F : ι → Finset HamelIndex) (hcard : ∀ i, (F i).card = n)
+private theorem q23 {ι : Type u} {n : ℕ}
+    (F : ι → Finset q1) (hcard : ∀ i, (F i).card = n)
     (W : UniformPrefixWitness F hcard) {a b : ι}
     (ha : a ∈ W.carrier) (hb : b ∈ W.carrier) {j k : Fin n} (hjk : j < k) :
-    finsetCoord F hcard a j < finsetCoord F hcard b k := by
-  let x := finsetCoord F hcard a j
-  let y := finsetCoord F hcard a k
-  let x' := finsetCoord F hcard a j
-  let y' := finsetCoord F hcard b k
-  have hxy : x < y := finsetCoord_strictMono F hcard a hjk
+    q4 F hcard a j < q4 F hcard b k := by
+  let x := q4 F hcard a j
+  let y := q4 F hcard a k
+  let x' := q4 F hcard a j
+  let y' := q4 F hcard b k
+  have hxy : x < y := q67 F hcard a hjk
   have hN : firstDiff x y < W.L :=
     W.crossCoordinate_firstDiff_lt F hcard ha ha hjk.ne
-  have hbits := binaryCode_firstDiff_of_lt hxy
-  have hy' : binaryCode y' (firstDiff x y) = binaryCode y (firstDiff x y) := by
+  have hbits := q13 hxy
+  have hy' : q2 y' (firstDiff x y) = q2 y (firstDiff x y) := by
     apply PiNat.res_eq_res.mp
       ((W.prefix_eq b hb k).trans (W.prefix_eq a ha k).symm)
     exact hN
-  exact lt_of_binaryCode_eq_false_true hbits.1 (hy'.trans hbits.2)
+  exact q44 hbits.1 (hy'.trans hbits.2)
 
-theorem finset_eq_of_all_coords_eq {ι : Type u} {n : ℕ}
-    (F : ι → Finset HamelIndex) (hcard : ∀ i, (F i).card = n) {a b : ι}
-    (h : ∀ j, finsetCoord F hcard a j = finsetCoord F hcard b j) :
+theorem q56 {ι : Type u} {n : ℕ}
+    (F : ι → Finset q1) (hcard : ∀ i, (F i).card = n) {a b : ι}
+    (h : ∀ j, q4 F hcard a j = q4 F hcard b j) :
     F a = F b := by
   ext x
   constructor
   · intro hx
-    have hx' : x ∈ (F a : Set HamelIndex) := hx
-    rw [← range_finsetCoord F hcard a] at hx'
+    have hx' : x ∈ (F a : Set q1) := hx
+    rw [← q29 F hcard a] at hx'
     obtain ⟨j, rfl⟩ := hx'
     rw [h j]
-    exact finsetCoord_mem F hcard b j
+    exact q6 F hcard b j
   · intro hx
-    have hx' : x ∈ (F b : Set HamelIndex) := hx
-    rw [← range_finsetCoord F hcard b] at hx'
+    have hx' : x ∈ (F b : Set q1) := hx
+    rw [← q29 F hcard b] at hx'
     obtain ⟨j, rfl⟩ := hx'
     rw [← h j]
-    exact finsetCoord_mem F hcard a j
+    exact q6 F hcard a j
 
-theorem criticalPair_crossUnion {ι : Type u} {n : ℕ}
-    (F : ι → Finset HamelIndex) (hcard : ∀ i, (F i).card = n)
+theorem q61 {ι : Type u} {n : ℕ}
+    (F : ι → Finset q1) (hcard : ∀ i, (F i).card = n)
     (W : UniformPrefixWitness F hcard) {D : Set ι} {M : Finset (Fin n)}
     (hDW : D ⊆ W.carrier)
-    (hconst : ∀ j ∉ M, ∃ c, ∀ i ∈ D, finsetCoord F hcard i j = c)
-    (S : FiniteSplitWitness (fun j i ↦ finsetCoord F hcard i j) D M)
+    (hconst : ∀ j ∉ M, ∃ c, ∀ i ∈ D, q4 F hcard i j = c)
+    (S : FiniteSplitWitness (fun j i ↦ q4 F hcard i j) D M)
     {jstar : Fin n} (hjstarM : jstar ∈ M)
     (hlevel_le : ∀ j ∈ M, S.level j ≤ S.level jstar)
     (hlevel_ge : ∀ j ∈ M, W.L ≤ S.level j)
     (hjstarleast : ∀ j ∈ M, S.level j = S.level jstar → jstar ≤ j)
     {a b : ι} (ha : a ∈ S.left) (hb : b ∈ S.right) :
-    criticalPair (F a ∪ F b) =
-      (min (finsetCoord F hcard a jstar) (finsetCoord F hcard b jstar),
-        max (finsetCoord F hcard a jstar) (finsetCoord F hcard b jstar)) := by
+    q15 (F a ∪ F b) =
+      (min (q4 F hcard a jstar) (q4 F hcard b jstar),
+        max (q4 F hcard a jstar) (q4 F hcard b jstar)) := by
   classical
-  let p : Fin n → ι → HamelIndex := fun j i ↦ finsetCoord F hcard i j
+  let p : Fin n → ι → q1 := fun j i ↦ q4 F hcard i j
   let m := S.level jstar
   have haD : a ∈ D := S.left_subset ha
   have hbD : b ∈ D := S.right_subset hb
@@ -1217,12 +1217,12 @@ theorem criticalPair_crossUnion {ι : Type u} {n : ℕ}
     intro z hz
     rw [Finset.mem_union] at hz
     rcases hz with hz | hz
-    · have hz' : z ∈ (F a : Set HamelIndex) := hz
-      rw [← range_finsetCoord F hcard a] at hz'
+    · have hz' : z ∈ (F a : Set q1) := hz
+      rw [← q29 F hcard a] at hz'
       obtain ⟨j, rfl⟩ := hz'
       exact ⟨j, Or.inl rfl⟩
-    · have hz' : z ∈ (F b : Set HamelIndex) := hz
-      rw [← range_finsetCoord F hcard b] at hz'
+    · have hz' : z ∈ (F b : Set q1) := hz
+      rw [← q29 F hcard b] at hz'
       obtain ⟨j, rfl⟩ := hz'
       exact ⟨j, Or.inr rfl⟩
   have hcross_lt : ∀ {r s : ι}, r ∈ D → s ∈ D →
@@ -1272,7 +1272,7 @@ theorem criticalPair_crossUnion {ι : Type u} {n : ℕ}
         exact min_le_left _ _
       · exact (min_le_left _ _).trans
           (by simpa only [p] using
-            (commonPrefix_crossCoordinate_lt F hcard W haW haW hlt).le)
+            (q23 F hcard W haW haW hlt).le)
     have hcoord_le_b {j : Fin n} (hjM : j ∈ M) (hjm : S.level j = m) :
         min (p jstar a) (p jstar b) ≤ p j b := by
       have hjstarj : jstar ≤ j := hjstarleast j hjM hjm
@@ -1281,7 +1281,7 @@ theorem criticalPair_crossUnion {ι : Type u} {n : ℕ}
         exact min_le_right _ _
       · exact (min_le_left _ _).trans
           (by simpa only [p] using
-            (commonPrefix_crossCoordinate_lt F hcard W haW hbW hlt).le)
+            (q23 F hcard W haW hbW hlt).le)
     rcases hzj with rfl | rfl <;> rcases hwk with rfl | rfl
     · by_cases hjk : j = k
       · subst k
@@ -1319,13 +1319,13 @@ theorem criticalPair_crossUnion {ι : Type u} {n : ℕ}
   rcases hjstarsplit.2 with hord | hord
   · have hs : 2 ≤ (F a ∪ F b).card := by
       have hcard' : 1 < (F a ∪ F b).card := Finset.one_lt_card.mpr
-        ⟨p jstar a, Finset.mem_union_left _ (finsetCoord_mem F hcard a jstar),
-          p jstar b, Finset.mem_union_right _ (finsetCoord_mem F hcard b jstar),
+        ⟨p jstar a, Finset.mem_union_left _ (q6 F hcard a jstar),
+          p jstar b, Finset.mem_union_right _ (q6 F hcard b jstar),
           (hord a ha b hb).ne⟩
       omega
-    have hp := criticalPair_eq_of_maximal_least hs
-      (Finset.mem_union_left _ (finsetCoord_mem F hcard a jstar))
-      (Finset.mem_union_right _ (finsetCoord_mem F hcard b jstar))
+    have hp := q22 hs
+      (Finset.mem_union_left _ (q6 F hcard a jstar))
+      (Finset.mem_union_right _ (q6 F hcard b jstar))
       (hord a ha b hb)
       (by
         intro z hz w hw hzw
@@ -1338,16 +1338,16 @@ theorem criticalPair_crossUnion {ι : Type u} {n : ℕ}
     simpa [min_eq_left (hord a ha b hb).le, max_eq_right (hord a ha b hb).le] using hp
   · have hs : 2 ≤ (F a ∪ F b).card := by
       have hcard' : 1 < (F a ∪ F b).card := Finset.one_lt_card.mpr
-        ⟨p jstar b, Finset.mem_union_right _ (finsetCoord_mem F hcard b jstar),
-          p jstar a, Finset.mem_union_left _ (finsetCoord_mem F hcard a jstar),
+        ⟨p jstar b, Finset.mem_union_right _ (q6 F hcard b jstar),
+          p jstar a, Finset.mem_union_left _ (q6 F hcard a jstar),
           (hord a ha b hb).ne⟩
       omega
     have hreverseDiff : firstDiff (p jstar b) (p jstar a) = m := by
       rw [firstDiff_comm]
       exact hjstardiff
-    have hp := criticalPair_eq_of_maximal_least hs
-      (Finset.mem_union_right _ (finsetCoord_mem F hcard b jstar))
-      (Finset.mem_union_left _ (finsetCoord_mem F hcard a jstar))
+    have hp := q22 hs
+      (Finset.mem_union_right _ (q6 F hcard b jstar))
+      (Finset.mem_union_left _ (q6 F hcard a jstar))
       (hord a ha b hb)
       (by
         intro z hz w hw hzw
@@ -1373,60 +1373,60 @@ open Function Set Module
 namespace Erdos965
 
 /-- The finite support of a real in the chosen Hamel basis. -/
-noncomputable def hamelSupport (x : ℝ) : Finset HamelIndex :=
+noncomputable def q3 (x : ℝ) : Finset q1 :=
   (hamelBasis.repr x).support
 
 /-- Coordinates on a fixed finite support determine the real uniquely. -/
-noncomputable def fixedSupportCode (s : Finset HamelIndex)
-    (x : {x : ℝ // hamelSupport x = s}) : s → ℚ :=
+noncomputable def q73 (s : Finset q1)
+    (x : {x : ℝ // q3 x = s}) : s → ℚ :=
   fun i ↦ hamelBasis.repr x.1 i.1
 
-theorem fixedSupportCode_injective (s : Finset HamelIndex) :
-    Injective (fixedSupportCode s) := by
+theorem q55 (s : Finset q1) :
+    Injective (q73 s) := by
   intro x y hxy
   apply Subtype.ext
   apply hamelBasis.repr.injective
   ext i
   by_cases hi : i ∈ s
   · exact congrFun hxy ⟨i, hi⟩
-  · have hix : i ∉ hamelSupport x.1 := by simpa [x.2]
-    have hiy : i ∉ hamelSupport y.1 := by simpa [y.2]
+  · have hix : i ∉ q3 x.1 := by simpa [x.2]
+    have hiy : i ∉ q3 y.1 := by simpa [y.2]
     rw [Finsupp.notMem_support_iff.mp hix, Finsupp.notMem_support_iff.mp hiy]
 
 /-- Only countably many reals have any specified finite Hamel support. -/
-theorem fixedSupport_countable (s : Finset HamelIndex) :
-    ({x : ℝ | hamelSupport x = s} : Set ℝ).Countable := by
+theorem q65 (s : Finset q1) :
+    ({x : ℝ | q3 x = s} : Set ℝ).Countable := by
   rw [← Set.countable_coe_iff]
-  exact (fixedSupportCode_injective s).countable
+  exact (q55 s).countable
 
 /-- An uncountable set of reals has uncountably many Hamel supports. -/
-theorem hamelSupport_image_uncountable {A : Set ℝ} (hA : ¬ A.Countable) :
-    ¬ (hamelSupport '' A).Countable := by
-  apply image_uncountable_of_countable_fibers hamelSupport hA
+theorem q45 {A : Set ℝ} (hA : ¬ A.Countable) :
+    ¬ (q3 '' A).Countable := by
+  apply q17 q3 hA
   intro s
-  exact (fixedSupport_countable s).mono fun _ hx ↦ hx.2
+  exact (q65 s).mono fun _ hx ↦ hx.2
 
 /-- The tuple of Hamel coefficients on a finite root. -/
-noncomputable def rootCoeff (root : Finset HamelIndex) (x : ℝ) : root → ℚ :=
+noncomputable def q75 (root : Finset q1) (x : ℝ) : root → ℚ :=
   fun i ↦ hamelBasis.repr x i.1
 
 /-- On an uncountable subset, the coefficient tuple on a fixed finite root
 can be made constant. -/
-theorem exists_uncountable_subset_rootCoeff_eq (root : Finset HamelIndex)
+theorem q31 (root : Finset q1)
     {A : Set ℝ} (hA : ¬ A.Countable) :
     ∃ (q : root → ℚ) (A' : Set ℝ),
       A' ⊆ A ∧ ¬ A'.Countable ∧
         ∀ x ∈ A', ∀ i : root, hamelBasis.repr x i.1 = q i := by
-  obtain ⟨q, hq⟩ := uncountable_fiber_of_countable_range (rootCoeff root) hA
-  let A' : Set ℝ := {x ∈ A | rootCoeff root x = q}
+  obtain ⟨q, hq⟩ := q9 (q75 root) hA
+  let A' : Set ℝ := {x ∈ A | q75 root x = q}
   refine ⟨q, A', ?_, hq, ?_⟩
   · intro x hx
     exact hx.1
   · intro x hx i
     exact congrFun hx.2 i
 
-theorem hamelSupport_add_subset (x y : ℝ) :
-    hamelSupport (x + y) ⊆ hamelSupport x ∪ hamelSupport y := by
+theorem q60 (x y : ℝ) :
+    q3 (x + y) ⊆ q3 x ∪ q3 y := by
   change (hamelBasis.repr (x + y)).support ⊆
     (hamelBasis.repr x).support ∪ (hamelBasis.repr y).support
   rw [map_add]
@@ -1434,31 +1434,31 @@ theorem hamelSupport_add_subset (x y : ℝ) :
 
 /-- If every common nonzero coordinate survives addition, support of a sum
 is exactly the union of the supports. -/
-theorem hamelSupport_add_eq_union_of_nocancel (x y : ℝ)
-    (h : ∀ i, i ∈ hamelSupport x → i ∈ hamelSupport y →
+theorem q33 (x y : ℝ)
+    (h : ∀ i, i ∈ q3 x → i ∈ q3 y →
       hamelBasis.repr x i + hamelBasis.repr y i ≠ 0) :
-    hamelSupport (x + y) = hamelSupport x ∪ hamelSupport y := by
-  apply Finset.Subset.antisymm (hamelSupport_add_subset x y)
+    q3 (x + y) = q3 x ∪ q3 y := by
+  apply Finset.Subset.antisymm (q60 x y)
   intro i hi
   rw [Finset.mem_union] at hi
-  rw [hamelSupport, map_add, Finsupp.mem_support_iff, Finsupp.add_apply]
+  rw [q3, map_add, Finsupp.mem_support_iff, Finsupp.add_apply]
   rcases hi with hix | hiy
-  · by_cases hiy : i ∈ hamelSupport y
+  · by_cases hiy : i ∈ q3 y
     · exact h i hix hiy
     · rw [Finsupp.notMem_support_iff.mp hiy]
       simpa using Finsupp.mem_support_iff.mp hix
-  · by_cases hix : i ∈ hamelSupport x
+  · by_cases hix : i ∈ q3 x
     · exact h i hix hiy
     · rw [Finsupp.notMem_support_iff.mp hix, zero_add]
       exact Finsupp.mem_support_iff.mp hiy
 
 /-- Equal nonzero coefficients on an intersection cannot cancel in
 characteristic zero. -/
-theorem hamelSupport_add_eq_union_of_eq_on_inter (x y : ℝ)
-    (hEq : ∀ i, i ∈ hamelSupport x → i ∈ hamelSupport y →
+theorem q26 (x y : ℝ)
+    (hEq : ∀ i, i ∈ q3 x → i ∈ q3 y →
       hamelBasis.repr x i = hamelBasis.repr y i) :
-    hamelSupport (x + y) = hamelSupport x ∪ hamelSupport y := by
-  apply hamelSupport_add_eq_union_of_nocancel x y
+    q3 (x + y) = q3 x ∪ q3 y := by
+  apply q33 x y
   intro i hix hiy
   have hiy0 : hamelBasis.repr y i ≠ 0 := Finsupp.mem_support_iff.mp hiy
   rw [hEq i hix hiy]
@@ -1466,68 +1466,68 @@ theorem hamelSupport_add_eq_union_of_eq_on_inter (x y : ℝ)
 
 /-- Support addition on one pair from a Δ-system, after coefficients on its
 root have been made equal. -/
-theorem hamelSupport_add_eq_union_of_delta_root (root : Finset HamelIndex)
-    (x y : ℝ) (hDelta : hamelSupport x ∩ hamelSupport y = root)
+theorem q27 (root : Finset q1)
+    (x y : ℝ) (hDelta : q3 x ∩ q3 y = root)
     (hCoeff : ∀ i ∈ root, hamelBasis.repr x i = hamelBasis.repr y i) :
-    hamelSupport (x + y) = hamelSupport x ∪ hamelSupport y := by
-  apply hamelSupport_add_eq_union_of_eq_on_inter x y
+    q3 (x + y) = q3 x ∪ q3 y := by
+  apply q26 x y
   intro i hix hiy
   apply hCoeff i
   rw [← hDelta]
   exact Finset.mem_inter.mpr ⟨hix, hiy⟩
 
 /-- Uniform support addition on a root-coefficient-thinned Δ-system. -/
-theorem hamelSupport_add_eq_union_on_thinned_deltaSystem (root : Finset HamelIndex)
+theorem q8 (root : Finset q1)
     {A : Set ℝ}
     (hDelta : ∀ {x}, x ∈ A → ∀ {y}, y ∈ A → x ≠ y →
-      hamelSupport x ∩ hamelSupport y = root)
+      q3 x ∩ q3 y = root)
     (q : root → ℚ)
     (hCoeff : ∀ x ∈ A, ∀ i : root, hamelBasis.repr x i.1 = q i)
     {x y : ℝ} (hx : x ∈ A) (hy : y ∈ A) (hxy : x ≠ y) :
-    hamelSupport (x + y) = hamelSupport x ∪ hamelSupport y := by
-  apply hamelSupport_add_eq_union_of_delta_root root x y (hDelta hx hy hxy)
+    q3 (x + y) = q3 x ∪ q3 y := by
+  apply q27 root x y (hDelta hx hy hxy)
   intro i hi
   exact (hCoeff x hx ⟨i, hi⟩).trans (hCoeff y hy ⟨i, hi⟩).symm
 
 /-- Abstract finite-support anti-Ramsey property needed by the Hamel transfer. -/
-def finset_pair_antiramsey (color : Finset HamelIndex → Fin 2) : Prop :=
-  ∀ S : Set (Finset HamelIndex), ¬ S.Countable →
+def q25 (color : Finset q1 → Fin 2) : Prop :=
+  ∀ S : Set (Finset q1), ¬ S.Countable →
     ∃ a ∈ S, ∃ b ∈ S, ∃ c ∈ S, ∃ d ∈ S,
       a ≠ b ∧ c ≠ d ∧ color (a ∪ b) ≠ color (c ∪ d)
 
 /-- A real coloring witnessing the negative solution to Erdős 965. -/
-def exists_bad_real_coloring : Prop :=
+def q38 : Prop :=
   ∃ color : ℝ → Fin 2, ∀ A : Set ℝ, ¬ A.Countable →
     ∃ a ∈ A, ∃ b ∈ A, ∃ c ∈ A, ∃ d ∈ A,
       a ≠ b ∧ c ≠ d ∧ color (a + b) ≠ color (c + d)
 
 /-- An anti-Ramsey coloring of finite Hamel supports transfers to an
 anti-Ramsey coloring of the reals. -/
-theorem hamel_transfer_finset_pair_antiramsey
-    (color : Finset HamelIndex → Fin 2) (hcolor : finset_pair_antiramsey color) :
-    exists_bad_real_coloring := by
-  let realColor : ℝ → Fin 2 := fun x ↦ color (hamelSupport x)
+theorem q32
+    (color : Finset q1 → Fin 2) (hcolor : q25 color) :
+    q38 := by
+  let realColor : ℝ → Fin 2 := fun x ↦ color (q3 x)
   refine ⟨realColor, ?_⟩
   intro A hA
   obtain ⟨J, hJA, hJunc, root, hDelta⟩ :=
-    exists_uncountable_deltaSystem hamelSupport hA
+    q46 q3 hA
   obtain ⟨q, K, hKJ, hKunc, hCoeff⟩ :=
-    exists_uncountable_subset_rootCoeff_eq root hJunc
-  have hSuppK : ¬ (hamelSupport '' K).Countable := hamelSupport_image_uncountable hKunc
+    q31 root hJunc
+  have hSuppK : ¬ (q3 '' K).Countable := q45 hKunc
   obtain ⟨sa, hsa, sb, hsb, sc, hsc, sd, hsd, hsab, hscd, hcolors⟩ :=
-    hcolor (hamelSupport '' K) hSuppK
+    hcolor (q3 '' K) hSuppK
   obtain ⟨a, haK, rfl⟩ := hsa
   obtain ⟨b, hbK, rfl⟩ := hsb
   obtain ⟨c, hcK, rfl⟩ := hsc
   obtain ⟨d, hdK, rfl⟩ := hsd
-  have hab : a ≠ b := fun hab ↦ hsab (congrArg hamelSupport hab)
-  have hcd : c ≠ d := fun hcd ↦ hscd (congrArg hamelSupport hcd)
-  have hsum_ab : hamelSupport (a + b) = hamelSupport a ∪ hamelSupport b :=
-    hamelSupport_add_eq_union_on_thinned_deltaSystem root
+  have hab : a ≠ b := fun hab ↦ hsab (congrArg q3 hab)
+  have hcd : c ≠ d := fun hcd ↦ hscd (congrArg q3 hcd)
+  have hsum_ab : q3 (a + b) = q3 a ∪ q3 b :=
+    q8 root
       (fun {x} hxK {y} hyK hxy ↦ hDelta (hKJ hxK) (hKJ hyK) hxy)
       q hCoeff haK hbK hab
-  have hsum_cd : hamelSupport (c + d) = hamelSupport c ∪ hamelSupport d :=
-    hamelSupport_add_eq_union_on_thinned_deltaSystem root
+  have hsum_cd : q3 (c + d) = q3 c ∪ q3 d :=
+    q8 root
       (fun {x} hxK {y} hyK hxy ↦ hDelta (hKJ hxK) (hKJ hyK) hxy)
       q hCoeff hcK hdK hcd
   refine ⟨a, hJA (hKJ haK), b, hJA (hKJ hbK), c, hJA (hKJ hcK),
@@ -1536,9 +1536,9 @@ theorem hamel_transfer_finset_pair_antiramsey
 
 /-- Specialization of the Hamel transfer to the canonical finite-support
 coloring. -/
-theorem exists_bad_real_coloring_of_finset_pair_antiramsey
-    (hcolor : finset_pair_antiramsey supportColor) : exists_bad_real_coloring :=
-  hamel_transfer_finset_pair_antiramsey supportColor hcolor
+theorem q21
+    (hcolor : q25 q14) : q38 :=
+  q32 q14 hcolor
 
 end Erdos965
 
@@ -1555,15 +1555,15 @@ noncomputable section
 
 /- The finite-support form of Komjáth's anti-Ramsey coloring. -/
 
-theorem supportColor_finset_pair_antiramsey :
-    finset_pair_antiramsey supportColor := by
+theorem q35 :
+    q25 q14 := by
   classical
   intro T hT
   obtain ⟨n, hI⟩ :=
-    uncountable_fiber_of_countable_range (fun s : Finset HamelIndex ↦ s.card) hT
-  let I : Set (Finset HamelIndex) := {s ∈ T | s.card = n}
+    q9 (fun s : Finset q1 ↦ s.card) hT
+  let I : Set (Finset q1) := {s ∈ T | s.card = n}
   let ι := I
-  let F : ι → Finset HamelIndex := fun s ↦ s.1
+  let F : ι → Finset q1 := fun s ↦ s.1
   have hcard : ∀ s : ι, (F s).card = n := fun s ↦ s.2.2
   have hι : ¬ (Set.univ : Set ι).Countable := by
     intro hu
@@ -1571,10 +1571,10 @@ theorem supportColor_finset_pair_antiramsey :
     rw [← Set.countable_coe_iff]
     exact Set.countable_univ_iff.mp hu
   obtain ⟨W, hWuniv⟩ :=
-    exists_uniformPrefixWitness F hcard hι
+    q51 F hcard hι
   obtain ⟨D, ND⟩ :=
     FiniteColoring.exists_coordinateNormalization_of_uniformPrefixWitness F hcard W
-  let p : Fin n → ι → HamelIndex := fun j s ↦ finsetCoord F hcard s j
+  let p : Fin n → ι → q1 := fun j s ↦ q4 F hcard s j
   let M : Finset (Fin n) := Finset.univ.filter fun j ↦ InjOn (p j) D
   have hM_inj : ∀ j ∈ M, InjOn (p j) D := by
     intro j hj
@@ -1600,12 +1600,12 @@ theorem supportColor_finset_pair_antiramsey :
     refine (Set.countable_singleton s₀).mono ?_
     intro s hs
     have hFs : F s = F s₀ :=
-      finset_eq_of_all_coords_eq F hcard fun j ↦ by
+      q56 F hcard fun j ↦ by
         obtain ⟨c, hc⟩ := hconst j (by simp [hMempty'])
         exact (hc s hs).trans (hc s₀ hs₀).symm
     have : s = s₀ := Subtype.ext hFs
     exact Set.mem_singleton_iff.mpr this
-  obtain ⟨S⟩ := exists_finiteSplitWitness p D M ND.uncountable hM_inj
+  obtain ⟨S⟩ := q57 p D M ND.uncountable hM_inj
   have hleftD : S.left ⊆ D := S.left_subset
   have hrightD : S.right ⊆ D := S.right_subset
   have hleftW : S.left ⊆ W.carrier :=
@@ -1631,12 +1631,12 @@ theorem supportColor_finset_pair_antiramsey :
       · exact (hord aBase haBase bBase hbBase).ne
       · exact (hord aBase haBase bBase hbBase).ne.symm
     have hprefix :
-        PiNat.res (binaryCode (p j aBase)) W.L =
-          PiNat.res (binaryCode (p j bBase)) W.L := by
+        PiNat.res (q2 (p j aBase)) W.L =
+          PiNat.res (q2 (p j bBase)) W.L := by
       exact (W.prefix_eq aBase (hleftW haBase) j).trans
         (W.prefix_eq bBase (hrightW hbBase) j).symm
     have hle : W.L ≤ firstDiff (p j aBase) (p j bBase) := by
-      apply (PiNat.mem_cylinder_iff_le_firstDiff (binaryCode_ne hpneq) W.L).1
+      apply (PiNat.mem_cylinder_iff_le_firstDiff (q62 hpneq) W.L).1
       exact PiNat.res_eq_res.mp hprefix
     rw [(S.split j hj).1 aBase haBase bBase hbBase] at hle
     exact hle
@@ -1664,10 +1664,10 @@ theorem supportColor_finset_pair_antiramsey :
     apply Finset.min'_le
     exact Finset.mem_filter.mpr ⟨hjM, hjlevel.trans hjstarm⟩
   have hcrit : ∀ {a b : ι}, a ∈ S.left → b ∈ S.right →
-      criticalPair (F a ∪ F b) =
+      q15 (F a ∪ F b) =
         (min (p jstar a) (p jstar b), max (p jstar a) (p jstar b)) := by
     intro a b ha hb
-    exact criticalPair_crossUnion F hcard W ND.subset hconst S hjstarM
+    exact q61 F hcard W ND.subset hconst S hjstarM
       hlevel_le hlevel_ge hjstarleast ha hb
   have hjstarLower :
       ∀ x ∈ D, {y ∈ D | WellOrderingRel (p jstar y) (p jstar x)}.Countable := by
@@ -1686,7 +1686,7 @@ theorem supportColor_finset_pair_antiramsey :
   have hjstarInj : InjOn (p jstar) D := hM_inj jstar hjstarM
   obtain ⟨a₀, ha₀⟩ := hleftne
   obtain ⟨b₀, hb₀, hb₀not⟩ :=
-    exists_mem_not_mem_of_uncountable_of_countable S.right_uncountable
+    q5 S.right_uncountable
       (hjstarLower a₀ (hleftD ha₀))
   have hp₀ne : p jstar a₀ ≠ p jstar b₀ := by
     rcases (S.split jstar hjstarM).2 with hord | hord
@@ -1699,7 +1699,7 @@ theorem supportColor_finset_pair_antiramsey :
     · exact (hb₀not ⟨hrightD hb₀, h⟩).elim
   obtain ⟨b₁, hb₁⟩ := hrightne
   obtain ⟨a₁, ha₁, ha₁not⟩ :=
-    exists_mem_not_mem_of_uncountable_of_countable S.left_uncountable
+    q5 S.left_uncountable
       (hjstarLower b₁ (hrightD hb₁))
   have hp₁ne : p jstar a₁ ≠ p jstar b₁ := by
     rcases (S.split jstar hjstarM).2 with hord | hord
@@ -1715,13 +1715,13 @@ theorem supportColor_finset_pair_antiramsey :
     intro a b ha hb
     rcases (S.split jstar hjstarM).2 with hord | hord
     · have h : 1 < (F a ∪ F b).card := Finset.one_lt_card.mpr
-        ⟨p jstar a, Finset.mem_union_left _ (finsetCoord_mem F hcard a jstar),
-          p jstar b, Finset.mem_union_right _ (finsetCoord_mem F hcard b jstar),
+        ⟨p jstar a, Finset.mem_union_left _ (q6 F hcard a jstar),
+          p jstar b, Finset.mem_union_right _ (q6 F hcard b jstar),
           (hord a ha b hb).ne⟩
       omega
     · have h : 1 < (F a ∪ F b).card := Finset.one_lt_card.mpr
-        ⟨p jstar b, Finset.mem_union_right _ (finsetCoord_mem F hcard b jstar),
-          p jstar a, Finset.mem_union_left _ (finsetCoord_mem F hcard a jstar),
+        ⟨p jstar b, Finset.mem_union_right _ (q6 F hcard b jstar),
+          p jstar a, Finset.mem_union_left _ (q6 F hcard a jstar),
           (hord a ha b hb).ne⟩
       omega
   have ha₀T : F a₀ ∈ T := a₀.2.1
@@ -1730,19 +1730,19 @@ theorem supportColor_finset_pair_antiramsey :
   have hb₁T : F b₁ ∈ T := b₁.2.1
   refine ⟨F a₀, ha₀T, F b₀, hb₀T, F a₁, ha₁T, F b₁, hb₁T, ?_, ?_, ?_⟩
   · intro hab
-    exact hp₀ne (congrArg (fun s ↦ finsetCoord (fun t : ι ↦ t.1) hcard s jstar)
+    exact hp₀ne (congrArg (fun s ↦ q4 (fun t : ι ↦ t.1) hcard s jstar)
       (Subtype.ext hab))
   · intro hab
-    exact hp₁ne (congrArg (fun s ↦ finsetCoord (fun t : ι ↦ t.1) hcard s jstar)
+    exact hp₁ne (congrArg (fun s ↦ q4 (fun t : ι ↦ t.1) hcard s jstar)
       (Subtype.ext hab))
   · rcases (S.split jstar hjstarM).2 with hord | hord
     · have hord₀ := hord a₀ ha₀ b₀ hb₀
       have hord₁ := hord a₁ ha₁ b₁ hb₁
-      have hc₀ : supportColor (F a₀ ∪ F b₀) = 0 :=
-        supportColor_eq_zero_of_criticalPair (hcard_union ha₀ hb₀)
+      have hc₀ : q14 (F a₀ ∪ F b₀) = 0 :=
+        q18 (hcard_union ha₀ hb₀)
           (by simpa [min_eq_left hord₀.le, max_eq_right hord₀.le] using hcrit ha₀ hb₀) hW₀
-      have hc₁ : supportColor (F a₁ ∪ F b₁) = 1 :=
-        supportColor_eq_one_of_criticalPair (hcard_union ha₁ hb₁)
+      have hc₁ : q14 (F a₁ ∪ F b₁) = 1 :=
+        q19 (hcard_union ha₁ hb₁)
           (by simpa [min_eq_left hord₁.le, max_eq_right hord₁.le] using hcrit ha₁ hb₁)
           (fun h ↦
             (show WellFounded WellOrderingRel from IsWellFounded.wf).asymmetric
@@ -1750,14 +1750,14 @@ theorem supportColor_finset_pair_antiramsey :
       simp [hc₀, hc₁]
     · have hord₀ := hord a₀ ha₀ b₀ hb₀
       have hord₁ := hord a₁ ha₁ b₁ hb₁
-      have hc₀ : supportColor (F a₀ ∪ F b₀) = 1 :=
-        supportColor_eq_one_of_criticalPair (hcard_union ha₀ hb₀)
+      have hc₀ : q14 (F a₀ ∪ F b₀) = 1 :=
+        q19 (hcard_union ha₀ hb₀)
           (by simpa [min_eq_right hord₀.le, max_eq_left hord₀.le] using hcrit ha₀ hb₀)
           (fun h ↦
             (show WellFounded WellOrderingRel from IsWellFounded.wf).asymmetric
               _ _ h hW₀)
-      have hc₁ : supportColor (F a₁ ∪ F b₁) = 0 :=
-        supportColor_eq_zero_of_criticalPair (hcard_union ha₁ hb₁)
+      have hc₁ : q14 (F a₁ ∪ F b₁) = 0 :=
+        q18 (hcard_union ha₁ hb₁)
           (by simpa [min_eq_right hord₁.le, max_eq_left hord₁.le] using hcrit ha₁ hb₁) hW₁
       simp [hc₀, hc₁]
 
@@ -1771,8 +1771,8 @@ open Erdos965 Finset
 theorem OMA.solution : type_of% @Erdos965.erdos_965.variants.generalization := by
   classical
   intro hom
-  obtain ⟨color,hcolor⟩ := exists_bad_real_coloring_of_finset_pair_antiramsey
-    supportColor_finset_pair_antiramsey
+  obtain ⟨color,hcolor⟩ := q21
+    q35
   obtain ⟨k,hk,A,hA,hsame⟩ := hom color
   have hi : A.Infinite := fun h => hA h.countable
   obtain ⟨T,hTA,hTcard⟩ := hi.exists_subset_card_eq (k-2)

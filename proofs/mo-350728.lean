@@ -1,361 +1,332 @@
 import OMAStatements.S_mo_350728
 import Mathlib
 
-/-!
-The two functions are the sum and the difference of reflected integrable spikes.
-For a center in either spike, the radius reaching its singular endpoint gives an
-average twice the magnitude at the center. Once an interval can reach the other
-spike, its average stays below that earlier value. The admissible radii therefore
-agree even when the sign of one spike is reversed.
--/
+open OMA.S_mo_350728
+open MeasureTheory Set Filter
+open scoped ENNReal
 
-open Set MeasureTheory
+namespace Mo350728Proof
 
-private noncomputable def profile : ℝ → ℝ :=
-  (Ioc (0 : ℝ) 1).indicator (fun t => t ^ (-(2 / 3 : ℝ)))
+noncomputable def bump : ℝ → ℝ :=
+  (Ioc (0 : ℝ) 1).indicator (fun x : ℝ => x ^ (-(3 / 4) : ℝ))
 
-private noncomputable def leftSpike (x : ℝ) : ℝ := profile (-4 - x)
+def flip (x : ℝ) : ℝ := -10 - x
 
-private noncomputable def rightSpike (x : ℝ) : ℝ := leftSpike (-x)
+noncomputable def mirror (x : ℝ) : ℝ := bump (flip x)
 
-private noncomputable def f (x : ℝ) : ℝ := leftSpike x + rightSpike x
+noncomputable def f (x : ℝ) : ℝ := bump x + mirror x
 
-private noncomputable def g (x : ℝ) : ℝ := leftSpike x - rightSpike x
+noncomputable def g (x : ℝ) : ℝ := bump x - mirror x
 
-private theorem profile_integrable : Integrable profile := by
-  rw [profile,integrable_indicator_iff measurableSet_Ioc]
-  exact (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
-    (r := -(2 / 3 : ℝ)) (by norm_num)).1
+lemma flip_flip (x : ℝ) : flip (flip x) = x := by
+  unfold flip
+  ring
 
-private theorem left_integrable : Integrable leftSpike :=
-  (volume.measurePreserving_sub_left (-4 : ℝ)).integrable_comp_of_integrable profile_integrable
+lemma bump_zero {x : ℝ} (hx : x ∉ Ioc (0 : ℝ) 1) : bump x = 0 :=
+  indicator_of_notMem hx _
 
-private theorem right_integrable : Integrable rightSpike :=
-  (Measure.measurePreserving_neg volume).integrable_comp_of_integrable left_integrable
+lemma bump_nonneg (x : ℝ) : 0 ≤ bump x := by
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1
+  · rw [bump, indicator_of_mem hx]
+    exact Real.rpow_nonneg hx.1.le _
+  · rw [bump_zero hx]
 
-private theorem left_value {x : ℝ} (hx : x ∈ Ico (-5 : ℝ) (-4)) :
-    leftSpike x = (-4 - x) ^ (-(2 / 3 : ℝ)) := by
-  unfold leftSpike profile
-  rw [indicator_of_mem]
-  exact ⟨by linarith [hx.2],by linarith [hx.1]⟩
+lemma bump_ge_one {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) : 1 ≤ bump x := by
+  rw [bump, indicator_of_mem hx]
+  exact Real.one_le_rpow_of_pos_of_le_one_of_nonpos hx.1 hx.2 (by norm_num)
 
-private theorem left_zero {x : ℝ} (hx : x ∉ Ico (-5 : ℝ) (-4)) : leftSpike x = 0 := by
-  unfold leftSpike profile
-  apply indicator_of_notMem
+lemma mirror_nonneg (x : ℝ) : 0 ≤ mirror x := bump_nonneg _
+
+lemma mirror_zero {x : ℝ} (hx : -10 ≤ x) : mirror x = 0 := by
+  apply bump_zero
   intro h
-  apply hx
-  exact ⟨by linarith [h.2],by linarith [h.1]⟩
+  have hh : 0 < flip x := h.1
+  unfold flip at hh
+  linarith
 
-private theorem left_nonneg (x : ℝ) : 0 ≤ leftSpike x := by
-  by_cases hx : x ∈ Ico (-5 : ℝ) (-4)
-  · rw [left_value hx]
-    exact Real.rpow_nonneg (by linarith [hx.2]) _
-  · rw [left_zero hx]
+lemma bump_zero_of_nonpos {x : ℝ} (hx : x ≤ 0) : bump x = 0 :=
+  bump_zero (fun h => (not_lt_of_ge hx) h.1)
 
-private theorem left_ge_one {x : ℝ} (hx : x ∈ Ico (-5 : ℝ) (-4)) :
-    1 ≤ leftSpike x := by
-  rw [left_value hx]
-  exact Real.one_le_rpow_of_pos_of_le_one_of_nonpos
-    (by linarith [hx.2]) (by linarith [hx.1]) (by norm_num)
-
-private theorem left_le_left {x y : ℝ}
-    (hx : x ∈ Ico (-5 : ℝ) (-4)) (hy : y ∈ Ico (-5 : ℝ) (-4)) (hxy : x ≤ y) :
-    leftSpike x ≤ leftSpike y := by
-  rw [left_value hx,left_value hy]
-  exact Real.rpow_le_rpow_of_nonpos (by linarith [hy.2]) (by linarith) (by norm_num)
-
-private theorem left_interval_mass {x : ℝ} (hx : x ∈ Ico (-5 : ℝ) (-4)) :
-    (∫ t in Icc x (-4), leftSpike t) = 3 * (-4 - x) * leftSpike x := by
-  have ha : 0 < -4 - x := by linarith [hx.2]
-  have ha' : -4 - x ≤ 1 := by linarith [hx.1]
-  rw [integral_Icc_eq_integral_Ioc,← intervalIntegral.integral_of_le hx.2.le]
-  change (∫ t in x..(-4), profile (-4-t)) = _
-  rw [intervalIntegral.integral_comp_sub_left,sub_self,intervalIntegral.integral_of_le ha.le]
+lemma bump_tail {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
+    (∫ t in Icc (0 : ℝ) x, bump t) = 4 * (bump x * x) := by
+  rw [integral_Icc_eq_integral_Ioc]
   calc
-    (∫ t in Ioc 0 (-4-x), profile t) =
-        ∫ t in Ioc 0 (-4-x), t ^ (-(2 / 3 : ℝ)) := by
+    (∫ t in Ioc (0 : ℝ) x, bump t) =
+        ∫ t in Ioc (0 : ℝ) x, t ^ (-(3 / 4) : ℝ) := by
       apply setIntegral_congr_fun measurableSet_Ioc
       intro t ht
-      exact indicator_of_mem (show t ∈ Ioc (0 : ℝ) 1 from ⟨ht.1,ht.2.trans ha'⟩) _
-    _ = 3 * (-4 - x) * leftSpike x := by
-      rw [← intervalIntegral.integral_of_le ha.le,
-        integral_rpow (Or.inl (by norm_num : (-1 : ℝ) < -(2 / 3))),left_value hx]
-      rw [Real.zero_rpow (by norm_num : -(2 / 3 : ℝ) + 1 ≠ 0),sub_zero]
-      have hpow : (-4 - x) ^ (-(2 / 3 : ℝ) + 1) =
-          (-4 - x) * (-4 - x) ^ (-(2 / 3 : ℝ)) := by
-        rw [add_comm,Real.rpow_add ha,Real.rpow_one]
-      rw [hpow]
+      exact indicator_of_mem (show t ∈ Ioc (0 : ℝ) 1 from ⟨ht.1, ht.2.trans hx.2⟩) _
+    _ = ∫ t in (0 : ℝ)..x, t ^ (-(3 / 4) : ℝ) :=
+      (intervalIntegral.integral_of_le hx.1.le).symm
+    _ = 4 * (bump x * x) := by
+      rw [integral_rpow (Or.inl (by norm_num)), bump, indicator_of_mem hx,
+        Real.zero_rpow (by norm_num : -(3 / 4 : ℝ) + 1 ≠ 0), sub_zero,
+        show (-(3 / 4 : ℝ) + 1) = (-(3 / 4 : ℝ)) + (1 : ℝ) by rfl,
+        Real.rpow_add hx.1, Real.rpow_one]
       ring
 
+lemma bump_mass : (∫ t, bump t) = 4 := by
+  rw [show (∫ t, bump t) = ∫ t in Ioc (0 : ℝ) 1, bump t by
+    unfold bump
+    rw [integral_indicator measurableSet_Ioc]
+    apply setIntegral_congr_fun measurableSet_Ioc
+    intro t ht
+    exact (indicator_of_mem ht (fun x : ℝ => x ^ (-(3 / 4) : ℝ))).symm]
+  rw [← integral_Icc_eq_integral_Ioc]
+  rw [bump_tail (by norm_num : (1 : ℝ) ∈ Ioc 0 1)]
+  norm_num [bump]
 
-private theorem right_zero {x : ℝ} (hx : x ≤ 4) : rightSpike x = 0 :=
-  left_zero fun h => by linarith [h.2]
+lemma bump_integrable : Integrable bump volume := by
+  by_contra h
+  have he := integral_undef h
+  rw [bump_mass] at he
+  norm_num at he
 
-private theorem left_zero_at_right {x : ℝ} (hx : -4 ≤ x) : leftSpike x = 0 :=
-  left_zero fun h => h.2.not_ge hx
+lemma flip_preserving : MeasurePreserving flip volume volume :=
+  Measure.measurePreserving_sub_left volume (-10)
 
-private theorem integral_reflect {a b : ℝ} (hab : a ≤ b) (q : ℝ → ℝ) :
-    (∫ t in Icc a b, q (-t)) = ∫ t in Icc (-b) (-a), q t := by
-  rw [integral_Icc_eq_integral_Ioc,← intervalIntegral.integral_of_le hab,
-    intervalIntegral.integral_comp_neg,intervalIntegral.integral_of_le (neg_le_neg hab),
-    integral_Icc_eq_integral_Ioc]
+lemma mirror_integrable : Integrable mirror volume :=
+  flip_preserving.integrable_comp_of_integrable bump_integrable
 
-private theorem left_mass : (∫ t, leftSpike t) = 3 := by
-  have hpt : (-5 : ℝ) ∈ Ico (-5) (-4) := ⟨le_rfl,by norm_num⟩
-  have h := left_interval_mass hpt
-  have hI : (∫ t in Icc (-5 : ℝ) (-4), leftSpike t) = ∫ t, leftSpike t :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero
-      (fun t ht => left_zero (fun h => ht ⟨h.1,h.2.le⟩))
-  rw [hI,left_value hpt] at h
-  norm_num at h
-  exact h
+lemma mirror_mass : (∫ t, mirror t) = 4 := by
+  let e : ℝ ≃ᵐ ℝ :=
+    { toFun := flip
+      invFun := flip
+      left_inv := flip_flip
+      right_inv := flip_flip
+      measurable_toFun := flip_preserving.measurable
+      measurable_invFun := flip_preserving.measurable }
+  exact (flip_preserving.integral_comp e.measurableEmbedding bump).trans bump_mass
 
-private theorem right_mass : (∫ t, rightSpike t) = 3 := by
-  have hA : (∫ t in Icc (4 : ℝ) 5, rightSpike t) = ∫ t, rightSpike t :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero (fun t ht =>
-      left_zero (fun h => ht ⟨by linarith [h.2],by linarith [h.1]⟩))
-  have hB : (∫ t in Icc (-5 : ℝ) (-4), leftSpike t) = ∫ t, leftSpike t :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero (fun t ht =>
-      left_zero (fun h => ht ⟨h.1,h.2.le⟩))
-  rw [← hA]
-  change (∫ t in Icc (4 : ℝ) 5, leftSpike (-t)) = 3
-  rw [integral_reflect (by norm_num),hB,left_mass]
+lemma f_integrable : Integrable f volume := bump_integrable.add mirror_integrable
 
-private theorem f_integrable : Integrable f := left_integrable.add right_integrable
+lemma g_integrable : Integrable g volume := bump_integrable.sub mirror_integrable
 
-private theorem g_integrable : Integrable g := left_integrable.sub right_integrable
+noncomputable def average (q : ℝ → ℝ) (x r : ℝ) : ℝ :=
+  (∫ t in Icc (x - r) x, |q t - q x|) / r
 
-private theorem f_nonneg (x : ℝ) : 0 ≤ f x :=
-  add_nonneg (left_nonneg x) (left_nonneg (-x))
+lemma const_integrable (c a b : ℝ) :
+    IntegrableOn (fun _ : ℝ => c) (Icc a b) volume :=
+  integrableOn_const (hs := by simp [Real.volume_Icc])
 
-private theorem f_mass : (∫ t, f t) = 6 := by
-  change (∫ t, leftSpike t + rightSpike t) = 6
-  rw [integral_add left_integrable right_integrable,left_mass,right_mass]
-  norm_num
+lemma diff_integrable {q : ℝ → ℝ} (hq : Integrable q volume) (c a b : ℝ) :
+    IntegrableOn (fun t => |q t - c|) (Icc a b) volume :=
+  (hq.integrableOn.sub (const_integrable c a b)).abs
 
-private theorem abs_g (x : ℝ) : |g x| = f x := by
-  by_cases hx : x ≤ 4
-  · simp [g,f,right_zero hx,abs_of_nonneg (left_nonneg x)]
-  · have h := left_zero_at_right (show -4 ≤ x by linarith)
-    simp [g,f,h,abs_of_nonneg (left_nonneg (-x)),rightSpike]
+lemma const_integral (c a b : ℝ) (hab : a ≤ b) :
+    (∫ _ in Icc a b, c) = (b - a) * c := by
+  rw [integral_const, Measure.real_def, Measure.restrict_apply_univ, Real.volume_Icc,
+    ENNReal.toReal_ofReal (sub_nonneg.mpr hab), smul_eq_mul]
 
-private noncomputable def rightAverage (q : ℝ → ℝ) (x r : ℝ) : ℝ :=
-  (∫ t in Icc x (x+r), |q t - q x|) / r
-
-private theorem rightAverage_congr {q q' : ℝ → ℝ} {x r : ℝ} (hr : 0 ≤ r)
-    (h : EqOn q q' (Icc x (x+r))) :
-    rightAverage q x r = rightAverage q' x r := by
-  unfold rightAverage
+lemma small_average {x r : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hr : r ≤ 8) :
+    average f x r = average g x r := by
+  unfold average
   congr 1
   apply setIntegral_congr_fun measurableSet_Icc
   intro t ht
-  change |q t-q x| = |q' t-q' x|
-  rw [h ht,h ⟨le_rfl,by linarith⟩]
+  have hmx : mirror x = 0 := mirror_zero (by linarith [hx.1])
+  have hmt : mirror t = 0 := mirror_zero (by linarith [hx.1, ht.1])
+  simp [f, g, hmx, hmt]
 
-private theorem average_anchor {x : ℝ} (hx : x ∈ Ico (-5 : ℝ) (-4)) :
-    rightAverage leftSpike x (-4-x) = 2 * leftSpike x := by
-  have ha : 0 < -4-x := by linarith [hx.2]
-  have he : (∫ t in Icc x (-4), |leftSpike t-leftSpike x|) =
-      ∫ t in Icc x (-4), (leftSpike t-leftSpike x) := by
-    rw [integral_Icc_eq_integral_Ioo,integral_Icc_eq_integral_Ioo]
-    apply setIntegral_congr_fun measurableSet_Ioo
-    intro t ht
-    have h : leftSpike x ≤ leftSpike t :=
-      left_le_left hx ⟨hx.1.trans ht.1.le,ht.2⟩ ht.1.le
-    exact abs_of_nonneg (sub_nonneg.mpr h)
-  unfold rightAverage
-  rw [show x + (-4-x) = -4 by ring,he,
-    integral_sub left_integrable.integrableOn
-      (integrableOn_const isCompact_Icc.measure_lt_top.ne),
-    left_interval_mass hx,setIntegral_const,Real.volume_real_Icc_of_le hx.2.le,smul_eq_mul]
-  field_simp
+lemma lower_average {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
+    3 * bump x ≤ average f x x := by
+  unfold average
+  rw [sub_self]
+  apply (le_div_iff₀ hx.1).2
+  have he : (∫ t in Icc (0 : ℝ) x, bump t - bump x) = 3 * bump x * x := by
+    rw [integral_sub bump_integrable.integrableOn (const_integrable (bump x) 0 x),
+      bump_tail hx, const_integral _ _ _ hx.1.le]
+    ring
+  rw [← he]
+  apply integral_mono_ae (bump_integrable.integrableOn.sub (const_integrable (bump x) 0 x))
+    (diff_integrable f_integrable (f x) 0 x)
+  filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Icc (a := (0 : ℝ)) (b := x))]
+    with t ht
+  have hmx : mirror x = 0 := mirror_zero (by linarith [hx.1])
+  have hmt : mirror t = 0 := mirror_zero (by linarith [ht.1])
+  simpa [f, hmx, hmt] using (le_abs_self (bump t - bump x))
+
+lemma large_average {q : ℝ → ℝ} (hq : Integrable q volume)
+    (hbound : ∀ t, |q t| ≤ bump t + mirror t) {x r : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) (hqx : q x = bump x) (hr : 8 < r) :
+    average q x r ≤ 2 * bump x := by
+  have hrp : 0 < r := by linarith
+  have hi : Integrable (fun t => bump t + mirror t) volume :=
+    bump_integrable.add mirror_integrable
+  have he : (∫ t, bump t + mirror t) = 8 := by
+    rw [integral_add bump_integrable mirror_integrable, bump_mass, mirror_mass]
+    norm_num
+  have hc := const_integrable (bump x) (x - r) x
+  have hm : (∫ t in Icc (x - r) x, bump t + mirror t) ≤ 8 := by
+    rw [← he]
+    exact integral_mono_measure Measure.restrict_le_self
+      (Eventually.of_forall fun t => add_nonneg (bump_nonneg t) (mirror_nonneg t)) hi
+  have hb : (∫ t in Icc (x - r) x, |q t - q x|) ≤
+      ∫ t in Icc (x - r) x, (bump t + mirror t) + bump x := by
+    apply integral_mono (diff_integrable hq (q x) (x - r) x)
+      (hi.integrableOn.add hc)
+    intro t
+    calc
+      |q t - q x| ≤ |q t - 0| + |0 - q x| := abs_sub_le _ _ _
+      _ ≤ (bump t + mirror t) + bump x := by
+        simpa [hqx, abs_of_nonneg (bump_nonneg x)] using
+          add_le_add_right (hbound t) (bump x)
+  rw [integral_add hi.integrableOn hc, const_integral _ _ _ (by linarith : x - r ≤ x)] at hb
+  unfold average
+  apply (div_le_iff₀ hrp).2
+  nlinarith [mul_nonneg (sub_nonneg.mpr (bump_ge_one hx)) hrp.le]
+
+lemma f_bound (t : ℝ) : |f t| ≤ bump t + mirror t := by
+  rw [f, abs_of_nonneg (add_nonneg (bump_nonneg t) (mirror_nonneg t))]
+
+lemma g_bound (t : ℝ) : |g t| ≤ bump t + mirror t := by
+  simpa [g, abs_of_nonneg (bump_nonneg t), abs_of_nonneg (mirror_nonneg t)] using
+    (abs_sub_le (bump t) (0 : ℝ) (mirror t))
+
+lemma other_average {x r : ℝ} (hx : x ∉ Ioc (0 : ℝ) 1) :
+    average f x r = average g x r := by
+  unfold average
+  congr 1
+  apply setIntegral_congr_fun measurableSet_Icc
+  intro t ht
+  have hbx := bump_zero hx
+  by_cases hx0 : x ≤ 0
+  · have hbt := bump_zero_of_nonpos (ht.2.trans hx0)
+    simp only [f, g, hbt, hbx, zero_add, zero_sub]
+    rw [show -mirror t - -mirror x = -(mirror t - mirror x) by ring, abs_neg]
+  · have hmx : mirror x = 0 := mirror_zero (by linarith)
+    by_cases ht0 : t ≤ 0
+    · simp [f, g, hbx, hmx, bump_zero_of_nonpos ht0]
+    · have hmt : mirror t = 0 := mirror_zero (by linarith)
+      simp [f, g, hbx, hmx, hmt]
+
+lemma radius_congr {u v : ℝ → ℝ} (ε : ℝ) (h : ∀ r, 0 ≤ r → u r = v r) :
+    admissibleRadius u ε = admissibleRadius v ε := by
+  have hs : {d : ℝ | 0 ≤ d ∧ ∀ r ∈ Icc 0 d, u r ≤ ε} =
+      {d : ℝ | 0 ≤ d ∧ ∀ r ∈ Icc 0 d, v r ≤ ε} := by
+    ext d
+    constructor
+    · rintro ⟨hd, hdu⟩
+      exact ⟨hd, fun r hr => (h r hr.1) ▸ hdu r hr⟩
+    · rintro ⟨hd, hdv⟩
+      exact ⟨hd, fun r hr => (h r hr.1).symm ▸ hdv r hr⟩
+  unfold admissibleRadius
+  rw [hs]
+
+lemma left_equal (x ε : ℝ) : leftModulus f x ε = leftModulus g x ε := by
+  change admissibleRadius (average f x) ε = admissibleRadius (average g x) ε
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1
+  · have hmx : mirror x = 0 := mirror_zero (by linarith [hx.1])
+    have hfx : f x = bump x := by simp [f, hmx]
+    have hgx : g x = bump x := by simp [g, hmx]
+    have hstop : average f x x = average g x x :=
+      small_average hx (by linarith [hx.2])
+    have hlarge (r : ℝ) (hr : 8 < r) :
+        average f x r ≤ average f x x ∧ average g x r ≤ average f x x := by
+      have hfa := large_average f_integrable f_bound hx hfx hr
+      have hga := large_average g_integrable g_bound hx hgx hr
+      have hl := lower_average hx
+      have hn := bump_nonneg x
+      exact ⟨by linarith, by linarith⟩
+    have hs : {d : ℝ | 0 ≤ d ∧ ∀ r ∈ Icc 0 d, average f x r ≤ ε} =
+        {d : ℝ | 0 ≤ d ∧ ∀ r ∈ Icc 0 d, average g x r ≤ ε} := by
+      ext d
+      constructor
+      · rintro ⟨hd, hdf⟩
+        refine ⟨hd, fun r hr => ?_⟩
+        by_cases h : r ≤ 8
+        · rw [← small_average hx h]
+          exact hdf r hr
+        · have hxd : x ∈ Icc 0 d := ⟨hx.1.le, by linarith [hx.2, hr.2]⟩
+          exact (hlarge r (lt_of_not_ge h)).2.trans (hdf x hxd)
+      · rintro ⟨hd, hdg⟩
+        refine ⟨hd, fun r hr => ?_⟩
+        by_cases h : r ≤ 8
+        · rw [small_average hx h]
+          exact hdg r hr
+        · have hxd : x ∈ Icc 0 d := ⟨hx.1.le, by linarith [hx.2, hr.2]⟩
+          exact (hlarge r (lt_of_not_ge h)).1.trans (hstop.le.trans (hdg x hxd))
+    unfold admissibleRadius
+    rw [hs]
+  · exact radius_congr ε (fun _ _ => other_average hx)
+
+lemma reflect_set_integral (u : ℝ → ℝ) {a b : ℝ} (hab : a ≤ b) :
+    (∫ t in Icc a b, u (flip t)) = ∫ t in Icc (flip b) (flip a), u t := by
+  calc
+    (∫ t in Icc a b, u (flip t)) = ∫ t in a..b, u ((-10 : ℝ) - t) := by
+      rw [intervalIntegral.integral_of_le hab, integral_Icc_eq_integral_Ioc]
+      rfl
+    _ = ∫ t in flip b..flip a, u t :=
+      intervalIntegral.integral_comp_sub_left u (-10)
+    _ = ∫ t in Icc (flip b) (flip a), u t := by
+      rw [intervalIntegral.integral_of_le (by unfold flip; linarith : flip b ≤ flip a),
+        integral_Icc_eq_integral_Ioc]
+
+lemma reflect_modulus (q : ℝ → ℝ)
+    (hq : ∀ t x, |q (flip t) - q (flip x)| = |q t - q x|) (x ε : ℝ) :
+    rightModulus q x ε = leftModulus q (flip x) ε := by
+  unfold rightModulus leftModulus
+  apply radius_congr ε
+  intro r hr
+  have he := reflect_set_integral (fun t => |q t - q (flip x)|)
+    (a := x) (b := x + r) (by linarith)
+  have hh : flip (x + r) = flip x - r := by unfold flip; ring
+  simpa only [hq, hh] using congrArg (fun z : ℝ => z / r) he
+
+lemma f_flip (t : ℝ) : f (flip t) = f t := by
+  simp [f, mirror, flip_flip, add_comm]
+
+lemma g_flip (t : ℝ) : g (flip t) = -g t := by
+  simp only [g, mirror, flip_flip]
   ring
 
-private theorem overlong_average {q : ℝ → ℝ} (hq : Integrable q)
-    (habs : ∀ t, |q t| ≤ f t) {x r : ℝ} (hr : 0 < r) :
-    rightAverage q x r ≤ |q x| + 6/r := by
-  have hconst : IntegrableOn (fun _ : ℝ => |q x|) (Icc x (x+r)) :=
-    integrableOn_const isCompact_Icc.measure_lt_top.ne
-  have hdiff : IntegrableOn (fun t => |q t-q x|) (Icc x (x+r)) :=
-    (hq.integrableOn.sub (integrableOn_const isCompact_Icc.measure_lt_top.ne)).abs
-  have hmono : (∫ t in Icc x (x+r), |q t-q x|) ≤
-      ∫ t in Icc x (x+r), (f t+|q x|) := by
-    apply setIntegral_mono_on hdiff (f_integrable.integrableOn.add hconst) measurableSet_Icc
-    intro t _
-    have ha : |q t-q x| ≤ |q t|+|q x| := by
-      simpa only [sub_zero,zero_sub,abs_neg] using (abs_sub_le (q t) 0 (q x))
-    change |q t-q x| ≤ f t+|q x|
-    linarith [habs t]
-  rw [integral_add f_integrable.integrableOn hconst,setIntegral_const,
-    Real.volume_real_Icc_of_le (by linarith : x ≤ x+r),smul_eq_mul,
-    add_sub_cancel_left] at hmono
-  have hmass : (∫ t in Icc x (x+r), f t) ≤ 6 := by
-    rw [← f_mass]
-    exact setIntegral_le_integral f_integrable (Filter.Eventually.of_forall f_nonneg)
-  apply (div_le_iff₀ hr).2
-  rw [add_mul,div_mul_cancel₀ _ hr.ne']
+lemma right_equal (x ε : ℝ) : rightModulus f x ε = rightModulus g x ε := by
+  rw [reflect_modulus f (fun t y => by rw [f_flip, f_flip]),
+    reflect_modulus g (fun t y => by
+      rw [g_flip, g_flip, show -g t - -g y = -(g t - g y) by ring, abs_neg])]
+  exact left_equal (flip x) ε
+
+lemma ae_witness {P : ℝ → Prop} (hP : ∀ᵐ x ∂volume, P x)
+    {a b : ℝ} (hab : a < b) : ∃ x ∈ Ioo a b, P x := by
+  by_contra hn
+  have hs : Ioo a b ⊆ {x | ¬ P x} := fun x hx hp => hn ⟨x, hx, hp⟩
+  have he := measure_mono_null hs (ae_iff.mp hP)
+  rw [Real.volume_Ioo, ENNReal.ofReal_eq_zero] at he
   linarith
 
+lemma value_right {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    f x = bump x ∧ g x = bump x ∧ 0 < bump x := by
+  have hm : mirror x = 0 := mirror_zero (by linarith [hx.1])
+  have hb := bump_ge_one (show x ∈ Ioc (0 : ℝ) 1 from ⟨hx.1, hx.2.le⟩)
+  exact ⟨by simp [f, hm], by simp [g, hm], by linarith⟩
 
-open OMA.S_mo_350728
+lemma value_left {x : ℝ} (hx : x ∈ Ioo (-11 : ℝ) (-10)) :
+    f x = mirror x ∧ g x = -mirror x ∧ 0 < mirror x := by
+  have hb : bump x = 0 := bump_zero_of_nonpos (by linarith [hx.2])
+  have hm : 1 ≤ mirror x := by
+    apply bump_ge_one
+    unfold flip
+    exact ⟨by linarith [hx.2], by linarith [hx.1]⟩
+  exact ⟨by simp [f, hb], by simp [g, hb], by linarith⟩
 
-private theorem admissible_congr {A B : ℝ → ℝ} (ε : ℝ)
-    (h : ∀ r, 0 ≤ r → A r = B r) : admissibleRadius A ε = admissibleRadius B ε := by
-  have hs : {d : ℝ | 0 ≤ d ∧ ∀ r ∈ Icc 0 d, A r ≤ ε} =
-      {d : ℝ | 0 ≤ d ∧ ∀ r ∈ Icc 0 d, B r ≤ ε} := by
-    ext d
-    constructor
-    · rintro ⟨hd,hh⟩
-      exact ⟨hd,fun r hr => h r hr.1 ▸ hh r hr⟩
-    · rintro ⟨hd,hh⟩
-      exact ⟨hd,fun r hr => (h r hr.1).symm ▸ hh r hr⟩
-  simp only [admissibleRadius,hs]
-
-private theorem admissible_cutoff {A B : ℝ → ℝ} (ε a c : ℝ) (ha : 0 ≤ a) (hac : a ≤ c)
-    (hsame : ∀ r ∈ Icc 0 c, A r = B r)
-    (hboundA : ∀ r > c, A r ≤ B a) (hboundB : ∀ r > c, B r ≤ A a) :
-    admissibleRadius A ε = admissibleRadius B ε := by
-  have hs : {d : ℝ | 0 ≤ d ∧ ∀ r ∈ Icc 0 d, A r ≤ ε} =
-      {d : ℝ | 0 ≤ d ∧ ∀ r ∈ Icc 0 d, B r ≤ ε} := by
-    ext d
-    constructor
-    · rintro ⟨hd,h⟩
-      refine ⟨hd,fun r hr => ?_⟩
-      by_cases hrc : r ≤ c
-      · exact hsame r ⟨hr.1,hrc⟩ ▸ h r hr
-      · exact (hboundB r (lt_of_not_ge hrc)).trans (h a ⟨ha,hac.trans ((le_of_not_ge hrc).trans hr.2)⟩)
-    · rintro ⟨hd,h⟩
-      refine ⟨hd,fun r hr => ?_⟩
-      by_cases hrc : r ≤ c
-      · exact (hsame r ⟨hr.1,hrc⟩).symm ▸ h r hr
-      · exact (hboundA r (lt_of_not_ge hrc)).trans (h a ⟨ha,hac.trans ((le_of_not_ge hrc).trans hr.2)⟩)
-  simp only [admissibleRadius,hs]
-
-private theorem both_left {x : ℝ} (hx : x ∈ Ico (-5 : ℝ) (-4)) (ε : ℝ) :
-    leftModulus f x ε = leftModulus g x ε ∧ rightModulus f x ε = rightModulus g x ε := by
-  have hsmallf {t : ℝ} (ht : t ≤ 4) : f t = leftSpike t := by
-    simp [f,right_zero ht]
-  have hsmallg {t : ℝ} (ht : t ≤ 4) : g t = leftSpike t := by
-    simp [g,right_zero ht]
-  have hxs : x ≤ 4 := by linarith [hx.2]
-  constructor
-  · unfold leftModulus
-    apply admissible_congr
-    intro r _
-    congr 1
-    apply setIntegral_congr_fun measurableSet_Icc
-    intro t ht
-    change |f t-f x| = |g t-g x|
-    rw [hsmallf (ht.2.trans hxs),hsmallg (ht.2.trans hxs),hsmallf hxs,hsmallg hxs]
-  · change admissibleRadius (rightAverage f x) ε = admissibleRadius (rightAverage g x) ε
-    have ha : 0 < -4-x := by linarith [hx.2]
-    have hf : rightAverage f x (-4-x) = 2 * leftSpike x := by
-      rw [← average_anchor hx]
-      apply rightAverage_congr ha.le
-      intro t ht
-      exact hsmallf (by linarith [ht.2])
-    have hg : rightAverage g x (-4-x) = 2 * leftSpike x := by
-      rw [← average_anchor hx]
-      apply rightAverage_congr ha.le
-      intro t ht
-      exact hsmallg (by linarith [ht.2])
-    have hlong {r : ℝ} (hr : 4-x < r) : 0 < r ∧ 6/r ≤ leftSpike x := by
-      have hrp : 0 < r := by linarith [hx.2]
-      refine ⟨hrp,(div_le_iff₀ hrp).2 ?_⟩
-      calc
-        6 ≤ r := by linarith [hx.2]
-        _ = 1*r := (one_mul r).symm
-        _ ≤ leftSpike x*r := mul_le_mul_of_nonneg_right (left_ge_one hx) hrp.le
-    apply admissible_cutoff ε (-4-x) (4-x) ha.le (by linarith)
-    · intro r hr
-      apply rightAverage_congr hr.1
-      intro t ht
-      have hts : t ≤ 4 := by linarith [ht.2,hr.2]
-      exact (hsmallf hts).trans (hsmallg hts).symm
-    · intro r hr
-      obtain ⟨hrp,hsix⟩ := hlong hr
-      have h := overlong_average (x := x) f_integrable (fun t => (abs_of_nonneg (f_nonneg t)).le) hrp
-      rw [abs_of_nonneg (f_nonneg x),hsmallf hxs] at h
-      rw [hg]
-      linarith
-    · intro r hr
-      obtain ⟨hrp,hsix⟩ := hlong hr
-      have h := overlong_average (x := x) g_integrable (fun t => (abs_g t).le) hrp
-      rw [abs_g,hsmallf hxs] at h
-      rw [hf]
-      linarith
-
-private theorem reflect_modulus (q : ℝ → ℝ)
-    (h : ∀ t x, |q (-t)-q (-x)| = |q t-q x|) (x ε : ℝ) :
-    leftModulus q (-x) ε = rightModulus q x ε := by
-  unfold leftModulus rightModulus
-  apply admissible_congr
-  intro r hr
-  congr 1
-  have he := integral_reflect (show x ≤ x+r by linarith) (fun t => |q t-q (-x)|)
-  rw [show -(x+r) = -x-r by ring] at he
-  rw [← he]
-  apply setIntegral_congr_fun measurableSet_Icc
-  intro t _
-  exact h t x
-
-private theorem reflect_f (x ε : ℝ) : leftModulus f (-x) ε = rightModulus f x ε := by
-  apply reflect_modulus
-  intro t u
-  have hf (z : ℝ) : f (-z) = f z := by simp [f,rightSpike,add_comm]
-  rw [hf,hf]
-
-private theorem reflect_g (x ε : ℝ) : leftModulus g (-x) ε = rightModulus g x ε := by
-  apply reflect_modulus
-  intro t u
-  have hg (z : ℝ) : g (-z) = -g z := by
-    simp only [g,rightSpike,neg_neg]
-    ring
-  rw [hg,hg,show -g t - -g u = -(g t-g u) by ring,abs_neg]
-
-private theorem equal_moduli (x ε : ℝ) :
-    leftModulus f x ε = leftModulus g x ε ∧ rightModulus f x ε = rightModulus g x ε := by
-  by_cases hx : x ∈ Ico (-5 : ℝ) (-4)
-  · exact both_left hx ε
-  by_cases hnx : -x ∈ Ico (-5 : ℝ) (-4)
-  · obtain ⟨hl,hr⟩ := both_left hnx ε
-    have hf := reflect_f (-x) ε
-    have hg := reflect_g (-x) ε
-    rw [neg_neg] at hf hg
-    exact ⟨hf.trans (hr.trans hg.symm), (reflect_f x ε).symm.trans (hl.trans (reflect_g x ε))⟩
-  · have hf : f x = 0 := by simp [f,rightSpike,left_zero hx,left_zero hnx]
-    have hg : g x = 0 := by simp [g,rightSpike,left_zero hx,left_zero hnx]
-    have habs : ∀ t, |f t-f x| = |g t-g x| := by
-      intro t
-      rw [hf,hg,sub_zero,sub_zero,abs_g,abs_of_nonneg (f_nonneg t)]
-    exact ⟨by simp only [leftModulus,habs],by simp only [rightModulus,habs]⟩
-
-private theorem exists_on_interval {p : ℝ → Prop} (hp : ∀ᵐ x ∂volume, p x)
-    {a b : ℝ} (hab : a < b) : ∃ x ∈ Ioo a b, p x := by
-  apply Measure.exists_mem_of_measure_ne_zero_of_ae (μ := volume) _ (ae_restrict_of_ae hp)
-  rw [Real.volume_Ioo]
-  exact (ENNReal.ofReal_pos.mpr (sub_pos.mpr hab)).ne'
+end Mo350728Proof
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_350728.main) := by
-  intro h
-  obtain ⟨c,hc⟩ := h f g f_integrable.locallyIntegrable g_integrable.locallyIntegrable
-    (Filter.Eventually.of_forall (fun x ε _ => equal_moduli x ε))
-  rcases hc with hplus | hminus
-  · obtain ⟨x,hx,hxfg⟩ := exists_on_interval hplus (show (-1 : ℝ) < 1 by norm_num)
-    have hxl : leftSpike x = 0 := left_zero_at_right (by linarith [hx.1])
-    have hxr : rightSpike x = 0 := right_zero (by linarith [hx.2])
-    have hc0 : c = 0 := by simpa [f,g,hxl,hxr] using hxfg.symm
-    obtain ⟨y,hy,hyfg⟩ := exists_on_interval hplus (show (4 : ℝ) < 5 by norm_num)
-    have hyl : leftSpike y = 0 := left_zero_at_right (by linarith [hy.1])
-    have hyr : 1 ≤ rightSpike y := left_ge_one ⟨by linarith [hy.2],by linarith [hy.1]⟩
-    simp only [f,g,hyl,zero_add,zero_sub,hc0,add_zero] at hyfg
+  open Mo350728Proof in
+  intro H
+  obtain ⟨c, hc | hc⟩ := H f g f_integrable.locallyIntegrable g_integrable.locallyIntegrable
+    (Eventually.of_forall fun x ε _ => ⟨left_equal x ε, right_equal x ε⟩)
+  · obtain ⟨x, hx, hxc⟩ := ae_witness hc (show (0 : ℝ) < 1 by norm_num)
+    obtain ⟨y, hy, hyc⟩ := ae_witness hc (show (-11 : ℝ) < -10 by norm_num)
+    obtain ⟨hxf, hxg, _⟩ := value_right hx
+    obtain ⟨hyf, hyg, hyp⟩ := value_left hy
+    rw [hxf, hxg] at hxc
+    rw [hyf, hyg] at hyc
     linarith
-  · obtain ⟨x,hx,hxfg⟩ := exists_on_interval hminus (show (-1 : ℝ) < 1 by norm_num)
-    have hxl : leftSpike x = 0 := left_zero_at_right (by linarith [hx.1])
-    have hxr : rightSpike x = 0 := right_zero (by linarith [hx.2])
-    have hc0 : c = 0 := by simpa [f,g,hxl,hxr] using hxfg.symm
-    obtain ⟨y,hy,hyfg⟩ := exists_on_interval hminus (show (-5 : ℝ) < -4 by norm_num)
-    have hyr : rightSpike y = 0 := right_zero (by linarith [hy.2])
-    have hyl := left_ge_one ⟨hy.1.le,hy.2⟩
-    simp only [f,g,hyr,add_zero,sub_zero,hc0] at hyfg
+  · obtain ⟨x, hx, hxc⟩ := ae_witness hc (show (0 : ℝ) < 1 by norm_num)
+    obtain ⟨y, hy, hyc⟩ := ae_witness hc (show (-11 : ℝ) < -10 by norm_num)
+    obtain ⟨hxf, hxg, hxp⟩ := value_right hx
+    obtain ⟨hyf, hyg, _⟩ := value_left hy
+    rw [hxf, hxg] at hxc
+    rw [hyf, hyg] at hyc
     linarith

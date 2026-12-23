@@ -1,90 +1,90 @@
 import OMAReductions.R_oeis_a306459_R1_H2_R1
 
--- Step oeis-a306459.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a306459.R1.H2.R1
--- Credit: @timlantin (Claude Code, AI-assisted); reduction by @Alewawa.
--- Bitset certificate: the set of all sums w^3 + Te(x) + Te(y) + Te(z) is built as one
--- natural number (bit m set iff m is such a sum) with shifts and ors, which the kernel
--- evaluates with GMP; then every bit 201..1000000 is checked at once by `decide +kernel`.
+/-!
+Finite coverage check via big-number bitmasks.
 
-namespace OMA.A306459Bits
+Bit `m` of `orShift a B k` is set iff `m = a i + j` for some `i < k` with bit `j` of `B`
+set. Starting from `1` and shifting by tetrahedral numbers three times, then by cubes,
+gives a bitmask whose set bits are exactly the representable numbers. The kernel checks
+(with GMP-accelerated `Nat` operations) that bits `201 .. 1000000` are all set.
+-/
 
-/-- Tetrahedral numbers in a form the kernel computes quickly. -/
-def te (t : ℕ) : ℕ := (t + 2) * (t + 1) * t / 6
+namespace OMA.R_oeis_a306459_R1_H2_R1.H1Proof
 
-theorem te_eq (t : ℕ) : te t = (t + 2).choose 3 := by
+/-- Tetrahedral number via the closed formula (cheap for the kernel). -/
+def tet (t : ℕ) : ℕ := (t + 2) * (t + 1) * t / 6
+
+/-- Cube. -/
+def cube (w : ℕ) : ℕ := w ^ 3
+
+/-- Union of shifted copies of `B` by `a 0, ..., a (k-1)`. -/
+def orShift (a : ℕ → ℕ) (B : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => orShift a B k ||| (B <<< a k)
+
+theorem testBit_orShift (a : ℕ → ℕ) (B : ℕ) (k m : ℕ) :
+    (orShift a B k).testBit m = true →
+      ∃ i < k, a i ≤ m ∧ B.testBit (m - a i) = true := by
+  induction k with
+  | zero => intro h; simp [orShift] at h
+  | succ k ih =>
+    intro h
+    simp only [orShift, Nat.testBit_lor, Bool.or_eq_true, Nat.testBit_shiftLeft,
+      Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · obtain ⟨i, hi, h⟩ := ih h
+      exact ⟨i, by omega, h⟩
+    · exact ⟨k, by omega, h1, h2⟩
+
+theorem tet_eq (t : ℕ) : tet t = (t + 2).choose 3 := by
   have h := Nat.ascFactorial_eq_factorial_mul_choose' t 3
-  simp only [Nat.ascFactorial_succ, Nat.ascFactorial_zero, Nat.add_zero, Nat.mul_one] at h
+  simp only [Nat.ascFactorial_succ, Nat.ascFactorial_zero, Nat.add_zero, Nat.mul_one]
+    at h
   change (t + 2) * ((t + 1) * t) = 6 * (t + 3 - 1).choose 3 at h
   rw [show t + 3 - 1 = t + 2 by omega] at h
-  unfold te
-  rw [show (t + 2) * (t + 1) * t = (t + 2) * ((t + 1) * t) by ring, h]
+  unfold tet
+  rw [← Nat.mul_assoc] at h
+  rw [h]
   omega
 
-/-- Union of the shifts `S <<< k` for `k ∈ L`. -/
-def addShifts (S : ℕ) : List ℕ → ℕ
-  | [] => 0
-  | k :: L => addShifts S L ||| (S <<< k)
+/-- Bits set at sums of one tetrahedral number. -/
+def B1 : ℕ := orShift tet 1 181
+/-- Two tetrahedral numbers. -/
+def B2 : ℕ := orShift tet B1 181
+/-- Three tetrahedral numbers. -/
+def B3 : ℕ := orShift tet B2 181
+/-- Cube plus three tetrahedral numbers. -/
+def B4 : ℕ := orShift cube B3 101
 
-theorem testBit_addShifts (S : ℕ) (L : List ℕ) (n : ℕ)
-    (h : (addShifts S L).testBit n = true) :
-    ∃ k ∈ L, k ≤ n ∧ S.testBit (n - k) = true := by
-  induction L with
-  | nil => simp [addShifts] at h
-  | cons k L ih =>
-    simp only [addShifts, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft,
-      Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with h | ⟨hk, hb⟩
-    · obtain ⟨k', hk', h1, h2⟩ := ih h
-      exact ⟨k', List.mem_cons_of_mem _ hk', h1, h2⟩
-    · exact ⟨k, List.mem_cons_self .., hk, hb⟩
-
-def tes : List ℕ := (List.range 181).map te
-def cubes : List ℕ := (List.range 101).map (· ^ 3)
-
-def S1 : ℕ := addShifts 1 tes
-def S2 : ℕ := addShifts S1 tes
-def S3 : ℕ := addShifts S2 tes
-def S4 : ℕ := addShifts S3 cubes
-
-theorem all_bits :
-    (S4 >>> 201) &&& (2 ^ 999800 - 1) = 2 ^ 999800 - 1 := by
+theorem check : (B4 >>> 201) % 2 ^ 999800 = 2 ^ 999800 - 1 := by
   decide +kernel
 
-theorem bit_from (S K : ℕ) (h : (S >>> 201) &&& (2 ^ K - 1) = 2 ^ K - 1) (i : ℕ)
-    (hi : i < K) : S.testBit (201 + i) = true := by
-  have h' := congrArg (fun m => m.testBit i) h
-  simp only [Nat.testBit_and, Nat.testBit_two_pow_sub_one, Nat.testBit_shiftRight] at h'
-  simpa [hi] using h'
+theorem bit_ok (n : ℕ) (h1 : 200 < n) (h2 : n ≤ 1000000) : B4.testBit n = true := by
+  have h := congrArg (fun x => x.testBit (n - 201)) check
+  simp only [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, Nat.testBit_two_pow_sub_one]
+    at h
+  have hlt : n - 201 < 999800 := by omega
+  have he : 201 + (n - 201) = n := by omega
+  simp only [hlt, decide_true, Bool.true_and, he] at h
+  exact h
 
-theorem bit_of_range (n : ℕ) (h1 : 200 < n) (h2 : n ≤ 1000000) : S4.testBit n = true := by
-  have h := bit_from S4 999800 all_bits (n - 201) (by omega)
-  rwa [show 201 + (n - 201) = n by omega] at h
+end OMA.R_oeis_a306459_R1_H2_R1.H1Proof
 
-theorem mem_tes {k : ℕ} (h : k ∈ tes) : ∃ x ∈ Finset.range 181, k = (x + 2).choose 3 := by
-  simp only [tes, List.mem_map, List.mem_range] at h
-  obtain ⟨x, hx, rfl⟩ := h
-  exact ⟨x, Finset.mem_range.2 hx, te_eq x⟩
-
-theorem mem_cubes {k : ℕ} (h : k ∈ cubes) : ∃ w ∈ Finset.range 101, k = w ^ 3 := by
-  simp only [cubes, List.mem_map, List.mem_range] at h
-  obtain ⟨w, hw, rfl⟩ := h
-  exact ⟨w, Finset.mem_range.2 hw, rfl⟩
-
-end OMA.A306459Bits
-
-open OMA.A306459Bits in
+open OMA.R_oeis_a306459_R1_H2_R1.H1Proof in
 theorem OMA.solution : OMA.R_oeis_a306459_R1_H2_R1.H1 := by
   intro n hn
   rw [Finset.mem_Ioc] at hn
-  have h4 := bit_of_range n hn.1 hn.2
-  obtain ⟨c, hc, hc1, h3⟩ := testBit_addShifts _ _ _ h4
-  obtain ⟨a, ha, ha1, h2⟩ := testBit_addShifts _ _ _ h3
-  obtain ⟨b, hb, hb1, h1⟩ := testBit_addShifts _ _ _ h2
-  obtain ⟨d, hd, hd1, h0⟩ := testBit_addShifts _ _ _ h1
-  have hz : n - c - a - b - d = 0 := Nat.testBit_one_eq_true_iff_self_eq_zero.mp h0
-  obtain ⟨w, hw, rfl⟩ := mem_cubes hc
-  obtain ⟨z, hz', rfl⟩ := mem_tes ha
-  obtain ⟨y, hy, rfl⟩ := mem_tes hb
-  obtain ⟨x, hx, rfl⟩ := mem_tes hd
-  refine ⟨w, hw, x, hx, y, hy, z, hz', ?_⟩
+  have h4 := bit_ok n hn.1 hn.2
+  obtain ⟨w, hw, hw1, h3⟩ := testBit_orShift _ _ _ _ h4
+  obtain ⟨x, hx, hx1, h2⟩ := testBit_orShift _ _ _ _ h3
+  obtain ⟨y, hy, hy1, h1⟩ := testBit_orShift _ _ _ _ h2
+  obtain ⟨z, hz, hz1, h0⟩ := testBit_orShift _ _ _ _ h1
+  have hz0 : n - cube w - tet x - tet y - tet z = 0 := by
+    by_contra hne
+    rw [Nat.testBit_eq_false_of_lt (Nat.one_lt_two_pow hne)] at h0
+    exact Bool.false_ne_true h0
+  refine ⟨w, Finset.mem_range.mpr hw, x, Finset.mem_range.mpr hx,
+    y, Finset.mem_range.mpr hy, z, Finset.mem_range.mpr hz, ?_⟩
+  rw [← tet_eq, ← tet_eq, ← tet_eq]
+  simp only [cube] at hw1 hx1 hy1 hz1 hz0
   omega

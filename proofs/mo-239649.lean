@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_239649
-import Mathlib
 
-open Complex
 
 theorem OMA.solution : type_of% @OMA.S_mo_239649.main := by
   intro f g z hg

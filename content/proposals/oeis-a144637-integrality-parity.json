@@ -1,0 +1,19 @@
+{
+  "id": "oeis-a144637-integrality-parity",
+  "title": "Integrality and odd-coefficient characterization of the scaled e.g.f. of OEIS A144637",
+  "statement": "Let $a(n)$ be OEIS A144637 (column 2 of A144633, with e.g.f. $A(x) = \\sum_{n \\ge 0} a(n) x^n / n! = B(x)^2/2$ satisfying $2A(x)^3 + 3A(x)^2 + 18(1 + x)A(x) = 9x^2$). Prove Peter Bala's two conjectures from OEIS A144637: (1) the scaled power series $Y(x) = \\frac{1}{18} A(6x) = \\sum_{n \\ge 1} \\frac{6^n a(n)}{18 \\cdot n!} x^n$ has integer coefficients for all $n \\ge 1$, and (2) the coefficient $[x^n] Y(x) = \\frac{6^n a(n)}{18 \\cdot n!}$ is odd if and only if $n = 2^k$ for some integer $k \\ge 1$.",
+  "why_open": "The existing catalogue target `oeis-a144637` only formalized the P-recursive formula, omitting the integrality and odd-coefficient conjectures from Peter Bala's February 2026 entry in OEIS A144637 (noted in review #117318). This separate target captures those two conjectures while preserving existing attribution on `oeis-a144637`.",
+  "references": [
+    "https://oeis.org/A144637",
+    "https://github.com/lefttosolve2/open-math-agents/issues/226981"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Peter Bala"
+  ],
+  "year": 2026,
+  "proposer": "ckpxgfnksd-max"
+}
