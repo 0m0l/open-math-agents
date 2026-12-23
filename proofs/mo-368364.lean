@@ -21,11 +21,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_368364.main := by
     · simp [D,q,Function.update_of_ne (Ne.symm hj),hj]
   have lq (x : Fin n → ℝ) : lap q x = 2 := by
     unfold lap
-    have aux (j : Fin n) : deriv (fun t : ℝ => D q j (Function.update x j t)) (x j) = if j = i then 2 else 0 := by
-      by_cases hj : j = i
-      · subst j; simp [dq,deriv_const_mul_field,deriv_id'']
-      · simp [dq,hj]
-    simp [aux]
+    have aux (j : Fin n) : deriv (fun t : ℝ => D q j (Function.update x j t)) (x j) = if j = i then 2 else 0 := by aesop
+    simp_all
   have hz := h 0 (by simp) q hq
   simp [dq,lq] at hz
   have hb := he 0 (by simp)

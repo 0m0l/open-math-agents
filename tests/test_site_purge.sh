@@ -29,6 +29,7 @@ fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 ok() { echo "PASS: $*"; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export REPO=o/r OMA_SITE="http://127.0.0.1:$PORT" SITE_OIDC=test-oidc
+export SITE_PURGE_PAUSES=off SITE_MAIN_RETRY_SECONDS=0   # (no second try of a refused fetch, but in the cases of 4b; no pause)
 for i in $(seq 1 30); do curl -s -o /dev/null "$OMA_SITE/api/queue" && break; sleep 0.2; done
 
 git init -q --bare -b main "$fx/origin.git"
@@ -125,6 +126,50 @@ git -C "$fx/ws" remote set-url origin "file://$fx/nowhere.git"
 run --main-sync
 [[ ! -s $MOCK_SITE/confirm.log ]] && ok "main not fetched: nothing confirmed" || fail "confirmed without a fetch: $(cat "$MOCK_SITE/confirm.log")"
 git -C "$fx/ws" remote set-url origin "file://$fx/origin.git"
+
+# 4b. a refused fetch is tried again: the purge's of main (twice refused, then read), main's blobs (once refused), never
+# without end, not at all with "off"; and the sync's own before them. A git first on PATH refuses the first $REFUSE
+# fetches of the kind in $KIND, and counts them all
+mkdir -p "$fx/gshim"; realgit=$(command -v git)
+cat > "$fx/gshim/git" <<SH
+#!/usr/bin/env bash
+k=""; f=""
+for a in "\$@"; do case \$a in +refs/heads/main:refs/batch/main-purge) k=main ;; +refs/heads/main:refs/batch/main-full) k=sync ;; --stdin) k=blobs ;; fetch) f=1 ;; esac; done
+if [[ -n \$f && -n \$k && \$k == "\$KIND" ]]; then
+  echo x >> "$fx/tries"; (( \$(wc -l < "$fx/tries") > REFUSE )) || { echo "error: 429" >&2; exit 128; }
+fi
+exec $realgit "\$@"
+SH
+chmod +x "$fx/gshim/git"
+again() {  # <kind> <refused> <pauses>: a purge of a statement on main and of a proof not shorter than main's
+  rm -f "$MOCK_SITE"/cands.*.json "$fx/tries"; rm -rf "$MSG"/oma-purge-len*
+  offer 1 0 "$(cand 35 statements/st.lean "$(blob a)")" "$(cand 36 proofs/ns.lean "$(blob "$long -- w")" "$L" not_shorter)"
+  # (main's proof moved to other bytes, so its blob is not in the clone and must be fetched)
+  printf '%s' "$long-- $RANDOM$RANDOM" > "$fx/seed/proofs/ns.lean"; push "again $RANDOM"
+  KIND=$1 REFUSE=$2 SITE_PURGE_PAUSES=$3 PATH="$fx/gshim:$PATH" run --main-sync; tries=$(cat "$fx/tries" 2> /dev/null | wc -l)
+}
+export KIND="" REFUSE=0
+again main 2 "0 1 0"
+[[ $tries == 3 && $(confirmed | jq -c 'map(.seq)') == "[35,36]" ]] && grep -q "purge: main could not be fetched: tried again in 1 s" "$fx/err" && ok "main refused twice, then read" || fail "main again: $tries tries, $(confirmed), $(grep purge "$fx/err")"
+again main 9 "0 0"
+[[ $tries == 3 && ! -s $MOCK_SITE/confirm.log ]] && grep -q "main could not be fetched: nothing purged" "$fx/err" && ok "main always refused: three tries, nothing confirmed" || fail "main never: $tries tries, $(grep purge "$fx/err")"
+again main 1 off
+[[ $tries == 1 && ! -s $MOCK_SITE/confirm.log ]] && ok "off: one try" || fail "off: $tries tries, $(grep purge "$fx/err")"
+again main 1 900
+[[ $tries == 1 && ! -s $MOCK_SITE/confirm.log ]] && ok "a pause past the purge's time: not taken" || fail "long pause: $tries tries, $(grep purge "$fx/err")"
+again blobs 1 0
+[[ $tries == 2 && $(confirmed | jq -c 'map(.seq)') == "[35,36]" ]] && ok "main's blobs refused once, then read" || fail "blobs again: $tries tries, $(confirmed), $(grep purge "$fx/err")"
+again blobs 9 "0 0"
+[[ $tries == 3 && $(confirmed | jq -c 'map(.seq)') == "[35]" && $(jq -c .cursor "$MOCK_SITE/confirm.log") == null ]] && ok "main's blobs always refused: the statement alone, the cursors left" || fail "blobs never: $tries tries, $(cat "$MOCK_SITE/confirm.log")"
+again sync 2 off
+[[ $RC == 0 && $tries == 3 && $(confirmed | jq -c 'map(.seq)') == "[35,36]" ]] && ok "the sync's fetch refused twice, then read: the purge runs" || fail "sync again: exit $RC, $tries tries, $(tail -3 "$fx/err")"
+SITE_MAIN_SYNC_MODE=delta again "" 0 off   # (as a site lane runs it, tools/site_lane.sh maybe_purge)
+[[ $RC == 0 && $(confirmed | jq -c 'map(.seq)') == "[35,36]" ]] && ok "the sync in delta mode: the purge runs after it" || fail "delta: exit $RC, $(confirmed), $(tail -3 "$fx/err")"
+again sync 9 off
+[[ $RC != 0 && $tries == 3 && ! -s $MOCK_SITE/confirm.log ]] && ok "the sync's fetch always refused: three tries, no purge" || fail "sync never: exit $RC, $tries tries"
+
+printf '%s' "$long" > "$fx/seed/proofs/ns.lean"; push "again: as it was"
+rm -f "$MOCK_SITE"/cands.*.json; rm -rf "$MSG"/oma-purge-len*; run --main-sync   # (its paths named here, not in the next case)
 
 # 5. the candidates unreadable, or nothing offered (the gate closed): no fetch, nothing sent
 echo 503 > "$MOCK_SITE/cands_status"; git -C "$MSG" update-ref -d refs/batch/main-purge

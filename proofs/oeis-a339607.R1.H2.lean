@@ -9,6 +9,8 @@ Appending ones to the digits of w gives an eligible unused number of
 weight k in the same interval, so `a` would inject ℕ into a finite set.
 -/
 
+section
+
 open OMA.S_oeis_a339607 Nat
 
 def E (L : List ℕ) (m : ℕ) := 0 < m ∧ m ∉ L ∧ digits 2 (wt (L.getLastD 0)) <:+: digits 2 m
@@ -34,12 +36,10 @@ theorem ap n : 0 < a (n + 1) := by
   cases n; · simp [a, terms]
   exact as _ ▸ (nE _).1
 
-theorem ai : Function.Injective (a ∘ succ) := by
-  have (i j) (h : i < j) : a (i + 1) ≠ a (j + 1) := by
-    obtain ⟨j, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
-    rw [as]; exact fun e => (nE _).2.1 (by rw [← e, tr]; exact List.mem_map.2 ⟨i, by simp; omega, rfl⟩)
-  intro i j h; by_contra c
-  rcases lt_or_gt_of_ne c with c | c; exacts [this _ _ c h, this _ _ c h.symm]
+theorem ai : Function.Injective (a ∘ succ) := .of_lt_imp_ne fun i j h e => by
+  rcases j with _ | j; · omega
+  simp [as] at e
+  exact (nE _).2.1 (by rw [← e, tr]; exact List.mem_map.2 ⟨i, by simp; omega, rfl⟩)
 
 theorem wl n : wt n ≤ (digits 2 n).length := by
   simpa [wt] using List.sum_le_card_nsmul _ 1 fun d h => le_of_lt_succ (digits_lt_base (by decide) h)
@@ -84,12 +84,11 @@ theorem sw {k} (hk : 0 < k) : ∃ n, wt (a (n + 1)) = k := by
   exact not_injective_infinite_finite (fun n => (⟨_, hb n⟩ : Fin _)) fun i j h =>
     ai (congrArg Fin.val h)
 
-theorem N5Wrap_oeis_a339607.rootMain : type_of% @OMA.S_oeis_a339607.main := by
-  refine ⟨fun n m hn hm h => ?_, fun k hk => ?_⟩
-  · have := @ai (n - 1) (m - 1) (by simpa [Nat.sub_add_cancel hn, Nat.sub_add_cancel hm] using h); omega
+theorem OMA.solution : OMA.R_oeis_a339607_R1.H2 := by
+  intro k hk
   obtain ⟨n, hn⟩ := sw hk
   by_cases h : k ∈ terms n
-  · simp [tr] at h; obtain ⟨j, -, hj⟩ := h; exact ⟨j + 1, by omega, hj⟩
+  · simp [tr] at h; exact ⟨_, by omega, h.choose_spec.2⟩
   refine ⟨n + 1 + 1, by omega, (as n).trans (le_antisymm (nl ⟨hk, h, by rw [← hn]; exact List.infix_refl _⟩) ?_)⟩
   obtain ⟨L, R, h⟩ : digits 2 k <:+: _ := hn ▸ (nE (terms n)).2.2
   have := congrArg (ofDigits 2) h
@@ -98,4 +97,4 @@ theorem N5Wrap_oeis_a339607.rootMain : type_of% @OMA.S_oeis_a339607.main := by
     (by positivity : 0 < 2 ^ L.length)
   omega
 
-theorem OMA.solution : OMA.R_oeis_a339607_R1.H2 := N5Wrap_oeis_a339607.rootMain.2
+end

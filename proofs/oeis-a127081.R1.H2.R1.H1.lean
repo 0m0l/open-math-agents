@@ -1,1462 +1,1002 @@
 import OMAReductions.R_oeis_a127081_R1_H2_R1
 
 /-!
-# The 144,855-point Leech lattice half-shell in dimension 24
+One-sided kissing in dimension 24, following the Leech construction described
+in section 4 of Musin, The one-sided kissing number in four dimensions.
 
-We prove `OMA.R_oeis_a127081_R1_H2_R1.H1`: there exists an explicit family of `144855`
-integer vectors `x : Fin 144855 -> Fin 24 -> Int` satisfying `0 <= x i 0 + x i 1`,
-`sum_j (x i j)^2 = 32`, and `32 <= sum_l (x i l - x j l)^2` for all `i != j`.
-
-Construction (adapting our verified extended binary Golay code and Leech lattice proof):
-1. Construct the extended binary Golay code `G_24 = [I_12 | A]` and verify via kernel
-   reduction that every codeword has weight divisible by `4`, every nonzero codeword has
-   weight `>= 8`, and the `759` octads split by `(a 0, a 1)` as `(330, 176, 176, 77)`.
-2. Define the Leech lattice `Lambda_24 <= Z^24`, prove subtraction closure, and prove
-   every nonzero lattice vector has squared Euclidean norm `>= 32`.
-3. Assemble the three disjoint minimal-vector shapes in the half-space `v 0 + v 1 >= 0`:
-   Shape A (`72,160` vectors of type `(+-2)^8 0^16` on octads),
-   Shape B (`1,015` vectors of type `(+-4)^2 0^22`),
-   Shape C (`71,680` vectors of type `(+-3)^1 (+-1)^23`),
-   totalling `72160 + 1015 + 71680 = 144855` distinct minimal Leech lattice vectors.
+The definitions and the proofs up to the minimum-norm bound are adapted
+from statements/mo-400854.lean and proofs/mo-400854.lean in this repository
+(commit ebe0aa3322911901b30d0ca83c686577aca54f5e). The subsequent argument constructs
+the three families, counts their incidences with signed coordinate half-spaces,
+and selects a common half-space by averaging.
 -/
 
-namespace OMA.P_oeis_a127081_R1_H2_R1_H1
+namespace OMA.LeechHalf
 
-open Classical
+/-- Quadratic residues modulo `11` together with `0`. -/
+def isQR0 (k : ℕ) : Bool :=
+  k == 0 || k == 1 || k == 3 || k == 4 || k == 5 || k == 9
 
-private structure B12 where
-  b0 : Bool
-  b1 : Bool
-  b2 : Bool
-  b3 : Bool
-  b4 : Bool
-  b5 : Bool
-  b6 : Bool
-  b7 : Bool
-  b8 : Bool
-  b9 : Bool
-  b10 : Bool
-  b11 : Bool
-  deriving DecidableEq
+/-- The `12 × 12` bordered quadratic-residue parity block of the extended binary Golay code. -/
+def golayB : Matrix (Fin 12) (Fin 12) (ZMod 2) :=
+  fun i j =>
+    if i.val = 0 then
+      if j.val = 0 then 0 else 1
+    else if j.val = 0 then
+      1
+    else if isQR0 ((j.val + 11 - i.val) % 11) then
+      1
+    else
+      0
 
-private def B12.zero : B12 :=
-  ⟨false, false, false, false, false, false, false, false, false, false, false, false⟩
+/-- Standard `[I_12 | B]` generator matrix of the `[24, 12, 8]` extended binary Golay code. -/
+def golayGenerator : Matrix (Fin 12) (Fin 24) (ZMod 2) :=
+  fun i j =>
+    if h : j.val < 12 then
+      if i.val = j.val then 1 else 0
+    else
+      golayB i ⟨j.val - 12, by omega⟩
 
-private def B12.ones : B12 :=
-  ⟨true, true, true, true, true, true, true, true, true, true, true, true⟩
+/-- The `[24, 12, 8]` extended binary Golay code `C_24 ⊆ (ZMod 2)^24`. -/
+def golayCode : Set (Fin 24 → ZMod 2) :=
+  { c | ∃ u : Fin 12 → ZMod 2, c = fun j => ∑ i : Fin 12, u i * golayGenerator i j }
 
-private def B12.xor (u v : B12) : B12 :=
-  ⟨Bool.xor u.b0 v.b0, Bool.xor u.b1 v.b1, Bool.xor u.b2 v.b2, Bool.xor u.b3 v.b3,
-   Bool.xor u.b4 v.b4, Bool.xor u.b5 v.b5, Bool.xor u.b6 v.b6, Bool.xor u.b7 v.b7,
-   Bool.xor u.b8 v.b8, Bool.xor u.b9 v.b9, Bool.xor u.b10 v.b10, Bool.xor u.b11 v.b11⟩
-
-private def B12.get (v : B12) (i : Fin 12) : Bool :=
-  match i.val with
-  | 0 => v.b0
-  | 1 => v.b1
-  | 2 => v.b2
-  | 3 => v.b3
-  | 4 => v.b4
-  | 5 => v.b5
-  | 6 => v.b6
-  | 7 => v.b7
-  | 8 => v.b8
-  | 9 => v.b9
-  | 10 => v.b10
-  | _ => v.b11
-
-private def b2n (b : Bool) : ℕ := if b then 1 else 0
-
-private def B12.wt (v : B12) : ℕ :=
-  b2n v.b0 + b2n v.b1 + b2n v.b2 + b2n v.b3 + b2n v.b4 + b2n v.b5 +
-  b2n v.b6 + b2n v.b7 + b2n v.b8 + b2n v.b9 + b2n v.b10 + b2n v.b11
-
-private lemma B12.xor_zero_left (v : B12) : B12.zero.xor v = v := by
-  cases v; simp [B12.zero, B12.xor]
-
-private lemma B12.xor_zero_right (v : B12) : v.xor B12.zero = v := by
-  cases v; simp [B12.zero, B12.xor]
-
-private lemma B12.xor_comm (u v : B12) : u.xor v = v.xor u := by
-  cases u; cases v; simp only [B12.xor, Bool.xor_comm]
-
-private lemma B12.xor_assoc (u v w : B12) : (u.xor v).xor w = u.xor (v.xor w) := by
-  cases u; cases v; cases w; simp only [B12.xor, Bool.xor_assoc]
-
-private lemma B12.xor_self (v : B12) : v.xor v = B12.zero := by
-  cases v; simp [B12.zero, B12.xor]
-
-private lemma B12.get_xor (u v : B12) (i : Fin 12) :
-    (u.xor v).get i = Bool.xor (u.get i) (v.get i) := by
-  fin_cases i <;> rfl
-
-private lemma B12.get_ones (i : Fin 12) : B12.ones.get i = true := by
-  fin_cases i <;> rfl
-
-private lemma B12.wt_eq_sum (v : B12) : v.wt = ∑ i : Fin 12, b2n (v.get i) := by
-  rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ,
-      Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ,
-      Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_one]
-  simp only [B12.wt, B12.get, Fin.val_succ, Fin.coe_ofNat_eq_mod]
-  omega
-
-private def golayRow : Fin 12 → B12
-  | ⟨0, _⟩  => ⟨false, true, true, true, true, true, true, true, true, true, true, true⟩
-  | ⟨1, _⟩  => ⟨true, true, false, true, false, false, false, true, true, true, false, true⟩
-  | ⟨2, _⟩  => ⟨true, true, true, false, true, false, false, false, true, true, true, false⟩
-  | ⟨3, _⟩  => ⟨true, false, true, true, false, true, false, false, false, true, true, true⟩
-  | ⟨4, _⟩  => ⟨true, true, false, true, true, false, true, false, false, false, true, true⟩
-  | ⟨5, _⟩  => ⟨true, true, true, false, true, true, false, true, false, false, false, true⟩
-  | ⟨6, _⟩  => ⟨true, true, true, true, false, true, true, false, true, false, false, false⟩
-  | ⟨7, _⟩  => ⟨true, false, true, true, true, false, true, true, false, true, false, false⟩
-  | ⟨8, _⟩  => ⟨true, false, false, true, true, true, false, true, true, false, true, false⟩
-  | ⟨9, _⟩  => ⟨true, false, false, false, true, true, true, false, true, true, false, true⟩
-  | ⟨10, _⟩ => ⟨true, true, false, false, false, true, true, true, false, true, true, false⟩
-  | _       => ⟨true, false, true, false, false, false, true, true, true, false, true, true⟩
-
-private def foldRows : (k : ℕ) → k ≤ 12 → (Fin 12 → Bool) → B12 → B12
-  | 0, _, _, r => r
-  | k + 1, hk, a, r =>
-    let r' := if a ⟨k, by omega⟩ then r.xor (golayRow ⟨k, by omega⟩) else r
-    foldRows k (by omega) a r'
-
-private lemma foldRows_xor (k : ℕ) (hk : k ≤ 12) (a b : Fin 12 → Bool) (r1 r2 : B12) :
-    foldRows k hk (fun i => Bool.xor (a i) (b i)) (r1.xor r2) =
-      (foldRows k hk a r1).xor (foldRows k hk b r2) := by
-  induction k generalizing r1 r2 with
-  | zero => rfl
-  | succ k ih =>
-    simp only [foldRows]
-    have hstep :
-        (if Bool.xor (a ⟨k, by omega⟩) (b ⟨k, by omega⟩) then
-          (r1.xor r2).xor (golayRow ⟨k, by omega⟩)
-        else r1.xor r2) =
-        (if a ⟨k, by omega⟩ then r1.xor (golayRow ⟨k, by omega⟩) else r1).xor
-          (if b ⟨k, by omega⟩ then r2.xor (golayRow ⟨k, by omega⟩) else r2) := by
-      cases a ⟨k, by omega⟩ <;> cases b ⟨k, by omega⟩ <;> simp only [Bool.xor_false,
-        Bool.false_xor, Bool.xor_self, ↓reduceIte, Bool.false_eq_true]
-      · rw [B12.xor_assoc]
-      · rw [B12.xor_assoc, B12.xor_comm r2 (golayRow ⟨k, by omega⟩), ← B12.xor_assoc]
-      · rw [B12.xor_assoc, ← B12.xor_assoc (golayRow ⟨k, by omega⟩),
-            B12.xor_comm (golayRow ⟨k, by omega⟩) r2, B12.xor_assoc r2,
-            B12.xor_self, B12.xor_zero_right]
-    rw [hstep]
-    exact ih (by omega) _ _
-
-private lemma foldRows_congr (k : ℕ) (hk : k ≤ 12) (a b : Fin 12 → Bool) (r : B12)
-    (h : ∀ i : Fin 12, i.val < k → a i = b i) :
-    foldRows k hk a r = foldRows k hk b r := by
-  induction k generalizing r with
-  | zero => rfl
-  | succ k ih =>
-    simp only [foldRows]
-    rw [h ⟨k, by omega⟩ (Nat.lt_succ_self k)]
-    exact ih (by omega) _ fun i hi => h i (by omega)
-
-private lemma foldRows_step_comm (k : ℕ) (hk : k ≤ 12) (a : Fin 12 → Bool) (r s : B12) :
-    foldRows k hk a (r.xor s) = (foldRows k hk a r).xor s := by
-  induction k generalizing r with
-  | zero => rfl
-  | succ k ih =>
-    simp only [foldRows]
-    cases a ⟨k, by omega⟩
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      exact ih (by omega) r
-    · simp only [↓reduceIte]
-      rw [B12.xor_assoc, B12.xor_comm s (golayRow ⟨k, by omega⟩), ← B12.xor_assoc]
-      exact ih (by omega) (r.xor (golayRow ⟨k, by omega⟩))
-
-private def golayParity (a : Fin 12 → Bool) : B12 :=
-  foldRows 12 le_rfl a B12.zero
-
-private def golay (a : Fin 12 → Bool) (k : Fin 24) : Bool :=
-  if h : k.val < 12 then a ⟨k.val, h⟩
-  else (golayParity a).get ⟨k.val - 12, by omega⟩
-
-private lemma golay_xor (a b : Fin 12 → Bool) (k : Fin 24) :
-    golay (fun i => Bool.xor (a i) (b i)) k = Bool.xor (golay a k) (golay b k) := by
-  unfold golay
-  split_ifs with h
-  · rfl
-  · have hp : golayParity (fun i => Bool.xor (a i) (b i)) =
-        (golayParity a).xor (golayParity b) := by
-      unfold golayParity
-      have := foldRows_xor 12 le_rfl a b B12.zero B12.zero
-      rwa [B12.xor_zero_left] at this
-    rw [hp, B12.get_xor]
-
-private lemma golayParity_ones : golayParity (fun _ => true) = B12.ones := by decide
-
-private lemma golay_ones (k : Fin 24) : golay (fun _ => true) k = true := by
-  unfold golay
-  split_ifs with h
-  · rfl
-  · rw [golayParity_ones, B12.get_ones]
-
-private lemma golayParity_zero : golayParity (fun _ => false) = B12.zero := by decide
-
-private lemma golay_zero (k : Fin 24) : golay (fun _ => false) k = false := by
-  unfold golay
-  split_ifs with h
-  · rfl
-  · rw [golayParity_zero]
-    fin_cases k <;> simp_all [B12.zero, B12.get]
-
-private lemma golay_injective : Function.Injective golay := by
-  intro a b hab
-  funext i
-  have h := congrFun hab ⟨i.val, by omega⟩
-  simp only [golay, i.isLt, ↓reduceDIte] at h
-  exact h
-
-private def wtL : (k : ℕ) → k ≤ 12 → (Fin 12 → Bool) → ℕ
-  | 0, _, _ => 0
-  | k + 1, hk, a => b2n (a ⟨k, by omega⟩) + wtL k (by omega) a
-
-private lemma wtL_congr (k : ℕ) (hk : k ≤ 12) (a b : Fin 12 → Bool)
-    (h : ∀ i : Fin 12, i.val < k → a i = b i) :
-    wtL k hk a = wtL k hk b := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simp only [wtL]
-    rw [h ⟨k, by omega⟩ (Nat.lt_succ_self k), ih (by omega) fun i hi => h i (by omega)]
-
-private def wt24 (c : Fin 24 → Bool) : ℕ :=
-  ∑ k : Fin 24, b2n (c k)
-
-private lemma wtL_eq_sum (a : Fin 12 → Bool) :
-    wtL 12 le_rfl a = ∑ i : Fin 12, b2n (a i) := by
-  rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ,
-      Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ,
-      Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_one]
-  simp only [wtL, Fin.succ_zero_eq_one, Fin.succ_one_eq_two]
-  change b2n (a 11) + (b2n (a 10) + (b2n (a 9) + (b2n (a 8) + (b2n (a 7) + (b2n (a 6) +
-    (b2n (a 5) + (b2n (a 4) + (b2n (a 3) + (b2n (a 2) + (b2n (a 1) + (b2n (a 0) + 0))))))))))) =
-    b2n (a 0) + (b2n (a 1) + (b2n (a 2) + (b2n (a 3) + (b2n (a 4) + (b2n (a 5) +
-    (b2n (a 6) + (b2n (a 7) + (b2n (a 8) + (b2n (a 9) + (b2n (a 10) + b2n (a 11)))))))))))
-  omega
-
-private lemma wt24_golay (a : Fin 12 → Bool) :
-    wt24 (golay a) = wtL 12 le_rfl a + (golayParity a).wt := by
-  rw [wt24, wtL_eq_sum, B12.wt_eq_sum]
-  let e : Fin 12 ⊕ Fin 12 ≃ Fin 24 :=
-    { toFun := Sum.elim (fun i => ⟨i.val, by omega⟩) (fun j => ⟨j.val + 12, by omega⟩)
-      invFun := fun k => if h : k.val < 12 then Sum.inl ⟨k.val, h⟩ else Sum.inr ⟨k.val - 12, by omega⟩
-      left_inv := fun s => by
-        cases s with
-        | inl i => simp [i.isLt]
-        | inr j =>
-          have hnot : ¬ (j.val + 12 < 12) := by omega
-          simp [hnot]
-      right_inv := fun k => by
-        by_cases h : k.val < 12
-        · simp [h]
-        · simp only [h, ↓reduceDIte, Sum.elim_inr]
-          ext; dsimp; omega }
-  rw [← Equiv.sum_comp e, Fintype.sum_sum_type]
-  have h1 : (∑ i : Fin 12, b2n (golay a (e (Sum.inl i)))) = ∑ i : Fin 12, b2n (a i) :=
-    Finset.sum_congr rfl fun i _ => by simp [e, golay, i.isLt]
-  have h2 : (∑ j : Fin 12, b2n (golay a (e (Sum.inr j)))) = ∑ j : Fin 12, b2n ((golayParity a).get j) :=
-    Finset.sum_congr rfl fun j _ => by
-      have hnot : ¬ (j.val + 12 < 12) := by omega
-      simp [e, golay, hnot]
-  rw [h1, h2]
-
--- Kernel verification of Golay weights (4 | wt, min weight >= 8) and (a 0, a 1) octad counts
-
-private def checkTree : (k : ℕ) → k ≤ 12 → ℕ → B12 → Bool
-  | 0, _, wAcc, r =>
-    let w := wAcc + r.wt
-    (w % 4 == 0) && (wAcc == 0 || 8 <= w)
-  | k + 1, hk, wAcc, r =>
-    checkTree k (by omega) wAcc r &&
-    checkTree k (by omega) (wAcc + 1) (r.xor (golayRow ⟨k, by omega⟩))
-
-private lemma checkTree_kernel : checkTree 12 le_rfl 0 B12.zero = true := by
-  decide +kernel
-
-private lemma checkTree_sound (k : ℕ) (hk : k ≤ 12) (wAcc : ℕ) (r : B12)
-    (h : checkTree k hk wAcc r = true) (a : Fin 12 → Bool) :
-    let w := wAcc + wtL k hk a + (foldRows k hk a r).wt
-    w % 4 = 0 ∧ (wAcc + wtL k hk a = 0 ∨ 8 ≤ w) := by
-  induction k generalizing wAcc r with
-  | zero =>
-    simp only [checkTree, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-    simpa [wtL, foldRows] using h
-  | succ k ih =>
-    simp only [checkTree, Bool.and_eq_true] at h
-    simp only [wtL, foldRows]
-    cases ha : a ⟨k, by omega⟩
-    · simp only [b2n, Bool.false_eq_true, ↓reduceIte, zero_add]
-      exact ih (by omega) wAcc r h.1
-    · simp only [b2n, ↓reduceIte]
-      have hres := ih (by omega) (wAcc + 1) (r.xor (golayRow ⟨k, by omega⟩)) h.2
-      have heq : wAcc + (1 + wtL k (by omega) a) = wAcc + 1 + wtL k (by omega) a := by omega
-      rwa [heq]
-
-private lemma golay_wt_mod4 (a : Fin 12 → Bool) : wt24 (golay a) % 4 = 0 := by
-  have h := checkTree_sound 12 le_rfl 0 B12.zero checkTree_kernel a
-  simpa [wt24_golay, golayParity] using h.1
-
-private lemma golay_wt_ge_eight (a : Fin 12 → Bool) (hne : ∃ i, a i = true) :
-    8 ≤ wt24 (golay a) := by
-  have h := checkTree_sound 12 le_rfl 0 B12.zero checkTree_kernel a
-  simp only [zero_add] at h
-  rcases h.2 with hz | h8
-  · exfalso
-    obtain ⟨i, hi⟩ := hne
-    rw [wtL_eq_sum] at hz
-    have hle : b2n (a i) ≤ ∑ j : Fin 12, b2n (a j) :=
-      Finset.single_le_sum (f := fun j => b2n (a j)) (fun j _ => Nat.zero_le (b2n (a j))) (Finset.mem_univ i)
-    have h1 : b2n (a i) = 1 := by simp [hi, b2n]
-    omega
-  · simpa [wt24_golay, golayParity] using h8
-
--- Exact (a 0, a 1) octad counts and fiber counts over Fin 12 → Bool
-
-private def tailZeroFrom2 (k : ℕ) (b0 b1 : Bool) : Finset (Fin 12 → Bool) :=
-  Finset.univ.filter fun a => a 0 = b0 ∧ a 1 = b1 ∧ ∀ i : Fin 12, k ≤ i.val → a i = false
-
-private lemma tailZeroFrom2_twelve (b0 b1 : Bool) :
-    tailZeroFrom2 12 b0 b1 = Finset.univ.filter fun a => a 0 = b0 ∧ a 1 = b1 := by
-  ext a
-  simp only [tailZeroFrom2, Finset.mem_filter, Finset.mem_univ, true_and]
-  exact ⟨fun ⟨h0, h1, _⟩ => ⟨h0, h1⟩, fun ⟨h0, h1⟩ => ⟨h0, h1, fun i hi => absurd hi (by omega)⟩⟩
-
-private lemma tailZeroFrom2_two (b0 b1 : Bool) :
-    tailZeroFrom2 2 b0 b1 =
-      {fun i : Fin 12 => if i.val = 0 then b0 else if i.val = 1 then b1 else false} := by
-  ext a
-  simp only [tailZeroFrom2, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-  constructor
-  · rintro ⟨h0, h1, hrest⟩
-    funext i
-    by_cases hi0 : i.val = 0
-    · have : i = 0 := Fin.ext hi0; subst this; simpa using h0
-    · by_cases hi1 : i.val = 1
-      · have : i = 1 := Fin.ext hi1; subst this; simpa using h1
-      · simp [hi0, hi1, hrest i (by omega)]
-  · intro heq
-    subst heq
-    refine ⟨by simp, by simp, fun i hi => ?_⟩
-    have h0 : i.val ≠ 0 := by omega
-    have h1 : i.val ≠ 1 := by omega
-    simp [h0, h1]
-
-private lemma sum_tailZeroFrom2_succ (k : ℕ) (hk2 : 2 ≤ k) (hk12 : k < 12) (b0 b1 : Bool)
-    (F : (Fin 12 → Bool) → ℕ) :
-    ∑ a ∈ tailZeroFrom2 (k + 1) b0 b1, F a =
-      (∑ a ∈ tailZeroFrom2 k b0 b1, F a) +
-      (∑ a ∈ tailZeroFrom2 k b0 b1, F (Function.update a ⟨k, hk12⟩ true)) := by
-  let idx : Fin 12 := ⟨k, hk12⟩
-  let S0 := tailZeroFrom2 k b0 b1
-  let S1 := S0.image (fun a => Function.update a idx true)
-  have hdisj : Disjoint S0 S1 := by
-    rw [Finset.disjoint_left]
-    intro a ha0 ha1
-    rw [Finset.mem_image] at ha1
-    obtain ⟨a', _, rfl⟩ := ha1
-    simp only [S0, tailZeroFrom2, Finset.mem_filter, Finset.mem_univ, true_and] at ha0
-    have := ha0.2.2 idx le_rfl
-    simp [idx] at this
-  have hunion : tailZeroFrom2 (k + 1) b0 b1 = S0 ∪ S1 := by
-    ext a
-    simp only [S0, S1, tailZeroFrom2, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
-      true_and, Finset.mem_image]
-    constructor
-    · rintro ⟨h0, h1, hrest⟩
-      cases hak : a idx
-      · left
-        refine ⟨h0, h1, fun i hi => ?_⟩
-        by_cases hik : i.val = k
-        · have : i = idx := Fin.ext hik; rw [this, hak]
-        · exact hrest i (by omega)
-      · right
-        refine ⟨Function.update a idx false, ⟨?_, ?_, ?_⟩, ?_⟩
-        · have hne : (0 : Fin 12) ≠ idx := by intro h; have := congrArg Fin.val h; simp [idx] at this; omega
-          simp [hne, h0]
-        · have hne : (1 : Fin 12) ≠ idx := by intro h; have := congrArg Fin.val h; simp [idx] at this; omega
-          simp [hne, h1]
-        · intro i hi
-          by_cases hik : i = idx
-          · simp [hik]
-          · have hv : i.val ≠ k := fun h => hik (Fin.ext h)
-            simp [hik, hrest i (by omega)]
-        · ext i
-          by_cases hik : i = idx
-          · subst hik; simp [hak]
-          · simp [hik]
-    · rintro (⟨h0, h1, hrest⟩ | ⟨a', ⟨h0, h1, hrest⟩, rfl⟩)
-      · exact ⟨h0, h1, fun i hi => hrest i (by omega)⟩
-      · have hne0 : (0 : Fin 12) ≠ idx := by intro h; have := congrArg Fin.val h; simp [idx] at this; omega
-        have hne1 : (1 : Fin 12) ≠ idx := by intro h; have := congrArg Fin.val h; simp [idx] at this; omega
-        refine ⟨by simp [hne0, h0], by simp [hne1, h1], fun i hi => ?_⟩
-        have hnei : i ≠ idx := by intro h; have := congrArg Fin.val h; simp [idx] at this; omega
-        simp [hnei, hrest i (by omega)]
-  have hinj : Set.InjOn (fun a => Function.update a idx true) (S0 : Set (Fin 12 → Bool)) := by
-    intro a ha b hb hab
-    simp only [Finset.mem_coe, S0, tailZeroFrom2, Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
-    funext i
-    by_cases hik : i = idx
-    · subst hik; rw [ha.2.2 idx le_rfl, hb.2.2 idx le_rfl]
-    · have := congrFun hab i; simpa [hik] using this
-  rw [hunion, Finset.sum_union hdisj, Finset.sum_image hinj]
-
-private lemma card_tailZeroFrom2 (k : ℕ) (hk2 : 2 ≤ k) (hk12 : k ≤ 12) (b0 b1 : Bool) :
-    (tailZeroFrom2 k b0 b1).card = 2 ^ (k - 2) := by
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    by_cases hk : k < 2
-    · have hk1 : k = 1 := by omega
-      subst hk1
-      simp [tailZeroFrom2_two]
-    · have hk2' : 2 ≤ k := by omega
-      have hsum := sum_tailZeroFrom2_succ k hk2' (by omega) b0 b1 (fun _ => 1)
-      simp only [Finset.sum_const, smul_eq_mul, mul_one] at hsum
-      rw [hsum, ih hk2' (by omega)]
-      have heq : k + 1 - 2 = (k - 2) + 1 := by omega
-      rw [heq, pow_succ]
-      omega
-
-private lemma card_pair01 (b0 b1 : Bool) :
-    (Finset.univ.filter fun a : Fin 12 → Bool => a 0 = b0 ∧ a 1 = b1).card = 1024 := by
-  rw [← tailZeroFrom2_twelve, card_tailZeroFrom2 12 (by decide) le_rfl b0 b1]
-  norm_num
-
-private def countOctTail : (k : ℕ) → 2 ≤ k → k ≤ 12 → ℕ → B12 → ℕ
-  | 0, hk, _, _, _ => absurd hk (by decide)
-  | 1, hk, _, _, _ => absurd hk (by decide)
-  | 2, _, _, wAcc, r => if wAcc + r.wt == 8 then 1 else 0
-  | k + 3, _, hk12, wAcc, r =>
-    countOctTail (k + 2) (by omega) (by omega) wAcc r +
-    countOctTail (k + 2) (by omega) (by omega) (wAcc + 1) (r.xor (golayRow ⟨k + 2, by omega⟩))
-
-private lemma countOctTail_succ (k : ℕ) (hk2 : 2 ≤ k) (hk12 : k + 1 ≤ 12) (wAcc : ℕ) (r : B12) :
-    countOctTail (k + 1) (by omega) hk12 wAcc r =
-      countOctTail k hk2 (by omega) wAcc r +
-      countOctTail k hk2 (by omega) (wAcc + 1) (r.xor (golayRow ⟨k, by omega⟩)) := by
-  rcases k with _ | _ | m
-  · omega
-  · omega
-  · rfl
-
-private lemma countOctTail_eq (k : ℕ) (hk2 : 2 ≤ k) (hk12 : k ≤ 12) (b0 b1 : Bool)
-    (wAcc : ℕ) (r : B12) :
-    (∑ a ∈ tailZeroFrom2 k b0 b1,
-      if wAcc + wtL k hk12 a + (foldRows k hk12 a r).wt = 8 then 1 else 0) =
-    countOctTail k hk2 hk12
-      (wAcc + b2n b0 + b2n b1)
-      ((if b1 then r.xor (golayRow ⟨1, by decide⟩) else r).xor
-        (if b0 then golayRow ⟨0, by decide⟩ else B12.zero)) := by
-  induction k generalizing wAcc r with
-  | zero => omega
-  | succ k ih =>
-    by_cases hk : 2 ≤ k
-    · rw [sum_tailZeroFrom2_succ k hk (by omega) b0 b1]
-      have hleft :
-          (∑ a ∈ tailZeroFrom2 k b0 b1,
-            if wAcc + wtL (k + 1) hk12 a + (foldRows (k + 1) hk12 a r).wt = 8 then 1 else 0) =
-          (∑ a ∈ tailZeroFrom2 k b0 b1,
-            if wAcc + wtL k (by omega) a + (foldRows k (by omega) a r).wt = 8 then 1 else 0) := by
-        refine Finset.sum_congr rfl fun a ha => ?_
-        simp only [tailZeroFrom2, Finset.mem_filter, Finset.mem_univ, true_and] at ha
-        have hak : a ⟨k, by omega⟩ = false := ha.2.2 ⟨k, by omega⟩ le_rfl
-        simp [wtL, foldRows, hak, b2n]
-      have hright :
-          (∑ a ∈ tailZeroFrom2 k b0 b1,
-            if wAcc + wtL (k + 1) hk12 (Function.update a ⟨k, by omega⟩ true) +
-                (foldRows (k + 1) hk12 (Function.update a ⟨k, by omega⟩ true) r).wt = 8
-            then 1 else 0) =
-          (∑ a ∈ tailZeroFrom2 k b0 b1,
-            if (wAcc + 1) + wtL k (by omega) a +
-                (foldRows k (by omega) a (r.xor (golayRow ⟨k, by omega⟩))).wt = 8
-            then 1 else 0) := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        simp only [wtL, foldRows, Function.update_self, ↓reduceIte, b2n]
-        have hwtc : wtL k (by omega) (Function.update a ⟨k, by omega⟩ true) =
-            wtL k (by omega) a :=
-          wtL_congr k (by omega) _ _ fun i hi => by
-            have hne : i ≠ ⟨k, by omega⟩ := fun h => by
-              have hv := congrArg Fin.val h; dsimp at hv; omega
-            simp [hne]
-        have hfc : foldRows k (by omega) (Function.update a ⟨k, by omega⟩ true)
-              (r.xor (golayRow ⟨k, by omega⟩)) =
-            foldRows k (by omega) a (r.xor (golayRow ⟨k, by omega⟩)) :=
-          foldRows_congr k (by omega) _ _ _ fun i hi => by
-            have hne : i ≠ ⟨k, by omega⟩ := fun h => by
-              have hv := congrArg Fin.val h; dsimp at hv; omega
-            simp [hne]
-        rw [hwtc, hfc]
-        have heq : wAcc + (1 + wtL k (by omega) a) = (wAcc + 1) + wtL k (by omega) a := by omega
-        rw [heq]
-      rw [hleft, hright, ih hk (by omega) wAcc r, ih hk (by omega) (wAcc + 1) (r.xor (golayRow ⟨k, by omega⟩))]
-      rw [countOctTail_succ k hk hk12]
-      congr 1
-      have hw : wAcc + 1 + b2n b0 + b2n b1 = wAcc + b2n b0 + b2n b1 + 1 := by omega
-      rw [hw]
-      congr 1
-      cases b0 <;> cases b1 <;> simp only [↓reduceIte, Bool.false_eq_true, B12.xor_zero_right]
-      · rw [B12.xor_assoc, B12.xor_comm (golayRow ⟨k, by omega⟩) (golayRow ⟨1, by decide⟩), ← B12.xor_assoc]
-      · rw [B12.xor_assoc, B12.xor_comm (golayRow ⟨k, by omega⟩) (golayRow ⟨0, by decide⟩), ← B12.xor_assoc]
-      · rw [B12.xor_assoc (r.xor (golayRow ⟨k, by omega⟩)),
-            B12.xor_assoc r (golayRow ⟨k, by omega⟩),
-            B12.xor_comm (golayRow ⟨k, by omega⟩) ((golayRow ⟨1, by decide⟩).xor (golayRow ⟨0, by decide⟩)),
-            ← B12.xor_assoc r, ← B12.xor_assoc]
-    · have hk1 : k = 1 := by omega
-      subst hk1
-      rw [tailZeroFrom2_two, Finset.sum_singleton]
-      dsimp only [countOctTail, wtL, foldRows]
-      simp only [beq_iff_eq]
-      have hw : wAcc + (b2n b1 + (b2n b0 + 0)) = wAcc + b2n b0 + b2n b1 := by omega
-      cases b0 <;> cases b1 <;> simp [B12.xor_zero_right, b2n]
-
-private lemma octad_count_00 :
-    (Finset.univ.filter fun a : Fin 12 → Bool =>
-      a 0 = false ∧ a 1 = false ∧ wt24 (golay a) = 8).card = 330 := by
-  have h1 : (Finset.univ.filter fun a : Fin 12 → Bool =>
-      a 0 = false ∧ a 1 = false ∧ wt24 (golay a) = 8).card =
-      ∑ a ∈ tailZeroFrom2 12 false false,
-        if 0 + wtL 12 le_rfl a + (foldRows 12 le_rfl a B12.zero).wt = 8 then 1 else 0 := by
-    rw [tailZeroFrom2_twelve, Finset.card_filter]
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    by_cases h01 : a 0 = false ∧ a 1 = false
-    · simp [h01, wt24_golay, golayParity]
-    · have hnot : ¬ (a 0 = false ∧ a 1 = false ∧ wt24 (golay a) = 8) := fun ⟨h0, h1, _⟩ => h01 ⟨h0, h1⟩
-      simp [h01, hnot]
-  rw [h1, countOctTail_eq 12 (by decide) le_rfl false false 0 B12.zero]
-  decide +kernel
-
-private lemma octad_count_01 :
-    (Finset.univ.filter fun a : Fin 12 → Bool =>
-      a 0 = false ∧ a 1 = true ∧ wt24 (golay a) = 8).card = 176 := by
-  have h1 : (Finset.univ.filter fun a : Fin 12 → Bool =>
-      a 0 = false ∧ a 1 = true ∧ wt24 (golay a) = 8).card =
-      ∑ a ∈ tailZeroFrom2 12 false true,
-        if 0 + wtL 12 le_rfl a + (foldRows 12 le_rfl a B12.zero).wt = 8 then 1 else 0 := by
-    rw [tailZeroFrom2_twelve, Finset.card_filter, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    by_cases h01 : a 0 = false ∧ a 1 = true
-    · simp [h01, wt24_golay, golayParity]
-    · have hnot : ¬ (a 0 = false ∧ a 1 = true ∧ wt24 (golay a) = 8) := fun ⟨h0, h1, _⟩ => h01 ⟨h0, h1⟩
-      simp [h01, hnot]
-  rw [h1, countOctTail_eq 12 (by decide) le_rfl false true 0 B12.zero]
-  decide +kernel
-
-private lemma octad_count_10 :
-    (Finset.univ.filter fun a : Fin 12 → Bool =>
-      a 0 = true ∧ a 1 = false ∧ wt24 (golay a) = 8).card = 176 := by
-  have h1 : (Finset.univ.filter fun a : Fin 12 → Bool =>
-      a 0 = true ∧ a 1 = false ∧ wt24 (golay a) = 8).card =
-      ∑ a ∈ tailZeroFrom2 12 true false,
-        if 0 + wtL 12 le_rfl a + (foldRows 12 le_rfl a B12.zero).wt = 8 then 1 else 0 := by
-    rw [tailZeroFrom2_twelve, Finset.card_filter, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    by_cases h01 : a 0 = true ∧ a 1 = false
-    · simp [h01, wt24_golay, golayParity]
-    · have hnot : ¬ (a 0 = true ∧ a 1 = false ∧ wt24 (golay a) = 8) := fun ⟨h0, h1, _⟩ => h01 ⟨h0, h1⟩
-      simp [h01, hnot]
-  rw [h1, countOctTail_eq 12 (by decide) le_rfl true false 0 B12.zero]
-  decide +kernel
-
-private lemma octad_count_11 :
-    (Finset.univ.filter fun a : Fin 12 → Bool =>
-      a 0 = true ∧ a 1 = true ∧ wt24 (golay a) = 8).card = 77 := by
-  have h1 : (Finset.univ.filter fun a : Fin 12 → Bool =>
-      a 0 = true ∧ a 1 = true ∧ wt24 (golay a) = 8).card =
-      ∑ a ∈ tailZeroFrom2 12 true true,
-        if 0 + wtL 12 le_rfl a + (foldRows 12 le_rfl a B12.zero).wt = 8 then 1 else 0 := by
-    rw [tailZeroFrom2_twelve, Finset.card_filter, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    by_cases h01 : a 0 = true ∧ a 1 = true
-    · simp [h01, wt24_golay, golayParity]
-    · have hnot : ¬ (a 0 = true ∧ a 1 = true ∧ wt24 (golay a) = 8) := fun ⟨h0, h1, _⟩ => h01 ⟨h0, h1⟩
-      simp [h01, hnot]
-  rw [h1, countOctTail_eq 12 (by decide) le_rfl true true 0 B12.zero]
-  decide +kernel
-
--- Section 4: Leech lattice Λ_24, subtraction closure, and minimum norm^2 ≥ 32
-
-private def InLeech (v : Fin 24 → ℤ) : Prop :=
+/-- Membership in the Leech lattice `Λ_24` in standard `√8`-scaled integer coordinates. -/
+def InLeechInt (x : Fin 24 → ℤ) : Prop :=
   ∃ m : ℤ, (m = 0 ∨ m = 1) ∧
-    (∀ k, v k % 2 = m) ∧
-    (∃ a : Fin 12 → Bool, ∀ k, ((v k - m) / 2) % 2 = (b2n (golay a k) : ℤ)) ∧
-    (∑ k : Fin 24, v k) % 8 = 4 * m
+    (∀ i : Fin 24, x i % 2 = m) ∧
+    (fun i : Fin 24 => (((x i - m) / 2 : ℤ) : ZMod 2)) ∈ golayCode ∧
+    (∑ i : Fin 24, x i) % 8 = 4 * m
 
-private lemma b2n_xor_mod2 (x y : Bool) :
-    ((b2n (Bool.xor x y) : ℤ) - (b2n x : ℤ) - (b2n y : ℤ)) % 2 = 0 := by
-  cases x <;> cases y <;> decide
+private instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
 
-private lemma inLeech_sub {v w : Fin 24 → ℤ} (hv : InLeech v) (hw : InLeech w) :
-    InLeech (fun k => v k - w k) := by
-  rcases hv with ⟨m1, hm1, hv2, ⟨a1, ha1⟩, hv8⟩
-  rcases hw with ⟨m2, hm2, hw2, ⟨a2, ha2⟩, hw8⟩
-  have hsum : ∑ k : Fin 24, (v k - w k) = (∑ k : Fin 24, v k) - ∑ k : Fin 24, w k := by
-    rw [Finset.sum_sub_distrib]
-  rcases hm1 with rfl | rfl <;> rcases hm2 with rfl | rfl
-  · refine ⟨0, Or.inl rfl, fun k => ?_, ⟨fun i => Bool.xor (a1 i) (a2 i), fun k => ?_⟩, ?_⟩
-    · dsimp only; have := hv2 k; have := hw2 k; omega
-    · dsimp only; have h1 := hv2 k; have h2 := hw2 k; have h3 := ha1 k; have h4 := ha2 k
-      rw [golay_xor]
-      cases hc1 : golay a1 k <;> cases hc2 : golay a2 k <;>
-        simp [hc1, hc2, b2n] at h3 h4 ⊢ <;> omega
-    · dsimp only; rw [hsum]; omega
-  · refine ⟨1, Or.inr rfl, fun k => ?_,
-      ⟨fun i => Bool.xor (Bool.xor (a1 i) (a2 i)) true, fun k => ?_⟩, ?_⟩
-    · dsimp only; have := hv2 k; have := hw2 k; omega
-    · dsimp only; have h1 := hv2 k; have h2 := hw2 k; have h3 := ha1 k; have h4 := ha2 k
-      rw [golay_xor, golay_xor, golay_ones]
-      cases hc1 : golay a1 k <;> cases hc2 : golay a2 k <;>
-        simp [hc1, hc2, b2n] at h3 h4 ⊢ <;> omega
-    · dsimp only; rw [hsum]; omega
-  · refine ⟨1, Or.inr rfl, fun k => ?_, ⟨fun i => Bool.xor (a1 i) (a2 i), fun k => ?_⟩, ?_⟩
-    · dsimp only; have := hv2 k; have := hw2 k; omega
-    · dsimp only; have h1 := hv2 k; have h2 := hw2 k; have h3 := ha1 k; have h4 := ha2 k
-      rw [golay_xor]
-      cases hc1 : golay a1 k <;> cases hc2 : golay a2 k <;>
-        simp [hc1, hc2, b2n] at h3 h4 ⊢ <;> omega
-    · dsimp only; rw [hsum]; omega
-  · refine ⟨0, Or.inl rfl, fun k => ?_, ⟨fun i => Bool.xor (a1 i) (a2 i), fun k => ?_⟩, ?_⟩
-    · dsimp only; have := hv2 k; have := hw2 k; omega
-    · dsimp only; have h1 := hv2 k; have h2 := hw2 k; have h3 := ha1 k; have h4 := ha2 k
-      rw [golay_xor]
-      cases hc1 : golay a1 k <;> cases hc2 : golay a2 k <;>
-        simp [hc1, hc2, b2n] at h3 h4 ⊢ <;> omega
-    · dsimp only; rw [hsum]; omega
+/-! ### Section 1: Extended Binary Golay Code `golayCode` -/
 
-private lemma inLeech_norm_sq_ge {d : Fin 24 → ℤ} (hd : InLeech d) (hne : d ≠ 0) :
-    32 ≤ ∑ k : Fin 24, (d k) ^ 2 := by
-  rcases hd with ⟨m, hm, hd2, ⟨a, ha⟩, hd8⟩
+/-- Bitmask representation of the 12 rows of `golayGenerator`. -/
+def golayRowMask (i : Fin 12) : ℕ :=
+  match i.val with
+  | 0 => 0xffe001
+  | 1 => 0x477002
+  | 2 => 0x8ed004
+  | 3 => 0x1db008
+  | 4 => 0x3b5010
+  | 5 => 0x769020
+  | 6 => 0xed1040
+  | 7 => 0xda3080
+  | 8 => 0xb47100
+  | 9 => 0x68f200
+  | 10 => 0xd1d400
+  | _ => 0xa3b800
+
+/-- Encode a 12-bit integer `u` into a 24-bit Golay codeword bitmask. -/
+def encodeMask (u : ℕ) : ℕ :=
+  (List.finRange 12).foldl
+    (fun acc i => if (u >>> i.val) &&& 1 = 1 then acc ^^^ golayRowMask i else acc) 0
+
+/-- Popcount of the low 24 bits of `x`. -/
+def pop24 (x : ℕ) : ℕ :=
+  (List.finRange 24).foldl (fun acc j => acc + ((x >>> j.val) &&& 1)) 0
+
+/-- Convert a 24-bit mask to a vector in `Fin 24 → ZMod 2`. -/
+def maskToVec (x : ℕ) : Fin 24 → ZMod 2 :=
+  fun j => if (x >>> j.val) &&& 1 = 1 then 1 else 0
+
+/-- Convert `u : ℕ` to a vector in `Fin 12 → ZMod 2`. -/
+def natToVec12 (u : ℕ) : Fin 12 → ZMod 2 :=
+  fun i => if (u >>> i.val) &&& 1 = 1 then 1 else 0
+
+/-- Weight of a binary vector in `Fin 24 → ZMod 2`. -/
+def wt (c : Fin 24 → ZMod 2) : ℕ :=
+  (Finset.univ.filter fun j : Fin 24 => c j ≠ 0).card
+
+/-- Encode `u : Fin 12 → ZMod 2` via `golayGenerator`. -/
+def golayEncode (u : Fin 12 → ZMod 2) : Fin 24 → ZMod 2 :=
+  fun j => ∑ i : Fin 12, u i * golayGenerator i j
+
+lemma golayRowMask_bit_val :
+    ∀ i : Fin 12, ∀ j : Fin 24,
+      (if (golayRowMask i >>> j.val) &&& 1 = 1 then (1 : ℕ) else 0) = (golayGenerator i j).val := by
+  decide +kernel
+
+lemma golayRowMask_bit (i : Fin 12) (j : Fin 24) :
+    maskToVec (golayRowMask i) j = golayGenerator i j := by
+  apply ZMod.val_injective
+  have h := golayRowMask_bit_val i j
+  simp only [maskToVec]
+  by_cases h1 : (golayRowMask i >>> j.val) &&& 1 = 1
+  · simp only [h1, ↓reduceIte] at h ⊢; exact h
+  · simp only [h1, ↓reduceIte] at h ⊢; exact h
+
+lemma golay_left_id :
+    ∀ i : Fin 12, ∀ j : Fin 12,
+      golayGenerator i ⟨j.val, by omega⟩ = if i = j then 1 else 0 := by
+  decide +kernel
+
+lemma golay_all_ones_enc : encodeMask 4095 = 0xffffff := by
+  decide +kernel
+
+def countWeightN (n w : ℕ) : ℕ :=
+  (List.range n).foldl (fun acc u => if pop24 (encodeMask u) = w then acc + 1 else acc) 0
+
+lemma countWeightN_values :
+    countWeightN 4096 0 = 1 ∧ countWeightN 4096 8 = 759 ∧ countWeightN 4096 12 = 2576 ∧
+    countWeightN 4096 16 = 759 ∧ countWeightN 4096 24 = 1 := by
+  decide +kernel
+
+lemma zmod2_cases (x : ZMod 2) : x = 0 ∨ x = 1 := by
+  revert x; decide
+
+lemma maskToVec_xor (a b : ℕ) (j : Fin 24) :
+    maskToVec (a ^^^ b) j = maskToVec a j + maskToVec b j := by
+  simp only [maskToVec, Nat.shiftRight_xor_distrib, Nat.and_xor_distrib_right]
+  have ha : (a >>> j.val) &&& 1 = 0 ∨ (a >>> j.val) &&& 1 = 1 := by
+    have := Nat.and_one_is_mod (a >>> j.val); omega
+  have hb : (b >>> j.val) &&& 1 = 0 ∨ (b >>> j.val) &&& 1 = 1 := by
+    have := Nat.and_one_is_mod (b >>> j.val); omega
+  rcases ha with ha | ha <;> rcases hb with hb | hb
+  · simp [ha, hb]
+  · simp [ha, hb]
+  · simp [ha, hb]
+  · simp [ha, hb]; decide
+
+lemma maskToVec_zero (j : Fin 24) : maskToVec 0 j = 0 := by
+  simp [maskToVec]
+
+lemma maskToVec_encodeMask (u : ℕ) (j : Fin 24) :
+    maskToVec (encodeMask u) j = golayEncode (natToVec12 u) j := by
+  have hfold : ∀ (l : List (Fin 12)) (acc : ℕ),
+      maskToVec (l.foldl
+        (fun a i => if (u >>> i.val) &&& 1 = 1 then a ^^^ golayRowMask i else a) acc) j =
+      maskToVec acc j + (l.map (fun i => natToVec12 u i * golayGenerator i j)).sum := by
+    intro l
+    induction l with
+    | nil => intro acc; simp
+    | cons i tl ih =>
+      intro acc
+      simp only [List.foldl_cons, List.map_cons, List.sum_cons, ih]
+      by_cases h : (u >>> i.val) &&& 1 = 1
+      · simp only [h, ↓reduceIte, natToVec12, one_mul, maskToVec_xor, golayRowMask_bit]
+        ring
+      · simp only [h, ↓reduceIte, natToVec12, zero_mul, zero_add]
+  have h0 := hfold (List.finRange 12) 0
+  rw [maskToVec_zero, zero_add] at h0
+  rw [encodeMask, h0, golayEncode]
+  simpa [Finset.sum_toList] using
+    (Fin.sum_univ_def (fun i : Fin 12 => natToVec12 u i * golayGenerator i j)).symm
+
+lemma testBit_eq_decide_mod (x n : ℕ) :
+    x.testBit n = decide ((x >>> n) % 2 = 1) := by
+  rw [Nat.testBit, Nat.and_comm, Nat.and_one_is_mod]
+  have : (x >>> n) % 2 = 0 ∨ (x >>> n) % 2 = 1 := by omega
+  rcases this with h | h <;> simp [h]
+
+lemma natToVec12_injOn :
+    Set.InjOn natToVec12 (Finset.range 4096 : Set ℕ) := by
+  intro a ha b hb h
+  simp only [Finset.coe_range, Set.mem_Iio] at ha hb
+  apply Nat.eq_of_testBit_eq
+  intro n
+  by_cases hn : n < 12
+  · have h1 := congr_fun h ⟨n, hn⟩
+    simp only [natToVec12, Nat.and_one_is_mod] at h1
+    rw [testBit_eq_decide_mod, testBit_eq_decide_mod]
+    by_cases ha1 : (a >>> n) % 2 = 1 <;> by_cases hb1 : (b >>> n) % 2 = 1
+    · simp [ha1, hb1]
+    · simp [ha1, hb1] at h1
+    · simp [ha1, hb1] at h1
+    · simp [ha1, hb1]
+  · have hge : 12 ≤ n := by omega
+    have hpow : 4096 ≤ 2 ^ n := by
+      calc (4096 : ℕ) = 2 ^ 12 := by norm_num
+        _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) hge
+    rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le ha hpow),
+        Nat.testBit_lt_two_pow (lt_of_lt_of_le hb hpow)]
+
+lemma natToVec12_surjOn :
+    ∀ u : Fin 12 → ZMod 2, ∃ k ∈ Finset.range 4096, natToVec12 k = u := by
+  have himg : ((Finset.range 4096).image natToVec12) = Finset.univ := by
+    apply Finset.eq_univ_of_card
+    rw [Finset.card_image_of_injOn natToVec12_injOn, Finset.card_range]
+    simp
+  intro u
+  have : u ∈ (Finset.range 4096).image natToVec12 := by rw [himg]; exact Finset.mem_univ u
+  exact Finset.mem_image.1 this
+
+lemma golayEncode_injective : Function.Injective golayEncode := by
+  intro u v h
+  funext i
+  have h1 := congr_fun h ⟨i.val, by omega⟩
+  simp only [golayEncode, golay_left_id] at h1
+  simpa using h1
+
+lemma pop24_eq_wt (x : ℕ) : pop24 x = wt (maskToVec x) := by
+  have hfold : ∀ (l : List (Fin 24)) (acc : ℕ),
+      l.foldl (fun a j => a + ((x >>> j.val) &&& 1)) acc =
+      acc + (l.filter (fun j => decide ((x >>> j.val) &&& 1 = 1))).length := by
+    intro l
+    induction l with
+    | nil => intro acc; simp
+    | cons j tl ih =>
+      intro acc
+      simp only [List.foldl_cons, List.filter_cons, ih]
+      have hbit : (x >>> j.val) &&& 1 = 0 ∨ (x >>> j.val) &&& 1 = 1 := by
+        have := Nat.and_one_is_mod (x >>> j.val); omega
+      rcases hbit with h0 | h1
+      · simp [h0]
+      · simp [h1]; omega
+  rw [pop24, hfold, zero_add, wt]
+  have hfilt : (List.finRange 24).filter (fun j : Fin 24 => decide ((x >>> j.val) &&& 1 = 1)) =
+      (List.finRange 24).filter (fun j : Fin 24 => decide (maskToVec x j ≠ 0)) := by
+    congr 1; funext j
+    simp only [maskToVec]
+    by_cases h : (x >>> j.val) &&& 1 = 1 <;> simp [h]
+  rw [hfilt]
+  have hcard : (Finset.univ.filter fun j : Fin 24 => maskToVec x j ≠ 0).val =
+      ((List.finRange 24).filter (fun j : Fin 24 => decide (maskToVec x j ≠ 0)) : Multiset (Fin 24)) := by
+    change Multiset.filter (fun j : Fin 24 => maskToVec x j ≠ 0) (List.finRange 24 : Multiset (Fin 24)) = _
+    rw [Multiset.filter_coe]
+  rw [Finset.card, hcard, Multiset.coe_card]
+
+lemma list_range_filter_length (n : ℕ) (p : ℕ → Prop) [DecidablePred p] :
+    ((List.range n).filter (fun u => decide (p u))).length = ((Finset.range n).filter p).card := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [List.range_succ, List.filter_append, List.length_append, ih, Finset.range_add_one,
+      Finset.filter_insert]
+    by_cases h : p k
+    · simp [h, Finset.card_insert_of_notMem]
+    · simp [h]
+
+lemma countWeightN_eq_card (n w : ℕ) :
+    countWeightN n w = ((Finset.range n).filter fun u => wt (golayEncode (natToVec12 u)) = w).card := by
+  have hfold : ∀ (l : List ℕ) (acc : ℕ),
+      l.foldl (fun a u => if pop24 (encodeMask u) = w then a + 1 else a) acc =
+      acc + (l.filter (fun u => decide (pop24 (encodeMask u) = w))).length := by
+    intro l
+    induction l with
+    | nil => intro acc; simp
+    | cons u tl ih =>
+      intro acc
+      simp only [List.foldl_cons, List.filter_cons, ih]
+      by_cases h : pop24 (encodeMask u) = w
+      · simp [h]; omega
+      · simp [h]
+  rw [countWeightN, hfold, zero_add, list_range_filter_length]
+  have hwt : ∀ u : ℕ, wt (golayEncode (natToVec12 u)) = pop24 (encodeMask u) := by
+    intro u
+    rw [pop24_eq_wt]
+    congr 1; funext j; exact (maskToVec_encodeMask u j).symm
+  exact congrArg Finset.card (Finset.filter_congr fun u _ => by rw [hwt u])
+
+lemma golayCode_iff (c : Fin 24 → ZMod 2) :
+    c ∈ golayCode ↔ ∃ u : Fin 12 → ZMod 2, golayEncode u = c := by
+  change (∃ u, c = golayEncode u) ↔ ∃ u, golayEncode u = c
+  exact ⟨fun ⟨u, hu⟩ => ⟨u, hu.symm⟩, fun ⟨u, hu⟩ => ⟨u, hu.symm⟩⟩
+
+lemma golayCode_zero : (0 : Fin 24 → ZMod 2) ∈ golayCode := by
+  rw [golayCode_iff]; exact ⟨0, by funext j; simp [golayEncode]⟩
+
+lemma golayCode_add {c₁ c₂ : Fin 24 → ZMod 2}
+    (h₁ : c₁ ∈ golayCode) (h₂ : c₂ ∈ golayCode) : c₁ + c₂ ∈ golayCode := by
+  rw [golayCode_iff] at h₁ h₂ ⊢
+  rcases h₁ with ⟨u₁, rfl⟩; rcases h₂ with ⟨u₂, rfl⟩
+  refine ⟨u₁ + u₂, ?_⟩
+  funext j; simp [golayEncode, add_mul, Finset.sum_add_distrib]
+
+lemma golayCode_one : (fun _ : Fin 24 => (1 : ZMod 2)) ∈ golayCode := by
+  rw [golayCode_iff]
+  refine ⟨natToVec12 4095, ?_⟩
+  funext j
+  rw [← maskToVec_encodeMask, golay_all_ones_enc]
+  revert j; decide +kernel
+
+/-- Finset of all 4096 Golay codewords. -/
+def golayFinset : Finset (Fin 24 → ZMod 2) :=
+  (Finset.range 4096).image (fun u => golayEncode (natToVec12 u))
+
+lemma mem_golayFinset {c : Fin 24 → ZMod 2} : c ∈ golayFinset ↔ c ∈ golayCode := by
+  simp only [golayFinset, Finset.mem_image, golayCode_iff]
+  constructor
+  · rintro ⟨u, _, rfl⟩; exact ⟨natToVec12 u, rfl⟩
+  · rintro ⟨u, rfl⟩
+    rcases natToVec12_surjOn u with ⟨k, hk, rfl⟩
+    exact ⟨k, hk, rfl⟩
+
+lemma golayEncode_natToVec12_injOn :
+    Set.InjOn (fun u => golayEncode (natToVec12 u)) (Finset.range 4096 : Set ℕ) := by
+  intro a ha b hb h
+  exact natToVec12_injOn ha hb (golayEncode_injective h)
+
+lemma golayFinset_card : golayFinset.card = 4096 := by
+  rw [golayFinset, Finset.card_image_of_injOn golayEncode_natToVec12_injOn, Finset.card_range]
+
+lemma golayFinset_filter_wt_card (w : ℕ) :
+    (golayFinset.filter fun c => wt c = w).card = countWeightN 4096 w := by
+  rw [countWeightN_eq_card, golayFinset]
+  rw [Finset.filter_image]
+  exact Finset.card_image_of_injOn (golayEncode_natToVec12_injOn.mono (by
+    intro x hx; exact (Finset.mem_filter.1 hx).1))
+
+lemma golay_zero_card : (golayFinset.filter fun c => wt c = 0).card = 1 := by
+  rw [golayFinset_filter_wt_card]; exact countWeightN_values.1
+
+lemma golay_octad_card : (golayFinset.filter fun c => wt c = 8).card = 759 := by
+  rw [golayFinset_filter_wt_card]; exact countWeightN_values.2.1
+
+lemma golay_dodecad_card : (golayFinset.filter fun c => wt c = 12).card = 2576 := by
+  rw [golayFinset_filter_wt_card]; exact countWeightN_values.2.2.1
+
+lemma golay_hexad_card : (golayFinset.filter fun c => wt c = 16).card = 759 := by
+  rw [golayFinset_filter_wt_card]; exact countWeightN_values.2.2.2.1
+
+lemma golay_full_card : (golayFinset.filter fun c => wt c = 24).card = 1 := by
+  rw [golayFinset_filter_wt_card]; exact countWeightN_values.2.2.2.2
+
+lemma golayCode_wt_mem {c : Fin 24 → ZMod 2} (hc : c ∈ golayCode) :
+    wt c = 0 ∨ wt c = 8 ∨ wt c = 12 ∨ wt c = 16 ∨ wt c = 24 := by
+  let S0 := golayFinset.filter fun x => wt x = 0
+  let S8 := golayFinset.filter fun x => wt x = 8
+  let S12 := golayFinset.filter fun x => wt x = 12
+  let S16 := golayFinset.filter fun x => wt x = 16
+  let S24 := golayFinset.filter fun x => wt x = 24
+  let S := S0 ∪ (S8 ∪ (S12 ∪ (S16 ∪ S24)))
+  have hS_card : S.card = 4096 := by
+    have hd1 : Disjoint S16 S24 := by
+      rw [Finset.disjoint_left]; intro x hx hy
+      simp only [S16, S24, Finset.mem_filter] at hx hy; omega
+    have hd2 : Disjoint S12 (S16 ∪ S24) := by
+      rw [Finset.disjoint_left]; intro x hx hy
+      simp only [S12, S16, S24, Finset.mem_filter, Finset.mem_union] at hx hy; omega
+    have hd3 : Disjoint S8 (S12 ∪ (S16 ∪ S24)) := by
+      rw [Finset.disjoint_left]; intro x hx hy
+      simp only [S8, S12, S16, S24, Finset.mem_filter, Finset.mem_union] at hx hy; omega
+    have hd4 : Disjoint S0 (S8 ∪ (S12 ∪ (S16 ∪ S24))) := by
+      rw [Finset.disjoint_left]; intro x hx hy
+      simp only [S0, S8, S12, S16, S24, Finset.mem_filter, Finset.mem_union] at hx hy; omega
+    dsimp only [S]
+    rw [Finset.card_union_of_disjoint hd4, Finset.card_union_of_disjoint hd3,
+      Finset.card_union_of_disjoint hd2, Finset.card_union_of_disjoint hd1]
+    rw [golay_zero_card, golay_octad_card, golay_dodecad_card, golay_hexad_card, golay_full_card]
+  have hsub : S ⊆ golayFinset := by
+    intro x hx
+    simp only [S, S0, S8, S12, S16, S24, Finset.mem_union, Finset.mem_filter] at hx
+    rcases hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> exact h
+  have hSeq : S = golayFinset :=
+    Finset.eq_of_subset_of_card_le hsub (by rw [hS_card, golayFinset_card])
+  have hcS : c ∈ S := by rw [hSeq]; exact mem_golayFinset.2 hc
+  simp only [S, S0, S8, S12, S16, S24, Finset.mem_union, Finset.mem_filter] at hcS
+  rcases hcS with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> simp [h]
+
+lemma golayCode_four_dvd_wt {c : Fin 24 → ZMod 2} (hc : c ∈ golayCode) :
+    4 ∣ wt c := by
+  rcases golayCode_wt_mem hc with h | h | h | h | h <;> rw [h] <;> decide
+
+lemma golayCode_min_wt {c : Fin 24 → ZMod 2} (hc : c ∈ golayCode) (hne : c ≠ 0) :
+    8 ≤ wt c := by
+  rcases golayCode_wt_mem hc with h | h | h | h | h
+  · exfalso; apply hne; funext j
+    have : j ∉ Finset.univ.filter (fun j : Fin 24 => c j ≠ 0) := by
+      rw [Finset.card_eq_zero.1 h]; simp
+    simpa using this
+  · omega
+  · omega
+  · omega
+  · omega
+
+lemma zmod2_intCast_eq_iff (a b : ℤ) :
+    ((a : ZMod 2) = (b : ZMod 2)) ↔ a % 2 = b % 2 := by
+  rw [ZMod.intCast_eq_intCast_iff_dvd_sub]
+  omega
+
+lemma inLeechInt_zero : InLeechInt 0 := by
+  refine ⟨0, Or.inl rfl, fun _ => by simp, ?_, by simp⟩
+  have : (fun i : Fin 24 => ((((0 : Fin 24 → ℤ) i - 0) / 2 : ℤ) : ZMod 2)) = 0 := by funext i; simp
+  rw [this]; exact golayCode_zero
+
+lemma inLeechInt_neg {x : Fin 24 → ℤ} (hx : InLeechInt x) : InLeechInt (-x) := by
+  rcases hx with ⟨m, hm, hpar, hcode, hsum⟩
+  refine ⟨m, hm, ?_, ?_, ?_⟩
+  · intro i
+    have hi := hpar i
+    rcases hm with rfl | rfl <;> (simp only [Pi.neg_apply]; omega)
+  · rcases hm with rfl | rfl
+    · have heq : (fun i : Fin 24 => ((((-x) i - 0) / 2 : ℤ) : ZMod 2)) =
+          (fun i : Fin 24 => (((x i - 0) / 2 : ℤ) : ZMod 2)) := by
+        funext i
+        rw [zmod2_intCast_eq_iff]
+        have hi := hpar i; simp only [Pi.neg_apply, sub_zero]; omega
+      rw [heq]; exact hcode
+    · have heq : (fun i : Fin 24 => ((((-x) i - 1) / 2 : ℤ) : ZMod 2)) =
+          (fun i : Fin 24 => (((x i - 1) / 2 : ℤ) : ZMod 2)) + (fun _ => 1) := by
+        funext i
+        simp only [Pi.add_apply]
+        have h1 : (((x i - 1) / 2 : ℤ) : ZMod 2) + 1 = ((((x i - 1) / 2 + 1 : ℤ)) : ZMod 2) := by
+          push_cast; rfl
+        rw [h1, zmod2_intCast_eq_iff]
+        have hi := hpar i; simp only [Pi.neg_apply]; omega
+      rw [heq]; exact golayCode_add hcode golayCode_one
+  · have hneg : (∑ i : Fin 24, (-x) i) = -(∑ i : Fin 24, x i) := by
+      simp [Finset.sum_neg_distrib]
+    rw [hneg]
+    rcases hm with rfl | rfl <;> omega
+
+lemma inLeechInt_add {x y : Fin 24 → ℤ} (hx : InLeechInt x) (hy : InLeechInt y) :
+    InLeechInt (x + y) := by
+  rcases hx with ⟨mx, hmx, hparx, hcodex, hsumx⟩
+  rcases hy with ⟨my, hmy, hpary, hcodey, hsumy⟩
+  have hsum_xy : ∑ i : Fin 24, (x + y) i = (∑ i : Fin 24, x i) + ∑ i : Fin 24, y i := by
+    simp [Finset.sum_add_distrib]
+  rcases hmx with rfl | rfl <;> rcases hmy with rfl | rfl
+  · refine ⟨0, Or.inl rfl, fun i => by have := hparx i; have := hpary i; simp; omega, ?_, by omega⟩
+    have heq : (fun i : Fin 24 => ((((x + y) i - 0) / 2 : ℤ) : ZMod 2)) =
+        (fun i => (((x i - 0) / 2 : ℤ) : ZMod 2)) + (fun i => (((y i - 0) / 2 : ℤ) : ZMod 2)) := by
+      funext i; simp only [Pi.add_apply]
+      rw [← Int.cast_add, zmod2_intCast_eq_iff]
+      have := hparx i; have := hpary i; omega
+    rw [heq]; exact golayCode_add hcodex hcodey
+  · refine ⟨1, Or.inr rfl, fun i => by have := hparx i; have := hpary i; simp; omega, ?_, by omega⟩
+    have heq : (fun i : Fin 24 => ((((x + y) i - 1) / 2 : ℤ) : ZMod 2)) =
+        (fun i => (((x i - 0) / 2 : ℤ) : ZMod 2)) + (fun i => (((y i - 1) / 2 : ℤ) : ZMod 2)) := by
+      funext i; simp only [Pi.add_apply]
+      rw [← Int.cast_add, zmod2_intCast_eq_iff]
+      have := hparx i; have := hpary i; omega
+    rw [heq]; exact golayCode_add hcodex hcodey
+  · refine ⟨1, Or.inr rfl, fun i => by have := hparx i; have := hpary i; simp; omega, ?_, by omega⟩
+    have heq : (fun i : Fin 24 => ((((x + y) i - 1) / 2 : ℤ) : ZMod 2)) =
+        (fun i => (((x i - 1) / 2 : ℤ) : ZMod 2)) + (fun i => (((y i - 0) / 2 : ℤ) : ZMod 2)) := by
+      funext i; simp only [Pi.add_apply]
+      rw [← Int.cast_add, zmod2_intCast_eq_iff]
+      have := hparx i; have := hpary i; omega
+    rw [heq]; exact golayCode_add hcodex hcodey
+  · refine ⟨0, Or.inl rfl, fun i => by have := hparx i; have := hpary i; simp; omega, ?_, by omega⟩
+    have heq : (fun i : Fin 24 => ((((x + y) i - 0) / 2 : ℤ) : ZMod 2)) =
+        ((fun i => (((x i - 1) / 2 : ℤ) : ZMod 2)) + (fun i => (((y i - 1) / 2 : ℤ) : ZMod 2))) +
+        (fun _ => 1) := by
+      funext i; simp only [Pi.add_apply]
+      have h1 : (((x i - 1) / 2 : ℤ) : ZMod 2) + (((y i - 1) / 2 : ℤ) : ZMod 2) + 1 =
+          ((((x i - 1) / 2 + (y i - 1) / 2 + 1 : ℤ)) : ZMod 2) := by push_cast; rfl
+      rw [h1, zmod2_intCast_eq_iff]
+      have := hparx i; have := hpary i; omega
+    rw [heq]; exact golayCode_add (golayCode_add hcodex hcodey) golayCode_one
+
+def leechIntSubgroup : AddSubgroup (Fin 24 → ℤ) where
+  carrier := { x | InLeechInt x }
+  zero_mem' := inLeechInt_zero
+  add_mem' := inLeechInt_add
+  neg_mem' := inLeechInt_neg
+
+lemma inLeechInt_sub {x y : Fin 24 → ℤ} (hx : InLeechInt x) (hy : InLeechInt y) :
+    InLeechInt (x - y) :=
+  leechIntSubgroup.sub_mem hx hy
+
+/-- Minimum nonzero squared norm in the Leech lattice is at least `32`. -/
+lemma inLeechInt_min_norm {x : Fin 24 → ℤ} (hx : InLeechInt x) (hne : x ≠ 0) :
+    32 ≤ ∑ i : Fin 24, (x i) ^ 2 := by
+  rcases hx with ⟨m, hm, hpar, hcode, hsum⟩
   rcases hm with rfl | rfl
-  · -- Even case (m = 0)
-    by_cases ha0 : ∃ i, a i = true
-    · -- Nonzero Golay codeword: at least 8 coordinates are ≡ 2 (mod 4), hence d k ^ 2 ≥ 4
-      have hw8 : 8 ≤ wt24 (golay a) := golay_wt_ge_eight a ha0
-      have hterm : ∀ k : Fin 24, 4 * (b2n (golay a k) : ℤ) ≤ (d k) ^ 2 := by
-        intro k
-        cases hc : golay a k
-        · simp [b2n]; positivity
-        · have h1 := hd2 k
-          have h2 := ha k
-          rw [hc] at h2
-          simp only [sub_zero, b2n, ↓reduceIte, Nat.cast_one] at h2
-          have hdk : d k ≠ 0 := by omega
-          have hge2 : 2 ≤ |d k| := by
-            rcases le_or_gt 0 (d k) with h | h
-            · rw [abs_of_nonneg h]; omega
-            · rw [abs_of_neg h]; omega
-          have : 4 ≤ |d k| ^ 2 := by nlinarith
-          simpa [b2n, sq_abs] using this
-      calc (32 : ℤ) ≤ 4 * (wt24 (golay a) : ℤ) := by omega
-        _ = ∑ k : Fin 24, 4 * (b2n (golay a k) : ℤ) := by
-          rw [wt24, Nat.cast_sum, Finset.mul_sum]
-        _ ≤ ∑ k : Fin 24, (d k) ^ 2 := Finset.sum_le_sum fun k _ => hterm k
-    · -- Zero Golay codeword: every coordinate is divisible by 4, sum of d k / 4 is even
-      push Not at ha0
-      have ha_eq : a = fun _ => false := funext fun i => Bool.eq_false_iff.mpr (ha0 i)
-      subst ha_eq
-      have hdiv4 : ∀ k : Fin 24, d k = 4 * (d k / 4) := by
-        intro k
-        have h1 := hd2 k
-        have h2 := ha k
-        rw [golay_zero] at h2
-        simp only [sub_zero, b2n, Bool.false_eq_true, ↓reduceIte, Nat.cast_zero] at h2
+  · -- Even case
+    let c : Fin 24 → ZMod 2 := fun i => (((x i - 0) / 2 : ℤ) : ZMod 2)
+    by_cases hc : c = 0
+    · -- All coordinates divisible by 4
+      have h4 : ∀ i, 4 ∣ x i := by
+        intro i
+        have hi := hpar i
+        have hci : (((x i - 0) / 2 : ℤ) : ZMod 2) = (0 : ℤ) := by
+          simpa [c] using congr_fun hc i
+        rw [zmod2_intCast_eq_iff] at hci
         omega
-      let y : Fin 24 → ℤ := fun k => d k / 4
-      have hyne : ∃ k0, y k0 ≠ 0 := by
-        by_contra hall
-        push Not at hall
-        apply hne; funext k; have hk := hall k; dsimp only [y] at hk; rw [hdiv4 k, hk, mul_zero]; rfl
-      obtain ⟨k0, hk0⟩ := hyne
-      by_cases hother : ∃ k1, k1 ≠ k0 ∧ y k1 ≠ 0
-      · obtain ⟨k1, hne1, hk1⟩ := hother
-        have h0 : 16 ≤ (d k0) ^ 2 := by
-          have := Int.one_le_abs hk0; rw [hdiv4 k0]; nlinarith [sq_abs (y k0)]
-        have h1 : 16 ≤ (d k1) ^ 2 := by
-          have := Int.one_le_abs hk1; rw [hdiv4 k1]; nlinarith [sq_abs (y k1)]
-        have hle : (d k0) ^ 2 + (d k1) ^ 2 ≤ ∑ k : Fin 24, (d k) ^ 2 := by
-          calc (d k0) ^ 2 + (d k1) ^ 2
-              = ∑ k ∈ ({k0, k1} : Finset (Fin 24)), (d k) ^ 2 := by rw [Finset.sum_pair hne1.symm]
-            _ ≤ ∑ k : Fin 24, (d k) ^ 2 :=
-              Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ => sq_nonneg _
+      let S := Finset.univ.filter fun i : Fin 24 => x i ≠ 0
+      have hS_ne : S.Nonempty := by
+        by_contra hempty
+        rw [Finset.not_nonempty_iff_eq_empty] at hempty
+        apply hne; funext i
+        have : i ∉ S := by rw [hempty]; simp
+        simpa [S] using this
+      by_cases hcard : S.card = 1
+      · rcases Finset.card_eq_one.1 hcard with ⟨i0, hi0⟩
+        have hother : ∀ j : Fin 24, j ≠ i0 → x j = 0 := by
+          intro j hj
+          have : j ∉ S := by rw [hi0]; simp [hj]
+          simpa [S] using this
+        have hsum_eq : ∑ i : Fin 24, x i = x i0 := by
+          rw [Finset.sum_eq_single i0]
+          · intro j _ hj; exact hother j hj
+          · intro h; exact absurd (Finset.mem_univ i0) h
+        have h8 : 8 ∣ x i0 := by rw [hsum_eq] at hsum; omega
+        have hne0 : x i0 ≠ 0 := by
+          have : i0 ∈ S := by rw [hi0]; simp
+          exact (Finset.mem_filter.1 this).2
+        have hsq64 : 64 ≤ (x i0) ^ 2 := by
+          rcases h8 with ⟨k, hk⟩
+          have hk0 : k ≠ 0 := by intro h; subst h; simp at hk; exact hne0 hk
+          have hk1 : 1 ≤ k ^ 2 := by rcases lt_or_gt_of_ne hk0 with h | h <;> nlinarith
+          rw [hk]; nlinarith
+        have hle : (x i0) ^ 2 ≤ ∑ i : Fin 24, (x i) ^ 2 :=
+          Finset.single_le_sum (fun i _ => sq_nonneg (x i)) (Finset.mem_univ i0)
         omega
-      · push Not at hother
-        have hsum : ∑ k : Fin 24, d k = d k0 :=
-          Finset.sum_eq_single k0 (fun k _ hk => by
-            have h0 := hother k hk; dsimp only [y] at h0; rw [hdiv4 k, h0, mul_zero])
-            (fun h => absurd (Finset.mem_univ _) h)
-        rw [hsum, hdiv4 k0] at hd8
-        have hy2 : 2 ≤ |y k0| := by
-          dsimp only [y] at hk0 ⊢
-          rcases le_or_gt 0 (d k0 / 4) with h | h
-          · rw [abs_of_nonneg h]; omega
-          · rw [abs_of_neg h]; omega
-        have hsq : 64 ≤ (d k0) ^ 2 := by
-          rw [hdiv4 k0]
-          have : 4 ≤ |y k0| ^ 2 := by nlinarith
-          rw [sq_abs] at this
-          nlinarith
-        have hle : (d k0) ^ 2 ≤ ∑ k : Fin 24, (d k) ^ 2 :=
-          Finset.single_le_sum (fun j _ => sq_nonneg (d j)) (Finset.mem_univ k0)
-        omega
-  · -- Odd case (m = 1): all d k are odd, so d k ^ 2 ≥ 1; cannot all have |d k| = 1
-    have hge1 : ∀ k : Fin 24, 1 ≤ (d k) ^ 2 := by
-      intro k
-      have h1 := hd2 k
-      have hne0 : d k ≠ 0 := by omega
-      have := Int.one_le_abs hne0
-      nlinarith [sq_abs (d k)]
-    have hbig : ∃ k0 : Fin 24, 9 ≤ (d k0) ^ 2 := by
-      by_contra hno
-      push Not at hno
-      have hall1 : ∀ k : Fin 24, d k = 1 - 2 * (b2n (golay a k) : ℤ) := by
-        intro k
-        have h1 := hd2 k
-        have h2 := ha k
-        have h3 := hno k
-        have hbd : -2 ≤ d k ∧ d k ≤ 2 := by constructor <;> nlinarith
-        cases hc : golay a k <;> rw [hc] at h2 <;> simp [b2n] at h2 ⊢ <;> omega
-      have hsum : ∑ k : Fin 24, d k = 24 - 2 * (wt24 (golay a) : ℤ) := by
-        calc ∑ k : Fin 24, d k
-            = ∑ k : Fin 24, (1 - 2 * (b2n (golay a k) : ℤ)) :=
-              Finset.sum_congr rfl fun k _ => hall1 k
-          _ = (∑ _k : Fin 24, (1 : ℤ)) - ∑ k : Fin 24, 2 * (b2n (golay a k) : ℤ) := by
-              rw [Finset.sum_sub_distrib]
-          _ = 24 - 2 * (wt24 (golay a) : ℤ) := by
-              rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, ← Finset.mul_sum,
-                  wt24, Nat.cast_sum]
-              norm_num
-      have hmod4 : wt24 (golay a) % 4 = 0 := golay_wt_mod4 a
-      rw [hsum] at hd8
+      · have hge2 : 2 ≤ S.card := by
+          have := hS_ne.card_pos; omega
+        have h16 : ∀ i ∈ S, (16 : ℤ) ≤ (x i) ^ 2 := by
+          intro i hi
+          have hxi0 : x i ≠ 0 := (Finset.mem_filter.1 hi).2
+          rcases h4 i with ⟨k, hk⟩
+          have hk0 : k ≠ 0 := by intro h; subst h; simp at hk; exact hxi0 hk
+          have hk1 : 1 ≤ k ^ 2 := by rcases lt_or_gt_of_ne hk0 with h | h <;> nlinarith
+          rw [hk]; nlinarith
+        calc (32 : ℤ) = 2 * 16 := by norm_num
+          _ ≤ (S.card : ℤ) * 16 := by exact_mod_cast Nat.mul_le_mul_right 16 hge2
+          _ = ∑ _i ∈ S, (16 : ℤ) := by simp
+          _ ≤ ∑ i ∈ S, (x i) ^ 2 := Finset.sum_le_sum h16
+          _ ≤ ∑ i : Fin 24, (x i) ^ 2 :=
+              Finset.sum_le_univ_sum_of_nonneg (fun i => sq_nonneg (x i))
+    · -- Nonzero Golay codeword: at least 8 coordinates have `x i ≡ 2 (mod 4)`, hence `(x i)^2 ≥ 4`
+      have hwt8 : 8 ≤ wt c := golayCode_min_wt hcode hc
+      let S := Finset.univ.filter fun i : Fin 24 => c i ≠ 0
+      have h4sq : ∀ i ∈ S, (4 : ℤ) ≤ (x i) ^ 2 := by
+        intro i hi
+        have hci : c i ≠ 0 := (Finset.mem_filter.1 hi).2
+        have hpar_i := hpar i
+        have hne0 : x i ≠ 0 := by
+          intro hx0; apply hci; simp [c, hx0]
+        have h2 : x i ≤ -2 ∨ 2 ≤ x i := by omega
+        rcases h2 with h2 | h2 <;> nlinarith
+      calc (32 : ℤ) = 8 * 4 := by norm_num
+        _ ≤ (S.card : ℤ) * 4 := by exact_mod_cast Nat.mul_le_mul_right 4 hwt8
+        _ = ∑ _i ∈ S, (4 : ℤ) := by simp
+        _ ≤ ∑ i ∈ S, (x i) ^ 2 := Finset.sum_le_sum h4sq
+        _ ≤ ∑ i : Fin 24, (x i) ^ 2 :=
+            Finset.sum_le_univ_sum_of_nonneg (fun i => sq_nonneg (x i))
+  · -- Odd case: every `x i` is odd; cannot all be `±1` since then `∑ x i ≡ 0 (mod 8)`!
+    let c : Fin 24 → ZMod 2 := fun i => (((x i - 1) / 2 : ℤ) : ZMod 2)
+    have hge1 : ∀ i : Fin 24, (1 : ℤ) ≤ (x i) ^ 2 := by
+      intro i; have := hpar i
+      have hne0 : x i ≠ 0 := by omega
+      rcases lt_or_gt_of_ne hne0 with h | h <;> nlinarith
+    have hex : ∃ i0 : Fin 24, 9 ≤ (x i0) ^ 2 := by
+      by_contra hall
+      push Not at hall
+      have hpm1 : ∀ i : Fin 24, x i = if c i = 0 then 1 else -1 := by
+        intro i
+        have h1 := hpar i
+        have h9 : (x i) ^ 2 < 9 := hall i
+        have hcases : x i = 1 ∨ x i = -1 := by
+          have hb1 : -3 < x i := by nlinarith
+          have hb2 : x i < 3 := by nlinarith
+          omega
+        rcases hcases with h | h
+        · simp [c, h]
+        · simp [c, h]
+      have hsum_pm : ∑ i : Fin 24, x i = 24 - 2 * (wt c : ℤ) := by
+        have hrewrite : ∀ i : Fin 24, x i = 1 - if c i ≠ 0 then (2 : ℤ) else 0 := by
+          intro i; rw [hpm1 i]; by_cases h : c i = 0 <;> simp [h]
+        simp_rw [hrewrite, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+        simp only [nsmul_eq_mul, mul_one, Finset.sum_ite, Finset.sum_const_zero, add_zero,
+          Finset.sum_const]
+        change (24 : ℤ) - (wt c : ℤ) * 2 = 24 - 2 * (wt c : ℤ)
+        ring
+      have h4dvd : 4 ∣ wt c := golayCode_four_dvd_wt hcode
+      rcases h4dvd with ⟨k, hk⟩
+      rw [hsum_pm, hk] at hsum
       omega
-    obtain ⟨k0, hk0⟩ := hbig
-    have hsplit : ∑ k : Fin 24, (d k) ^ 2 = (d k0) ^ 2 + ∑ k ∈ Finset.univ.erase k0, (d k) ^ 2 :=
-      (Finset.add_sum_erase Finset.univ (fun k => (d k) ^ 2) (Finset.mem_univ k0)).symm
-    have hrest : 23 ≤ ∑ k ∈ Finset.univ.erase k0, (d k) ^ 2 := by
-      calc (23 : ℤ) = ∑ _k ∈ Finset.univ.erase k0, (1 : ℤ) := by
-            rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ k0),
-                Finset.card_univ, Fintype.card_fin]
-            norm_num
-        _ ≤ ∑ k ∈ Finset.univ.erase k0, (d k) ^ 2 := Finset.sum_le_sum fun k _ => hge1 k
+    rcases hex with ⟨i0, hi0⟩
+    have hsplit : ∑ i : Fin 24, (x i) ^ 2 = (x i0) ^ 2 + ∑ i ∈ Finset.univ.erase i0, (x i) ^ 2 :=
+      (Finset.add_sum_erase Finset.univ (fun i => (x i) ^ 2) (Finset.mem_univ i0)).symm
+    have hrest : (23 : ℤ) ≤ ∑ i ∈ Finset.univ.erase i0, (x i) ^ 2 := by
+      calc (23 : ℤ) = ∑ _i ∈ Finset.univ.erase i0, (1 : ℤ) := by
+            simp [Finset.card_erase_of_mem]
+        _ ≤ ∑ i ∈ Finset.univ.erase i0, (x i) ^ 2 := Finset.sum_le_sum (fun i _ => hge1 i)
     omega
 
--- Section 5: Even-subset counting lemma and Shape A (72,160 vectors)
+/-! ### The supports and signs of the two even families -/
+open Finset
 
-private lemma card_even_subsets {α : Type*} [DecidableEq α] (S : Finset α) (hS : 1 ≤ S.card) :
-    (S.powerset.filter (fun T => Even T.card)).card = 2 ^ (S.card - 1) := by
-  obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
-  let S' := S.erase x
-  have hcardS' : S'.card = S.card - 1 := Finset.card_erase_of_mem hx
-  rw [← hcardS', ← Finset.card_powerset]
-  symm
-  refine Finset.card_bij
-    (fun T _ => if Even T.card then T else insert x T) ?_ ?_ ?_
-  · intro T hT
-    rw [Finset.mem_powerset] at hT
-    have hnotx : x ∉ T := fun h => (Finset.notMem_erase x S) (hT h)
-    have hsub : T ⊆ S := hT.trans (Finset.erase_subset x S)
-    rw [Finset.mem_filter, Finset.mem_powerset]
-    split_ifs with hev
-    · exact ⟨hsub, hev⟩
-    · refine ⟨Finset.insert_subset hx hsub, ?_⟩
-      rw [Finset.card_insert_of_notMem hnotx]
-      rw [Nat.not_even_iff_odd] at hev
-      exact hev.add_one
-  · intro T1 hT1 T2 hT2 heq
-    rw [Finset.mem_powerset] at hT1 hT2
-    have hnot1 : x ∉ T1 := fun h => (Finset.notMem_erase x S) (hT1 h)
-    have hnot2 : x ∉ T2 := fun h => (Finset.notMem_erase x S) (hT2 h)
-    have herase : ∀ T : Finset α, x ∉ T → (if Even T.card then T else insert x T).erase x = T := by
-      intro T hnx
-      split_ifs
-      · exact Finset.erase_eq_of_notMem hnx
-      · exact Finset.erase_insert hnx
-    rw [← herase T1 hnot1, ← herase T2 hnot2, heq]
-  · intro U hU
-    rw [Finset.mem_filter, Finset.mem_powerset] at hU
-    refine ⟨U.erase x, Finset.mem_powerset.mpr (Finset.erase_subset_erase x hU.1), ?_⟩
-    by_cases hxU : x ∈ U
-    · have hodd : ¬ Even (U.erase x).card := by
-        rw [Finset.card_erase_of_mem hxU]
-        obtain ⟨r, hr⟩ := hU.2
-        have hpos : 1 ≤ U.card := Finset.card_pos.mpr ⟨x, hxU⟩
-        intro ⟨s, hs⟩; omega
-      simp [hodd, Finset.insert_erase hxU]
-    · simp [Finset.erase_eq_of_notMem hxU, hU.2]
+abbrev I := Fin 24
+abbrev V := I → ℤ
+abbrev Word := I → ZMod 2
 
-private def octadSupp (a : Fin 12 → Bool) : Finset (Fin 24) :=
-  Finset.univ.filter fun k => golay a k = true
+def Profile (x : V) (n : ℕ) (u v : ℤ) : Prop :=
+  ∃ S : Finset I, #S = n ∧ ∀ i, (x i)^2 = if i ∈ S then u else v
 
-private lemma card_octadSupp (a : Fin 12 → Bool) : (octadSupp a).card = wt24 (golay a) := by
-  rw [octadSupp, Finset.card_filter, wt24]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  cases golay a k <;> simp [b2n]
+def supp (c : Word) : Finset I := univ.filter fun i => c i ≠ 0
 
-private def shapeAVec (a : Fin 12 → Bool) (T : Finset (Fin 24)) (k : Fin 24) : ℤ :=
-  if golay a k then (if k ∈ T then -2 else 2) else 0
+lemma supp_inj : Function.Injective supp := by
+  intro c d h
+  funext i
+  have he : c i ≠ 0 ↔ d i ≠ 0 := by
+    simpa [supp] using (show i ∈ supp c ↔ i ∈ supp d from h ▸ Iff.rfl)
+  rcases zmod2_cases (c i) with h₁ | h₁ <;> rcases zmod2_cases (d i) with h₂ | h₂ <;>
+    simp_all
 
-private abbrev ShapeAFiber (a : Fin 12 → Bool) :=
-  {T : Finset (Fin 24) // T ⊆ octadSupp a ∧ Even T.card ∧
-    0 ≤ shapeAVec a T 0 + shapeAVec a T 1}
+def pairs : Finset (Finset I) := powersetCard 2 univ
+def octads : Finset (Finset I) := (golayFinset.filter (fun c => wt c = 8)).image supp
 
-private abbrev ShapeAIdx :=
-  Σ a : {a : Fin 12 → Bool // wt24 (golay a) = 8}, ShapeAFiber a.1
+lemma pairs_size : #pairs = 276 := by
+  rw [pairs, card_powersetCard, card_univ, Fintype.card_fin]; decide
+lemma octads_size : #octads = 759 := by
+  rw [octads, card_image_of_injective _ supp_inj, golay_octad_card]
 
-private lemma shapeAFiber_card (a : Fin 12 → Bool) (h8 : wt24 (golay a) = 8) :
-    Fintype.card (ShapeAFiber a) =
-      if a 0 = false ∧ a 1 = false then 128
-      else if a 0 = true ∧ a 1 = true then 96
-      else 64 := by
-  classical
-  have hScard : (octadSupp a).card = 8 := by rw [card_octadSupp, h8]
-  have hmem0 : (0 : Fin 24) ∈ octadSupp a ↔ a 0 = true := by
-    rw [octadSupp, Finset.mem_filter]
-    simp only [Finset.mem_univ, true_and]
-    rfl
-  have hmem1 : (1 : Fin 24) ∈ octadSupp a ↔ a 1 = true := by
-    rw [octadSupp, Finset.mem_filter]
-    simp only [Finset.mem_univ, true_and]
-    rfl
-  have hcard_eq : Fintype.card (ShapeAFiber a) =
-      ((octadSupp a).powerset.filter fun T =>
-        Even T.card ∧ 0 ≤ shapeAVec a T 0 + shapeAVec a T 1).card := by
-    rw [Fintype.card_subtype]
-    apply congrArg Finset.card
-    ext T
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_powerset]
-  rw [hcard_eq]
-  cases ha0 : a 0 <;> cases ha1 : a 1
-  · -- (false, false)
-    have hcond : ∀ T, 0 ≤ shapeAVec a T 0 + shapeAVec a T 1 := by
-      intro T; simp [shapeAVec, golay, ha0, ha1]
-    have hfilt : ((octadSupp a).powerset.filter fun T =>
-        Even T.card ∧ 0 ≤ shapeAVec a T 0 + shapeAVec a T 1) =
-        (octadSupp a).powerset.filter fun T => Even T.card := by
-      ext T; simp [hcond]
-    rw [hfilt, card_even_subsets (octadSupp a) (by omega), hScard]
-    norm_num
-  · -- (false, true)
-    have h1m : (1 : Fin 24) ∈ octadSupp a := hmem1.mpr ha1
-    have hfilt : ((octadSupp a).powerset.filter fun T =>
-        Even T.card ∧ 0 ≤ shapeAVec a T 0 + shapeAVec a T 1) =
-        ((octadSupp a).erase 1).powerset.filter fun T => Even T.card := by
-      ext T
-      simp only [Finset.mem_filter, Finset.mem_powerset, Finset.subset_erase]
-      constructor
-      · rintro ⟨hsub, hev, hnn⟩
-        refine ⟨⟨hsub, ?_⟩, hev⟩
-        intro h1T
-        simp [shapeAVec, golay, ha0, ha1, h1T] at hnn
-      · rintro ⟨⟨hsub, h1T⟩, hev⟩
-        exact ⟨hsub, hev, by simp [shapeAVec, golay, ha0, ha1, h1T]⟩
-    rw [hfilt, card_even_subsets ((octadSupp a).erase 1) (by rw [Finset.card_erase_of_mem h1m]; omega),
-        Finset.card_erase_of_mem h1m, hScard]
-    norm_num
-  · -- (true, false)
-    have h0m : (0 : Fin 24) ∈ octadSupp a := hmem0.mpr ha0
-    have hfilt : ((octadSupp a).powerset.filter fun T =>
-        Even T.card ∧ 0 ≤ shapeAVec a T 0 + shapeAVec a T 1) =
-        ((octadSupp a).erase 0).powerset.filter fun T => Even T.card := by
-      ext T
-      simp only [Finset.mem_filter, Finset.mem_powerset, Finset.subset_erase]
-      constructor
-      · rintro ⟨hsub, hev, hnn⟩
-        refine ⟨⟨hsub, ?_⟩, hev⟩
-        intro h0T
-        simp [shapeAVec, golay, ha0, ha1, h0T] at hnn
-      · rintro ⟨⟨hsub, h0T⟩, hev⟩
-        exact ⟨hsub, hev, by simp [shapeAVec, golay, ha0, ha1, h0T]⟩
-    rw [hfilt, card_even_subsets ((octadSupp a).erase 0) (by rw [Finset.card_erase_of_mem h0m]; omega),
-        Finset.card_erase_of_mem h0m, hScard]
-    norm_num
-  · -- (true, true)
-    have h0m : (0 : Fin 24) ∈ octadSupp a := hmem0.mpr ha0
-    have h1m : (1 : Fin 24) ∈ octadSupp a := hmem1.mpr ha1
-    let Aall := (octadSupp a).powerset.filter fun T => Even T.card
-    let Abad := Aall.filter fun T => (0 : Fin 24) ∈ T ∧ (1 : Fin 24) ∈ T
-    let Agood := Aall.filter fun T => ¬ ((0 : Fin 24) ∈ T ∧ (1 : Fin 24) ∈ T)
-    have hgood_eq : ((octadSupp a).powerset.filter fun T =>
-        Even T.card ∧ 0 ≤ shapeAVec a T 0 + shapeAVec a T 1) = Agood := by
-      ext T
-      simp only [Agood, Aall, Finset.mem_filter, Finset.mem_powerset]
-      constructor
-      · rintro ⟨hsub, hev, hnn⟩
-        refine ⟨⟨hsub, hev⟩, ?_⟩
-        rintro ⟨h0T, h1T⟩
-        simp [shapeAVec, golay, ha0, ha1, h0T, h1T] at hnn
-      · rintro ⟨⟨hsub, hev⟩, hnot⟩
-        refine ⟨hsub, hev, ?_⟩
-        by_cases h0T : (0 : Fin 24) ∈ T <;> by_cases h1T : (1 : Fin 24) ∈ T
-        · exact absurd ⟨h0T, h1T⟩ hnot
-        · simp [shapeAVec, golay, ha0, ha1, h0T, h1T]
-        · simp [shapeAVec, golay, ha0, ha1, h0T, h1T]
-        · simp [shapeAVec, golay, ha0, ha1, h0T, h1T]
-    have hpart : Agood.card + Abad.card = Aall.card := by
-      have hdisj : Disjoint Agood Abad := by
-        rw [Finset.disjoint_left]
-        intro T h1 h2
-        simp only [Agood, Abad, Finset.mem_filter] at h1 h2
-        exact h1.2 h2.2
-      rw [← Finset.card_union_of_disjoint hdisj]
-      apply congrArg Finset.card
-      ext T
-      simp only [Agood, Abad, Finset.mem_union, Finset.mem_filter]
-      by_cases h : (0 : Fin 24) ∈ T ∧ (1 : Fin 24) ∈ T <;> simp [h]
-    have hAall : Aall.card = 128 := by
-      rw [card_even_subsets (octadSupp a) (by omega), hScard]; norm_num
-    let S01 := ((octadSupp a).erase 0).erase 1
-    have h1m' : (1 : Fin 24) ∈ (octadSupp a).erase 0 :=
-      Finset.mem_erase.mpr ⟨by decide, h1m⟩
-    have hS01 : S01.card = 6 := by
-      rw [Finset.card_erase_of_mem h1m', Finset.card_erase_of_mem h0m, hScard]
-    have hAbad : Abad.card = 32 := by
-      have hbij : Abad.card = (S01.powerset.filter fun U => Even U.card).card := by
-        refine Finset.card_bij (fun T _ => (T.erase 0).erase 1) ?_ ?_ ?_
-        · intro T hT
-          simp only [Abad, Aall, Finset.mem_filter, Finset.mem_powerset] at hT
-          rcases hT with ⟨⟨hsub, hev⟩, h0T, h1T⟩
-          rw [Finset.mem_filter, Finset.mem_powerset]
-          refine ⟨Finset.erase_subset_erase 1 (Finset.erase_subset_erase 0 hsub), ?_⟩
-          have h1T' : (1 : Fin 24) ∈ T.erase 0 := Finset.mem_erase.mpr ⟨by decide, h1T⟩
-          rw [Finset.card_erase_of_mem h1T', Finset.card_erase_of_mem h0T]
-          have h2le : 2 ≤ T.card := by
-            have : ({0, 1} : Finset (Fin 24)) ⊆ T := by intro x hx; simp at hx; rcases hx with rfl | rfl <;> assumption
-            have := Finset.card_le_card this
-            simpa using this
-          obtain ⟨r, hr⟩ := hev
-          exact ⟨r - 1, by omega⟩
-        · intro T1 hT1 T2 hT2 heq
-          simp only [Abad, Aall, Finset.mem_filter] at hT1 hT2
-          have h1T1 : (1 : Fin 24) ∈ T1.erase 0 := Finset.mem_erase.mpr ⟨by decide, hT1.2.2⟩
-          have h1T2 : (1 : Fin 24) ∈ T2.erase 0 := Finset.mem_erase.mpr ⟨by decide, hT2.2.2⟩
-          have hstep : T1.erase 0 = T2.erase 0 := by
-            rw [← Finset.insert_erase h1T1, ← Finset.insert_erase h1T2, heq]
-          rw [← Finset.insert_erase hT1.2.1, ← Finset.insert_erase hT2.2.1, hstep]
-        · intro U hU
-          rw [Finset.mem_filter, Finset.mem_powerset] at hU
-          have hnot1 : (1 : Fin 24) ∉ U := fun h => (Finset.notMem_erase 1 _) (hU.1 h)
-          have hnot0 : (0 : Fin 24) ∉ U := fun h =>
-            (Finset.notMem_erase 0 _) (Finset.erase_subset 1 _ (hU.1 h))
-          have hnot0' : (0 : Fin 24) ∉ insert (1 : Fin 24) U := by
-            simp [hnot0]
-          refine ⟨insert 0 (insert 1 U), ?_, ?_⟩
-          · simp only [Abad, Aall, Finset.mem_filter, Finset.mem_powerset]
-            refine ⟨⟨Finset.insert_subset h0m (Finset.insert_subset h1m
-              (hU.1.trans ((Finset.erase_subset 1 _).trans (Finset.erase_subset 0 _)))), ?_⟩,
-              Finset.mem_insert_self _ _, Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)⟩
-            rw [Finset.card_insert_of_notMem hnot0', Finset.card_insert_of_notMem hnot1]
-            obtain ⟨r, hr⟩ := hU.2
-            exact ⟨r + 1, by omega⟩
-          · rw [Finset.erase_insert hnot0', Finset.erase_insert hnot1]
-      rw [hbij, card_even_subsets S01 (by omega), hS01]
-      norm_num
-    rw [hgood_eq]
-    simp only [Bool.true_eq_false, and_self, ↓reduceIte]
+def signs (s : Finset I) := s.powerset.filter fun t => #s = 2 ∨ #t % 2 = 0
+
+lemma signs_two {s : Finset I} (h : #s = 2) : #(signs s) = 4 := by
+  simp [signs, h, card_powerset]
+
+lemma signs_eight {s : Finset I} (h : #s = 8) : #(signs s) = 128 := by
+  obtain ⟨p,hp⟩ := card_pos.mp (show 0 < #s by omega)
+  have he : #((s.erase p).powerset) = 128 := by
+    rw [card_powerset, card_erase_of_mem hp, h]; decide
+  rw [← he]
+  refine card_bij' (fun t _ => t.erase p)
+    (fun u _ => if #u % 2 = 0 then u else insert p u) ?_ ?_ ?_ ?_
+  · intro t ht
+    exact mem_powerset.mpr (erase_subset_erase p (mem_powerset.mp (mem_filter.mp ht).1))
+  · intro u hu
+    have hs := mem_powerset.mp hu
+    have hn : p ∉ u := fun hmem => notMem_erase p s (hs hmem)
+    have hsub := hs.trans (erase_subset p s)
+    by_cases hz : #u % 2 = 0
+    · simp [signs, hz, hsub]
+    · simp only [signs, hz, if_false, mem_filter, mem_powerset, card_insert_of_notMem hn]
+      exact ⟨insert_subset hp hsub, Or.inr (by omega)⟩
+  · intro t ht
+    have hpar := (mem_filter.mp ht).2
+    by_cases hpt : p ∈ t
+    · have hsize := card_erase_of_mem hpt
+      have hpos := card_pos.mpr (show t.Nonempty from ⟨p, hpt⟩)
+      rw [if_neg (by omega : #(t.erase p) % 2 ≠ 0), insert_erase hpt]
+    · rw [erase_eq_of_notMem hpt, if_pos (by omega : #t % 2 = 0)]
+  · intro u hu
+    have hn : p ∉ u := fun hmem => notMem_erase p s (mem_powerset.mp hu hmem)
+    split <;> simp [hn]
+
+def signed (m : ℤ) (s t : Finset I) : V :=
+  fun i => (if i ∈ s then m else 0) - (if i ∈ t then 2*m else 0)
+
+def variants (m : ℤ) (s : Finset I) := (signs s).image (signed m s)
+def sparse (m : ℤ) (ss : Finset (Finset I)) := ss.biUnion (variants m)
+
+lemma sq_signed {s t : Finset I} (ht : t ∈ signs s) (m : ℤ) (i : I) :
+    (signed m s t i)^2 = if i ∈ s then m^2 else 0 := by
+  have hsub := mem_powerset.mp (mem_filter.mp ht).1
+  by_cases h : i ∈ t
+  · simp [signed, h, hsub h]; ring
+  · by_cases hi : i ∈ s <;> simp [signed, h, hi]
+
+lemma sparse_size {m : ℤ} (hm : 0 < m) (ss : Finset (Finset I)) (k : ℕ)
+    (hc : ∀ s ∈ ss, #(signs s) = k) : #(sparse m ss) = #ss * k := by
+  unfold sparse
+  have hd : (↑ss : Set (Finset I)).PairwiseDisjoint (variants m) := by
+    intro s _ t _ hne
+    refine disjoint_left.mpr ?_
+    intro x hx hy
+    obtain ⟨u, hu, rfl⟩ := mem_image.mp hx
+    obtain ⟨v, hv, eq⟩ := mem_image.mp hy
+    apply hne
+    ext i
+    have he := congrArg (fun z : V => (z i)^2) eq
+    rw [sq_signed hv, sq_signed hu] at he
+    have hne' := pow_ne_zero 2 hm.ne'
+    split at he <;> split at he <;> simp_all
+  rw [card_biUnion hd]
+  apply sum_const_nat
+  intro s hs
+  rw [variants, ← hc s hs, card_image_iff]
+  intro t _ u _ he
+  ext i
+  have hi := congrFun he i
+  simp only [signed] at hi
+  split_ifs at hi <;> first | tauto | omega
+
+lemma sum_signed (m : ℤ) (s t : Finset I) :
+    ∑ i, signed m s t i = (#s : ℤ)*m - (#t : ℤ)*(2*m) := by
+  simp [signed, sum_sub_distrib]
+
+/-! ### The 1,104 vectors of type 4² and 97,152 of type 2⁸ -/
+
+abbrev A : Finset V := sparse 4 pairs
+abbrev B : Finset V := sparse 2 octads
+
+lemma pair_good {s : Finset I} (hs : s ∈ pairs) : #s = 2 := (mem_powersetCard.mp hs).2
+lemma oct_good {s : Finset I} (hs : s ∈ octads) :
+    #s = 8 ∧ ∃ c ∈ golayCode, s = supp c := by
+  obtain ⟨c,hc,rfl⟩ := mem_image.mp hs
+  obtain ⟨h,h'⟩ := mem_filter.mp hc
+  exact ⟨h',c,mem_golayFinset.mp h,rfl⟩
+
+lemma sizeA : #A = 1104 := by
+  rw [A, sparse_size (by decide : (0 : ℤ) < 4) pairs 4
+    (fun _ hs => signs_two (pair_good hs)), pairs_size]
+lemma sizeB : #B = 97152 := by
+  rw [B, sparse_size (by decide : (0 : ℤ) < 2) octads 128
+    (fun _ hs => signs_eight (oct_good hs).1), octads_size]
+
+lemma goodA_aux (ss : Finset (Finset I)) (hsc : ∀ s ∈ ss, #s = 2)
+    (x : V) (hx : x ∈ sparse 4 ss) : InLeechInt x ∧ Profile x 2 16 0 := by
+  rw [sparse, mem_biUnion] at hx
+  obtain ⟨s,hs,h⟩ := hx
+  rw [variants, mem_image] at h
+  obtain ⟨t,ht,rfl⟩ := h
+  have hc := hsc s hs
+  refine ⟨⟨0,Or.inl rfl,?_,?_,?_⟩,s,hc,fun i => sq_signed ht 4 i⟩
+  · intro i
+    unfold signed
+    split_ifs <;> decide
+  · convert golayCode_zero using 1
+    funext i
+    simp only [signed, Pi.zero_apply]
+    split_ifs <;> decide
+  · rw [sum_signed,hc]; omega
+
+lemma goodB_aux (ss : Finset (Finset I))
+    (hsc : ∀ s ∈ ss, #s = 8 ∧ ∃ c ∈ golayCode, s = supp c)
+    (x : V) (hx : x ∈ sparse 2 ss) : InLeechInt x ∧ Profile x 8 4 0 := by
+  rw [sparse, mem_biUnion] at hx
+  obtain ⟨s,hs,h⟩ := hx
+  rw [variants, mem_image] at h
+  obtain ⟨t,ht,rfl⟩ := h
+  obtain ⟨hc,c,hc',rfl⟩ := hsc s hs
+  refine ⟨⟨0,Or.inl rfl,?_,?_,?_⟩,supp c,hc,fun i => sq_signed ht 2 i⟩
+  · intro i
+    unfold signed
+    split_ifs <;> decide
+  · convert hc' using 1
+    funext i
+    rcases zmod2_cases (c i) with e | e <;> simp [signed, supp, e] <;> split <;> decide
+  · have hpar := (mem_filter.mp ht).2
+    rw [sum_signed, hc]; omega
+
+lemma goodA : ∀ x ∈ A, InLeechInt x ∧ Profile x 2 16 0 :=
+  goodA_aux pairs (fun _ hs => pair_good hs)
+lemma goodB : ∀ x ∈ B, InLeechInt x ∧ Profile x 8 4 0 :=
+  goodB_aux octads (fun _ hs => oct_good hs)
+
+/-! ### The 98,304 odd vectors from a distinguished position and a codeword -/
+
+def oddVec (p : I) (c : Word) : V :=
+  fun i => (1 - (if i ∈ supp c then 2 else 0)) +
+    (if i = p then (if p ∈ supp c then 4 else -4) else 0)
+
+def oddShell := ((univ : Finset I) ×ˢ golayFinset).image (fun t => oddVec t.1 t.2)
+
+lemma odd_sq (p : I) (c : Word) (i : I) :
+    oddVec p c i ^ 2 = if i = p then 9 else 1 := by
+  by_cases h : i = p
+  · subst i; by_cases e : p ∈ supp c <;> norm_num [oddVec, e]
+  · by_cases e : i ∈ supp c <;> norm_num [oddVec, h, e]
+
+lemma odd_res (p : I) (c : Word) :
+    (fun i => (((oddVec p c i - 1) / 2 : ℤ) : ZMod 2)) = c := by
+  funext i
+  by_cases h : i = p
+  · subst i; rcases zmod2_cases (c p) with e | e <;> simp [oddVec,supp,e]; decide
+  · rcases zmod2_cases (c i) with e | e <;> simp [oddVec,h,supp,e]
+
+lemma odd_leech (p : I) (c : Word) (hc : c ∈ golayCode) : InLeechInt (oddVec p c) := by
+  refine ⟨1, Or.inr rfl, ?_, ?_, ?_⟩
+  · intro i
+    unfold oddVec
+    split_ifs <;> norm_num
+  · rwa [odd_res]
+  · have hh : (∑ i, oddVec p c i) =
+        24 - (#(supp c) : ℤ)*2 + (if p ∈ supp c then 4 else -4) := by
+      simp [oddVec, sum_add_distrib, sum_sub_distrib, I]
+    obtain ⟨k,hk⟩ := golayCode_four_dvd_wt hc
+    change #(supp c) = 4*k at hk
+    rw [hh, hk]
+    split <;> omega
+
+lemma odd_size : #oddShell = 98304 := by
+  unfold oddShell
+  rw [card_image_of_injective, card_product, card_univ, golayFinset_card, Fintype.card_fin]
+  rintro ⟨p,c⟩ ⟨q,d⟩ he
+  change oddVec p c = oddVec q d at he
+  have hh := odd_sq p c p
+  rw [he, odd_sq] at hh
+  have hpq : p = q := by by_contra hn; simp [hn] at hh
+  have hc := odd_res p c
+  rw [he, odd_res] at hc
+  exact Prod.ext hpq hc.symm
+
+lemma odd_good (x : V) (hx : x ∈ oddShell) : InLeechInt x ∧ Profile x 1 9 1 := by
+  obtain ⟨⟨p,c⟩, h, rfl⟩ := mem_image.mp hx
+  refine ⟨odd_leech p c (mem_golayFinset.mp (mem_product.mp h).2), {p}, by simp, ?_⟩
+  intro i
+  simpa only [mem_singleton] using odd_sq p c i
+
+/-! ### Count the ordered signed coordinate half-spaces containing a vector -/
+
+def pos (a : ℤ) : ℕ := if 0 ≤ a then 1 else 0
+def four (a b : ℤ) : ℕ :=
+  pos (a+b) + pos (a + -b) + pos (-a + b) + pos (-a + -b)
+
+lemma four_count (a b : ℤ) :
+    four a b = 2 + (if a^2 = b^2 then 1 else 0) + (if a = 0 ∧ b = 0 then 1 else 0) := by
+  simp only [four, pos, sq_eq_sq_iff_eq_or_eq_neg]
+  split_ifs <;> omega
+
+def votes (x : V) (i j : I) := if i = j then 0 else four (x i) (x j)
+def score (x : V) := ∑ i, ∑ j, votes x i j
+
+lemma counted {x : V} {n : ℕ} {u v : ℤ} (h : Profile x n u v)
+    (hu : u ≠ 0) (hne : u ≠ v) :
+    score x + (48 + n + (if v = 0 then 2 else 1)*(24-n)) =
+      1152 + n*n + (if v = 0 then 2 else 1)*(24-n)*(24-n) := by
+  obtain ⟨S,hs,hx⟩ := h
+  let f : I → ℕ := fun i => if i ∈ S then 1 else 0
+  let g : I → ℕ := fun i => if i ∈ Sᶜ then 1 else 0
+  let k : ℕ := if v = 0 then 2 else 1
+  have hf : ∑ i, f i = n := by simp [f, hs]
+  have hg : ∑ i, g i = 24-n := by
+    unfold g
+    rw [← card_filter, filter_mem_eq_inter, univ_inter, card_compl, hs, Fintype.card_fin]
+  have base (i j : I) :
+      four (x i) (x j) = 2 + f i * f j + k * g i * g j := by
+    have hz (t : I) : x t = 0 ↔ (if t ∈ S then u else v) = 0 := by
+      rw [← hx]; simp
+    simp only [four_count, hx, hz]
+    by_cases hi : i ∈ S <;> by_cases hj : j ∈ S <;> by_cases hv : v = 0 <;>
+      simp [f,g,k,hi,hj,hu,Ne.symm hu,hne,Ne.symm hne,hv]
+  have pair (i j : I) :
+      votes x i j + (if i = j then (2 + f i + k*g i) else 0) =
+        2 + f i * f j + k * g i * g j := by
+    by_cases h : i = j
+    · subst j
+      by_cases hi : i ∈ S <;> simp [votes, f, g, hi]
+    · simp [votes,h,base]
+  have big := sum_congr (s₁ := (univ : Finset I)) rfl (fun i _ =>
+    sum_congr (s₁ := (univ : Finset I)) rfl (fun j _ => pair i j))
+  simp only [sum_add_distrib, sum_ite_eq, mem_univ, if_true, ← mul_sum, ← sum_mul,
+    hf, hg, sum_const, card_univ, Fintype.card_fin, smul_eq_mul] at big
+  simpa only [score, I, k, Nat.reduceMul] using big
+
+/-! ### Combine the families by their distinct incidence counts -/
+
+lemma norm_profile {x : V} {n : ℕ} {u v : ℤ} (h : Profile x n u v) :
+    (∑ i, (x i)^2) = n*u + ((24 - n : ℕ) : ℤ)*v := by
+  obtain ⟨S,hs,h⟩ := h
+  have hc : (univ.filter fun i => i ∉ S) = Sᶜ := by ext; simp
+  simp_rw [h]
+  rw [sum_ite, filter_mem_eq_inter, univ_inter, hc, sum_const, sum_const,
+    card_compl, hs, Fintype.card_fin, nsmul_eq_mul, nsmul_eq_mul]
+
+def Full : Prop := ∃ S : Finset V, (∑ x ∈ S, score x) = 319839840 ∧
+  ∀ x ∈ S, InLeechInt x ∧ ∑ i, (x i)^2 = 32
+
+lemma combine (a b c : Finset V)
+    (ca : #a = 1104) (cb : #b = 97152) (cc : #c = 98304)
+    (ga : ∀ x ∈ a, InLeechInt x ∧ Profile x 2 16 0)
+    (gb : ∀ x ∈ b, InLeechInt x ∧ Profile x 8 4 0)
+    (gc : ∀ x ∈ c, InLeechInt x ∧ Profile x 1 9 1) : Full := by
+  refine ⟨(a ∪ b) ∪ c, ?_, ?_⟩
+  · have scoreA (x : V) (hx : x ∈ a) : score x = 2030 := by
+      have h := counted (ga x hx).2 (by decide) (by decide)
+      norm_num at h
+      omega
+    have scoreB (x : V) (hx : x ∈ b) : score x = 1640 := by
+      have h := counted (gb x hx).2 (by decide) (by decide)
+      norm_num at h
+      omega
+    have scoreC (x : V) (hx : x ∈ c) : score x = 1610 := by
+      have h := counted (gc x hx).2 (by decide) (by decide)
+      norm_num at h
+      omega
+    have h₁ : Disjoint a b := by
+      refine disjoint_left.mpr ?_
+      intro x ha hb
+      have h := scoreA x ha
+      have h' := scoreB x hb
+      omega
+    have h₂ : Disjoint (a ∪ b) c := by
+      refine disjoint_left.mpr ?_
+      intro x hab hc
+      have h := scoreC x hc
+      rcases mem_union.mp hab with h' | h'
+      · have := scoreA x h'; omega
+      · have := scoreB x h'; omega
+    rw [sum_union h₂, sum_union h₁, sum_const_nat scoreA, sum_const_nat scoreB,
+      sum_const_nat scoreC, ca, cb, cc]
+  · intro x h
+    rw [mem_union,mem_union] at h
+    rcases h with (ha | hb) | hc
+    · have g := ga x ha
+      exact ⟨g.1, by rw [norm_profile g.2]; norm_num⟩
+    · have g := gb x hb
+      exact ⟨g.1, by rw [norm_profile g.2]; norm_num⟩
+    · have g := gc x hc
+      exact ⟨g.1, by rw [norm_profile g.2]; norm_num⟩
+
+lemma all_shell : Full := combine A B oddShell sizeA sizeB odd_size goodA goodB odd_good
+
+/-! ### An average of 144,855 over the 2,208 choices, counting repetitions -/
+def flip (b : Bool) (x : ℤ) := if b then -x else x
+
+def cut (S : Finset V) (i j : I) (a b : Bool) :=
+  S.filter (fun x => 0 ≤ flip a (x i) + flip b (x j))
+
+lemma large_cut (S : Finset V) (hs : ∑ x ∈ S, score x = 319839840) :
+    ∃ i j : I, ∃ a b : Bool, i ≠ j ∧ 144855 ≤ #(cut S i j a b) := by
+  by_contra! h
+  have bound (i j : I) : ∑ x ∈ S, votes x i j ≤ if i = j then 0 else 579416 := by
+    by_cases hij : i = j
+    · simp [votes,hij]
+    have h₁ := h i j false false hij
+    have h₂ := h i j false true hij
+    have h₃ := h i j true false hij
+    have h₄ := h i j true true hij
+    simp only [cut, flip, Bool.false_eq_true, if_false, if_true, card_filter] at h₁ h₂ h₃ h₄
+    simp only [votes, hij, if_false, four, pos, sum_add_distrib]
     omega
+  have row (i : I) : ∑ j : I, (if i = j then 0 else 579416 : ℕ) = 13326568 := by
+    have eq : (univ.filter fun j => i ≠ j) = univ.erase i := by
+      ext k; simp [ne_comm]
+    simp only [sum_ite, sum_const_zero, zero_add]
+    rw [eq, sum_const, card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin]
+    decide
+  have total : ∑ x ∈ S, score x ≤ 319837632 := by
+    calc
+      _ = ∑ i : I, ∑ j : I, ∑ x ∈ S, votes x i j := by
+        unfold score
+        rw [sum_comm]
+        exact sum_congr rfl fun _ _ => sum_comm
+      _ ≤ ∑ i : I, ∑ j : I, (if i = j then 0 else 579416 : ℕ) :=
+        sum_le_sum fun i _ => sum_le_sum fun j _ => bound i j
+      _ = _ := by simp [row,I]
+  omega
 
-private lemma card_ShapeAIdx : Fintype.card ShapeAIdx = 72160 := by
-  classical
-  rw [Fintype.card_sigma]
-  have hsum : (∑ a : {a : Fin 12 → Bool // wt24 (golay a) = 8}, Fintype.card (ShapeAFiber a.1)) =
-      ∑ a ∈ Finset.univ.filter (fun a : Fin 12 → Bool => wt24 (golay a) = 8),
-        (if a 0 = false ∧ a 1 = false then 128
-         else if a 0 = true ∧ a 1 = true then 96
-         else 64) := by
-    symm
-    rw [Finset.sum_subtype (Finset.univ.filter fun a : Fin 12 → Bool => wt24 (golay a) = 8)
-      (p := fun a => wt24 (golay a) = 8)
-      (fun a => by simp only [Finset.mem_filter, Finset.mem_univ, true_and])]
-    refine Finset.sum_congr rfl fun a _ => (shapeAFiber_card a.1 a.2).symm
-  rw [hsum]
-  let S00 := Finset.univ.filter fun a : Fin 12 → Bool => a 0 = false ∧ a 1 = false ∧ wt24 (golay a) = 8
-  let S01 := Finset.univ.filter fun a : Fin 12 → Bool => a 0 = false ∧ a 1 = true ∧ wt24 (golay a) = 8
-  let S10 := Finset.univ.filter fun a : Fin 12 → Bool => a 0 = true ∧ a 1 = false ∧ wt24 (golay a) = 8
-  let S11 := Finset.univ.filter fun a : Fin 12 → Bool => a 0 = true ∧ a 1 = true ∧ wt24 (golay a) = 8
-  have hunion : (Finset.univ.filter fun a : Fin 12 → Bool => wt24 (golay a) = 8) =
-      ((S00 ∪ S01) ∪ S10) ∪ S11 := by
-    ext a
-    simp only [S00, S01, S10, S11, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-    cases a 0 <;> cases a 1 <;> simp
-  have hd1 : Disjoint S00 S01 := by
-    rw [Finset.disjoint_left]; intro a h1 h2
-    simp only [S00, S01, Finset.mem_filter] at h1 h2; simp_all
-  have hd2 : Disjoint (S00 ∪ S01) S10 := by
-    rw [Finset.disjoint_left]; intro a h1 h2
-    simp only [S00, S01, S10, Finset.mem_union, Finset.mem_filter] at h1 h2
-    rcases h1 with h1 | h1 <;> simp_all
-  have hd3 : Disjoint ((S00 ∪ S01) ∪ S10) S11 := by
-    rw [Finset.disjoint_left]; intro a h1 h2
-    simp only [S00, S01, S10, S11, Finset.mem_union, Finset.mem_filter] at h1 h2
-    rcases h1 with (h1 | h1) | h1 <;> simp_all
-  rw [hunion, Finset.sum_union hd3, Finset.sum_union hd2, Finset.sum_union hd1]
-  have h00 : (∑ a ∈ S00, if a 0 = false ∧ a 1 = false then 128 else if a 0 = true ∧ a 1 = true then 96 else 64) = S00.card * 128 := by
-    trans ∑ _a ∈ S00, 128
-    · refine Finset.sum_congr rfl fun a ha => by simp only [S00, Finset.mem_filter] at ha; simp [ha.2.1, ha.2.2.1]
-    · simp
-  have h01 : (∑ a ∈ S01, if a 0 = false ∧ a 1 = false then 128 else if a 0 = true ∧ a 1 = true then 96 else 64) = S01.card * 64 := by
-    trans ∑ _a ∈ S01, 64
-    · refine Finset.sum_congr rfl fun a ha => by simp only [S01, Finset.mem_filter] at ha; simp [ha.2.1, ha.2.2.1]
-    · simp
-  have h10 : (∑ a ∈ S10, if a 0 = false ∧ a 1 = false then 128 else if a 0 = true ∧ a 1 = true then 96 else 64) = S10.card * 64 := by
-    trans ∑ _a ∈ S10, 64
-    · refine Finset.sum_congr rfl fun a ha => by simp only [S10, Finset.mem_filter] at ha; simp [ha.2.1, ha.2.2.1]
-    · simp
-  have h11 : (∑ a ∈ S11, if a 0 = false ∧ a 1 = false then 128 else if a 0 = true ∧ a 1 = true then 96 else 64) = S11.card * 96 := by
-    trans ∑ _a ∈ S11, 96
-    · refine Finset.sum_congr rfl fun a ha => by simp only [S11, Finset.mem_filter] at ha; simp [ha.2.1, ha.2.2.1]
-    · simp
-  rw [h00, h01, h10, h11, octad_count_00, octad_count_01, octad_count_10, octad_count_11]
+/-! ### Transport a large cut to the required half-space -/
 
-private lemma shapeAVec_inLeech (p : ShapeAIdx) : InLeech (shapeAVec p.1.1 p.2.1) := by
-  refine ⟨0, Or.inl rfl, fun k => ?_, ⟨p.1.1, fun k => ?_⟩, ?_⟩
-  · unfold shapeAVec
-    by_cases hg : golay p.1.1 k = true <;> by_cases hT : k ∈ p.2.1 <;> simp [hg, hT]
-  · unfold shapeAVec
-    cases hc : golay p.1.1 k
-    · simp [b2n]
-    · by_cases hT : k ∈ p.2.1 <;> simp [hT, b2n]
-  · have hsum : ∑ k : Fin 24, shapeAVec p.1.1 p.2.1 k =
-        2 * ((octadSupp p.1.1).card : ℤ) - 4 * (p.2.1.card : ℤ) := by
-      have hterm : ∀ k : Fin 24, shapeAVec p.1.1 p.2.1 k =
-          (if k ∈ octadSupp p.1.1 then (2 : ℤ) else 0) -
-          (if k ∈ p.2.1 then (4 : ℤ) else 0) := by
-        intro k
-        unfold shapeAVec
-        by_cases hT : k ∈ p.2.1
-        · have hS : k ∈ octadSupp p.1.1 := p.2.2.1 hT
-          have hg : golay p.1.1 k = true := (Finset.mem_filter.mp hS).2
-          simp [hT, hS, hg]
-        · by_cases hg : golay p.1.1 k = true
-          · have hS : k ∈ octadSupp p.1.1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hg⟩
-            simp [hT, hS, hg]
-          · have hS : k ∉ octadSupp p.1.1 := fun h => hg (Finset.mem_filter.mp h).2
-            simp [hT, hS, hg]
-      calc ∑ k : Fin 24, shapeAVec p.1.1 p.2.1 k
-          = ∑ k : Fin 24, ((if k ∈ octadSupp p.1.1 then (2 : ℤ) else 0) -
-              (if k ∈ p.2.1 then (4 : ℤ) else 0)) := Finset.sum_congr rfl fun k _ => hterm k
-        _ = (∑ k : Fin 24, if k ∈ octadSupp p.1.1 then (2 : ℤ) else 0) -
-            (∑ k : Fin 24, if k ∈ p.2.1 then (4 : ℤ) else 0) := by rw [Finset.sum_sub_distrib]
-        _ = 2 * ((octadSupp p.1.1).card : ℤ) - 4 * (p.2.1.card : ℤ) := by
-            simp only [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul]
-            ring
-    rw [hsum, card_octadSupp, p.1.2]
-    obtain ⟨r, hr⟩ := p.2.2.2.1
-    omega
+lemma perm_two (i j : I) (h : i ≠ j) :
+    ∃ e : Equiv.Perm I, e 0 = i ∧ e 1 = j := by
+  let f := Equiv.swap (0 : I) i
+  have h₀ : f 0 = i := Equiv.swap_apply_left _ _
+  have hn : f.symm j ≠ 0 := by
+    intro he
+    apply h
+    rw [← h₀, ← he, Equiv.apply_symm_apply]
+  refine ⟨(Equiv.swap (1 : I) (f.symm j)).trans f, ?_, ?_⟩
+  · rw [Equiv.trans_apply, Equiv.swap_apply_of_ne_of_ne (by decide) (Ne.symm hn), h₀]
+  · rw [Equiv.trans_apply, Equiv.swap_apply_left, Equiv.apply_symm_apply]
 
-private lemma shapeAVec_norm_sq (p : ShapeAIdx) :
-    ∑ k : Fin 24, (shapeAVec p.1.1 p.2.1 k) ^ 2 = 32 := by
-  have hterm : ∀ k : Fin 24, (shapeAVec p.1.1 p.2.1 k) ^ 2 =
-      4 * (b2n (golay p.1.1 k) : ℤ) := by
-    intro k
-    unfold shapeAVec
-    cases golay p.1.1 k
-    · simp [b2n]
-    · by_cases hT : k ∈ p.2.1 <;> simp [hT, b2n]
-  calc ∑ k : Fin 24, (shapeAVec p.1.1 p.2.1 k) ^ 2
-      = ∑ k : Fin 24, 4 * (b2n (golay p.1.1 k) : ℤ) := Finset.sum_congr rfl fun k _ => hterm k
-    _ = 4 * (wt24 (golay p.1.1) : ℤ) := by rw [← Finset.mul_sum, wt24, Nat.cast_sum]
-    _ = 32 := by rw [p.1.2]; norm_num
+lemma produce (h : Full) : OMA.R_oeis_a127081_R1_H2_R1.H1 := by
+  obtain ⟨S,hs,hgood⟩ := h
+  obtain ⟨i,j,a,b,hij,hcard⟩ := large_cut S hs
+  obtain ⟨p,hp,hq⟩ := perm_two i j hij
+  let T := cut S i j a b
+  have hle : Fintype.card (Fin 144855) ≤ Fintype.card T := by
+    rw [Fintype.card_fin,Fintype.card_coe]
+    exact hcard
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hle
+  let y (t : Fin 144855) : V := (e t).val
+  have mem (t : Fin 144855) : y t ∈ S ∧ 0 ≤ flip a (y t i) + flip b (y t j) :=
+    mem_filter.mp (e t).property
+  let r (k : I) := if k = 0 then a else b
+  refine ⟨fun t k => flip (r k) (y t (p k)), ?_, ?_⟩
+  · intro t
+    constructor
+    · simpa only [r, hp, hq, if_true, if_false, one_ne_zero] using (mem t).2
+    · calc
+        _ = ∑ k : I, (y t (p k))^2 := by
+          apply sum_congr rfl
+          intro k _
+          cases hr : r k <;> simp [flip]
+        _ = ∑ k : I, (y t k)^2 := Equiv.sum_comp p (fun k => (y t k)^2)
+        _ = 32 := (hgood (y t) (mem t).1).2
+  · intro t u htu
+    have hn : y t - y u ≠ 0 := by
+      intro hz
+      exact htu (e.injective (Subtype.ext (sub_eq_zero.mp hz)))
+    have hd := inLeechInt_min_norm (inLeechInt_sub (hgood (y t) (mem t).1).1
+      (hgood (y u) (mem u).1).1) hn
+    calc
+      32 ≤ ∑ k : I, ((y t - y u) k)^2 := hd
+      _ = ∑ k : I, ((y t - y u) (p k))^2 := (Equiv.sum_comp p (fun k => ((y t - y u) k)^2)).symm
+      _ = _ := by
+        apply sum_congr rfl
+        intro k _
+        simp only [Pi.sub_apply]
+        cases hr : r k <;> simp [flip]; ring
 
-private lemma shapeAVec_injective : Function.Injective (fun p : ShapeAIdx => shapeAVec p.1.1 p.2.1) := by
-  intro p q hpq
-  have ha : p.1.1 = q.1.1 := by
-    apply golay_injective
-    funext k
-    have hk := congrFun hpq k
-    unfold shapeAVec at hk
-    cases h1 : golay p.1.1 k <;> cases h2 : golay q.1.1 k
-    · rfl
-    · simp only [h1, h2, Bool.false_eq_true, ↓reduceIte] at hk
-      split_ifs at hk <;> omega
-    · simp only [h1, h2, Bool.false_eq_true, ↓reduceIte] at hk
-      split_ifs at hk <;> omega
-    · rfl
-  rcases p with ⟨⟨ap, hap⟩, ⟨Tp, hTp⟩⟩
-  rcases q with ⟨⟨aq, haq⟩, ⟨Tq, hTq⟩⟩
-  simp only at ha
-  subst ha
-  have hT : Tp = Tq := by
-    ext k
-    have hk := congrFun hpq k
-    unfold shapeAVec at hk
-    by_cases h1 : k ∈ Tp <;> by_cases h2 : k ∈ Tq
-    · simp [h1, h2]
-    · have hg : golay ap k = true := (Finset.mem_filter.mp (hTp.1 h1)).2
-      simp [h1, h2, hg] at hk
-    · have hg : golay ap k = true := (Finset.mem_filter.mp (hTq.1 h2)).2
-      simp [h1, h2, hg] at hk
-    · simp [h1, h2]
-  subst hT
-  rfl
-
--- Section 6: Shape B (1,015 vectors)
-
-private def shapeBHalfCond (p : (Fin 24 × Fin 24) × (Bool × Bool)) : Bool :=
-  if p.1.1.val == 0 then
-    if p.1.2.val == 1 then p.2.1 || p.2.2 else p.2.1
-  else if p.1.1.val == 1 then p.2.1
-  else true
-
-private abbrev ShapeBIdx :=
-  {p : (Fin 24 × Fin 24) × (Bool × Bool) // p.1.1 < p.1.2 ∧ shapeBHalfCond p = true}
-
-private lemma card_ShapeBIdx : Fintype.card ShapeBIdx = 1015 := by decide +kernel
-
-private def shapeBVec (p : ShapeBIdx) (k : Fin 24) : ℤ :=
-  if k = p.1.1.1 then (if p.1.2.1 then 4 else -4)
-  else if k = p.1.1.2 then (if p.1.2.2 then 4 else -4)
-  else 0
-
-private lemma shapeBVec_half (p : ShapeBIdx) : 0 ≤ shapeBVec p 0 + shapeBVec p 1 := by
-  have hlt : p.1.1.1 < p.1.1.2 := p.2.1
-  have hcond := p.2.2
-  unfold shapeBHalfCond at hcond
-  unfold shapeBVec
-  by_cases h0 : p.1.1.1 = 0
-  · rw [h0] at hlt hcond ⊢
-    by_cases h1 : p.1.1.2 = 1
-    · rw [h1] at hcond ⊢
-      have hne10 : (1 : Fin 24) ≠ 0 := by decide
-      simp only [Fin.val_zero, Fin.val_one, beq_self_eq_true, ↓reduceIte] at hcond
-      rw [if_pos rfl, if_neg hne10, if_pos rfl]
-      cases hb1 : p.1.2.1 <;> cases hb2 : p.1.2.2 <;> simp [hb1, hb2] at hcond ⊢
-    · have hv1 : p.1.1.2.val ≠ 1 := fun h => h1 (Fin.ext h)
-      have hne10 : (1 : Fin 24) ≠ 0 := by decide
-      have hne12 : (1 : Fin 24) ≠ p.1.1.2 := fun h => h1 h.symm
-      simp only [Fin.val_zero, beq_self_eq_true, ↓reduceIte, beq_iff_eq, hv1] at hcond
-      rw [if_pos rfl, if_neg hne10, if_neg hne12, hcond]
-      norm_num
-  · have hv0 : p.1.1.1.val ≠ 0 := fun h => h0 (Fin.ext h)
-    have hne01 : (0 : Fin 24) ≠ p.1.1.1 := fun h => h0 h.symm
-    have hne02 : (0 : Fin 24) ≠ p.1.1.2 := by
-      intro h; rw [← h] at hlt; exact Nat.not_lt_zero _ hlt
-    by_cases h1 : p.1.1.1 = 1
-    · rw [h1] at hcond ⊢
-      simp only [Fin.val_one, beq_iff_eq, show (1 : ℕ) ≠ 0 by decide, ↓reduceIte] at hcond
-      rw [if_neg (by decide : (0 : Fin 24) ≠ 1), if_neg hne02, if_pos rfl, hcond]
-      norm_num
-    · have hne11 : (1 : Fin 24) ≠ p.1.1.1 := fun h => h1 h.symm
-      have hne12 : (1 : Fin 24) ≠ p.1.1.2 := by
-        intro h; rw [← h] at hlt
-        have : p.1.1.1.val < 1 := hlt
-        omega
-      rw [if_neg hne01, if_neg hne02, if_neg hne11, if_neg hne12]
-      norm_num
-
-private lemma shapeBVec_inLeech (p : ShapeBIdx) : InLeech (shapeBVec p) := by
-  have hne : p.1.1.1 ≠ p.1.1.2 := ne_of_lt p.2.1
-  refine ⟨0, Or.inl rfl, fun k => ?_, ⟨fun _ => false, fun k => ?_⟩, ?_⟩
-  · unfold shapeBVec; split_ifs <;> decide
-  · rw [golay_zero]; unfold shapeBVec; split_ifs <;> decide
-  · have hsum : ∑ k : Fin 24, shapeBVec p k =
-        (if p.1.2.1 then 4 else -4) + (if p.1.2.2 then 4 else -4) := by
-      rw [Finset.sum_eq_add p.1.1.1 p.1.1.2 hne]
-      · simp [shapeBVec, hne.symm]
-      · rintro k _ ⟨hk1, hk2⟩; simp [shapeBVec, hk1, hk2]
-      · intro h; exact absurd (Finset.mem_univ _) h
-      · intro h; exact absurd (Finset.mem_univ _) h
-    rw [hsum]
-    cases p.1.2.1 <;> cases p.1.2.2 <;> decide
-
-private lemma shapeBVec_norm_sq (p : ShapeBIdx) : ∑ k : Fin 24, (shapeBVec p k) ^ 2 = 32 := by
-  have hne : p.1.1.1 ≠ p.1.1.2 := ne_of_lt p.2.1
-  rw [Finset.sum_eq_add p.1.1.1 p.1.1.2 hne]
-  · simp only [shapeBVec, ↓reduceIte, hne.symm]
-    cases p.1.2.1 <;> cases p.1.2.2 <;> norm_num
-  · rintro k _ ⟨hk1, hk2⟩; simp [shapeBVec, hk1, hk2]
-  · intro h; exact absurd (Finset.mem_univ _) h
-  · intro h; exact absurd (Finset.mem_univ _) h
-
-private lemma shapeBVec_injective : Function.Injective shapeBVec := by
-  intro p q hpq
-  have hsupp : ∀ r : ShapeBIdx, ∀ k, shapeBVec r k ≠ 0 ↔ k = r.1.1.1 ∨ k = r.1.1.2 := by
-    intro r k
-    unfold shapeBVec
-    by_cases h1 : k = r.1.1.1
-    · rw [if_pos h1]
-      cases r.1.2.1 <;> simp [h1]
-    · by_cases h2 : k = r.1.1.2
-      · rw [if_neg h1, if_pos h2]
-        cases r.1.2.2 <;> simp [h2]
-      · rw [if_neg h1, if_neg h2]
-        simp [h1, h2]
-  have h1 : p.1.1.1 = q.1.1.1 ∨ p.1.1.1 = q.1.1.2 :=
-    (hsupp q p.1.1.1).mp (by rw [← congrFun hpq p.1.1.1]; exact (hsupp p p.1.1.1).mpr (Or.inl rfl))
-  have h2 : p.1.1.2 = q.1.1.1 ∨ p.1.1.2 = q.1.1.2 :=
-    (hsupp q p.1.1.2).mp (by rw [← congrFun hpq p.1.1.2]; exact (hsupp p p.1.1.2).mpr (Or.inr rfl))
-  have hpi : p.1.1.1 < p.1.1.2 := p.2.1
-  have hqi : q.1.1.1 < q.1.1.2 := q.2.1
-  have hij : p.1.1 = q.1.1 := by
-    rcases p with ⟨⟨⟨p1, p2⟩, ⟨ps1, ps2⟩⟩, hp⟩
-    rcases q with ⟨⟨⟨q1, q2⟩, ⟨qs1, qs2⟩⟩, hq⟩
-    simp only at h1 h2 hpi hqi ⊢
-    rcases h1 with rfl | rfl <;> rcases h2 with h2 | h2
-    · exact absurd h2 (ne_of_gt hpi)
-    · rw [h2]
-    · exfalso; exact lt_asymm hpi (h2 ▸ hqi)
-    · exact absurd h2 (ne_of_gt hpi)
-  have hs1 : p.1.2.1 = q.1.2.1 := by
-    have hv := congrFun hpq p.1.1.1
-    have h1' : p.1.1.1 = q.1.1.1 := congrArg Prod.fst hij
-    simp only [shapeBVec, ↓reduceIte, h1'] at hv
-    cases hp1 : p.1.2.1 <;> cases hq1 : q.1.2.1 <;> simp [hp1, hq1] at hv ⊢
-  have hs2 : p.1.2.2 = q.1.2.2 := by
-    have hv := congrFun hpq p.1.1.2
-    have h1' : p.1.1.1 = q.1.1.1 := congrArg Prod.fst hij
-    have h2' : p.1.1.2 = q.1.1.2 := congrArg Prod.snd hij
-    have hne : p.1.1.2 ≠ p.1.1.1 := ne_of_gt hpi
-    have hne' : q.1.1.2 ≠ q.1.1.1 := ne_of_gt hqi
-    unfold shapeBVec at hv
-    rw [if_neg hne, if_pos rfl, h2', if_neg hne', if_pos rfl] at hv
-    cases hp2 : p.1.2.2 <;> cases hq2 : q.1.2.2 <;> simp [hp2, hq2] at hv ⊢
-  apply Subtype.ext
-  exact Prod.ext hij (Prod.ext hs1 hs2)
-
--- Section 7: Shape C (71,680 vectors)
-
-private def shapeCHalfCond (a : Fin 12 → Bool) (i : Fin 24) : Bool :=
-  if i.val == 0 then a 0
-  else if i.val == 1 then a 1
-  else !(a 0 && a 1)
-
-private abbrev ShapeCIdx :=
-  {p : (Fin 12 → Bool) × Fin 24 // shapeCHalfCond p.1 p.2 = true}
-
-private def shapeCVec (a : Fin 12 → Bool) (i : Fin 24) (k : Fin 24) : ℤ :=
-  if k = i then (if golay a k then 3 else -3)
-  else (if golay a k then -1 else 1)
-
-private lemma shapeCVec_half (p : ShapeCIdx) :
-    0 ≤ shapeCVec p.1.1 p.1.2 0 + shapeCVec p.1.1 p.1.2 1 := by
-  have hcond := p.2
-  have hg0 : golay p.1.1 0 = p.1.1 0 := rfl
-  have hg1 : golay p.1.1 1 = p.1.1 1 := rfl
-  unfold shapeCHalfCond at hcond
-  unfold shapeCVec
-  rw [hg0, hg1]
-  by_cases h0 : p.1.2 = 0
-  · rw [h0] at hcond ⊢
-    have hne : (1 : Fin 24) ≠ 0 := by decide
-    simp only [Fin.val_zero, beq_self_eq_true, ↓reduceIte] at hcond
-    rw [if_pos rfl, if_neg hne, hcond]
-    cases p.1.1 1 <;> norm_num
-  · by_cases h1 : p.1.2 = 1
-    · rw [h1] at hcond ⊢
-      have hne : (0 : Fin 24) ≠ 1 := by decide
-      simp only [Fin.val_one, beq_iff_eq, show (1 : ℕ) ≠ 0 by decide, ↓reduceIte] at hcond
-      rw [if_neg hne, if_pos rfl, hcond]
-      cases p.1.1 0 <;> norm_num
-    · have hv0 : p.1.2.val ≠ 0 := fun h => h0 (Fin.ext h)
-      have hv1 : p.1.2.val ≠ 1 := fun h => h1 (Fin.ext h)
-      have hne0 : (0 : Fin 24) ≠ p.1.2 := fun h => h0 h.symm
-      have hne1 : (1 : Fin 24) ≠ p.1.2 := fun h => h1 h.symm
-      simp only [beq_iff_eq, hv0, hv1, ↓reduceIte] at hcond
-      rw [if_neg hne0, if_neg hne1]
-      cases h0v : p.1.1 0 <;> cases h1v : p.1.1 1 <;> simp [h0v, h1v] at hcond ⊢
-
-private lemma card_ShapeCIdx : Fintype.card ShapeCIdx = 71680 := by
-  classical
-  rw [Fintype.card_subtype]
-  have hsum : (Finset.univ.filter fun p : (Fin 12 → Bool) × Fin 24 => shapeCHalfCond p.1 p.2 = true).card =
-      ∑ i : Fin 24, (Finset.univ.filter fun a : Fin 12 → Bool => shapeCHalfCond a i = true).card := by
-    rw [Finset.card_filter, Fintype.sum_prod_type_right]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.card_filter]
-  rw [hsum]
-  have hfiber : ∀ i : Fin 24,
-      (Finset.univ.filter fun a : Fin 12 → Bool => shapeCHalfCond a i = true).card =
-      if i.val = 0 then 2048 else if i.val = 1 then 2048 else 3072 := by
-    intro i
-    let S00 := Finset.univ.filter fun a : Fin 12 → Bool => a 0 = false ∧ a 1 = false
-    let S01 := Finset.univ.filter fun a : Fin 12 → Bool => a 0 = false ∧ a 1 = true
-    let S10 := Finset.univ.filter fun a : Fin 12 → Bool => a 0 = true ∧ a 1 = false
-    let S11 := Finset.univ.filter fun a : Fin 12 → Bool => a 0 = true ∧ a 1 = true
-    by_cases hi0 : i.val = 0
-    · have heq : (Finset.univ.filter fun a : Fin 12 → Bool => shapeCHalfCond a i = true) = S10 ∪ S11 := by
-        ext a; simp only [S10, S11, shapeCHalfCond, hi0, beq_self_eq_true, ↓reduceIte,
-          Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-        cases a 0 <;> cases a 1 <;> simp
-      have hd : Disjoint S10 S11 := by
-        rw [Finset.disjoint_left]; intro a h1 h2; simp only [S10, S11, Finset.mem_filter] at h1 h2; simp_all
-      rw [heq, Finset.card_union_of_disjoint hd, card_pair01, card_pair01]
-      simp [hi0]
-    · by_cases hi1 : i.val = 1
-      · have heq : (Finset.univ.filter fun a : Fin 12 → Bool => shapeCHalfCond a i = true) = S01 ∪ S11 := by
-          ext a; simp only [S01, S11, shapeCHalfCond, hi1, beq_iff_eq, ↓reduceIte,
-            Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-          cases a 0 <;> cases a 1 <;> simp
-        have hd : Disjoint S01 S11 := by
-          rw [Finset.disjoint_left]; intro a h1 h2; simp only [S01, S11, Finset.mem_filter] at h1 h2; simp_all
-        rw [heq, Finset.card_union_of_disjoint hd, card_pair01, card_pair01]
-        simp [hi1]
-      · have heq : (Finset.univ.filter fun a : Fin 12 → Bool => shapeCHalfCond a i = true) = (S00 ∪ S01) ∪ S10 := by
-          ext a; simp only [S00, S01, S10, shapeCHalfCond, hi0, hi1, beq_iff_eq, ↓reduceIte,
-            Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-          cases a 0 <;> cases a 1 <;> simp
-        have hd1 : Disjoint S00 S01 := by
-          rw [Finset.disjoint_left]; intro a h1 h2; simp only [S00, S01, Finset.mem_filter] at h1 h2; simp_all
-        have hd2 : Disjoint (S00 ∪ S01) S10 := by
-          rw [Finset.disjoint_left]; intro a h1 h2
-          simp only [S00, S01, S10, Finset.mem_union, Finset.mem_filter] at h1 h2
-          rcases h1 with h1 | h1 <;> simp_all
-        rw [heq, Finset.card_union_of_disjoint hd2, Finset.card_union_of_disjoint hd1,
-            card_pair01, card_pair01, card_pair01]
-        simp [hi0, hi1]
-  have hsum2 : (∑ i : Fin 24, (Finset.univ.filter fun a : Fin 12 → Bool => shapeCHalfCond a i = true).card) =
-      ∑ i : Fin 24, (if i.val = 0 then 2048 else if i.val = 1 then 2048 else 3072) :=
-    Finset.sum_congr rfl fun i _ => hfiber i
-  rw [hsum2]
-  decide
-
-private lemma shapeCVec_inLeech (p : ShapeCIdx) : InLeech (shapeCVec p.1.1 p.1.2) := by
-  refine ⟨1, Or.inr rfl, fun k => ?_, ⟨p.1.1, fun k => ?_⟩, ?_⟩
-  · unfold shapeCVec; split_ifs <;> norm_num
-  · unfold shapeCVec
-    by_cases hki : k = p.1.2 <;> cases golay p.1.1 k <;> simp [hki, b2n]
-  · have hterm : ∀ k : Fin 24, shapeCVec p.1.1 p.1.2 k =
-        (1 - 2 * (b2n (golay p.1.1 k) : ℤ)) +
-        (if k = p.1.2 then (if golay p.1.1 p.1.2 then 4 else -4) else 0) := by
-      intro k
-      unfold shapeCVec
-      by_cases hki : k = p.1.2
-      · rw [hki]; cases golay p.1.1 p.1.2 <;> simp [b2n]
-      · cases golay p.1.1 k <;> simp [hki, b2n]
-    have hsum : ∑ k : Fin 24, shapeCVec p.1.1 p.1.2 k =
-        (24 - 2 * (wt24 (golay p.1.1) : ℤ)) + (if golay p.1.1 p.1.2 then 4 else -4) := by
-      calc ∑ k : Fin 24, shapeCVec p.1.1 p.1.2 k
-          = ∑ k : Fin 24, ((1 - 2 * (b2n (golay p.1.1 k) : ℤ)) +
-              (if k = p.1.2 then (if golay p.1.1 p.1.2 then 4 else -4) else 0)) :=
-            Finset.sum_congr rfl fun k _ => hterm k
-        _ = (∑ k : Fin 24, (1 - 2 * (b2n (golay p.1.1 k) : ℤ))) +
-            (∑ k : Fin 24, if k = p.1.2 then (if golay p.1.1 p.1.2 then 4 else -4) else 0) := by
-            rw [Finset.sum_add_distrib]
-        _ = (24 - 2 * (wt24 (golay p.1.1) : ℤ)) + (if golay p.1.1 p.1.2 then 4 else -4) := by
-            rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-                ← Finset.mul_sum, wt24, Nat.cast_sum, Finset.sum_ite_eq']
-            simp only [Finset.mem_univ, ↓reduceIte, nsmul_eq_mul]
-            ring
-    rw [hsum]
-    have hmod4 : wt24 (golay p.1.1) % 4 = 0 := golay_wt_mod4 p.1.1
-    cases golay p.1.1 p.1.2 <;> simp only [↓reduceIte, Bool.false_eq_true] <;> omega
-
-private lemma shapeCVec_norm_sq (p : ShapeCIdx) :
-    ∑ k : Fin 24, (shapeCVec p.1.1 p.1.2 k) ^ 2 = 32 := by
-  have hterm : ∀ k : Fin 24, (shapeCVec p.1.1 p.1.2 k) ^ 2 =
-      if k = p.1.2 then 9 else 1 := by
-    intro k; unfold shapeCVec
-    by_cases hki : k = p.1.2 <;> cases golay p.1.1 k <;> simp [hki]
-  calc ∑ k : Fin 24, (shapeCVec p.1.1 p.1.2 k) ^ 2
-      = ∑ k : Fin 24, (if k = p.1.2 then (9 : ℤ) else 1) := Finset.sum_congr rfl fun k _ => hterm k
-    _ = 9 + ∑ _k ∈ Finset.univ.erase p.1.2, (1 : ℤ) := by
-        rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ p.1.2)]
-        simp only [↓reduceIte]
-        congr 1
-        refine Finset.sum_congr rfl fun k hk => ?_
-        simp [(Finset.mem_erase.mp hk).1]
-    _ = 32 := by
-        rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
-            Finset.card_univ, Fintype.card_fin]
-        norm_num
-
-private lemma shapeCVec_injective : Function.Injective (fun p : ShapeCIdx => shapeCVec p.1.1 p.1.2) := by
-  intro p q hpq
-  have hi : p.1.2 = q.1.2 := by
-    by_contra hne
-    have hv := congrFun hpq p.1.2
-    dsimp only at hv
-    unfold shapeCVec at hv
-    rw [if_pos rfl, if_neg hne] at hv
-    cases h1 : golay p.1.1 p.1.2 <;> cases h2 : golay q.1.1 p.1.2 <;> simp [h1, h2] at hv
-  have ha : p.1.1 = q.1.1 := by
-    apply golay_injective
-    funext k
-    have hv := congrFun hpq k
-    dsimp only at hv
-    unfold shapeCVec at hv
-    rw [← hi] at hv
-    by_cases hki : k = p.1.2
-    · subst hki
-      cases h1 : golay p.1.1 p.1.2 <;> cases h2 : golay q.1.1 p.1.2 <;> simp [h1, h2] at hv ⊢
-    · cases h1 : golay p.1.1 k <;> cases h2 : golay q.1.1 k <;> simp [hki, h1, h2] at hv ⊢
-  apply Subtype.ext
-  exact Prod.ext ha hi
-
--- Section 8: Combined 144,855-element Leech half-shell and dimension 24 lower bound
-
-private abbrev LeechHalfIdx := ShapeAIdx ⊕ (ShapeBIdx ⊕ ShapeCIdx)
-
-private lemma card_LeechHalfIdx : Fintype.card LeechHalfIdx = 144855 := by
-  rw [Fintype.card_sum, Fintype.card_sum, card_ShapeAIdx, card_ShapeBIdx, card_ShapeCIdx]
-
-private def leechVec : LeechHalfIdx → (Fin 24 → ℤ)
-  | Sum.inl p => shapeAVec p.1.1 p.2.1
-  | Sum.inr (Sum.inl p) => shapeBVec p
-  | Sum.inr (Sum.inr p) => shapeCVec p.1.1 p.1.2
-
-private lemma leechVec_inLeech (p : LeechHalfIdx) : InLeech (leechVec p) := by
-  rcases p with p | (p | p)
-  · exact shapeAVec_inLeech p
-  · exact shapeBVec_inLeech p
-  · exact shapeCVec_inLeech p
-
-private lemma leechVec_norm_sq (p : LeechHalfIdx) : ∑ k : Fin 24, (leechVec p k) ^ 2 = 32 := by
-  rcases p with p | (p | p)
-  · exact shapeAVec_norm_sq p
-  · exact shapeBVec_norm_sq p
-  · exact shapeCVec_norm_sq p
-
-private lemma leechVec_half (p : LeechHalfIdx) : 0 ≤ leechVec p 0 + leechVec p 1 := by
-  rcases p with p | (p | p)
-  · exact p.2.2.2.2
-  · exact shapeBVec_half p
-  · exact shapeCVec_half p
-
-private lemma leechVec_injective : Function.Injective leechVec := by
-  have hAC : ∀ (p : ShapeAIdx) (q : ShapeCIdx), shapeAVec p.1.1 p.2.1 ≠ shapeCVec q.1.1 q.1.2 := by
-    intro p q h
-    have h0 := congrFun h 0
-    unfold shapeAVec shapeCVec at h0
-    split_ifs at h0 <;> omega
-  have hBC : ∀ (p : ShapeBIdx) (q : ShapeCIdx), shapeBVec p ≠ shapeCVec q.1.1 q.1.2 := by
-    intro p q h
-    have h0 := congrFun h 0
-    unfold shapeBVec shapeCVec at h0
-    split_ifs at h0 <;> omega
-  have hAB : ∀ (p : ShapeAIdx) (q : ShapeBIdx), shapeAVec p.1.1 p.2.1 ≠ shapeBVec q := by
-    intro p q h
-    have hk := congrFun h q.1.1.1
-    unfold shapeAVec shapeBVec at hk
-    simp only [↓reduceIte] at hk
-    split_ifs at hk <;> omega
-  intro x y hxy
-  rcases x with x | (x | x) <;> rcases y with y | (y | y)
-  · exact congrArg Sum.inl (shapeAVec_injective hxy)
-  · exact absurd hxy (hAB x y)
-  · exact absurd hxy (hAC x y)
-  · exact absurd hxy.symm (hAB y x)
-  · exact congrArg (Sum.inr ∘ Sum.inl) (shapeBVec_injective hxy)
-  · exact absurd hxy (hBC x y)
-  · exact absurd hxy.symm (hAC y x)
-  · exact absurd hxy.symm (hBC y x)
-  · exact congrArg (Sum.inr ∘ Sum.inr) (shapeCVec_injective hxy)
-
-
-private theorem halfShell_exists : OMA.R_oeis_a127081_R1_H2_R1.H1 := by
-  let e : Fin 144855 ≃ LeechHalfIdx := (Fintype.equivFinOfCardEq card_LeechHalfIdx).symm
-  refine ⟨fun i => leechVec (e i), fun i => ⟨leechVec_half (e i), leechVec_norm_sq (e i)⟩, ?_⟩
-  intro i j hij
-  let d : Fin 24 → ℤ := fun k => leechVec (e i) k - leechVec (e j) k
-  have hdne : d ≠ 0 := by
-    intro h0
-    have heq : leechVec (e i) = leechVec (e j) :=
-      funext fun k => sub_eq_zero.mp (congrFun h0 k)
-    exact hij (e.injective (leechVec_injective heq))
-  have hdL : InLeech d := inLeech_sub (leechVec_inLeech (e i)) (leechVec_inLeech (e j))
-  exact inLeech_norm_sq_ge hdL hdne
-
-end OMA.P_oeis_a127081_R1_H2_R1_H1
+end OMA.LeechHalf
 
 theorem OMA.solution : OMA.R_oeis_a127081_R1_H2_R1.H1 :=
-  OMA.P_oeis_a127081_R1_H2_R1_H1.halfShell_exists
+  OMA.LeechHalf.produce OMA.LeechHalf.all_shell

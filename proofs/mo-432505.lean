@@ -1,100 +1,86 @@
 import OMAStatements.S_mo_432505
+import Mathlib
 
-namespace OMA.S_mo_432505
+-- Problem: mo-432505
+-- Upstream: https://mathoverflow.net/questions/432505
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open Polynomial
 
-open scoped QuadraticAlgebra
+namespace OMA.P_mo_432505
+open OMA.S_mo_432505
 
-/-- The coordinate change `x ↦ 1 - x`. -/
-noncomputable def sig : ℂ[X] := 1 - X
-
-lemma sig_sig (p : ℂ[X]) : (p.comp sig).comp sig = p := by
+theorem comp_invol (p : ℂ[X]) : (p.comp (1 - X)).comp (1 - X) = p := by
   rw [Polynomial.comp_assoc]
-  have : sig.comp sig = X := by simp [sig, Polynomial.sub_comp]
-  rw [this, Polynomial.comp_X]
+  simp
 
-/-- The twisted map between the coordinate rings, when the branch polynomials correspond. -/
-noncomputable def twist {n m : ℕ} (r : Fin n → ℂ) (s : Fin m → ℂ)
-    (h : (branchPolynomial s).comp sig = branchPolynomial r) : CurveRing s →+* CurveRing r where
-  toFun z := ⟨z.re.comp sig, z.im.comp sig⟩
-  map_one' := by ext <;> simp
-  map_mul' z w := by
-    ext
-    · simp [Polynomial.mul_comp, Polynomial.add_comp, h]
-    · simp [Polynomial.mul_comp, Polynomial.add_comp]
-  map_zero' := by ext <;> simp
-  map_add' z w := by ext <;> simp [Polynomial.add_comp]
-
-noncomputable def twistEquiv {n m : ℕ} (r : Fin n → ℂ) (s : Fin m → ℂ)
-    (h : (branchPolynomial s).comp sig = branchPolynomial r)
-    (h' : (branchPolynomial r).comp sig = branchPolynomial s) : CurveRing s ≃+* CurveRing r :=
-  { twist r s h with
-    invFun := twist s r h'
-    left_inv := fun z => by ext <;> simp [twist, sig_sig]
-    right_inv := fun z => by ext <;> simp [twist, sig_sig] }
-
-lemma twist_C {n m : ℕ} (r : Fin n → ℂ) (s : Fin m → ℂ)
-    (h : (branchPolynomial s).comp sig = branchPolynomial r)
-    (h' : (branchPolynomial r).comp sig = branchPolynomial s) (c : ℂ) :
-    twistEquiv r s h h' (algebraMap ℂ (CurveRing s) c) = algebraMap ℂ (CurveRing r) c := by
-  apply QuadraticAlgebra.ext <;>
-    simp [twistEquiv, twist, Algebra.algebraMap_eq_smul_one, Polynomial.smul_eq_C_mul]
-
-noncomputable def fieldEquiv {n m : ℕ} (r : Fin n → ℂ) (s : Fin m → ℂ)
-    (h : (branchPolynomial s).comp sig = branchPolynomial r)
-    (h' : (branchPolynomial r).comp sig = branchPolynomial s) :
-    CurveField s ≃ₐ[ℂ] CurveField r :=
-  AlgEquiv.ofRingEquiv (f := IsFractionRing.ringEquivOfRingEquiv (twistEquiv r s h h'))
-    (fun c => by
-      change IsFractionRing.ringEquivOfRingEquiv (twistEquiv r s h h')
-          (algebraMap (CurveRing s) (CurveField s) (algebraMap ℂ (CurveRing s) c)) =
-        algebraMap (CurveRing r) (CurveField r) (algebraMap ℂ (CurveRing r) c)
-      rw [IsFractionRing.ringEquivOfRingEquiv_algebraMap, twist_C])
-
-def r0 : Fin 6 → ℂ := fun i => (i.val : ℂ) + 2
-def s0 : Fin 6 → ℂ := fun i => 1 - ((i.val : ℂ) + 2)
-
-lemma bp_comp {n : ℕ} (r s : Fin n → ℂ) (hs : ∀ i, s i = 1 - r i) (hn : Even n) :
-    (branchPolynomial s).comp sig = branchPolynomial r := by
-  unfold branchPolynomial
-  rw [Polynomial.mul_comp, Polynomial.mul_comp, Polynomial.prod_comp]
-  simp only [Polynomial.X_comp, Polynomial.sub_comp, Polynomial.one_comp, Polynomial.C_comp, sig, hs,
-    Polynomial.C_sub, Polynomial.C_1]
-  have : ∀ i, (1 - X - (1 - C (r i)) : ℂ[X]) = -(X - C (r i)) := fun i => by ring
-  simp only [this, Finset.prod_neg, Finset.card_univ, Fintype.card_fin, hn.neg_one_pow, one_mul]
+theorem branch_comp (r s : Fin 6 → ℂ) (h : ∀ i, s i = 1 - r i) :
+    (branchPolynomial r).comp (1 - X) = branchPolynomial s := by
+  simp only [branchPolynomial, Fin.prod_univ_six, h, mul_comp, sub_comp, X_comp, C_comp,
+    one_comp, C_sub, C_1]
   ring
 
-lemma main_false_aux :
-    ¬ (Set.range r0 = Set.range s0) := by
-  intro h
-  have : r0 0 ∈ Set.range s0 := h ▸ Set.mem_range_self 0
-  obtain ⟨j, hj⟩ := this
-  have := congrArg Complex.re hj
-  simp [r0, s0] at this
-  have : (0 : ℝ) ≤ j.val := Nat.cast_nonneg _
-  linarith
+/-- Substituting one minus x on the coordinate rings. -/
+noncomputable def ringIso (r s : Fin 6 → ℂ) (h : ∀ i, s i = 1 - r i) :
+    CurveRing r ≃+* CurveRing s where
+  toFun z := ⟨z.re.comp (1 - X), z.im.comp (1 - X)⟩
+  invFun z := ⟨z.re.comp (1 - X), z.im.comp (1 - X)⟩
+  left_inv z := by ext1 <;> simp only [comp_invol]
+  right_inv z := by ext1 <;> simp only [comp_invol]
+  map_mul' z w := by
+    ext1 <;> simp [← branch_comp r s h]
+  map_add' z w := by ext1 <;> simp
 
-theorem main_false :
-    ¬ ∀ {n m : ℕ}, 5 ≤ n → 5 ≤ m → ∀ (r : Fin n → ℂ) (s : Fin m → ℂ),
-      Function.Injective r → Function.Injective s →
-      (∀ i, r i ≠ 0) → (∀ i, r i ≠ 1) → (∀ i, s i ≠ 0) → (∀ i, s i ≠ 1) →
-      Nonempty (CurveField r ≃ₐ[ℂ] CurveField s) → Set.range r = Set.range s := by
+theorem ringIso_algebraMap (r s : Fin 6 → ℂ) (h : ∀ i, s i = 1 - r i) (c : ℂ) :
+    ringIso r s h (algebraMap ℂ (CurveRing r) c) = algebraMap ℂ (CurveRing s) c := by
+  have e : ∀ t : Fin 6 → ℂ, algebraMap ℂ (CurveRing t) c = ⟨C c, 0⟩ := fun t => rfl
+  rw [e, e]
+  ext1 <;> simp [ringIso]
+
+theorem fieldIso (r s : Fin 6 → ℂ) (h : ∀ i, s i = 1 - r i) :
+    Nonempty (CurveField r ≃ₐ[ℂ] CurveField s) := by
+  refine ⟨AlgEquiv.ofRingEquiv
+    (f := IsFractionRing.ringEquivOfRingEquiv (K := CurveField r) (L := CurveField s)
+      (ringIso r s h)) ?_⟩
+  intro c
+  change IsFractionRing.ringEquivOfRingEquiv (ringIso r s h)
+    (algebraMap (CurveRing r) (CurveField r) (algebraMap ℂ (CurveRing r) c)) =
+    algebraMap (CurveRing s) (CurveField s) (algebraMap ℂ (CurveRing s) c)
+  rw [IsFractionRing.ringEquivOfRingEquiv_algebraMap, ringIso_algebraMap]
+
+end OMA.P_mo_432505
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_432505.main) := by
   intro H
-  have h1 : (branchPolynomial s0).comp sig = branchPolynomial r0 :=
-    bp_comp r0 s0 (fun i => rfl) (by decide)
-  have h2 : (branchPolynomial r0).comp sig = branchPolynomial s0 :=
-    bp_comp s0 r0 (fun i => by simp [r0, s0]) (by decide)
-  refine main_false_aux (H (by norm_num) (by norm_num) r0 s0 ?_ ?_ ?_ ?_ ?_ ?_
-    ⟨(fieldEquiv r0 s0 h1 h2).symm⟩)
-  · intro i j hij; simp [r0] at hij; exact Fin.ext (by exact_mod_cast hij)
-  · intro i j hij; simp [s0] at hij; exact Fin.ext (by exact_mod_cast hij)
-  · intro i h; have := congrArg Complex.re h; simp [r0] at this; linarith [(Nat.cast_nonneg i.val : (0:ℝ) ≤ i.val)]
-  · intro i h; have := congrArg Complex.re h; simp [r0] at this; linarith [(Nat.cast_nonneg i.val : (0:ℝ) ≤ i.val)]
-  · intro i h; have := congrArg Complex.re h; simp [s0] at this; linarith [(Nat.cast_nonneg i.val : (0:ℝ) ≤ i.val)]
-  · intro i h; have := congrArg Complex.re h; simp [s0] at this; linarith [(Nat.cast_nonneg i.val : (0:ℝ) ≤ i.val)]
-
-
-end OMA.S_mo_432505
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_432505.main) := OMA.S_mo_432505.main_false
+  have hr : ∀ i : Fin 6, ((i : ℕ) : ℂ) + 2 ≠ 0 := fun i hi => by
+    have h2 : (i : ℕ) + 2 = 0 := by exact_mod_cast hi
+    omega
+  have h := @H 6 6 (by norm_num) (by norm_num) (fun i => ((i : ℕ) : ℂ) + 2)
+    (fun i => 1 - (((i : ℕ) : ℂ) + 2))
+    (fun i j hij => by
+      have : ((i : ℕ) : ℂ) = ((j : ℕ) : ℂ) := by linear_combination hij
+      exact Fin.ext (by exact_mod_cast this))
+    (fun i j hij => by
+      have : ((i : ℕ) : ℂ) = ((j : ℕ) : ℂ) := by linear_combination -hij
+      exact Fin.ext (by exact_mod_cast this))
+    hr
+    (fun i hi => by
+      have : ((i : ℕ) : ℂ) + 2 = 1 := hi
+      have h2 : (i : ℕ) + 2 = 1 := by exact_mod_cast this
+      omega)
+    (fun i hi => by
+      have : ((i : ℕ) : ℂ) + 2 = 1 := by linear_combination -hi
+      have h2 : (i : ℕ) + 2 = 1 := by exact_mod_cast this
+      omega)
+    (fun i hi => hr i (by linear_combination -hi))
+    (OMA.P_mo_432505.fieldIso _ _ fun i => rfl)
+  have h0 : (((0 : Fin 6) : ℕ) : ℂ) + 2 ∈ Set.range fun i : Fin 6 => ((i : ℕ) : ℂ) + 2 := ⟨0, rfl⟩
+  rw [h] at h0
+  obtain ⟨j, hj⟩ := h0
+  have h1 : ((j : ℕ) : ℂ) + 3 = 0 := by
+    simp only [Fin.val_zero, Nat.cast_zero] at hj
+    linear_combination -hj
+  have h2 : (j : ℕ) + 3 = 0 := by exact_mod_cast h1
+  omega
