@@ -527,7 +527,8 @@ lemma asymp (c : ℝ) (n : ℕ) : ∃ X : ℕ, ∀ x : ℕ, X ≤ x →
 
 
 open OMA.S_mo_342473 in
-theorem modeDiverges : type_of% @OMA.S_mo_342473.main := by
+theorem modeDiverges :
+    ∀ B : ℕ, ∃ x₀ : ℕ, ∀ x : ℕ, x₀ ≤ x → ∀ m : ℕ, IsMostFrequent x m → B < m := by
   intro B
   obtain ⟨X, hX⟩ := asymp (128 + 640 * ((B + 1 : ℕ) : ℝ)) (B + 1)
   refine ⟨max X 2, fun x hx m hm => ?_⟩
@@ -541,17 +542,18 @@ theorem modeDiverges : type_of% @OMA.S_mo_342473.main := by
   have hlogx : 0 < Real.log x := Real.log_pos (by exact_mod_cast hx2)
   have hx0 : (0 : ℝ) < x := by positivity
   -- upper bound on the frequency of m
-  have hup : (freq x m : ℝ) ≤ √(x : ℝ) + 10 * K * x / Real.log x * (1 + P) ^ (K - 1) := by
-    have h1 : freq x m ≤ (omSet x K).card := by
+  have hup : (tally x m : ℝ) ≤ √(x : ℝ) + 10 * K * x / Real.log x * (1 + P) ^ (K - 1) := by
+    have h1 : tally x m ≤ (omSet x K).card := by
       apply card_le_card
       intro y hy
       simp only [mem_filter, mem_Icc] at hy
+      have hdm : y.divisors.card = m := hy.2
       simp only [omSet, mem_filter, mem_Icc]
       refine ⟨hy.1, ?_⟩
       have := om_le_d y (by omega)
       omega
     have h2 := omCount x K (by omega) hx2
-    calc (freq x m : ℝ) ≤ (omSet x K).card := by exact_mod_cast h1
+    calc (tally x m : ℝ) ≤ (omSet x K).card := by exact_mod_cast h1
       _ ≤ _ := h2
   -- lower bound
   set L := ⌈8 * P⌉₊ with hL
@@ -575,16 +577,16 @@ theorem modeDiverges : type_of% @OMA.S_mo_342473.main := by
     have h4 := card_union_le S ((Icc 1 x).filter (fun y => ¬ Squarefree y))
     simp only [Nat.card_Icc, Nat.add_sub_cancel] at this
     omega
-  have hSm : S.card ≤ (L + 1) * freq x m := by
+  have hSm : S.card ≤ (L + 1) * tally x m := by
     have hsub : S ⊆ (range (L + 1)).biUnion
-        (fun k => (Icc 1 x).filter (fun y => (Nat.divisors y).card = 2 ^ k)) := by
+        (fun k => (Icc 1 x).filter (fun y => numDivisors y = 2 ^ k)) := by
       intro y hy
       simp only [S, mem_filter, mem_Icc] at hy
       simp only [mem_biUnion, mem_range, mem_filter, mem_Icc]
       exact ⟨y.primeFactors.card, by omega, ⟨hy.1, d_sqf y (by omega) hy.2.1⟩⟩
-    calc S.card ≤ ∑ k ∈ range (L + 1), freq x (2 ^ k) := (card_le_card hsub).trans card_biUnion_le
-      _ ≤ ∑ k ∈ range (L + 1), freq x m := sum_le_sum (fun k _ => hm.2 (2 ^ k))
-      _ = (L + 1) * freq x m := by rw [sum_const, card_range, smul_eq_mul]
+    calc S.card ≤ ∑ k ∈ range (L + 1), tally x (2 ^ k) := (card_le_card hsub).trans card_biUnion_le
+      _ ≤ ∑ k ∈ range (L + 1), tally x m := sum_le_sum (fun k _ => not_lt.mp (hm.2 (2 ^ k)))
+      _ = (L + 1) * tally x m := by rw [sum_const, card_range, smul_eq_mul]
   have hmk := omega_markov x L
   have hns := nonsqf_card x
   have hbigω : (((Icc 1 x).filter (fun y => L < y.primeFactors.card)).card : ℝ) ≤ x / 8 := by
@@ -599,7 +601,7 @@ theorem modeDiverges : type_of% @OMA.S_mo_342473.main := by
     have : (x : ℝ) ≤ S.card + ((Icc 1 x).filter (fun y => ¬ Squarefree y)).card +
         ((Icc 1 x).filter (fun y => L < y.primeFactors.card)).card := by exact_mod_cast hcover
     linarith
-  have hSm' : (S.card : ℝ) ≤ ((L : ℝ) + 1) * freq x m := by exact_mod_cast hSm
+  have hSm' : (S.card : ℝ) ≤ ((L : ℝ) + 1) * tally x m := by exact_mod_cast hSm
   -- combine
   set Q := 1 + P with hQ
   have hQ1 : 1 ≤ Q := by linarith
@@ -616,18 +618,18 @@ theorem modeDiverges : type_of% @OMA.S_mo_342473.main := by
   have hQK : Q ^ (K - 1) * Q = Q ^ K := by
     rw [← pow_succ, hK, Nat.add_sub_cancel]
   have hQK1 : 1 ≤ Q ^ (K - 1) := one_le_pow₀ hQ1
-  have hfreq : (freq x m : ℝ) ≤ (2 + 10 * K) * x * Q ^ (K - 1) / Real.log x := by
-    calc (freq x m : ℝ) ≤ √(x : ℝ) + 10 * K * x / Real.log x * Q ^ (K - 1) := hup
+  have htally : (tally x m : ℝ) ≤ (2 + 10 * K) * x * Q ^ (K - 1) / Real.log x := by
+    calc (tally x m : ℝ) ≤ √(x : ℝ) + 10 * K * x / Real.log x * Q ^ (K - 1) := hup
       _ ≤ 2 * x / Real.log x + 10 * K * x / Real.log x * Q ^ (K - 1) := by linarith
       _ ≤ 2 * x / Real.log x * Q ^ (K - 1) + 10 * K * x / Real.log x * Q ^ (K - 1) := by
           have : 0 ≤ 2 * x / Real.log x := by positivity
           nlinarith
       _ = (2 + 10 * K) * x * Q ^ (K - 1) / Real.log x := by ring
   have hfin : (x : ℝ) / 8 ≤ 8 * Q * ((2 + 10 * K) * x * Q ^ (K - 1) / Real.log x) := by
-    have hf0 : (0 : ℝ) ≤ freq x m := by positivity
+    have hf0 : (0 : ℝ) ≤ tally x m := by positivity
     calc (x : ℝ) / 8 ≤ S.card := hS
-      _ ≤ ((L : ℝ) + 1) * freq x m := hSm'
-      _ ≤ 8 * Q * freq x m := by gcongr; linarith
+      _ ≤ ((L : ℝ) + 1) * tally x m := hSm'
+      _ ≤ 8 * Q * tally x m := by gcongr; linarith
       _ ≤ 8 * Q * ((2 + 10 * K) * x * Q ^ (K - 1) / Real.log x) := by gcongr
   have hfin2 : Real.log x ≤ (128 + 640 * K) * Q ^ K := by
     rw [← hQK]
@@ -643,7 +645,11 @@ theorem modeDiverges : type_of% @OMA.S_mo_342473.main := by
       (128 + 640 * (K : ℝ)) * (16 + 15 * Real.log (Nat.log 2 x + 1)) ^ K := by gcongr
   linarith
 
-theorem solutionAux : type_of% @OMA.S_mo_342473.main := modeDiverges
+open OMA.S_mo_342473 in
+theorem solutionAux : type_of% @OMA.S_mo_342473.main := by
+  intro N
+  obtain ⟨X, hX⟩ := modeDiverges N
+  exact ⟨X, fun x hx k hk => (hX x hx k hk).le⟩
 
 end OMA.X183W3c
 
