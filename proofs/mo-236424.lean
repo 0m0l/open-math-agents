@@ -194,161 +194,72 @@ private lemma neighbors_card {n q : ℕ} {g : Graph n} (h : robust g q) (hq : q 
   have hxi : x = i := hx
   exact hy (by simp [neighbors, ← hxi, hxy])
 
-private lemma extend_matching {n q : ℕ} {g : Graph n} (h : robust g q)
-    (u : Finset (Fin n)) (hu : u.card ≤ q) (f : u ↪ Fin n)
-    (hf : ∀ i : u, (i.1, f i) ∈ g) :
-    ∃ e : Equiv.Perm (Fin n), (∀ i, (i, e i) ∈ g) ∧ ∀ i : u, e i.1 = f i := by
-  classical
-  let used : Finset (Fin n) := Finset.univ.map f
-  have hused : used.card = u.card := by simp [used]
-  let t : {i : Fin n // i ∉ u} → Finset (Fin n) :=
-    fun i ↦ neighbors g i.1 \ used
-  have hall (s : Finset {i : Fin n // i ∉ u}) : s.card ≤ (s.biUnion t).card := by
-    by_contra! hs
-    let A := s.image Subtype.val
-    let Y := s.biUnion t
-    let B := (↑(Y ∪ used) : Set (Fin n))ᶜ
-    have ha' : A.card = s.card := Finset.card_image_of_injective _ Subtype.val_injective
-    have ha : (↑A : Set (Fin n)).Nonempty := (Set.ncard_pos (Set.toFinite _)).mp (by simpa using
-      (show 0 < A.card by omega))
-    have hA : A.card + used.card ≤ n := by
-      have hd : Disjoint A u := by
-        apply Finset.disjoint_left.mpr
-        intro _ hx hu'
-        obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hx
-        exact x.2 hu'
-      have hb := Finset.card_le_univ (A ∪ u)
-      rw [Finset.card_union_of_disjoint hd, Fintype.card_fin] at hb
-      omega
-    have hc : B.ncard + (Y ∪ used).card = n := by
-      have hc' := Set.ncard_compl_add_ncard (↑(Y ∪ used) : Set (Fin n))
-      rw [Set.ncard_coe_finset, Nat.card_eq_fintype_card, Fintype.card_fin] at hc'
-      exact hc'
-    have hUnion := Finset.card_union_le Y used
-    have hY : Y.card < s.card := hs
-    have hb : B.Nonempty := (Set.ncard_pos (Set.toFinite _)).mp (by omega)
-    obtain ⟨i, hi, j, hj, hij⟩ := h (↑A) B ha hb
-      (by simp only [Set.ncard_coe_finset]; omega)
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hi
-    have hnot_used : j ∉ used := fun hm ↦ hj (Finset.mem_union_right _ hm)
-    have hjY : j ∈ Y := Finset.mem_biUnion.mpr
-      ⟨x, hx, Finset.mem_sdiff.mpr ⟨by simpa [neighbors] using hij, hnot_used⟩⟩
-    exact hj (Finset.mem_union_left _ hjY)
-  obtain ⟨f', hf', hmem⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective' t).mp hall
-  let e : Fin n → Fin n := fun i ↦ if hi : i ∈ u then f ⟨i, hi⟩ else f' ⟨i, hi⟩
-  have hused' (i : u) : f i ∈ used :=
-    Finset.mem_map.mpr ⟨i, Finset.mem_univ _, rfl⟩
-  have hnot' (i : {i : Fin n // i ∉ u}) : f' i ∉ used :=
-    (Finset.mem_sdiff.mp (hmem i)).2
-  have he : Function.Injective e := by
-    intro i j hij
-    by_cases hi : i ∈ u <;> by_cases hj : j ∈ u
-    · have hff : f ⟨i, hi⟩ = f ⟨j, hj⟩ := by simpa only [e, dif_pos hi, dif_pos hj] using hij
-      exact congrArg Subtype.val (f.injective hff)
-    · have hff : f ⟨i, hi⟩ = f' ⟨j, hj⟩ := by simpa only [e, dif_pos hi, dif_neg hj] using hij
-      exact (hnot' ⟨j, hj⟩ (hff ▸ hused' ⟨i, hi⟩)).elim
-    · have hff : f' ⟨i, hi⟩ = f ⟨j, hj⟩ := by simpa only [e, dif_neg hi, dif_pos hj] using hij
-      exact (hnot' ⟨i, hi⟩ (hff.symm ▸ hused' ⟨j, hj⟩)).elim
-    · have hff : f' ⟨i, hi⟩ = f' ⟨j, hj⟩ := by simpa only [e, dif_neg hi, dif_neg hj] using hij
-      exact congrArg Subtype.val (hf' hff)
-  refine ⟨Equiv.ofBijective e (Finite.injective_iff_bijective.mp he), ?_, ?_⟩
-  · change ∀ i, (i, e i) ∈ g
-    intro i
-    by_cases hi : i ∈ u
-    · simpa [e, hi] using hf ⟨i, hi⟩
-    · have hm := (Finset.mem_sdiff.mp (hmem ⟨i, hi⟩)).1
-      simpa [neighbors, e, hi] using hm
-  · intro i
-    change e i.1 = f i
-    simp [e, i.2]
-
-private lemma disjoint_options {R : Type*} [DecidableEq R] {k t : ℕ}
-    (row : Fin k → Finset R) (hrow : ∀ i, k * t ≤ (row i).card) :
-    ∃ b : Fin k → Finset R, (∀ i, b i ⊆ row i ∧ (b i).card = t) ∧
-      Pairwise (fun i j ↦ Disjoint (b i) (b j)) := by
-  induction k with
-  | zero =>
-    exact ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
-  | succ k ih =>
-    obtain ⟨b, hb, hd⟩ := ih (fun i ↦ row i.succ)
-      (fun i ↦ (Nat.mul_le_mul_right t (Nat.le_succ _)).trans (hrow i.succ))
-    let used := Finset.univ.biUnion b
-    have hu : used.card ≤ k * t := by
-      calc
-        used.card ≤ ∑ i : Fin k, (b i).card := Finset.card_biUnion_le
-        _ = _ := by simp [fun i ↦ (hb i).2]
-    have hrem := Finset.card_le_card_sdiff_add_card (s := row 0) (t := used)
-    have hs : t ≤ ((row 0) \ used).card := by
-      have h0 := hrow 0
-      rw [Nat.succ_mul] at h0
-      omega
-    obtain ⟨z, hz, hzc⟩ := Finset.exists_subset_card_eq hs
-    refine ⟨Fin.cons z b, ?_, ?_⟩
-    · intro i
-      refine Fin.cases ?_ (fun j ↦ ?_) i
-      · simpa using And.intro (hz.trans Finset.sdiff_subset) hzc
-      · simpa using hb j
-    · have hz' (j : Fin k) : Disjoint z (b j) := by
-        apply Finset.disjoint_left.mpr
-        intro x hx hxb
-        exact (Finset.mem_sdiff.mp (hz hx)).2
-          (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, hxb⟩)
-      intro i j
-      refine Fin.cases (motive := fun x ↦ x ≠ j → Disjoint (Fin.cons (α := fun _ ↦ Finset R) z b x) (Fin.cons (α := fun _ ↦ Finset R) z b j))
-        ?_ (fun i' ↦ ?_) i
-      · refine Fin.cases (motive := fun y ↦ 0 ≠ y → Disjoint z (Fin.cons (α := fun _ ↦ Finset R) z b y))
-          (fun hn ↦ (hn rfl).elim) (fun j' _ ↦ ?_) j
-        simpa using hz' j'
-      · refine Fin.cases (motive := fun y ↦ i'.succ ≠ y → Disjoint (b i') (Fin.cons (α := fun _ ↦ Finset R) z b y))
-          (fun _ ↦ ?_) (fun j' hn ↦ ?_) j
-        · simpa using (hz' i').symm
-        · simpa using hd (fun he ↦ hn (congrArg Fin.succ he))
-
--- Disjoint neighbor choices on k designated rows give t^k partial matchings.
--- Each extends to a full matching, and its restriction recovers those choices.
+-- Use Hall twice. First allocate t distinct columns to each of k rows, with
+-- no column shared by two rows. Then force one of these choices in each row.
 private lemma matching_count_lower {n q k t : ℕ} {g : Graph n} (h : robust g q)
     (hqn : q ≤ n) (hk : k ≤ q) (ht : k * t ≤ q) :
     t ^ k ≤ matchingCount g := by
   classical
   obtain ⟨u, _, hu⟩ := Finset.exists_subset_card_eq
     (s := (Finset.univ : Finset (Fin n))) (by simpa using hk.trans hqn)
-  let e : u ≃ Fin k := Fintype.equivFinOfCardEq (by simpa using hu)
-  obtain ⟨b, hb, hd⟩ := disjoint_options (k := k) (t := t)
-    (fun i ↦ neighbors g (e.symm i).1) (fun i ↦ ht.trans (neighbors_card h hqn _))
-  let pick (a : (i : Fin k) → b i) (i : u) : Fin n := (a (e i)).1
-  have hp (a : (i : Fin k) → b i) : Function.Injective (pick a) := by
-    intro i j h'
-    apply e.injective
-    by_contra hne
-    change (a (e i)).1 = (a (e j)).1 at h'
-    exact Finset.disjoint_left.mp (hd hne) (a (e i)).2 (h'.symm ▸ (a (e j)).2)
-  have hm (a : (i : Fin k) → b i) : ∃ p : Equiv.Perm (Fin n),
-      (∀ i, (i, p i) ∈ g) ∧ ∀ i : u, p i.1 = pick a i := by
-    apply extend_matching h u (hu ▸ hk) ⟨pick a, hp a⟩
-    intro i
-    have hi := (hb (e i)).1 (a (e i)).2
-    simpa [neighbors, pick] using hi
-  let lift (a : (i : Fin k) → b i) : {p : Equiv.Perm (Fin n) // ∀ i, (i, p i) ∈ g} :=
-    ⟨(hm a).choose, (hm a).choose_spec.1⟩
-  have hl : Function.Injective lift := by
-    intro a a' he
+  let rows (x : u × Fin t) := neighbors g x.1.1
+  have alloc (s : Finset (u × Fin t)) : s.card ≤ (s.biUnion rows).card := by
+    rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+    · simp
+    have hs : s.card ≤ k * t := by simpa [hu] using s.card_le_univ
+    exact (hs.trans ht).trans ((neighbors_card h hqn x.1.1).trans
+      (Finset.card_le_card (Finset.subset_biUnion_of_mem rows hx)))
+  obtain ⟨f, hf, hmem⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective' rows).mp alloc
+  let M := {p : Equiv.Perm (Fin n) // ∀ i, (i, p i) ∈ g}
+  have extend (a : u → Fin t) : ∃ p : M, ∀ i : u, p.val i.val = f (i, a i) := by
+    let R (i : Fin n) := if hi : i ∈ u then {f (⟨i, hi⟩, a ⟨i, hi⟩)} else neighbors g i
+    have hall (s : Finset (Fin n)) : s.card ≤ (s.biUnion R).card := by
+      by_cases hs : s ⊆ u
+      · -- The forced choices are already distinct.
+        let j (i : s) : u := ⟨i.val, hs i.property⟩
+        let F (i : s) : ↥(s.biUnion R) :=
+          ⟨f (j i, a (j i)), Finset.mem_biUnion.mpr
+            ⟨i.val, i.property, by simp [R, hs i.property, j]⟩⟩
+        have hinj : Function.Injective F := by
+          intro i l he
+          exact Subtype.ext (congrArg (fun x : u × Fin t ↦ x.1.val)
+            (hf (congrArg Subtype.val he)))
+        simpa only [Fintype.card_coe] using Fintype.card_le_of_injective F hinj
+      -- Otherwise a Hall violation leaves an empty rectangle on the free rows.
+      by_contra! hlt
+      let B := (↑(s.biUnion R) : Set (Fin n))ᶜ
+      have hb : B.ncard + (s.biUnion R).card = n := by
+        simpa only [B, Set.ncard_coe_finset, Nat.card_eq_fintype_card, Fintype.card_fin] using
+          Set.ncard_compl_add_ncard (↑(s.biUnion R) : Set (Fin n))
+      have hn : s.card ≤ n := by simpa using s.card_le_univ
+      have hd := Finset.card_le_card_sdiff_add_card (s := s) (t := u)
+      obtain ⟨i, hi, l, hl, hil⟩ := h ↑(s \ u) B (Finset.sdiff_nonempty.mpr hs)
+        ((Set.ncard_pos (Set.toFinite _)).mp (by omega)) (by rw [Set.ncard_coe_finset]; omega)
+      obtain ⟨his, hiu⟩ := Finset.mem_sdiff.mp hi
+      exact hl (Finset.mem_biUnion.mpr ⟨i, his, by simp [R, hiu, neighbors, hil]⟩)
+    obtain ⟨p, hp, hpR⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective' R).mp hall
+    refine ⟨⟨Equiv.ofBijective p (Finite.injective_iff_bijective.mp hp), ?_⟩, ?_⟩
+    · intro i
+      change (i, p i) ∈ g
+      by_cases hi : i ∈ u
+      · have he : p i = f (⟨i, hi⟩, a ⟨i, hi⟩) := by simpa [R, hi] using hpR i
+        rw [he]
+        simpa [rows, neighbors] using hmem (⟨i, hi⟩, a ⟨i, hi⟩)
+      · simpa [R, hi, neighbors] using hpR i
+    · intro i
+      change p i.val = _
+      simpa [R, i.property] using hpR i.val
+  choose lift hl using extend
+  have hinj : Function.Injective lift := by
+    intro a b hab
     funext i
-    apply Subtype.ext
-    have he' := congrArg (fun p : {p : Equiv.Perm (Fin n) // ∀ i, (i, p i) ∈ g} ↦
-      p.1 (e.symm i).1) he
-    change (hm a).choose (e.symm i).1 = (hm a').choose (e.symm i).1 at he'
-    rw [(hm a).choose_spec.2 (e.symm i), (hm a').choose_spec.2 (e.symm i)] at he'
-    change (fun j ↦ (a j).1) (e (e.symm i)) = (fun j ↦ (a' j).1) (e (e.symm i)) at he'
-    rw [e.apply_symm_apply] at he'
-    exact he'
-  have hc := Nat.card_le_card_of_injective lift hl
-  have hca : Nat.card ((i : Fin k) → b i) = t^k := by
-    rw [Nat.card_eq_fintype_card]
-    simp only [Fintype.card_pi, Fintype.card_coe, fun i ↦ (hb i).2,
-      Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  rw [hca] at hc
+    exact congrArg Prod.snd (hf (show f (i, a i) = f (i, b i) by rw [← hl a i, ← hl b i, hab]))
+  have hc := Nat.card_le_card_of_injective lift hinj
   unfold matchingCount
-  rwa [← Nat.card_coe_set_eq]
+  rw [← Nat.card_coe_set_eq]
+  have he : Nat.card (u → Fin t) = t ^ k := by simp [Nat.card_eq_fintype_card, hu]
+  rw [he] at hc
+  exact hc
 
 private def emptyRectangle {n : ℕ} (A B : Set (Fin n)) : Set (Graph n) :=
   {g | ∀ i ∈ A, ∀ j ∈ B, (i, j) ∉ g}
