@@ -134,10 +134,14 @@ rm -f "$fixture/rc"; run_worker
 wait_for_worker no_request
 [[ $(cat "$fixture/rc") == 3 ]] && grep -q 'publisher owns main' "$fixture/err" || fail "publisher use: rc $(cat "$fixture/rc"), $(tail -2 "$fixture/err")"
 [[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$before" ]] || fail "git_merge.sh pushed while the publisher owns main"
-# 2. Shadow, off and expired use each allow a real worker to queue. Switch to use with the request waiting:
+# 2. Missing, shadow, off and expired controls allow a worker to queue. Switch to use with the request waiting:
 # the worker must hand it back (DEFER, exit 3) without pushing or leaving a request behind.
-for ctl in "shadow $(( $(date +%s) + 600 ))" "off $(( $(date +%s) + 600 ))" "use 1000000000"; do
-  publisher_control "$ctl"
+for ctl in absent "shadow $(( $(date +%s) + 600 ))" "off $(( $(date +%s) + 600 ))" "use 1000000000"; do
+  if [[ $ctl == absent ]]; then
+    rm -f "$fixture/work_1/base/.github/merger-publisher"
+  else
+    publisher_control "$ctl"
+  fi
   rc=0
   ( cd "$fixture/work_1" && source base/tools/merger_spacing.sh || exit 2
     merger_publisher_use ) || rc=$?
