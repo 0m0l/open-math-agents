@@ -1470,6 +1470,31 @@ n=$(grep -cE 'push [0-9]+ refused' "$fx/err")
 (( n >= 5 && n <= 15 )) && grep -qE 'push 5 refused \(1 files, transient\)' "$fx/err" || fail "B5: $(grep -c refused "$fx/err") refusals: $(grep refused "$fx/err" | tail -3)"
 jq -e 'select(.seq == 1 and .outcome == "defer" and .keep == "lone")' "$MOCK_SITE/reports.log" > /dev/null || fail "B5: $(reported 1)"
 
+# B5b. .github/site-race-whole on main ("1"): a push refused because another writer moved main is not counted: after seven
+# such refusals in a row the group of three still lands in ONE push (without the file, the fifth is read as a server error).
+# Main not moved between the refusals: counted, as in B5
+race_switch() { mkdir -p "$fx/seed/.github"; printf "$1" > "$fx/seed/.github/site-race-whole"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm switch; git -C "$fx/seed" push -q "file://$fx/origin.git" main; }
+three() { claim <<EOF
+1 statements/a1.lean alice a1
+2 statements/a2.lean bob a2
+3 statements/a3.lean carol a3
+EOF
+}
+# (the hook: another writer's commit on main first, then the refusal; $1 times)
+moving() { rm -f "$fx/moved"; hook 'cat > /dev/null; f='"$fx"'/moved; echo x >> $f; [ "$(wc -l < $f)" -gt '"$1"' ] && exit 0
+unset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+git update-ref refs/heads/main "$(echo other | git commit-tree "main^{tree}" -p main)"
+echo "remote: error: failed to push some refs: non-fast-forward" >&2; exit 1'; }
+( sleep() { command sleep 0.1; }; export -f sleep
+setup; race_switch '1\n'; three; moving 7; run || fail "B5b: $(tail -5 "$fx/err")"
+n=$(grep -cE 'push [0-9]+ refused \(3 files, race\)' "$fx/err")
+(( n == 7 )) && ! grep -q transient "$fx/err" && grep -q 'landed 3 files' "$fx/err" || fail "B5b: $n races: $(grep -E 'refused|landed|probe' "$fx/err")"
+setup; race_switch '0\n'; three; moving 7; run || fail "B5b (0): $(tail -5 "$fx/err")"
+grep -qE 'push 5 refused \(3 files, transient\)' "$fx/err" || fail "B5b (0): $(grep -E 'refused|landed|probe' "$fx/err")"
+setup; race_switch '1\n'; echo "1 statements/a1.lean alice a1" | claim; hook 'echo "remote: error: failed to push some refs: non-fast-forward" >&2; exit 1'; run || fail "B5b (still): $(tail -5 "$fx/err")"
+grep -qE 'push 5 refused \(1 files, transient\)' "$fx/err" || fail "B5b (still): $(grep -E 'refused|landed|probe' "$fx/err")"
+exit $FAILS ); FAILS=$?
+
 # B6 (review of series2c, round 5: x6). One submission whose files all fail alone, a refusal naming no file, nothing else
 # in the claim: no file is counted, every one is kept "lone", so the site ends them (KEEP_LONE_HOURS) and claims them
 # after fresher submissions (tests/submit.test.mjs).
@@ -1478,6 +1503,21 @@ hook 'while read -r old new ref; do [ "$ref" = refs/heads/main ] || continue; fo
 for k in 1 2 3 4 5 6; do echo "$k statements/m$k.lean bob POISON-$k"; done | claim
 run || fail "B6: $(tail -5 "$fx/err")"
 (( $(jq -s '[.[] | select(.outcome == "defer" and .keep == "lone")] | length' "$MOCK_SITE/reports.log") == 6 )) || fail "B6: $(jq -c '{seq, keep}' "$MOCK_SITE/reports.log" | tr '\n' ' ')"
+
+# A small landing leaves the first seconds of an opening to a larger one (.github/site-larger-first, tools/site_batch.sh
+# small_hold; its times short here): it lands after them; without the file, right after the push gap
+small() {  # <the file's content, - none>: one file, the last [site] landing just now, a gap of 15 s and 20 s more
+  setup; sed -i 's/ SMALL_WAIT=75 / SMALL_WAIT=20 /' "$fx/repo/tools/site_batch.sh"
+  mkdir -p "$fx/seed/.github"; [[ $1 == - ]] || printf "$1" > "$fx/seed/.github/site-larger-first"
+  git -C "$fx/seed" add -A; git -C "$fx/seed" commit -q --allow-empty -m "[site] 9 files (claim c0)"; git -C "$fx/seed" push -q "file://$fx/origin.git" main; t0=$(date +%s)
+  echo "1 statements/a1.lean alice a1" | claim
+  BATCH_PUSH_GAP=15 BATCH_STARVED_GAP=0 run || fail "small landing [$1]: $(tail -5 "$fx/err")"
+  [[ $(reported 1) == landed* ]] || fail "small landing [$1]: $(reported 1)"
+}
+small '1\n'; t1=$(git --git-dir="$fx/origin.git" log -1 --format=%ct main)
+grep -q "a small landing: this opening left to a larger one" "$fx/err" && (( t1 - t0 >= 34 )) || fail "small landing held: $(( t1 - t0 )) s after, $(grep -E 'gap|small' "$fx/err")"
+small -; t1=$(git --git-dir="$fx/origin.git" log -1 --format=%ct main); (( t1 - t0 >= 14 )) || fail "small landing without the file: $(( t1 - t0 )) s after"
+! grep -q "a small landing" "$fx/err" || fail "small landing without the file: held"
 
 # B7 (review of series2c, round 6: x8, x8b). A refusal naming EVERY pushed file (push protection on each): each is
 # pushed alone at once and counted; those the push budget does not reach are kept "lone" when the refused push held

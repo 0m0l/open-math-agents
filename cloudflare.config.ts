@@ -115,6 +115,9 @@ export default defineConfig({
       // logged (event blob_reconcile); "0" (default): nothing. Declared because the hourly deploy (--force) replaces
       // variables set in the dashboard.
       SUBMIT_BLOB_RECONCILE: bindings.text("1"),
+      // The site queue's claims (lib/submitstore.ts holdUnready): "1" leaves out a file given back because the reduction
+      // it needs is not on main, while that reduction is still neither on main nor claimable; "0" (default): as before.
+      SUBMIT_PREREQ_WAIT: bindings.text("0"),
       // The R2 bucket itself (created 17 Dec 2026, owner's go).
       BLOB_MIRROR: bindings.r2({ name: "lts-proof-bodies" }),
       // Phase C1b merged-source trust (lib/mergedsource.ts, lib/mergedtrust.ts): "1" lets an authenticated credit copy

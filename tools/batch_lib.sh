@@ -2054,7 +2054,7 @@ _sob_prune() {  # the tags over BATCH_LIST_SHARE_KEEP old, but the newest list (
   return 0
 }
 
-gap_wait_for() {  # $1 main as fetched: seconds before a landing may push (BATCH_PUSH_GAP after the last batch landing,
+gap_wait_for() {  # $1 main as fetched, $2 seconds more than the gap (none: 0; tools/site_batch.sh small_hold): seconds before a landing may push (BATCH_PUSH_GAP after the last batch landing,
                   # this job's or another's: the last batch commit on main; BATCH_STARVED_GAP while the merger is starved)
   local last on w g t
   [[ ${BATCH_PUSH_GAP:-0} =~ ^[1-9][0-9]*$ ]] || { echo 0; return; }
@@ -2084,6 +2084,7 @@ gap_wait_for() {  # $1 main as fetched: seconds before a landing may push (BATCH
   last=$(head -c 20 "${BATCH_PUSH_STAMP:-/dev/null}" 2>/dev/null); [[ $last =~ ^[0-9]+$ ]] || last=0
   on=$(git -C "$WS" log -1 --first-parent --since=1.hour.ago --format=%ct -E --grep='^\[(batch|site)\] ' "$1" 2>/dev/null)
   [[ $on =~ ^[0-9]+$ ]] && (( on > last )) && last=$on
+  [[ ${2:-0} =~ ^[0-9]{1,4}$ ]] && g=$(( g + 10#${2:-0} ))
   w=$(( last + g - $(date +%s) )); (( w <= g )) || w=$g; (( w > 0 )) || w=0
   echo "$w"
 }

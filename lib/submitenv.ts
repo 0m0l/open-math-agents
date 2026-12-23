@@ -21,6 +21,8 @@ export function submitStore(): D1SubmitStore | null {
     keepLoneHours: hours(e.SUBMIT_KEEP_LONE_HOURS), keepMaxHours: hours(e.SUBMIT_KEEP_MAX_HOURS),   // 72, 96
     mainIndexMaxAgeMs: mainIndexMaxAgeMs(),   // (the claim's filed-early rule uses the door's freshness window)
     prereqHold: { prerequisiteOf, mainGenGuard: MAIN_GEN_GUARD },
+    // (SUBMIT_PREREQ_WAIT "1", cloudflare.config.ts; anything else: off: holdUnready at each claim)
+    prereqWait: String((env as unknown as { SUBMIT_PREREQ_WAIT?: unknown }).SUBMIT_PREREQ_WAIT ?? "").trim() === "1",
     blobStore: { mode: submitBlobMode(), bucket: intakeBucket(), mirror: { write: submitBlobMirror() === "r2", bucket: mirrorBucket() } },
   }) : null;
   return store;

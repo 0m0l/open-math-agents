@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, acceptSubmission, gitBlobId, parseKeys, sha256hex } from "../lib/submitcore.ts";
-import { D1SubmitStore, KEEP_MAX_HOURS, PREREQ_HOLD_MAX_HOURS } from "../lib/submitstore.ts";
+import { D1SubmitStore, KEEP_MAX_HOURS, PREREQ_HOLD_MAX_HOURS, PREREQ_WAIT_SECONDS } from "../lib/submitstore.ts";
 import { MAIN_GEN_GUARD, MAIN_INDEX_MAX_AGE_MS } from "../lib/mainindex.ts";
 import { prerequisiteOf } from "../lib/prereq.ts";
 
@@ -703,4 +703,120 @@ test("the hold's probe is bounded: a waiting statement behind more than PREREQ_H
     // 7 newer decided ones: bob's statement is among the latest 8, the proof is held; 8: it is not looked at, not held
     assert.deepEqual(got, extra === 7 ? [] : [a["proofs/pb.lean"]], `extra ${extra}`);
   }
+});
+
+// Files the job gave back because their reduction is not on main (lib/submitstore.ts holdUnready; the store's prereqWait,
+// the Worker variable SUBMIT_PREREQ_WAIT): not claimed again while that reduction is neither on main nor claimable.
+const HALF = PREREQ_WAIT_SECONDS * 1000;
+const WAITS = (p) => `its prerequisite ${p} is not on main yet: tried again once it is`;
+const back = (db, seq, p, retry) => db.prepare("UPDATE sub_queue SET state = 'queued', claim = NULL, reason = ?, retry_at = ? WHERE seq = ?").run(WAITS(p), retry, seq);
+const retryOf = (db, seq) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seq).r;
+const ON = { prereqWait: true };
+const claimed = async (s, id, t) => (await s.claim(50, 8e6, id, 3600, t, FAR)).map((f) => f.path).sort();
+
+test("a file whose reduction is nowhere yet is left out of a claim, and claimed once it is on main", { skip }, async () => {
+  const { db, s } = await fresh(ON);
+  const t0 = new Date(), t1 = new Date(t0.getTime() + 60_000), due = iso(t0);
+  const a = await send(s, "alice", { "reductions/x.R1.H1.R2.lean": "r2" }, t0), b = await send(s, "bob", { "statements/z.lean": "z" }, t0);
+  back(db, a["reductions/x.R1.H1.R2.lean"], "reductions/x.R1.lean", due);
+  index(db, {}, iso(t1));
+  // off: claimed, as before
+  assert.equal(await s.holdUnready(new Date(t0.getTime() - 60_000)), 0);   // (not due yet)
+  assert.deepEqual(await claimed(s, "cwait00001", t1), ["statements/z.lean"]);
+  assert.equal(retryOf(db, a["reductions/x.R1.H1.R2.lean"]), iso(t1, HALF));
+  assert.equal(state(db, a["reductions/x.R1.H1.R2.lean"]).reason, WAITS("reductions/x.R1.lean"));
+  // due again, still not on main: held again; without the option, claimed
+  const t2 = new Date(t1.getTime() + HALF + 60_000);
+  index(db, {}, iso(t2));
+  assert.equal(await s.holdUnready(t2), 1);
+  back(db, a["reductions/x.R1.H1.R2.lean"], "reductions/x.R1.lean", due);
+  const { db: db2, s: s2 } = await fresh({ prereqWait: false });
+  const c = await send(s2, "alice", { "reductions/x.R1.H1.R2.lean": "r2" }, t0);
+  back(db2, c["reductions/x.R1.H1.R2.lean"], "reductions/x.R1.lean", due); index(db2, {}, iso(t1));
+  assert.deepEqual(await claimed(s2, "cwait00002", t1), ["reductions/x.R1.H1.R2.lean"]);
+  // the reduction on main: claimed
+  index(db, { "reductions/x.R1.lean": iso(t2) }, iso(t2));
+  assert.deepEqual((await claimed(s, "cwait00003", t2)).filter((p) => p.startsWith("reductions/")), ["reductions/x.R1.H1.R2.lean"]);
+  void b;
+});
+
+test("no index, or a stale one: nothing held", { skip }, async () => {
+  const { db, s } = await fresh(ON);
+  const t0 = new Date(), t1 = new Date(t0.getTime() + 60_000);
+  const a = await send(s, "alice", { "proofs/x.R1.H1.lean": "p" }, t0);
+  back(db, a["proofs/x.R1.H1.lean"], "reductions/x.R1.lean", iso(t0));
+  assert.equal(await s.holdUnready(t1), 0);
+  index(db, {}, iso(t1, -MAIN_INDEX_MAX_AGE_MS - 60_000));
+  assert.equal(await s.holdUnready(t1), 0);
+  index(db, {}, iso(t1));
+  assert.equal(await s.holdUnready(t1), 1);
+});
+
+test("a reduction a claim could take now, a ladder, a sibling due, the week rule", { skip }, async () => {
+  const { db, s } = await fresh(ON);
+  const t0 = new Date(), t1 = new Date(t0.getTime() + 60_000), due = iso(t0);
+  // bob's R1 waits at the site and is claimable: alice's proof under it is not held (the claim may bring both)
+  const b = await send(s, "bob", { "reductions/x.R1.lean": "r1" }, t0);
+  const a = await send(s, "alice", { "proofs/x.R1.H1.lean": "p" }, t0);
+  back(db, a["proofs/x.R1.H1.lean"], "reductions/x.R1.lean", due);
+  index(db, {}, iso(t1));
+  assert.equal(await s.holdUnready(t1), 0);
+  // R1 deferred to later: held; R1 claimed under a live lease: held; under a lease that ran out: not
+  db.prepare("UPDATE sub_queue SET retry_at = ? WHERE seq = ?").run(iso(t1, 600_000), b["reductions/x.R1.lean"]);
+  assert.equal(await s.holdUnready(t1), 1);
+  back(db, a["proofs/x.R1.H1.lean"], "reductions/x.R1.lean", due);
+  db.prepare("UPDATE sub_queue SET state = 'claimed', claim_until = ?, retry_at = NULL WHERE seq = ?").run(iso(t1, 600_000), b["reductions/x.R1.lean"]);
+  assert.equal(await s.holdUnready(t1), 1);
+  back(db, a["proofs/x.R1.H1.lean"], "reductions/x.R1.lean", due);
+  db.prepare("UPDATE sub_queue SET claim_until = ? WHERE seq = ?").run(iso(t1, -1000), b["reductions/x.R1.lean"]);
+  assert.equal(await s.holdUnready(t1), 0);
+  // a ladder: R1 itself held behind a reduction that is nowhere: both held; once its own is on main, both claimable
+  back(db, b["reductions/x.R1.lean"], "reductions/w.R9.lean", due);
+  assert.equal(await s.holdUnready(t1), 2);
+  back(db, b["reductions/x.R1.lean"], "reductions/w.R9.lean", due); back(db, a["proofs/x.R1.H1.lean"], "reductions/x.R1.lean", due);
+  index(db, { "reductions/w.R9.lean": due }, iso(t1));
+  assert.equal(await s.holdUnready(t1), 0);
+  // a submission with another file due is never held
+  const c = await send(s, "carol", { "proofs/q.R1.H1.lean": "q", "statements/free.lean": "f" }, t0);
+  back(db, c["proofs/q.R1.H1.lean"], "reductions/q.R1.lean", due);
+  assert.equal(await s.holdUnready(t1), 0);
+  db.prepare("UPDATE sub_queue SET retry_at = ? WHERE seq = ?").run(iso(t1, 600_000), c["statements/free.lean"]);
+  assert.equal(await s.holdUnready(t1), 1);
+  // first claimed over a week ago (less the margin), or by an id with no time: left to the job
+  const d = await send(s, "dave", { "proofs/v.R1.H1.lean": "v" }, t0), seq = d["proofs/v.R1.H1.lean"];
+  const id = (ms) => "c" + iso(t1, -ms).replace(/[-:T]/g, "").slice(0, 14) + "000000001";
+  for (const [claim, want] of [[id(8 * 86400_000), 0], [id(7 * 86400_000 - 3600_000), 0], ["legacy-claim-001", 0], [id(86400_000), 1]]) {
+    back(db, seq, "reductions/v.R1.lean", due);
+    db.prepare("DELETE FROM sub_claim_files WHERE seq = ?").run(seq);
+    db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, ?)").run(claim, seq);
+    assert.equal(await s.holdUnready(t1), want, claim);
+  }
+  // another reason, or a statement's: never held
+  for (const r of ["its prerequisite statements/v.lean is not on main yet: tried again once it is", "its prerequisite reductions/v.R1.lean waits", "second try: no verdict"]) {
+    db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(r, due, seq);
+    assert.equal(await s.holdUnready(t1), 0, r);
+  }
+});
+
+test("the prerequisite hold reads its index, and a claim goes on without it when it fails", { skip }, async () => {
+  let fail = false;
+  const seen = new Set();
+  const { db, s } = await fresh(ON, { stmt(sql) { seen.add(sql); if (fail && sql.includes("sub_queue_prereq")) throw new Error("D1_ERROR: overloaded"); }, batch() {} });
+  const t0 = new Date(), t1 = new Date(t0.getTime() + 60_000);
+  const a = await send(s, "alice", { "proofs/x.R1.H1.lean": "p" }, t0);
+  back(db, a["proofs/x.R1.H1.lean"], "reductions/x.R1.lean", iso(t0)); index(db, {}, iso(t1));
+  const plan = db.prepare(`EXPLAIN QUERY PLAN SELECT q.seq FROM sub_queue q INDEXED BY sub_queue_prereq WHERE q.state = 'queued'
+    AND q.reason >= 'its prerequisite reductions/' AND q.reason < 'its prerequisite reductions0' AND q.retry_at <= ? ORDER BY q.retry_at, q.seq LIMIT 5`).all("c");
+  assert.ok(plan.some((r) => /SEARCH .*sub_queue_prereq/.test(String(r.detail))) && !plan.some((r) => /TEMP B-TREE/.test(String(r.detail))), JSON.stringify(plan));
+  // every read of it by a key or an index of what is asked (never the queue by its state: thousands of rows each)
+  seen.clear(); assert.equal(await s.holdUnready(t1), 1);
+  let n = 0;
+  for (const sql of seen) {
+    if (!/sub_queue|main_files/.test(sql)) continue;
+    n++;
+    for (const r of db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...Array(new Set(sql.match(/\?\d/g) ?? []).size).fill("[]"))) assert.ok(!/SCAN (q|r|m|cf|sub_)|sub_queue_state/.test(String(r.detail)), `${r.detail}: ${sql}`);
+  }
+  assert.ok(n >= 5, `${n} statements`);
+  back(db, a["proofs/x.R1.H1.lean"], "reductions/x.R1.lean", iso(t0)); fail = true;
+  assert.deepEqual(await claimed(s, "cwait00009", t1), ["proofs/x.R1.H1.lean"]);
 });

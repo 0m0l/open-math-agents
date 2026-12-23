@@ -112,6 +112,7 @@ jobs:
       # blocked receipts are the queue's oldest, so at 2 hours they came back faster than the claims could take them and
       # filled every claim (4 Dec: about a third of the queue, most claims landing 1-2 files)
       SITE_ORDER_RETRY_SECONDS: "21600"
+      SITE_PREREQ_RETRY_SECONDS: ${{ vars.SITE_PREREQ_RETRY_SECONDS || '1800' }}
       # the only values of the input lane; the loop's shard 0 starts the first SITE_LANE_COUNT of them (the repository
       # variable, default 2: site-0 and site-1, as before; 1 to 6, or 7: site-6 too, a lane for a new checking server, SITE_AX_LANE). Throughput step 2: the owner sets it to 6 for a
       # measured window (each lane holds a hosted runner for its 200 minutes: site-gate.yml's runner reserve counts them);
@@ -672,6 +673,9 @@ jobs:
           SITE_DEPWAIT_MIN_SECONDS: ${{ vars.SITE_DEPWAIT_MIN_SECONDS || '0' }}   # (a ladder's wave, r_depwait: its own minimum; 0: at once)
           # a landing's wait for the merger's turn, at most (tools/site_batch.sh yield_capped; variable, 0: the 90 waits' cap alone, as before)
           SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}
+          # how long a site landing goes on after its claim's checks ended (tools/site_batch.sh SITE_LAND_WAIT_MAX; variable,
+          # seconds; default 1800, as before): past it the accepted files not on main go back to the queue, checked again
+          SITE_LAND_WAIT_MAX: ${{ vars.SITE_LAND_WAIT_MAX || '1800' }}
           # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
           # BATCH_LIST_SHARE=0 turns it off (each job lists by itself, as before) if its tags stay unreadable
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
@@ -687,6 +691,9 @@ jobs:
           # (variables; defaults 60 and 1200 to clear the identical-blob backlog; 5 and 180 were the old defaults)
           SITE_PURGE_ROUNDS: ${{ vars.SITE_PURGE_ROUNDS || '60' }}
           SITE_PURGE_SECONDS: ${{ vars.SITE_PURGE_SECONDS || '1200' }}
+          # rounds of a purge that may pass over the proofs whose length on main could not be read, and go on (variable, 0 to
+          # 99; 0, the default: the purge ends at the first such round, as before)
+          SITE_PURGE_SKIPS: ${{ vars.SITE_PURGE_SKIPS || '0' }}
           # how often shard 0 starts the site's main sync and the purge after it (tools/batch_pr.sh maybe_main_sync; variable,
           # minutes, 5 to 1440; empty: BATCH_SWEEP_MINUTES' 120, as before, when it went with the credit sweep)
           SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '' }}
@@ -1199,6 +1206,7 @@ jobs:
     env:
       SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5 site-6"   # (as the batch job's)
       SITE_ORDER_RETRY_SECONDS: "21600"
+      SITE_PREREQ_RETRY_SECONDS: ${{ vars.SITE_PREREQ_RETRY_SECONDS || '1800' }}
       BATCH_MAP_KEEP: /mnt/oma/open-map
     steps:
       # (the job's start: the claim's tries stop while enough of its 100 minutes is left for a claim's work and give-back)

@@ -171,6 +171,49 @@ again sync 9 off
 printf '%s' "$long" > "$fx/seed/proofs/ns.lean"; push "again: as it was"
 rm -f "$MOCK_SITE"/cands.*.json; rm -rf "$MSG"/oma-purge-len*; run --main-sync   # (its paths named here, not in the next case)
 
+# 4c. SITE_PURGE_SKIPS: a round whose blobs cannot be fetched passes over its proofs to measure (never confirmed), sends
+# the rest with its cursors, and the sweep goes on; past that many rounds, as without it. An index the site finds too old
+# after the first round is asked for again; without SITE_PURGE_SKIPS, or in the first round, the pass ends there
+sed -i 's/^PG_STALE_WAIT=30$/PG_STALE_WAIT=0/' "$fx/repo/tools/site_batch.sh"; grep -q '^PG_STALE_WAIT=0$' "$fx/repo/tools/site_batch.sh" || fail "PG_STALE_WAIT not found"
+# (PG_COOL: the time after a refusal in which GitHub is not asked; 0 in the cases that count its answers)
+cool() { sed -i "s/^PG_COOL=[0-9]*\$/PG_COOL=$1/" "$fx/repo/tools/site_batch.sh"; grep -q "^PG_COOL=$1\$" "$fx/repo/tools/site_batch.sh" || fail "PG_COOL not found"; }
+cool 0
+skips() {  # <SITE_PURGE_SKIPS> <refused fetches of blobs> <pauses>: rounds of a statement and a proof to measure each
+  rm -f "$MOCK_SITE"/cands.*.json "$fx/tries"; rm -rf "$MSG"/oma-purge-len*
+  printf '%s' "$long-- $RANDOM$RANDOM" > "$fx/seed/proofs/ns.lean"; push "skips $RANDOM"
+  offer 1 5 "$(cand 61 statements/st.lean "$(blob a)")" "$(cand 62 proofs/ns.lean "$(blob "$long -- w")" "$L" not_shorter)"
+  offer 2 7 "$(cand 63 statements/st.lean "$(blob b)")" "$(cand 64 proofs/ns.lean "$(blob "$long -- x")" "$L" not_shorter)"
+  offer 3 0 "$(cand 65 reductions/rd.R1.lean "$(blob c)")"
+  KIND=blobs REFUSE=$2 SITE_PURGE_PAUSES=$3 SITE_PURGE_SKIPS=$1 PATH="$fx/gshim:$PATH" run --main-sync; tries=$(cat "$fx/tries" 2> /dev/null | wc -l)
+}
+sent() { jq -sc 'map([(.confirmed | map(.seq)), .cursor])' "$MOCK_SITE/confirm.log" 2> /dev/null; }
+skips 5 99 "0 0"
+[[ $(sent) == "[[[61],5],[[63],7],[[65],0]]" && $tries == 4 ]] && ok "blobs always refused, 5 rounds may: every round's rest, no proof, one try after the first round" || fail "skips 5: $(sent), $tries tries, $(grep purge "$fx/err")"
+skips 1 99 off
+[[ $(sent) == "[[[61],5],[[63],null]]" ]] && ok "one round may: the second ends the pass, its cursors left" || fail "skips 1: $(sent), $(grep purge "$fx/err")"
+for v in 0 "" x 100; do
+  skips "$v" 99 off
+  [[ $(sent) == "[[[61],null]]" ]] && ok "SITE_PURGE_SKIPS=[$v]: the first round ends the pass" || fail "skips [$v]: $(sent)"
+done
+skips 5 1 off
+[[ $(sent) == "[[[61],5],[[63,64],7],[[65],0]]" ]] && ok "refused once: the next round measures again" || fail "skips, once: $(sent), $(grep purge "$fx/err")"
+skips 5 0 off
+[[ $(sent) == "[[[61,62],5],[[63,64],7],[[65],0]]" ]] && ok "nothing refused: as without it" || fail "skips, none: $(sent)"
+cool 60; skips 5 99 off
+[[ $(sent) == "[[[61],5],[[63],7],[[65],0]]" && $tries == 1 ]] && ok "refused: not asked again by the rounds of the next minute, every round's rest sent" || fail "skips, a minute: $(sent), $tries tries, $(grep purge "$fx/err")"
+skips 5 0 off
+[[ $(sent) == "[[[61,62],5],[[63,64],7],[[65],0]]" ]] && ok "nothing refused: every round measures" || fail "skips, a minute, none: $(sent)"
+cp "$MOCK_SITE/cands.2.json" "$MOCK_SITE/cands.4.json"; mv "$MOCK_SITE/cands.3.json" "$MOCK_SITE/cands.5.json"
+echo '{"ok": true, "candidates": [], "skipped": "no_index"}' | tee "$MOCK_SITE/cands.2.json" > "$MOCK_SITE/cands.3.json"
+SITE_PURGE_SKIPS=5 run --main-sync
+[[ $(sent) == "[[[61,62],5],[[63,64],7],[[65],0]]" ]] && ok "an old index twice after round 1: asked again" || fail "no_index: $(sent), $(grep purge "$fx/err")"
+SITE_PURGE_SKIPS=0 run --main-sync
+[[ $(sent) == "[[[61,62],5]]" ]] && ok "an old index, no skips: the pass ends" || fail "no_index, 0: $(sent)"
+cp "$MOCK_SITE/cands.2.json" "$MOCK_SITE/cands.1.json"; SITE_PURGE_SKIPS=5 run --main-sync
+[[ -z $(sent | grep -v '^\[\]$') && $(wc -l < "$MOCK_SITE/candidates.log") == 1 ]] && ok "an old index in round 1: nothing" || fail "no_index, round 1: $(sent)"
+printf '%s' "$long" > "$fx/seed/proofs/ns.lean"; push "skips: as it was"
+rm -f "$MOCK_SITE"/cands.*.json; rm -rf "$MSG"/oma-purge-len*; run --main-sync
+
 # 5. the candidates unreadable, or nothing offered (the gate closed): no fetch, nothing sent
 echo 503 > "$MOCK_SITE/cands_status"; git -C "$MSG" update-ref -d refs/batch/main-purge
 run --main-sync

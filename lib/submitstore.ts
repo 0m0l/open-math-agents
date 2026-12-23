@@ -99,6 +99,8 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS sub_queue_waiting_reason ON sub_queue (reason, seq) WHERE state IN ('queued', 'claimed')`,
   // the filing-order deferrals a claim may hold, by when they are due (holdBlocked: reads only those due, never a scan)
   `CREATE INDEX IF NOT EXISTS sub_queue_hold ON sub_queue (retry_at, seq) WHERE state = 'queued' AND ${HOLD_RANGES}`,
+  // (the deferrals waiting for a reduction to reach main: holdUnready)
+  "CREATE INDEX IF NOT EXISTS sub_queue_prereq ON sub_queue (retry_at, seq) WHERE state = 'queued' AND reason >= 'its prerequisite reductions/' AND reason < 'its prerequisite reductions0'",
   // A file whose push to main failed keeps its place only so long (report, keep): n refusals with this file alone, since
   // the first of the current run of such deferrals (a gap of KEEP_GAP_HOURS starts a new run), last_at the latest, kept
   // every keep (counted, by time, "lone" or "mark") in that run; lone_since the first of the current unbroken run of
@@ -690,6 +692,16 @@ export const claimTimeBad = (col: string) =>
   `substr(${col}, 10, 2) || ':' || substr(${col}, 12, 2) || ':' || substr(${col}, 14, 2), '+0 seconds') IS NOT substr(${col}, 2, 14)`;
 /** tools/site_batch.sh defer_dependents: a file deferred only because its statement or reduction waits. */
 export const DEPENDENT_WAIT_RE = /^its ((?:statements|reductions)\/[A-Za-z0-9_.'-]+\.lean) waits$/;
+/**
+ * A file the job gave back because the reduction it needs is not on main (tools/site_batch.sh: "its prerequisite
+ * reductions/... is not on main yet: tried again once it is"), due again while the site's index of main still does not list
+ * that reduction and no claim could bring it along: its retry time moves PREREQ_WAIT_SECONDS on (holdUnready), as the
+ * job's own deferral would (SITE_PREREQ_RETRY_SECONDS, 1800), without taking a claim's place for it. Its place in the filing order and its week (counted
+ * from its first claim) are unchanged. Only with a fresh index; at most PREREQ_WAIT_SCAN rows a claim.
+ */
+export const PREREQ_WAIT_SECONDS = 900, PREREQ_WAIT_SCAN = 500;
+const PREREQ_WAIT_RANGE = "reason >= 'its prerequisite reductions/' AND reason < 'its prerequisite reductions0'";
+const PREREQ_WAIT_RE = /^its prerequisite (reductions\/[A-Za-z0-9_.'-]+\.lean) is not on main yet: tried again once it is$/;
 export const ORDER_HOLD_SECONDS = 3600, ORDER_HOLD_SCAN = 5000, ORDER_HOLD_WEEK_MARGIN = 2 * 3600, HOLD_CHUNK = 500;
 export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private ready: Promise<void> | null = null;
@@ -702,13 +714,16 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   private mainMaxAgeMs: number | undefined;
   private prereqDeps: PrereqHoldDeps | null;
   private blobs: BlobStoreOpts;
+  /** holdUnready at each claim (the Worker variable SUBMIT_PREREQ_WAIT). */
+  private prereqWait: boolean;
   readonly blobStats: BlobStats = { put: 0, exists: 0, putFailed: 0, got: 0, getFailed: 0 };
   readonly mirrorStats: MirrorStats = { put: 0, exists: 0, failed: 0, got: 0, getFailed: 0 };
-  constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps; blobStore?: BlobStoreOpts } = {}) {
+  constructor(db: D1Like, opts: { keepLoneHours?: number; keepMaxHours?: number; mainIndexMaxAgeMs?: number; prereqHold?: PrereqHoldDeps; prereqWait?: boolean; blobStore?: BlobStoreOpts } = {}) {
     this.db = db;
     this.blobs = opts.blobStore ?? { mode: "d1", bucket: null };
     this.mainMaxAgeMs = opts.mainIndexMaxAgeMs && opts.mainIndexMaxAgeMs > 0 ? opts.mainIndexMaxAgeMs : undefined;   // (mainSnapshot's default)
     this.prereqDeps = opts.prereqHold ?? null;
+    this.prereqWait = opts.prereqWait === true;
     this.loneHours = opts.keepLoneHours && opts.keepLoneHours > 0 ? opts.keepLoneHours : KEEP_LONE_HOURS;
     this.maxHours = opts.keepMaxHours && opts.keepMaxHours > 0 ? opts.keepMaxHours : KEEP_MAX_HOURS;
   }
@@ -1372,6 +1387,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       });
       if (st) console.log(`claim ${claim}: filing-order hold: ${st.held} held, ${opts.openPrs.size} open pull requests (due ${st.due}, behind an open one ${st.open}, freed by a sibling ${st.freed})`);
     } else console.log(`claim ${claim}: filing-order hold off: no open pull requests on the list`);
+    // (files whose reduction is neither on main nor claimable: left waiting, holdUnready; fail open, as above)
+    if (this.prereqWait) {
+      const k = await this.holdUnready(now).catch((e: unknown) => { try { console.error(`claim ${claim}: prerequisite hold failed (claim goes on without it): ${String(e).slice(0, 300)}`); } catch { /* */ } return 0; });
+      if (k) console.log(`claim ${claim}: prerequisite hold: ${k} held`);
+    }
     // Claimable: queued (and not deferred), or claimed under a lease that ran out; received before the cut-off; and no
     // earlier receipt of the same path from another submission still outstanding (receipt order holds across jobs).
     // A submission is claimed whole or not at all: none of its files deferred, held by a live claim, or behind an earlier
@@ -1696,6 +1716,71 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       seq: Number(x.seq), path: x.path, gitBlob: x.git_blob, needsLocal: Number(x.needs_local) > 0,
       claims: String(x.claims ?? "").split(" ").filter(Boolean).sort(),
     }));
+  }
+  /**
+   * PREREQ_WAIT_SECONDS (above): the due deferrals whose reduction is neither on main nor claimable now, moved on. Read by
+   * the partial index sub_queue_prereq; each reduction by primary key, its receipts by path (sub_receipts_path, the
+   * newest 16). A file is left claimable: its reduction on main in the index; a receipt of it queued and due (or never
+   * deferred), or claimed under a lease that ran out, that is not itself held here (a ladder: the chain is as free as
+   * its lowest link); its submission has another file due that is not held; or the job's week rule is near
+   * (ORDER_HOLD_WEEK_MARGIN), or its first claim cannot be read. Returns how many were held. Throws: the claim goes on without it.
+   */
+  async holdUnready(now: Date): Promise<number> {
+    await this.init();
+    const snap = await this.mainSnapshot([], now, this.mainMaxAgeMs);
+    if (!snap) return 0;   // (no index, stale or changing: nothing held)
+    const nowIso = now.toISOString(), until = new Date(now.getTime() + PREREQ_WAIT_SECONDS * 1000).toISOString();
+    const id = (t: number) => "c" + new Date(t).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+    const due = (await this.db.prepare(
+      `SELECT q.seq AS seq, q.submission AS submission, q.reason AS reason, (SELECT r.path FROM sub_receipts r WHERE r.seq = q.seq) AS path
+       FROM sub_queue q INDEXED BY sub_queue_prereq
+       WHERE q.state = 'queued' AND ${PREREQ_WAIT_RANGE.replace(/reason/g, "q.reason")} AND q.retry_at <= ?1
+         AND NOT EXISTS (SELECT 1 FROM sub_claim_files cf WHERE cf.seq = q.seq
+           AND (cf.claim < ?2 OR cf.claim > ?3 OR NOT (substr(cf.claim, 1, 1) = 'c' AND length(cf.claim) >= 15 AND substr(cf.claim, 2, 14) NOT GLOB '*[^0-9]*')
+             OR ${claimTimeBad("cf.claim")}))
+       ORDER BY q.retry_at, q.seq LIMIT ${PREREQ_WAIT_SCAN}`,
+    ).bind(nowIso, id(now.getTime() - (7 * 86400 - ORDER_HOLD_WEEK_MARGIN) * 1000), id(now.getTime()) + "~")
+      .all<{ seq: number; submission: string; reason: string | null; path: string | null }>()).results;
+    const pick = new Map<number, { sub: string; pre: string; reason: string }>();
+    for (const x of due) {
+      const m = PREREQ_WAIT_RE.exec(String(x.reason ?? ""));
+      if (m) pick.set(Number(x.seq), { sub: String(x.submission), pre: m[1], reason: String(x.reason) });
+    }
+    if (!pick.size) return 0;
+    const pres = JSON.stringify([...new Set([...pick.values()].map((v) => v.pre))]);
+    const onMainNow = new Set((await this.db.prepare(
+      `SELECT m.path AS path FROM json_each(?1) p CROSS JOIN main_files m ON m.path = p.value WHERE ${onMain("m")}`,
+    ).bind(pres).all<{ path: string }>()).results.map((x) => String(x.path)));
+    for (const [seq, v] of pick) if (onMainNow.has(v.pre)) pick.delete(seq);
+    if (!pick.size) return 0;
+    // the receipts of those reductions a claim could take now
+    const ready = new Map<string, number[]>();
+    for (const x of (await this.db.prepare(
+      `SELECT p.value AS path, q.seq AS seq FROM json_each(?1) p CROSS JOIN sub_queue q NOT INDEXED ON q.seq IN
+           (SELECT r.seq FROM sub_receipts r INDEXED BY sub_receipts_path WHERE r.path = p.value ORDER BY r.seq DESC LIMIT 16)
+         WHERE (q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?2)) OR (q.state = 'claimed' AND q.claim_until < ?2)`,
+    ).bind(pres, nowIso).all<{ path: string; seq: number }>()).results) ready.set(String(x.path), [...(ready.get(String(x.path)) ?? []), Number(x.seq)]);
+    // every submission's files due now: a submission is claimed whole, so it is held only when all of them are
+    const bySub = new Map<string, number[]>();
+    for (const x of (await this.db.prepare(
+      `SELECT q.seq AS seq, q.submission AS submission FROM json_each(?1) s CROSS JOIN sub_queue q INDEXED BY sub_queue_submission ON q.submission = s.value
+         WHERE (q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?2)) OR (q.state = 'claimed' AND q.claim_until < ?2)`,
+    ).bind(JSON.stringify([...new Set([...pick.values()].map((v) => v.sub))]), nowIso).all<{ seq: number; submission: string }>()).results) {
+      bySub.set(String(x.submission), [...(bySub.get(String(x.submission)) ?? []), Number(x.seq)]);
+    }
+    for (let moved = true; moved;) {
+      moved = false;
+      for (const [seq, v] of pick) {
+        if ((ready.get(v.pre) ?? []).some((s) => !pick.has(s)) || (bySub.get(v.sub) ?? []).some((s) => !pick.has(s))) { pick.delete(seq); moved = true; }
+      }
+    }
+    if (!pick.size) return 0;
+    // still queued, still due, the same reason (a concurrent report or claim wins)
+    return changes(await this.db.prepare(
+      `WITH j(seq, reason) AS MATERIALIZED (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?2))
+       UPDATE sub_queue SET retry_at = ?1 FROM j
+       WHERE sub_queue.seq = j.seq AND sub_queue.reason = j.reason AND sub_queue.state = 'queued' AND sub_queue.retry_at <= ?3`,
+    ).bind(until, JSON.stringify([...pick].map(([seq, v]) => [seq, v.reason])), nowIso).run());
   }
   /**
    * Filing-order deferrals due again (retry time come) whose pull request or batch is in `open` (the merger's list of open

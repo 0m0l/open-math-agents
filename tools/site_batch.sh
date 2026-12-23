@@ -1150,6 +1150,13 @@ ms_bounded() {
 #     short or lost is offered again. A round starts only with 20 s left, a candidate is judged only with 15 s left,
 #     and a blob read always leaves 10 s for the round's purge_confirm. Rounds go on until the sweep's cursor is back at
 #     0 and the tail is drained (tailDone).
+# SITE_PURGE_SKIPS=N (0, the default: as above): in up to N rounds a pass, the proofs whose main blobs could not be fetched
+# are passed over (never confirmed: a claim or the next sweep decides them) and the round's cursors move, so the sweep goes
+# on to the files that need no read at all (a statement, the same bytes, a length kept). Before, one refused fetch ended
+# the pass, and the next began at the same place. After the first such round GitHub is asked again PG_COOL (60) to 90 s
+# later at the soonest, then 120 to 180, then 240 to 360, once each time; the rounds between ask nothing of it. And an
+# index too old for the site to offer from (no_index, over 5 minutes) is waited for, 30 s at a time, ten times a pass (the
+# lanes and shard 0 renew it), instead of ending the pass. What is confirmed, and how, does not change.
 # Any failure (the fetch, a call, the tree) confirms nothing: the receipts stay queued for a claim to decide.
 PG_DIR="$BC/purge"
 # main's proof lengths measured by the purge, one file per blob, in a folder of --main-sync's own git dir named by the
@@ -1158,6 +1165,8 @@ PG_DIR="$BC/purge"
 # again, one lazy fetch each, and its first round ran out of time). Emptied past PG_LEN_MAX files. Set by purge_run.
 PG_LEN_MAX=100000
 PG_LEN=""
+PG_STALE_WAIT=30
+PG_COOL=60
 pg_lendir() { echo "$PG_LEN"; }
 # pg_secs: a blob read's time, at most 30 s, and always 10 s left after it for the round's purge_confirm
 pg_secs() { local s=$(( ms_end - $(date +%s) - 10 )); (( s > 30 )) && s=30; (( s >= 2 )) && echo "$s"; }
@@ -1217,7 +1226,7 @@ pg_pause() {
   sleep "$s"
 }
 purge_run() {
-  local C0 lastf last round rounds ans sk n PC="" pobs="" k seq path blob len line mb conf=0 rej res cur whole pf h
+  local C0 lastf last round rounds ans sk n PC="" pobs="" k seq path blob len line mb conf=0 rej res cur whole pf h skips left over stale=10 cool=0 cools=0
   local -a P=()
   local -A on=()
   rm -rf "${PG_DIR:?}"; mkdir -p "$PG_DIR" "$MS_DIR" || return 1
@@ -1238,6 +1247,7 @@ purge_run() {
     fi
   fi
   rounds=${SITE_PURGE_ROUNDS:-5}; [[ $rounds =~ ^[1-9][0-9]?$ ]] || rounds=5
+  skips=${SITE_PURGE_SKIPS:-0}; [[ $skips =~ ^[0-9]{1,2}$ ]] || skips=0; skips=$(( 10#$skips )); left=$skips
   for (( round = 1; round <= rounds; round++ )); do
     (( ms_end - $(date +%s) >= 20 )) || { log "purge: no time for round $round"; break; }
     if (( round == 1 )); then jq -R . "$PG_DIR/paths" | jq -sc '{action: "purge_candidates", paths: .}' > "$PG_DIR/req.json"
@@ -1245,11 +1255,15 @@ purge_run() {
     ans=$(main_api "$PG_DIR/req.json") && jq -e '.ok == true and (.candidates | type == "array")' <<< "$ans" > /dev/null 2>&1 ||
       { log "purge: the site's candidates could not be read: nothing purged"; return 1; }
     sk=$(jq -r '.skipped // ""' <<< "$ans")
+    if [[ $sk == no_index ]] && (( skips > 0 && round > 1 && stale > 0 && ms_end - $(date +%s) >= 60 )); then
+      stale=$(( stale - 1 )); round=$(( round - 1 ))   # (the same round again)
+      log "purge: the index is being renewed: asked again in ${PG_STALE_WAIT}s"; sleep "$PG_STALE_WAIT"; continue
+    fi
     [[ -z $sk ]] || { log "purge: nothing offered ($sk)"; return 0; }
     jq -r '.candidates[] | [(.seq | tostring), (.path | tostring), (.gitBlob | tostring), (if (.normLen | type) == "number" then .normLen | tostring else "-" end)] | @tsv' \
       <<< "$ans" > "$PG_DIR/cands.tsv" 2> /dev/null || { log "purge: the site's candidates are not readable: nothing purged"; return 1; }
     n=$(wc -l < "$PG_DIR/cands.tsv")
-    : > "$PG_DIR/confirmed"; whole=1
+    : > "$PG_DIR/confirmed"; whole=1; over=0
     if (( n > 0 )); then
       if [[ -z $PC ]]; then
         # main as it is now, fetched after the offer: the tree every candidate is judged on
@@ -1281,7 +1295,15 @@ purge_run() {
         [[ -n $mb && $mb != "$blob" && $path == proofs/* && $len =~ ^[0-9]{1,9}$ && $mb =~ ^[0-9a-f]{40}$ ]] || continue
         [[ -f $(pg_lendir)/$mb ]] || echo "$mb"
       done < "$PG_DIR/cands.tsv" | sort -u > "$PG_DIR/need.tmp" && mv -f "$PG_DIR/need.tmp" "$PG_DIR/need"
-      pf=1; pg_prefetch || pf=0
+      pf=1
+      if [[ -s $PG_DIR/need ]] && (( $(date +%s) < cool )); then pf=0   # (refused a short time ago: not asked)
+      elif pg_prefetch; then [[ ! -s $PG_DIR/need ]] || cools=0
+      else
+        pf=0; cool=$(( PG_COOL << (cools < 2 ? cools : 2) )); cools=$(( cools + 1 ))
+        cool=$(( $(date +%s) + cool + RANDOM % (cool / 2 + 1) ))
+      fi
+      # (SITE_PURGE_SKIPS: this round's proofs to measure passed over, no second try of a refused fetch from here on)
+      if (( ! pf && left > 0 && ms_end - $(date +%s) >= 60 )); then over=1; left=$(( left - 1 )); local SITE_PURGE_PAUSES=off; fi
       while IFS=$'\t' read -r seq path blob len; do
         [[ $seq =~ ^[1-9][0-9]{0,15}$ && $path =~ $SUB_RE && $blob =~ ^[0-9a-f]{40}$ ]] || continue
         mb=${on[$path]:-}; [[ -n $mb ]] || continue   # not on main as fetched: not confirmed
@@ -1291,7 +1313,7 @@ purge_run() {
           # (out of time: what is confirmed so far is sent, without the cursors: the rest is offered again)
           (( ms_end - $(date +%s) >= 15 )) || { whole=0; break; }
           # (main's blobs not fetched: not judged, the offer not whole; the statements and same blobs still confirmed)
-          (( pf )) || [[ -f $PG_LEN/$mb ]] || { whole=0; continue; }
+          (( pf )) || [[ -f $PG_LEN/$mb ]] || { (( over )) || whole=0; continue; }
           # (a proof not judged for want of time: as above, the offer not whole, its cursors not moved past it)
           res=$(pg_len "$mb" "$len") || { (( $? == 2 )) && { whole=0; break; }; continue; }
           [[ $res =~ ^not_shorter\ ([0-9]+)$ ]] || continue
@@ -1320,6 +1342,7 @@ purge_run() {
       (( round == 1 && whole )) && { echo "$C0" > "$lastf.tmp" && mv "$lastf.tmp" "$lastf"; } 2> /dev/null
     else rej=0; fi
     (( n == 0 )) || log "purge: round $round: $n offered, $k confirmed on main ${PC:0:12}, $rej rejected"
+    (( ! over )) || log "purge: round $round: the proofs to measure passed over ($left more rounds may)"
     (( whole )) || break
     cur=$(jq -r '.cursor // 0' <<< "$ans")
     # (the sweep reached the end of the queue, and the tail was drained: a tail cut by its share of the scan is asked
@@ -3327,6 +3350,21 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
     timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
   else "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi
 }
+# small_hold (.github/site-larger-first on main, the one line "1"; without it, as before): one [site] or [batch] landing
+# goes to main per push gap, whichever lane's push is ready first, and a landing of one file is ready long before one of
+# thirty (23 Dec 10:17-11:03Z: a group of 34 files lost every opening for 46 minutes and one of 13 for 19, while landings of
+# 1 to 4 files went through; both went back to be checked again). So a landing of fewer than SMALL_FILES files lets
+# SMALL_WAIT seconds of an opening pass first: a larger one waiting in another lane goes, and the small one takes the next.
+# None is waiting: it goes then. At most SMALL_MAX seconds a landing, counted from its first such wait; then as any other.
+# $1 main as fetched: the seconds to wait (0: none)
+SMALL_FILES=8 SMALL_WAIT=75 SMALL_MAX=600
+small_hold() {
+  # shellcheck disable=SC2086
+  set -- "$1" ${Q[0]:-}
+  (( $# - 1 < SMALL_FILES )) && { (( ${small_t0:-0} == 0 )) || (( $(date +%s) - small_t0 < SMALL_MAX )); } &&
+    [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$1" -- .github/site-larger-first 2>/dev/null | awk '$1 == "100644" { print $3 }') == d00491fd7e5bb6fa28c517a0bb32b8b506539d4d ]] || { echo 0; return 0; }
+  gap_wait_for "$1" "$SMALL_WAIT"
+}
 # retip (land_accepted, right before a push): main moved since this landing was planned (the plan's renewal, review
 # flags and checks take tens of seconds; the merger and the other lanes push to main every few seconds, so the push of
 # a commit on the main fetched before them was refused as a race, attempt after attempt: 8 Dec, site-0 run 48232095370,
@@ -3790,6 +3828,7 @@ if (( has_accepted )); then
   else
     for i in $kept; do enqueue s "$i"; done
   fi
+  small_t0=0   # (small_hold)
   push_max=${SITE_PUSH_MAX:-60}; tries_max=${SITE_TRANSIENT_TRIES:-3}; probe_max=${SITE_PROBES:-8}
   while (( pushes < push_max && iters < 4 * push_max + 4 * N && ! lapsed )) && [[ -z $stop ]]; do
     if (( ! ${#Q[@]} )); then   # the queue done: the files kept before, each alone (or in one group, above)
@@ -3807,6 +3846,12 @@ if (( has_accepted )); then
     if ! lu_fetch; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); lu_sleep 5; continue; fi
     LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
     if (( ${#TRIED_C[@]} )) && took_late "$LIVE"; then continue; fi   # a push whose answer was lost, on main after all
+    # (.github/site-race-whole on main, the one line "1": a push refused because main had moved, and main has indeed moved,
+    # says nothing of its files nor of GitHub: not counted, and the group goes again whole. The fifth such refusal in a row
+    # is otherwise read as a server error: the group is split, or, the probe refused too, given back to be checked again
+    # (23 Dec 11:03Z: 34 files). Main not moved since the refusal: counted, as before. Without the file, as before)
+    if (( races > 0 )) && [[ -n ${race_on:-} && $LIVE != "$race_on" ]] &&
+       [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$LIVE" -- .github/site-race-whole 2>/dev/null | awk '$1 == "100644" { print $3 }') == d00491fd7e5bb6fa28c517a0bb32b8b506539d4d ]]; then races=0; fi
     # (a row this run offered and that was not decided then: its decision before anything else, whatever the switch
     # says now: 9702379 read it only through the publisher, so with the switch off it was never waited for, and its
     # files were pushed here while the publisher could still land them)
@@ -3870,6 +3915,12 @@ if (( has_accepted )); then
       if ! time_left "$w"; then stop=deadline; log "the push gap (${w}s) runs past the run's deadline: no more pushes"; break; fi
       if land_wait_reaches "$w"; then stop=landwait; log "the push gap (${w}s) runs past the landing's bound (${land_wait_max}s after the checks): no more pushes"; break; fi
       log "push gap: landing in ${w}s"; gap_waits=$(( gap_waits + 1 )); sleep "$w"; continue
+    fi
+    # (a small landing leaves the opening's first seconds to a larger one, small_hold; never past a bound of this landing)
+    w=$(small_hold "$LIVE"); [[ $w =~ ^[0-9]+$ ]] || w=0
+    if (( w > 0 )) && time_left "$w" && ! land_wait_reaches $(( w + 225 )) && (( land_until == 0 || $(date +%s) + w < land_until )); then
+      (( small_t0 > 0 )) || small_t0=$(date +%s)
+      log "a small landing: this opening left to a larger one for ${w}s"; sleep "$w"; continue
     fi
     # only what this claim still holds may land (a lapsed lease: another job may have it now)
     # (a renewal cut at land_until, queue_api 3, says nothing of the lease: the wave stops as at every cut step, and the
@@ -3957,7 +4008,7 @@ if (( has_accepted )); then
     # (a server or network error, or an answer not recognised, may hide a push that landed: looked for on main at the next
     # fetch. A race, a decline or a closed main is the server's refusal: that push did not land)
     [[ $kind == transient ]] && { TRIED_C+=("$C"); TRIED_I+=("${LANDED[*]}"); }
-    if [[ $kind == race ]]; then races=$(( races + 1 )); (( races < 5 )) || kind=transient; else races=0; fi
+    if [[ $kind == race ]]; then races=$(( races + 1 )); race_on=$LIVE; (( races < 5 )) || kind=transient; else races=0; fi
     msg=$(printf '%s' "$out" | grep -E 'rejected|error|remote:|fatal' | head -2 | tr '\n' ' ' | tr -s ' ' | cut -c1-160)
     [[ -n $msg ]] || msg="exit $rc"
     log "push $pushes refused (${#LANDED[@]} files, $kind): $msg"
