@@ -115,7 +115,7 @@ class Round(unittest.TestCase):
     def census(self, **files):
         for name in ("prev-ok", "artifacts-ok", "checkpoint-ok", "rejections-ok"):
             (self.out / name).write_text("ok\n")
-        for name, value in (("tried.tsv", ""), ("round-at", "0\n")):
+        for name, value in (("tried.tsv", ""), ("round-at", "0\n"), ("memory.tsv", "")):
             if not (self.out / name).exists():
                 (self.out / name).write_text(value)
         for name in ("done", "rej", "reviewed", "recheck", "green-queue"):
@@ -224,6 +224,208 @@ class Round(unittest.TestCase):
             (self.out / "round-at").write_text("0\n")
             self.census(done=[(1, head, 200, mark)])
             self.assertEqual(self.run_round()[1]["count"], count, mark)
+
+    def test_one_that_ran_out_of_memory_is_set_aside(self):
+        old = self.pull(1, "proofs/P1.lean")
+        large = self.pull(2, "proofs/P2.lean")
+        self.pull(3, "proofs/P3.lean")
+        untried = self.pull(4, "proofs/P4.lean")
+        self.put(".github/batch-check-first.tsv", f"1\t{old}\n2\t{large}\n4\t{untried}\n")   # even when listed first
+        now = int(time.time())
+        self.put(".github/batch-check-heavy.tsv", f"# number, head\n2\t{large}\t2\t{now}\t3427\n")
+        self.put(".github/batch-check-large.tsv", f"# number, head\n4\t{untried}\t0\t{now}\t2049\n")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "lists")
+        (self.out / "memory.tsv").write_text(f"1\t{old}\t1\t{now - 90000}\n")
+        self.census(done=[(1, old, 100, "fault")], recheck=[(1, old, 100)])
+        (self.out / "tried.tsv").write_text(f"1\t{old}\t1\t{now - 80000}\n")
+        code, output, log = self.run_round()
+        self.assertEqual((code, output["count"]), (0, "1"), log)
+        self.assertEqual((self.out / "round.tsv").read_text().split()[1], "3")
+        self.assertEqual(self.tries(), {1: 1, 3: 1})   # no try is counted
+        self.assertIn("2 pull requests wait for a checker with more memory: #1 #2", self.summary)
+        self.assertIn("1 pull requests large, to check alone: #4", self.summary)
+        turn = lambda since: time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(since + 7 * 86400))
+        self.assertEqual({*(self.out / "deferred.tsv").read_text().splitlines()}, {      # why, times tried, next turn
+            f"1\t{old}\tits check ran out of memory\t1\t{turn(now - 80000)}",
+            f"2\t{large}\tits check ran out of memory\t2\t{turn(now)}",
+            f"4\t{untried}\tlarge, to check alone\t0\t{turn(now)}"})
+        self.pull(1, "proofs/P1.lean", text="shorter")                                # another head: as any other
+        (self.out / "round-at").write_text("0\n")
+        self.assertEqual(self.run_round()[1]["count"], "2")
+        self.assertEqual({row.split()[1] for row in (self.out / "round.tsv").read_text().splitlines()}, {"1", "3"})
+        self.assertIn("1 pull requests wait for a checker with more memory: #2", self.summary)
+
+    def test_each_one_set_aside_has_its_turn_after_a_week(self):
+        """One a round here, whatever the resume point, the one that has waited longest first: none is forgotten."""
+        now, week = int(time.time()), 7 * 86400
+        waits = {number: self.pull(number, f"proofs/P{number}.lean") for number in range(1, 6)}
+        for number in range(6, 12):
+            self.pull(number, f"proofs/P{number}.lean")
+        since = {1: now - week, 2: now - 2 * week, 3: now - 3 * week, 4: now - week + 9999, 5: now - week}
+        self.put(".github/batch-check-heavy.tsv", "".join(f"{n}\t{waits[n]}\t1\t{since[n]}\t3000\n" for n in (1, 2, 4)))
+        self.put(".github/batch-check-large.tsv", "".join(f"{n}\t{waits[n]}\t0\t{since[n]}\t3000\n" for n in (3, 5)))
+        self.put(".github/batch-check-round", "2\n")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "lists")
+        self.census()
+        order = []
+        for _ in range(5):                                         # no verdict ever comes
+            (self.out / "round-at").write_text("0\n")
+            code, output, log = self.run_round()
+            self.assertEqual((code, output["count"]), (0, "2"), log)
+            order.append({int(row[1]) for row in self.rows()})
+            self.assertFalse({f"{n}" for n in order[-1]} & {row.split("\t")[0] for row in (
+                self.out / "deferred.tsv").read_text().splitlines()})
+        self.assertEqual([taken & {*waits} for taken in order], [{3}, {2}, {1}, {5}, set()])
+        self.census(done=[(3, waits[3], now + 99, "accepted")])         # answered: it waits no longer
+        (self.out / "round-at").write_text("0\n")
+        self.assertEqual(self.run_round()[0], 0)
+        self.assertNotIn(waits[3], (self.out / "deferred.tsv").read_text())
+        self.assertIn(waits[2], (self.out / "deferred.tsv").read_text())
+        self.assertEqual({n for taken in order for n in taken} - {*waits}, {*range(6, 12)})     # the others go on
+
+    def test_the_lists_set_aside_can_be_read(self):
+        kept = {}
+        for name in ("heavy", "large"):
+            rows = [row for row in (ROOT / f".github/batch-check-{name}.tsv").read_text().splitlines() if row[:1] != "#"]
+            for row in rows:
+                self.assertRegex(row, r"\A[1-9]\d*\t[0-9a-f]{40}\t\d+\t\d{10}\t\d+\Z")
+            kept[name] = {row.split("\t")[0] for row in rows}
+        listed = {row.split("\t")[0] for row in (ROOT / ".github/batch-check-first.tsv").read_text().splitlines()}
+        self.assertFalse(kept["heavy"] & kept["large"] or listed & (kept["heavy"] | kept["large"]))
+
+    def test_a_round_goes_on_in_the_list_where_the_last_one_stopped(self):
+        """At the place of the saved one, also when that one is gone: by numbers a round would leave the list."""
+        listed = {number: self.pull(number, f"proofs/P{number}.lean") for number in (3, 8, 5)}
+        gone = self.pull(4, "proofs/P4.lean")
+        for number in (6, 9):
+            self.pull(number, f"proofs/P{number}.lean")
+        self.put(".github/batch-check-first.tsv", "".join(f"{n}\t{head}\n" for n, head in listed.items()))
+        self.put(".github/batch-check-large.tsv", f"4\t{gone}\t0\t{int(time.time())}\t2049\n")
+        self.put(".github/batch-check-round", "1\n")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "lists")
+
+        def taken(resume, **census):
+            self.census(**census)
+            (self.out / "tried.tsv").write_text("")
+            (self.out / "round-at").write_text("0\n")
+            (self.out / "round-next").write_text(f"{resume}\n")
+            code, output, log = self.run_round()
+            self.assertEqual((code, output["count"]), (0, "1"), log)
+            return self.rows()[0][1], (self.out / "round-next").read_text().strip()
+
+        for resume, wanted in ((3, ("3", "8")), (8, ("8", "5")), (5, ("5", "6")), (6, ("6", "9")), (9, ("9", "3")),
+                               (4, ("3", "8")),                              # set aside since: from the top
+                               (7, ("3", "8"))):                             # on no list and gone: from the top too
+            self.assertEqual(taken(resume), wanted, resume)
+        self.assertEqual(taken(8, reviewed=[(8, listed[8])]), ("5", "6"))    # answered: the next one of the list, not 9
+        self.pull(8, "proofs/P8.lean", text="another head")
+        self.assertEqual(taken(8), ("5", "6"))
+        git(self.hub, "update-ref", "-d", "refs/pull/8/merge")               # closed, or in conflict
+        self.assertEqual(taken(8), ("5", "6"))
+        answered = [(n, listed[n]) for n in (3, 5)]
+        self.assertEqual(taken(7, reviewed=answered), ("9", "6"))            # the list is done: by numbers, as before
+        self.assertEqual(taken(3, reviewed=answered), ("6", "9"))
+
+    def test_one_whose_turn_came_does_not_stay_first_when_it_is_left_out(self):
+        now, week = int(time.time()), 7 * 86400
+        waits = {number: self.pull(number, name) for number, name in ((2, "README.md"), (3, "proofs/P3.lean"), (4, "proofs/P1.lean"))}
+        answered = self.pull(1, "proofs/P1.lean")                                   # its answer is not published yet
+        for number in range(5, 16):
+            self.pull(number, f"proofs/P{number}.lean")
+        since = {2: now - 4 * week, 4: now - 3 * week, 3: now - 2 * week}
+        self.put(".github/batch-check-large.tsv", "".join(f"{n}\t{head}\t0\t{since[n]}\t3000\n" for n, head in waits.items()))
+        self.put(".github/batch-check-round", "2\n")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "lists")
+        self.census(done=[(1, answered, now, "proofs/P1.lean")])
+
+        def taken():
+            (self.out / "round-at").write_text("0\n")
+            code, output, log = self.run_round()
+            self.assertEqual((code, output["count"]), (0, "2"), log)            # its place goes to another
+            return {int(row[1]) for row in self.rows()}, (self.out / "deferred.tsv").read_text()
+
+        rows, waiting = taken()
+        self.assertEqual(rows, {5, 6})
+        self.assertRegex(waiting, rf"(?m)^2\t{waits[2]}\tits merge changes no proof")
+        rows, waiting = taken()
+        self.assertEqual(rows, {7, 8})
+        self.assertRegex(waiting, rf"(?m)^4\t{waits[4]}\tits file has an earlier pending filing")
+        self.assertRegex(waiting, rf"(?m)^2\t{waits[2]}\tlarge, to check alone\t1\t")
+        self.assertEqual(taken()[0], {3, 9})
+        self.assertEqual({n: self.tries()[n] for n in waits}, {2: 1, 3: 1, 4: 1})
+
+    def test_main_that_moved_on_costs_no_week(self):
+        now = int(time.time())
+        head = self.pull(1, "proofs/P1.lean")
+        self.pull(2, "proofs/P2.lean")
+        self.put(".github/batch-check-large.tsv", f"1\t{head}\t0\t{now - 8 * 86400}\t3000\n")
+        self.put(".github/batch-check-round", "2\n")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "lists")
+        self.census()
+        (self.out / "round-at").write_text("0\n")
+        before = git(self.hub, "rev-parse", "main").strip()
+        self.put("data/more.txt", "new")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "data")
+        after = git(self.hub, "rev-parse", "main").strip()
+        git(self.hub, "update-ref", "refs/heads/main", before)
+        code, output, log = self.run_round(main_after=after)
+        self.assertEqual((code, output["count"], self.tries()), (0, "0", {2: 1}), log)
+        self.assertRegex((self.out / "deferred.tsv").read_text(), rf"(?m)^1\t{head}\tchecker inputs differ")
+
+    def test_a_round_of_one_takes_one_set_aside_every_other_time(self):
+        now = int(time.time())
+        heads = [(number, self.pull(number, f"proofs/P{number}.lean")) for number in (1, 2, 3)]
+        for number in range(4, 8):
+            self.pull(number, f"proofs/P{number}.lean")
+        self.put(".github/batch-check-large.tsv", "".join(f"{n}\t{head}\t0\t{now - 8 * 86400}\t3000\n" for n, head in heads))
+        self.put(".github/batch-check-round", "1\n")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "lists")
+        self.census()
+        order = []
+        for _ in range(5):
+            code, output, log = self.run_round()
+            self.assertEqual((code, output["count"]), (0, "1"), log)
+            order.append(int(self.rows()[0][1]))
+            for name in ("tried.tsv", "round-at"):                          # an hour later
+                path = self.out / name
+                path.write_text(re.sub(r"(?m)\b\d{10}$", lambda at: str(int(at[0]) - 3600), path.read_text()))
+        self.assertEqual(order, [1, 4, 2, 5, 3])
+
+    def test_a_long_file_is_set_aside_before_its_check(self):
+        text = "theorem OMA.solution : P := trivial\n"
+        head = self.pull(1, "proofs/P1.lean", text=text + "-- more\n" * 1999)         # 2,001 lines
+        self.pull(2, "proofs/P2.lean", text=text + "-- more\n" * 1998)          # 2,000
+        self.pull(3, "proofs/P3.lean", text=text + "-- more\n" * 1999)         # as long, and its problem may have a larger file
+        self.pull(4, "proofs/P4.lean")
+        self.put("tools/large_proofs.txt", "P3 1024\n")
+        self.put(".github/batch-check-round", "2\n")
+        git(self.hub, "add", "-A")
+        git(self.hub, "commit", "-qm", "2")
+        self.census()
+        code, output, log = self.run_round()
+        self.assertEqual((code, output["count"], {row[1] for row in self.rows()}), (0, "2", {"2", "3"}), log)   # its place is filled
+        self.assertRegex((self.out / "memory.tsv").read_text(), rf"\A1\t{head}\t0\t\d+\n\Z")
+        self.assertRegex((self.out / "deferred.tsv").read_text(), rf"(?m)^1\t{head}\tlarge, to check alone\t0\t\d{{4}}-")
+        self.assertEqual(self.tries(), {2: 1, 3: 1})
+        self.assertIn("1 more with over 2,000 lines set aside: #1", self.summary)
+        self.assertEqual(sum("--depth 2" in row for row in self.reads), 2)
+        (self.out / "round-at").write_text("0\n")
+        (self.out / "round-next").unlink(missing_ok=True)
+        self.census(done=[(n, git(self.hub, "rev-parse", f"refs/pull/{n}/head").strip(), int(time.time()) + 9, "accepted") for n in (2, 3)])
+        code, output, log = self.run_round()
+        self.assertEqual((code, output["count"], self.rows()[0][1]), (0, "1", "4"), log)     # not read again
+        self.assertIn("1 pull requests large, to check alone: #1", self.summary)
+        (self.out / "memory.tsv").write_text(f"1\t{head}\t0\t{int(time.time()) - 8 * 86400}\n")
+        (self.out / "round-at").write_text("0\n")
+        code, output, log = self.run_round()
+        self.assertIn("1", {row[1] for row in self.rows()}, log)                             # its turn: however long
 
     def test_refused_reads_are_asked_again(self):
         self.pull(1, "proofs/P1.lean")
@@ -426,7 +628,8 @@ fi
         for name, value in (("prev-ok", None), ("artifacts-ok", None), ("checkpoint-ok", None),
                             ("rejections-ok", None), ("reviewed.tsv", None), ("reviewed.tsv", "1\tbad\n"),
                             ("reviewed.tsv", "1\t" + "a" * 40), ("rejection-gaps.tsv", ""),
-                            ("rej-partial.tsv", ""), ("tried.tsv", "partial"), ("round-at", "")):
+                            ("rej-partial.tsv", ""), ("tried.tsv", "partial"), ("round-at", ""),
+                            ("memory.tsv", None), ("memory.tsv", "1\tbad\n")):
             with self.subTest(name=name, value=value):
                 shutil.rmtree(self.out)
                 self.out.mkdir()
@@ -924,6 +1127,26 @@ elif not url.startswith('search/'):
             self.assertEqual((self.out / name).read_text(), "ok\n")
         self.assertIn("1\t" + "a" * 40 + "\t100\tfault\n", (self.out / "done.tsv").read_text())
         self.assertEqual((self.out / "reviewed.tsv").read_text(), "2\t" + "c" * 40 + "\n")
+
+    def test_out_of_memory_is_kept_when_its_verdict_is_gone(self):
+        a, b, c = "a" * 40, "b" * 40, "c" * 40
+        memory = "checker produced no verdict: out of memory (over 13G)"
+        self.previous["memory.tsv"] = f"1\t{a}\t1\t100\n5\t{c}\t2\t90\n"
+        self.previous["verdicts.jsonl"] = "".join(json.dumps(dict(pr=pr, head=head, t=t, verdict=verdict, reason=reason)) + "\n"
+            for pr, head, t, verdict, reason in (
+                (1, a, 100, "fault", memory), (1, a, 200, "fault", memory), (1, a, 200, "fault", memory),   # one new, twice
+                (2, b, 300, "fault", memory), (3, c, 300, "fault", "timeout: over 3400 s"), (4, c, 300, "rejected", memory),
+                (6, c, 300, "fault", None)))
+        kept = {f"1\t{a}\t2\t200", f"5\t{c}\t2\t90", f"2\t{b}\t1\t300"}
+        result = self.run_census()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual({*(self.out / "memory.tsv").read_text().splitlines()}, kept)
+        self.assertEqual((self.out / "verdicts.jsonl").read_text(), "")     # (over three hours old)
+        self.previous.update({"memory.tsv": (self.out / "memory.tsv").read_text(), "verdicts.jsonl": ""})
+        self.assertEqual(self.run_census().returncode, 0)
+        self.assertEqual({*(self.out / "memory.tsv").read_text().splitlines()}, kept)
+        choose = runpy.run_path(str(ROOT / ".github/batch_round.py"))["choose"]
+        self.assertEqual(choose(self.out, {("1", a), ("2", b), ("2", a)}, {("2", b): 0}, {}, "", 400), [("2", a)])
 
     def check_fault_receipt(self, mark, age, *, queued=False, other_head=False, strict="1"):
         head, when = "a" * 40, int(time.time())
