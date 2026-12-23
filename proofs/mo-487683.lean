@@ -102,172 +102,26 @@ lemma of_blocks {f : ℕ → Bool} {B K : ℕ} (hB : 0 < B)
   have := List.all_eq_true.mp (h (x / B) hk) (x % B) (List.mem_range.mpr (Nat.mod_lt _ hB))
   rwa [Nat.mod_add_div] at this
 
-lemma decF_0 :
-    ((List.range 32).all fun n => dec (F (n + 32 * 0)) == (n + 32 * 0)) = true := by
-  decide +kernel
-
-lemma decF_1 :
-    ((List.range 32).all fun n => dec (F (n + 32 * 1)) == (n + 32 * 1)) = true := by
-  decide +kernel
-
-lemma decF_2 :
-    ((List.range 32).all fun n => dec (F (n + 32 * 2)) == (n + 32 * 2)) = true := by
-  decide +kernel
-
-lemma decF_3 :
-    ((List.range 32).all fun n => dec (F (n + 32 * 3)) == (n + 32 * 3)) = true := by
-  decide +kernel
-
 lemma dec_F (x : Fin 128) : dec (F x.val) = x.val := by
-  simpa using (of_blocks (f := fun m => dec (F m) == m) (B := 32) (K := 4) (by norm_num)
-    (fun k hk => by interval_cases k; exacts [decF_0, decF_1, decF_2, decF_3]) (by have := x.isLt; omega))
+  have h : ∀ k < 4, ((List.range 32).all fun n => dec (F (n + 32 * k)) == (n + 32 * k)) = true := by
+    decide +kernel
+  simpa using (of_blocks (f := fun m => dec (F m) == m) (B := 32) (K := 4) (by norm_num) h
+    (by have := x.isLt; omega))
 
-lemma stepA0_0 :
-    ((List.range 32).all fun n => peq8 (a 0 * F (n + 32 * 0)) (F (dec (a 0 * F (n + 32 * 0)) % 128))) = true := by
-  decide +kernel
+private abbrev gens : List (Equiv.Perm (Bool × Fin 8)) := [a 0, a 1, a 2, a 3, a 4, a 5, a 6, c]
 
-lemma stepA0_1 :
-    ((List.range 32).all fun n => peq8 (a 0 * F (n + 32 * 1)) (F (dec (a 0 * F (n + 32 * 1)) % 128))) = true := by
-  decide +kernel
+lemma stepAll : ∀ g ∈ gens, ∀ k < 4, ((List.range 32).all fun n =>
+    peq8 (g * F (n + 32 * k)) (F (dec (g * F (n + 32 * k)) % 128))) = true := by
+  intro g hg k hk
+  simp only [gens, List.mem_cons, List.not_mem_nil, or_false] at hg
+  rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> interval_cases k <;>
+    decide +kernel
 
-lemma stepA0_2 :
-    ((List.range 32).all fun n => peq8 (a 0 * F (n + 32 * 2)) (F (dec (a 0 * F (n + 32 * 2)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA0_3 :
-    ((List.range 32).all fun n => peq8 (a 0 * F (n + 32 * 3)) (F (dec (a 0 * F (n + 32 * 3)) % 128))) = true := by
-  decide +kernel
-
-lemma step_a0 (x : Fin 128) :
-    peq8 (a 0 * F x.val) (F (dec (a 0 * F x.val) % 128)) = true :=
-  (of_blocks (f := fun m => peq8 (a 0 * F m) (F (dec (a 0 * F m) % 128))) (B := 32) (K := 4) (by norm_num)
-    (fun k hk => by interval_cases k; exacts [stepA0_0, stepA0_1, stepA0_2, stepA0_3]) (by have := x.isLt; omega))
-
-lemma stepA1_0 :
-    ((List.range 32).all fun n => peq8 (a 1 * F (n + 32 * 0)) (F (dec (a 1 * F (n + 32 * 0)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA1_1 :
-    ((List.range 32).all fun n => peq8 (a 1 * F (n + 32 * 1)) (F (dec (a 1 * F (n + 32 * 1)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA1_2 :
-    ((List.range 32).all fun n => peq8 (a 1 * F (n + 32 * 2)) (F (dec (a 1 * F (n + 32 * 2)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA1_3 :
-    ((List.range 32).all fun n => peq8 (a 1 * F (n + 32 * 3)) (F (dec (a 1 * F (n + 32 * 3)) % 128))) = true := by
-  decide +kernel
-
-lemma step_a1 (x : Fin 128) :
-    peq8 (a 1 * F x.val) (F (dec (a 1 * F x.val) % 128)) = true :=
-  (of_blocks (f := fun m => peq8 (a 1 * F m) (F (dec (a 1 * F m) % 128))) (B := 32) (K := 4) (by norm_num)
-    (fun k hk => by interval_cases k; exacts [stepA1_0, stepA1_1, stepA1_2, stepA1_3]) (by have := x.isLt; omega))
-
-lemma stepA2_0 :
-    ((List.range 32).all fun n => peq8 (a 2 * F (n + 32 * 0)) (F (dec (a 2 * F (n + 32 * 0)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA2_1 :
-    ((List.range 32).all fun n => peq8 (a 2 * F (n + 32 * 1)) (F (dec (a 2 * F (n + 32 * 1)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA2_2 :
-    ((List.range 32).all fun n => peq8 (a 2 * F (n + 32 * 2)) (F (dec (a 2 * F (n + 32 * 2)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA2_3 :
-    ((List.range 32).all fun n => peq8 (a 2 * F (n + 32 * 3)) (F (dec (a 2 * F (n + 32 * 3)) % 128))) = true := by
-  decide +kernel
-
-lemma step_a2 (x : Fin 128) :
-    peq8 (a 2 * F x.val) (F (dec (a 2 * F x.val) % 128)) = true :=
-  (of_blocks (f := fun m => peq8 (a 2 * F m) (F (dec (a 2 * F m) % 128))) (B := 32) (K := 4) (by norm_num)
-    (fun k hk => by interval_cases k; exacts [stepA2_0, stepA2_1, stepA2_2, stepA2_3]) (by have := x.isLt; omega))
-
-lemma stepA3_0 :
-    ((List.range 32).all fun n => peq8 (a 3 * F (n + 32 * 0)) (F (dec (a 3 * F (n + 32 * 0)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA3_1 :
-    ((List.range 32).all fun n => peq8 (a 3 * F (n + 32 * 1)) (F (dec (a 3 * F (n + 32 * 1)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA3_2 :
-    ((List.range 32).all fun n => peq8 (a 3 * F (n + 32 * 2)) (F (dec (a 3 * F (n + 32 * 2)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA3_3 :
-    ((List.range 32).all fun n => peq8 (a 3 * F (n + 32 * 3)) (F (dec (a 3 * F (n + 32 * 3)) % 128))) = true := by
-  decide +kernel
-
-lemma step_a3 (x : Fin 128) :
-    peq8 (a 3 * F x.val) (F (dec (a 3 * F x.val) % 128)) = true :=
-  (of_blocks (f := fun m => peq8 (a 3 * F m) (F (dec (a 3 * F m) % 128))) (B := 32) (K := 4) (by norm_num)
-    (fun k hk => by interval_cases k; exacts [stepA3_0, stepA3_1, stepA3_2, stepA3_3]) (by have := x.isLt; omega))
-
-lemma stepA4_0 :
-    ((List.range 32).all fun n => peq8 (a 4 * F (n + 32 * 0)) (F (dec (a 4 * F (n + 32 * 0)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA4_1 :
-    ((List.range 32).all fun n => peq8 (a 4 * F (n + 32 * 1)) (F (dec (a 4 * F (n + 32 * 1)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA4_2 :
-    ((List.range 32).all fun n => peq8 (a 4 * F (n + 32 * 2)) (F (dec (a 4 * F (n + 32 * 2)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA4_3 :
-    ((List.range 32).all fun n => peq8 (a 4 * F (n + 32 * 3)) (F (dec (a 4 * F (n + 32 * 3)) % 128))) = true := by
-  decide +kernel
-
-lemma step_a4 (x : Fin 128) :
-    peq8 (a 4 * F x.val) (F (dec (a 4 * F x.val) % 128)) = true :=
-  (of_blocks (f := fun m => peq8 (a 4 * F m) (F (dec (a 4 * F m) % 128))) (B := 32) (K := 4) (by norm_num)
-    (fun k hk => by interval_cases k; exacts [stepA4_0, stepA4_1, stepA4_2, stepA4_3]) (by have := x.isLt; omega))
-
-lemma stepA5_0 :
-    ((List.range 32).all fun n => peq8 (a 5 * F (n + 32 * 0)) (F (dec (a 5 * F (n + 32 * 0)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA5_1 :
-    ((List.range 32).all fun n => peq8 (a 5 * F (n + 32 * 1)) (F (dec (a 5 * F (n + 32 * 1)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA5_2 :
-    ((List.range 32).all fun n => peq8 (a 5 * F (n + 32 * 2)) (F (dec (a 5 * F (n + 32 * 2)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA5_3 :
-    ((List.range 32).all fun n => peq8 (a 5 * F (n + 32 * 3)) (F (dec (a 5 * F (n + 32 * 3)) % 128))) = true := by
-  decide +kernel
-
-lemma step_a5 (x : Fin 128) :
-    peq8 (a 5 * F x.val) (F (dec (a 5 * F x.val) % 128)) = true :=
-  (of_blocks (f := fun m => peq8 (a 5 * F m) (F (dec (a 5 * F m) % 128))) (B := 32) (K := 4) (by norm_num)
-    (fun k hk => by interval_cases k; exacts [stepA5_0, stepA5_1, stepA5_2, stepA5_3]) (by have := x.isLt; omega))
-
-lemma stepA6_0 :
-    ((List.range 32).all fun n => peq8 (a 6 * F (n + 32 * 0)) (F (dec (a 6 * F (n + 32 * 0)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA6_1 :
-    ((List.range 32).all fun n => peq8 (a 6 * F (n + 32 * 1)) (F (dec (a 6 * F (n + 32 * 1)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA6_2 :
-    ((List.range 32).all fun n => peq8 (a 6 * F (n + 32 * 2)) (F (dec (a 6 * F (n + 32 * 2)) % 128))) = true := by
-  decide +kernel
-
-lemma stepA6_3 :
-    ((List.range 32).all fun n => peq8 (a 6 * F (n + 32 * 3)) (F (dec (a 6 * F (n + 32 * 3)) % 128))) = true := by
-  decide +kernel
-
-lemma step_a6 (x : Fin 128) :
-    peq8 (a 6 * F x.val) (F (dec (a 6 * F x.val) % 128)) = true :=
-  (of_blocks (f := fun m => peq8 (a 6 * F m) (F (dec (a 6 * F m) % 128))) (B := 32) (K := 4) (by norm_num)
-    (fun k hk => by interval_cases k; exacts [stepA6_0, stepA6_1, stepA6_2, stepA6_3]) (by have := x.isLt; omega))
+lemma step_g (g : Equiv.Perm (Bool × Fin 8)) (hg : Commute c g) (hm : g ∈ gens) (x : Fin 128) :
+    g * F x.val = F (dec (g * F x.val) % 128) :=
+  eq_of_pos (hg.mul_right (comm_F _)) (comm_F _)
+    (of_blocks (f := fun m => peq8 (g * F m) (F (dec (g * F m) % 128))) (B := 32) (K := 4)
+      (by norm_num) (stepAll g hm) (by have := x.isLt; omega))
 
 lemma a7_one : a 7 = 1 := by decide
 
@@ -275,36 +129,18 @@ lemma cA (k : Fin 8) (n : ℕ) : Commute c (a k * F n) := (comm_lt _).mul_right 
 
 lemma step_a (j : Fin 8) (x : Fin 128) : a j * F x.val = F (dec (a j * F x.val) % 128) := by
   fin_cases j
-  · exact eq_of_pos (cA _ _) (comm_F _) (step_a0 x)
-  · exact eq_of_pos (cA _ _) (comm_F _) (step_a1 x)
-  · exact eq_of_pos (cA _ _) (comm_F _) (step_a2 x)
-  · exact eq_of_pos (cA _ _) (comm_F _) (step_a3 x)
-  · exact eq_of_pos (cA _ _) (comm_F _) (step_a4 x)
-  · exact eq_of_pos (cA _ _) (comm_F _) (step_a5 x)
-  · exact eq_of_pos (cA _ _) (comm_F _) (step_a6 x)
+  · exact step_g _ (comm_lt _) (by simp [gens, a]) x
+  · exact step_g _ (comm_lt _) (by simp [gens, a]) x
+  · exact step_g _ (comm_lt _) (by simp [gens, a]) x
+  · exact step_g _ (comm_lt _) (by simp [gens, a]) x
+  · exact step_g _ (comm_lt _) (by simp [gens, a]) x
+  · exact step_g _ (comm_lt _) (by simp [gens, a]) x
+  · exact step_g _ (comm_lt _) (by simp [gens, a]) x
   · show a 7 * F x.val = F (dec (a 7 * F x.val) % 128)
     rw [a7_one, one_mul, dec_F, Nat.mod_eq_of_lt x.isLt]
 
-lemma stepC_0 :
-    ((List.range 32).all fun n => peq8 (c * F (n + 32 * 0)) (F (dec (c * F (n + 32 * 0)) % 128))) = true := by
-  decide +kernel
-
-lemma stepC_1 :
-    ((List.range 32).all fun n => peq8 (c * F (n + 32 * 1)) (F (dec (c * F (n + 32 * 1)) % 128))) = true := by
-  decide +kernel
-
-lemma stepC_2 :
-    ((List.range 32).all fun n => peq8 (c * F (n + 32 * 2)) (F (dec (c * F (n + 32 * 2)) % 128))) = true := by
-  decide +kernel
-
-lemma stepC_3 :
-    ((List.range 32).all fun n => peq8 (c * F (n + 32 * 3)) (F (dec (c * F (n + 32 * 3)) % 128))) = true := by
-  decide +kernel
-
 lemma step_c (x : Fin 128) : c * F x.val = F (dec (c * F x.val) % 128) :=
-  eq_of_pos ((Commute.refl c).mul_right (comm_F _)) (comm_F _)
-    (of_blocks (f := fun m => peq8 (c * F m) (F (dec (c * F m) % 128))) (B := 32) (K := 4) (by norm_num)
-    (fun k hk => by interval_cases k; exacts [stepC_0, stepC_1, stepC_2, stepC_3]) (by have := x.isLt; omega))
+  step_g _ (Commute.refl c) (by simp [gens]) x
 
 lemma lt_true : ∀ j : Fin 8, lt (true, j) = c * a j := by decide
 

@@ -7,25 +7,25 @@ of `1`. Any starting prime hits a multiple of `A - 1` in at most `A - 1` steps. 
 step the multiple exceeds `A - 1` and is composite.
 -/
 
-open Function
+open Function Nat
 
-private theorem prime_chain_count (A : ℕ) (hA : 3 ≤ A) (T : Finset ℕ)
+theorem prime_chain_count (A : ℕ) (hA : 3 ≤ A) (T : Finset ℕ)
     (hT : ∀ p ∈ T, p.Prime) : T.card ≤ (A - 1) * (T.filter (fun p => A * p - 1 ∉ T)).card := by
   classical
   let M := A - 1
   let f : ℕ → ℕ := fun p => A * p - 1
   have hM : 2 ≤ M := by dsimp [M]; omega
   have hs (p : ℕ) (hp : 2 ≤ p) : M < f p := by
-    have hm := Nat.mul_le_mul_left A hp
+    have hm := mul_le_mul_left A hp
     dsimp [M, f]
     omega
   have hres_step (p : ℕ) (hp : 2 ≤ p) : (f p + 1) % M = p % M := by
     have hA' : A = M + 1 := by dsimp [M]; omega
-    have hpos : 1 ≤ A * p := le_trans (by omega) (Nat.mul_le_mul_left A hp)
+    have hpos : 1 ≤ A * p := le_trans (by omega) (mul_le_mul_left A hp)
     calc
       (f p + 1) % M = (A * p) % M := by simp [f, Nat.sub_add_cancel hpos]
-      _ = (M * p + p) % M := by rw [hA', Nat.add_mul, Nat.one_mul]
-      _ = p % M := by simp [Nat.add_mod]
+      _ = (M * p + p) % M := by rw [hA', add_mul, one_mul]
+      _ = p % M := by simp [add_mod]
   have hit_two (p : ℕ) (hp : 2 ≤ p) (k : ℕ) : 2 ≤ (f^[k]) p := by
     induction k with
     | zero => exact hp
@@ -40,26 +40,27 @@ private theorem prime_chain_count (A : ℕ) (hA : 3 ≤ A) (T : Finset ℕ)
           congr 1
           omega
         _ = (((f^[k]) p) % M + k % M) % M := by
-          rw [Nat.add_mod (f ((f^[k]) p) + 1) k, hres_step _ (hit_two p hp k)]
-        _ = p % M := (Nat.add_mod _ _ _).symm.trans ih
+          rw [add_mod (f ((f^[k]) p) + 1) k, hres_step _ (hit_two p hp k)]
+        _ = p % M := (add_mod _ _ _).symm.trans ih
   have exitWithin (p : ℕ) (hp : p ∈ T) : ∃ k ≤ M, ¬ (f^[k]) p ∈ T := by
     have hp2 := (hT p hp).two_le
     let k := if p % M = 0 then M else p % M
     have hk : 0 < k ∧ k ≤ M := by
-      have hl := Nat.mod_lt p (by omega : 0 < M)
+      have hl := mod_lt p (by omega : 0 < M)
       dsimp [k]
       split <;> omega
     have hkr : k % M = p % M := by
       dsimp [k]
       split <;> simp_all
     have hmul : M ∣ (f^[k]) p := by
+      have h := hres p hp2 k
+      rw [← hkr] at h
       apply Nat.modEq_zero_iff_dvd.mp
       apply Nat.ModEq.add_right_cancel' k
-      change ((f^[k]) p + k) % M = (0 + k) % M
-      simpa only [zero_add, hkr] using hres p hp2 k
+      simpa only [Nat.ModEq, zero_add] using h
     refine ⟨k, hk.2, fun hkt => ?_⟩
     have hlarge : M < (f^[k]) p := by
-      obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+      obtain ⟨j, hj⟩ := exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
       rw [hj, iterate_succ_apply']
       exact hs _ (hit_two p hp2 j)
     have hprime := hT _ hkt
@@ -98,19 +99,17 @@ private theorem prime_chain_count (A : ℕ) (hA : 3 ≤ A) (T : Finset ℕ)
     dsimp [f] at eq
     by_contra hn
     rcases lt_or_gt_of_ne hn with lt | lt
-    · have hstep := Nat.mul_le_mul_left A (show p + 1 ≤ q by omega)
-      rw [Nat.mul_add, Nat.mul_one] at hstep
+    · have hstep := mul_le_mul_left A (show p + 1 ≤ q by omega)
+      rw [mul_add, mul_one] at hstep
       omega
-    · have hstep := Nat.mul_le_mul_left A (show q + 1 ≤ p by omega)
-      rw [Nat.mul_add, Nat.mul_one] at hstep
+    · have hstep := mul_le_mul_left A (show q + 1 ≤ p by omega)
+      rw [mul_add, mul_one] at hstep
       omega
   have hembed : Injective embed := by
     intro p q h
     have h₁ := congrArg (fun a : ↥((Finset.range M).product Tail) => a.val.1) h
     have h₂ := congrArg (fun a : ↥((Finset.range M).product Tail) => a.val.2) h
-    change Nat.find (exit p p.property) - 1 = Nat.find (exit q q.property) - 1 at h₁
-    change (f^[Nat.find (exit p p.property) - 1]) (p : ℕ) =
-      (f^[Nat.find (exit q q.property) - 1]) (q : ℕ) at h₂
+    dsimp [embed, dest] at h₁ h₂
     rw [← h₁] at h₂
     exact Subtype.ext ((finj.iterate _) h₂)
   simpa [M, Tail, f] using Finset.card_le_card_of_injective hembed

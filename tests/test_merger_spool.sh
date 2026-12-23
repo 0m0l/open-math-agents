@@ -19,7 +19,7 @@ body='{"message":"Not Found","documentation_url":"https://docs.github.com/rest",
 real=$(printf '46441276222\t0fece09db2b1a310b1525ee8c284c06954dd1a73\t1\thttps://github.com/lefttosolve2/open-math-agents/actions/runs/46441276222\t2026-11-30T14:41:18Z\tsuccess\tcheck-proof #157494\t')
 good=$(printf '1002\t%040d\t1\turl\t2026-11-30T14:41:18Z\tsuccess\tcheck-proof #12\t' 1002)
 gh() {
-  echo "$*" >> calls
+  echo "$2" >> calls
   case "$2" in
     repos/o/r/actions/runs/1002) printf '%s\n' "$good" ;;
     repos/o/r/actions/runs/*) printf '%s' "$body"; echo 'gh: Not Found (HTTP 404)' >&2; return 1 ;;
@@ -28,11 +28,13 @@ gh() {
 }
 # 1. departed runs: a 404 prints nothing and the run is watched again
 printf '1001\n1002\n' > prev_ids; : > now_ids; : > prev_inprog.tsv
-[[ $(poll_finished_runs) == "$good" && $(cat watch.txt) == 1001 ]]
+out=$(poll_finished_runs)
+[[ $out == "$good" && $(cat watch.txt) == 1001 ]]
 # 2. watched ids: a batch row id is never read as a run, a 404 prints nothing
 printf 'b157494-0fece09db2b1\n1001\n1002\n' > watch.cur; : > calls
-[[ $(poll_watched_runs) == "$good" ]]
-! grep -q b157494 calls
+out=$(poll_watched_runs)
+[[ $out == "$good" ]]
+printf 'repos/o/r/actions/runs/%s\n' 1001 1002 | cmp - calls
 # 3. a failed later page of a scan returns 1 and spools no error body
 gh() {
   case "$*" in
@@ -47,10 +49,12 @@ rc=0; out=$(scan_window 1796000000 1796000599) || rc=$?
 # error bodies before a file with a row: every row comes out whole, and the ranked queue holds run 46441276222
 QL=("$body$body$body$real"); QI=0
 printf '%s\n%s%s' "$good" "$body" "$body" > spool/c.1
-printf '%s\n' "$(printf '1003\t%040d\t1\turl\t2026-11-30T14:41:19Z\tsuccess\tcheck-proof #13\t' 1003)" > spool/c.2
+next=$(printf '1003\t%040d\t1\turl\t2026-11-30T14:41:19Z\tsuccess\tcheck-proof #13\t' 1003)
+printf '%s\n' "$next" > spool/c.2
 ls spool/c.* > spool.list
-queue_input spool.list > all.tsv
-[[ $(wc -l < all.tsv) == 3 && $(head -1 all.tsv) == "$real" ]] && ! grep -q message all.tsv
+# Stripping a line of error bodies can leave an empty line. Check every nonempty row in full.
+queue_input spool.list | sed '/^$/d' > all.tsv
+printf '%s\n' "$real" "$good" "$next" | cmp - all.tsv
 rank_merger_queue; DROPPED=0; load_sorted_merger_queue
 [[ ${#QL[@]} == 3 && $(printf '%s\n' "${QL[@]}" | cut -f1 | sort | tr '\n' ' ') == '1002 1003 46441276222 ' ]]
 echo 'Spooled rows: no GitHub error body reaches the queue, and a row behind one is kept.'

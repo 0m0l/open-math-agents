@@ -33,20 +33,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_206747.main := by
     have hleft : Function.LeftInverse invFun toFun := by
       intro ⟨v, t⟩
       have hv_orth : inner ℝ (v : E) ν = 0 := by
-        have hmem : (v : E) ∈ (Submodule.span ℝ {ν})ᗮ := v.2
-        rw [Submodule.mem_orthogonal] at hmem
         rw [real_inner_comm]
-        exact hmem ν (Submodule.subset_span rfl)
+        exact (Submodule.mem_orthogonal _ _).mp v.2 ν (Submodule.subset_span rfl)
       have hinner_val : inner ℝ ((v : E) + t • ν) ν = t := by
         rw [inner_add_left, inner_smul_left, hv_orth, hinner_ν]
         simp
       refine Prod.ext (Subtype.ext ?_) hinner_val
       change ((v : E) + t • ν - inner ℝ ((v : E) + t • ν) ν • ν) = (v : E)
       rw [hinner_val, add_sub_cancel_right]
-    have hright : Function.RightInverse invFun toFun := by
-      intro x
-      change (x - (inner ℝ x ν) • ν) + (inner ℝ x ν) • ν = x
-      exact sub_add_cancel x _
+    have hright : Function.RightInverse invFun toFun := fun x => sub_add_cancel x _
     let Φ : (H × ℝ) ≃ₗ[ℝ] E :=
       { toFun := toFun
         map_add' := toFun.map_add
@@ -60,21 +55,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_206747.main := by
       ext g
       have h := congrArg (fun f => f (ι.symm g)) hcomm
       simpa using h
-    have hid_comm : (MonoidHom.id G).comp ι.toMonoidHom = (MonoidHom.id G).comp ι.toMonoidHom := rfl
-    obtain ⟨φ, ⟨hφ1, _⟩, _⟩ := huniv G (MonoidHom.id G) (MonoidHom.id G) hid_comm
-    have hcomp_eq : (i₁.comp φ).comp i₁ = i₁ ∧ (i₁.comp φ).comp i₂ = i₂ := by
-      constructor
-      · rw [MonoidHom.comp_assoc, hφ1, MonoidHom.comp_id]
-      · rw [← hi_eq, MonoidHom.comp_assoc, hφ1, MonoidHom.comp_id]
-    have hid_eq : (MonoidHom.id P).comp i₁ = i₁ ∧ (MonoidHom.id P).comp i₂ = i₂ :=
-      ⟨MonoidHom.id_comp i₁, MonoidHom.id_comp i₂⟩
+    obtain ⟨φ, ⟨hφ1, _⟩, _⟩ := huniv G (MonoidHom.id G) (MonoidHom.id G) rfl
     obtain ⟨_, _, huniqP⟩ := huniv P i₁ i₂ hcomm
     have hiφ : i₁.comp φ = MonoidHom.id P :=
-      (huniqP (i₁.comp φ) hcomp_eq).trans (huniqP (MonoidHom.id P) hid_eq).symm
-    let e : P ≃* G :=
-      { toFun := φ
-        invFun := i₁
-        left_inv := fun p => congrArg (fun f => f p) hiφ
-        right_inv := fun g => congrArg (fun f => f g) hφ1
-        map_mul' := φ.map_mul }
-    exact ⟨hi_eq, e, rfl⟩
+      (huniqP (i₁.comp φ) ⟨by rw [MonoidHom.comp_assoc, hφ1, MonoidHom.comp_id],
+        by rw [← hi_eq, MonoidHom.comp_assoc, hφ1, MonoidHom.comp_id]⟩).trans
+        (huniqP (MonoidHom.id P) ⟨MonoidHom.id_comp i₁, MonoidHom.id_comp i₂⟩).symm
+    exact ⟨hi_eq, { toFun := φ
+                    invFun := i₁
+                    left_inv := fun p => congrArg (fun f => f p) hiφ
+                    right_inv := fun g => congrArg (fun f => f g) hφ1
+                    map_mul' := φ.map_mul }, rfl⟩

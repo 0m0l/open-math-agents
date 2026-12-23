@@ -24,15 +24,15 @@ abbrev P (t : ℕ) (i : ℤ) : Prop :=
 
 def S (z : ℤ) : Prop := z % 12 = 0 ∨ z % 12 = 3 ∨ z % 12 = 4 ∨ z % 12 = 5 ∨ z % 12 = 10
 
-lemma L1 (t : ℕ) (x : ℤ) (ht : 3 ≤ t) (h : x < -(t:ℤ)) : P t x := by unfold P; omega
-lemma L2 (t : ℕ) (x : ℤ) (ht : 3 ≤ t) (h1 : -(t:ℤ) ≤ x) (h2 : x ≤ 0) :
+lemma L1 (t : ℕ) (x : ℤ) (ht : 3 ≤ t) (h : x < -(t:ℤ) := by omega) : P t x := by unfold P; omega
+lemma L2 (t : ℕ) (x : ℤ) (ht : 3 ≤ t := by omega) (h1 : -(t:ℤ) ≤ x := by omega) (h2 : x ≤ 0 := by omega) :
     P t x ↔ ((t:ℤ) + x) % 3 = 0 := by unfold P; omega
-lemma L3 (t : ℕ) (x : ℤ) (ht : 3 ≤ t) (h1 : 1 ≤ x) (h2 : x + 3 ≤ (t:ℤ)) :
+lemma L3 (t : ℕ) (x : ℤ) (ht : 3 ≤ t := by omega) (h1 : 1 ≤ x := by omega) (h2 : x + 3 ≤ (t:ℤ) := by omega) :
     P t x ↔ S (8 * (t:ℤ) + x) := by unfold P S; omega
-lemma L4 (t : ℕ) (x : ℤ) (ht : 3 ≤ t) (h1 : (t:ℤ) - 2 ≤ x) (h2 : x + 1 ≤ (t:ℤ)) :
+lemma L4 (t : ℕ) (x : ℤ) (ht : 3 ≤ t) (h1 : (t:ℤ) - 2 ≤ x := by omega) (h2 : x + 1 ≤ (t:ℤ) := by omega) :
     P t x ↔ (t:ℤ) % 2 = 0 := by unfold P; omega
 lemma L5 (t : ℕ) (ht : 3 ≤ t) : ¬ P t (t:ℤ) := by unfold P; omega
-lemma L6 (t : ℕ) (x : ℤ) (ht : 3 ≤ t) (h : (t:ℤ) < x) : P t x := by unfold P; omega
+lemma L6 (t : ℕ) (x : ℤ) (ht : 3 ≤ t) (h : (t:ℤ) < x := by omega) : P t x := by unfold P; omega
 
 lemma S_step (z : ℤ) : ((¬ S (z - 1) ∧ ¬ S z) ∨ (S (z - 1) ∧ S z ∧ S (z + 1))) ↔ S (z + 8) := by
   unfold S
@@ -52,63 +52,63 @@ lemma step_big (t : ℕ) (ht : 9 ≤ t) (i : ℤ) :
   set T : ℤ := (t:ℤ) with hTdef
   -- regions
   rcases lt_or_ge i (-T - 1) with ha | ha
-  · rw [iff_true_intro (L1 t (i-1) h3 (by omega)), iff_true_intro (L1 t i h3 (by omega)),
-      iff_true_intro (L1 t (i+1) h3 (by omega)), iff_true_intro (L1 (t+1) i h3' (by omega))]
+  · rw [iff_true_intro (L1 t (i-1) h3), iff_true_intro (L1 t i h3),
+      iff_true_intro (L1 t (i+1) h3), iff_true_intro (L1 (t+1) i h3')]
     simp
   rcases eq_or_lt_of_le ha with hb | hb
-  · rw [iff_true_intro (L1 t (i-1) h3 (by omega)), iff_true_intro (L1 t i h3 (by omega)),
-      L2 t (i+1) h3 (by omega) (by omega), L2 (t+1) i h3' (by omega) (by omega)]
+  · rw [iff_true_intro (L1 t (i-1) h3), iff_true_intro (L1 t i h3),
+      L2 t (i+1) h3, L2 (t+1) i h3']
     rw [e]; simp only [not_true, and_false, false_or, true_and]; omega
   rcases eq_or_lt_of_le (show -T ≤ i by omega) with hc | hc
-  · rw [iff_true_intro (L1 t (i-1) h3 (by omega)), L2 t i h3 (by omega) (by omega),
-      L2 t (i+1) h3 (by omega) (by omega), L2 (t+1) i h3' (by omega) (by omega)]
+  · rw [iff_true_intro (L1 t (i-1) h3), L2 t i h3,
+      L2 t (i+1) h3, L2 (t+1) i h3']
     rw [e]; omega
   rcases lt_or_ge i 0 with hd | hd
-  · rw [L2 t (i-1) h3 (by omega) (by omega), L2 t i h3 (by omega) (by omega),
-      L2 t (i+1) h3 (by omega) (by omega), L2 (t+1) i h3' (by omega) (by omega)]
+  · rw [L2 t (i-1) h3, L2 t i h3,
+      L2 t (i+1) h3, L2 (t+1) i h3']
     rw [e]; omega
   rcases eq_or_lt_of_le hd with he | he
   · subst he
-    rw [L2 t (0-1) h3 (by omega) (by omega), L2 t 0 h3 (by omega) (by omega),
-      L2 (t+1) 0 h3' (by omega) (by omega)]
+    rw [L2 t (0-1) h3, L2 t 0 h3,
+      L2 (t+1) 0 h3']
     rw [e]; omega
   rcases eq_or_lt_of_le (show (1:ℤ) ≤ i by omega) with hf | hf
   · subst hf
-    rw [L2 t (1-1) h3 (by omega) (by omega), L3 t 1 h3 (by omega) (by omega),
-      L3 t (1+1) h3 (by omega) (by omega), L3 (t+1) 1 h3' (by omega) (by omega)]
+    rw [L2 t (1-1) h3, L3 t 1 h3,
+      L3 t (1+1) h3, L3 (t+1) 1 h3']
     rw [e]; unfold S
     rcases T12 T with h|h|h|h|h|h|h|h|h|h|h|h <;> omega
   rcases le_or_gt i (T - 4) with hg | hg
-  · rw [L3 t (i-1) h3 (by omega) (by omega), L3 t i h3 (by omega) (by omega),
-      L3 t (i+1) h3 (by omega) (by omega), L3 (t+1) i h3' (by omega) (by omega), e]
+  · rw [L3 t (i-1) h3, L3 t i h3,
+      L3 t (i+1) h3, L3 (t+1) i h3', e]
     have := S_step (8 * T + i)
     rw [show 8 * T + i - 1 = 8 * T + (i - 1) by ring, show 8 * T + i + 1 = 8 * T + (i + 1) by ring,
       show 8 * T + i + 8 = 8 * (T + 1) + i by ring] at this
     exact this
   rcases eq_or_lt_of_le (show T - 3 ≤ i by omega) with hh | hh
   · subst hh
-    rw [L3 t (T-3-1) h3 (by omega) (by omega), L3 t (T-3) h3 (by omega) (by omega),
-      L4 t (T-3+1) h3 (by omega) (by omega), L3 (t+1) (T-3) h3' (by omega) (by omega), e]
+    rw [L3 t (T-3-1) h3, L3 t (T-3) h3,
+      L4 t (T-3+1) h3, L3 (t+1) (T-3) h3', e]
     unfold S
     rcases T12 (t:ℤ) with h|h|h|h|h|h|h|h|h|h|h|h <;> omega
   rcases eq_or_lt_of_le (show T - 2 ≤ i by omega) with hi | hi
   · subst hi
-    rw [L3 t (T-2-1) h3 (by omega) (by omega), L4 t (T-2) h3 (by omega) (by omega),
-      L4 t (T-2+1) h3 (by omega) (by omega), L3 (t+1) (T-2) h3' (by omega) (by omega), e]
+    rw [L3 t (T-2-1) h3, L4 t (T-2) h3,
+      L4 t (T-2+1) h3, L3 (t+1) (T-2) h3', e]
     unfold S
     rcases T12 (t:ℤ) with h|h|h|h|h|h|h|h|h|h|h|h <;> omega
   rcases eq_or_lt_of_le (show T - 1 ≤ i by omega) with hj | hj
   · subst hj
-    rw [L4 t (T-1-1) h3 (by omega) (by omega), L4 t (T-1) h3 (by omega) (by omega),
+    rw [L4 t (T-1-1) h3, L4 t (T-1) h3,
       show T - 1 + 1 = T by ring, iff_false_intro (L5 t h3),
-      L4 (t+1) (T-1) h3' (by omega) (by omega), e]
+      L4 (t+1) (T-1) h3', e]
     simp only [and_false, or_false, and_self]
     omega
   rcases eq_or_lt_of_le (show T ≤ i by omega) with hk | hk
   · subst hk
-    rw [L4 t (T-1) h3 (by omega) (by omega), iff_false_intro (L5 t h3),
-      iff_true_intro (L6 t (T+1) h3 (by omega)),
-      L4 (t+1) T h3' (by omega) (by omega), e]
+    rw [L4 t (T-1) h3, iff_false_intro (L5 t h3),
+      iff_true_intro (L6 t (T+1) h3),
+      L4 (t+1) T h3', e]
     simp only [and_false, or_false, and_true, not_false_eq_true]
     omega
   rcases eq_or_lt_of_le (show T + 1 ≤ i by omega) with hl | hl
@@ -116,10 +116,10 @@ lemma step_big (t : ℕ) (ht : 9 ≤ t) (i : ℤ) :
     have h5 := L5 (t+1) h3'
     rw [e] at h5
     rw [show T + 1 - 1 = T by ring, iff_false_intro (L5 t h3), iff_false_intro h5,
-      iff_true_intro (L6 t (T+1) h3 (by omega)), iff_true_intro (L6 t (T+1+1) h3 (by omega))]
+      iff_true_intro (L6 t (T+1) h3), iff_true_intro (L6 t (T+1+1) h3)]
     simp
-  · rw [iff_true_intro (L6 t (i-1) h3 (by omega)), iff_true_intro (L6 t i h3 (by omega)),
-      iff_true_intro (L6 t (i+1) h3 (by omega)), iff_true_intro (L6 (t+1) i h3' (by omega))]
+  · rw [iff_true_intro (L6 t (i-1) h3), iff_true_intro (L6 t i h3),
+      iff_true_intro (L6 t (i+1) h3), iff_true_intro (L6 (t+1) i h3')]
     simp
 
 def Pb (t : ℕ) (i : ℤ) : Bool := decide (P t i)
@@ -193,11 +193,11 @@ lemma on_step_big (t : ℕ) (ht : 3 ≤ t) : on' (t + 3) = on' t + δ (t % 4) :=
     congr 1
     apply propext
     rcases le_or_gt (r : ℤ) t with h | h
-    · rw [L2 (t+3) ((r:ℤ) - t) (by omega) (by push_cast; omega) (by omega),
-        L2 t ((r:ℤ) - t) ht (by omega) (by omega)]
+    · rw [L2 (t+3) ((r:ℤ) - t) (by omega) (by push_cast; omega),
+        L2 t ((r:ℤ) - t) ht]
       push_cast; omega
     · rw [L3 (t+3) ((r:ℤ) - t) (by omega) (by omega) (by push_cast; omega),
-        L3 t ((r:ℤ) - t) ht (by omega) (by omega)]
+        L3 t ((r:ℤ) - t) ht]
       unfold S; push_cast; omega
   have hB : ∑ s ∈ range 6, g (t + 3) (((3 + (2 * t - 2) + s : ℕ) : ℤ) - ((t + 3 : ℕ) : ℤ)) =
       if t % 4 = 3 then 3 else 2 := by
