@@ -72,16 +72,8 @@ theorem g_mono : ∀ n, 1 ≤ n → g n ≤ g (n + 1) ∧ g (n + 1) ≤ g n + 1 
       rw [e] at h3 h4
       show g (m + 3) ≤ g (m + 4) ∧ g (m + 4) ≤ g (m + 3) + 1
       rcases (show g (m + 3) = g (m + 2) ∨ g (m + 3) = g (m + 2) + 1 by omega) with h | h
-      · rw [h] at hr
-        have := ih (m + 3 - g (m + 2)) (by omega) (by omega)
-        have e3 : m + 4 - g (m + 2) = m + 3 - g (m + 2) + 1 := by omega
-        rw [e3] at hr
-        omega
-      · rw [h] at hr
-        have := ih (g (m + 2)) (by omega) h1
-        have e3 : m + 4 - (g (m + 2) + 1) = m + 3 - g (m + 2) := by omega
-        rw [e3] at hr
-        omega
+      · grind
+      · grind
 
 theorem g_upper : ∀ k, ∀ m, m ≤ 2 ^ (k + 1) → g m ≤ 2 ^ k := by
   intro k
@@ -143,8 +135,7 @@ theorem g_tight : ∀ n, 1 ≤ n → 2 * g n = n → ∃ i, n = 2 ^ (i + 1) := b
         by_contra hc
         have : 2 ^ (i + 2) ≤ 2 ^ (j + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
         have : 2 ^ (i + 2) = 2 * 2 ^ (i + 1) := by ring
-        have : 2 ≤ 2 ^ (i + 1) := by
-          have := Nat.one_le_two_pow (n := i); rw [pow_succ]; omega
+        have : 2 ≤ 2 ^ (i + 1) := by omega
         omega
       refine ⟨i + 1, ?_⟩
       have : 2 ^ (i + 1 + 1) = 2 * 2 ^ (i + 1) := by ring
@@ -175,16 +166,7 @@ theorem P_inf (U : Finset ℕ) : (Set.ofPred (fun m => 0 < m ∧ m ∉ U)).Infin
 theorem count_top (U : Finset ℕ) (M : ℕ) (hU : U ⊆ Finset.Icc 1 M) :
     Nat.count (fun m => 0 < m ∧ m ∉ U) (M + 1) = M - U.card := by
   rw [Nat.count_eq_card_filter_range]
-  have : (Finset.range (M + 1)).filter (fun m => 0 < m ∧ m ∉ U) = Finset.Icc 1 M \ U := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_sdiff, Finset.mem_Icc]
-    by_cases hx : x ∈ U
-    · simp [hx]
-    · simp only [hx, not_false_eq_true, and_true]
-      have := hU
-      constructor
-      · intro h; omega
-      · intro h; omega
+  have : (Finset.range (M + 1)).filter (fun m => 0 < m ∧ m ∉ U) = Finset.Icc 1 M \ U := by grind
   rw [this, Finset.card_sdiff_of_subset hU, Nat.card_Icc]
   omega
 
@@ -195,11 +177,8 @@ theorem count_low (U : Finset ℕ) (K : ℕ) (h1 : Finset.Icc 1 K ⊆ U) (h2 : K
   ext x
   simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
   constructor
-  · rintro ⟨hx, hx0, hxU⟩
-    by_contra hne
-    exact hxU (h1 (Finset.mem_Icc.2 ⟨by omega, by omega⟩))
-  · rintro rfl
-    exact ⟨by omega, by omega, h2⟩
+  · grind
+  · grind
 
 theorem used_mono {n m : ℕ} (h : n ≤ m) : used n ⊆ used m := by
   induction m with
@@ -208,8 +187,7 @@ theorem used_mono {n m : ℕ} (h : n ≤ m) : used n ⊆ used m := by
   | succ m ih =>
     rcases Nat.lt_or_ge n (m + 1) with h' | h'
     · exact (ih (by omega)).trans (Finset.subset_insert _ _)
-    · obtain rfl : n = m + 1 := by omega
-      exact le_rfl
+    · grind
 
 theorem A_mem (n : ℕ) (h : 1 ≤ n) : A266411 n ∈ used n := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -230,8 +208,7 @@ theorem block (j : ℕ) (h : used (2 ^ (j + 1)) = Finset.Icc 1 (2 ^ (j + 1))) :
     obtain ⟨i1, i2, i3, i4⟩ := ih (by omega)
     set K := 2 ^ (j + 1) with hK
     set U := used (K + t) with hU
-    have hK1 : 2 ≤ K := by
-      have := Nat.one_le_two_pow (n := j); rw [hK, pow_succ]; omega
+    have hK1 : 2 ≤ K := by omega
     have hK2 : 2 ^ (j + 1 + 1) = 2 * K := by rw [hK]; ring
     have e : used (K + (t + 1)) = insert (pick (K + t + 1) U) U := rfl
     have hp : pick (K + t + 1) U = Nat.nth (fun m => 0 < m ∧ m ∉ U) (c (K + t + 1)) := by
@@ -248,12 +225,9 @@ theorem block (j : ℕ) (h : used (2 ^ (j + 1)) = Finset.Icc 1 (2 ^ (j + 1))) :
     rw [e, hp]
     set x := Nat.nth (fun m => 0 < m ∧ m ∉ U) (c (K + t + 1))
     refine ⟨?_, ?_, i3.trans (Finset.subset_insert _ _), ?_⟩
-    · exact Finset.insert_subset (Finset.mem_Icc.2 ⟨by omega, by omega⟩) i1
-    · rw [Finset.mem_insert]; rintro (h' | h')
-      · omega
-      · exact i2 h'
-    · rw [Finset.card_insert_of_notMem x3.2, i4]
-      omega
+    · grind
+    · grind
+    · grind
 
 theorem atpow (j : ℕ) (hE : used (2 ^ (j + 1) - 1) = Finset.Icc 1 (2 ^ (j + 1)) \ {2 ^ j + 1}) :
     A266411 (2 ^ (j + 1)) = 2 ^ j + 1 ∧ used (2 ^ (j + 1)) = Finset.Icc 1 (2 ^ (j + 1)) := by
@@ -298,17 +272,12 @@ theorem inv (j : ℕ) : used (2 ^ (j + 1) - 1) = Finset.Icc 1 (2 ^ (j + 1)) \ {2
   | succ j ih =>
     have hb := block j (atpow j ih).2 (2 ^ (j + 1) - 1) le_rfl
     have hK : 2 ^ (j + 1 + 1) = 2 * 2 ^ (j + 1) := by ring
-    have h1 : 2 ≤ 2 ^ (j + 1) := by
-      have := Nat.one_le_two_pow (n := j); rw [pow_succ]; omega
+    have h1 : 2 ≤ 2 ^ (j + 1) := by grind
     have e : 2 ^ (j + 1 + 1) - 1 = 2 ^ (j + 1) + (2 ^ (j + 1) - 1) := by omega
     rw [e]
     obtain ⟨b1, b2, -, b4⟩ := hb
     apply Finset.eq_of_subset_of_card_le
-    · intro x hx
-      rw [Finset.mem_sdiff, Finset.mem_singleton]
-      refine ⟨?_, fun h => b2 (h ▸ hx)⟩
-      have := b1 hx
-      rw [hK]; exact this
+    · grind
     · rw [b4, Finset.card_sdiff_of_subset (by rw [Finset.singleton_subset_iff, Finset.mem_Icc]; omega), Nat.card_Icc, Finset.card_singleton]
       omega
 

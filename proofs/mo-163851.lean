@@ -1,61 +1,62 @@
 import OMAStatements.S_mo_163851
 import Mathlib
 
+open Finset Function Set Fin Fintype Matrix Polynomial
 theorem OMA.aux163851_bneg {m : ℕ} (z : Fin m → ℂ) (k : Fin m) :
-    OMA.S_mo_163851.b z k = (-1) ^ (m - 1) * ∏ j ∈ Finset.univ.erase k, (z k - z j) := by
+    OMA.S_mo_163851.b z k = (-1) ^ (m - 1) * ∏ j ∈ univ.erase k, (z k - z j) := by
   unfold OMA.S_mo_163851.b
   have e : ∀ j, z j - z k = -(z k - z j) := fun j => (neg_sub _ _).symm
   simp_rw [e]
-  rw [Finset.prod_neg, Finset.card_erase_of_mem (Finset.mem_univ k), Finset.card_univ,
+  rw [prod_neg, card_erase_of_mem (mem_univ k), card_univ,
     Fintype.card_fin]
 
-theorem OMA.aux163851_ne {m : ℕ} (z : Fin m → ℂ) (hz : Function.Injective z) (k : Fin m) :
+theorem OMA.aux163851_ne {m : ℕ} (z : Fin m → ℂ) (hz : Injective z) (k : Fin m) :
     OMA.S_mo_163851.b z k ≠ 0 := by
   unfold OMA.S_mo_163851.b
-  rw [Finset.prod_ne_zero_iff]
+  rw [prod_ne_zero_iff]
   intro j hj
-  exact sub_ne_zero.mpr (fun h => (Finset.ne_of_mem_erase hj) (hz h))
+  exact sub_ne_zero.mpr (fun h => (ne_of_mem_erase hj) (hz h))
 
-theorem OMA.aux163851_lag {m : ℕ} (z : Fin m → ℂ) (hz : Function.Injective z)
+theorem OMA.aux163851_lag {m : ℕ} (z : Fin m → ℂ) (hz : Injective z)
     (P : Polynomial ℂ) (hP : P.degree < m) (hc : P.coeff (m - 1) = 0) :
     ∑ k, P.eval (z k) / OMA.S_mo_163851.b z k = 0 := by
-  have hcard : (Finset.univ : Finset (Fin m)).card = m := by simp
-  have h := Lagrange.coeff_eq_sum (s := Finset.univ) (v := z) (hz.injOn) (P := P)
+  have hcard : (univ : Finset (Fin m)).card = m := by simp
+  have h := Lagrange.coeff_eq_sum (s := univ) (v := z) (hz.injOn) (P := P)
     (by rw [hcard]; exact hP)
   rw [hcard, hc] at h
   simp_rw [OMA.aux163851_bneg]
-  have e : ∀ k, P.eval (z k) / ((-1) ^ (m - 1) * ∏ j ∈ Finset.univ.erase k, (z k - z j)) =
-      ((-1 : ℂ) ^ (m - 1))⁻¹ * (P.eval (z k) / ∏ j ∈ Finset.univ.erase k, (z k - z j)) := by
+  have e : ∀ k, P.eval (z k) / ((-1) ^ (m - 1) * ∏ j ∈ univ.erase k, (z k - z j)) =
+      ((-1 : ℂ) ^ (m - 1))⁻¹ * (P.eval (z k) / ∏ j ∈ univ.erase k, (z k - z j)) := by
     intro k
     ring
   simp_rw [e]
-  rw [← Finset.mul_sum, ← h, mul_zero]
+  rw [← mul_sum, ← h, mul_zero]
 
-theorem OMA.aux163851_A (m : ℕ) (hm : 2 ≤ m) (z : Fin m → ℂ) (hz : Function.Injective z) :
+theorem OMA.aux163851_A (m : ℕ) (hm : 2 ≤ m) (z : Fin m → ℂ) (hz : Injective z) :
     (∀ k, OMA.S_mo_163851.b z k ≠ 0) ∧ ∑ k, (OMA.S_mo_163851.b z k)⁻¹ = 0 := by
   refine ⟨OMA.aux163851_ne z hz, ?_⟩
   have h := OMA.aux163851_lag z hz 1 (by
-    rw [Polynomial.degree_one]; exact_mod_cast (by omega : 0 < m))
-    (by rw [Polynomial.coeff_one]; simp; omega)
+    rw [degree_one]; exact_mod_cast (by omega : 0 < m))
+    (by rw [coeff_one]; simp; omega)
   simpa using h
 
 theorem OMA.aux163851_B (m : ℕ) (hm : 2 ≤ m) :
-    Set.range (OMA.S_mo_163851.b (m := m)) ⊆ OMA.S_mo_163851.Allowed m := by
+    range (OMA.S_mo_163851.b (m := m)) ⊆ OMA.S_mo_163851.Allowed m := by
   rintro β ⟨z, rfl⟩
-  by_cases hz : Function.Injective z
+  by_cases hz : Injective z
   · left
     exact OMA.aux163851_A m hm z hz
   · right
-    simp only [Function.Injective, not_forall] at hz
+    simp only [Injective, not_forall] at hz
     obtain ⟨p, q, hpq, hne⟩ := hz
     refine ⟨p, q, hne, ?_, ?_⟩
     · unfold OMA.S_mo_163851.b
-      apply Finset.prod_eq_zero (i := q)
-      · exact Finset.mem_erase.mpr ⟨fun h => hne h.symm, Finset.mem_univ _⟩
+      apply prod_eq_zero (i := q)
+      · exact mem_erase.mpr ⟨fun h => hne h.symm, mem_univ _⟩
       · rw [hpq, sub_self]
     · unfold OMA.S_mo_163851.b
-      apply Finset.prod_eq_zero (i := p)
-      · exact Finset.mem_erase.mpr ⟨hne, Finset.mem_univ _⟩
+      apply prod_eq_zero (i := p)
+      · exact mem_erase.mpr ⟨hne, mem_univ _⟩
       · rw [hpq, sub_self]
 
 theorem OMA.aux163851_b3 (z : Fin 3 → ℂ) :
@@ -63,9 +64,9 @@ theorem OMA.aux163851_b3 (z : Fin 3 → ℂ) :
     OMA.S_mo_163851.b z 1 = (z 0 - z 1) * (z 2 - z 1) ∧
     OMA.S_mo_163851.b z 2 = (z 0 - z 2) * (z 1 - z 2) := by
   unfold OMA.S_mo_163851.b
-  rw [show Finset.univ.erase (0 : Fin 3) = {1, 2} by decide,
-    show Finset.univ.erase (1 : Fin 3) = {0, 2} by decide,
-    show Finset.univ.erase (2 : Fin 3) = {0, 1} by decide]
+  rw [show univ.erase (0 : Fin 3) = {1, 2} by decide,
+    show univ.erase (1 : Fin 3) = {0, 2} by decide,
+    show univ.erase (2 : Fin 3) = {0, 1} by decide]
   simp
 
 theorem OMA.aux163851_b4 (z : Fin 4 → ℂ) :
@@ -74,16 +75,16 @@ theorem OMA.aux163851_b4 (z : Fin 4 → ℂ) :
     OMA.S_mo_163851.b z 2 = (z 0 - z 2) * ((z 1 - z 2) * (z 3 - z 2)) ∧
     OMA.S_mo_163851.b z 3 = (z 0 - z 3) * ((z 1 - z 3) * (z 2 - z 3)) := by
   unfold OMA.S_mo_163851.b
-  rw [show Finset.univ.erase (0 : Fin 4) = {1, 2, 3} by decide,
-    show Finset.univ.erase (1 : Fin 4) = {0, 2, 3} by decide,
-    show Finset.univ.erase (2 : Fin 4) = {0, 1, 3} by decide,
-    show Finset.univ.erase (3 : Fin 4) = {0, 1, 2} by decide]
+  rw [show univ.erase (0 : Fin 4) = {1, 2, 3} by decide,
+    show univ.erase (1 : Fin 4) = {0, 2, 3} by decide,
+    show univ.erase (2 : Fin 4) = {0, 1, 3} by decide,
+    show univ.erase (3 : Fin 4) = {0, 1, 2} by decide]
   simp
 
-theorem OMA.aux163851_C : Set.range (OMA.S_mo_163851.b (m := 3)) = OMA.S_mo_163851.Allowed 3 := by
+theorem OMA.aux163851_C : range (OMA.S_mo_163851.b (m := 3)) = OMA.S_mo_163851.Allowed 3 := by
   apply le_antisymm (OMA.aux163851_B 3 (by norm_num))
   rintro β (⟨hnz, hsum⟩ | ⟨p, q, hpq, hp, hq⟩)
-  · rw [Fin.sum_univ_three] at hsum
+  · rw [sum_univ_three] at hsum
     have h0 := hnz 0
     have h1 := hnz 1
     have h2 := hnz 2
@@ -104,16 +105,16 @@ theorem OMA.aux163851_C : Set.range (OMA.S_mo_163851.b (m := 3)) = OMA.S_mo_1638
     obtain ⟨e0, e1, e2⟩ := OMA.aux163851_b3 ![0, β 1 / w, -β 2 / w]
     funext k
     fin_cases k
-    · simp only [e0, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-        Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.isValue]
+    · simp only [e0, cons_val_zero, cons_val_one, cons_val_two,
+        head_cons, Matrix.tail_cons, zero_eta, isValue]
       field_simp
       linear_combination -hww
-    · simp only [e1, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-        Matrix.head_cons, Matrix.tail_cons, Fin.mk_one, Fin.isValue]
+    · simp only [e1, cons_val_zero, cons_val_one, cons_val_two,
+        head_cons, Matrix.tail_cons, mk_one, isValue]
       field_simp
       linear_combination (β 1) * hw
-    · simp only [e2, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-        Matrix.head_cons, Matrix.tail_cons, Fin.reduceFinMk, Fin.isValue]
+    · simp only [e2, cons_val_zero, cons_val_one, cons_val_two,
+        head_cons, Matrix.tail_cons, reduceFinMk, isValue]
       field_simp
       linear_combination (β 2) * hw
   · obtain ⟨t, ht⟩ := IsAlgClosed.exists_eq_mul_self (β 0 + β 1 + β 2)
@@ -122,19 +123,19 @@ theorem OMA.aux163851_C : Set.range (OMA.S_mo_163851.b (m := 3)) = OMA.S_mo_1638
     funext k
     fin_cases p <;> fin_cases q <;> fin_cases k <;> simp_all
 
-theorem OMA.aux163851_D (z : Fin 4 → ℂ) (c : ℂ) (hz : Function.Injective z)
+theorem OMA.aux163851_D (z : Fin 4 → ℂ) (c : ℂ) (hz : Injective z)
     (hb : OMA.S_mo_163851.b z 0 = c ∧ OMA.S_mo_163851.b z 1 = -c ∧
       OMA.S_mo_163851.b z 2 = c ∧ OMA.S_mo_163851.b z 3 = -c) : False := by
   obtain ⟨b0, b1, b2, b3⟩ := hb
   have hc : c ≠ 0 := by
     rw [← b0]; exact OMA.aux163851_ne z hz 0
-  have l1 := OMA.aux163851_lag z hz Polynomial.X (by
-    rw [Polynomial.degree_X]; exact_mod_cast (by norm_num : 1 < 4))
-    (by rw [Polynomial.coeff_X]; norm_num)
-  have l2 := OMA.aux163851_lag z hz (Polynomial.X ^ 2) (by
-    rw [Polynomial.degree_X_pow]; exact_mod_cast (by norm_num : 2 < 4))
-    (by rw [Polynomial.coeff_X_pow]; norm_num)
-  simp only [Fin.sum_univ_four, Polynomial.eval_X, Polynomial.eval_pow, b0, b1, b2, b3] at l1 l2
+  have l1 := OMA.aux163851_lag z hz X (by
+    rw [degree_X]; exact_mod_cast (by norm_num : 1 < 4))
+    (by rw [coeff_X]; norm_num)
+  have l2 := OMA.aux163851_lag z hz (X ^ 2) (by
+    rw [degree_X_pow]; exact_mod_cast (by norm_num : 2 < 4))
+    (by rw [coeff_X_pow]; norm_num)
+  simp only [sum_univ_four, eval_X, eval_pow, b0, b1, b2, b3] at l1 l2
   have E1 : z 0 - z 1 + z 2 - z 3 = 0 := by
     field_simp at l1
     linear_combination l1
@@ -159,8 +160,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_163851.main := by
     have hb1 := hb 1
     have hb2 := hb 2
     have hb3 := hb 3
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, Fin.isValue] at h0 h1 h2 h3
+    simp only [cons_val_zero, cons_val_one, cons_val_two,
+      cons_val_three, head_cons, Matrix.tail_cons, isValue] at h0 h1 h2 h3
     apply OMA.aux163851_D z c hz
     refine ⟨?_, ?_, ?_, ?_⟩
     · field_simp at h0; linear_combination h0
@@ -168,15 +169,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_163851.main := by
     · field_simp at h2; linear_combination h2
     · field_simp at h3; linear_combination -h3
   · rintro ⟨z, hz⟩
-    by_cases hinj : Function.Injective z
+    by_cases hinj : Injective z
     · apply OMA.aux163851_D z 1 hinj
       refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [congrFun hz] <;> simp
-    · simp only [Function.Injective, not_forall] at hinj
+    · simp only [Injective, not_forall] at hinj
       obtain ⟨p, q, hpq, hne⟩ := hinj
       have h0 : OMA.S_mo_163851.b z p = 0 := by
         unfold OMA.S_mo_163851.b
-        apply Finset.prod_eq_zero (i := q)
-        · exact Finset.mem_erase.mpr ⟨fun h => hne h.symm, Finset.mem_univ _⟩
+        apply prod_eq_zero (i := q)
+        · exact mem_erase.mpr ⟨fun h => hne h.symm, mem_univ _⟩
         · rw [hpq, sub_self]
       rw [hz] at h0
       fin_cases p <;> simp at h0

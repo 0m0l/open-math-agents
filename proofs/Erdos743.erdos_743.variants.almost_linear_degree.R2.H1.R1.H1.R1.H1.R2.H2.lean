@@ -1,626 +1,270 @@
 import OMAReductions.R_Erdos743_erdos_743_variants_almost_linear_degree_R2_H1_R1_H1_R1_H1_R2
 import Mathlib
 
-/-!
-Random orientations via independent cylinder events and Hoeffding bounds.
--/
+-- Random orientation of a graph: each edge is oriented by an independent fair coin
+-- (product measure on Sym2 (Fin n) -> Bool). Out-degrees into test sets and directed
+-- 2-path counts are sums of independent indicators; Hoeffding (Mathlib,
+-- HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun, hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero)
+-- and a union bound give one orientation meeting all estimates. Only Mathlib is reused.
 
-open Finset MeasureTheory ProbabilityTheory SimpleGraph
-open scoped BigOperators NNReal ENNReal Classical
+namespace OMAOrient
+open MeasureTheory ProbabilityTheory Real Finset
+open scoped Classical ENNReal NNReal
 
-namespace OMA.RandomOrientation743
+noncomputable def nu : Measure Bool := (PMF.uniformOfFintype Bool).toMeasure
 
-private noncomputable def fair : Measure Bool :=
-  (PMF.bernoulli (1 / 2) (by norm_num)).toMeasure
+instance : IsProbabilityMeasure nu := by unfold nu; infer_instance
 
-private theorem fair_prob : IsProbabilityMeasure fair := by
-  unfold fair
-  infer_instance
+lemma nu_single (b : Bool) : nu {b} = 2⁻¹ := by
+  unfold nu
+  rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton b), PMF.uniformOfFintype_apply]
+  simp
 
-private lemma fair_singleton (b : Bool) :
-    fair {b} = (1 / 2 : ℝ≥0∞) := by
-  unfold fair
-  rw [PMF.toMeasure_apply_singleton _ _
-    (MeasurableSet.singleton _)]
-  rw [PMF.bernoulli_apply]
-  cases b <;> norm_num
+lemma mean {K : Type} [Fintype K] (c : K → Bool) :
+    ∫ r, (if ∀ k, r k = c k then (1:ℝ) else 0) ∂(Measure.infinitePi fun _ : K => nu)
+      = (1/2:ℝ)^(Fintype.card K) := by
+  have e : (fun r : K → Bool => if ∀ k, r k = c k then (1:ℝ) else 0)
+      = (Set.pi (↑(Finset.univ : Finset K)) fun k => ({c k} : Set Bool)).indicator 1 := by
+    ext r; simp [Set.indicator, Set.mem_pi]
+  rw [e, integral_indicator_one (Set.toFinite _).measurableSet, measureReal_def,
+    Measure.infinitePi_pi _ (fun k _ => measurableSet_singleton _)]
+  simp [nu_single]
 
-private noncomputable def cube (β : Type) [Fintype β] :
-    Measure (β → Bool) :=
-  Measure.pi (fun _ : β => fair)
+lemma tail {E Z K : Type} [Fintype E] [Fintype Z] [Fintype K] (f : Z × K → E)
+    (hf : f.Injective) (c : Z → K → Bool) {t : ℝ} (ht : 0 < t) {N : ℕ}
+    (hN : Fintype.card Z ≤ N) :
+    (Measure.infinitePi fun _ : E => nu).real {ω | t ≤ |∑ z, ((if ∀ k, ω (f (z,k)) = c z k
+      then (1:ℝ) else 0) - (1/2)^(Fintype.card K))|} ≤ 2 * exp (-t^2/((N:ℝ)/2)) := by
+  set p : ℝ := (1/2)^(Fintype.card K)
+  set Q := Measure.infinitePi fun _ : Z => Measure.infinitePi fun _ : K => nu
+  let g : Z → (K → Bool) → ℝ := fun z r => if ∀ k, r k = c z k then (1:ℝ) else 0
+  let T : (E → Bool) → (Z → K → Bool) := fun ω z k => ω (f (z,k))
+  have hT : (Measure.infinitePi fun _ : E => nu).map T = Q := by
+    have h1 := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ : E => nu) hf
+    have h2 := Measure.infinitePi_map_curry (fun (_ : Z) (_ : K) => nu)
+    have : T = (MeasurableEquiv.curry Z K Bool) ∘ (fun ω p => ω (f p)) := by
+      ext ω z k; rfl
+    rw [this, ← Measure.map_map (by fun_prop) (by fun_prop), h1]
+    exact h2
+  let B : Set (Z → K → Bool) := {ψ | t ≤ |∑ z, (g z (ψ z) - p)|}
+  have hset : {ω : E → Bool | t ≤ |∑ z, ((if ∀ k, ω (f (z,k)) = c z k
+      then (1:ℝ) else 0) - p)|} = T ⁻¹' B := rfl
+  rw [hset, measureReal_def, ← Measure.map_apply (by fun_prop) (Set.toFinite _).measurableSet,
+    hT, ← measureReal_def]
+  rcases Nat.eq_zero_or_pos (Fintype.card Z) with h0 | hpos
+  · have : IsEmpty Z := Fintype.card_eq_zero_iff.mp h0
+    have : B = ∅ := by
+      ext ψ; simp [B, not_le.mpr ht]
+    rw [this]; simp; positivity
+  -- Hoeffding on Q
+  have meanz (z : Z) : ∫ ψ, g z (ψ z) ∂Q = p := by
+    have := integral_map (μ := Q) (φ := fun ψ : Z → K → Bool => ψ z)
+      (f := g z) (measurable_pi_apply z).aemeasurable (measurable_of_finite _).aestronglyMeasurable
+    rw [← this, Measure.infinitePi_map_eval]
+    exact mean (c z)
+  have p0 : 0 ≤ p := by positivity
+  have p1 : p ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have g01 (z : Z) (r : K → Bool) : g z r = 0 ∨ g z r = 1 := by
+    simp only [g]; split_ifs <;> simp
+  have sub (z : Z) : HasSubgaussianMGF (fun ψ : Z → K → Bool => g z (ψ z) - p) (1/4) Q := by
+    have h := hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (μ := Q)
+      (X := fun ψ : Z → K → Bool => g z (ψ z) - p) (a := -p) (b := 1 - p)
+      (measurable_of_finite _).aemeasurable
+      (ae_of_all _ fun ψ => by
+        rcases g01 z (ψ z) with h | h <;> simp only [h] <;> constructor <;> linarith)
+      (by rw [integral_sub (Integrable.of_finite) (integrable_const _), meanz]; simp)
+    have e : ((‖1 - p - -p‖₊ / 2) ^ 2 : ℝ≥0) = 1/4 := by
+      have : (1 - p - -p) = 1 := by ring
+      rw [this, nnnorm_one]; norm_num
+    rwa [e] at h
+  have ind1 := iIndepFun_infinitePi (P := fun _ : Z => Measure.infinitePi fun _ : K => nu)
+    (X := fun z r => g z r - p) (fun z => measurable_of_finite _)
+  have ind2 := iIndepFun_infinitePi (P := fun _ : Z => Measure.infinitePi fun _ : K => nu)
+    (X := fun z r => -(g z r - p)) (fun z => measurable_of_finite _)
+  have H1 := HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun ind1 (c := fun _ => 1/4) (s := Finset.univ)
+    (fun z _ => sub z) ht.le
+  have H2 := HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun ind2 (c := fun _ => 1/4) (s := Finset.univ)
+    (fun z _ => (sub z).neg) ht.le
+  have hc : ((∑ _z : Z, (1/4 : ℝ≥0) : ℝ≥0) : ℝ) = (Fintype.card Z : ℝ) / 4 := by
+    simp [Finset.sum_const, Finset.card_univ]; ring
+  rw [hc] at H1 H2
+  have hexp : exp (-t ^ 2 / (2 * ((Fintype.card Z : ℝ) / 4))) ≤ exp (-t^2/((N:ℝ)/2)) := by
+    apply exp_le_exp.mpr
+    have hZ : (0:ℝ) < Fintype.card Z := by exact_mod_cast hpos
+    have hZN : (Fintype.card Z : ℝ) ≤ N := by exact_mod_cast hN
+    rw [neg_div, neg_div, neg_le_neg_iff]
+    apply div_le_div_of_nonneg_left (by positivity) (by positivity)
+    linarith
+  have hsub : B ⊆ {ψ | t ≤ ∑ z, (g z (ψ z) - p)} ∪ {ψ | t ≤ ∑ z, -(g z (ψ z) - p)} := by
+    intro ψ hψ
+    simp only [B, Set.mem_setOf_eq] at hψ
+    simp only [Set.mem_union, Set.mem_setOf_eq, Finset.sum_neg_distrib]
+    rcases le_abs'.mp hψ with h | h
+    · right; linarith
+    · left; exact h
+  calc Q.real B ≤ Q.real ({ψ | t ≤ ∑ z, (g z (ψ z) - p)} ∪ {ψ | t ≤ ∑ z, -(g z (ψ z) - p)}) :=
+        measureReal_mono hsub
+    _ ≤ _ := measureReal_union_le _ _
+    _ ≤ exp (-t^2/((N:ℝ)/2)) + exp (-t^2/((N:ℝ)/2)) := add_le_add (H1.trans hexp) (H2.trans hexp)
+    _ = _ := by ring
 
-private theorem cube_prob (β : Type) [Fintype β] :
-    IsProbabilityMeasure (cube β) := by
-  letI : IsProbabilityMeasure fair := fair_prob
-  unfold cube
-  infer_instance
+lemma cnt {α : Type} (S : Finset α) (P : α → Prop) [DecidablePred P] (q : ℝ) :
+    ((S.filter P).card : ℝ) - S.card * q = ∑ v : S, ((if P v.1 then (1:ℝ) else 0) - q) := by
+  rw [Finset.sum_sub_distrib, Finset.sum_coe_sort S (fun v => if P v then (1:ℝ) else 0),
+    Finset.sum_boole]
+  simp
 
-private def cyl {β : Type}
-    (A : Finset β) (r : β → Bool) : Set (β → Bool) :=
-  {ω | ∀ e ∈ A, ω e = r e}
+variable {n : ℕ}
 
-private lemma cyl_prob {β : Type} [Fintype β]
-    (A : Finset β) (r : β → Bool) :
-    cube β (cyl A r) = (1 / 2 : ℝ≥0∞) ^ A.card := by
-  classical
-  letI : IsProbabilityMeasure fair := fair_prob
-  have he :
-      cyl A r = (↑A : Set β).pi (fun e => {r e}) := by
-    ext ω
-    simp [cyl, Set.mem_pi]
-  rw [he, cube, Measure.pi_pi_finset]
-  simp [fair_singleton, Finset.prod_const]
+def dir (ω : Sym2 (Fin n) → Bool) (u v : Fin n) : Prop := ω s(u, v) = decide (u < v)
 
-set_option maxHeartbeats 1000000 in
-private lemma cyl_indep {α β : Type} [Fintype β]
-    (A : α → Finset β) (r : α → β → Bool)
-    (hd : Pairwise fun i j => Disjoint (A i) (A j)) :
-    iIndepSet (fun i => cyl (A i) (r i)) (cube β) := by
-  classical
-  letI : IsProbabilityMeasure (cube β) := cube_prob β
-  have hm (i : α) : MeasurableSet (cyl (A i) (r i)) :=
-    (Set.toFinite _).measurableSet
-  apply (iIndepSet_iff_meas_biInter hm).2
-  intro U
-  let r' (e : β) : Bool :=
-    if h : ∃ i ∈ U, e ∈ A i then
-      r (Classical.choose h) e
-    else false
-  have hagree (i : α) (hi : i ∈ U)
-      (e : β) (he : e ∈ A i) : r' e = r i e := by
-    have hex : ∃ j ∈ U, e ∈ A j := ⟨i, hi, he⟩
-    have hs := Classical.choose_spec hex
-    have heq : Classical.choose hex = i := by
-      by_contra hne
-      exact Finset.disjoint_left.mp
-        (hd hne) hs.2 he
-    simp [r', hex, heq]
-  have hinter :
-      (⋂ i ∈ U, cyl (A i) (r i)) =
-        cyl (U.biUnion A) r' := by
-    ext ω
-    simp only [Set.mem_iInter, cyl, Set.mem_setOf_eq]
-    constructor
-    · intro h e he
-      obtain ⟨i, hi, hei⟩ := Finset.mem_biUnion.mp he
-      exact (h i hi e hei).trans (hagree i hi e hei).symm
-    · intro h i hi e he
-      exact
-        (h e (Finset.mem_biUnion.mpr ⟨i, hi, he⟩)).trans
-          (hagree i hi e he)
-  have hpd : (↑U : Set α).PairwiseDisjoint A := by
-    intro i hi j hj hij
-    exact hd hij
-  calc
-    cube β (⋂ i ∈ U, cyl (A i) (r i)) =
-        cube β (cyl (U.biUnion A) r') := by rw [hinter]
-    _ = ∏ e ∈ U.biUnion A, (1 / 2 : ℝ≥0∞) := by
-      rw [cyl_prob]
-      simp [Finset.prod_const]
-    _ = ∏ i ∈ U, ∏ e ∈ A i, (1 / 2 : ℝ≥0∞) :=
-      Finset.prod_biUnion hpd
-    _ = ∏ i ∈ U, cube β (cyl (A i) (r i)) := by
-      apply Finset.prod_congr rfl
-      intro i hi
-      rw [cyl_prob]
-      simp [Finset.prod_const]
+noncomputable def Dor (G : SimpleGraph (Fin n)) (ω : Sym2 (Fin n) → Bool) (u : Fin n) :
+    Finset (Fin n) := univ.filter fun v => G.Adj u v ∧ dir ω u v
 
-private noncomputable def cylCount
-    {α β : Type} (s : Finset α)
-    (A : α → Finset β) (r : α → β → Bool)
-    (ω : β → Bool) : Finset α :=
-  s.filter (fun i => ω ∈ cyl (A i) (r i))
+lemma mem_Dor (G : SimpleGraph (Fin n)) (ω : Sym2 (Fin n) → Bool) (u v : Fin n) :
+    v ∈ Dor G ω u ↔ G.Adj u v ∧ dir ω u v := by
+  unfold Dor; rw [Finset.mem_filter]; simp
 
-private lemma mem_cylCount
-    {α β : Type} (s : Finset α)
-    (A : α → Finset β) (r : α → β → Bool)
-    (ω : β → Bool) (i : α) :
-    i ∈ cylCount s A r ω ↔
-      i ∈ s ∧ ω ∈ cyl (A i) (r i) := by
-  classical
-  unfold cylCount
-  exact Finset.mem_filter
+lemma dir_xor (ω : Sym2 (Fin n) → Bool) {u v : Fin n} (h : u ≠ v) :
+    dir ω u v ↔ ¬ dir ω v u := by
+  unfold dir
+  rw [Sym2.eq_swap]
+  rcases lt_or_gt_of_ne h with h | h
+  · simp [h, not_lt.mpr h.le]
+  · simp [h, not_lt.mpr h.le]
 
-set_option maxHeartbeats 3000000 in
-private lemma cyl_tail {n : ℕ} {β : Type} [Fintype β]
-    (s : Finset (Fin n))
-    (A : Fin n → Finset β) (r : Fin n → β → Bool)
-    (k : ℕ) (t : ℝ) (ht : 0 ≤ t)
-    (hd : Pairwise fun i j => Disjoint (A i) (A j))
-    (hc : ∀ i ∈ s, (A i).card = k)
-    (he : ∀ i ∉ s, A i = ∅) :
-    (cube β).real
-      {ω | t ≤
-        |((cylCount s A r ω).card : ℝ) -
-          (s.card : ℝ) * (1 / 2 : ℝ) ^ k|} ≤
-      2 * Real.exp (-t ^ 2 / ((n : ℝ) / 2)) := by
-  classical
-  letI : IsProbabilityMeasure (cube β) := cube_prob β
-  let E (i : Fin n) := cyl (A i) (r i)
-  let X (i : Fin n) : (β → Bool) → ℝ :=
-    (E i).indicator (fun _ => 1)
-  let m (i : Fin n) : ℝ :=
-    (1 / 2 : ℝ) ^ (A i).card
-  let Y (i : Fin n) (ω : β → Bool) : ℝ :=
-    X i ω - m i
-  have hEm (i : Fin n) : MeasurableSet (E i) :=
-    (Set.toFinite _).measurableSet
-  have hXm (i : Fin n) : Measurable (X i) :=
-    measurable_of_finite _
-  have hXi : iIndepFun X (cube β) :=
-    (cyl_indep A r hd).iIndepFun_indicator
-  have hYi : iIndepFun Y (cube β) := by
-    exact hXi.comp
-      (fun i (x : ℝ) => x - m i)
-      (fun i => measurable_id.sub measurable_const)
-  have hhalf :
-      (1 / 2 : ℝ≥0∞).toReal = (1 / 2 : ℝ) := by
-    norm_num
-  have hmean (i : Fin n) :
-      (∫ ω, X i ω ∂(cube β)) = m i := by
-    change
-      (∫ ω, (E i).indicator (fun _ => (1 : ℝ)) ω
-        ∂(cube β)) = m i
-    rw [integral_indicator_const _ (hEm i)]
-    change (cube β (E i)).toReal * 1 = m i
-    rw [mul_one]
-    change
-      (cube β (cyl (A i) (r i))).toReal =
-        (1 / 2 : ℝ) ^ (A i).card
-    rw [cyl_prob, ENNReal.toReal_pow, hhalf]
-  have hsub (i : Fin n) :
-      HasSubgaussianMGF (Y i) (1 / 4 : ℝ≥0)
-        (cube β) := by
-    have hb :
-        ∀ᵐ ω ∂(cube β), X i ω ∈ Set.Icc (0 : ℝ) 1 := by
-      apply Filter.Eventually.of_forall
-      intro ω
-      by_cases hw : ω ∈ E i <;> simp [X, hw]
-    have h :=
-      hasSubgaussianMGF_of_mem_Icc
-        (hXm i).aemeasurable hb
-    have hparam :
-        (‖(1 : ℝ) - 0‖₊ / 2) ^ 2 =
-          (1 / 4 : ℝ≥0) := by norm_num
-    rw [hmean i, hparam] at h
-    exact h
-  have hzero (ω : β → Bool) (i : Fin n)
-      (hi : i ∉ s) : Y i ω = 0 := by
-    have hA := he i hi
-    have hw : ω ∈ E i := by
-      simp [E, cyl, hA]
-    simp [Y, X, m, hA, hw]
-  have hactive (ω : β → Bool) (i : Fin n)
-      (hi : i ∈ s) :
-      Y i ω =
-        (if ω ∈ E i then (1 : ℝ) else 0) -
-          (1 / 2 : ℝ) ^ k := by
-    by_cases hw : ω ∈ E i <;>
-      simp [Y, X, m, hw, hc i hi]
-  have hfilter (ω : β → Bool) :
-      (s.filter fun i => ω ∈ E i) =
-        cylCount s A r ω := by
-    ext i
-    rw [Finset.mem_filter, mem_cylCount]
-  have hsum (ω : β → Bool) :
-      (∑ i : Fin n, Y i ω) =
-        ((cylCount s A r ω).card : ℝ) -
-          (s.card : ℝ) * (1 / 2 : ℝ) ^ k := by
-    calc
-      (∑ i : Fin n, Y i ω) =
-          ∑ i ∈ s, Y i ω := by
-        symm
-        apply Finset.sum_subset (Finset.subset_univ s)
-        intro i hi hni
-        exact hzero ω i hni
-      _ = ∑ i ∈ s,
-          ((if ω ∈ E i then (1 : ℝ) else 0) -
-            (1 / 2 : ℝ) ^ k) := by
-        apply Finset.sum_congr rfl
-        intro i hi
-        exact hactive ω i hi
-      _ = _ := by
-        rw [Finset.sum_sub_distrib, Finset.sum_boole, hfilter]
-        simp [nsmul_eq_mul]
-  have hS :=
-    HasSubgaussianMGF.sum_of_iIndepFun
-      (s := (Finset.univ : Finset (Fin n)))
-      (c := fun _ => (1 / 4 : ℝ≥0))
-      hYi (fun i _ => hsub i)
-  have hpos := hS.measure_ge_le ht
-  have hneg := hS.neg.measure_ge_le ht
-  change
-    (cube β).real
-      {ω | t ≤ -(∑ i : Fin n, Y i ω)} ≤ _ at hneg
-  have hden :
-      (2 : ℝ) *
-        ((↑(∑ i : Fin n, (1 / 4 : ℝ≥0))) : ℝ) =
-          (n : ℝ) / 2 := by
-    push_cast
-    simp [nsmul_eq_mul] <;> ring
-  rw [hden] at hpos hneg
-  have hbad :
-      {ω : β → Bool | t ≤
-        |((cylCount s A r ω).card : ℝ) -
-          (s.card : ℝ) * (1 / 2 : ℝ) ^ k|} =
-        {ω | t ≤ ∑ i : Fin n, Y i ω} ∪
-          {ω | t ≤ -(∑ i : Fin n, Y i ω)} := by
-    ext ω
-    simp only [Set.mem_setOf_eq, Set.mem_union]
-    rw [← hsum ω]
-    by_cases hs : 0 ≤ ∑ i : Fin n, Y i ω
-    · rw [abs_of_nonneg hs]
-      constructor
-      · exact Or.inl
-      · intro h
-        rcases h with h | h
-        · exact h
-        · linarith
-    · have hs' : ∑ i : Fin n, Y i ω ≤ 0 := by
-        linarith
-      rw [abs_of_nonpos hs']
-      constructor
-      · exact Or.inr
-      · intro h
-        rcases h with h | h
-        · linarith
-        · exact h
-  rw [hbad]
-  calc
-    _ ≤
-        (cube β).real {ω | t ≤ ∑ i : Fin n, Y i ω} +
-        (cube β).real {ω | t ≤ -(∑ i : Fin n, Y i ω)} :=
-      measureReal_union_le _ _
-    _ ≤ _ := by linarith only [hpos, hneg]
+lemma deg (G : SimpleGraph (Fin n)) (L : Finset (Fin n)) (u : Fin n) {t : ℝ} (ht : 0 < t) :
+    (Measure.infinitePi fun _ : Sym2 (Fin n) => nu).real
+      {ω | t ≤ |((Dor G ω u ∩ L).card : ℝ) - ((G.neighborFinset u ∩ L).card : ℝ) / 2|}
+      ≤ 2 * exp (-t^2/((n:ℝ)/2)) := by
+  set S0 := G.neighborFinset u ∩ L
+  have inj : Function.Injective (fun p : S0 × Unit => s(u, p.1.1)) := by
+    rintro ⟨a, _⟩ ⟨b, _⟩ h
+    have := Sym2.congr_right.mp h
+    simp only [Prod.mk.injEq, and_true]
+    exact Subtype.ext this
+  have hN : Fintype.card S0 ≤ n := by
+    simpa using Finset.card_le_univ S0
+  have := tail (fun p : S0 × Unit => s(u, p.1.1)) inj (fun v _ => decide (u < v.1)) ht hN
+  refine le_trans (le_of_eq ?_) this
+  congr 1
+  ext ω
+  simp only [Set.mem_setOf_eq]
+  have e : Dor G ω u ∩ L = S0.filter (fun v => ω s(u, v) = decide (u < v)) := by
+    ext v; simp only [mem_Dor, S0, dir, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, SimpleGraph.mem_neighborFinset, Finset.mem_filter_univ, Set.mem_setOf_eq]; tauto
+  rw [e, div_eq_mul_inv, cnt]
+  simp [Fintype.card_unit]
 
-private def edgeKey {n : ℕ} (u v : Fin n) :
-    Fin n × Fin n :=
-  (min u v, max u v)
+lemma codeg (G : SimpleGraph (Fin n)) (x y : Fin n) (hxy : x ≠ y) {t : ℝ} (ht : 0 < t) :
+    (Measure.infinitePi fun _ : Sym2 (Fin n) => nu).real
+      {ω | t ≤ |((univ.filter fun z => z ∈ Dor G ω x ∧ y ∈ Dor G ω z).card : ℝ) -
+        ((G.neighborFinset x ∩ G.neighborFinset y).card : ℝ) / 4|}
+      ≤ 2 * exp (-t^2/((n:ℝ)/2)) := by
+  set S0 := G.neighborFinset x ∩ G.neighborFinset y
+  let f : S0 × Bool → Sym2 (Fin n) := fun p => if p.2 then s(x, p.1.1) else s(p.1.1, y)
+  have inj : Function.Injective f := by
+    rintro ⟨⟨a, ha⟩, k⟩ ⟨⟨b, hb⟩, k'⟩ h
+    simp only [S0, Finset.mem_inter, SimpleGraph.mem_neighborFinset] at ha hb
+    have ax := ha.1.ne'; have ay := ha.2.ne'; have bx := hb.1.ne'; have b_y := hb.2.ne'
+    cases k <;> cases k' <;> simp only [f, Bool.false_eq_true, ite_true, ite_false] at h
+    · have := Sym2.congr_left.mp h; subst this; rfl
+    · rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact absurd h1 ax
+      · exact absurd h2.symm hxy
+    · rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact absurd h1.symm bx
+      · exact absurd h1 hxy
+    · have := Sym2.congr_right.mp h; subst this; rfl
+  have hN : Fintype.card S0 ≤ n := by
+    simpa using Finset.card_le_univ S0
+  have := tail f inj (fun v k => if k then decide (x < v.1) else decide (v.1 < y)) ht hN
+  refine le_trans (le_of_eq ?_) this
+  congr 1
+  ext ω
+  simp only [Set.mem_setOf_eq]
+  have e : (univ.filter fun z => z ∈ Dor G ω x ∧ y ∈ Dor G ω z) =
+      S0.filter (fun z => ω s(z, y) = decide (z < y) ∧ ω s(x, z) = decide (x < z)) := by
+    ext v; simp only [mem_Dor, S0, dir, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, SimpleGraph.mem_neighborFinset, Finset.mem_filter_univ, Set.mem_setOf_eq, G.adj_comm y v]; tauto
+  rw [e, div_eq_mul_inv, cnt]
+  simp [f, Bool.forall_bool]
+  norm_num
 
-private lemma key_comm {n : ℕ} (u v : Fin n) :
-    edgeKey u v = edgeKey v u := by
-  simp [edgeKey, min_comm, max_comm]
-
-private lemma key_cases {n : ℕ} {a b c d : Fin n}
-    (h : edgeKey a b = edgeKey c d) :
-    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
-  rcases le_total a b with hab | hab
-  · rcases le_total c d with hcd | hcd
-    · left
-      simpa [edgeKey, min_eq_left hab, max_eq_right hab,
-        min_eq_left hcd, max_eq_right hcd] using h
-    · right
-      simpa [edgeKey, min_eq_left hab, max_eq_right hab,
-        min_eq_right hcd, max_eq_left hcd] using h
-  · rcases le_total c d with hcd | hcd
-    · right
-      have h' : b = c ∧ a = d := by
-        simpa [edgeKey, min_eq_right hab, max_eq_left hab,
-          min_eq_left hcd, max_eq_right hcd] using h
-      exact ⟨h'.2, h'.1⟩
-    · left
-      have h' : b = d ∧ a = c := by
-        simpa [edgeKey, min_eq_right hab, max_eq_left hab,
-          min_eq_right hcd, max_eq_left hcd] using h
-      exact ⟨h'.2, h'.1⟩
-
-private lemma key_left {n : ℕ} {u a b : Fin n}
-    (h : edgeKey u a = edgeKey u b) : a = b := by
-  rcases key_cases h with h | h
-  · exact h.2
-  · exact h.2.trans h.1
-
-private lemma bit_ne {n : ℕ} {u v : Fin n}
-    (h : u ≠ v) :
-    decide (u < v) ≠ decide (v < u) := by
-  rcases lt_or_gt_of_ne h with hlt | hlt
-  · simp [hlt, not_lt_of_ge hlt.le]
-  · simp [hlt, not_lt_of_ge hlt.le]
-
-end OMA.RandomOrientation743
-
-open OMA.RandomOrientation743
-
-set_option maxHeartbeats 4000000 in
-theorem OMA.solution :
-    OMA.R_Erdos743_erdos_743_variants_almost_linear_degree_R2_H1_R1_H1_R1_H1_R2.H2 := by
-  classical
-  intro n I inst G L t ht budget
-  by_cases hn : n = 0
-  · subst n
-    refine ⟨fun _ => ∅, ?_, ?_, ?_, ?_⟩ <;>
-      intro u <;> exact Fin.elim0 u
-  let β := Fin n × Fin n
-  letI : IsProbabilityMeasure (cube β) := cube_prob β
-  let D (ω : β → Bool) (u : Fin n) : Finset (Fin n) :=
-    univ.filter fun v =>
-      G.Adj u v ∧ ω (edgeKey u v) = decide (u < v)
-  have hD (ω : β → Bool) (u v : Fin n) :
-      v ∈ D ω u ↔
-        G.Adj u v ∧ ω (edgeKey u v) = decide (u < v) := by
-    simp [D]
-  have adj_ne {u v : Fin n} (h : G.Adj u v) : u ≠ v :=
-    G.ne_of_adj h
-  have asym (ω : β → Bool) :
-      ∀ u v, v ∈ D ω u → u ∉ D ω v := by
-    intro u v huv hvu
-    obtain ⟨ha, hb⟩ := (hD ω u v).1 huv
-    have hb' := ((hD ω v u).1 hvu).2
-    rw [key_comm v u] at hb'
-    exact bit_ne (adj_ne ha) (hb.symm.trans hb')
-  have cover (ω : β → Bool) :
-      ∀ u v, (v ∈ D ω u ∨ u ∈ D ω v) ↔ G.Adj u v := by
-    intro u v
-    constructor
-    · intro h
-      rcases h with h | h
-      · exact ((hD ω u v).1 h).1
-      · exact G.adj_symm ((hD ω v u).1 h).1
-    · intro h
-      by_cases hb : ω (edgeKey u v) = decide (u < v)
-      · exact Or.inl ((hD ω u v).2 ⟨h, hb⟩)
-      · right
-        apply (hD ω v u).2
-        refine ⟨G.adj_symm h, ?_⟩
-        rw [key_comm v u]
-        have hne := bit_ne (adj_ne h)
-        cases h0 : ω (edgeKey u v) <;>
-          cases h1 : decide (u < v) <;>
-          cases h2 : decide (v < u) <;>
-          simp_all
-  let δ := 2 * Real.exp (-t ^ 2 / ((n : ℝ) / 2))
-  let BL (a : Fin n × I) : Set (β → Bool) :=
-    {ω | t ≤
-      |((D ω a.1 ∩ L a.2).card : ℝ) -
-        ((G.neighborFinset a.1 ∩ L a.2).card : ℝ) / 2|}
-  let BP (a : Fin n × Fin n) : Set (β → Bool) :=
-    {ω | a.1 ≠ a.2 ∧ t ≤
-      |((univ.filter fun z =>
-        z ∈ D ω a.1 ∧ a.2 ∈ D ω z).card : ℝ) -
-        ((G.neighborFinset a.1 ∩
-          G.neighborFinset a.2).card : ℝ) / 4|}
-  have hLocal (a : Fin n × I) :
-      (cube β).real (BL a) ≤ δ := by
-    rcases a with ⟨u, i⟩
-    let s := G.neighborFinset u ∩ L i
-    let A (z : Fin n) : Finset β :=
-      if z ∈ s then {edgeKey u z} else ∅
-    let r (z : Fin n) (_ : β) : Bool := decide (u < z)
-    have hd : Pairwise fun a b => Disjoint (A a) (A b) := by
-      intro a b hab
-      by_cases ha : a ∈ s <;> by_cases hb : b ∈ s
-      · apply Finset.disjoint_left.mpr
-        intro e hea heb
-        have h1 : e = edgeKey u a := by
-          simpa [A, ha] using hea
-        have h2 : e = edgeKey u b := by
-          simpa [A, hb] using heb
-        exact hab (key_left (h1.symm.trans h2))
-      · simp [A, ha, hb]
-      · simp [A, ha, hb]
-      · simp [A, ha, hb]
-    have hc (z : Fin n) (hz : z ∈ s) :
-        (A z).card = 1 := by simp [A, hz]
-    have he (z : Fin n) (hz : z ∉ s) :
-        A z = ∅ := by simp [A, hz]
-    have hEvent (ω : β → Bool) (z : Fin n) (hz : z ∈ s) :
-        ω ∈ cyl (A z) (r z) ↔
-          ω (edgeKey u z) = decide (u < z) := by
-      simp [cyl, A, r, hz]
-    have hcount (ω : β → Bool) :
-        cylCount s A r ω =
-          D ω u ∩ L i := by
-      apply Finset.ext
-      intro z
-      constructor
-      · intro hz
-        obtain ⟨hs, hze⟩ :=
-          (mem_cylCount s A r ω z).mp hz
-        have hs' : G.Adj u z ∧ z ∈ L i := by
-          simpa [s] using hs
-        have hbit := (hEvent ω z hs).mp hze
-        have hdmem : z ∈ D ω u :=
-          (hD ω u z).mpr ⟨hs'.1, hbit⟩
-        exact Finset.mem_inter.mpr ⟨hdmem, hs'.2⟩
-      · intro hz
-        obtain ⟨hdmem, hi⟩ := Finset.mem_inter.mp hz
-        obtain ⟨ha, hbit⟩ := (hD ω u z).mp hdmem
-        have hs : z ∈ s := by
-          simp [s, ha, hi]
-        exact (mem_cylCount s A r ω z).mpr
-          ⟨hs, (hEvent ω z hs).mpr hbit⟩
-    have hmul (x : ℝ) :
-        x * (1 / 2 : ℝ) ^ 1 = x / 2 := by ring
-    have hset :
-        {ω : β → Bool | t ≤
-          |((cylCount s A r ω).card : ℝ) -
-            (s.card : ℝ) * (1 / 2 : ℝ) ^ 1|} =
-          BL (u, i) := by
-      ext ω
-      change
-        (t ≤ |((cylCount s A r ω).card : ℝ) -
-          (s.card : ℝ) * (1 / 2 : ℝ) ^ 1|) ↔
-        (t ≤ |((D ω u ∩ L i).card : ℝ) -
-          (s.card : ℝ) / 2|)
-      rw [hcount ω, hmul]
-    rw [← hset]
-    exact cyl_tail s A r 1 t ht hd hc he
-  have hPath (a : Fin n × Fin n) :
-      (cube β).real (BP a) ≤ δ := by
-    rcases a with ⟨x, y⟩
-    by_cases hxy : x = y
-    · have he : BP (x, y) = ∅ := by
-        ext ω
-        simp [BP, hxy]
-      rw [he]
-      simp [δ, Real.exp_nonneg]
-    · let s := G.neighborFinset x ∩ G.neighborFinset y
-      let A (z : Fin n) : Finset β :=
-        if z ∈ s then {edgeKey x z, edgeKey z y} else ∅
-      let r (z : Fin n) (e : β) : Bool :=
-        if e = edgeKey x z then decide (x < z)
-        else decide (z < y)
-      have hEnds (z : Fin n) (hz : z ∈ s) :
-          z ≠ x ∧ z ≠ y := by
-        have hz' : G.Adj x z ∧ G.Adj y z := by
-          simpa [s] using hz
-        exact ⟨(adj_ne hz'.1).symm, (adj_ne hz'.2).symm⟩
-      have hkeys (z : Fin n) (hz : z ∈ s) :
-          edgeKey x z ≠ edgeKey z y := by
-        intro he
-        rcases key_cases he with h | h
-        · exact (hEnds z hz).1 h.1.symm
-        · exact hxy h.1
-      have hd : Pairwise fun a b => Disjoint (A a) (A b) := by
-        intro a b hab
-        by_cases ha : a ∈ s <;> by_cases hb : b ∈ s
-        · apply Finset.disjoint_left.mpr
-          intro e hea heb
-          have hna := hEnds a ha
-          have hnb := hEnds b hb
-          have h1 : e = edgeKey x a ∨ e = edgeKey a y := by
-            simpa [A, ha] using hea
-          have h2 : e = edgeKey x b ∨ e = edgeKey b y := by
-            simpa [A, hb] using heb
-          rcases h1 with h1 | h1
-          · rcases h2 with h2 | h2
-            · exact hab (key_left (h1.symm.trans h2))
-            · rcases key_cases (h1.symm.trans h2) with h | h
-              · exact hnb.1 h.1.symm
-              · exact hxy h.1
-          · rcases h2 with h2 | h2
-            · rcases key_cases (h1.symm.trans h2) with h | h
-              · exact hna.1 h.1
-              · exact hxy h.2.symm
-            · rcases key_cases (h1.symm.trans h2) with h | h
-              · exact hab h.1
-              · exact hna.2 h.1
-        · simp [A, ha, hb]
-        · simp [A, ha, hb]
-        · simp [A, ha, hb]
-      have hc (z : Fin n) (hz : z ∈ s) :
-          (A z).card = 2 := by
-        simp [A, hz, hkeys z hz]
-      have he (z : Fin n) (hz : z ∉ s) :
-          A z = ∅ := by simp [A, hz]
-      have hEvent (ω : β → Bool) (z : Fin n)
-          (hz : z ∈ s) :
-          ω ∈ cyl (A z) (r z) ↔
-            ω (edgeKey x z) = decide (x < z) ∧
-            ω (edgeKey z y) = decide (z < y) := by
-        change
-          (∀ e ∈ A z, ω e = r z e) ↔ _
-        constructor
-        · intro h
-          constructor
-          · have h1 := h (edgeKey x z) (by simp [A, hz])
-            simpa [r] using h1
-          · have h2 := h (edgeKey z y) (by simp [A, hz])
-            simpa [r, (hkeys z hz).symm] using h2
-        · rintro ⟨h1, h2⟩ e h
-          have hh : e = edgeKey x z ∨ e = edgeKey z y := by
-            simpa [A, hz] using h
-          rcases hh with rfl | rfl
-          · simpa [r] using h1
-          · simpa [r, (hkeys z hz).symm] using h2
-      have hcount (ω : β → Bool) :
-          cylCount s A r ω =
-            univ.filter (fun z =>
-              z ∈ D ω x ∧ y ∈ D ω z) := by
-        ext z
-        rw [mem_cylCount, Finset.mem_filter]
-        simp only [Finset.mem_univ, true_and, hD]
-        constructor
-        · rintro ⟨hz, hze⟩
-          have hz' : G.Adj x z ∧ G.Adj y z := by
-            simpa [s] using hz
-          obtain ⟨h1, h2⟩ := (hEvent ω z hz).1 hze
-          exact ⟨⟨hz'.1, h1⟩, ⟨G.adj_symm hz'.2, h2⟩⟩
-        · rintro ⟨⟨h1, hb1⟩, ⟨h2, hb2⟩⟩
-          have h2' : G.Adj y z := G.adj_symm h2
-          have hz : z ∈ s := by simp [s, h1, h2']
-          exact ⟨hz, (hEvent ω z hz).2 ⟨hb1, hb2⟩⟩
-      have hmul (z : ℝ) :
-          z * (1 / 2 : ℝ) ^ 2 = z / 4 := by ring
-      have hset :
-          {ω : β → Bool | t ≤
-            |((cylCount s A r ω).card : ℝ) -
-              (s.card : ℝ) * (1 / 2 : ℝ) ^ 2|} =
-            BP (x, y) := by
-        ext ω
-        change
-          (t ≤ |((cylCount s A r ω).card : ℝ) -
-            (s.card : ℝ) * (1 / 2 : ℝ) ^ 2|) ↔
-          (x ≠ y ∧ t ≤
-            |((univ.filter fun z =>
-              z ∈ D ω x ∧ y ∈ D ω z).card : ℝ) -
-              (s.card : ℝ) / 4|)
-        rw [hcount ω, hmul]
-        exact ⟨fun h => ⟨hxy, h⟩, fun h => h.2⟩
-      rw [← hset]
-      exact cyl_tail s A r 2 t ht hd hc he
-  let bad : Set (β → Bool) :=
-    (⋃ a : Fin n × I, BL a) ∪
-      (⋃ a : Fin n × Fin n, BP a)
-  have hbad :
-      (cube β).real bad ≤
-        ((n * Fintype.card I + n * n : ℕ) : ℝ) * δ := by
-    calc
-      (cube β).real bad ≤
-          (cube β).real (⋃ a, BL a) +
-          (cube β).real (⋃ a, BP a) :=
-        measureReal_union_le _ _
-      _ ≤
-          (∑ a, (cube β).real (BL a)) +
-          (∑ a, (cube β).real (BP a)) :=
-        add_le_add
-          (measureReal_iUnion_fintype_le BL)
-          (measureReal_iUnion_fintype_le BP)
-      _ ≤
-          (∑ _a : Fin n × I, δ) +
-          (∑ _a : Fin n × Fin n, δ) := by
-        exact add_le_add
-          (Finset.sum_le_sum fun a _ => hLocal a)
-          (Finset.sum_le_sum fun a _ => hPath a)
-      _ = _ := by
-        simp [nsmul_eq_mul, Nat.cast_add, Nat.cast_mul] <;>
-          ring
-  have hbudget :
-      ((n * Fintype.card I + n * n : ℕ) : ℝ) * δ < 1 := by
-    simpa [δ, mul_assoc] using budget
-  have hne : bad ≠ Set.univ := by
-    intro he
-    rw [he] at hbad
-    have hu : (cube β).real Set.univ = 1 := by
-      simp [measureReal_def]
-    rw [hu] at hbad
-    linarith only [hbad, hbudget]
-  obtain ⟨ω, hω⟩ : ∃ ω : β → Bool, ω ∉ bad := by
+theorem main_orient :
+  ∀ (n : ℕ) (I : Type) [Fintype I] (G : SimpleGraph (Fin n)) (L : I → Finset (Fin n)) (t : ℝ),
+    0≤t → ((n*Fintype.card I+n*n:ℕ):ℝ)*2*exp (-t^2/((n:ℝ)/2)) < 1 →
+    ∃ D : Fin n → Finset (Fin n),
+      (∀ u v,v∈D u → u∉D v) ∧
+      (∀ u v,(v∈D u ∨ u∈D v) ↔ G.Adj u v) ∧
+      (∀ u i,|((D u ∩ L i).card:ℝ)-((G.neighborFinset u ∩ L i).card:ℝ)/2| < t) ∧
+      ∀ x y,x≠y → |((univ.filter fun z => z∈D x ∧ y∈D z).card:ℝ) -
+        ((G.neighborFinset x ∩ G.neighborFinset y).card:ℝ)/4| < t := by
+  intro n I _ G L t ht0 hb
+  have tpos (u : Fin n) : 0 < t := by
+    rcases ht0.lt_or_eq with h | h
+    · exact h
+    exfalso
+    subst h
+    have h1 : (1:ℝ) ≤ ((n*Fintype.card I+n*n:ℕ):ℝ) := by
+      have : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (Fin.pos u).ne'
+      exact_mod_cast le_trans (Nat.one_le_iff_ne_zero.mpr (by positivity)) (Nat.le_add_left _ _)
+    rw [show (-(0:ℝ)^2/((n:ℝ)/2)) = 0 by simp, exp_zero] at hb
+    linarith
+  set e := exp (-t^2/((n:ℝ)/2))
+  set P := Measure.infinitePi fun _ : Sym2 (Fin n) => nu
+  let A : Fin n × I → Set (Sym2 (Fin n) → Bool) := fun q =>
+    {ω | t ≤ |((Dor G ω q.1 ∩ L q.2).card : ℝ) - ((G.neighborFinset q.1 ∩ L q.2).card : ℝ) / 2|}
+  let B : Fin n × Fin n → Set (Sym2 (Fin n) → Bool) := fun q =>
+    {ω | q.1 ≠ q.2 ∧ t ≤ |((univ.filter fun z => z ∈ Dor G ω q.1 ∧ q.2 ∈ Dor G ω z).card : ℝ) -
+        ((G.neighborFinset q.1 ∩ G.neighborFinset q.2).card : ℝ) / 4|}
+  have hA (q : Fin n × I) : P.real (A q) ≤ 2 * e := deg G (L q.2) q.1 (tpos q.1)
+  have hB (q : Fin n × Fin n) : P.real (B q) ≤ 2 * e := by
+    by_cases hq : q.1 = q.2
+    · have : B q = ∅ := by ext ω; simp [B, hq]
+      rw [this]; simp; positivity
+    · refine le_trans (measureReal_mono ?_) (codeg G q.1 q.2 hq (tpos q.1))
+      intro ω hω; exact hω.2
+  obtain ⟨ω, hω⟩ : ∃ ω, ω ∉ (⋃ q, A q) ∪ (⋃ q, B q) := by
     by_contra h
-    apply hne
-    ext ω
+    push Not at h
+    have hu : (⋃ q, A q) ∪ (⋃ q, B q) = Set.univ := Set.eq_univ_of_forall h
+    have h1 : P.real Set.univ ≤ ∑ q, P.real (A q) + ∑ q, P.real (B q) := by
+      rw [← hu]
+      exact (measureReal_union_le _ _).trans
+        (add_le_add (measureReal_iUnion_fintype_le _) (measureReal_iUnion_fintype_le _))
+    have h2 : ∑ q, P.real (A q) + ∑ q, P.real (B q) ≤
+        ((n*Fintype.card I+n*n:ℕ):ℝ)*2*e := by
+      have s1 := Finset.sum_le_sum (fun q (_ : q ∈ Finset.univ) => hA q)
+      have s2 := Finset.sum_le_sum (fun q (_ : q ∈ Finset.univ) => hB q)
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
+        nsmul_eq_mul] at s1 s2
+      push_cast at s1 s2 ⊢
+      linarith
+    have h3 : P.real Set.univ = 1 := by simp [measureReal_def]
+    rw [h3] at h1
+    linarith
+  simp only [Set.mem_union, Set.mem_iUnion, not_or, not_exists] at hω
+  refine ⟨Dor G ω, ?_, ?_, ?_, ?_⟩
+  · intro u v hv hu
+    rw [mem_Dor] at hv hu
+    exact (dir_xor ω (G.ne_of_adj hv.1)).mp hv.2 hu.2
+  · intro u v
+    rw [mem_Dor, mem_Dor]
     constructor
-    · intro _
-      exact Set.mem_univ ω
-    · intro _
-      by_contra hw
-      exact h ⟨ω, hw⟩
-  refine ⟨D ω, asym ω, cover ω, ?_, ?_⟩
+    · rintro (h | h)
+      · exact h.1
+      · exact h.1.symm
+    · intro h
+      by_cases hd : dir ω u v
+      · exact Or.inl ⟨h, hd⟩
+      · exact Or.inr ⟨h.symm, (dir_xor ω (G.ne_of_adj h).symm).mpr hd⟩
   · intro u i
-    apply lt_of_not_ge
-    intro h
-    apply hω
-    change
-      ω ∈ (⋃ a : Fin n × I, BL a) ∨
-        ω ∈ (⋃ a : Fin n × Fin n, BP a)
-    exact Or.inl
-      (Set.mem_iUnion.mpr ⟨(u, i), h⟩)
+    exact not_le.mp (hω.1 (u, i))
   · intro x y hxy
-    apply lt_of_not_ge
-    intro h
-    apply hω
-    change
-      ω ∈ (⋃ a : Fin n × I, BL a) ∨
-        ω ∈ (⋃ a : Fin n × Fin n, BP a)
-    exact Or.inr
-      (Set.mem_iUnion.mpr ⟨(x, y), ⟨hxy, h⟩⟩)
+    have := hω.2 (x, y)
+    simp only [B, Set.mem_setOf_eq, not_and, not_le] at this
+    exact this hxy
+
+end OMAOrient
+
+theorem OMA.solution : OMA.R_Erdos743_erdos_743_variants_almost_linear_degree_R2_H1_R1_H1_R1_H1_R2.H2 :=
+  OMAOrient.main_orient

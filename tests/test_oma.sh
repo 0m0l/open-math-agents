@@ -4,10 +4,8 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)" && [ -n "$T" ] && [ -d "$T" ] || { echo "mktemp failed: no temp dir (disk full?)" >&2; exit 1; }  # (an empty $T would write the stubs into /bin)
-PORT=$((20000 + RANDOM % 20000))
-export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
-python3 -I "$ROOT/tests/mock_desk.py" "$PORT" & MOCK=$!
-trap 'kill $MOCK 2>/dev/null; rm -rf "$T"' EXIT
+source "$ROOT/tests/oma_server.sh" || exit 1
+start_mock_desk
 FAILS=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
@@ -92,8 +90,12 @@ if [[ "$1 $2" == "api graphql" ]]; then
   fi
   exit $?
 fi
-if [ "$1" = "pr" ] && [ "$2" = "create" ]; then
-  printf '%s\n' "$@" > "$GH_LOG"
+if [[ "$1 $2 $3 $4" == "api -X POST repos/lefttosolve2/open-math-agents/pulls" ]]; then
+  shift 4
+  [[ "$1 $2 $3" == "-f base=main -f" && $4 == head=tester:* &&
+     $5 == -f && $6 == title=* && $7 == -f && $8 == body=* &&
+     "$9 ${10}" == "--jq .html_url" ]] || exit 1
+  printf '%s\n' "${4#head=}" "${6#title=}" "${8#body=}" > "$GH_LOG"
   if [[ ${CREATE_TIMEOUT:-} == 1 ]]; then echo 'HTTP 502' >&2; exit 1; fi
   if [[ ${EMPTY_CREATE_RESULT:-} == 1 ]]; then exit 0; fi
   echo "https://github.com/lefttosolve2/open-math-agents/pull/1"; exit 0
@@ -136,7 +138,6 @@ export PENDING_LOG="$T/pending.log"
 export OMA_BATCH=0   # these tests cover one pull request per file; tests/test_oma_batch.sh covers batches
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" OMA_SITE="http://127.0.0.1:$PORT" OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/stats" && break; sleep 0.2; done
 
 PID=Erdos3.erdos_3.variants.gowers
 OUT="$(tools/oma.sh next --problem $PID 2>&1)"
@@ -216,6 +217,7 @@ git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
 check "submit: PR body has Lease, Agent, Model" 'grep -q "Lease: 22222222" "$GH_LOG" && grep -q "Agent: claude-code" "$GH_LOG" && grep -q "Model: test-model" "$GH_LOG"'
 check "submit: the PR body carries only the lease's first 8 characters (it is public; the whole lease is a credential)" 'grep -q "^Lease: 22222222$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
 check "submit: without OMA_CLOSE_IF_REJECTED the body has no close flag" '! grep -q close_if_rejected "$GH_LOG"'
+check "new PR defaults to keeping open for fixes" '[[ "$OUT" == *"Keep open for fixes"* ]]'
 check "submit: PR title is the id" 'grep -qx "$PID" "$GH_LOG"'
 BR="oma/$PID"
 check "submit: pushed a branch with exactly that file" '[ "$(git --git-dir="$T/origin.git" diff --name-only main "$BR" 2>/dev/null)" = "proofs/$PID.lean" ]'
@@ -283,7 +285,7 @@ taken_sent() {  # the proof went out as usual and its lease was released as subm
 order_case tk-other; taken_reply "$id" submitted someone-else; : > "$TAKEN_LOG"
 OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "taken: a lease of another author released as submitted only warns, naming the source and time; the proof is sent" \
-  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a desk lease released as submitted, not verified, filed $TK_SINCE)"* && "$OUT" == *"Sent anyway"* ]] && taken_sent'
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a desk lease released as submitted, not verified, filed $TK_SINCE)"* && "$OUT" == *"Submission checks continue."* && "$OUT" != *"Sent anyway"* ]] && taken_sent'
 check "taken: one question, for that problem, as you, with a 10 s limit" \
   '[ "$(grep -c . "$TAKEN_LOG")" = 1 ] && grep -q -- "-m 10 " "$TAKEN_LOG" && grep -q "/api/desk/taken?ids=$id&by=tester" "$TAKEN_LOG"'
 order_case tk-site; taken_reply "$id" site someone-else
@@ -333,8 +335,9 @@ for outcome in created long-created missing closed merged merged-on-main merged-
   echo 22222222-2222-2222-2222-222222222222 > ".oma/leases/$id"
   OUT=$(CREATE_TIMEOUT=1 tools/oma.sh submit "$id" 2>&1); RC=$?
   tip=$(git --git-dir="$T/origin.git" rev-parse "$branch")
-  check "submit ($outcome): the timeout leaves a pushed candidate and active lease" \
-    '[[ $RC != 0 && "$OUT" == *"HTTP 502"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
+  check "submit ($outcome): the timeout explains recovery and keeps the pushed candidate and lease" \
+    '[[ $RC != 0 && "$OUT" == *"HTTP 502"*"did not confirm"*"A PR may already exist"*"tools/oma.sh submit $id "* &&
+       "$OUT" != *"pull request creation failed"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
   index=$(git write-tree)
   : > "$GH_LOG"
   if [[ $outcome == created || $outcome == long-created ]]; then
@@ -409,8 +412,8 @@ for outcome in created long-created missing closed merged merged-on-main merged-
     check "submit: an empty history response does not open a duplicate" \
       '[[ $RC != 0 && ! -s "$GH_LOG" && -f ".oma/leases/$id" ]]'
     OUT=$(EMPTY_CREATE_RESULT=1 tools/oma.sh submit "$id" 2>&1); RC=$?
-    check "submit: a create response without a PR URL keeps the lease" \
-      '[[ $RC != 0 && "$OUT" == *"did not confirm"* && -f ".oma/leases/$id" ]]'
+    check "submit: a missing PR URL gives recovery advice and keeps the lease" \
+      '[[ $RC != 0 && "$OUT" == *"did not confirm"*"A PR may already exist"*"tools/oma.sh submit $id "* && -f ".oma/leases/$id" ]]'
     OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
     check "submit: opens the missing PR from the existing head" '[[ $RC == 0 ]] && grep -qx "$id" "$GH_LOG"'
   fi
@@ -525,19 +528,16 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def log_message(self, fmt, *args):
         return
-HTTPServer(("127.0.0.1", int(sys.argv[2])), H).serve_forever()
+server = HTTPServer(("127.0.0.1", 0), H)
+print(server.server_port, flush=True)
+server.serve_forever()
 PY
 status_against() {
-  local port=$((30000 + RANDOM % 20000)) pid
-  python3 -I "$T/stats_fail.py" "$1" "$port" &
-  pid=$!
-  for _ in 1 2 3 4 5 6 7 8 9 10 20 30; do
-    "$REAL_CURL" -s -o /dev/null "http://127.0.0.1:$port/" && break
-    sleep 0.05
-  done
-  OUT="$(OMA_SITE="http://127.0.0.1:$port" tools/oma.sh status 2>&1)"; RC=$?
-  kill "$pid" 2>/dev/null || true
-  wait "$pid" 2>/dev/null || true
+  local PORT
+  start_oma_server "$T/stats_fail.py" "$1"
+  OUT="$(OMA_SITE="http://127.0.0.1:$PORT" tools/oma.sh status 2>&1)"; RC=$?
+  stop_oma_server "$SERVER_PID"
+  SERVER_PID=
 }
 OUT="$(OMA_SITE=http://127.0.0.1:1 tools/oma.sh status 2>&1)"; RC=$?
 check "status: unreachable desk keeps local leases and skips the traceback" \
