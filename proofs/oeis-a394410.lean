@@ -45,23 +45,14 @@ private lemma ord_prime_22921 : Nat.Prime 22921 := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+  all_goals exact ⟨by norm_num, by reduce_mod_char; decide⟩
 
 private lemma ord_prime_1558409 : Nat.Prime 1558409 := by
   apply ord_certify (3 : ZMod 1558409) [2, 2, 2, 83, 2347] (by decide) (by reduce_mod_char)
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+  all_goals exact ⟨by norm_num, by reduce_mod_char; decide⟩
 
 private lemma ord_prime_3116819 : Nat.Prime 3116819 := by
   apply ord_certify (2 : ZMod 3116819) [2, 1558409] (by decide) (by reduce_mod_char)
@@ -76,10 +67,7 @@ private lemma ord_prime_12941 : Nat.Prime 12941 := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+  all_goals exact ⟨by norm_num, by reduce_mod_char; decide⟩
 
 private lemma ord_prime_1941151 : Nat.Prime 1941151 := by
   apply ord_certify (3 : ZMod 1941151) [2, 3, 5, 5, 12941] (by decide) (by reduce_mod_char)
@@ -116,10 +104,7 @@ private lemma ord_prime_30391 : Nat.Prime 30391 := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+  all_goals exact ⟨by norm_num, by reduce_mod_char; decide⟩
 
 private lemma ord_prime_25929540419 : Nat.Prime 25929540419 := by
   apply ord_certify (2 : ZMod 25929540419) [2, 223, 1913, 30391] (by decide) (by reduce_mod_char)
@@ -146,12 +131,7 @@ private lemma ord_prime_19616587 : Nat.Prime 19616587 := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+  all_goals exact ⟨by norm_num, by reduce_mod_char; decide⟩
 
 private lemma ord_prime_186239092314521 : Nat.Prime 186239092314521 := by
   apply ord_certify (15 : ZMod 186239092314521) [2, 2, 2, 5, 7, 41, 827, 19616587] (by decide) (by reduce_mod_char)
