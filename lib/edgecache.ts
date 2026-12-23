@@ -226,6 +226,41 @@ async function computeAndStore<T>(key: string, req: Request, ttl: number, keep: 
   return value;
 }
 
+/** When the network's copy of a global key was made (ms), or 0 without one (or on any error). Only the start of the copy is
+ * read, never the whole text: the largest is about 10 MB. */
+export async function globalCopyAt(key: string): Promise<number> {
+  try {
+    const env = (cfWorkers as unknown as { env?: { DESK_KV?: { get(k: string, o: { type: "stream"; cacheTtl?: number }): Promise<ReadableStream<Uint8Array> | null> } } }).env;
+    const body = await env?.DESK_KV?.get(kvJsonKey(key), { type: "stream", cacheTtl: 30 });
+    if (!body) return 0;
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let head = "";
+    while (head.length < 40) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      head += decoder.decode(value.subarray(0, 64), { stream: true });
+    }
+    await reader.cancel().catch(() => undefined);
+    return Number(HEAD.exec(head)?.[1] ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Computes a global key again before its copy is past ttl and shares it like any computation, whatever copies there are
+ * (lib/db.ts renewLedgerMerges, from the cron). ok false (a fallback) is not shared, as in cachedIfOk: the copies stay as
+ * they are. keep: the key's keepFor or staleFor. Answers whether the value was shared.
+ */
+export async function renewGlobal<T>(key: string, ttl: number, keep: number, compute: () => Promise<{ value: T; ok: boolean }>): Promise<boolean> {
+  const { value, ok } = await compute();
+  if (!ok) return false;
+  await computeAndStore(key, jsonCacheRequest(key), ttl, keep, async () => value, true);
+  drop(key);   // the copy is in the shared caches; this isolate does not keep it in memory
+  return true;
+}
+
 /** A copy another isolate of the data centre stored within ttl is used as is; only without one is the value computed. */
 async function fromColoOrCompute<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>, global = false): Promise<T> {
   const got = await fromShared<T>(key, req, ttl, keep, global);

@@ -214,6 +214,16 @@ export async function getWorld(dbSteps: () => Promise<Parameters<typeof ledgerSt
   return world;
 }
 
+/** Drops this isolate's ledger, shards and credits (about 150 MB), after the cron's renewal (lib/db.ts renewLedgerMerges):
+ * the next reader here reads them again, from the data centre's copies. Not while a read runs: it needs its shards. */
+export function releaseLedger(): void {
+  if (READING.size) return;
+  SHARDS.clear();
+  PROBED.clear(); // (a shard its meta does not list is looked for again, or it would be missed)
+  LEDGER = null;
+  WORLD = null;
+}
+
 let WRITING: Promise<unknown> = Promise.resolve();
 
 /** Upserts entries by pull request, one write per changed shard and one for the meta. Writes are serialised in this
