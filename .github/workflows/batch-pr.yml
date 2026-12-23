@@ -672,6 +672,11 @@ jobs:
           # how often shard 0 starts the site's main sync and the purge after it (tools/batch_pr.sh maybe_main_sync; variable,
           # minutes, 5 to 1440; empty: BATCH_SWEEP_MINUTES' 120, as before, when it went with the credit sweep)
           SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '' }}
+          # the same purge from the site's lanes, in turns of this many minutes (tools/site_lane.sh SITE_LANE_PURGE_MINUTES;
+          # variable, 10 or more; 0: only shard 0, as before)
+          SITE_LANE_PURGE_MINUTES: ${{ vars.SITE_LANE_PURGE_MINUTES || '30' }}
+          # the purge's pauses before a refused read of main is tried again (seconds; variable, "off": no second try)
+          SITE_PURGE_PAUSES: ${{ vars.SITE_PURGE_PAUSES || '15 30 60' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
