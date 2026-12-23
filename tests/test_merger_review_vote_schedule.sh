@@ -64,6 +64,9 @@ grep -q 'timeout -k "${MERGER_WORKER_KILL_GRACE:-30}" 1200 bash "$B/tools/verdic
   ok "worker timeout has -k" || bad "worker timeout without -k"
 
 # back-off: worker git failures and timeouts count, a group DEFER does not; one burst halves the cap once
+# Exercise the defaults even in a shell with merger settings exported.
+unset MERGER_GIT_BACKOFF GH_FF_QUIET GH_FF_PAUSE GH_FF_SINCE GH_FF_UNTIL
+unset GH_BACKOFF_CAP GH_BACKOFF_UNTIL GH_BACKOFF_PAUSE GH_BACKOFF_LAST GH_BACKOFF_SINCE
 source tools/merger_backoff.sh
 printf 'use %s\n' $(( now + 3600 )) > "$ROOT/base/.github/merger-github-backoff"
 W=$ROOT/w; mkdir -p "$W"; : > "$W/log.txt"; : > "$ROOT/gh-health.tsv"; : > "$ROOT/gh-failfast.tsv"
