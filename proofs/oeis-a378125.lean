@@ -845,7 +845,7 @@ namespace OMA.W3043
 section Assembly
 open IsDedekindDomain NumberField IsLocalRing WeierstrassCurve ArithmeticFunction
 
-lemma curve_eq_E (m : ℚ) : OMA.S_oeis_a378125.curve m = Ecurve m := rfl
+lemma curve_eq_E (m : ℚ) : OMA.S_oeis_a378125.ellModel m = Ecurve m := rfl
 
 lemma localEulerFactor_one {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] (W : WeierstrassCurve K) :
@@ -877,14 +877,15 @@ lemma cof (W : WeierstrassCurve ℚ) (n : ℕ) :
     · have : pP P ≤ pP P ^ (k + 1) := Nat.le_self_pow (by omega) _
       omega
 
-lemma local_eq (n : ℕ) (m : ℚ) (hm : m ≠ 0) (hcop : Nat.Coprime m.den (n + 1))
+lemma local_eq (n : ℕ) (m : ℚ) (hm : m ≠ 0) (hcop : Nat.Coprime m.den (n + 1)) (k : ℕ)
+    (hk : (m.num : ZMod (n + 1)) = (k : ZMod (n + 1)) * (m.den : ZMod (n + 1)))
     (P : HeightOneSpectrum (𝓞 ℚ)) (hpd : pP P ∣ n + 1) :
-    ((OMA.S_oeis_a378125.curve m).baseChange (P.adicCompletion ℚ)).localPolynomial
+    ((OMA.S_oeis_a378125.ellModel m).baseChange (P.adicCompletion ℚ)).localPolynomial
         (P.adicCompletionIntegers ℚ) =
-      ((OMA.S_oeis_a378125.curve ((OMA.S_oeis_a378125.ratMod m (n + 1) + n + 1 : ℕ) : ℚ)).baseChange
+      ((OMA.S_oeis_a378125.ellModel ((k + n + 1 : ℕ) : ℚ)).baseChange
         (P.adicCompletion ℚ)).localPolynomial (P.adicCompletionIntegers ℚ) := by
   have hp := pP_prime P
-  set j : ℕ := OMA.S_oeis_a378125.ratMod m (n + 1) + n + 1 with hjdef
+  set j : ℕ := k + n + 1 with hjdef
   have hden : ¬ pP P ∣ m.den := by
     intro h
     have := Nat.dvd_gcd h hpd
@@ -908,16 +909,10 @@ lemma local_eq (n : ℕ) (m : ℚ) (hm : m ≠ 0) (hcop : Nat.Coprime m.den (n +
     exact mul_right_cancel₀ hdenK (h1.trans h2.symm)
   have hNj : ((n + 1 : ℕ) : ℤ) ∣ m.num - j * m.den := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have hk : ((OMA.S_oeis_a378125.ratMod m (n + 1) : ℕ) : ZMod (n + 1)) =
-        (m.num : ZMod (n + 1)) * (m.den : ZMod (n + 1))⁻¹ := by
-      unfold OMA.S_oeis_a378125.ratMod
-      rw [ZMod.natCast_zmod_val]
-    have hinv := ZMod.coe_mul_inv_eq_one m.den hcop
+    have hN : (n : ZMod (n + 1)) + 1 = 0 := by exact_mod_cast ZMod.natCast_self (n + 1)
     push_cast
     rw [hjdef]; push_cast
-    have hN : (n : ZMod (n + 1)) + 1 = 0 := by exact_mod_cast ZMod.natCast_self (n + 1)
-    rw [hk]
-    linear_combination (-(m.num : ZMod (n + 1))) * hinv - (m.den : ZMod (n + 1)) * hN
+    linear_combination hk - (m.den : ZMod (n + 1)) * hN
   have hμμ' : μ - (j : P.adicCompletionIntegers ℚ) ∈ maximalIdeal (P.adicCompletionIntegers ℚ) := by
     have e : μ - (j : P.adicCompletionIntegers ℚ) =
         ((m.num - j * m.den : ℤ) : P.adicCompletionIntegers ℚ) * ↑hdenu.unit⁻¹ := by
@@ -944,16 +939,17 @@ lemma local_eq (n : ℕ) (m : ℚ) (hm : m ≠ 0) (hcop : Nat.Coprime m.den (n +
       (pow_ne_zero _ (by positivity))) (Fne _))
 
 theorem mainproof : ∀ n : ℕ, ∀ m : ℚ, m ≠ 0 → Nat.Coprime m.den (n + 1) →
-    (OMA.S_oeis_a378125.curve m).LFunction (n + 1) =
-      OMA.S_oeis_a378125.T n (OMA.S_oeis_a378125.ratMod m (n + 1)) := by
-  intro n m hm hcop
-  unfold OMA.S_oeis_a378125.T
+    ∀ k : ℕ, k < n + 1 →
+      (m.num : ZMod (n + 1)) = (k : ZMod (n + 1)) * (m.den : ZMod (n + 1)) →
+        (OMA.S_oeis_a378125.ellModel m).LFunction (n + 1) = OMA.S_oeis_a378125.tableEntry n k := by
+  intro n m hm hcop k _ hk
+  unfold OMA.S_oeis_a378125.tableEntry
   unfold WeierstrassCurve.LFunction
   apply eulerProduct_congr _ _ (cof _) (cof _) (n + 1)
   intro P d hd
   by_cases hpd : pP P ∣ n + 1
   · unfold localEulerFactor localPowerSeries
-    rw [local_eq n m hm hcop P hpd]
+    rw [local_eq n m hm hcop k hk P hpd]
   · by_cases hd1 : d = 1
     · subst hd1; rw [localEulerFactor_one, localEulerFactor_one]
     · have hnp : ∀ e, pP P ^ e ≠ d := by
