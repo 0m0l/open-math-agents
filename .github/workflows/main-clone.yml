@@ -117,7 +117,7 @@ jobs:
         # job holds a whole newer clone by now; if its save fails, the other jobs clone, and save, as when none is there)
         id: ws_room
         if: ${{ steps.ws_day.outputs.done != '1' && (steps.whole.outputs.ok == '1' || (steps.ws_reuse.outputs.ok == '1' && steps.ws_reuse.outputs.stale != '1')) }}
-        timeout-minutes: 12
+        timeout-minutes: 16
         env:
           GH_TOKEN: ${{ github.token }}
           MAX_GB: ${{ vars.OMA_WS_CACHE_MAX_GB || '9.5' }}
@@ -188,6 +188,7 @@ jobs:
       - uses: actions/cache/save@v4
         id: ws_cache_save
         if: ${{ steps.ws_room.outputs.save == '1' }}
+        continue-on-error: true   # (cut off or refused: looked for below, and made once more)
         timeout-minutes: 15
         with:
           path: /mnt/oma/ws/.git
@@ -215,7 +216,7 @@ jobs:
           key: oma-ws-v1-${{ steps.ws_day.outputs.day }}
       - name: Drop older saves of main's clone
         # (remaining older saves are cleaned up only once today's save is listed; GitHub deletes one id at a time)
-        if: ${{ steps.ws_cache_save.outcome == 'success' }}
+        if: ${{ steps.ws_room.outputs.save == '1' }}
         continue-on-error: true
         timeout-minutes: 2
         env:
