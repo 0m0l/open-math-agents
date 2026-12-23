@@ -1,413 +1,252 @@
 import OMAStatements.S_mo_132705
 
+open OMA.S_mo_132705
 open Set
-open scoped ENat
 
-namespace OMA.S_mo_132705
+namespace OMA.P_mo_132705
 
-private def Near (k a b : ℕ∞) : Prop := a = b ∨ k ≤ a ∧ k ≤ b
+def Rel (k : ℕ) (a b : ℕ∞) : Prop := a = b ∨ (k : ℕ∞) ≤ a ∧ (k : ℕ∞) ≤ b
 
-private theorem Near.symm {k a b : ℕ∞} (h : Near k a b) : Near k b a :=
-  h.elim (fun e => Or.inl e.symm) (fun e => Or.inr ⟨e.2, e.1⟩)
+theorem relSymm {k a b} (h : Rel k a b) : Rel k b a := by unfold Rel at *; tauto
 
-private theorem Near.mono {j k a b : ℕ∞} (h : Near k a b) (hj : j ≤ k) :
-    Near j a b :=
-  h.elim Or.inl (fun e => Or.inr ⟨hj.trans e.1, hj.trans e.2⟩)
+theorem relDown {k l a b} (h : Rel k a b) (hl : l ≤ k) : Rel l a b := by
+  rcases h with h|⟨h,j⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨(ENat.natCast_le_natCast.mpr hl).trans h, (ENat.natCast_le_natCast.mpr hl).trans j⟩
 
-private theorem Near.transfer {j k a b : ℕ∞} (h : Near k a b) (hj : j ≤ k)
-    (ha : j ≤ a) : j ≤ b :=
-  h.elim (fun e => e ▸ ha) (fun e => hj.trans e.2)
+theorem small {k : ℕ} {a b : ℕ∞} (h : Rel k a b) (ha : a < k) : a = b := by
+  rcases h with h|h
+  · exact h
+  · exact (not_le_of_gt ha h.1).elim
 
-/-- Remove a prescribed small part of a cell and compare the remainders. -/
-private theorem cut {β : Type} {k a b : ℕ∞} {t : Set β}
-    (ha : a ≤ k) (hk : k ≠ ⊤) (h : Near (k + k) (b + a) t.encard) :
-    ∃ q, q ⊆ t ∧ q.encard = a ∧ Near k b (t \ q).encard := by
-  have hat : a ≤ t.encard := by
-    rcases h with e | e
-    · rw [← e]
-      exact le_add_of_nonneg_left zero_le
-    · exact ha.trans ((le_add_of_nonneg_left zero_le).trans e.2)
-  obtain ⟨q, hq, hqa⟩ := Set.exists_subset_encard_eq hat
-  have hsum := Set.encard_sdiff_add_encard_of_subset hq
-  rw [hqa] at hsum
-  refine ⟨q, hq, hqa, ?_⟩
-  have hfinite : a ≠ ⊤ := ne_top_of_le_ne_top hk ha
-  rcases h with e | e
+theorem splitNum (k : ℕ) (a b c : ℕ∞) (h : Rel (k+k) (a+b) c) :
+    (∃ d : ℕ∞, d ≤ c ∧ d ≠ ⊤ ∧ Rel k a d ∧ Rel k b (c-d)) ∨
+    (∃ d : ℕ∞, d ≤ c ∧ d ≠ ⊤ ∧ Rel k b d ∧ Rel k a (c-d)) := by
+  unfold Rel at *
+  by_cases ha : a ≤ k
   · left
-    exact (ENat.addLECancellable_of_ne_top hfinite).inj_left.mp (e.trans hsum.symm)
-  · right
-    constructor
-    · apply (ENat.add_le_add_iff_right hk).mp
-      calc
-        k + k ≤ b + a := e.1
-        _ ≤ b + k := by gcongr
-    · apply (ENat.add_le_add_iff_right hfinite).mp
-      calc
-        k + a ≤ k + k := by gcongr
-        _ ≤ t.encard := e.2
-        _ = (t \ q).encard + a := hsum.symm
+    refine ⟨a, ?_, ne_top_of_le_ne_top (ENat.natCast_ne_top _) ha, Or.inl rfl, ?_⟩ <;> enat_to_nat <;> (try simp_all) <;> omega
+  · by_cases hb : b ≤ k
+    · right
+      refine ⟨b, ?_, ne_top_of_le_ne_top (ENat.natCast_ne_top _) hb, Or.inl rfl, ?_⟩ <;> enat_to_nat <;> (try simp_all) <;> omega
+    · left
+      refine ⟨(k : ℕ∞), ?_, ENat.natCast_ne_top _, Or.inr ⟨le_of_not_ge ha, le_rfl⟩, ?_⟩ <;> enat_to_nat <;> (try simp_all) <;> omega
 
-/-- Agreement at twice the threshold lets every cell split be matched. -/
-private theorem split_cell {α β : Type} {k : ℕ∞} {s p : Set α} {t : Set β}
-    (hp : p ⊆ s) (hk : k ≠ ⊤) (h : Near (k + k) s.encard t.encard) :
-    ∃ q, q ⊆ t ∧ Near k p.encard q.encard ∧ Near k (s \ p).encard (t \ q).encard := by
-  have hs := Set.encard_sdiff_add_encard_of_subset hp
-  by_cases hsmall : p.encard ≤ k
-  · obtain ⟨q, hq, he, hr⟩ := cut hsmall hk (hs.symm ▸ h)
-    exact ⟨q, hq, Or.inl he.symm, hr⟩
-  by_cases hsmall' : (s \ p).encard ≤ k
-  · have hs' : p.encard + (s \ p).encard = s.encard := by simpa [add_comm] using hs
-    obtain ⟨q, hq, he, hr⟩ := cut hsmall' hk (hs'.symm ▸ h)
-    have hcomp : t \ (t \ q) = q := by
-      ext x
-      have hxt : x ∈ q → x ∈ t := fun hx => hq hx
-      simp only [Set.mem_sdiff]
-      tauto
-    refine ⟨t \ q, Set.sdiff_subset, hr, ?_⟩
-    exact Or.inl (he.symm.trans (congrArg Set.encard hcomp).symm)
-  · have ha : k ≤ p.encard := le_of_lt (lt_of_not_ge hsmall)
-    have hb : k ≤ (s \ p).encard := le_of_lt (lt_of_not_ge hsmall')
-    have ht : k + k ≤ t.encard := h.transfer le_rfl (by rw [← hs]; gcongr)
-    obtain ⟨q, hq, he⟩ := Set.exists_subset_encard_eq
-      ((le_add_of_nonneg_left zero_le).trans ht)
-    have hs' := Set.encard_sdiff_add_encard_of_subset hq
-    rw [he] at hs'
-    have hd : k ≤ (t \ q).encard := (ENat.add_le_add_iff_right hk).mp (hs' ▸ ht)
-    exact ⟨q, hq, Or.inr ⟨ha, he.ge⟩, Or.inr ⟨hb, hd⟩⟩
+def cell {α : Type} {n : ℕ} (v : Fin n → α → Bool) (t : Fin n → Bool) : Set α :=
+  {x | (fun i => v i x) = t}
 
-private def color {α : Type} {n : ℕ} (v : Fin n → α → Bool) (x : α) :
-    Fin n → Bool := fun i => v i x
+def Match {α β : Type} {n : ℕ} (k : ℕ) (v : Fin n → α → Bool) (w : Fin n → β → Bool) : Prop :=
+  ∀ t, Rel k (cell v t).encard (cell w t).encard
 
-private def cell {α : Type} {n : ℕ} (v : Fin n → α → Bool) (c : Fin n → Bool) :
-    Set α := {x | color v x = c}
+theorem cut {α β : Type} (k : ℕ) (s : Set α) (t : Set β) (p : Set α)
+    (h : Rel (k+k) s.encard t.encard) :
+    ∃ u ⊆ t, Rel k (s ∩ p).encard u.encard ∧ Rel k (s \ p).encard (t \ u).encard := by
+  rw [← encard_sdiff_add_encard_inter s p] at h
+  rw [add_comm (s \ p).encard] at h
+  rcases splitNum k _ _ _ h with ⟨d, hd, hf, ha, hb⟩|⟨d, hd, hf, ha, hb⟩
+  · obtain ⟨u, hu, he⟩ := exists_subset_encard_eq hd
+    refine ⟨u, hu, ?_, ?_⟩
+    · simpa [he] using ha
+    · simpa [encard_sdiff hu (encard_ne_top_iff.mp (he ▸ hf)), he] using hb
+  · obtain ⟨u, hu, he⟩ := exists_subset_encard_eq hd
+    have hh : (t \ u).encard = t.encard - d := by rw [encard_sdiff hu (encard_ne_top_iff.mp (he ▸ hf)), he]
+    refine ⟨t \ u, sdiff_subset, ?_, ?_⟩
+    · simpa [hh] using hb
+    · have : t \ (t \ u) = u := by ext x; simp; tauto_set
+      simpa [this, he] using ha
 
-private def Agree {α β : Type} {n : ℕ} (k : ℕ∞)
-    (v : Fin n → α → Bool) (w : Fin n → β → Bool) : Prop :=
-  ∀ c, Near k (cell v c).encard (cell w c).encard
-
-private theorem Agree.symm {α β : Type} {n : ℕ} {k : ℕ∞}
-    {v : Fin n → α → Bool} {w : Fin n → β → Bool} (h : Agree k v w) :
-    Agree k w v := fun c => (h c).symm
-
-private theorem cell_extend {α : Type} {n : ℕ} (v : Fin n → α → Bool)
-    (p : α → Bool) (b : Bool) (c : Fin n → Bool) :
-    cell (extend p v) (Fin.cons b c) = cell v c ∩ {x | p x = b} := by
+theorem cell_ext {α : Type} {n : ℕ} (v : Fin n → α → Bool) (p : α → Bool) (t : Fin n → Bool) (b : Bool) :
+    cell (extend p v) (Fin.cons b t) = {x ∈ cell v t | p x = b} := by
   ext x
-  change (color (extend p v) x = Fin.cons b c) ↔ color v x = c ∧ p x = b
-  have he : color (extend p v) x = Fin.cons (p x) (color v x) := by
-    funext i
-    refine Fin.cases ?_ (fun j => ?_) i <;> simp [color, extend]
-  rw [he]
+  simp only [cell, mem_setOf_eq, extend, mem_sep_iff, funext_iff]
   constructor
   · intro h
-    refine ⟨funext (fun i => ?_), ?_⟩
-    · simpa using congrFun h i.succ
-    · simpa using congrFun h 0
-  · rintro ⟨hc, hb⟩
-    rw [hc, hb]
+    exact ⟨fun i => by simpa using h i.succ, by simpa using h 0⟩
+  · rintro ⟨h, j⟩ i
+    refine Fin.cases ?_ (fun i => ?_) i <;> simp [h, j]
 
-/-- A quantified predicate refines each old cell into two cells. -/
-private theorem Agree.extend {α β : Type} {n : ℕ} {k : ℕ∞}
-    {v : Fin n → α → Bool} {w : Fin n → β → Bool}
-    (h : Agree (k + k) v w) (hk : k ≠ ⊤) (p : α → Bool) :
-    ∃ r : β → Bool, Agree k (extend p v) (extend r w) := by
+theorem liftMatch {α β : Type} {n k : ℕ} {v : Fin n → α → Bool} {w : Fin n → β → Bool}
+    (h : Match (k+k) v w) (p : α → Bool) : ∃ q : β → Bool, Match k (extend p v) (extend q w) := by
   classical
-  have hs (c : Fin n → Bool) :=
-    split_cell (p := cell v c ∩ {x | p x = true}) Set.inter_subset_left hk (h c)
-  choose q hq hyes hno using hs
-  let r (x : β) : Bool := decide (x ∈ q (color w x))
-  refine ⟨r, fun d => ?_⟩
-  let c : Fin n → Bool := fun i => d i.succ
-  have hd : d = Fin.cons (d 0) c := by
-    funext i
-    refine Fin.cases ?_ (fun j => ?_) i <;> simp [c]
-  have hpos : cell w c ∩ {x | r x = true} = q c := by
-    ext x
-    change (color w x = c ∧ r x = true) ↔ x ∈ q c
-    constructor
-    · rintro ⟨hx, hr⟩
-      simpa [r, hx] using hr
-    · intro hx
-      have hxc : color w x = c := hq c hx
-      exact ⟨hxc, by simpa [r, hxc] using hx⟩
-  have hfalse {γ : Type} (s : Set γ) (f : γ → Bool) :
-      s ∩ {x | f x = false} = s \ (s ∩ {x | f x = true}) := by
-    ext x
-    change (x ∈ s ∧ f x = false) ↔ x ∈ s ∧ ¬ (x ∈ s ∧ f x = true)
-    cases f x <;> simp
-  rw [hd, cell_extend, cell_extend]
-  cases d 0 with
-  | false => simpa only [hfalse, hpos] using hno c
-  | true => simpa only [hpos] using hyes c
+  choose u hu ha hb using fun t => cut k (cell v t) (cell w t) {x | p x = true} (h t)
+  let q : β → Bool := fun y => decide (y ∈ u (fun i => w i y))
+  refine ⟨q, fun r => ?_⟩
+  rw [← Fin.cons_self_tail r, cell_ext, cell_ext]
+  cases h0 : r 0
+  · have e1 : {x ∈ cell v (Fin.tail r) | p x = false} = cell v (Fin.tail r) \ {x | p x = true} := by ext x; simp
+    have e2 : {x ∈ cell w (Fin.tail r) | q x = false} = cell w (Fin.tail r) \ u (Fin.tail r) := by
+      ext x; simp only [mem_sep_iff, mem_sdiff, q, decide_eq_false_iff_not, cell, mem_setOf_eq]; grind
+    rw [e1,e2]; exact hb _
+  · have e1 : {x ∈ cell v (Fin.tail r) | p x = true} = cell v (Fin.tail r) ∩ {x | p x = true} := rfl
+    have e2 : {x ∈ cell w (Fin.tail r) | q x = true} = u (Fin.tail r) := by
+      ext x; simp only [mem_sep_iff, q, decide_eq_true_eq, cell, mem_setOf_eq]
+      constructor
+      · rintro ⟨h1,h2⟩; simpa [h1] using h2
+      · intro h1; have h2 := hu (Fin.tail r) h1; exact ⟨h2, by change (fun i => w i x) = Fin.tail r at h2; rw [h2]; exact h1⟩
+    rw [e1,e2]; exact ha _
 
-private theorem Agree.point {α β : Type} {n : ℕ} {k : ℕ∞}
-    {v : Fin n → α → Bool} {w : Fin n → β → Bool}
-    (h : Agree k v w) (hk : 1 ≤ k) (x : α) : ∃ y, color w y = color v x :=
-  Set.one_le_encard_iff_nonempty.mp
-    ((h (color v x)).transfer hk (Set.one_le_encard_iff_nonempty.mpr ⟨x, rfl⟩))
+theorem cellNonempty {α β : Type} {n k : ℕ} {v : Fin n → α → Bool} {w : Fin n → β → Bool}
+    (h : Match k v w) (hk : 0 < k) (t : Fin n → Bool) :
+    (cell v t).Nonempty ↔ (cell w t).Nonempty := by
+  rw [← encard_pos, ← encard_pos]
+  rcases h t with h|⟨a,b⟩
+  · rw [h]
+  · exact iff_of_true ((ENat.natCast_lt_natCast.mpr hk).trans_le a) ((ENat.natCast_lt_natCast.mpr hk).trans_le b)
 
-private theorem Agree.singleton {α β : Type} {n : ℕ} {k : ℕ∞}
-    {v : Fin n → α → Bool} {w : Fin n → β → Bool}
-    (h : Agree k v w) (hk : 1 < k) {i : Fin n} (hv : Single (v i)) :
-    Single (w i) := by
-  obtain ⟨x, hx, huniq⟩ := hv
-  obtain ⟨y, hy⟩ := h.point hk.le x
-  refine ⟨y, (congrFun hy i).trans hx, ?_⟩
-  intro z hz
-  obtain ⟨a, ha⟩ := h.symm.point hk.le z
-  have hax : a = x := huniq a ((congrFun ha i).trans hz)
-  subst a
-  by_contra hne
-  have hmany : 1 < (cell w (color v x)).encard :=
-    Set.one_lt_encard_iff.mpr ⟨z, y, ha.symm, hy, hne⟩
-  have hmany' : 1 < (cell v (color v x)).encard := by
-    rcases h (color v x) with e | e
-    · rwa [e]
-    · exact hk.trans_le e.1
-  obtain ⟨a, b, ha, hb, hab⟩ := Set.one_lt_encard_iff.mp hmany'
-  change color v a = color v x at ha
-  change color v b = color v x at hb
-  exact hab ((huniq a ((congrFun ha i).trans hx)).trans
-    (huniq b ((congrFun hb i).trans hx)).symm)
+theorem singleTransfer {α β : Type} {n k : ℕ} {v : Fin n → α → Bool} {w : Fin n → β → Bool}
+    {p : α → Bool} {q : β → Bool} (h : Match k (extend p v) (extend q w)) (hk : 2 ≤ k)
+    (hp : Single p) : Single q := by
+  obtain ⟨x,hx,hs⟩ := hp
+  let t := fun i => extend p v i x
+  have e : cell (extend p v) t = {x} := by
+    ext y; constructor
+    · intro hy; exact hs y (by have h0 := congrFun hy 0; simpa [t, extend, hx] using h0)
+    · intro hy; simpa [cell, t, mem_singleton_iff.mp hy]
+  have h1 := h t
+  rw [e, encard_singleton] at h1
+  have h2 : (cell (extend q w) t).encard = 1 := (small h1 (ENat.natCast_lt_natCast.mpr (by omega))).symm
+  obtain ⟨y,hy⟩ := encard_eq_one.mp h2
+  have hy0 : y ∈ cell (extend q w) t := by simp [hy]
+  refine ⟨y, ?_, fun z hz => ?_⟩
+  · simpa [t, extend, hx] using congrFun hy0 0
+  · let r := fun i => extend q w i z
+    have hz0 : z ∈ cell (extend q w) r := rfl
+    obtain ⟨a,ha⟩ := (cellNonempty h (by omega) r).mpr ⟨z,hz0⟩
+    have hax : a = x := hs a (by simpa [r, extend, hz] using congrFun ha 0)
+    have : r = t := by simpa [hax, t] using ha.symm
+    have hz1 : z ∈ cell (extend q w) t := this ▸ hz0
+    simpa [hy] using hz1
 
-private theorem two_le_bound {n : ℕ} (f : Formula n) : 2 ≤ f.bound := by
-  induction f <;> simp only [Formula.bound] <;> omega
+theorem boundGe {n : ℕ} (f : Formula n) : 2 ≤ f.bound := by
+  induction f <;> simp_all [Formula.bound] <;> omega
 
-private theorem holds_agree {n : ℕ} (f : Formula n) :
-    ∀ {α β : Type} (v : Fin n → α → Bool) (w : Fin n → β → Bool),
-      Agree (f.bound : ℕ∞) v w → (f.Holds v ↔ f.Holds w) := by
-  induction f with
+theorem matchHolds {n : ℕ} (f : Formula n) {α β : Type} (v : Fin n → α → Bool) (w : Fin n → β → Bool)
+    (h : Match f.bound v w) : f.Holds v ↔ f.Holds w := by
+  induction f generalizing α β with
   | incl i j =>
-      intro α β v w h
-      have transfer {γ δ : Type} {a : _ → γ → Bool} {b : _ → δ → Bool}
-          (hab : Agree 2 a b) (hh : (Formula.incl i j).Holds a) :
-          (Formula.incl i j).Holds b := by
-        intro y hy
-        obtain ⟨x, hx⟩ := hab.symm.point (by decide) y
-        exact (congrFun hx j).symm.trans (hh x ((congrFun hx i).trans hy))
-      exact ⟨transfer h, transfer h.symm⟩
-  | neg f ih =>
-      intro α β v w h
-      exact not_congr (ih v w h)
-  | conj f g ihf ihg =>
-      intro α β v w h
-      apply and_congr
-      · apply ihf
-        exact fun c => (h c).mono (by exact_mod_cast le_max_left f.bound g.bound)
-      · apply ihg
-        exact fun c => (h c).mono (by exact_mod_cast le_max_right f.bound g.bound)
-  | exElem f ih =>
-      intro α β v w h
-      have hk : (f.bound : ℕ∞) ≠ ⊤ := by simp
-      have htwo : (1 : ℕ∞) < (f.bound : ℕ∞) := by
-        exact_mod_cast (show 1 < f.bound by have := two_le_bound f; omega)
-      have h' : Agree ((f.bound : ℕ∞) + f.bound) v w := by
-        simpa only [Formula.bound, Nat.cast_add] using h
-      constructor
-      · rintro ⟨p, hp, hf⟩
-        obtain ⟨q, hq⟩ := h'.extend hk p
-        refine ⟨q, ?_, (ih _ _ hq).mp hf⟩
-        have hin : Single (extend p v 0) := by simpa [extend] using hp
-        simpa [extend] using hq.singleton htwo hin
-      · rintro ⟨q, hq, hf⟩
-        obtain ⟨p, hp⟩ := h'.symm.extend hk q
-        refine ⟨p, ?_, (ih _ _ hp.symm).mpr hf⟩
-        have hin : Single (extend q w 0) := by simpa [extend] using hq
-        simpa [extend] using hp.singleton htwo hin
+    simp only [Formula.Holds]
+    constructor <;> intro h0 x hx
+    · obtain ⟨y,hy⟩ := (cellNonempty h (by simp [Formula.bound]) (fun i => w i x)).mpr ⟨x,rfl⟩
+      rw [← congrFun hy j]; exact h0 y (by rw [congrFun hy i]; exact hx)
+    · obtain ⟨y,hy⟩ := (cellNonempty h (by simp [Formula.bound]) (fun i => v i x)).mp ⟨x,rfl⟩
+      rw [← congrFun hy j]; exact h0 y (by rw [congrFun hy i]; exact hx)
+  | neg f ih => exact not_congr (ih v w h)
+  | conj f g ih jh =>
+    exact and_congr (ih v w fun t => relDown (h t) (le_max_left _ _)) (jh v w fun t => relDown (h t) (le_max_right _ _))
   | exSet f ih =>
-      intro α β v w h
-      have hk : (f.bound : ℕ∞) ≠ ⊤ := by simp
-      have h' : Agree ((f.bound : ℕ∞) + f.bound) v w := by
-        simpa only [Formula.bound, Nat.cast_add] using h
-      constructor
-      · rintro ⟨p, hf⟩
-        obtain ⟨q, hq⟩ := h'.extend hk p
-        exact ⟨q, (ih _ _ hq).mp hf⟩
-      · rintro ⟨q, hf⟩
-        obtain ⟨p, hp⟩ := h'.symm.extend hk q
-        exact ⟨p, (ih _ _ hp.symm).mpr hf⟩
+    constructor <;> rintro ⟨p,hp⟩
+    · obtain ⟨q,hq⟩ := liftMatch h p; exact ⟨q,(ih _ _ hq).mp hp⟩
+    · obtain ⟨q,hq⟩ := liftMatch (fun t => relSymm (h t)) p; exact ⟨q,(ih _ _ hq).mp hp⟩
+  | exElem f ih =>
+    constructor <;> rintro ⟨p,hs,hp⟩
+    · obtain ⟨q,hq⟩ := liftMatch h p; exact ⟨q,singleTransfer hq (boundGe f) hs,(ih _ _ hq).mp hp⟩
+    · obtain ⟨q,hq⟩ := liftMatch (fun t => relSymm (h t)) p; exact ⟨q,singleTransfer hq (boundGe f) hs,(ih _ _ hq).mp hp⟩
 
-private theorem eval_iff {n m : ℕ} (f : Formula n) (v : Fin n → Fin m → Bool) :
-    f.eval v = true ↔ f.Holds v := by
+theorem evalHolds {m n : ℕ} (f : Formula n) (v : Fin n → Fin m → Bool) : f.eval v = true ↔ f.Holds v := by
   induction f with
-  | incl i j => simp [Formula.eval, Formula.Holds]
+  | incl => simp [Formula.eval, Formula.Holds]
   | neg f ih => simp [Formula.eval, Formula.Holds, ← ih]
-  | conj f g ihf ihg => simp [Formula.eval, Formula.Holds, ihf, ihg]
+  | conj f g ih jh => simp [Formula.eval, Formula.Holds, ih, jh]
   | exElem f ih => simp [Formula.eval, Formula.Holds, Single, ih]
   | exSet f ih => simp [Formula.eval, Formula.Holds, ih]
 
-private theorem finite_model {α : Type} (hα : Nonempty α) (f : Formula 0)
-    (hf : f.Holds (emptyValuation (α := α))) :
-    ∃ k : ℕ, 0 < k ∧ k ≤ f.bound ∧ f.Holds (emptyValuation (α := Fin k)) := by
-  let z : ℕ∞ := (Set.univ : Set α).encard
-  let k := (min (f.bound : ℕ∞) z).toNat
-  have hk : (k : ℕ∞) = min (f.bound : ℕ∞) z :=
-    ENat.natCast_toNat (ne_top_of_le_ne_top (by simp) (min_le_left _ _))
-  have hk1 : (1 : ℕ∞) ≤ k := by
-    rw [hk]
-    refine le_min ?_ ?_
-    · exact_mod_cast (show 1 ≤ f.bound from (two_le_bound f).trans' (by decide))
-    · exact Set.one_le_encard_iff_nonempty.mpr ⟨hα.some, Set.mem_univ _⟩
-  have hkb : (k : ℕ∞) ≤ f.bound := hk.trans_le (min_le_left _ _)
-  refine ⟨k, by exact_mod_cast hk1, by exact_mod_cast hkb, ?_⟩
-  apply (holds_agree f _ _ ?_).mp hf
-  intro c
-  have all {γ : Type} : cell (emptyValuation (α := γ)) c = Set.univ := by
-    ext x
-    exact iff_of_true (funext fun i => Fin.elim0 i) (Set.mem_univ x)
-  have fincard : (Set.univ : Set (Fin k)).encard = k := by
-    simp [ENat.card_eq_coe_fintype_card]
-  rw [all, all, fincard, hk]
-  change Near (f.bound : ℕ∞) z _
-  by_cases hz : z ≤ (f.bound : ℕ∞)
-  · exact Or.inl (min_eq_right hz).symm
-  · have hb := le_of_not_ge hz
-    exact Or.inr ⟨hb, (min_eq_left hb).ge⟩
-
-private theorem engine_correct (f : Formula 0) :
-    f.satCheck = true ↔ ∃ (α : Type) (_ : Nonempty α),
-      f.Holds (emptyValuation (α := α)) := by
-  change (List.range f.bound).any (fun k =>
-    f.eval (m := k + 1) emptyValuation) = true ↔ _
-  simp only [List.any_eq_true, List.mem_range]
+theorem formulaSat (f : Formula 0) : f.satCheck = true ↔ ∃ (α : Type) (_ : Nonempty α), f.Holds (emptyValuation (α := α)) := by
+  classical
+  simp only [Formula.satCheck, List.any_eq_true, List.mem_range, evalHolds]
   constructor
-  · rintro ⟨k, _, he⟩
-    exact ⟨Fin (k + 1), ⟨0⟩, (eval_iff f emptyValuation).mp he⟩
-  · rintro ⟨α, hα, hf⟩
-    obtain ⟨k, hk, hb, hw⟩ := finite_model hα f hf
-    cases k with
-    | zero => omega
-    | succ k => exact ⟨k, by omega, (eval_iff f emptyValuation).mpr hw⟩
+  · rintro ⟨k,hk,h⟩; exact ⟨Fin (k+1), inferInstance,h⟩
+  · rintro ⟨α,hn,h⟩
+    let c := ENat.card α
+    have hc : 0 < c := by dsimp [c]; rw [← encard_univ, encard_pos]; exact ⟨Classical.choice hn,mem_univ _⟩
+    let m := (min c (f.bound : ℕ∞)).toNat
+    have hm : (m : ℕ∞) = min c (f.bound : ℕ∞) := ENat.coe_toNat (ne_top_of_le_ne_top (ENat.natCast_ne_top _) (min_le_right _ _))
+    have hm0 : 0 < m := by
+      have hh : (0 : ℕ∞) < m := by
+        rw [hm]; exact lt_min hc (ENat.natCast_lt_natCast.mpr (by have := boundGe f; omega))
+      exact ENat.natCast_lt_natCast.mp hh
+    have hm1 : m ≤ f.bound := ENat.natCast_le_natCast.mp (hm ▸ min_le_right c (f.bound : ℕ∞))
+    refine ⟨m-1, by omega, ?_⟩
+    have he : m-1+1 = m := by omega
+    apply (matchHolds f (α := α) (β := Fin (m-1+1)) _ _ ?_).mp h
+    intro t
+    have e {γ : Type} : cell (emptyValuation (α := γ)) t = univ := by ext x; simp [cell, funext_iff, Fin.elim0]
+    rw [e,e,encard_univ,encard_univ, he]
+    rw [show ENat.card (Fin m) = (m : ℕ∞) by simp [ENat.card_eq_coe_fintype_card], hm]
+    change Rel f.bound c _
+    unfold Rel
+    rcases le_total c (f.bound : ℕ∞) with hc|hc
+    · exact Or.inl (min_eq_left hc).symm
+    · exact Or.inr ⟨hc, by rw [min_eq_right hc]⟩
 
-/-- The unary encoding preserves truth with arbitrary domains and valuations. -/
-private theorem encode_iff {α : Type} {m n k : ℕ} (f : Monadic m n)
-    (a : Fin m → Fin k) (b : Fin n → Fin k) (x : Fin m → α)
-    (p : Fin n → α → Bool) (w : Fin k → α → Bool)
-    (ha : ∀ i y, w (a i) y = true ↔ y = x i)
-    (hb : ∀ i y, w (b i) y = true ↔ p i y = true) :
-    (f.encode a b).Holds w ↔ f.Holds x p := by
+theorem encodeHolds {α : Type} {m n : ℕ} (f : Monadic m n) {k : ℕ}
+    (a : Fin m → Fin k) (b : Fin n → Fin k) (v : Fin k → α → Bool)
+    (x : Fin m → α) (p : Fin n → α → Bool)
+    (ha : ∀ i y, v (a i) y = true ↔ y = x i)
+    (hb : ∀ i, v (b i) = p i) : (f.encode a b).Holds v ↔ f.Holds x p := by
+  classical
   induction f generalizing k with
   | equal i j =>
-      constructor
-      · rintro ⟨h, _⟩
-        exact (ha j _).mp (h _ ((ha i _).mpr rfl))
-      · intro e
-        exact ⟨fun y hy => (ha j y).mpr (((ha i y).mp hy).trans e),
-          fun y hy => (ha i y).mpr (((ha j y).mp hy).trans e.symm)⟩
+    simp only [Monadic.encode, Formula.Holds, Monadic.Holds, ha]
+    constructor
+    · rintro ⟨h,_⟩; exact h _ rfl
+    · intro h; subst_vars; grind
   | pred i j =>
-      constructor
-      · intro h
-        exact (hb i _).mp (h _ ((ha j _).mpr rfl))
-      · intro h y hy
-        have he := (ha j y).mp hy
-        exact (hb i y).mpr (he.symm ▸ h)
-  | neg f ih =>
-      exact not_congr (ih _ _ _ _ _ ha hb)
-  | conj f g ihf ihg =>
-      exact and_congr (ihf _ _ _ _ _ ha hb) (ihg _ _ _ _ _ ha hb)
+    simp only [Monadic.encode, Formula.Holds, Monadic.Holds, hb, ha]
+    exact ⟨fun h => h _ rfl, fun h y hy => hy.symm ▸ h⟩
+  | neg f ih => exact not_congr (ih _ _ _ _ _ ha hb)
+  | conj f g ih jh => exact and_congr (ih _ _ _ _ _ ha hb) (jh _ _ _ _ _ ha hb)
   | exElem f ih =>
-      classical
-      let a' : _ → Fin (k + 1) := Fin.cons 0 (fun i => (a i).succ)
-      let b' := fun i => (b i).succ
-      change (∃ q, Single q ∧ (f.encode a' b').Holds (extend q w)) ↔
-        ∃ u, f.Holds (Fin.cons u x) p
-      have hstep (q : α → Bool) (u : α) (hq : ∀ y, q y = true ↔ y = u) :
-          (f.encode a' b').Holds (extend q w) ↔ f.Holds (Fin.cons u x) p := by
-        apply ih
-        · intro i
-          refine Fin.cases ?_ (fun j => ?_) i
-          · simpa [a', extend] using hq
-          · simpa [a', extend] using ha j
-        · intro i y
-          simpa [b', extend] using hb i y
-      constructor
-      · rintro ⟨q, ⟨u, hu, huniq⟩, h⟩
-        exact ⟨u, (hstep q u (fun y => ⟨huniq y, fun e => e.symm ▸ hu⟩)).mp h⟩
-      · rintro ⟨u, h⟩
-        let q := fun y : α => decide (y = u)
-        have hq (y : α) : q y = true ↔ y = u := by simp [q]
-        exact ⟨q, ⟨u, (hq u).mpr rfl, fun y => (hq y).mp⟩, (hstep q u hq).mpr h⟩
+    simp only [Monadic.encode, Formula.Holds, Monadic.Holds]
+    constructor
+    · rintro ⟨q,⟨y,hy,hs⟩,h⟩
+      refine ⟨y,(ih _ _ _ (Fin.cons y x) p ?_ ?_).mp h⟩
+      · intro i z; refine Fin.cases ?_ (fun i => ?_) i
+        · simpa [extend] using (show q z = true ↔ z = y from ⟨hs z, fun h => h.symm ▸ hy⟩)
+        · simpa [extend] using ha i z
+      · intro i; simpa [extend] using hb i
+    · rintro ⟨y,h⟩
+      let q : α → Bool := fun z => decide (z = y)
+      refine ⟨q,⟨y,by simp [q],by simp [q]⟩,(ih _ _ _ (Fin.cons y x) p ?_ ?_).mpr h⟩
+      · intro i z; refine Fin.cases ?_ (fun i => ?_) i <;> simp [extend, q, ha]
+      · intro i; simpa [extend] using hb i
   | exPred f ih =>
-      let a' := fun i => (a i).succ
-      let b' : _ → Fin (k + 1) := Fin.cons 0 (fun i => (b i).succ)
-      change (∃ q, (f.encode a' b').Holds (extend q w)) ↔
-        ∃ q, f.Holds x (extend q p)
-      apply exists_congr
-      intro q
-      apply ih
-      · intro i y
-        simpa [a', extend] using ha i y
-      · intro i
-        refine Fin.cases ?_ (fun j => ?_) i
-        · simp [b', extend]
-        · simpa [b', extend] using hb j
+    simp only [Monadic.encode, Formula.Holds, Monadic.Holds]
+    apply exists_congr
+    intro q
+    apply ih
+    · intro i z; simpa [extend] using ha i z
+    · intro i; refine Fin.cases ?_ (fun i => ?_) i <;> simp [extend, hb]
 
-private theorem closeElem_iff {α : Type} {m n : ℕ}
-    (f : Monadic m n) (p : Fin n → α → Bool) :
-    (Monadic.closeElem m f).Holds Fin.elim0 p ↔
-      ∃ x : Fin m → α, f.Holds x p := by
+theorem closeElemH {α : Type} {n : ℕ} (m : ℕ) (f : Monadic m n) (p : Fin n → α → Bool) :
+    (Monadic.closeElem m f).Holds Fin.elim0 p ↔ ∃ x, f.Holds x p := by
   induction m with
-  | zero =>
-      change f.Holds Fin.elim0 p ↔ _
-      constructor
-      · exact fun h => ⟨_, h⟩
-      · rintro ⟨x, hx⟩
-        have e : x = Fin.elim0 := funext fun i => Fin.elim0 i
-        simpa [e] using hx
+  | zero => exact ⟨fun h => ⟨_,h⟩, fun ⟨x,h⟩ => by have : x = Fin.elim0 := Subsingleton.elim _ _; rwa [← this]⟩
   | succ m ih =>
-      change (Monadic.closeElem m (.exElem f)).Holds Fin.elim0 p ↔ _
-      rw [ih]
-      constructor
-      · rintro ⟨x, y, h⟩
-        exact ⟨Fin.cons y x, h⟩
-      · rintro ⟨x, hx⟩
-        have e : Fin.cons (x 0) (fun i => x i.succ) = x := by
-          funext i
-          refine Fin.cases ?_ (fun j => ?_) i <;> simp
-        exact ⟨fun i => x i.succ, x 0, e.symm ▸ hx⟩
+    rw [Monadic.closeElem, ih]; simp only [Monadic.Holds]
+    exact ⟨fun ⟨x,y,h⟩ => ⟨Fin.cons y x,h⟩, fun ⟨x,h⟩ => ⟨Fin.tail x,x 0,by simpa using h⟩⟩
 
-private theorem closePred_iff {α : Type} {m n : ℕ}
-    (f : Monadic m n) (x : Fin m → α) :
-    (Monadic.closePred n f).Holds x emptyValuation ↔
-      ∃ p : Fin n → α → Bool, f.Holds x p := by
+theorem closePredH {α : Type} {m : ℕ} (n : ℕ) (f : Monadic m n) (x : Fin m → α) :
+    (Monadic.closePred n f).Holds x Fin.elim0 ↔ ∃ p, f.Holds x p := by
   induction n with
-  | zero =>
-      change f.Holds x emptyValuation ↔ _
-      constructor
-      · exact fun h => ⟨_, h⟩
-      · rintro ⟨p, hp⟩
-        have e : p = emptyValuation := funext fun i => Fin.elim0 i
-        simpa [e] using hp
+  | zero => exact ⟨fun h => ⟨_,h⟩, fun ⟨p,h⟩ => by have : p = Fin.elim0 := Subsingleton.elim _ _; rwa [← this]⟩
   | succ n ih =>
-      change (Monadic.closePred n (.exPred f)).Holds x emptyValuation ↔ _
-      rw [ih]
-      constructor
-      · rintro ⟨p, q, h⟩
-        exact ⟨extend q p, h⟩
-      · rintro ⟨p, hp⟩
-        have e : extend (p 0) (fun i => p i.succ) = p := by
-          funext i
-          refine Fin.cases ?_ (fun j => ?_) i <;> simp [extend]
-        exact ⟨fun i => p i.succ, p 0, e.symm ▸ hp⟩
+    rw [Monadic.closePred, ih]; simp only [Monadic.Holds]
+    exact ⟨fun ⟨p,q,h⟩ => ⟨extend q p,h⟩, fun ⟨p,h⟩ => ⟨Fin.tail p,p 0,by simpa [extend] using h⟩⟩
 
-private theorem closed_iff {α : Type} {m n : ℕ} (f : Monadic m n) :
-    ((Monadic.closePred n (Monadic.closeElem m f)).encode (k := 0) Fin.elim0 Fin.elim0).Holds
-        (emptyValuation (α := α)) ↔
-      ∃ (x : Fin m → α) (p : Fin n → α → Bool), f.Holds x p := by
-  rw [encode_iff _ _ _ Fin.elim0 emptyValuation _ (fun i => Fin.elim0 i)
-    (fun i => Fin.elim0 i), closePred_iff]
-  simp only [closeElem_iff]
-  exact exists_comm
+end OMA.P_mo_132705
+open OMA.P_mo_132705
 
-end OMA.S_mo_132705
-
-open OMA.S_mo_132705 in
 theorem OMA.solution : type_of% @OMA.S_mo_132705.main := by
   intro m n f
   unfold Monadic.satCheck
-  rw [engine_correct]
-  apply exists_congr
-  intro α
-  apply exists_congr
-  intro _
-  exact closed_iff f
+  rw [formulaSat]
+  constructor
+  · rintro ⟨α,hn,h⟩
+    have hh := (encodeHolds _ Fin.elim0 Fin.elim0 emptyValuation Fin.elim0 Fin.elim0 (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)).mp h
+    obtain ⟨p,hp⟩ := (closePredH n _ _).mp hh
+    obtain ⟨x,hx⟩ := (closeElemH m f p).mp hp
+    exact ⟨α,hn,x,p,hx⟩
+  · rintro ⟨α,hn,x,p,h⟩
+    refine ⟨α,hn,?_⟩
+    apply (encodeHolds _ Fin.elim0 Fin.elim0 emptyValuation Fin.elim0 Fin.elim0 (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)).mpr
+    exact (closePredH n _ _).mpr ⟨p,(closeElemH m f p).mpr ⟨x,h⟩⟩

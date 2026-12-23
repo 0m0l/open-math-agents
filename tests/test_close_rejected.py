@@ -188,6 +188,23 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(self.d(row={"reason": "compiler reported errors", "head": H1}, receipts={H1, H2},
                                 file={"on_main": False})[:2], ("close", "B"))
 
+    def test_site_reason_heads(self):
+        # Dropping an explicit stale SHA would allow the single-receipt fallback.
+        def decision(fields, receipts, on_main=False):
+            row = {"pr": 100, "state": "rejected", "reason": "compiler reported errors", **fields}
+            page = {"submissions": [row]}
+            with mock.patch.object(cr, "SITE_CACHE", {}), mock.patch.object(cr, "site_get", return_value=page):
+                return self.d(row=cr.site_rows("agent")[100], receipts=receipts, file={"on_main": on_main})[0]
+
+        for fields in ({"reasonHead": H1}, {"head": H1}, {"reasonHead": H1, "head": H1}):
+            self.assertEqual(decision(fields, {H1, H2}), "close", fields)
+        self.assertEqual(decision({}, {H1}), "close")
+        self.assertEqual(decision({}, {H1, H2}), "keep")
+        for fields in ({"reasonHead": H2}, {"head": H2}, {"reasonHead": H2, "head": H1}, {"reasonHead": H1, "head": H2},
+                       {"reasonHead": None}, {"reasonHead": ""}, {"reasonHead": [H1]}, {"reasonHead": H1, "reason": ""}):
+            for on_main in (False, True):
+                self.assertEqual(decision(fields, {H1}, on_main), "keep", fields)
+
     def test_keep_file_classes(self):
         cases = [dict(file={"landed": 200}), dict(file={"landed": None}), dict(file={"self_on_main": True}),
                  dict(file={"not_shorter": False}), dict(file={"flagged": True}), dict(file={"parent_changed": True}),
@@ -352,11 +369,13 @@ class RunTest(unittest.TestCase):
                 return 1, "", e
         if path == "graphql":
             query = json.loads(inp)["query"]
+            self.assertNotIn("changedFiles", query)
             numbers = re.findall(r"p(\d+): pullRequest", query)
             if self.gql and self.gql[-1] is None:
                 self.gql.pop()
             self.gql.append(len(numbers))
-            nodes = {f"p{n}": self.meta.get(int(n)) for n in numbers}
+            nodes = {f"p{n}": {k: v for k, v in self.meta[int(n)].items() if k != "changedFiles"}
+                     for n in numbers if int(n) in self.meta}
             return 0, json.dumps({"data": {"repository": nodes}}), ""
         q = path.split("/")
         if q[3] == "pulls" and len(q) == 5:

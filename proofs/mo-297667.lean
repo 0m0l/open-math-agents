@@ -1,292 +1,236 @@
 import OMAStatements.S_mo_297667
 
-namespace SimplexCubature
-open OMA.S_mo_297667 MeasureTheory ProbabilityTheory
-open scoped ENNReal
+namespace OMA.P
 
-private theorem wsum {M K:ℕ} (hm:0<M) (g:Fin M→Fin (K+1)) :
-    weights g∈stdSimplex ℝ (Fin M) := by
-  letI : Nonempty (Fin M) := ⟨⟨0,hm⟩⟩
-  have pos : 0<∑j:Fin M,((g j).val+1:ℝ) := Finset.sum_pos (fun _ _ => by positivity) Finset.univ_nonempty
-  refine ⟨fun i => div_nonneg (by positivity) pos.le,?_⟩
-  simp only [weights,←Finset.sum_div,div_self pos.ne']
+open MeasureTheory ProbabilityTheory OMA.S_mo_297667
+open scoped BigOperators
 
-private theorem hull_le {d M:ℕ} (A:Mat d M) {w:Fin M→ℝ} (hw:w∈stdSimplex ℝ _) : distHull A≤‖mix A w‖ :=
-  csInf_le ⟨0,fun _ ⟨_,_,_,eq⟩ => eq ▸ norm_nonneg _⟩ ⟨w,hw.1,hw.2,rfl⟩
+private noncomputable def binOf (T : ℕ) (x : ℝ) : Bin T :=
+  ⟨max (-((T : ℤ) ^ 2)) (min ((T : ℤ) ^ 2) ⌊(T : ℝ) * x⌋), by
+    simp only [Finset.mem_Icc, le_max_iff, max_le_iff, le_min_iff, min_le_iff]
+    exact ⟨Or.inl le_rfl, by nlinarith, Or.inl le_rfl⟩⟩
 
-private theorem attain {d M:ℕ} (hm:0<M) (A:Mat d M) :
-    ∃ w∈stdSimplex ℝ (Fin M), distHull A=‖mix A w‖ := by
-  have cont : Continuous (fun w:Fin M→ℝ => ‖mix A w‖) := by unfold mix; fun_prop
-  have ne : (stdSimplex ℝ (Fin M)).Nonempty := ⟨_,wsum (K:=1) hm (fun _ => 0)⟩
-  obtain ⟨w,hw,H⟩ := (isCompact_stdSimplex ℝ (Fin M)).exists_isMinOn ne cont.continuousOn
-  refine ⟨w,hw,le_antisymm (hull_le _ hw) (le_csInf ⟨_,w,hw.1,hw.2,rfl⟩ ?_)⟩
-  rintro _ ⟨u,u0,us,rfl⟩; exact H ⟨u0,us⟩
+private noncomputable def quant (d M T : ℕ) (A : Mat d M) : Mat d M :=
+  fun ij => ((binOf T (A ij)).val : ℝ) / T
 
-private theorem col_norm {d M:ℕ} (A:Mat d M) (i:Fin M) : ‖col A i‖≤∑j,|A (i,j)| := by
-  classical
-  have eq : col A i=∑j:Fin d,PiLp.single 2 j (A (i,j)) := by
-    ext k
-    simp [col,PiLp.single_apply]
-  rw [eq]
-  simpa [PiLp.norm_single,Real.norm_eq_abs] using norm_sum_le (Finset.univ:Finset (Fin d)) (fun j => PiLp.single 2 j (A (i,j)))
-
-private theorem mix_bound {d M:ℕ} (A:Mat d M) (w:Fin M→ℝ) :
-    ‖mix A w‖≤∑i,|w i| *(∑j,|A (i,j)|) := by
-  apply (norm_sum_le _ _).trans
-  apply Finset.sum_le_sum
-  intro i _
-  rw [norm_smul,Real.norm_eq_abs]
-  exact mul_le_mul_of_nonneg_left (col_norm _ _) (abs_nonneg _)
-
-private theorem hull_diff {d M:ℕ} (hm:0<M) (A B:Mat d M) :
-    |distHull A-distHull B|≤∑ij:Fin M × Fin d,|A ij-B ij| := by
-  have dir (U V:Mat d M) : distHull U-distHull V≤∑ij:Fin M × Fin d,|U ij-V ij| := by
-    obtain ⟨w,hw,eq⟩ := attain hm V
-    have mixsub : mix U w-mix V w=mix (U-V) w := by
-      simp only [mix,←Finset.sum_sub_distrib]
-      apply Finset.sum_congr rfl
-      intro i _; rw [←smul_sub]; rfl
-    have hv := norm_sub_norm_le (mix U w) (mix V w)
-    rw [mixsub] at hv
-    have hh := (mix_bound (U-V) w)
-    rw [Fintype.sum_prod_type]
-    have hs : (∑i,|w i| *∑j,|(U-V) (i,j)|)≤∑i,∑j,|U (i,j)-V (i,j)| := by
-      apply Finset.sum_le_sum; intro i _
-      rw [abs_of_nonneg (hw.1 i)]
-      exact mul_le_of_le_one_left (by positivity) (mem_Icc_of_mem_stdSimplex hw i).2
-    rw [eq]; linarith [hull_le U hw]
-  apply abs_le.mpr
-  have hb := dir B A
-  simp_rw [abs_sub_comm (B _) (A _)] at hb
-  exact ⟨by linarith,dir A B⟩
-
-private theorem hull_cont {d M:ℕ} (hm:0<M) : Continuous (@distHull d M) := by
-  apply (LipschitzWith.of_dist_le_mul (K:=⟨(M:ℝ)*d,by positivity⟩) ?_).continuous
-  intro A B
-  rw [Real.dist_eq]
-  apply (hull_diff hm A B).trans
-  have h := Finset.sum_le_sum (s:=Finset.univ) (fun (ij:Fin M × Fin d) _ => norm_le_pi_norm (A-B) ij)
-  change _ ≤ ((M:ℝ)*d)*dist A B
-  simpa [dist_eq_norm,Real.norm_eq_abs,Fintype.card_prod] using h
-
-private theorem round_weights {M K:ℕ} (hk:0<K) {w:Fin M→ℝ} (hw:w∈stdSimplex ℝ _) :
-    ∃ g:Fin M→Fin (K+1), (∑i,|weights g i-w i|)≤2*M/(K:ℝ) := by
-  have kr : 0<(K:ℝ) := by exact_mod_cast hk
-  let g (i:Fin M) : Fin (K+1) := ⟨⌊(K:ℝ)*w i⌋₊,by
-    apply Nat.lt_succ_of_le
-    exact Nat.floor_le_of_le (by nlinarith [mul_le_mul_of_nonneg_left (mem_Icc_of_mem_stdSimplex hw i).2 kr.le])⟩
-  let y (i:Fin M) := ((g i).val+1:ℝ)
-  let S := ∑i,y i
-  have hi (i:Fin M) : (K:ℝ)*w i ≤ y i ∧ y i≤K*w i+1 := by
-    dsimp [y,g]
-    exact ⟨(Nat.lt_floor_add_one _).le,by linarith [Nat.floor_le (mul_nonneg kr.le (hw.1 i))]⟩
-  have hsum : ∑i,(K:ℝ)*w i = K := by rw [←Finset.mul_sum,hw.2,mul_one]
-  have low : (K:ℝ)≤S := hsum ▸ Finset.sum_le_sum (s:=Finset.univ) (fun i _ => (hi i).1)
-  have high : S≤(K:ℝ)+M := by
-    simpa [Finset.sum_add_distrib,hsum] using Finset.sum_le_sum (s:=Finset.univ) (fun i _ => (hi i).2)
-  have spos := kr.trans_le low
-  have err (i:Fin M) : |weights g i-w i|≤((y i-K*w i)+w i*(S-K))/S := by
-    change |y i/S-w i|≤_
-    have eq : y i/S-w i=(y i-w i*S)/S := by field_simp
-    rw [eq,abs_div,abs_of_pos spos]
-    apply div_le_div_of_nonneg_right _ spos.le
-    apply abs_le.mpr
-    constructor <;> nlinarith [(hi i).1,mul_nonneg (hw.1 i) (sub_nonneg.mpr low)]
-  refine ⟨g,(Finset.sum_le_sum (s:=Finset.univ) (fun i _ => err i)).trans ?_⟩
-  rw [←Finset.sum_div,Finset.sum_add_distrib,Finset.sum_sub_distrib,hsum,←Finset.sum_mul,hw.2,one_mul]
-  change (S-K+(S-K))/S≤_
-  apply (div_le_div_iff₀ spos kr).mpr
-  nlinarith [mul_le_mul_of_nonneg_left high kr.le,mul_le_mul_of_nonneg_left low (Nat.cast_nonneg M (α:=ℝ))]
-
-private theorem grid_bound {M d K:ℕ} (hm:0<M) (hk:0<K) (A:Mat d M) {T:ℝ} (b:∀ ij,|A ij|≤T) :
-    |grid K A-distHull A|≤(2*(M:ℝ)/K)*(d*T) := by
-  classical
-  obtain ⟨w,hw,ha⟩ := attain hm A
-  obtain ⟨g,hg⟩ := round_weights hk hw
-  have low : distHull A≤grid K A := (Finset.le_inf'_iff _ _).mpr (fun g _ => hull_le A (wsum hm g))
-  have hi : grid K A≤‖mix A (weights g)‖ := Finset.inf'_le _ (Finset.mem_univ _)
-  have eq : mix A (weights g)-mix A w=mix A (weights g-w) := by
-    simp only [mix,← Finset.sum_sub_distrib]; apply Finset.sum_congr rfl; intro i _; rw [← sub_smul]; rfl
-  have hdiff := norm_sub_norm_le (mix A (weights g)) (mix A w)
-  rw [eq] at hdiff
-  have row (i:Fin M) : (∑j,|A (i,j)|)≤d*T := by simpa using Finset.sum_le_sum (s:=Finset.univ) (fun j _ => b (i,j))
-  have cpos : 0≤(d:ℝ)*T := by
-    exact (Finset.sum_nonneg (fun _ _ => abs_nonneg _)).trans (row ⟨0,hm⟩)
-  have sum := Finset.sum_le_sum (s:=Finset.univ) (fun (i:Fin M) _ => mul_le_mul_of_nonneg_left (row i) (abs_nonneg ((weights g-w) i)))
-  rw [← Finset.sum_mul] at sum
-  have gap := (mix_bound A (weights g-w)).trans (sum.trans (mul_le_mul_of_nonneg_right hg cpos))
-  rw [abs_of_nonneg (sub_nonneg.mpr low),ha]; linarith
-
-private noncomputable def index (T:ℕ) (x:ℝ) : Bin T :=
-  ⟨max (-((T:ℤ)^2)) (min ((T:ℤ)^2) ⌊(T:ℝ)*x⌋),Finset.mem_Icc.mpr
-    ⟨le_max_left ..,max_le (by nlinarith [sq_nonneg (T:ℤ)]) (min_le_left ..)⟩⟩
-
-private theorem index_cell {T:ℕ} (ht:0<T) (x:ℝ) (j:Bin T) :
-    index T x=j ↔ x∈cell T j := by
-  have tr : 0<(T:ℝ) := by exact_mod_cast ht
-  have tz : (0:ℤ)<T := by exact_mod_cast ht
-  have sides := Finset.mem_Icc.mp j.property
-  have gap : -((T:ℤ)^2)<(T:ℤ)^2 := by nlinarith [sq_pos_of_pos tz]
-  have ltj : ⌊(T:ℝ)*x⌋≤j.val ↔ x<((j.val:ℝ)+1)/T := by
-    rw [lt_div_iff₀ tr,← Int.lt_add_one_iff,Int.floor_lt]
-    push_cast; simp [mul_comm]
-  have lej : j.val≤⌊(T:ℝ)*x⌋ ↔ (j.val:ℝ)/T≤x := by
-    rw [Int.le_floor,div_le_iff₀ tr,mul_comm]
-  rw [Subtype.ext_iff]
-  change max (-((T:ℤ)^2)) (min ((T:ℤ)^2) ⌊(T:ℝ)*x⌋)=j.val ↔ _
-  by_cases lo:j.val= -((T:ℤ)^2)
-  · simp only [cell,if_pos lo,Set.mem_Iio,←ltj]
-    omega
-  by_cases hi:j.val=(T:ℤ)^2
-  · simp only [cell,if_neg lo,if_pos hi,Set.mem_Ici,←lej]
-    omega
-  · simp only [cell,if_neg lo,if_neg hi,Set.mem_Ico,←ltj,←lej]
-    omega
-
-private theorem cell_meas {T:ℕ} (j:Bin T) : MeasurableSet (cell T j) := by
-  unfold cell; split <;> try exact measurableSet_Iio
-  split <;> first | exact measurableSet_Ici | exact measurableSet_Ico
-private theorem index_meas {T:ℕ} (ht:0<T) : Measurable (index T) := by
-  apply measurable_to_countable'
-  intro j
-  convert! cell_meas j using 1
-  ext x; exact index_cell ht x j
-
-private noncomputable def val {T:ℕ} (j:Bin T) : ℝ := (j.val:ℝ)/T
-private theorem vbound {T:ℕ} (ht:0<T) (j:Bin T) : |val j|≤T := by
-  have tr : 0<(T:ℝ) := by exact_mod_cast ht
-  obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp j.property
-  have hl : -((T:ℝ)^2)≤(j.val:ℝ) := by exact_mod_cast lo
-  have hh : (j.val:ℝ)≤(T:ℝ)^2 := by exact_mod_cast hi
-  exact abs_le.mpr ⟨(le_div_iff₀ tr).mpr (by linarith only [hl]),(div_le_iff₀ tr).mpr (by linarith only [hh])⟩
-
-private theorem quant_err {T:ℕ} (ht:0<T) (x:ℝ) : |x-val (index T x)|≤(1+x^2)/T := by
-  let j := index T x
-  have inCell : x∈cell T j := (index_cell ht x j).mp rfl
-  have tr : 0<(T:ℝ) := by exact_mod_cast ht
-  have jt : val j*T=j.val := by dsimp [val]; field_simp
-  change |x-val j|≤_
-  by_cases lo:j.val= -((T:ℤ)^2)
-  · simp only [cell,if_pos lo,Set.mem_Iio] at inCell
-    have jv : (j.val:ℝ)= -((T:ℝ)^2) := by exact_mod_cast lo
-    have right := (lt_div_iff₀ tr).mp inCell
-    have ee : val j= -(T:ℝ) := by apply mul_right_cancel₀ tr.ne'; linarith
-    rw [ee]
-    apply (le_div_iff₀ tr).mpr
-    rw [←abs_of_pos tr,←abs_mul,abs_of_pos tr]
-    apply abs_le.mpr
+private lemma mem_cell_iff {T : ℕ} (hT : 0 < T) (x : ℝ) (j : Bin T) :
+    x ∈ cell T j ↔ binOf T x = j := by
+  have hTp : (0 : ℝ) < T := Nat.cast_pos.mpr hT
+  have hT2 : (1 : ℤ) ≤ (T : ℤ) ^ 2 := by nlinarith
+  have hj := Finset.mem_Icc.mp j.2
+  set N : ℤ := (T : ℤ) ^ 2
+  set k : ℤ := ⌊(T : ℝ) * x⌋
+  have hk1 : (k : ℝ) ≤ (T : ℝ) * x := Int.floor_le _
+  have hk2 : (T : ℝ) * x < (k : ℝ) + 1 := Int.lt_floor_add_one _
+  unfold cell
+  by_cases hlo : j.val = -N
+  · rw [if_pos hlo]; simp only [Set.mem_Iio, Subtype.ext_iff, binOf, hlo, lt_div_iff₀ hTp, mul_comm x]
     constructor
-    · by_cases h:x≤ -(T:ℝ)
-      · nlinarith [mul_nonneg (show 0≤ -x by linarith) (show 0≤ -x-T by linarith)]
-      · nlinarith [mul_nonneg (show 0≤x+T by linarith) tr.le,sq_nonneg x]
-    · nlinarith [sq_nonneg x]
-  by_cases hi:j.val=(T:ℤ)^2
-  · simp only [cell,if_neg lo,if_pos hi,Set.mem_Ici] at inCell
-    have jv : (j.val:ℝ)=(T:ℝ)^2 := by exact_mod_cast hi
-    have xx := (div_le_iff₀ tr).mp inCell
-    have ee : val j=(T:ℝ) := by apply mul_right_cancel₀ tr.ne'; linarith
-    have xt : (T:ℝ)≤x := by apply (mul_le_mul_iff_left₀ tr).mp; linarith
-    rw [ee,abs_of_nonneg (sub_nonneg.mpr xt)]
-    apply (le_div_iff₀ tr).mpr
-    nlinarith [mul_nonneg (show 0≤x by linarith) (sub_nonneg.mpr xt),sq_nonneg (T:ℝ)]
-  · simp only [cell,if_neg lo,if_neg hi,Set.mem_Ico] at inCell
-    rw [abs_of_nonneg (show 0≤x-val j from sub_nonneg.mpr inCell.1)]
-    apply (le_div_iff₀ tr).mpr
-    nlinarith [(lt_div_iff₀ tr).mp inCell.2,sq_nonneg x]
+    · intro hx; have : k < -N + 1 := Int.floor_lt.mpr (by push_cast at hx ⊢; linarith); omega
+    · intro h; have : (k : ℝ) ≤ ((-N : ℤ) : ℝ) := Int.cast_le.mpr (by omega); push_cast at this ⊢; linarith
+  · rw [if_neg hlo]
+    by_cases hhi : j.val = N
+    · rw [if_pos hhi]; simp only [Set.mem_Ici, Subtype.ext_iff, binOf, hhi, div_le_iff₀ hTp, mul_comm x]
+      constructor
+      · intro hx; have : N ≤ k := Int.le_floor.mpr (by linarith); omega
+      · intro h; have : (N : ℝ) ≤ (k : ℝ) := Int.cast_le.mpr (by omega); linarith
+    · rw [if_neg hhi]; simp only [Set.mem_Ico, Subtype.ext_iff, binOf, div_le_iff₀ hTp, lt_div_iff₀ hTp, mul_comm x]
+      constructor
+      · rintro ⟨h1, h2⟩; rw [Int.floor_eq_iff.mpr ⟨h1, by linarith⟩]; omega
+      · intro h; obtain ⟨h1, h2⟩ := Int.floor_eq_iff.mp (show k = j.val by omega); exact ⟨h1, by linarith⟩
 
-private theorem discrete_mean {T d M:ℕ} (ht:0<T) (μ:Measure ℝ) [IsProbabilityMeasure μ] :
-    (∫ A:Mat d M,grid (T^2) (fun ij => val (index T (A ij))) ∂law d M μ)=estimate d M T μ := by
-  classical
-  let κ := Fin M × Fin d
-  let q (A:Mat d M) : κ→Bin T := fun ij => index T (A ij)
-  let ν := law d M μ
-  letI : IsProbabilityMeasure ν := by dsimp [ν,law]; infer_instance
-  have qmeas : Measurable q := measurable_pi_lambda _ (fun ij => (index_meas ht).comp (measurable_pi_apply _))
-  let G (b:κ→Bin T) := grid (T^2) (fun ij => val (b ij))
-  have gmeas : Measurable G := measurable_of_countable _
-  have gInt : Integrable G (ν.map q) := by apply Integrable.of_finite
-  change (∫ A,G (q A) ∂ν)=_
-  rw [←integral_map qmeas.aemeasurable gmeas.aestronglyMeasurable,integral_fintype gInt]
-  unfold estimate
-  apply Finset.sum_congr rfl
-  intro b _
-  have event : q ⁻¹' ({b}:Set (κ→Bin T))=Set.univ.pi (fun ij => cell T (b ij)) := by
-    ext A
-    simp only [Set.mem_preimage,Set.mem_singleton_iff,Set.mem_univ_pi]
-    exact ⟨fun h i => (index_cell ht _ _).mp (congrFun h i),fun h => funext (fun i => (index_cell ht _ _).mpr (h i))⟩
-  have prob : (ν.map q).real {b} = ∏ij,μ.real (cell T (b ij)) := by
-    simp only [measureReal_def,Measure.map_apply qmeas (measurableSet_singleton b),event,ν,law,Measure.pi_pi,ENNReal.toReal_prod]
-    congr 1 <;> first | rfl | apply Subsingleton.elim
-  rw [prob]; rfl
+private lemma abs_sub_binOf_le {T : ℕ} (hT : 0 < T) (x : ℝ) :
+    |x - ((binOf T x).val : ℝ) / T| ≤ (1 + x ^ 2) / T := by
+  have hTp : (0 : ℝ) < T := Nat.cast_pos.mpr hT
+  have hm : x ∈ cell T (binOf T x) := (mem_cell_iff hT x _).mpr rfl
+  set j := binOf T x
+  unfold cell at hm
+  rw [abs_le, le_div_iff₀ hTp, ← neg_div, div_le_iff₀ hTp]
+  have hq : ((j.val : ℝ) / T) * T = j.val := div_mul_cancel₀ _ hTp.ne'
+  split_ifs at hm with hlo hhi
+  · simp only [Set.mem_Iio, lt_div_iff₀ hTp, mul_comm x, hlo, Int.cast_neg, Int.cast_pow, Int.cast_natCast] at hm hq ⊢
+    constructor <;> nlinarith [sq_nonneg (x + T)]
+  · simp only [Set.mem_Ici, div_le_iff₀ hTp, mul_comm x, hhi, Int.cast_pow, Int.cast_natCast] at hm hq ⊢
+    constructor <;> nlinarith [sq_nonneg (x - T)]
+  · simp only [Set.mem_Ico, div_le_iff₀ hTp, lt_div_iff₀ hTp, mul_comm x] at hm
+    constructor <;> nlinarith [sq_nonneg x]
 
-private theorem approximation (d M T:ℕ) (hm:0<M) (ht:0<T) (μ:Measure ℝ) [IsProbabilityMeasure μ]
-    (sqint:Integrable (fun x:ℝ => x^2) μ) (second:(∫x:ℝ,x^2 ∂μ)≤1) :
-    |(∫ A,distHull A ∂law d M μ)-estimate d M T μ|≤4*(d:ℝ)*M/T := by
-  classical
-  let ν := law d M μ
-  letI : IsProbabilityMeasure ν := by dsimp [ν,law]; infer_instance
-  let Q (A:Mat d M) : Mat d M := fun ij => val (index T (A ij))
-  let F (A:Mat d M) := grid (T^2) (Q A)
-  let κ := Fin M × Fin d
-  let q (A:Mat d M) (ij:κ) := index T (A ij)
-  have qm : Measurable q := measurable_pi_lambda _ (fun ij => (index_meas ht).comp (measurable_pi_apply _))
-  let G (b:κ→Bin T) := grid (T^2) (fun ij => val (b ij))
-  have Gi : Integrable G (ν.map q) := Integrable.of_finite
-  have Fi : Integrable F ν := (integrable_map_measure (measurable_of_countable G).aestronglyMeasurable qm.aemeasurable).mp Gi
-  have Fm : Measurable F := (measurable_of_countable G).comp qm
-  let b (ij:κ) (A:Mat d M) := (1+(A ij)^2)/(T:ℝ)
-  let offset := 2*(d:ℝ)*M/T
-  let bound (A:Mat d M) := (∑ij:κ,b ij A)+offset
-  have tr : 0<(T:ℝ) := by exact_mod_cast ht
-  have point (A:Mat d M) : |distHull A-F A|≤bound A := by
-    have d1 := hull_diff hm A (Q A)
-    have d2 := grid_bound hm (pow_pos ht 2) (Q A) (fun ij => vbound ht (index T (A ij)))
-    have eq : 2*(M:ℝ)/(T^2:ℕ)*(d*T)=offset := by dsimp [offset]; push_cast; field_simp
-    rw [eq,abs_sub_comm] at d2
-    exact (abs_sub_le (distHull A) (distHull (Q A)) (F A)).trans
-      (add_le_add (d1.trans (Finset.sum_le_sum (fun ij _ => quant_err ht (A ij)))) d2)
-  have bi (ij:κ) : Integrable (b ij) ν := ((integrable_const _).add
-    ((measurePreserving_eval (fun _:κ => μ) ij).integrable_comp_of_integrable sqint)).div_const _
-  have Bint : Integrable bound ν := (integrable_finsetSum _ (fun ij _ => bi ij)).add (integrable_const _)
-  have diff : Integrable (fun A => distHull A-F A) ν := Bint.mono' ((hull_cont hm).measurable.sub Fm).aestronglyMeasurable
-    (ae_of_all _ (fun A => by simpa [Real.norm_eq_abs] using point A))
-  have hi : Integrable (@distHull d M) ν := (diff.add Fi).congr (ae_of_all _ (fun A => by simp))
-  have bm (ij:κ) : (∫ A,b ij A ∂ν)≤2/(T:ℝ) := by
-    have eq := integral_comp_eval (μ:=fun _:κ => μ) (f:=fun x:ℝ => (1+x^2)/T) (by fun_prop) (i:=ij)
-    change (∫ A:Mat d M,(1+(A ij)^2)/T ∂Measure.pi (fun _:κ => μ))≤_
-    rw [eq,integral_div,integral_add (integrable_const _) sqint]; simp only [integral_const,probReal_univ,one_smul]
-    exact div_le_div_of_nonneg_right (by linarith) tr.le
-  rw [←discrete_mean ht μ]
-  change |(∫ A,distHull A ∂ν)-∫ A,F A ∂ν|≤_
-  rw [←integral_sub hi Fi]
-  apply (show |∫ A,distHull A-F A ∂ν|≤∫ A,|distHull A-F A| ∂ν by
-    simpa [Real.norm_eq_abs] using norm_integral_le_integral_norm (μ:=ν) (fun A => distHull A-F A)).trans
-  apply (integral_mono diff.abs Bint point).trans
-  dsimp only [bound]
-  rw [integral_add (integrable_finsetSum _ (fun ij _ => bi ij)) (integrable_const _),integral_finsetSum _ (fun ij _ => bi ij)]
-  simp only [integral_const,probReal_univ,one_smul]
-  have sum := Finset.sum_le_sum (s:=Finset.univ) (fun ij _ => bm ij)
-  simp only [Finset.sum_const,Finset.card_univ,Fintype.card_prod,Fintype.card_fin,Nat.cast_mul,nsmul_eq_mul] at sum
-  dsimp [κ] at sum
-  simp only [Fintype.card_prod,Fintype.card_fin,Nat.cast_mul] at sum
-  calc
-    _ ≤ (M:ℝ)*d*(2/T)+offset := add_le_add sum le_rfl
-    _ = _ := by dsimp [offset]; ring
+private lemma norm_col_le {d M : ℕ} (A : Mat d M) (i : Fin M) :
+    ‖col A i‖ ≤ ∑ j : Fin d, |A (i, j)| := by
+  rw [show col A i = ∑ j : Fin d, A (i, j) • PiLp.single 2 j (1 : ℝ) by ext j; simp [col, Pi.single_apply]]
+  exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun _ _ => by simp [norm_smul])
 
-end SimplexCubature
+private lemma distHull_le {d M : ℕ} (A : Mat d M) {w : Fin M → ℝ}
+    (h0 : ∀ i, 0 ≤ w i) (h1 : ∑ i, w i = 1) : distHull A ≤ ‖mix A w‖ :=
+  csInf_le ⟨0, fun _ ⟨_, _, _, hr⟩ => hr ▸ norm_nonneg _⟩ ⟨w, h0, h1, rfl⟩
 
-open OMA.S_mo_297667 SimplexCubature MeasureTheory ProbabilityTheory in
+private lemma simplex_ne {d M : ℕ} (hM : 0 < M) (A : Mat d M) :
+    {r : ℝ | ∃ w : Fin M → ℝ, (∀ i, 0 ≤ w i) ∧ (∑ i, w i) = 1 ∧ r = ‖mix A w‖}.Nonempty :=
+  ⟨_, fun i => if i = ⟨0, hM⟩ then 1 else 0, fun _ => by dsimp only; split_ifs <;> norm_num, by simp, rfl⟩
+
+private lemma abs_distHull_sub_le {d M : ℕ} (hM : 0 < M) (A B : Mat d M) :
+    |distHull A - distHull B| ≤ ∑ ij : Fin M × Fin d, |A ij - B ij| := by
+  have one : ∀ X Y : Mat d M, distHull X - distHull Y ≤ ∑ ij, |X ij - Y ij| := fun X Y => by
+    suffices distHull X - ∑ ij, |X ij - Y ij| ≤ distHull Y by linarith
+    refine le_csInf (simplex_ne hM Y) ?_
+    rintro _ ⟨w, hw0, hw1, rfl⟩
+    have hX := distHull_le X hw0 hw1
+    have hdiff : mix X w - mix Y w = ∑ i : Fin M, w i • col (fun ij => X ij - Y ij) i := by
+      simp only [mix, ← Finset.sum_sub_distrib, ← smul_sub]; exact Finset.sum_congr rfl fun _ _ => rfl
+    have hn : ‖mix X w‖ - ‖mix Y w‖ ≤ ∑ ij, |X ij - Y ij| := by
+      refine (norm_sub_norm_le _ _).trans <| hdiff ▸ (norm_sum_le _ _).trans ?_
+      rw [Fintype.sum_prod_type]
+      refine Finset.sum_le_sum fun i _ => ?_
+      rw [norm_smul, Real.norm_of_nonneg (hw0 i)]
+      exact (mul_le_mul (by linarith [Finset.single_le_sum (fun k _ => hw0 k) (Finset.mem_univ i)])
+        (norm_col_le _ i) (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
+    linarith
+  exact abs_le.mpr ⟨by linarith [one B A, Finset.sum_congr rfl fun ij (_ : ij ∈ Finset.univ) => abs_sub_comm (B ij) (A ij)], one A B⟩
+
+private lemma grid_bounds {d M K : ℕ} (hM : 0 < M) (hK : 0 < K) (A : Mat d M)
+    (R : ℝ) (hR0 : 0 ≤ R) (hR : ∀ i, ‖col A i‖ ≤ R) :
+    distHull A ≤ grid K A ∧ grid K A - distHull A ≤ 2 * (M : ℝ) * R / K := by
+  have hKp : (0 : ℝ) < K := Nat.cast_pos.mpr hK
+  constructor
+  · refine Finset.le_inf' _ _ fun g _ => distHull_le A
+      (fun _ => div_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => by positivity)) ?_
+    unfold weights; rw [← Finset.sum_div]
+    exact div_self (ne_of_gt <| lt_of_lt_of_le (show (0 : ℝ) < ((g ⟨0, hM⟩).val + 1 : ℝ) by positivity)
+      (Finset.single_le_sum (f := fun j : Fin M => ((g j).val + 1 : ℝ)) (fun _ _ => by positivity)
+        (Finset.mem_univ (⟨0, hM⟩ : Fin M))))
+  · suffices grid K A - 2 * (M : ℝ) * R / K ≤ distHull A by linarith
+    refine le_csInf (simplex_ne hM A) ?_
+    rintro _ ⟨w, hw0, hw1, rfl⟩
+    let g : Fin M → Fin (K + 1) := fun i =>
+      ⟨Nat.floor ((K : ℝ) * w i), Nat.lt_succ_of_le <| Nat.floor_le_of_le <| by
+        nlinarith [Finset.single_le_sum (fun k _ => hw0 k) (Finset.mem_univ i)]⟩
+    let r : Fin M → ℝ := fun i => ((g i).val + 1 : ℝ) - (K : ℝ) * w i
+    let S : ℝ := ∑ i : Fin M, ((g i).val + 1 : ℝ)
+    let Rs : ℝ := ∑ i : Fin M, r i
+    have hr0 : ∀ i, 0 < r i := fun i => by dsimp [r, g]; linarith [Nat.lt_floor_add_one ((K : ℝ) * w i)]
+    have hRs0 : 0 ≤ Rs := Finset.sum_nonneg fun i _ => (hr0 i).le
+    have hRsM : Rs ≤ M := (Finset.sum_le_sum (g := fun _ => (1 : ℝ)) fun i _ => by
+      dsimp [r, g]; linarith [Nat.floor_le (mul_nonneg hKp.le (hw0 i))]).trans_eq (by simp)
+    have hS : S = K + Rs := by
+      have : S - Rs = ∑ i : Fin M, (K : ℝ) * w i := by
+        dsimp [S, Rs, r]; rw [← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl fun _ _ => by ring
+      rw [← Finset.mul_sum, hw1, mul_one] at this; linarith
+    have hSp : 0 < S := by linarith
+    have hl1 : ∑ i : Fin M, |weights g i - w i| ≤ 2 * (M : ℝ) / K := by
+      have ht : ∀ i, |weights g i - w i| ≤ (r i + Rs * w i) / S := fun i => by
+        have heq : weights g i - w i = (r i - Rs * w i) / S := by
+          change ((g i).val + 1 : ℝ) / S - w i = _; rw [div_sub' hSp.ne', hS]; dsimp [r]; ring
+        rw [heq, abs_div, abs_of_pos hSp]
+        exact div_le_div_of_nonneg_right ((abs_sub _ _).trans_eq <| by rw [abs_of_pos (hr0 i), abs_of_nonneg (mul_nonneg hRs0 (hw0 i))]) hSp.le
+      calc ∑ i, |weights g i - w i| ≤ ∑ i, (r i + Rs * w i) / S := Finset.sum_le_sum fun i _ => ht i
+        _ = 2 * Rs / S := by rw [← Finset.sum_div, Finset.sum_add_distrib, ← Finset.mul_sum, hw1]; ring
+        _ ≤ 2 * (M : ℝ) / K := by rw [div_le_div_iff₀ hSp hKp]; nlinarith
+    have hgrid : grid K A ≤ ‖mix A (weights g)‖ :=
+      Finset.inf'_le (fun h : Fin M → Fin (K + 1) => ‖mix A (weights h)‖) (Finset.mem_univ g)
+    have hmix : ‖mix A (weights g)‖ - ‖mix A w‖ ≤ 2 * (M : ℝ) * R / K := by
+      refine (norm_sub_norm_le _ _).trans ?_
+      have hs : mix A (weights g) - mix A w = ∑ i, (weights g i - w i) • col A i := by
+        simp only [mix, ← Finset.sum_sub_distrib, ← sub_smul]
+      rw [hs]
+      refine (norm_sum_le _ _).trans <| (Finset.sum_le_sum (g := fun i => |weights g i - w i| * R) fun i _ => by
+        rw [norm_smul, Real.norm_eq_abs]; exact mul_le_mul_of_nonneg_left (hR i) (abs_nonneg _)).trans ?_
+      rw [← Finset.sum_mul]
+      linarith [mul_le_mul_of_nonneg_right hl1 hR0, show 2 * (M : ℝ) / K * R = 2 * (M : ℝ) * R / K by ring]
+    linarith
+
+private lemma integral_grid_quant {d M T : ℕ} (hT : 0 < T) (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    Integrable (fun A : Mat d M => grid (T ^ 2) (quant d M T A)) (law d M μ) ∧
+      (∫ A : Mat d M, grid (T ^ 2) (quant d M T A) ∂law d M μ) = estimate d M T μ := by
+  have : IsProbabilityMeasure (law d M μ) := by unfold law; infer_instance
+  let P (b : Fin M × Fin d → Bin T) : Set (Mat d M) := Set.univ.pi fun ij => cell T (b ij)
+  let v (b : Fin M × Fin d → Bin T) : ℝ := grid (T ^ 2) (fun ij => ((b ij).val : ℝ) / T)
+  have hPm : ∀ b, MeasurableSet (P b) := fun _ => MeasurableSet.univ_pi fun _ => by unfold cell; split_ifs <;> measurability
+  have hfun : (fun A => grid (T ^ 2) (quant d M T A)) = fun A => ∑ b, (P b).indicator (fun _ => v b) A := by
+    ext A; let bA := fun ij => binOf T (A ij)
+    have hm : ∀ b, A ∈ P b ↔ b = bA := fun b => by simp only [P, Set.mem_univ_pi, mem_cell_iff hT, bA, funext_iff, eq_comm]
+    rw [Finset.sum_eq_single bA (fun b _ hb => Set.indicator_of_notMem (mt (hm b).mp hb) _)
+      (fun h => absurd (Finset.mem_univ bA) h), Set.indicator_of_mem ((hm bA).mpr rfl)]; rfl
+  have hint : ∀ b, Integrable ((P b).indicator (fun _ => v b)) (law d M μ) := fun b =>
+    (integrable_const (v b)).indicator (hPm b)
+  refine ⟨hfun ▸ integrable_finsetSum Finset.univ fun b _ => hint b, ?_⟩
+  rw [hfun, integral_finsetSum Finset.univ fun b _ => hint b]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [integral_indicator_const _ (hPm b), smul_eq_mul]; congr 1
+  simp only [Measure.real, law, P, Measure.pi_pi, ENNReal.toReal_prod]
+
+private lemma main_bound (d M T : ℕ) (hM : 0 < M) (hT : 0 < T)
+    (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    (hsq : Integrable (fun x : ℝ => x ^ 2) μ) (hvar : (∫ x : ℝ, x ^ 2 ∂μ) ≤ 1) :
+    |(∫ A, distHull A ∂law d M μ) - estimate d M T μ| ≤ 4 * (d : ℝ) * M / T := by
+  have : IsProbabilityMeasure (law d M μ) := by unfold law; infer_instance
+  have hTp : (0 : ℝ) < T := Nat.cast_pos.mpr hT
+  have hmap (ij) : Measure.map (Function.eval ij) (law d M μ) = μ :=
+    (measurePreserving_eval (fun _ : Fin M × Fin d => μ) ij).map_eq
+  have hintSq (ij) : Integrable (fun A : Mat d M => (A ij) ^ 2) (law d M μ) :=
+    (integrable_map_measure (g := fun x : ℝ => x ^ 2) (by fun_prop) (measurable_pi_apply ij).aemeasurable).mp ((hmap ij).symm ▸ hsq)
+  have hvalSq (ij) : (∫ A : Mat d M, (A ij) ^ 2 ∂law d M μ) = ∫ x : ℝ, x ^ 2 ∂μ :=
+    (integral_map (measurable_pi_apply ij : Measurable (fun A : Mat d M => A ij)).aemeasurable
+      (continuous_pow 2).aestronglyMeasurable).symm.trans (by rw [hmap ij])
+  have hcont : Continuous (distHull (d := d) (M := M)) :=
+    (LipschitzWith.of_dist_le_mul (K := Fintype.card (Fin M × Fin d)) fun A B => by
+      rw [Real.dist_eq]
+      exact (abs_distHull_sub_le hM A B).trans <| (Finset.sum_le_sum fun ij _ => by
+        simpa only [Real.dist_eq] using dist_le_pi_dist A B ij).trans_eq (by simp)).continuous
+  have hintD : Integrable (distHull (d := d) (M := M)) (law d M μ) := by
+    refine (integrable_finsetSum Finset.univ fun ij _ => (integrable_const (1 : ℝ)).add (hintSq ij)).mono'
+      hcont.aestronglyMeasurable (Filter.Eventually.of_forall fun A => ?_)
+    rw [Real.norm_of_nonneg (by unfold distHull; exact Real.sInf_nonneg fun _ ⟨_, _, _, hr⟩ => hr ▸ norm_nonneg _)]
+    let i₀ : Fin M := ⟨0, hM⟩
+    have h0 : distHull A ≤ ‖col A i₀‖ := (distHull_le A (w := fun i => if i = i₀ then 1 else 0)
+      (fun _ => by split_ifs <;> norm_num) (by simp)).trans_eq (by simp [mix])
+    refine h0.trans <| (norm_col_le A i₀).trans ?_
+    rw [Fintype.sum_prod_type]
+    exact (Finset.sum_le_sum fun j _ => by nlinarith [sq_nonneg (|A (i₀, j)| - 1), sq_abs (A (i₀, j))]).trans
+      (Finset.single_le_sum (f := fun i => ∑ j, (1 + (A (i, j)) ^ 2)) (fun _ _ => Finset.sum_nonneg fun _ _ => by positivity) (Finset.mem_univ i₀))
+  obtain ⟨hintQ, hest⟩ := integral_grid_quant (d := d) (M := M) hT μ
+  let rhs (A : Mat d M) : ℝ := (∑ ij, (1 + (A ij) ^ 2) / T) + 2 * (d : ℝ) * M / T
+  have hbound : ∀ A, |distHull A - grid (T ^ 2) (quant d M T A)| ≤ rhs A := fun A => by
+    have h1 := (abs_distHull_sub_le hM A (quant d M T A)).trans (Finset.sum_le_sum fun ij _ => abs_sub_binOf_le hT (A ij))
+    have hR : ∀ i, ‖col (quant d M T A) i‖ ≤ (d : ℝ) * T := fun i =>
+      (norm_col_le _ i).trans <| (Finset.sum_le_sum (g := fun _ => (T : ℝ)) fun j _ => by
+        dsimp only [quant]; set q := binOf T (A (i, j)); have hj := Finset.mem_Icc.mp q.2
+        have : -((T : ℝ) ^ 2) ≤ q.val ∧ (q.val : ℝ) ≤ (T : ℝ) ^ 2 := ⟨by exact_mod_cast hj.1, by exact_mod_cast hj.2⟩
+        rw [abs_le, le_div_iff₀ hTp, div_le_iff₀ hTp]; constructor <;> nlinarith).trans_eq (by simp)
+    obtain ⟨hge, hle⟩ := grid_bounds hM (pow_pos hT 2) (quant d M T A) ((d : ℝ) * T) (by positivity) hR
+    have h2 : |distHull (quant d M T A) - grid (T ^ 2) (quant d M T A)| ≤ 2 * (d : ℝ) * M / T := by
+      rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hge)]
+      exact hle.trans_eq (by push_cast; field_simp [hTp.ne'])
+    linarith [abs_sub_le (distHull A) (distHull (quant d M T A)) (grid (T ^ 2) (quant d M T A))]
+  have hintT (ij) : Integrable (fun A : Mat d M => (1 + (A ij) ^ 2) / T) (law d M μ) :=
+    ((integrable_const (1 : ℝ)).add (hintSq ij)).div_const (T : ℝ)
+  have hintS : Integrable (fun A : Mat d M => ∑ ij, (1 + (A ij) ^ 2) / T) (law d M μ) :=
+    integrable_finsetSum Finset.univ fun ij _ => hintT ij
+  rw [← hest, ← integral_sub hintD hintQ]
+  calc |∫ A, (distHull A - grid (T ^ 2) (quant d M T A)) ∂law d M μ|
+      ≤ ∫ A, |distHull A - grid (T ^ 2) (quant d M T A)| ∂law d M μ := abs_integral_le_integral_abs
+    _ ≤ ∫ A, rhs A ∂law d M μ := integral_mono (hintD.sub hintQ).abs (hintS.add (integrable_const _)) hbound
+    _ = (∑ ij : Fin M × Fin d, (1 + ∫ x : ℝ, x ^ 2 ∂μ) / T) + 2 * (d : ℝ) * M / T := by
+        dsimp only [rhs]
+        rw [integral_add hintS (integrable_const _), integral_finsetSum Finset.univ fun ij _ => hintT ij,
+          integral_const, probReal_univ, one_smul]
+        congr 1; refine Finset.sum_congr rfl fun ij _ => ?_
+        rw [integral_div, integral_add (integrable_const (1 : ℝ)) (hintSq ij), integral_const, probReal_univ, one_smul, hvalSq]
+    _ ≤ (∑ _ij : Fin M × Fin d, (2 : ℝ) / T) + 2 * (d : ℝ) * M / T :=
+        add_le_add (Finset.sum_le_sum fun _ _ => div_le_div_of_nonneg_right (by linarith) hTp.le) le_rfl
+    _ = 4 * (d : ℝ) * M / T := by simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul, Nat.cast_mul]; ring
+
+end OMA.P
+
+open MeasureTheory ProbabilityTheory OMA.S_mo_297667
+
 theorem OMA.solution : type_of% @OMA.S_mo_297667.main := by
-  refine ⟨approximation,?_,?_,?_,?_,?_⟩
-  · constructor
-    simp [coin,Measure.smul_apply,smul_eq_mul]
-    exact ENNReal.inv_two_add_inv_two
-  · unfold coin
-    exact ((integrable_dirac (by finiteness)).add_measure (integrable_dirac (by finiteness))).smul_measure (by norm_num)
-  · unfold coin
-    rw [integral_smul_measure,integral_add_measure (integrable_dirac (by finiteness)) (integrable_dirac (by finiteness))]
-    simp [ENNReal.toReal_inv] <;> norm_num
-  · exact (memLp_id_gaussianReal' 2 (by norm_num)).integrable_sq
-  · have V := variance_fun_id_gaussianReal (μ:=0) (v:=1)
-    rw [variance_eq_integral (by fun_prop)] at V
-    simpa using V
+  have hd (c : ℝ) : Integrable (fun x : ℝ => x ^ 2) (Measure.dirac c) := integrable_dirac (by norm_num)
+  have hmem : MemLp (id : ℝ → ℝ) 2 (gaussianReal 0 1) := memLp_id_gaussianReal 2
+  refine ⟨OMA.P.main_bound, ⟨by simp [coin, ENNReal.inv_two_add_inv_two]⟩,
+    ((hd (-1)).add_measure (hd 1)).smul_measure (by simp),
+    by unfold coin; rw [integral_smul_measure, integral_add_measure (hd (-1)) (hd 1), integral_dirac, integral_dirac]; norm_num,
+    hmem.integrable_sq, ?_⟩
+  have hv := variance_eq_sub hmem
+  rw [variance_id_gaussianReal] at hv
+  simp only [Pi.pow_apply, id_eq, NNReal.coe_one, integral_id_gaussianReal] at hv
+  linarith

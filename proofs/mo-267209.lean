@@ -1,46 +1,39 @@
 import OMAStatements.S_mo_267209
 import Mathlib
+
+private lemma boundTriple (p q r a b c : ℕ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
+    (hp : a ≤ p) (hq : b ≤ q) (hr : c ≤ r)
+    (h : (1 : ℚ)/a + 1/b + 1/c ≤ 41/42) :
+    (1 : ℚ)/42 ≤ 1 - (1/(p : ℚ) + 1/q + 1/r) := by
+  have aux (x y : ℕ) (hx : 0 < x) (hxy : x ≤ y) : (1 : ℚ)/y ≤ 1/x :=
+    one_div_le_one_div_of_le (by exact_mod_cast hx) (by exact_mod_cast hxy)
+  linarith [aux a p ha hp, aux b q hb hq, aux c r hc hr]
+
 theorem OMA.solution : type_of% @OMA.S_mo_267209.main := by
-  refine ⟨?_, by norm_num⟩
-  intro p q r hp hpq hqr h
-  have inv : ∀ k n : ℕ, 0 < k → k ≤ n → (1:ℚ)/n ≤ 1/k := fun k n hk hkn =>
-    one_div_le_one_div_of_le (by exact_mod_cast hk) (by exact_mod_cast hkn)
-  have r0 : (0:ℚ) ≤ 1/r := by positivity
-  by_cases hp4 : 4 ≤ p
-  · have := inv 4 p (by norm_num) hp4
-    have := inv 4 q (by norm_num) (by omega)
-    have := inv 4 r (by norm_num) (by omega)
-    norm_num at *; linarith
-  have hp3 : p ≤ 3 := by omega
-  interval_cases p
-  · by_cases hq6 : 6 ≤ q
-    · have := inv 6 q (by norm_num) hq6
-      have := inv 6 r (by norm_num) (by omega)
-      norm_num at *; linarith
-    have hq5 : q ≤ 5 := by omega
+  constructor
+  · intro p q r hp hpq hqr h
+    by_cases h4 : 4 ≤ p
+    · apply boundTriple p q r 4 4 4 <;> first | omega | norm_num
+    by_cases h3 : p = 3
+    · by_cases hr4 : 4 ≤ r
+      · apply boundTriple p q r 3 3 4 <;> first | omega | norm_num
+      · have hq : q = 3 := by omega
+        have hr : r = 3 := by omega
+        norm_num [h3,hq,hr] at h
+    have hp2 : p = 2 := by omega
+    subst p
+    by_cases hq5 : 5 ≤ q
+    · apply boundTriple 2 q r 2 5 5 <;> first | omega | norm_num
     interval_cases q
-    · norm_num at *; linarith
-    · by_cases hr : 7 ≤ r
-      · have := inv 7 r (by norm_num) hr
-        norm_num at *; linarith
-      · have : r ≤ 6 := by omega
-        interval_cases r <;> norm_num at h
-    · by_cases hr : 5 ≤ r
-      · have := inv 5 r (by norm_num) hr
-        norm_num at *; linarith
-      · have : r ≤ 4 := by omega
-        interval_cases r <;> norm_num at h
-    · have := inv 5 r (by norm_num) (by omega)
-      norm_num at *; linarith
-  · by_cases hq4 : 4 ≤ q
-    · have := inv 4 q (by norm_num) hq4
-      have := inv 4 r (by norm_num) (by omega)
-      norm_num at *; linarith
-    have hq3 : q = 3 := by omega
-    subst hq3
-    by_cases hr : 4 ≤ r
-    · have := inv 4 r (by norm_num) hr
-      norm_num at *; linarith
-    · have : r = 3 := by omega
-      subst this
+    · have hrpos : (0 : ℚ) < r := by positivity
       norm_num at h
+      linarith [one_div_pos.mpr hrpos]
+    · by_cases hr7 : 7 ≤ r
+      · apply boundTriple 2 3 r 2 3 7 <;> first | omega | norm_num
+      · have hr6 : r ≤ 6 := by omega
+        interval_cases r <;> norm_num at h
+    · by_cases hr5 : 5 ≤ r
+      · apply boundTriple 2 4 r 2 4 5 <;> first | omega | norm_num
+      · have hr : r = 4 := by omega
+        norm_num [hr] at h
+  · norm_num
