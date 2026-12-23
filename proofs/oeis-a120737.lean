@@ -1,31 +1,33 @@
 import OMAStatements.S_oeis_a120737
-import Mathlib
 
-open ArithmeticFunction Finset
-
-theorem OMA.cfp {ι : Type*} (s : Finset ι) (g : ι → ℕ) (hg : ∀ i ∈ s, g i ≠ 0) :
-    cardFactors (∏ i ∈ s, g i) = ∑ i ∈ s, cardFactors (g i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [prod_insert ha, sum_insert ha, cardFactors_mul (hg a (mem_insert_self a s))
-      (prod_ne_zero_iff.2 fun i hi => hg i (mem_insert_of_mem hi)),
-      ih fun i hi => hg i (mem_insert_of_mem hi)]
-
+open ArithmeticFunction Finset UniqueFactorizationMonoid in
 theorem OMA.solution : type_of% @OMA.S_oeis_a120737.main := by
-  intro k hk ⟨c, hc⟩
-  rw [Nat.radical_eq_prod_primeFactors, Nat.card_divisors (by omega)] at hc ⊢
-  have hp : ∀ p ∈ k.primeFactors, p.Prime := fun p hp => Nat.prime_of_mem_primeFactors hp
-  have hc0 : c ≠ 0 := by
-    rintro rfl; exact (prod_ne_zero_iff.2 fun p h => (hp p h).ne_zero) (by simpa using hc)
-  have h := congrArg cardFactors hc
-  rw [cardFactors_mul (prod_ne_zero_iff.2 fun _ _ => by omega) hc0, OMA.cfp _ _ fun p h => (hp p h).ne_zero,
-    OMA.cfp _ _ fun _ _ => by omega, sum_congr rfl fun p h => cardFactors_apply_prime (hp p h)] at h
-  have h2 : ∑ p ∈ k.primeFactors, 1 ≤ ∑ p ∈ k.primeFactors, cardFactors (k.factorization p + 1) :=
-    sum_le_sum fun p h => cardFactors_pos_iff_one_lt.2 (by
-      have := (hp p h).factorization_pos_of_dvd (by omega) (Nat.dvd_of_mem_primeFactors h); omega)
-  have : c = 1 := by
-    by_contra hne
-    have := cardFactors_pos_iff_one_lt.2 (by omega : 1 < c); omega
-  rw [hc, this, mul_one, Nat.div_self (prod_pos fun _ _ => by omega)]
+  intro k hk
+  rintro ⟨c,h⟩
+  have nz := radical_ne_zero (a:=k)
+  have ne : k.divisors.card*c ≠ 0 := h ▸ nz
+  have pos := left_ne_zero_of_mul ne
+  have cp := right_ne_zero_of_mul ne
+  have factors (g : ℕ → ℕ) (hg : ∏ p ∈ k.primeFactors, g p ≠ 0) :
+      cardFactors (∏ p ∈ k.primeFactors, g p) = ∑ p ∈ k.primeFactors, cardFactors (g p) := by
+    simpa only [Finset.prod, Finset.sum, Multiset.map_map, Function.comp_def] using
+      cardFactors_multiset_prod (s:=k.primeFactors.val.map g) hg
+  have eq := congrArg cardFactors h
+  rw [cardFactors_mul pos cp] at eq
+  rw [Nat.radical_eq_prod_primeFactors] at nz eq
+  rw [Nat.card_divisors hk.ne'] at pos eq
+  rw [factors _ nz, factors _ pos] at eq
+  have le : (∑ p ∈ k.primeFactors, cardFactors p) ≤
+      ∑ p ∈ k.primeFactors, cardFactors (k.factorization p + 1) := by
+    apply sum_le_sum
+    intro p hp
+    have pp := Nat.prime_of_mem_primeFactors hp
+    rw [cardFactors_apply_prime pp]
+    exact cardFactors_pos_iff_one_lt.mpr (by
+      have := pp.factorization_pos_of_dvd hk.ne' (Nat.dvd_of_mem_primeFactors hp)
+      omega)
+  have hc : c = 1 := by
+    by_contra ne
+    have := cardFactors_pos_iff_one_lt.mpr (by omega : 1 < c)
+    omega
+  rw [h,hc,mul_one,Nat.div_self (Nat.pos_of_ne_zero (left_ne_zero_of_mul ne))]

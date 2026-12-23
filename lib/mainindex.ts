@@ -173,14 +173,16 @@ export interface MainIndexStore extends MainIndexReader {
    * another job's newer one (main rolled back to an ancestor and that published), and two fetches of different commits
    * in the same second never replace each other. The first chunk of such a sync records its observation (so its next
    * chunks pass, and a takeover of it must be newer). A chunk already applied (same syncId and seq) is "ok" again,
-   * writing nothing (never applied twice: no second gen bump). "base_mismatch": nothing written.
+   * writing nothing (never applied twice: no second gen bump). "base_mismatch": nothing written. A full load's first
+   * chunk also makes the PR ledger unknown (seeded 0, epoch + 1) in its own transaction (review P1-2).
    */
   mainSync(r: MainSyncRequest, now: Date): Promise<MainSyncResult>;
   /**
    * The recorded generation (commit, gen, no sync in progress) made unusable: main observed at `main` (another commit:
    * an ancestor of it, main rolled back) strictly after the record's newest observation. The index is then none
    * (commit '', gen + 1) until a full load publishes one; the observation is recorded, so only a newer one, or this
-   * one's own full load of `main`, may load. "ok" when done (or already done by this observation: a retry);
+   * one's own full load of `main`, may load. The PR ledger is made unknown (seeded 0, epoch + 1) in the same
+   * transaction (review P1-2). "ok" when done (or already done by this observation: a retry);
    * "base_mismatch" otherwise, nothing written.
    */
   mainInvalidate?(r: MainInvalidateRequest, now: Date): Promise<MainSyncResult>;

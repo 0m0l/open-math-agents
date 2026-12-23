@@ -18,7 +18,7 @@ run under systemd on the checking box as its own Unix user (docs/accept-lane.md)
             The site caps it (live 200, shadow 20, MAX_BYTES, a lease of an hour) and forces noLocal (hz1's verdict is
             final on this path). Nothing here touches the desk or its lease cap.
   check     each file's bytes, IN MEMORY only (never written to disk), checked against the claim's git blob, then one
-            POST /v1/batches (id "s<seq>", order receivedAt ms * 1000 + seq mod 1000, client_batch_id "<claim>-p1",
+            POST /v1/batches (id "s<seq>", order ORDER_LAST (9e15, above every real order: last in hz1's queue) + place, client_batch_id "<claim>-p1",
             try_timeout_s, lease_s), as site_batch_remote.sh sends them; a file whose prerequisite (tools/batch_lib.sh
             prerequisite_of) is in the same claim is not sent (it waits for the prerequisite to reach main). Events are
             polled until every file has a result or ACCEPT_LANE_WAIT_MAX passes; meanwhile the site's claim is renewed
@@ -68,14 +68,20 @@ Config, environment only (no secret in the environment: both keys are read from 
   LEANFAST_KEY_ID              the lane's own gateway key name (default lts-hzlane-1; no grant on any other key)
   LEANFAST_SECRET_FILE         its HMAC secret (default /etc/lts/lts-hzlane-1.key, ltslane 0400, never logged);
                                LEANFAST_SECRET is refused
-  ACCEPT_LANE_RECEIPT_KEYS     JSON key_id -> base64 raw Ed25519 public key (pinned; "{}": every accept refused here)
+  ACCEPT_LANE_RECEIPT_KEYS     JSON key_id -> base64 raw Ed25519 public key (pinned; "{}": every accept refused here);
+                               unset or blank: the committed list tools/receipt_keys.json beside this script (every
+                               checking box's public receipt key; unreadable: none, every accept refused here)
   ACCEPT_LANE_MAX_FILES (200, 1..200), ACCEPT_LANE_INFLIGHT (1; clamped to 1 in code), ACCEPT_LANE_IDLE_SECONDS (60),
   ACCEPT_LANE_ERROR_SECONDS (300), ACCEPT_LANE_WAIT_MAX (2400), ACCEPT_LANE_TRY_TIMEOUT (1800), ACCEPT_LANE_LEASE (900),
   ACCEPT_LANE_RENEW_SECONDS (600), ACCEPT_LANE_RETRY_SECONDS (900, 120..3600), ACCEPT_LANE_REJECT (auto | defer;
   auto: reported in live), ACCEPT_LANE_SHADOW_FILES (10, 1..20), ACCEPT_LANE_SHADOW_INTERVAL (600, 60..86400),
   ACCEPT_LANE_MAX_CHECKS (3, 1..10), ACCEPT_LANE_SHADOW_MAX_CHECKS (1, 1..3), ACCEPT_LANE_STATE_DIR,
   ACCEPT_LANE_ACCEPT_CHUNK_BYTES (262144, 4096..450000), ACCEPT_LANE_STOP_BUDGET (90, 10..600),
-  ACCEPT_LANE_STATUS_FILE (optional: a JSON status line, counts and hz1 busy %, rewritten each cycle), ACCEPT_LANE_ONCE.
+  ACCEPT_LANE_IDLE_ONLY (1, the default: no claim while hz1's signed /v1/capacity shows queued_all > 0 or no free
+  slots, and a shadow claim is at most its free slots; 0: off), ACCEPT_LANE_STATUS_FILE (optional: a JSON status line, counts and hz1 busy %, rewritten each cycle), ACCEPT_LANE_ONCE,
+  ACCEPT_LANE_NEW_PATHS ("1": every claim asks newPaths, so the site leaves out the submissions with a file whose path is
+  already on main, which can never be credited at acceptance (path_on_main); "" or "0", the default: off, the claim as
+  before; a site that does not echo it ignored it: logged, the claim goes on).
   Tests only: ACCEPT_LANE_ALLOW_HTTP=1 (http and loopback URLs), ACCEPT_LANE_ALLOW_TEST_KEYS=1, ACCEPT_LANE_ED25519=ref
   (the built-in verifier even with `cryptography` installed).
 Every 429 from the site is logged on its own line, "site 429 rate_limited #<count> ...", and counted (site_429 in
@@ -85,6 +91,8 @@ can quote the file); the reasons go to the site in the report, as every lane sen
 """
 import base64, calendar, hashlib, importlib.util, json, os, re, secrets, signal, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
+ORDER_LAST = 9_000_000_000_000_000   # hz1's order key for this lane: above every receipt-time order (ms * 1000 + n), so its jobs
+                                    # run only when no other job waits (a safe JSON integer: below 2**53)
 HERE = os.path.dirname(os.path.abspath(__file__))
 STOP = threading.Event()
 STOP_AT = {"t": None, "budget": 90}
@@ -261,6 +269,23 @@ def parse_receipt_keys(v, allow_test=False) -> dict:
     return out
 
 
+RECEIPT_KEYS_FILE = os.path.join(HERE, "receipt_keys.json")
+
+
+def pinned_receipt_keys(value, allow_test=False, default_file=RECEIPT_KEYS_FILE) -> dict:
+    """The pinned receipt keys of a client: `value` (a variable's JSON map, parse_receipt_keys) when it is set and not
+    blank ("{}" pins none), else the committed list tools/receipt_keys.json: one public key per checking box (hz1, and
+    any box added next to it), each under its own key id; production keys only (no test key, whatever allow_test).
+    A list that cannot be read pins none. A receipt is only ever taken under the key its own key_id names."""
+    if isinstance(value, str) and value.strip():
+        return parse_receipt_keys(value, allow_test=allow_test)
+    try:
+        with open(default_file, encoding="utf-8") as f:
+            return parse_receipt_keys(f.read())
+    except (OSError, UnicodeDecodeError):
+        return {}
+
+
 def _ints_only(x) -> bool:
     if isinstance(x, bool) or x is None or isinstance(x, str):
         return True
@@ -288,7 +313,18 @@ def canonical(x) -> str:
     return json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
-def verify_receipt(rc, keys: dict, seq: int, path: str, sha256: str, git_blob: str, now: float, verdict="accepted"):
+_BIND_CLAIM_RE = re.compile(r"[A-Za-z0-9_]{8,64}")
+_CBID_TAIL_RE = re.compile(r"(?:r[0-9]{1,6}-)?p[0-9]{1,6}")
+
+
+def same_claim_batch(claim, cbid) -> bool:
+    """lib/hzreceipt.ts sameClaimBatch: cbid is `<claim>-r<round>-p<part>` or `<claim>-p<part>` of exactly this claim."""
+    if not isinstance(claim, str) or not _BIND_CLAIM_RE.fullmatch(claim) or not isinstance(cbid, str):
+        return False
+    return cbid.startswith(claim + "-") and bool(_CBID_TAIL_RE.fullmatch(cbid[len(claim) + 1:]))
+
+
+def verify_receipt(rc, keys: dict, seq: int, path: str, sha256: str, git_blob: str, now: float, verdict="accepted", claim=None):
     """(ok, reason, record): lib/hzreceipt.ts verifyReceipt's checks in its order, then this lane's own: the verdict
     expected and the claimed file's git blob."""
     if rc is None:
@@ -326,8 +362,15 @@ def verify_receipt(rc, keys: dict, seq: int, path: str, sha256: str, git_blob: s
     exp = rec.get("expires")
     if not isinstance(exp, int) or isinstance(exp, bool) or (exp / 1000 if exp > 1e12 else exp) <= now:
         return False, "expired", rec
-    if rec.get("seq") != seq or rec.get("path") != path or rec.get("sha256") != sha256:
+    if rec.get("path") != path or rec.get("sha256") != sha256:
         return False, "receipt_mismatch", rec
+    if rec.get("seq") != seq:
+        # (as lib/hzreceipt.ts since b42d56d/8fb28d8: hz1's record seq is hz1's own counter; a record whose seq differs
+        # is still this receipt's when it was made for this very claim's batch, with the same git blob)
+        rs = rec.get("seq")
+        if not isinstance(rs, int) or isinstance(rs, bool) or abs(rs) > 2**53 - 1 \
+                or not same_claim_batch(claim, rec.get("client_batch_id")) or rec.get("git_blob") != git_blob:
+            return False, "receipt_mismatch", rec
     if rec.get("verdict") != verdict:
         return False, "verdict_mismatch", rec
     if isinstance(rec.get("git_blob"), str) and rec["git_blob"] != git_blob:
@@ -636,6 +679,14 @@ def run_claim(cfg, site: Site, slot: int, stats: dict) -> str:
         if n == 0:
             log(f"slot {slot}: no room on the checking server: nothing claimed")
             return "idle"
+        free = None
+        if cfg.idle_only:   # (ACCEPT_LANE_IDLE_ONLY: hz1's own queue keeps priority; the lane fills idle slots only)
+            cb = cap.get("body") if isinstance(cap.get("body"), dict) else {}
+            qa, free = _whole(cb.get("queued_all")), _whole(cb.get("free_slots"))
+            if qa is None or free is None or qa > 0 or free == 0:
+                log(f"slot {slot}: hz1 has a queue, skipping claim (queued {qa if qa is not None else '?'}, "
+                    f"free slots {free if free is not None else '?'})")
+                return "shadow" if stats.get("mode") == "shadow" else "idle"
         st, ms = site.post({"action": "main_state"})
         commit = (ms or {}).get("state", {}).get("commit") if isinstance(ms, dict) else None
         if st != 200 or not isinstance(commit, str) or not HEX40.match(commit):
@@ -648,11 +699,13 @@ def run_claim(cfg, site: Site, slot: int, stats: dict) -> str:
         if mode == "shadow":
             if slot > 1:
                 return "idle"   # (shadow: one sample at a time)
-            n = min(n, cfg.shadow_files)
+            n = min(n, cfg.shadow_files, free if free is not None else n)
         # (the site's claim-time form c<14 digits>, so holdBlocked applies; "hzl" + hex: never a GitHub lane's id)
         claim = "c" + time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "hzl" + secrets.token_hex(4)
-        st, ans = site.post({"action": "claim", "claim": claim, "n": n})
+        st, ans = site.post({"action": "claim", "claim": claim, "n": n, **({"newPaths": True} if cfg.new_paths else {})})
     files = (ans or {}).get("files") if isinstance(ans, dict) else None
+    if cfg.new_paths and st == 200 and isinstance(ans, dict) and ans.get("newPaths") is not True:
+        log(f"slot {slot}: claim {claim}: the site did not apply newPaths (an older site): files on main may be in it")
     if st != 200 or not isinstance(files, list):
         log(f"slot {slot}: claim {claim}: HTTP {st}: nothing claimed")
         return "error"
@@ -703,14 +756,10 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             if pre and pre in paths:
                 out[seq] = defer(seq, f"its prerequisite {pre} is in this claim", rs(seq))
                 continue
-            try:   # (the server's order key: receipt time in ms, as site_batch_remote.sh)
-                ra = str(f.get("receivedAt", ""))
-                frac = re.match(r"^.{19}\.([0-9]{1,3})", ra)
-                ms = calendar.timegm(time.strptime(ra[:19], "%Y-%m-%dT%H:%M:%S")) * 1000 + (int(frac.group(1).ljust(3, "0")) if frac else 0)
-            except ValueError:
-                ms = int(time.time() * 1000)
-            # (order: receipt ms * 1000 + the file's place in the claim; seq is opaque, no arithmetic on it: Q8)
-            rows[seq] = {"path": path, "sha": hashlib.sha256(data).hexdigest(), "blob": b, "data": data, "order": ms * 1000 + len(rows) % 1000}
+            # (order: ORDER_LAST + the file's place in the claim; seq is opaque, no arithmetic on it: Q8. Never a receipt
+            # time: that falls among the site lanes' orders and ran this lane's jobs ahead of newer site files, Julian
+            # 20 Dec: this lane takes only the slots nobody else wants)
+            rows[seq] = {"path": path, "sha": hashlib.sha256(data).hexdigest(), "blob": b, "data": data, "order": ORDER_LAST + len(rows) % 1000}
         if not rows:
             return "busy"
         by_id = {}
@@ -784,7 +833,7 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
                 out[s] = defer(s, "no verdict from the checking server in time" if not STOP.is_set() else "stopped", rs(s))
                 continue
             if res.get("verdict") == "accepted":
-                ok, why, rec = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now)
+                ok, why, rec = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now, claim=claim)
                 if not ok:
                     refused[why] = refused.get(why, 0) + 1
                     out[s] = defer(s, f"receipt refused here ({why})", rs(s))
@@ -798,7 +847,7 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             kind, flags = classify(res)
             reason = res.get("reason") if isinstance(res.get("reason"), str) else ""
             if kind == "rejected" and mode == "live" and cfg.reject == "auto":
-                ok, why, _ = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now, verdict="rejected")
+                ok, why, _ = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now, verdict="rejected", claim=claim)
                 if ok and reason.strip():
                     # (with its receipt: the site verifies the signature itself before it takes a rejection)
                     out[s] = {"seq": s, "outcome": "rejected", "reason": ("checking server: " + reason.strip())[:300], "receipt": res.get("receipt")}
@@ -1009,7 +1058,7 @@ def config() -> "Cfg | None":
                 errs.append("the site key file holds no token (32 characters at least)")
     except OSError:
         errs.append("the site key file (ACCEPT_LANE_SITE_KEY_FILE) cannot be read")
-    c.keys = parse_receipt_keys(e.get("ACCEPT_LANE_RECEIPT_KEYS", "{}"), allow_test=e.get("ACCEPT_LANE_ALLOW_TEST_KEYS") == "1")
+    c.keys = pinned_receipt_keys(e.get("ACCEPT_LANE_RECEIPT_KEYS"), allow_test=e.get("ACCEPT_LANE_ALLOW_TEST_KEYS") == "1")
     if not c.keys:
         errs.append("ACCEPT_LANE_RECEIPT_KEYS pins no usable key")
     c.reject = e.get("ACCEPT_LANE_REJECT", "auto").strip()
@@ -1029,6 +1078,7 @@ def config() -> "Cfg | None":
     c.retry_s = num("ACCEPT_LANE_RETRY_SECONDS", 900, 120, 3600)   # (live; the site: more than 60 s, at most 6 h)
     c.shadow_files = num("ACCEPT_LANE_SHADOW_FILES", 10, 1, 20)
     c.shadow_interval = num("ACCEPT_LANE_SHADOW_INTERVAL", 600, 60, 86400)
+    c.idle_only = num("ACCEPT_LANE_IDLE_ONLY", 1, 0, 1) == 1   # (1: claim only while hz1 has no queue and free slots)
     c.max_checks = num("ACCEPT_LANE_MAX_CHECKS", 3, 1, 10)
     c.shadow_max_checks = num("ACCEPT_LANE_SHADOW_MAX_CHECKS", 1, 1, 3)
     c.accept_chunk = num("ACCEPT_LANE_ACCEPT_CHUNK_BYTES", 262144, 4096, 450000)
@@ -1043,6 +1093,10 @@ def config() -> "Cfg | None":
     c.sync_backoff_max = num("ACCEPT_LANE_SYNC_BACKOFF_MAX", 900, 1, 21600)
     c.status_file = e.get("ACCEPT_LANE_STATUS_FILE", "").strip()
     c.once = e.get("ACCEPT_LANE_ONCE") == "1"
+    np = e.get("ACCEPT_LANE_NEW_PATHS", "").strip()
+    if np not in ("", "0", "1"):
+        errs.append("ACCEPT_LANE_NEW_PATHS: 1 (new paths only) or 0")
+    c.new_paths = np == "1"
     if errs:
         for x in errs:
             log("config: " + x)
@@ -1065,8 +1119,8 @@ def main() -> int:
     stats = {"credited": 0, "given_back": 0, "rejected": 0, "would_accept": 0, "site_429": 0, "busy_pct": None, "mode": None}
     site = Site(cfg.site, cfg.site_key, stats)
     log(f"on: live {cfg.inflight} claim(s) of at most {cfg.max_files} files; shadow {cfg.shadow_files} files every "
-        f"{cfg.shadow_interval} s; {len(cfg.keys)} pinned receipt key(s); rejections {cfg.reject}; checks state "
-        + ("kept" if cfg.checks.path else "in memory"))
+        f"{cfg.shadow_interval} s; {len(cfg.keys)} pinned receipt key(s) ({' '.join(sorted(cfg.keys))}); rejections {cfg.reject}; checks state "
+        + ("kept" if cfg.checks.path else "in memory") + ("; new paths only (newPaths)" if cfg.new_paths else ""))
     threads = [threading.Thread(target=slot_loop, args=(cfg, site, k + 1, stats), daemon=True) for k in range(cfg.inflight)]
     for t in threads:
         t.start()

@@ -71,7 +71,7 @@ test("the flow cookie carries state, verifier and nonce; the callback accepts on
   assert.match(cookie, /; Max-Age=600; HttpOnly; Secure; SameSite=Lax$/);
   const v = cookieValue(cookie);
   assert.equal(((await finishFlow(SECRET, v, flow.s, "github", now + 1000))).flow?.v, flow.v);
-  assert.deepEqual(await finishFlow(SECRET, v, "x" + flow.s.slice(1), "github", now), { error: "state_mismatch" });
+  assert.deepEqual(await finishFlow(SECRET, v, (flow.s[0] === "x" ? "y" : "x") + flow.s.slice(1), "github", now), { error: "state_mismatch" });
   assert.deepEqual(await finishFlow(SECRET, v, null, "github", now), { error: "state_mismatch" });
   assert.deepEqual(await finishFlow(SECRET, v, flow.s, "google", now), { error: "provider_mismatch" });
   assert.deepEqual(await finishFlow(SECRET, v, flow.s, "github", now + FLOW_TTL_S * 1000 + 1), { error: "flow_expired" });

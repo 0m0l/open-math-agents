@@ -17,6 +17,10 @@
  *   unsigned, malformed, not_canonical, test_key, unknown_key, key_mismatch, bad_sig, bad_version, bad_alg, expired,
  *   receipt_mismatch    (lib/hzreceipt.ts: the receipt; a missing one is 'unsigned' and the file is still evaluated on
  *                       the lane's fields; a refused receipt's fields are never used, the lane's are)
+ *   receipt_reused      the verified receipt's own id (key_id, hz1's seq: hz1's global counter, signed, never reused) is
+ *                       already held by ANOTHER site row (sub_accept hz_key_id, hz_seq; Julian's anti-replay, 19 Dec
+ *                       2026): one hz1 receipt credits at most one row. Checked in the row's own statement; the row
+ *                       refused so does not take the id (hz_* NULL), the same row sent again keeps it (ACCEPT_HZ_*)
  *   not_accepted        the verdict (the receipt's, else the lane's) is not "accepted"
  *   not_held            the claim does not hold the receipt now (sub_queue: state 'claimed', this claim, lease not over)
  *   path_mismatch, sha_mismatch, blob_mismatch   the file is not the receipt's (sub_receipts)
@@ -45,8 +49,12 @@
  *                       a conflict forever); r3 review P1-b: the same bytes already on main (a statement or reduction a PR
  *                       merged first) are refused too, never credited a second time
  *   earlier_outstanding a lower receipt of the same path is still queued or claimed (the live path would defer)
+ *   path_reserved       a publisher (a pull request's landing, a batch, the publisher, the site's own landing of another
+ *                       receipt) holds the path's final reservation (sub_path_reserve, PATH_RESERVE_*: a live publish
+ *                       lease) taken right before its push: its push may land the path, so this receipt is not credited
+ *                       at acceptance and stays on the normal landing path (Julian's P1, 19 Dec 13:36Z: the cross-lane race)
  *   earlier_pr          the PR intake ledger (the writer Postgres; its D1 copy pr_ledger_c9_rows, filled by the PR
- *                       ingester's pr_ledger_put, contract 9) holds the path for a pull request filed at or before this
+ *                       ingester's pr_ledger_put, contract 12) holds the path for a pull request filed at or before this
  *                       receipt was received (filing order across lanes): an open PR, a closed one (held until an operator
  *                       releases it; a reopen voids that), or a merged one whose final blob for the path (merged, blob;
  *                       null: deleted) the site's usable main (main_files at main_sync.load_gen) does not have yet. The
@@ -90,7 +98,7 @@
  * No imports of values (types only), so node --test runs it against node:sqlite.
  */
 import type { D1Like, D1Stmt } from "@/lib/submitstore";
-import type { ReceiptCheck } from "@/lib/hzreceipt";
+import type { ReceiptCheck, ReceiptExpect } from "@/lib/hzreceipt";
 
 /** The table (also migrations/submissions/0002_sub_accept.sql; created here on first use only while the flag is on). */
 export const ACCEPT_SCHEMA = [
@@ -124,7 +132,23 @@ export const ACCEPT_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sub_accept_alert (seq INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, at TEXT NOT NULL,
      detail TEXT, forced INTEGER NOT NULL DEFAULT 0, op TEXT, PRIMARY KEY (seq, kind)) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS sub_accept_alert_at ON sub_accept_alert (at)`,
+  // (the final reservation of a path, PATH_RESERVE_*: also migration 0014)
+  `CREATE TABLE IF NOT EXISTS sub_path_reserve (path TEXT PRIMARY KEY, kind TEXT NOT NULL, holder TEXT NOT NULL, seq INTEGER,
+     at TEXT NOT NULL, expires_at TEXT, op TEXT) WITHOUT ROWID`,
 ];
+/**
+ * The hz1 receipt each row holds (Julian's anti-replay, 19 Dec 2026: hz1's seq is its own global counter, signed, never
+ * reused): hz_key_id and hz_seq, the VERIFIED record's key_id and seq (NULL for a receipt that did not verify, or a row
+ * refused receipt_reused), and at most one row per (hz_key_id, hz_seq) (the unique index; ACCEPT_UPSERT refuses a second
+ * row in its own statement first, so the index is only the backstop: were it ever hit, the whole batch fails and nothing
+ * is credited). Migration 0015 is a no-op (r14 item 17: no duplicate column). Added by ensureAcceptSchema to a sub_accept created
+ * before them (prod: by 0002 or older code), each ALTER only when the column is missing.
+ */
+export const ACCEPT_HZ_ALTERS = [
+  "ALTER TABLE sub_accept ADD COLUMN hz_key_id TEXT",
+  "ALTER TABLE sub_accept ADD COLUMN hz_seq INTEGER",
+];
+export const ACCEPT_HZ_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS sub_accept_hz_receipt ON sub_accept (hz_key_id, hz_seq) WHERE hz_seq IS NOT NULL";
 /**
  * The real outcome of rows not decided yet, run in every accept batch: never changes anything but sub_accept (and its
  * cursor, the one row of sub_accept_fill). Bounded (Julian's review S1: it scanned every open row on each call), open
@@ -207,11 +231,18 @@ export const ACCEPT_ALERT_ON_MAIN = `INSERT INTO sub_accept_alert (seq, kind, pa
    WHERE a.mirror_state = 'pending' AND f.blob IS NOT a.git_blob
      AND EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL) AND ?2 IS NOT NULL AND ?3 IS NOT NULL
    ON CONFLICT (seq, kind) DO NOTHING`;
+// (Julian 19 Dec 13:36Z P1: with plain JOINs SQLite started from sub_queue_state (state = 'accepted'), every accepted
+// row ever, on each accept. The order is fixed (CROSS JOIN): the call's seqs, their receipts and queue rows by primary
+// key, then only the receipts of the same path (sub_receipts_path) and their queue rows by primary key: the work is
+// bounded by the call's files and the receipts of their paths, never the table. tests/acceptshadow.test.mjs checks
+// the plan. No new index: sub_receipts_path (path, seq) is the store's own (lib/submitstore.ts).)
 export const ACCEPT_ALERT_TWICE = `INSERT INTO sub_accept_alert (seq, kind, path, at, detail, op)
-   SELECT r.seq, 'credited_twice', r.path, ?1, 'also credited: ' || MIN(o.seq), ?3 FROM sub_receipts r
-     JOIN sub_queue q ON q.seq = r.seq AND q.state = 'accepted'
-     JOIN sub_receipts o ON o.path = r.path AND o.seq != r.seq JOIN sub_queue oq ON oq.seq = o.seq AND oq.state = 'accepted'
-   WHERE r.seq IN (SELECT value FROM json_each(?2)) GROUP BY r.seq, r.path
+   SELECT r.seq, 'credited_twice', r.path, ?1, 'also credited: ' || MIN(o.seq), ?3
+     FROM json_each(?2) s CROSS JOIN sub_receipts r ON r.seq = s.value
+     CROSS JOIN sub_queue q ON q.seq = r.seq
+     CROSS JOIN sub_receipts o INDEXED BY sub_receipts_path ON o.path = r.path
+     CROSS JOIN sub_queue oq ON oq.seq = o.seq
+   WHERE q.state = 'accepted' AND o.seq != r.seq AND oq.state = 'accepted' GROUP BY r.seq, r.path
    ON CONFLICT (seq, kind) DO NOTHING`;
 const ALERT_READ = `SELECT seq, kind, path, at, detail, forced FROM sub_accept_alert INDEXED BY sub_accept_alert_at WHERE at = ?1 AND op = ?2 ORDER BY seq, kind`;
 type AlertRow = { seq: number; kind: string; path: string; at: string; detail: string | null; forced: number };
@@ -239,6 +270,108 @@ export async function acceptRedAlertDrill(db: D1Like, seq: number, now: Date): P
   const n = Number(ins?.meta?.changes ?? ins?.changes ?? 0);
   if (n > 0) logRedAlerts(got.results ?? []);
   return { alerted: n > 0 };
+}
+/**
+ * The final reservation of a path (Julian's P1, 19 Dec 2026 13:36Z, the cross-lane race: a pull request passed the
+ * accepted-hold check, a site receipt of the same path was credited at acceptance after it, and the pull request still
+ * landed: two credit identities for one path). One row per path in sub_path_reserve (migration 0014), taken in ONE D1
+ * transaction by whichever comes first:
+ *   - the accept (live only): a receipt credited at acceptance writes kind 'accept' (holder receipt:<seq>, no expiry) in
+ *     the batch that credits it (PATH_RESERVE_ACCEPT), and is credited only when no live publish lease holds the path
+ *     (ACCEPT_UPSERT's 'path_reserved': the check and the credit are one transaction);
+ *   - a publisher (tools/path_reserve.sh, the queue's path_reserve action): right before every push that may land the
+ *     path (tools/batch_pr.sh, tools/verdict_one.sh before tools/git_merge.sh and the merge API, tools/writer_publish.py,
+ *     tools/site_batch.sh), kind 'publish' with a lease (expires_at), refused while a receipt credited at acceptance whose
+ *     mirror is not done holds the path (any other receipt than the publisher's own, seq). A publisher that does not get
+ *     the reservation does not push that path: it is held, never rejected for it, and no credit or point is ever revoked.
+ * Ordering: D1 runs each batch as one transaction, one at a time. If the accept's batch runs first, the path is reserved
+ * (and the receipt 'accepted') before the publisher's reservation is read: the publisher is refused and does not push.
+ * If the publisher's runs first, its lease is live when the accept's batch evaluates the receipt: 'path_reserved',
+ * not credited (the receipt lands or is rejected on the normal path, by the git rules against what the pull request
+ * landed). A publisher pushes only right after its reservation answered ok (well within the lease: the reservation is
+ * read again before every push attempt).
+ * A crash between the reservation and the push (or a push whose answer was lost): the lease blocks acceptance until it
+ * has expired AND the site's index of main was observed after that (main_sync.observed_at > expires_at, a published
+ * load): a push made under the lease is then in the index, and path_on_main refuses the accept; a push that never
+ * landed leaves the lease dead. So a lease is either honoured (its push is on main) or released by time; it never
+ * holds a path forever and needs no release call. The accept's own reservation is final; it stops holding publishers
+ * once its mirror is done (the bytes are on main: the git rules decide, as for any file on main).
+ */
+export const PATH_RESERVE_TTL_S = 1800, PATH_RESERVE_TTL_MIN_S = 300, PATH_RESERVE_TTL_MAX_S = 3600, PATH_RESERVE_MAX = 200;
+/** SQL: the publish lease row alias p is live at now (an SQL expression): not expired, or the site's usable index of
+ *  main has not been observed since it expired (a push made under it may not be in the index yet). */
+export function publishLeaseLive(p: string, now: string): string {
+  return `(${p}.kind = 'publish' AND (julianday(${p}.expires_at) >= julianday(${now}) OR NOT EXISTS (SELECT 1 FROM main_sync m
+        WHERE m.k = 1 AND m.commit_sha != '' AND m.pending IS NULL AND m.observed_at IS NOT NULL
+        AND julianday(m.observed_at) > julianday(${p}.expires_at))))`;
+}
+/** SQL: a receipt other than own (its seq, NULL: none) credited at acceptance holds path while its mirror is not done:
+ *  its reservation row, or (rows credited before sub_path_reserve existed) its 'accepted' state itself. */
+export function acceptHeld(path: string, own: string): string {
+  return `(EXISTS (SELECT 1 FROM sub_path_reserve p LEFT JOIN sub_accept a ON a.seq = p.seq
+        WHERE p.path = ${path} AND p.kind = 'accept' AND p.seq IS NOT ${own} AND a.mirror_state IS NOT 'done')
+     OR EXISTS (SELECT 1 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq AND q.state = 'accepted' LEFT JOIN sub_accept a ON a.seq = r.seq
+        WHERE r.path = ${path} AND r.seq IS NOT ${own} AND a.mirror_state IS NOT 'done'))`;
+}
+/** The accept's final reservation (?1 the receipt's seq, ?2 now): written only once its receipt is 'accepted' (credited in
+ *  this batch) and not mirrored yet; it replaces a publish lease (dead: the credit's own check refused a live one). */
+export const PATH_RESERVE_ACCEPT = `INSERT INTO sub_path_reserve (path, kind, holder, seq, at, expires_at, op)
+   SELECT r.path, 'accept', 'receipt:' || r.seq, r.seq, ?2, NULL, NULL FROM sub_receipts r
+   WHERE r.seq = ?1 AND EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = ?1 AND q.state = 'accepted')
+     AND NOT EXISTS (SELECT 1 FROM sub_accept a WHERE a.seq = ?1 AND a.mirror_state = 'done')
+   ON CONFLICT (path) DO UPDATE SET kind = 'accept', holder = excluded.holder, seq = excluded.seq, at = excluded.at,
+     expires_at = NULL, op = NULL WHERE sub_path_reserve.kind = 'publish'`;
+/** A publisher's lease (?1 path, ?2 holder, ?3 now, ?4 expires, ?5 this call's op, ?6 its own receipt's seq or NULL):
+ *  taken unless a receipt credited at acceptance holds the path; an earlier publisher's lease is taken over, never
+ *  shortened (publishers do not exclude each other: the git rules decide between them, as before). */
+const PATH_RESERVE_TAKE = `INSERT INTO sub_path_reserve (path, kind, holder, seq, at, expires_at, op)
+   SELECT ?1, 'publish', ?2, ?6, ?3, ?4, ?5 WHERE NOT ${acceptHeld("?1", "?6")}
+   ON CONFLICT (path) DO UPDATE SET kind = 'publish', holder = excluded.holder, seq = excluded.seq, at = excluded.at,
+     expires_at = CASE WHEN sub_path_reserve.kind = 'publish' AND julianday(sub_path_reserve.expires_at) > julianday(excluded.expires_at)
+       THEN sub_path_reserve.expires_at ELSE excluded.expires_at END, op = excluded.op
+   WHERE NOT ${acceptHeld("?1", "?6")} AND NOT (sub_path_reserve.kind = 'accept' AND ?6 IS NOT NULL AND sub_path_reserve.seq IS ?6)`;
+/** Per item [path, seq]: reserved by this call (?2 its op), or the receipt's own acceptance; else who holds it. */
+const PATH_RESERVE_READ = `SELECT json_extract(j.value, '$[0]') AS path,
+     EXISTS (SELECT 1 FROM sub_path_reserve p WHERE p.path = json_extract(j.value, '$[0]') AND (p.op = ?2
+       OR (p.kind = 'accept' AND json_extract(j.value, '$[1]') IS NOT NULL AND p.seq IS json_extract(j.value, '$[1]')))) AS ok,
+     COALESCE((SELECT p.seq FROM sub_path_reserve p WHERE p.path = json_extract(j.value, '$[0]') AND p.kind = 'accept'),
+       (SELECT r.seq FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq AND q.state = 'accepted'
+         WHERE r.path = json_extract(j.value, '$[0]') ORDER BY r.seq LIMIT 1)) AS by_seq
+   FROM json_each(?1) j`;
+export type PathReserveItem = { path: string; seq: number | null };
+export type PathReserveBody = { holder: string; ttl: number; items: PathReserveItem[] };
+/** The path_reserve body: {holder, items: [{path, seq?}] (or paths: [path]), ttl?} (1-200 distinct paths); null: bad. */
+export function parsePathReserve(b: Record<string, unknown>): PathReserveBody | null {
+  const holder = b.holder;
+  if (typeof holder !== "string" || !/^[A-Za-z0-9:#@+,._-]{1,120}$/.test(holder)) return null;
+  const ttl = b.ttl === undefined ? PATH_RESERVE_TTL_S : Number(b.ttl);
+  if (!Number.isSafeInteger(ttl) || ttl < PATH_RESERVE_TTL_MIN_S || ttl > PATH_RESERVE_TTL_MAX_S) return null;
+  const raw = Array.isArray(b.items) ? b.items : Array.isArray(b.paths) ? (b.paths as unknown[]).map((path) => ({ path })) : null;
+  if (!raw || raw.length < 1 || raw.length > PATH_RESERVE_MAX) return null;
+  const items: PathReserveItem[] = [], seen = new Set<string>();
+  for (const x of raw) {
+    const o = x as Record<string, unknown> | null;
+    if (!o || typeof o !== "object" || typeof o.path !== "string" || !PATH_RE.test(o.path) || seen.has(o.path)) return null;
+    if (o.seq !== undefined && o.seq !== null && !(Number.isSafeInteger(o.seq) && (o.seq as number) > 0)) return null;
+    seen.add(o.path);
+    items.push({ path: o.path, seq: o.seq === undefined || o.seq === null ? null : (o.seq as number) });
+  }
+  return { holder, ttl, items };
+}
+/** Takes the paths' publish leases in ONE transaction and reads back, per path, whether this call holds it (ok) or the
+ *  receipt credited at acceptance that does (by). */
+export async function pathReserve(db: D1Like, body: PathReserveBody, now: Date): Promise<{ until: string; results: Record<string, { ok: boolean; by?: string }> }> {
+  await ensureAcceptSchema(db);
+  const nowIso = now.toISOString(), until = new Date(now.getTime() + body.ttl * 1000).toISOString(), op = crypto.randomUUID();
+  const stmts = body.items.map((it) => db.prepare(PATH_RESERVE_TAKE).bind(it.path, body.holder, nowIso, until, op, it.seq));
+  stmts.push(db.prepare(PATH_RESERVE_READ).bind(JSON.stringify(body.items.map((it) => [it.path, it.seq])), op));
+  const res = (await db.batch(stmts)) as { results?: { path: string; ok: number; by_seq: number | null }[] }[];
+  const results: Record<string, { ok: boolean; by?: string }> = {};
+  for (const it of body.items) results[it.path] = { ok: false, by: "unknown" };
+  for (const r of res.at(-1)?.results ?? []) {
+    results[r.path] = Number(r.ok) === 1 ? { ok: true } : { ok: false, by: r.by_seq === null || r.by_seq === undefined ? "unknown" : `receipt ${Number(r.by_seq)}` };
+  }
+  return { until, results };
 }
 /** The kill switch's D1 row (sub_meta k): written by a runner re-check mismatch, removed by an operator only. */
 export const ACCEPT_KILL_KEY = "accept_kill";
@@ -339,7 +472,8 @@ export function normPrereqs(v: unknown): { path: string; blob: string }[] | null
 // is an ancestor of (NULL: none, or an attestation of another env_commit) ?25 the pre-state declared (1) or not (0)
 // ?26 the blob it replaces (NULL: a new file) ?27 the commit of main the admission was evaluated against (admitAt; the
 // accept lane's: the site's own, laneAdmit) ?28 the oldest confirmation of main still usable for the PR ledger (now less
-// PR_LEDGER_MAIN_USABLE_MS). env_commit_unknown and admit_stale both require main_sync to hold exactly ?27 in this
+// PR_LEDGER_MAIN_USABLE_MS) ?29 the verified receipt's key_id ?30 its seq (hz1's own counter; both NULL: no verified
+// receipt). env_commit_unknown and admit_stale both require main_sync to hold exactly ?27 in this
 // statement: the check and the credit (AcceptDeps.live, same batch) are one transaction
 const reason = (cond: string, name: string) => `CASE WHEN ${cond} THEN '${name},' ELSE '' END`;
 // the PR ledger (contract 9: pr_ledger_c9_head and pr_ledger_c9_rows, below) can be read for this receipt: seeded, no
@@ -351,12 +485,17 @@ const LEDGER_KNOWN = ledgerKnown(RECV, "?14", "?23", "?28");
 const MAIN_BLOB = `(SELECT f.blob FROM main_files f WHERE f.path = ?3 AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1))`;
 // (x.r, the reasons comma-joined, without the ledger's: empty when nothing else refuses)
 const sansLedger = ACCEPT_LEDGER_REASONS.reduce((e, n) => `replace(${e}, ',${n},', ',')`, "(',' || x.r || ',')");
+// (the row is refused receipt_reused: it then takes no receipt id, hz_key_id and hz_seq NULL)
+const REUSED = "instr(',' || x.r || ',', ',receipt_reused,') > 0";
 export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, git_blob, env_commit, lts_check_commit, toolchain,
      prereqs, bytes, job_id, attempt, failed_check, record, verdict_sig, key_id, sig_ok, accepted_at, updated_at, seen, would_credit, refuse_reason,
-     snapshot_commit, checker_sha256, would_credit_sans_ledger)
+     snapshot_commit, checker_sha256, would_credit_sans_ledger, hz_key_id, hz_seq)
    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?17, ?18, ?19, ?20, ?10, ?11, ?12, ?13, ?14, ?14, 1, CASE WHEN x.r = '' THEN 1 ELSE 0 END, NULLIF(x.r, ''), ?21, ?22,
-     CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END
+     CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END,
+     CASE WHEN ?30 IS NULL OR ${REUSED} THEN NULL ELSE ?29 END, CASE WHEN ?29 IS NULL OR ${REUSED} THEN NULL ELSE ?30 END
    FROM (SELECT rtrim(?15 ||
+     ${reason(`?29 IS NOT NULL AND ?30 IS NOT NULL AND EXISTS (SELECT 1 FROM sub_accept o WHERE o.hz_seq IS NOT NULL AND o.hz_key_id = ?29
+        AND o.hz_seq = ?30 AND o.seq != ?1)`, "receipt_reused")} ||
      ${reason("NOT EXISTS (SELECT 1 FROM sub_queue WHERE seq = ?1 AND claim = ?2 AND state = 'claimed' AND claim_until >= ?14)", "not_held")} ||
      ${reason("(SELECT path FROM sub_receipts WHERE seq = ?1) IS NOT ?3", "path_mismatch")} ||
      ${reason("(SELECT sha256 FROM sub_receipts WHERE seq = ?1) IS NOT ?4", "sha_mismatch")} ||
@@ -371,6 +510,7 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      ${reason("EXISTS (SELECT 1 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq WHERE r.path = ?3 AND r.seq != ?1 AND q.state IN ('landed', 'accepted'))", "path_landed")} ||
      ${reason(`EXISTS (SELECT 1 FROM main_files f WHERE f.path = ?3 AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1))`, "path_on_main")} ||
      ${reason("EXISTS (SELECT 1 FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq WHERE r.path = ?3 AND r.seq < ?1 AND q.state IN ('queued', 'claimed'))", "earlier_outstanding")} ||
+     ${reason(`EXISTS (SELECT 1 FROM sub_path_reserve p WHERE p.path = ?3 AND p.seq IS NOT ?1 AND ${publishLeaseLive("p", "?14")})`, "path_reserved")} ||
      ${reason(`?25 = 1 AND ${MAIN_BLOB} IS NOT ?26`, "pre_state_changed")} ||
      ${reason("?27 IS NULL OR NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND commit_sha = ?27)", "admit_stale")} ||
      ${reason(ledgerFiling("?3", RECV, "?14", "?28"), "earlier_pr")} ||
@@ -381,12 +521,13 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      prereqs = excluded.prereqs, bytes = excluded.bytes, job_id = excluded.job_id, attempt = excluded.attempt,
      failed_check = excluded.failed_check, record = excluded.record, verdict_sig = excluded.verdict_sig, key_id = excluded.key_id,
      sig_ok = excluded.sig_ok, updated_at = excluded.updated_at, seen = sub_accept.seen + 1, would_credit = excluded.would_credit,
-     would_credit_sans_ledger = excluded.would_credit_sans_ledger, refuse_reason = excluded.refuse_reason, snapshot_commit = excluded.snapshot_commit, checker_sha256 = excluded.checker_sha256
+     would_credit_sans_ledger = excluded.would_credit_sans_ledger, refuse_reason = excluded.refuse_reason, snapshot_commit = excluded.snapshot_commit, checker_sha256 = excluded.checker_sha256,
+     hz_key_id = excluded.hz_key_id, hz_seq = excluded.hz_seq
    WHERE sub_accept.mirror_state IS NULL`;   // (a row credited at acceptance is final: never re-evaluated)
 
 export type AcceptDeps = {
   /** lib/hzreceipt.ts verifyReceipt with the configured keys bound. */
-  verify: (receipt: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<ReceiptCheck>;
+  verify: (receipt: unknown, expect: ReceiptExpect, now: Date) => Promise<ReceiptCheck>;
   /** lib/mainindex.ts MAIN_INDEX_MAX_AGE_MS or the Worker's setting (the door's freshness window). */
   maxAgeMs: number;
   /** OMA_ACCEPT_CREDIT only (else absent: shadow): lib/submitstore.ts acceptCreditStmts, run in the same batch right after
@@ -397,9 +538,19 @@ export type AcceptDeps = {
 };
 
 let schemaDone: WeakSet<object> = new WeakSet();
-/** sub_accept and its view, once per database per isolate (CREATE ... IF NOT EXISTS). */
+/** sub_accept and its view, once per database per isolate (CREATE ... IF NOT EXISTS); a sub_accept created without the
+ *  receipt id columns (0002, older code) gets them (ACCEPT_HZ_ALTERS, each only when missing; a concurrent add is the
+ *  same column), then their unique index. */
 export async function ensureAcceptSchema(db: D1Like) {
-  if (!schemaDone.has(db as object)) { await db.batch(ACCEPT_SCHEMA.map((s) => db.prepare(s))); schemaDone.add(db as object); }
+  if (schemaDone.has(db as object)) return;
+  await db.batch(ACCEPT_SCHEMA.map((s) => db.prepare(s)));
+  try { await db.prepare("SELECT hz_key_id, hz_seq FROM sub_accept LIMIT 0").all(); } catch {
+    for (const a of ACCEPT_HZ_ALTERS) {
+      try { await db.prepare(a).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+    }
+  }
+  await db.prepare(ACCEPT_HZ_INDEX).run();
+  schemaDone.add(db as object);
 }
 /** (tests: forget which databases have the table) */
 export function resetAcceptSchema() { schemaDone = new WeakSet(); }
@@ -418,7 +569,8 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
   const stmts = [];
   const sigOk = new Map<number, boolean>();
   for (const f of files) {
-    const rc = await deps.verify(f.receipt, { seq: f.seq, path: f.path, sha256: f.sha256 }, now);
+    // (claim and gitBlob: hz1's record carries its own seq, bound to this receipt by this claim's batch, path, sha256, blob)
+    const rc = await deps.verify(f.receipt, { seq: f.seq, path: f.path, sha256: f.sha256, claim, gitBlob: f.gitBlob }, now);
     const rec = rc.record as Record<string, unknown> | undefined;
     // a good receipt is authoritative for its own fields; else the lane's (still evaluated, but never credited)
     const pick = <T>(k: string, lane: T, ok: (x: unknown) => boolean): T => (rc.ok && rec && ok(rec[k]) ? (rec[k] as T) : lane);
@@ -447,6 +599,9 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
     if (!f.replaces.declared) js.push("pre_state_unknown");
     if (rc.ok && verdict === "accepted" && checker === null) js.push("checker_unknown");
     sigOk.set(f.seq, rc.ok);
+    // (the receipt's id, hz1's (key_id, seq): only from a VERIFIED record; ACCEPT_UPSERT refuses it held by another row)
+    const hzKey = rc.ok && rec && typeof rec.key_id === "string" ? rec.key_id : null;
+    const hzSeq = rc.ok && rec && Number.isSafeInteger(rec.seq) ? (rec.seq as number) : null;
     const r = rc as { bytes?: string };
     const sig = f.receipt && typeof f.receipt === "object" ? (f.receipt as Record<string, unknown>) : null;
     stmts.push(db.prepare(ACCEPT_UPSERT).bind(
@@ -462,10 +617,13 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
       envCommit && f.envOnMain && f.envOnMain.env === envCommit ? f.envOnMain.main : null,
       // (?27: the admission's commit, exactly; for the accept lane the site's own, laneAdmit)
       f.replaces.declared ? 1 : 0, f.replaces.blob, f.admitAt, ledgerMainFrom,
+      // (?29, ?30: the verified receipt's own id, both or neither; an unverified one never takes a slot)
+      hzKey !== null && hzSeq !== null ? hzKey : null, hzKey !== null && hzSeq !== null ? hzSeq : null,
     ));
     // (a would-have-double-credited case: an earlier evaluation would have credited it, this one hits path_on_main)
     stmts.push(db.prepare(ACCEPT_DOUBLE_REEVAL).bind(f.seq, nowIso), db.prepare(ACCEPT_DOUBLE_FIRST).bind(f.seq, nowIso));
-    if (deps.live) stmts.push(...deps.live(f.seq, claim, now));
+    // (live: the credit's final reservation of the path, in the same transaction, only once the receipt is 'accepted')
+    if (deps.live) stmts.push(...deps.live(f.seq, claim, now), db.prepare(PATH_RESERVE_ACCEPT).bind(f.seq, nowIso));
   }
   const seqs = JSON.stringify(files.map((f) => f.seq)), op = crypto.randomUUID();
   // (the RED ALERTs: after the double cases are recorded and the live credits written, before the fill closes rows)
@@ -662,19 +820,52 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
 // --- the PR ledger bridge (gap B) --------------------------------------------------------------------------------------
 /**
  * The Worker cannot reach the writer Postgres, so the PR ingester (tools/pr_ledger.py, .github/workflows/pr-ingest.yml,
- * Julian's pr-ingest r9, 76441df) pushes per path the earliest pull request that may still land it (filing_at, pr,
- * merged, blob; null: none) into D1 with the queue's 'pr_ledger_put' (OIDC). The contract is CONTRACT 9, r9's
- * docs/pr-ledger-put.md (section 10 lists what a29ee11 and r3 lacked, section 11 its test vectors). Each request is
- * handled in ONE D1 batch; on any 400 or 409 nothing is written. The sender never releases a hold: the site does, by one
+ * Julian's pr-ingest r10, 718e5ee) pushes per path the earliest pull request that may still land it (filing_at, pr,
+ * merged, blob; null: none) into D1 with the queue's 'pr_ledger_put' (OIDC). The contract is CONTRACT 12 (pr-ingest
+ * r14's docs/pr-ledger-put.md, julianibarz/open-math-agents pr-ingest-r14 2a13517, as r15 8c72779 has it; section 10
+ * items 13-24 its receiver checklist, section 11 its 77 vectors: tests/pr_ledger_c12_vectors.jsonl,
+ * tests/acceptledger12.test.mjs. Rollout step 2: deploy; confirm probes show contract 12 for 10 min; no invalidation by
+ * the Worker: older coverage reads UNKNOWN via c12_gen, and the r15 sender reseeds): contract 11
+ * plus "contract": 12 REQUIRED on every chunk and every invalidate (missing or any other value: 400; an r12/r13 sender
+ * never sends it, so none of its requests lands; an r10/r11 one is refused besides by from_at), every answer naming 12,
+ * an invalidate and a main reset clearing from_at, a seeded head with from_at NULL read UNKNOWN (and still taking a
+ * delta, which never sets it), and (round 3, Codex + Neon; r15 item 19) coverage BOUND TO ITS WRITER: the head's
+ * c12_gen is the done_gen of the last generation contract-12 code completed (a seed's final chunk sets it; a delta's
+ * moves it on only while it already equals done_gen, the base it built on), and nothing reads the ledger unless
+ * c12_gen = done_gen (ledgerSeededC12, in ledgerKnown; the answer's seeded and a delta's acceptance are the head's
+ * own, vectors 74-75). Any generation older code completes (a contract-11 Worker after a
+ * rollback, one still draining, a restore of a backup it wrote) moves done_gen without it, so it reads UNKNOWN by
+ * construction, never on a one-time mark. After a backup restore, invalidate anyway (publishers stopped): a restore of
+ * contract-12 coverage is consistent in itself but older than what the sender has published since.
+ * Contract 11 is pr-ingest r12's docs/pr-ledger-put.md (julianibarz/open-math-agents pr-ingest-r12 ccc130d): contract 10 (r10's: contract 9, r9 76441df, plus the
+ * invalidation epoch below and a seed that replaces the ledger; tests/acceptledger10.test.mjs) plus three changes:
+ * every chunk carries from_at (a seed's final chunk: its coverage start, ISO; every other chunk null; the key
+ * required, so a contract-10 chunk is a 400); a seed's base_gen is the doneGen it replaces (an integer >= 0 on every
+ * chunk; part 0 of a seed on another base is 409 base_gen, after stale_epoch and stale_gen, checked in the write too);
+ * the head keeps the last complete seed's from_at and the reader is UNKNOWN while it is unset or the receipt was
+ * received before it. Rollout: the column's first use (its runtime ADD COLUMN) invalidates every contract-10 coverage
+ * (prLedgerC11Rollout). r13 (pr-ingest-r13 4d4dc7b, section 10 items 7-12) adds nothing to the wire; its items are
+ * here: from_at IS NOT NULL in ledgerKnown (7), one head DDL (8, lib/submitstore.ts PR_LEDGER_HEAD_DDL), the empty
+ * head's INSERT on base_gen 0 only (9), the stage DELETE at rollout (10), and the rollback's invalidation
+ * (12, tools/pr_ledger_c11_rollback.sql). Contract 12 (r14 items 15 and 17; Codex + Neon review of the c11 receiver):
+ * an invalidate and a main reset (lib/submitstore.ts ledgerMainReset) also clear from_at, so a seed an older Worker
+ * completes after them (from_at untouched) is never read with a stale coverage start, and a rollback then a re-upgrade
+ * invalidates again; migrations 0012, 0017 and 0018 are no-ops (the runtime ADD COLUMNs, which tolerate the column, and
+ * the DDL are the only places that add epoch, from_at and c12_gen).
+ * Each request is handled in ONE D1 batch; on any 400 or 409 nothing is written. The sender never releases a hold: the site does, by one
  * rule (a merged row reads free only on its usable main's exact blob, below).
  *  - the PROBE {probe: true} (no other field): changes nothing, answers the state.
- *  - INVALIDATE {invalidate: true, reason} (reason ^[a-z][a-z0-9-]{0,39}$, no other field): epoch + 1, seeded = false and no
+ * Every request's own text (the route's) has each key once, in every object (round 3: JSON.parse keeps the last of two;
+ * a duplicate, of any key, is a 400), "contract" spelled exactly 12.
+ *  - INVALIDATE {invalidate: true, reason, contract: 12} (reason ^[a-z][a-z0-9-]{0,39}$, no other field): a new epoch,
+ *    max(epoch + 1, now in ms) (r16 item 25: never one issued before, even after a backup restore; ledgerEpochNext), seeded = false and no
  *    generation open (next_part NULL: a later part of the one in flight gets 409 out_of_order; its staged rows are
- *    dropped). gen, done_gen, through_at and the rows are kept. Unknown until a later seed's final chunk. Idempotent.
- *  - a CHUNK {gen, part, parts, seed, base_gen, final, through_at, rows, epoch} (every field, no other; 400 otherwise): epoch
+ *    dropped), from_at NULL (contract 12). gen, done_gen, through_at and the rows are kept. Unknown until a later seed's final chunk. Idempotent.
+ *  - a CHUNK {gen, part, parts, seed, base_gen, final, through_at, from_at, rows, epoch, contract: 12} (every field, no other; 400 otherwise): epoch
  *    the answer's epoch the sender read before preparing it (an integer >= 0; r3 review 08:09Z, an addition to contract 9's
  *    section 3.1 the sender must send); gen an
- *    integer 1..2^53-1; 0 <= part < parts; final == (part == parts - 1); base_gen null on a seed, else an integer >= 0;
+ *    integer 1..2^53-1; 0 <= part < parts; final == (part == parts - 1); base_gen an integer >= 0 (contract 11: a seed's too);
+ *    from_at (contract 11) an ISO time on a seed's final chunk, not after its through_at, null on every other;
  *    through_at an ISO time at most 5 min ahead on the final chunk, null on any other; rows at most 2,000 of exactly
  *    {path, filing_at, pr, merged, blob}, each path once: filing_at (ISO) and pr (integer > 0) both set or both null;
  *    merged a boolean, true only with a filing; blob 40 lowercase hex or null, set only when merged (merged with blob
@@ -683,7 +874,7 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  *    contract 9's order. Part 0: gen <= the site's gen [stale_gen]; a delta while not seeded (never, or
  *    invalidated) [seed_required]; a delta while a generation is in flight, gen != done_gen [gen_in_flight: a delta
  *    never takes over an incomplete generation, only a seed does; r3 answered seed_required here, the same rule]; a
- *    delta whose base_gen is not done_gen [base_gen]. A later part: no generation open, or not the next part of the same
+ *    delta, or (contract 11) a seed, whose base_gen is not done_gen [base_gen]. A later part: no generation open, or not the next part of the same
  *    gen, seed, parts and base_gen [out_of_order]. Each is checked again INSIDE the write (the head's conditional
  *    upsert): a request that lost a race is answered from the state it lost to, never applied.
  *  - the rows are STAGED (pr_ledger_c9_stage, per gen; a new gen's part 0 drops what an older one left there) and reach
@@ -692,36 +883,57 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  *    unknown), then copies the staged rows PR_LEDGER_MAX_ROWS at a time, one D1 batch each (r3 review P2: a 6,000-row
  *    generation was copied by one statement in one request), and the batch that copies the last of them sets done_gen
  *    = gen, next_part NULL and, for a seed, seeded and through_at = ITS through_at (a store reset is published as it
- *    is), for a delta through_at = max(old, its). A final request cut short leaves the generation publishing (unknown);
+ *    is), for a delta through_at = max(old, its). A SEED REPLACES THE LEDGER (contract 10, section 3.5): that same last
+ *    batch and the ones after it (PR_LEDGER_MAX_ROWS a batch, by the index pr_ledger_c9_rows_gen; completion waits for
+ *    the last), before seeded is set, delete every pr_ledger_c9_rows row the seed's generation did not stage (the rows it
+ *    copied carry gen = the seed's gen; a row of any other gen is a path the seed did not carry), under the head's own
+ *    completion guard (this request's op, the seed's gen and epoch, its generation publishing, nothing of it still
+ *    staged); a delta only upserts its rows. A final request cut short leaves the generation publishing (unknown);
  *    the same final chunk sent again resumes it (re-staged, the copy goes on), anything else waits for a new seed. Rows
  *    copied before such a cut stay (each a per-path fact of that later generation; the ledger reads unknown until a
  *    generation completes). (r2 review P1-c; Julian, 19 Dec 2026: compatible with contract 9, whose reader reads
  *    unknown while gen != done_gen, so a row is never read before its generation completes either way.)
- * Answer (every 200) {ok, contract: 9, applied (rows staged by this chunk; 0: a probe or an invalidate), throughAt,
+ * Answer (every 200) {ok, contract: 12, applied (rows staged by this chunk; 0: a probe or an invalidate), throughAt,
  * seeded, gen (the last part 0 applied), doneGen (the last final chunk applied), mainSha, epoch (invalidates so far)}:
  * mainSha the commit of main the site's index describes while that main is USABLE (published, not loading,
  * main_observed_at set, within PR_LEDGER_MAIN_USABLE_MS = 30 min and not after now), else null.
  * The accept reads it in SQL, in its own transaction, after the receipt's signature (ACCEPT_UPSERT, ledgerKnown and
- * ledgerFiling below): 'pr_ledger_unknown' unless seeded, gen == done_gen, through_at set and at most
- * PR_LEDGER_MAX_LAG_MS (60 min) behind now, the receipt received at or before it, and the site's main usable; else
- * 'earlier_pr' when the path's row is a filing at or before the receipt was received. A row with filing_at null is no
- * filing; a merged row is none only while the usable main (main_files at main_sync.load_gen) has the path at exactly
- * its blob (blob null: lacks the path); any other row is a filing.
- * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql and 0012_pr_ledger_epoch.sql, also created on first use): pr_ledger_c9_head, pr_ledger_c9_rows,
- * pr_ledger_c9_stage. r8's pr_ledger_head and pr_ledger_stage (0009) and pr_ledger_paths (0006) are no longer read or
+ * ledgerFiling below): 'pr_ledger_unknown' unless seeded by contract 12 (c12_gen = done_gen), gen == done_gen, through_at set and at most
+ * PR_LEDGER_MAX_LAG_MS (60 min) behind now, the receipt received at or before it and (contract 11) at or after the
+ * head's from_at (set), and the site's main usable; else
+ * 'earlier_pr' when the path's row is a filing at or before the receipt was received, or a MERGED row whatever its
+ * filing time (review P1-7: the merge lands the path). A row with filing_at null is no filing; a merged row is none only
+ * while the usable main (main_files at main_sync.load_gen) has the path at exactly its blob (blob null: lacks the path);
+ * any other row is a filing. A full load of the site's index of main, or its invalidation (main rolled back), makes the
+ * ledger unknown in the same transaction (seeded = 0, epoch + 1: lib/submitstore.ts mainSync and mainInvalidate, review
+ * P1-2), until the sender's next seed, read against the main as it is now.
+ * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql and 0016_pr_ledger_rows_gen.sql (0012, 0017 and 0018 are no-ops:
+ * epoch, from_at and c12_gen are added by ensurePrLedgerSchema), also created on first use): pr_ledger_c9_head,
+ * pr_ledger_c9_rows and pr_ledger_c9_stage. r8's pr_ledger_head and pr_ledger_stage (0009) and pr_ledger_paths (0006) are no longer read or
  * written (no DROP): their rows lack merged and blob, their head cannot say "no generation open", and a head seeded
  * under r8 must never vouch for rows that do not carry contract 9's holds.
  */
+/** Migration 0016_pr_ledger_rows_gen.sql's statement: a seed's replace finds the rows of other generations by it. */
+export const PR_LEDGER_ROWS_GEN_INDEX = "CREATE INDEX IF NOT EXISTS pr_ledger_c9_rows_gen ON pr_ledger_c9_rows (gen)";
 export const PR_LEDGER_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
      gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
-     through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0)`,
+     through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0,
+     from_at TEXT, c12_gen INTEGER)`,
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_rows (path TEXT PRIMARY KEY, filing_at TEXT, pr INTEGER, merged INTEGER NOT NULL,
      blob TEXT, gen INTEGER NOT NULL, updated_at TEXT NOT NULL) WITHOUT ROWID`,
+  PR_LEDGER_ROWS_GEN_INDEX,
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
      merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`,
 ];
-export const PR_LEDGER_CONTRACT = 9;
+/**
+ * The contract the answer names, and (contract 12, r14 item 14) the "contract" every chunk and invalidate must carry: 12.
+ * Every sender checks the contract of every answer, its probe's first, and puts nothing unless it is its own; and the
+ * receiver refuses (400) every chunk and invalidate without "contract": 12, so an r12/r13 sender (contract 11, no such
+ * key) lands nothing even if it never probed, and an r10/r11 sender's chunks are refused besides (no from_at). Probes
+ * keep their shape ({probe: true}, any other key a 400), so any sender can read which contract a site answers.
+ */
+export const PR_LEDGER_CONTRACT = 12;
 export const PR_LEDGER_MAX_LAG_MS = 60 * 60_000;
 /** Contract 9 section 7: the site's main is usable while confirmed within 30 min (MAIN_USABLE, tools/pr_ledger.py). */
 export const PR_LEDGER_MAIN_USABLE_MS = 30 * 60_000;
@@ -734,9 +946,74 @@ export async function ensurePrLedgerSchema(db: D1Like) {
   try { await db.prepare("SELECT epoch FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
     try { await db.prepare(PR_LEDGER_EPOCH_ALTER).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
   }
+  // (contract 11: a head created before it gets its from_at column here, in ONE batch with the invalidation of every
+  // contract-10 coverage (prLedgerC11Rollout); a concurrent add, or one by lib/submitstore.ts ensureLedgerHead, fails as
+  // a whole with "duplicate column" and is ignored: the other one did both. Contract 12: this, not migration 0017 (a
+  // no-op), adds the column, so either order of the migration and the Worker is safe)
+  try { await db.prepare("SELECT from_at FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
+    try { await db.batch(prLedgerC11Rollout(db, true, new Date())); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+  }
+  // (contract 12, round 3: the head's c12_gen (ledgerSeededC12), added here when missing, NULL: a head from before it
+  // reads unknown until a contract-12 seed completes; no invalidation needed, none done)
+  try { await db.prepare("SELECT c12_gen FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
+    try { await db.prepare(PR_LEDGER_C12_ALTER).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+  }
+  // (and, every first use: a head seeded without a coverage start, a contract-10 seed applied by an older Worker still
+  // serving during the rollout, is invalidated the same way; idempotent, never touches a contract-11 seed or one in flight;
+  // liveness only since round 3: such a head is unknown by c12_gen already)
+  await db.batch(prLedgerC11Rollout(db, false, new Date()));
   ledgerSchemaDone.add(db as object);
 }
-/** Migration 0012_pr_ledger_epoch.sql's statement (the head's invalidation epoch). */
+/** The head's from_at column (contract 11: the last complete seed's from_at, the coverage start), added at runtime by
+ *  ensurePrLedgerSchema (and lib/submitstore.ts ensureLedgerHead), never by a migration (0017 is a no-op, contract 12). */
+export const PR_LEDGER_FROM_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN from_at TEXT";
+/** The invalid_reason of the contract-11 rollout's invalidation. */
+export const PR_LEDGER_C11_REASON = "contract-11";
+/**
+ * Contract 11's rollout (section 10.5): no contract-10 coverage stays readable. A head without from_at (every head
+ * before this column existed, and a seed an older Worker completes during the rollout) gets what an invalidate does,
+ * acknowledged by the next probe: a new epoch (ledgerEpochNext), seeded = 0, next_part NULL (a generation in flight is dead), its staged
+ * rows dropped; gen, done_gen, through_at and the rows kept. alter: with the column's ALTER first, in the same batch
+ * (lib/submitstore.ts ensureLedgerHead runs the same). Condition: from_at NULL and seeded = 1, or (alter) anything at all: a head that existed
+ * before the column was added. A contract-11 seed always sets from_at, so a later run never touches its coverage, nor a
+ * first contract-11 seed in flight (seeded = 0). The reader also requires from_at (ledgerKnown), so even a head this
+ * has not reached yet reads unknown.
+ */
+export function prLedgerC11Rollout(db: D1Like, alter: boolean, now: Date): D1Stmt[] {
+  const op = crypto.randomUUID(), at = now.toISOString();
+  return [
+    ...(alter ? [db.prepare(PR_LEDGER_FROM_ALTER)] : []),
+    db.prepare(`UPDATE pr_ledger_c9_head SET seeded = 0, next_part = NULL, op = ?1, invalid_reason = ?2, invalid_at = ?3, updated_at = ?3,
+        epoch = ${ledgerEpochNext("epoch", "?3")} WHERE k = 1 AND from_at IS NULL AND (?4 = 1 OR seeded = 1)`).bind(op, PR_LEDGER_C11_REASON, at, alter ? 1 : 0),
+    db.prepare("DELETE FROM pr_ledger_c9_stage WHERE EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op = ?1)").bind(op),
+  ];
+}
+/**
+ * Contract 12, round 3 (Codex + Neon, r14 review P1-1): coverage bound to its writer. The head's c12_gen column: the
+ * done_gen of the last generation contract-12 code completed (prLedgerPut's final batch: a seed's sets it; a delta's
+ * moves it on only while it already equals done_gen). Added at runtime only (ensurePrLedgerSchema, lib/submitstore.ts
+ * ensureLedgerHead; "duplicate column" tolerated), in the DDL for a new head; migration 0018 is a no-op.
+ */
+export const PR_LEDGER_C12_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER";
+/** SQL: the head h is seeded BY CONTRACT 12: seeded, and its last complete generation completed by contract-12 code.
+ *  The one predicate of every reader (ledgerKnown: the accept's ACCEPT_UPSERT and prLedgerRead). */
+export function ledgerSeededC12(h: string): string {
+  return `(${h}.seeded = 1 AND ${h}.c12_gen IS NOT NULL AND ${h}.c12_gen = ${h}.done_gen)`;
+}
+/**
+ * SQL: the invalidation epoch after `old` for an invalidation made at `at` (SQL expressions; at an ISO time): max(old + 1,
+ * at in milliseconds since 1970) (contract 12, r16 item 25; Codex + Neon review of c12 9c9cae7, P1: c12 reused epochs after
+ * a restore). The epoch NEVER goes back: each one issued is at least the wall clock of its invalidation, so after a backup
+ * restore (an older epoch in the restored head) the next invalidate lands above every epoch issued before the restore and
+ * no chunk prepared at one of them can match it (stale_epoch). Every place that moves the epoch uses it: the invalidate
+ * (prLedgerPut), the contract-11 rollout (prLedgerC11Rollout) and lib/submitstore.ts (ledgerEpochNextSql, the same SQL:
+ * ledgerMainReset, PR_LEDGER_FROM_ROLLOUT_SQL); tools/pr_ledger_c11_rollback.sql writes the same with 'now'. Epochs stay
+ * integers below 2^53 (now in ms is about 1.8e12). at unreadable (never: the callers bind toISOString): old + 1.
+ */
+export function ledgerEpochNext(old: string, at: string): string {
+  return `MAX(${old} + 1, COALESCE(CAST(ROUND((julianday(${at}) - 2440587.5) * 86400000) AS INTEGER), 0))`;
+}
+/** The head's invalidation epoch column (added at runtime only: migration 0012 is a no-op since contract 12). */
 export const PR_LEDGER_EPOCH_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";
 export function resetPrLedgerSchema() { ledgerSchemaDone = new WeakSet(); }
 
@@ -751,15 +1028,26 @@ export function ledgerMain(now: string, mainFrom: string): string {
   return `EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL
         AND observed_at IS NOT NULL AND julianday(observed_at) >= julianday(${mainFrom}) AND julianday(observed_at) <= julianday(${now}))`;
 }
+// (contract 11: from_at, the last complete seed's coverage start, must be set (a head seeded under contract 10, or by
+// an older Worker during the rollout, never vouches for anything) and the receipt received at or after it (section 6):
+// a PR closed or merged before it was never read) (contract 12, round 3: and seeded by contract 12, ledgerSeededC12: a
+// generation older code completed never vouches for anything either)
 export function ledgerKnown(recv: string, now: string, lagFrom: string, mainFrom: string): string {
   return `(EXISTS (SELECT 1 FROM pr_ledger_c9_head h WHERE h.k = 1
-        AND h.seeded = 1 AND h.gen = h.done_gen AND h.through_at IS NOT NULL AND julianday(h.through_at) >= julianday(${lagFrom})
-        AND julianday(h.through_at) >= julianday(${recv})) AND ${ledgerMain(now, mainFrom)})`;
+        AND ${ledgerSeededC12("h")} AND h.gen = h.done_gen AND h.through_at IS NOT NULL AND julianday(h.through_at) >= julianday(${lagFrom})
+        AND julianday(h.through_at) >= julianday(${recv})
+        AND h.from_at IS NOT NULL AND julianday(${recv}) >= julianday(h.from_at)) AND ${ledgerMain(now, mainFrom)})`;
 }
-/** The path's row is a filing at or before recv: not a null filing, and not a merged row the usable main already has. */
+/**
+ * The path's row holds it for a receipt received at recv: not a null filing, and not a merged row the usable main already
+ * has; then an open (or closed) PR's filing at or before recv, and a MERGED row whatever its filing time: a merge not yet
+ * on the usable main lands the path anyway, so it holds the path unconditionally until that main has its blob (review
+ * P1-7, Neon: such a row filed after the receipt read free, and the receipt could be credited for a path the merge then
+ * replaces).
+ */
 export function ledgerFiling(path: string, recv: string, now: string, mainFrom: string): string {
   return `EXISTS (SELECT 1 FROM pr_ledger_c9_rows l
-        WHERE l.path = ${path} AND l.filing_at IS NOT NULL AND julianday(l.filing_at) <= julianday(${recv})
+        WHERE l.path = ${path} AND l.filing_at IS NOT NULL AND (l.merged = 1 OR julianday(l.filing_at) <= julianday(${recv}))
         AND NOT (l.merged = 1 AND ${ledgerMain(now, mainFrom)} AND (SELECT f.blob FROM main_files f WHERE f.path = ${path}
           AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)) IS l.blob))`;
 }
@@ -785,42 +1073,149 @@ export async function prLedgerRead(db: D1Like, paths: string[], receivedAt: stri
   return out;
 }
 
-const isoOk = (x: unknown): x is string => typeof x === "string" && x.length <= 40 && /^\d{4}-\d\d-\d\dT/.test(x) && Number.isFinite(Date.parse(x));
+// (contract 10: ISO 8601 UTC with milliseconds, as toISOString writes it; strict: the parsed time must give back the very
+// same string, so a rolled-over date or time, 2026-02-30 or T24:00, that Date.parse moves to another day is refused, as is
+// any other spelling; review P2)
+const isoOk = (x: unknown): x is string => {
+  if (typeof x !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(x)) return false;
+  const t = Date.parse(x);
+  return Number.isFinite(t) && new Date(t).toISOString() === x;
+};
 const iso = (x: string) => new Date(Date.parse(x)).toISOString();
 const intOk = (x: unknown, min: number): x is number => typeof x === "number" && Number.isSafeInteger(x) && x >= min;
 export type PrLedgerRow = { path: string; filingAt: string | null; pr: number | null; merged: boolean; blob: string | null };
-export type PrLedgerChunk = { gen: number; part: number; parts: number; seed: boolean; final: boolean; base: number | null; epoch: number };
-/** chunk null: a probe (invalidate null) or an invalidate (its reason). */
-export type PrLedgerPutBody = { throughAt: string | null; rows: PrLedgerRow[]; chunk: PrLedgerChunk | null; invalidate: string | null };
+export type PrLedgerChunk = { gen: number; part: number; parts: number; seed: boolean; final: boolean; base: number; epoch: number };
+/** chunk null: a probe (invalidate null) or an invalidate (its reason). fromAt: a seed's final chunk's from_at (contract 11). */
+export type PrLedgerPutBody = { throughAt: string | null; fromAt?: string | null; rows: PrLedgerRow[]; chunk: PrLedgerChunk | null; invalidate: string | null };
 // the body's fields besides the action and its token (contract 9 section 2: no other field is allowed)
 const ENVELOPE = ["action", "oidc"];
-const CHUNK_KEYS = ["gen", "part", "parts", "seed", "base_gen", "final", "through_at", "rows", "epoch"];
+const CHUNK_KEYS = ["gen", "part", "parts", "seed", "base_gen", "final", "through_at", "from_at", "rows", "epoch", "contract"];
 const ROW_KEYS = ["path", "filing_at", "pr", "merged", "blob"];
 const REASON_RE = /^[a-z][a-z0-9-]{0,39}$/;
 const sameKeys = (o: Record<string, unknown>, keys: string[], envelope = true) => {
   const k = Object.keys(o).filter((x) => !envelope || !ENVELOPE.includes(x));
   return k.length === keys.length && keys.every((x) => Object.prototype.hasOwnProperty.call(o, x));
 };
-/** The put's body (contract 9 sections 2 and 3.1), checked; null: refused (400). */
-export function parsePrLedgerPut(b: Record<string, unknown>, now: Date): PrLedgerPutBody | null {
+/**
+ * The request's own text, scanned strictly (round 3, r14 item 14 review: JSON.parse keeps the LAST of two equal keys, so
+ * {"contract": 11, "contract": 12} or a second gen or reason would pass unseen): the top-level keys, decoded (escapes
+ * resolved), each with its value's exact text; null when any object, at any depth, has a key twice, or the text is not
+ * one JSON object.
+ */
+export function jsonTopKeys(raw: string): Map<string, string> | null {
+  let i = 0;
+  const n = raw.length;
+  const ws = () => { while (i < n && (raw[i] === " " || raw[i] === "\t" || raw[i] === "\n" || raw[i] === "\r")) i++; };
+  const ESC: Record<string, string> = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+  const str = (): string | null => {
+    if (raw[i] !== '"') return null;
+    i++;
+    let s = "";
+    while (i < n) {
+      const ch = raw[i++];
+      if (ch === '"') return s;
+      if (ch === "\\") {
+        const e = raw[i++];
+        if (e === "u") {
+          const h = raw.slice(i, i + 4);
+          if (!/^[0-9a-fA-F]{4}$/.test(h)) return null;
+          s += String.fromCharCode(parseInt(h, 16)); i += 4;
+        } else if (e !== undefined && e in ESC) s += ESC[e];
+        else return null;
+      } else if (ch < " ") return null;
+      else s += ch;
+    }
+    return null;
+  };
+  const LIT = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
+  const value = (depth: number): boolean => {
+    ws();
+    if (depth > 64) return false;
+    if (raw[i] === "{") return object(depth + 1, null);
+    if (raw[i] === "[") {
+      i++; ws();
+      if (raw[i] === "]") { i++; return true; }
+      for (;;) {
+        if (!value(depth + 1)) return false;
+        ws();
+        if (raw[i] === ",") { i++; continue; }
+        if (raw[i] === "]") { i++; return true; }
+        return false;
+      }
+    }
+    if (raw[i] === '"') return str() !== null;
+    LIT.lastIndex = i;
+    const m = LIT.exec(raw);
+    if (!m) return false;
+    i += m[0].length;
+    return true;
+  };
+  const object = (depth: number, top: Map<string, string> | null): boolean => {
+    i++; ws();
+    const seen = new Set<string>();
+    if (raw[i] === "}") { i++; return true; }
+    for (;;) {
+      ws();
+      const k = str();
+      if (k === null || seen.has(k)) return false;
+      seen.add(k);
+      ws();
+      if (raw[i] !== ":") return false;
+      i++; ws();
+      const at = i;
+      if (!value(depth)) return false;
+      top?.set(k, raw.slice(at, i));
+      ws();
+      if (raw[i] === ",") { i++; continue; }
+      if (raw[i] === "}") { i++; return true; }
+      return false;
+    }
+  };
+  const top = new Map<string, string>();
+  ws();
+  if (raw[i] !== "{" || !object(1, top)) return null;
+  ws();
+  return i === n ? top : null;
+}
+/**
+ * Contract 12 (r14, section 10 item 14): the request's "contract" is the integer 12: the key required on every chunk
+ * and every invalidate (an r12/r13 sender, contract 11, never sends it: 400), and any other value a 400 ("12", 11,
+ * true; 12.0 too: the request's own text, when the caller has it, must spell the value exactly 12: jsonTopKeys).
+ */
+const contractOk = (b: Record<string, unknown>, top: Map<string, string> | null) =>
+  b.contract === PR_LEDGER_CONTRACT && (top === null || top.get("contract") === String(PR_LEDGER_CONTRACT));
+/** The put's body (contract 9 sections 2 and 3.1; contract 12: its "contract"), checked; null: refused (400). raw: the
+ *  request's text (the route's): every key once, in every object (jsonTopKeys), and the exact spelling of "contract". */
+export function parsePrLedgerPut(b: Record<string, unknown>, now: Date, raw?: string): PrLedgerPutBody | null {
+  const top = raw === undefined ? null : jsonTopKeys(raw);
+  if (raw !== undefined && top === null) return null;
   const has = (k: string) => Object.prototype.hasOwnProperty.call(b, k);
-  if (has("probe")) {   // the probe: {probe: true} and nothing else
+  if (has("probe")) {   // the probe: {probe: true} and nothing else (contract 12: no contract either)
     return b.probe === true && sameKeys(b, ["probe"]) ? { throughAt: null, rows: [], chunk: null, invalidate: null } : null;
   }
-  if (has("invalidate")) {   // {invalidate: true, reason} and nothing else
-    return b.invalidate === true && sameKeys(b, ["invalidate", "reason"]) && typeof b.reason === "string" && REASON_RE.test(b.reason)
-      ? { throughAt: null, rows: [], chunk: null, invalidate: b.reason } : null;
+  if (has("invalidate")) {   // {invalidate: true, reason, contract: 12} and nothing else
+    return b.invalidate === true && sameKeys(b, ["invalidate", "reason", "contract"]) && contractOk(b, top) && typeof b.reason === "string"
+      && REASON_RE.test(b.reason) ? { throughAt: null, rows: [], chunk: null, invalidate: b.reason } : null;
   }
-  if (!sameKeys(b, CHUNK_KEYS)) return null;
+  if (!sameKeys(b, CHUNK_KEYS) || !contractOk(b, top)) return null;
   if (!intOk(b.gen, 1) || !intOk(b.part, 0) || !intOk(b.parts, 1) || typeof b.seed !== "boolean" || typeof b.final !== "boolean"
     || !intOk(b.epoch, 0)) return null;
   if (b.part >= b.parts || b.final !== (b.part === b.parts - 1)) return null;
-  if (b.seed ? b.base_gen !== null : !intOk(b.base_gen, 0)) return null;
-  let throughAt: string | null = null;
+  // (contract 11: base_gen an integer >= 0 on every chunk, a seed's too: the doneGen it replaces)
+  if (!intOk(b.base_gen, 0)) return null;
+  let throughAt: string | null = null, fromAt: string | null = null;
   if (b.final) {
     if (!isoOk(b.through_at) || Date.parse(b.through_at) > now.getTime() + 5 * 60_000) return null;
     throughAt = iso(b.through_at);
   } else if (b.through_at !== null) return null;   // (null on a non-final chunk)
+  // (contract 11: from_at on every chunk, the key required (a contract-10 chunk has none: 400); a seed's final chunk:
+  // its coverage start, ISO; every other chunk, a delta's final one too: null)
+  if (b.seed && b.final) {
+    // (fail closed: missing or not strict ISO is a 400; and (Julian, 21 Dec 2026) a coverage start after the seed's own
+    // claim is a 400 too: equal is allowed)
+    if (!isoOk(b.from_at) || throughAt === null || Date.parse(b.from_at) > Date.parse(throughAt)) return null;
+    fromAt = iso(b.from_at);
+  } else if (b.from_at !== null) return null;
   if (!Array.isArray(b.rows) || b.rows.length > PR_LEDGER_MAX_ROWS) return null;
   const rows: PrLedgerRow[] = [], seen = new Set<string>();
   for (const x of b.rows as unknown[]) {
@@ -839,11 +1234,16 @@ export function parsePrLedgerPut(b: Record<string, unknown>, now: Date): PrLedge
     if (!isoOk(r.filing_at) || !intOk(r.pr, 1)) return null;
     rows.push({ path: r.path, filingAt: iso(r.filing_at), pr: r.pr, merged: r.merged, blob: r.merged ? (r.blob as string | null) : null });
   }
-  return { throughAt, rows, invalidate: null,
-    chunk: { gen: b.gen, part: b.part, parts: b.parts, seed: b.seed, final: b.final, base: b.seed ? null : (b.base_gen as number), epoch: b.epoch as number } };
+  return { throughAt, fromAt, rows, invalidate: null,
+    chunk: { gen: b.gen, part: b.part, parts: b.parts, seed: b.seed, final: b.final, base: b.base_gen as number, epoch: b.epoch as number } };
 }
+// (seeded: the head's own (contract 12, r14 item 16 and vectors 54-55: a seeded head whose from_at is NULL answers
+// seeded and takes a delta, which never sets from_at; r15 item 19 and vectors 74-75: so does a head whose last
+// generation older code completed, c12_gen != done_gen: the delta never moves c12_gen; the reader alone reads them
+// UNKNOWN, ledgerKnown, until a contract-12 seed. c11 answered such a head unseeded and refused its deltas)
 type LedgerHead = { gen: number; next_part: number | null; gen_parts: number; gen_seed: number; gen_base: number | null; done_gen: number; seeded: number; through_at: string | null; epoch: number };
-const HEAD_SQL = "SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, epoch FROM pr_ledger_c9_head WHERE k = 1";
+const HEAD_SQL = `SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded,
+  through_at, epoch FROM pr_ledger_c9_head WHERE k = 1`;
 // the record of the site's index of main (the queue's main_state), for mainSha
 const MAIN_SQL = "SELECT commit_sha, observed_at, pending FROM main_sync WHERE k = 1";
 export type PrLedgerAnswer = { contract: number; applied: number; throughAt: string | null; seeded: boolean; gen: number; doneGen: number; mainSha: string | null; epoch: number };
@@ -857,7 +1257,9 @@ function ledgerConflict(c: PrLedgerChunk, h: LedgerHead | null): string | null {
     if (c.gen <= gen) return "stale_gen";
     if (!c.seed && !seeded) return "seed_required";
     if (!c.seed && gen !== done) return "gen_in_flight";
-    if (!c.seed && c.base !== done) return "base_gen";
+    // (contract 11: a seed too, after stale_epoch and stale_gen: a seed prepared before another generation completed
+    // never replaces that generation's rows)
+    if (c.base !== done) return "base_gen";
     return null;
   }
   // (the next part; or the final chunk sent again while its generation is publishing, next_part = parts: it resumes)
@@ -892,11 +1294,17 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
   if (put.invalidate !== null) {
     // (one batch: unknown until a later seed completes; the generation in flight, if any, is dead and its staged rows go)
     // (and a new epoch, the head created when there is none: every chunk prepared before it is refused stale_epoch)
+    // (r16 item 25, Codex + Neon review of c12 9c9cae7, P1: the new epoch is max(epoch + 1, now in ms), ledgerEpochNext,
+    // never epoch + 1 alone: a restored backup brings back an old epoch, and epoch + 1 then reissued one a delayed chunk
+    // was prepared at, which was accepted and read known/free. Now every invalidate after a restore lands above any epoch
+    // issued before it)
+    // (contract 12, Neon P2: and from_at NULL: a seed an older Worker completes after it, which leaves from_at as it was,
+    // stays unknown and is invalidated by the next first use, prLedgerC11Rollout, instead of inheriting this coverage start)
     await db.batch([
       db.prepare(`INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, op,
-          invalid_reason, invalid_at, updated_at, epoch) VALUES (1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ?1, ?2, ?3, ?3, 1)
-        ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, op = ?1, invalid_reason = ?2, invalid_at = ?3, updated_at = ?3,
-          epoch = pr_ledger_c9_head.epoch + 1`)
+          invalid_reason, invalid_at, updated_at, epoch) VALUES (1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ?1, ?2, ?3, ?3, ${ledgerEpochNext("0", "?3")})
+        ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, from_at = NULL, op = ?1, invalid_reason = ?2, invalid_at = ?3,
+          updated_at = ?3, epoch = ${ledgerEpochNext("pr_ledger_c9_head.epoch", "?3")}`)
         .bind(op, put.invalidate, nowIso),
       db.prepare("DELETE FROM pr_ledger_c9_stage"),
     ]);
@@ -908,20 +1316,24 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
   const pre = ledgerConflict(c, await db.prepare(HEAD_SQL).first<LedgerHead>());
   if (pre) return { error: pre };
   // the head moves first, under the same conditions, inside the write (?1 op ?2 gen ?3 part ?4 parts ?5 seed ?6 final
-  // ?7 through_at ?8 now ?9 base_gen ?10 epoch)
+  // ?7 through_at ?8 now ?9 base_gen ?10 epoch) (contract 11: part 0's done_gen = base_gen for a seed too, so a seed whose
+  // part 0 read done_gen X never applies once another final chunk moved it; a delta needs the head seeded, contract 12:
+  // whatever its from_at, vector 55, and whoever completed its last generation, vector 75: only the reader binds it)
   const cond = `pr_ledger_c9_head.epoch = ?10 AND ` + (c.part === 0
-    ? `pr_ledger_c9_head.gen < ?2 AND (?5 = 1 OR (pr_ledger_c9_head.seeded = 1 AND pr_ledger_c9_head.gen = pr_ledger_c9_head.done_gen
-         AND pr_ledger_c9_head.done_gen = ?9))`
+    ? `pr_ledger_c9_head.gen < ?2 AND pr_ledger_c9_head.done_gen = ?9 AND (?5 = 1 OR (pr_ledger_c9_head.seeded = 1
+         AND pr_ledger_c9_head.gen = pr_ledger_c9_head.done_gen))`
     : `pr_ledger_c9_head.next_part IS NOT NULL AND pr_ledger_c9_head.gen = ?2
        AND (pr_ledger_c9_head.next_part = ?3 OR (?6 = 1 AND pr_ledger_c9_head.next_part = ?4))
        AND pr_ledger_c9_head.gen_seed = ?5 AND pr_ledger_c9_head.gen_parts = ?4 AND pr_ledger_c9_head.gen_base IS ?9`);
   const mine = "EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op = ?1)";
+  // (a ledger row of another generation than ?2, the seed's: two ranges of pr_ledger_c9_rows_gen, never a scan)
+  const OLD_GEN = "(gen < ?2 OR gen > ?2)";
   // the head moves; a final chunk only marks its generation publishing (next_part = parts): done_gen, seeded and
   // through_at move with the last copy below (a single-part seed's part 0 is its final chunk too)
   const stmts: D1Stmt[] = [db.prepare(
     `INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, op, updated_at)
        SELECT 1, ?2, CASE WHEN ?6 = 1 THEN ?4 ELSE ?3 + 1 END, ?4, ?5, ?9, 0, 0, NULL, ?1, ?8
-       WHERE (?3 = 0 AND ?5 = 1 AND ?10 = 0) OR EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1)   -- (the first row ever: a seed's part 0, epoch 0)
+       WHERE (?3 = 0 AND ?5 = 1 AND ?10 = 0 AND ?9 = 0) OR EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1)   -- (the first row ever: a seed's part 0, epoch 0, base_gen 0: the empty head's done_gen)
      ON CONFLICT (k) DO UPDATE SET gen = ?2, next_part = CASE WHEN ?6 = 1 THEN ?4 ELSE ?3 + 1 END, gen_parts = ?4, gen_seed = ?5,
        gen_base = ?9, op = ?1, updated_at = ?8
      WHERE ${cond}`,
@@ -946,13 +1358,30 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
           gen = excluded.gen, updated_at = excluded.updated_at`,
       ).bind(op, c.gen, nowIso),
       db.prepare(`DELETE FROM pr_ledger_c9_stage WHERE gen = ?2 AND ${piece} AND ${mine}`).bind(op, c.gen),
+      // (contract 10: a seed replaces the ledger. Once every staged row is copied, before seeded is set and under the
+      // head's completion guard: every row this seed's generation did not copy (another gen) goes, PR_LEDGER_MAX_ROWS a
+      // batch, found by pr_ledger_c9_rows_gen (review P2: one unbounded DELETE, a scan of the whole ledger), and the
+      // completion below waits until none is left; a delta deletes nothing)
+      db.prepare(`DELETE FROM pr_ledger_c9_rows WHERE ?5 = 1
+          AND path IN (SELECT path FROM pr_ledger_c9_rows WHERE ?5 = 1 AND ${OLD_GEN} LIMIT ${PR_LEDGER_MAX_ROWS})
+          AND EXISTS (SELECT 1 FROM pr_ledger_c9_head
+          WHERE k = 1 AND op = ?1 AND gen = ?2 AND next_part = ?4 AND gen_seed = 1 AND epoch = ?6)
+          AND NOT EXISTS (SELECT 1 FROM pr_ledger_c9_stage WHERE gen = ?2)`,
+      ).bind(op, c.gen, null, c.parts, c.seed ? 1 : 0, c.epoch),
       db.prepare(`UPDATE pr_ledger_c9_head SET done_gen = ?2, next_part = NULL,
           seeded = CASE WHEN ?5 = 1 THEN 1 ELSE seeded END,
+          -- (contract 11: a seed's final sets the coverage start, ITS from_at; a delta never changes it)
+          from_at = CASE WHEN ?5 = 1 THEN ?3 ELSE from_at END,
+          -- (contract 12, round 3: the generation is bound to its writer: a seed's final sets c12_gen; a delta's moves it on
+          -- only from a generation contract-12 code completed (c12_gen = the old done_gen), so a delta never adopts older
+          -- coverage; older code never sets it)
+          c12_gen = CASE WHEN ?5 = 1 OR c12_gen = done_gen THEN ?2 ELSE c12_gen END,
           -- (a seed's final: its own claim, even when older; a delta's final: the later of the two)
           through_at = CASE WHEN ?5 = 1 THEN ?7 WHEN through_at IS NULL OR julianday(?7) > julianday(through_at) THEN ?7 ELSE through_at END,
           updated_at = ?8
-        WHERE k = 1 AND op = ?1 AND gen = ?2 AND next_part = ?4 AND NOT EXISTS (SELECT 1 FROM pr_ledger_c9_stage WHERE gen = ?2)`,
-      ).bind(op, c.gen, null, c.parts, c.seed ? 1 : 0, null, put.throughAt, nowIso),
+        WHERE k = 1 AND op = ?1 AND gen = ?2 AND next_part = ?4 AND NOT EXISTS (SELECT 1 FROM pr_ledger_c9_stage WHERE gen = ?2)
+          AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM pr_ledger_c9_rows WHERE ${OLD_GEN}))`,
+      ).bind(op, c.gen, put.fromAt ?? null, c.parts, c.seed ? 1 : 0, null, put.throughAt, nowIso),
     ];
   };
   if (c.final) stmts.push(...publish());
@@ -961,9 +1390,10 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
   // (the state moved between the read and the batch: nothing was written; answered from the state it lost to)
   if (changed(res[0]) === 0) return { error: ledgerConflict(c, await db.prepare(HEAD_SQL).first<LedgerHead>()) ?? "out_of_order" };
   if (c.final) {
-    // (the rest of the copy, one batch a piece, while this request still owns the head and a piece moved rows)
-    let last = res.slice(-3);
-    while (changed(last[2]) === 0 && changed(last[1]) > 0) last = (await db.batch(publish())) as typeof res;
+    // (the rest of the copy, then of a seed's replace, one batch a piece, while this request still owns the head and a
+    // piece moved or deleted rows) (publish(): [copy, unstage, the seed's replace, complete])
+    let last = res.slice(-4);
+    while (changed(last[3]) === 0 && (changed(last[1]) > 0 || changed(last[2]) > 0)) last = (await db.batch(publish())) as typeof res;
   }
   return answer(changed(res[stageAt]));
 }

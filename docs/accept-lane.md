@@ -67,6 +67,17 @@ The site decides the mode and its gate enforces it; the lane reads it from `main
 | re-check bound | each receipt sent to hz1 at most once (`ACCEPT_LANE_SHADOW_MAX_CHECKS` 1), then `laneSkip` | at most `ACCEPT_LANE_MAX_CHECKS` (3); retryAt doubles each time; then `laneSkip` | — |
 | claim size | `ACCEPT_LANE_SHADOW_FILES` (10), never more (`strictN`) | min(200, room), never more | — |
 
+**New paths only (`ACCEPT_LANE_NEW_PATHS=1`, off by default).** The lane's claim then carries `newPaths: true`, and the
+site's claim query (lib/submitstore.ts `claim`, the submission's own tests) leaves out every submission with an
+outstanding (queued or claimed) file whose path is on main in the site's index (`main_files` at `main_sync.load_gen`,
+by primary key), and claims nothing while no index is published. Such a file can never be credited at acceptance
+(`path_on_main`: `already_on_main`, or a replacement, `headers_unverifiable`), so the lane stops claiming files only to
+give them back. Whole submissions as always: a statement never leaves without the proofs filed with it, nor a proof
+without its statement; a submission with any file on main stays with the GitHub lanes (or becomes claimable here once
+the already-on-main purge has ended its identical files). Fair share, turns and every other rule are unchanged; without
+`newPaths` the claim's SQL is exactly as before. The site echoes `newPaths: true`; a site that does not (older) is
+logged by the lane and the claim goes on.
+
 **Why shadow costs hz1 almost nothing.** The GitHub lanes already call `accept_shadow` on their own receipts, so the
 accept lane only needs to exercise its own path: about 10 files every 10 minutes (~60/h, ~12% of hz1's ~520/h
 ceiling at the most, and only while there is room), each sent to hz1 once ever. It never delays a file: everything it
@@ -283,12 +294,15 @@ LEANFAST_URL=https://157-180-12-53.sslip.io
 LEANFAST_KEY_ID=lts-hzlane-1
 LEANFAST_SECRET_FILE=/etc/lts/lts-hzlane-1.key
 ACCEPT_LANE_RECEIPT_KEYS={"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}
+# (unset: tools/receipt_keys.json beside the script, every checking box's public key; docs/checking-boxes.md)
 # (one claim in flight: tools/accept_lane.py clamps ACCEPT_LANE_INFLIGHT to 1 whatever this says)
 ACCEPT_LANE_INFLIGHT=1
 ACCEPT_LANE_SHADOW_FILES=10
 ACCEPT_LANE_SHADOW_INTERVAL=600
 ACCEPT_LANE_REJECT=auto
 ACCEPT_LANE_STATUS_FILE=/run/lts-lane/status.json
+# (optional: claim only submissions with no file already on main; off unless "1")
+# ACCEPT_LANE_NEW_PATHS=1
 ```
 
 `/etc/systemd/system/lts-accept-lane.service` (Julian's unit for hz1, box review of 310860f, as given; check with

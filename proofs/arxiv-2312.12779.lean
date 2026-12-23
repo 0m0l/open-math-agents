@@ -1,86 +1,65 @@
 import OMAStatements.S_arxiv_2312_12779
-import Mathlib
 
-open OMA.S_arxiv_2312_12779
-
+open OMA.S_arxiv_2312_12779 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2312_12779.main := by
   intro N
-  constructor
-  · rcases Nat.eq_zero_or_pos N with rfl | hN
-    · simp
-    set M := (N + 1) / 2
-    set Y := (N ^ 2 + 1) / 2
-    have hM_le : M ≤ N := by omega
-    have hN2_pos : 1 ≤ N ^ 2 := Nat.one_le_pow 2 N hN
-    have hY_le : Y ≤ N ^ 2 := by omega
-    let S : Finset (ℕ × ℕ × ℕ) :=
-      (Finset.range M) ×ˢ ((Finset.range M) ×ˢ (Finset.range Y))
-    let f : ℕ × ℕ × ℕ → (ℤ × ℤ) × (ℤ × ℤ) := fun t =>
-      (((t.1 : ℤ), (t.2.2 : ℤ)),
-        ((t.2.1 : ℤ), (t.2.2 : ℤ) + ((t.2.1 : ℤ) - (t.1 : ℤ)) ^ 2))
-    have h_card : S.card ≤ (incidences N).card := by
-      refine Finset.card_le_card_of_injOn f ?_ ?_
-      · rintro ⟨x1, x2, y1⟩ ht
-        simp only [S, Finset.mem_coe, Finset.mem_product, Finset.mem_range] at ht
-        rcases ht with ⟨hx1, hx2, hy1⟩
-        have hx1_N : x1 < N := lt_of_lt_of_le hx1 hM_le
-        have hx2_N : x2 < N := lt_of_lt_of_le hx2 hM_le
-        have hy1_N2 : y1 < N ^ 2 := lt_of_lt_of_le hy1 hY_le
-        have h2x1 : 2 * x1 + 1 ≤ N := by omega
-        have h2x2 : 2 * x2 + 1 ≤ N := by omega
-        have h2y1 : 2 * y1 + 1 ≤ N ^ 2 := by omega
-        have hy2_nonneg : (0 : ℤ) ≤ (y1 : ℤ) + ((x2 : ℤ) - (x1 : ℤ)) ^ 2 := by
-          positivity
-        have hy2_lt : (y1 : ℤ) + ((x2 : ℤ) - (x1 : ℤ)) ^ 2 < ((N ^ 2 : ℕ) : ℤ) := by
-          have hdiff_le : 2 * ((x2 : ℤ) - (x1 : ℤ)) ≤ (N : ℤ) - 1 := by omega
-          have hdiff_ge : -((N : ℤ) - 1) ≤ 2 * ((x2 : ℤ) - (x1 : ℤ)) := by omega
-          have hsq : 4 * ((x2 : ℤ) - (x1 : ℤ)) ^ 2 ≤ ((N : ℤ) - 1) ^ 2 := by nlinarith
-          have h4y1 : 4 * (y1 : ℤ) ≤ 2 * ((N : ℤ) ^ 2 - 1) := by
-            have : (2 * (y1 : ℤ) + 1) ≤ (N : ℤ) ^ 2 := by exact_mod_cast h2y1
-            omega
-          push_cast
-          nlinarith
-        simp only [incidences, Finset.mem_coe, Finset.mem_filter, Finset.mem_product, grid,
-          Finset.mem_Ico, f]
-        refine ⟨⟨⟨⟨Int.natCast_nonneg x1, Int.ofNat_lt.mpr hx1_N⟩,
-          ⟨Int.natCast_nonneg y1, Int.ofNat_lt.mpr hy1_N2⟩⟩,
-          ⟨⟨Int.natCast_nonneg x2, Int.ofNat_lt.mpr hx2_N⟩,
-          ⟨hy2_nonneg, hy2_lt⟩⟩⟩, ?_⟩
-        ring
-      · rintro ⟨x1, x2, y1⟩ _ ⟨x1', x2', y1'⟩ _ h
-        simp only [f, Prod.mk.injEq] at h
-        rcases h with ⟨⟨h1, h3⟩, ⟨h2, _⟩⟩
-        exact Prod.ext (Int.ofNat.inj h1) (Prod.ext (Int.ofNat.inj h2) (Int.ofNat.inj h3))
-    have hS_card : S.card = M * (M * Y) := by
-      simp [S, Finset.card_product, Finset.card_range]
-    have h2M : N ≤ 2 * M := by omega
-    have h2Y : N ^ 2 ≤ 2 * Y := by omega
-    have hmul : N ^ 4 ≤ 8 * (M * (M * Y)) := by
-      have h1 : N ^ 4 = N * N * N ^ 2 := by ring
-      have h2 : N * N * N ^ 2 ≤ (2 * M) * (2 * M) * (2 * Y) :=
-        Nat.mul_le_mul (Nat.mul_le_mul h2M h2M) h2Y
-      linarith
-    omega
-  · let T := (grid N) ×ˢ (Finset.Ico (0 : ℤ) (N : ℤ))
-    let g : (ℤ × ℤ) × (ℤ × ℤ) → (ℤ × ℤ) × ℤ := fun p => (p.1, p.2.1)
-    have h_card : (incidences N).card ≤ T.card := by
-      refine Finset.card_le_card_of_injOn g ?_ ?_
+  have hmem : ∀ p : (ℤ × ℤ) × (ℤ × ℤ), p ∈ incidences N ↔
+      ((0 ≤ p.1.1 ∧ p.1.1 < N) ∧ (0 ≤ p.1.2 ∧ p.1.2 < ((N ^ 2 : ℕ) : ℤ))) ∧
+      ((0 ≤ p.2.1 ∧ p.2.1 < N) ∧ (0 ≤ p.2.2 ∧ p.2.2 < ((N ^ 2 : ℕ) : ℤ))) ∧
+      p.2.2 - p.1.2 = (p.2.1 - p.1.1) ^ 2 := by
+    intro p
+    simp [incidences, grid, Finset.mem_product, Finset.mem_Ico, and_assoc]
+  have hup : (incidences N).card ≤ N ^ 4 := by
+    have h : (incidences N).card ≤
+        (Finset.Ico (0:ℤ) (N:ℤ) ×ˢ Finset.Ico (0:ℤ) ((N ^ 2 : ℕ) : ℤ) ×ˢ Finset.Ico (0:ℤ) (N:ℤ)).card := by
+      apply Finset.card_le_card_of_injOn (fun p => (p.1.1, p.1.2, p.2.1))
       · intro p hp
-        simp only [incidences, Finset.mem_coe, Finset.mem_filter, Finset.mem_product, grid] at hp
-        simp only [T, Finset.mem_coe, Finset.mem_product, grid, g]
-        exact ⟨hp.1.1, hp.1.2.1⟩
-      · intro p hp q hq h
-        simp only [incidences, Finset.mem_coe, Finset.mem_filter] at hp hq
-        simp only [g, Prod.mk.injEq] at h
-        rcases p with ⟨p1, ⟨p21, p22⟩⟩
-        rcases q with ⟨q1, ⟨q21, q22⟩⟩
-        simp only at h hp hq
-        rcases h with ⟨rfl, rfl⟩
-        have hp_eq : p22 = p1.2 + (p21 - p1.1) ^ 2 := by linarith [hp.2]
-        have hq_eq : q22 = p1.2 + (p21 - p1.1) ^ 2 := by linarith [hq.2]
-        rw [hp_eq, hq_eq]
-    have hT_card : T.card = N ^ 4 := by
-      simp [T, grid, Finset.card_product, Int.card_Ico]
-      rw [← Nat.cast_pow, Int.toNat_natCast]
-      ring
-    linarith
+        have hp' := (hmem p).mp hp
+        simp only [Finset.coe_product, Finset.coe_Ico, Set.mem_prod, Set.mem_Ico]
+        omega
+      · rintro ⟨⟨a, b⟩, ⟨c, d⟩⟩ hp ⟨⟨a', b'⟩, ⟨c', d'⟩⟩ hq h
+        have hp' := (hmem _).mp hp
+        have hq' := (hmem _).mp hq
+        simp only [Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl, rfl⟩ := h
+        simp only at hp' hq'
+        have : d = d' := by linarith [hp'.2.2, hq'.2.2]
+        subst this; rfl
+    refine h.trans (le_of_eq ?_)
+    simp only [Finset.card_product, Int.card_Ico, sub_zero, Int.toNat_natCast]
+    ring
+  have hlow : N ^ 4 ≤ 8 * (incidences N).card := by
+    set p := (N + 1) / 2 with hp
+    set q := N / 2 + 1 with hq
+    set r := N ^ 2 - (N / 2) ^ 2 with hr
+    have h : (Finset.range p ×ˢ Finset.range q ×ˢ Finset.range r).card ≤ (incidences N).card := by
+      apply Finset.card_le_card_of_injOn (fun t => (((t.1 : ℤ), (t.2.2 : ℤ)), ((t.1 : ℤ) + t.2.1, (t.2.2 : ℤ) + (t.2.1 : ℤ) ^ 2)))
+      · rintro ⟨a, k, b⟩ ht
+        simp only [Finset.coe_product, Finset.coe_range, Set.mem_prod, Set.mem_Iio] at ht
+        obtain ⟨ha, hk, hb⟩ := ht
+        have hk2 : k ^ 2 ≤ (N / 2) ^ 2 := Nat.pow_le_pow_left (by omega) 2
+        have hN2 : (N / 2) ^ 2 ≤ N ^ 2 := Nat.pow_le_pow_left (Nat.div_le_self _ _) 2
+        have hbk : b + k ^ 2 < N ^ 2 := by omega
+        have hbk' : (b : ℤ) + (k : ℤ) ^ 2 < ((N ^ 2 : ℕ) : ℤ) := by exact_mod_cast hbk
+        have hb' : (b : ℤ) < ((N ^ 2 : ℕ) : ℤ) := by omega
+        simp only [Finset.mem_coe, hmem]
+        refine ⟨⟨⟨by omega, by omega⟩, ⟨by omega, hb'⟩⟩, ⟨⟨by omega, by omega⟩, ⟨by positivity, hbk'⟩⟩, by ring⟩
+      · rintro ⟨a, k, b⟩ _ ⟨a', k', b'⟩ _ h
+        simp only [Prod.mk.injEq] at h
+        obtain ⟨⟨h1, h2⟩, h3, h4⟩ := h
+        have e1 : a = a' := by exact_mod_cast h1
+        have e2 : b = b' := by exact_mod_cast h2
+        have e3 : k = k' := by omega
+        subst e1 e2 e3; rfl
+    have hc : (Finset.range p ×ˢ Finset.range q ×ˢ Finset.range r).card = p * (q * r) := by
+      simp [Finset.card_product]
+    have h1 : N ≤ 2 * p := by omega
+    have h2 : N ≤ 2 * q := by omega
+    have h3 : 3 * N ^ 2 ≤ 4 * r := by
+      have h5 : (2 * (N / 2)) ^ 2 ≤ N ^ 2 := Nat.pow_le_pow_left (by omega) 2
+      have h6 : (2 * (N / 2)) ^ 2 = 4 * (N / 2) ^ 2 := by ring
+      have hN2 : (N / 2) ^ 2 ≤ N ^ 2 := Nat.pow_le_pow_left (Nat.div_le_self _ _) 2
+      omega
+    have h7 := Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3
+    nlinarith [h7, h, hc]
+  exact ⟨hlow, hup⟩

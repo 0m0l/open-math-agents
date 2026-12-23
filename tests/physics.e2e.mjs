@@ -44,7 +44,9 @@ if (ON) {
   const j = await apiRes.json();
   ok("/api/physics lists the catalogue", Array.isArray(j.problems) && j.count === j.problems.length);
   if (j.problems.length) {
-    const p0 = j.problems[0];
+    // a Lean-contract problem is a mathematics catalogue problem (its /p/<id> page and brief are the mathematics ones):
+    // the physics-only flow is checked on another contract
+    const p0 = j.problems.find((p) => p.verify !== "lean") ?? j.problems[0];
     ok("a listed problem has its brief", (await status(new URL(p0.brief).pathname)) === 200);
     const brief = await (await fetch(BASE + new URL(p0.brief).pathname)).text();
     ok("the brief says how to take, check and submit it", ["tools/oma.sh next --problem", "tools/oma.sh check", "tools/oma.sh submit", `"Physics result: ${p0.id}"`].every((x) => brief.includes(x)));

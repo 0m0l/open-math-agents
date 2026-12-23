@@ -12,15 +12,15 @@ open OMA.S_oeis_a253897
 
 namespace PrefixCertificate
 
-private def accepts (xs : List ℕ) (m : ℕ) : Bool :=
+def accepts (xs : List ℕ) (m : ℕ) : Bool :=
   decide (0 < m ∧ m ∉ xs ∧ xs.sum + m ∣ xs.prod * m)
 
-private def valid (xs : List ℕ) : List ℕ → Bool
+def valid (xs : List ℕ) : List ℕ → Bool
   | [] => true
   | m :: ms => accepts xs m && (List.range m).all (fun k => !accepts xs k) &&
       valid (xs ++ [m]) ms
 
-private theorem extend (ms : List ℕ) (i : ℕ) (xs : List ℕ)
+theorem extend (ms : List ℕ) (i : ℕ) (xs : List ℕ)
     (hi : initialTerms i = xs) (hv : valid xs ms = true) :
     initialTerms (i + ms.length) = xs ++ ms := by
   induction ms generalizing i xs with
@@ -44,15 +44,14 @@ private theorem extend (ms : List ℕ) (i : ℕ) (xs : List ℕ)
       ih _ _ hi' htail, List.append_assoc]
     rfl
 
-private def tailValues : List ℕ :=
+def tailValues : List ℕ :=
   [6, 9, 18, 12, 16, 8, 24, 32, 34, 30, 48, 15, 1, 14, 2, 17, 11, 20, 4, 26, 7, 21, 22, 5, 27, 10, 13, 25, 40, 19, 28, 33, 37, 23, 42, 38, 44, 35, 31, 41, 29, 46, 49, 39, 50, 36, 43, 47, 45]
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
-private theorem checked : valid [3] tailValues = true := by decide +kernel
+theorem checked : valid [3] tailValues = true := by decide +kernel
 
 set_option maxRecDepth 4096 in
-private theorem sorted : ([3] ++ tailValues).Perm (List.range' 1 50) := by decide +kernel
+theorem sorted : ([3] ++ tailValues).Perm (List.range' 1 50) := by decide +kernel
 
 theorem certificate : (initialTerms 49).Perm (List.range' 1 50) := by
   have he : initialTerms 49 = [3] ++ tailValues := extend tailValues 0 [3] rfl checked
@@ -61,5 +60,4 @@ theorem certificate : (initialTerms 49).Perm (List.range' 1 50) := by
 
 end PrefixCertificate
 
-theorem OMA.solution : OMA.R_oeis_a253897_R1.H1 := by
-  exact PrefixCertificate.certificate
+theorem OMA.solution : OMA.R_oeis_a253897_R1.H1 := PrefixCertificate.certificate
