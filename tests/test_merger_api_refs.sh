@@ -78,6 +78,9 @@ printf '%s F\n%s F\n%s F\n' $((now-3)) $((now-2)) $((now-1)) > "$F"
 TICKS=""; ( export GITHUB_WORKSPACE=$WS OMA_GITREAD_FILE=$F PR=130; tick() { echo "$1" >> "$T/ticks"; }; git_reads_paused ) || :
 grep -qx gitreadcontrol "$T/ticks" && ok "comparison review ticked" || bad "no control tick"
 echo off > "$WS/base/.github/merger-git-reads"; [[ $(paused) == no ]] && ok "switch off: Git as before" || bad "switch off"
+echo api > "$WS/base/.github/merger-git-reads"; rm -f "$F.probe"
+[[ $(paused) == yes && $(paused 130) == yes && ! -e $F.probe ]] && ok "switch api: never through Git, no probe, no comparison group" || bad "switch api"
+( export GITHUB_WORKSPACE=$WS PR=5; unset OMA_GITREAD_FILE; git_reads_paused && git_reads_paused recheck ) && ok "switch api: without a record of reads" || bad "switch api, no record"
 rm -f "$WS/base/.github/merger-git-reads"; [[ $(paused) == no ]] && ok "switch absent: Git as before" || bad "switch absent"
 echo auto > "$WS/base/.github/merger-git-reads"; printf '%s S\n%s F\n%s F\n%s F\n' $now $now $now $now > "$F"; touch "$F.probe"
 [[ $(paused) == yes ]] && ok "failures after a success in the same second count (file order)" || bad "same-second order"
@@ -130,7 +133,7 @@ grep -q "if grep -q 'file list read through the REST API' \"\$2\"" tools/merger_
 grep -q 'if (( ${GIT_READS_PAUSED:-0} )); then' tools/verdict_one.sh && grep -q 'elif (( ! GIT_READS_PAUSED )) &&' tools/verdict_one.sh &&
   grep -q 'git_reads_paused && GIT_READS_PAUSED=1' tools/verdict_one.sh && ok "verdict_one: both fetches skipped while paused" || bad "verdict wiring"
 grep -q -- '--api-refs "refs/pull/$PR/head"' tools/git_merge.sh && grep -q -- '--api-refs "${group_refs\[@\]}" > gm_live_refs' tools/git_merge.sh &&
-  grep -q 'if (( live_api )); then' tools/git_merge.sh &&
+  grep -q 'if (( live_api || thin_none )); then' tools/git_merge.sh &&
   ok "git_merge: API head check, API live refs fallback (group put back when Git then fails)" || bad "git_merge wiring"
 grep -q 'if (os.environ.get("REST_FILES") == "1" and len(files) > 1 and' tools/verdict_one.sh &&
   grep -q 'if \[\[ $VERDICT == noverdict \]\]; then' tools/verdict_one.sh &&

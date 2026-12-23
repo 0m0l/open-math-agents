@@ -3,6 +3,7 @@ import Mathlib
 
 -- Problem: mo-230262
 -- Upstream: https://mathoverflow.net/questions/230262
+-- Credit: @pankajarm
 -- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
 

@@ -5,6 +5,7 @@
 # rest of the group lands. Any other merge, and every merge without the stop, is as before.
 # Run: bash tests/test_git_merge_land_hold.sh
 set -euo pipefail
+# (git log | grep reads to the end, no -q: with pipefail, a grep that stops at its match can end git log on SIGPIPE)
 here=$(cd "$(dirname "$0")/.." && pwd)
 fixture=$(mktemp -d)
 Q=/tmp/oma-merge-spool
@@ -61,7 +62,7 @@ rc=$(merge 2 12 OMA_MERGE_ALONE=1)
 setup 0
 rc=$(merge 1 11 OMA_MERGE_ALONE=1 LAND_AUDIT_REMOTE=$ENV)
 [[ $rc == 0 ]] && main_has proofs/p11.lean || fail "2: exit $rc: $(tail -2 "$fixture/work_1/gm.log")"
-git --git-dir="$fixture/origin.git" log -1 --format=%B main | grep -qx "Land-audit: leanfast proofs/p11.lean $ENV" || fail "2: no Land-audit line"
+git --git-dir="$fixture/origin.git" log -1 --format=%B main | grep -x "Land-audit: leanfast proofs/p11.lean $ENV" > /dev/null || fail "2: no Land-audit line"
 
 # 3. A group, the stop on main: the server's accept held by the leader (exit 4), the rest of the group lands
 setup 1
@@ -88,7 +89,7 @@ flock -u 8
 wait "$a"; wait "$b"
 [[ $(cat "$fixture/rc11") == 0 && $(cat "$fixture/rc12") == 0 ]] && main_has proofs/p11.lean && main_has proofs/p12.lean ||
   fail "4: exit $(cat "$fixture/rc11")/$(cat "$fixture/rc12")"
-git --git-dir="$fixture/origin.git" log --format=%B "$MAIN0..main" | grep -qx "Land-audit: leanfast proofs/p11.lean $ENV" || fail "4: no Land-audit line"
+git --git-dir="$fixture/origin.git" log --format=%B "$MAIN0..main" | grep -x "Land-audit: leanfast proofs/p11.lean $ENV" > /dev/null || fail "4: no Land-audit line"
 
 # 5. (round 3) The stop read for a slot-objects group build: its stage holds only refs, and main's objects are reached
 # through push_env (GIT_ALTERNATE_OBJECT_DIRECTORIES). land_stop_on reads with them: the stop on main is seen with the

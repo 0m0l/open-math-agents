@@ -2,7 +2,7 @@ import "server-only";
 import { env } from "cloudflare:workers";
 import { MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { acceptCreditOn, acceptShadowOn } from "@/lib/acceptshadow";
-import { parseReceiptKeys, verifyReceipt, type ReceiptCheck } from "@/lib/hzreceipt";
+import { parseReceiptKeys, verifyReceipt, type ReceiptCheck, type ReceiptExpect } from "@/lib/hzreceipt";
 import { lanePolicy, parseLaneKeys, type LanePolicy } from "@/lib/acceptlane";
 import type { D1Like } from "@/lib/submitstore";
 
@@ -19,9 +19,9 @@ import type { D1Like } from "@/lib/submitstore";
  *   OMA_HZ1_RECEIPT_TEST "1"  the test keys (hz1-test*) are verified too: shadow only, never credited (not declared: off)
  * The PR intake ledger (merger_handoff.pr_ingest_pending, the writer Postgres) is not reachable from the Worker (no
  * binding, no Postgres driver in the lockfile): the accept reads its D1 copy instead (pr_ledger_c9_rows,
- * pr_ledger_c9_head, filled by the queue's 'pr_ledger_put', contract 9: lib/acceptshadow.ts), in its own transaction:
- * unknown ('pr_ledger_unknown') unless seeded, no generation in flight, fresh (60 min), through the receipt's time and
- * the site's main usable (30 min).
+ * pr_ledger_c9_head, filled by the queue's 'pr_ledger_put', contract 12: lib/acceptshadow.ts), in its own transaction:
+ * unknown ('pr_ledger_unknown') unless seeded, no generation in flight, fresh (60 min), through the receipt's time, the
+ * receipt received at or after the last seed's coverage start (from_at, set) and the site's main usable (30 min).
  */
 export function acceptCreditLive(): boolean {
   return acceptCreditOn((env as unknown as { OMA_ACCEPT_CREDIT?: unknown }).OMA_ACCEPT_CREDIT);
@@ -39,7 +39,7 @@ function maxAgeMs(): number {
 let receiptKeys: { src: string; keys: Promise<Map<string, Uint8Array>> } | null = null;
 export type AcceptEnv = {
   db: D1Like; maxAgeMs: number; credit: boolean; kill: boolean;
-  verify: (rc: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<ReceiptCheck>;
+  verify: (rc: unknown, expect: ReceiptExpect, now: Date) => Promise<ReceiptCheck>;
 };
 /**
  * The holds of receipts credited at acceptance (lib/acceptholds.ts): the D1 binding and the two switches, whatever

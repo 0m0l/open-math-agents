@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_470757
-import Mathlib
 open OMA.S_mo_470757
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_470757.main := by
  refine ⟨-1,1,by omega, ⟨![0,0,1,0], by unfold wt; decide, by decide⟩, ?_⟩
  rintro m ⟨h1,h2⟩
