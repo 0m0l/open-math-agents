@@ -1,0 +1,24 @@
+{
+  "id": "finance-convex-body-complete-mixability",
+  "title": "Is the uniform law on every convex body in dimension d completely mixable with d+1 or more copies?",
+  "statement": "Let $d\\ge2$, let $K\\subset\\mathbb R^d$ be a compact convex set with nonempty interior, and let $U(K)$ be the uniform probability measure on $K$ (normalised Lebesgue measure). For $n\\ge2$ call $U(K)$ *$n$-completely mixable* if there are random vectors $X_1,\\dots,X_n$ on one probability space, each with law $U(K)$, such that $X_1+\\cdots+X_n$ is almost surely constant.\n\n**Problem.** Prove or disprove: for every $d\\ge2$, every such $K$ and every $n\\ge d+1$, the law $U(K)$ is $n$-completely mixable.\n\n**First open case.** $d=2$, $n=3$: is $U(K)$ $3$-completely mixable for every planar convex body $K$?",
+  "why_open": "This is Open Problem 5 of Ruodu Wang's survey (arXiv:1411.6190, Section 2.5). The bound d+1 cannot be lowered in general, because simplices need d+1 copies. Complete mixability is the dependence structure behind sharp worst-case Value-at-Risk bounds.\n\nProgress, all in unrefereed preprints of December 2026. Shmalo proves mixability for every n at least Cd with an absolute constant C, and writes that \"the constant d + 1 itself remains open\". Boulden treats centrally symmetric bodies: three copies in the plane, and every n at least 4 in all dimensions, where the case d at least 5 rests on another unrefereed preprint. Grunspan treats all convex quadrilaterals. Kulhia treats simplices, balls, products, many frusta and most regular polygons, and lists planar cases still open, among them general polygons with five or more sides and the half-disc with n = 3.\n\nThe survey says the question is equivalent to the single case n = d+1. We do not use that: joining couplings gives only multiples of d+1 directly, and Kulhia lists bodies for which n = 3 is known and n = 4 is not. The problem is also catalogued in the formal-mathfin repository (issue 552). We found no full solution in searches up to 23 December 2026, but the topic is moving quickly.",
+  "references": [
+    "https://arxiv.org/abs/1411.6190",
+    "https://zenodo.org/records/25308811",
+    "https://zenodo.org/records/25053084",
+    "https://zenodo.org/records/25027076",
+    "https://zenodo.org/records/24974129",
+    "https://zenodo.org/records/25421222"
+  ],
+  "fields": [
+    "Probability",
+    "Analysis",
+    "Measure & Integration"
+  ],
+  "authors": [
+    "Ruodu Wang"
+  ],
+  "year": 2015,
+  "proposer": "drdedge"
+}

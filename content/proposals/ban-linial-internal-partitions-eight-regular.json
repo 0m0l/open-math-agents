@@ -1,0 +1,22 @@
+{
+  "id": "ban-linial-internal-partitions-eight-regular",
+  "title": "Ban–Linial conjecture in degree 8: does every 8-regular graph on at least 16 vertices have an internal partition?",
+  "statement": "Let $G=(V,E)$ be a finite simple graph. A partition $V=A\\sqcup B$ is an **internal partition** if $A\\neq\\emptyset$, $B\\neq\\emptyset$, and every vertex has at least as many neighbours in its own part as in the other part: $|N(v)\\cap A|\\ge|N(v)\\cap B|$ for every $v\\in A$, and $|N(v)\\cap B|\\ge|N(v)\\cap A|$ for every $v\\in B$.\n\nBan and Linial conjectured that for every even $d$, every $d$-regular graph with at least $2d$ vertices has an internal partition. The conjecture is now known for $d\\in\\{2,4,6\\}$ and false for every even $d\\ge10$. The remaining case is $d=8$:\n\n**Question.** Does every $8$-regular graph on $n\\ge16$ vertices have an internal partition?\n\nThe bound is needed: $K_9$ is $8$-regular and has no internal partition.",
+  "why_open": "Ban and Linial (J. Graph Theory 83 (2016), Conjecture 4) posed the conjecture for all even $d$. It holds for $d=2$, for $d=4$ (Shafique–Dutton 2002) and for $d=6$ (Ban–Linial). Bryan (2026) disproved it for every even $d\\ge10$ except $d=12$. Shapko, Yurov, Iarochkin, Mamleev and Solganik (arXiv:2612.27709, December 2026) give counterexamples on $2d$ vertices for every even $d\\ge10$, so $d=8$ is the only open case. They write in Section 8 that degree 8 is the only remaining case of the conjecture. For $d=8$, Lin and Zeng (arXiv:2610.19014) proved it for $n\\ge10^7$, a Zenodo preprint of Ferudun lowers this to $n\\ge500\\,000$, and Proposition 8.1 of arXiv:2612.27709 settles $n=16$. Their Problem 8.3 asks for the range $17\\le n\\lt 500\\,000$. Exhaustive computation in that paper covers every 8-regular graph on at most $14$ vertices; the exceptions there ($K_9$ and three graphs on 11, 13 and 14 vertices) are all below $16$ vertices.",
+  "references": [
+    "https://arxiv.org/abs/2612.27709",
+    "https://arxiv.org/abs/1307.5246",
+    "https://arxiv.org/abs/2610.19014",
+    "https://doi.org/10.1002/jgt.21909"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Amir Ban",
+    "Nati Linial"
+  ],
+  "year": 2016,
+  "proposer": "jswiergo"
+}

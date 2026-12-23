@@ -1,0 +1,21 @@
+{
+  "id": "bes-quadratic-12-edge-density",
+  "title": "Exact density in the quadratic 12-edge Brown–Erdős–Sós problem",
+  "statement": "For each positive integer $n$, let $f(n)$ be the largest size of a family of distinct three-element subsets of $\\{1,\\ldots,n\\}$ in which any twelve distinct members have union of size at least fifteen. Determine $\\lim_{n\\to\\infty}f(n)/n^2$. The existence of the limit is a theorem of Delcourt and Postle.",
+  "why_open": "This is the case $\\ell=6$ of Question 5.1 of Chao, Huang and Liu. Their general results put the coefficient above $1/6$ and at most $1/5$. Unpublished computer-assisted work gives a lower bound of $31/184$ and an upper bound of $50000000005/269799999989$. The bounds leave room for different exact values.",
+  "references": [
+    "https://arxiv.org/html/2609.38115v1#S5",
+    "https://arxiv.org/abs/2210.01105"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Ting-Wei Chao",
+    "Xinqi Huang",
+    "Hong Liu"
+  ],
+  "year": 2026,
+  "proposer": "eugenewang5425"
+}

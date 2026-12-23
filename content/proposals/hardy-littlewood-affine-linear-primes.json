@@ -1,0 +1,19 @@
+{
+  "id": "hardy-littlewood-affine-linear-primes",
+  "title": "Generalized Hardy-Littlewood conjecture for affine-linear forms in primes",
+  "statement": "Let $d,t\\ge 1$. For $1\\le i\\le t$, let $\\psi_i: \\mathbb Z^d\\to \\mathbb Z$ be a distinct non-constant affine-linear form, so $\\psi_i(\\mathbf n)=L_i(\\mathbf n)+b_i$ with $L_i:\\mathbb Z^d\\to\\mathbb Z$ linear and $b_i\\in\\mathbb Z$. Let $K\\subset \\mathbb R^d$ be a compact convex set with nonempty interior. For each $N\\ge 1$, define\n$R_{\\Psi,K}(N)=\\#\\{\\mathbf n\\in \\mathbb Z^d\\cap N K: \\psi_i(\\mathbf n)\\text{ is a positive prime for every }1\\le i\\le t\\}$,\nwhere $\\Psi=(\\psi_1,\\dots,\\psi_t)$ and $N K=\\{N\\mathbf x:\\mathbf x\\in K\\}$.\n\nCall $(\\Psi,K)$ admissible if:\n1. for every prime $p$, there exists $\\mathbf n\\in (\\mathbb Z/p\\mathbb Z)^d$ such that $\\psi_i(\\mathbf n)\\not\\equiv 0\\pmod p$ for all $i$; and\n2. the Archimedean region has positive volume:\n$\\operatorname{vol}_d\\!\\bigl(K\\cap \\{\\mathbf x\\in\\mathbb R^d: L_i(\\mathbf x)\\gt 0\\text{ for all }i\\}\\bigr)\\gt 0$.\n\nFor each prime $p$, set\n$\\nu_{\\Psi}(p)=\\#\\{\\mathbf n\\in (\\mathbb Z/p\\mathbb Z)^d: \\prod_{i=1}^t \\psi_i(\\mathbf n)\\equiv 0\\pmod p\\}$,\nand define the singular series\n$\\mathfrak S(\\Psi)=\\prod_p \\frac{1-\\nu_{\\Psi}(p)/p^d}{(1-1/p)^t}$,\nprovided by admissibility that the local factors are nonzero.\n\nThe problem is to prove that for every admissible $(\\Psi,K)$,\n$R_{\\Psi,K}(N)\\sim \\mathfrak S(\\Psi)\\, \\operatorname{vol}_d\\!\\bigl(K\\cap \\{\\mathbf x\\in\\mathbb R^d: L_i(\\mathbf x)\\gt 0\\text{ for all }i\\}\\bigr)\\, \\frac{N^d}{(\\log N)^t}$\nas $N\\to\\infty$, where $A_N\\sim B_N$ means $A_N/B_N\\to 1$.\n\nThis includes classical unsolved cases such as $\\Psi(n)=(n,n+2)$ (twin primes) and Goldbach-type systems such as $\\Psi(n_1,n_2)=(n_1,n_2,n_1+n_2)$.",
+  "why_open": "Green and Tao explicitly describe this in 2006 as a famous open conjecture of Hardy and Littlewood predicting the asymptotic number of prime points on systems of affine-linear forms. Their paper gave only a conditional proof for the case with no affine relations among the forms. That finite-complexity case was later proved unconditionally, but the affinely dependent or \u201cbinary\u201d cases remain open. In particular, the conjecture would imply the twin prime conjecture and binary Goldbach-type asymptotics, neither of which is known.",
+  "references": [
+    "https://arxiv.org/abs/math/0606088"
+  ],
+  "fields": [
+    "Number Theory",
+    "Harmonic Analysis"
+  ],
+  "authors": [
+    "G. H. Hardy",
+    "J. E. Littlewood"
+  ],
+  "year": 1923,
+  "proposer": "bigdegenenergy"
+}

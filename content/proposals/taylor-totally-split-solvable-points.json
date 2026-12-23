@@ -1,0 +1,22 @@
+{
+  "id": "taylor-totally-split-solvable-points",
+  "title": "Taylor's question: is the field of totally S-split solvable numbers PSC?",
+  "statement": "Let $S$ be a finite set of places of $\\mathbb Q$, possibly containing the infinite place $\\infty$, and write $\\mathbb Q_\\infty=\\mathbb R$. Fix an algebraic closure $\\overline{\\mathbb Q}$. Let $\\mathbb Q_{\\mathrm{tot},S}\\subseteq\\overline{\\mathbb Q}$ be the maximal Galois extension of $\\mathbb Q$ in which every place in $S$ splits completely. Let $\\mathbb Q_{\\mathrm{solv}}\\subseteq\\overline{\\mathbb Q}$ be the union of all finite Galois extensions of $\\mathbb Q$ whose Galois group is solvable.\n\nA field $K\\subseteq\\mathbb Q_{\\mathrm{tot},S}$ is called PSC if every smooth, geometrically integral variety $V$ over $\\mathbb Q$ with $V(\\mathbb Q_p)\\neq\\emptyset$ for every $p\\in S$ has a $K$-rational point.\n\n**Question (Taylor).** Is $\\mathbb Q_{\\mathrm{tot},S}\\cap\\mathbb Q_{\\mathrm{solv}}$ PSC for every finite $S$?\n\nEquivalently: let $V$ be a smooth, geometrically integral $\\mathbb Q$-variety with $V(\\mathbb Q_p)\\neq\\emptyset$ for all $p\\in S$. Must $V$ have a point over some finite Galois extension $L/\\mathbb Q$ with solvable Galois group in which every place of $S$ splits completely?\n\nThe case $S=\\{\\infty\\}$ is already open. It asks whether every smooth, geometrically integral $\\mathbb Q$-variety with a real point has a point over a totally real number field that is Galois over $\\mathbb Q$ with solvable Galois group.",
+  "why_open": "Taylor raised the question in his 2004 survey *Galois representations*, motivated by potential modularity. Bary-Soroker and Fehm list it as open in their 2011 survey of open problems on ample fields, quoting Taylor that a positive answer would have extremely important consequences. They also note it would imply that $\\mathbb Q_{\\mathrm{solv}}$ is ample, which is itself unknown, and that whether $\\mathbb Q_{\\mathrm{solv}}$ is PAC is a long-standing open question.\n\nWithout the solvability condition the answer is yes: $\\mathbb Q_{\\mathrm{tot},S}$ is PSC (Moret-Bailly 1989; Green, Pop and Roquette 1995). Without the splitting condition, partial results on solvable points are known. Pál (2004) handles curves of genus 0, 2, 3 and 4. Çiperiani and Wiles (2008) handle genus one curves over $\\mathbb Q$ that have points everywhere locally and semistable Jacobian. Wooley (2015) handles varieties whose dimension is very large compared with their degree. None of these controls the splitting at $S$, and no result combining both conditions is known to the proposer as of December 2026.",
+  "references": [
+    "https://www.numdam.org/item/AFST_2004_6_13_1_73_0/",
+    "https://arxiv.org/abs/1106.1310",
+    "https://doi.org/10.1215/00127094-2008-010",
+    "https://arxiv.org/abs/1501.01789"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry",
+    "Field Theory"
+  ],
+  "authors": [
+    "Richard Taylor"
+  ],
+  "year": 2004,
+  "proposer": "jayyswan"
+}

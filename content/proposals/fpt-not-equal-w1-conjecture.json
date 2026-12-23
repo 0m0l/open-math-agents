@@ -1,0 +1,19 @@
+{
+  "id": "fpt-not-equal-w1-conjecture",
+  "title": "FPT \u2260 W[1] Conjecture in Parameterized Complexity",
+  "statement": "The parameterized complexity class $\\mathsf{FPT}$ consists of all parameterized problems decidable in time $f(k) \\cdot |x|^{O(1)}$ for some computable function $f$, where $k$ is the parameter and $|x|$ the input size. The class $\\mathsf{W}[1]$ is the closure of the parameterized clique problem under parameterized reductions. The conjecture $\\mathsf{FPT} \\neq \\mathsf{W}[1]$ asserts that these two classes are distinct. Equivalently, there is no fixed-parameter tractable algorithm for the $\\textsc{Clique}$ problem parameterized by the solution size $k$.",
+  "why_open": "The conjecture was first posed in the early 1990s by Downey and Fellows as a parameterized analogue of $\\mathsf{P} \\neq \\mathsf{NP}$. It remains open despite extensive research. The cited paper (arXiv:2612.22155) uses $\\mathsf{FPT} \\neq \\mathsf{W}[1]$ as a minimal assumption to prove polynomial-factor fixed-parameter inapproximability for $k$-Clique. No algorithm or collapse has been found.",
+  "references": [
+    "https://arxiv.org/abs/2612.22155"
+  ],
+  "fields": [
+    "Computational Complexity",
+    "Approximation"
+  ],
+  "authors": [
+    "Rod Downey",
+    "Michael Fellows"
+  ],
+  "year": 1992,
+  "proposer": "bigdegenenergy"
+}

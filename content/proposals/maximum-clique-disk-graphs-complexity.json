@@ -1,0 +1,21 @@
+{
+  "id": "maximum-clique-disk-graphs-complexity",
+  "title": "Exact complexity of Maximum Clique on disk graphs",
+  "statement": "A disk graph is the intersection graph of a finite family of closed Euclidean disks in the plane. More precisely, for a family $\\mathcal D=\\{D_1,\\dots,D_n\\}$ of closed disks in $\\mathbb R^2$, its intersection graph $G_{\\mathcal D}$ has vertex set $\\{1,\\dots,n\\}$ and an edge $ij$ exactly when $D_i\\cap D_j\\neq\\varnothing$. The open problem is to determine the exact complexity of Maximum Clique on this class: given disks $D_1,\\dots,D_n$ with rational centers and rational radii, and an integer $k$, decide whether $G_{\\mathcal D}$ contains a clique of size at least $k$ (equivalently, whether $\\omega(G_{\\mathcal D})\\ge k$). Is there a polynomial-time algorithm for this decision/optimization problem, or is it NP-complete/NP-hard?",
+  "why_open": "The paper https://arxiv.org/abs/2612.31106 explicitly states that the computational complexity of Maximum Clique on disk graphs has remained open for more than three decades. Progress has been approximation-theoretic rather than exact: Bonnet, Giannopoulos, Kim, Rz\u0105\u017cewski, and Sikora obtained a QPTAS; Bonamy and coauthors later obtained a randomized EPTAS and a deterministic PTAS; and Sandi (2026) proves a deterministic EPTAS, even when no geometric representation is supplied. Despite these advances, no polynomial-time exact algorithm and no NP-hardness proof are known for disk graphs.",
+  "references": [
+    "https://arxiv.org/abs/2612.31106"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Computational Complexity",
+    "Approximation"
+  ],
+  "authors": [
+    "Brent N. Clark",
+    "Charles J. Colbourn",
+    "David S. Johnson"
+  ],
+  "year": 1990,
+  "proposer": "bigdegenenergy"
+}

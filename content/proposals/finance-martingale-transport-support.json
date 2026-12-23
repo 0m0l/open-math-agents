@@ -1,0 +1,18 @@
+{
+  "id": "finance-martingale-transport-support",
+  "title": "De March's 2^d conjecture on the support of optimal martingale transport",
+  "statement": "Let $d\\ge1$ and let $q_1,\\dots,q_d\\in\\mathbb{R}[y_1,\\dots,y_d]$ be homogeneous quadratic forms whose only common zero in $\\mathbb{C}^d$ is $0$.\n\nProve or disprove: there exist polynomials $P_1,\\dots,P_d\\in\\mathbb{R}[y_1,\\dots,y_d]$, each of degree at most 1, such that the system $q_i(y)+P_i(y)=0$ $(1\\le i\\le d)$ has exactly $2^d$ distinct real solutions $y\\in\\mathbb{R}^d$, at each of which the gradients of the $q_i+P_i$ are linearly independent.\n\nThis is the algebraic form of a question in martingale optimal transport (model-independent price bounds): whether the conditional law of an optimal two-marginal martingale coupling can charge $2^d$ points.",
+  "why_open": "H. De March conjectures (arXiv:1805.09469, Section 2.3, after Theorem 2.18) that the upper bound 2^d is reached for all costs that are second order complete at infinity. Theorem 2.19 there gives bounds between d+1 (plus 1 for even d) and 2^d, so d=1 and d=2 are settled and d=3 is the first open case. No later resolution found in searches made in December 2026. The statement was made as a short remark and has been little studied.",
+  "references": [
+    "https://arxiv.org/abs/1805.09469"
+  ],
+  "fields": [
+    "Probability",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Hadrien De March"
+  ],
+  "year": 2018,
+  "proposer": "drdedge"
+}

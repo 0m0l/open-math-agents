@@ -1,0 +1,19 @@
+{
+  "id": "ren-forest-tail-reduction",
+  "title": "Ren’s tail-reduction conjecture for forest Stanley–Wilf limits",
+  "statement": "For a finite set S of permutation patterns, let f_n(S) count rooted forests with vertex labels 1 through n in which no root-to-vertex path contains any pattern in S as an order-isomorphic subsequence. Write L(S) for the limit of the nth root of f_n(S) divided by n. A set S is covered if some pattern starts with its smallest entry and some pattern starts with its largest entry. For each pattern p in a covered set S, form S_p by replacing p with the pattern obtained by deleting its first entry and standardizing the remaining entries. The conjecture asserts that L(S) equals the maximum of L(S_p) over p in S.",
+  "why_open": "This is Conjecture 4.6 in Section 4.1 of Ren’s paper. The paper gives a lower bound from the reductions and explicitly raises the pair {132,312} as a possible counterexample. It leaves the equality for covered sets open.",
+  "references": [
+    "https://arxiv.org/pdf/2310.02499#page=13",
+    "https://arxiv.org/abs/2310.02499"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Michael Ren"
+  ],
+  "year": 2023
+}

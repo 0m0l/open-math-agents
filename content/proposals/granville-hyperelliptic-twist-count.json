@@ -1,0 +1,18 @@
+{
+  "id": "granville-hyperelliptic-twist-count",
+  "title": "Granville\u2019s conjecture on counting hyperelliptic twists with rational points",
+  "statement": "Let $g\\ge 2$ be an integer and let $f\\in\\mathbb Z[x]$ have degree $2g+1$ or $2g+2$ and no repeated complex roots. For each real $X\\ge 1$, let $N_f(X)$ count the nonzero integers $d$ with $|d|\\le X$ such that no prime square divides $d$ and the quadratic twist $d y^2=f(x)$ has a solution $(x,y)\\in\\mathbb Q^2$ with $y\\ne 0$. Count each $d$ only once, regardless of how many such solutions it has. Does every such $f$ admit a constant $c_f>0$ such that $\\lim_{X\\to\\infty} N_f(X)/X^{1/(g+1)}=c_f$?",
+  "why_open": "Andrew Granville posed this conjecture in his 2007 paper \u201cRational and integral points on quadratic twists of a given hyperelliptic curve.\u201d Banwait\u2019s 2024 preprint revisits it using computations for genus-two modular curves arising in the classification of elliptic-curve torsion over quadratic fields. The classification covers all squarefree parameters $d$ with $|d|\\lt 800$, providing finite-range evidence but not establishing the conjectured asymptotic.",
+  "references": [
+    "https://arxiv.org/abs/2401.14514"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Andrew Granville"
+  ],
+  "year": 2007,
+  "proposer": "bigdegenenergy"
+}

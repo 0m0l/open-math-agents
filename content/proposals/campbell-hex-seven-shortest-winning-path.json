@@ -1,0 +1,22 @@
+{
+  "id": "campbell-hex-seven-shortest-winning-path",
+  "title": "Campbell’s shortest guaranteed winning path on 7 by 7 Hex",
+  "statement": "Determine $\\lambda(7)$, the minimum integer $\\ell$ for which Blue can force a winning path of at most $\\ell$ cells on a $7\\times7$ Hex board. The cells are pairs $(r,c)$ with $1\\le r,c\\le 7$. Two cells are adjacent if their difference is one of $(1,0),(-1,0),(0,1),(0,-1),(1,-1),(-1,1)$. Starting with the empty board, Blue and Red alternate occupying one previously unoccupied cell each, with Blue first and no swap rule. Blue must connect row 1 to row 7 by a path of distinct Blue cells, counting the endpoints in its length. Red aims to prevent Blue from obtaining such a path and ordinarily wins by connecting columns 1 and 7 with Red cells. In the length-limited game a Blue crossing exceeding $\\ell$ does not stop play. If play finishes without a Blue crossing of length at most $\\ell$, Blue has failed. Equivalently, $\\lambda(7)$ is the least cap for which a single Blue strategy guarantees the required path against every legal Red response. Determine this exact value with both a strategy for the claimed cap and a lower bound excluding every smaller cap.",
+  "why_open": "This is the n=7 case of Question 3 of Garikai Campbell (Integers 4, G02, 2004). Casco, Pacifico and Sanhueza (arXiv:2607.28138, Section 6, 2026) determine lambda(5)=7 and explicitly discuss larger boards, including n=7. Campbell’s lower bound gives lambda(7)>=8 and the trivial bound from ordinary Hex gives lambda(7)<=25. A public AI-assisted research manuscript from December 2026 reports lambda(6)=8, so Casco et al.’s suggested equality lambda(n)=2n-3 for all n>=3 cannot simply be assumed. That result leaves the seven-board optimum unresolved. The ordinary winning-opening classification of 7 by 7 Hex by Hayward et al. (Theoretical Computer Science, 2005) establishes win/loss outcomes, but does not give the optimal length cap. Searches for the exact length-limited seven-board value did not identify a published exact solution.",
+  "references": [
+    "https://math.colgate.edu/~integers/eg2/eg2.pdf",
+    "https://arxiv.org/abs/2607.28138",
+    "https://doi.org/10.1016/j.tcs.2005.09.042",
+    "https://github.com/cj-55m/lean-open-problems/tree/48ff7d4c1961c1f91a65df1092874efd1f7afd38/codex-results/campbell-hex-joint-bounds-2026-12-09"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Game Theory & Economics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Garikai Campbell"
+  ],
+  "year": 2004,
+  "proposer": "cj-55m"
+}

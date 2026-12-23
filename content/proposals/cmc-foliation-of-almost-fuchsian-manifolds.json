@@ -1,0 +1,20 @@
+{
+  "id": "cmc-foliation-of-almost-fuchsian-manifolds",
+  "title": "Constant mean curvature foliations of almost-Fuchsian 3-manifolds",
+  "statement": "Let $S$ be a closed connected orientable surface of genus at least two. Let $M$ be a complete Riemannian 3-manifold of sectional curvature $-1$, homeomorphic to $S\\times\\mathbb R$. Assume that $M$ contains a closed embedded two-sided minimal surface $F$ homeomorphic to $S$ whose inclusion induces an injection on fundamental groups and whose principal curvatures $k_1,k_2$ satisfy $|k_i(p)|\\lt 1$ for every $p\\in F$ and $i\\in\\{1,2\\}$. These are the almost-Fuchsian hypotheses. Mean curvature is the average of the two principal curvatures, and minimality means this average vanishes everywhere on $F$.\n\nDoes every such $M$ admit a smooth foliation by closed embedded two-sided surfaces whose inclusions induce injections on fundamental groups and each of which has constant mean curvature? The curvature must be constant along each leaf, but may vary from leaf to leaf.",
+  "why_open": "The cited 2023 preprint explicitly states the conjecture and notes that it is often attributed to Thurston. The authors and year here identify the preprint's documented formulation, not Thurston's original attribution. The preprint proves long-time existence and convergence of a modified mean curvature flow under additional hypotheses, obtaining the desired foliation for a subclass of almost-Fuchsian manifolds. The conjecture without those additional hypotheses remains open.",
+  "references": [
+    "https://arxiv.org/abs/2311.04298"
+  ],
+  "fields": [
+    "Differential Geometry",
+    "Manifolds"
+  ],
+  "authors": [
+    "Zheng Huang",
+    "Longzhi Lin",
+    "Zhou Zhang"
+  ],
+  "year": 2023,
+  "proposer": "bigdegenenergy"
+}

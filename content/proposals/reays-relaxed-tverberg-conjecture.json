@@ -1,0 +1,18 @@
+{
+  "id": "reays-relaxed-tverberg-conjecture",
+  "title": "Reay's relaxed Tverberg conjecture",
+  "statement": "For integers $d\\ge 1$, $r\\ge 2$, and $2\\le k\\le r$, let $T(d,r,k)$ be the smallest integer $N$ with the following property: every set $X\\subset \\mathbb{R}^d$ of $N$ points can be partitioned into $r$ nonempty pairwise disjoint subsets $X_1,\\dots,X_r$ such that for every subset $I\\subseteq \\{1,\\dots,r\\}$ of cardinality $k$, the convex hulls of the corresponding parts have nonempty common intersection, i.e. $\\bigcap_{i\\in I} \\operatorname{conv}(X_i)\\neq \\varnothing$, where $\\operatorname{conv}(A)$ denotes the convex hull of $A$. Reay conjectured that for all such $d,r,k$, one has $$T(d,r,k)=(r-1)(d+1)+1.$$ In other words, the same number of points that guarantees an $r$-fold Tverberg partition should already guarantee a partition whose every $k$ convex hulls intersect, for every $2\\le k\\le r$.",
+  "why_open": "This conjecture was posed by John R. Reay in 1979 as a relaxation of Tverberg's theorem. The case $k=r$ is exactly Tverberg's theorem, so the conjectured value is known there; however, for $2\\le k\\lt r$ the matching lower bound remains unknown in general. The 2016 paper of Asada, Chen, Frick, Huang, and Polevy explicitly treats Reay's conjecture, proving new and improved lower bounds and a colored version for sufficiently large $k$ (still independent of $d$), but it does not settle the original conjecture except in special cases. No general proof or counterexample is currently known.",
+  "references": [
+    "https://arxiv.org/abs/1608.04279"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Combinatorics"
+  ],
+  "authors": [
+    "John R. Reay"
+  ],
+  "year": 1979,
+  "proposer": "bigdegenenergy"
+}

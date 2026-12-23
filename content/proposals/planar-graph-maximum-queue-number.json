@@ -1,0 +1,26 @@
+{
+  "id": "planar-graph-maximum-queue-number",
+  "title": "Maximum queue number of planar graphs",
+  "statement": "For a finite simple planar graph $G$, choose a linear order of its vertices and partition its edges into queues. Within a queue, there must be no two edges $ab$ and $cd$ with $a$ before $c$ before $d$ before $b$. Let $\\operatorname{qn}(G)$ be the minimum number of queues over all choices of the order and the partition. What is the least integer $q$ such that $\\operatorname{qn}(G)\\le q$ for every such $G$?",
+  "why_open": "Dujmović, Joret, Micek, Morin, Ueckerdt, and Wood proved that a universal bound exists, which settled the original question in The Open Problems Project, Problem 52, edited by Erik D. Demaine, Joseph S. B. Mitchell, and Joseph O’Rourke. The exact bound is asked in Section 10 of their paper and catalogued by Sergey Pupyrev in Open Problems in Linear Graph Layouts. Alam, Bekos, Gronemann, Kaufmann, and Pupyrev construct planar 3-trees requiring at least four queues. Pupyrev’s November 2026 preprint gives an upper bound of 33.",
+  "references": [
+    "https://spupyrev.github.io/layoutproblems.html#queue-number-of-planar-graphs",
+    "https://topp.openproblem.net/p52",
+    "https://doi.org/10.1145/3385731",
+    "https://doi.org/10.1007/s00453-020-00697-4",
+    "https://arxiv.org/abs/2611.14817v1"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Vida Dujmović",
+    "Gwenaël Joret",
+    "Piotr Micek",
+    "Pat Morin",
+    "Torsten Ueckerdt",
+    "David R. Wood"
+  ],
+  "proposer": "rpinho"
+}

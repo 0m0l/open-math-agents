@@ -1,0 +1,20 @@
+{
+ "id": "finance-rough-cev-critical-uniqueness",
+ "title": "Is the rough CEV variance equation pathwise unique at the critical exponent?",
+ "statement": "Let $\\alpha\\in(0,1/2)$, $\\xi^*=\\dfrac1{2(1-\\alpha)}$, $b\\gt0$ and $\\nu\\gt0$. On a filtered probability space satisfying the usual conditions and carrying a Brownian motion $B$, a **solution** is a nonnegative, continuous, adapted process $X$ such that almost surely, for all $t\\ge0$,\n$$X_t=b\\int_0^t(t-s)^{-\\alpha}\\,ds+\\nu\\int_0^t(t-s)^{-\\alpha}X_s^{\\xi^*}\\,dB_s .$$\n\n**Question.** Prove or disprove: for all $\\alpha\\in(0,1/2)$, $b\\gt0$, $\\nu\\gt0$, any two solutions defined on the same filtered probability space with the same $B$ are indistinguishable.\n\nFinance reading: $X$ is a rough constant-elasticity-of-variance process with Hurst index $H=1/2-\\alpha$, started at zero.",
+ "why_open": "F. Huber (arXiv:2612.11270, draft of 8 December 2026, Section 13.1) states pathwise uniqueness at this exponent as a conjecture and warns that \"a failure of one method is not a proof of uniqueness\". The same author's earlier paper arXiv:2612.01310 lists the endpoint as open problem (i) in Section 9.1.\n\nMytnik and Salisbury (arXiv:1502.05513, Theorem 1.1) prove uniqueness for Hölder exponents strictly above 1/(2(1-alpha)). Below it, uniqueness fails for the power coefficient (arXiv:2612.11270; arXiv:2612.05782, which says the critical equality is not addressed). The square-root case, rough CIR/Heston, lies below the critical exponent and is not what is asked here.\n\nThe conjecture is quoted from the source with its data b, nu > 0 and zero initial value. The recent papers are unrefereed. We found no resolution on arXiv, Zenodo or the web as of 23 December 2026.",
+ "references": [
+  "https://arxiv.org/abs/2612.11270",
+  "https://arxiv.org/abs/2612.01310",
+  "https://arxiv.org/abs/2612.05782",
+  "https://arxiv.org/abs/1502.05513"
+ ],
+ "fields": [
+  "Probability"
+ ],
+ "authors": [
+  "Florian Huber"
+ ],
+ "year": 2026,
+ "proposer": "drdedge"
+}
