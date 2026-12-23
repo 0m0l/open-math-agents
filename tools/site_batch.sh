@@ -2585,7 +2585,9 @@ reuse_open_paths() {
   (( at > 0 && $(date +%s) - at <= 10#$max && at <= $(date +%s) + 60 )) || return 1
   [[ -f $m && -r $m && -f $m.missing && -f $m.nohead && ! -e $m.partial ]] || return 1
   for x in "" .missing .nohead; do cp -f "$m$x" "$BC/open-paths$x" || return 1; done
-  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls" "$BC/open-paths.moved" "$BC/open-paths.expired"
+  rm -f "$BC/open-paths.main" "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls" "$BC/open-paths.moved" "$BC/open-paths.expired"
+  rm -f "$BC/open-paths.recheck.rest."*
+  [[ ! -f $m.main ]] || cp -f "$m.main" "$BC/open-paths.main" || return 1
   [[ ! -f $m.tagged ]] || cp -f "$m.tagged" "$BC/open-paths.tagged" || return 1   # (tools/batch_lib.sh open_blocker_first)
   log "the open batches' files: the loop's map from $(date -u -d "@$at" +%H:%M:%S), whole (not read again)"
 }

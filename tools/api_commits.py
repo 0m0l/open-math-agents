@@ -203,6 +203,52 @@ class Bring:
                 raise NoAnswer("folders")
             lines = [f"{self.mode(head, path)} {changed[path]}\t{path}\0" for path in new]
 
+    def map_paths(self, main, head):
+        """Verified per-parent path union for a blocker, relative to this main's base.
+
+        An endpoint comparison alone can hide a change restored by a later
+        commit/merge. Rebuild missing history trees before using the same log
+        rule as pinned/stale map rechecks; missing history is never absence.
+        """
+        def comparison(start, end):
+            said = self.compare(start, end)
+            if said["base_commit"]["sha"] != start or len(said["files"]) >= FILES:
+                raise NoAnswer("comparison incomplete")
+            self.git("--shallow-file", "", "rev-list", "--count", start, end)
+            bases = self.git("--shallow-file", "", "merge-base", "--all", start, end).decode().split()
+            if len(bases) != 1 or bases[0] != said["merge_base_commit"]["sha"]:
+                raise NoAnswer("merge base unverified")
+            data = self.git("cat-file", "commit", end)
+            if oid_of("commit", data) != end:
+                raise NoAnswer("head id")
+            self.root[end] = data[5:45].decode()
+            return bases[0], said["files"]
+
+        base, files = comparison(main, head)
+        if base == main:
+            # As in pinned rechecks: the head may include a newer unknown main.
+            raise NoAnswer("head on last known main")
+        self.folders(base, head, files)
+        rows = self.git("rev-list", "--reverse", "--topo-order", "--parents", f"{base}..{head}").decode().splitlines()
+        checked = set()
+        for row in rows:
+            for commit in row.split():
+                if commit in checked:
+                    continue
+                if time.monotonic() >= self.api.end:
+                    raise NoAnswer("history tree time cap")
+                try:
+                    self.git("ls-tree", "-r", "-d", commit)
+                except BAD:
+                    ancestor, changed = comparison(base, commit)
+                    self.folders(ancestor, commit, changed)
+                checked.add(commit)
+        paths = self.git("log", "-m", "--no-renames", "--name-only", "--format=", "-z", f"{base}..{head}").decode().split("\0")
+        paths = sorted({p for p in paths if p})
+        if any("\n" in p or "\t" in p for p in paths):
+            raise NoAnswer("map path")
+        return base, paths
+
     def mode(self, head, path):
         """A file's mode, from its folder's own list and those above it, each asked for once."""
         at, parts = self.root[head], path.split("/")

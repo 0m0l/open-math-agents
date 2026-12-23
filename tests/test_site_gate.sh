@@ -244,7 +244,7 @@ wsetup; switch site-gate "$ON"; switch publisher-lanes "$ON"; echo real > "$fx/m
 cp "$here/tools/site_batch.sh" "$fx/site_batch.real"; printf '7 bob 2026-11-01T00:00:00Z\n' > "$fx/q7"; rm -f "$fx/maps"
 d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; echo a > "$d/c/statements/a.lean"; git -C "$d/c" add -A; git -C "$d/c" commit -qm a
 git -C "$d/c" push -q origin HEAD:refs/pull/7/head; rm -rf "$d"
-worker env SITE_LANE_SECONDS=4 BATCH_MAP_RETRY_SLEEP=0
+worker env SITE_LANE_SECONDS=10 BATCH_MAP_RETRY_SLEEP=0   # (two claims at least: each builds its map, 2 to 3 s on a busy machine)
 [[ $(sed -n 1p "$fx/maps" 2>/dev/null) == "statements/a.lean" && $(sed -n 2p "$fx/maps" 2>/dev/null) == "statements/a.lean statements/x1.lean" ]] ||
   fail "G12 a head pushed again between claims: the maps $(tr '\n' '|' < "$fx/maps" 2>/dev/null): $(grep -m3 'open batch' "$fx/err")"
 # G13. The decision waited for (tools/writer_admission.py wait): the gate's workers (OMA_WAIT_POLL_SECONDS,

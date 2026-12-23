@@ -5,8 +5,8 @@
 # GitHub, the job's checkout a partial clone (as batch-pr.yml's). Checks: main fetched with the negotiation from main as
 # already here (--negotiation-tip), tried again with a growing pause (BATCH_MAP_MAIN_TRIES, BATCH_MAP_RETRY_SLEEP doubled);
 # never fetched: the map read on main as already fetched here (refs/batch/main left as it was), a batch that contains that
-# main left unread (it may be on a newer one: its files cannot be told from main's), the others exact, the kept entries used
-# when they are exact on any later main (<kept>/.exact), none deleted; no refs/batch/main yet: the same on the
+# main left unread (it may be on a newer one: its files cannot be told from main's), the others conservative per-parent
+# path unions; exact caches cannot certify stale reuse, and stale maps are not published; no refs/batch/main yet: the same on the
 # main the clone came with, the map not shared; no main here at all: 1 (as before).
 # with_files: write-tree failing, tried again (SITE_TREE_TRIES, a pause SITE_TREE_RETRY_SECONDS times the try), the same
 # tree; failing every try: 1.
@@ -102,18 +102,19 @@ m2=$($REALGIT -C "$T/ws" rev-parse refs/batch/main)
 # main not fetched: that entry (merge-base: the main read here) is not used, and not deleted
 reset -1; map "$T/ws" "$T/m3c" || fail "3c: map failed"
 [[ -z $(files "$T/m3c") && $(unread "$T/m3c") == "101 " && -f $T/ws.keep/$h ]] || fail "3c: map: $(files "$T/m3c"), unread: $(unread "$T/m3c")"
-# 3d. main moves and is fetched: the entry is right on it, and listed as exact. From then on it is used with main not
-# fetched, here (main has its merge-base) and in a checkout whose main is older than the entry's and lacks it
+# 3d. Fresh OFF retains the baseline exact entry. If main later cannot be fetched,
+# re-read a union (including m.lean from the merge), or hold unread when mb == main.
+# A prior exact certificate cannot prove the remote main has not advanced.
 ( cd "$T/src"; echo n > proofs/n.lean; $REALGIT add -A; $REALGIT commit -qm "main moves again" ); $REALGIT -C "$T/origin.git" fetch -q "$T/src" "+main:main"
 reset; map "$T/ws" "$T/m3d" || fail "3d: map failed"
 [[ $(files "$T/m3d") == "proofs/a.lean	101 proofs/b.lean	101 " && $(exact "$T/ws") == "$h $m2 " ]] || fail "3d: map: $(files "$T/m3d"), exact: $(exact "$T/ws")"
 reset -1; map "$T/ws" "$T/m3e" || fail "3e: map failed"
-[[ $(files "$T/m3e") == "proofs/a.lean	101 proofs/b.lean	101 " && -z $(unread "$T/m3e") && $(exact "$T/ws") == "$h $m2 " ]] || fail "3e: map: $(files "$T/m3e"), unread: $(unread "$T/m3e")"
+[[ $(files "$T/m3e") == "proofs/a.lean	101 proofs/b.lean	101 proofs/m.lean	101 " && -z $(unread "$T/m3e") && $(exact "$T/ws") == "$h $m2 " ]] || fail "3e: map: $(files "$T/m3e"), unread: $(unread "$T/m3e")"
 old() {  # a checkout as a job would have it that fetched main at $m1 last, with ws's kept store
   rm -rf "$T/$1" "$T/$1.keep"; $REALGIT clone -q --filter=blob:none --no-checkout "file://$T/origin.git" "$T/$1" 2> /dev/null
   $REALGIT -C "$T/$1" update-ref refs/batch/main "$m1"; cp -r "$T/ws.keep" "$T/$1.keep"; }
 old ws5; reset -1; map "$T/ws5" "$T/m3f" || fail "3f: map failed"
-[[ $(files "$T/m3f") == "proofs/a.lean	101 proofs/b.lean	101 " && -z $(unread "$T/m3f") ]] || fail "3f: map: $(files "$T/m3f"), unread: $(unread "$T/m3f")"
+[[ -z $(files "$T/m3f") && $(unread "$T/m3f") == "101 " ]] || fail "3f: map: $(files "$T/m3f"), unread: $(unread "$T/m3f")"
 # (the same entry, not listed as exact, or listed with another merge-base: not used, not deleted, the batch unread)
 for x in "" "$h $m1"; do
   old ws5; printf '%s' "${x:+$x
@@ -156,7 +157,7 @@ mv "$T/q.keep" "$T/q"
 x0=$(printf '0%.0s' {1..40}); echo "$x0 $m1" >> "$T/ws.keep/.exact"; touch "$T/lsfail"; reset; map "$T/ws" "$T/m3m" || fail "3m: map failed"
 [[ $(unread "$T/m3m") == "101 " && $(exact "$T/ws") == "$h $m2 " ]] || fail "3m: unread: $(unread "$T/m3m"), exact: $(exact "$T/ws")"
 rm "$T/lsfail"; reset -1; map "$T/ws" "$T/m3n" || fail "3m: map failed"
-[[ $(files "$T/m3n") == "proofs/a.lean	101 proofs/b.lean	101 " && -z $(unread "$T/m3n") ]] || fail "3m: map: $(files "$T/m3n"), unread: $(unread "$T/m3n")"
+[[ $(files "$T/m3n") == "proofs/a.lean	101 proofs/b.lean	101 proofs/m.lean	101 " && -z $(unread "$T/m3n") ]] || fail "3m: map: $(files "$T/m3n"), unread: $(unread "$T/m3n")"
 # (listed, and no longer right on the main fetched: main took a commit of #101's: its line goes)
 cp -r "$T/ws.keep" "$T/ws8.keep"; $REALGIT clone -q --filter=blob:none --no-checkout "file://$T/origin.git" "$T/ws8" 2> /dev/null
 was=$($REALGIT -C "$T/origin.git" rev-parse main); ( cd "$T/src"; $REALGIT checkout -q --detach main; $REALGIT merge -q --no-edit "$h~1"; $REALGIT push -q "$T/origin.git" HEAD:main; $REALGIT checkout -q main )
@@ -165,8 +166,9 @@ reset; map "$T/ws8" "$T/m3o" || fail "3m: map failed"
 $REALGIT -C "$T/origin.git" update-ref refs/heads/main "$was"
 
 # 3p. no refs/batch/main yet, main never fetched: the map read on the main the clone came with (refs/remotes/origin/main),
-# by the same rules, refs/batch/main not made, a line saying so. #100 (on a main before that one) is read exactly; #101:
-# from the kept store of a job that had fetched main, only when listed there as exact; unread without. Not shared
+# by the same rules, refs/batch/main not made, a line saying so. #100 is a conservative
+# union; #101's kept union covers all commit paths, even with mb == stale main.
+# Reuse it independently of the old exact certificate. Not shared.
 ( cd "$T/src"; $REALGIT checkout -q -b p100 "$($REALGIT rev-list --max-parents=0 main)"; mkdir -p proofs; echo z > proofs/z.lean; $REALGIT add -A; $REALGIT commit -qm "pr 100"; $REALGIT checkout -q main )
 $REALGIT -C "$T/origin.git" fetch -q "$T/src" p100:refs/pull/100/head
 cp "$T/q" "$T/q.keep"; printf '100 zoe 2026-11-30T00:00:00Z\n101 alice 2026-12-01T00:00:00Z\n' > "$T/q"
@@ -174,12 +176,13 @@ eval "$(declare -f _open_map_publish | sed '1s/_open_map_publish/real_publish/')
 _open_map_publish() { echo shared >> "$T/published"; }
 setup() { old "$1"; $REALGIT -C "$T/$1" update-ref -d refs/batch/main; $REALGIT -C "$T/$1" update-ref refs/remotes/origin/main "$m2"; [[ -n ${2:-} ]] || rm -f "$T/$1.keep/.exact"; }
 setup ws7 exact; rm -f "$T/published"; reset -1; map "$T/ws7" "$T/m3p" || fail "3p: map failed: $(cat "$T/m3p.log")"
-[[ $(mainfetches) == 3 && $(files "$T/m3p") == "proofs/a.lean	101 proofs/b.lean	101 proofs/z.lean	100 " && -z $(unread "$T/m3p") ]] || fail "3p: map: $(files "$T/m3p"), unread: $(unread "$T/m3p")"
+[[ $(mainfetches) == 3 && $(files "$T/m3p") == "proofs/a.lean	101 proofs/b.lean	101 proofs/m.lean	101 proofs/z.lean	100 " && -z $(unread "$T/m3p") ]] || fail "3p: map: $(files "$T/m3p"), unread: $(unread "$T/m3p")"
+grep -q '1 heads from the kept file lists' "$T/m3p.log" || fail '3p: covered union reread'
 ! $REALGIT -C "$T/ws7" rev-parse -q --verify refs/batch/main > /dev/null || fail "3p: refs/batch/main made"
 o=$($REALGIT -C "$T/ws7" rev-parse refs/remotes/origin/main)
 grep -q "main could not be fetched (3 tries): read on main as the job's setup left it (${o:0:12}, committed " "$T/m3p.log" || fail "3p: log: $(cat "$T/m3p.log")"
 setup ws7; reset -1; map "$T/ws7" "$T/m3q" || fail "3q: map failed"
-[[ $(files "$T/m3q") == "proofs/z.lean	100 " && $(unread "$T/m3q") == "101 " && -f $T/ws7.keep/$h && ! -e $T/published ]] || fail "3q: map: $(files "$T/m3q"), unread: $(unread "$T/m3q"), shared: $(cat "$T/published" 2>&1)"
+[[ $(files "$T/m3q") == "proofs/a.lean	101 proofs/b.lean	101 proofs/m.lean	101 proofs/z.lean	100 " && -z $(unread "$T/m3q") && -f $T/ws7.keep/$h && ! -e $T/published ]] || fail "3q: map: $(files "$T/m3q"), unread: $(unread "$T/m3q"), shared: $(cat "$T/published" 2>&1)"
 # (main fetched at last: refs/batch/main is used, all exact, the map shared)
 reset; map "$T/ws7" "$T/m3r" || fail "3r: map failed"
 [[ $(files "$T/m3r") == "proofs/a.lean	101 proofs/b.lean	101 proofs/z.lean	100 " && -s $T/published ]] || fail "3r: map: $(files "$T/m3r")"
