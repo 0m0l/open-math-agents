@@ -8,147 +8,7 @@ namespace OMA.P_Erdos100_erdos_100_variants_strong_R1_H2_R1_H1_R1_H3_R1_H1
 open Erdos100
 open scoped EuclideanGeometry
 
-private lemma finset_separated_max_ge_card :
-    ∀ (k : ℕ) (S : Finset ℝ), S.card = k →
-      (∀ x ∈ S, (1 : ℝ) ≤ x) →
-      (∀ x ∈ S, ∀ y ∈ S, x ≠ y → (1 : ℝ) ≤ |x - y|) →
-      ∀ hk : 0 < k, ∃ m ∈ S, (k : ℝ) ≤ m := by
-  intro k
-  induction k with
-  | zero => intro _ _ _ _ hk; exact absurd hk (lt_irrefl 0)
-  | succ k ih =>
-    intro S hcard hge1 hsep _
-    have hSne : S.Nonempty := Finset.card_pos.mp (by omega)
-    let m := S.max' hSne
-    have hm_mem : m ∈ S := Finset.max'_mem S hSne
-    cases k with
-    | zero =>
-      exact ⟨m, hm_mem, by simpa using hge1 m hm_mem⟩
-    | succ k' =>
-      let S' := S.erase m
-      have hcard' : S'.card = k' + 1 := by
-        rw [Finset.card_erase_of_mem hm_mem, hcard]
-        omega
-      have hge1' : ∀ x ∈ S', (1 : ℝ) ≤ x := fun x hx => hge1 x (Finset.mem_of_mem_erase hx)
-      have hsep' : ∀ x ∈ S', ∀ y ∈ S', x ≠ y → (1 : ℝ) ≤ |x - y| :=
-        fun x hx y hy => hsep x (Finset.mem_of_mem_erase hx) y (Finset.mem_of_mem_erase hy)
-      obtain ⟨m', hm'_mem, hm'_ge⟩ := ih S' hcard' hge1' hsep' (Nat.succ_pos k')
-      have hm'_ne : m' ≠ m := Finset.ne_of_mem_erase hm'_mem
-      have hm'_in : m' ∈ S := Finset.mem_of_mem_erase hm'_mem
-      have hm'_le : m' ≤ m := Finset.le_max' S m' hm'_in
-      have hdiff : (1 : ℝ) ≤ m - m' := by
-        have habs := hsep m hm_mem m' hm'_in hm'_ne.symm
-        rwa [abs_of_nonneg (sub_nonneg.mpr hm'_le)] at habs
-      refine ⟨m, hm_mem, ?_⟩
-      push_cast at hm'_ge ⊢
-      linarith
-
-private lemma ncard_distances_le_diam (A : Finset ℝ²)
-    (hsep : Erdos100.DistancesSeparated A) :
-    ({ d : ℝ | ∃ p ∈ A, ∃ q ∈ A, p ≠ q ∧ d = dist p q }.ncard : ℝ) ≤
-      Metric.diam (A : Set ℝ²) := by
-  classical
-  let S : Set ℝ := { d : ℝ | ∃ p ∈ A, ∃ q ∈ A, p ≠ q ∧ d = dist p q }
-  have hS_fin : S.Finite := by
-    refine ((A.finite_toSet.prod A.finite_toSet).image (fun pq : ℝ² × ℝ² => dist pq.1 pq.2)).subset ?_
-    rintro d ⟨p, hp, q, hq, _, rfl⟩
-    exact ⟨(p, q), ⟨hp, hq⟩, rfl⟩
-  rw [Set.ncard_eq_toFinset_card S hS_fin]
-  by_cases hne : hS_fin.toFinset.Nonempty
-  · have hpos : 0 < hS_fin.toFinset.card := Finset.card_pos.mpr hne
-    have hge1 : ∀ x ∈ hS_fin.toFinset, (1 : ℝ) ≤ x := by
-      intro x hx
-      rw [Set.Finite.mem_toFinset] at hx
-      obtain ⟨p, hp, q, hq, hpq, rfl⟩ := hx
-      have hne0 : dist p q ≠ dist p p := by
-        rw [dist_self]
-        exact dist_ne_zero.mpr hpq
-      have h1 := hsep p q p p hp hq hp hp hne0
-      rw [dist_self, sub_zero, abs_of_nonneg dist_nonneg] at h1
-      exact h1
-    have hsepS : ∀ x ∈ hS_fin.toFinset, ∀ y ∈ hS_fin.toFinset, x ≠ y → (1 : ℝ) ≤ |x - y| := by
-      intro x hx y hy hxy
-      rw [Set.Finite.mem_toFinset] at hx hy
-      obtain ⟨p₁, hp₁, q₁, hq₁, _, rfl⟩ := hx
-      obtain ⟨p₂, hp₂, q₂, hq₂, _, rfl⟩ := hy
-      exact hsep p₁ q₁ p₂ q₂ hp₁ hq₁ hp₂ hq₂ hxy
-    obtain ⟨m, hm_mem, hm_ge⟩ :=
-      finset_separated_max_ge_card hS_fin.toFinset.card hS_fin.toFinset rfl hge1 hsepS hpos
-    rw [Set.Finite.mem_toFinset] at hm_mem
-    obtain ⟨p, hp, q, hq, _, rfl⟩ := hm_mem
-    exact le_trans hm_ge (Metric.dist_le_diam_of_mem A.finite_toSet.isBounded hp hq)
-  · rw [Finset.not_nonempty_iff_eq_empty.mp hne]
-    simp [Metric.diam_nonneg]
-
-private lemma line_diam (A : Finset ℝ²)
-    (hsep : Erdos100.DistancesSeparated A)
-    (hcol : Collinear ℝ (A : Set ℝ²)) (hne : A.Nonempty) :
-    (A.card : ℝ) - 1 ≤ Metric.diam (A : Set ℝ²) := by
-  obtain ⟨p0, hp0⟩ := hne
-  obtain ⟨v, hv⟩ := (collinear_iff_of_mem (show p0 ∈ (A : Set ℝ²) from hp0)).mp hcol
-  have hv' : ∀ p ∈ A, ∃ r : ℝ, p = r • v +ᵥ p0 := fun p hp => hv p (Finset.mem_coe.mpr hp)
-  choose! r hr using hv'
-  obtain ⟨pm, hpm, hmin⟩ := A.exists_min_image r ⟨p0, hp0⟩
-  have hdist : ∀ p ∈ A, dist pm p = (r p - r pm) * ‖v‖ := by
-    intro p hp
-    have e1 := hr p hp
-    have e2 := hr pm hpm
-    calc dist pm p = dist (r pm • v +ᵥ p0) (r p • v +ᵥ p0) := by rw [← e1, ← e2]
-      _ = (r p - r pm) * ‖v‖ := by
-        rw [dist_vadd_cancel_right, dist_eq_norm, ← sub_smul, norm_smul, Real.norm_eq_abs,
-          abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (hmin p hp))]
-  have hinj : Set.InjOn (fun p => dist pm p) (A : Set ℝ²) := by
-    intro p hp q hq hpq
-    have hp' := Finset.mem_coe.mp hp
-    have hq' := Finset.mem_coe.mp hq
-    have hpq' : dist pm p = dist pm q := hpq
-    rw [hdist p hp', hdist q hq'] at hpq'
-    by_cases hv0 : v = 0
-    · calc p = r p • v +ᵥ p0 := hr p hp'
-        _ = r q • v +ᵥ p0 := by rw [hv0, smul_zero, smul_zero]
-        _ = q := (hr q hq').symm
-    · have h1 := mul_right_cancel₀ (norm_ne_zero_iff.mpr hv0) hpq'
-      have h2 : r p = r q := by linarith
-      calc p = r p • v +ᵥ p0 := hr p hp'
-        _ = r q • v +ᵥ p0 := by rw [h2]
-        _ = q := (hr q hq').symm
-  have hbd : ∀ p ∈ A, dist pm p ≤ Metric.diam (A : Set ℝ²) := fun p hp =>
-    Metric.dist_le_diam_of_mem A.finite_toSet.isBounded (Finset.mem_coe.mpr hpm)
-      (Finset.mem_coe.mpr hp)
-  have hinj2 : Set.InjOn (fun p => ⌊dist pm p⌋₊) (A : Set ℝ²) := by
-    intro p hp q hq hpq
-    have hp' := Finset.mem_coe.mp hp
-    have hq' := Finset.mem_coe.mp hq
-    have hpq' : ⌊dist pm p⌋₊ = ⌊dist pm q⌋₊ := hpq
-    apply hinj hp hq
-    show dist pm p = dist pm q
-    by_contra hneq
-    have h1 := hsep pm p pm q hpm hp' hpm hq' hneq
-    have h2 := Nat.floor_le (dist_nonneg (x := pm) (y := p))
-    have h3 := Nat.floor_le (dist_nonneg (x := pm) (y := q))
-    have h4 := Nat.lt_floor_add_one (dist pm p)
-    have h5 := Nat.lt_floor_add_one (dist pm q)
-    rw [hpq'] at h2 h4
-    have h6 : |dist pm p - dist pm q| < 1 := by
-      rw [abs_lt]
-      constructor <;> linarith
-    linarith
-  have hcard : A.card ≤ ⌊Metric.diam (A : Set ℝ²)⌋₊ + 1 := by
-    rw [← Finset.card_image_of_injOn hinj2, ← Finset.card_range (⌊Metric.diam (A : Set ℝ²)⌋₊ + 1)]
-    apply Finset.card_le_card
-    intro k hk
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hk
-    rw [Finset.mem_range]
-    exact Nat.lt_succ_of_le (Nat.floor_le_floor (hbd p hp))
-  have h7 : ((⌊Metric.diam (A : Set ℝ²)⌋₊ : ℕ) : ℝ) ≤ Metric.diam (A : Set ℝ²) :=
-    Nat.floor_le Metric.diam_nonneg
-  have h8 : (A.card : ℝ) ≤ (⌊Metric.diam (A : Set ℝ²)⌋₊ : ℝ) + 1 := by exact_mod_cast hcard
-  linarith
-
-private lemma dist_sq_eq_coords (u v : ℝ²) :
-    dist u v ^ 2 = (u 0 - v 0) ^ 2 + (u 1 - v 1) ^ 2 := by
-  rw [EuclideanSpace.dist_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _),
-    Fin.sum_univ_two, Real.dist_eq, Real.dist_eq, sq_abs, sq_abs]
+open private ncard_distances_le_diam line_diam dist_sq_eq_coords one_le_dist_of_sep gap_le_max'_sub_min' from OMAReductions.R_Erdos100_erdos_100_variants_strong_R1_H2_R1
 
 private noncomputable def cx (p q z : ℝ²) : ℝ :=
   (z 0 - p 0) * (q 0 - p 0) + (z 1 - p 1) * (q 1 - p 1)
@@ -183,12 +43,8 @@ private lemma two_circle_fiber_card_le_two {p q : ℝ²} (hpq : p ≠ q)
   have hdpos : 0 < dist p q ^ 2 := pow_pos (dist_pos.mpr hpq) 2
   have hinj : Set.InjOn (fun z : ℝ² => if 0 ≤ cy p q z then true else false) (F : Set ℝ²) := by
     intro z₁ hz₁ z₂ hz₂ hdec
-    have h1 := (Finset.mem_filter.mp (Finset.mem_coe.mp hz₁)).2
-    have h2 := (Finset.mem_filter.mp (Finset.mem_coe.mp hz₂)).2
-    have hr₁ : dist p z₁ = r := (Prod.mk.inj h1).1
-    have hs₁ : dist q z₁ = s := (Prod.mk.inj h1).2
-    have hr₂ : dist p z₂ = r := (Prod.mk.inj h2).1
-    have hs₂ : dist q z₂ = s := (Prod.mk.inj h2).2
+    obtain ⟨hr₁, hs₁⟩ := Prod.mk.inj (Finset.mem_filter.mp (Finset.mem_coe.mp hz₁)).2
+    obtain ⟨hr₂, hs₂⟩ := Prod.mk.inj (Finset.mem_filter.mp (Finset.mem_coe.mp hz₂)).2
     have ha₁ := cx_sq_add_cy_sq p q z₁
     have hb₁ := cx_sub_sq_add_cy_sq p q z₁
     have ha₂ := cx_sq_add_cy_sq p q z₂
@@ -198,13 +54,7 @@ private lemma two_circle_fiber_card_le_two {p q : ℝ²} (hpq : p ≠ q)
     rw [hr₂] at ha₂
     rw [hs₂] at hb₂
     have hcx_eq : cx p q z₁ = cx p q z₂ := by
-      have hsub1 : 2 * dist p q ^ 2 * cx p q z₁ - dist p q ^ 4 =
-          dist p q ^ 2 * (r ^ 2 - s ^ 2) := by
-        linarith
-      have hsub2 : 2 * dist p q ^ 2 * cx p q z₂ - dist p q ^ 4 =
-          dist p q ^ 2 * (r ^ 2 - s ^ 2) := by
-        linarith
-      have hmul : 2 * dist p q ^ 2 * (cx p q z₁ - cx p q z₂) = 0 := by linarith
+      have hmul : dist p q ^ 2 * (cx p q z₁ - cx p q z₂) = 0 := by linarith
       rcases mul_eq_zero.mp hmul with h0 | h0
       · exfalso; linarith
       · linarith
@@ -233,40 +83,6 @@ private lemma two_circle_fiber_card_le_two {p q : ℝ²} (hpq : p ≠ q)
     rw [← Finset.card_image_of_injOn hinj]
     exact Finset.card_le_univ _
   simpa using hcard
-
-private lemma gap_le_max'_sub_min' {S : Finset ℝ} (hne : S.Nonempty)
-    (hsep : ∀ s ∈ S, ∀ t ∈ S, s ≠ t → (1 : ℝ) ≤ |s - t|) :
-    (S.card : ℝ) - 1 ≤ S.max' hne - S.min' hne := by
-  induction hn : S.card generalizing S with
-  | zero => exact absurd hn (Finset.card_ne_zero.mpr hne)
-  | succ k ih =>
-    cases k with
-    | zero =>
-      simp only [Nat.zero_add, Nat.cast_one, sub_self]
-      linarith [Finset.min'_le S (S.max' hne) (Finset.max'_mem S hne)]
-    | succ k' =>
-      set m := S.min' hne
-      have hmS : m ∈ S := Finset.min'_mem S hne
-      set T := S.erase m
-      have hTcard : T.card = k' + 1 := by
-        rw [Finset.card_erase_of_mem hmS, hn]
-        omega
-      have hTne : T.Nonempty := Finset.card_pos.mp (by omega)
-      have hTsep : ∀ s ∈ T, ∀ t ∈ T, s ≠ t → (1 : ℝ) ≤ |s - t| :=
-        fun s hs t ht hst => hsep s (Finset.mem_of_mem_erase hs) t (Finset.mem_of_mem_erase ht) hst
-      have hih := ih hTne hTsep hTcard
-      set m' := T.min' hTne
-      have hm'T : m' ∈ T := Finset.min'_mem T hTne
-      have hm'S : m' ∈ S := Finset.mem_of_mem_erase hm'T
-      have hm'ne : m' ≠ m := Finset.ne_of_mem_erase hm'T
-      have hm_le : m ≤ m' := Finset.min'_le S m' hm'S
-      have hgap : (1 : ℝ) ≤ m' - m := by
-        have h := hsep m' hm'S m hmS hm'ne
-        rwa [abs_of_nonneg (by linarith)] at h
-      have hmax : T.max' hTne ≤ S.max' hne :=
-        Finset.le_max' S (T.max' hTne) (Finset.mem_of_mem_erase (Finset.max'_mem T hTne))
-      push_cast at hih ⊢
-      linarith
 
 private lemma kanold_two_circle (A : Finset ℝ²)
     (hsep : Erdos100.DistancesSeparated A) :
@@ -344,10 +160,7 @@ private lemma kanold_two_circle (A : Finset ℝ²)
         exact Prod.ext (h1_eq.trans h2_eq.symm) h2
     have hPairs_sum_R : (Pairs.card : ℝ) ≤
         ∑ r ∈ Df, ((Df.filter (fun s => |r - s| ≤ dist p q)).card : ℝ) := by
-      have hcast : (Pairs.card : ℝ) ≤
-          ((∑ r ∈ Df, (Df.filter (fun s => |r - s| ≤ dist p q)).card : ℕ) : ℝ) := by
-        exact_mod_cast hPairs_sum
-      simpa [Nat.cast_sum] using hcast
+      exact_mod_cast hPairs_sum
     calc (Pairs.card : ℝ)
         ≤ ∑ r ∈ Df, ((Df.filter (fun s => |r - s| ≤ dist p q)).card : ℝ) := hPairs_sum_R
       _ ≤ ∑ _r ∈ Df, (2 * dist p q + 1) := by
@@ -373,13 +186,8 @@ private lemma one_le_diam_of_card_ge_two (B : Finset ℝ²)
     (hB2 : 2 ≤ B.card) (hBsep : Erdos100.DistancesSeparated B) :
     1 ≤ Metric.diam (B : Set ℝ²) := by
   obtain ⟨p, hp, q, hq, hpq⟩ := Finset.one_lt_card.mp (by omega : 1 < B.card)
-  have hne0 : dist p q ≠ dist p p := by
-    rw [dist_self]
-    exact dist_ne_zero.mpr hpq
-  have h1 := hBsep p q p p hp hq hp hp hne0
-  rw [dist_self, sub_zero, abs_of_nonneg dist_nonneg] at h1
-  exact le_trans h1 (Metric.dist_le_diam_of_mem B.finite_toSet.isBounded
-    (Finset.mem_coe.mpr hp) (Finset.mem_coe.mpr hq))
+  exact le_trans (one_le_dist_of_sep hBsep hp hq hpq)
+    (Metric.dist_le_diam_of_mem B.finite_toSet.isBounded hp hq)
 
 private lemma distancesSeparated_subset {B A : Finset ℝ²} (hBA : B ⊆ A)
     (hAsep : Erdos100.DistancesSeparated A) :
@@ -392,9 +200,8 @@ theorem solution : OMA.R_Erdos100_erdos_100_variants_strong_R1_H2_R1_H1_R1_H3_R1
   intro M hM A hA2 hAsep hAlt
   let S : Finset (Finset ℝ²) := A.powerset.filter (fun B' => 2 ≤ B'.card)
   have hAS : A ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.Subset.refl _), hA2⟩
-  have hSne : S.Nonempty := ⟨A, hAS⟩
   obtain ⟨B, hBS, hBmax⟩ :=
-    S.exists_max_image (fun B' : Finset ℝ² => (B'.card : ℝ) / Metric.diam (B' : Set ℝ²)) hSne
+    S.exists_max_image (fun B' : Finset ℝ² => (B'.card : ℝ) / Metric.diam (B' : Set ℝ²)) ⟨A, hAS⟩
   have hBmem := Finset.mem_filter.mp hBS
   have hBA : B ⊆ A := Finset.mem_powerset.mp hBmem.1
   have hB2 : 2 ≤ B.card := hBmem.2
@@ -403,12 +210,8 @@ theorem solution : OMA.R_Erdos100_erdos_100_variants_strong_R1_H2_R1_H1_R1_H3_R1
   have hAdiam1 : 1 ≤ Metric.diam (A : Set ℝ²) := one_le_diam_of_card_ge_two A hA2 hAsep
   have hBdiam_pos : 0 < Metric.diam (B : Set ℝ²) := by linarith
   have hAdiam_pos : 0 < Metric.diam (A : Set ℝ²) := by linarith
-  have hBratio : M < (B.card : ℝ) / Metric.diam (B : Set ℝ²) := by
-    have h1 : M < (A.card : ℝ) / Metric.diam (A : Set ℝ²) := (lt_div_iff₀ hAdiam_pos).mpr hAlt
-    have h2 : (A.card : ℝ) / Metric.diam (A : Set ℝ²) ≤ (B.card : ℝ) / Metric.diam (B : Set ℝ²) :=
-      hBmax A hAS
-    linarith
-  have hBlt : M * Metric.diam (B : Set ℝ²) < (B.card : ℝ) := (lt_div_iff₀ hBdiam_pos).mp hBratio
+  have hBlt : M * Metric.diam (B : Set ℝ²) < (B.card : ℝ) :=
+    (lt_div_iff₀ hBdiam_pos).mp (((lt_div_iff₀ hAdiam_pos).mpr hAlt).trans_le (hBmax A hAS))
   have hBncol : ¬ Collinear ℝ (B : Set ℝ²) := by
     intro hcol
     have hline := line_diam B hBsep hcol (Finset.card_pos.mp (by omega))
@@ -417,17 +220,12 @@ theorem solution : OMA.R_Erdos100_erdos_100_variants_strong_R1_H2_R1_H1_R1_H3_R1
       (B'.card : ℝ) * Metric.diam (B : Set ℝ²) ≤ (B.card : ℝ) * Metric.diam (B' : Set ℝ²) := by
     intro B' hB'B hB'2
     have hB'A : B' ⊆ A := hB'B.trans hBA
-    have hB'S : B' ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hB'A, hB'2⟩
-    have hB'sep : Erdos100.DistancesSeparated B' := distancesSeparated_subset hB'A hAsep
-    have hB'diam1 : 1 ≤ Metric.diam (B' : Set ℝ²) := one_le_diam_of_card_ge_two B' hB'2 hB'sep
-    have hB'diam_pos : 0 < Metric.diam (B' : Set ℝ²) := by linarith
-    have hle := hBmax B' hB'S
-    rw [div_le_div_iff₀ hB'diam_pos hBdiam_pos] at hle
-    exact hle
+    have := one_le_diam_of_card_ge_two B' hB'2 (distancesSeparated_subset hB'A hAsep)
+    exact (div_le_div_iff₀ (by linarith) hBdiam_pos).mp
+      (hBmax B' (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hB'A, hB'2⟩))
   have hBmin_dist : ∀ p ∈ B, ∀ q ∈ B, p ≠ q → M < 8 * dist p q := by
     intro p hp q hq hpq
-    have hk_le : ({ d : ℝ | ∃ u ∈ B, ∃ v ∈ B, u ≠ v ∧ d = dist u v }.ncard : ℝ) ≤
-        Metric.diam (B : Set ℝ²) := ncard_distances_le_diam B hBsep
+    have hk_le := ncard_distances_le_diam B hBsep
     have hkan := kanold_two_circle B hBsep p hp q hq hpq
     have h2d1_nonneg : 0 ≤ 2 * dist p q + 1 := by linarith [dist_nonneg (x := p) (y := q)]
     have hmul : 2 * ({ d : ℝ | ∃ u ∈ B, ∃ v ∈ B, u ≠ v ∧ d = dist u v }.ncard : ℝ) *
