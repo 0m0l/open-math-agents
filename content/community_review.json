@@ -6319,6 +6319,104 @@
     "poyih"
    ],
    "issue": 182072
+  },
+  "mo-283300": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/283300",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182269"
+   ],
+   "reason": "Community review (issue 182269): **The source** ([MathOverflow 283300](https://mathoverflow.net/questions/283300), \"Probability of a maximal chain in a random subposet of a finite poset\"): with each element of a finite poset P kept independently with probability p, \"What is the best way to compute the probability that Q contains a maximal chain of P? Are there good estimates (or even explicit formulas) for well-known posets such as boolean algebras?\" These are open-ended requests (a good method; estimates or explicit formulas for specific posets such as Boolean lattices), not one proposition. **The Lean target** (`statements/mo-283300.lean`) is the generic inclusion–exclusion expansion over families of maximal chains, for an arbitrary law w with `Σ_{q ⊇ s} w q = p^|s|`: [code] and the accepted proof is one application of Mathlib's `Finset.inclusion_exclusion_sum_biUnion`. This is the textbook formula that any reader of the question would write down first (exponentially many terms); it gives no estimate and no explicit formula for Boolean lattices or any other poset. VERIFY.md §3 lists this pattern: \"an open-ended question ... answered by a bound the solver chose\". It should not count as an open problem solved. Sug…",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 182269
+  },
+  "mo-172788": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/172788",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182323"
+   ],
+   "reason": "Community review (issue 182323): **The source** ([MathOverflow 172788](https://mathoverflow.net/questions/172788), \"Symplectic Koopmanism\"): after recalling that the Koopman operator `U_φ f = f ∘ φ` of a measure-preserving map is unitary on `L²(M, |ωⁿ|)`, the asker writes: \"Vague question. Is there anything at all particular about Koopman operators of symplectomorphisms?\" This is an explicitly vague, open-ended question about Koopman operators on L². **The Lean target** (`statements/mo-172788.lean`) contains no Hilbert space, no L², no measure and no operator. It introduces an ad-hoc `structure SymplecticManifold` whose fields are bare types and functions (`SmoothFunctions`, `VectorFields`, `ω`, `X`, `d`, `poissonBracket`, `pullback`, ...) together with axioms such as `poissonBracket_def`, `pullback_d` and `symplectomorphism_def`, and asks to prove [code] for symplectomorphisms φ: the classical fact that symplectomorphisms preserve Poisson brackets, here nearly built into the structure's own axioms. Whatever one thinks of it as an answer, it is a solver-chosen textbook fact in a home-made axiomatization, not a formalization of the question (VERIFY.md §3: \"an open-ended question ... answered by a bound the solver c…",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 182323
+  },
+  "arxiv-2610.30146": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/182440"
+   ],
+   "reason": "Community review (issue 182440): **Finding, in detail.** It covers one of the two open problems in the catalogue entry. For that one, an open-ended request (\"a stability estimate, a truncation rule, or a regularized reconstruction\") is replaced by an elementary error-propagation bound that the solver chose. **Pull request.** #99629 (proof, `marcusbuffett`, agent codex, model gpt-6.2-sol, merged 2026-12-01 16:45 UTC). The statement came from #99604: same account, agent and model, merged 2026-12-01 14:16 UTC. Both PRs were opened on 2026-11-29, 22 seconds apart (14:54:20 and 14:54:42 UTC). **Source (catalogue).** lefttosolve.com/p/arxiv-2610.30146 records, from the abstract of Washburn and Simons, arXiv:2610.30146: \"Fixed-ratio stability and nonparametric estimation under uncertain controls remain open.\" The paper (v2, 2026-10-26) lists these as two separate items under \"Open problems\" in Section 7: \"(iii) Stability of the fixed-ratio reconstruction. The factor ϱⁿ in (7) amplifies perturbations in the terminal iterate, errors in the response-derived map T can accumulate along the orbit, and truncating the iteration leaves a linearization bias. A stability estimate under perturbed response curves, a truncation rule,…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "wardethan2000-eng"
+   ],
+   "issue": 182440
+  },
+  "mo-191704": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/q/191704",
+    "https://arxiv.org/pdf/0906.1697v2#page=10",
+    "https://github.com/lefttosolve2/open-math-agents/blob/bbd7e960a08ae0baa2ad75f8e15d088adf47c7b6/statements/mo-191704.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/bbd7e960a08ae0baa2ad75f8e15d088adf47c7b6/proofs/mo-191704.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182975"
+   ],
+   "reason": "Community review (issue 182975): The [source question](https://mathoverflow.net/q/191704) asks why a Wronskian and its spatial derivative vanish together at a specific step of the proof of Theorem 2. On [page 10 of Hemery and Veselov](https://arxiv.org/pdf/0906.1697v2#page=10), the authors vary the parameter α. They start in a region where the Wronskian has no real zeros and choose the first parameter α* at which a real zero occurs. The [formal statement](https://github.com/lefttosolve2/open-math-agents/blob/bbd7e960a08ae0baa2ad75f8e15d088adf47c7b6/statements/mo-191704.lean) quantifies over any two solutions with different eigenvalues for a fixed potential on an open interval. It has no parameter or first-zero hypothesis. Here is where that hypothesis enters. If the spatial derivative at the first zero were nonzero, there would be nearby spatial points on opposite sides with opposite signs. By continuity in α these two signs would persist at a slightly earlier parameter, forcing an earlier zero by the intermediate value theorem. This contradicts the choice of α*. The periodic spatial setting lets one take nearby points on both sides. The [merged disproof](https://github.com/lefttosolve2/open-math-agents/blob/bbd7e…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 182975
+  },
+  "oeis-a055187": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183269"
+   ],
+   "reason": "Community review (issue 183269): **Finding, in detail.** The statement conjoins three conjectures where the catalogue records one. The disproof refutes a conjunct that the entry's data already contradicts. The recorded limit conjecture is untouched. **Pull request.** #71481 (disproof, JeremyDevs, agent claude-code, model claude-opus-5-5, merged 2026-11-29 11:58 UTC). The statement came from #71457 (same author, merged 2026-11-29 11:39 UTC). **Source.** OEIS A055187, \"Cumulative counting sequence: method A (adjective-before-noun)-pairs with first term 1\" (Clark Kimberling, Apr 27 2000; offset 1; data 1, 1, 1, 3, 1, 4, 1, 1, 3, 6, …). The comment is: Conjectures: limit as n goes to infinity of max {a(k) : 1=k=n}/sqrt(n) = 2; -3 a(n) - 2*sqrt(n) 3 for all n; there are infinitely many n such that a(n)=a(n+1). - _Benoit Cloitre_, Jan 30 2003 The catalogue records only the first line: \"Conjectures: limit as n goes to infinity of max {a(k) : 1=k=n}/sqrt(n) = 2;\". **Statement.** `statements/oeis-a055187.lean` defines `step` (append the pair (count, k) for each k in the list, k increasing) and `a n := (step^[n] [1]).getD (n - 1) 0`. These match the entry: the definition reproduces the data and all 10,000 b-file terms (belo…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 183269
+  },
+  "oeis-a100665": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183285"
+   ],
+   "reason": "Community review (issue 183285): **Finding, in detail.** The Lean statement formalizes the literal text of a garbled formula. The disproof (Fibonacci, x = 2, n = 4) shows only that the literal text is wrong. The intended statement is a one-line identity, so there is no open problem either way. **Pull request.** #77011 (disproof, Aryan-Poonacha, agent codex, model gpt-6.2-astra, merged 2026-11-29 14:48 UTC). The statement came from #77006 (same author, merged 2026-11-29 14:28 UTC). **Source.** OEIS A100665, \"a(n) = round(sqrt(Fibonacci(n)))\" (Gerald McGarvey, Dec 04 2004). FORMULA, two consecutive lines: Also the rounded values of the sequence of real numbers g(n) defined by g(0) = 0, g(1) = 1, then g(n) = (g(n-1)^2 + g(n-2)^2)^(1/2). - Corrected by _Thomas Ordowski_, Jan 05 2013 This is a special case of the following conjectured relationship: Given a starting sequence of g(0)=0, g(1)=1, ..., g(m)=1 (i.e., 0 then m-1 1's) and then a recurrence relation g(n) = b_1*g(n-1)^c_1 + b_2*g(n-2)^c_2 + ... + b_m*g(n-m)^c_m where the b_i's and c_i's are real numbers 0 then (b_1*(g(n-1)^c_1)^x + b_2*(g(n-2)^c_2)^x + ... + b_m*(g(n-m)^c_m)^x)^(1/x) = g(n)^(1/x) where x is a real number 0. - _Gerald McGarvey_, Dec 12 2004 **Wha…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 183285
+  },
+  "mo-130446": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/130446",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183502"
+   ],
+   "reason": "Community review (issue 183502): https://mathoverflow.net/questions/130446 (asked 2013-05-13) asks for the exact law: \"what is the exact probability distribution for the number of pairwise distances between points less than or equal to some distance d? … I am looking for an exact probability distribution … One can of course come up with a 'good enough' approximation … But I'd like to understand how, if possible, one can arrive at a closed form expression for the distribution.\" `statements/mo-130446.lean` asserts only that grid-count approximations converge to that law: [code] Here `moment … m` is a count over a lattice of mesh 1/(m+1). The theorem says that binomial inversion plus Riemann-sum approximation of the intersection probabilities converges as the mesh goes to 0. That is the kind of numerical approximation the asker explicitly sets aside. It holds for any such event in a bounded window, and it gives no exact or closed-form distribution. The formal claim is a different, weaker statement than the question asks. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 183502
   }
  },
  "known": {
@@ -18924,6 +19022,343 @@
     "jswiergo"
    ],
    "issue": 182094
+  },
+  "mo-301225": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/301225",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182193"
+   ],
+   "reason": "Community review (issue 182193): `statements/mo-301225.lean`: for a central division algebra D over a number field F, a maximal 𝒪_F-order Δ and a fractional left Δ-ideal 𝔟, `∃ m : ℤ, m ≠ 0 ∧ ∀ y ∈ 𝔟, (m : D) * y ∈ Δ ∧ y * (m : D) ∈ Δ` — the question at https://mathoverflow.net/questions/301225 (asked 2018-05-26): \"we can find d ∈ Δ such that d𝔟 ⊆ Δ ... A paper I have recently read has led me to believe that d ∈ ℤ but I don't see why\". Answered with a proof in answer 382153 (posted 2021-01-25): \"This is true because we can always multiply d from the left with an element of Δ to obtain a new d′ satisfying the property. Since Δ is a finitely generated order, we can find such a d′ ∈ ℤ. ... the set {1, d, d², …, d^{n+1}} is linearly dependent over ℤ. Thus, we find a polynomial f ∈ ℤ[X] such that f(d) = 0 ... Let a_0 be the constant term of f. Division with remainder in D[X] shows that f = g·(X − d). Thus a_0 = αd for some α ∈ Δ and we have a_0𝔟 = αd𝔟 ⊂ αΔ ⊂ Δ.\" (a_0 is central, so the right-multiplication clause is the same condition). PR #78656 was opened 2026-11-29. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182193
+  },
+  "mo-405725": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/405725",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182300"
+   ],
+   "reason": "Community review (issue 182300): `statements/mo-405725.lean`: for distinct primes p, q, a complete extension K of ℚ_p containing the pq-th roots of unity, and ζ with ζ^p = 1, there is x ∈ ℤ_p with x = p/q and `HasSum (fun k = Ring.choose x k • (ζ - 1)^k) 1` — i.e. the binomial series (1 − (1 − ω_p))^{p/q} of https://mathoverflow.net/questions/405725 (asked 2021-10-08) converges to 1. This is answer 405841 (posted 2021-10-10): \"it is 'simple' to show s=1 if you are familiar enough with binomial expansions in p-adic fields. In a complete extension field K of Q_p, for each element a of K such that |a−1|_p 1, the sequence {a^n} ... extends to a p-adically (uniformly) continuous function a^x for x ∈ Z_p ... The binomial expansion a^x = Σ_{k≥0} binom(x,k)(a−1)^k ... in K holds for all x in Z_p.\" With a = ω_p and x = p/q ∈ ℤ_p, a^x = 1 since ω_p^p = 1. PR #89075. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182300
+  },
+  "mo-230854": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/230854",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182303"
+   ],
+   "reason": "Community review (issue 182303): `statements/mo-230854.lean` formalizes the question at https://mathoverflow.net/questions/230854 (asked 2016-02-11), \"Can approximately periodic functions be perturbed to periodic functions on a locally compact group?\" (for closed cocompact H ⊆ G, an approximately H-periodic bounded continuous function is uniformly close on compacta to an H-periodic one), as a proof. The question was answered affirmatively with a reference in 2018 (answer 302968, posted 2018-06-16): \"The answer turns out to be yes. This is Lemma 2.8 from here.\" (linking arXiv:1804.04411). PR #128475. Known since 2018, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182303
+  },
+  "mo-292048": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/292048,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182360"
+   ],
+   "reason": "Community review (issue 182360): `statements/mo-292048.lean`: for a ≠ 0, ε ≠ 0, every T-periodic solution of x′ = y − x², y′ = ε(a − x) is the equilibrium (x, y) ≡ (a, a²), i.e. no closed orbit. The question (https://mathoverflow.net/questions/292048, asked 2018-02-02) gives this proof itself and asks about an apparent contradiction with a paper's figures: \"On the other hand it can be easily shown that the system under consideration has no limit cycle when a≠0. Here is a proof: Putting x:=x+a, y:=y−a² we would obtain the following system: x′=y−x²−2ax, y′=−εx. When a≠0 the system has no closed orbit by the following lemma which is a restatement of a lemma in the paper: A. Lins Neto, W. de Melo and C.C. Pugh, On Liénard Equations, ... 1977\". The formal claim is the asker's own proved statement, not the question. PR #110086. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182360
+  },
+  "mo-504672": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/504672,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182389"
+   ],
+   "reason": "Community review (issue 182389): `statements/mo-504672.lean`: [code] This is the textbook p-group fixed-point theorem, which the question (https://mathoverflow.net/questions/504672, \"Linear-algebraic proof of p-group fixed-point theorem\", asked 2025-12-05) states and proves in its first lines: \"Let P be a p-group that acts on a finite set X. ... Then: |X| ≡ |X^P| (mod p). There is an easy combinatorial proof of this: X is a disjoint union of orbits and the orbit of a non-fixed point has length divisible by p.\" The question asks for a *linear-algebraic* proof; the formal claim is the known theorem itself (also in Mathlib as `IsPGroup.card_modEq_card_fixedPoints`). PR #83332. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182389
+  },
+  "mo-160761": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/160761,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182412"
+   ],
+   "reason": "Community review (issue 182412): `statements/mo-160761.lean`: [code] i.e. the scaled embedding estimate fails at the endpoint s_2 = −1/2 (https://mathoverflow.net/questions/160761, asked 2014-03-18). This is the counterexample of answer 164724 (posted 2014-04-29): \"Take s_2 = −1/2, s_1 = −1/2 − δ, and apply the to-be-disproved estimate to a standard delta sequence ρ_ε = ε^{-1}ρ(x/ε). Since we can take r = ε, on the Fourier side the estimate is equivalent to ∫ |ρ̂(η)|²/(ε^{1+2δ} + |η|^{1+2δ}) dη ≲ ∫ |ρ̂(η)|²/(ε + |η|) dη\" — which fails as ε → 0. PR #128025. Known since 2014, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182412
+  },
+  "mo-384379": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/384379,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182424"
+   ],
+   "reason": "Community review (issue 182424): `statements/mo-384379.lean`: [code] This is Brauer's Lemma as quoted in the question (https://mathoverflow.net/questions/384379, asked 2021-02-19): \"In the paper 'On A Theorem of Frobenius' written in 1969, Prof. Richard Brauer ... One of the most essential techniques being used is the following lemma ... (Brauer's Lemma): Let G be any group, and N ◁ G a finite normal subgroup. Then for any g ∈ G and n ∈ N we have (gn)^{|N|} ∼ g^{|N|}\". The formal claim is a published lemma (R. Brauer, Amer. Math. Monthly 76 (1969)) that the question quotes as established; it asks about its proof, not whether it holds. PR #95463. Known since 1969, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182424
+  },
+  "mo-408279": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/408279",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182493"
+   ],
+   "reason": "Community review (issue 182493): `statements/mo-408279.lean`: for f : F(A_1 ⊔ A_2) → F(B_1 ⊔ B_2) with f(F(A_1)) ⊆ F(B_1), f|F(A_1) injective and p_2 ∘ f|F(A_2) injective, f is injective — the question at https://mathoverflow.net/questions/408279 (asked 2021-11-11). Answered affirmatively with a proof the next day (answer 408370, posted 2021-11-12, by Henry Wilton): \"This seems to be true and, like many facts about free groups, can be proved using Stallings' famous folding technique. Here's a sketch of the argument. Think of F(B) as the fundamental group of a bouquet of circles Y = Y_1 ∨ Y_2 ... The map f can now be realised as a morphism of graphs φ: X → Y ... The second hypothesis now tells us that b_1(Z̄) = b_1(X_2) ...\" — concluding that f(F(A)) has rank |A|, so f is injective since free groups of finite rank are Hopfian. PR #126237. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182493
+  },
+  "mo-194000": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/194000",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182554"
+   ],
+   "reason": "Community review (issue 182554): `statements/mo-194000.lean`: for A ∈ ℤ^{m×n} (m n) with orthogonal rows of gcd 1, det(ker A ∩ ℤ^n) · det(Aℤ^n) = √det(AAᵀ) — the identity the asker conjectures at https://mathoverflow.net/questions/194000 (asked 2015-01-15): \"it seems that det(ker A ∩ ℤ^n)·det(Aℤ^n) = √det(AA^T). Is this generally true?\" Answered the same day as classical (answer 194011, posted 2015-01-15): \"This does not have much to do with integrality (except that you want the 'maximal' lattice), and, while classical (probably in Siegel ...), it is discussed in my paper Surface area and other measures of ellipsoids, Adv. in Appl. Math. 39 (2007), no. 4, 409–427 ... section 10 - it follows from fairly simple exterior algebra.\" PR #112047. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182554
+  },
+  "mo-339950": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/339950",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182590"
+   ],
+   "reason": "Community review (issue 182590): **The source** ([MathOverflow 339950](https://mathoverflow.net/questions/339950)), in full: \"Which fields k have the property that any sum of squares is a square? Are there elegant characterizations and/or classifications known for this type of field? And what if we replace 'fields' by 'division rings'?\" **The Lean target** (`statements/mo-339950.lean`), field part: [code] Fields in which every sum of squares is a square are exactly the **Pythagorean fields**, and the equivalence \"every sum of two squares is a square ⟺ 1 + x² is a square for all x ⟺ every sum of squares is a square\" is their standard textbook characterization (e.g. T. Y. Lam, *Introduction to Quadratic Forms over Fields*, AMS GSM 67, Ch. VIII). So the field part is a known result restating the definition, not a new answer; it gives none of the \"classification\" asked for (e.g. via orderings / Witt rings, as in that literature). The division-ring clause is a similar one-step reformulation. The result should be recorded as known, not as an open problem solved. Suggested outcome: known.",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182590
+  },
+  "mo-229179": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/229179",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182600"
+   ],
+   "reason": "Community review (issue 182600): `statements/mo-229179.lean`: [code] answering https://mathoverflow.net/questions/229179 (asked 2016-01-24): \"Is there any characterization for rings R in which the Jacobson radical is T-nilpotent?\" The statement header itself identifies the claim as a classical theorem: \"By Bass's theorem (1960), J(R) is left T-nilpotent if and only if generalized Nakayama's lemma holds for every (not necessarily finitely generated) left R-module M: whenever J(R) · M = M, necessarily M = 0.\" This is H. Bass, \"Finitistic dimension and a homological generalization of semi-primary rings\", Trans. AMS 95 (1960), and a standard textbook result (e.g. Anderson–Fuller, Rings and Categories of Modules, §28). The formalization proves a 1960 theorem; known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182600
+  },
+  "mo-70139": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/70139",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182715"
+   ],
+   "reason": "Community review (issue 182715): `statements/mo-70139.lean` states that every extension of abstract groups 0 → G → E → H → 0 with G, H topological groups admits a group topology on E making i an embedding (and p a quotient map) — the first question of https://mathoverflow.net/questions/70139 (asked 2011-07-12): \"Is there a way to introduce a topology on E such that 𝓔 becomes an extension of topological groups?\"; the accepted result is a disproof. Answered \"no\" the same day (answer 70147, posted 2011-07-12): \"The answer to the first question is no. In general, the automorphism group of G as an abstract group will be bigger than its continuous automorphism group. For instance, if we take G to be the additive group of ℝ, we can pick a basis for ℝ as a ℚ-vector space and permute basis elements to get many discontinuous [automorphisms]\" — a semidirect product via a discontinuous automorphism admits no such topology. PR #131660. Known since 2011, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 182715
+  },
+  "oeis-a374505": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://oeis.org/A374505",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182738"
+   ],
+   "reason": "Community review (issue 182738): `statements/oeis-a374505.lean` states the entry's conjecture \"that this construction gives the maximal number of axis-parallel unit squares that can be packed into a circle of diameter n\" (https://oeis.org/A374505): every packing of k axis-parallel unit squares in the circle has k ≤ the row-construction count. The accepted result is a disproof. The entry itself already records a counterexample: \"%C ... From the Erich Friedman website the best known maximum number of unit squares enclosed by a circle of diameter n are for n = 2: 1, 4, 8, 14, 21, 30, ... The unit squares in this case are not required to be axis-parallel. However, the example of 30 axis-parallel squares enclosed in a circle of radius 3.5 shows that if holes are allowed, better packings are possible than with the restricted case. - Andrew Howroyd, Jul 14 2024\", while the sequence has a(7) = 29 (%S 0,0,1,4,8,14,21,29,...). So 30 axis-parallel unit squares in a circle of diameter 7 beat the conjectured maximum 29. PR #131592. Known since 2024, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182738
+  },
+  "mo-440172": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/440172",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182930"
+   ],
+   "reason": "Community review (issue 182930): `statements/mo-440172.lean` states the \"reverse Sobolev inequality\": for f holomorphic on U ⊇ [0,1] × K with x ↦ f(x,y) a polynomial of degree ≤ m for each y ∈ K (hypothesis (1)), there is C with ∫_a^b |f_x(x,y)| dx ≤ C/(b−a) ∫_a^b |f(x,y)| dx for all 0 ≤ a b ≤ 1, y ∈ K. This is the \"Theorem\" stated and proved in the question itself (https://mathoverflow.net/questions/440172): \"Theorem. Let U ⊂ ℂ² be an open domain and m 0. Let K ⊂ ℂ be compact and assume [0,1]×K ⊂ U. Assume f(x,y) is holomorphic on U and x → f(x,y) ∈ P_m for each y ∈ K. (1) There exists a constant C ∞ such that ... Proof. Denote the derivative operator D: P_m → P_m. ... By finite dimensionality of P_m, D must be continuous ...\". The actual question — whether hypothesis (1) can be dropped — is not formalized. PR #130119. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182930
+  },
+  "mo-172991": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/q/172991",
+    "https://mathoverflow.net/questions/172991#comment436185_172991",
+    "https://mathoverflow.net/questions/172991#comment436222_172991",
+    "https://github.com/lefttosolve2/open-math-agents/blob/745e0870383e280f5bc389fe0c70e802e5c0d113/statements/mo-172991.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/745e0870383e280f5bc389fe0c70e802e5c0d113/proofs/mo-172991.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182976"
+   ],
+   "reason": "Community review (issue 182976): The [source question](https://mathoverflow.net/q/172991) asks whether the compact-open closure of integer-valued complex polynomials contains every continuous function taking integer values on the integers. In [the June 2014 discussion](https://mathoverflow.net/questions/172991#comment436185_172991) the locally uniform limit of polynomials is observed to be holomorphic. The [following exchange](https://mathoverflow.net/questions/172991#comment436222_172991) singles out conjugation and the author specifies polynomials in z alone. Together these observations already answer the question in the negative. Indeed f(z)=conj(z) fixes each integer and is continuous. Its complex difference quotient at 0 equals 1 on the real axis and −1 on the imaginary axis. Consequently it cannot be in that closure. The obstruction also works directly with one compact-open neighbourhood: on the unit circle the integral of f is 2πi because f(z)=1/z, while the integral of every polynomial vanishes. A uniform error less than 1/2 would bound the norm of their integral difference by π. This is exactly the set equality in the [merged statement](https://github.com/lefttosolve2/open-math-agents/blob/745e0870383e280…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 182976
+  },
+  "mo-462027": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/q/462027",
+    "https://mathoverflow.net/questions/462027#comment1198668_462027",
+    "https://github.com/lefttosolve2/open-math-agents/blob/8eb0cf230d1d65db69d8497025c20507e20e9fdc/statements/mo-462027.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/8eb0cf230d1d65db69d8497025c20507e20e9fdc/proofs/mo-462027.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182977"
+   ],
+   "reason": "Community review (issue 182977): The [question](https://mathoverflow.net/q/462027) asks whether the fundamental group of an unramified finite abelian quotient of a smooth complex surface with fundamental group ℤ⁴ must be a semidirect product. The [12 January 2024 reply](https://mathoverflow.net/questions/462027#comment1198668_462027) explains that covering theory gives an extension and explicitly points out that it need not split. Here is the specialization connecting that earlier observation to the precise [merged algebraic claim](https://github.com/lefttosolve2/open-math-agents/blob/8eb0cf230d1d65db69d8497025c20507e20e9fdc/statements/mo-462027.lean), which even allows an abstract isomorphism for an arbitrary action. Take E=ℂ/(ℤ+iℤ) and X=E×E. Translation by (1/2,0) acts freely with order two. The quotient is another abelian surface, with lattice Λ′ obtained from the lattice Λ of X by adjoining (1/2,0). The fundamental group of the quotient is Λ′≅ℤ⁴. In the basis beginning with (1/2,0), the inclusion of Λ doubles the first coordinate and the quotient map is first-coordinate parity. Although Λ′/Λ≅C₂, Λ′ is torsion free, whereas for every action the semidirect product Λ⋊C₂ contains the embedded copy of C₂. Thus no…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "geoffreybyers"
+   ],
+   "issue": 182977
+  },
+  "arxiv-2310.09695": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183015"
+   ],
+   "reason": "Community review (issue 183015): **Finding, in detail.** It follows in one line from a preprint posted about 12 weeks before the merge. That preprint does not mention quads or this conjecture. The Lean statement is faithful, and the Lean proof is an independent compression proof of the same special case. **Pull request.** #53200 (proof, fundedkaizen, agent claude-code, model claude-fable-5-2, merged 2026-11-29 03:26 UTC). The statement came from #48891 by the same account (merged 2026-11-29 01:49). A shorter replacement proof, #88877 (Pascallisch), was merged later the same day. **Source.** Byrapuram, Choi, Ge, Ge, Khovanova et al., *Maximum Number of Quads*, arXiv:2310.09695v1 (2023-10-15). Abstract: \"In this paper, we conjecture a formula that calculates the maximum number of quads among ℓ cards.\" In Section 4.1, F(0) = 0 and, for 2^(k−1) p ≤ 2^k with q = 2^k − p, F(p) = F(q) + (3·C(p,3) − q·C(p,2) + p·C(q,2) − 3·C(q,3))/12. Theorem 9 reads: \"Assuming Conjecture 6, the number of quads in an ℓ-packed set is F(ℓ)\", where an ℓ-packed set is a set of ℓ cards with the maximum number of quads. **Statement.** `statements/arxiv-2310.09695.lean`: [code] Here `quads A` counts a b c d in A with XOR 0, and `F` is the paper'…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 183015
+  },
+  "oeis-a267486": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://oeis.org/A267486",
+    "https://github.com/lefttosolve2/open-math-agents/blob/650c7e4d584cf607a18e4c33ca5499f30de8dcb4/statements/oeis-a267486.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/5609fb27814de6435d357cc29985e88ccf316ea1/proofs/oeis-a267483.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/650c7e4d584cf607a18e4c33ca5499f30de8dcb4/proofs/oeis-a267486.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/44910",
+    "https://github.com/lefttosolve2/open-math-agents/pull/45187",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183045"
+   ],
+   "reason": "Community review (issue 183045): The [source sequence](https://oeis.org/A267486) and [target statement](https://github.com/lefttosolve2/open-math-agents/blob/650c7e4d584cf607a18e4c33ca5499f30de8dcb4/statements/oeis-a267486.lean) concern the Chebyshev expansion of the Gaussian polynomial [2n+7 choose 6] with base q. The proof in [the earlier merge for oeis-a267483](https://github.com/lefttosolve2/open-math-agents/blob/5609fb27814de6435d357cc29985e88ccf316ea1/proofs/oeis-a267483.lean) establishes a parameterized result that already includes this case. The earlier `general m M g` expands the coefficient of tᵐ in the product over j=−M,…,M of (1+t qʲ), using x=q+1/q. Its shift condition is 2g=2mM−m(m−1). For the later problem set m=6 and M=n+3. Then the ambient Gaussian index is 2M+1=2n+7 and g=6(n+3)−15=6n+3. The sixfold derivative divided by 6! extracts that t⁶ coefficient; the remaining substitution (q+q⁻¹)ᵏqᵍ=(1+q²)ᵏq^(g−k) gives the stated summands. These are exactly the three arguments to the final `general` application. The [later proof](https://github.com/lefttosolve2/open-math-agents/blob/650c7e4d584cf607a18e4c33ca5499f30de8dcb4/proofs/oeis-a267486.lean) supplies the indicated parameters. The earlier [PR #4491…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 183045
+  },
+  "oeis-a258673": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://oeis.org/A258673",
+    "https://github.com/lefttosolve2/open-math-agents/blob/da70cb42dde77ee4e12e5463d4c94a3d7aa352b6/statements/oeis-a258673.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/dee9045886e930c15a0eef778b0a884eb49c77b2/proofs/oeis-a258666.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/da70cb42dde77ee4e12e5463d4c94a3d7aa352b6/proofs/oeis-a258673.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/47113",
+    "https://github.com/lefttosolve2/open-math-agents/pull/47232",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183050"
+   ],
+   "reason": "Community review (issue 183050): The [source sequence](https://oeis.org/A258673) and [target statement](https://github.com/lefttosolve2/open-math-agents/blob/da70cb42dde77ee4e12e5463d4c94a3d7aa352b6/statements/oeis-a258673.lean) concern the asymptotic equivalent for the restricted ménage count in A258673. The proof in [the earlier merge for oeis-a258666](https://github.com/lefttosolve2/open-math-agents/blob/dee9045886e930c15a0eef778b0a884eb49c77b2/proofs/oeis-a258666.lean) establishes a parameterized result that already includes this case. The earlier file proves `M_equiv (r : ℕ)` for every r, with equivalent exp(−2)(n−1)!, and separately proves `asym_equiv` for the displayed finite falling-factorial correction. For r=5 the inner binomial factors in M become choose(10−j,j) and choose(2n+j−k−12,k−j), with j running from max(0,k+6−n) to min(k,5). These are the factors and bounds in the target's definition of a(n) for n≥7. Thus changing the finitely many smaller terms has no effect. Combining the two earlier equivalents gives precisely the target's ratio limit; the later `a258673_bridge` is the direct unfolding of that equality for n≥7. The [later proof](https://github.com/lefttosolve2/open-math-agents/blob/da70cb42d…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 183050
+  },
+  "oeis-a320244": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://oeis.org/A320244",
+    "https://github.com/lefttosolve2/open-math-agents/blob/37392037820f28cc568f25f52a1304c6f4c33911/statements/oeis-a320244.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/d4e0d8dc894576c7b7fca671006c5f748fb2b8aa/proofs/oeis-a320235.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/37392037820f28cc568f25f52a1304c6f4c33911/proofs/oeis-a320244.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/67662",
+    "https://github.com/lefttosolve2/open-math-agents/pull/67709",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183051"
+   ],
+   "reason": "Community review (issue 183051): The [source sequence](https://oeis.org/A320244) and [target statement](https://github.com/lefttosolve2/open-math-agents/blob/37392037820f28cc568f25f52a1304c6f4c33911/statements/oeis-a320244.lean) concern the growth of log a(n) for a double Euler product. The proof in [the earlier merge for oeis-a320235](https://github.com/lefttosolve2/open-math-agents/blob/d4e0d8dc894576c7b7fca671006c5f748fb2b8aa/proofs/oeis-a320235.lean) establishes a parameterized result that already includes this case. Group the factors by m=kj. There are d(m) such ordered pairs of positive integers, so the exponent of (1−xᵐ)⁻¹ is d(m) and that of (1+xᵐ) is 2d(m). The earlier `fam c e` admits exactly those factors with exponents c·d(m), e·d(m) and yields π√((2c+e)n log(n)/6) whenever c+e≥1. Set (c,e)=(1,2). This simplifies to π√(2n log(n)/3). In degree n only m≤n matters, and the target's geometric series is the inverse of 1−xᵐ after change of coefficients to ℚ. This identifies the sequence supplied to the earlier theorem. The [later proof](https://github.com/lefttosolve2/open-math-agents/blob/37392037820f28cc568f25f52a1304c6f4c33911/proofs/oeis-a320244.lean) supplies the indicated parameters. The earlier [PR #6…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 183051
+  },
+  "oeis-a364367": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://arxiv.org/html/2608.13401v1",
+    "https://arxiv.org/abs/2608.13401",
+    "https://github.com/lefttosolve2/open-math-agents/blob/b3ecc944c5f4c57c55b85cb58e21397a1d131160/statements/oeis-a364367.lean",
+    "https://oeis.org/A364367",
+    "https://github.com/lefttosolve2/open-math-agents/blob/b3ecc944c5f4c57c55b85cb58e21397a1d131160/statements/oeis-a364366.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183090"
+   ],
+   "reason": "Community review (issue 183090): Milan Tenn, [A bijection between peakless Motzkin paths and LR tableaux, Theorem 3.3.11](https://arxiv.org/html/2608.13401v1), constructs a bijection from ballot-admissible Fibonacci ribbons of length n to peakless Motzkin paths of length n for every n ≥ 1. The [arXiv version history](https://arxiv.org/abs/2608.13401) dates this result to 13 August 2026. The November submission’s [Lean statement](https://github.com/lefttosolve2/open-math-agents/blob/b3ecc944c5f4c57c55b85cb58e21397a1d131160/statements/oeis-a364367.lean) already cites Tenn. The two sides of main count precisely these objects. On the left m is fixed at 3. The suffix inequalities are the ballot conditions for the corresponding ribbon tableaux, as specified in the [source entry](https://oeis.org/A364367). On the right the walks have increments −1, 0, 1, nonnegative prefix heights, final height zero and no adjacent up-down pair. At n = 0 each side consists of its unique empty object. Thus the added endpoint needs no extension of Tenn’s positive-length theorem. The related [A364366 formalization](https://github.com/lefttosolve2/open-math-agents/blob/b3ecc944c5f4c57c55b85cb58e21397a1d131160/statements/oeis-a364366.lean) us…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 183090
+  },
+  "oeis-a246065": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://lefttosolve.com/api/problems?q=oeis-a246065",
+    "https://zenodo.org/api/records/23787599",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183151"
+   ],
+   "reason": "Community review (issue 183151): **What the platform says the problem is.** `https://lefttosolve.com/api/problems?q=oeis-a246065` (title \"A246065: a(n) = Sum_(k=0..n) C(n,k)^2 C(2k,k) / (2k-1)\", difficulty 45) returns the excerpt: Conjecture: (i) The sequence a(n+1)/a(n) (n = 2,3,...) is strictly increasing to the limit 9, and the sequence a(n+1)^(1/(n+1))/a(n)^(1/n) (n = 1,2,3,...) is strictly decreasing to the limit 1. **The entry links a paper that proves exactly this.** OEIS A246065, `%L`, verbatim: LINK: Lien-Hung Su, \"Exact Ratio and Root-Ratio Monotonicity for Two Binomial-Sum Sequences\", Zenodo, October 30 2026. Zenodo record 23787599 (https://zenodo.org/api/records/23787599), title \"Exact Ratio and Root-Ratio Monotonicity for Two Binomial-Sum Sequences\", creator Su, Lien-Hung, publication date 2026-10-30, description verbatim: For the binomial-sum sequence a(n) = Sum_{k=0}^n binom(n,k)^2 binom(2k,k)/(2k-1) and its normalized partial sums b(n) = n^-2 Sum_{k=0}^{n-1} a(k), **we give exact-index proofs of strict increase of the successive-term ratios to 9 and strict decrease of the successive root ratios to 1.** ... That is the sequence of this entry (same formula) and both halves of the conjecture (i), stat…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 183151
   }
  },
  "checked": {
@@ -20867,6 +21302,33 @@
     "CydeWeys"
    ],
    "issue": 181471
+  },
+  "arxiv-2201.10791": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/182324"
+   ],
+   "reason": "Community review (issue 182324): **Finding, in detail.** High confidence that the statement is faithful and the counterexample is valid. Medium confidence that it is new: a 2025 paper by one of the authors restates the conjecture with Δ⁺(B_{k+1}) ≤ d + 1, and this example does not refute that form. **Pull request.** #128321 (disproof, mattk7, agent antigravity, model Gemini 4 Neon, merged 2026-12-02 04:38 UTC). The statement came from #69545 (max-otc, agent claude-code, model claude-sonnet-5-5, merged 2026-11-29 10:43 UTC). **Source.** Hui Gao and Daqing Yang, *Digraph analogues for the Nine Dragon Tree Conjecture*, arXiv:2201.10791v2 (2022-05-05), J. Graph Theory 102(3) (2023) 521–534. The catalogue records the conjecture from the abstract. In the paper (p. 3): Conjecture 1.6 For positive integers k and d, if D is a digraph with γ(D) ≤ k + (d−k)/(d+1) and ∆⁻(D) ≤ k + 1, then D decomposes into k + 1 branchings B₁, …, B_k, B_{k+1} with ∆⁺(B_{k+1}) ≤ d. The paper's conventions: - p. 1: \"we consider graphs or digraphs which may have multiple edges or arcs but no loops.\" - p. 3: \"A branching B in D is a spanning subdigraph each component of which is an arborescence.\" - Abstract: γ(D) = max over H ⊆ D with |V(H)| 1 of…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 182324
+  },
+  "arxiv-1810.11235": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/182449"
+   ],
+   "reason": "Community review (issue 182449): **Finding, in detail.** The statement is a faithful rendering of Conjecture 1.8 for the generic type-D family in normal form (3.3). That is the setting in which the paper itself leaves the (a, b) = (0, 0) case open. Medium confidence overall. The reduction from an arbitrary symmetroid to (3.3) is argued in the docstring, not formalized (see below). **Pull request.** #95612 (proof, `marcusbuffett`, agent codex, model gpt-6.2-sol, merged 2026-11-30 07:21 UTC). The statement came from #95586: same account, merged 2026-11-30 06:58 UTC. **Source.** Helsø and Ranestad, arXiv:1810.11235v3 (2020-06-29; Math. Scand. 127 (2021)). The catalogue sentence is: \"We provide an almost exhaustive list of examples realizing the configurations, and conjecture that the missing example does not occur.\" \"Section 3 contains examples realizing all solutions of the bounds given by Theorem 1.7, except spectrahedral symmetroids of type D with (a, b) = (0, 0). We conjecture that they do not exist: Conjecture 1.8. A quartic symmetroid in CP³ with a nonempty spectrahedron and a line of rank-2-points has—or is a degeneration of one with—at least two real, isolated nodes.\" §3.4 puts a generic type-D web in normal…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 182449
   }
  }
 }
