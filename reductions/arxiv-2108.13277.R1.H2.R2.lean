@@ -128,16 +128,15 @@ lemma extreme_shifts {n : ℕ} {K : Set (EuclideanSpace ℝ (Fin n))}
   convert h using 1
   abel
 
-set_option maxHeartbeats 3200000 in
-lemma weighted_extension {n : ℕ} {K : Set (EuclideanSpace ℝ (Fin n))}
-    (hK : Convex ℝ K) (hk : IsCompact K) (D : Fin (2 ^ n) → EuclideanSpace ℝ (Fin n))
-    {r : ℝ} (hr : 0 < r)
-    (hD : ∀ x ∈ K.extremePoints ℝ, ∃ i, ∀ z : EuclideanSpace ℝ (Fin n),
-      ‖z‖ < r → x + (D i + z) ∈ K) :
-    ∃ T : Finset (EuclideanSpace ℝ (Fin n)), T.card ≤ 2 ^ n ∧
-      K ⊆ ⋃ t ∈ T, (fun x => t + x) '' interior K := by
-  let A : Set (EuclideanSpace ℝ (Fin n)) := {x | ∃ w : Fin (2 ^ n) → ℝ,
-    (∀ i, 0 ≤ w i) ∧ (∑ i, w i) = 1 ∧ ∀ i, ∀ z : EuclideanSpace ℝ (Fin n),
+set_option maxHeartbeats 1600000 in
+lemma hull_weights {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {m : ℕ} {K : Set E} (hK : Convex ℝ K) (D : Fin m → E) {r : ℝ}
+    (hD : ∀ x ∈ K.extremePoints ℝ, ∃ i, ∀ z : E, ‖z‖ < r → x + (D i + z) ∈ K)
+    (x : E) (hx : x ∈ convexHull ℝ (K.extremePoints ℝ)) :
+    ∃ w : Fin m → ℝ, (∀ i, 0 ≤ w i) ∧ (∑ i, w i) = 1 ∧
+      ∀ i, ∀ z : E, ‖z‖ < r → x + w i • (D i + z) ∈ K := by
+  let A : Set (E) := {x | ∃ w : Fin m → ℝ,
+    (∀ i, 0 ≤ w i) ∧ (∑ i, w i) = 1 ∧ ∀ i, ∀ z : E,
       ‖z‖ < r → x + w i • (D i + z) ∈ K}
   have hA : Convex ℝ A := by
     apply convex_iff_add_mem.mpr
@@ -163,11 +162,22 @@ lemma weighted_extension {n : ℕ} {K : Set (EuclideanSpace ℝ (Fin n))}
       · subst j
         simpa using hi z hz
       · simpa [h] using (extremePoints_subset hx : x ∈ K)
-  let ε : ℝ := 1 / ((2 ^ n : ℕ) : ℝ)
-  have hm : 0 < ((2 ^ n : ℕ) : ℝ) := by positivity
+  exact convexHull_min hEA hA hx
+
+set_option maxHeartbeats 1600000 in
+lemma weighted_extension {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {m : ℕ} (hmpos : 0 < m) {K : Set E}
+    (hK : Convex ℝ K) (hk : IsCompact K) (D : Fin m → E)
+    {r : ℝ} (hr : 0 < r)
+    (hD : ∀ x ∈ K.extremePoints ℝ, ∃ i, ∀ z : E,
+      ‖z‖ < r → x + (D i + z) ∈ K) :
+    ∃ T : Finset (E), T.card ≤ m ∧
+      K ⊆ ⋃ t ∈ T, (fun x => t + x) '' interior K := by
+  let ε : ℝ := 1 / (m : ℝ)
+  have hm : 0 < (m : ℝ) := by exact_mod_cast hmpos
   have hε : 0 < ε := one_div_pos.mpr hm
-  let B (i : Fin (2 ^ n)) : Set (EuclideanSpace ℝ (Fin n)) :=
-    ⋂ z : EuclideanSpace ℝ (Fin n), ⋂ (_ : ‖z‖ < r),
+  let B (i : Fin m) : Set (E) :=
+    ⋂ z : E, ⋂ (_ : ‖z‖ < r),
       (fun x => x + ε • (D i + z)) ⁻¹' K
   have hB : IsClosed (⋃ i, B i) := by
     apply isClosed_iUnion_of_finite
@@ -177,13 +187,13 @@ lemma weighted_extension {n : ℕ} {K : Set (EuclideanSpace ℝ (Fin n))}
   have hHull : convexHull ℝ (K.extremePoints ℝ) ⊆ ⋃ i, B i := by
     intro x hx
     have hxK : x ∈ K := convexHull_min extremePoints_subset hK hx
-    obtain ⟨w, _, sw, hw⟩ := convexHull_min hEA hA hx
-    have hn : (Finset.univ : Finset (Fin (2 ^ n))).Nonempty :=
-      ⟨⟨0, by positivity⟩, Finset.mem_univ _⟩
-    obtain ⟨i, _, hi⟩ : ∃ i ∈ (Finset.univ : Finset (Fin (2 ^ n))), ε ≤ w i := by
+    obtain ⟨w, _, sw, hw⟩ := hull_weights hK D hD x hx
+    have hn : (Finset.univ : Finset (Fin m)).Nonempty :=
+      ⟨⟨0, hmpos⟩, Finset.mem_univ _⟩
+    obtain ⟨i, _, hi⟩ : ∃ i ∈ (Finset.univ : Finset (Fin m)), ε ≤ w i := by
       apply Finset.exists_le_of_sum_le hn
       rw [Finset.sum_const, nsmul_eq_mul, sw, Finset.card_univ, Fintype.card_fin]
-      change ((2 ^ n : ℕ) : ℝ) * (1 / ((2 ^ n : ℕ) : ℝ)) ≤ 1
+      change (m : ℝ) * (1 / (m : ℝ)) ≤ 1
       rw [mul_one_div, div_self hm.ne']
     have hwi : 0 < w i := hε.trans_le hi
     have hratio : ε / w i ≤ 1 := (div_le_one hwi).mpr hi
@@ -201,7 +211,7 @@ lemma weighted_extension {n : ℕ} {K : Set (EuclideanSpace ℝ (Fin n))}
   · exact Finset.card_image_le.trans (by simp)
   intro x hx
   obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcover hx)
-  let U := {y : EuclideanSpace ℝ (Fin n) | ‖ε⁻¹ • (y - (x + ε • D i))‖ < r}
+  let U := {y : E | ‖ε⁻¹ • (y - (x + ε • D i))‖ < r}
   have ho : IsOpen U := isOpen_lt
     ((continuous_const.smul (continuous_id.sub continuous_const)).norm) continuous_const
   have hu : x + ε • D i ∈ U := by simpa [U] using hr
@@ -235,6 +245,6 @@ theorem main : H1 → H2 → OMA.R_arxiv_2108_13277_R1.H2 := by
     · exact inf n hn K hK hk hint hns h
   obtain ⟨r, hr, test⟩ := tests
   obtain ⟨D, hD⟩ := extreme_shifts hK hk hr test
-  exact weighted_extension hK hk D (half_pos hr) hD
+  exact weighted_extension (m := 2 ^ n) (by positivity) hK hk D (half_pos hr) hD
 
 end OMA.R_arxiv_2108_13277_R1_H2_R2
