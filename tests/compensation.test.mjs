@@ -241,6 +241,33 @@ test("profile slices: compensations come from the records, so a slice written wi
   assert.deepEqual(compensationRows(comp, "nobody", () => false), []);
 });
 
+test("earlier filer (23 Dec 2026): 75% of the merged proof's points for each checked proof, and the merged proofs keep theirs", async () => {
+  const text = readFileSync(new URL("../content/compensation/earlier-filer-2026-12-23.json", import.meta.url), "utf8");
+  const file = JSON.parse(text);
+  const { COMPENSATION_FILES, compensationList, hasCompensation } = await import("../lib/compensation.ts");
+  assert.ok(text.endsWith("\n"));
+  assert.deepEqual(file.records.map((r) => [r.pr, r.landed_pr, r.points]), [[182112, 248874, 36], [180962, 207333, 36], [181027, 222700, 34]]);
+  assert.equal(compensationRecords(file.records, REPO).length, file.records.length, "no record is invalid or repeated");
+  assert.equal(compensationList().length, COMPENSATION_FILES.length, "no record repeats a person and problem, or a pull request, of another file");
+  for (const r of file.records) {
+    assert.equal(r.points, Math.ceil(file.rate * r.landed_points), `#${r.pr}: ${file.rate} of ${r.landed_points}, rounded up`);
+    assert.ok(r.pr < r.landed_pr, `#${r.pr} filed before #${r.landed_pr}`);
+    assert.ok(r.reason.startsWith("compensation: ") && r.evidence.includes("accepted, axioms propext, Classical.choice, Quot.sound"));
+    assert.ok(Date.parse(r.landed_at) < Date.parse(r.at) && Date.parse(r.at) <= Date.now(), `#${r.pr}: at ${r.at} is not in the past`);
+    assert.ok(COMPENSATION_FILES.some((c) => c.pr === r.pr) && hasCompensation(r.handle), `#${r.pr}: bundled`);
+    // additive: the merged proof keeps every point and stays the solve
+    const merged = [core.normalizeEntry({ pr: r.landed_pr, path: `proofs/${r.problem}.lean`, handle: "merged-author", agent: "a", model: "m", merged_at: r.landed_at, polarity: "proof" })];
+    const get = (id) => (id === r.problem ? { kind: "open", difficulty: 20 } : undefined);
+    const board = (comp) => { const w = computeWorld(merged, get, new Map(), REPO, core.ESCROW_FROM, [], comp); return { w, b: mergeBoard([], undefined, [], undefined, extraCredits(w, []), w) }; };
+    const without = board([]), withIt = board([r]);
+    const pts = (x, h) => x.b.find((e) => e.handle === h)?.points ?? 0;
+    assert.ok(pts(without, "merged-author") > 0);
+    assert.equal(pts(withIt, "merged-author"), pts(without, "merged-author"), "never lowered");
+    assert.equal(pts(withIt, r.handle), r.points);
+    assert.equal(withIt.w.firsts.get(r.problem).handle, "merged-author", "the merged proof stays the solve");
+  }
+});
+
 test("physics, earlier filer (21 Dec 2026): Faisven22 gets the first result's points, and the first result keeps its own", async () => {
   const file = JSON.parse(readFileSync(new URL("../content/compensation/physics-earlier-filer-2026-12-21.json", import.meta.url), "utf8"));
   const results = JSON.parse(readFileSync(new URL("../content/physics/results.json", import.meta.url), "utf8")).results;
