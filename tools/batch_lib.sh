@@ -54,8 +54,9 @@ build_open_paths() {
   local -A unread=() moved=()
   local t0_map=$(date +%s)
   [[ -r $queue ]] || { echo "open batches map: the list $queue cannot be read" >&2; return 1; }
-  : > "$out" && : > "$out.missing" && : > "$out.nohead" && : > "$out.moved" && rm -f "$out.partial" "$out.expired" "$out.unheard" "$out.exact" ||
+  : > "$out" && : > "$out.missing" && : > "$out.nohead" && : > "$out.moved" && rm -f "$out.partial" "$out.expired" "$out.unheard" "$out.exact" "$out.several" ||
     { echo "open batches map: cannot write $out" >&2; return 1; }
+  rm -f "$out.main"   # pins belong to this pass only
   while read -r n a c; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
   (( ${#nums[@]} )) || return 0
   local rest=0 rcalls=0 rn=0; rm -rf -- "$out.rest" "$out.rest.known"
@@ -208,8 +209,10 @@ build_open_paths() {
   # refs/remotes/origin/main with main already read (22 Dec: the map given up so, twice, the claims' files handed back).
   # Never fetched: the map is read on main as this clone already has it (refs/batch/main: for a site claim, the main it
   # claimed on, START), when there is one, instead of failing (a claim already checked handed back, exit 4). main_old: that
-  # commit. A head that does not contain it has no newer commit of main either, so its merge-base, and its files, are the
-  # ones that the newest main gives. A head that contains it (its merge-base is main_old itself) may be on a newer main,
+  # commit. Regardless of the REST-main switch, even a head that
+  # does not contain that main needs the union of its commits' paths: a merged side branch can hide a restore in an
+  # endpoint diff. These conservative lists carry separate provenance and cannot be certified exact. A head that
+  # contains main_old (its merge-base is main_old itself) may be on a newer main,
   # whose changes would be taken for the batch's: a file too many (a later batch turned away for nothing), or, where main
   # changed a file that the batch puts back, one missing (a later batch goes first). It is left unread, never guessed
   # (23 Dec). The kept entries follow the same rule (_open_map_valid), and none is deleted then.
@@ -217,8 +220,15 @@ build_open_paths() {
   # of three hours unread, so no batch at all): the same, for this map alone, on the main that the job's setup left in this
   # clone (refs/remotes/origin/main, main_setup). refs/batch/main is not made from it, and the map is not shared.
   local mtries msleep msl main_had="" main_old="" main_setup="" main_tip="" newer=0 ntips=()
+  local map_ws=$WS map_main=${BATCH_MAIN_REF:-refs/batch/main} map_rest="" map_pin=0 map_guard=0 main_known=""
   mtries=$(_sob_n "${BATCH_MAP_MAIN_TRIES:-}" 3 1 10); msleep=$(_sob_n "${BATCH_MAP_RETRY_SLEEP:-}" 10 0 600)
   main_had=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || main_had=""
+  # Fetch can update origin/main as well as its explicit destination. Retain
+  # verified pre-fetch knowledge before either ref can move backwards.
+  local main_before=${main_had:-refs/remotes/origin/main}
+  if main_before=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "$main_before^{commit}" 2>/dev/null); then
+    main_before=$(_bop_main_known "$main_before") || main_before=""
+  else main_before=""; fi
   for t in ${BATCH_MAIN_REF:-refs/batch/main} HEAD; do
     GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "$t^{commit}" > /dev/null 2>&1 && ntips+=("--negotiation-tip=$t")
   done
@@ -229,6 +239,11 @@ build_open_paths() {
     (( mt > 0 )) && timeout "$mt" git -C "$WS" fetch -q --no-tags --refmap= "${ntips[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" && break
     # (past that deadline: no try again, the main here used as below)
     if (( t >= mtries )) || { (( mdl > 0 )) && ! _heads_left 5 "$mdl" > /dev/null; }; then
+      # Preserve pre-fetch knowledge before a failed fetch can regress the refs
+      # used by the REST probe or historical fallback. Fresh OFF writes no metadata.
+      [[ -z $main_before ]] || _bop_main_remember "$main_before" || return 1
+      # REST gets the first chance at current main, before either historical fallback.
+      if _bop_main_rest_on && map_rest=$(_bop_main_rest "$hdl"); then break; fi
       if [[ -z $main_had ]] && ! GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" > /dev/null 2>&1; then
         main_setup=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}' 2>/dev/null) || main_setup=""
       fi
@@ -248,9 +263,38 @@ build_open_paths() {
     msl=$(( msleep * (1 << (t - 1)) )); (( msl <= 300 )) || msl=300   # (10, 20, 40 s ...; at most 300)
     (( mdl > 0 && msl > mdl - $(date +%s) )) && msl=$(( mdl - $(date +%s) )); (( msl > 0 )) && sleep "$msl"
   done
+  map_main=${BATCH_MAIN_REF:-refs/batch/main}
+  if [[ -n $map_rest ]]; then
+    map_ws=$(_bop_main_store) || return 1
+    map_main=$map_rest; map_pin=1; map_guard=1
+  elif _bop_main_switch "$WS" "$map_main" tree-only; then
+    map_main=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse --verify "$map_main^{commit}") || return 1
+    map_guard=1
+    # Pin historical maps too: their rechecks must never silently switch snapshots.
+    map_pin=1
+  fi
+  # Stale-main correctness is independent of the REST switch. Fresh OFF maps
+  # retain main's legacy bytes; stale OFF maps use the same pinned, conservative
+  # cache protocol as ON maps. Remember pre-fetch knowledge even while OFF.
+  local main_snapshot
+  main_snapshot=$(GIT_NO_LAZY_FETCH=1 git -C "$map_ws" rev-parse --verify "$map_main^{commit}") || return 1
+  main_known=$(_bop_main_known "$main_snapshot" ${main_before:+"$main_before"}) || main_known=unread
+  if [[ $main_known != "$main_snapshot" ]]; then
+    # Keep the existing fresh, shallow OFF behavior. It supplies no complete
+    # ancestry to remember; a failed fetch still selects the guarded fallback.
+    if [[ $main_known != unread ]] || (( map_guard )) ||
+       [[ $(git -C "$WS" rev-parse --is-shallow-repository) == false ]]; then
+      main_old=$main_snapshot
+    fi
+  fi
+  if [[ -n $main_old ]]; then map_main=$main_snapshot; map_guard=1; map_pin=1; fi
+  if (( map_guard )); then
+    [[ $main_known == unread ]] || _bop_main_remember "$main_known" || return 1
+    [[ -n $main_old ]] || main_tip=$map_main
+  fi
   mkdir -p "$kept" || { echo "open batches map: cannot create $kept" >&2; return 1; }
   # (main as GitHub just gave it: the entries that are exact on it are listed in <kept>/.exact, _open_map_valid)
-  [[ -n $main_old ]] || main_tip=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || main_tip=""
+  (( map_guard )) || [[ -n $main_old ]] || main_tip=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || main_tip=""
   # the commit graph makes the checks and each merge-base below quick on this long history (written once, then kept up
   # to date)
   git -C "$WS" config fetch.writeCommitGraph true
@@ -262,7 +306,7 @@ build_open_paths() {
   local checked=""
   while IFS= read -r sha; do
     if [[ $sha =~ ^[0-9a-f]{40}$ ]]; then good[$sha]=1; elif [[ $sha == ok ]]; then checked=1; fi
-  done < <(_open_map_valid "$kept" "$out.heads")
+  done < <(WS=$map_ws BATCH_MAIN_REF=$map_main _open_map_valid "$kept" "$out.heads")
   if [[ -n $checked && -n $main_old ]]; then :   # (not used here is not wrong: it may only be of a newer main)
   elif [[ -n $checked ]]; then   # (an entry of a listed head that is not right goes now: read again below, written anew)
     while IFS= read -r sha; do
@@ -341,10 +385,19 @@ build_open_paths() {
     bad[$b]=1; echo "open batches map: the head of #$b could not be fetched alone either: $(tail -1 "$out.fetch.err" | cut -c1-160)" >&2
     return 0
   }
+  if [[ -n $map_rest ]]; then
+    while read -r sha t; do [[ $t == commit ]] && here[$sha]=1; done < <(
+      awk '$1 ~ /^[0-9a-f]{40}$/ { print $1 }' "$out.heads" | sort -u |
+        GIT_NO_LAZY_FETCH=1 git -C "$map_ws" cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null)
+  fi
+  local -A discarded=()
+  if (( map_guard )) && [[ -n $main_old && -f $kept/.rest-discarded && ! -L $kept/.rest-discarded ]]; then
+    while read -r sha k; do [[ $k == "$map_main" && $sha =~ ^[0-9a-f]{40}$ ]] && discarded[$sha]=1; done < "$kept/.rest-discarded"
+  fi
   local clate=0 late
   while read -r sha ref; do
     n=${ref#refs/pull/}; n=${n%/head}
-    [[ -n ${good[$sha]:-} || -n ${here[$sha]:-} ]] && continue
+    [[ -n ${good[$sha]:-} || -n ${here[$sha]:-} || -n ${discarded[$sha]:-} ]] && continue
     # (a site claim: a batch whose description lists none of its files is fetched too, after the others (the order
     # above), never in one fetch with them (round 2): a description can be stale, only a head or its kept file list says
     # what the batch holds)
@@ -365,9 +418,9 @@ build_open_paths() {
   if (( refused || ${#bad[@]} )) && _bop_rest_on; then
     awk 'FILENAME == ARGV[1] { n = $2; sub(/^refs\/pull\//, "", n); sub(/\/head$/, "", n); h[n] = $1; next }
       ($1 in h) && !s[$1]++ { print $1, h[$1] }' "$out.heads" "$queue" |
-      while read -r n sha; do if [[ -z ${good[$sha]:-} && -z ${here[$sha]:-} ]] && { (( refused )) || [[ -n ${bad[$n]:-} ]]; }; then echo "$n $sha"; fi; done > "$out.rest.want"
+      while read -r n sha; do if [[ -z ${good[$sha]:-} && -z ${here[$sha]:-} && -z ${discarded[$sha]:-} ]] && { (( refused )) || [[ -n ${bad[$n]:-} ]]; }; then echo "$n $sha"; fi; done > "$out.rest.want"
     if [[ -s $out.rest.want ]] && mkdir -p "$out.rest/objects/pack" "$out.rest/objects/info" "$out.rest/files"; then
-      _bop_rest files "$WS" "$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}")" \
+      _bop_rest files "$map_ws" "$(GIT_NO_LAZY_FETCH=1 git -C "$map_ws" rev-parse -q --verify "$map_main^{commit}")" \
         "$(cd "$out.rest" && pwd -P)/objects" "$out.rest/files" < "$out.rest.want"
       echo "open batches map: $( (( refused )) && echo "GitHub refuses fetches of heads" || echo "heads that no fetch gives"): the files of $rn of $(wc -l < "$out.rest.want") read over REST, oldest first ($rcalls calls this map)" >&2
     fi
@@ -378,7 +431,7 @@ build_open_paths() {
   diff_deadline=$(( $(date +%s) + ${BATCH_MAP_DIFF_SECONDS:-600} ))
   # (a site claim: no head read past its heads deadline either (round 2), each git below within the time left)
   (( hdl > 0 && diff_deadline > hdl )) && diff_deadline=$hdl
-  local gt alt0=${GIT_ALTERNATE_OBJECT_DIRECTORIES:-}
+  local gt diff_alt alt0=${GIT_ALTERNATE_OBJECT_DIRECTORIES:-}
   # (round 2: every batch left unread after a refusal is taken as holding any file, whatever left it so, the time spent
   # too: only some of them were, and one whose files nobody had read could be passed)
   _bop_unread() { echo "$1" >> "$out.missing"; if (( refused )); then refd[$1]=1; fi; }
@@ -391,13 +444,16 @@ build_open_paths() {
       # (read here, no process per batch: _open_map_valid found the entry whole, its paths lines 3 to the end line)
       # (its P path lines exactly, the count in its header, which _open_map_valid checked: a file named "oma-open-map end"
       # is a path like any other; a write that fails fails the map)
-      { read -r _ _ _ _ np && read -r _ && [[ $np =~ ^[0-9]{1,9}$ ]] || return 1
+      { read -r _ _ _ _ np _ && read -r _ && [[ $np =~ ^[0-9]{1,9}$ ]] || return 1
         np=$(( 10#$np ))   # (decimal, as _open_map_valid's awk reads it: "010" is 10, not octal 8)
         for (( k = 0; k < np; k++ )); do
           IFS= read -r line || return 1
           printf '%s\t%s\t%s\t%s\n' "$line" "$n" "$a" "${c:-}" || return 1
         done; } < "$kept/$sha" >> "$out" || return 1
       used=$(( used + 1 )); continue
+    fi
+    if [[ -n ${discarded[$sha]:-} && -z ${here[$sha]:-} ]]; then
+      moved[$n]=1; : > "$out.partial"; _bop_unread "$n"; continue
     fi
     if (( $(date +%s) > diff_deadline )); then   # out of time: not covered (a site claim: past its heads deadline, the
       # claim's own batches read first; unread (<map>.missing), never taken as holding none of its files)
@@ -407,26 +463,48 @@ build_open_paths() {
     # (read over REST: its commits in the map's own store, seen by the git commands of this one batch only)
     local -x GIT_ALTERNATE_OBJECT_DIRECTORIES=$alt0
     if [[ -f $out.rest/files/$sha ]]; then GIT_ALTERNATE_OBJECT_DIRECTORIES=$(cd "$out.rest" && pwd -P)/objects${alt0:+:$alt0}; fi
-    if ! GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$sha^{commit}" 2>/dev/null; then
+    if ! GIT_NO_LAZY_FETCH=1 git -C "$map_ws" cat-file -e "$sha^{commit}" 2>/dev/null; then
       _bop_unread "$n"; continue
     fi
     # (merge-base exits 1 when the head shares no history with main: such a batch can never land, so it holds nothing;
     # a timeout or another error is "not read")
-    mb=$(GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$WS" merge-base ${BATCH_MAIN_REF:-refs/batch/main} "$sha"); rc=$?
+    mb=$(GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$map_ws" merge-base "$map_main" "$sha"); rc=$?
     # (exit 1 means unrelated histories only in a full clone: in a shallow one the shared history may simply be cut
     # off, so it is "not read", never "cannot land")
     if (( rc == 1 )) && [[ $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false ]]; then echo "$n" >> "$out.nohead"; continue; fi
     if (( rc != 0 )); then _bop_unread "$n"; continue; fi
-    if [[ -n $main_old && $mb == "$main_old" ]]; then newer=$(( newer + 1 )); moved[$n]=1; : > "$out.partial"; _bop_unread "$n"; continue; fi   # (main_old, above; it holds any file, however old: what its description lists may not be all, and only a fetch of main tells)
+    if [[ -n $main_old && $mb == "$main_old" ]]; then
+      if (( map_guard )) && [[ -f $out.rest/files/$sha ]]; then discarded[$sha]=1; fi
+      newer=$(( newer + 1 )); moved[$n]=1; : > "$out.partial"; _bop_unread "$n"; continue; fi   # (main_old, above; it holds any file, however old: what its description lists may not be all, and only a fetch of main tells)
     # (a diff that fails or times out: this batch is not read, as above; the rest of the map stands)
     if (( hdl > 0 )); then gt=$(_heads_left 60 "$hdl") || { _bop_unread "$n"; : > "$out.partial"; hhit=1; continue; }; fi
-    if [[ -f $out.rest/files/$sha ]]; then
-      # (the list whose files give the head's own tree id on this merge-base; on another one, not read)
+    local entry_kind=exact
+    diff_alt=$GIT_ALTERNATE_OBJECT_DIRECTORIES
+    [[ -z $map_rest ]] || diff_alt=$map_ws/objects${diff_alt:+:$diff_alt}
+    if [[ -n $main_old && $(GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$map_ws" rev-list --count "$mb..$sha" 2>/dev/null) != 1 ]]; then
+      # (one commit on its merge-base: read below as on a fetched main, _bop_map_valid; over REST too)
+      # An endpoint diff can hide a restore across a merged side branch. The
+      # union includes each commit's paths, with per-parent merge diffs. It may
+      # over-list a side branch's q, so it must never become an exact certificate.
+      entry_kind=union
+      files=$(GIT_ALTERNATE_OBJECT_DIRECTORIES=$diff_alt GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$WS" log -m --no-renames --name-only --format= "$mb..$sha") || {
+        if [[ -f $out.rest/files/$sha ]]; then discarded[$sha]=1; moved[$n]=1; : > "$out.partial"; fi
+        _bop_unread "$n"; continue
+      }
+      files=$(printf '%s\n' "$files" | sed '/^$/d' | LC_ALL=C sort -u)
+    elif [[ -f $out.rest/files/$sha ]]; then
       files=$(awk -v mb="$mb" 'NR == 1 { if ($0 != mb) { bad = 1; exit }; next } { print } END { exit bad }' "$out.rest/files/$sha") || { _bop_unread "$n"; continue; }
-    else files=$(GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$WS" diff --name-only --no-renames "$mb" "$sha"); fi || { _bop_unread "$n"; continue; }
-    # kept (_open_map_entry): with the merge-base and the head's root commits, so a later read can tell whether main has
-    # taken any of the head's commits since (the list would then be wrong)
-    _open_map_entry "$kept" "$sha" "$mb" "$files" && { fresh=$(( fresh + 1 )); [[ -z $main_tip || $mb == "$main_tip" ]] || echo "$sha $mb" >> "$out.exact"; }
+    elif (( map_guard )) && [[ $mb == "$sha" ]]; then files=""
+    else files=$(GIT_ALTERNATE_OBJECT_DIRECTORIES=$diff_alt GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$WS" diff --name-only --no-renames "$mb" "$sha")
+    fi || { _bop_unread "$n"; continue; }
+    WS=$map_ws _open_map_entry "$kept" "$sha" "$mb" "$files" && {
+      fresh=$(( fresh + 1 ))
+      if [[ -n $main_tip && $mb != "$main_tip" ]]; then
+        if (( map_guard )); then echo "$sha $mb $map_main" >> "$out.exact"
+        else echo "$sha $mb" >> "$out.exact"; fi
+      fi
+      if [[ -n $main_tip && $mb != "$sha" && $(sed -n 2p "$kept/$sha") != "roots $sha" ]]; then echo "$sha $mb" >> "$out.several"; fi
+    }
     [[ -z $files ]] || awk -v n="$n" -v a="$a" -v c="${c:-}" 'NF { print $0 "\t" n "\t" a "\t" c }' <<< "$files" >> "$out" || return 1
   done < "$order"
   if [[ -n $alt0 ]]; then export GIT_ALTERNATE_OBJECT_DIRECTORIES=$alt0; else unset GIT_ALTERNATE_OBJECT_DIRECTORIES; fi
@@ -435,12 +513,22 @@ build_open_paths() {
   # its listing refused or cut, stay as they were while their entries are kept)
   if [[ -n $main_tip ]]; then
     [[ -z $checked ]] || : >> "$out.exact"   # (no entry to check: none begun)
-    if [[ -n $checked && -f $kept/.exact && ! -L $kept/.exact ]]; then
+    if (( ! map_guard )) && [[ -n $checked && -f $kept/.exact && ! -L $kept/.exact ]]; then
       while read -r sha mb; do [[ $sha =~ ^[0-9a-f]{40}$ && -f $kept/$sha ]] && printf '%s %s\n' "$sha" "$mb"; done \
         < <(awk 'FILENAME == ARGV[1] { h[$1] = 1; next } NF == 2 && !($1 in h)' "$out.heads" "$kept/.exact") >> "$out.exact" || true
     fi
     { [[ -n $checked && -f $out.exact ]] && mv -f "$out.exact" "$kept/.exact.$BASHPID" && mv -f "$kept/.exact.$BASHPID" "$kept/.exact"; } 2>/dev/null ||
       rm -f "$out.exact" "$kept/.exact.$BASHPID" "$kept/.exact"
+  fi
+  if [[ -n $main_tip && -n $checked && -s $out.several ]] && (( hdl == 0 )); then
+    _bop_whole_keep "$kept" "$out" "$( [[ -z $map_rest ]] || printf '%s/objects%s' "$map_ws" "${alt0:+:}")$alt0" || true
+  fi
+  rm -f "$out.several"
+  if (( map_guard )); then
+    # Cache verified-but-unusable REST outcomes by head and main; a new main
+    # retries them. A local Git head is still read normally if it arrives later.
+    { for sha in "${!discarded[@]}"; do printf '%s %s\n' "$sha" "$map_main"; done; } > "$kept/.rest-discarded.$BASHPID" &&
+      mv -f "$kept/.rest-discarded.$BASHPID" "$kept/.rest-discarded"
   fi
   (( newer == 0 )) || echo "open batches map: $newer batches opened on the main read here or a newer one: left unread until main is fetched" >&2
   t_read=$(date +%s)
@@ -475,10 +563,152 @@ build_open_paths() {
   if (( listed )); then
     { printf 'oma-nohead 1 %s\n' "$(date +%s)" && sort -un "$out.nohead"; } > "$kept/.nohead.tmp" 2>/dev/null &&
       mv -f "$kept/.nohead.tmp" "$kept/.nohead" 2>/dev/null || rm -f "$kept/.nohead.tmp" 2>/dev/null
-    [[ -n $main_setup ]] || _open_map_publish "$out" "$queue" "$t0_map"
+    [[ -n $main_old ]] || _open_map_publish "$out" "$queue" "$t0_map"
   fi
   unset GIT_NO_LAZY_FETCH
+  (( ! map_pin )) || printf '%s\n' "$map_main" > "$out.main" || return 1
   return 0
+}
+
+# A store is usable only after its alternate was atomically installed and marked.
+_bop_main_store() {
+  local gd objects store
+  gd=$(git -C "$WS" rev-parse --absolute-git-dir) || return 1
+  objects=$(git -C "$WS" rev-parse --path-format=absolute --git-path objects) || return 1
+  store=$gd/oma-map-rest-main/read.git
+  [[ -f $store/oma-ready && -f $store/objects/info/alternates ]] &&
+    cmp -s "$store/oma-ready" "$store/objects/info/alternates" &&
+    [[ $(cat "$store/oma-ready") == "$objects" ]] || return 1
+  printf '%s\n' "$store"
+}
+
+# All candidates must have complete local ancestry; divergence or missing history
+# is unread. Callers supply an object view containing every candidate, read-only.
+_bop_newest_main() {
+  local directory=$1 newest="" candidate rc; shift
+  (( $# )) || return 1
+  [[ $(GIT_NO_LAZY_FETCH=1 git -C "$directory" rev-parse --is-shallow-repository 2>/dev/null) == false ]] || return 1
+  GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$directory" --shallow-file "" rev-list --count "$@" > /dev/null 2>&1 || return 1
+  for candidate in "$@"; do
+    [[ $candidate =~ ^[0-9a-f]{40}$ ]] || return 1
+    if [[ -z $newest ]]; then newest=$candidate; continue; fi
+    [[ $candidate != "$newest" ]] || continue
+    if GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$directory" merge-base --is-ancestor "$newest" "$candidate" 2>/dev/null; then newest=$candidate
+    else rc=$?; (( rc == 1 )) || return 1; fi
+  done
+  for candidate in "$@"; do
+    [[ $candidate != "$newest" ]] || continue
+    GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$directory" merge-base --is-ancestor "$candidate" "$newest" 2>/dev/null || return 1
+  done
+  printf '%s\n' "$newest"
+}
+
+_bop_main_switch() {  # local controls only; tree-only checks the exact switch entry without reading its blob
+  local directory=$1 sha=$2 rows switch
+  rows=$(GIT_NO_LAZY_FETCH=1 git -C "$directory" ls-tree "$sha" -- .github/lanes-rest-off .github/batch-map-rest-main 2>/dev/null) || return 1
+  [[ $rows != *$'\t.github/lanes-rest-off'* ]] || return 1
+  switch=$(printf '%s\n' "$rows" | awk '$4 == ".github/batch-map-rest-main" { print $1, $2, $3 }')
+  # The exact on\n blob id; when reading bytes, an absent blob is OFF, never a lazy fetch.
+  [[ $switch == "100644 blob b3d86404ab540b6e27a80c1e6db0d9c0113e2ddd" || $switch == "100755 blob b3d86404ab540b6e27a80c1e6db0d9c0113e2ddd" ]] || return 1
+  [[ ${3:-} == tree-only ]] || cmp -s <(printf 'on\n') <(GIT_NO_LAZY_FETCH=1 git -C "$directory" cat-file blob "${switch##* }" 2>/dev/null)
+}
+
+_bop_main_job_dir() {
+  [[ -n ${ROOT:-} ]] || return 1
+  local gd
+  gd=$(git -C "$ROOT" rev-parse --absolute-git-dir) || return 1
+  printf '%s/oma-map-rest-main/%s-%s-%s-%s\n' "$gd" "${GITHUB_RUN_ID:-local}" "${GITHUB_RUN_ATTEMPT:-0}" "${GITHUB_JOB:-job}" "${SHARD:-default}"
+}
+
+# Accepted freshness rule: ROOT is the job's checkout of main at job start, with
+# HEAD == origin/main and an exact ON entry in its committed tree. Never require
+# ROOT's ancestry: checkout uses fetch-depth 1. Newer locally observed OFF wins.
+# Accepted design decision: local ref equality does not prove remote freshness;
+# stale ON snapshots in ROOT and WS may activate the probe after remote main is OFF.
+# That stale activation or a mid-job OFF can cost one tip/control probe (ref, tip
+# commit, root and .github trees; no parent-history calls); its OFF latch stops REST for this job.
+# Combining WS/read-store object views does not change Git fetch negotiation.
+_bop_main_control() (
+  local sha root_sha store="" job r newest candidates=()
+  local -x GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+  local -x GIT_ALTERNATE_OBJECT_DIRECTORIES=${GIT_ALTERNATE_OBJECT_DIRECTORIES:-}
+  [[ -n ${ROOT:-} ]] || return 1
+  root_sha=$(git -C "$ROOT" rev-parse -q --verify refs/remotes/origin/main 2>/dev/null) &&
+    [[ $(git -C "$ROOT" rev-parse -q --verify HEAD 2>/dev/null) == "$root_sha" ]] || return 1
+  _bop_main_switch "$ROOT" "$root_sha" tree-only || return 1
+  job=$(_bop_main_job_dir) && [[ ! -e $job/off ]] || return 1
+  for r in "${BATCH_MAIN_REF:-refs/batch/main}" refs/remotes/origin/main; do
+    if sha=$(git -C "$WS" rev-parse -q --verify "$r" 2>/dev/null); then candidates+=("$sha"); fi
+  done
+  if sha=$(_bop_main_remembered); then candidates+=("$sha"); fi
+  if store=$(_bop_main_store); then
+    GIT_ALTERNATE_OBJECT_DIRECTORIES=$store/objects${GIT_ALTERNATE_OBJECT_DIRECTORIES:+:$GIT_ALTERNATE_OBJECT_DIRECTORIES}
+    if sha=$(git -C "$store" rev-parse -q --verify refs/oma/main-rest 2>/dev/null); then candidates+=("$sha"); fi
+  fi
+  newest=$(_bop_newest_main "$WS" "${candidates[@]}") || return 1
+  _bop_main_switch "$WS" "$newest" || return 1
+  # Keep the existing lane-start kill-file guard too.
+  if git -C "$WS" merge-base --is-ancestor "$newest" refs/oma/lane-start 2>/dev/null; then
+    r=$(git -C "$WS" ls-tree --name-only refs/oma/lane-start -- .github/lanes-rest-off 2>/dev/null) || return 1
+    [[ -z $r ]] || return 1
+  fi
+  printf '%s\n' "$newest"
+)
+_bop_main_rest_token() {
+  # The workflow explicitly identifies GH_TOKEN as this job's installation token.
+  # GITHUB_TOKEN is set only on the Python reader process, never the work step.
+  local token=${GITHUB_TOKEN:-}
+  [[ ${BATCH_MAP_REST_MAIN_JOB:-0} != 1 ]] || token=${GH_TOKEN:-}
+  [[ $token =~ ^ghs_[A-Za-z0-9_.=-]+$ ]] || return 1
+  printf '%s' "$token"
+}
+_bop_main_rest_on() {
+  [[ ${LANES_REST:-1} == 1 && -n ${REPO:-} ]] && _bop_main_rest_token > /dev/null || return 1
+  command -v python3 > /dev/null 2>&1 && command -v curl > /dev/null 2>&1 || return 1
+  _bop_main_control > /dev/null
+}
+_bop_main_rest() {  # stdout: verified main SHA; all state/objects isolated from Git fetches
+  local secs gd job head newest
+  secs=$(_sob_n "${BATCH_MAP_REST_MAIN_SECONDS:-}" 120 5 600)
+  secs=$(_heads_left "$secs" "$1") || return 1
+  gd=$(git -C "$WS" rev-parse --absolute-git-dir) || return 1
+  job=$(_bop_main_job_dir) || return 1
+  head=$(BATCH_MAIN_REF=${BATCH_MAIN_REF:-refs/batch/main} GITHUB_TOKEN=$(_bop_main_rest_token) timeout -k 5 "$secs" python3 -I "${BASH_SOURCE[0]%/*}/../.github/batch_map_rest_main.py" "$gd" "$secs" "$job") || return 1
+  newest=$(_bop_main_control) || return 1
+  [[ $head == "$newest" ]] || return 1   # REST cannot move the observed main backwards
+  printf '%s\n' "$head"
+}
+
+# Latest main known locally, without importing any REST objects into WS.
+_bop_main_known() (
+  local store directory=$WS r sha candidates=("$@")
+  local -x GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+  if store=$(_bop_main_store); then directory=$store; fi
+  for r in "${BATCH_MAIN_REF:-refs/batch/main}" refs/remotes/origin/main; do
+    if sha=$(git -C "$WS" rev-parse -q --verify "$r^{commit}" 2>/dev/null); then candidates+=("$sha"); fi
+  done
+  if sha=$(_bop_main_remembered); then candidates+=("$sha"); fi
+  if [[ -n $store ]] && sha=$(git -C "$store" rev-parse -q --verify refs/oma/main-rest 2>/dev/null); then candidates+=("$sha"); fi
+  _bop_newest_main "$directory" "${candidates[@]}"
+)
+
+# SHA metadata only, outside the fetch clone's refs/objects. Every consumer
+# proves complete ancestry again; losing an old object causes a hold, never a
+# backwards freshness decision. Git and REST observations use the same record.
+_bop_main_remembered() {
+  local gd sha
+  gd=$(git -C "$WS" rev-parse --absolute-git-dir) || return 1
+  [[ -f $gd/oma-map-rest-main/known-main && ! -L $gd/oma-map-rest-main/known-main ]] || return 1
+  read -r sha < "$gd/oma-map-rest-main/known-main" || return 1
+  [[ $sha =~ ^[0-9a-f]{40}$ ]] || return 1
+  printf '%s\n' "$sha"
+}
+_bop_main_remember() {
+  local gd
+  gd=$(git -C "$WS" rev-parse --absolute-git-dir) || return 1
+  mkdir -p "$gd/oma-map-rest-main" &&
+    printf '%s\n' "$1" > "$gd/oma-map-rest-main/known-main.$BASHPID" &&
+    mv -f "$gd/oma-map-rest-main/known-main.$BASHPID" "$gd/oma-map-rest-main/known-main"
 }
 
 # The second road to an open batch's head (22 Dec), when Git is refused (HTTP 429) or paused after a refusal, or the
@@ -1511,6 +1741,31 @@ _open_blocker_has() {  # $1 the map, $2 the batch, $3 the path: 0 it has the fil
     gone) return 1 ;;
     unknown) return 2 ;;
   esac
+  # Only pinned maps require newest-main ancestry; unpinned maps keep the
+  # legacy recheck below verbatim, including when WS is shallow.
+  if [[ -f $map.main ]]; then
+    local map_ws=$WS map_main=${BATCH_MAIN_REF:-refs/batch/main} store mains=() current_main
+    local -x GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+    if current_main=$(git -C "$WS" rev-parse -q --verify "$map_main" 2>/dev/null); then mains+=("$current_main"); fi
+    read -r map_main < "$map.main" || return 2
+    [[ $map_main =~ ^[0-9a-f]{40}$ ]] || return 2
+    mains+=("$map_main")
+    if store=$(_bop_main_store); then map_ws=$store; fi
+    if current_main=$(git -C "$WS" rev-parse -q --verify refs/remotes/origin/main 2>/dev/null); then mains+=("$current_main"); fi
+    if current_main=$(_bop_main_remembered); then mains+=("$current_main"); fi
+    if [[ -n $store ]] && current_main=$(git -C "$store" rev-parse -q --verify refs/oma/main-rest 2>/dev/null); then mains+=("$current_main"); fi
+    map_main=$(_bop_newest_main "$map_ws" "${mains[@]}") || return 2
+    GIT_NO_LAZY_FETCH=1 git -C "$map_ws" cat-file -e "$cur^{commit}" 2>/dev/null || return 2
+    mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$map_ws" merge-base "$map_main" "$cur" 2>/dev/null) || return 2
+    [[ $mb != "$map_main" ]] || return 2   # may have been pushed on a newer, unknown main
+    [[ $mb != "$cur" ]] || return 1
+    # Do not path-limit log: history simplification can hide a delete restored
+    # by a merge. Compare the requested path against the full, NUL-delimited union.
+    out=$(set -o pipefail
+      GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$map_ws" log -m --no-renames --name-only --format= -z "$mb..$cur" 2>/dev/null |
+        python3 -I -c 'import os, sys; print("yes" if os.fsencode(sys.argv[1]) in sys.stdin.buffer.read().split(b"\0") else "")' "$p") || return 2
+    [[ -n $out ]]; return $?
+  fi
   # pushed again since: its files now, from this checkout (fetched above, or held from before)
   GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$cur^{commit}" 2>/dev/null || return 2
   mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base ${BATCH_MAIN_REF:-refs/batch/main} "$cur" 2>/dev/null) || return 2
@@ -1539,21 +1794,23 @@ _open_map_entry() {  # $1 kept dir, $2 head, $3 merge-base, $4 files (lines)
   # (a head beyond BATCH_MAP_KEEP_MAX_PATHS paths (20,000), 1 MB of paths or 1,000 roots is not kept: read each time)
   (( np <= ${BATCH_MAP_KEEP_MAX_PATHS:-20000} && nr <= 1000 && ${#4} <= 1000000 )) || return 1
   t=$(mktemp "$1/.entry.XXXXXX" 2>/dev/null) || return 1
-  { printf 'oma-open-map 3 %s %s %s\nroots%s\n' "$3" "$nr" "$np" "$( [[ -z $roots ]] || printf ' %s' $roots)"
+  { if [[ ${map_guard:-0} == 1 ]]; then printf 'oma-open-map 5 %s %s %s %s %s\n' "$3" "$nr" "$np" "$map_main" "${entry_kind:-exact}"
+    else printf 'oma-open-map 3 %s %s %s\n' "$3" "$nr" "$np"; fi
+    printf 'roots%s\n' "$( [[ -z $roots ]] || printf ' %s' $roots)"
     [[ -z $4 ]] || printf '%s\n' "$4"
     printf 'oma-open-map end\n'; } > "$t" && mv -f "$t" "$1/$2" || { rm -f "$t"; return 1; }
 }
 # The heads of $2 ("<sha> <ref>" lines) whose entry in $1 can be used, one sha a line: the entry is whole (its header,
 # its counts of roots and paths, its last line) and main as fetched (refs/batch/main) has its merge-base but none of
 # the head's root commits (then main has none of the head's commits: the list is the one git diff would give now).
-# Any other entry is read again from the head. With main not fetched (build_open_paths' main_old): an entry is used when
-# main has its merge-base; one whose merge-base is main_old itself, or one that main_old lacks (made on a newer main), only
-# when <kept>/.exact lists it, "<head> <merge-base>": found right on a main that GitHub had just given, and not
-# that main's own last commit (so the head has no commit of a later main, and no later main changes its files). With main
-# fetched (main_tip) that list is begun here, in $out.exact, for build_open_paths to end and keep. Batched: one awk over all
+# Any other entry is read again from the head. Stale maps use the guarded validator
+# below: no exact certificate can authorize a nonempty head on stale main. Fresh
+# OFF keeps the legacy format; fresh guarded maps key certificates by main. With
+# main fetched (main_tip) that list begins here, in $out.exact. Batched: one awk over all
 # entries, one git cat-file, one update-ref, one for-each-ref --merged, each with a time limit; if any step fails, no entry is used (all are read from the heads) and
 # the last line "ok" is missing.
 _open_map_valid() {
+  if [[ ${map_guard:-0} == 1 ]]; then _bop_map_valid "$@"; return; fi
   local kept=$1 heads=$2 f ok=1
   f=$(mktemp -d) || return 0
   ( set -o pipefail
@@ -1564,7 +1821,7 @@ _open_map_valid() {
     xargs -0 -r awk '
       function done_() { if (cur != "" && ok && nlines == np + 3 && last == "oma-open-map end") print cur, mb, roots }
       FNR == 1 { done_(); cur = FILENAME; sub(/.*\//, "", cur); nlines = 1; last = ""
-        ok = (NF == 5 && $1 == "oma-open-map" && $2 == "3" && $3 ~ /^[0-9a-f]{40}$/ && $4 ~ /^(0|[1-9][0-9]*)$/ && $5 ~ /^(0|[1-9][0-9]*)$/ && length($4) <= 9 && length($5) <= 9)
+        ok = (((NF == 5 && $2 == "3") || (NF == 7 && $2 == "5" && $7 == "exact")) && $1 == "oma-open-map" && $3 ~ /^[0-9a-f]{40}$/ && $4 ~ /^(0|[1-9][0-9]*)$/ && $5 ~ /^(0|[1-9][0-9]*)$/ && length($4) <= 9 && length($5) <= 9)
         mb = $3; nr = $4 + 0; np = $5 + 0; roots = ""; next }
       { nlines++; last = $0 }
       FNR == 2 { if ($1 != "roots" || NF != nr + 1) ok = 0; for (i = 2; i <= NF; i++) { if ($i !~ /^[0-9a-f]{40}$/) ok = 0; roots = roots " " $i } next }
@@ -1586,15 +1843,140 @@ _open_map_valid() {
     : > "$f/exact"
     if [[ -n ${main_old:-} && -f $kept/.exact && ! -L $kept/.exact ]]; then cat "$kept/.exact" > "$f/exact" || exit 1; fi
     awk -v old="${main_old:-}" 'FILENAME == ARGV[1] { m[$1] = 1; next } FILENAME == ARGV[2] { x[$1 " " $2] = 1; next }
-      { if (!(old != "" && ($1 " " $2) in x) && ($2 == old || !($2 in m))) next
+      { if (old != "" && NF > 2) next
+        if (!(old != "" && ($1 " " $2) in x) && ($2 == old || !($2 in m))) next
         for (i = 3; i <= NF; i++) if ($i in m) next; print $1, $2 }' "$f/merged" "$f/exact" "$f/e" > "$f/used" || exit 1
-    if [[ -n ${main_tip:-} ]]; then awk -v tip="$main_tip" '$2 != tip' "$f/used" > "$out.exact" || exit 1; fi
+    if [[ -n ${main_tip:-} ]]; then
+      awk -v tip="$main_tip" '$2 != tip' "$f/used" > "$out.exact" || exit 1
+      awk 'FILENAME == ARGV[1] { u[$1] = 1; next } ($1 in u) && NF > 2 && !(NF == 3 && $3 == $1) { print $1, $2 }' "$f/used" "$f/e" > "$out.several" || exit 1
+    fi
     awk '{ print $1 }' "$f/used" > "$f/good" || exit 1
   ) 2>/dev/null || ok=0
   git -C "$WS" for-each-ref --format='delete %(refname)' refs/batch/omv/ 2>/dev/null | git -C "$WS" update-ref --stdin 2>/dev/null
   # (the last line "ok" says the check ran to the end; without it the caller uses no entry and deletes none)
   if (( ok )) && [[ -f $f/good ]]; then cat "$f/good"; echo ok; fi
   rm -rf "$f"
+  return 0
+}
+
+# Guarded entries carry their provenance atomically in version 5's header:
+# <merge-base> <roots> <paths> <main> <exact|union>. Version 3 is an exact list
+# too, its main not named. Version 4 unions used combined/rename-folded diffs and
+# must be rebuilt. A union is reusable only on the same stale main; it can never
+# be relabelled exact on a later main.
+# On main as fetched, an exact list (3 or 5) is right when main has its merge-base
+# and none of its roots, whatever main it was made on. On a stale main it is used
+# only when no later main can change what it must hold, and _open_map_valid's rule
+# for a main not fetched (<kept>/.exact) takes it too:
+#   - the head is its own only root: one commit on its merge-base. A main without
+#     that commit gives the same merge-base, so the same list; or
+#   - <kept>/.whole lists it: its list has every path of the head's commits
+#     (_bop_whole_keep), so nothing that a landed side branch could bring out.
+_bop_map_valid() {
+  local kept=$1 heads=$2 f ok=1
+  f=$(mktemp -d) || return 0
+  ( set -o pipefail
+    awk '$1 ~ /^[0-9a-f]{40}$/ { print $1 }' "$heads" | sort -u |
+      while IFS= read -r h; do if [[ -f $kept/$h && -r $kept/$h && ! -L $kept/$h ]]; then printf '%s\0' "$kept/$h"; fi; done > "$f/list" || exit 1
+    : > "$f/good"; : > "$f/e"
+    if [[ -s $f/list ]]; then
+      xargs -0 -r awk '
+        function done_() { if (cur != "" && ok && nlines == np + 3 && last == "oma-open-map end") print cur, mb, main, kind, roots }
+        FNR == 1 { done_(); cur = FILENAME; sub(/.*\//, "", cur); nlines = 1; last = ""
+          ok = ($1 == "oma-open-map" && $3 ~ /^[0-9a-f]{40}$/ && $4 ~ /^(0|[1-9][0-9]*)$/ && $5 ~ /^(0|[1-9][0-9]*)$/ && length($4) <= 9 && length($5) <= 9 &&
+            ((NF == 5 && $2 == "3") || (NF == 7 && $2 == "5" && $6 ~ /^[0-9a-f]{40}$/ && ($7 == "exact" || $7 == "union"))))
+          mb = $3; nr = $4 + 0; np = $5 + 0; main = $2 == "3" ? $3 : $6; kind = $2 == "3" ? "exact" : $7; roots = ""; next }
+        { nlines++; last = $0 }
+        FNR == 2 { if ($1 != "roots" || NF != nr + 1) ok = 0; for (i = 2; i <= NF; i++) { if ($i !~ /^[0-9a-f]{40}$/) ok = 0; roots = roots " " $i }; next }
+        FNR > 2 && FNR <= np + 2 { if ($0 == "" || index($0, "\t")) ok = 0 }
+        END { done_() }' < "$f/list" > "$f/e" || exit 1
+    fi
+    # Batch the graph tests, including the main that originally certified an
+    # exact entry. Missing ancestry or a divergent main cannot certify reuse.
+    awk '{ for (i = 2; i <= NF; i++) if (i != 4) print $i }' "$f/e" | sort -u > "$f/oids" || exit 1
+    GIT_NO_LAZY_FETCH=1 timeout 120 git -C "$WS" cat-file --batch-check='%(objectname) %(objecttype)' < "$f/oids" > "$f/types" || exit 1
+    [[ $(wc -l < "$f/types") == $(wc -l < "$f/oids") ]] || exit 1
+    awk '$2 == "commit" { print "update refs/batch/omv/" $1 " " $1 }' "$f/types" > "$f/refs"
+    : > "$f/merged"
+    if [[ -s $f/refs ]]; then
+      GIT_NO_LAZY_FETCH=1 timeout 120 git -C "$WS" update-ref --stdin < "$f/refs" || exit 1
+      GIT_NO_LAZY_FETCH=1 timeout 300 git -C "$WS" for-each-ref --merged="$map_main" --format='%(objectname)' refs/batch/omv/ > "$f/merged" || exit 1
+    fi
+    : > "$f/exact"; : > "$f/whole"
+    if [[ -n ${main_old:-} ]]; then
+      if [[ -f $kept/.exact && ! -L $kept/.exact ]]; then cat "$kept/.exact" > "$f/exact" || exit 1; fi
+      if [[ -f $kept/.whole && ! -L $kept/.whole ]]; then awk 'NF == 2' "$kept/.whole" > "$f/whole" || exit 1; fi
+    fi
+    awk -v main="$map_main" -v old="${main_old:-}" '
+      FILENAME == ARGV[1] { m[$1] = 1; next }
+      FILENAME == ARGV[2] { x[$1 " " $2] = 1; next }
+      FILENAME == ARGV[3] { w[$1 " " $2] = 1; next }
+      {
+        if (old != "" && $4 == "exact" && ((NF == 5 && $5 == $1) || ($1 " " $2) in w)) {
+          if (!(($1 " " $2) in x) && ($2 == old || !($2 in m))) next
+          for (i = 5; i <= NF; i++) if ($i in m) next
+          print $1, $2, $4; next
+        }
+        if (!($2 in m) || !($3 in m)) next
+        if ($4 == "union") { if (old == "" || $3 != main || $2 == old) next }
+        # Any other certificate made before remote main advanced cannot prove
+        # exactness on a stale fallback, but for an empty, already-landed head
+        # (nr == 0): rebuild the union or hold unread.
+        else if (old != "" && NF > 4) next
+        for (i = 5; i <= NF; i++) if ($i in m) next
+        print $1, $2, $4
+      }' "$f/merged" "$f/exact" "$f/whole" "$f/e" > "$f/used" || exit 1
+    if [[ -n ${main_tip:-} ]]; then
+      awk -v tip="$main_tip" '$2 != tip && $3 == "exact" { print $1, $2, tip }' "$f/used" > "$out.exact" || exit 1
+      awk 'FILENAME == ARGV[1] { if ($3 == "exact") u[$1] = 1; next } ($1 in u) && NF > 4 && !(NF == 5 && $5 == $1) { print $1, $2 }' "$f/used" "$f/e" > "$out.several" || exit 1
+    fi
+    awk '{ print $1 }' "$f/used" > "$f/good" || exit 1
+  ) 2>/dev/null || ok=0
+  GIT_NO_LAZY_FETCH=1 git -C "$WS" for-each-ref --format='delete %(refname)' refs/batch/omv/ 2>/dev/null |
+    GIT_NO_LAZY_FETCH=1 git -C "$WS" update-ref --stdin 2>/dev/null
+  if (( ok )) && [[ -f $f/good ]]; then cat "$f/good"; echo ok; fi
+  rm -rf "$f"
+  return 0
+}
+
+# <kept>/.whole: "<head> <merge-base>" for the kept exact lists of heads of several commits that have every path of each
+# of those commits (against each parent, no rename folded), "<head> <merge-base> no" for those that do not. This is of the
+# head alone, not of a main, so it stays right while the entry does. Written by the maps on main as fetched, never by a
+# site claim (it has its deadline), from <map>.several. A head that is not in this clone is fetched for it, at most
+# BATCH_MAP_WHOLE_MAX (100; 0: none) a map in one fetch, after all the others and never while GitHub refuses. No answer
+# (not fetched, out of time) changes nothing for this map: the head's list is used as before, and it is asked again.
+_bop_whole_keep() {  # $1 kept dir, $2 the map, $3 the extra object directories of $WS
+  local kept=$1 out=$2 max end n sha mb ref p r last all want=()
+  local -x GIT_NO_LAZY_FETCH=1 GIT_ALTERNATE_OBJECT_DIRECTORIES=$3
+  [[ -n $3 ]] || unset GIT_ALTERNATE_OBJECT_DIRECTORIES
+  max=$(_sob_n "${BATCH_MAP_WHOLE_MAX:-}" 100 0 1000); end=$(( $(date +%s) + 60 ))
+  : > "$out.whole"
+  if [[ -f $kept/.whole && ! -L $kept/.whole ]]; then
+    while read -r sha mb r; do [[ $sha =~ ^[0-9a-f]{40}$ && -f $kept/$sha ]] && echo "$sha $mb${r:+ $r}"; done < "$kept/.whole" > "$out.whole"
+  fi
+  awk 'FILENAME == ARGV[1] { d[$1 " " $2] = 1; next } FILENAME == ARGV[2] { if (!($1 in ref)) ref[$1] = $2; next }
+    !(($1 " " $2) in d) && ($1 in ref) && !s[$1]++ { print $1, $2, ref[$1] }' "$out.whole" "$out.heads" "$out.several" > "$out.several.t" || return 1
+  if [[ -s $out.several.t ]]; then
+    awk '{ print $1 }' "$out.several.t" | timeout 60 git -C "$WS" cat-file --batch-check='%(objectname) %(objecttype)' > "$out.several.here" 2>/dev/null
+    while read -r sha mb ref; do
+      (( ${#want[@]} < max )) || break
+      n=${ref#refs/pull/}; want+=("+$ref:refs/batch/open/${n%/head}")
+    done < <(awk 'FILENAME == ARGV[1] { if ($2 == "commit") h[$1] = 1; next } !($1 in h)' "$out.several.here" "$out.several.t")
+    if (( ${#want[@]} && ! ${refused:-0} && $(_map_cooldown "$kept") == 0 )); then
+      timeout 60 git -C "$WS" fetch -q --no-tags --refmap= origin "${want[@]}" 2> "$out.several.err" ||
+        { if _map_throttled "$out.several.err"; then _map_note_refused "$kept"; fi; }
+    fi
+    while read -r sha mb ref; do
+      (( $(date +%s) < end )) || break
+      git -C "$WS" cat-file -e "$sha^{commit}" 2>/dev/null || continue
+      p=$(set -o pipefail; timeout 60 git -C "$WS" log -m --no-renames --name-only --format= "$mb..$sha" 2>/dev/null | sed '/^$/d' | LC_ALL=C sort -u) || continue
+      all=$(sed '1,2d;$d' "$kept/$sha" | LC_ALL=C sort -u) || continue
+      last=$(LC_ALL=C comm -23 <(printf '%s\n' "$p") <(printf '%s\n' "$all")) || continue
+      echo "$sha $mb${last:+ no}" >> "$out.whole"
+    done < "$out.several.t"
+  fi
+  p=$kept/.whole.$BASHPID; { cp -f "$out.whole" "$p" && mv -f "$p" "$kept/.whole"; } 2>/dev/null || rm -f "$p"
+  rm -f "$out.whole" "$out.several" "$out.several."*
   return 0
 }
 
@@ -1607,7 +1989,7 @@ prune_open_map() {
   [[ -d $kept ]] || { echo "0 0 0"; return 0; }
   [[ -s $kept/.live && -f $kept/.live && ! -L $kept/.live ]] || rm -rf -- "$kept/.live"
   find "$kept" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | while IFS= read -r x; do
-    if [[ $x == .live || ( ( $x == .nohead || $x == .throttled || $x == .unread || $x == .heads || $x == .exact ) && -f $kept/$x && ! -L $kept/$x ) ]]; then continue
+    if [[ $x == .live || ( ( $x == .nohead || $x == .throttled || $x == .unread || $x == .heads || $x == .exact || $x == .whole || $x == .rest-discarded ) && -f $kept/$x && ! -L $kept/$x ) ]]; then continue
     elif [[ ! $x =~ ^[0-9a-f]{40}$ || ! -f $kept/$x || -L $kept/$x ]]; then rm -rf -- "${kept:?}/$x"
     elif [[ -f $kept/.live ]] && ! grep -qxF -- "$x" "$kept/.live"; then rm -f -- "$kept/$x"; fi
   done

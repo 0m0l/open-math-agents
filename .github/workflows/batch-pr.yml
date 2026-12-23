@@ -734,6 +734,9 @@ jobs:
         run: |
           set -o pipefail
           date +%s > "$RUNNER_TEMP/work-start"
+          # GH_TOKEN is this job's installation token. Only the map reader's Python
+          # invocation receives it as GITHUB_TOKEN; controls are checked on current main.
+          if [[ $SHARD != site-* ]]; then export BATCH_MAP_REST_MAIN_JOB=1; fi
           if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
             OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
             export OMA_WRITER_PG_CA_FILE
