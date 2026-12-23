@@ -6,6 +6,8 @@ import { deskAside, getLeaderboardRead, getProfileRead, getSolved, type Leader2,
 import { pwTake } from "@/lib/passwordauth";
 import { githubNameLimits } from "@/lib/passwordcore";
 import { getPrList, submissionsOf, type PrList, type Submission } from "@/lib/submissions";
+import { readSnapshot } from "@/lib/pending-snapshot";
+import { PENDING_KEY, pendingKv } from "@/lib/pendingprs";
 import { REPO } from "@/lib/site";
 import { publicTokens } from "@/lib/tokenenv";
 import { pathOf, recheckOf, roundFiles, type Facts, type Recheck, type RoundFiles } from "@/lib/waitcore";
@@ -260,21 +262,26 @@ const readRound = () => cachedJSON<RoundFiles>("work-round-files:v1", 600, async
   }
 }, { staleFor: 6 * 3600, global: true });
 
+/** main_files keeps the rows of files that left main and of a load in progress: only this load is main (lib/submitstore.ts). */
+const LIVE = "load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)";
 /** Of the paths of ?1 (JSON), those on main (lib/mainindex.ts main_files, by its primary key). */
-export const ON_MAIN_SQL = "SELECT path FROM main_files WHERE path IN (SELECT value FROM json_each(?1))";
+export const ON_MAIN_SQL = `SELECT path FROM main_files WHERE path IN (SELECT value FROM json_each(?1)) AND ${LIVE}`;
+/** ok: its check passed on its version now, or the merger already took that version (tools/pending_states.py passed_checks). */
+type DeskItem = { pr?: number; ok?: boolean };
 async function readRecheck(): Promise<Recheck> {
   // (outside the cached part: getPrList keeps its own copies)
   return cachedJSON<Recheck>("work-recheck:v1", 600, async () => {
-    const [list, files] = await Promise.all([getPrList(), readRound()]);
-    if (!list) throw new Error("no list");
+    const kv = pendingKv();
+    const [list, files, desk] = await Promise.all([getPrList(), readRound(), kv && readSnapshot<DeskItem, "items", { at: string; items: DeskItem[] }>(kv, PENDING_KEY, "items")]);
+    if (!list || !desk) throw new Error("no list");
     const paths = [...new Set(list.prs.filter((p) => !p.st).map(pathOf))], onMain = new Set<string>();
     for (let i = 0; i < paths.length; i += 5000) for (const r of (await db().prepare(ON_MAIN_SQL).bind(JSON.stringify(paths.slice(i, i + 5000))).all<{ path: string }>()).results) onMain.add(r.path);
-    return recheckOf(list.prs, files, onMain);
+    return recheckOf(list, files, new Set(desk.items.flatMap((r) => (r.ok && r.pr ? [r.pr] : []))), onMain);
   }, { staleFor: 1800, global: true });
 }
 
 /** One person's: ?1 paths to find on main, ?2 paths to find waiting in the site's queue, ?3 the handle, ?4 how recent the copy of main must be to say that a path is not there. */
-export const FACTS_SQL = `SELECT 'm' AS k, path, NULL AS seq, NULL AS at, NULL AS own FROM main_files WHERE path IN (SELECT value FROM json_each(?1))
+export const FACTS_SQL = `SELECT 'm' AS k, path, NULL AS seq, NULL AS at, NULL AS own FROM main_files WHERE path IN (SELECT value FROM json_each(?1)) AND ${LIVE}
 UNION ALL SELECT 'r', r.path, r.seq, r.received_at, r.handle = ?3 COLLATE NOCASE FROM sub_receipts r CROSS JOIN sub_queue q ON q.seq = r.seq
   WHERE r.path IN (SELECT value FROM json_each(?2)) AND q.state IN ('queued', 'claimed')
 UNION ALL SELECT 's', '', NULL, NULL, NULL FROM main_sync WHERE k = 1 AND pending IS NULL AND commit_sha <> '' AND observed_at > ?4`;

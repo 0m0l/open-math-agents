@@ -6,7 +6,7 @@ import type { Submission } from "@/lib/submissions";
 import type { Work } from "@/lib/work";
 import type { StoredIdentity } from "@/lib/authcore";
 import { recentQueue } from "@/lib/queueplace";
-import { above, factsOf, pathOf, plain, provedSay, reductionOf, saysFile, saysPr, spanText, type Say, type WaitCtx } from "@/lib/waitcore";
+import { above, factsOf, KEEP_OPEN, pathOf, plain, provedSay, reductionOf, saysFile, saysPr, spanText, type Say, type WaitCtx } from "@/lib/waitcore";
 import { SITE } from "@/lib/site";
 
 // --- whose data ---------------------------------------------------------------------------------------------------------
@@ -61,8 +61,8 @@ export const GROUPS = {
   blocked: { label: "Blocked by another pull request", about: "These cannot merge before the one they depend on." },
   held: { label: "Waiting for its check or its turn", about: "Not in line for a verdict yet. Each line says why, then about how long." },
   proved: { label: "Already proved meanwhile", about: "Someone's file was merged first. Each line says what that means for yours." },
-  fix: { label: "Rejected, still open", about: "Push a fix to the same pull request, or close it if you will not fix it." },
-  close: { label: "Rejected, nothing to fix", about: "What these were for is already proved, so no new commit can change the answer. Close them and take another problem." },
+  fix: { label: "Rejected, still open", about: "Push a fix to the same pull request." },
+  close: { label: "Rejected, nothing to fix", about: `A file merged first settles these. Only a clearly shorter proof can still replace the one on main. ${KEEP_OPEN}` },
 } as const;
 export type Group = keyof typeof GROUPS;
 export const GROUP_KEYS = Object.keys(GROUPS) as Group[];
@@ -89,6 +89,13 @@ export function waitCtx(w: Work, flagged: (id: string) => boolean = () => false)
   };
 }
 
+/** A refusal: the list often has no reason for it, and then the comment on the pull request does. */
+const fixSay = (s: Submission): Say => (s.reason ? { why: [], time: "Waiting for you: push a fix", range: null }
+  : { why: ["Refused. The merger's comment on ", { t: `PR #${s.pr}`, href: s.url ?? "" }, " says why."], time: "Waiting for you, if that is something to fix", range: null });
+
+/** What the page and the file say of the pull requests they cannot show. */
+export const UNLISTED = "Only pull requests whose title is a problem id are listed. Others, such as [batch] ones, are not shown here even when they are open.";
+
 /** Open pull requests with their group, wait and line: first in line first, the others newest first. Only those the published list still has. */
 export function waitingOf(items: Submission[], c: WaitCtx): Waiting[] {
   const out: Waiting[] = [], open = new Map(c.list?.prs.map((p) => [p.pr, p]));
@@ -99,8 +106,8 @@ export function waitingOf(items: Submission[], c: WaitCtx): Waiting[] {
     // The merger often keeps no reason for a rejection; a file already on main is one.
     const proved = group === "held" || group === "check" && s.state !== "checking" || group === "blocked" || group === "fix" && !s.reason ? provedSay(c, p) : null;
     if (proved) group = group === "fix" ? "close" : "proved";
-    const say: Say = proved ?? (group === "fix" ? { why: [], time: "Waiting for you: push a fix", range: null } : group === "close" ? { why: [], time: "Nothing to fix: close it", range: null } : saysPr(s, c));
-    out.push({ group, s, wait: group === "turn" ? waitOf(s.place, c.list?.queue.perHour, c.fresh) : null, say });
+    const say: Say = proved ?? (group === "fix" ? fixSay(s) : group === "close" ? { why: [], time: "No merge is expected", range: null } : saysPr(s, c));
+    out.push({ group, s, wait: group === "turn" && say.range ? waitOf(s.place, c.list?.queue.perHour, c.fresh) : null, say });
   }
   const at = (w: Waiting) => w.s.place ?? Infinity;
   return out.sort((a, b) => GROUP_KEYS.indexOf(a.group) - GROUP_KEYS.indexOf(b.group) || (at(a) === at(b) ? 0 : at(a) - at(b)) || b.s.at.localeCompare(a.s.at));
@@ -113,6 +120,7 @@ export function factPaths(prs: { id: string; kind?: string | null; f?: string; s
     const path = pathOf(p), needs = reductionOf(path);
     if (p.st === "verdict" || p.st === "checking") continue;
     main.add(path);
+    if (!p.kind && path.startsWith("proofs/") && !/\.H\d+$/.test(p.id)) main.add(`statements/${p.id}.lean`);
     if (p.st === "rejected") continue;
     for (const x of above(p.id)) main.add(x);
     if (needs) { main.add(needs); site.add(needs); }
@@ -213,7 +221,7 @@ export function proofRows(a: {
   }
   for (const { s, group, wait, say } of a.waiting) out.push({
     ...none, key: `p${s.pr} ${s.id}`, show: group === "fix" || group === "close" ? "rejected" : "waiting", id: s.id, at: s.at, when: "Opened", state: GROUPS[group].label, url: s.url ?? null, pr: s.pr ?? null,
-    note: plain(say.why) || (s.blocker ?? s.reason ?? null), place: s.place ?? null, of: s.queueSize ?? null, wait: group === "turn" ? waitText(wait, a.listed, a.now) : say.time,
+    note: plain(say.why) || (s.blocker ?? s.reason ?? null), place: s.place ?? null, of: s.queueSize ?? null, wait: wait ? waitText(wait, a.listed, a.now) : say.time,
   });
   const file = (f: SiteFile) => ({ ...none, key: `s${f.seq}`, id: fileLabel(f.path).id, at: f.at, note: f.reason, url: `/r/${f.seq}` });
   for (const f of a.site?.waiting ?? []) {
@@ -443,10 +451,11 @@ export function exportOf(w: Work, flagged?: (id: string) => boolean) {
     generated: new Date(w.at).toISOString(),
     missing,
     queue: list ? { listed: list.at, inLine: list.prs.filter((x) => x.st === "verdict").length, verdictsLastHour: list.queue.perHour ?? null } : null,
+    openPullRequestsNote: UNLISTED,
     openPullRequests: list && w.subs.ok ? waitingOf(w.subs.value.items, ctx).map(({ group, s, wait, say }) => ({
       id: s.id, pr: s.pr, url: s.url, opened: s.at, state: group, meaning: GROUPS[group].label, place: s.place ?? null, of: s.queueSize ?? null,
       // (from the time of the list)
-      waitMinutes: wait ? [wait.lo, wait.hi] : say.range ? [Math.round(say.range.lo), Math.round(say.range.hi)] : null, waitNote: group === "turn" ? waitText(wait, list.at, w.at) : say.time, why: plain(say.why) || null,
+      waitMinutes: wait ? [wait.lo, wait.hi] : say.range ? [Math.round(say.range.lo), Math.round(say.range.hi)] : null, waitNote: wait ? waitText(wait, list.at, w.at) : say.time, why: plain(say.why) || null,
       blockedBy: s.blocker ?? null, reason: s.reason ?? null,
     })) : null,
     siteFiles: w.mine.ok ? { ...w.mine.value, waiting: w.mine.value.waiting.map((f) => { const say = saysFile(f, ctx); return { ...f, why: plain(say.why), wait: say.time }; }) } : null,

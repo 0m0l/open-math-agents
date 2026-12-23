@@ -28,6 +28,8 @@ const STUBS = {
   "@/lib/submissions": `const T = globalThis.__work;
     export const getPrList = async () => T.down.has("list") ? null : T.list;
     export const submissionsOf = async (h) => { T.calls.push(["subs", h]); return { items: T.items, ledgerAvailable: true }; };`,
+  "@/lib/pendingprs": "export const PENDING_KEY = 'pending:v1', pendingKv = () => ({});",
+  "@/lib/pending-snapshot": "export const readSnapshot = async (kv, key, f) => { globalThis.__work.calls.push(['desk list', key, f]); return { at: '', items: globalThis.__work.deskItems ?? [] }; };",
   "@/lib/tokenenv": "export const publicTokens = () => ({});",
   "@/lib/outcome": "export const statementUnderReview = (id) => id === 'flagged';",
 };
@@ -72,10 +74,10 @@ test("groups: only those in the published list, a verdict's wait only for a chec
   const items = [S({ pr: 1, state: "verdict", place: 40 }), S({ pr: 2, state: "verdict", place: 3 }), S({ pr: 3, state: "verdict", place: 9, blocker: "Blocked: PR #1" }),
     S({ pr: 4 }), S({ pr: 5, state: "queued", place: 2 }), S({ pr: 6, state: "review", place: 1 }), S({ pr: 7, state: "rejected", reason: "r" }),
     S({ pr: 8, state: "accepted" }), S({ pr: 9, state: "verdict", place: 1 }), S({ pr: null }), S({ pr: 10, state: "rejected", reason: "lint: already proved: proofs/X.lean is on main, so a step proof under Y adds nothing (Z); take another problem" })];
-  const w = C.waitingOf(items, ctx([1, 2, 3, 4, 5, 6, 7, 8, 10].map((pr) => ({ pr, id: `X${pr}`, by: "ann", since: "2026-12-22T00:00:00Z", ...([1, 2, 3].includes(pr) ? { st: "verdict" } : {}) }))));
+  const w = C.waitingOf(items, ctx([1, 2, 3, 4, 5, 6, 7, 8, 10].map((pr) => ({ pr, id: `X${pr}`, by: "ann", since: "2026-12-22T09:00:00Z", ...([1, 2, 3].includes(pr) ? { st: "verdict" } : {}) }))));
   assert.deepEqual(w.map((x) => [x.s.pr, x.group, !!x.wait]), [[2, "turn", true], [1, "turn", true], [5, "check", false], [6, "review", false], [3, "blocked", false], [4, "held", false], [7, "fix", false], [10, "close", false]]);
   for (const x of w) assert.ok(x.say.time.length > 5 && (x.say.why.length || ["fix", "close"].includes(x.group)), JSON.stringify(x));
-  assert.match(C.GROUPS.close.about, /already proved.*take another problem/);
+  assert.match(C.GROUPS.close.about, /merged first settles these/);
   assert.doesNotMatch(C.GROUPS.close.about, /push/i);
 });
 
@@ -145,7 +147,7 @@ function site() {
     CREATE INDEX sub_queue_submission ON sub_queue(submission);
     CREATE TABLE sub_receipts(seq INTEGER PRIMARY KEY, path TEXT, handle TEXT, received_at TEXT);
     CREATE INDEX sub_receipts_path ON sub_receipts(path, seq);
-    CREATE TABLE main_files(path TEXT PRIMARY KEY); CREATE TABLE main_sync(k INTEGER PRIMARY KEY, commit_sha TEXT, observed_at TEXT, pending TEXT);`);
+    CREATE TABLE main_files(path TEXT PRIMARY KEY, load_gen INTEGER); CREATE TABLE main_sync(k INTEGER PRIMARY KEY, commit_sha TEXT, observed_at TEXT, pending TEXT, load_gen INTEGER);`);
   const add = (seq, handle, state, o = {}) => {
     d.prepare("INSERT OR IGNORE INTO sub_submissions VALUES (?,?,?)").run(`${handle}${seq}`, handle, "2026-12-20T00:00:00Z");
     d.prepare("INSERT INTO sub_queue VALUES (?,?,?,?,?,?,?)").run(seq, `${handle}${seq}`, state, o.credit ?? null, o.reason ?? null, o.landed ?? null, o.updated ?? null);
@@ -236,7 +238,7 @@ test("one line per proof: credited, merged without points, open, site files; a p
     solutions: [{ problem_id: "a", polarity: "disproof", pr_url: "https://github.com/x/y/pull/1", points: 5, held: 2, created_at: "2026-12-22T00:00:00Z" },
       { problem_id: "site", polarity: "proof", pr_url: "https://lefttosolve.com/r/14#proofs/site.lean", points: 3, created_at: "2026-12-21T12:00:00Z" }],
     merged: [s("a", 1, "accepted"), s("st", 2, "accepted", { targets: ["st", "st2"] })], listed: "2026-12-23T08:05:00Z", now: Date.parse("2026-12-23T08:10:00Z"), known: true,
-    waiting: C.waitingOf([s("b", 3, "verdict", { place: 60, queueSize: 90 }), s("c", 4, "rejected", { reason: "does not compile" })], ctx([3, 4].map((pr) => ({ pr, id: pr === 3 ? "b" : "c", by: "ann", since: "2026-12-22T00:00:00Z", st: pr === 3 ? "verdict" : "rejected" })), 60)),
+    waiting: C.waitingOf([s("b", 3, "verdict", { place: 60, queueSize: 90 }), s("c", 4, "rejected", { reason: "does not compile" })], ctx([3, 4].map((pr) => ({ pr, id: pr === 3 ? "b" : "c", by: "ann", since: "2026-12-22T09:00:00Z", st: pr === 3 ? "verdict" : "rejected" })), 60)),
     site: { counts: {}, waiting: [{ seq: 7, path: "proofs/d.lean", at: "2026-12-20T00:00:00Z", reason: null }], rejected: [{ seq: 8, path: "proofs/e.lean", at: "2026-12-19T00:00:00Z", decided: "", reason: null }],
       parked: [], landed: [[9, "proofs/f.lean", "owed"], [10, "proofs/a.lean", "ok"], [11, "statements/g.lean", "ok"], [12, "proofs/h.lean", "withheld"], [13, "proofs/i.lean", "refused"], [14, "proofs/site.lean", "ok"]].map(([seq, path, credit]) => ({ seq, path, at: `2026-12-18T00:00:${30 - seq}Z`, reason: null, credit })), cut: false, landedMinutes: [] },
     line: { buckets: [[0, 10]], total: 10 },
@@ -268,9 +270,9 @@ const FILES = { "batch-check-round": "120\n", "batch-check-first.tsv": `# commen
 globalThis.fetch = async (u) => { T.calls.push(["raw", String(u)]); if (T.down.has("raw")) return new Response("", { status: 429 }); const f = FILES[String(u).slice(RAW.length)]; if (!String(u).startsWith(RAW) || f === undefined) throw new Error(`asked ${u}`); return new Response(f); };
 const files = (round = "120\n") => K.roundFiles(round, FILES["batch-check-first.tsv"], FILES["batch-check-large.tsv"], FILES["batch-check-heavy.tsv"]);
 const P = (pr, o = {}) => ({ pr, id: `x${pr}`, by: "ann", since: "2026-12-20T00:00:00Z", ...o });
-/** The line of one of these pull requests. */
-const say = (pr, prs, { round = "120\n", main = [], sure = true, receipts = [], state = "sent", blocker, ...o } = {}) => {
-  const recheck = K.recheckOf(prs, files(round), new Set(main));
+/** The line of one of these pull requests. open: the numbers of every open one, listed or not. */
+const say = (pr, prs, { round = "120\n", main = [], sure = true, receipts = [], state = "sent", blocker, open = [], passed = [], ...o } = {}) => {
+  const recheck = K.recheckOf({ prs, open: [...prs.map((p) => p.pr), ...open] }, files(round), new Set(passed), new Set(main));
   const c = ctx(prs, 100, { now: Date.parse("2026-12-23T12:00:00Z"), recheck, facts: K.factsOf({ onMain: main, sure, receipts }), ...o });
   const p = prs.find((x) => x.pr === pr), x = K.saysPr({ id: p.id, pr, url: "", at: p.since, state, blocker }, c);
   return { ...x, text: K.plain(x.why), links: x.why.filter((b) => typeof b !== "string").map((b) => b.href) };
@@ -279,39 +281,114 @@ test("spans: one unit, whole numbers, never closer than the range is", () => {
   const t = (lo, hi) => K.spanText({ lo, hi });
   assert.deepEqual([t(1, 5), t(22, 60), t(20, 200), t(240, 540), t(300, 4320), t(2600, 4320), t(4200, 4320)], ["up to about 5 min", "about 20 to 60 min", "up to about 4 hours", "about 4 to 9 hours", "up to about 3 days", "about 2 to 3 days", "about 3 days"]);
 });
-test("the re-check line: the listed ones first, then the oldest; not those set aside, answered or on main", () => {
-  const prs = [P(1), P(2, { st: "rejected" }), P(3), P(5), P(6), P(7), P(8), P(9), P(10, { st: "checking" })];
-  const r = K.recheckOf(prs, files(), new Set(["proofs/x3.lean"]));
-  assert.deepEqual(r.order, [9, 7, 1, 8]);
+const CLEAN = ", if GitHub shows no conflict on it";
+test("the re-check line: the listed ones first, then the oldest; not those answered, set aside, on main or already taken by the merger", () => {
+  const prs = [P(1), P(2, { st: "rejected" }), P(3), P(4), P(5), P(6), P(7), P(8), P(9), P(10, { st: "checking" })];
+  const r = K.recheckOf({ prs, open: [1, 3, 4, 5, 6, 7, 8, 9, 10] }, files(), new Set([4, 2]), new Set(["proofs/x3.lean"]));
+  assert.deepEqual([r.order, r.unseen, r.passed], [[9, 7, 1, 8], [0, 0, 0, 0], [4]]);
   assert.deepEqual(r.aside.map((a) => [a.pr, a.memory]), [[5, false], [6, true]]);
   assert.throws(() => K.roundFiles("404: Not Found", "", "", ""));
   assert.equal(K.roundFiles("0\n# paused", "", "", "").round, 0);
 });
-test("a check to run again: its place, a time that follows the number an hour, and paused at 0", () => {
-  const prs = Array.from({ length: 1200 }, (_, i) => P(1001 + i)), last = (round) => say(2200, prs, { round });
-  assert.match(last("120").text, /fault on our side or GitHub's, not yours. We run it again. Nothing for you to do. About #1,200 of 1,200/);
-  assert.equal(last("120").time, "About 8 to 22 hours");
-  assert.equal(last("60").time, "About 16 to 42 hours");
-  assert.equal(last("0").time, "Re-checks are paused. Once they run again: about 8 to 22 hours");
+test("review, point 4: those the list only counts ([batch]) stand in the line too, and every one set aside", () => {
+  // 0 and 11 to 13 are open and not in the list; 9 and 7 are listed first in the file; 13 is after 8's number.
+  const r = K.recheckOf({ prs: [P(1), P(7), P(9), P(12)], open: [0, 1, 7, 9, 11, 12, 13] }, files(), new Set(), new Set());
+  assert.deepEqual([r.order, r.unseen], [[9, 7, 1, 12], [0, 0, 1, 2]]);
+  // An older list has no such numbers: no place and no date is made up.
+  const old = K.recheckOf({ prs: [P(1)] }, files(), new Set(), new Set());
+  assert.equal(old.unseen, null);
+  assert.equal(say(1, [P(1)], { recheck: old }).time, "No date is known");
+  const many = say(3000, [P(3000)], { open: Array.from({ length: 2000 }, (_, i) => 100 + i) });
+  assert.match(many.text, /About 400 to 1,200 are checked before it\./);
+  assert.equal(many.time, `About 3 to 24 hours${CLEAN}`);
+  // 473rd of those set aside, though the list shows only this one: 4 an hour at 120 an hour.
+  const large = Array.from({ length: 493 }, (_, i) => `${i === 472 ? 335767 : i < 472 ? 1000 + i : 400000 + i}\t${H40}\t0\t1798012800\t2209`).join("\n");
+  const far = K.recheckOf({ prs: [P(335767)], open: [335767] }, K.roundFiles("120", "", large, ""), new Set(), new Set());
+  assert.equal(say(335767, [P(335767)], { recheck: far }).time, `Next try about 30 Dec to 5 Jan${CLEAN}`);
+});
+test("a check to run again: a time that follows the number an hour, and paused at 0", () => {
+  const prs = Array.from({ length: 4801 }, (_, i) => P(1001 + i)), last = (round) => say(5801, prs, { round });
+  assert.match(last("120").text, /About 3,100 to 4,800 are checked before it/);
+  assert.equal(last("120").time, `About 1 to 3 days${CLEAN}`);
+  assert.equal(last("60").time, `About 2 to 6 days${CLEAN}`);
+  assert.equal(last("0").time, `Re-checks are paused. Once they run again: about 1 to 3 days${CLEAN}`);
   assert.equal(last("0").range, null);
-  assert.equal(say(2200, prs, { recheck: null }).time, "Its place could not be read just now: reload in a few minutes");
+  assert.equal(say(1001, prs).time, `Up to about 24 hours${CLEAN}`);
+  assert.match(say(5801, prs, { recheck: null }).time, /could not be read just now/);
+});
+test("review, point 3: one the merger already took is promised nothing, set aside or not", () => {
+  for (const pr of [5, 20]) {
+    const x = say(pr, [P(pr)], { passed: [pr] });
+    assert.match(x.text, /^The merger already took this version, and neither merged nor refused it\. Its last comment on PR #\d+ says what is missing/);
+    assert.equal(x.time, "No date is known");
+    assert.doesNotMatch(x.text, /again|Nothing for you/);
+  }
+  // Behind one of these there is no date either.
+  assert.equal(say(20, [P(12, { id: "same" }), P(20, { id: "same" })], { passed: [12] }).time, "After PR #12: no date is known");
+});
+test("review, point 5: every re-check says what a conflict means, and a bare title may be a statement", () => {
+  const x = say(20, [P(20)]);
+  assert.match(x.text, /With a conflict on GitHub it is not checked: update it from main\./);
+  assert.ok(x.time.endsWith(CLEAN));
+  assert.doesNotMatch(x.text, /Nothing for you/);
+  assert.ok(say(5, [P(5)]).time.endsWith(CLEAN));
+  const main = ["statements/x20.lean"];
+  assert.match(say(20, [P(20)], { main }).text, /If it adds the statement, that is on main already/);
+  assert.doesNotMatch(say(20, [P(20, { kind: "proof" })], { main }).text, /If it adds the statement/);
+  assert.deepEqual(C.factPaths([P(20)]).main, ["proofs/x20.lean", "statements/x20.lean"]);
+});
+test("review, point 6: open far longer than the range: late, and no time", () => {
+  const v = (since) => [P(20, { st: "verdict", since })], at = (since) => say(20, v(since), { state: "verdict" });
+  assert.equal(at("2026-12-22T11:00:00Z").time, "Up to about 5 min");
+  const slow = at("2026-12-21T14:00:00Z");
+  assert.deepEqual([slow.time, slow.range], ["Late: open for 22 hours, so no time is given", null]);
+  assert.match(say(30, [P(20, { id: "same", st: "verdict" }), P(30, { id: "same" })]).time, /^After PR #20: late: open for 2 days/);
+  assert.match(say(20, [P(20, { st: "checking" })], { state: "checking" }).time, /^Late: /);
+  // The list on the page and the file say the same.
+  const w = C.waitingOf([S({ pr: 20, id: "x20", state: "verdict", place: 1 })], ctx(v("2026-12-20T00:00:00Z")))[0];
+  assert.deepEqual([w.group, w.wait], ["turn", null]);
+});
+test("review, point 2: nobody is told to close, and an earlier filer is told to leave it open", () => {
+  for (const f of ["lib/waitcore.ts", "lib/workcore.ts", "components/WorkView.tsx"]) assert.doesNotMatch(read(f), /(can|please|Nothing to fix:|or) close (it|this)|Close them/i, f);
+  for (const main of [["proofs/x20.lean"], ["reductions/x20.R1.lean"], ["proofs/x20.lean", "z"]]) {
+    const id = main[0].slice(main[0].indexOf("/") + 1, -5), x = say(20, [P(20, { id })], { main });
+    assert.match(x.text, /If yours was opened before that one was merged, leave it open\./);
+    assert.match(x.time, /^No merge is expected/);
+  }
+  assert.match(C.GROUPS.close.about, /leave it open/);
+  // Refused with no reason kept, and its file on main (as #180962): the same words, not "push a fix".
+  const list = [P(20, { st: "rejected" }), P(21, { st: "rejected" })], c = ctx(list, 100, { facts: K.factsOf({ onMain: ["proofs/x20.lean"], sure: true, receipts: [] }) });
+  const [a, b] = C.waitingOf(list.map((p) => S({ pr: p.pr, id: p.id, state: "rejected" })), c).sort((p, q) => p.s.pr - q.s.pr);
+  assert.deepEqual([a.group, b.group], ["close", "fix"]);
+  assert.match(K.plain(a.say.why), /leave it open/);
+  assert.match(K.plain(b.say.why), /comment on PR #21 says why/);
+});
+test("review, points 7 and 8: what is not listed is said, on the page and in the file; one is singular", () => {
+  const view = read("components/WorkView.tsx");
+  assert.match(C.UNLISTED, /Only pull requests whose title is a problem id are listed.*\[batch\].*not shown here/);
+  assert.match(view, /<p className="sub">\{UNLISTED\}<\/p>/);
+  assert.doesNotMatch(view, /No open pull request of yours/);
+  assert.match(read("lib/workcore.ts"), /openPullRequestsNote: UNLISTED/);
+  assert.match(view, /s1\(list\.queue\.perHour, "verdict"\)/);
+  assert.match(view, /"pull request is", "pull requests are"/);
 });
 test("set aside for memory: said so, with the day of its next try", () => {
   for (const [pr, why] of [[5, /its file \(2,209 lines\) is too long for the memory of our machines/], [6, /its check ran out of memory/]]) {
     const x = say(pr, [P(5), P(6)]);
     assert.match(x.text, why);
     assert.match(x.text, /says nothing about your proof/);
-    assert.match(x.time, /^Next try about 30 Dec to 31 Dec$/);
+    assert.equal(x.time, `Next try about 30 Dec to 31 Dec${CLEAN}`);
     assert.match(say(pr, [P(5), P(6)], { round: "0" }).time, /^Not before 30 Dec, and re-checks are paused now$/);
   }
 });
 test("an older pull request for the same file: linked, with its own time; a refused one does not count", () => {
-  const x = say(20, [P(12, { id: "same" }), P(20, { id: "Same" })]);
-  assert.match(x.text, /^PR #12 has the same file and was opened first/);
+  const x = say(20, [P(12, { id: "same", kind: "proof" }), P(20, { id: "Same", kind: "proof" })]);
+  assert.match(x.text, /^PR #12 has the same file and was opened first.* If it is merged, yours is taken only if/);
   assert.deepEqual(x.links, ["https://github.com/lefttosolve2/open-math-agents/pull/12"]);
-  assert.match(x.time, /^After PR #12: up to about 3 hours$/);
-  assert.match(say(20, [P(12, { id: "same", st: "rejected" }), P(20, { id: "same" })]).text, /We run it again/);
-  assert.match(say(20, [P(12, { id: "same", st: "verdict" }), P(20, { id: "same" })]).time, /^After PR #12: up to about 5 min$/);
+  assert.equal(x.time, `After PR #12: up to about 24 hours${CLEAN}`);
+  // (two bare titles: a proof and a statement look the same)
+  assert.match(say(20, [P(12, { id: "same" }), P(20, { id: "same" })]).text, /^PR #12 is for the same problem.* If the same file is merged/);
+  assert.match(say(20, [P(12, { id: "same", st: "rejected" }), P(20, { id: "same" })]).text, /^The list has no result for it/);
 });
 test("proved meanwhile, a missing prerequisite, a flagged statement, a file sent through the site", () => {
   const step = P(20, { id: "p.R1.H2.R3.H1" });
@@ -320,7 +397,7 @@ test("proved meanwhile, a missing prerequisite, a flagged statement, a file sent
   assert.match(say(20, [step], { main: ["proofs/p.R1.H2.R3.H1.lean"] }).text, /at least 5% shorter/);
   assert.match(say(20, [step]).text, /needs reductions\/p\.R1\.H2\.R3\.lean on main first, and nobody has sent/);
   // A copy of main that is old says nothing of what is not there.
-  assert.match(say(20, [step], { sure: false }).text, /We run it again/);
+  assert.match(say(20, [step], { sure: false }).text, /run again in turn/);
   const dep = say(20, [step], { receipts: [{ path: "reductions/p.R1.H2.R3.lean", seq: 40, at: "2026-12-19T00:00:00Z", own: false }] });
   assert.deepEqual(dep.links, ["/r/40"]);
   const b = say(20, [P(12, { id: "p.R1", st: "verdict" }), step], { blocker: "Blocked: reduction PR #12 is not merged yet" });
@@ -329,19 +406,20 @@ test("proved meanwhile, a missing prerequisite, a flagged statement, a file sent
   assert.match(say(20, [P(20, { id: "flagged" })], { flagged: (id) => id === "flagged" }).text, /is flagged/);
   const twin = [{ path: "proofs/x20.lean", seq: 41, at: "2026-12-19T00:00:00Z", own: true }], late = [{ ...twin[0], at: "2026-12-21T00:00:00Z" }];
   assert.match(say(20, [P(20)], { receipts: twin }).text, /sent by you through the site before/);
-  assert.match(say(20, [P(20)], { receipts: late }).text, /We run it again/);
+  assert.match(say(20, [P(20)], { receipts: late }).text, /run again in turn/);
 });
 test("a pull request opened a moment ago is not called a fault", () => {
   assert.match(say(20, [P(20, { since: "2026-12-22T11:00:00Z" })]).text, /^Just opened: no word of its check yet/);
+  assert.match(say(20, [P(20, { since: "2026-12-22T11:00:00Z" })]).time, /^When its check ends\. If we have to run it: up to about 24 hours/);
 });
 test("site files: a range from the files decided an hour, and the reason in plain words", () => {
   const line = { buckets: [[0, 500], [1, 23500]], total: 24000 }, hours = Array.from({ length: 24 }, (_, i) => ({ hour: `h${i}`, landed: 100, rejected: i % 2 ? 100 : 300 }));
-  const c = ctx([P(12)], 100, { line, hours, recheck: K.recheckOf([P(12)], files(), new Set()), flagged: () => false });
+  const c = ctx([P(12)], 100, { line, hours, recheck: K.recheckOf({ prs: [P(12)], open: [12] }, files(), new Set(), new Set()), flagged: () => false });
   const f = (reason, o = {}) => { const x = K.saysFile({ seq: 1, path: "proofs/a.lean", at: "", reason, ...o }, c); return [K.plain(x.why), x.time]; };
-  assert.deepEqual(f(null), ["In line for its check, then its merge.", "About 20 to 46 hours"]);
+  assert.deepEqual(f(null), ["In line for its check, then its merge.", "About 1 to 4 days"]);
   assert.deepEqual(f(null, { busy: true })[1], "Up to about 1 hour, or it goes back in line");
   assert.match(f("an earlier open pull request from another author (#12) is waiting with this problem: it goes first").join("|"), /^PR #12 has the same file or problem.*\|After PR #12: /);
-  assert.match(f("an earlier open batch from another author (#99) has this file: it goes first")[1], /^After PR #99, and about 20 to 46 hours in line$/);
+  assert.match(f("an earlier open batch from another author (#99) has this file: it goes first")[1], /^After PR #99: no date is known$/);
   assert.match(f("its prerequisite reductions/p.R1.H1.R1.lean is not on main yet: tried again once it is")[0], /^It needs reductions\/p\.R1\.H1\.R1 on main first/);
   const by = ctx([P(12, { id: "p.R1.H1.R1" })], 100, { line, hours });
   assert.match(K.plain(K.saysFile({ seq: 1, path: "proofs/a.lean", at: "", reason: "its prerequisite reductions/p.R1.H1.R1.lean is not on main yet: tried again once it is" }, by).why), /^It needs reductions\/p\.R1\.H1\.R1 on main first \(PR #12\)/);
@@ -357,8 +435,11 @@ test("site files: a range from the files decided an hour, and the reason in plai
 });
 test("the facts of one person's pull requests: by key and index, on a real SQLite", () => {
   const d = site();
-  d.exec("INSERT INTO main_files VALUES ('proofs/a.lean'); INSERT INTO main_sync VALUES (1, 'c', '2026-12-23T12:00:00Z', NULL)");
-  const args = ['["proofs/a.lean","proofs/b.lean"]', '["proofs/Ann-1.lean","proofs/ann-503.lean","proofs/bob-2.lean"]', "ann"];
+  d.exec("INSERT INTO main_files VALUES ('proofs/a.lean', 2), ('proofs/b.lean', NULL), ('proofs/c.lean', 1), ('proofs/d.lean', 3); INSERT INTO main_sync VALUES (1, 'c', '2026-12-23T12:00:00Z', NULL, 2)");
+  // Point 1 of the review: b left main, c is of an older load, d of one still going on: none of them is on main.
+  const asked = '["proofs/a.lean","proofs/b.lean","proofs/c.lean","proofs/d.lean"]';
+  assert.deepEqual(d.prepare(W.ON_MAIN_SQL).all(asked).map((r) => r.path), ["proofs/a.lean"]);
+  const args = [asked, '["proofs/Ann-1.lean","proofs/ann-503.lean","proofs/bob-2.lean"]', "ann"];
   const f = W.factsFrom(d.prepare(W.FACTS_SQL).all(...args, "2026-12-23T11:40:00Z"));
   assert.deepEqual([f.onMain, f.sure, f.receipts.map((r) => [r.seq, r.own])], [["proofs/a.lean"], true, [[1, true], [2, false]]]);
   assert.equal(W.factsFrom(d.prepare(W.FACTS_SQL).all(...args, "2026-12-23T12:40:00Z")).sure, false);

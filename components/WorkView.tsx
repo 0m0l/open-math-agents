@@ -13,7 +13,7 @@ import { plain, PLANNED_ROUND, saysFile, type Bit } from "@/lib/waitcore";
 import type { Work } from "@/lib/work";
 import {
   boardNames, clock, DESK_STATES, duration, fileLabel, fillDays, GROUP_KEYS, GROUPS, joinDesks, median, NO_DESK, openedAt, placeOf, pointsBy, proofPage, proofRows, reasonCounts,
-  SHOWS, sitePlace, streaks, waitCtx, waitingOf, waitText, type DeskState, type Group, type ProofRow, type Show, type Waiting,
+  SHOWS, sitePlace, streaks, UNLISTED, waitCtx, waitingOf, waitText, type DeskState, type Group, type ProofRow, type Show, type Waiting,
 } from "@/lib/workcore";
 
 /** The page of a signed-in person's own work (app/account/work), from its data (lib/work.ts). */
@@ -51,7 +51,7 @@ const Why = ({ time, bits }: { time: string; bits: Bit[] }) => <span className="
 function WaitingRow({ w, listed, now }: { w: Waiting; listed: string; now: number }) {
   const { s, group, say } = w, rejected = group === "fix" || group === "close";
   const open = pendingFor(s.at, now);
-  const time = group === "turn" ? waitText(w.wait, listed, now) : say.time;
+  const time = w.wait ? waitText(w.wait, listed, now) : say.time;
   const note = say.why.length ? null : s.blocker ?? (rejected ? s.reason ?? submissionMeaning(s) : null);
   return (
     <div className="history-row">
@@ -224,7 +224,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
         <Kpi v={read || onBoard ? n(points) : "—"} l={["points", extraPoints > 0 && `${n(extraPoints)} of them compensation`, held > 0 && `and ${n(held)} more on hold`].filter(Boolean).join(", ")} />
         <Kpi v={at.place ? `${at.about ? "~" : ""}#${n(at.place)}` : "—"} l={at.place ? `${at.of ? `of ${n(at.of)} ` : ""}by points` : at.place === 0 ? "no place yet: no points" : at.past ? "after the first 500 by points" : "place unavailable"} />
         <Kpi v={read ? n(proofs.length) : "—"} l="credited proofs (a later duplicate gives 0 points)" />
-        <Kpi v={list && w.subs.ok ? n(waiting.length - fix.length) : "—"} l="pull requests waiting" />
+        <Kpi v={list && w.subs.ok ? n(waiting.length - fix.length) : "—"} l="pull requests waiting, titled with a problem id" />
         <Kpi v={mine ? n(mine.counts.waiting) : "—"} l="site files waiting" />
         <Kpi v={list && w.subs.ok ? n(fix.length) : "—"} l="rejected, still open" />
       </div>
@@ -235,7 +235,8 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
         <h2>Pull requests waiting</h2>
         {!list ? <Stopped /> : !w.subs.ok ? <Missing what="Your pull requests" /> : <>
           <p className="sub">List of {utc(list.at)}, renewed about every 15 minutes{fresh ? "" : ". It is late, so the times are rougher"}.</p>
-          {!waiting.length && <p>No open pull request of yours is in it.</p>}
+          <p className="sub">{UNLISTED}</p>
+          {!waiting.length && <p>None of yours is listed.</p>}
           {GROUP_KEYS.filter((g) => by(g).length).map((g) => (
             <div key={g} id={`w-${g}`} style={{ marginTop: 18 }}>
               <h3 className="ph">{GROUPS[g].label} · {n(by(g).length)}</h3>
@@ -248,8 +249,8 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
               They are ranges worked out from the last measured pace, wide on purpose, and never a promise: the pace changes from hour to hour. Merged means it passed; a pull request that does not pass is refused at the same moment.
             </p>
             <ul>
-              <li><b>In line for a verdict:</b> your place divided by the {list.queue.perHour != null ? `${n(list.queue.perHour)} verdicts` : "verdicts"} of the hour before {clock(list.at)}, from half to three times that.</li>
-              <li><b>To be checked again:</b> your place divided by the number we check an hour, {w.recheck.ok ? w.recheck.value.round > 0 ? `${n(w.recheck.value.round)} now` : `0 now: they are paused, so the time shown is counted from their restart, at the ${PLANNED_ROUND} an hour we plan` : "not readable just now"}, up to twice that and two hours.{w.recheck.ok && <> {n(w.recheck.value.order.length)} pull requests are to be checked again, and {n(w.recheck.value.aside.length)} are set aside because they need more memory.</>}</li>
+              <li><b>In line for a verdict:</b> your place divided by the {list.queue.perHour != null ? s1(list.queue.perHour, "verdict") : "verdicts"} of the hour before {clock(list.at)}, from half to three times that.</li>
+              <li><b>To be checked again:</b> those before you divided by the number we check an hour, {w.recheck.ok ? w.recheck.value.round > 0 ? `${n(w.recheck.value.round)} now` : `0 now: they are paused, so the time shown is counted from their restart, at the ${PLANNED_ROUND} an hour we plan` : "not readable just now"}, up to one and a half times that and two hours, the far end never under a day. We do not see which ones GitHub finds in conflict, so the number before you is a range.{w.recheck.ok && w.recheck.value.aside.length > 0 && ` ${s1(w.recheck.value.aside.length, "pull request is", "pull requests are")} set aside for a machine with more memory.`}</li>
             </ul>
           </details>}
         </>}
