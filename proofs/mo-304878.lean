@@ -6,7 +6,24 @@ open MeasureTheory Set Filter
 
 namespace OMA.X304878
 
-open OMA.S_mo_304878
+abbrev Space (n : ℕ) := Fin n → ℝ
+
+def cube (n : ℕ) (R : ℝ) : Set (Space n) :=
+  Icc (fun _ => -R) (fun _ => R)
+
+def dirichlet {n : ℕ} (R : ℝ) (u : Space n → ℝ) : Prop :=
+  ∀ x ∈ cube n R, (∃ i, x i = -R ∨ x i = R) → u x = 0
+
+def periodic {n : ℕ} (R : ℝ) (u : Space n → ℝ) : Prop :=
+  ∀ x ∈ cube n R, ∀ i, x i = -R → u (Function.update x i R) = u x
+
+noncomputable def energy {n : ℕ} (R : ℝ) (V : Space n → ℝ)
+    (boundary : (Space n → ℝ) → Prop) : ℝ :=
+  sInf {e : ℝ | ∃ u : Space n → ℝ,
+    ContDiff ℝ 1 u ∧ boundary u ∧ (0 < ∫ x in cube n R, u x ^ 2) ∧
+      e = (∫ x in cube n R,
+        (∑ i : Fin n, (fderiv ℝ u x (Pi.single i 1)) ^ 2) + V x * u x ^ 2) /
+        (∫ x in cube n R, u x ^ 2)}
 
 variable {n : ℕ}
 
@@ -491,7 +508,7 @@ lemma θR_gsq {M : ℝ} (hM : ∀ t, |deriv ψ0 t| ≤ M) {R : ℝ} (hR : 0 < R)
     _ = n * (Real.pi / 2 * (M / R)) ^ 2 := by simp
 
 lemma neu_lower {R : ℝ} (hR : 0 < R) {V : Space n → ℝ} (hV : Continuous V) {M : ℝ}
-    (hM : ∀ t, |deriv ψ0 t| ≤ M) (Lm : ℝ) (hfar : ∀ x, (∃ i, R / 4 < |x i|) → Lm ≤ V x) :
+    (hM : ∀ t, |deriv ψ0 t| ≤ M) (Lm : ℝ) (hfar : ∀ x ∈ cube n R, (∃ i, R / 4 < |x i|) → Lm ≤ V x) :
     min (energy R V (dirichlet R)) Lm - n * (Real.pi / 2 * (M / R)) ^ 2 ≤
       energy R V (fun _ => True) := by
   apply le_energy R _ (one_mem R hR trivial)
@@ -517,9 +534,9 @@ lemma neu_lower {R : ℝ} (hR : 0 < R) {V : Space n → ℝ} (hV : Continuous V)
       linarith
   have hE2 : Lm * Ms R c2 ≤ En R V c2 := by
     apply En_ge' R Lm hV ((Real.contDiff_sin.comp (θR_smooth R)).mul hu)
-    intro x _
+    intro x hxc
     by_cases hx : ∃ i, R / 4 < |x i|
-    · exact mul_le_mul_of_nonneg_right (hfar x hx) (sq_nonneg _)
+    · exact mul_le_mul_of_nonneg_right (hfar x hxc hx) (sq_nonneg _)
     · push Not at hx
       have hB : B 0 R x = 1 := B_one hR (fun j => by simpa using hx j)
       simp [θR, hB]
@@ -680,7 +697,7 @@ lemma part3 (hn : 0 < n) {V : Space n → ℝ} (hV : Continuous V) (L : ℝ)
     have := hVnear x h1
     linarith [(abs_lt.1 this).2])
   have hlow := neu_lower hR0 hV hM (L - δ) (by
-    intro x ⟨i, hi⟩
+    intro x _ ⟨i, hi⟩
     have h1 : ρ0 ≤ ‖x‖ := by
       have h2 := norm_le_pi_norm x i
       rw [Real.norm_eq_abs] at h2
@@ -708,10 +725,75 @@ lemma part3 (hn : 0 < n) {V : Space n → ℝ} (hV : Continuous V) (L : ℝ)
   · linarith [h1.1, h1.2]
   · rcases min_choice (energy R V (dirichlet R)) (L - δ) with h | h <;> rw [h] at hlow <;> linarith
 
+lemma part5 (hV : Continuous V) (hlim : Tendsto V (cocompact (Space n)) atTop) {M : ℝ}
+    (hM : ∀ t, |deriv ψ0 t| ≤ M) (hM0 : 0 ≤ M) :
+    ∀ᶠ R in atTop, energy R V (dirichlet R) - energy R V (fun _ => True) ≤
+      n * (Real.pi / 2 * (M / R)) ^ 2 := by
+  obtain ⟨Lp, hLp⟩ := V_upper (n := n) 1 hV
+  have h := hlim.eventually (eventually_ge_atTop ((n : ℝ) * (M / 1) ^ 2 * 4 ^ n + Lp))
+  rw [← Metric.cobounded_eq_cocompact, ← comap_norm_atTop, eventually_comap,
+    eventually_atTop] at h
+  obtain ⟨r0, hr0⟩ := h
+  filter_upwards [eventually_ge_atTop (max 1 (4 * |r0| + 1))] with R hR
+  have hR1 : 1 ≤ R := le_of_max_le_left hR
+  have hR2 : 4 * |r0| + 1 ≤ R := le_of_max_le_right hR
+  have hR0 : 0 < R := by linarith
+  have hup := dir_upper hM hM0 one_pos le_rfl (by linarith : (0:ℝ) + 1 ≤ R) hV Lp
+    (fun x hx => hLp x ⟨fun i => by
+        have := abs_lt.1 (hx i); simp only [sub_zero] at this; simp only; linarith [this.1],
+      fun i => by
+        have := abs_lt.1 (hx i); simp only [sub_zero] at this; simp only; linarith [this.2]⟩)
+  have hlow := neu_lower hR0 hV hM ((n : ℝ) * (M / 1) ^ 2 * 4 ^ n + Lp) (by
+    intro x _ ⟨i, hi⟩
+    apply hr0 ‖x‖ _ x rfl
+    have h2 := norm_le_pi_norm x i
+    rw [Real.norm_eq_abs] at h2
+    have := le_abs_self r0
+    linarith)
+  rw [min_eq_left hup] at hlow
+  linarith
+
+lemma K_le {M R : ℝ} (hR : 0 < R) :
+    (n : ℝ) * (Real.pi / 2 * (M / R)) ^ 2 ≤ ((Real.pi / 2 * M) ^ 2 + 1) * n / R ^ 2 := by
+  have e : (n : ℝ) * (Real.pi / 2 * (M / R)) ^ 2 = (Real.pi / 2 * M) ^ 2 * n / R ^ 2 := by
+    field_simp
+  rw [e]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  have : (0 : ℝ) ≤ n := by positivity
+  nlinarith
+
+lemma ge_bridge (R : ℝ) (V : Space n → ℝ) (bc : (Space n → ℝ) → Prop) :
+    OMA.S_mo_304878.groundEnergy R V bc = energy R V bc := by
+  unfold OMA.S_mo_304878.groundEnergy energy
+  congr 1
+  ext e
+  constructor
+  · rintro ⟨u, ⟨h1, h2, h3⟩, rfl⟩
+    exact ⟨u, h1, h2, h3, rfl⟩
+  · rintro ⟨u, h1, h2, h3, rfl⟩
+    exact ⟨u, ⟨h1, h2, h3⟩, rfl⟩
+
 end OMA.X304878
 
 theorem OMA.solution : type_of% @OMA.S_mo_304878.main := by
-  intro n hn V hV neumannEnergy periodicEnergy dirichletEnergy
-  exact ⟨fun R hR => OMA.X304878.part1 R hR hV,
+  obtain ⟨M, hM⟩ := OMA.X304878.dψ0_bound
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
+  refine ⟨(Real.pi / 2 * M) ^ 2 + 1, by positivity, fun n hn V hV => ?_⟩
+  have eN : ∀ R, OMA.S_mo_304878.lamN V R = OMA.X304878.energy R V (fun _ => True) :=
+    fun R => OMA.X304878.ge_bridge R V _
+  have eP : ∀ R, OMA.S_mo_304878.lamP V R =
+      OMA.X304878.energy R V (OMA.X304878.periodic R) :=
+    fun R => OMA.X304878.ge_bridge R V _
+  have eD : ∀ R, OMA.S_mo_304878.lamD V R =
+      OMA.X304878.energy R V (OMA.X304878.dirichlet R) :=
+    fun R => OMA.X304878.ge_bridge R V _
+  simp only [eN, eP, eD]
+  refine ⟨fun R hR => OMA.X304878.part1 R hR hV,
     fun R a b hR h => OMA.X304878.part2 R a b hR hV h,
-    fun L hL => OMA.X304878.part3 hn hV L hL⟩
+    fun R m hR h => ?_,
+    fun L hL => OMA.X304878.part3 hn hV L hL,
+    fun hL => ?_⟩
+  · have := OMA.X304878.neu_lower hR hV hM m h
+    linarith [OMA.X304878.K_le (n := n) (M := M) hR]
+  · filter_upwards [OMA.X304878.part5 hV hL hM hM0, Filter.eventually_gt_atTop 0] with R h1 h2
+    linarith [OMA.X304878.K_le (n := n) (M := M) h2]
