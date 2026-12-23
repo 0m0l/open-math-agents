@@ -70,16 +70,6 @@ def xe (q p : ℕ) : ℕ := if p % 2 = 0 then q + 1 + p / 2 else p / 2 + 1
 /-- The neighbour sum at position `p` modulo `2q + 2`. -/
 def ge (q p : ℕ) : ℕ := if p = 2 * q then q else if p < q then q + 2 + p else p - q
 
-theorem even_case (q : ℕ) (hq : 1 ≤ q) :
-    ∃ s : Equiv.Perm (Fin (2 * q + 1)), Function.Injective
-      (fun k : Fin (2 * q + 1) => ((s k).val + 1 + ((s (k + 1)).val + 1)) % (2 * q + 2)) := by
-  apply build (2 * q) (xe q) (ge q)
-  · intro p hp; unfold xe; split_ifs <;> omega
-  · intro p₁ p₂ h₁ h₂ h; unfold xe at h; split_ifs at h <;> omega
-  · intro p hp; unfold xe ge; split_ifs <;> omega
-  · intro p hp; unfold ge; split_ifs <;> omega
-  · intro p₁ p₂ h₁ h₂ h; unfold ge at h; split_ifs at h <;> omega
-
 /-- Odd `N = 2q + 1` (`m = 2q - 1`), with `h = q / 2`: the circle
 `1, ..., h, -(h+1), ..., -q, -1, ..., -h, h+1, ..., q` read modulo `N`. -/
 def xo (q p : ℕ) : ℕ :=
@@ -97,19 +87,14 @@ def go (q p : ℕ) : ℕ :=
   else if p + 1 < 2 * q then 2 * p - 2 * q + 3
   else q + 1
 
+end OMA.A228766Proof
+
+namespace OMA.A228766Proof
+
 theorem xo_cases (q p : ℕ) :
     (p < q / 2 ∧ xo q p = p + 1) ∨ (q / 2 ≤ p ∧ p < q ∧ xo q p = 2 * q - p) ∨
     (q ≤ p ∧ p < q + q / 2 ∧ xo q p = 3 * q - p) ∨ (q + q / 2 ≤ p ∧ xo q p = p - q + 1) := by
-  unfold xo
-  by_cases h1 : p < q / 2
-  · left; exact ⟨h1, if_pos h1⟩
-  · rw [if_neg h1]
-    by_cases h2 : p < q
-    · right; left; exact ⟨by omega, h2, if_pos h2⟩
-    · rw [if_neg h2]
-      by_cases h3 : p < q + q / 2
-      · right; right; left; exact ⟨by omega, h3, if_pos h3⟩
-      · rw [if_neg h3]; right; right; right; exact ⟨by omega, rfl⟩
+  unfold xo; split_ifs <;> omega
 
 theorem go_cases (q p : ℕ) :
     (p + 1 < q / 2 ∧ go q p = 2 * p + 3) ∨ (p + 1 = q / 2 ∧ go q p = 2 * q) ∨
@@ -118,78 +103,30 @@ theorem go_cases (q p : ℕ) :
     (p + 1 = q + q / 2 ∧ go q p = 1) ∨
     (q + q / 2 < p + 1 ∧ p + 1 < 2 * q ∧ go q p = 2 * p - 2 * q + 3) ∨
     (2 * q ≤ p + 1 ∧ go q p = q + 1) := by
-  unfold go
-  by_cases h1 : p + 1 < q / 2
-  · left; exact ⟨h1, if_pos h1⟩
-  rw [if_neg h1]
-  by_cases h2 : p + 1 = q / 2
-  · right; left; exact ⟨h2, if_pos h2⟩
-  rw [if_neg h2]
-  by_cases h3 : p + 1 < q
-  · right; right; left; exact ⟨by omega, h3, if_pos h3⟩
-  rw [if_neg h3]
-  by_cases h4 : p + 1 = q
-  · right; right; right; left; exact ⟨h4, if_pos h4⟩
-  rw [if_neg h4]
-  by_cases h5 : p + 1 < q + q / 2
-  · right; right; right; right; left; exact ⟨by omega, h5, if_pos h5⟩
-  rw [if_neg h5]
-  by_cases h6 : p + 1 = q + q / 2
-  · right; right; right; right; right; left; exact ⟨h6, if_pos h6⟩
-  rw [if_neg h6]
-  by_cases h7 : p + 1 < 2 * q
-  · right; right; right; right; right; right; left; exact ⟨by omega, h7, if_pos h7⟩
-  rw [if_neg h7]
-  right; right; right; right; right; right; right; exact ⟨by omega, rfl⟩
-
-theorem xo_range (q p : ℕ) (hq : 2 ≤ q) (hp : p ≤ 2 * q - 1) : 1 ≤ xo q p ∧ xo q p ≤ 2 * q := by
-  rcases xo_cases q p with h | h | h | h <;> omega
-
-theorem xo_inj (q p₁ p₂ : ℕ) (hq : 2 ≤ q) (h₁ : p₁ ≤ 2 * q - 1) (h₂ : p₂ ≤ 2 * q - 1)
-    (h : xo q p₁ = xo q p₂) : p₁ = p₂ := by
-  rcases xo_cases q p₁ with a | a | a | a <;> rcases xo_cases q p₂ with b | b | b | b <;> omega
-
-theorem go_lt (q p : ℕ) (hq : 2 ≤ q) (hp : p ≤ 2 * q - 1) : go q p < 2 * q + 1 := by
-  rcases go_cases q p with h | h | h | h | h | h | h | h <;> omega
-
-theorem go_inj (q p₁ p₂ : ℕ) (hq : 2 ≤ q) (h₁ : p₁ ≤ 2 * q - 1) (h₂ : p₂ ≤ 2 * q - 1)
-    (h : go q p₁ = go q p₂) : p₁ = p₂ := by
-  rcases go_cases q p₁ with a | a | a | a | a | a | a | a <;>
-    rcases go_cases q p₂ with b | b | b | b | b | b | b | b <;> omega
-
-theorem xo_sum (q p : ℕ) (hq : 2 ≤ q) (hp : p ≤ 2 * q - 1) :
-    xo q p + xo q (if p = 2 * q - 1 then 0 else p + 1) = go q p ∨
-      xo q p + xo q (if p = 2 * q - 1 then 0 else p + 1) = go q p + (2 * q + 1) := by
-  by_cases hl : p = 2 * q - 1
-  · rw [if_pos hl]
-    rcases xo_cases q p with a | a | a | a <;> rcases xo_cases q 0 with b | b | b | b <;>
-      rcases go_cases q p with c | c | c | c | c | c | c | c <;> omega
-  · rw [if_neg hl]
-    rcases xo_cases q p with a | a | a | a <;> rcases xo_cases q (p + 1) with b | b | b | b <;>
-      rcases go_cases q p with c | c | c | c | c | c | c | c <;> omega
+  unfold go; split_ifs <;> omega
 
 theorem odd_case (q : ℕ) (hq : 2 ≤ q) :
     ∃ s : Equiv.Perm (Fin (2 * q - 1 + 1)), Function.Injective
       (fun k : Fin (2 * q - 1 + 1) =>
         ((s k).val + 1 + ((s (k + 1)).val + 1)) % (2 * q - 1 + 2)) := by
-  have e : 2 * q - 1 + 2 = 2 * q + 1 := by omega
   apply build (2 * q - 1) (xo q) (go q)
-  · intro p hp; have := xo_range q p hq hp; omega
-  · intro p₁ p₂ h₁ h₂ h; exact xo_inj q p₁ p₂ hq h₁ h₂ h
-  · intro p hp; rw [e]; exact xo_sum q p hq hp
-  · intro p hp; rw [e]; exact go_lt q p hq hp
-  · intro p₁ p₂ h₁ h₂ h; exact go_inj q p₁ p₂ hq h₁ h₂ h
-
-theorem solution : ∀ m : ℕ, 2 ≤ m → ∃ s : Equiv.Perm (Fin (m + 1)), Function.Injective
-    (fun k : Fin (m + 1) => ((s k).val + 1 + ((s (k + 1)).val + 1)) % (m + 2)) := by
-  intro m hm
-  rcases Nat.even_or_odd' m with ⟨q, rfl | rfl⟩
-  · exact even_case q (by omega)
-  · have h := odd_case (q + 1) (by omega)
-    have e : 2 * (q + 1) - 1 = 2 * q + 1 := by omega
-    rw [e] at h
-    exact h
+  · intro p hp; unfold xo; split_ifs <;> omega
+  · intro p₁ p₂ h₁ h₂ h; unfold xo at h; split_ifs at h <;> omega
+  · intro p hp
+    split_ifs <;> [rcases xo_cases q 0 with b | b | b | b; rcases xo_cases q (p + 1) with b | b | b | b] <;>
+      rcases xo_cases q p with a | a | a | a <;> rcases go_cases q p with c | c | c | c | c | c | c | c <;> omega
+  · intro p hp; rcases go_cases q p with c | c | c | c | c | c | c | c <;> omega
+  · intro p₁ p₂ h₁ h₂ h
+    rcases go_cases q p₁ with a | a | a | a | a | a | a | a <;>
+      rcases go_cases q p₂ with b | b | b | b | b | b | b | b <;> omega
 
 end OMA.A228766Proof
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a228766.main := OMA.A228766Proof.solution
+open OMA.A228766Proof in
+theorem OMA.solution : type_of% @OMA.S_oeis_a228766.main := by
+  intro m hm
+  rcases Nat.even_or_odd' m with ⟨q, rfl | rfl⟩
+  · apply build (2 * q) (xe q) (ge q) <;> intros <;> simp only [xe, ge] at * <;> split_ifs at * <;> omega
+  · have h := odd_case (q + 1) (by omega)
+    rwa [show 2 * (q + 1) - 1 = 2 * q + 1 by omega] at h
+

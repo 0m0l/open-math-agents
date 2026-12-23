@@ -1,25 +1,26 @@
 import OMAStatements.S_mo_267220
 
-open MeasureTheory in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_267220.main) := fun h => by
+open MeasureTheory ENNReal Filter
+
+-- Same counterexample as the merged disproof by @CydeWeys, after @xor2k (X = {0, 1} ⊆ ℝ, T = id,
+-- μ = (δ₀ + δ₁)/2). Instead of identifying the ergodic measures, use the closed set of
+-- probability measures giving the clopen set {1} mass 0 or 1: it contains every ergodic
+-- measure (zero-one law for invariant sets) but not μ.
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_267220.main) := by
+  intro h
   let X := ↥({(0 : ℝ), 1} : Set ℝ)
-  let a : X := ⟨0, by simp⟩
-  let b : X := ⟨1, by simp⟩
-  have hab : a ≠ b := ne_of_apply_ne Subtype.val zero_ne_one
-  have hc : ∀ x : X, x = a ∨ x = b := by rintro ⟨_, rfl | rfl⟩ <;> simp [a, b]
-  let δ (x : X) : ProbabilityMeasure X := ⟨.dirac x, inferInstance⟩
-  have h1 : ∀ {x y : X} (ν : ProbabilityMeasure X), x ≠ y → (∀ z, z = x ∨ z = y) →
-      (ν : Measure X) {y} = 0 → ν = δ x := fun {x y} ν hxy hcov hy =>
-    Subtype.ext <| Measure.ext_of_singleton fun z => by
-      have := measure_union (μ := (ν : Measure X)) (s₁ := {x}) (s₂ := {y}) (by simp [hxy]) (.singleton y)
-      rw [show ({x} ∪ {y} : Set X) = .univ by ext w; simpa using (hcov w).symm, measure_univ, hy, add_zero] at this
-      rcases hcov z with rfl | rfl <;> simp [← this, hy, δ, hxy.symm]
-  let μ : ProbabilityMeasure X := ⟨(2⁻¹ : ENNReal) • .dirac a + (2⁻¹ : ENNReal) • .dirac b,
-    ⟨by simp [ENNReal.inv_two_add_inv_two]⟩⟩
-  have hsub : {ν : ProbabilityMeasure X | Ergodic (Homeomorph.refl X) ν} ⊆ {δ a, δ b} := fun ν hν =>
-    (hν.measure_self_or_compl_eq_zero (.singleton b) rfl).elim
-      (fun h0 => .inl (h1 ν hab hc h0))
-      (fun h0 => .inr (h1 ν hab.symm (fun z => (hc z).symm) (by
-        rwa [show ({b} : Set X)ᶜ = {a} by ext w; rcases hc w with rfl | rfl <;> simp [hab, hab.symm]] at h0)))
-  rcases (closure_minimal hsub (Set.toFinite _).isClosed (h X (.refl X) (.id _)) : μ ∈ _) with e | e <;>
-    simpa [μ, δ, hab, hab.symm] using congrArg (fun ν : ProbabilityMeasure X => (ν : Measure X) {a}) e
+  let p : X := ⟨1, by simp⟩
+  let q : X := ⟨0, by simp⟩
+  have hqp : q ≠ p := fun e => by simpa [p, q] using congrArg Subtype.val e
+  let μ : ProbabilityMeasure X := ⟨(1 / 2 : ℝ≥0∞) • .dirac p + (1 / 2 : ℝ≥0∞) • .dirac q,
+    ⟨by simp [inv_two_add_inv_two]⟩⟩
+  have := closure_minimal
+    (fun (ν : ProbabilityMeasure X) (hν : Ergodic (Homeomorph.refl X) (ν : Measure X)) =>
+      hν.prob_eq_zero_or_one (.singleton p) rfl)
+    (((Set.finite_singleton 1).insert 0).isClosed.preimage
+      ((continuous_coe.comp (continuous_iff_continuousAt.2 fun ν =>
+        ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto tendsto_id
+          (isClopen_discrete {p}))).congr
+        fun ν => ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure ν _))
+    (h X (.refl X) (.id (μ : Measure X)))
+  rcases this with h | h <;> simp [μ, hqp] at h
