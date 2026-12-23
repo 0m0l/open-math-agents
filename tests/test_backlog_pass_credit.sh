@@ -9,14 +9,16 @@
 #      kill: it waits until that credit.sh has sent the credit and the pass has ended, then reports "ended".
 # (Round 6: the credit records of rounds 3-5 are gone; the retry inbox and credit_retries.py are the base's.)
 set -euo pipefail
+# Supervise the test without leaving a background sleep holding the runner's output pipes.
+[[ ${1:-} == --timed ]] || exec timeout -k 5 120 bash "$0" --timed
 repo=$(cd "$(dirname "$0")/.." && pwd)
 scratch=$(mktemp -d)
 cleanup() {
   [[ -n ${PASS_PID:-} ]] && kill -KILL -- "-$PASS_PID" 2>/dev/null || :
-  kill -KILL "${WD:-0}" 2>/dev/null || :; rm -rf "$scratch"
+  rm -rf "$scratch"
 }
 trap cleanup EXIT
-( sleep 120; echo "backlog pass credit test: hung" >&2; kill -KILL $$ ) & WD=$!; disown "$WD"
+trap 'echo "backlog pass credit test: hung" >&2; exit 124' TERM
 export REPO=test/backlog GH_TOKEN=offline OMA_SITE=http://site.invalid FIX="$scratch/state"
 unset GITHUB_WORKSPACE OMA_WRITER_SPACING ACTIONS_ID_TOKEN_REQUEST_URL LEDGER_FILE OMA_CREDIT_BATCH MERGER_V2 MERGER_V3 || :
 mkdir -p "$scratch/bin" "$FIX"
@@ -48,6 +50,7 @@ case "$*" in
   'api -H Accept: application/vnd.github.raw+json repos/test/backlog/contents/'*'?ref=main') echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
   # (the pass reads the checked file with gh_checked_file, tools/gh_get.sh: the blob id, the encoding, then the bytes)
   'api repos/test/backlog/contents/'*) echo 5389ecd09caee5c664540519f308971acf38f614; echo base64
+    if [[ -e $FIX/stop-on-read ]]; then touch "$BACKLOG_STOP_FILE"; fi
     printf 'theorem t : True := trivial\n' | base64 ;;
   'pr merge '*)
     touch "$FIX/$3.merged" ;;
@@ -98,7 +101,18 @@ grep -q 'stop requested: ending this pass (lane 0) before #202' "$RUN/pass.log"
 # A stop asked for before a merge starts: the pass ends without merging.
 rm -f "$FIX/hang-comment" "$FIX/commenting"; echo 301 > "$FIX/list"
 start_pass; wait "$PASS_PID"; PASS_PID=""
-[[ ! -e $FIX/301.merged ]] && grep -q 'before #301' "$RUN/pass.log"
+grep -q 'before #301' "$RUN/pass.log"
+! grep -q 'pulls/301' "$FIX/gh.log" || exit 1
+[[ ! -e $FIX/301.merged && $(posts 301) == 0 ]]
+rm -f "$RUN/backlog.stop"
+
+# A stop arriving during the checked-file read must still prevent the impending merge.
+echo 302 > "$FIX/list"; touch "$FIX/stop-on-read"
+start_pass; wait "$PASS_PID"; PASS_PID=""
+rm "$FIX/stop-on-read"
+grep -q 'before merging #302' "$RUN/pass.log"
+[[ -e $RUN/backlog.stop && ! -e $FIX/302.merged && $(posts 302) == 0 ]]
+[[ ! -s $CREDIT_RETRY_FILE ]]
 rm -f "$RUN/backlog.stop"
 
 # 2. The merger's backlog_pass_stop (the loop's own code) while the pass's credit.sh for #401 waits on the site: no
@@ -119,11 +133,13 @@ sleep 1.5
 [[ $(posts 401) == 0 ]]
 touch "$FIX/release-site"
 wait "$STOPPER"
-grep -q 'restart: asking the backlog pass' "$scratch/stop.out" && grep -q 'restart: the backlog pass ended' "$scratch/stop.out"
+grep -q 'restart: asking the backlog pass' "$scratch/stop.out"
+grep -q 'restart: the backlog pass ended' "$scratch/stop.out"
 ! grep -q 'restart: stopping the backlog pass' "$scratch/stop.out" || { echo "the pass was killed" >&2; exit 1; }
 gone "$PASS_PID"; wait "$PASS_PID" 2>/dev/null || :; PASS_PID=""
 [[ $(posts 401) == 1 ]] || { echo "#401 credited $(posts 401) times" >&2; exit 1; }
-grep -q '#401: merged' "$RUN/pass.log" && grep -q 'stop requested: ending this pass (lane 0) before #402' "$RUN/pass.log"
+grep -q '#401: merged' "$RUN/pass.log"
+grep -q 'stop requested: ending this pass (lane 0) before #402' "$RUN/pass.log"
 ! grep -q 'pulls/402' "$FIX/gh.log" || exit 1
 [[ ! -e $RUN/backlog.stop && ! -e $RUN/backlog.pid && ! -s $CREDIT_RETRY_FILE ]]
 echo "backlog pass graceful stop: the current pull request is merged and credited before the pass ends, the merger's stop waits for its credit.sh, no kill: passed."
