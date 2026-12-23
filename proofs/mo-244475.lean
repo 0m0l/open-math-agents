@@ -1,155 +1,141 @@
 import OMAStatements.S_mo_244475
+import Mathlib
 
-open OMA.S_mo_244475 Apollonius
+namespace OMA_Helpers
+open OMA.S_mo_244475.Apollonius
 
-namespace OMA.P_mo_244475
+def T (p a : Disc) : Prop :=
+  p.r ≠ a.r ∧ (p.x - a.x)^2 + (p.y - a.y)^2 = (p.r - a.r)^2
+
+lemma touches_iff (p a : Disc) (hp : 0 < p.r) (ha : 0 < a.r) :
+    touches p a ↔ ∃ i, T p (orient a i) := by
+  have hS : 0 ≤ (p.x - a.x)^2 + (p.y - a.y)^2 := by positivity
+  simp only [touches, Bool.exists_bool, T, orient]
+  simp only [if_true, Bool.false_eq_true, if_false]
+  constructor
+  · rintro ⟨h0, h | h⟩
+    · left
+      refine ⟨by linarith, ?_⟩
+      rw [← Real.sq_sqrt hS, h]; ring
+    · right
+      refine ⟨?_, ?_⟩
+      · intro e
+        rw [h, e] at h0
+        simp at h0
+      · rw [← Real.sq_sqrt hS, h, sq_abs]
+  · rintro (⟨h0, h⟩ | ⟨h0, h⟩)
+    · have e : p.r - -a.r = p.r + a.r := by ring
+      rw [h, e, Real.sqrt_sq (by linarith)]
+      exact ⟨by linarith, Or.inl rfl⟩
+    · rw [h, Real.sqrt_sq_eq_abs]
+      exact ⟨abs_pos.mpr (sub_ne_zero.mpr h0), Or.inr rfl⟩
 
 lemma section_iff (l : Cut) (u v : ℝ) :
-    sectionAt l u v ↔ u^2 + v^2 = 1 ∧ valueAt l u v = 0 := by
-  rcases l with ⟨x, y, z⟩
-  let n := x^2 + y^2
-  change (if n = 0 then z = 0 ∧ u^2 + v^2 = 1 else
-    0 ≤ n - z^2 ∧ ∃ w : ℝ, (w = √(n-z^2) ∨ w = -√(n-z^2)) ∧
-      u = (-x*z-y*w)/n ∧ v = (-y*z+x*w)/n) ↔
-    u^2 + v^2 = 1 ∧ x*u+y*v+z = 0
-  by_cases hn : n = 0
-  · have hx : x = 0 := by dsimp [n] at hn; nlinarith [sq_nonneg y]
-    have hy : y = 0 := by dsimp [n] at hn; nlinarith [sq_nonneg x]
-    simp [if_pos hn, hx, hy, and_comm]
-  rw [if_neg hn]
-  constructor
-  · rintro ⟨hd, w, hw, hu, hv⟩
-    have hw2 : w^2 = n-z^2 := by
-      rcases hw with rfl | rfl <;> simpa using Real.sq_sqrt hd
-    have hu' := (eq_div_iff hn).mp hu
-    have hv' := (eq_div_iff hn).mp hv
-    constructor
-    · apply mul_left_cancel₀ (pow_ne_zero 2 hn)
-      calc
-        n^2 * (u^2+v^2) = (u*n)^2+(v*n)^2 := by ring
-        _ = n^2 * 1 := by rw [hu', hv']; dsimp [n] at hw2 ⊢; linear_combination (x^2+y^2)*hw2
-    · apply mul_left_cancel₀ hn
-      change n * (x*u+y*v+z) = n*0
-      dsimp [n] at hu' hv' ⊢
-      linear_combination x*hu' + y*hv'
-  · rintro ⟨hu, hz⟩
-    let w := x*v-y*u
-    have hw : w^2 = n-z^2 := by
-      dsimp [w, n]
-      linear_combination (x^2+y^2)*hu - (x*u+y*v-z)*hz
-    have hd : 0 ≤ n-z^2 := hw ▸ sq_nonneg w
-    have habs : |w| = √(n-z^2) := by rw [← hw, Real.sqrt_sq_eq_abs]
-    refine ⟨hd, w, ?_, (eq_div_iff hn).mpr ?_, (eq_div_iff hn).mpr ?_⟩
-    · rcases le_or_gt 0 w with h | h
-      · exact Or.inl (by simpa [abs_of_nonneg h] using habs)
-      · exact Or.inr (by rw [abs_of_neg h] at habs; linarith)
-    · dsimp [n, w]; linear_combination x*hz
-    · dsimp [n, w]; linear_combination y*hz
+    sectionAt l u v ↔ valueAt l u v = 0 ∧ u^2 + v^2 = 1 := by
+  simp only [sectionAt, valueAt]
+  split_ifs with hn
+  · have hx : l.x = 0 := by nlinarith [sq_nonneg l.x, sq_nonneg l.y]
+    have hy : l.y = 0 := by nlinarith [sq_nonneg l.x, sq_nonneg l.y]
+    simp [hx, hy]
+  · constructor
+    · rintro ⟨h0, w, hw, rfl, rfl⟩
+      have hw2 : w^2 = l.x^2 + l.y^2 - l.z^2 := by
+        rcases hw with rfl | rfl
+        · exact Real.sq_sqrt h0
+        · rw [neg_sq]; exact Real.sq_sqrt h0
+      constructor
+      · field_simp
+        ring
+      · field_simp
+        linear_combination (l.x^2 + l.y^2) * hw2
+    · rintro ⟨h1, h2⟩
+      have hz : l.z = -(l.x*u + l.y*v) := by linarith
+      have key : l.x^2 + l.y^2 - l.z^2 = (l.x*v - l.y*u)^2 := by
+        rw [hz]; linear_combination (-(l.x^2 + l.y^2)) * h2
+      refine ⟨by rw [key]; positivity, l.x*v - l.y*u, ?_, ?_, ?_⟩
+      · rw [key, Real.sqrt_sq_eq_abs]
+        rcases abs_choice (l.x*v - l.y*u) with h | h
+        · left; exact h.symm
+        · right; rw [h]; ring
+      · rw [eq_div_iff hn, hz]; ring
+      · rw [eq_div_iff hn, hz]; ring
 
-lemma scale_iff (d k t : ℝ) : scales d k t ↔ t*d = k := by
-  by_cases hd : d = 0
-  · simp [scales, hd, eq_comm]
-  · simp [scales, hd, eq_div_iff hd]
-
-def cone (p a : Disc) : Prop :=
-  (p.x-a.x)^2+(p.y-a.y)^2 = (p.r-a.r)^2 ∧ p.r ≠ a.r
-
-lemma through_cone (a b : Disc) (u v t : ℝ) (hu : u^2+v^2 = 1) :
-    cone (through a u v t) b ↔ t * valueAt (polar a b) u v = powerDiff a b ∧
-      a.r+t ≠ b.r := by
-  simp only [cone, through]
-  apply and_congr_left
-  intro _
-  unfold valueAt polar powerDiff
-  constructor <;> intro h
-  · linear_combination t^2*hu - h
-  · linear_combination t^2*hu - h
+lemma scales_iff (d k t : ℝ) (ht : t ≠ 0) : scales d k t ↔ t * d = k := by
+  unfold scales
+  split_ifs with h
+  · subst h; simp [eq_comm]
+  · rw [eq_div_iff h]
 
 lemma construct_iff (a b c p : Disc) :
-    construct a b c p ↔ cone p a ∧ cone p b ∧ cone p c := by
+    construct a b c p ↔ T p a ∧ T p b ∧ T p c := by
+  simp only [construct]
   constructor
-  · rintro ⟨u, v, t, hd, hb, hc, ht, hrb, hrc, rfl⟩
-    have hu : u^2+v^2 = 1 := by
+  · rintro ⟨u, v, t, hd, h1, h2, ht, hb, hc, rfl⟩
+    rw [scales_iff _ _ _ ht] at h1 h2
+    have huv : u^2 + v^2 = 1 := by
       unfold directions at hd
-      split at hd
-      · exact ((section_iff _ _ _).mp hd.1).1
-      · exact ((section_iff _ _ _).mp hd).1
-    refine ⟨?_, (through_cone _ _ _ _ _ hu).mpr ⟨(scale_iff _ _ _).mp hb, hrb⟩,
-      (through_cone _ _ _ _ _ hu).mpr ⟨(scale_iff _ _ _).mp hc, hrc⟩⟩
-    unfold cone through
-    constructor
-    · linear_combination t^2*hu
-    · intro h; apply ht; linarith
-  · rintro ⟨⟨ha, hra⟩, hb, hc⟩
-    let t := p.r-a.r
-    have ht : t ≠ 0 := sub_ne_zero.mpr hra
-    let u := (p.x-a.x)/t
-    let v := (p.y-a.y)/t
-    have hp : p = through a u v t := by
-      rcases p with ⟨px, py, pr⟩
+      split_ifs at hd
+      · exact ((section_iff _ _ _).1 hd.1).2
+      · exact ((section_iff _ _ _).1 hd).2
+    simp only [valueAt, polar, powerDiff] at h1 h2
+    simp only [T, through]
+    refine ⟨⟨by simpa using ht, ?_⟩, ⟨hb, ?_⟩, ⟨hc, ?_⟩⟩
+    · linear_combination t^2 * huv
+    · linear_combination t^2 * huv - h1
+    · linear_combination t^2 * huv - h2
+  · rintro ⟨⟨ha, ea⟩, ⟨hb, eb⟩, ⟨hc, ec⟩⟩
+    have ht : p.r - a.r ≠ 0 := sub_ne_zero.mpr ha
+    obtain ⟨t, htd⟩ : ∃ t, t = p.r - a.r := ⟨_, rfl⟩
+    obtain ⟨u, hu⟩ : ∃ u, u = (p.x - a.x) / t := ⟨_, rfl⟩
+    obtain ⟨v, hv⟩ : ∃ v, v = (p.y - a.y) / t := ⟨_, rfl⟩
+    rw [← htd] at ht
+    rw [eq_div_iff ht] at hu hv
+    have px : p.x = a.x + t * u := by linarith
+    have py : p.y = a.y + t * v := by linarith
+    have pr : p.r = a.r + t := by linarith
+    rw [px, py, pr] at ea eb ec
+    have huv : u^2 + v^2 = 1 := by
+      have : t^2 * (u^2 + v^2 - 1) = 0 := by linear_combination ea
+      rcases mul_eq_zero.1 this with h | h
+      · exact absurd h (pow_ne_zero 2 ht)
+      · linarith
+    have h1 : t * valueAt (polar a b) u v = powerDiff a b := by
+      simp only [valueAt, polar, powerDiff]
+      linear_combination t^2 * huv - eb
+    have h2 : t * valueAt (polar a c) u v = powerDiff a c := by
+      simp only [valueAt, polar, powerDiff]
+      linear_combination t^2 * huv - ec
+    refine ⟨u, v, t, ?_, (scales_iff _ _ _ ht).2 h1, (scales_iff _ _ _ ht).2 h2, ht,
+      by rwa [← pr], by rwa [← pr], ?_⟩
+    · unfold directions
+      split_ifs with h
+      · rw [h.1] at h1
+        rw [h.2] at h2
+        exact ⟨(section_iff _ _ _).2 ⟨(mul_eq_zero.1 h1).resolve_left ht, huv⟩,
+          (section_iff _ _ _).2 ⟨(mul_eq_zero.1 h2).resolve_left ht, huv⟩⟩
+      · refine (section_iff _ _ _).2 ⟨?_, huv⟩
+        rw [← h1, ← h2]
+        simp only [eliminate, valueAt]
+        ring
+    · cases p
       simp only [through, Disc.mk.injEq]
-      dsimp [u, v, t]
-      constructor
-      · rw [mul_div_cancel₀ _ ht]; ring
-      · constructor
-        · rw [mul_div_cancel₀ _ ht]; ring
-        · ring
-    have hu : u^2+v^2 = 1 := by
-      dsimp [u, v]
-      field_simp [ht]
-      simpa [t] using ha
-    have hb' := (through_cone a b u v t hu).mp (hp ▸ hb)
-    have hc' := (through_cone a c u v t hu).mp (hp ▸ hc)
-    refine ⟨u, v, t, ?_, (scale_iff _ _ _).mpr hb'.1,
-      (scale_iff _ _ _).mpr hc'.1, ht, hb'.2, hc'.2, hp⟩
-    unfold directions
-    split
-    · rename_i hz
-      exact ⟨(section_iff _ _ _).mpr ⟨hu, (mul_eq_zero.mp (hb'.1.trans hz.1)).resolve_left ht⟩,
-        (section_iff _ _ _).mpr ⟨hu, (mul_eq_zero.mp (hc'.1.trans hz.2)).resolve_left ht⟩⟩
-    · refine (section_iff _ _ _).mpr ⟨hu, mul_left_cancel₀ ht (c := 0) ?_⟩
-      rw [mul_zero]
-      simp only [valueAt, eliminate] at *
-      linear_combination powerDiff a c * hb'.1 - powerDiff a b * hc'.1
+      exact ⟨px, py, pr⟩
 
-lemma touch_iff (p a : Disc) (hp : 0 < p.r) (ha : 0 < a.r) :
-    touches p a ↔ ∃ s : Bool, cone p (orient a s) := by
-  let d := (p.x-a.x)^2+(p.y-a.y)^2
-  have hd : 0 ≤ d := add_nonneg (sq_nonneg _) (sq_nonneg _)
-  have aux (r : ℝ) : (0 < √d ∧ √d = |p.r-r|) ↔ d = (p.r-r)^2 ∧ p.r ≠ r := by
-    constructor
-    · rintro ⟨h, he⟩
-      exact ⟨by rw [← Real.sq_sqrt hd, he, sq_abs],
-        fun hr => by simp [hr] at he; linarith⟩
-    · rintro ⟨he, hn⟩
-      have h : √d = |p.r-r| := by rw [he, Real.sqrt_sq_eq_abs]
-      exact ⟨h ▸ abs_pos.mpr (sub_ne_zero.mpr hn), h⟩
-  simp only [Bool.exists_bool, cone, orient, Bool.false_eq_true, Bool.true_eq,
-    if_false, if_true]
-  change (0 < √d ∧ (√d = p.r+a.r ∨ √d = |p.r-a.r|)) ↔
-    (d = (p.r - -a.r)^2 ∧ p.r ≠ -a.r) ∨ (d = (p.r-a.r)^2 ∧ p.r ≠ a.r)
-  rw [← aux (-a.r), ← aux a.r, sub_neg_eq_add, abs_of_pos (add_pos hp ha), and_or_left]
-
-lemma triple (a b c : Disc) (ha : 0 < a.r) (hb : 0 < b.r) (hc : 0 < c.r) :
+lemma three (a b c : Disc) (ha : 0 < a.r) (hb : 0 < b.r) (hc : 0 < c.r) :
     {p : Disc | 0 < p.r ∧ touches p a ∧ touches p b ∧ touches p c} = answers a b c := by
   ext p
-  change (0 < p.r ∧ touches p a ∧ touches p b ∧ touches p c) ↔
-    0 < p.r ∧ ∃ i j k : Bool, construct (orient a i) (orient b j) (orient c k) p
+  simp only [answers, Set.mem_setOf_eq, construct_iff]
+  refine and_congr_right fun hp => ?_
+  rw [touches_iff p a hp ha, touches_iff p b hp hb, touches_iff p c hp hc]
   constructor
-  · rintro ⟨hp, hpa, hpb, hpc⟩
-    obtain ⟨i, hi⟩ := (touch_iff p a hp ha).mp hpa
-    obtain ⟨j, hj⟩ := (touch_iff p b hp hb).mp hpb
-    obtain ⟨k, hk⟩ := (touch_iff p c hp hc).mp hpc
-    exact ⟨hp, i, j, k, (construct_iff _ _ _ _).mpr ⟨hi, hj, hk⟩⟩
-  · rintro ⟨hp, i, j, k, h⟩
-    obtain ⟨hi, hj, hk⟩ := (construct_iff _ _ _ _).mp h
-    exact ⟨hp, (touch_iff p a hp ha).mpr ⟨i, hi⟩,
-      (touch_iff p b hp hb).mpr ⟨j, hj⟩, (touch_iff p c hp hc).mpr ⟨k, hk⟩⟩
+  · rintro ⟨⟨i, hi⟩, ⟨j, hj⟩, ⟨k, hk⟩⟩
+    exact ⟨i, j, k, hi, hj, hk⟩
+  · rintro ⟨i, j, k, hi, hj, hk⟩
+    exact ⟨⟨i, hi⟩, ⟨j, hj⟩, ⟨k, hk⟩⟩
 
-end OMA.P_mo_244475
+end OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_244475.main := by
-  constructor
-  · intro a b ha hb
-    simpa only [and_self] using OMA.P_mo_244475.triple a b b ha hb hb
-  · exact OMA.P_mo_244475.triple
+  refine ⟨fun a b ha hb => ?_, OMA_Helpers.three⟩
+  rw [← OMA_Helpers.three a b b ha hb hb]
+  simp only [and_self]
