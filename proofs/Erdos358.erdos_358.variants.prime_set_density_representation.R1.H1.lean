@@ -14,9 +14,7 @@ open Real
 
 lemma key (s : ℕ) : (2 ^ s : ℝ) < Nat.primeCounting (16 * (s + 1) * 2 ^ s) := by
   set X : ℕ := 16 * (s + 1) * 2 ^ s with hX
-  have hL : (0.69 : ℝ) < log 2 := by
-    have := Real.log_two_gt_d9
-    linarith
+  have hL : (0.69 : ℝ) < log 2 := by linarith [Real.log_two_gt_d9]
   have hs0 : (0 : ℝ) ≤ s := Nat.cast_nonneg s
   have h2s : (1 : ℝ) ≤ 2 ^ s := one_le_pow₀ (by norm_num)
   have hXr : (X : ℝ) = 16 * ((s : ℝ) + 1) * 2 ^ s := by
@@ -34,27 +32,20 @@ lemma key (s : ℕ) : (2 ^ s : ℝ) < Nat.primeCounting (16 * (s + 1) * 2 ^ s) :
   have hlogs : log ((s : ℝ) + 1) ≤ s := by
     have := log_le_sub_one_of_pos (show (0 : ℝ) < s + 1 by positivity)
     linarith
-  have hlogs0 : 0 ≤ log ((s : ℝ) + 1) := log_nonneg (by linarith)
   have hlogX1 : log ((X : ℝ) + 1) ≤ log 2 + log X := by
     rw [← log_mul (by norm_num) (by positivity)]
     exact log_le_log (by positivity) (by linarith)
   have hpsi1 := Chebyshev.psi_ge X
   have hpsi2 := Chebyshev.psi_le_primeCounting_mul_log X
-  have hlogpos : 0 < log (X : ℝ) := by
-    rw [hlogX]
-    nlinarith
+  have hlogpos : 0 < log (X : ℝ) := log_pos (by rw [hXr]; nlinarith)
   by_contra hcon
   push Not at hcon
-  have h3 : (Nat.primeCounting X : ℝ) * log X ≤ 2 ^ s * log X :=
-    mul_le_mul_of_nonneg_right hcon hlogpos.le
   have hB : log (X : ℝ) ≤ 4 * log 2 + s + s * log 2 := by
     rw [hlogX]
     linarith
-  have h4 : (2 : ℝ) ^ s * log X ≤ 2 ^ s * (4 * log 2 + s + s * log 2) :=
-    mul_le_mul_of_nonneg_left hB (by positivity)
   have h5 : (X : ℝ) * log 2 - (log 2 + (4 * log 2 + s + s * log 2)) ≤
       2 ^ s * (4 * log 2 + s + s * log 2) := by
-    linarith
+    linarith [mul_le_mul_of_nonneg_right hcon hlogpos.le, mul_le_mul_of_nonneg_left hB (by positivity : (0:ℝ) ≤ 2 ^ s)]
   rw [hXr] at h5
   have hbr : 0 ≤ 12 * log 2 + 15 * s * log 2 - s := by nlinarith
   nlinarith [mul_nonneg (sub_nonneg.2 h2s) hbr]

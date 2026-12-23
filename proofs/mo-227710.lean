@@ -32,15 +32,11 @@ lemma split {X : Type} [MeasurableSpace X] (μ : Measure X)
       exact hd
   choose b hb using hc
   have he : ∀ᵐ x ∂μ.restrict B, f x = b := (ae_all_iff.2 hb).mono fun x hx => funext hx
-  let D : Set X := {x | f x = b}
-  have hd : μ.restrict B D = μ B := by
-    rw [measure_of_measure_compl_eq_zero (mem_ae_iff.1 he), Measure.restrict_apply_univ]
-  have hzero : μ D = 0 := by
-    by_cases h : D.Nonempty
-    · obtain ⟨x, hx⟩ := h
-      exact measure_mono_null (fun y hy => mem_singleton_iff.2 (hi (hy.trans hx.symm))) (hz x)
-    · rw [Set.not_nonempty_iff_eq_empty.mp h, measure_empty]
-  exact hp (le_antisymm (hd.symm.trans_le ((Measure.restrict_le_self (μ := μ) (s := B) D).trans_eq hzero)) bot_le)
+  letI : NullSingletonClass μ := ⟨hz⟩
+  have hs : ({x | f x = b} : Set X).Subsingleton :=
+    fun _ hx _ hy => hi (hx.trans hy.symm)
+  exact hp (by simpa only [hs.measure_zero (μ.restrict B), Measure.restrict_apply_univ] using
+    (measure_of_measure_compl_eq_zero (mem_ae_iff.1 he)).symm)
 
 end OMA.P_mo_227710
 
@@ -86,11 +82,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_227710.main := by
   have hA (n : ℕ) : MeasurableSet (A n) := (B n).property.1.diff (B (n+1)).property.1
   have hD : Pairwise (Disjoint on A) := by
     intro i j hij
-    have aux (i j : ℕ) (hij : i < j) : Disjoint (A i) (A j) := by
-      rw [Set.disjoint_left]
-      intro x hx hy
-      exact hx.2 (hanti hij hy.1)
-    exact (lt_or_gt_of_ne hij).elim (aux i j) (fun h => (aux j i h).symm)
+    have aux {i j : ℕ} (hij : i < j) : Disjoint (A i) (A j) :=
+      Set.disjoint_left.mpr fun _ hx hy => hx.2 (hanti hij hy.1)
+    exact (lt_or_gt_of_ne hij).elim aux (fun h => (aux h).symm)
+
   let U (n : ℕ) (F : Finset (Finset ℕ)) := ⋃ g ∈ F, T g ⁻¹' A n
   let V (n : ℕ) := ⋃ g, T g ⁻¹' A n
   have hU (n : ℕ) (F : Finset (Finset ℕ)) : MeasurableSet (U n F) :=
@@ -142,10 +137,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_227710.main := by
   have hC (n : ℕ) : Measurable (C n) := by
     rw [measurable_finset_iff]
     intro p
-    by_cases hp : p ∈ (Finset.range n).product (F n)
-    · simpa only [C, Finset.mem_filter, hp, true_and, Function.comp_apply] using
-        (measurable_pi_apply p.1 |>.comp hf |>.comp (hm p.2).measurable).eq (measurable_const (a := true))
-    · simpa only [C, Finset.mem_filter, hp, false_and] using (measurable_const (a := False) : Measurable (fun _ : X => False))
+    simp only [C, Finset.mem_filter, Function.comp_apply]
+    exact measurable_const.and
+      ((measurable_pi_apply p.1 |>.comp hf |>.comp (hm p.2).measurable).eq measurable_const)
+
   let D : Option ℕ → Set X := fun i => i.elim (⋃ n, A n)ᶜ A
   letI : MeasurableSpace (Option (ℕ × Finset (ℕ × Finset ℕ))) := ⊤
   letI : MeasurableSingletonClass (Option (ℕ × Finset (ℕ × Finset ℕ))) := ⟨fun _ => trivial⟩
@@ -172,9 +167,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_227710.main := by
   funext k
   obtain ⟨n, hnk, hxn⟩ := mem_iUnion₂.1 (mem_iInter.1 hx (k+1))
   obtain ⟨g, hg, hxg⟩ := mem_iUnion₂.1 hxn
-  have hEq : Q (T g x) = Q (T g y) := Encodable.encode_injective (congr_fun hxy g)
-  have heq := hQL (some n) hxg
-  rw [heq] at hEq
+  have hEq := Encodable.encode_injective (congr_fun hxy g)
+  rw [hQL (some n) hxg] at hEq
   have hyA : ∃ m, T g y ∈ A m := by
     by_contra hn
     have hyD : T g y ∈ D none := by simpa [D] using hn

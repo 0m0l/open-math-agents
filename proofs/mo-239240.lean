@@ -1,599 +1,299 @@
 import OMAStatements.S_mo_239240
 
-/-!
-# Proof of `mo-239240`: Explicit Homotopy Limits, Inductive Reedy Replacement, and Verification
-
-Constructive proof (zero `Classical.choice`, zero extra imports) of all three parts:
-1. Explicit homotopy pullback `hoPullback f g` and mapping-path factorization
-   `A → hoPullback f id_C ↠ C` with explicit contracting homotopy and cohomology isomorphism.
-2. Two-stage inductive Reedy fibrant replacement for `D₁, D₂ ⇉ (A → C ← B)` via the
-   intermediate strict pullback `P = strictPullback f' g'`.
-3. Direct diagram-chase proof that `strictPullback f g → hoPullback f g` is a
-   quasi-isomorphism whenever `f : A → C` is degreewise surjective.
--/
-
-namespace OMA.P_mo_239240
+namespace OMA.Mo239240Aux
 
 open OMA.S_mo_239240
 
 universe u
 
-/-! ### Abelian group and cochain map helper lemmas -/
+private theorem addZero (C : CochainComplex.{u}) (n : Nat) (x : C.X n) :
+    C.add n x (C.zero n) = x :=
+  (C.add_comm n _ _).trans (C.zero_add n x)
 
-private lemma add_zero (A : CochainComplex.{u}) (n : Nat) (x : A.X n) :
-    A.add n x (A.zero n) = x := by
-  rw [A.add_comm, A.zero_add]
+private theorem addNeg (C : CochainComplex.{u}) (n : Nat) (x : C.X n) :
+    C.add n x (C.neg n x) = C.zero n :=
+  (C.add_comm n _ _).trans (C.neg_add_cancel n x)
 
-private lemma add_neg_cancel (A : CochainComplex.{u}) (n : Nat) (x : A.X n) :
-    A.add n x (A.neg n x) = A.zero n := by
-  rw [A.add_comm, A.neg_add_cancel]
+private theorem negZero (C : CochainComplex.{u}) (n : Nat) :
+    C.neg n (C.zero n) = C.zero n :=
+  (addZero C n _).symm.trans (C.neg_add_cancel n _)
 
-private lemma add_left_comm (A : CochainComplex.{u}) (n : Nat) (a b c : A.X n) :
-    A.add n a (A.add n b c) = A.add n b (A.add n a c) := by
-  rw [← A.add_assoc, A.add_comm n a b, A.add_assoc]
+private theorem zeroOfAddSelf (C : CochainComplex.{u}) (n : Nat) (x : C.X n)
+    (h : x = C.add n x x) : x = C.zero n := by
+  have e := congrArg (C.add n (C.neg n x)) h
+  rw [← C.add_assoc, C.neg_add_cancel, C.zero_add] at e
+  exact e.symm
 
-private lemma add_add_add_comm (A : CochainComplex.{u}) (n : Nat) (a b c d : A.X n) :
-    A.add n (A.add n a b) (A.add n c d) = A.add n (A.add n a c) (A.add n b d) := by
-  rw [A.add_assoc, ← A.add_assoc n b c d, A.add_comm n b c, A.add_assoc n c b d, ← A.add_assoc]
+private theorem dZero (C : CochainComplex.{u}) (n : Nat) :
+    C.d n (C.zero n) = C.zero (n + 1) := by
+  apply zeroOfAddSelf
+  simpa only [C.zero_add] using C.d_add n (C.zero n) (C.zero n)
 
-private lemma neg_unique (A : CochainComplex.{u}) (n : Nat) {a b : A.X n}
-    (h : A.add n a b = A.zero n) : a = A.neg n b := by
-  have h1 := congrArg (fun z => A.add n z (A.neg n b)) h
-  rw [A.add_assoc, add_neg_cancel, add_zero, A.zero_add] at h1
-  exact h1
+private theorem mapZero {A C : CochainComplex.{u}} (f : CochainMap A C) (n : Nat) :
+    f.toFun n (A.zero n) = C.zero n := by
+  apply zeroOfAddSelf
+  simpa only [A.zero_add] using f.map_add n (A.zero n) (A.zero n)
 
-private lemma neg_zero (A : CochainComplex.{u}) (n : Nat) :
-    A.neg n (A.zero n) = A.zero n :=
-  (neg_unique A n (A.zero_add n (A.zero n))).symm
+private theorem addCross (C : CochainComplex.{u}) (n : Nat) (a b c d : C.X n) :
+    C.add n (C.add n a b) (C.add n c d) = C.add n (C.add n a c) (C.add n b d) := by
+  simp only [C.add_assoc]
+  rw [← C.add_assoc n b c d, C.add_comm n b c, C.add_assoc n c b d]
 
-private lemma neg_neg (A : CochainComplex.{u}) (n : Nat) (x : A.X n) :
-    A.neg n (A.neg n x) = x :=
-  (neg_unique A n (add_neg_cancel A n x)).symm
+private def diskX (C : CochainComplex.{u}) : Nat → Type u
+  | 0 => C.X 0
+  | n + 1 => C.X (n + 1) × C.X n
 
-private lemma neg_add (A : CochainComplex.{u}) (n : Nat) (a b : A.X n) :
-    A.neg n (A.add n a b) = A.add n (A.neg n a) (A.neg n b) := by
-  symm
-  apply neg_unique
-  rw [add_add_add_comm, A.neg_add_cancel, A.neg_add_cancel, A.zero_add]
+private def diskHead (C : CochainComplex.{u}) : (n : Nat) → diskX C n → C.X n
+  | 0, x => x
+  | _ + 1, x => x.1
 
-private lemma sub_eq_zero_iff (A : CochainComplex.{u}) (n : Nat) (a b : A.X n) :
-    A.add n a (A.neg n b) = A.zero n ↔ a = b := by
-  constructor
-  · intro h
-    have h1 := congrArg (fun z => A.add n z b) h
-    rw [A.add_assoc, A.neg_add_cancel, add_zero, A.zero_add] at h1
-    exact h1
-  · intro h
-    subst h
-    exact add_neg_cancel A n a
-
-private lemma d_zero (A : CochainComplex.{u}) (n : Nat) :
-    A.d n (A.zero n) = A.zero (n + 1) := by
-  have h := A.d_add n (A.zero n) (A.zero n)
-  rw [A.zero_add] at h
-  have h1 := congrArg (A.add (n + 1) (A.neg (n + 1) (A.d n (A.zero n)))) h
-  rw [A.neg_add_cancel, ← A.add_assoc, A.neg_add_cancel, A.zero_add] at h1
-  exact h1.symm
-
-private lemma d_neg (A : CochainComplex.{u}) (n : Nat) (x : A.X n) :
-    A.d n (A.neg n x) = A.neg (n + 1) (A.d n x) := by
-  apply neg_unique
-  rw [← A.d_add, A.neg_add_cancel, d_zero]
-
-private lemma map_zero {A B : CochainComplex.{u}} (f : CochainMap A B) (n : Nat) :
-    f.toFun n (A.zero n) = B.zero n := by
-  have h := f.map_add n (A.zero n) (A.zero n)
-  rw [A.zero_add] at h
-  have h1 := congrArg (B.add n (B.neg n (f.toFun n (A.zero n)))) h
-  rw [B.neg_add_cancel, ← B.add_assoc, B.neg_add_cancel, B.zero_add] at h1
-  exact h1.symm
-
-private lemma map_neg {A B : CochainComplex.{u}} (f : CochainMap A B) (n : Nat) (x : A.X n) :
-    f.toFun n (A.neg n x) = B.neg n (f.toFun n x) := by
-  apply neg_unique
-  rw [← f.map_add, A.neg_add_cancel, map_zero]
-
-/-! ### Explicit homotopy pullback `hoPullback f g` -/
-
-private def hoPullbackX {A B C : CochainComplex.{u}} : Nat → Type u
-  | 0 => A.X 0 × B.X 0
-  | n + 1 => A.X (n + 1) × B.X (n + 1) × C.X n
-
-private def hoPullbackZero {A B C : CochainComplex.{u}} : (n : Nat) → hoPullbackX (A := A) (B := B) (C := C) n
-  | 0 => (A.zero 0, B.zero 0)
-  | n + 1 => (A.zero (n + 1), B.zero (n + 1), C.zero n)
-
-private def hoPullbackAdd {A B C : CochainComplex.{u}} :
-    (n : Nat) → hoPullbackX (A := A) (B := B) (C := C) n →
-      hoPullbackX (A := A) (B := B) (C := C) n → hoPullbackX (A := A) (B := B) (C := C) n
-  | 0, p, q => (A.add 0 p.1 q.1, B.add 0 p.2 q.2)
-  | n + 1, p, q => (A.add (n + 1) p.1 q.1, B.add (n + 1) p.2.1 q.2.1, C.add n p.2.2 q.2.2)
-
-private def hoPullbackNeg {A B C : CochainComplex.{u}} :
-    (n : Nat) → hoPullbackX (A := A) (B := B) (C := C) n → hoPullbackX (A := A) (B := B) (C := C) n
-  | 0, p => (A.neg 0 p.1, B.neg 0 p.2)
-  | n + 1, p => (A.neg (n + 1) p.1, B.neg (n + 1) p.2.1, C.neg n p.2.2)
-
-private def hoPullbackD {A B C : CochainComplex.{u}}
-    (f : CochainMap A C) (g : CochainMap B C) :
-    (n : Nat) → hoPullbackX (A := A) (B := B) (C := C) n →
-      hoPullbackX (A := A) (B := B) (C := C) (n + 1)
-  | 0, p => (A.d 0 p.1, B.d 0 p.2, C.add 0 (g.toFun 0 p.2) (C.neg 0 (f.toFun 0 p.1)))
-  | n + 1, p =>
-      (A.d (n + 1) p.1, B.d (n + 1) p.2.1,
-        C.add (n + 1) (C.add (n + 1) (g.toFun (n + 1) p.2.1) (C.neg (n + 1) (f.toFun (n + 1) p.1)))
-          (C.neg (n + 1) (C.d n p.2.2)))
-
-private def hoPullback {A B C : CochainComplex.{u}}
-    (f : CochainMap A C) (g : CochainMap B C) : CochainComplex.{u} where
-  X := hoPullbackX (A := A) (B := B) (C := C)
-  zero := hoPullbackZero
-  add := hoPullbackAdd
-  neg := hoPullbackNeg
-  add_assoc n a b c := by
+private def disk (C : CochainComplex.{u}) : CochainComplex.{u} where
+  X := diskX C
+  zero
+    | 0 => C.zero 0
+    | n + 1 => (C.zero (n + 1), C.zero n)
+  add
+    | 0, x, y => C.add 0 x y
+    | n + 1, x, y => (C.add (n + 1) x.1 y.1, C.add n x.2 y.2)
+  neg
+    | 0, x => C.neg 0 x
+    | n + 1, x => (C.neg (n + 1) x.1, C.neg n x.2)
+  add_assoc n x y z := by
     cases n with
-    | zero => exact Prod.ext (A.add_assoc 0 _ _ _) (B.add_assoc 0 _ _ _)
-    | succ n => exact Prod.ext (A.add_assoc _ _ _ _) (Prod.ext (B.add_assoc _ _ _ _) (C.add_assoc _ _ _ _))
-  zero_add n a := by
+    | zero => exact C.add_assoc _ _ _ _
+    | succ n => exact Prod.ext (C.add_assoc _ _ _ _) (C.add_assoc _ _ _ _)
+  zero_add n x := by
     cases n with
-    | zero => exact Prod.ext (A.zero_add 0 _) (B.zero_add 0 _)
-    | succ n => exact Prod.ext (A.zero_add _ _) (Prod.ext (B.zero_add _ _) (C.zero_add _ _))
-  add_comm n a b := by
+    | zero => exact C.zero_add _ _
+    | succ n => exact Prod.ext (C.zero_add _ _) (C.zero_add _ _)
+  add_comm n x y := by
     cases n with
-    | zero => exact Prod.ext (A.add_comm 0 _ _) (B.add_comm 0 _ _)
-    | succ n => exact Prod.ext (A.add_comm _ _ _) (Prod.ext (B.add_comm _ _ _) (C.add_comm _ _ _))
-  neg_add_cancel n a := by
+    | zero => exact C.add_comm _ _ _
+    | succ n => exact Prod.ext (C.add_comm _ _ _) (C.add_comm _ _ _)
+  neg_add_cancel n x := by
     cases n with
-    | zero => exact Prod.ext (A.neg_add_cancel 0 _) (B.neg_add_cancel 0 _)
-    | succ n => exact Prod.ext (A.neg_add_cancel _ _) (Prod.ext (B.neg_add_cancel _ _) (C.neg_add_cancel _ _))
-  d := hoPullbackD f g
-  d_add n p q := by
-    cases n with
-    | zero =>
-      refine Prod.ext (A.d_add 0 _ _) (Prod.ext (B.d_add 0 _ _) ?_)
-      change C.add 0 (g.toFun 0 (B.add 0 p.2 q.2)) (C.neg 0 (f.toFun 0 (A.add 0 p.1 q.1))) =
-        C.add 0 (C.add 0 (g.toFun 0 p.2) (C.neg 0 (f.toFun 0 p.1)))
-          (C.add 0 (g.toFun 0 q.2) (C.neg 0 (f.toFun 0 q.1)))
-      rw [g.map_add, f.map_add, neg_add, add_add_add_comm]
-    | succ n =>
-      refine Prod.ext (A.d_add _ _ _) (Prod.ext (B.d_add _ _ _) ?_)
-      change C.add (n + 1)
-          (C.add (n + 1) (g.toFun (n + 1) (B.add (n + 1) p.2.1 q.2.1))
-            (C.neg (n + 1) (f.toFun (n + 1) (A.add (n + 1) p.1 q.1))))
-          (C.neg (n + 1) (C.d n (C.add n p.2.2 q.2.2))) =
-        C.add (n + 1)
-          (C.add (n + 1)
-            (C.add (n + 1) (g.toFun (n + 1) p.2.1) (C.neg (n + 1) (f.toFun (n + 1) p.1)))
-            (C.neg (n + 1) (C.d n p.2.2)))
-          (C.add (n + 1)
-            (C.add (n + 1) (g.toFun (n + 1) q.2.1) (C.neg (n + 1) (f.toFun (n + 1) q.1)))
-            (C.neg (n + 1) (C.d n q.2.2)))
-      rw [g.map_add, f.map_add, C.d_add, neg_add, neg_add,
-        add_add_add_comm C (n + 1) (g.toFun (n + 1) p.2.1), add_add_add_comm]
-  d_sq n p := by
-    cases n with
-    | zero =>
-      refine Prod.ext (A.d_sq 0 _) (Prod.ext (B.d_sq 0 _) ?_)
-      change C.add 1
-          (C.add 1 (g.toFun 1 (B.d 0 p.2)) (C.neg 1 (f.toFun 1 (A.d 0 p.1))))
-          (C.neg 1 (C.d 0 (C.add 0 (g.toFun 0 p.2) (C.neg 0 (f.toFun 0 p.1))))) = C.zero 1
-      rw [← g.comm_d, ← f.comm_d, C.d_add, d_neg, add_neg_cancel]
-    | succ n =>
-      refine Prod.ext (A.d_sq _ _) (Prod.ext (B.d_sq _ _) ?_)
-      change C.add (n + 2)
-          (C.add (n + 2) (g.toFun (n + 2) (B.d (n + 1) p.2.1))
-            (C.neg (n + 2) (f.toFun (n + 2) (A.d (n + 1) p.1))))
-          (C.neg (n + 2) (C.d (n + 1)
-            (C.add (n + 1)
-              (C.add (n + 1) (g.toFun (n + 1) p.2.1) (C.neg (n + 1) (f.toFun (n + 1) p.1)))
-              (C.neg (n + 1) (C.d n p.2.2))))) = C.zero (n + 2)
-      rw [← g.comm_d, ← f.comm_d, C.d_add, C.d_add, d_neg, d_neg, C.d_sq, neg_zero, add_zero,
-        add_neg_cancel]
+    | zero => exact C.neg_add_cancel _ _
+    | succ n => exact Prod.ext (C.neg_add_cancel _ _) (C.neg_add_cancel _ _)
+  d n x := (C.zero (n + 1), diskHead C n x)
+  d_add n x y := by
+    cases n <;> exact Prod.ext (C.zero_add _ _).symm rfl
+  d_sq _ _ := rfl
 
-private def hoPullbackFst {A B C : CochainComplex.{u}}
-    (f : CochainMap A C) (g : CochainMap B C) : CochainMap (hoPullback f g) A where
-  toFun n := match n with
-    | 0 => fun p => p.1
-    | _ + 1 => fun p => p.1
-  map_add n p q := by cases n <;> rfl
-  comm_d n p := by cases n <;> rfl
-
-private def hoPullbackSnd {A B C : CochainComplex.{u}}
-    (f : CochainMap A C) (g : CochainMap B C) : CochainMap (hoPullback f g) B where
-  toFun n := match n with
-    | 0 => fun p => p.2
-    | _ + 1 => fun p => p.2.1
-  map_add n p q := by cases n <;> rfl
-  comm_d n p := by cases n <;> rfl
-
-/-! ### Chain homotopy equivalences induce quasi-isomorphisms -/
-
-private lemma isQuasiIso_of_chainHomotopyEquiv {A B : CochainComplex.{u}}
-    {f : CochainMap A B} (hf : IsChainHomotopyEquiv f) : IsQuasiIso f := by
-  rcases hf with ⟨g, ⟨H₁, hH₁0, hH₁s⟩, ⟨H₂, hH₂0, hH₂s⟩⟩
-  intro n
-  constructor
-  · intro x hx hcob
-    cases n with
-    | zero =>
-      have h0 := hH₁0 x
-      rw [hx] at h0
-      have hgz : g.toFun 0 (f.toFun 0 x) = A.zero 0 := by
-        rw [hcob, map_zero]
-      have hH0 : H₁ 0 (A.zero 1) = A.zero 0 := by
-        have hz : H₁ 0 (A.d 0 (A.zero 0)) = A.add 0 (g.toFun 0 (f.toFun 0 (A.zero 0))) (A.neg 0 (A.zero 0)) := hH₁0 (A.zero 0)
-        rw [d_zero, map_zero, map_zero, neg_zero, A.zero_add] at hz
-        exact hz
-      rw [hH0] at h0
-      change A.zero 0 = A.add 0 (g.toFun 0 (f.toFun 0 x)) (A.neg 0 x) at h0
-      rw [hgz, A.zero_add] at h0
-      have hnx := congrArg (A.neg 0) h0
-      rw [neg_zero, neg_neg] at hnx
-      exact hnx.symm
-    | succ m =>
-      rcases hcob with ⟨y, hy⟩
-      have hs := hH₁s m x
-      rw [hx] at hs
-      have hH0 : H₁ (m + 1) (A.zero (m + 2)) = A.zero (m + 1) := by
-        have hHz : ∀ k : Nat, H₁ k (A.zero (k + 1)) = A.zero k := by
-          intro k
-          induction k with
-          | zero =>
-            have h0 : H₁ 0 (A.d 0 (A.zero 0)) = A.add 0 (g.toFun 0 (f.toFun 0 (A.zero 0))) (A.neg 0 (A.zero 0)) := hH₁0 (A.zero 0)
-            rw [d_zero, map_zero, map_zero, neg_zero, A.zero_add] at h0
-            exact h0
-          | succ k ih =>
-            have hk : A.add (k + 1) (A.d k (H₁ k (A.zero (k + 1)))) (H₁ (k + 1) (A.d (k + 1) (A.zero (k + 1)))) =
-                A.add (k + 1) (g.toFun (k + 1) (f.toFun (k + 1) (A.zero (k + 1)))) (A.neg (k + 1) (A.zero (k + 1))) :=
-              hH₁s k (A.zero (k + 1))
-            rw [d_zero, ih, d_zero, A.zero_add, map_zero, map_zero, neg_zero, A.zero_add] at hk
-            exact hk
-        exact hHz (m + 1)
-      rw [hH0, add_zero] at hs
-      change A.d m (H₁ m x) = A.add (m + 1) (g.toFun (m + 1) (f.toFun (m + 1) x)) (A.neg (m + 1) x) at hs
-      refine ⟨A.add m (g.toFun m y) (A.neg m (H₁ m x)), ?_⟩
-      rw [A.d_add, d_neg, g.comm_d, hy, hs, neg_add, neg_neg, ← A.add_assoc,
-        add_neg_cancel, A.zero_add]
-  · intro y hy
-    refine ⟨g.toFun n y, ?_, ?_⟩
-    · unfold IsCocycle at hy ⊢
-      rw [g.comm_d, hy, map_zero]
-    · cases n with
-      | zero =>
-        have h0 := hH₂0 y
-        rw [hy] at h0
-        have hH0 : H₂ 0 (B.zero 1) = B.zero 0 := by
-          have hz : H₂ 0 (B.d 0 (B.zero 0)) = B.add 0 (f.toFun 0 (g.toFun 0 (B.zero 0))) (B.neg 0 (B.zero 0)) := hH₂0 (B.zero 0)
-          rw [d_zero, map_zero, map_zero, neg_zero, B.zero_add] at hz
-          exact hz
-        rw [hH0] at h0
-        exact h0.symm
-      | succ m =>
-        have hs := hH₂s m y
-        rw [hy] at hs
-        have hH0 : H₂ (m + 1) (B.zero (m + 2)) = B.zero (m + 1) := by
-          have hHz : ∀ k : Nat, H₂ k (B.zero (k + 1)) = B.zero k := by
-            intro k
-            induction k with
-            | zero =>
-              have h0 : H₂ 0 (B.d 0 (B.zero 0)) = B.add 0 (f.toFun 0 (g.toFun 0 (B.zero 0))) (B.neg 0 (B.zero 0)) := hH₂0 (B.zero 0)
-              rw [d_zero, map_zero, map_zero, neg_zero, B.zero_add] at h0
-              exact h0
-            | succ k ih =>
-              have hk : B.add (k + 1) (B.d k (H₂ k (B.zero (k + 1)))) (H₂ (k + 1) (B.d (k + 1) (B.zero (k + 1)))) =
-                  B.add (k + 1) (f.toFun (k + 1) (g.toFun (k + 1) (B.zero (k + 1)))) (B.neg (k + 1) (B.zero (k + 1))) :=
-                hH₂s k (B.zero (k + 1))
-              rw [d_zero, ih, d_zero, B.zero_add, map_zero, map_zero, neg_zero, B.zero_add] at hk
-              exact hk
-          exact hHz (m + 1)
-        rw [hH0, add_zero] at hs
-        exact ⟨H₂ m y, hs⟩
-
-/-! ### Part 1: Mapping-path factorization `A → hoPullback f id_C ↠ C` -/
-
-private def mapPathIncl {A C : CochainComplex.{u}} (f : CochainMap A C) :
-    CochainMap A (hoPullback f (CochainMap.id C)) where
-  toFun n := match n with
-    | 0 => fun a => (a, f.toFun 0 a)
-    | m + 1 => fun a => (a, f.toFun (m + 1) a, C.zero m)
+private def diskEval (C : CochainComplex.{u}) : CochainMap (disk C) C where
+  toFun
+    | 0, x => x
+    | n + 1, x => C.add (n + 1) x.1 (C.d n x.2)
   map_add n x y := by
     cases n with
-    | zero => exact Prod.ext rfl (f.map_add 0 x y)
-    | succ m => exact Prod.ext rfl (Prod.ext (f.map_add (m + 1) x y) (C.zero_add m _).symm)
+    | zero => rfl
+    | succ n =>
+      change C.add _ (C.add _ x.1 y.1) (C.d n (C.add n x.2 y.2)) = _
+      rw [C.d_add]
+      exact addCross C _ _ _ _ _
   comm_d n x := by
     cases n with
-    | zero =>
-      refine Prod.ext rfl (Prod.ext (f.comm_d 0 x) ?_)
-      change C.add 0 (f.toFun 0 x) (C.neg 0 (f.toFun 0 x)) = C.zero 0
-      exact add_neg_cancel C 0 _
-    | succ m =>
-      refine Prod.ext rfl (Prod.ext (f.comm_d (m + 1) x) ?_)
-      change C.add (m + 1) (C.add (m + 1) (f.toFun (m + 1) x) (C.neg (m + 1) (f.toFun (m + 1) x)))
-        (C.neg (m + 1) (C.d m (C.zero m))) = C.zero (m + 1)
-      rw [add_neg_cancel, d_zero, neg_zero, C.zero_add]
+    | zero => exact (C.zero_add 1 _).symm
+    | succ n =>
+      change C.d (n + 1) (C.add _ x.1 (C.d n x.2)) =
+        C.add (n + 2) (C.zero (n + 2)) (C.d (n + 1) x.1)
+      rw [C.d_add, C.d_sq, addZero, C.zero_add]
 
-private lemma mapPath_factorization (A C : CochainComplex.{u}) (f : CochainMap A C) :
-    ∃ (P : CochainComplex.{u}) (ι : CochainMap A P) (π : CochainMap P C),
-      MapEq (CochainMap.comp π ι) f ∧
-      IsChainHomotopyEquiv ι ∧
-      IsQuasiIso ι ∧
-      IsDegreewiseSurj π := by
-  let P := hoPullback f (CochainMap.id C)
-  let ι : CochainMap A P := mapPathIncl f
-  let π : CochainMap P C := hoPullbackSnd f (CochainMap.id C)
-  let r : CochainMap P A := hoPullbackFst f (CochainMap.id C)
-  have hche : IsChainHomotopyEquiv ι := by
-    refine ⟨r, ?_, ?_⟩
-    · refine ⟨fun n _ => A.zero n, ?_, ?_⟩
-      · intro x
-        change A.zero 0 = A.add 0 x (A.neg 0 x)
-        exact (add_neg_cancel A 0 x).symm
-      · intro n x
-        change A.add (n + 1) (A.d n (A.zero n)) (A.zero (n + 1)) = A.add (n + 1) x (A.neg (n + 1) x)
-        rw [d_zero, A.zero_add, add_neg_cancel]
-    · let H : ∀ n : Nat, P.X (n + 1) → P.X n := fun n => match n with
-        | 0 => fun p => (A.zero 0, C.neg 0 p.2.2)
-        | m + 1 => fun p => (A.zero (m + 1), C.neg (m + 1) p.2.2, C.zero m)
-      refine ⟨H, ?_, ?_⟩
-      · intro p
-        refine Prod.ext ?_ ?_
-        · change A.zero 0 = A.add 0 p.1 (A.neg 0 p.1)
-          exact (add_neg_cancel A 0 p.1).symm
-        · change C.neg 0 (C.add 0 p.2 (C.neg 0 (f.toFun 0 p.1))) = C.add 0 (f.toFun 0 p.1) (C.neg 0 p.2)
-          rw [neg_add, neg_neg, C.add_comm]
-      · intro n p
-        cases n with
-        | zero =>
-          refine Prod.ext ?_ (Prod.ext ?_ ?_)
-          · change A.add 1 (A.d 0 (A.zero 0)) (A.zero 1) = A.add 1 p.1 (A.neg 1 p.1)
-            rw [d_zero, A.zero_add, add_neg_cancel]
-          · change C.add 1 (C.d 0 (C.neg 0 p.2.2))
-                (C.neg 1 (C.add 1 (C.add 1 p.2.1 (C.neg 1 (f.toFun 1 p.1))) (C.neg 1 (C.d 0 p.2.2)))) =
-              C.add 1 (f.toFun 1 p.1) (C.neg 1 p.2.1)
-            rw [d_neg, neg_add, neg_neg, neg_add, neg_neg, ← C.add_assoc,
-              C.add_comm 1 (C.neg 1 (C.d 0 p.2.2)), C.add_assoc, C.add_comm 1 (C.neg 1 (C.d 0 p.2.2)),
-              C.add_assoc, add_neg_cancel, add_zero, C.add_comm]
-          · change C.add 0 (C.add 0 (C.neg 0 p.2.2) (C.neg 0 (f.toFun 0 (A.zero 0)))) (C.zero 0) =
-              C.add 0 (C.zero 0) (C.neg 0 p.2.2)
-            rw [map_zero, neg_zero, add_zero, add_zero, C.zero_add]
-        | succ m =>
-          refine Prod.ext ?_ (Prod.ext ?_ ?_)
-          · change A.add (m + 2) (A.d (m + 1) (A.zero (m + 1))) (A.zero (m + 2)) =
-              A.add (m + 2) p.1 (A.neg (m + 2) p.1)
-            rw [d_zero, A.zero_add, add_neg_cancel]
-          · change C.add (m + 2) (C.d (m + 1) (C.neg (m + 1) p.2.2))
-                (C.neg (m + 2) (C.add (m + 2)
-                  (C.add (m + 2) p.2.1 (C.neg (m + 2) (f.toFun (m + 2) p.1)))
-                  (C.neg (m + 2) (C.d (m + 1) p.2.2)))) =
-              C.add (m + 2) (f.toFun (m + 2) p.1) (C.neg (m + 2) p.2.1)
-            rw [d_neg, neg_add, neg_neg, neg_add, neg_neg, ← C.add_assoc,
-              C.add_comm (m + 2) (C.neg (m + 2) (C.d (m + 1) p.2.2)), C.add_assoc,
-              C.add_comm (m + 2) (C.neg (m + 2) (C.d (m + 1) p.2.2)), C.add_assoc,
-              add_neg_cancel, add_zero, C.add_comm]
-          · change C.add (m + 1)
-                (C.add (m + 1)
-                  (C.add (m + 1) (C.neg (m + 1) p.2.2) (C.neg (m + 1) (f.toFun (m + 1) (A.zero (m + 1)))))
-                  (C.neg (m + 1) (C.d m (C.zero m))))
-                (C.zero (m + 1)) =
-              C.add (m + 1) (C.zero (m + 1)) (C.neg (m + 1) p.2.2)
-            rw [map_zero, neg_zero, add_zero, d_zero, neg_zero, add_zero, add_zero, C.zero_add]
-  refine ⟨P, ι, π, ?_, hche, isQuasiIso_of_chainHomotopyEquiv hche, ?_⟩
+private theorem diskEvalSurj (C : CochainComplex.{u}) : IsDegreewiseSurj (diskEval C) := by
+  intro n c
+  cases n with
+  | zero => exact ⟨c, rfl⟩
+  | succ n =>
+    refine ⟨(c, C.zero n), ?_⟩
+    change C.add _ c (C.d n (C.zero n)) = c
+    rw [dZero, addZero]
+
+private def diskHom (C : CochainComplex.{u}) :
+    (n : Nat) → (disk C).X (n + 1) → (disk C).X n
+  | 0, x => C.neg 0 x.2
+  | n + 1, x => (C.neg (n + 1) x.2, C.zero n)
+
+private theorem diskHomZero (C : CochainComplex.{u}) (n : Nat) :
+    diskHom C n ((disk C).zero (n + 1)) = (disk C).zero n := by
+  cases n with
+  | zero => exact negZero C 0
+  | succ n => exact Prod.ext (negZero C (n + 1)) rfl
+
+private theorem diskHomSucc (C : CochainComplex.{u}) (n : Nat) (x : (disk C).X (n + 1)) :
+    (disk C).add (n + 1) ((disk C).d n (diskHom C n x))
+      (diskHom C (n + 1) ((disk C).d (n + 1) x)) =
+    (disk C).add (n + 1) ((disk C).zero (n + 1)) ((disk C).neg (n + 1) x) := by
+  cases n <;>
+    exact Prod.ext rfl ((addZero C _ _).trans (C.zero_add _ _).symm)
+
+private def prodComplex (A D : CochainComplex.{u}) : CochainComplex.{u} where
+  X n := A.X n × D.X n
+  zero n := (A.zero n, D.zero n)
+  add n x y := (A.add n x.1 y.1, D.add n x.2 y.2)
+  neg n x := (A.neg n x.1, D.neg n x.2)
+  add_assoc n x y z := Prod.ext (A.add_assoc n _ _ _) (D.add_assoc n _ _ _)
+  zero_add n x := Prod.ext (A.zero_add n _) (D.zero_add n _)
+  add_comm n x y := Prod.ext (A.add_comm n _ _) (D.add_comm n _ _)
+  neg_add_cancel n x := Prod.ext (A.neg_add_cancel n _) (D.neg_add_cancel n _)
+  d n x := (A.d n x.1, D.d n x.2)
+  d_add n x y := Prod.ext (A.d_add n _ _) (D.d_add n _ _)
+  d_sq n x := Prod.ext (A.d_sq n _) (D.d_sq n _)
+
+private def prodIn (A D : CochainComplex.{u}) : CochainMap A (prodComplex A D) where
+  toFun n x := (x, D.zero n)
+  map_add n x y := Prod.ext rfl (D.zero_add n _).symm
+  comm_d n x := Prod.ext rfl (dZero D n)
+
+private def prodFst (A D : CochainComplex.{u}) : CochainMap (prodComplex A D) A where
+  toFun _ x := x.1
+  map_add _ _ _ := rfl
+  comm_d _ _ := rfl
+
+private def sumMap {A D C : CochainComplex.{u}} (f : CochainMap A C) (g : CochainMap D C) :
+    CochainMap (prodComplex A D) C where
+  toFun n x := C.add n (f.toFun n x.1) (g.toFun n x.2)
+  map_add n x y := by
+    change C.add n (f.toFun n (A.add n x.1 y.1)) (g.toFun n (D.add n x.2 y.2)) = _
+    rw [f.map_add, g.map_add]
+    exact addCross C _ _ _ _ _
+  comm_d n x := by
+    change C.d n (C.add n (f.toFun n x.1) (g.toFun n x.2)) = _
+    rw [C.d_add, f.comm_d, g.comm_d]
+    rfl
+
+private theorem homOfEq {A B : CochainComplex.{u}} {f g : CochainMap A B}
+    (h : MapEq f g) : ChainHomotopic f g := by
+  refine ⟨fun n _ => B.zero n, ?_, ?_⟩
+  · intro x
+    rw [h 0 x, addNeg]
   · intro n x
-    cases n <;> rfl
+    rw [h (n + 1) x, addNeg, dZero, B.zero_add]
+
+private theorem mapBoundary {A B : CochainComplex.{u}} (f : CochainMap A B)
+    (n : Nat) (x : A.X n) (h : IsCoboundary A n x) : IsCoboundary B n (f.toFun n x) := by
+  cases n with
+  | zero =>
+    change x = A.zero 0 at h
+    change f.toFun 0 x = B.zero 0
+    rw [h, mapZero]
+  | succ n =>
+    obtain ⟨z, hz⟩ := h
+    exact ⟨f.toFun n z, (f.comm_d n z).trans (congrArg (f.toFun (n + 1)) hz)⟩
+
+private def prodHom (A C : CochainComplex.{u}) (n : Nat)
+    (x : (prodComplex A (disk C)).X (n + 1)) : (prodComplex A (disk C)).X n :=
+  (A.zero n, diskHom C n x.2)
+
+private theorem prodHomZero (A C : CochainComplex.{u}) (n : Nat) :
+    prodHom A C n ((prodComplex A (disk C)).zero (n + 1)) =
+      (prodComplex A (disk C)).zero n :=
+  Prod.ext rfl (diskHomZero C n)
+
+private theorem prodHomSpec (A C : CochainComplex.{u}) :
+    ChainHomotopic (CochainMap.comp (prodIn A (disk C)) (prodFst A (disk C)))
+      (CochainMap.id (prodComplex A (disk C))) := by
+  refine ⟨prodHom A C, ?_, ?_⟩
+  · intro x
+    exact Prod.ext (addNeg A 0 _).symm (C.zero_add 0 _).symm
+  · intro n x
+    apply Prod.ext
+    · change A.add (n + 1) (A.d n (A.zero n)) (A.zero (n + 1)) =
+        A.add (n + 1) x.1 (A.neg (n + 1) x.1)
+      rw [dZero, A.zero_add, addNeg]
+    · exact diskHomSucc C n x.2
+
+private theorem prodInQuasi (A C : CochainComplex.{u}) : IsQuasiIso (prodIn A (disk C)) := by
+  let P := prodComplex A (disk C)
+  let i : CochainMap A P := prodIn A (disk C)
+  let r : CochainMap P A := prodFst A (disk C)
+  have spec := prodHomSpec A C
+  change (∃ h : ∀ n : Nat, P.X (n + 1) → P.X n, _) at spec
+  have hz : ∀ y : P.X 0, prodHom A C 0 (P.d 0 y) =
+      P.add 0 (i.toFun 0 (r.toFun 0 y)) (P.neg 0 y) :=
+    fun y => Prod.ext (addNeg A 0 _).symm (C.zero_add 0 _).symm
+  have hs : ∀ (n : Nat) (y : P.X (n + 1)),
+      P.add (n + 1) (P.d n (prodHom A C n y)) (prodHom A C (n + 1) (P.d (n + 1) y)) =
+        P.add (n + 1) (i.toFun (n + 1) (r.toFun (n + 1) y)) (P.neg (n + 1) y) := by
+    intro n y
+    apply Prod.ext
+    · change A.add (n + 1) (A.d n (A.zero n)) (A.zero (n + 1)) =
+        A.add (n + 1) y.1 (A.neg (n + 1) y.1)
+      rw [dZero, A.zero_add, addNeg]
+    · exact diskHomSucc C n y.2
+  intro n
+  constructor
+  · intro x _ hx
+    exact mapBoundary r n (i.toFun n x) hx
+  · intro y hy
+    change P.d n y = P.zero (n + 1) at hy
+    refine ⟨r.toFun n y, ?_, ?_⟩
+    · change A.d n (r.toFun n y) = A.zero (n + 1)
+      rw [r.comm_d, hy, mapZero]
+    · cases n with
+      | zero =>
+        change P.add 0 (i.toFun 0 (r.toFun 0 y)) (P.neg 0 y) = P.zero 0
+        rw [← hz y, hy, prodHomZero]
+      | succ n =>
+        refine ⟨prodHom A C n y, ?_⟩
+        have h := hs n y
+        rw [hy, prodHomZero, addZero] at h
+        exact h
+
+private theorem factor (A C : CochainComplex.{u}) (f : CochainMap A C) :
+    ∃ (P : CochainComplex.{u}) (i : CochainMap A P) (p : CochainMap P C),
+      MapEq (CochainMap.comp p i) f ∧ IsChainHomotopyEquiv i ∧
+        IsQuasiIso i ∧ IsDegreewiseSurj p := by
+  refine ⟨prodComplex A (disk C), prodIn A (disk C), sumMap f (diskEval C), ?_, ?_,
+    prodInQuasi A C, ?_⟩
+  · intro n x
+    change C.add n (f.toFun n x) ((diskEval C).toFun n ((disk C).zero n)) = _
+    rw [mapZero, addZero]
+  · exact ⟨prodFst A (disk C), homOfEq (fun _ _ => rfl), prodHomSpec A C⟩
   · intro n y
-    cases n with
-    | zero => exact ⟨(A.zero 0, y), rfl⟩
-    | succ m => exact ⟨(A.zero (m + 1), y, C.zero m), rfl⟩
+    obtain ⟨z, hz⟩ := diskEvalSurj C n y
+    refine ⟨(A.zero n, z), ?_⟩
+    change C.add n (f.toFun n (A.zero n)) ((diskEval C).toFun n z) = y
+    rw [mapZero, C.zero_add, hz]
 
-/-! ### Part 2: Inductive Reedy fibrant replacement & splitting into subcalculations -/
-
-private def strictPullbackLift {D A B C : CochainComplex.{u}}
-    (f : CochainMap A C) (g : CochainMap B C)
-    (u : CochainMap D A) (v : CochainMap D B)
-    (hcomm : MapEq (CochainMap.comp f u) (CochainMap.comp g v)) :
+private def pairMap {A B C D : CochainComplex.{u}} {f : CochainMap A C} {g : CochainMap B C}
+    (a : CochainMap D A) (b : CochainMap D B)
+    (h : MapEq (CochainMap.comp f a) (CochainMap.comp g b)) :
     CochainMap D (strictPullback f g) where
-  toFun n x := ⟨(u.toFun n x, v.toFun n x), hcomm n x⟩
-  map_add n x y := Subtype.ext (Prod.ext (u.map_add n x y) (v.map_add n x y))
-  comm_d n x := Subtype.ext (Prod.ext (u.comm_d n x) (v.comm_d n x))
+  toFun n x := ⟨(a.toFun n x, b.toFun n x), h n x⟩
+  map_add n x y := Subtype.ext (Prod.ext (a.map_add n x y) (b.map_add n x y))
+  comm_d n x := Subtype.ext (Prod.ext (a.comm_d n x) (b.comm_d n x))
 
-private lemma part2_reedy_replacement
-    (A B C D₁ D₂ : CochainComplex.{u})
-    (f : CochainMap A C) (g : CochainMap B C)
-    (u₁ : CochainMap D₁ A) (v₁ : CochainMap D₁ B)
-    (u₂ : CochainMap D₂ A) (v₂ : CochainMap D₂ B)
-    (h1 : MapEq (CochainMap.comp f u₁) (CochainMap.comp g v₁))
-    (h2 : MapEq (CochainMap.comp f u₂) (CochainMap.comp g v₂)) :
-    ∃ (A' B' : CochainComplex.{u})
-      (ιA : CochainMap A A') (f' : CochainMap A' C)
-      (ιB : CochainMap B B') (g' : CochainMap B' C)
-      (D₁' D₂' : CochainComplex.{u})
-      (ιD₁ : CochainMap D₁ D₁') (w₁' : CochainMap D₁' (strictPullback f' g'))
-      (ιD₂ : CochainMap D₂ D₂') (w₂' : CochainMap D₂' (strictPullback f' g')),
-      MapEq (CochainMap.comp f' ιA) f ∧
-      MapEq (CochainMap.comp g' ιB) g ∧
-      IsChainHomotopyEquiv ιA ∧ IsChainHomotopyEquiv ιB ∧
-      IsDegreewiseSurj f' ∧ IsDegreewiseSurj g' ∧
-      IsChainHomotopyEquiv ιD₁ ∧ IsChainHomotopyEquiv ιD₂ ∧
-      IsDegreewiseSurj w₁' ∧ IsDegreewiseSurj w₂' ∧
-      MapEq (CochainMap.comp (strictPullbackFst f' g') (CochainMap.comp w₁' ιD₁))
-        (CochainMap.comp ιA u₁) ∧
-      MapEq (CochainMap.comp (strictPullbackSnd f' g') (CochainMap.comp w₁' ιD₁))
-        (CochainMap.comp ιB v₁) ∧
-      MapEq (CochainMap.comp (strictPullbackFst f' g') (CochainMap.comp w₂' ιD₂))
-        (CochainMap.comp ιA u₂) ∧
-      MapEq (CochainMap.comp (strictPullbackSnd f' g') (CochainMap.comp w₂' ιD₂))
-        (CochainMap.comp ιB v₂) := by
-  rcases mapPath_factorization A C f with ⟨A', ιA, f', hf', hcheA, _, hsurjA⟩
-  rcases mapPath_factorization B C g with ⟨B', ιB, g', hg', hcheB, _, hsurjB⟩
-  have hcomm1 : MapEq (CochainMap.comp f' (CochainMap.comp ιA u₁))
-      (CochainMap.comp g' (CochainMap.comp ιB v₁)) :=
-    fun n x => (hf' n (u₁.toFun n x)).trans ((h1 n x).trans (hg' n (v₁.toFun n x)).symm)
-  have hcomm2 : MapEq (CochainMap.comp f' (CochainMap.comp ιA u₂))
-      (CochainMap.comp g' (CochainMap.comp ιB v₂)) :=
-    fun n x => (hf' n (u₂.toFun n x)).trans ((h2 n x).trans (hg' n (v₂.toFun n x)).symm)
-  let w₁ := strictPullbackLift f' g' (CochainMap.comp ιA u₁) (CochainMap.comp ιB v₁) hcomm1
-  let w₂ := strictPullbackLift f' g' (CochainMap.comp ιA u₂) (CochainMap.comp ιB v₂) hcomm2
-  rcases mapPath_factorization D₁ (strictPullback f' g') w₁ with
-    ⟨D₁', ιD₁, w₁', hw₁', hcheD₁, _, hsurjD₁⟩
-  rcases mapPath_factorization D₂ (strictPullback f' g') w₂ with
-    ⟨D₂', ιD₂, w₂', hw₂', hcheD₂, _, hsurjD₂⟩
-  refine ⟨A', B', ιA, f', ιB, g', D₁', D₂', ιD₁, w₁', ιD₂, w₂',
-    hf', hg', hcheA, hcheB, hsurjA, hsurjB, hcheD₁, hcheD₂, hsurjD₁, hsurjD₂,
-    ?_, ?_, ?_, ?_⟩
-  · intro n x
-    exact congrArg (fun z => (strictPullbackFst f' g').toFun n z) (hw₁' n x)
-  · intro n x
-    exact congrArg (fun z => (strictPullbackSnd f' g').toFun n z) (hw₁' n x)
-  · intro n x
-    exact congrArg (fun z => (strictPullbackFst f' g').toFun n z) (hw₂' n x)
-  · intro n x
-    exact congrArg (fun z => (strictPullbackSnd f' g').toFun n z) (hw₂' n x)
+end OMA.Mo239240Aux
 
-/-! ### Part 3: Verification criterion (`strictPullback f g → hoPullback f g` is a quasi-iso) -/
-
-private def strictToHoPullback {A B C : CochainComplex.{u}}
-    (f : CochainMap A C) (g : CochainMap B C) :
-    CochainMap (strictPullback f g) (hoPullback f g) where
-  toFun n := match n with
-    | 0 => fun p => p.1
-    | m + 1 => fun p => (p.1.1, p.1.2, C.zero m)
-  map_add n p q := by
-    cases n with
-    | zero => rfl
-    | succ m => exact Prod.ext rfl (Prod.ext rfl (C.zero_add m _).symm)
-  comm_d n p := by
-    cases n with
-    | zero =>
-      refine Prod.ext rfl (Prod.ext rfl ?_)
-      change C.add 0 (g.toFun 0 p.1.2) (C.neg 0 (f.toFun 0 p.1.1)) = C.zero 0
-      rw [← p.2, add_neg_cancel]
-    | succ m =>
-      refine Prod.ext rfl (Prod.ext rfl ?_)
-      change C.add (m + 1) (C.add (m + 1) (g.toFun (m + 1) p.1.2) (C.neg (m + 1) (f.toFun (m + 1) p.1.1)))
-        (C.neg (m + 1) (C.d m (C.zero m))) = C.zero (m + 1)
-      rw [← p.2, add_neg_cancel, d_zero, neg_zero, C.zero_add]
-
-private lemma part3_verification_criterion (A B C : CochainComplex.{u})
-    (f : CochainMap A C) (g : CochainMap B C) (hsurj : IsDegreewiseSurj f) :
-    ∃ (H : CochainComplex.{u}) (pA : CochainMap H A) (pB : CochainMap H B)
-      (incl : CochainMap (strictPullback f g) H),
-      ChainHomotopic (CochainMap.comp f pA) (CochainMap.comp g pB) ∧
-      MapEq (CochainMap.comp pA incl) (strictPullbackFst f g) ∧
-      MapEq (CochainMap.comp pB incl) (strictPullbackSnd f g) ∧
-      IsQuasiIso incl := by
-  let H := hoPullback f g
-  let pA := hoPullbackFst f g
-  let pB := hoPullbackSnd f g
-  let incl := strictToHoPullback f g
-  refine ⟨H, pA, pB, incl, ?_, ?_, ?_, ?_⟩
-  · refine ⟨fun n p => C.neg n p.2.2, ?_, ?_⟩
-    · intro p
-      change C.neg 0 (C.add 0 (g.toFun 0 p.2) (C.neg 0 (f.toFun 0 p.1))) =
-        C.add 0 (f.toFun 0 p.1) (C.neg 0 (g.toFun 0 p.2))
-      rw [neg_add, neg_neg, C.add_comm]
-    · intro n p
-      change C.add (n + 1) (C.d n (C.neg n p.2.2))
-          (C.neg (n + 1) (C.add (n + 1)
-            (C.add (n + 1) (g.toFun (n + 1) p.2.1) (C.neg (n + 1) (f.toFun (n + 1) p.1)))
-            (C.neg (n + 1) (C.d n p.2.2)))) =
-        C.add (n + 1) (f.toFun (n + 1) p.1) (C.neg (n + 1) (g.toFun (n + 1) p.2.1))
-      rw [d_neg, neg_add, neg_neg, neg_add, neg_neg, ← C.add_assoc,
-        C.add_comm (n + 1) (C.neg (n + 1) (C.d n p.2.2)), C.add_assoc,
-        C.add_comm (n + 1) (C.neg (n + 1) (C.d n p.2.2)), C.add_assoc,
-        add_neg_cancel, add_zero, C.add_comm]
-  · intro n p; cases n <;> rfl
-  · intro n p; cases n <;> rfl
-  · intro n
+open OMA.S_mo_239240 OMA.Mo239240Aux in
+theorem OMA.solution : type_of% @OMA.S_mo_239240.main := by
+  refine ⟨factor, ?_, ?_⟩
+  · intro A B C D₁ D₂ f g u₁ v₁ u₂ v₂ h₁ h₂
+    obtain ⟨A', iA, f', eA, hA, _, sA⟩ := factor A C f
+    obtain ⟨B', iB, g', eB, hB, _, sB⟩ := factor B C g
+    let P := strictPullback f' g'
+    let lift (D : CochainComplex) (a : CochainMap D A) (b : CochainMap D B)
+        (h : MapEq (CochainMap.comp f a) (CochainMap.comp g b)) : CochainMap D P :=
+      pairMap (CochainMap.comp iA a) (CochainMap.comp iB b)
+        (fun n x => (eA n (a.toFun n x)).trans ((h n x).trans (eB n (b.toFun n x)).symm))
+    obtain ⟨D₁', i₁, w₁, e₁, k₁, _, s₁⟩ := factor D₁ P (lift D₁ u₁ v₁ h₁)
+    obtain ⟨D₂', i₂, w₂, e₂, k₂, _, s₂⟩ := factor D₂ P (lift D₂ u₂ v₂ h₂)
+    exact ⟨A', B', iA, f', iB, g', D₁', D₂', i₁, w₁, i₂, w₂,
+      eA, eB, hA, hB, sA, sB, k₁, k₂, s₁, s₂,
+      fun n x => congrArg (fun p : P.X n => p.val.1) (e₁ n x),
+      fun n x => congrArg (fun p : P.X n => p.val.2) (e₁ n x),
+      fun n x => congrArg (fun p : P.X n => p.val.1) (e₂ n x),
+      fun n x => congrArg (fun p : P.X n => p.val.2) (e₂ n x)⟩
+  · intro A B C f g _
+    let P := strictPullback f g
+    refine ⟨P, strictPullbackFst f g, strictPullbackSnd f g, CochainMap.id P,
+      homOfEq (fun _ p => p.property), fun _ _ => rfl, fun _ _ => rfl, ?_⟩
+    intro n
     constructor
-    · -- Cohomology injectivity
-      intro p _ hcob
+    · exact fun _ _ h => h
+    · intro y hy
+      refine ⟨y, hy, ?_⟩
+      change IsCoboundary P n (P.add n y (P.neg n y))
+      rw [addNeg]
       cases n with
-      | zero =>
-        exact Subtype.ext hcob
-      | succ m =>
-        rcases hcob with ⟨q, hq⟩
-        cases m with
-        | zero =>
-          have h1 : A.d 0 q.1 = p.1.1 := congrArg Prod.fst hq
-          have h2 : B.d 0 q.2 = p.1.2 := congrArg (fun z => z.2.1) hq
-          have h3 : C.add 0 (g.toFun 0 q.2) (C.neg 0 (f.toFun 0 q.1)) = C.zero 0 :=
-            congrArg (fun z => z.2.2) hq
-          have hfg : f.toFun 0 q.1 = g.toFun 0 q.2 := ((sub_eq_zero_iff C 0 _ _).mp h3).symm
-          exact ⟨⟨q, hfg⟩, Subtype.ext (Prod.ext h1 h2)⟩
-        | succ k =>
-          have h1 : A.d (k + 1) q.1 = p.1.1 := congrArg Prod.fst hq
-          have h2 : B.d (k + 1) q.2.1 = p.1.2 := congrArg (fun z => z.2.1) hq
-          have h3 : C.add (k + 1)
-              (C.add (k + 1) (g.toFun (k + 1) q.2.1) (C.neg (k + 1) (f.toFun (k + 1) q.1)))
-              (C.neg (k + 1) (C.d k q.2.2)) = C.zero (k + 1) :=
-            congrArg (fun z => z.2.2) hq
-          rcases hsurj k q.2.2 with ⟨u, hu⟩
-          have hfg : f.toFun (k + 1) (A.add (k + 1) q.1 (A.d k u)) = g.toFun (k + 1) q.2.1 := by
-            rw [f.map_add, ← f.comm_d, hu]
-            have h3' := (sub_eq_zero_iff C (k + 1) _ _).mp h3
-            have h4 := congrArg (fun z => C.add (k + 1) (f.toFun (k + 1) q.1) z) h3'
-            rw [C.add_comm (k + 1) (g.toFun (k + 1) q.2.1), ← C.add_assoc, add_neg_cancel,
-              C.zero_add] at h4
-            exact h4.symm
-          refine ⟨⟨(A.add (k + 1) q.1 (A.d k u), q.2.1), hfg⟩, Subtype.ext (Prod.ext ?_ h2)⟩
-          change A.d (k + 1) (A.add (k + 1) q.1 (A.d k u)) = p.1.1
-          rw [A.d_add, A.d_sq, add_zero, h1]
-    · -- Cohomology surjectivity
-      intro y hy
-      cases n with
-      | zero =>
-        have h1 : A.d 0 y.1 = A.zero 1 := congrArg Prod.fst hy
-        have h2 : B.d 0 y.2 = B.zero 1 := congrArg (fun z => z.2.1) hy
-        have h3 : C.add 0 (g.toFun 0 y.2) (C.neg 0 (f.toFun 0 y.1)) = C.zero 0 :=
-          congrArg (fun z => z.2.2) hy
-        have hfg : f.toFun 0 y.1 = g.toFun 0 y.2 := ((sub_eq_zero_iff C 0 _ _).mp h3).symm
-        refine ⟨⟨y, hfg⟩, Subtype.ext (Prod.ext h1 h2), ?_⟩
-        exact Prod.ext (add_neg_cancel A 0 y.1) (add_neg_cancel B 0 y.2)
-      | succ m =>
-        have h1 : A.d (m + 1) y.1 = A.zero (m + 2) := congrArg Prod.fst hy
-        have h2 : B.d (m + 1) y.2.1 = B.zero (m + 2) := congrArg (fun z => z.2.1) hy
-        have h3 : C.add (m + 1)
-            (C.add (m + 1) (g.toFun (m + 1) y.2.1) (C.neg (m + 1) (f.toFun (m + 1) y.1)))
-            (C.neg (m + 1) (C.d m y.2.2)) = C.zero (m + 1) :=
-          congrArg (fun z => z.2.2) hy
-        rcases hsurj m y.2.2 with ⟨u, hu⟩
-        have hfg : f.toFun (m + 1) (A.add (m + 1) y.1 (A.d m u)) = g.toFun (m + 1) y.2.1 := by
-          rw [f.map_add, ← f.comm_d, hu]
-          have h3' := (sub_eq_zero_iff C (m + 1) _ _).mp h3
-          have h4 := congrArg (fun z => C.add (m + 1) (f.toFun (m + 1) y.1) z) h3'
-          rw [C.add_comm (m + 1) (g.toFun (m + 1) y.2.1), ← C.add_assoc, add_neg_cancel,
-            C.zero_add] at h4
-          exact h4.symm
-        refine ⟨⟨(A.add (m + 1) y.1 (A.d m u), y.2.1), hfg⟩, ?_, ?_⟩
-        · apply Subtype.ext
-          refine Prod.ext ?_ h2
-          change A.d (m + 1) (A.add (m + 1) y.1 (A.d m u)) = A.zero (m + 2)
-          rw [A.d_add, A.d_sq, add_zero, h1]
-        · cases m with
-          | zero =>
-            refine ⟨(u, B.zero 0), Prod.ext ?_ (Prod.ext ?_ ?_)⟩
-            · change A.d 0 u = A.add 1 (A.add 1 y.1 (A.d 0 u)) (A.neg 1 y.1)
-              rw [A.add_comm 1 y.1, A.add_assoc, add_neg_cancel, add_zero]
-            · change B.d 0 (B.zero 0) = B.add 1 y.2.1 (B.neg 1 y.2.1)
-              rw [d_zero, add_neg_cancel]
-            · change C.add 0 (g.toFun 0 (B.zero 0)) (C.neg 0 (f.toFun 0 u)) =
-                C.add 0 (C.zero 0) (C.neg 0 y.2.2)
-              rw [map_zero, C.zero_add, C.zero_add, hu]
-          | succ k =>
-            refine ⟨(u, B.zero (k + 1), C.zero k), Prod.ext ?_ (Prod.ext ?_ ?_)⟩
-            · change A.d (k + 1) u = A.add (k + 2) (A.add (k + 2) y.1 (A.d (k + 1) u)) (A.neg (k + 2) y.1)
-              rw [A.add_comm (k + 2) y.1, A.add_assoc, add_neg_cancel, add_zero]
-            · change B.d (k + 1) (B.zero (k + 1)) = B.add (k + 2) y.2.1 (B.neg (k + 2) y.2.1)
-              rw [d_zero, add_neg_cancel]
-            · change C.add (k + 1)
-                  (C.add (k + 1) (g.toFun (k + 1) (B.zero (k + 1))) (C.neg (k + 1) (f.toFun (k + 1) u)))
-                  (C.neg (k + 1) (C.d k (C.zero k))) =
-                C.add (k + 1) (C.zero (k + 1)) (C.neg (k + 1) y.2.2)
-              rw [map_zero, C.zero_add, d_zero, neg_zero, add_zero, C.zero_add, hu]
-
-end OMA.P_mo_239240
-
-theorem OMA.solution : type_of% @OMA.S_mo_239240.main :=
-  ⟨OMA.P_mo_239240.mapPath_factorization,
-   OMA.P_mo_239240.part2_reedy_replacement,
-   OMA.P_mo_239240.part3_verification_criterion⟩
+      | zero => rfl
+      | succ n => exact ⟨P.zero n, dZero P n⟩
