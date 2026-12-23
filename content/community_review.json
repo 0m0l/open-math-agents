@@ -7364,6 +7364,221 @@
     "nlhoahiep"
    ],
    "issue": 185745
+  },
+  "mo-341479": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/341479",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-341479.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-341479.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186198"
+   ],
+   "reason": "Community review (issue 186198): The formal statement omits the defining monomorphism requirement of a graph of groups—in the category of vector bundles, a constant-rank subbundle embedding—and instead tests unrestricted cokernels of arbitrary bundle maps over R. The disproof merely chooses a rank-jumping map f(x) = max(x, 0) to reproduce the textbook fact that Vect(R) lacks cokernels of non-constant-rank morphisms. Source: https://mathoverflow.net/questions/341479 In the original question (\"Is there a notion of 'graph of bundles' analogous to a graph of groups?\"), the author asks: \"Since the notion of a graph of groups relies mostly on the pushout, can we construct graphs of objects in some other category, say, vector bundles? If this is the case and we have a 'fundamental bundle' (analogous to the fundamental group of the graph of groups, a colimit of vertex bundles(?)) would this yield any extra information about the vector bundle?\" In a graph of groups, all edge homomorphisms are monomorphisms; for constant-rank subbundle embeddings of vector bundles over a fixed base, pushouts exist as vector bundles. In `statements/mo-341479.lean`, the monomorphism/subbundle requirement is omitted entirely (testing a span `1…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186198
+  },
+  "mo-314075": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/314075",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314075.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185756"
+   ],
+   "reason": "Community review (issue 185756): Source: https://mathoverflow.net/questions/314075 The MathOverflow post asks whether there exist smooth real-valued functions $p \\ge 0$ (non-constant) and $j$ on the $k$-jets of $(U, \\partial_t U)$ for the equation $\\partial_t^2 U = -\\frac{\\hbar^2}{4m^2}\\partial_x^4 U$ satisfying **both** (i) and (ii): \"the following properties hold: (i) for every $U \\in \\mathcal{E}$ the following continuity equation holds \\begin{equation} \\frac{\\partial P}{\\partial t} + \\frac{\\partial J}{\\partial x}=0; \\end{equation} (ii) for the special solution $U(x,t)=\\cos\\left(\\sqrt{\\frac{2m \\omega}{\\hbar}}x-\\omega t \\right)$, we have that $P(x,t)$ is independent of $\\omega 0$. The answer should be negative, but I have no idea of a possible proof.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314075.lean [code] Why this does not state the problem: `theorem main` completely omits hypothesis (ii) — the requirement that on the plane-wave solution $U_\\omega(x,t) = \\cos(\\sqrt{2m\\omega/\\hbar}\\,x - \\omega t)$, the density $P(x,t)$ is independent of $\\omega 0$. Without condition (ii), the existence of a non-negative non-constant conserved density is trivially satisfied by the sta…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "nlhoahiep"
+   ],
+   "issue": 185756
+  },
+  "mo-356161": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/356161",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-356161.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-356161.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186199"
+   ],
+   "reason": "Community review (issue 186199): The MathOverflow post quotes H. R. Pitt's 1937 weighted Fourier-series inequality and W. Beckner's 2007 Fourier-transform inequality and asks whether Pitt's theorem can be derived from Beckner's. When transcribing Pitt's 1937 inequality, the post accidentally omitted the homogeneous $1/q$ and $1/p$ exponents (or the $q/p$ exponent on the right-hand integral), breaking scaling homogeneity whenever $p q$. Rather than addressing the actual question of deriving Pitt's theorem from Beckner's, `statements/mo-356161.lean` deliberately preserves the misprint ('with its exponents as printed') and `proofs/mo-356161.lean` refutes it purely by rescaling `F θ = c * exp(iθ)` at `p = 2, q = 4` (`c^4 ≤ K * c^2 * A`). Source: https://mathoverflow.net/questions/356161 Verbatim source excerpt: One of Pitt's Theorem (from \"Theorems on Fourier Series\" by H R Pitt, 1937) states that for an integrable periodic function $F$ over $[-\\pi,\\pi]$, $\\sum_{n=1}^{\\infty} |a_n|^q n^{-q\\lambda} \\leq K(p,q,\\lambda) \\int_{-\\pi}^{\\pi}|F(\\theta)|^p|\\theta|^{p\\alpha}d\\theta,$ where ... $1p\\leq q \\infty$ ... Is there a way to obtain the first theorem from the second? Exact Lean statement (`statements/mo-356161.lean`, lin…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186199
+  },
+  "mo-160270": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/160270",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160270.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185775"
+   ],
+   "reason": "Community review (issue 185775): The source question ([https://mathoverflow.net/questions/160270](https://mathoverflow.net/questions/160270)) asks for the value of the ratio $\\#\\mathcal{M}_r / \\#\\mathcal{M}_{r-d}$ when $d r$: We define $$\\mathcal{M}_r = \\{ (x_0, ..., x_n) \\in P_r^{n+1} : x_0^d + ... + x_n^d = 0 \\text{ and the }x_i \\text{'s don't have a common factor} \\}.$$ I am interested in knowing what the value $$\\#\\mathcal{M}_r / \\#\\mathcal{M}_{r-d}$$ is when $d r$. In [statements/mo-160270.lean](https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160270.lean), the formal statement introduces `T` and defines `A t := T d t (n+1) 0 0`: [code] By unfolding the `Nat.rec` iteration over the `n + 1` coordinates of `Fin (n + 1) → Form k t`, `T d t (n + 1) 0 0` simply computes `(M k (n + 1) d t).card` by brute-force summation over all tuples `(x₀, ..., xₙ) ∈ P_t^{n+1}` satisfying `∑ i, poly (x i) ^ d = 0` and trivial gcd (because `p ∣ 0` always holds for the initial `g = 0`, and `p ∣ gcd g (poly a)` iff `p ∣ g ∧ p ∣ poly a`). Consequently: 1. `(M k (n+1) d t).card = A t` is merely an equivalent brute-force rewrite of the defining finite cardinality `#ℳ_t` rather than an evaluation of the cardinali…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "nlhoahiep"
+   ],
+   "issue": 185775
+  },
+  "mo-281097": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/281097",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-281097.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185780"
+   ],
+   "reason": "Community review (issue 185780): The MathOverflow question (https://mathoverflow.net/questions/281097) asks: Let $G$ and $H$ be groups over the ring of integers $R$ of a local field $F$ with finite residue characteristic $p$. Suppose we have a surjection $\\phi$ from $G(F)$ to $H(F)$, and another surjection $\\bar{\\phi}$ from $G(k)$ to $H(k)$. Is this enough to conclude the image of a parahoric in $G$ is a parahoric in $H$? By contrast, [statements/mo-281097.lean](https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-281097.lean) states: [code] This fails to formalize the question for two independent reasons: 1. **`f` is an arbitrary abstract group homomorphism, not an $R$-group morphism:** Modeling $\\mathbb{Q}_3^\\times$ additively as `T := ℤ × ZMod 2 × PadicInt 3`, `theorem main` only requires `f : T × T →+ T` to be an `AddMonoidHom`, with no algebraic-group or $R$-scheme structure over $\\mathbb{Z}_3$. Any morphism of split tori $\\mathbb{G}_m^2 \\to \\mathbb{G}_m$ over $\\mathbb{Z}_3$ has the form $(x, y) \\mapsto x^a y^b$, so it automatically sends $\\mathbb{Z}_3$-points $P \\times P$ into $P$. Because `f` is unconstrained, the proof in `proofs/mo-281097.lean` exhibits `fun z = (z.1.1, (z.2.1 : ZMod 2…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "nlhoahiep"
+   ],
+   "issue": 185780
+  },
+  "mo-361947": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/361947",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-361947.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-361947.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186201"
+   ],
+   "reason": "Community review (issue 186201): The MathOverflow question asks whether a non-self-adjoint elliptic operator $Lu = -\\Delta u + \\langle \\nabla u, X \\rangle + c u$ with $c \\ge 0, c \\not\\equiv 0$ on a closed Riemannian manifold $M$ admits a positive principal eigenvalue $\\lambda_1 0$, explicitly invoking Evans's PDE theorem on domains and stating that $L$ satisfies the maximum principle (and the MathOverflow discussion already confirms the affirmative answer on connected closed manifolds via the strong maximum principle and Krein–Rutman). However, `statements/mo-361947.lean` models $M$ as a disconnected union of `n` circles without assuming connectedness (`n = 1`), allowing `proofs/mo-361947.lean` to set `n = 2` with `c = 0` on component `0` and `c = 1` on component `1`, producing the trivial constant eigenfunction `![1, 0]` of eigenvalue `0`. Source: https://mathoverflow.net/questions/361947 Verbatim source excerpt: Consider the elliptic operator $Lu = - \\Delta u + \\langle \\nabla u , X \\rangle + c \\, u$ acting on functions on a closed Riemannian manifold $M$. Here $\\Delta$ denotes the Laplace-Beltrami operator, $X$ is an arbitrary smooth vector field, and $c \\geq 0$ is a smooth function on $M$ which does not vanish…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186201
+  },
+  "mo-433204": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/433204",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-433204.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185789"
+   ],
+   "reason": "Community review (issue 185789): The MathOverflow post (https://mathoverflow.net/questions/433204) is purely a question about mathematical terminology: This is a terminology question about a class of log varieties. Given an fs (fine and saturated) log variety $(X, M)$ ... any geometric point $x\\in X$ has a finitely-generated saturated (a.k.a. normal) monoid $\\overline{M}_x=M_x/\\mathcal{O}_x^\\times,$ ... I want to give a name to the subcategory of log varieties for which $\\overline{M}_x$ is free, i.e., isomorhpic to $\\mathbb{N}^k$ at every point (here $k$ can depend on the point). ... Is there a standard name for such varieties? Instead of formalizing a mathematical question from the post, [statements/mo-433204.lean](https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-433204.lean) defines a predicate `LocallyFree` and proves an invented equivalence on arbitrary families of `AddCommMonoid`s: [code] This does not state the problem: 1. **Terminology question replaced by an invented equivalence:** The question already specifies the mathematical condition ($\\overline{M}_x \\cong \\mathbb{N}^k$ at every point) and asks solely what standard name is used in the literature for such log varieties. `theorem…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "nlhoahiep"
+   ],
+   "issue": 185789
+  },
+  "mo-358657": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/358657",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-358657.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185793"
+   ],
+   "reason": "Community review (issue 185793): The MathOverflow question (https://mathoverflow.net/questions/358657) asks whether the rotation-order representation $\\mathcal{R}$ is injective **modulo an equivalence relation** (explicitly noting translation, rotation, and scale invariance): Now my question is: How much of $P$ can we recover from $\\mathcal{R}(P)$? Is the representation unique up to congruence? In other words: Is $$\\mathcal{R}: \\mathcal{P} / \\sim \\quad \\longrightarrow SO(2) \\times S_n$$ an injection for some $\\sim$? ... to construct the polygon (up to translation, rotation and scale, of course). By contrast, [statements/mo-358657.lean](https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-358657.lean) omits any quotient $\\mathcal{P}/\\sim$ and instead asks for raw injectivity on vertex-coordinate tuples `Polygon n` (subtypes of `Fin n → ℝ × ℝ`): [code] Because the equivalence relation $\\sim$ was omitted, `rotationOrder` is trivially invariant under translation and positive scaling. Consequently, `proofs/mo-358657.lean` disproves `main` merely by comparing a triangle `tri 1` with its scaled copy `tri 2`, refuting a strawman statement that ignores the quotient $\\mathcal{P}/\\sim$ explicitly specifie…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "nlhoahiep"
+   ],
+   "issue": 185793
+  },
+  "mo-374989": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/374989",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186210"
+   ],
+   "reason": "Community review (issue 186210): MathOverflow 374989 asks which numerical optimization algorithms are suitable for linearly constrained nonconvex problems with Lipschitz gradients, and already has an answer recommending projected gradient descent and alternating minimization. The formalization encodes no algorithm or linear constraint matrix, proving only in 14 lines that `f(x) = -x + 2 sin x` is nonconvex, has Lipschitz derivative, and is unbounded below on `[0, ∞)`. Source: https://mathoverflow.net/questions/374989",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186210
+  },
+  "mo-377460": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/377460",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186213"
+   ],
+   "reason": "Community review (issue 186213): The formalization omits the standard `dim H ≥ 3` (no type `I_2` summand) hypothesis of Gleason-type theorems, allowing the proof to merely reproduce the classical 2-dimensional nonlinear quasi-state counterexample on `M_2(ℂ)`. In the MathOverflow post itself, the author explicitly frames the question around Gleason's theorem for infinite-dimensional (and Gleason-applicable finite-dimensional) Hilbert spaces. Source: https://mathoverflow.net/questions/377460",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 186213
+  },
+  "mo-420398": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/420398",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-420398.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185814"
+   ],
+   "reason": "Community review (issue 185814): In [MathOverflow question 420398](https://mathoverflow.net/questions/420398), the poster compares two definitions and asks whether they are equivalent: Definition 1 (in D. J. Benson's book I): $H$ controls $p$-fusion in $G$ if $H$ contains a $p$-Sylow and, for every $p$-subgroup $K$ of $H$ such that $gKg^{-1}$ is a subgroup of $H$ (for some $g\\in G$), there exists $h\\in H$ such that $h^{-1}g\\in C_G(K)$ (i.e. $gkg^{-1}=hkh^{-1}$ for every $k\\in K$). Definition 2: Given groups $S \\le H \\le G$ ($S$ a $p$-Sylow), $H$ is said to control fusion of $S$ in $G$ if every pair of elements of $S$ that are conjugated by some element $g\\in G$ are also conjugated by some $h\\in H$. (That is, definition 1 with $K$ substituted by elements $s\\in S$.) However, in [`statements/mo-420398.lean`](https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-420398.lean), `theorem main` writes: [code] The formalization replaces single elements $s \\in P$ with arbitrary **subsets** `S : Set G` (`S ⊆ P.toSubgroup`) conjugated simultaneously by a single `h ∈ H` (`∀ x ∈ S, g*x*g⁻¹ = h*x*h⁻¹`). Because simultaneous conjugation on a subset `S` is identical to conjugation on the generated $p$-subgroup `…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "nlhoahiep"
+   ],
+   "issue": 185814
+  },
+  "mo-380574": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/380574",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-380574.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-380574.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186214"
+   ],
+   "reason": "Community review (issue 186214): The formal statement misrepresents an expository MathOverflow question by formalizing a false equality of topologies that the poster already knew fails and had already read in standard textbooks. Rather than addressing the poster's question about reconciling Milnor's join topology with colimit constructions of classifying spaces, the Lean proof simply re-establishes that the strong join topology is strictly coarser than the colimit topology. Source: https://mathoverflow.net/questions/380574 In the original question (\"Milnor's universal bundle as a colimit?\"), the author explicitly states that they already learned Milnor's topology is not the colimit topology from Brown's Topology and Groupoids (§5.7) and tom Dieck's Algebraic Topology (§14.4): \"I was startled to learn that I was using the wrong topology on the join... However, I have been unable to reconcile these explanations with the less formal ones that I have seen/heard, which all centered on the classifying space as a colimit.\" In `statements/mo-380574.lean`, `theorem main` formalizes precisely the already-known-false equality between Milnor's topology and the colimit topology of finite stages: [code] Statement: https://githu…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186214
+  },
+  "mo-487326": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/487326",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487326.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487326.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185830"
+   ],
+   "reason": "Community review (issue 185830): In [MathOverflow question 487326](https://mathoverflow.net/questions/487326), the author defines ten local simple-connectedness properties $P_1, \\dots, P_{10}$ and explicitly states which implications remain open vs. already settled in the accompanying notes: My aim is to give a full picture of the relative strength of these various definitions. In the notes below I collect all the results I got. However, I could neither prove nor disprove the following implications: $\\bullet\\ P_2 \\Rightarrow P_i$ for $i=1$ or $3$; $\\bullet\\ P_{10} \\Rightarrow P_i$ for $i=1,2,3$ or $4$. Does anybody have any idea about possible proofs of these implications or any counterexample to them? ... NOTE 2. In general $P_3 \\nRightarrow P_{10}$ (and so $P_3 \\nRightarrow P_2$), even if we make the additional assumption that $X$ is path connected and locally path-connected. However, [`statements/mo-487326.lean`](https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487326.lean) defines only the first eight properties (`Fin 8`) and asserts that all eight are pairwise equivalent: [code] This does not state what the question asks for two reasons: 1. It drops $P_9$ and $P_{10}$ entirely, omittin…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "nlhoahiep"
+   ],
+   "issue": 185830
+  },
+  "mo-401567": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/401567",
+    "https://arxiv.org/abs/2104.05664",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-401567.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-401567.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186220"
+   ],
+   "reason": "Community review (issue 186220): The formal statement misrepresents a reading-comprehension question about Proposition 3.4 of Corvaja, Turchet, and Zannier by omitting that proposition's constant-fiber-cardinality hypothesis and testing a ramified branch point instead. In addition, the MathOverflow comments by Piotr Achinger and Francesco Polizzi already explain why general finite maps are not everywhere locally monogenic and how the Primitive Element Theorem / unramified hypotheses apply. Source: https://mathoverflow.net/questions/401567 Paper cited by the question: https://arxiv.org/abs/2104.05664 In the original question (\"Local expression of a quasi projective variety under finite morphism\"), the author asks why Proposition 3.4 of \"Around the Chevalley-Weil Theorem\" by Corvaja, Turchet, and Zannier expresses $W$ locally inside $V \\times \\mathbb{A}^1$ by a degree-$d$ polynomial equation. In Proposition 3.4 of that paper, $\\pi : W \\to V$ is assumed to be a finite morphism whose fibers have constant cardinality (unramified / topological covering), and the MathOverflow comments already note that arbitrary finite morphisms need not be locally monogenic everywhere. In `statements/mo-401567.lean`, no varieties, finit…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186220
   }
  },
  "known": {
@@ -21496,6 +21711,20 @@
     "nlhoahiep"
    ],
    "issue": 186175
+  },
+  "mo-368054": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/368054",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186209"
+   ],
+   "reason": "Community review (issue 186209): The fact that dessins d'enfants / ribbon graphs correspond to Belyi pairs `(X, β)` rather than to isomorphism classes of `ℚ̄`-curves `X` alone (since a single curve such as `ℙ^1` admits many non-equivalent Belyi maps of different degrees) is standard prior art in Grothendieck's theory and was already pointed out in the MathOverflow 368054 discussion. The submitted proof ignores the post's bulleted questions and merely exhibits degree-6 and degree-4 Belyi maps on `ℙ^1`. Source: https://mathoverflow.net/questions/368054",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186209
   }
  },
  "checked": {
