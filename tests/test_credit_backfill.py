@@ -1,6 +1,7 @@
 """The one-shot credit backfill (tools/credit_backfill.py) against a local git remote, a stubbed ledger, a stubbed
 GitHub GraphQL read and a stubbed (then the real) tools/credit.sh. No network."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -11,11 +12,51 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 HELPER = TOOLS / "credit_backfill.py"
 REPO = "owner/repo"
 GIT_ID = ["-c", "user.name=t", "-c", "user.email=t@t"]
+
+
+spec = importlib.util.spec_from_file_location("credit_backfill", HELPER)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+
+@mock.patch.dict(os.environ, REPO=REPO)
+class PullRequestRead(unittest.TestCase):
+    def test_budget_repository_and_exit_status(self):
+        for remaining, repo, code, expected in [
+            (1000, REPO, 0, {42: {"number": 42}, 43: None}),
+            (999, REPO, 0, None),
+            (1000, "other/repo", 0, None),
+            (1000, REPO, 1, None),
+        ]:
+            with self.subTest(remaining=remaining, repo=repo, code=code):
+                data = {"rateLimit": {"remaining": remaining},
+                        "repository": {"nameWithOwner": repo, "p42": {"number": 42}, "p43": None}}
+                result = subprocess.CompletedProcess([], code, json.dumps({"data": data}))
+                with mock.patch.object(subprocess, "run", return_value=result) as run:
+                    self.assertEqual(module.read_prs([42, 43]), expected)
+                request = json.loads(run.call_args.kwargs["input"])
+                self.assertEqual(request["variables"], {"owner": "owner", "name": "repo"})
+
+    def test_credit_must_match_receipt(self):
+        row = dict(number=42, url=f"https://github.com/{REPO}/pull/42", baseRefName="main",
+                   headRefOid="a" * 40, createdAt="date", body="proof",
+                   author={"__typename": "Bot", "login": "sam"})
+
+        def credit(**changes):
+            return module.credit_input(42, "a" * 40, "b" * 40, dict(row, **changes),
+                                       ("proofs/A.lean", "added", "date", b""))
+
+        self.assertEqual(credit()[0]["user"]["login"], "sam[bot]")
+        self.assertEqual(credit(number=43), "not_this_pr")
+        self.assertEqual(credit(url="https://github.com/other/repo/pull/42"), "not_this_pr")
+        self.assertEqual(credit(baseRefName="other"), "not_this_pr")
+        self.assertEqual(credit(headRefOid="c" * 40), "head_mismatch")
 
 
 def git(repo, *args, data=None):
@@ -350,10 +391,6 @@ class Backfill(unittest.TestCase):
         self.assertEqual(sorted(c["n"] for c in self.calls()), ["601", "602", "603"])
 
     def test_store_rebuilt_after_cut_off_init_and_freed_when_settled_elsewhere(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("credit_backfill", HELPER)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
         head, merge = self.merged(701, "proofs/G701.lean", "theorem g : True := trivial\n")
         run = self.root / "run"
         # an init cut off between "git init --bare" and its config writes
@@ -379,10 +416,6 @@ class Backfill(unittest.TestCase):
         # is a depth boundary of the later one and stays marked shallow in the store, so a revision walk shows it
         # without parents. Found live: #119971, fetched with #120066 among the 97 receipts. A local git server
         # computes the boundary exactly, so the mark GitHub left is written here by hand.
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("credit_backfill", HELPER)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
         first = self.merged(401, "proofs/D401.lean", "theorem h : True := trivial\n")
         later = self.merged(402, "proofs/D402.lean", "theorem i : True := trivial\n")
         store = module.object_store(self.root / "run")
@@ -541,10 +574,6 @@ exec "$REAL_{name.upper()}" "$@"
     def test_control_file_on_main_records_mo_432360(self):
         # The same control ID keeps the status of 226396. Only the two missing
         # parent reductions are appended. All three use the normal ledger check.
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("credit_backfill", HELPER)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
         root = Path(__file__).resolve().parents[1]
         work = self.root / "ctl"
         (work / "base/.github").mkdir(parents=True)
