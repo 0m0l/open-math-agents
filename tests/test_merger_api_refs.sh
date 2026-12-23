@@ -7,13 +7,13 @@ fail=0; ok() { echo "ok: $*"; }; bad() { echo "FAIL: $*"; fail=1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # --- verify_writer_head.py api_refs: same lines as a Git ref read, only for a live open head
 python3 -I - <<'PY' || fail=1
-import json, sys
+import json, re, sys
 sys.path.insert(0, "tools")
 from verify_writer_head import api_refs
 H = "a" * 40; M = "b" * 40; O = "https://github.com/o/r"
-def pr(n, **kw):
-    d = dict(number=n, state="OPEN", isDraft=False, baseRefName="main", headRefOid=H, headRefName="x",
-             headRef=dict(name="x", target=dict(__typename="Commit", oid=H)))
+def pr(n, oid=H, **kw):
+    d = dict(number=n, state="OPEN", isDraft=False, baseRefName="main", headRefOid=oid, headRefName="x",
+             headRef=dict(name="x", target=dict(__typename="Commit", oid=oid)))
     d.update(kw); return d
 def reply(**prs):
     return lambda body: json.dumps({"data": {"repository": dict(nameWithOwner="o/r",
@@ -30,6 +30,7 @@ check("branch moved past headRefOid omitted", api_refs(O, "o/r", ["refs/pull/7/h
 check("deleted head branch omitted", api_refs(O, "o/r", ["refs/pull/7/head"], run=reply(p7=pr(7, headRef=None))) == {})
 check("other base omitted", api_refs(O, "o/r", ["refs/pull/7/head"], run=reply(p7=pr(7, baseRefName="dev"))) == {})
 for name, run in [("errors", lambda b: json.dumps({"errors": [{"message": "x"}], "data": None})),
+                  ("errors with usable data", lambda b: json.dumps(dict(json.loads(reply()(b)), errors=[{}]))),
                   ("other repo", lambda b: json.dumps({"data": {"repository": {"nameWithOwner": "x/y"}}})),
                   ("not json", lambda b: "<html>")]:
     try:
@@ -41,9 +42,29 @@ for refs in (["refs/pull/7/merge"], ["refs/heads/dev"], []):
         api_refs(O, "o/r", refs, run=reply()); check("bad ref %r refused" % refs, False)
     except ValueError:
         check("bad ref %r refused" % refs, True)
-many = {f"p{n}": pr(n) for n in range(1, 61)}
-r = api_refs(O, "o/r", ["refs/heads/main"] + [f"refs/pull/{n}/head" for n in range(1, 61)], run=reply(**many))
-check("a 60-PR group and main in one query", len(r) == 61)
+heads = {n: f"{n:040x}" for n in range(1, 61)}
+expected = {"refs/heads/main": M, **{f"refs/pull/{n}/head": oid for n, oid in heads.items()}}
+requests = []
+def group(body):
+    requests.append(json.loads(body))
+    return reply(**{f"p{n}": pr(n, oid) for n, oid in heads.items()})(body)
+r = api_refs(O, "o/r", list(expected), run=group)
+check("one request for main and 60 PRs", len(requests) == 1)
+check("repository variables", requests[0]["variables"] == {"owner": "o", "name": "r"})
+query = requests[0]["query"]
+check("main ref requested", re.search(r'main\s*:\s*ref\s*\(\s*qualifiedName\s*:\s*"refs/heads/main"\s*\)', query))
+aliases = re.findall(r'\bp(\d+)\s*:\s*pullRequest\s*\(\s*number\s*:\s*(\d+)\s*\)', query)
+check("each PR requested once under its own alias", sorted(aliases) == sorted((str(n), str(n)) for n in heads))
+repo = re.search(r'repository\s*\(([^)]*)\)', query)
+check("repository variable bindings", repo and
+      dict(re.findall(r'(\w+)\s*:\s*\$(\w+)', repo[1])) == {"owner": "owner", "name": "name"})
+fields = re.findall(r'\w+', re.sub(r'\([^)]*\)', '', query))
+check("repository and PR numbers requested", "nameWithOwner" in fields and fields.count("number") == len(heads))
+check("open head checks requested for each PR", all(fields.count(f) == len(heads)
+      for f in ("state", "isDraft", "baseRefName", "headRefOid", "headRefName", "headRef")))
+check("commit targets requested for main and PRs", all(fields.count(f) == len(expected)
+      for f in ("name", "target", "__typename", "oid")))
+check("each ref has its own commit", r == expected)
 try:
     api_refs("https://evil/o/r", "o/r", ["refs/heads/main"], run=reply()); check("origin mismatch refused", False)
 except ValueError:
@@ -169,13 +190,31 @@ grep -q -- '--api-refs refs/heads/main' tools/merger_loop.sh && grep -q 'OMA_GIT
 mkdir -p "$T/gm/base/tools" "$T/gm/base/.github"; echo on > "$T/gm/base/.github/merger-api-refs"
 cat > "$T/gm/base/tools/verify_writer_head.py" <<'PY'
 import os, sys
-print(os.environ["FAKE"] + "\trefs/pull/" + os.environ["PR"] + "/head") if sys.argv[1] == "--api-refs" else sys.exit(1)
+with open("calls", "a") as log:
+    print(*sys.argv[1:], sep="\n", file=log)
+print(os.environ["FAKE"] + "\trefs/pull/" + os.environ["PR"] + "/head")
 PY
-eval "$(sed -n '/^api_refs_on() {/,/^}/p;/^verify_current_head() {/,/^}/p' tools/git_merge.sh)"
-G="false"
-r=$(cd "$T/gm"; GITHUB_WORKSPACE=$T/gm PR=5 HEAD_SHA=$(printf 'd%.0s' {1..40}) FAKE=$(printf 'd%.0s' {1..40}) verify_current_head 2>/dev/null; echo $?)
-[[ $r == 0 ]] && ok "API match: head confirmed without Git" || bad "api match rc $r"
-r=$(cd "$T/gm"; GITHUB_WORKSPACE=$T/gm PR=5 HEAD_SHA=$(printf 'd%.0s' {1..40}) FAKE=$(printf 'e%.0s' {1..40}) verify_current_head 2>/dev/null; echo $?)
-[[ $r != 0 ]] && ok "API disagreement: Git decides (here unreadable -> not confirmed)" || bad "api mismatch accepted"
+cat > "$T/gm/git-read" <<'SH'
+printf '%s\n' "$@" >> calls
+printf '%s\t%s\n' "$GIT_HEAD" "$3"
+exit "$GIT_RC"
+SH
+eval "$(sed -n '/^api_refs_on() {/,/^}/p;/^verify_current_head() {/,/^}/p;/^note_failfast() {/,/^}/p' tools/git_merge.sh)"
+head_case() ( # API head, Git head, Git status, expected status, moved head, calls
+  set -o pipefail
+  cd "$T/gm" || exit 1
+  export GITHUB_WORKSPACE=$PWD PR=5 HEAD_SHA=$head FAKE=$1 GIT_HEAD=$2 GIT_RC=$3
+  G="bash git-read"; current_seen=""; rc=0
+  : > calls
+  verify_current_head || rc=$?
+  [[ $rc == "$4" && $current_seen == "$5" && $(<calls) == "$6" ]]
+)
+head=$(printf 'd%.0s' {1..40}); moved=$(printf 'e%.0s' {1..40}); other=$(printf 'f%.0s' {1..40})
+api=$'--api-refs\nrefs/pull/5/head'
+both=$api$'\nls-remote\norigin\nrefs/pull/5/head'
+head_case "$head" "$moved" 0 0 "" "$api" && ok "API match without Git" || bad "API match"
+head_case "$moved" "$head" 0 0 "" "$both" && ok "Git confirms" || bad "Git match"
+head_case "$other" "$moved" 0 1 "$moved" "$both" && ok "Git reports moved head" || bad "moved head"
+head_case "$moved" "$head" 124 1 "" "$both" && ok "Git timeout despite partial output" || bad "Git timeout"
 (( fail == 0 )) && echo "merger api refs: all checks passed"
 exit $fail
