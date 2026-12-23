@@ -15,76 +15,76 @@ We prove:
    at `(σ, ε)` with constant `C' = C * 2 ^ (2 * (1 - q) + 1 / (m + 1))`.
 -/
 
-private lemma zeroCountOn_box_mono {σ₁ σ₂ T₁ T₂ : ℝ} (hσ : σ₁ ≤ σ₂) (hT : T₁ ≤ T₂) :
+private lemma q1 {σ₁ σ₂ T₁ T₂ : ℝ} (hσ : σ₁ ≤ σ₂) (hT : T₁ ≤ T₂) :
     Complex.zeroCountOn riemannZeta
       {s : ℂ | σ₂ ≤ s.re ∧ s.re ≤ 1 ∧ 0 < s.im ∧ s.im ≤ T₁} ≤
     Complex.zeroCountOn riemannZeta
       {s : ℂ | σ₁ ≤ s.re ∧ s.re ≤ 1 ∧ 0 < s.im ∧ s.im ≤ T₂} := by
   let A : Set ℂ := {s : ℂ | σ₂ ≤ s.re ∧ s.re ≤ 1 ∧ 0 < s.im ∧ s.im ≤ T₁}
   let B : Set ℂ := {s : ℂ | σ₁ ≤ s.re ∧ s.re ≤ 1 ∧ 0 < s.im ∧ s.im ≤ T₂}
-  have hAB : A ⊆ B := fun s hs => ⟨hσ.trans hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.trans hT⟩
-  have hBfin : (B ∩ Function.support (analyticOrderNatAt riemannZeta)).Finite :=
+  have z2 : A ⊆ B := fun s hs => ⟨hσ.trans hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.trans hT⟩
+  have z0 : (B ∩ Function.support (analyticOrderNatAt riemannZeta)).Finite :=
     OMA.R_DensityHypothesis_density_hypothesis_zeta_zeros_R2.dh_finite_zero_support
       (σ := σ₁) (T := T₂) (S := B) Set.Subset.rfl
-  have hAfin : (A ∩ Function.support (analyticOrderNatAt riemannZeta)).Finite :=
-    hBfin.subset fun s hs => ⟨hAB hs.1, hs.2⟩
+  have z1 : (A ∩ Function.support (analyticOrderNatAt riemannZeta)).Finite :=
+    z0.subset fun s hs => ⟨z2 hs.1, hs.2⟩
   change Complex.zeroCountOn riemannZeta A ≤ Complex.zeroCountOn riemannZeta B
   unfold Complex.zeroCountOn
-  rw [finsum_mem_eq_sum _ hAfin, finsum_mem_eq_sum _ hBfin]
+  rw [finsum_mem_eq_sum _ z1, finsum_mem_eq_sum _ z0]
   refine Finset.sum_le_sum_of_subset fun s hs => ?_
   rw [Set.Finite.mem_toFinset] at hs ⊢
-  exact ⟨hAB hs.1, hs.2⟩
+  exact ⟨z2 hs.1, hs.2⟩
 
 theorem OMA.solution : OMA.R_DensityHypothesis_density_hypothesis_zeta_zeros_R2_H2_R1.H1 := by
   refine ⟨?_, ?_⟩
   · intro T
     exact Complex.zeroCountOn_eq_zero_of_forall_ne_zero fun s hs =>
       riemannZeta_ne_zero_of_one_le_re hs.1
-  · intro q m σ ε C _ hq1 hqσ hexp hC hdyad
+  · intro q m σ ε C _ z17 z18 z12 hC z9
     let α : ℝ := 2 * (1 - (q : ℝ)) + 1 / ((m : ℝ) + 1)
-    have hqR : (q : ℝ) < 1 := by exact_mod_cast hq1
-    have hα_pos : 0 < α := by
+    have z19 : (q : ℝ) < 1 := by exact_mod_cast z17
+    have z8 : 0 < α := by
       have h1 : 0 < 2 * (1 - (q : ℝ)) := by linarith
       have h2 : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
       linarith
     refine ⟨C * (2 : ℝ) ^ α, mul_pos hC (Real.rpow_pos_of_pos (by norm_num) α), ?_⟩
     intro T hT
-    have hT0 : 0 < T := by linarith
-    have hT1 : (1 : ℝ) ≤ T := by linarith
-    have hfl_ge2 : 2 ≤ ⌊T⌋₊ := Nat.le_floor (by push_cast; linarith)
-    have hfl_ne0 : ⌊T⌋₊ ≠ 0 := by omega
+    have z11 : 0 < T := by linarith
+    have z14 : (1 : ℝ) ≤ T := by linarith
+    have z13 : 2 ≤ ⌊T⌋₊ := Nat.le_floor (by push_cast; linarith)
+    have z6 : ⌊T⌋₊ ≠ 0 := by omega
     let k : ℕ := Nat.log 2 ⌊T⌋₊ + 1
-    have hk1 : 1 ≤ k := Nat.succ_le_succ (Nat.zero_le (Nat.log 2 ⌊T⌋₊))
-    have hT_le_pow : T ≤ (2 : ℝ) ^ k := by
-      have hlt_nat : ⌊T⌋₊ < 2 ^ k := Nat.lt_pow_succ_log_self (by norm_num) ⌊T⌋₊
-      have hle_nat : ⌊T⌋₊ + 1 ≤ 2 ^ k := hlt_nat
-      have hle_real : (⌊T⌋₊ : ℝ) + 1 ≤ (2 : ℝ) ^ k := by exact_mod_cast hle_nat
-      exact (Nat.lt_floor_add_one T).le.trans hle_real
-    have hpow_le_twoT : (2 : ℝ) ^ k ≤ 2 * T := by
-      have hle_nat : 2 ^ Nat.log 2 ⌊T⌋₊ ≤ ⌊T⌋₊ := Nat.pow_log_le_self 2 hfl_ne0
-      have hle_real : (2 : ℝ) ^ Nat.log 2 ⌊T⌋₊ ≤ (⌊T⌋₊ : ℝ) := by exact_mod_cast hle_nat
-      have hfl_le : (⌊T⌋₊ : ℝ) ≤ T := Nat.floor_le hT0.le
+    have z16 : 1 ≤ k := Nat.succ_le_succ (Nat.zero_le (Nat.log 2 ⌊T⌋₊))
+    have z3 : T ≤ (2 : ℝ) ^ k := by
+      have z7 : ⌊T⌋₊ < 2 ^ k := Nat.lt_pow_succ_log_self (by norm_num) ⌊T⌋₊
+      have z0 : ⌊T⌋₊ + 1 ≤ 2 ^ k := z7
+      have z1 : (⌊T⌋₊ : ℝ) + 1 ≤ (2 : ℝ) ^ k := by exact_mod_cast z0
+      exact (Nat.lt_floor_add_one T).le.trans z1
+    have z2 : (2 : ℝ) ^ k ≤ 2 * T := by
+      have z0 : 2 ^ Nat.log 2 ⌊T⌋₊ ≤ ⌊T⌋₊ := Nat.pow_log_le_self 2 z6
+      have z1 : (2 : ℝ) ^ Nat.log 2 ⌊T⌋₊ ≤ (⌊T⌋₊ : ℝ) := by exact_mod_cast z0
+      have z15 : (⌊T⌋₊ : ℝ) ≤ T := Nat.floor_le z11.le
       calc (2 : ℝ) ^ k = (2 : ℝ) ^ Nat.log 2 ⌊T⌋₊ * 2 := by rw [pow_succ]
         _ ≤ T * 2 := by nlinarith
         _ = 2 * T := by ring
-    have hmono :
+    have z10 :
         (Complex.zeroCountOn riemannZeta
           {s : ℂ | σ ≤ s.re ∧ s.re ≤ 1 ∧ 0 < s.im ∧ s.im ≤ T} : ℝ) ≤
         (Complex.zeroCountOn riemannZeta
           {s : ℂ | (q : ℝ) ≤ s.re ∧ s.re ≤ 1 ∧ 0 < s.im ∧ s.im ≤ (2 : ℝ) ^ k} : ℝ) := by
-      exact_mod_cast zeroCountOn_box_mono hqσ hT_le_pow
-    have hpow_rpow : ((2 : ℝ) ^ k) ^ α ≤ (2 : ℝ) ^ α * T ^ α := by
+      exact_mod_cast q1 z18 z3
+    have z5 : ((2 : ℝ) ^ k) ^ α ≤ (2 : ℝ) ^ α * T ^ α := by
       calc ((2 : ℝ) ^ k) ^ α ≤ (2 * T) ^ α :=
-            Real.rpow_le_rpow (by positivity) hpow_le_twoT hα_pos.le
-        _ = (2 : ℝ) ^ α * T ^ α := Real.mul_rpow (by norm_num) hT0.le
-    have hexp_rpow : T ^ α ≤ T ^ (2 * (1 - σ) + ε) :=
-      Real.rpow_le_rpow_of_exponent_le hT1 hexp
+            Real.rpow_le_rpow (by positivity) z2 z8.le
+        _ = (2 : ℝ) ^ α * T ^ α := Real.mul_rpow (by norm_num) z11.le
+    have z4 : T ^ α ≤ T ^ (2 * (1 - σ) + ε) :=
+      Real.rpow_le_rpow_of_exponent_le z14 z12
     calc (Complex.zeroCountOn riemannZeta
             {s : ℂ | σ ≤ s.re ∧ s.re ≤ 1 ∧ 0 < s.im ∧ s.im ≤ T} : ℝ)
         ≤ (Complex.zeroCountOn riemannZeta
-            {s : ℂ | (q : ℝ) ≤ s.re ∧ s.re ≤ 1 ∧ 0 < s.im ∧ s.im ≤ (2 : ℝ) ^ k} : ℝ) := hmono
-      _ ≤ C * ((2 : ℝ) ^ k) ^ α := hdyad k hk1
-      _ ≤ C * ((2 : ℝ) ^ α * T ^ α) := mul_le_mul_of_nonneg_left hpow_rpow hC.le
+            {s : ℂ | (q : ℝ) ≤ s.re ∧ s.re ≤ 1 ∧ 0 < s.im ∧ s.im ≤ (2 : ℝ) ^ k} : ℝ) := z10
+      _ ≤ C * ((2 : ℝ) ^ k) ^ α := z9 k z16
+      _ ≤ C * ((2 : ℝ) ^ α * T ^ α) := mul_le_mul_of_nonneg_left z5 hC.le
       _ = (C * (2 : ℝ) ^ α) * T ^ α := by ring
       _ ≤ (C * (2 : ℝ) ^ α) * T ^ (2 * (1 - σ) + ε) :=
-            mul_le_mul_of_nonneg_left hexp_rpow (by positivity)
+            mul_le_mul_of_nonneg_left z4 (by positivity)

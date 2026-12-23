@@ -1,42 +1,38 @@
 import OMAStatements.S_mo_78405
 
-open OMA.S_mo_78405
+namespace OMA.S_mo_78405
 
-namespace OMA.P_mo_78405
+def kinkD : Diagram where
+  n := 1
+  outside := Equiv.swap ((0 : Fin 1), (0 : Fin 4)) ((0 : Fin 1), (3 : Fin 4)) *
+    Equiv.swap ((0 : Fin 1), (1 : Fin 4)) ((0 : Fin 1), (2 : Fin 4))
+  incoming := fun d => decide (d.2.val < 2)
+  overInfo := fun _ => true
+  resolution := fun _ => none
 
-def sw (d : End 1) : End 1 := (d.1, d.2 + if d.2.val % 2 = 0 then 1 else 3)
-
-lemma sw_sw : ∀ d, sw (sw d) = d := by decide
-
-def swE : Equiv.Perm (End 1) := ⟨sw, sw, sw_sw, sw_sw⟩
-
-abbrev K : Diagram :=
-  ⟨1, swE, fun d => decide (d.2 = 0) || decide (d.2 = 3), fun _ => true, fun _ => none⟩
-
-lemma K_planar : K.planarKnot := by
-  unfold Diagram.planarKnot Diagram.oriented Diagram.knot Diagram.localPair faceCount
-  refine ⟨fun _ => rfl, ?_, ?_, ?_⟩ <;> decide
-
-lemma K_or : (K.smooth 0 true).oriented := by
-  unfold Diagram.oriented Diagram.localPair Diagram.smooth
+lemma kinkD_planar : kinkD.planarKnot := by
+  unfold Diagram.planarKnot Diagram.oriented Diagram.knot faceCount
   decide
 
-lemma K_bad : ¬ (K.smooth 0 true).knot := by
-  unfold Diagram.knot Diagram.localPair Diagram.smooth
+lemma kinkD_smooth_oriented : (kinkD.smooth (0 : Fin 1) false).oriented := by
+  unfold Diagram.oriented
   decide
 
-end OMA.P_mo_78405
+lemma kinkD_smooth_not_knot : ¬ (kinkD.smooth (0 : Fin 1) false).knot := by
+  unfold Diagram.knot
+  decide
 
-open OMA.P_mo_78405 in
+end OMA.S_mo_78405
+
+open OMA.S_mo_78405 in
 theorem OMA.solution : type_of% @OMA.S_mo_78405.main := by
-  rintro ⟨C, _, diagram, h1, h2, h3⟩
-  obtain ⟨X, hX⟩ := h2 K K_planar
-  have key : ∀ E : Diagram, E = diagram X → ∀ c : Fin E.n, ∀ b, E.resolution c = none →
-      (E.smooth c b).oriented → (E.smooth c b).knot := by
-    intro E hE
-    subst hE
-    intro c b hr ho
-    obtain ⟨Y, hY, _⟩ := h3 X c b hr ho
-    rw [← hY]
-    exact h1 Y
-  exact K_bad (key K hX.symm 0 true rfl K_or)
+  rintro ⟨C, _, diagram, hknot, hall, hsm⟩
+  obtain ⟨X, hX⟩ := hall kinkD kinkD_planar
+  have h := hsm X
+  have hk := fun Y => hknot Y
+  generalize diagram X = E at h hX
+  subst hX
+  obtain ⟨Y, hY, _⟩ := h (0 : Fin 1) false rfl kinkD_smooth_oriented
+  have := hknot Y
+  rw [hY] at this
+  exact kinkD_smooth_not_knot this

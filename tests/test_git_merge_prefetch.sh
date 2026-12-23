@@ -3,6 +3,7 @@
 # transport latency, and private spool location are replaced.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+bash "$root/tests/test_git_merge_expired.sh"
 fixture=$(mktemp -d)
 fixture=$(cd "$fixture" && pwd -P)
 trap 'rm -rf -- "$fixture"' EXIT
@@ -295,7 +296,7 @@ PYTHON
     FPATH=proofs/p1.lean MODE=new TITLE=one bash writer.sh) > "$STATE/out" 2> "$STATE/log" || rc=$?
   [[ ! -e "$STATE/psql-called" ]] || { echo "ordinary merger called psql in $CASE" >&2; exit 1; }
   if [[ $CASE == shared-live-* ]]; then
-    expected=1; [[ $CASE != shared-live-blocked ]] || expected=2
+    expected=1; [[ $CASE != shared-live-blocked ]] || expected=4   # (kept three times, git_merge.sh retry_shared_group)
     [[ $(grep -c '^failed-live-fetch$' "$STATE/events") == "$expected" ]]
   fi
   if [[ $CASE == unreadable || $CASE == shared-live-blocked || $CASE == shared-salvage-stale ||

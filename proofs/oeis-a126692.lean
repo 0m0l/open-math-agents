@@ -25,8 +25,7 @@ lemma prime_lt_37_mem_smallPrimes : ∀ p < 37, p.Prime → p ∈ smallPrimes :=
 
 lemma fastPrime_iff {n : ℕ} (hn : n ≤ 1000) : fastPrime n = true ↔ n.Prime := by
   unfold fastPrime
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
-    beq_iff_eq, bne_iff_ne, ne_eq]
+  simp
   constructor
   · rintro ⟨h2, hall⟩
     by_contra hnp
@@ -68,7 +67,7 @@ lemma checkRange_sound (len s : ℕ) (h : checkRange len s = true) :
     omega
   | succ len ih =>
     unfold checkRange at h
-    simp only [Bool.and_eq_true, beq_iff_eq] at h
+    simp at h
     intro p h1 h2
     rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
     · rw [h.1]
