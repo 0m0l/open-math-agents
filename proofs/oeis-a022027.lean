@@ -39,13 +39,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a022027.main := by
           32 * (b (k + 2) ^ 2 - b (k + 1) * b (k + 3)) + 16 * (b (k + 1) ^ 2 - b k * b (k + 2)) := by
         rw [r5, r4, r3]
         ring
-      show 0 < b (k + 1) ∧ 7 * b (k + 1) ≤ b (k + 2) ∧ 7 * b (k + 2) ≤ b (k + 3) ∧
-        0 < b (k + 2) ^ 2 - b (k + 1) * b (k + 3) ∧
-        b (k + 2) ^ 2 - b (k + 1) * b (k + 3) ≤ b (k + 1) ∧
-        0 < b (k + 3) ^ 2 - b (k + 2) * b (k + 4) ∧
-        b (k + 3) ^ 2 - b (k + 2) * b (k + 4) ≤ b (k + 2) ∧
-        0 < b (k + 4) ^ 2 - b (k + 3) * b (k + 5) ∧
-        b (k + 4) ^ 2 - b (k + 3) * b (k + 5) ≤ b (k + 3)
       refine ⟨by linarith, p2, by linarith, q1, q1', q2, q2', by linarith, by linarith⟩
   have ceil_lem : ∀ x y k : ℤ, 0 < y → k * y < x → x ≤ (k + 1) * y →
       ⌈(x : ℚ) / (y : ℚ)⌉ - 1 = k := by
@@ -117,7 +110,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a022027.main := by
       · norm_num [a0, a1]
       · norm_num [a1, a2]
     · obtain ⟨k, rfl⟩ : ∃ k, m = k + 3 := ⟨m - 3, by omega⟩
-      rw [if_pos (show 3 ≤ k + 3 by omega), if_pos (show 1 ≤ k + 3 by omega),
-        if_neg (show ¬ (k + 3 = 0) by omega), if_neg (show ¬ (k + 3 = 2) by omega),
+      rw [if_pos (by omega), if_pos (by omega),
+        if_neg (by omega), if_neg (by omega),
         show k + 3 - 3 = k by omega, show k + 3 - 1 = k + 2 by omega, hrec k]
       ring

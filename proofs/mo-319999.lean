@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_319999
 import Mathlib
 
+-- Credit: @xor2k (#53479), original Lean proof. Statement by @artnoage.
+-- Source: https://mathoverflow.net/questions/319999
+-- See also Rmal's answer at https://mathoverflow.net/a/518262.
+
 namespace OMA.P_mo_319999
 
 open OMA.S_mo_319999 Set Finset
@@ -347,6 +351,33 @@ private lemma indIco_bv {a b : ℝ} (_ha : 0 ≤ a) (_hab : a ≤ b) (_hb : b �
 
 /-! ### Part 3: Disproof of existence of surjective algebra hom `BV(𝕋) → ℓ¹(ℤ)` -/
 
+open Filter Topology
+
+/-- At any point a BV function has at most three cluster values. Approaching from
+either side gives a fixed limit, and at the point itself there is just its value.
+Using limits within the domain also covers the endpoints of an interval. -/
+private lemma finite_cluster_values {g : ℝ → ℂ} {s : Set ℝ} (hg : BoundedVariationOn g s)
+    (x : ℝ) : {y : ℂ | MapClusterPt y (𝓝[s] x) g}.Finite := by
+  obtain ⟨l, hl⟩ := hg.exists_tendsto_left x
+  obtain ⟨r, hr⟩ := hg.exists_tendsto_right x
+  refine (((Set.finite_singleton (g x)).insert r).insert l).subset ?_
+  intro y hy
+  change MapClusterPt y (𝓝[s] x) g at hy
+  have hcover : s ⊆ (s ∩ Set.Iio x) ∪ ((s ∩ Set.Ioi x) ∪ {x}) := by
+    intro z hz
+    rcases lt_trichotomy z x with h | h | h
+    · exact Or.inl ⟨hz, h⟩
+    · exact Or.inr (Or.inr h)
+    · exact Or.inr (Or.inl ⟨hz, h⟩)
+  have hc := (hy.mono (nhdsWithin_mono x hcover)).clusterPt
+  rw [nhdsWithin_union, nhdsWithin_union, nhdsWithin_singleton,
+      Filter.map_sup, Filter.map_sup, Filter.map_pure, clusterPt_sup, clusterPt_sup] at hc
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+  rcases hc with h | h | h
+  · exact Or.inl (eq_of_nhds_neBot (h.mono hl).neBot)
+  · exact Or.inr (Or.inl (eq_of_nhds_neBot (h.mono hr).neBot))
+  · exact Or.inr (Or.inr (eq_of_nhds_neBot (h.mono (pure_le_nhds _)).neBot))
+
 private lemma disproof_main :
     ¬ (∃ Φ : (ℝ → ℂ) → (ℤ → ℂ),
         (∀ f, IsBVCircle f → IsL1 (Φ f)) ∧
@@ -510,10 +541,10 @@ private lemma disproof_main :
     le_ciSup ⟨1, Set.forall_mem_range.mpr (fun m => le_trans (hseq m).2.1.le (hseq m).2.2.1)⟩ n
   have hx0_le : ∀ n : ℕ, x0 ≤ (seq n).2 := fun n =>
     ciSup_le (fun m => hab_le m n)
-  -- For any n and any θ, g hits within 1/4 of eChar 1 θ inside [(seq n).1, (seq n).2)
-  have hhit : ∀ (n : ℕ) (θ : ℝ),
-      ∃ x ∈ Set.Ico (seq n).1 (seq n).2, ‖g x - eChar 1 θ‖ < 1 / 4 := by
-    intro n θ
+  -- Each selected half-open interval contains arbitrarily close approximations
+  -- to every character value. Otherwise the function h below would be invertible.
+  have hhit (n : ℕ) (θ : ℝ) {ε : ℝ} (hε : 0 < ε) :
+      ∃ x ∈ Set.Ico (seq n).1 (seq n).2, ‖g x - eChar 1 θ‖ < ε := by
     rcases hseq n with ⟨ha, hab, hb, _, hψab, _, _⟩
     let ind := indIco (seq n).1 (seq n).2
     have hind_bv : IsBVCircle ind := indIco_bv ha hab.le hb
@@ -535,369 +566,54 @@ private lemma disproof_main :
       ring
     by_contra hall
     push Not at hall
-    have hge : ∀ x ∈ Set.Icc (0 : ℝ) 1, (1 / 4 : ℝ) ≤ ‖h x‖ := by
+    have hge : ∀ x ∈ Set.Icc (0 : ℝ) 1, min ε 1 ≤ ‖h x‖ := by
       intro x hx
-      by_cases h1x : x = 1
-      · subst h1x
-        by_cases h0in : (seq n).1 ≤ 0 ∧ 0 < (seq n).2
-        · have hfx : Int.fract (1 : ℝ) = 0 := by simp
-          have hind1 : ind 1 = 1 := by simp [ind, indIco, hfx, h0in]
-          have hh1 : h 1 = g 1 - c := by simp [h, hind1]; ring
-          have hg1 : g 1 = g 0 := by simpa using hg_bv.1 0
-          rw [hh1, hg1]
-          exact hall 0 ⟨h0in.1, h0in.2⟩
-        · have hfx : Int.fract (1 : ℝ) = 0 := by simp
-          have hind0 : ind 1 = 0 := by simp [ind, indIco, hfx, h0in]
-          have hh1 : h 1 = 1 := by simp [h, hind0]
-          rw [hh1]; norm_num
-      · have hxlt : x < 1 := lt_of_le_of_ne hx.2 h1x
-        have hfx : Int.fract x = x := Int.fract_eq_self.mpr ⟨hx.1, hxlt⟩
-        by_cases hxin : x ∈ Set.Ico (seq n).1 (seq n).2
-        · have hind1 : ind x = 1 := by simp [ind, indIco, hfx, hxin.1, hxin.2]
-          have hhx : h x = g x - c := by simp [h, hind1]; ring
-          rw [hhx]
-          exact hall x hxin
-        · have hind0 : ind x = 0 := by
-            simp only [ind, indIco, hfx]
-            rw [if_neg]; exact hxin
-          have hhx : h x = 1 := by simp [h, hind0]
-          rw [hhx]; norm_num
-    exact hψ_ne_zero θ h hh_bv (1 / 4) (by norm_num) hge hψh
-  -- The 4 values eChar 1 (0), eChar 1 (1/4), eChar 1 (1/2), eChar 1 (3/4) are pairwise ≥ 1 apart!
-  have h4vals : ∀ (n : ℕ), ∃ u v : ℝ,
-      u ∈ Set.Ico (seq n).1 (seq n).2 ∧ v ∈ Set.Ico (seq n).1 (seq n).2 ∧
-      u < v ∧ (v < x0 ∨ x0 < u) ∧ (1 / 2 : ℝ) ≤ ‖g v - g u‖ := by
-    intro n
-    obtain ⟨p0, hp0, h0⟩ := hhit n 0
-    obtain ⟨p1, hp1, h1⟩ := hhit n (1 / 4)
-    obtain ⟨p2, hp2, h2⟩ := hhit n (1 / 2)
-    obtain ⟨p3, hp3, h3⟩ := hhit n (3 / 4)
-    have he0 : eChar 1 0 = 1 := by simp [eChar]
-    have he1 : eChar 1 (1 / 4) = Complex.I := by
-      unfold eChar
-      have : ((2 * Real.pi * ((1 : ℤ) : ℝ) * (1 / 4) : ℝ) : ℂ) * Complex.I = (Real.pi / 2 : ℂ) * Complex.I := by
-        push_cast; ring
-      rw [this, Complex.exp_pi_div_two_mul_I]
-    have he2 : eChar 1 (1 / 2) = -1 := by
-      unfold eChar
-      have : ((2 * Real.pi * ((1 : ℤ) : ℝ) * (1 / 2) : ℝ) : ℂ) * Complex.I = (Real.pi : ℂ) * Complex.I := by
-        push_cast; ring
-      rw [this, Complex.exp_pi_mul_I]
-    have he3 : eChar 1 (3 / 4) = -Complex.I := by
-      unfold eChar
-      have : ((2 * Real.pi * ((1 : ℤ) : ℝ) * (3 / 4) : ℝ) : ℂ) * Complex.I =
-          (Real.pi : ℂ) * Complex.I + (Real.pi / 2 : ℂ) * Complex.I := by
-        push_cast; ring
-      rw [this, Complex.exp_add, Complex.exp_pi_mul_I, Complex.exp_pi_div_two_mul_I]; ring
-    rw [he0] at h0; rw [he1] at h1; rw [he2] at h2; rw [he3] at h3
-    have hfar : ∀ (x y : ℝ) (cx cy : ℂ), ‖g x - cx‖ < 1 / 4 → ‖g y - cy‖ < 1 / 4 →
-        (1 : ℝ) ≤ ‖cx - cy‖ → (1 / 2 : ℝ) ≤ ‖g x - g y‖ := by
-      intro x y cx cy hgx hgy hcc
-      have htri : ‖cx - cy‖ ≤ ‖cx - g x‖ + ‖g x - g y‖ + ‖g y - cy‖ := by
-        calc ‖cx - cy‖ = ‖(cx - g x) + (g x - g y) + (g y - cy)‖ := by ring_nf
-          _ ≤ ‖(cx - g x) + (g x - g y)‖ + ‖g y - cy‖ := norm_add_le _ _
-          _ ≤ ‖cx - g x‖ + ‖g x - g y‖ + ‖g y - cy‖ := add_le_add (norm_add_le _ _) le_rfl
-      rw [norm_sub_rev cx (g x)] at htri
-      linarith
-    have hsep_pair : ∀ (x y : ℝ) (cx cy : ℂ),
-        x ∈ Set.Ico (seq n).1 (seq n).2 → y ∈ Set.Ico (seq n).1 (seq n).2 →
-        ‖g x - cx‖ < 1 / 4 → ‖g y - cy‖ < 1 / 4 → (1 : ℝ) ≤ ‖cx - cy‖ →
-        ((x < x0 ∧ y < x0) ∨ (x0 < x ∧ x0 < y)) →
-        ∃ u v : ℝ, u ∈ Set.Ico (seq n).1 (seq n).2 ∧ v ∈ Set.Ico (seq n).1 (seq n).2 ∧
-          u < v ∧ (v < x0 ∨ x0 < u) ∧ (1 / 2 : ℝ) ≤ ‖g v - g u‖ := by
-      intro x y cx cy hx hy hgx hgy hcc hside
-      have hge := hfar x y cx cy hgx hgy hcc
-      have hne : x ≠ y := by intro heq; subst heq; simp at hge; linarith
-      rcases lt_or_gt_of_ne hne with hlt | hlt
-      · refine ⟨x, y, hx, hy, hlt, ?_, ?_⟩
-        · rcases hside with ⟨_, hyl⟩ | ⟨hxr, _⟩
-          · exact Or.inl hyl
-          · exact Or.inr hxr
-        · rwa [norm_sub_rev]
-      · refine ⟨y, x, hy, hx, hlt, ?_, hge⟩
-        rcases hside with ⟨hxl, _⟩ | ⟨_, hyr⟩
-        · exact Or.inl hxl
-        · exact Or.inr hyr
-    have hc01 : (1 : ℝ) ≤ ‖(1 : ℂ) - Complex.I‖ := by
-      have : ‖(1 : ℂ) - Complex.I‖ ^ 2 = 2 := by
-        rw [Complex.sq_norm, Complex.normSq_apply]; norm_num
-      nlinarith [norm_nonneg ((1 : ℂ) - Complex.I)]
-    have hc02 : (1 : ℝ) ≤ ‖(1 : ℂ) - (-1 : ℂ)‖ := by norm_num
-    have hc03 : (1 : ℝ) ≤ ‖(1 : ℂ) - (-Complex.I)‖ := by
-      have : ‖(1 : ℂ) - (-Complex.I)‖ ^ 2 = 2 := by
-        rw [Complex.sq_norm, Complex.normSq_apply]; norm_num
-      nlinarith [norm_nonneg ((1 : ℂ) - (-Complex.I))]
-    have hc12 : (1 : ℝ) ≤ ‖Complex.I - (-1 : ℂ)‖ := by
-      have : ‖Complex.I - (-1 : ℂ)‖ ^ 2 = 2 := by
-        rw [Complex.sq_norm, Complex.normSq_apply]; norm_num
-      nlinarith [norm_nonneg (Complex.I - (-1 : ℂ))]
-    have hc13 : (1 : ℝ) ≤ ‖Complex.I - (-Complex.I)‖ := by
-      have : ‖Complex.I - (-Complex.I)‖ = 2 := by
-        rw [show Complex.I - (-Complex.I) = (2 : ℂ) * Complex.I by ring, norm_mul]; norm_num
-      linarith
-    have hc23 : (1 : ℝ) ≤ ‖(-1 : ℂ) - (-Complex.I)‖ := by
-      have : ‖(-1 : ℂ) - (-Complex.I)‖ ^ 2 = 2 := by
-        rw [Complex.sq_norm, Complex.normSq_apply]; norm_num
-      nlinarith [norm_nonneg ((-1 : ℂ) - (-Complex.I))]
-    -- Pigeonhole on p0, p1, p2, p3 relative to x0: at most 1 equals x0, so 2 are on the same side!
-    have hne01 : p0 ≠ p1 := fun heq => by
-      have := hfar p0 p1 1 Complex.I h0 h1 hc01; rw [heq] at this; simp at this; linarith
-    have hne02 : p0 ≠ p2 := fun heq => by
-      have := hfar p0 p2 1 (-1) h0 h2 hc02; rw [heq] at this; simp at this; linarith
-    have hne03 : p0 ≠ p3 := fun heq => by
-      have := hfar p0 p3 1 (-Complex.I) h0 h3 hc03; rw [heq] at this; simp at this; linarith
-    have hne12 : p1 ≠ p2 := fun heq => by
-      have := hfar p1 p2 Complex.I (-1) h1 h2 hc12; rw [heq] at this; simp at this; linarith
-    have hne13 : p1 ≠ p3 := fun heq => by
-      have := hfar p1 p3 Complex.I (-Complex.I) h1 h3 hc13; rw [heq] at this; simp at this; linarith
-    have hne23 : p2 ≠ p3 := fun heq => by
-      have := hfar p2 p3 (-1) (-Complex.I) h2 h3 hc23; rw [heq] at this; simp at this; linarith
-    rcases lt_trichotomy p0 x0 with h0l | h0e | h0r
-    · rcases lt_trichotomy p1 x0 with h1l | h1e | h1r
-      · exact hsep_pair p0 p1 1 Complex.I hp0 hp1 h0 h1 hc01 (Or.inl ⟨h0l, h1l⟩)
-      · rcases lt_trichotomy p2 x0 with h2l | h2e | h2r
-        · exact hsep_pair p0 p2 1 (-1) hp0 hp2 h0 h2 hc02 (Or.inl ⟨h0l, h2l⟩)
-        · exact absurd (h1e.trans h2e.symm) hne12
-        · rcases lt_trichotomy p3 x0 with h3l | h3e | h3r
-          · exact hsep_pair p0 p3 1 (-Complex.I) hp0 hp3 h0 h3 hc03 (Or.inl ⟨h0l, h3l⟩)
-          · exact absurd (h1e.trans h3e.symm) hne13
-          · exact hsep_pair p2 p3 (-1) (-Complex.I) hp2 hp3 h2 h3 hc23 (Or.inr ⟨h2r, h3r⟩)
-      · rcases lt_trichotomy p2 x0 with h2l | h2e | h2r
-        · exact hsep_pair p0 p2 1 (-1) hp0 hp2 h0 h2 hc02 (Or.inl ⟨h0l, h2l⟩)
-        · rcases lt_trichotomy p3 x0 with h3l | h3e | h3r
-          · exact hsep_pair p0 p3 1 (-Complex.I) hp0 hp3 h0 h3 hc03 (Or.inl ⟨h0l, h3l⟩)
-          · exact absurd (h2e.trans h3e.symm) hne23
-          · exact hsep_pair p1 p3 Complex.I (-Complex.I) hp1 hp3 h1 h3 hc13 (Or.inr ⟨h1r, h3r⟩)
-        · exact hsep_pair p1 p2 Complex.I (-1) hp1 hp2 h1 h2 hc12 (Or.inr ⟨h1r, h2r⟩)
-    · rcases lt_trichotomy p1 x0 with h1l | h1e | h1r
-      · rcases lt_trichotomy p2 x0 with h2l | h2e | h2r
-        · exact hsep_pair p1 p2 Complex.I (-1) hp1 hp2 h1 h2 hc12 (Or.inl ⟨h1l, h2l⟩)
-        · exact absurd (h0e.trans h2e.symm) hne02
-        · rcases lt_trichotomy p3 x0 with h3l | h3e | h3r
-          · exact hsep_pair p1 p3 Complex.I (-Complex.I) hp1 hp3 h1 h3 hc13 (Or.inl ⟨h1l, h3l⟩)
-          · exact absurd (h0e.trans h3e.symm) hne03
-          · exact hsep_pair p2 p3 (-1) (-Complex.I) hp2 hp3 h2 h3 hc23 (Or.inr ⟨h2r, h3r⟩)
-      · exact absurd (h0e.trans h1e.symm) hne01
-      · rcases lt_trichotomy p2 x0 with h2l | h2e | h2r
-        · rcases lt_trichotomy p3 x0 with h3l | h3e | h3r
-          · exact hsep_pair p2 p3 (-1) (-Complex.I) hp2 hp3 h2 h3 hc23 (Or.inl ⟨h2l, h3l⟩)
-          · exact absurd (h0e.trans h3e.symm) hne03
-          · exact hsep_pair p1 p3 Complex.I (-Complex.I) hp1 hp3 h1 h3 hc13 (Or.inr ⟨h1r, h3r⟩)
-        · exact absurd (h0e.trans h2e.symm) hne02
-        · exact hsep_pair p1 p2 Complex.I (-1) hp1 hp2 h1 h2 hc12 (Or.inr ⟨h1r, h2r⟩)
-    · rcases lt_trichotomy p1 x0 with h1l | h1e | h1r
-      · rcases lt_trichotomy p2 x0 with h2l | h2e | h2r
-        · exact hsep_pair p1 p2 Complex.I (-1) hp1 hp2 h1 h2 hc12 (Or.inl ⟨h1l, h2l⟩)
-        · rcases lt_trichotomy p3 x0 with h3l | h3e | h3r
-          · exact hsep_pair p1 p3 Complex.I (-Complex.I) hp1 hp3 h1 h3 hc13 (Or.inl ⟨h1l, h3l⟩)
-          · exact absurd (h2e.trans h3e.symm) hne23
-          · exact hsep_pair p0 p3 1 (-Complex.I) hp0 hp3 h0 h3 hc03 (Or.inr ⟨h0r, h3r⟩)
-        · exact hsep_pair p0 p2 1 (-1) hp0 hp2 h0 h2 hc02 (Or.inr ⟨h0r, h2r⟩)
-      · rcases lt_trichotomy p2 x0 with h2l | h2e | h2r
-        · rcases lt_trichotomy p3 x0 with h3l | h3e | h3r
-          · exact hsep_pair p2 p3 (-1) (-Complex.I) hp2 hp3 h2 h3 hc23 (Or.inl ⟨h2l, h3l⟩)
-          · exact absurd (h1e.trans h3e.symm) hne13
-          · exact hsep_pair p0 p3 1 (-Complex.I) hp0 hp3 h0 h3 hc03 (Or.inr ⟨h0r, h3r⟩)
-        · exact absurd (h1e.trans h2e.symm) hne12
-        · exact hsep_pair p0 p2 1 (-1) hp0 hp2 h0 h2 hc02 (Or.inr ⟨h0r, h2r⟩)
-      · exact hsep_pair p0 p1 1 Complex.I hp0 hp1 h0 h1 hc01 (Or.inr ⟨h0r, h1r⟩)
-  -- Build arbitrarily many disjoint pairs on one side of x0, contradicting finite variation!
-  have hbuild : ∀ k : ℕ, ∃ (L R : List (ℝ × ℝ)),
-      L.length + R.length = k ∧
-      (∀ p ∈ L, 0 ≤ p.1 ∧ p.1 < p.2 ∧ p.2 < x0 ∧ (1 / 2 : ℝ) ≤ ‖g p.2 - g p.1‖) ∧
-      (∀ p ∈ R, x0 < p.1 ∧ p.1 < p.2 ∧ p.2 ≤ 1 ∧ (1 / 2 : ℝ) ≤ ‖g p.2 - g p.1‖) ∧
-      L.Pairwise (fun p q => p.2 < q.1) ∧
-      R.Pairwise (fun p q => q.2 < p.1) := by
-    intro k
-    induction k with
-    | zero => exact ⟨[], [], rfl, by simp, by simp, List.Pairwise.nil, List.Pairwise.nil⟩
-    | succ k ih =>
-      obtain ⟨L, R, hlen, hL, hR, hLp, hRp⟩ := ih
-      -- Choose n large enough that (seq n).1 > every p.2 in L and (seq n).2 < every p.1 in R
-      have hex_n : ∃ n : ℕ, (∀ p ∈ L, p.2 < (seq n).1) ∧ (∀ p ∈ R, (seq n).2 < p.1) := by
-        have hexL : ∀ p ∈ L, ∃ n : ℕ, p.2 < (seq n).1 := by
-          intro p hp
-          have hlt : p.2 < x0 := (hL p hp).2.2.1
-          obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (sub_pos.mpr hlt) (by norm_num : (1 / 2 : ℝ) < 1)
-          refine ⟨n, ?_⟩
-          have hle := hx0_le n
-          have hdiff := (hseq n).2.2.2.1
-          linarith
-        have hexR : ∀ p ∈ R, ∃ n : ℕ, (seq n).2 < p.1 := by
-          intro p hp
-          have hlt : x0 < p.1 := (hR p hp).1
-          obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (sub_pos.mpr hlt) (by norm_num : (1 / 2 : ℝ) < 1)
-          refine ⟨n, ?_⟩
-          have hge := hx0_ge n
-          have hdiff := (hseq n).2.2.2.1
-          linarith
-        -- Take max over finite lists L and R
-        have hLmax : ∃ nL : ℕ, ∀ p ∈ L, p.2 < (seq nL).1 := by
-          clear hlen hR hLp hRp hexR
-          induction L with
-          | nil => exact ⟨0, by simp⟩
-          | cons p ps ihL =>
-            obtain ⟨n1, hn1⟩ := hexL p List.mem_cons_self
-            obtain ⟨n2, hn2⟩ := ihL (fun q hq => hL q (List.mem_cons_of_mem p hq))
-              (fun q hq => hexL q (List.mem_cons_of_mem p hq))
-            refine ⟨max n1 n2, fun q hq => ?_⟩
-            rcases List.mem_cons.mp hq with rfl | hqs
-            · exact lt_of_lt_of_le hn1 (ha_mono (le_max_left n1 n2))
-            · exact lt_of_lt_of_le (hn2 q hqs) (ha_mono (le_max_right n1 n2))
-        have hRmax : ∃ nR : ℕ, ∀ p ∈ R, (seq nR).2 < p.1 := by
-          clear hlen hL hLp hRp hexL hLmax
-          induction R with
-          | nil => exact ⟨0, by simp⟩
-          | cons p ps ihR =>
-            obtain ⟨n1, hn1⟩ := hexR p List.mem_cons_self
-            obtain ⟨n2, hn2⟩ := ihR (fun q hq => hR q (List.mem_cons_of_mem p hq))
-              (fun q hq => hexR q (List.mem_cons_of_mem p hq))
-            refine ⟨max n1 n2, fun q hq => ?_⟩
-            rcases List.mem_cons.mp hq with rfl | hqs
-            · exact lt_of_le_of_lt (hb_anti (le_max_left n1 n2)) hn1
-            · exact lt_of_le_of_lt (hb_anti (le_max_right n1 n2)) (hn2 q hqs)
-        obtain ⟨nL, hnL⟩ := hLmax
-        obtain ⟨nR, hnR⟩ := hRmax
-        exact ⟨max nL nR,
-          fun p hp => lt_of_lt_of_le (hnL p hp) (ha_mono (le_max_left nL nR)),
-          fun p hp => lt_of_le_of_lt (hb_anti (le_max_right nL nR)) (hnR p hp)⟩
-      obtain ⟨n, hnL, hnR⟩ := hex_n
-      obtain ⟨u, v, hu, hv, huv, hside, hnorm⟩ := h4vals n
-      rcases hside with hv_lt | hu_gt
-      · refine ⟨L ++ [(u, v)], R, by simp; omega, ?_, hR, ?_, hRp⟩
-        · intro p hp
-          rcases List.mem_append.mp hp with hpL | hps
-          · exact hL p hpL
-          · simp only [List.mem_singleton] at hps; subst hps
-            exact ⟨le_trans (hseq n).1 hu.1, huv, hv_lt, hnorm⟩
-        · exact List.pairwise_append.mpr ⟨hLp, List.pairwise_singleton _ _, fun p hp q hq => by
-            simp only [List.mem_singleton] at hq; subst hq
-            exact lt_of_lt_of_le (hnL p hp) hu.1⟩
-      · refine ⟨L, R ++ [(u, v)], by simp; omega, hL, ?_, hLp, ?_⟩
-        · intro p hp
-          rcases List.mem_append.mp hp with hpR | hps
-          · exact hR p hpR
-          · simp only [List.mem_singleton] at hps; subst hps
-            exact ⟨hu_gt, huv, le_trans hv.2.le (hseq n).2.2.1, hnorm⟩
-        · exact List.pairwise_append.mpr ⟨hRp, List.pairwise_singleton _ _, fun p hp q hq => by
-            simp only [List.mem_singleton] at hq; subst hq
-            exact lt_trans hv.2 (hnR p hp)⟩
-  -- Helper: a strictly increasing list of m disjoint pairs in [0, 1] with jumps ≥ 1/2 gives variation ≥ m/2
-  have hvar_ge : ∀ (P : List (ℝ × ℝ)),
-      (∀ p ∈ P, 0 ≤ p.1 ∧ p.1 < p.2 ∧ p.2 ≤ 1 ∧ (1 / 2 : ℝ) ≤ ‖g p.2 - g p.1‖) →
-      P.Pairwise (fun p q => p.2 < q.1) →
-      (P.length : ℝ≥0∞) * ENNReal.ofReal (1 / 2) ≤ eVariationOn g (Set.Icc 0 1) := by
-    intro P hP hPp
-    by_cases hne : P.length = 0
-    · simp [hne]
-    · have hpos : 0 < P.length := Nat.pos_of_ne_zero hne
-      let lastPt : ℝ := (P[P.length - 1]'(Nat.sub_lt hpos Nat.one_pos)).2
-      let u : ℕ → ℝ := fun i =>
-        if h : i / 2 < P.length then
-          if i % 2 = 0 then (P[i / 2]'h).1 else (P[i / 2]'h).2
-        else lastPt
-      have hu_mem : ∀ i, u i ∈ Set.Icc (0 : ℝ) 1 := by
-        intro i
-        dsimp only [u]
-        split_ifs with h h2
-        · have hm := hP _ (List.getElem_mem h)
-          exact ⟨hm.1, le_trans hm.2.1.le hm.2.2.1⟩
-        · have hm := hP _ (List.getElem_mem h)
-          exact ⟨le_trans hm.1 hm.2.1.le, hm.2.2.1⟩
-        · have hm := hP _ (List.getElem_mem (Nat.sub_lt hpos Nat.one_pos))
-          exact ⟨le_trans hm.1 hm.2.1.le, hm.2.2.1⟩
-      have hu_mono : Monotone u := monotone_nat_of_le_succ (fun i => by
-        dsimp only [u]
-        have hlt_pw : ∀ (a b : ℕ) (ha : a < P.length) (hb : b < P.length), a < b →
-            (P[a]'ha).2 < (P[b]'hb).1 := List.pairwise_iff_getElem.mp hPp
-        by_cases h1 : i / 2 < P.length
-        · simp only [h1, ↓reduceDIte]
-          by_cases h1' : (i + 1) / 2 < P.length
-          · simp only [h1', ↓reduceDIte]
-            by_cases h2 : i % 2 = 0
-            · have h2' : (i + 1) % 2 ≠ 0 := by omega
-              have hdiv : (i + 1) / 2 = i / 2 := by omega
-              simp only [h2, h2', ↓reduceIte, hdiv]
-              exact (hP _ (List.getElem_mem h1)).2.1.le
-            · have h2' : (i + 1) % 2 = 0 := by omega
-              simp only [h2, h2', ↓reduceIte]
-              exact (hlt_pw (i / 2) ((i + 1) / 2) h1 h1' (by omega)).le
-          · simp only [h1', ↓reduceDIte]
-            have heq : i / 2 = P.length - 1 := by omega
-            have hm := hP _ (List.getElem_mem h1)
-            have hle1 : (P[i / 2]'h1).1 ≤ lastPt := by
-              dsimp only [lastPt]; simp only [← heq]; exact hm.2.1.le
-            have hle2 : (P[i / 2]'h1).2 ≤ lastPt := by
-              dsimp only [lastPt]; simp only [← heq]; exact le_rfl
-            split_ifs <;> assumption
-        · have h1' : ¬ (i + 1) / 2 < P.length := by omega
-          simp only [h1, h1', ↓reduceDIte, le_rfl])
-      have hsum_le : ∑ i ∈ Finset.range (2 * P.length), edist (g (u (i + 1))) (g (u i)) ≤
-          eVariationOn g (Set.Icc 0 1) := eVariationOn.sum_le hu_mono hu_mem
-      have hge_even : (P.length : ℝ≥0∞) * ENNReal.ofReal (1 / 2) ≤
-          ∑ i ∈ Finset.range (2 * P.length), edist (g (u (i + 1))) (g (u i)) := by
-        have hpair_sum : ∀ m : ℕ, m ≤ P.length →
-            (m : ℝ≥0∞) * ENNReal.ofReal (1 / 2) ≤
-              ∑ i ∈ Finset.range (2 * m), edist (g (u (i + 1))) (g (u i)) := by
-          intro m
-          induction m with
-          | zero => intro _; simp
-          | succ m ihm =>
-            intro hm
-            rw [show 2 * (m + 1) = 2 * m + 1 + 1 by omega,
-                Finset.sum_range_succ, Finset.sum_range_succ]
-            have hstep : ENNReal.ofReal (1 / 2) ≤ edist (g (u (2 * m + 1))) (g (u (2 * m))) := by
-              have hlt : m < P.length := by omega
-              have hu1 : u (2 * m) = (P[m]'hlt).1 := by
-                simp only [u, show (2 * m) / 2 = m by omega, hlt, ↓reduceDIte, show (2 * m) % 2 = 0 by omega, ↓reduceIte]
-              have hu2 : u (2 * m + 1) = (P[m]'hlt).2 := by
-                simp only [u, show (2 * m + 1) / 2 = m by omega, hlt, ↓reduceDIte, show (2 * m + 1) % 2 = 1 by omega,
-                  show ¬ (1 : ℕ) = 0 by decide, ↓reduceIte]
-              rw [hu1, hu2, edist_dist, dist_eq_norm]
-              exact ENNReal.ofReal_le_ofReal (hP _ (List.getElem_mem hlt)).2.2.2
-            have hih := ihm (by omega)
-            rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul]
-            calc (m : ℝ≥0∞) * ENNReal.ofReal (1 / 2) + ENNReal.ofReal (1 / 2)
-                ≤ (∑ i ∈ Finset.range (2 * m), edist (g (u (i + 1))) (g (u i))) +
-                  edist (g (u (2 * m + 1))) (g (u (2 * m))) := add_le_add hih hstep
-              _ ≤ _ := le_self_add
-        exact hpair_sum P.length le_rfl
-      exact le_trans hge_even hsum_le
-  -- Now contradict hg_bv.2 : eVariationOn g (Icc 0 1) ≠ ⊤!
-  have hfin : eVariationOn g (Set.Icc 0 1) ≠ ⊤ := hg_bv.2
-  obtain ⟨M, hM⟩ := exists_nat_gt ((eVariationOn g (Set.Icc 0 1)).toReal)
-  obtain ⟨L, R, hlen, hL, hR, hLp, hRp⟩ := hbuild (4 * (M + 1))
-  have hge_M : ((M + 1 : ℕ) : ℝ≥0∞) ≤ eVariationOn g (Set.Icc 0 1) := by
-    have hhalf_eq : (2 * (M + 1) : ℝ≥0∞) * ENNReal.ofReal (1 / 2) = ((M + 1 : ℕ) : ℝ≥0∞) := by
-      rw [show (2 * (M + 1) : ℝ≥0∞) = ENNReal.ofReal (2 * ((M + 1 : ℕ) : ℝ)) by
-            rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast,
-              Nat.cast_add, Nat.cast_one],
-          ← ENNReal.ofReal_mul (by positivity)]
-      have : 2 * ((M + 1 : ℕ) : ℝ) * (1 / 2) = ((M + 1 : ℕ) : ℝ) := by ring
-      rw [this, ENNReal.ofReal_natCast]
-    by_cases hLge : 2 * (M + 1) ≤ L.length
-    · have hv := hvar_ge L
-        (fun p hp => ⟨(hL p hp).1, (hL p hp).2.1, le_trans (hL p hp).2.2.1.le (le_trans (hx0_le 0) (hseq 0).2.2.1), (hL p hp).2.2.2⟩)
-        hLp
-      calc ((M + 1 : ℕ) : ℝ≥0∞) = (2 * (M + 1) : ℝ≥0∞) * ENNReal.ofReal (1 / 2) := hhalf_eq.symm
-        _ ≤ (L.length : ℝ≥0∞) * ENNReal.ofReal (1 / 2) :=
-            mul_le_mul_of_nonneg_right (by exact_mod_cast hLge) zero_le
-        _ ≤ eVariationOn g (Set.Icc 0 1) := hv
-    · have hRge : 2 * (M + 1) ≤ R.length := by omega
-      have hv := hvar_ge R.reverse
-        (fun p hp => by
-          have hp' := List.mem_reverse.mp hp
-          exact ⟨le_trans (le_trans (hseq 0).1 (hx0_ge 0)) (hR p hp').1.le, (hR p hp').2.1, (hR p hp').2.2.1, (hR p hp').2.2.2⟩)
-        (List.pairwise_reverse.mpr hRp)
-      calc ((M + 1 : ℕ) : ℝ≥0∞) = (2 * (M + 1) : ℝ≥0∞) * ENNReal.ofReal (1 / 2) := hhalf_eq.symm
-        _ ≤ (R.reverse.length : ℝ≥0∞) * ENNReal.ofReal (1 / 2) := by
-            rw [List.length_reverse]
-            exact mul_le_mul_of_nonneg_right (by exact_mod_cast hRge) zero_le
-        _ ≤ eVariationOn g (Set.Icc 0 1) := hv
-  have hreal := ENNReal.toReal_mono hfin hge_M
-  rw [ENNReal.toReal_natCast] at hreal
-  push_cast at hreal
-  linarith
+      by_cases hin : (seq n).1 ≤ Int.fract x ∧ Int.fract x < (seq n).2
+      · have hind1 : ind x = 1 := by simp only [ind, indIco, if_pos hin]
+        have hhx : h x = g x - c := by simp [h, hind1]; ring
+        have hgx : g x = g (Int.fract x) := by
+          rcases hx.2.eq_or_lt with h1 | hlt
+          · subst x
+            simpa using hg_bv.1 0
+          · rw [Int.fract_eq_self.mpr ⟨hx.1, hlt⟩]
+        rw [hhx, hgx]
+        exact (min_le_left _ _).trans (hall _ hin)
+      · have hind0 : ind x = 0 := by simp only [ind, indIco, if_neg hin]
+        have hhx : h x = 1 := by simp [h, hind0]
+        rw [hhx, norm_one]
+        exact min_le_right _ _
+    exact hψ_ne_zero θ h hh_bv _ (lt_min hε zero_lt_one) hge hψh
+  -- Every character value is a cluster value at the common point of the closed
+  -- intervals. Choose an interval shorter than the given neighborhood radius.
+  have hfin : (Set.range (eChar 1)).Finite := by
+    refine (finite_cluster_values hg_bv.2 x0).subset ?_
+    rintro _ ⟨θ, rfl⟩
+    change MapClusterPt (eChar 1 θ) (𝓝[Set.Icc (0 : ℝ) 1] x0) g
+    apply mapClusterPt_iff_frequently.mpr
+    intro U hU
+    obtain ⟨ε, hε, hU'⟩ := Metric.mem_nhds_iff.mp hU
+    apply Filter.frequently_iff.mpr
+    intro V hV
+    obtain ⟨δ, hδ, hV'⟩ := Metric.mem_nhdsWithin_iff.mp hV
+    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hδ (by norm_num : (1 / 2 : ℝ) < 1)
+    obtain ⟨x, hx, hgx⟩ := hhit n θ hε
+    have hd : dist x x0 < δ := by
+      rw [Real.dist_eq, abs_lt]
+      constructor <;> linarith only [hx.1, hx.2, hx0_ge n, hx0_le n, (hseq n).2.2.2.1, hn]
+    refine ⟨x, hV' ⟨hd, (hseq n).1.trans hx.1, hx.2.le.trans (hseq n).2.2.1⟩, hU' ?_⟩
+    rwa [Metric.mem_ball, dist_eq_norm]
+  -- A continuous character on ℝ with finite image must be constant.
+  have hc : Continuous (eChar 1) := by unfold eChar; fun_prop
+  refine (isPreconnected_range hc).infinite_of_nontrivial ?_ hfin
+  refine ⟨eChar 1 0, ⟨0, rfl⟩, eChar 1 (1 / 2), ⟨1 / 2, rfl⟩, ?_⟩
+  have he0 : eChar 1 0 = 1 := by simp [eChar]
+  have he2 : eChar 1 (1 / 2) = -1 := by
+    unfold eChar
+    have : ((2 * Real.pi * ((1 : ℤ) : ℝ) * (1 / 2) : ℝ) : ℂ) * Complex.I =
+        (Real.pi : ℂ) * Complex.I := by push_cast; ring
+    rw [this, Complex.exp_pi_mul_I]
+  rw [he0, he2]
+  norm_num
 
 end OMA.P_mo_319999
 
