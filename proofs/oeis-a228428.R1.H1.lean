@@ -4,302 +4,302 @@ import Mathlib
 theorem OMA.solution : OMA.R_oeis_a228428_R1.H1 := by
   intro n hn h1
   interval_cases n
-  · exact ⟨1, 1, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 2, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 2, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 4, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 4, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 3, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 5, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 8, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 8, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 10, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 10, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 12, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 4, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 14, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 13, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 16, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 8, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 18, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 1, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 17, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨14, 8, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨9, 14, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨11, 13, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 24, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 23, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨8, 19, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 22, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 25, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 28, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨8, 23, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 29, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 28, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 27, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 31, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 26, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 33, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 32, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 34, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 38, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 40, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 40, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 42, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 38, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 44, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨11, 35, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 46, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨14, 34, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 45, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 47, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 46, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 50, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 49, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 52, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨8, 47, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 53, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨17, 40, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 55, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 58, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 41, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 57, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 55, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 59, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 54, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨12, 53, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨14, 52, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 66, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 62, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 68, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨26, 44, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨28, 43, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 65, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 69, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨22, 52, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨16, 59, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 74, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨9, 68, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨31, 47, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 74, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨43, 37, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 76, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 76, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 82, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 65, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨12, 73, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 83, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 86, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 82, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 88, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 71, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨20, 71, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 89, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨28, 65, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨14, 80, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 91, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 94, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨9, 88, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 95, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 98, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 97, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 100, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 95, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 102, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 98, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 101, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 103, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 106, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨14, 94, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 105, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 107, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 110, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 106, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 109, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 112, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 111, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨15, 101, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 116, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 115, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨40, 79, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 113, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨12, 109, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 115, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 119, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 122, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨33, 92, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨11, 115, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 126, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 118, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 128, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 124, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 130, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 125, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 129, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨39, 95, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨8, 127, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨11, 125, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨12, 125, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨11, 127, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 138, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 134, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 140, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 139, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 142, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 142, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 144, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 143, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨41, 106, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨14, 134, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 145, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨14, 136, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨13, 138, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 146, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 148, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 148, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 151, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨22, 134, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨9, 148, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 148, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨32, 127, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 141, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨9, 152, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨22, 140, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 162, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 158, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 164, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 163, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 166, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 158, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 165, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 164, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨8, 163, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 153, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 172, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 172, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 171, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 157, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 176, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨11, 167, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨16, 163, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 178, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 180, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 179, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨25, 158, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 178, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 181, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 179, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨16, 171, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 178, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨17, 172, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 187, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨13, 178, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨34, 158, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 188, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨27, 167, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨37, 158, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 186, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 193, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 179, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 198, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨22, 178, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 200, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨22, 180, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨48, 155, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 197, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨16, 189, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨15, 191, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 203, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 205, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨9, 200, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 191, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 210, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 209, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨8, 205, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 207, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨9, 206, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 209, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨33, 184, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 208, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 215, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 218, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 220, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨22, 200, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨24, 199, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 205, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨17, 208, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 224, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 223, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨11, 217, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 228, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨22, 208, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 226, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 225, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨21, 212, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨34, 200, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 234, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 229, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨8, 229, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 232, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 238, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 221, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 240, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 239, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨20, 223, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 234, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨24, 221, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨11, 235, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 243, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨15, 233, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨41, 208, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨6, 244, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨13, 238, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨11, 241, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨24, 229, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨19, 235, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨16, 239, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 249, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 256, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨14, 244, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 255, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨22, 238, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 256, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 260, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 262, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨10, 254, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨12, 253, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨31, 235, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 263, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 265, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 265, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 263, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨5, 266, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨22, 250, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 269, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 267, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 274, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 269, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 276, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨15, 263, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 278, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨18, 262, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨21, 260, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 280, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 279, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 277, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 284, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 279, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨9, 278, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨43, 245, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨1, 288, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨42, 248, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 287, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 289, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨40, 253, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨2, 292, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨4, 291, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨15, 281, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨8, 289, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨3, 295, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨16, 283, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
-  · exact ⟨7, 293, by norm_num, by norm_num, by norm_num, by norm_num [OMA.S_oeis_a228428.polygonal]⟩
+  · refine ⟨1, 1, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 2, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 2, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 4, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 4, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 3, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 5, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 8, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 8, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 10, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 10, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 12, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 4, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 14, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 13, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 16, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 8, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 18, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 1, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 17, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨14, 8, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨9, 14, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨11, 13, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 24, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 23, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨8, 19, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 22, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 25, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 28, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨8, 23, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 29, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 28, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 27, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 31, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 26, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 33, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 32, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 34, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 38, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 40, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 40, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 42, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 38, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 44, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨11, 35, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 46, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨14, 34, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 45, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 47, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 46, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 50, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 49, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 52, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨8, 47, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 53, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨17, 40, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 55, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 58, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 41, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 57, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 55, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 59, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 54, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨12, 53, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨14, 52, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 66, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 62, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 68, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨26, 44, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨28, 43, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 65, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 69, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨22, 52, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨16, 59, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 74, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨9, 68, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨31, 47, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 74, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨43, 37, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 76, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 76, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 82, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 65, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨12, 73, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 83, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 86, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 82, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 88, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 71, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨20, 71, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 89, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨28, 65, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨14, 80, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 91, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 94, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨9, 88, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 95, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 98, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 97, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 100, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 95, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 102, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 98, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 101, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 103, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 106, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨14, 94, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 105, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 107, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 110, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 106, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 109, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 112, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 111, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨15, 101, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 116, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 115, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨40, 79, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 113, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨12, 109, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 115, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 119, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 122, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨33, 92, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨11, 115, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 126, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 118, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 128, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 124, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 130, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 125, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 129, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨39, 95, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨8, 127, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨11, 125, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨12, 125, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨11, 127, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 138, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 134, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 140, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 139, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 142, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 142, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 144, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 143, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨41, 106, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨14, 134, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 145, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨14, 136, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨13, 138, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 146, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 148, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 148, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 151, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨22, 134, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨9, 148, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 148, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨32, 127, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 141, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨9, 152, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨22, 140, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 162, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 158, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 164, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 163, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 166, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 158, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 165, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 164, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨8, 163, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 153, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 172, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 172, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 171, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 157, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 176, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨11, 167, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨16, 163, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 178, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 180, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 179, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨25, 158, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 178, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 181, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 179, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨16, 171, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 178, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨17, 172, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 187, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨13, 178, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨34, 158, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 188, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨27, 167, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨37, 158, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 186, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 193, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 179, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 198, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨22, 178, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 200, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨22, 180, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨48, 155, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 197, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨16, 189, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨15, 191, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 203, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 205, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨9, 200, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 191, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 210, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 209, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨8, 205, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 207, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨9, 206, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 209, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨33, 184, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 208, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 215, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 218, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 220, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨22, 200, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨24, 199, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 205, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨17, 208, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 224, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 223, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨11, 217, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 228, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨22, 208, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 226, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 225, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨21, 212, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨34, 200, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 234, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 229, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨8, 229, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 232, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 238, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 221, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 240, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 239, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨20, 223, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 234, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨24, 221, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨11, 235, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 243, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨15, 233, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨41, 208, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨6, 244, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨13, 238, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨11, 241, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨24, 229, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨19, 235, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨16, 239, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 249, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 256, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨14, 244, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 255, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨22, 238, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 256, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 260, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 262, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨10, 254, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨12, 253, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨31, 235, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 263, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 265, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 265, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 263, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨5, 266, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨22, 250, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 269, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 267, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 274, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 269, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 276, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨15, 263, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 278, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨18, 262, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨21, 260, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 280, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 279, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 277, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 284, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 279, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨9, 278, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨43, 245, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨1, 288, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨42, 248, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 287, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 289, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨40, 253, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨2, 292, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨4, 291, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨15, 281, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨8, 289, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨3, 295, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨16, 283, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]
+  · refine ⟨7, 293, ?_, ?_, ?_, ?_⟩ <;> norm_num [OMA.S_oeis_a228428.polygonal]

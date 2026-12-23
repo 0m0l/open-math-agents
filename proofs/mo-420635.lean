@@ -1,67 +1,56 @@
 import OMAStatements.S_mo_420635
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
+import Mathlib
 
-open Filter Topology OMA.S_mo_420635
+open OMA.S_mo_420635
 
-/-- The standard Euclidean metric. -/
-private def flat : WarpedMetric where
-  warp := fun _ => 1
-  smooth := contDiff_const
-  positive := fun _ => zero_lt_one
+namespace OMA.P_mo_420635
 
-/-- The hyperbolic metric in coordinates `(x, y)`, with half-plane height `exp (-x)`. -/
-private noncomputable def hyperbolic : WarpedMetric where
-  warp := Real.exp
-  smooth := Real.contDiff_exp
-  positive := Real.exp_pos
+noncomputable def flat : WarpedMetric :=
+  ⟨fun _ => 1, contDiff_const, fun _ => zero_lt_one⟩
 
-private theorem flat_christoffel (a i j : Fin 2) :
-    christoffel flat a i j = fun _ => 0 := by
-  funext x
+noncomputable def curved : WarpedMetric :=
+  ⟨Real.exp, Real.contDiff_exp, Real.exp_pos⟩
+
+lemma flat_ch (a i j : Fin 2) : christoffel flat a i j = fun _ => 0 := by
   fin_cases a <;> fin_cases i <;> fin_cases j <;>
-    simp [christoffel, flat, inverseMetricEntry, metricEntry, coordinateDeriv]
+    funext x <;> norm_num [christoffel, Fin.sum_univ_two, coordinateDeriv,
+      inverseMetricEntry, metricEntry, flat]
 
-private theorem curvature_flat (p : Plane) : sectionalCurvature flat p = 0 := by
-  simp [sectionalCurvature, coordinateDeriv, flat_christoffel]
+lemma flatK : sectionalCurvature flat (0, 0) = 0 := by
+  simp only [sectionalCurvature, coordinateDeriv, Fin.sum_univ_two, flat_ch]
+  norm_num [metricEntry, flat]
 
-private theorem hyperbolic_christoffel_011 :
-    christoffel hyperbolic 0 1 1 = fun t => -(Real.exp t ^ 2) := by
+lemma dExpSq (x : ℝ) : deriv (fun t => Real.exp t ^ 2) x = 2 * Real.exp x ^ 2 := by
+  have h := ((Real.hasDerivAt_exp x).pow 2).deriv
+  change deriv (fun t => Real.exp t ^ 2) x = _ at h
+  rw [h]
+  ring
+
+lemma curved011 : christoffel curved 0 1 1 = fun x => -(Real.exp x ^ 2) := by
   funext x
-  simp [christoffel, hyperbolic, inverseMetricEntry, metricEntry, coordinateDeriv]
-  ring
+  norm_num [christoffel, Fin.sum_univ_two, coordinateDeriv, inverseMetricEntry,
+    metricEntry, curved, dExpSq] <;> ring
 
-private theorem hyperbolic_christoffel_101 (x : ℝ) :
-    christoffel hyperbolic 1 0 1 x = 1 := by
-  simp [christoffel, hyperbolic, inverseMetricEntry, metricEntry, coordinateDeriv]
-  field_simp [Real.exp_ne_zero]
+lemma curvedK : sectionalCurvature curved (0, 0) = -1 := by
+  have h : deriv (fun x => -(Real.exp x ^ 2)) 0 = -2 := by
+    change deriv (-(fun x : ℝ => Real.exp x ^ 2)) 0 = -2
+    rw [deriv.neg, dExpSq]
+    norm_num
+  simp only [sectionalCurvature, coordinateDeriv, if_pos rfl, curved011, h,
+    Fin.sum_univ_two]
+  norm_num [christoffel, Fin.sum_univ_two, coordinateDeriv, inverseMetricEntry,
+    metricEntry, curved, dExpSq]
 
-private theorem hyperbolic_christoffel_000 (x : ℝ) :
-    christoffel hyperbolic 0 0 0 x = 0 := by
-  simp [christoffel, inverseMetricEntry, metricEntry, coordinateDeriv]
+end OMA.P_mo_420635
 
-private theorem hyperbolic_christoffel_001 (x : ℝ) :
-    christoffel hyperbolic 0 0 1 x = 0 := by
-  simp [christoffel, inverseMetricEntry, metricEntry, coordinateDeriv]
-
-private theorem curvature_hyperbolic (p : Plane) : sectionalCurvature hyperbolic p = -1 := by
-  simp only [sectionalCurvature, Fin.sum_univ_two, hyperbolic_christoffel_011,
-    hyperbolic_christoffel_101, hyperbolic_christoffel_000, hyperbolic_christoffel_001,
-    mul_zero, zero_mul, sub_zero, zero_sub]
-  simp [coordinateDeriv, hyperbolic, metricEntry, deriv.fun_neg]
-  field_simp [Real.exp_ne_zero]
-  ring
+open OMA.P_mo_420635
 
 theorem OMA.solution : type_of% @OMA.S_mo_420635.main := by
-  intro graphs h
-  obtain ⟨estimate, converges⟩ := h
-  let p : Plane := (0, 0)
-  have flatLimit := converges flat p
-  have hyperbolicLimit := converges hyperbolic p
-  rw [curvature_flat] at flatLimit
-  rw [curvature_hyperbolic] at hyperbolicLimit
-  have impossible := tendsto_nhds_unique flatLimit hyperbolicLimit
-  norm_num at impossible
+  intro graphs hex
+  obtain ⟨estimate, hest⟩ := hex
+  have hf := hest flat (0, 0)
+  have hc := hest curved (0, 0)
+  rw [flatK] at hf
+  rw [curvedK] at hc
+  have he := tendsto_nhds_unique hf hc
+  norm_num at he

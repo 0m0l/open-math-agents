@@ -205,7 +205,8 @@ grep -q 'writer race: main moved under the push, rebuilding at once (try 1).*req
 # With immediate retries off, the refusal keeps the old paced requeue.
 export MERGER_RACE_RETRIES=0
 start_shared_group
-for _ in $(seq 100); do compgen -G "$Q/req/.rq.*" >/dev/null && break; command sleep 0.1; done
+# The leader writes one marker per request. Wait for both before inspecting the group.
+for _ in $(seq 100); do [[ $(find "$Q/req" -name '.rq.*' | wc -l) -eq 2 ]] && break; command sleep 0.1; done
 [[ $(find "$Q/req" -name '.rq.*' | wc -l) -eq 2 && $(wc -l < "$fixture/attempts") -eq 1 ]]
 if main_has proofs/p11.lean || main_has proofs/p12.lean; then exit 1; fi
 # One contributor changed their head during the gap. Only the other checked

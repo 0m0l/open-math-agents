@@ -9,505 +9,505 @@ theorem C10001 : ∀ n : ℕ, 10001 ≤ n → n ≤ 10500 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨53, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨53, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨57, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨57, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨33, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨33, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨48, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨33, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨33, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨38, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨45, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨45, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C10501 : ∀ n : ℕ, 10501 ≤ n → n ≤ 11000 → Even n → 
@@ -515,505 +515,505 @@ theorem C10501 : ∀ n : ℕ, 10501 ≤ n → n ≤ 11000 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨35, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨35, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨50, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨50, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨68, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨68, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C11001 : ∀ n : ℕ, 11001 ≤ n → n ≤ 11500 → Even n → 
@@ -1021,505 +1021,505 @@ theorem C11001 : ∀ n : ℕ, 11001 ≤ n → n ≤ 11500 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨35, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨35, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨57, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨57, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C11501 : ∀ n : ℕ, 11501 ≤ n → n ≤ 12000 → Even n → 
@@ -1527,505 +1527,505 @@ theorem C11501 : ∀ n : ℕ, 11501 ≤ n → n ≤ 12000 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨53, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨53, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨57, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨57, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨38, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C12001 : ∀ n : ℕ, 12001 ≤ n → n ≤ 12500 → Even n → 
@@ -2033,505 +2033,505 @@ theorem C12001 : ∀ n : ℕ, 12001 ≤ n → n ≤ 12500 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨41, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨41, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C12501 : ∀ n : ℕ, 12501 ≤ n → n ≤ 13000 → Even n → 
@@ -2539,505 +2539,505 @@ theorem C12501 : ∀ n : ℕ, 12501 ≤ n → n ≤ 13000 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨35, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨35, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨33, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨33, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨41, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨41, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨38, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨38, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨35, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨35, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨57, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨57, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C13001 : ∀ n : ℕ, 13001 ≤ n → n ≤ 13500 → Even n → 
@@ -3045,505 +3045,505 @@ theorem C13001 : ∀ n : ℕ, 13001 ≤ n → n ≤ 13500 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨57, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨57, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨35, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨35, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C13501 : ∀ n : ℕ, 13501 ≤ n → n ≤ 14000 → Even n → 
@@ -3551,505 +3551,505 @@ theorem C13501 : ∀ n : ℕ, 13501 ≤ n → n ≤ 14000 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨87, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨87, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨87, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨87, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C14001 : ∀ n : ℕ, 14001 ≤ n → n ≤ 14500 → Even n → 
@@ -4057,505 +4057,505 @@ theorem C14001 : ∀ n : ℕ, 14001 ≤ n → n ≤ 14500 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨38, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨48, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨48, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨45, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨45, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C14501 : ∀ n : ℕ, 14501 ≤ n → n ≤ 15000 → Even n → 
@@ -4563,505 +4563,505 @@ theorem C14501 : ∀ n : ℕ, 14501 ≤ n → n ≤ 15000 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨35, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨35, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨35, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨35, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨87, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨87, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C15001 : ∀ n : ℕ, 15001 ≤ n → n ≤ 15500 → Even n → 
@@ -5069,505 +5069,505 @@ theorem C15001 : ∀ n : ℕ, 15001 ≤ n → n ≤ 15500 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨38, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨33, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨33, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨35, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨35, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 theorem C15501 : ∀ n : ℕ, 15501 ≤ n → n ≤ 16000 → Even n → 
@@ -5575,505 +5575,505 @@ theorem C15501 : ∀ n : ℕ, 15501 ≤ n → n ≤ 16000 → Even n →
   intro n h1 h2 x0
   interval_cases n
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨42, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨42, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨33, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨33, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨38, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨33, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨33, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨21, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨21, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨26, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨12, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨32, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨18, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨17, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨17, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨11, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨11, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨15, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨15, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨6, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨8, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨27, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨27, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨1, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨2, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨3, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨3, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨20, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · exact absurd x0 (by decide)
-  · exact ⟨5, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨5, ?_, ?_, ?_, ?_⟩ <;> norm_num
 
 end OMA.Sol_OeisA234809_conjecture_R1_H2_R2_H1_R1_H2
 

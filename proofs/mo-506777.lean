@@ -2,6 +2,10 @@ import OMAStatements.S_mo_506777
 import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Analysis.SpecificLimits.Normed
 
+/-! Shortening by @bdharris26 of #170761, based on @alireza-karimi's #59999.
+Keep the two telescoping certificates. Shifting the positive index by one
+makes both sides of each absolute bound a coefficient comparison. -/
+
 namespace OMA_mo_506777
 
 open Filter Topology
@@ -226,191 +230,33 @@ private noncomputable def v (k : ℕ) : ℝ :=
 private noncomputable def R (k : ℕ) : ℝ :=
   -81 / (2 * (3 * (k : ℝ) - 2)) + 9 / (2 * (k : ℝ)) + 18 / (2 * (k : ℝ) - 1)
 
-private lemma monom_le {k n : ℝ} (hk : 1 ≤ k) (hn : 0 ≤ n) (d a b : ℕ)
-    (hab : a + b ≤ d + 1) (hb : b ≤ d) :
-    k ^ a * n ^ b ≤ k * (k + n) ^ d := by
-  set s : ℝ := k + n
-  have hs1 : 1 ≤ s := by linarith
-  have hk0 : 0 ≤ k := by linarith
-  cases a with
-  | zero =>
-    simp only [pow_zero, one_mul]
-    have h1 : n ^ b ≤ s ^ b := pow_le_pow_left₀ hn (by linarith) b
-    have h2 : s ^ b ≤ s ^ d := pow_le_pow_right₀ hs1 hb
-    have h3 : s ^ d ≤ k * s ^ d := le_mul_of_one_le_left (pow_nonneg (by linarith) d) hk
-    linarith only [h1, h2, h3]
-  | succ a =>
-    have hab' : a + b ≤ d := by omega
-    have h1 : k ^ a ≤ s ^ a := pow_le_pow_left₀ hk0 (by linarith) a
-    have h2 : n ^ b ≤ s ^ b := pow_le_pow_left₀ hn (by linarith) b
-    have h3 : k ^ a * n ^ b ≤ s ^ (a + b) := by
-      rw [pow_add]
-      exact mul_le_mul h1 h2 (pow_nonneg hn b) (pow_nonneg (by linarith) a)
-    have h4 : s ^ (a + b) ≤ s ^ d := pow_le_pow_right₀ hs1 hab'
-    rw [pow_succ']
-    have h5 : k * (k ^ a * n ^ b) ≤ k * s ^ d :=
-      mul_le_mul_of_nonneg_left (h3.trans h4) hk0
-    linarith only [h5]
+-- If the denominator is positive, the two margins control the absolute value.
+private lemma fraction_bound {p q C : ℝ} (hq : 0 < q)
+    (hl : 0 ≤ C * q + p) (hu : 0 ≤ C * q - p) : |p / q| ≤ C := by
+  rw [abs_div, abs_of_pos hq, div_le_iff₀ hq, abs_le]
+  constructor <;> linarith
 
-private lemma aA_bound (n k : ℕ) (hk : 1 ≤ k) : |aA n k| ≤ 200 := by
+-- Only k = j + 1 occurs in the sums. In these coordinates all three
+-- polynomials in each application have nonnegative coefficients.
+private lemma aA_bound (n j : ℕ) : |aA n (j + 1)| ≤ 200 := by
   unfold aA
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hn0 : (0 : ℝ) ≤ n := by positivity
-  set x : ℝ := (k : ℝ)
-  set y : ℝ := (n : ℝ)
-  set s : ℝ := x + y
-  have hs1 : 1 ≤ s := by linarith
-  have hs0 : 0 ≤ s := by linarith
-  have hx0 : 0 ≤ x := by linarith
-  have hden_pos : 0 < x ^ 2 * s ^ 2 * (2 * x + 1) * (3 * x + y + 1) := by positivity
-  have hnum_nonneg : 0 ≤ 46 * x ^ 4 + 46 * x ^ 3 * y + 35 * x ^ 3
-      + 18 * x ^ 2 * y ^ 2 + 27 * x ^ 2 * y + 7 * x ^ 2
-      + 2 * x * y ^ 3 + 9 * x * y ^ 2 + 4 * x * y + y ^ 3 + y ^ 2 := by positivity
-  rw [abs_of_nonneg (div_nonneg hnum_nonneg hden_pos.le), div_le_iff₀ hden_pos]
-  have hden_ge : x * s ^ 3 ≤ x ^ 2 * s ^ 2 * (2 * x + 1) * (3 * x + y + 1) := by
-    have h1 : x ≤ x ^ 2 * (2 * x + 1) := by nlinarith only [hk1]
-    have h2 : s ≤ 3 * x + y + 1 := by linarith
-    have h3 : s ^ 3 ≤ s ^ 2 * (3 * x + y + 1) := by
-      have : s ^ 3 = s ^ 2 * s := by ring
-      rw [this]; exact mul_le_mul_of_nonneg_left h2 (sq_nonneg s)
-    calc x * s ^ 3
-        ≤ (x ^ 2 * (2 * x + 1)) * (s ^ 2 * (3 * x + y + 1)) :=
-          mul_le_mul h1 h3 (pow_nonneg hs0 3) (by positivity)
-      _ = x ^ 2 * s ^ 2 * (2 * x + 1) * (3 * x + y + 1) := by ring
-  have hm := fun a b hab hb => monom_le hk1 hn0 3 a b hab hb
+  push_cast
+  apply fraction_bound <;> ring_nf <;> positivity
 
-
-
-
-
-
-
-
-
-
-
-  have hxs : 0 ≤ x * s ^ 3 := mul_nonneg hx0 (pow_nonneg hs0 3)
-  linarith only [hm 4 0 (by omega) (by omega), hm 3 1 (by omega) (by omega), hm 3 0 (by omega) (by omega), hm 2 2 (by omega) (by omega), hm 2 1 (by omega) (by omega), hm 2 0 (by omega) (by omega), hm 1 3 (by omega) (by omega), hm 1 2 (by omega) (by omega), hm 1 1 (by omega) (by omega), hm 0 3 (by omega) (by omega), hm 0 2 (by omega) (by omega), hden_ge, hxs]
-
-private lemma bA_bound (n k : ℕ) (hk : 1 ≤ k) : |bA n k| ≤ 6 := by
+private lemma bA_bound (n j : ℕ) : |bA n (j + 1)| ≤ 6 := by
   unfold bA
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hn0 : (0 : ℝ) ≤ n := by positivity
-  have hden : 0 < (k : ℝ) * ((k : ℝ) + n) ^ 2 := by positivity
-  rw [abs_of_nonneg (div_nonneg (by positivity) hden.le), div_le_iff₀ hden]
-  have hs1 : 1 ≤ (k : ℝ) + n := by linarith
-  have hs2 : (k : ℝ) + n ≤ ((k : ℝ) + n) ^ 2 := by nlinarith only [hs1]
-  nlinarith only [hk1, hn0, hs1, hs2]
+  push_cast
+  apply fraction_bound <;> ring_nf <;> positivity
 
-private lemma aB_bound (n k : ℕ) (hk : 1 ≤ k) : |aB n k| ≤ 10000 := by
-  unfold aB
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hn0 : (0 : ℝ) ≤ n := by positivity
-  set x : ℝ := (k : ℝ)
-  set y : ℝ := (n : ℝ)
-  set s : ℝ := x + y
-  have hs1 : 1 ≤ s := by linarith
-  have hs0 : 0 ≤ s := by linarith
-  have hx0 : 0 ≤ x := by linarith
-  have h2x1 : x ≤ 2 * x - 1 := by linarith
-  have h30 : s ≤ 3 * x + y := by linarith
-  have h31 : s ≤ 3 * x + y - 1 := by linarith
-  have h32 : s ≤ 3 * x + y - 2 := by linarith
-  have h2x1_pos : 0 < 2 * x - 1 := by linarith
-  have h30_pos : 0 < 3 * x + y := by linarith
-  have h31_pos : 0 < 3 * x + y - 1 := by linarith
-  have h32_pos : 0 < 3 * x + y - 2 := by linarith
-  have hden_pos : 0 < x ^ 2 * s ^ 2 * (2 * x - 1) * (3 * x + y) * (3 * x + y - 1) * (3 * x + y - 2) := by
-    positivity
-  rw [abs_div, abs_of_pos hden_pos, div_le_iff₀ hden_pos]
-  have hden_ge : x * s ^ 5 ≤ x ^ 2 * s ^ 2 * (2 * x - 1) * (3 * x + y) * (3 * x + y - 1) * (3 * x + y - 2) := by
-    have hA : x ≤ x ^ 2 * (2 * x - 1) := by nlinarith only [hk1, h2x1]
-    have hB1 : s ^ 2 ≤ (3 * x + y) * (3 * x + y - 1) := by
-      rw [sq]; exact mul_le_mul h30 h31 hs0 h30_pos.le
-    have hB : s ^ 3 ≤ (3 * x + y) * (3 * x + y - 1) * (3 * x + y - 2) := by
-      have hmul := mul_le_mul hB1 h32 hs0 (mul_nonneg h30_pos.le h31_pos.le)
-      linarith only [hmul, show s ^ 2 * s = s ^ 3 by ring]
-    have hC : s ^ 5 ≤ s ^ 2 * ((3 * x + y) * (3 * x + y - 1) * (3 * x + y - 2)) := by
-      have hmul := mul_le_mul_of_nonneg_left hB (sq_nonneg s)
-      linarith only [hmul, show s ^ 2 * s ^ 3 = s ^ 5 by ring]
-    calc x * s ^ 5
-        ≤ (x ^ 2 * (2 * x - 1)) * (s ^ 2 * ((3 * x + y) * (3 * x + y - 1) * (3 * x + y - 2))) :=
-          mul_le_mul hA hC (pow_nonneg hs0 5) (mul_nonneg (sq_nonneg x) h2x1_pos.le)
-      _ = x ^ 2 * s ^ 2 * (2 * x - 1) * (3 * x + y) * (3 * x + y - 1) * (3 * x + y - 2) := by ring
-  have hm := fun a b hab hb => monom_le hk1 hn0 5 a b hab hb
+private lemma aB_bound (n j : ℕ) : |aB n (j + 1)| ≤ 10000 := by
+  unfold aB pB
+  push_cast
+  apply fraction_bound <;> ring_nf <;> positivity
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  have hpos_part : 0 ≤ 207 * x ^ 6 + 345 * x ^ 5 * y + 242 * x ^ 4 * y ^ 2 + 178 * x ^ 4
-      + 86 * x ^ 3 * y ^ 3 + 249 * x ^ 3 * y + 15 * x ^ 2 * y ^ 4 + 143 * x ^ 2 * y ^ 2
-      + x * y ^ 5 + 35 * x * y ^ 3 + 3 * y ^ 4 := by positivity
-  have hneg_part : 0 ≤ 360 * x ^ 5 + 567 * x ^ 4 * y + 374 * x ^ 3 * y ^ 2 + 26 * x ^ 3
-      + 120 * x ^ 2 * y ^ 3 + 30 * x ^ 2 * y + 18 * x * y ^ 4 + 14 * x * y ^ 2
-      + y ^ 5 + 2 * y ^ 3 := by positivity
-  have hxs : 0 ≤ x * s ^ 5 := mul_nonneg hx0 (pow_nonneg hs0 5)
-  have hpos_ub : 207 * x ^ 6 + 345 * x ^ 5 * y + 242 * x ^ 4 * y ^ 2 + 178 * x ^ 4
-      + 86 * x ^ 3 * y ^ 3 + 249 * x ^ 3 * y + 15 * x ^ 2 * y ^ 4 + 143 * x ^ 2 * y ^ 2
-      + x * y ^ 5 + 35 * x * y ^ 3 + 3 * y ^ 4 ≤ 2000 * (x * s ^ 5) := by
-    linarith only [hm 6 0 (by omega) (by omega), hm 5 1 (by omega) (by omega), hm 4 2 (by omega) (by omega), hm 4 0 (by omega) (by omega), hm 3 3 (by omega) (by omega), hm 3 1 (by omega) (by omega), hm 2 4 (by omega) (by omega), hm 2 2 (by omega) (by omega), hm 1 5 (by omega) (by omega), hm 1 3 (by omega) (by omega), hm 0 4 (by omega) (by omega), hxs]
-  have hneg_ub : 360 * x ^ 5 + 567 * x ^ 4 * y + 374 * x ^ 3 * y ^ 2 + 26 * x ^ 3
-      + 120 * x ^ 2 * y ^ 3 + 30 * x ^ 2 * y + 18 * x * y ^ 4 + 14 * x * y ^ 2
-      + y ^ 5 + 2 * y ^ 3 ≤ 2000 * (x * s ^ 5) := by
-    linarith only [hm 5 0 (by omega) (by omega), hm 4 1 (by omega) (by omega), hm 3 2 (by omega) (by omega), hm 3 0 (by omega) (by omega), hm 2 3 (by omega) (by omega), hm 2 1 (by omega) (by omega), hm 1 4 (by omega) (by omega), hm 1 2 (by omega) (by omega), hm 0 5 (by omega) (by omega), hm 0 3 (by omega) (by omega), hxs]
-  have hpB_eq : pB n k = (207 * x ^ 6 + 345 * x ^ 5 * y + 242 * x ^ 4 * y ^ 2 + 178 * x ^ 4
-      + 86 * x ^ 3 * y ^ 3 + 249 * x ^ 3 * y + 15 * x ^ 2 * y ^ 4 + 143 * x ^ 2 * y ^ 2
-      + x * y ^ 5 + 35 * x * y ^ 3 + 3 * y ^ 4)
-    - (360 * x ^ 5 + 567 * x ^ 4 * y + 374 * x ^ 3 * y ^ 2 + 26 * x ^ 3
-      + 120 * x ^ 2 * y ^ 3 + 30 * x ^ 2 * y + 18 * x * y ^ 4 + 14 * x * y ^ 2
-      + y ^ 5 + 2 * y ^ 3) := by unfold pB; ring
-  rw [hpB_eq, abs_le]
-  constructor <;> linarith only [hpos_part, hneg_part, hpos_ub, hneg_ub, hden_ge, hxs]
-
-private lemma bB_bound (n k : ℕ) (hk : 1 ≤ k) : |bB n k| ≤ 54 := by
+private lemma bB_bound (n j : ℕ) : |bB n (j + 1)| ≤ 54 := by
   unfold bB
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hn0 : (0 : ℝ) ≤ n := by positivity
-  have h2k1 : 0 < 2 * (k : ℝ) - 1 := by linarith
-  have h3kn0 : 0 < 3 * (k : ℝ) + n := by linarith
-  have h3kn1 : 0 < 3 * (k : ℝ) + n - 1 := by linarith
-  have h3kn2 : 0 < 3 * (k : ℝ) + n - 2 := by linarith
-  have hden : 0 < (k : ℝ) * ((k : ℝ) + n) ^ 2 * (2 * (k : ℝ) - 1) * (3 * (k : ℝ) + n - 2) := by
-    positivity
-  have hnum_nonneg : 0 ≤ 6 * ((k : ℝ) - 1) * (3 * (k : ℝ) + n) * (3 * (k : ℝ) + n - 1) :=
-    mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (by linarith)) h3kn0.le) h3kn1.le
-  rw [abs_of_nonneg (div_nonneg hnum_nonneg hden.le), div_le_iff₀ hden]
-  have h1 : (k : ℝ) - 1 ≤ 2 * (k : ℝ) - 1 := by linarith
-  have h2 : 3 * (k : ℝ) + n ≤ 3 * ((k : ℝ) + n) := by linarith
-  have h3 : 3 * (k : ℝ) + n - 1 ≤ 3 * ((k : ℝ) + n) := by linarith
-  have h4 : (1 : ℝ) ≤ 3 * (k : ℝ) + n - 2 := by linarith
-  have h23 : (3 * (k : ℝ) + n) * (3 * (k : ℝ) + n - 1) ≤ 9 * ((k : ℝ) + n) ^ 2 := by
-    have hmul := mul_le_mul h2 h3 h3kn1.le (by linarith)
-    linarith only [hmul, show (3 * ((k : ℝ) + n)) * (3 * ((k : ℝ) + n)) = 9 * ((k : ℝ) + n) ^ 2 by ring]
-  have h123 : ((k : ℝ) - 1) * ((3 * (k : ℝ) + n) * (3 * (k : ℝ) + n - 1))
-      ≤ (2 * (k : ℝ) - 1) * (9 * ((k : ℝ) + n) ^ 2) :=
-    mul_le_mul h1 h23 (mul_nonneg h3kn0.le h3kn1.le) h2k1.le
-  have h4k : (1 : ℝ) ≤ (k : ℝ) * (3 * (k : ℝ) + n - 2) := by nlinarith only [hk1, h4]
-  have hprod_nonneg : 0 ≤ (2 * (k : ℝ) - 1) * (9 * ((k : ℝ) + n) ^ 2) :=
-    mul_nonneg h2k1.le (by positivity)
-  have hfinal := le_mul_of_one_le_right hprod_nonneg h4k
-  linarith only [h123, hfinal]
+  push_cast
+  apply fraction_bound <;> ring_nf <;> positivity
 
 private lemma R_bound (k : ℕ) (hk : 1 ≤ k) : |R k| ≤ 108 := by
   unfold R
@@ -566,13 +412,13 @@ private lemma hasSum_r2 :
     (fun n j => by
       rw [abs_mul, abs_of_pos (H_pos n (j + 1))]
       have h1 := H_bound n j
-      have h2 := aA_bound n (j + 1) (by omega)
+      have h2 := aA_bound n j
       have := mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
       linarith)
     (fun n j => by
       rw [abs_mul, abs_of_pos (H_pos n (j + 1))]
       have h1 := H_bound n j
-      have h2 := bA_bound n (j + 1) (by omega)
+      have h2 := bA_bound n j
       have := mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
       linarith)
     hasSum_GA1
@@ -601,13 +447,13 @@ private lemma hasSum_v :
     (fun n j => by
       rw [abs_mul, abs_of_pos (H_pos n (j + 1))]
       have h1 := H_bound n j
-      have h2 := aB_bound n (j + 1) (by omega)
+      have h2 := aB_bound n j
       have := mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
       linarith)
     (fun n j => by
       rw [abs_mul, abs_of_pos (H_pos n (j + 1))]
       have h1 := H_bound n j
-      have h2 := bB_bound n (j + 1) (by omega)
+      have h2 := bB_bound n j
       have := mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
       linarith)
     hGB1
