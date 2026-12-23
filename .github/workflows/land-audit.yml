@@ -183,7 +183,7 @@ jobs:
           again() {
             local n=0 w
             until "$@"; do
-              n=$((n + 1)); w=$((15 << (n < 5 ? n - 1 : 4))); w=$((w / 2 + RANDOM % (w / 2 + 1)))
+              n=$((n + 1)); w=$((60 << (n < 3 ? n - 1 : 2))); w=$((w + RANDOM % (w / 2 + 1)))   # (60 to 90 s, 120 to 180, 240 to 360)
               (( SECONDS + w <= 600 )) || return 1
               echo "read refused (try $n): again in ${w}s" >&2; sleep "$w"
             done
@@ -221,7 +221,7 @@ jobs:
           # the fetch budget and end the run FATAL before start_at is read)
           cur=$(cat "$T/state/cursor" 2>/dev/null || true); lastc=$(cat "$T/last-cursor"); START_AT=${START_AT:-$(cat "$T/first-start" 2>/dev/null || true)}
           forced=(); [[ -z ${FORCE:-} || -z ${START_AT:-} ]] || forced=(--force-start-at "$START_AT")
-          python3 -I tools/land_audit.py fetch-main --repo "$T/main.git" --url "$url" --problem "$T/fetch-problem" \
+          python3 -I tools/land_audit.py fetch-main --repo "$T/main.git" --repo-name "$REPO" --url "$url" --problem "$T/fetch-problem" \
             --want "$cur" "$lastc" "${START_AT:-}" "${forced[@]}" || { echo "::error::cannot fetch main"; exit 1; }
           # the census: every bcensus artifact of a trusted batch-check run on main not read yet (tools/land_audit.py)
           python3 -I tools/land_audit.py census-fetch --repo-name "$REPO" --state "$T/state" --out "$T/census" --max 150

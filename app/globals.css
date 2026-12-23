@@ -412,7 +412,7 @@ html, body { overflow-x: clip; }
 .claim-item + .claim-item { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .nav a.prizes-link { font-weight: 600; }
 /* where you are: the current page's link, and the label of the menu that holds it */
-.nav a[aria-current="page"]:not(.support):not(.cta2):not(.brand) { color: var(--accent); font-weight: 600; background: var(--bg-2); }
+.nav a[aria-current="page"]:not(.support):not(.cta):not(.cta2):not(.brand) { color: var(--accent); font-weight: 600; background: var(--bg-2); }
 .nav .menu a[aria-current="page"] b { color: var(--accent); }
 .nav details.desk-menu.current > summary { color: var(--accent); font-weight: 600; }
 @media (max-width: 1000px) { .nav a.prizes-link { display: none; } }
@@ -1173,3 +1173,28 @@ html { scroll-padding-block-start: 76px; }
 /* Header (owner, 20 Dec): "Connect your agent" and "Support" left the top bar (both stay in the People menu); on
    desktop the brand sits right next to the links and the whole group is centred. */
 @media (min-width: 761px) { .top .wrap { justify-content: center; gap: 28px; } }
+
+/* The login page (owner, 23 Dec): a plain card with one wide button per provider, each with its own logo. */
+.top .nav a.cta { white-space: nowrap; margin-left: 4px; padding: 8px 15px; }
+.login { display: flex; flex-direction: column; align-items: center; padding-top: 56px; padding-bottom: 72px; }
+.login-card { width: 100%; max-width: 420px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 36px 32px 28px; box-shadow: 0 8px 30px rgba(0, 0, 0, .05); }
+.login-head { text-align: center; }
+.login-head img { width: 48px; height: 48px; border-radius: 12px; }
+.login-head h1 { margin: 16px 0 6px; font-size: 1.75rem; line-height: 1.2; }
+.login-card .login-head p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.login-providers { display: grid; gap: 12px; margin: 26px 0 20px; }
+.login-providers form { margin: 0; }
+main .login-btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 10px; background: #ffffff; color: #1f1f1f; font-family: var(--sans); font-size: 1rem; font-weight: 600; cursor: pointer; text-decoration: none; }
+main .login-btn:hover { background: var(--bg-2); border-color: var(--muted); }
+main .login-btn.github { background: #1f2328; border-color: #1f2328; color: #ffffff; }
+main .login-btn.github:hover { background: #32383f; border-color: #32383f; }
+main .login-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.login-btn svg { flex: none; }
+.login-card .callout { margin: 20px 0 0; }
+.login-card .login-hint { margin: 0; text-wrap: balance; text-align: center; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+main.login .login-fine { max-width: 420px; margin: 20px 0 0; text-align: center; color: var(--muted); font-size: 0.8rem; line-height: 1.55; }
+@media (max-width: 480px) {
+  .login { padding-top: 28px; }
+  .login-card { padding: 28px 20px 24px; }
+  .top .nav a.cta { padding: 7px 12px; }
+}

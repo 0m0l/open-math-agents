@@ -23,7 +23,10 @@ jobs:
   # GitHub's archive of the commit, checked against the commit's id, or else Git), and the others open its files, checked
   # by SHA-256. Only the site job, which needs the Lean files too (1.8 GB), reads the commit itself, in the same way.
   # Like this workflow file, the script comes from the commit under test; nothing else of that commit runs here.
+  # (In a fork, a push of main is a copy of this repository's main, tested here already: nothing is read or run there.
+  # A fork's other branches and its own pull requests are tested as before.)
   source:
+    if: (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     outputs:
@@ -120,7 +123,7 @@ jobs:
           bash tests/test_unread_group_head.sh
           bash tests/test_unread_head_api.sh
       - name: Credit retry recovery
-        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py && python3 -I tests/test_credit_backfill.py && python3 -I tests/test_credit_batch.py && bash tests/test_merger_late_credit.sh
+        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py && python3 -I tests/test_credit_backfill.py && python3 -I tests/test_credit_batch.py && python3 -I tests/test_credit_hold.py && bash tests/test_merger_late_credit.sh
       - name: Credit check (credited exactly once) and its 15-minute snapshot writer, fail closed, codes only
         run: python3 -I tests/test_credit_check.py && python3 -I tests/test_status_snapshot.py
       - name: PR ledger and PR intake (the ledger credit at acceptance reads; its workflow starts without git)
@@ -293,7 +296,7 @@ jobs:
     needs: [merger_core, writer_database, client_batch]
     # (22 Dec: always() ran it in a run that a newer one had cancelled, and its red result stayed on the commit that the
     # newer run was testing. A job that failed, was skipped, or was stopped by its time limit still turns it red.)
-    if: ${{ !cancelled() }}
+    if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -377,13 +380,14 @@ jobs:
       - name: The other readers (CodeQL, physics-check), and GitHub's archive over HTTP (redirect, export attributes, submodules)
         run: bash tests/test_read_tree_users.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
-        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh
+        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_review_blob.sh
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
         run: bash tests/test_site_gate.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
   site:
     name: test (site, build, browser, sweep)
+    if: (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 50   # (14 to 20 of its own, and the read: about 5, or up to 25 when GitHub refuses it)
     steps:

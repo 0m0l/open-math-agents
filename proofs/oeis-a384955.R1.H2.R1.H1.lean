@@ -24,31 +24,25 @@ private theorem peel (p : ℕ) (hp : 1 < p) (n k : ℕ) :
 private theorem sum_bound (n : ℕ) (hn : 25 ≤ n) :
     28 * sd 2 n + 6 * sd 3 n < 3 * n + 7 * sd 5 n + 68 := by
   by_cases h : n < 64
-  · have small : ∀ i : Fin 64, 25 ≤ i.val →
-        28 * sd 2 i.val + 6 * sd 3 i.val < 3 * i.val + 7 * sd 5 i.val + 68 := by
-      decide +kernel
-    exact small ⟨n, h⟩ hn
-  have b := peel 2 (by decide) n 5
-  have c := peel 3 (by decide) n 3
-  norm_num at b c
+  · interval_cases n <;> decide
+  have := peel 2 (by decide) n 5
+  have := peel 3 (by decide) n 3
   omega
 
--- Combine the three bases so that 4, 8 and 9 give equality.
--- A units digit of 5 contributes an extra 52.
+-- Lift the explicit one-digit inequalities by induction over the digits.
 private theorem digit_bound (ds : List ℕ) (hd : ∀ d ∈ ds, d < 10) :
-    3 * ds.sum + 7 * (ds.map (sd 5)).sum + (if 5 ∈ ds then 52 else 0) ≤
+    3 * ds.sum + 7 * (ds.map (sd 5)).sum ≤
       28 * (ds.map (sd 2)).sum + 6 * (ds.map (sd 3)).sum := by
+  have tab : ∀ i : Fin 10, 3 * i.val + 7 * sd 5 i.val ≤
+      28 * sd 2 i.val + 6 * sd 3 i.val := by decide +kernel
   induction ds with
   | nil => simp
   | cons d ds ih =>
-    have tab : ∀ i : Fin 10, 3 * i.val + 7 * sd 5 i.val +
-        (if i.val = 5 then 52 else 0) ≤ 28 * sd 2 i.val + 6 * sd 3 i.val := by
-      decide +kernel
-    have e : 3 * d + 7 * sd 5 d + (if d = 5 then 52 else 0) ≤
-        28 * sd 2 d + 6 * sd 3 d := tab ⟨d, hd d (by simp)⟩
-    have t := ih fun i hi => hd i (by simp [hi])
-    simp only [List.sum_cons, List.map_cons, List.mem_cons]
-    split_ifs at * <;> first | omega | tauto
+    simp only [List.forall_mem_cons, List.map_cons, List.sum_cons] at hd ⊢
+    have h := tab ⟨d, hd.1⟩
+    dsimp only at h
+    have := ih hd.2
+    omega
 
 -- Legendre's formula applied to the numerator and all denominator factors.
 private theorem balance (p : ℕ) (hp : p.Prime) (m : ℕ) (ha : a m ≠ 0) :
@@ -70,22 +64,21 @@ private theorem balance (p : ℕ) (hp : p.Prime) (m : ℕ) (ha : a m ≠ 0) :
       refine ⟨(Nat.mul_dvd_mul_left _ ih.1).trans
         (Nat.factorial_mul_factorial_dvd_factorial_add d ds.sum), ?_⟩
       rw [Nat.factorization_mul (Nat.factorial_ne_zero d) nz, Finsupp.add_apply, mul_add]
-      exact (add_add_add_comm _ _ _ _).trans (congrArg₂ (· + ·) (leg d) ih.2)
+      have := leg d
+      omega
   obtain ⟨hd, hv⟩ := den (Nat.digits 10 m)
   have nz := ne_zero_of_dvd_ne_zero (Nat.factorial_ne_zero _) hd
-  have eq : (Nat.digits 10 m).sum.factorial =
-      a m * ((Nat.digits 10 m).map Nat.factorial).prod := (Nat.div_mul_cancel hd).symm
+  have eq := Nat.div_mul_cancel hd
+  change a m * _ = _ at eq
   have num := leg (Nat.digits 10 m).sum
-  rw [eq, Nat.factorization_mul ha nz, Finsupp.add_apply, mul_add] at num
+  rw [← eq, Nat.factorization_mul ha nz, Finsupp.add_apply, mul_add] at num
   omega
 
 theorem OMA.solution : OMA.R_oeis_a384955_R1_H2_R1.H1 := by
   intro m hm h5 odd big h9 eq
   have ha : a m ≠ 0 := by rw [eq]; positivity
-  have units : 5 ∈ Nat.digits 10 m := by
-    have e : m % 10 = 5 := by omega
-    rw [Nat.digits_def' (by decide : 1 < 10) hm, e]
-    exact List.mem_cons_self
+  have ed : Nat.digits 10 m = 5 :: Nat.digits 10 (m / 10) := by
+    rw [Nat.digits_def' (by decide : 1 < 10) hm, show m % 10 = 5 by omega]
   have v3 : (a m).factorization 3 ≤ 1 := by
     by_contra! h
     have div : 3 ^ 2 ∣ a m :=
@@ -98,10 +91,11 @@ theorem OMA.solution : OMA.R_oeis_a384955_R1_H2_R1.H1 := by
     generalize (a m).factorization 2 = k at eq ⊢
     rw [eq, pow_succ]
     exact Nat.mul_dvd_mul (pow_dvd_pow_of_dvd (by decide : 5 ∣ 10) k) h5
-  have d := digit_bound (Nat.digits 10 m) fun _ hd => Nat.digits_lt_base (by decide) hd
-  rw [if_pos units] at d
+  have d := digit_bound (Nat.digits 10 (m / 10)) fun _ hd => Nat.digits_lt_base (by decide) hd
   have b := balance 2 Nat.prime_two m ha
   have c := balance 3 Nat.prime_three m ha
   have f := balance 5 (by decide) m ha
   have s := sum_bound _ big
+  simp only [ed, List.map_cons, List.sum_cons, show sd 2 5 = 2 by decide,
+    show sd 3 5 = 3 by decide, show sd 5 5 = 1 by decide] at b c f s
   omega

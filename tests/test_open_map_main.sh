@@ -206,9 +206,24 @@ if SITE_TREE_TRIES=2 SITE_TREE_RETRY_SECONDS=0 with_files "$m1" 0 2>/dev/null; t
 [[ $(tr '\n' ' ' < "$T/slept") == "0 " ]] || fail "5: SITE_TREE_TRIES 2: pauses $(tr '\n' ' ' < "$T/slept")"
 ls "$BC"/index.* > /dev/null 2>&1 && fail "5: an index left behind"
 
-# 5b. LAND_TREE=1 (a landing's commit) in a blob-less clone whose main has files it never fetched: the same tree, nothing
-# fetched from origin, for tools/site_batch.sh and tools/batch_pr.sh; without it, main's files are fetched. A landed file
-# whose blob is nowhere: no tree. main_tips: refs/batch/main and HEAD, each only when here
+# 5a. checkout_tip (tools/site_batch.sh): the tip's checkout refused twice, then done, pauses 10 and 20 s; refused every
+# try: 1, after SITE_TREE_TRIES tries
+eval "$(sed -n '/^checkout_tip() {/,/^}/p' "$here/tools/site_batch.sh")"
+declare -F checkout_tip > /dev/null || fail "5a: checkout_tip not found"
+rm -rf "$T/w5a"; $REALGIT clone -q "$T/origin.git" "$T/w5a"; TIP=$($REALGIT -C "$T/w5a" rev-parse HEAD)
+G5=("${G[@]}"); G=(git -C "$T/w5a"); sed 's/ write-tree / checkout /' "$T/bin/git" > "$T/bin/git.new"; cp "$T/bin/git" "$T/git.5"
+chmod +x "$T/bin/git.new"; mv "$T/bin/git.new" "$T/bin/git"; rm -f "$T/slept"; echo 2 > "$T/wtfail"
+checkout_tip 2> "$T/ct.log" || fail "5a: not checked out after 2 refusals: $(cat "$T/ct.log")"
+[[ $(tr '\n' ' ' < "$T/slept") == "10 20 " ]] || fail "5a: pauses $(tr '\n' ' ' < "$T/slept" 2>/dev/null)"
+grep -q "could not be checked out: try 2 of 3 in 10 s" "$T/ct.log" || fail "5a: log: $(cat "$T/ct.log")"
+rm -f "$T/slept"; echo -1 > "$T/wtfail"
+if SITE_TREE_RETRY_SECONDS=0 checkout_tip 2>/dev/null; then fail "5a: 0 when every checkout is refused"; fi
+[[ $(tr '\n' ' ' < "$T/slept") == "0 0 " ]] || fail "5a: every try refused: pauses $(tr '\n' ' ' < "$T/slept")"
+mv "$T/git.5" "$T/bin/git"; G=("${G5[@]}")
+
+# 5b. A blob-less clone whose main has files it never fetched: the same tree, nothing fetched from origin, always in
+# tools/site_batch.sh (a check's tree too, 23 Dec), with LAND_TREE=1 (a landing's commit) in tools/batch_pr.sh; without
+# it there, main's files are fetched. A file whose blob is nowhere: no tree. main_tips: refs/batch/main and HEAD, each only when here
 rm -f "$T/wtfail"; export PATH=${PATH#"$T/bin:"}
 o5=$T/o5.git; git init -q --bare -b main "$o5"; git -C "$o5" config uploadpack.allowFilter true; git -C "$o5" config uploadpack.allowAnySHA1InWant true
 git init -q -b main "$T/s5"; mkdir "$T/s5/proofs"; for k in 1 2 3 4 5; do echo "main $k" > "$T/s5/proofs/m$k.lean"; done
@@ -224,7 +239,8 @@ for src in site_batch batch_pr; do
     ! grep -q 'fetch> want' "$T/p1.$src" 2>/dev/null || { echo "LAND_TREE=1 fetched"; exit 1; }
     ! LAND_TREE=1 SITE_TREE_TRIES=1 with_files "$m5" 1 > /dev/null 2>&1 || { echo "a tree with a blob that is nowhere"; exit 1; }
     t2=$(GIT_TRACE_PACKET=$T/p2.$src with_files "$m5" 0) || { echo "no tree without LAND_TREE"; exit 1; }
-    grep -q 'fetch> want' "$T/p2.$src" || { echo "without LAND_TREE: main's files not fetched"; exit 1; }
+    if [[ $src == site_batch ]]; then ! grep -q 'fetch> want' "$T/p2.$src" 2>/dev/null || { echo "a check's tree fetched main's files"; exit 1; }
+    else grep -q 'fetch> want' "$T/p2.$src" || { echo "without LAND_TREE: main's files not fetched"; exit 1; }; fi
     [[ $t1 == "$t2" ]] || { echo "trees differ: $t1 $t2"; exit 1; }
   ) > "$T/o5b" 2>&1 || fail "5b: $src: $(tail -3 "$T/o5b")"
 done
@@ -233,7 +249,7 @@ WS=$T/w5; unset BATCH_MAIN_REF; main_tips
 [[ ${MAIN_TIPS[*]} == --negotiation-tip=HEAD ]] || fail "5b: tips without refs/batch/main: ${MAIN_TIPS[*]}"
 git -C "$WS" update-ref refs/batch/main "$m5"; main_tips
 [[ ${MAIN_TIPS[*]} == "--negotiation-tip=refs/batch/main --negotiation-tip=HEAD" ]] || fail "5b: tips: ${MAIN_TIPS[*]}"
-grep -c 'fetch -q --no-tags "${MAIN_TIPS\[@\]}" origin' "$here/tools/site_batch.sh" "$here/tools/batch_pr.sh" | cut -d: -f2 | tr '\n' ' ' | grep -qx '3 2 ' || fail "5b: a landing's fetch of main without main_tips"
+grep -cE 'fetch -q --no-tags (--refmap= )?"\$\{MAIN_TIPS\[@\]\}" origin' "$here/tools/site_batch.sh" "$here/tools/batch_pr.sh" | cut -d: -f2 | tr '\n' ' ' | grep -qx '3 2 ' || fail "5b: a landing's fetch of main without main_tips"
 
 # 6. The heads not listed: the batches that may hold the caller's files read by name (tests/test_open_map_named.sh)
 bash "$here/tests/test_open_map_named.sh" || fail "6: tests/test_open_map_named.sh"

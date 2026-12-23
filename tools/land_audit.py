@@ -111,7 +111,7 @@ def read_again(cmd, timeout, deadline=None, tries=6):
     connection broke. Its last answer, whatever it is: a failure stays the fault that it was, never a verdict."""
     for attempt in range(1, tries + 1):
         r = run_git(cmd, timeout)
-        wait = backoff(attempt) * random.uniform(0.5, 1)
+        wait = refused_wait(attempt)
         if (r.returncode == 0 or attempt == tries or not REFUSED.search(r.stderr.decode(errors='replace'))
                 or (deadline and time.time() + wait + 60 > deadline)):
             return r
@@ -1235,6 +1235,13 @@ TRANSIENT = re.compile(r'\b5[0-9][0-9]\b|RPC failed|unexpected disconnect|early 
                        r'Bad Gateway|try again|temporarily', re.I)
 
 
+def refused_wait(attempt):
+    """Seconds before asking GitHub again for a Git read that it refused (HTTP 429): 60 to 90, 120 to 180, then 240 to
+    360. An earlier try is refused too and counts against the same limit (23 Dec: seven of them in one plan)."""
+    scale = float(os.environ.get('LAND_AUDIT_STOP_SLEEP', '1'))
+    return min(240, 60 * 2 ** (attempt - 1)) * random.uniform(1, 1.5) * scale
+
+
 def backoff(attempt):
     """Seconds before try attempt+1: 10, 20, 40, 80, 120, ... (LAND_AUDIT_STOP_SLEEP scales them; 0 in tests)."""
     scale = float(os.environ.get('LAND_AUDIT_STOP_SLEEP', '1'))
@@ -1618,10 +1625,26 @@ def census_fetch(args):
 
 
 # ---- main's commits (plan) ------------------------------------------------------------------------------------------
+def behind(args, commit):
+    """How many commits main has that commit has not, as GitHub's comparison counts them: no path from main's tip to
+    commit is longer. Only a hint for the first fetch's depth (what was fetched is looked at, as before): 0 when it is
+    not known, or commit is not on main."""
+    if not args.repo_name:
+        return 0
+    try:
+        r = subprocess.run([*args.gh.split(), 'api', f'repos/{args.repo_name}/compare/{commit}...main?per_page=1&page=2',
+                            '--jq', '[.status, .ahead_by] | @tsv'], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    said = re.fullmatch(r'ahead\t([0-9]{1,7})', r.stdout.strip()) if r.returncode == 0 else None
+    return int(said.group(1)) if said else 0
+
+
 def fetch_main(args):
     """main's commits (no trees, no blobs: --filter=tree:0) into args.repo, deep enough to reach every commit of
-    args.want (the cursor, the last cursor, start_at): first args.depth, then deepened (each step four times the last)
-    until they are all there or main's whole history is, within args.budget seconds in all. Completeness is main's own:
+    args.want (the cursor, the last cursor, start_at): first args.depth, or as deep as GitHub's comparison says that they
+    are (behind: one fetch then does), then deepened (each step four times the last) until they are all there or main's
+    whole history is, within args.budget seconds in all. Completeness is main's own:
     the wanted commits looked for in main's history only, and "whole" only when no shallow boundary is a commit of main
     (another ref of the repository, the state branch fetched shallow, never counts). One still missing then is not on
     main; the budget spent first: main's history could not be read in full. Either is said in args.problem (plan names
@@ -1638,7 +1661,7 @@ def fetch_main(args):
         attempt = 0
         while (ok := fetch_once(*extra)) is False:
             attempt += 1
-            wait = backoff(attempt) * random.uniform(0.5, 1)
+            wait = refused_wait(attempt)
             if attempt >= args.tries or time.time() + wait >= end:
                 break
             time.sleep(wait)
@@ -1672,12 +1695,14 @@ def fetch_main(args):
         return 0
 
     over = f'{FETCH_OVER} the {args.budget} s budget (nothing scanned; tried again next run)'
-    ok = fetch('--depth', str(args.depth))
+    # (main grows between the comparison and the fetch: args.depth more than it says, two at least)
+    first = max([args.depth, *(n + max(args.depth, 2) for n in (behind(args, c) for c in dict.fromkeys(want)) if n)])
+    ok = fetch('--depth', str(first))
     if ok is None:
         return said(over)
     if not ok:
         return 1
-    step = args.depth
+    step = first
     have = main_commits()
     while [c for c in want if c not in have] and main_shallow(have):
         step *= 4
@@ -2036,6 +2061,8 @@ def main(argv):
     f.add_argument('--budget', type=int, default=900)   # (the whole fetch, every deepening and pause included: 15 minutes)
     f.add_argument('--tries', type=int, default=12)   # (one fetch)
     f.add_argument('--want', nargs='*', default=[])
+    f.add_argument('--repo-name', default='')   # (owner/name, to ask how far back the wanted commits are)
+    f.add_argument('--gh', default='gh')
     f.add_argument('--force-start-at', default='')   # (a forced start_at: only it is fetched for)
     al = sub.add_parser('alert')
     al.add_argument('--repo-name', required=True)

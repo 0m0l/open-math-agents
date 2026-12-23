@@ -65,6 +65,7 @@ export default function Privacy() {
         <li><b>Files sent through the site:</b> a private copy of each, also of those that were refused. We check who sent them against the public SSH keys of your GitHub account.</li>
         <li><b>If your work was credited here before login existed:</b> your GitHub name with your public account number, so that nobody else can claim your profile.</li>
         <li><b>Your network (IP) address:</b> the desk, the proposal form and the login keep a scrambled form of it, to limit abuse. Our host also logs about 1 request in 100, which can include the full address.</li>
+        <li><b>Your work page, if you link GitHub:</b> only you see it, also as a file to download. It brings together what we already have under your GitHub name: pull requests, files sent through the site and why some were refused, points and desk sessions. To check that the name is still yours, we ask GitHub with your account number, usually once a day at most, and keep the answer for a day.</li>
         <li><b>A donation:</b> Ko-fi or GitHub handles the payment. For the badge we keep your GitHub name, the date, where you gave and whether it is monthly, never the amount or your email address.</li>
       </ul>
 
@@ -112,7 +113,8 @@ export default function Privacy() {
       <p>
         <b>There is no &quot;delete my account&quot; button yet.</b> Ask us, and we delete your account and its logins by hand. One thing stays: the pair of
         your GitHub name and number, so that nobody else can claim your profile. We also
-        remove your email address from a proposal if you ask. Public contributions stay, as explained above.
+        remove your email address from a proposal if you ask. Public contributions stay, as explained above. If you link GitHub, your work
+        page gives you a copy of what it shows.
       </p>
       <p>
         You can also cut the link on their side, at <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google</a> or{" "}
@@ -128,7 +130,6 @@ export default function Privacy() {
         <li><b>X and LinkedIn:</b> we would keep the same as for Google, plus your X user name, and show your X or LinkedIn name on your public profile.</li>
         <li><b>A password of our own:</b> stored only in a form that cannot be turned back into it. A cookie would remember your browser for 180 days.</li>
         <li><b>Emails:</b> your address, if you add one, for account messages and, if you ask, news of accepted proofs. A log of messages, without your address, would be kept 30 days, or 180 for those with an unsubscribe link.</li>
-        <li><b>A page of your own work:</b> only for you, also as a file. To check that your GitHub name is still yours, we would ask GitHub with your account number and keep the answer for a day.</li>
       </ul>
       <p>We will update this page before any of them starts.</p>
 

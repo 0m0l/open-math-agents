@@ -113,8 +113,10 @@ assert {j: J[j]["permissions"] for j in J if "permissions" in J[j]} == {"batch_s
 text = open(os.path.join(wf, "test.yml"), encoding="utf-8").read()
 assert "secrets." not in text and "pull_request_target" not in text
 assert not re.search(r"actions/checkout|git (-\S+ )*(clone|fetch)", text), "test.yml reads the repository outside its job source"
+# (every push and pull request here, and all but the copy of main in a fork: tests/test_workflow_repository_guard.py)
+here = "(github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main')"
 src = J["source"]
-assert "needs" not in src and "if" not in src and src["outputs"] == {"tree": "${{ steps.read.outputs.tree }}"}, src
+assert "needs" not in src and src.get("if") == here and src["outputs"] == {"tree": "${{ steps.read.outputs.tree }}"}, src
 ups = {s["with"]["name"]: s["with"] for s in src["steps"] if s.get("uses", "").startswith("actions/upload-artifact@")}
 assert set(ups) == {"tree"} and ups["tree"]["if-no-files-found"] == "error" and ups["tree"]["retention-days"] == 1, ups   # (never the 1.8 GB of all the files)
 env = src["steps"][0]["env"]
@@ -138,11 +140,11 @@ assert len(runs) == 1, "the jobs open the files in different ways"
 open(out + "/open.sh", "w").write(runs.pop()); open(out + "/scope.sh", "w").write(scope)
 # The site job needs every file: it reads the same commit by itself, in the same way, and waits for no other job.
 site = J["site"]
-assert "needs" not in site and "if" not in site and site["timeout-minutes"] >= 50, site.get("timeout-minutes")
+assert "needs" not in site and site.get("if") == here and site["timeout-minutes"] >= 50, site.get("timeout-minutes")
 assert site["steps"][0]["env"] == {"GH_TOKEN": "${{ github.token }}"} and "continue-on-error" not in site["steps"][0], site["steps"][0]
 assert site["steps"][0]["run"] == src["steps"][0]["run"].replace('share "$RUNNER_TEMP/source"', "whole"), site["steps"][0]["run"]
 m = J["merger"]
-assert m["needs"] == ["merger_core", "writer_database", "client_batch"] and m["if"] == "${{ !cancelled() }}", m["if"]
+assert m["needs"] == ["merger_core", "writer_database", "client_batch"] and m["if"] == "${{ " + here + " && !cancelled() }}", m["if"]
 open(out + "/merger.sh", "w").write(m["steps"][0]["run"])
 PY
 

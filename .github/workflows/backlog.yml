@@ -62,7 +62,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          OMA_SITE: ${{ vars.OMA_SITE }}
+          OMA_SITE: ${{ vars.OMA_SITE || 'https://lefttosolve.com' }}
           # Phase B bulk credit (step 5): the backlog's verdicts go to the site in bulk, as batch-pr.yml does
           OMA_CREDIT_BATCH: "1"
           # optional GitHub App (its own API budget); empty when the secrets are not set: GITHUB_TOKEN is used
