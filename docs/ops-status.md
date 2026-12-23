@@ -22,8 +22,9 @@ The queue thresholds are five checked PRs and 50 website files. A recovery messa
 after the alert. Pausing intake or reducing the backlog alone cannot trigger recovery. A refused message is retried
 at the next qualifying sample.
 
-The submission store creates a partial index on `(state, landed_at)` for landed rows. This adds an index entry per
-landing and bounds the history query to recent landings. The separate queue totals still count all states.
+The collector adds no index to the submission queue. Its history query reads the landed rows through `sub_queue_state`, once
+per sample. The name `sub_queue_landed_at` belongs to `migrations/submissions/0021`, which `tools/reject_causes.py` names in
+its query and which the owner applies by hand: the Worker must not create an index under that name.
 
 The pages name nobody and list nobody's place in the queue: `/track` answers that for one submission.
 

@@ -3,6 +3,7 @@
 // Run: node --experimental-strip-types --no-warnings --test tests/opsstatus.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 
@@ -100,6 +101,13 @@ function d1(db) {
     all: async () => ({ results: db.prepare(sql).all(...a) }), run: async () => db.prepare(sql).run(...a), _run: () => db.prepare(sql).run(...a) });
   return { prepare: (s) => mk(s), async batch(x) { db.exec("BEGIN"); try { x.forEach((s) => s._run()); db.exec("COMMIT"); } catch (e) { db.exec("ROLLBACK"); throw e; } return []; } };
 }
+
+test("the Worker leaves the index name of migration 0021 alone (tools/reject_causes.py reads by it)", () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const name = /CREATE INDEX IF NOT EXISTS (\w+) ON sub_queue \(landed_at\)/.exec(read("migrations/submissions/0021_sub_queue_report_at.sql"))[1];
+  assert.match(read("tools/reject_causes.py"), new RegExp(`INDEXED BY ${name}`));
+  assert.ok(!read("lib/submitstore.ts").includes(name));
+});
 
 test("the collector: one sample per five minutes, merges counted once, one alert, and recovery", async () => {
   const db = new DatabaseSync(":memory:");

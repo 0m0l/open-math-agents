@@ -75,8 +75,6 @@ export const SCHEMA = [
      claim TEXT, claim_until TEXT, attempts INTEGER NOT NULL DEFAULT 0, reason TEXT, landed_sha TEXT, landed_at TEXT,
      credit TEXT, credit_due TEXT, retry_at TEXT, updated_at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sub_queue_state ON sub_queue (state, seq)`,
-  // The status collector reads the last 48 hours without scanning every landed file.
-  `CREATE INDEX IF NOT EXISTS sub_queue_landed_at ON sub_queue (state, landed_at) WHERE state = 'landed'`,
   // Public counts group by both columns. Avoid visiting each receipt row and sorting a temporary tree.
   `CREATE INDEX IF NOT EXISTS sub_queue_state_credit ON sub_queue (state, credit)`,
   // second tries (tools/site_batch.sh): n = the times a file's check ran over its time limit and it went back to the
