@@ -66,13 +66,15 @@ class Recovery(unittest.TestCase):
     def git(self, *args, data=b""):
         return subprocess.check_output(["git", *args], input=data, cwd=self.repo, env=self.env).decode().strip()
 
-    def save(self, record="sending", path=FILE, data=b"-- SECRET proof\n"):
+    def save(self, record="sending", path=FILE, data=b"-- SECRET proof\n", revision=False):
         sha = self.git("hash-object", "--stdin", data=data)
         (self.batch / "files").mkdir(parents=True, exist_ok=True)
         (self.batch / "files" / sha).write_bytes(data)
         (self.repo / path).parent.mkdir(exist_ok=True)
         (self.repo / path).write_bytes(data)
         row = f"{PR}\t{path}\t{sha}\tlocal" if record == "sent" else f"{path}\t{sha}\tlocal\tSECRET"
+        if revision:
+            row += f"\t{HEAD}\t{BRANCH}"
         with (self.batch / f"{record}.tsv").open("a") as f:
             f.write(f"1700000000\t{row}\n")
         if record != "queue":
@@ -201,6 +203,62 @@ class Recovery(unittest.TestCase):
         self.assertIn("original revision unverified", out)
         self.assertIn("unresolved", out)
         self.assertNotIn("confirmed in PR", out)
+
+    def test_receipts_after_cleanup(self):
+        blob = self.save("sent", revision=True)
+        sent = self.batch / "sent.tsv"
+        with sent.open("a") as out:
+            out.write(sent.read_text())  # Repeat after an interrupted cleanup.
+        self.save("sent", path="proofs/legacy.lean")
+        self.save("sent", path="proofs/other.lean", revision=True)
+        (self.batch / "files" / blob).unlink()
+        local = self.recover()
+        self.assertEqual(local.count(f"locally recorded PR #42 {BRANCH} {HEAD}"), 2)
+        self.assertNotIn("confirmed in PR", local)
+        report = self.recover(True)
+        self.assertEqual(report.count("confirmed in PR"), 2)
+        self.assertEqual(report.count("original revision unverified"), 1)
+        self.assertEqual(self.calls.read_text().count("/pulls/42/files?"), 1)
+
+    def test_receipt_requires_same_revision_and_branch(self):
+        self.save("sent", revision=True)
+        for case in ("partial", "inaccessible", "moved"):
+            self.assertNotIn("confirmed in PR", self.recover(True, case))
+        self.details["head"]["sha"] = "b" * 40  # Stable new head, identical file.
+        report = self.recover(True)
+        self.assertIn("exact file observed", report)
+        self.assertNotIn("confirmed in PR", report)
+        self.details["head"].update(sha=HEAD, ref=BRANCH[:-1] + "f")
+        self.assertNotIn("confirmed in PR", self.recover(True))
+
+    def test_conflicting_receipts(self):
+        self.save("sent", revision=True)
+        sent = self.batch / "sent.tsv"
+        other = "b" * 40
+        sent.write_text(sent.read_text() + sent.read_text().replace(HEAD, other))
+        report = self.recover(True)
+        for term in (HEAD, other, "unresolved", "conflicting"):
+            self.assertIn(term, report)
+        self.assertNotIn("confirmed in PR", report)
+
+    def test_conflict_across_prepared_and_receipted_files(self):
+        self.save()
+        self.save("sent", path="proofs/other.lean", revision=True)
+        sent = self.batch / "sent.tsv"
+        sent.write_text(sent.read_text().replace(HEAD, "b" * 40))
+        report = self.recover(True)
+        self.assertEqual(report.count("unresolved (conflicting PR revisions)"), 2)
+        self.assertNotIn("confirmed in PR", report)
+
+    def test_invalid_receipts_block_lookup(self):
+        self.save("sent", revision=True)
+        sent = self.batch / "sent.tsv"
+        row = sent.read_text()
+        for bad in (row[:-1], row.replace(HEAD, "bad"), row.replace(BRANCH, "../SECRET"),
+                    row.replace("\t" + BRANCH, ""), row.replace(PR, "https://example.invalid/SECRET"),
+                    "1\thttps://example.invalid/site\tproofs/site.lean\t" + HEAD + "\tsite\n"):
+            sent.write_text(row + bad)
+            self.assertIn("unresolved", self.recover(True, offline=True))
 
     def test_private_or_uncertain(self):
         self.save()

@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_239893
+open Finset renaming mem_univ → 𝒞,sum_eq_single → 𝒢,sum_const_zero → 𝒥,sum_eq_zero → 𝒦,mul_sum → 𝒩,sum_congr → 𝒪,sum_comm → 𝒬,sum_mul → 𝒯,sum_sub_distrib → 𝒰,sum_bij → 𝒱,mem_singleton → 𝒵,sum_add_distrib → 𝒶,univ → 𝒷,mem_image → 𝒸,disjoint_left → 𝒹,card_union_of_disjoint → 𝒻,mem_union → 𝓁,card_image_of_injective → 𝓂,card_singleton → 𝓃,univ_eq_empty → 𝓅,add_sum_erase → 𝓆,sum_empty → 𝓇,sum_cons → 𝓉,sum_neg_distrib → 𝓖,mem_biUnion → 𝓗,cons_induction → 𝓘,card_biUnion → 𝓙
+open List renaming get → 𝒽,map_append → 𝓌,map_map → 𝓎,range → 𝓚,map → 𝓛
+open Nat renaming lt_of_succ_lt → 𝒜,zero_lt_succ → 𝒲,add_sub_cancel_left → 𝒳,lt_of_succ_lt_succ → 𝒴,add_sub_cancel → 𝒾,lt_succ_self → 𝒿,zero_le → 𝓀,pos_of_ne_zero → 𝓈,lt_succ_of_lt → 𝓊,succ_lt_succ → 𝓋,zero_lt_one → 𝓍,zero_add → 𝓏,add_zero → 𝓐,pow_two → 𝓑,mul_add → 𝓒,add_mul → 𝓓
+
 
 /-!
 # Complete Proof for `mo-239893`
@@ -27,28 +31,28 @@ private lemma matMul_assoc {F : Type 0} [Field F] {m k l n : ℕ}
     matMul (matMul A B) C = matMul A (matMul B C) := by
   funext i j
   simp only [matMul]
-  simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]
-  exact Finset.sum_comm
+  simp_rw [𝒯             , 𝒩             , mul_assoc]
+  exact 𝒬              
 
 private lemma matMul_id_left {F : Type 0} [Field F] [DecidableEq F] {m n : ℕ}
     (A : Fin m → Fin n → F) : matMul matId A = A := by
   funext i j
   simp only [matMul, matId]
-  rw [Finset.sum_eq_single i]
+  rw [𝒢                    i]
   · simp
   · intro r _ hri
     simp [Ne.symm hri]
-  · intro hi; exact absurd (Finset.mem_univ i) hi
+  · intro hi; exact absurd (𝒞               i) hi
 
 private lemma matMul_id_right {F : Type 0} [Field F] [DecidableEq F] {m n : ℕ}
     (A : Fin m → Fin n → F) : matMul A matId = A := by
   funext i j
   simp only [matMul, matId]
-  rw [Finset.sum_eq_single j]
+  rw [𝒢                    j]
   · simp
   · intro r _ hrj
     simp [hrj]
-  · intro hj; exact absurd (Finset.mem_univ j) hj
+  · intro hj; exact absurd (𝒞               j) hj
 
 private lemma matMul_zero_left {F : Type 0} [Field F] {m k n : ℕ}
     (B : Fin k → Fin n → F) : matMul (fun (_ : Fin m) (_ : Fin k) => (0 : F)) B = fun _ _ => 0 := by
@@ -61,12 +65,12 @@ private lemma matMul_zero_right {F : Type 0} [Field F] {m k n : ℕ}
 private lemma matMul_add_left {F : Type 0} [Field F] {m k n : ℕ}
     (A₁ A₂ : Fin m → Fin k → F) (B : Fin k → Fin n → F) :
     matMul (fun i r => A₁ i r + A₂ i r) B = fun i j => matMul A₁ B i j + matMul A₂ B i j := by
-  funext i j; simp only [matMul, add_mul, Finset.sum_add_distrib]
+  funext i j; simp only [matMul, add_mul, 𝒶                     ]
 
 private lemma matMul_add_right {F : Type 0} [Field F] {m k n : ℕ}
     (A : Fin m → Fin k → F) (B₁ B₂ : Fin k → Fin n → F) :
     matMul A (fun r j => B₁ r j + B₂ r j) = fun i j => matMul A B₁ i j + matMul A B₂ i j := by
-  funext i j; simp only [matMul, mul_add, Finset.sum_add_distrib]
+  funext i j; simp only [matMul, mul_add, 𝒶                     ]
 
 private lemma fin_sum_add {F : Type 0} [Field F] {a b : ℕ} (f : Fin (a + b) → F) :
     (∑ x : Fin (a + b), f x) =
@@ -84,12 +88,12 @@ private lemma mat_inv_dim_eq {F : Type 0} [Field F] [DecidableEq F] :
   | 0, n + 1, A, B, _, hBA => by
     exfalso
     have h0 := congrFun (congrFun hBA 0) 0
-    simp only [matMul, matId, ↓reduceIte, Finset.univ_eq_empty, Finset.sum_empty] at h0
+    simp only [matMul, matId, ↓reduceIte, 𝓅                   , 𝓇               ] at h0
     exact my_zero_ne_one h0
   | m + 1, 0, A, B, hAB, _ => by
     exfalso
     have h0 := congrFun (congrFun hAB 0) 0
-    simp only [matMul, matId, ↓reduceIte, Finset.univ_eq_empty, Finset.sum_empty] at h0
+    simp only [matMul, matId, ↓reduceIte, 𝓅                   , 𝓇               ] at h0
     exact my_zero_ne_one h0
   | m + 1, n + 1, A, B, hAB, hBA => by
     -- Find a pivot column j in row 0 of A with A 0 j ≠ 0
@@ -98,7 +102,7 @@ private lemma mat_inv_dim_eq {F : Type 0} [Field F] [DecidableEq F] :
       simp only [matMul, matId, ↓reduceIte] at h00
       by_contra hall
       have hzero : (∑ r : Fin (n + 1), A 0 r * B r 0) = 0 := by
-        apply Finset.sum_eq_zero; intro r _
+        apply 𝒦                 ; intro r _
         have hr : A 0 r = 0 := by
           by_contra hne; exact hall ⟨r, hne⟩
         rw [hr, zero_mul]
@@ -122,9 +126,9 @@ private lemma mat_inv_dim_eq {F : Type 0} [Field F] [DecidableEq F] :
       funext i j; simp only [matMul, A1, B1]
       have hbi : (∑ r : Fin (n + 1), A i (sw r) * B (sw r) j) =
           ∑ r : Fin (n + 1), A i r * B r j := by
-        refine Finset.sum_bij (fun r _ => sw r) (fun _ _ => Finset.mem_univ _) ?_ ?_ (fun _ _ => rfl)
+        refine 𝒱              (fun r _ => sw r) (fun _ _ => 𝒞               _) ?_ ?_ (fun _ _ => rfl)
         · intro r1 _ r2 _ h; have := congrArg sw h; rwa [hsw_inv, hsw_inv] at this
-        · intro r _; exact ⟨sw r, Finset.mem_univ _, hsw_inv r⟩
+        · intro r _; exact ⟨sw r, 𝒞               _, hsw_inv r⟩
       rw [hbi]; exact congrFun (congrFun hAB i) j
     have hBA1 : matMul B1 A1 = matId := by
       funext i j; simp only [matMul, A1, B1, matId]
@@ -157,7 +161,7 @@ private lemma mat_inv_dim_eq {F : Type 0} [Field F] [DecidableEq F] :
     let B' : Fin n → Fin m → F := fun j i => B1 j.succ i.succ
     have hAB' : matMul A' B' = matId := by
       funext i k
-      simp only [matMul, A', B', sub_mul, Finset.sum_sub_distrib]
+      simp only [matMul, A', B', sub_mul, 𝒰                     ]
       have h1 := congrFun (congrFun hAB1 i.succ) k.succ
       have h2 := congrFun (congrFun hAB1 0) k.succ
       simp only [matMul, matId, Fin.sum_univ_succ, Fin.succ_inj, (Fin.succ_ne_zero _).symm, ↓reduceIte] at h1 h2
@@ -169,8 +173,8 @@ private lemma mat_inv_dim_eq {F : Type 0} [Field F] [DecidableEq F] :
         exact h4
       have hsum : (∑ j : Fin n, A1 i.succ 0 * c * A1 0 j.succ * B1 j.succ k.succ) =
           A1 i.succ 0 * (c * ∑ j : Fin n, A1 0 j.succ * B1 j.succ k.succ) := by
-        rw [Finset.mul_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [𝒩             , 𝒩             ]
+        refine 𝒪                rfl fun j _ => ?_
         rw [mul_assoc, mul_assoc]
       rw [hsum]
       have h1' : (∑ j : Fin n, A1 i.succ j.succ * B1 j.succ k.succ) =
@@ -179,14 +183,14 @@ private lemma mat_inv_dim_eq {F : Type 0} [Field F] [DecidableEq F] :
       rw [h1', hB0, mul_neg, sub_neg_eq_add, add_sub_cancel_right]
     have hBA' : matMul B' A' = matId := by
       funext j l
-      simp only [matMul, A', B', mul_sub, Finset.sum_sub_distrib]
+      simp only [matMul, A', B', mul_sub, 𝒰                     ]
       have h1 := congrFun (congrFun hBA1 j.succ) l.succ
       have h2 := congrFun (congrFun hBA1 j.succ) 0
       simp only [matMul, matId, Fin.sum_univ_succ, Fin.succ_inj, Fin.succ_ne_zero, ↓reduceIte] at h1 h2
       have hsum : (∑ i : Fin m, B1 j.succ i.succ * (A1 i.succ 0 * c * A1 0 l.succ)) =
           (∑ i : Fin m, B1 j.succ i.succ * A1 i.succ 0) * (c * A1 0 l.succ) := by
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [𝒯             ]
+        refine 𝒪                rfl fun i _ => ?_
         rw [mul_assoc, mul_assoc]
       have h2' : (∑ i : Fin m, B1 j.succ i.succ * A1 i.succ 0) = -(B1 j.succ 0 * A1 0 0) :=
         eq_neg_of_add_eq_zero_right h2
@@ -219,13 +223,13 @@ private def blockRepIso_symm {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
   left_inv := iso.right_inv
   right_inv := iso.left_inv
   comm_alpha := fun i hi => by
-    have h := congrArg (fun X => matMul (iso.invMat ⟨i + 1, hi⟩) (matMul X (iso.invMat ⟨i, Nat.lt_of_succ_lt hi⟩)))
+    have h := congrArg (fun X => matMul (iso.invMat ⟨i + 1, hi⟩) (matMul X (iso.invMat ⟨i, 𝒜                 hi⟩)))
       (iso.comm_alpha i hi)
     rw [← matMul_assoc, ← matMul_assoc, iso.left_inv, matMul_id_left,
         matMul_assoc (M'.alpha i hi), iso.right_inv, matMul_id_right] at h
     exact h.symm
   comm_beta := fun i hi => by
-    have h := congrArg (fun X => matMul (iso.invMat ⟨i, Nat.lt_of_succ_lt hi⟩) (matMul X (iso.invMat ⟨i + 1, hi⟩)))
+    have h := congrArg (fun X => matMul (iso.invMat ⟨i, 𝒜                 hi⟩) (matMul X (iso.invMat ⟨i + 1, hi⟩)))
       (iso.comm_beta i hi)
     rw [← matMul_assoc, ← matMul_assoc, iso.left_inv, matMul_id_left,
         matMul_assoc (M'.beta i hi), iso.right_inv, matMul_id_right] at h
@@ -308,10 +312,10 @@ private def blockDirectSum_congr {F : Type 0} [Field F] [DecidableEq F] {N : ℕ
   comm_alpha := fun i hi => by
     funext r c; dsimp only [matMul]
     change (∑ x : Fin (A₁.dim ⟨i + 1, hi⟩ + B₁.dim ⟨i + 1, hi⟩), _) =
-      (∑ x : Fin (A₂.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B₂.dim ⟨i, Nat.lt_of_succ_lt hi⟩), _)
+      (∑ x : Fin (A₂.dim ⟨i, 𝒜                 hi⟩ + B₂.dim ⟨i, 𝒜                 hi⟩), _)
     rw [fin_sum_add, fin_sum_add]
     dsimp only [blockDirectSum]
-    by_cases hr : r.1 < A₂.dim ⟨i + 1, hi⟩ <;> by_cases hc : c.1 < A₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩
+    by_cases hr : r.1 < A₂.dim ⟨i + 1, hi⟩ <;> by_cases hc : c.1 < A₁.dim ⟨i, 𝒜                 hi⟩
     · have h1 := congrFun (congrFun (eA.comm_alpha i hi) ⟨r.1, hr⟩) ⟨c.1, hc⟩
       simp only [matMul] at h1
       simp [hr, hc, fin_not_add_lt, h1]
@@ -319,16 +323,16 @@ private def blockDirectSum_congr {F : Type 0} [Field F] [DecidableEq F] {N : ℕ
     · simp [hr, hc, fin_not_add_lt]
     · have hr2 := r.2; have hc2 := c.2; dsimp only [blockDirectSum] at hr2 hc2
       have h2 := congrFun (congrFun (eB.comm_alpha i hi)
-        ⟨r.1 - A₂.dim ⟨i + 1, hi⟩, by omega⟩) ⟨c.1 - A₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩, by omega⟩
+        ⟨r.1 - A₂.dim ⟨i + 1, hi⟩, by omega⟩) ⟨c.1 - A₁.dim ⟨i, 𝒜                 hi⟩, by omega⟩
       simp only [matMul] at h2
       simp [hr, hc, fin_not_add_lt, h2]
   comm_beta := fun i hi => by
     funext r c; dsimp only [matMul]
-    change (∑ x : Fin (A₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩), _) =
+    change (∑ x : Fin (A₁.dim ⟨i, 𝒜                 hi⟩ + B₁.dim ⟨i, 𝒜                 hi⟩), _) =
       (∑ x : Fin (A₂.dim ⟨i + 1, hi⟩ + B₂.dim ⟨i + 1, hi⟩), _)
     rw [fin_sum_add, fin_sum_add]
     dsimp only [blockDirectSum]
-    by_cases hr : r.1 < A₂.dim ⟨i, Nat.lt_of_succ_lt hi⟩ <;> by_cases hc : c.1 < A₁.dim ⟨i + 1, hi⟩
+    by_cases hr : r.1 < A₂.dim ⟨i, 𝒜                 hi⟩ <;> by_cases hc : c.1 < A₁.dim ⟨i + 1, hi⟩
     · have h1 := congrFun (congrFun (eA.comm_beta i hi) ⟨r.1, hr⟩) ⟨c.1, hc⟩
       simp only [matMul] at h1
       simp [hr, hc, fin_not_add_lt, h1]
@@ -336,7 +340,7 @@ private def blockDirectSum_congr {F : Type 0} [Field F] [DecidableEq F] {N : ℕ
     · simp [hr, hc, fin_not_add_lt]
     · have hr2 := r.2; have hc2 := c.2; dsimp only [blockDirectSum] at hr2 hc2
       have h2 := congrFun (congrFun (eB.comm_beta i hi)
-        ⟨r.1 - A₂.dim ⟨i, Nat.lt_of_succ_lt hi⟩, by omega⟩) ⟨c.1 - A₁.dim ⟨i + 1, hi⟩, by omega⟩
+        ⟨r.1 - A₂.dim ⟨i, 𝒜                 hi⟩, by omega⟩) ⟨c.1 - A₁.dim ⟨i + 1, hi⟩, by omega⟩
       simp only [matMul] at h2
       simp [hr, hc, fin_not_add_lt, h2]
 
@@ -346,42 +350,42 @@ private def blockDirectSum_zero_right {F : Type 0} [Field F] [DecidableEq F] {N 
   invMat := fun _ r c => if r.1 = c.1 then 1 else 0
   left_inv := fun i => by
     funext r c; simp only [matMul, matId]
-    have hdim : (blockDirectSum M (blockZero F N)).dim i = M.dim i := Nat.add_zero _
-    rw [Finset.sum_eq_single ⟨r.1, by omega⟩]
+    have hdim : (blockDirectSum M (blockZero F N)).dim i = M.dim i := 𝓐            _
+    rw [𝒢                    ⟨r.1, by omega⟩]
     · have hrc : (r = c) ↔ (r.1 = c.1) := Fin.ext_iff
       simp [hrc]
     · intro x _ hxr
       have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm)
       simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   right_inv := fun i => by
     funext r c; simp only [matMul, matId]
-    have hdim : (blockDirectSum M (blockZero F N)).dim i = M.dim i := Nat.add_zero _
-    rw [Finset.sum_eq_single ⟨r.1, by omega⟩]
+    have hdim : (blockDirectSum M (blockZero F N)).dim i = M.dim i := 𝓐            _
+    rw [𝒢                    ⟨r.1, by omega⟩]
     · have hrc : (r = c) ↔ (r.1 = c.1) := Fin.ext_iff
       simp [hrc]
     · intro x _ hxr
       have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm)
       simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   comm_alpha := fun i hi => by
     funext r c; simp only [matMul, blockDirectSum, blockZero]
-    have hcr : c.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by have := c.2; simp only [blockDirectSum, blockZero] at this; omega
-    rw [Finset.sum_eq_single ⟨r.1, by omega⟩, Finset.sum_eq_single ⟨c.1, hcr⟩]
+    have hcr : c.1 < M.dim ⟨i, 𝒜                 hi⟩ := by have := c.2; simp only [blockDirectSum, blockZero] at this; omega
+    rw [𝒢                    ⟨r.1, by omega⟩, 𝒢                    ⟨c.1, hcr⟩]
     · simp [r.2, hcr]
     · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   comm_beta := fun i hi => by
     funext r c; simp only [matMul, blockDirectSum, blockZero]
     have hcr : c.1 < M.dim ⟨i + 1, hi⟩ := by have := c.2; simp only [blockDirectSum, blockZero] at this; omega
-    rw [Finset.sum_eq_single ⟨r.1, by omega⟩, Finset.sum_eq_single ⟨c.1, hcr⟩]
+    rw [𝒢                    ⟨r.1, by omega⟩, 𝒢                    ⟨c.1, hcr⟩]
     · simp [r.2, hcr]
     · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
 
 private def blockDirectSum_zero_left {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     (M : BlockRep F N) : BlockRepIso (blockDirectSum (blockZero F N) M) M where
@@ -389,38 +393,38 @@ private def blockDirectSum_zero_left {F : Type 0} [Field F] [DecidableEq F] {N :
   invMat := fun _ r c => if r.1 = c.1 then 1 else 0
   left_inv := fun i => by
     funext r c; simp only [matMul, matId]
-    have hdim : (blockDirectSum (blockZero F N) M).dim i = M.dim i := Nat.zero_add _
-    rw [Finset.sum_eq_single ⟨r.1, by omega⟩]
+    have hdim : (blockDirectSum (blockZero F N) M).dim i = M.dim i := 𝓏            _
+    rw [𝒢                    ⟨r.1, by omega⟩]
     · have hrc : (r = c) ↔ (r.1 = c.1) := Fin.ext_iff
       simp [hrc]
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   right_inv := fun i => by
     funext r c; simp only [matMul, matId]
-    have hdim : (blockDirectSum (blockZero F N) M).dim i = M.dim i := Nat.zero_add _
-    rw [Finset.sum_eq_single ⟨r.1, by omega⟩]
+    have hdim : (blockDirectSum (blockZero F N) M).dim i = M.dim i := 𝓏            _
+    rw [𝒢                    ⟨r.1, by omega⟩]
     · have hrc : (r = c) ↔ (r.1 = c.1) := Fin.ext_iff
       simp [hrc]
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   comm_alpha := fun i hi => by
     funext r c; simp only [matMul, blockDirectSum, blockZero]
-    have hcr : c.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by have := c.2; simp only [blockDirectSum, blockZero] at this; omega
-    rw [Finset.sum_eq_single ⟨r.1, by omega⟩, Finset.sum_eq_single ⟨c.1, hcr⟩]
+    have hcr : c.1 < M.dim ⟨i, 𝒜                 hi⟩ := by have := c.2; simp only [blockDirectSum, blockZero] at this; omega
+    rw [𝒢                    ⟨r.1, by omega⟩, 𝒢                    ⟨c.1, hcr⟩]
     · simp
     · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   comm_beta := fun i hi => by
     funext r c; simp only [matMul, blockDirectSum, blockZero]
     have hcr : c.1 < M.dim ⟨i + 1, hi⟩ := by have := c.2; simp only [blockDirectSum, blockZero] at this; omega
-    rw [Finset.sum_eq_single ⟨r.1, by omega⟩, Finset.sum_eq_single ⟨c.1, hcr⟩]
+    rw [𝒢                    ⟨r.1, by omega⟩, 𝒢                    ⟨c.1, hcr⟩]
     · simp
     · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
 
 private def blockDirectSum_assoc {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     (A B C : BlockRep F N) :
@@ -430,90 +434,90 @@ private def blockDirectSum_assoc {F : Type 0} [Field F] [DecidableEq F] {N : ℕ
   left_inv := fun i => by
     funext r c; simp only [matMul, matId]
     have hdim : A.dim i + (B.dim i + C.dim i) = A.dim i + B.dim i + C.dim i := by omega
-    rw [Finset.sum_eq_single ⟨r.1, by have := r.2; simp only [blockDirectSum] at this ⊢; omega⟩]
+    rw [𝒢                    ⟨r.1, by have := r.2; simp only [blockDirectSum] at this ⊢; omega⟩]
     · have hrc : (r = c) ↔ (r.1 = c.1) := Fin.ext_iff
       simp [hrc]
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   right_inv := fun i => by
     funext r c; simp only [matMul, matId]
-    rw [Finset.sum_eq_single ⟨r.1, by have := r.2; simp only [blockDirectSum] at this ⊢; omega⟩]
+    rw [𝒢                    ⟨r.1, by have := r.2; simp only [blockDirectSum] at this ⊢; omega⟩]
     · have hrc : (r = c) ↔ (r.1 = c.1) := Fin.ext_iff
       simp [hrc]
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   comm_alpha := fun i hi => by
     funext r c; dsimp only [matMul]
-    rw [Finset.sum_eq_single ⟨r.1, by have := r.2; simp only [blockDirectSum] at this ⊢; omega⟩,
-        Finset.sum_eq_single ⟨c.1, by have := c.2; simp only [blockDirectSum] at this ⊢; omega⟩]
+    rw [𝒢                    ⟨r.1, by have := r.2; simp only [blockDirectSum] at this ⊢; omega⟩,
+        𝒢                    ⟨c.1, by have := c.2; simp only [blockDirectSum] at this ⊢; omega⟩]
     · dsimp only [blockDirectSum]
       simp only [↓reduceIte, one_mul, mul_one]
-      by_cases hra : r.1 < A.dim ⟨i + 1, hi⟩ <;> by_cases hca : c.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩
+      by_cases hra : r.1 < A.dim ⟨i + 1, hi⟩ <;> by_cases hca : c.1 < A.dim ⟨i, 𝒜                 hi⟩
       · have hrb : r.1 < A.dim ⟨i + 1, hi⟩ + B.dim ⟨i + 1, hi⟩ := by omega
-        have hcb : c.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
+        have hcb : c.1 < A.dim ⟨i, 𝒜                 hi⟩ + B.dim ⟨i, 𝒜                 hi⟩ := by omega
         simp only [hra, hca, hrb, hcb, ↓reduceDIte]
       · have hrb : r.1 < A.dim ⟨i + 1, hi⟩ + B.dim ⟨i + 1, hi⟩ := by omega
-        by_cases hcb : c.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ <;>
+        by_cases hcb : c.1 < A.dim ⟨i, 𝒜                 hi⟩ + B.dim ⟨i, 𝒜                 hi⟩ <;>
           simp only [hra, hca, hrb, hcb, ↓reduceDIte]
-      · have hcb : c.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
+      · have hcb : c.1 < A.dim ⟨i, 𝒜                 hi⟩ + B.dim ⟨i, 𝒜                 hi⟩ := by omega
         by_cases hrb : r.1 < A.dim ⟨i + 1, hi⟩ + B.dim ⟨i + 1, hi⟩ <;>
           simp only [hra, hca, hrb, hcb, ↓reduceDIte]
       · by_cases hrb : r.1 < A.dim ⟨i + 1, hi⟩ + B.dim ⟨i + 1, hi⟩ <;>
-          by_cases hcb : c.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B.dim ⟨i, Nat.lt_of_succ_lt hi⟩
+          by_cases hcb : c.1 < A.dim ⟨i, 𝒜                 hi⟩ + B.dim ⟨i, 𝒜                 hi⟩
         · have hrb' : r.1 - A.dim ⟨i + 1, hi⟩ < B.dim ⟨i + 1, hi⟩ := by omega
-          have hcb' : c.1 - A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
+          have hcb' : c.1 - A.dim ⟨i, 𝒜                 hi⟩ < B.dim ⟨i, 𝒜                 hi⟩ := by omega
           simp only [hra, hca, hrb, hcb, hrb', hcb', ↓reduceDIte]
         · have hrb' : r.1 - A.dim ⟨i + 1, hi⟩ < B.dim ⟨i + 1, hi⟩ := by omega
-          have hcb' : ¬(c.1 - A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < B.dim ⟨i, Nat.lt_of_succ_lt hi⟩) := by omega
+          have hcb' : ¬(c.1 - A.dim ⟨i, 𝒜                 hi⟩ < B.dim ⟨i, 𝒜                 hi⟩) := by omega
           simp only [hra, hca, hrb, hcb, hrb', hcb', ↓reduceDIte]
         · have hrb' : ¬(r.1 - A.dim ⟨i + 1, hi⟩ < B.dim ⟨i + 1, hi⟩) := by omega
-          have hcb' : c.1 - A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
+          have hcb' : c.1 - A.dim ⟨i, 𝒜                 hi⟩ < B.dim ⟨i, 𝒜                 hi⟩ := by omega
           simp only [hra, hca, hrb, hcb, hrb', hcb', ↓reduceDIte]
         · have hrb' : ¬(r.1 - A.dim ⟨i + 1, hi⟩ < B.dim ⟨i + 1, hi⟩) := by omega
-          have hcb' : ¬(c.1 - A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < B.dim ⟨i, Nat.lt_of_succ_lt hi⟩) := by omega
+          have hcb' : ¬(c.1 - A.dim ⟨i, 𝒜                 hi⟩ < B.dim ⟨i, 𝒜                 hi⟩) := by omega
           simp only [hra, hca, hrb, hcb, hrb', hcb', ↓reduceDIte]
           congr 1; · exact Fin.ext (by dsimp only; omega)
           · exact Fin.ext (by dsimp only; omega)
     · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   comm_beta := fun i hi => by
     funext r c; dsimp only [matMul]
-    rw [Finset.sum_eq_single ⟨r.1, by have := r.2; simp only [blockDirectSum] at this ⊢; omega⟩,
-        Finset.sum_eq_single ⟨c.1, by have := c.2; simp only [blockDirectSum] at this ⊢; omega⟩]
+    rw [𝒢                    ⟨r.1, by have := r.2; simp only [blockDirectSum] at this ⊢; omega⟩,
+        𝒢                    ⟨c.1, by have := c.2; simp only [blockDirectSum] at this ⊢; omega⟩]
     · dsimp only [blockDirectSum]
       simp only [↓reduceIte, one_mul, mul_one]
-      by_cases hra : r.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ <;> by_cases hca : c.1 < A.dim ⟨i + 1, hi⟩
-      · have hrb : r.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
+      by_cases hra : r.1 < A.dim ⟨i, 𝒜                 hi⟩ <;> by_cases hca : c.1 < A.dim ⟨i + 1, hi⟩
+      · have hrb : r.1 < A.dim ⟨i, 𝒜                 hi⟩ + B.dim ⟨i, 𝒜                 hi⟩ := by omega
         have hcb : c.1 < A.dim ⟨i + 1, hi⟩ + B.dim ⟨i + 1, hi⟩ := by omega
         simp only [hra, hca, hrb, hcb, ↓reduceDIte]
-      · have hrb : r.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
+      · have hrb : r.1 < A.dim ⟨i, 𝒜                 hi⟩ + B.dim ⟨i, 𝒜                 hi⟩ := by omega
         by_cases hcb : c.1 < A.dim ⟨i + 1, hi⟩ + B.dim ⟨i + 1, hi⟩ <;>
           simp only [hra, hca, hrb, hcb, ↓reduceDIte]
       · have hcb : c.1 < A.dim ⟨i + 1, hi⟩ + B.dim ⟨i + 1, hi⟩ := by omega
-        by_cases hrb : r.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ <;>
+        by_cases hrb : r.1 < A.dim ⟨i, 𝒜                 hi⟩ + B.dim ⟨i, 𝒜                 hi⟩ <;>
           simp only [hra, hca, hrb, hcb, ↓reduceDIte]
-      · by_cases hrb : r.1 < A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ <;>
+      · by_cases hrb : r.1 < A.dim ⟨i, 𝒜                 hi⟩ + B.dim ⟨i, 𝒜                 hi⟩ <;>
           by_cases hcb : c.1 < A.dim ⟨i + 1, hi⟩ + B.dim ⟨i + 1, hi⟩
-        · have hrb' : r.1 - A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
+        · have hrb' : r.1 - A.dim ⟨i, 𝒜                 hi⟩ < B.dim ⟨i, 𝒜                 hi⟩ := by omega
           have hcb' : c.1 - A.dim ⟨i + 1, hi⟩ < B.dim ⟨i + 1, hi⟩ := by omega
           simp only [hra, hca, hrb, hcb, hrb', hcb', ↓reduceDIte]
-        · have hrb' : r.1 - A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < B.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
+        · have hrb' : r.1 - A.dim ⟨i, 𝒜                 hi⟩ < B.dim ⟨i, 𝒜                 hi⟩ := by omega
           have hcb' : ¬(c.1 - A.dim ⟨i + 1, hi⟩ < B.dim ⟨i + 1, hi⟩) := by omega
           simp only [hra, hca, hrb, hcb, hrb', hcb', ↓reduceDIte]
-        · have hrb' : ¬(r.1 - A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < B.dim ⟨i, Nat.lt_of_succ_lt hi⟩) := by omega
+        · have hrb' : ¬(r.1 - A.dim ⟨i, 𝒜                 hi⟩ < B.dim ⟨i, 𝒜                 hi⟩) := by omega
           have hcb' : c.1 - A.dim ⟨i + 1, hi⟩ < B.dim ⟨i + 1, hi⟩ := by omega
           simp only [hra, hca, hrb, hcb, hrb', hcb', ↓reduceDIte]
-        · have hrb' : ¬(r.1 - A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < B.dim ⟨i, Nat.lt_of_succ_lt hi⟩) := by omega
+        · have hrb' : ¬(r.1 - A.dim ⟨i, 𝒜                 hi⟩ < B.dim ⟨i, 𝒜                 hi⟩) := by omega
           have hcb' : ¬(c.1 - A.dim ⟨i + 1, hi⟩ < B.dim ⟨i + 1, hi⟩) := by omega
           simp only [hra, hca, hrb, hcb, hrb', hcb', ↓reduceDIte]
           congr 1; · exact Fin.ext (by dsimp only; omega)
           · exact Fin.ext (by dsimp only; omega)
     · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
     · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
 
 private def blockDirectSumList_append {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     (L₁ L₂ : List (BlockRep F N)) :
@@ -577,10 +581,10 @@ private lemma projIdem_sq {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     matMul (projIdem iso i) (projIdem iso i) = projIdem iso i := by
   have hP2 : matMul (projMat M₁ M₂ i) (projMat M₁ M₂ i) = projMat M₁ M₂ i := by
     funext r c; simp only [matMul, projMat]
-    rw [Finset.sum_eq_single r]
+    rw [𝒢                    r]
     · by_cases hrc : r = c <;> by_cases hr : r.1 < M₁.dim i <;> simp [hrc, hr]
     · intro x _ hxr; simp [Ne.symm hxr]
-    · intro h; exact absurd (Finset.mem_univ r) h
+    · intro h; exact absurd (𝒞               r) h
   dsimp only [projIdem]
   rw [matMul_assoc (iso.invMat i), ← matMul_assoc (matMul (projMat M₁ M₂ i) (iso.toMat i)),
       matMul_assoc (projMat M₁ M₂ i) (iso.toMat i), iso.right_inv i, matMul_id_right,
@@ -590,20 +594,20 @@ private lemma projIdem_comm_alpha {F : Type 0} [Field F] [DecidableEq F] {N : �
     {M M₁ M₂ : BlockRep F N} (iso : BlockRepIso M (blockDirectSum M₁ M₂))
     (i : ℕ) (hi : i + 1 < N) :
     matMul (projIdem iso ⟨i + 1, hi⟩) (M.alpha i hi) =
-    matMul (M.alpha i hi) (projIdem iso ⟨i, Nat.lt_of_succ_lt hi⟩) := by
+    matMul (M.alpha i hi) (projIdem iso ⟨i, 𝒜                 hi⟩) := by
   have hPcomm : matMul (projMat M₁ M₂ ⟨i + 1, hi⟩) ((blockDirectSum M₁ M₂).alpha i hi) =
-      matMul ((blockDirectSum M₁ M₂).alpha i hi) (projMat M₁ M₂ ⟨i, Nat.lt_of_succ_lt hi⟩) := by
+      matMul ((blockDirectSum M₁ M₂).alpha i hi) (projMat M₁ M₂ ⟨i, 𝒜                 hi⟩) := by
     funext r c; dsimp only [matMul]
-    rw [Finset.sum_eq_single r, Finset.sum_eq_single c]
-    · by_cases hr : r.1 < M₁.dim ⟨i + 1, hi⟩ <;> by_cases hc : c.1 < M₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩
+    rw [𝒢                    r, 𝒢                    c]
+    · by_cases hr : r.1 < M₁.dim ⟨i + 1, hi⟩ <;> by_cases hc : c.1 < M₁.dim ⟨i, 𝒜                 hi⟩
       · dsimp only [projMat]; rw [if_pos ⟨rfl, hr⟩, if_pos ⟨rfl, hc⟩, one_mul, mul_one]
       · dsimp only [projMat, blockDirectSum]; simp [hr, hc]
       · dsimp only [projMat, blockDirectSum]; simp [hr, hc]
       · dsimp only [projMat, blockDirectSum]; simp [hr, hc]
     · intro x _ hxc; dsimp only [projMat]; simp [hxc]
-    · intro h; exact absurd (Finset.mem_univ c) h
+    · intro h; exact absurd (𝒞               c) h
     · intro x _ hxr; dsimp only [projMat]; simp [Ne.symm hxr]
-    · intro h; exact absurd (Finset.mem_univ r) h
+    · intro h; exact absurd (𝒞               r) h
   dsimp only [projIdem]
   rw [matMul_assoc (iso.invMat ⟨i + 1, hi⟩), matMul_assoc (projMat M₁ M₂ ⟨i + 1, hi⟩), iso.comm_alpha i hi,
       ← matMul_assoc (projMat M₁ M₂ ⟨i + 1, hi⟩), hPcomm, matMul_assoc ((blockDirectSum M₁ M₂).alpha i hi)]
@@ -614,33 +618,33 @@ private lemma projIdem_comm_alpha {F : Type 0} [Field F] [DecidableEq F] {N : �
 private lemma projIdem_comm_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     {M M₁ M₂ : BlockRep F N} (iso : BlockRepIso M (blockDirectSum M₁ M₂))
     (i : ℕ) (hi : i + 1 < N) :
-    matMul (projIdem iso ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) =
+    matMul (projIdem iso ⟨i, 𝒜                 hi⟩) (M.beta i hi) =
     matMul (M.beta i hi) (projIdem iso ⟨i + 1, hi⟩) := by
-  have hPcomm : matMul (projMat M₁ M₂ ⟨i, Nat.lt_of_succ_lt hi⟩) ((blockDirectSum M₁ M₂).beta i hi) =
+  have hPcomm : matMul (projMat M₁ M₂ ⟨i, 𝒜                 hi⟩) ((blockDirectSum M₁ M₂).beta i hi) =
       matMul ((blockDirectSum M₁ M₂).beta i hi) (projMat M₁ M₂ ⟨i + 1, hi⟩) := by
     funext r c; dsimp only [matMul]
-    rw [Finset.sum_eq_single r, Finset.sum_eq_single c]
-    · by_cases hr : r.1 < M₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩ <;> by_cases hc : c.1 < M₁.dim ⟨i + 1, hi⟩
+    rw [𝒢                    r, 𝒢                    c]
+    · by_cases hr : r.1 < M₁.dim ⟨i, 𝒜                 hi⟩ <;> by_cases hc : c.1 < M₁.dim ⟨i + 1, hi⟩
       · dsimp only [projMat]; rw [if_pos ⟨rfl, hr⟩, if_pos ⟨rfl, hc⟩, one_mul, mul_one]
       · dsimp only [projMat, blockDirectSum]; simp [hr, hc]
       · dsimp only [projMat, blockDirectSum]; simp [hr, hc]
       · dsimp only [projMat, blockDirectSum]; simp [hr, hc]
     · intro x _ hxc; dsimp only [projMat]; simp [hxc]
-    · intro h; exact absurd (Finset.mem_univ c) h
+    · intro h; exact absurd (𝒞               c) h
     · intro x _ hxr; dsimp only [projMat]; simp [Ne.symm hxr]
-    · intro h; exact absurd (Finset.mem_univ r) h
+    · intro h; exact absurd (𝒞               r) h
   dsimp only [projIdem]
-  rw [matMul_assoc (iso.invMat ⟨i, Nat.lt_of_succ_lt hi⟩), matMul_assoc (projMat M₁ M₂ ⟨i, Nat.lt_of_succ_lt hi⟩), iso.comm_beta i hi,
-      ← matMul_assoc (projMat M₁ M₂ ⟨i, Nat.lt_of_succ_lt hi⟩), hPcomm, matMul_assoc ((blockDirectSum M₁ M₂).beta i hi)]
+  rw [matMul_assoc (iso.invMat ⟨i, 𝒜                 hi⟩), matMul_assoc (projMat M₁ M₂ ⟨i, 𝒜                 hi⟩), iso.comm_beta i hi,
+      ← matMul_assoc (projMat M₁ M₂ ⟨i, 𝒜                 hi⟩), hPcomm, matMul_assoc ((blockDirectSum M₁ M₂).beta i hi)]
   have hinv := (blockRepIso_symm iso).comm_beta i hi
   dsimp only [blockRepIso_symm] at hinv
-  rw [← matMul_assoc (iso.invMat ⟨i, Nat.lt_of_succ_lt hi⟩), hinv, matMul_assoc (M.beta i hi)]
+  rw [← matMul_assoc (iso.invMat ⟨i, 𝒜                 hi⟩), hinv, matMul_assoc (M.beta i hi)]
 
 private lemma projIdem_eq_zero_imp {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     {M M₁ M₂ : BlockRep F N} (iso : BlockRepIso M (blockDirectSum M₁ M₂))
     (i : Fin N) (h0 : projIdem iso i = fun _ _ => 0) : M₁.dim i = 0 := by
   by_contra hne
-  have hpos : 0 < M₁.dim i := Nat.pos_of_ne_zero hne
+  have hpos : 0 < M₁.dim i := 𝓈                  hne
   have hP0 : projMat M₁ M₂ i = fun _ _ => 0 := by
     have h1 := congrArg (fun X => matMul (iso.toMat i) (matMul X (iso.invMat i))) h0
     dsimp only [projIdem] at h1
@@ -656,7 +660,7 @@ private lemma projIdem_eq_id_imp {F : Type 0} [Field F] [DecidableEq F] {N : ℕ
     {M M₁ M₂ : BlockRep F N} (iso : BlockRepIso M (blockDirectSum M₁ M₂))
     (i : Fin N) (h1 : projIdem iso i = matId) : M₂.dim i = 0 := by
   by_contra hne
-  have hpos : 0 < M₂.dim i := Nat.pos_of_ne_zero hne
+  have hpos : 0 < M₂.dim i := 𝓈                  hne
   have hPid : projMat M₁ M₂ i = matId := by
     have h2 := congrArg (fun X => matMul (iso.toMat i) (matMul X (iso.invMat i))) h1
     dsimp only [projIdem] at h2
@@ -1002,11 +1006,11 @@ private lemma zig_not_iso_zag (F : Type 0) [Field F] [DecidableEq F] (N : ℕ)
   subst haeq; subst hbeq
   have ha1N : a₁.1 + 1 < N := by omega
   have hle : a₁.1 + 1 ≤ b₁.1 := hab₁
-  have hda : (canonRep F N (.zig a₁ b₁ hab₁)).dim ⟨a₁.1, Nat.lt_of_succ_lt ha1N⟩ = 1 := by
+  have hda : (canonRep F N (.zig a₁ b₁ hab₁)).dim ⟨a₁.1, 𝒜                 ha1N⟩ = 1 := by
     dsimp only [canonRep]; rw [if_pos ⟨le_rfl, le_of_lt hab₁⟩]
   have hda1 : (canonRep F N (.zig a₁ b₁ hab₁)).dim ⟨a₁.1 + 1, ha1N⟩ = 1 := by
     dsimp only [canonRep]; rw [if_pos ⟨by omega, hle⟩]
-  have hda' : (canonRep F N (.zag a₁ b₁ hab₂)).dim ⟨a₁.1, Nat.lt_of_succ_lt ha1N⟩ = 1 := by
+  have hda' : (canonRep F N (.zag a₁ b₁ hab₂)).dim ⟨a₁.1, 𝒜                 ha1N⟩ = 1 := by
     dsimp only [canonRep]; rw [if_pos ⟨le_rfl, le_of_lt hab₁⟩]
   have hda1' : (canonRep F N (.zag a₁ b₁ hab₂)).dim ⟨a₁.1 + 1, ha1N⟩ = 1 := by
     dsimp only [canonRep]; rw [if_pos ⟨by omega, hle⟩]
@@ -1032,7 +1036,7 @@ private lemma zig_not_iso_zag (F : Type 0) [Field F] [DecidableEq F] (N : ℕ)
     have h0 : (canonRep F N (.zag a₁ b₁ hab₂)).beta a₁.1 ha1N ⟨0, by omega⟩ ⟨0, by omega⟩ = 0 := by
       dsimp only [canonRep]; rw [if_neg (by omega : ¬(a₁.1 % 2 = 0))]
     rw [h1, h0, mul_one, zero_mul] at hcb
-    have hinv := congrFun (congrFun (iso.right_inv ⟨a₁.1, Nat.lt_of_succ_lt ha1N⟩) ⟨0, by omega⟩) ⟨0, by omega⟩
+    have hinv := congrFun (congrFun (iso.right_inv ⟨a₁.1, 𝒜                 ha1N⟩) ⟨0, by omega⟩) ⟨0, by omega⟩
     simp only [matMul, matId, ↓reduceIte] at hinv
     rw [hsum1 hda, hcb, zero_mul] at hinv
     exact my_zero_ne_one hinv
@@ -1122,9 +1126,9 @@ private lemma canonRep_inj (F : Type 0) [Field F] [DecidableEq F] (N : ℕ)
 private def hwFinset (N : ℕ) (k : Fin N) : Finset (IndecIdx N) :=
   let sSimp : Finset (IndecIdx N) := {.simple k}
   let sZig : Finset (IndecIdx N) :=
-    (Finset.univ : Finset (Fin k.1)).image (fun a => IndecIdx.zig ⟨a.1, by omega⟩ k a.2)
+    (𝒷           : Finset (Fin k.1)).image (fun a => IndecIdx.zig ⟨a.1, by omega⟩ k a.2)
   let sZag : Finset (IndecIdx N) :=
-    (Finset.univ : Finset (Fin k.1)).image (fun a => IndecIdx.zag ⟨a.1, by omega⟩ k a.2)
+    (𝒷           : Finset (Fin k.1)).image (fun a => IndecIdx.zag ⟨a.1, by omega⟩ k a.2)
   let sProj : Finset (IndecIdx N) :=
     if hk : 0 < k.1 then {.proj ⟨k.1 - 1, by omega⟩} else ∅
   sSimp ∪ sZig ∪ sZag ∪ sProj
@@ -1132,14 +1136,14 @@ private def hwFinset (N : ℕ) (k : Fin N) : Finset (IndecIdx N) :=
 private lemma mem_hwFinset (N : ℕ) (k : Fin N) (m : IndecIdx N) :
     m ∈ hwFinset N k ↔ canonHW N m = k := by
   unfold hwFinset
-  simp only [Finset.mem_union, Finset.mem_singleton, Finset.mem_image, Finset.mem_univ, true_and]
+  simp only [𝓁               , 𝒵                   , 𝒸               , 𝒞              , true_and]
   constructor
   · rintro (((rfl | ⟨a, rfl⟩) | ⟨a, rfl⟩) | hproj)
     · rfl
     · rfl
     · rfl
     · split_ifs at hproj with hk
-      · rw [Finset.mem_singleton] at hproj; subst hproj; exact Fin.ext (by simp [canonHW]; omega)
+      · rw [𝒵                   ] at hproj; subst hproj; exact Fin.ext (by simp [canonHW]; omega)
       · simp at hproj
   · intro h
     cases m with
@@ -1154,7 +1158,7 @@ private lemma mem_hwFinset (N : ℕ) (k : Fin N) (m : IndecIdx N) :
     | proj p =>
       dsimp only [canonHW] at h
       have hk : 0 < k.1 := by have := congrArg Fin.val h; dsimp only at this; omega
-      right; simp only [hk, ↓reduceDIte, Finset.mem_singleton]
+      right; simp only [hk, ↓reduceDIte, 𝒵                   ]
       exact congrArg IndecIdx.proj (Fin.ext (by have := congrArg Fin.val h; dsimp only at this ⊢; omega))
 
 private lemma card_hwFinset (N : ℕ) (k : Fin N) :
@@ -1162,51 +1166,51 @@ private lemma card_hwFinset (N : ℕ) (k : Fin N) :
   unfold hwFinset
   set sSimp : Finset (IndecIdx N) := {.simple k}
   set sZig : Finset (IndecIdx N) :=
-    (Finset.univ : Finset (Fin k.1)).image (fun a => IndecIdx.zig ⟨a.1, by omega⟩ k a.2)
+    (𝒷           : Finset (Fin k.1)).image (fun a => IndecIdx.zig ⟨a.1, by omega⟩ k a.2)
   set sZag : Finset (IndecIdx N) :=
-    (Finset.univ : Finset (Fin k.1)).image (fun a => IndecIdx.zag ⟨a.1, by omega⟩ k a.2)
+    (𝒷           : Finset (Fin k.1)).image (fun a => IndecIdx.zag ⟨a.1, by omega⟩ k a.2)
   set sProj : Finset (IndecIdx N) :=
     if hk : 0 < k.1 then {.proj ⟨k.1 - 1, by omega⟩} else ∅
   have hcZig : sZig.card = k.1 := by
-    rw [Finset.card_image_of_injective]
+    rw [𝓂                             ]
     · simp
     · intro a₁ a₂ h
       injection h with h1 _
       exact Fin.ext (congrArg (Fin.val : Fin N → ℕ) h1)
   have hcZag : sZag.card = k.1 := by
-    rw [Finset.card_image_of_injective]
+    rw [𝓂                             ]
     · simp
     · intro a₁ a₂ h
       injection h with h1 _
       exact Fin.ext (congrArg (Fin.val : Fin N → ℕ) h1)
   have hd1 : Disjoint sSimp sZig := by
-    rw [Finset.disjoint_left]; intro x hx1 hx2
-    simp only [sSimp, Finset.mem_singleton] at hx1; subst hx1
-    simp only [sZig, Finset.mem_image] at hx2
+    rw [𝒹                   ]; intro x hx1 hx2
+    simp only [sSimp, 𝒵                   ] at hx1; subst hx1
+    simp only [sZig, 𝒸               ] at hx2
     rcases hx2 with ⟨_, _, h⟩; cases h
   have hd2 : Disjoint (sSimp ∪ sZig) sZag := by
-    rw [Finset.disjoint_left]; intro x hx1 hx2
-    simp only [sZag, Finset.mem_image] at hx2
+    rw [𝒹                   ]; intro x hx1 hx2
+    simp only [sZag, 𝒸               ] at hx2
     rcases hx2 with ⟨_, _, rfl⟩
-    simp only [Finset.mem_union, sSimp, sZig, Finset.mem_singleton, Finset.mem_image] at hx1
+    simp only [𝓁               , sSimp, sZig, 𝒵                   , 𝒸               ] at hx1
     rcases hx1 with h | ⟨_, _, h⟩ <;> cases h
   have hd3 : Disjoint (sSimp ∪ sZig ∪ sZag) sProj := by
-    rw [Finset.disjoint_left]; intro x hx1 hx2
+    rw [𝒹                   ]; intro x hx1 hx2
     have hpx : ∃ p, x = .proj p := by
       dsimp only [sProj] at hx2; split_ifs at hx2 with hk
-      · rw [Finset.mem_singleton] at hx2; exact ⟨_, hx2⟩
+      · rw [𝒵                   ] at hx2; exact ⟨_, hx2⟩
       · simp at hx2
     rcases hpx with ⟨p, rfl⟩
-    simp only [Finset.mem_union, sSimp, sZig, sZag, Finset.mem_singleton, Finset.mem_image] at hx1
+    simp only [𝓁               , sSimp, sZig, sZag, 𝒵                   , 𝒸               ] at hx1
     rcases hx1 with (h | ⟨_, _, h⟩) | ⟨_, _, h⟩ <;> cases h
-  rw [Finset.card_union_of_disjoint hd3, Finset.card_union_of_disjoint hd2,
-      Finset.card_union_of_disjoint hd1, hcZig, hcZag]
-  have hcSimp : sSimp.card = 1 := Finset.card_singleton _
+  rw [𝒻                             hd3, 𝒻                             hd2,
+      𝒻                             hd1, hcZig, hcZag]
+  have hcSimp : sSimp.card = 1 := 𝓃                     _
   rw [hcSimp]
   by_cases hk0 : k.1 = 0
   · simp [sProj, hk0]
   · have hkpos : 0 < k.1 := by omega
-    simp only [sProj, hkpos, ↓reduceDIte, Finset.card_singleton, hk0, ↓reduceIte]
+    simp only [sProj, hkpos, ↓reduceDIte, 𝓃                    , hk0, ↓reduceIte]
     omega
 
 private lemma part3_counts (N : ℕ) (hN : 1 ≤ N) :
@@ -1216,11 +1220,11 @@ private lemma part3_counts (N : ℕ) (hN : 1 ≤ N) :
     (∃ s : Finset (IndecIdx N),
       (∀ m : IndecIdx N, m ∈ s) ∧ s.card = N ^ 2 + N - 1) := by
   refine ⟨fun k => ⟨hwFinset N k, mem_hwFinset N k, card_hwFinset N k⟩, ?_⟩
-  refine ⟨Finset.univ.biUnion (hwFinset N), ?_, ?_⟩
+  refine ⟨𝒷.biUnion           (hwFinset N), ?_, ?_⟩
   · intro m
-    rw [Finset.mem_biUnion]
-    exact ⟨canonHW N m, Finset.mem_univ _, (mem_hwFinset N (canonHW N m) m).mpr rfl⟩
-  · rw [Finset.card_biUnion]
+    rw [𝓗                 ]
+    exact ⟨canonHW N m, 𝒞               _, (mem_hwFinset N (canonHW N m) m).mpr rfl⟩
+  · rw [𝓙                  ]
     · simp_rw [card_hwFinset]
       have hsum : ∀ M : ℕ, 1 ≤ M →
           (∑ k : Fin M, if k.1 = 0 then 1 else 2 * k.1 + 2) = M ^ 2 + M - 1 := by
@@ -1238,14 +1242,14 @@ private lemma part3_counts (N : ℕ) (hN : 1 ≤ N) :
             have hne : M' + 1 ≠ 0 := by omega
             simp only [hne, ↓reduceIte]
             have hsq1 : (M' + 1) ^ 2 = M' * M' + 2 * M' + 1 := by
-              rw [Nat.pow_two]; simp [Nat.mul_add, Nat.add_mul]; omega
+              rw [𝓑          ]; simp [𝓒          , 𝓓          ]; omega
             have hsq2 : (M' + 1 + 1) ^ 2 = M' * M' + 4 * M' + 4 := by
-              rw [Nat.pow_two]; simp [Nat.mul_add, Nat.add_mul]; omega
+              rw [𝓑          ]; simp [𝓒          , 𝓓          ]; omega
             rw [hsq1, hsq2]; omega
       exact hsum N hN
     · intro k₁ _ k₂ _ hne
       dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]; intro m hm1 hm2
+      rw [𝒹                   ]; intro m hm1 hm2
       rw [mem_hwFinset] at hm1 hm2
       exact hne (hm1.symm.trans hm2)
 
@@ -1256,7 +1260,7 @@ private lemma part4_root_of_unity :
         ∃ s : Finset (IndecIdx N),
           (∀ m : IndecIdx N, m ∈ s ↔ canonHW N m = ⟨lam / ℓ, hN⟩) ∧
           s.card = indecCount ℓ lam)) ∧
-    (List.range 12).map (indecCount 3) = [1, 1, 1, 4, 4, 1, 6, 6, 1, 8, 8, 1] := by
+    (𝓚          12).map (indecCount 3) = [1, 1, 1, 4, 4, 1, 6, 6, 1, 8, 8, 1] := by
   refine ⟨fun ℓ lam _ => ⟨fun hst => by simp [indecCount, hst], fun hnst N hN => ?_⟩, by decide⟩
   refine ⟨hwFinset N ⟨lam / ℓ, hN⟩, mem_hwFinset N ⟨lam / ℓ, hN⟩, ?_⟩
   rw [card_hwFinset]
@@ -1272,8 +1276,8 @@ private lemma exists_fin_of_not_forall {n : ℕ} {P : Fin n → Prop} [Decidable
   induction n with
   | zero => exact absurd (fun i => Fin.elim0 i) h
   | succ n ih =>
-    by_cases h0 : P ⟨0, Nat.zero_lt_succ n⟩
-    · exact ⟨⟨0, Nat.zero_lt_succ n⟩, h0⟩
+    by_cases h0 : P ⟨0, 𝒲                n⟩
+    · exact ⟨⟨0, 𝒲                n⟩, h0⟩
     · have hrest : ¬ ∀ i : Fin n, ¬ P i.succ := by
         intro hall; apply h; intro i
         refine Fin.cases ?_ ?_ i
@@ -1287,7 +1291,7 @@ private lemma fin_forall_exists {N : ℕ} {α : Fin N → Type 0} {P : ∀ i : F
   induction N with
   | zero => exact ⟨fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩
   | succ N ih =>
-    rcases h ⟨0, Nat.zero_lt_succ N⟩ with ⟨x0, hx0⟩
+    rcases h ⟨0, 𝒲                N⟩ with ⟨x0, hx0⟩
     rcases ih (α := fun i => α i.succ) (P := fun i x => P i.succ x) (fun i => h i.succ) with ⟨f, hf⟩
     refine ⟨fun i => Fin.cases x0 f i, fun i => ?_⟩
     exact Fin.cases hx0 hf i
@@ -1322,7 +1326,7 @@ private lemma split_retract_one {F : Type 0} [Field F] [DecidableEq F] {m : ℕ}
       apply exists_fin_of_not_forall
       intro hall
       have h0 : (∑ x : Fin (n + 1), w x * u x) = 0 := by
-        apply Finset.sum_eq_zero; intro x _
+        apply 𝒦                 ; intro x _
         have hx : u x = 0 := by
           by_contra hne; exact hall x hne
         rw [hx, mul_zero]
@@ -1335,60 +1339,60 @@ private lemma split_retract_one {F : Type 0} [Field F] [DecidableEq F] {m : ℕ}
     refine ⟨K, Q, ?_, ?_, ?_, ?_⟩
     · intro j
       dsimp only [K]
-      simp_rw [mul_sub, Finset.sum_sub_distrib]
+      simp_rw [mul_sub, 𝒰                     ]
       have h1 : (∑ x : Fin (n + 1), w x * if x = p.succAbove j then (1 : F) else 0) = w (p.succAbove j) := by
-        rw [Finset.sum_eq_single (p.succAbove j)]
+        rw [𝒢                    (p.succAbove j)]
         · simp
         · intro x _ hne; simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       have h2 : (∑ x : Fin (n + 1), w x * (u x * w (p.succAbove j))) = w (p.succAbove j) := by
         calc (∑ x : Fin (n + 1), w x * (u x * w (p.succAbove j)))
             = (∑ x : Fin (n + 1), (w x * u x) * w (p.succAbove j)) := by
               congr 1; funext x; rw [mul_assoc]
-          _ = (∑ x : Fin (n + 1), w x * u x) * w (p.succAbove j) := (Finset.sum_mul ..).symm
+          _ = (∑ x : Fin (n + 1), w x * u x) * w (p.succAbove j) := (𝒯              ..).symm
           _ = w (p.succAbove j) := by rw [hwu, one_mul]
       rw [h1, h2, sub_self]
     · intro j
       dsimp only [Q]
-      simp_rw [sub_mul, Finset.sum_sub_distrib]
+      simp_rw [sub_mul, 𝒰                     ]
       have h1 : (∑ x : Fin (n + 1), (if p.succAbove j = x then (1 : F) else 0) * u x) = u (p.succAbove j) := by
-        rw [Finset.sum_eq_single (p.succAbove j)]
+        rw [𝒢                    (p.succAbove j)]
         · simp
         · intro x _ hne; simp [Ne.symm hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       have h2 : (∑ x : Fin (n + 1), u (p.succAbove j) * (u p)⁻¹ * (if x = p then (1 : F) else 0) * u x) =
           u (p.succAbove j) := by
-        rw [Finset.sum_eq_single p]
+        rw [𝒢                    p]
         · simp only [↓reduceIte, mul_one, mul_assoc, inv_mul_cancel₀ hup]
         · intro x _ hne; simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       rw [h1, h2, sub_self]
     · funext j k; dsimp only [matMul, matId]
       have hQu : (∑ x : Fin (n + 1), Q j x * u x) = 0 := by
         dsimp only [Q]
-        simp_rw [sub_mul, Finset.sum_sub_distrib]
+        simp_rw [sub_mul, 𝒰                     ]
         have h1 : (∑ x : Fin (n + 1), (if p.succAbove j = x then (1 : F) else 0) * u x) = u (p.succAbove j) := by
-          rw [Finset.sum_eq_single (p.succAbove j)]
+          rw [𝒢                    (p.succAbove j)]
           · simp
           · intro x _ hne; simp [Ne.symm hne]
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         have h2 : (∑ x : Fin (n + 1), u (p.succAbove j) * (u p)⁻¹ * (if x = p then (1 : F) else 0) * u x) =
             u (p.succAbove j) := by
-          rw [Finset.sum_eq_single p]
+          rw [𝒢                    p]
           · simp only [↓reduceIte, mul_one, mul_assoc, inv_mul_cancel₀ hup]
           · intro x _ hne; simp [hne]
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         rw [h1, h2, sub_self]
       have hstep : (∑ x : Fin (n + 1), Q j x * K x k) =
           (∑ x : Fin (n + 1), Q j x * if x = p.succAbove k then 1 else 0) -
           (∑ x : Fin (n + 1), Q j x * u x) * w (p.succAbove k) := by
         dsimp only [K]
-        simp_rw [mul_sub, Finset.sum_sub_distrib]
+        simp_rw [mul_sub, 𝒰                     ]
         congr 1
-        rw [Finset.sum_mul]
+        rw [𝒯             ]
         congr 1; funext x; rw [mul_assoc]
       rw [hstep, hQu, zero_mul, sub_zero]
-      rw [Finset.sum_eq_single (p.succAbove k)]
+      rw [𝒢                    (p.succAbove k)]
       · dsimp only [Q]
         have hne : p.succAbove k ≠ p := Fin.succAbove_ne p k
         simp only [hne, ↓reduceIte, mul_zero, sub_zero, mul_one]
@@ -1397,7 +1401,7 @@ private lemma split_retract_one {F : Type 0} [Field F] [DecidableEq F] {m : ℕ}
         · have hne2 : p.succAbove j ≠ p.succAbove k := fun h => hjk (Fin.succAbove_right_injective h)
           simp [hne2, hjk]
       · intro x _ hne; simp [hne]
-      · intro h; exact absurd (Finset.mem_univ _) h
+      · intro h; exact absurd (𝒞               _) h
     · intro r c; dsimp only [matMul, matId]
       by_cases hcp : c = p
       · rw [hcp]
@@ -1408,18 +1412,18 @@ private lemma split_retract_one {F : Type 0} [Field F] [DecidableEq F] {m : ℕ}
             have hne : p.succAbove x ≠ p := Fin.succAbove_ne p x
             simp only [hne, ↓reduceIte, mul_one, zero_sub, mul_neg, neg_mul, mul_assoc]
           calc (∑ x : Fin n, K r x * Q x p)
-              = ∑ x : Fin n, -(K r x * u (p.succAbove x)) * (u p)⁻¹ := Finset.sum_congr rfl (fun x _ => hterm x)
+              = ∑ x : Fin n, -(K r x * u (p.succAbove x)) * (u p)⁻¹ := 𝒪                rfl (fun x _ => hterm x)
             _ = -(∑ x : Fin n, K r x * u (p.succAbove x)) * (u p)⁻¹ := by
-                rw [← Finset.sum_mul, Finset.sum_neg_distrib]
+                rw [← 𝒯             , 𝓖                     ]
         change u r * w p + (∑ x : Fin n, K r x * Q x p) = _
         rw [hsum]
         have hKu : (∑ x : Fin n, K r x * u (p.succAbove x)) =
             (∑ x : Fin n, (if r = p.succAbove x then (1 : F) else 0) * u (p.succAbove x)) -
             u r * (∑ x : Fin n, w (p.succAbove x) * u (p.succAbove x)) := by
           dsimp only [K]
-          simp_rw [sub_mul, Finset.sum_sub_distrib]
+          simp_rw [sub_mul, 𝒰                     ]
           congr 1
-          rw [Finset.mul_sum]
+          rw [𝒩             ]
           congr 1; funext x; rw [mul_assoc]
         rw [hKu]
         have hwsum : (∑ x : Fin n, w (p.succAbove x) * u (p.succAbove x)) = 1 - w p * u p := by
@@ -1432,18 +1436,18 @@ private lemma split_retract_one {F : Type 0} [Field F] [DecidableEq F] {m : ℕ}
             if r = p then 0 else u r := by
           by_cases hrp : r = p
           · rw [hrp, if_pos rfl]
-            apply Finset.sum_eq_zero; intro x _
+            apply 𝒦                 ; intro x _
             have hne : p ≠ p.succAbove x := (Fin.succAbove_ne p x).symm
             simp [hne]
           · rw [if_neg hrp]
             obtain ⟨j0, hj0⟩ := Fin.exists_succAbove_eq hrp
-            rw [Finset.sum_eq_single j0]
+            rw [𝒢                    j0]
             · rw [hj0]; simp
             · intro x _ hne
               have hne2 : r ≠ p.succAbove x := by
                 rw [← hj0]; exact fun h => hne (Fin.succAbove_right_injective h).symm
               simp [hne2]
-            · intro h; exact absurd (Finset.mem_univ _) h
+            · intro h; exact absurd (𝒞               _) h
         rw [hwsum, hrsum]
         by_cases hrp : r = p
         · rw [hrp]
@@ -1458,7 +1462,7 @@ private lemma split_retract_one {F : Type 0} [Field F] [DecidableEq F] {m : ℕ}
           rw [hsimp, neg_mul, mul_assoc, mul_inv_cancel₀ hup, mul_one, add_neg_cancel]
       · obtain ⟨j0, hj0⟩ := Fin.exists_succAbove_eq hcp
         change u r * w c + (∑ x : Fin n, K r x * Q x c) = if r = c then 1 else 0
-        rw [Finset.sum_eq_single j0]
+        rw [𝒢                    j0]
         · dsimp only [Q, K]
           rw [hj0]
           simp only [hcp, ↓reduceIte, mul_zero, sub_zero, mul_one]
@@ -1468,7 +1472,7 @@ private lemma split_retract_one {F : Type 0} [Field F] [DecidableEq F] {m : ℕ}
           have hne2 : p.succAbove x ≠ c := by
             rw [← hj0]; exact fun h => hne (Fin.succAbove_right_injective h)
           simp [hne2, hcp]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
 
 private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
     ∀ (d m : ℕ) (inc : Fin m → Fin d → F) (ret : Fin d → Fin m → F),
@@ -1483,7 +1487,7 @@ private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
   induction d with
   | zero =>
     intro m inc ret _
-    refine ⟨Nat.zero_le m, matId, matId, ?_, ?_, matMul_id_left _, ?_⟩
+    refine ⟨𝓀           m, matId, matId, ?_, ?_, matMul_id_left _, ?_⟩
     · funext r; exact Fin.elim0 r
     · funext _ c; exact Fin.elim0 c
     · intro r c
@@ -1491,22 +1495,22 @@ private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
       rw [h0, zero_add, matMul_id_left]
   | succ d ih =>
     intro m inc ret hri
-    let u : Fin m → F := fun r => inc r ⟨0, Nat.zero_lt_succ d⟩
-    let w : Fin m → F := fun c => ret ⟨0, Nat.zero_lt_succ d⟩ c
+    let u : Fin m → F := fun r => inc r ⟨0, 𝒲                d⟩
+    let w : Fin m → F := fun c => ret ⟨0, 𝒲                d⟩ c
     have hwu : (∑ x : Fin m, w x * u x) = 1 := by
-      have h00 := congrFun (congrFun hri ⟨0, Nat.zero_lt_succ d⟩) ⟨0, Nat.zero_lt_succ d⟩
+      have h00 := congrFun (congrFun hri ⟨0, 𝒲                d⟩) ⟨0, 𝒲                d⟩
       simpa [matMul, matId, u, w] using h00
     rcases split_retract_one u w hwu with ⟨hm1, K₁, Q₁, hwK₁, hQ₁u, hQ₁K₁, hsum₁⟩
     let incT : Fin m → Fin d → F := fun r j => inc r j.succ
     let retT : Fin d → Fin m → F := fun i c => ret i.succ c
     have hretTu : ∀ i : Fin d, (∑ x : Fin m, retT i x * u x) = 0 := by
       intro i
-      have h := congrFun (congrFun hri i.succ) ⟨0, Nat.zero_lt_succ d⟩
-      have hne : i.succ ≠ ⟨0, Nat.zero_lt_succ d⟩ := Fin.succ_ne_zero i
+      have h := congrFun (congrFun hri i.succ) ⟨0, 𝒲                d⟩
+      have hne : i.succ ≠ ⟨0, 𝒲                d⟩ := Fin.succ_ne_zero i
       simpa [matMul, matId, hne, retT, u] using h
     have hwincT : ∀ j : Fin d, (∑ x : Fin m, w x * incT x j) = 0 := by
       intro j
-      have h := congrFun (congrFun hri ⟨0, Nat.zero_lt_succ d⟩) j.succ
+      have h := congrFun (congrFun hri ⟨0, 𝒲                d⟩) j.succ
       have hne : (0 : Fin (d + 1)) ≠ j.succ := (Fin.succ_ne_zero j).symm
       simpa [matMul, matId, hne, w, incT] using h
     have hretTincT : matMul retT incT = matId := by
@@ -1524,13 +1528,13 @@ private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
       have hmid : matMul (matMul K₁ Q₁) incT = incT := by
         funext r c
         change (∑ x : Fin m, matMul K₁ Q₁ r x * incT x c) = incT r c
-        simp_rw [hKQ, sub_mul, Finset.sum_sub_distrib]
+        simp_rw [hKQ, sub_mul, 𝒰                     ]
         have h1 : (∑ x : Fin m, matId r x * incT x c) = incT r c := by
           have := congrFun (congrFun (matMul_id_left incT) r) c; exact this
         have h2 : (∑ x : Fin m, u r * w x * incT x c) = 0 := by
           calc (∑ x : Fin m, u r * w x * incT x c)
               = u r * (∑ x : Fin m, w x * incT x c) := by
-                rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+                rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
             _ = 0 := by rw [hwincT c, mul_zero]
         rw [h1, h2, sub_zero]
       rw [hmid]; exact congrFun (congrFun hretTincT i) j
@@ -1543,12 +1547,12 @@ private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
     · funext i j
       refine Fin.cases ?_ ?_ i
       · dsimp only [matMul, K]
-        calc (∑ x : Fin m, ret ⟨0, Nat.zero_lt_succ d⟩ x * ∑ y : Fin (m - 1), K₁ x y * K₂ y ⟨j.1, by omega⟩)
+        calc (∑ x : Fin m, ret ⟨0, 𝒲                d⟩ x * ∑ y : Fin (m - 1), K₁ x y * K₂ y ⟨j.1, by omega⟩)
             = ∑ y : Fin (m - 1), (∑ x : Fin m, w x * K₁ x y) * K₂ y ⟨j.1, by omega⟩ := by
-              simp_rw [Finset.mul_sum, Finset.sum_mul]
-              rw [Finset.sum_comm]
+              simp_rw [𝒩             , 𝒯             ]
+              rw [𝒬              ]
               congr 1; funext y; congr 1; funext x; rw [mul_assoc]
-          _ = 0 := by simp_rw [hwK₁, zero_mul, Finset.sum_const_zero]
+          _ = 0 := by simp_rw [hwK₁, zero_mul, 𝒥                    ]
       · intro i'
         have h := congrFun (congrFun hret'K₂ i') ⟨j.1, by omega⟩
         dsimp only [ret'] at h
@@ -1557,12 +1561,12 @@ private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
     · funext j i
       refine Fin.cases ?_ ?_ i
       · dsimp only [matMul, Q]
-        calc (∑ x : Fin m, (∑ y : Fin (m - 1), Q₂ ⟨j.1, by omega⟩ y * Q₁ y x) * inc x ⟨0, Nat.zero_lt_succ d⟩)
+        calc (∑ x : Fin m, (∑ y : Fin (m - 1), Q₂ ⟨j.1, by omega⟩ y * Q₁ y x) * inc x ⟨0, 𝒲                d⟩)
             = ∑ y : Fin (m - 1), Q₂ ⟨j.1, by omega⟩ y * (∑ x : Fin m, Q₁ y x * u x) := by
-              simp_rw [Finset.sum_mul, Finset.mul_sum]
-              rw [Finset.sum_comm]
+              simp_rw [𝒯             , 𝒩             ]
+              rw [𝒬              ]
               congr 1; funext y; congr 1; funext x; rw [mul_assoc]
-          _ = 0 := by simp_rw [hQ₁u, mul_zero, Finset.sum_const_zero]
+          _ = 0 := by simp_rw [hQ₁u, mul_zero, 𝒥                    ]
       · intro i'
         have h := congrFun (congrFun hQ₂inc' ⟨j.1, by omega⟩) i'
         dsimp only [inc'] at h
@@ -1585,17 +1589,17 @@ private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
           (∑ x : Fin (m - 1 - d),
             (∑ y : Fin (m - 1), K₁ r y * K₂ y x) *
             (∑ z : Fin (m - 1), Q₂ x z * Q₁ z c)) := by
-          refine Finset.sum_bij (fun x _ => ⟨x.1, by omega⟩) (fun _ _ => Finset.mem_univ _) ?_ ?_ ?_
+          refine 𝒱              (fun x _ => ⟨x.1, by omega⟩) (fun _ _ => 𝒞               _) ?_ ?_ ?_
           · intro x₁ _ x₂ _ heq; exact Fin.ext (congrArg (Fin.val : Fin (m - 1 - d) → ℕ) heq)
-          · intro y _; exact ⟨⟨y.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
+          · intro y _; exact ⟨⟨y.1, by omega⟩, 𝒞               _, Fin.ext rfl⟩
           · intro _ _; rfl
         rw [hreindex]
         calc (∑ x : Fin (m - 1 - d), (∑ y : Fin (m - 1), K₁ r y * K₂ y x) * (∑ z : Fin (m - 1), Q₂ x z * Q₁ z c))
             = ∑ y : Fin (m - 1), K₁ r y * (∑ z : Fin (m - 1), (∑ x : Fin (m - 1 - d), K₂ y x * Q₂ x z) * Q₁ z c) := by
-              simp_rw [Finset.sum_mul, Finset.mul_sum]
-              rw [Finset.sum_comm]
+              simp_rw [𝒯             , 𝒩             ]
+              rw [𝒬              ]
               congr 1; funext y
-              rw [Finset.sum_comm]
+              rw [𝒬              ]
               congr 1; funext z
               congr 1; funext x; rw [mul_assoc, mul_assoc]
           _ = matMul K₁ (matMul (matMul K₂ Q₂) Q₁) r c := rfl
@@ -1606,14 +1610,14 @@ private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
         have hsplit : matMul (matMul K₂ Q₂) Q₁ = fun y c => Q₁ y c - matMul (matMul inc' ret') Q₁ y c := by
           funext y z
           change (∑ x : Fin (m - 1), matMul K₂ Q₂ y x * Q₁ x z) = _
-          simp_rw [hK₂Q₂, sub_mul, Finset.sum_sub_distrib]
+          simp_rw [hK₂Q₂, sub_mul, 𝒰                     ]
           congr 1
           exact congrFun (congrFun (matMul_id_left Q₁) y) z
         have hstep1 : matMul K₁ (matMul (matMul K₂ Q₂) Q₁) r c =
             matMul K₁ Q₁ r c - matMul K₁ (matMul (matMul inc' ret') Q₁) r c := by
           change (∑ x : Fin (m - 1), K₁ r x * matMul (matMul K₂ Q₂) Q₁ x c) = _
           rw [hsplit]
-          simp_rw [mul_sub, Finset.sum_sub_distrib]; rfl
+          simp_rw [mul_sub, 𝒰                     ]; rfl
         rw [hstep1]
         congr 1
         -- Show K₁ * (inc' * ret' * Q₁) = incT * retT
@@ -1629,13 +1633,13 @@ private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
           change (∑ x : Fin m, matMul K₁ Q₁ r' x * incT x c') = incT r' c'
           have hKQ1 : ∀ a b : Fin m, matMul K₁ Q₁ a b = matId a b - u a * w b :=
             fun a b => eq_sub_of_add_eq' (hsum₁ a b)
-          simp_rw [hKQ1, sub_mul, Finset.sum_sub_distrib]
+          simp_rw [hKQ1, sub_mul, 𝒰                     ]
           have ha : (∑ x : Fin m, matId r' x * incT x c') = incT r' c' :=
             congrFun (congrFun (matMul_id_left incT) r') c'
           have hb : (∑ x : Fin m, u r' * w x * incT x c') = 0 := by
             calc (∑ x : Fin m, u r' * w x * incT x c')
                 = u r' * (∑ x : Fin m, w x * incT x c') := by
-                  rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+                  rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
               _ = 0 := by rw [hwincT c', mul_zero]
           rw [ha, hb, sub_zero]
         have h3 : matMul retT (matMul K₁ Q₁) = retT := by
@@ -1643,13 +1647,13 @@ private lemma split_retract {F : Type 0} [Field F] [DecidableEq F] :
           change (∑ x : Fin m, retT r' x * matMul K₁ Q₁ x c') = retT r' c'
           have hKQ1 : ∀ a b : Fin m, matMul K₁ Q₁ a b = matId a b - u a * w b :=
             fun a b => eq_sub_of_add_eq' (hsum₁ a b)
-          simp_rw [hKQ1, mul_sub, Finset.sum_sub_distrib]
+          simp_rw [hKQ1, mul_sub, 𝒰                     ]
           have ha : (∑ x : Fin m, retT r' x * matId x c') = retT r' c' :=
             congrFun (congrFun (matMul_id_right retT) r') c'
           have hb : (∑ x : Fin m, retT r' x * (u x * w c')) = 0 := by
             calc (∑ x : Fin m, retT r' x * (u x * w c'))
                 = (∑ x : Fin m, retT r' x * u x) * w c' := by
-                  rw [Finset.sum_mul]; congr 1; funext x; rw [mul_assoc]
+                  rw [𝒯             ]; congr 1; funext x; rw [mul_assoc]
               _ = 0 := by rw [hretTu r', zero_mul]
           rw [ha, hb, sub_zero]
         rw [h1, h2, h3]
@@ -1666,16 +1670,16 @@ private lemma blockRep_split_retract {F : Type 0} [Field F] [DecidableEq F] {N :
     (ret : ∀ i : Fin N, Fin (M₁.dim i) → Fin (M.dim i) → F)
     (hri : ∀ i : Fin N, matMul (ret i) (inc i) = matId)
     (hinc_a : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (M.alpha i hi) (inc ⟨i, Nat.lt_of_succ_lt hi⟩) =
+      matMul (M.alpha i hi) (inc ⟨i, 𝒜                 hi⟩) =
       matMul (inc ⟨i + 1, hi⟩) (M₁.alpha i hi))
     (hinc_b : ∀ (i : ℕ) (hi : i + 1 < N),
       matMul (M.beta i hi) (inc ⟨i + 1, hi⟩) =
-      matMul (inc ⟨i, Nat.lt_of_succ_lt hi⟩) (M₁.beta i hi))
+      matMul (inc ⟨i, 𝒜                 hi⟩) (M₁.beta i hi))
     (hret_a : ∀ (i : ℕ) (hi : i + 1 < N),
       matMul (ret ⟨i + 1, hi⟩) (M.alpha i hi) =
-      matMul (M₁.alpha i hi) (ret ⟨i, Nat.lt_of_succ_lt hi⟩))
+      matMul (M₁.alpha i hi) (ret ⟨i, 𝒜                 hi⟩))
     (hret_b : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (ret ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) =
+      matMul (ret ⟨i, 𝒜                 hi⟩) (M.beta i hi) =
       matMul (M₁.beta i hi) (ret ⟨i + 1, hi⟩)) :
     ∃ M₂ : BlockRep F N,
       (∀ i : Fin N, M₂.dim i = M.dim i - M₁.dim i) ∧
@@ -1703,88 +1707,88 @@ private lemma blockRep_split_retract {F : Type 0} [Field F] [DecidableEq F] {N :
   have hKQ_sub : ∀ i r c, matMul (K i) (Q i) r c = matId r c - matMul (inc i) (ret i) r c :=
     fun i r c => eq_sub_of_add_eq' (hsum i r c)
   have hQaK : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi)) (matMul (K ⟨i, Nat.lt_of_succ_lt hi⟩) (Q ⟨i, Nat.lt_of_succ_lt hi⟩)) =
+      matMul (matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi)) (matMul (K ⟨i, 𝒜                 hi⟩) (Q ⟨i, 𝒜                 hi⟩)) =
       matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi) := by
     intro i hi; funext r c
-    change (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-        matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi) r x * matMul (K ⟨i, Nat.lt_of_succ_lt hi⟩) (Q ⟨i, Nat.lt_of_succ_lt hi⟩) x c) = _
-    simp_rw [hKQ_sub, mul_sub, Finset.sum_sub_distrib]
-    have h1 : (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
+    change (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩),
+        matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi) r x * matMul (K ⟨i, 𝒜                 hi⟩) (Q ⟨i, 𝒜                 hi⟩) x c) = _
+    simp_rw [hKQ_sub, mul_sub, 𝒰                     ]
+    have h1 : (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩),
         matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi) r x * matId x c) =
         matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi) r c :=
       congrFun (congrFun (matMul_id_right (matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi))) r) c
-    have h2 : matMul (matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi)) (matMul (inc ⟨i, Nat.lt_of_succ_lt hi⟩) (ret ⟨i, Nat.lt_of_succ_lt hi⟩)) =
+    have h2 : matMul (matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi)) (matMul (inc ⟨i, 𝒜                 hi⟩) (ret ⟨i, 𝒜                 hi⟩)) =
         fun _ _ => 0 := by
       rw [← matMul_assoc (matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi)), matMul_assoc (Q ⟨i + 1, hi⟩),
           hinc_a i hi, ← matMul_assoc (Q ⟨i + 1, hi⟩), hQinc ⟨i + 1, hi⟩, matMul_zero_left, matMul_zero_left]
-    have h2' : (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-        matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi) r x * matMul (inc ⟨i, Nat.lt_of_succ_lt hi⟩) (ret ⟨i, Nat.lt_of_succ_lt hi⟩) x c) = 0 :=
+    have h2' : (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩),
+        matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi) r x * matMul (inc ⟨i, 𝒜                 hi⟩) (ret ⟨i, 𝒜                 hi⟩) x c) = 0 :=
       congrFun (congrFun h2 r) c
     rw [h1, h2', sub_zero]
   have hQbK : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (matMul (K ⟨i + 1, hi⟩) (Q ⟨i + 1, hi⟩)) =
-      matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) := by
+      matMul (matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (matMul (K ⟨i + 1, hi⟩) (Q ⟨i + 1, hi⟩)) =
+      matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi) := by
     intro i hi; funext r c
     change (∑ x : Fin (M.dim ⟨i + 1, hi⟩),
-        matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) r x * matMul (K ⟨i + 1, hi⟩) (Q ⟨i + 1, hi⟩) x c) = _
-    simp_rw [hKQ_sub, mul_sub, Finset.sum_sub_distrib]
+        matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi) r x * matMul (K ⟨i + 1, hi⟩) (Q ⟨i + 1, hi⟩) x c) = _
+    simp_rw [hKQ_sub, mul_sub, 𝒰                     ]
     have h1 : (∑ x : Fin (M.dim ⟨i + 1, hi⟩),
-        matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) r x * matId x c) =
-        matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) r c :=
-      congrFun (congrFun (matMul_id_right (matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi))) r) c
-    have h2 : matMul (matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (matMul (inc ⟨i + 1, hi⟩) (ret ⟨i + 1, hi⟩)) =
+        matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi) r x * matId x c) =
+        matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi) r c :=
+      congrFun (congrFun (matMul_id_right (matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi))) r) c
+    have h2 : matMul (matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (matMul (inc ⟨i + 1, hi⟩) (ret ⟨i + 1, hi⟩)) =
         fun _ _ => 0 := by
-      rw [← matMul_assoc (matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)), matMul_assoc (Q ⟨i, Nat.lt_of_succ_lt hi⟩),
-          hinc_b i hi, ← matMul_assoc (Q ⟨i, Nat.lt_of_succ_lt hi⟩), hQinc ⟨i, Nat.lt_of_succ_lt hi⟩, matMul_zero_left, matMul_zero_left]
+      rw [← matMul_assoc (matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi)), matMul_assoc (Q ⟨i, 𝒜                 hi⟩),
+          hinc_b i hi, ← matMul_assoc (Q ⟨i, 𝒜                 hi⟩), hQinc ⟨i, 𝒜                 hi⟩, matMul_zero_left, matMul_zero_left]
     have h2' : (∑ x : Fin (M.dim ⟨i + 1, hi⟩),
-        matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) r x * matMul (inc ⟨i + 1, hi⟩) (ret ⟨i + 1, hi⟩) x c) = 0 :=
+        matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi) r x * matMul (inc ⟨i + 1, hi⟩) (ret ⟨i + 1, hi⟩) x c) = 0 :=
       congrFun (congrFun h2 r) c
     rw [h1, h2', sub_zero]
   let M₂ : BlockRep F N :=
     { dim := fun i => M.dim i - M₁.dim i
-      alpha := fun i hi => matMul (matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi)) (K ⟨i, Nat.lt_of_succ_lt hi⟩)
-      beta := fun i hi => matMul (matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (K ⟨i + 1, hi⟩)
+      alpha := fun i hi => matMul (matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi)) (K ⟨i, 𝒜                 hi⟩)
+      beta := fun i hi => matMul (matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (K ⟨i + 1, hi⟩)
       alpha_alpha := fun i hi => by
-        calc matMul (matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi)) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩))
-              (matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.alpha i (Nat.lt_of_succ_lt hi))) (K ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩))
+        calc matMul (matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi)) (K ⟨i + 1, 𝒜                 hi⟩))
+              (matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.alpha i (𝒜                 hi))) (K ⟨i, 𝒜                 (𝒜                 hi)⟩))
             = matMul (matMul (matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi))
-                (matMul (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩)))
-                (M.alpha i (Nat.lt_of_succ_lt hi))) (K ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩) := by
-              rw [← matMul_assoc (matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi)) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩)),
-                  ← matMul_assoc (matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi)) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩)),
+                (matMul (K ⟨i + 1, 𝒜                 hi⟩) (Q ⟨i + 1, 𝒜                 hi⟩)))
+                (M.alpha i (𝒜                 hi))) (K ⟨i, 𝒜                 (𝒜                 hi)⟩) := by
+              rw [← matMul_assoc (matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi)) (K ⟨i + 1, 𝒜                 hi⟩)),
+                  ← matMul_assoc (matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi)) (K ⟨i + 1, 𝒜                 hi⟩)),
                   matMul_assoc (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi))]
-          _ = matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (matMul (M.alpha (i + 1) hi) (M.alpha i (Nat.lt_of_succ_lt hi))))
-                (K ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩) := by
+          _ = matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (matMul (M.alpha (i + 1) hi) (M.alpha i (𝒜                 hi))))
+                (K ⟨i, 𝒜                 (𝒜                 hi)⟩) := by
               rw [hQaK (i + 1) hi, matMul_assoc (Q ⟨i + 1 + 1, hi⟩)]
           _ = fun _ _ => 0 := by rw [M.alpha_alpha i hi, matMul_zero_right, matMul_zero_left]
       beta_beta := fun i hi => by
-        calc matMul (matMul (matMul (Q ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩) (M.beta i (Nat.lt_of_succ_lt hi))) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩))
-              (matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.beta (i + 1) hi)) (K ⟨i + 1 + 1, hi⟩))
-            = matMul (matMul (matMul (matMul (Q ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩) (M.beta i (Nat.lt_of_succ_lt hi)))
-                (matMul (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩)))
+        calc matMul (matMul (matMul (Q ⟨i, 𝒜                 (𝒜                 hi)⟩) (M.beta i (𝒜                 hi))) (K ⟨i + 1, 𝒜                 hi⟩))
+              (matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.beta (i + 1) hi)) (K ⟨i + 1 + 1, hi⟩))
+            = matMul (matMul (matMul (matMul (Q ⟨i, 𝒜                 (𝒜                 hi)⟩) (M.beta i (𝒜                 hi)))
+                (matMul (K ⟨i + 1, 𝒜                 hi⟩) (Q ⟨i + 1, 𝒜                 hi⟩)))
                 (M.beta (i + 1) hi)) (K ⟨i + 1 + 1, hi⟩) := by
-              rw [← matMul_assoc (matMul (matMul (Q ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩) (M.beta i (Nat.lt_of_succ_lt hi))) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩)),
-                  ← matMul_assoc (matMul (matMul (Q ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩) (M.beta i (Nat.lt_of_succ_lt hi))) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩)),
-                  matMul_assoc (matMul (Q ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩) (M.beta i (Nat.lt_of_succ_lt hi)))]
-          _ = matMul (matMul (Q ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩) (matMul (M.beta i (Nat.lt_of_succ_lt hi)) (M.beta (i + 1) hi)))
+              rw [← matMul_assoc (matMul (matMul (Q ⟨i, 𝒜                 (𝒜                 hi)⟩) (M.beta i (𝒜                 hi))) (K ⟨i + 1, 𝒜                 hi⟩)),
+                  ← matMul_assoc (matMul (matMul (Q ⟨i, 𝒜                 (𝒜                 hi)⟩) (M.beta i (𝒜                 hi))) (K ⟨i + 1, 𝒜                 hi⟩)),
+                  matMul_assoc (matMul (Q ⟨i, 𝒜                 (𝒜                 hi)⟩) (M.beta i (𝒜                 hi)))]
+          _ = matMul (matMul (Q ⟨i, 𝒜                 (𝒜                 hi)⟩) (matMul (M.beta i (𝒜                 hi)) (M.beta (i + 1) hi)))
                 (K ⟨i + 1 + 1, hi⟩) := by
-              rw [hQbK i (Nat.lt_of_succ_lt hi), matMul_assoc (Q ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩)]
+              rw [hQbK i (𝒜                 hi), matMul_assoc (Q ⟨i, 𝒜                 (𝒜                 hi)⟩)]
           _ = fun _ _ => 0 := by rw [M.beta_beta i hi, matMul_zero_right, matMul_zero_left]
       comm_interior := fun i hi => by
-        have hL : matMul (matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.alpha i (Nat.lt_of_succ_lt hi))) (K ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩))
-            (matMul (matMul (Q ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩) (M.beta i (Nat.lt_of_succ_lt hi))) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩)) =
-            matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (matMul (M.alpha i (Nat.lt_of_succ_lt hi)) (M.beta i (Nat.lt_of_succ_lt hi)))) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩) := by
-          rw [← matMul_assoc (matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.alpha i (Nat.lt_of_succ_lt hi))) (K ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩)),
-              ← matMul_assoc (matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.alpha i (Nat.lt_of_succ_lt hi))) (K ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩)),
-              matMul_assoc (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.alpha i (Nat.lt_of_succ_lt hi))),
-              hQaK i (Nat.lt_of_succ_lt hi), matMul_assoc (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩)]
-        have hR : matMul (matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.beta (i + 1) hi)) (K ⟨i + 1 + 1, hi⟩))
-            (matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi)) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩)) =
-            matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (matMul (M.beta (i + 1) hi) (M.alpha (i + 1) hi))) (K ⟨i + 1, Nat.lt_of_succ_lt hi⟩) := by
-          rw [← matMul_assoc (matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.beta (i + 1) hi)) (K ⟨i + 1 + 1, hi⟩)),
-              ← matMul_assoc (matMul (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.beta (i + 1) hi)) (K ⟨i + 1 + 1, hi⟩)),
-              matMul_assoc (matMul (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩) (M.beta (i + 1) hi)),
-              hQbK (i + 1) hi, matMul_assoc (Q ⟨i + 1, Nat.lt_of_succ_lt hi⟩)]
+        have hL : matMul (matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.alpha i (𝒜                 hi))) (K ⟨i, 𝒜                 (𝒜                 hi)⟩))
+            (matMul (matMul (Q ⟨i, 𝒜                 (𝒜                 hi)⟩) (M.beta i (𝒜                 hi))) (K ⟨i + 1, 𝒜                 hi⟩)) =
+            matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (matMul (M.alpha i (𝒜                 hi)) (M.beta i (𝒜                 hi)))) (K ⟨i + 1, 𝒜                 hi⟩) := by
+          rw [← matMul_assoc (matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.alpha i (𝒜                 hi))) (K ⟨i, 𝒜                 (𝒜                 hi)⟩)),
+              ← matMul_assoc (matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.alpha i (𝒜                 hi))) (K ⟨i, 𝒜                 (𝒜                 hi)⟩)),
+              matMul_assoc (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.alpha i (𝒜                 hi))),
+              hQaK i (𝒜                 hi), matMul_assoc (Q ⟨i + 1, 𝒜                 hi⟩)]
+        have hR : matMul (matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.beta (i + 1) hi)) (K ⟨i + 1 + 1, hi⟩))
+            (matMul (matMul (Q ⟨i + 1 + 1, hi⟩) (M.alpha (i + 1) hi)) (K ⟨i + 1, 𝒜                 hi⟩)) =
+            matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (matMul (M.beta (i + 1) hi) (M.alpha (i + 1) hi))) (K ⟨i + 1, 𝒜                 hi⟩) := by
+          rw [← matMul_assoc (matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.beta (i + 1) hi)) (K ⟨i + 1 + 1, hi⟩)),
+              ← matMul_assoc (matMul (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.beta (i + 1) hi)) (K ⟨i + 1 + 1, hi⟩)),
+              matMul_assoc (matMul (Q ⟨i + 1, 𝒜                 hi⟩) (M.beta (i + 1) hi)),
+              hQbK (i + 1) hi, matMul_assoc (Q ⟨i + 1, 𝒜                 hi⟩)]
         rw [hL, hR, M.comm_interior i hi]
       alpha_beta_top := fun hN => by
         rw [← matMul_assoc (matMul (matMul (Q ⟨N - 2 + 1, by omega⟩) (M.alpha (N - 2) (by omega))) (K ⟨N - 2, by omega⟩)),
@@ -1804,7 +1808,7 @@ private lemma blockRep_split_retract {F : Type 0} [Field F] [DecidableEq F] {N :
         funext r c; dsimp only [matMul]
         change (∑ x : Fin (M₁.dim i + M₂.dim i), _) = _
         rw [fin_sum_add]
-        simp only [Fin.is_lt, ↓reduceDIte, fin_not_add_lt, Nat.add_sub_cancel_left]
+        simp only [Fin.is_lt, ↓reduceDIte, fin_not_add_lt, 𝒳                      ]
         exact hsum i r c
       right_inv := fun i => by
         funext r c; dsimp only [matMul, matId]
@@ -1830,14 +1834,14 @@ private lemma blockRep_split_retract {F : Type 0} [Field F] [DecidableEq F] {N :
           simpa [matMul, matId, Fin.ext_iff, hrc] using h
       comm_alpha := fun i hi => by
         funext r c; dsimp only [matMul]
-        change _ = (∑ x : Fin (M₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + M₂.dim ⟨i, Nat.lt_of_succ_lt hi⟩), _)
+        change _ = (∑ x : Fin (M₁.dim ⟨i, 𝒜                 hi⟩ + M₂.dim ⟨i, 𝒜                 hi⟩), _)
         rw [fin_sum_add]
         dsimp only [blockDirectSum]
         by_cases hr : r.1 < M₁.dim ⟨i + 1, hi⟩
-        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, Finset.sum_const_zero, add_zero]
+        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, 𝒥                    , add_zero]
           exact congrFun (congrFun (hret_a i hi) ⟨r.1, hr⟩) c
-        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, Finset.sum_const_zero, zero_add,
-            Nat.add_sub_cancel_left]
+        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, 𝒥                    , zero_add,
+            𝒳                      ]
           have hr2 := r.2; dsimp only [blockDirectSum, M₂] at hr2
           have h := congrFun (congrFun (hQaK i hi) ⟨r.1 - M₁.dim ⟨i + 1, hi⟩, by omega⟩) c
           rw [← matMul_assoc (matMul (Q ⟨i + 1, hi⟩) (M.alpha i hi))] at h
@@ -1847,14 +1851,14 @@ private lemma blockRep_split_retract {F : Type 0} [Field F] [DecidableEq F] {N :
         change _ = (∑ x : Fin (M₁.dim ⟨i + 1, hi⟩ + M₂.dim ⟨i + 1, hi⟩), _)
         rw [fin_sum_add]
         dsimp only [blockDirectSum]
-        by_cases hr : r.1 < M₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩
-        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, Finset.sum_const_zero, add_zero]
+        by_cases hr : r.1 < M₁.dim ⟨i, 𝒜                 hi⟩
+        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, 𝒥                    , add_zero]
           exact congrFun (congrFun (hret_b i hi) ⟨r.1, hr⟩) c
-        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, Finset.sum_const_zero, zero_add,
-            Nat.add_sub_cancel_left]
+        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, 𝒥                    , zero_add,
+            𝒳                      ]
           have hr2 := r.2; dsimp only [blockDirectSum, M₂] at hr2
-          have h := congrFun (congrFun (hQbK i hi) ⟨r.1 - M₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩, by omega⟩) c
-          rw [← matMul_assoc (matMul (Q ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi))] at h
+          have h := congrFun (congrFun (hQbK i hi) ⟨r.1 - M₁.dim ⟨i, 𝒜                 hi⟩, by omega⟩) c
+          rw [← matMul_assoc (matMul (Q ⟨i, 𝒜                 hi⟩) (M.beta i hi))] at h
           exact h.symm }
 
 private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
@@ -1874,7 +1878,7 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
   induction d with
   | zero =>
     intro m A
-    refine ⟨0, Nat.zero_le 0, fun x => Fin.elim0 x, fun x => Fin.elim0 x,
+    refine ⟨0, 𝓀           0, fun x => Fin.elim0 x, fun x => Fin.elim0 x,
       matId, matId, fun x => Fin.elim0 x, ?_, matMul_id_left _, ?_, ?_, ?_, ?_, ?_⟩
     · funext x; exact Fin.elim0 x
     · funext x; exact Fin.elim0 x
@@ -1885,7 +1889,7 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
   | succ d ih =>
     intro m A
     by_cases hA0 : ∀ i : Fin m, ∀ j : Fin (d + 1), A i j = 0
-    · refine ⟨0, Nat.zero_le _, fun _ x => Fin.elim0 x, fun x => Fin.elim0 x,
+    · refine ⟨0, 𝓀           _, fun _ x => Fin.elim0 x, fun x => Fin.elim0 x,
         matId, matId, fun x => Fin.elim0 x, ?_, matMul_id_left _, ?_, ?_, ?_, ?_, ?_⟩
       · funext x; exact Fin.elim0 x
       · funext x; exact Fin.elim0 x
@@ -1911,10 +1915,10 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
       let u : Fin (d + 1) → F := fun x => if x = j0 then 1 else 0
       let w : Fin (d + 1) → F := fun x => (A i0 j0)⁻¹ * A i0 x
       have hwu : (∑ x : Fin (d + 1), w x * u x) = 1 := by
-        rw [Finset.sum_eq_single j0]
+        rw [𝒢                    j0]
         · dsimp only [u, w]; simp [inv_mul_cancel₀ hne]
         · intro x _ hx; dsimp only [u]; simp [hx]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       rcases split_retract_one u w hwu with ⟨_, K₁, Q₁, hwK₁, hQ₁u, hQ₁K₁, hsum₁⟩
       rcases ih m (matMul A K₁) with ⟨r', hr', incC', retC', incK', retK', L', hCC', hKK', hCK', hKC', hsum', hAK', hretC'⟩
       let incC : Fin (d + 1) → Fin (r' + 1) → F := fun x k =>
@@ -1940,21 +1944,21 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
           rw [if_neg hne0]
           calc (∑ x : Fin (d + 1), w x * ∑ y : Fin d, K₁ x y * incC' y b')
               = ∑ x : Fin (d + 1), ∑ y : Fin d, w x * (K₁ x y * incC' y b') :=
-                Finset.sum_congr rfl (fun x _ => Finset.mul_sum _ _ _)
+                𝒪                rfl (fun x _ => 𝒩              _ _ _)
             _ = ∑ y : Fin d, ∑ x : Fin (d + 1), w x * K₁ x y * incC' y b' := by
-                rw [Finset.sum_comm]; congr 1; funext y; congr 1; funext x; rw [← mul_assoc]
+                rw [𝒬              ]; congr 1; funext y; congr 1; funext x; rw [← mul_assoc]
             _ = ∑ y : Fin d, (∑ x : Fin (d + 1), w x * K₁ x y) * incC' y b' :=
-                Finset.sum_congr rfl (fun y _ => (Finset.sum_mul _ _ _).symm)
-            _ = 0 := by apply Finset.sum_eq_zero; intro y _; rw [hwK₁ y, zero_mul]
+                𝒪                rfl (fun y _ => (𝒯              _ _ _).symm)
+            _ = 0 := by apply 𝒦                 ; intro y _; rw [hwK₁ y, zero_mul]
         · intro a'
           have hne0 : a'.succ ≠ (0 : Fin (r' + 1)) := Fin.succ_ne_zero a'
           dsimp only [matMul, matId, incC, retC]
           rw [if_neg hne0]
           calc (∑ x : Fin (d + 1), (∑ y : Fin d, retC' a' y * Q₁ y x) * u x)
               = ∑ y : Fin d, retC' a' y * (∑ x : Fin (d + 1), Q₁ y x * u x) := by
-                simp_rw [Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
+                simp_rw [𝒯             , 𝒩             ]; rw [𝒬              ]
                 congr 1; funext y; congr 1; funext x; rw [mul_assoc]
-            _ = 0 := by simp_rw [hQ₁u, mul_zero, Finset.sum_const_zero]
+            _ = 0 := by simp_rw [hQ₁u, mul_zero, 𝒥                    ]
         · intro b' a'
           have h := congrFun (congrFun hCC' a') b'
           have hstep : matMul retC incC a'.succ b'.succ =
@@ -1977,12 +1981,12 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
         · dsimp only [matMul, retC, incK]
           calc (∑ x : Fin (d + 1), w x * ∑ y : Fin d, K₁ x y * incK' y ⟨b.1, by omega⟩)
               = ∑ x : Fin (d + 1), ∑ y : Fin d, w x * (K₁ x y * incK' y ⟨b.1, by omega⟩) :=
-                Finset.sum_congr rfl (fun x _ => Finset.mul_sum _ _ _)
+                𝒪                rfl (fun x _ => 𝒩              _ _ _)
             _ = ∑ y : Fin d, ∑ x : Fin (d + 1), w x * K₁ x y * incK' y ⟨b.1, by omega⟩ := by
-                rw [Finset.sum_comm]; congr 1; funext y; congr 1; funext x; rw [← mul_assoc]
+                rw [𝒬              ]; congr 1; funext y; congr 1; funext x; rw [← mul_assoc]
             _ = ∑ y : Fin d, (∑ x : Fin (d + 1), w x * K₁ x y) * incK' y ⟨b.1, by omega⟩ :=
-                Finset.sum_congr rfl (fun y _ => (Finset.sum_mul _ _ _).symm)
-            _ = 0 := by apply Finset.sum_eq_zero; intro y _; rw [hwK₁ y, zero_mul]
+                𝒪                rfl (fun y _ => (𝒯              _ _ _).symm)
+            _ = 0 := by apply 𝒦                 ; intro y _; rw [hwK₁ y, zero_mul]
         · intro a'
           have hstep : matMul retC incK a'.succ b =
               matMul retC' (matMul (matMul Q₁ K₁) incK') a' ⟨b.1, by omega⟩ := by
@@ -1995,9 +1999,9 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
         · dsimp only [matMul, retK, incC]
           calc (∑ x : Fin (d + 1), (∑ y : Fin d, retK' ⟨a.1, by omega⟩ y * Q₁ y x) * u x)
               = ∑ y : Fin d, retK' ⟨a.1, by omega⟩ y * (∑ x : Fin (d + 1), Q₁ y x * u x) := by
-                simp_rw [Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
+                simp_rw [𝒯             , 𝒩             ]; rw [𝒬              ]
                 congr 1; funext y; congr 1; funext x; rw [mul_assoc]
-            _ = 0 := by simp_rw [hQ₁u, mul_zero, Finset.sum_const_zero]
+            _ = 0 := by simp_rw [hQ₁u, mul_zero, 𝒥                    ]
         · intro b'
           have hstep : matMul retK incC a b'.succ =
               matMul retK' (matMul (matMul Q₁ K₁) incC') ⟨a.1, by omega⟩ b' := by
@@ -2011,9 +2015,9 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
           congr 1
           calc (∑ k' : Fin r', (∑ a : Fin d, K₁ x a * incC' a k') * (∑ b : Fin d, retC' k' b * Q₁ b y))
               = ∑ a : Fin d, K₁ x a * (∑ b : Fin d, (∑ k' : Fin r', incC' a k' * retC' k' b) * Q₁ b y) := by
-                simp_rw [Finset.sum_mul, Finset.mul_sum]
-                rw [Finset.sum_comm]; congr 1; funext a
-                rw [Finset.sum_comm]; congr 1; funext b
+                simp_rw [𝒯             , 𝒩             ]
+                rw [𝒬              ]; congr 1; funext a
+                rw [𝒬              ]; congr 1; funext b
                 congr 1; funext k'; rw [mul_assoc, mul_assoc]
             _ = matMul K₁ (matMul (matMul incC' retC') Q₁) x y := rfl
         have hK : matMul incK retK x y = matMul K₁ (matMul (matMul incK' retK') Q₁) x y := by
@@ -2024,9 +2028,9 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
             (∑ k : Fin (d - r'),
               (∑ a : Fin d, K₁ x a * incK' a k) *
               (∑ b : Fin d, retK' k b * Q₁ b y)) := by
-            refine Finset.sum_bij (fun k _ => ⟨k.1, by omega⟩) (fun _ _ => Finset.mem_univ _) ?_ ?_ ?_
+            refine 𝒱              (fun k _ => ⟨k.1, by omega⟩) (fun _ _ => 𝒞               _) ?_ ?_ ?_
             · intro k₁ _ k₂ _ heq; exact Fin.ext (congrArg (Fin.val : Fin (d - r') → ℕ) heq)
-            · intro k _; exact ⟨⟨k.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
+            · intro k _; exact ⟨⟨k.1, by omega⟩, 𝒞               _, Fin.ext rfl⟩
             · intro _ _; rfl
           change (∑ k : Fin (d + 1 - (r' + 1)),
               (∑ a : Fin d, K₁ x a * incK' a ⟨k.1, by omega⟩) *
@@ -2034,18 +2038,18 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
           rw [hreindex]
           calc (∑ k : Fin (d - r'), (∑ a : Fin d, K₁ x a * incK' a k) * (∑ b : Fin d, retK' k b * Q₁ b y))
               = ∑ a : Fin d, K₁ x a * (∑ b : Fin d, (∑ k : Fin (d - r'), incK' a k * retK' k b) * Q₁ b y) := by
-                simp_rw [Finset.sum_mul, Finset.mul_sum]
-                rw [Finset.sum_comm]; congr 1; funext a
-                rw [Finset.sum_comm]; congr 1; funext b
+                simp_rw [𝒯             , 𝒩             ]
+                rw [𝒬              ]; congr 1; funext a
+                rw [𝒬              ]; congr 1; funext b
                 congr 1; funext k; rw [mul_assoc, mul_assoc]
             _ = matMul K₁ (matMul (matMul incK' retK') Q₁) x y := rfl
         rw [hC, hK, add_assoc]
         have hcombine : matMul K₁ (matMul (matMul incC' retC') Q₁) x y +
             matMul K₁ (matMul (matMul incK' retK') Q₁) x y = matMul K₁ Q₁ x y := by
           dsimp only [matMul]
-          rw [← Finset.sum_add_distrib]
+          rw [← 𝒶                     ]
           congr 1; funext a
-          rw [← mul_add, ← Finset.sum_add_distrib]
+          rw [← mul_add, ← 𝒶                     ]
           congr 1
           have h2 : (∑ b : Fin d, (matMul incC' retC' a b + matMul incK' retK' a b) * Q₁ b y) = Q₁ a y := by
             simp_rw [hsum']
@@ -2061,10 +2065,10 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
       · funext k y
         refine Fin.cases ?_ ?_ k
         · dsimp only [retC, matMul, L, w]
-          rw [Finset.sum_eq_single i0]
+          rw [𝒢                    i0]
           · simp
           · intro z _ hz; simp [hz]
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         · intro k'
           dsimp only [retC, L]
           rw [hretC', matMul_assoc L', matMul_assoc A]
@@ -2073,27 +2077,27 @@ private lemma mat_ker_split {F : Type 0} [Field F] [DecidableEq F] :
           have hmid : matMul A (matMul K₁ Q₁) = fun z y => A z y - A z j0 * w y := by
             funext z y'
             change (∑ x : Fin (d + 1), A z x * matMul K₁ Q₁ x y') = _
-            simp_rw [hKQ1, mul_sub, Finset.sum_sub_distrib]
+            simp_rw [hKQ1, mul_sub, 𝒰                     ]
             congr 1
             · exact congrFun (congrFun (matMul_id_right A) z) y'
-            · rw [Finset.sum_eq_single j0]
+            · rw [𝒢                    j0]
               · dsimp only [u]; simp
               · intro x _ hx; dsimp only [u]; simp [hx]
-              · intro h; exact absurd (Finset.mem_univ _) h
+              · intro h; exact absurd (𝒞               _) h
           rw [hmid]
           change (∑ z : Fin m, L' k' z * (A z y - A z j0 * w y)) =
             (∑ z : Fin m, (L' k' z - cL k' * (if z = i0 then (A i0 j0)⁻¹ else 0)) * A z y)
-          simp_rw [mul_sub, sub_mul, Finset.sum_sub_distrib]
+          simp_rw [mul_sub, sub_mul, 𝒰                     ]
           congr 1
           calc (∑ z : Fin m, L' k' z * (A z j0 * w y))
               = (∑ z : Fin m, L' k' z * A z j0) * w y := by
-                rw [Finset.sum_mul]; congr 1; funext z; rw [mul_assoc]
+                rw [𝒯             ]; congr 1; funext z; rw [mul_assoc]
             _ = cL k' * w y := rfl
             _ = ∑ z : Fin m, cL k' * (if z = i0 then (A i0 j0)⁻¹ else 0) * A z y := by
-                rw [Finset.sum_eq_single i0]
+                rw [𝒢                    i0]
                 · dsimp only [w]; simp [mul_assoc]
                 · intro z _ hz; simp [hz]
-                · intro h; exact absurd (Finset.mem_univ _) h
+                · intro h; exact absurd (𝒞               _) h
 
 /-! #### 3B. Peeling Projective Summands & Radical-Squared-Zero Splitting -/
 
@@ -2158,26 +2162,26 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
   let wΩ : Fin (M.dim ⟨p.1, hpN⟩) → F := fun c => s⁻¹ * Ω r₀ c
   let wv : F := if c₀ = r₀ then s⁻¹ else 0
   have hwΩv : (∑ x, wΩ x * v x) = 1 := by
-    rw [Finset.sum_eq_single c₀]
+    rw [𝒢                    c₀]
     · dsimp only [wΩ, v, s]; simp [inv_mul_cancel₀ hsne]
     · intro x _ hx; dsimp only [v]; simp [hx]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   have hwΩΩv : (∑ x, wΩ x * Ωv x) = 0 := by
     have h0 := congrFun (congrFun hΩ2 r₀) c₀
     dsimp only [matMul] at h0
     calc (∑ x, wΩ x * Ωv x) = s⁻¹ * (∑ x, Ω r₀ x * Ω x c₀) := by
-          rw [Finset.mul_sum]; congr 1; funext x; dsimp only [wΩ, Ωv]; rw [mul_assoc]
+          rw [𝒩             ]; congr 1; funext x; dsimp only [wΩ, Ωv]; rw [mul_assoc]
       _ = 0 := by rw [h0, mul_zero]
   have hΩv_eq : ∀ r, (∑ x, Ω r x * v x) = Ωv r := by
-    intro r; rw [Finset.sum_eq_single c₀]
+    intro r; rw [𝒢                    c₀]
     · dsimp only [v, Ωv]; simp
     · intro x _ hx; dsimp only [v]; simp [hx]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   have hwΩ_eq : ∀ c, (∑ x, w x * Ω x c) = wΩ c := by
-    intro c; rw [Finset.sum_eq_single r₀]
+    intro c; rw [𝒢                    r₀]
     · dsimp only [w, wΩ]; simp
     · intro x _ hx; dsimp only [w]; simp [hx]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   -- Define inc : P(p) → M and ret : M → P(p)
   let inc : ∀ j : Fin N, Fin (M.dim j) → Fin ((canonRep F N (.proj p)).dim j) → F :=
     fun j r c =>
@@ -2242,28 +2246,28 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
       · have hrc : r ≠ c := fun h => by have := congrArg Fin.val h; omega
         have hr0' : r.1 ≠ 0 := by omega
         simp only [hr0', hc0, hrc, ↓reduceIte]
-        simp_rw [sub_mul, Finset.sum_sub_distrib]
+        simp_rw [sub_mul, 𝒰                     ]
         have h1 : (∑ x, w x * v x) = wv := by
-          rw [Finset.sum_eq_single c₀]
+          rw [𝒢                    c₀]
           · dsimp only [w, v, wv]; simp
           · intro x _ hx; dsimp only [v]; simp [hx]
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         have h2 : (∑ x, wv * wΩ x * v x) = wv := by
           calc (∑ x, wv * wΩ x * v x) = wv * (∑ x, wΩ x * v x) := by
-                rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+                rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
             _ = wv := by rw [hwΩv, mul_one]
         rw [h1, h2, sub_self]
       · have hrc : r = c := Fin.ext (by omega)
         simp only [hc1, hrc, ↓reduceIte, one_ne_zero]
-        simp_rw [sub_mul, Finset.sum_sub_distrib]
+        simp_rw [sub_mul, 𝒰                     ]
         have h1 : (∑ x, w x * Ωv x) = 1 := by
-          rw [Finset.sum_eq_single r₀]
+          rw [𝒢                    r₀]
           · dsimp only [w, Ωv, s]; simp [inv_mul_cancel₀ hsne]
           · intro x _ hx; dsimp only [w]; simp [hx]
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         have h2 : (∑ x, wv * wΩ x * Ωv x) = 0 := by
           calc (∑ x, wv * wΩ x * Ωv x) = wv * (∑ x, wΩ x * Ωv x) := by
-                rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+                rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
             _ = 0 := by rw [hwΩΩv, mul_zero]
         rw [h1, h2, sub_zero]
     · by_cases hj2 : j.1 = p.1 + 1
@@ -2278,7 +2282,7 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         simp only [hne1, ↓reduceDIte]
         calc (∑ x, s⁻¹ * M.beta p.1 hp1 r₀ x * M.alpha p.1 hp1 x c₀)
             = s⁻¹ * (∑ x, M.beta p.1 hp1 r₀ x * M.alpha p.1 hp1 x c₀) := by
-              rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+              rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
           _ = s⁻¹ * s := rfl
           _ = 1 := inv_mul_cancel₀ hsne
       · by_cases hj3 : j.1 + 1 = p.1
@@ -2289,14 +2293,14 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
           simp only [hj1, hj2, hj3, ↓reduceDIte]
           calc (∑ x, s⁻¹ * M.alpha j.1 (by omega) ⟨r₀.1, _⟩ x * M.beta j.1 (by omega) x ⟨c₀.1, _⟩)
               = s⁻¹ * (∑ x, M.alpha j.1 (by omega) ⟨r₀.1, _⟩ x * M.beta j.1 (by omega) x ⟨c₀.1, _⟩) := by
-                rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+                rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
             _ = s⁻¹ * s := by rw [hcomm_prev j.1 hj3 r₀ c₀]
             _ = 1 := inv_mul_cancel₀ hsne
         · have hj0 : (canonRep F N (.proj p)).dim j = 0 := by simp [canonRep, hj1, hj2, hj3]
           exact Fin.elim0 (hj0 ▸ r)
   -- Verify inc commutes with alpha
   have hinc_a : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (M.alpha i hi) (inc ⟨i, Nat.lt_of_succ_lt hi⟩) =
+      matMul (M.alpha i hi) (inc ⟨i, 𝒜                 hi⟩) =
       matMul (inc ⟨i + 1, hi⟩) ((canonRep F N (.proj p)).alpha i hi) := by
     intro i hi; funext r c; dsimp only [matMul]
     by_cases h1 : i = p.1
@@ -2306,19 +2310,19 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
       have hsum1 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨p.1 + 1, hi⟩) → F,
           (∑ x, f x) = f ⟨0, by omega⟩ := by
         intro f
-        rw [Finset.sum_eq_single ⟨0, by omega⟩]
+        rw [𝒢                    ⟨0, by omega⟩]
         · intro x _ hx; exact absurd (Fin.ext (by have := x.2; omega)) hx
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       rw [hsum1]
       dsimp only [inc, canonRep]
       have hne1 : p.1 + 1 ≠ p.1 := by omega
       simp only [↓reduceDIte, hne1]
       by_cases hc0 : c.1 = 0
       · simp only [hc0, ↓reduceIte, mul_one]
-        rw [Finset.sum_eq_single c₀]
+        rw [𝒢                    c₀]
         · dsimp only [v]; simp
         · intro x _ hx; dsimp only [v]; simp [hx]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · simp only [hc0, ↓reduceIte, mul_zero]
         have h0 := congrFun (congrFun hαpΩ r) c₀
         exact h0
@@ -2341,29 +2345,29 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
             dsimp only [canonRep]; rw [if_neg ha, if_neg (by intro h; rcases h with h | h <;> omega)]
           have hR0 : (∑ x : Fin ((canonRep F N (.proj p)).dim ⟨i + 1, hi⟩),
               inc ⟨i + 1, hi⟩ r x * (canonRep F N (.proj p)).alpha i hi x c) = 0 := by
-            apply Finset.sum_eq_zero; intro x; exact Fin.elim0 (hdim0 ▸ x)
+            apply 𝒦                 ; intro x; exact Fin.elim0 (hdim0 ▸ x)
           rw [hR0]
           dsimp only [inc]
           have hne1 : p.1 + 1 ≠ p.1 := by omega
           simp only [h3, hne1, ↓reduceDIte]
           have hgen : ∀ (k : ℕ) (hk : k + 1 < N) (heq : k = p.1 + 1) (r' : Fin (M.dim ⟨k + 1, hk⟩)),
-              (∑ x : Fin (M.dim ⟨k, Nat.lt_of_succ_lt hk⟩),
-                M.alpha k hk r' x * M.alpha p.1 hp1 ⟨x.1, by rw [show (⟨p.1 + 1, hp1⟩ : Fin N) = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext heq.symm]; exact x.2⟩ c₀) = 0 := by
+              (∑ x : Fin (M.dim ⟨k, 𝒜                 hk⟩),
+                M.alpha k hk r' x * M.alpha p.1 hp1 ⟨x.1, by rw [show (⟨p.1 + 1, hp1⟩ : Fin N) = ⟨k, 𝒜                 hk⟩ from Fin.ext heq.symm]; exact x.2⟩ c₀) = 0 := by
             rintro k hk rfl r'
             exact congrFun (congrFun (M.alpha_alpha p.1 hk) r') c₀
           exact hgen i hi h3 r
-        · have hdim0 : (canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 0 := by
+        · have hdim0 : (canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩ = 0 := by
             dsimp only [canonRep]; rw [if_neg h1, if_neg (by intro h; rcases h with h | h <;> omega)]
           exact Fin.elim0 (hdim0 ▸ c)
   -- Verify inc commutes with beta
   have hinc_b : ∀ (i : ℕ) (hi : i + 1 < N),
       matMul (M.beta i hi) (inc ⟨i + 1, hi⟩) =
-      matMul (inc ⟨i, Nat.lt_of_succ_lt hi⟩) ((canonRep F N (.proj p)).beta i hi) := by
+      matMul (inc ⟨i, 𝒜                 hi⟩) ((canonRep F N (.proj p)).beta i hi) := by
     intro i hi; funext r c; dsimp only [matMul]
     by_cases h1 : i = p.1
     · subst h1
-      have hdp : (canonRep F N (.proj p)).dim ⟨p.1, Nat.lt_of_succ_lt hi⟩ = 2 := by simp [canonRep]
-      have hsum2 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨p.1, Nat.lt_of_succ_lt hi⟩) → F,
+      have hdp : (canonRep F N (.proj p)).dim ⟨p.1, 𝒜                 hi⟩ = 2 := by simp [canonRep]
+      have hsum2 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨p.1, 𝒜                 hi⟩) → F,
           (∑ x, f x) = f ⟨0, by omega⟩ + f ⟨1, by omega⟩ := by
         intro f
         have hfin : ∀ (d : ℕ) (hd : d = 2) (g : Fin d → F), (∑ x, g x) = g ⟨0, by omega⟩ + g ⟨1, by omega⟩ := by
@@ -2375,28 +2379,28 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
       simp only [↓reduceDIte, hne1, ↓reduceIte, zero_ne_one, mul_zero, mul_one, zero_add]
       rfl
     · by_cases h2 : i + 1 = p.1
-      · have hdp_prev : (canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 1 := by
+      · have hdp_prev : (canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩ = 1 := by
           simp [canonRep, h1, h2]
-        have hsum1 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩) → F,
+        have hsum1 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩) → F,
             (∑ x, f x) = f ⟨0, by omega⟩ := by
           intro f
-          rw [Finset.sum_eq_single ⟨0, by omega⟩]
+          rw [𝒢                    ⟨0, by omega⟩]
           · intro x _ hx; exact absurd (Fin.ext (by have := x.2; omega)) hx
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         rw [hsum1]
         dsimp only [inc, canonRep]
         have hne2 : i ≠ p.1 + 1 := by omega
         simp only [h1, h2, hne2, ↓reduceDIte, ↓reduceIte]
         by_cases hc0 : c.1 = 0
         · simp only [hc0, ↓reduceIte, mul_one]
-          rw [Finset.sum_eq_single ⟨c₀.1, by rw [show (⟨i + 1, hi⟩ : Fin N) = ⟨p.1, hpN⟩ from Fin.ext h2]; exact c₀.2⟩]
+          rw [𝒢                    ⟨c₀.1, by rw [show (⟨i + 1, hi⟩ : Fin N) = ⟨p.1, hpN⟩ from Fin.ext h2]; exact c₀.2⟩]
           · dsimp only [v]; simp
           · intro x _ hx
             dsimp only [v]
             have hx' : (⟨x.1, by rw [show (⟨p.1, hpN⟩ : Fin N) = ⟨i + 1, hi⟩ from Fin.ext h2.symm]; exact x.2⟩ : Fin (M.dim ⟨p.1, hpN⟩)) ≠ c₀ :=
               fun heq => hx (Fin.ext (congrArg (Fin.val : Fin (M.dim ⟨p.1, hpN⟩) → ℕ) heq))
             simp [hx']
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         · simp only [hc0, ↓reduceIte, mul_zero]
           have hgen : ∀ (q : ℕ) (hq2 : q + 2 < N) (r' : Fin (M.dim ⟨q, by omega⟩)) (c' : Fin (M.dim ⟨q + 1, by omega⟩)),
               (∑ x : Fin (M.dim ⟨q + 1, by omega⟩),
@@ -2417,12 +2421,12 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
           congr 1; funext x; congr 1
           exact hΩeq (i + 1) (by omega) hi h2 x ⟨c₀.1, by rw [show (⟨i + 1, hi⟩ : Fin N) = ⟨p.1, hpN⟩ from Fin.ext h2]; exact c₀.2⟩
       · by_cases h3 : i + 2 = p.1
-        · have hdim0 : (canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 0 := by
+        · have hdim0 : (canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩ = 0 := by
             have ha : i ≠ p.1 := by omega
             dsimp only [canonRep]; rw [if_neg ha, if_neg (by intro h; rcases h with h | h <;> omega)]
-          have hR0 : (∑ x : Fin ((canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-              inc ⟨i, Nat.lt_of_succ_lt hi⟩ r x * (canonRep F N (.proj p)).beta i hi x c) = 0 := by
-            apply Finset.sum_eq_zero; intro x; exact Fin.elim0 (hdim0 ▸ x)
+          have hR0 : (∑ x : Fin ((canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩),
+              inc ⟨i, 𝒜                 hi⟩ r x * (canonRep F N (.proj p)).beta i hi x c) = 0 := by
+            apply 𝒦                 ; intro x; exact Fin.elim0 (hdim0 ▸ x)
           rw [hR0]
           dsimp only [inc]
           have ha : i + 1 ≠ p.1 := by omega
@@ -2438,12 +2442,12 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
   -- Verify ret commutes with alpha
   have hret_a : ∀ (i : ℕ) (hi : i + 1 < N),
       matMul (ret ⟨i + 1, hi⟩) (M.alpha i hi) =
-      matMul ((canonRep F N (.proj p)).alpha i hi) (ret ⟨i, Nat.lt_of_succ_lt hi⟩) := by
+      matMul ((canonRep F N (.proj p)).alpha i hi) (ret ⟨i, 𝒜                 hi⟩) := by
     intro i hi; funext r c; dsimp only [matMul]
     by_cases h1 : i = p.1
     · subst h1
-      have hdp : (canonRep F N (.proj p)).dim ⟨p.1, Nat.lt_of_succ_lt hi⟩ = 2 := by simp [canonRep]
-      have hsum2 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨p.1, Nat.lt_of_succ_lt hi⟩) → F,
+      have hdp : (canonRep F N (.proj p)).dim ⟨p.1, 𝒜                 hi⟩ = 2 := by simp [canonRep]
+      have hsum2 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨p.1, 𝒜                 hi⟩) → F,
           (∑ x, f x) = f ⟨0, by omega⟩ + f ⟨1, by omega⟩ := by
         intro f
         have hfin : ∀ (d : ℕ) (hd : d = 2) (g : Fin d → F), (∑ x, g x) = g ⟨0, by omega⟩ + g ⟨1, by omega⟩ := by
@@ -2454,16 +2458,16 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
       have hne1 : p.1 + 1 ≠ p.1 := by omega
       simp only [↓reduceDIte, hne1, ↓reduceIte, one_ne_zero, one_mul, zero_mul, add_zero]
       dsimp only [wΩ, Ω, matMul]
-      rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+      rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
     · by_cases h2 : i + 1 = p.1
-      · have hdp_prev : (canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 1 := by
+      · have hdp_prev : (canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩ = 1 := by
           simp [canonRep, h1, h2]
-        have hsum1 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩) → F,
+        have hsum1 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩) → F,
             (∑ x, f x) = f ⟨0, by omega⟩ := by
           intro f
-          rw [Finset.sum_eq_single ⟨0, by omega⟩]
+          rw [𝒢                    ⟨0, by omega⟩]
           · intro x _ hx; exact absurd (Fin.ext (by have := x.2; omega)) hx
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         rw [hsum1]
         dsimp only [ret, canonRep]
         have hne2 : i ≠ p.1 + 1 := by omega
@@ -2491,7 +2495,7 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
                 matMul (M.beta (i + 1) (by omega)) (M.alpha (i + 1) (by omega))
                   ⟨r₀.1, by rw [show (⟨i + 1, hi⟩ : Fin N) = ⟨p.1, hpN⟩ from Fin.ext h2]; exact r₀.2⟩ x *
                 M.alpha i hi x c) := by
-                rw [Finset.mul_sum]; congr 1; funext x; dsimp only [wΩ]; rw [mul_assoc]; congr 1; congr 1
+                rw [𝒩             ]; congr 1; funext x; dsimp only [wΩ]; rw [mul_assoc]; congr 1; congr 1
                 exact hΩeq (i + 1) (by omega) hi h2 ⟨r₀.1, by rw [show (⟨i + 1, hi⟩ : Fin N) = ⟨p.1, hpN⟩ from Fin.ext h2]; exact r₀.2⟩ x
             _ = 0 := by rw [hgen i (by omega) _ c, mul_zero]
         by_cases hr0 : r.1 = 0
@@ -2499,28 +2503,28 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         · have hdp : (canonRep F N (.proj p)).dim ⟨i + 1, hi⟩ = 2 := by simp [canonRep, h2]
           have hr1 : r.1 = 1 := by have := r.2; omega
           simp only [hr1, one_ne_zero, ↓reduceIte, one_mul]
-          simp_rw [sub_mul, Finset.sum_sub_distrib]
+          simp_rw [sub_mul, 𝒰                     ]
           have h2nd : (∑ x, wv * wΩ ⟨x.1, by rw [show (⟨p.1, hpN⟩ : Fin N) = ⟨i + 1, hi⟩ from Fin.ext h2.symm]; exact x.2⟩ * M.alpha i hi x c) = 0 := by
             calc (∑ x, wv * wΩ ⟨x.1, _⟩ * M.alpha i hi x c)
                 = wv * (∑ x, wΩ ⟨x.1, _⟩ * M.alpha i hi x c) := by
-                  rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+                  rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
               _ = 0 := by rw [hΩα, mul_zero]
           rw [h2nd, sub_zero]
-          rw [Finset.sum_eq_single ⟨r₀.1, by rw [show (⟨i + 1, hi⟩ : Fin N) = ⟨p.1, hpN⟩ from Fin.ext h2]; exact r₀.2⟩]
+          rw [𝒢                    ⟨r₀.1, by rw [show (⟨i + 1, hi⟩ : Fin N) = ⟨p.1, hpN⟩ from Fin.ext h2]; exact r₀.2⟩]
           · dsimp only [w]; simp
           · intro x _ hx
             dsimp only [w]
             have hx' : (⟨x.1, by rw [show (⟨p.1, hpN⟩ : Fin N) = ⟨i + 1, hi⟩ from Fin.ext h2.symm]; exact x.2⟩ : Fin (M.dim ⟨p.1, hpN⟩)) ≠ r₀ :=
               fun heq => hx (Fin.ext (congrArg (Fin.val : Fin (M.dim ⟨p.1, hpN⟩) → ℕ) heq))
             simp [hx']
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
       · by_cases h3 : i + 2 = p.1
-        · have hdim0 : (canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 0 := by
+        · have hdim0 : (canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩ = 0 := by
             have ha : i ≠ p.1 := by omega
             dsimp only [canonRep]; rw [if_neg ha, if_neg (by intro h; rcases h with h | h <;> omega)]
-          have hR0 : (∑ x : Fin ((canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-              (canonRep F N (.proj p)).alpha i hi r x * ret ⟨i, Nat.lt_of_succ_lt hi⟩ x c) = 0 := by
-            apply Finset.sum_eq_zero; intro x; exact Fin.elim0 (hdim0 ▸ x)
+          have hR0 : (∑ x : Fin ((canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩),
+              (canonRep F N (.proj p)).alpha i hi r x * ret ⟨i, 𝒜                 hi⟩ x c) = 0 := by
+            apply 𝒦                 ; intro x; exact Fin.elim0 (hdim0 ▸ x)
           rw [hR0]
           dsimp only [ret]
           have ha : i + 1 ≠ p.1 := by omega
@@ -2529,7 +2533,7 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
           simp only [ha, hb, hc, ↓reduceDIte]
           calc (∑ x, s⁻¹ * M.alpha (i + 1) (by omega) ⟨r₀.1, _⟩ x * M.alpha i hi x c)
               = s⁻¹ * (∑ x, M.alpha (i + 1) (by omega) ⟨r₀.1, _⟩ x * M.alpha i hi x c) := by
-                rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+                rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
             _ = 0 := by
                 have h0 := congrFun (congrFun (M.alpha_alpha i (by omega : i + 2 < N))
                   ⟨r₀.1, by rw [show (⟨i + 1 + 1, by omega⟩ : Fin N) = ⟨p.1, hpN⟩ from Fin.ext h3]; exact r₀.2⟩) c
@@ -2541,7 +2545,7 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
           exact Fin.elim0 (hdim0 ▸ r)
   -- Verify ret commutes with beta
   have hret_b : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (ret ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) =
+      matMul (ret ⟨i, 𝒜                 hi⟩) (M.beta i hi) =
       matMul ((canonRep F N (.proj p)).beta i hi) (ret ⟨i + 1, hi⟩) := by
     intro i hi; funext r c; dsimp only [matMul]
     by_cases h1 : i = p.1
@@ -2551,9 +2555,9 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
       have hsum1 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨p.1 + 1, hi⟩) → F,
           (∑ x, f x) = f ⟨0, by omega⟩ := by
         intro f
-        rw [Finset.sum_eq_single ⟨0, by omega⟩]
+        rw [𝒢                    ⟨0, by omega⟩]
         · intro x _ hx; exact absurd (Fin.ext (by have := x.2; omega)) hx
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       rw [hsum1]
       dsimp only [ret, canonRep]
       have hne1 : p.1 + 1 ≠ p.1 := by omega
@@ -2562,23 +2566,23 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         have h0 := congrFun (congrFun hΩβp r₀) c
         dsimp only [matMul] at h0
         calc (∑ x, wΩ x * M.beta p.1 hi x c) = s⁻¹ * (∑ x, Ω r₀ x * M.beta p.1 hi x c) := by
-              rw [Finset.mul_sum]; congr 1; funext x; dsimp only [wΩ]; rw [mul_assoc]
+              rw [𝒩             ]; congr 1; funext x; dsimp only [wΩ]; rw [mul_assoc]
           _ = 0 := by rw [h0, mul_zero]
       by_cases hr0 : r.1 = 0
       · simp only [hr0, ↓reduceIte, zero_ne_one, zero_mul]; exact hwΩβ
-      · have hdp : (canonRep F N (.proj p)).dim ⟨p.1, Nat.lt_of_succ_lt hi⟩ = 2 := by simp [canonRep]
+      · have hdp : (canonRep F N (.proj p)).dim ⟨p.1, 𝒜                 hi⟩ = 2 := by simp [canonRep]
         have hr1 : r.1 = 1 := by have := r.2; omega
         simp only [hr1, one_ne_zero, ↓reduceIte, one_mul]
-        simp_rw [sub_mul, Finset.sum_sub_distrib]
+        simp_rw [sub_mul, 𝒰                     ]
         have h2nd : (∑ x, wv * wΩ x * M.beta p.1 hi x c) = 0 := by
           calc (∑ x, wv * wΩ x * M.beta p.1 hi x c) = wv * (∑ x, wΩ x * M.beta p.1 hi x c) := by
-                rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+                rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
             _ = 0 := by rw [hwΩβ, mul_zero]
         rw [h2nd, sub_zero]
-        rw [Finset.sum_eq_single r₀]
+        rw [𝒢                    r₀]
         · dsimp only [w]; simp
         · intro x _ hx; dsimp only [w]; simp [hx]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
     · by_cases h2 : i + 1 = p.1
       · have hdp : (canonRep F N (.proj p)).dim ⟨i + 1, hi⟩ = 2 := by simp [canonRep, h2]
         have hsum2 : ∀ f : Fin ((canonRep F N (.proj p)).dim ⟨i + 1, hi⟩) → F,
@@ -2593,7 +2597,7 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         simp only [h1, h2, hne2, ↓reduceDIte, ↓reduceIte, one_ne_zero, one_mul, zero_mul, add_zero]
         calc (∑ x, s⁻¹ * M.alpha i hi ⟨r₀.1, _⟩ x * M.beta i hi x c)
             = s⁻¹ * (∑ x, M.alpha i hi ⟨r₀.1, _⟩ x * M.beta i hi x c) := by
-              rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+              rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
           _ = wΩ ⟨c.1, by rw [show (⟨p.1, hpN⟩ : Fin N) = ⟨i + 1, hi⟩ from Fin.ext h2.symm]; exact c.2⟩ := by
               dsimp only [wΩ]
               congr 1
@@ -2604,25 +2608,25 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
             dsimp only [canonRep]; rw [if_neg ha, if_neg (by intro h; rcases h with h | h <;> omega)]
           have hR0 : (∑ x : Fin ((canonRep F N (.proj p)).dim ⟨i + 1, hi⟩),
               (canonRep F N (.proj p)).beta i hi r x * ret ⟨i + 1, hi⟩ x c) = 0 := by
-            apply Finset.sum_eq_zero; intro x; exact Fin.elim0 (hdim0 ▸ x)
+            apply 𝒦                 ; intro x; exact Fin.elim0 (hdim0 ▸ x)
           rw [hR0]
           dsimp only [ret]
           have hne1 : p.1 + 1 ≠ p.1 := by omega
           simp only [h3, hne1, ↓reduceDIte]
           have hgen : ∀ (k : ℕ) (hk : k + 1 < N) (heq : k = p.1 + 1) (c' : Fin (M.dim ⟨k + 1, hk⟩)),
-              (∑ x : Fin (M.dim ⟨k, Nat.lt_of_succ_lt hk⟩),
-                s⁻¹ * M.beta p.1 hp1 r₀ ⟨x.1, by rw [show (⟨p.1 + 1, hp1⟩ : Fin N) = ⟨k, Nat.lt_of_succ_lt hk⟩ from Fin.ext heq.symm]; exact x.2⟩ *
+              (∑ x : Fin (M.dim ⟨k, 𝒜                 hk⟩),
+                s⁻¹ * M.beta p.1 hp1 r₀ ⟨x.1, by rw [show (⟨p.1 + 1, hp1⟩ : Fin N) = ⟨k, 𝒜                 hk⟩ from Fin.ext heq.symm]; exact x.2⟩ *
                 M.beta k hk x c') = 0 := by
             rintro k hk rfl c'
             calc (∑ x, s⁻¹ * M.beta p.1 hp1 r₀ x * M.beta (p.1 + 1) hk x c')
                 = s⁻¹ * (∑ x, M.beta p.1 hp1 r₀ x * M.beta (p.1 + 1) hk x c') := by
-                  rw [Finset.mul_sum]; congr 1; funext x; rw [mul_assoc]
+                  rw [𝒩             ]; congr 1; funext x; rw [mul_assoc]
               _ = 0 := by
                   have h0 := congrFun (congrFun (M.beta_beta p.1 hk) r₀) c'
                   dsimp only [matMul] at h0
                   rw [h0, mul_zero]
           exact hgen i hi h3 c
-        · have hdim0 : (canonRep F N (.proj p)).dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 0 := by
+        · have hdim0 : (canonRep F N (.proj p)).dim ⟨i, 𝒜                 hi⟩ = 0 := by
             dsimp only [canonRep]; rw [if_neg h1, if_neg (by intro h; rcases h with h | h <;> omega)]
           exact Fin.elim0 (hdim0 ▸ r)
   rcases blockRep_split_retract (canonRep F N (.proj p)) M inc ret hri hinc_a hinc_b hret_a hret_b with
@@ -2632,7 +2636,7 @@ private lemma peel_one_proj {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     blockRepIso_dim_eq iso
   have htot : totalDim M = totalDim (canonRep F N (.proj p)) + totalDim M₂ := by
     dsimp only [totalDim]
-    rw [← Finset.sum_add_distrib]
+    rw [← 𝒶                     ]
     congr 1; funext j; exact hdim_eq j
   have hpos : 0 < totalDim (canonRep F N (.proj p)) := by
     dsimp only [totalDim]
@@ -2767,9 +2771,9 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
   have hretC_L : ∀ j, retC j = matMul (Lmat j) (outMat j) := fun j => (hS j).2.2.2.2.2.2.2
   -- Extract α_i * incK_i = 0 and β_i * incK_{i+1} = 0
   have hαK : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (M.alpha i hi) (incK ⟨i, Nat.lt_of_succ_lt hi⟩) = fun _ _ => 0 := by
+      matMul (M.alpha i hi) (incK ⟨i, 𝒜                 hi⟩) = fun _ _ => 0 := by
     intro i hi; funext r c
-    have h := congrFun (congrFun (houtK ⟨i, Nat.lt_of_succ_lt hi⟩)
+    have h := congrFun (congrFun (houtK ⟨i, 𝒜                 hi⟩)
       ⟨r.1, by dsimp only [outRows]; simp only [hi, ↓reduceDIte]; omega⟩) c
     dsimp only [matMul, outMat] at h
     simp only [hi, r.2, ↓reduceDIte] at h
@@ -2780,16 +2784,16 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     by_cases hi2 : i + 1 + 1 < N
     · have h := congrFun (congrFun (houtK ⟨i + 1, hi⟩)
         ⟨M.dim ⟨i + 1 + 1, hi2⟩ + r.1, by
-          dsimp only [outRows]; simp only [hi2, Nat.zero_lt_succ, ↓reduceDIte, Nat.add_sub_cancel]; omega⟩) c
+          dsimp only [outRows]; simp only [hi2, 𝒲               , ↓reduceDIte, 𝒾                 ]; omega⟩) c
       dsimp only [matMul, outMat] at h
       have hnot : ¬(M.dim ⟨i + 1 + 1, hi2⟩ + r.1 < M.dim ⟨i + 1 + 1, hi2⟩) := by omega
-      simp only [hi2, hnot, Nat.zero_lt_succ, ↓reduceDIte, Nat.add_sub_cancel_left] at h
+      simp only [hi2, hnot, 𝒲               , ↓reduceDIte, 𝒳                      ] at h
       exact h
     · have h := congrFun (congrFun (houtK ⟨i + 1, hi⟩)
         ⟨r.1, by
-          dsimp only [outRows]; simp only [hi2, Nat.zero_lt_succ, ↓reduceDIte, zero_add, Nat.add_sub_cancel]; exact r.2⟩) c
+          dsimp only [outRows]; simp only [hi2, 𝒲               , ↓reduceDIte, zero_add, 𝒾                 ]; exact r.2⟩) c
       dsimp only [matMul, outMat] at h
-      simp only [hi2, Nat.zero_lt_succ, ↓reduceDIte] at h
+      simp only [hi2, 𝒲               , ↓reduceDIte] at h
       exact h
   -- Extract retC_{i+1} * α_i = 0 and retC_i * β_i = 0 (since outMat * α = 0 and outMat * β = 0 by rad² = 0)
   have houtα : ∀ (i : ℕ) (hi : i + 1 < N),
@@ -2800,16 +2804,16 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
       by_cases hr : r.1 < M.dim ⟨i + 1 + 1, hi2⟩
       · simp only [hr, ↓reduceDIte]
         exact congrFun (congrFun (M.alpha_alpha i hi2) ⟨r.1, hr⟩) c
-      · simp only [hr, Nat.zero_lt_succ, ↓reduceDIte]
+      · simp only [hr, 𝒲               , ↓reduceDIte]
         have hr2 : r.1 < M.dim ⟨i + 1 + 1, hi2⟩ + M.dim ⟨i, by omega⟩ := by
-          have := r.2; dsimp only [outRows] at this; simp only [hi2, Nat.zero_lt_succ, ↓reduceDIte, Nat.add_sub_cancel] at this; exact this
+          have := r.2; dsimp only [outRows] at this; simp only [hi2, 𝒲               , ↓reduceDIte, 𝒾                 ] at this; exact this
         exact congrFun (congrFun (hrad ⟨i, by omega⟩) ⟨r.1 - M.dim ⟨i + 1 + 1, hi2⟩, by
           have : r.1 - M.dim ⟨i + 1 + 1, hi2⟩ < M.dim ⟨i, by omega⟩ := by omega
           exact this⟩) c
-    · simp only [hi2, Nat.zero_lt_succ, ↓reduceDIte]
-      exact congrFun (congrFun (hrad ⟨i, by omega⟩) ⟨r.1, by have := r.2; dsimp only [outRows] at this; simp only [hi2, Nat.zero_lt_succ, ↓reduceDIte, zero_add, Nat.add_sub_cancel] at this; exact this⟩) c
+    · simp only [hi2, 𝒲               , ↓reduceDIte]
+      exact congrFun (congrFun (hrad ⟨i, by omega⟩) ⟨r.1, by have := r.2; dsimp only [outRows] at this; simp only [hi2, 𝒲               , ↓reduceDIte, zero_add, 𝒾                 ] at this; exact this⟩) c
   have houtβ : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (outMat ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) = fun _ _ => 0 := by
+      matMul (outMat ⟨i, 𝒜                 hi⟩) (M.beta i hi) = fun _ _ => 0 := by
     intro i hi; funext r c; dsimp only [matMul, outMat]
     simp only [hi, ↓reduceDIte]
     by_cases hr : r.1 < M.dim ⟨i + 1, hi⟩
@@ -2821,30 +2825,30 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         have hr2 : r.1 < M.dim ⟨i + 1, hi⟩ + M.dim ⟨i - 1, by omega⟩ := by
           have := r.2; dsimp only [outRows] at this; simp only [hi, hi0, ↓reduceDIte] at this; exact this
         have hgen : ∀ (q : ℕ) (hq : q + 2 < N) (r' : Fin (M.dim ⟨q, by omega⟩)) (c' : Fin (M.dim ⟨q + 1 + 1, hq⟩)),
-            (∑ x : Fin (M.dim ⟨q + 1, Nat.lt_of_succ_lt hq⟩),
-              M.beta q (Nat.lt_of_succ_lt hq) r' x * M.beta (q + 1) hq x c') = 0 := by
+            (∑ x : Fin (M.dim ⟨q + 1, 𝒜                 hq⟩),
+              M.beta q (𝒜                 hq) r' x * M.beta (q + 1) hq x c') = 0 := by
           intro q hq r' c'; exact congrFun (congrFun (M.beta_beta q hq) r') c'
         have hqeq : (i - 1) + 1 = i := by omega
         have h0 := hgen (i - 1) (by omega) ⟨r.1 - M.dim ⟨i + 1, hi⟩, by omega⟩
           ⟨c.1, by rw [show (⟨i - 1 + 1 + 1, by omega⟩ : Fin N) = ⟨i + 1, hi⟩ from Fin.ext (show i - 1 + 1 + 1 = i + 1 by omega)]; exact c.2⟩
         refine Eq.trans ?_ h0
-        refine Finset.sum_bij (fun x _ => ⟨x.1, by rw [show (⟨i - 1 + 1, by omega⟩ : Fin N) = ⟨i, Nat.lt_of_succ_lt hi⟩ from Fin.ext hqeq]; exact x.2⟩)
-          (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (M.dim ⟨i - 1 + 1, by omega⟩) → ℕ) h))
-          (fun y _ => ⟨⟨y.1, by rw [show (⟨i, Nat.lt_of_succ_lt hi⟩ : Fin N) = ⟨i - 1 + 1, by omega⟩ from Fin.ext hqeq.symm]; exact y.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        refine 𝒱              (fun x _ => ⟨x.1, by rw [show (⟨i - 1 + 1, by omega⟩ : Fin N) = ⟨i, 𝒜                 hi⟩ from Fin.ext hqeq]; exact x.2⟩)
+          (fun _ _ => 𝒞               _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (M.dim ⟨i - 1 + 1, by omega⟩) → ℕ) h))
+          (fun y _ => ⟨⟨y.1, by rw [show (⟨i, 𝒜                 hi⟩ : Fin N) = ⟨i - 1 + 1, by omega⟩ from Fin.ext hqeq.symm]; exact y.2⟩, 𝒞               _, Fin.ext rfl⟩)
           (fun x _ => by
             congr 1
-            have hm : ∀ (k : ℕ) (hk : k + 1 < N) (heq : k = i) (a : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩)) (b : Fin (M.dim ⟨i + 1, hi⟩)),
+            have hm : ∀ (k : ℕ) (hk : k + 1 < N) (heq : k = i) (a : Fin (M.dim ⟨i, 𝒜                 hi⟩)) (b : Fin (M.dim ⟨i + 1, hi⟩)),
                 M.beta i hi a b =
-                M.beta k hk ⟨a.1, by rw [show (⟨k, Nat.lt_of_succ_lt hk⟩ : Fin N) = ⟨i, Nat.lt_of_succ_lt hi⟩ from Fin.ext heq]; exact a.2⟩
+                M.beta k hk ⟨a.1, by rw [show (⟨k, 𝒜                 hk⟩ : Fin N) = ⟨i, 𝒜                 hi⟩ from Fin.ext heq]; exact a.2⟩
                   ⟨b.1, by rw [show (⟨k + 1, hk⟩ : Fin N) = ⟨i + 1, hi⟩ from Fin.ext (show k + 1 = i + 1 by omega)]; exact b.2⟩ := by
               rintro k hk rfl a b; rfl
             exact hm (i - 1 + 1) (by omega) hqeq x c)
-      · simp only [hi0, ↓reduceDIte, zero_mul, Finset.sum_const_zero]
+      · simp only [hi0, ↓reduceDIte, zero_mul, 𝒥                    ]
   have hretCα : ∀ (i : ℕ) (hi : i + 1 < N),
       matMul (retC ⟨i + 1, hi⟩) (M.alpha i hi) = fun _ _ => 0 := by
     intro i hi; rw [hretC_L, matMul_assoc, houtα i hi, matMul_zero_right]
   have hretCβ : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (retC ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) = fun _ _ => 0 := by
+      matMul (retC ⟨i, 𝒜                 hi⟩) (M.beta i hi) = fun _ _ => 0 := by
     intro i hi; rw [hretC_L, matMul_assoc, houtβ i hi, matMul_zero_right]
   -- Define M0 (even j: C_j, odd j: K_j) and M1 (even j: K_j, odd j: C_j)
   let dim0 : Fin N → ℕ := fun j => if j.1 % 2 = 0 then rDim j else M.dim j - rDim j
@@ -2863,8 +2867,8 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     else retC j ⟨r.1, by have := r.2; dsimp only [dim1] at this; simp only [h, ↓reduceIte] at this; exact this⟩ c
   let M0 : BlockRep F N :=
     { dim := dim0
-      alpha := fun i hi => if i % 2 = 0 then matMul (matMul (ret0 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) else fun _ _ => 0
-      beta := fun i hi => if i % 2 = 1 then matMul (matMul (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (inc0 ⟨i + 1, hi⟩) else fun _ _ => 0
+      alpha := fun i hi => if i % 2 = 0 then matMul (matMul (ret0 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc0 ⟨i, 𝒜                 hi⟩) else fun _ _ => 0
+      beta := fun i hi => if i % 2 = 1 then matMul (matMul (ret0 ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (inc0 ⟨i + 1, hi⟩) else fun _ _ => 0
       alpha_alpha := fun i _ => by
         by_cases h : i % 2 = 0
         · have h1 : ¬((i + 1) % 2 = 0) := by omega
@@ -2888,8 +2892,8 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         · simp only [h, ↓reduceIte]; exact matMul_zero_left _ }
   let M1 : BlockRep F N :=
     { dim := dim1
-      alpha := fun i hi => if i % 2 = 1 then matMul (matMul (ret1 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) else fun _ _ => 0
-      beta := fun i hi => if i % 2 = 0 then matMul (matMul (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (inc1 ⟨i + 1, hi⟩) else fun _ _ => 0
+      alpha := fun i hi => if i % 2 = 1 then matMul (matMul (ret1 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc1 ⟨i, 𝒜                 hi⟩) else fun _ _ => 0
+      beta := fun i hi => if i % 2 = 0 then matMul (matMul (ret1 ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (inc1 ⟨i + 1, hi⟩) else fun _ _ => 0
       alpha_alpha := fun i _ => by
         by_cases h : i % 2 = 1
         · have h1 : ¬((i + 1) % 2 = 1) := by omega
@@ -2924,28 +2928,28 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     by_cases hj : j.1 % 2 = 0
     · have h0 : matMul (inc0 j) (ret0 j) x y = matMul (incC j) (retC j) x y := by
         dsimp only [matMul, inc0, ret0]
-        refine Finset.sum_bij (fun k _ => ⟨k.1, by have hk := k.2; dsimp only [dim0, rDim] at hk; simp only [hj, ↓reduceIte] at hk; exact hk⟩)
-          (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (S j).1 → ℕ) h))
-          (fun k _ => ⟨⟨k.1, by dsimp only [dim0, rDim]; simp only [hj, ↓reduceIte]; exact k.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        refine 𝒱              (fun k _ => ⟨k.1, by have hk := k.2; dsimp only [dim0, rDim] at hk; simp only [hj, ↓reduceIte] at hk; exact hk⟩)
+          (fun _ _ => 𝒞               _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (S j).1 → ℕ) h))
+          (fun k _ => ⟨⟨k.1, by dsimp only [dim0, rDim]; simp only [hj, ↓reduceIte]; exact k.2⟩, 𝒞               _, Fin.ext rfl⟩)
           (fun _ _ => by simp only [hj, ↓reduceDIte])
       have h1 : matMul (inc1 j) (ret1 j) x y = matMul (incK j) (retK j) x y := by
         dsimp only [matMul, inc1, ret1]
-        refine Finset.sum_bij (fun k _ => ⟨k.1, by have hk := k.2; dsimp only [dim1, rDim] at hk; simp only [hj, ↓reduceIte] at hk; exact hk⟩)
-          (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (M.dim j - (S j).1) → ℕ) h))
-          (fun k _ => ⟨⟨k.1, by dsimp only [dim1, rDim]; simp only [hj, ↓reduceIte]; exact k.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        refine 𝒱              (fun k _ => ⟨k.1, by have hk := k.2; dsimp only [dim1, rDim] at hk; simp only [hj, ↓reduceIte] at hk; exact hk⟩)
+          (fun _ _ => 𝒞               _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (M.dim j - (S j).1) → ℕ) h))
+          (fun k _ => ⟨⟨k.1, by dsimp only [dim1, rDim]; simp only [hj, ↓reduceIte]; exact k.2⟩, 𝒞               _, Fin.ext rfl⟩)
           (fun _ _ => by simp only [hj, ↓reduceDIte])
       rw [h0, h1]; exact hsum j x y
     · have h0 : matMul (inc0 j) (ret0 j) x y = matMul (incK j) (retK j) x y := by
         dsimp only [matMul, inc0, ret0]
-        refine Finset.sum_bij (fun k _ => ⟨k.1, by have hk := k.2; dsimp only [dim0, rDim] at hk; simp only [hj, ↓reduceIte] at hk; exact hk⟩)
-          (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (M.dim j - (S j).1) → ℕ) h))
-          (fun k _ => ⟨⟨k.1, by dsimp only [dim0, rDim]; simp only [hj, ↓reduceIte]; exact k.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        refine 𝒱              (fun k _ => ⟨k.1, by have hk := k.2; dsimp only [dim0, rDim] at hk; simp only [hj, ↓reduceIte] at hk; exact hk⟩)
+          (fun _ _ => 𝒞               _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (M.dim j - (S j).1) → ℕ) h))
+          (fun k _ => ⟨⟨k.1, by dsimp only [dim0, rDim]; simp only [hj, ↓reduceIte]; exact k.2⟩, 𝒞               _, Fin.ext rfl⟩)
           (fun _ _ => by simp only [hj, ↓reduceDIte])
       have h1 : matMul (inc1 j) (ret1 j) x y = matMul (incC j) (retC j) x y := by
         dsimp only [matMul, inc1, ret1]
-        refine Finset.sum_bij (fun k _ => ⟨k.1, by have hk := k.2; dsimp only [dim1, rDim] at hk; simp only [hj, ↓reduceIte] at hk; exact hk⟩)
-          (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (S j).1 → ℕ) h))
-          (fun k _ => ⟨⟨k.1, by dsimp only [dim1, rDim]; simp only [hj, ↓reduceIte]; exact k.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        refine 𝒱              (fun k _ => ⟨k.1, by have hk := k.2; dsimp only [dim1, rDim] at hk; simp only [hj, ↓reduceIte] at hk; exact hk⟩)
+          (fun _ _ => 𝒞               _) (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val : Fin (S j).1 → ℕ) h))
+          (fun k _ => ⟨⟨k.1, by dsimp only [dim1, rDim]; simp only [hj, ↓reduceIte]; exact k.2⟩, 𝒞               _, Fin.ext rfl⟩)
           (fun _ _ => by simp only [hj, ↓reduceDIte])
       rw [h0, h1, add_comm]; exact hsum j x y
   refine
@@ -2959,7 +2963,7 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         funext r c; dsimp only [matMul]
         change (∑ x : Fin (dim0 j + dim1 j), _) = _
         rw [fin_sum_add]
-        simp only [Fin.is_lt, ↓reduceDIte, fin_not_add_lt, Nat.add_sub_cancel_left]
+        simp only [Fin.is_lt, ↓reduceDIte, fin_not_add_lt, 𝒳                      ]
         exact hsum01 j r c
       right_inv := fun j => by
         funext r c; dsimp only [matMul, matId]
@@ -3014,73 +3018,73 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
             simpa [matMul, matId, Fin.ext_iff, hrc] using h
       comm_alpha := fun i hi => by
         funext r c; dsimp only [matMul]
-        change _ = (∑ x : Fin (dim0 ⟨i, Nat.lt_of_succ_lt hi⟩ + dim1 ⟨i, Nat.lt_of_succ_lt hi⟩), _)
+        change _ = (∑ x : Fin (dim0 ⟨i, 𝒜                 hi⟩ + dim1 ⟨i, 𝒜                 hi⟩), _)
         rw [fin_sum_add]
         dsimp only [blockDirectSum, M0, M1]
         by_cases hpar : i % 2 = 0
         · have hpar1 : ¬((i + 1) % 2 = 0) := by omega
           by_cases hr : r.1 < dim0 ⟨i + 1, hi⟩
           · simp only [hr, hpar, Fin.is_lt, ↓reduceDIte, ↓reduceIte, fin_not_add_lt, zero_mul,
-              Finset.sum_const_zero, add_zero]
-            have hR : (∑ x : Fin (dim0 ⟨i, Nat.lt_of_succ_lt hi⟩),
-                matMul (matMul (ret0 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) ⟨r.1, hr⟩ x *
-                ret0 ⟨i, Nat.lt_of_succ_lt hi⟩ x c) =
-                matMul (matMul (ret0 ⟨i + 1, hi⟩) (M.alpha i hi)) (matMul (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩)) ⟨r.1, hr⟩ c :=
-              congrFun (congrFun (matMul_assoc (matMul (ret0 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩)) ⟨r.1, hr⟩) c
+              𝒥                    , add_zero]
+            have hR : (∑ x : Fin (dim0 ⟨i, 𝒜                 hi⟩),
+                matMul (matMul (ret0 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc0 ⟨i, 𝒜                 hi⟩) ⟨r.1, hr⟩ x *
+                ret0 ⟨i, 𝒜                 hi⟩ x c) =
+                matMul (matMul (ret0 ⟨i + 1, hi⟩) (M.alpha i hi)) (matMul (inc0 ⟨i, 𝒜                 hi⟩) (ret0 ⟨i, 𝒜                 hi⟩)) ⟨r.1, hr⟩ c :=
+              congrFun (congrFun (matMul_assoc (matMul (ret0 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc0 ⟨i, 𝒜                 hi⟩) (ret0 ⟨i, 𝒜                 hi⟩)) ⟨r.1, hr⟩) c
             rw [hR]
-            have hα1 : matMul (M.alpha i hi) (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) = fun _ _ => 0 := by
+            have hα1 : matMul (M.alpha i hi) (inc1 ⟨i, 𝒜                 hi⟩) = fun _ _ => 0 := by
               funext a b; dsimp only [matMul, inc1]; simp only [hpar, ↓reduceDIte]
               exact congrFun (congrFun (hαK i hi) a) _
-            have hα00 : matMul (M.alpha i hi) (matMul (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩)) = M.alpha i hi := by
+            have hα00 : matMul (M.alpha i hi) (matMul (inc0 ⟨i, 𝒜                 hi⟩) (ret0 ⟨i, 𝒜                 hi⟩)) = M.alpha i hi := by
               funext a b
-              change (∑ x, M.alpha i hi a x * matMul (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩) x b) = _
-              have hsub : ∀ x y, matMul (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩) x y =
-                  matId x y - matMul (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩) x y :=
-                fun x y => eq_sub_of_add_eq (hsum01 ⟨i, Nat.lt_of_succ_lt hi⟩ x y)
-              simp_rw [hsub, mul_sub, Finset.sum_sub_distrib]
+              change (∑ x, M.alpha i hi a x * matMul (inc0 ⟨i, 𝒜                 hi⟩) (ret0 ⟨i, 𝒜                 hi⟩) x b) = _
+              have hsub : ∀ x y, matMul (inc0 ⟨i, 𝒜                 hi⟩) (ret0 ⟨i, 𝒜                 hi⟩) x y =
+                  matId x y - matMul (inc1 ⟨i, 𝒜                 hi⟩) (ret1 ⟨i, 𝒜                 hi⟩) x y :=
+                fun x y => eq_sub_of_add_eq (hsum01 ⟨i, 𝒜                 hi⟩ x y)
+              simp_rw [hsub, mul_sub, 𝒰                     ]
               have h1 : (∑ x, M.alpha i hi a x * matId x b) = M.alpha i hi a b :=
                 congrFun (congrFun (matMul_id_right (M.alpha i hi)) a) b
-              have h2 : (∑ x, M.alpha i hi a x * matMul (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩) x b) = 0 :=
+              have h2 : (∑ x, M.alpha i hi a x * matMul (inc1 ⟨i, 𝒜                 hi⟩) (ret1 ⟨i, 𝒜                 hi⟩) x b) = 0 :=
                 congrFun (congrFun (by rw [← matMul_assoc, hα1, matMul_zero_left] :
-                  matMul (M.alpha i hi) (matMul (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩)) = fun _ _ => 0) a) b
+                  matMul (M.alpha i hi) (matMul (inc1 ⟨i, 𝒜                 hi⟩) (ret1 ⟨i, 𝒜                 hi⟩)) = fun _ _ => 0) a) b
               rw [h1, h2, sub_zero]
             rw [matMul_assoc (ret0 ⟨i + 1, hi⟩), hα00]; rfl
           · simp only [hr, hpar, Fin.is_lt, ↓reduceDIte, zero_ne_one, ↓reduceIte, fin_not_add_lt, zero_mul,
-              Finset.sum_const_zero, add_zero]
+              𝒥                    , add_zero]
             dsimp only [ret1]; simp only [hpar1, ↓reduceDIte]
             exact congrFun (congrFun (hretCα i hi) _) c
         · have hpar1 : (i + 1) % 2 = 0 := by omega
           have hpar_eq : i % 2 = 1 := by omega
           by_cases hr : r.1 < dim0 ⟨i + 1, hi⟩
           · simp only [hr, hpar_eq, Fin.is_lt, ↓reduceDIte, one_ne_zero, ↓reduceIte, fin_not_add_lt, zero_mul,
-              Finset.sum_const_zero, add_zero]
+              𝒥                    , add_zero]
             dsimp only [ret0]; simp only [hpar1, ↓reduceDIte]
             exact congrFun (congrFun (hretCα i hi) _) c
           · simp only [hr, hpar_eq, Fin.is_lt, ↓reduceDIte, ↓reduceIte, fin_not_add_lt, zero_mul,
-              Finset.sum_const_zero, zero_add, Nat.add_sub_cancel_left]
+              𝒥                    , zero_add, 𝒳                      ]
             have hr' : r.1 - dim0 ⟨i + 1, hi⟩ < dim1 ⟨i + 1, hi⟩ := by
               have := r.2; dsimp only [blockDirectSum, M0, M1] at this; omega
-            have hR : (∑ x : Fin (dim1 ⟨i, Nat.lt_of_succ_lt hi⟩),
-                matMul (matMul (ret1 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) ⟨r.1 - dim0 ⟨i + 1, hi⟩, hr'⟩ x *
-                ret1 ⟨i, Nat.lt_of_succ_lt hi⟩ x c) =
-                matMul (matMul (ret1 ⟨i + 1, hi⟩) (M.alpha i hi)) (matMul (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩)) ⟨r.1 - dim0 ⟨i + 1, hi⟩, hr'⟩ c :=
-              congrFun (congrFun (matMul_assoc (matMul (ret1 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩)) ⟨r.1 - dim0 ⟨i + 1, hi⟩, hr'⟩) c
+            have hR : (∑ x : Fin (dim1 ⟨i, 𝒜                 hi⟩),
+                matMul (matMul (ret1 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc1 ⟨i, 𝒜                 hi⟩) ⟨r.1 - dim0 ⟨i + 1, hi⟩, hr'⟩ x *
+                ret1 ⟨i, 𝒜                 hi⟩ x c) =
+                matMul (matMul (ret1 ⟨i + 1, hi⟩) (M.alpha i hi)) (matMul (inc1 ⟨i, 𝒜                 hi⟩) (ret1 ⟨i, 𝒜                 hi⟩)) ⟨r.1 - dim0 ⟨i + 1, hi⟩, hr'⟩ c :=
+              congrFun (congrFun (matMul_assoc (matMul (ret1 ⟨i + 1, hi⟩) (M.alpha i hi)) (inc1 ⟨i, 𝒜                 hi⟩) (ret1 ⟨i, 𝒜                 hi⟩)) ⟨r.1 - dim0 ⟨i + 1, hi⟩, hr'⟩) c
             rw [hR]
-            have hα0 : matMul (M.alpha i hi) (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) = fun _ _ => 0 := by
+            have hα0 : matMul (M.alpha i hi) (inc0 ⟨i, 𝒜                 hi⟩) = fun _ _ => 0 := by
               funext a b; dsimp only [matMul, inc0]; simp only [hpar, ↓reduceDIte]
               exact congrFun (congrFun (hαK i hi) a) _
-            have hα11 : matMul (M.alpha i hi) (matMul (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩)) = M.alpha i hi := by
+            have hα11 : matMul (M.alpha i hi) (matMul (inc1 ⟨i, 𝒜                 hi⟩) (ret1 ⟨i, 𝒜                 hi⟩)) = M.alpha i hi := by
               funext a b
-              change (∑ x, M.alpha i hi a x * matMul (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩) x b) = _
-              have hsub : ∀ x y, matMul (inc1 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩) x y =
-                  matId x y - matMul (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩) x y :=
-                fun x y => eq_sub_of_add_eq' (hsum01 ⟨i, Nat.lt_of_succ_lt hi⟩ x y)
-              simp_rw [hsub, mul_sub, Finset.sum_sub_distrib]
+              change (∑ x, M.alpha i hi a x * matMul (inc1 ⟨i, 𝒜                 hi⟩) (ret1 ⟨i, 𝒜                 hi⟩) x b) = _
+              have hsub : ∀ x y, matMul (inc1 ⟨i, 𝒜                 hi⟩) (ret1 ⟨i, 𝒜                 hi⟩) x y =
+                  matId x y - matMul (inc0 ⟨i, 𝒜                 hi⟩) (ret0 ⟨i, 𝒜                 hi⟩) x y :=
+                fun x y => eq_sub_of_add_eq' (hsum01 ⟨i, 𝒜                 hi⟩ x y)
+              simp_rw [hsub, mul_sub, 𝒰                     ]
               have h1 : (∑ x, M.alpha i hi a x * matId x b) = M.alpha i hi a b :=
                 congrFun (congrFun (matMul_id_right (M.alpha i hi)) a) b
-              have h2 : (∑ x, M.alpha i hi a x * matMul (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩) x b) = 0 :=
+              have h2 : (∑ x, M.alpha i hi a x * matMul (inc0 ⟨i, 𝒜                 hi⟩) (ret0 ⟨i, 𝒜                 hi⟩) x b) = 0 :=
                 congrFun (congrFun (by rw [← matMul_assoc, hα0, matMul_zero_left] :
-                  matMul (M.alpha i hi) (matMul (inc0 ⟨i, Nat.lt_of_succ_lt hi⟩) (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩)) = fun _ _ => 0) a) b
+                  matMul (M.alpha i hi) (matMul (inc0 ⟨i, 𝒜                 hi⟩) (ret0 ⟨i, 𝒜                 hi⟩)) = fun _ _ => 0) a) b
               rw [h1, h2, sub_zero]
             rw [matMul_assoc (ret1 ⟨i + 1, hi⟩), hα11]; rfl
       comm_beta := fun i hi => by
@@ -3090,20 +3094,20 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         dsimp only [blockDirectSum, M0, M1]
         by_cases hpar : i % 2 = 0
         · have hpar1 : ¬((i + 1) % 2 = 0) := by omega
-          by_cases hr : r.1 < dim0 ⟨i, Nat.lt_of_succ_lt hi⟩
+          by_cases hr : r.1 < dim0 ⟨i, 𝒜                 hi⟩
           · simp only [hr, hpar, Fin.is_lt, ↓reduceDIte, zero_ne_one, ↓reduceIte, fin_not_add_lt, zero_mul,
-              Finset.sum_const_zero, add_zero]
+              𝒥                    , add_zero]
             dsimp only [ret0]; simp only [hpar, ↓reduceDIte]
             exact congrFun (congrFun (hretCβ i hi) _) c
           · simp only [hr, hpar, Fin.is_lt, ↓reduceDIte, ↓reduceIte, fin_not_add_lt, zero_mul,
-              Finset.sum_const_zero, zero_add, Nat.add_sub_cancel_left]
-            have hr' : r.1 - dim0 ⟨i, Nat.lt_of_succ_lt hi⟩ < dim1 ⟨i, Nat.lt_of_succ_lt hi⟩ := by
+              𝒥                    , zero_add, 𝒳                      ]
+            have hr' : r.1 - dim0 ⟨i, 𝒜                 hi⟩ < dim1 ⟨i, 𝒜                 hi⟩ := by
               have := r.2; dsimp only [blockDirectSum, M0, M1] at this; omega
             have hR : (∑ x : Fin (dim1 ⟨i + 1, hi⟩),
-                matMul (matMul (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (inc1 ⟨i + 1, hi⟩) ⟨r.1 - dim0 ⟨i, Nat.lt_of_succ_lt hi⟩, hr'⟩ x *
+                matMul (matMul (ret1 ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (inc1 ⟨i + 1, hi⟩) ⟨r.1 - dim0 ⟨i, 𝒜                 hi⟩, hr'⟩ x *
                 ret1 ⟨i + 1, hi⟩ x c) =
-                matMul (matMul (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (matMul (inc1 ⟨i + 1, hi⟩) (ret1 ⟨i + 1, hi⟩)) ⟨r.1 - dim0 ⟨i, Nat.lt_of_succ_lt hi⟩, hr'⟩ c :=
-              congrFun (congrFun (matMul_assoc (matMul (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (inc1 ⟨i + 1, hi⟩) (ret1 ⟨i + 1, hi⟩)) ⟨r.1 - dim0 ⟨i, Nat.lt_of_succ_lt hi⟩, hr'⟩) c
+                matMul (matMul (ret1 ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (matMul (inc1 ⟨i + 1, hi⟩) (ret1 ⟨i + 1, hi⟩)) ⟨r.1 - dim0 ⟨i, 𝒜                 hi⟩, hr'⟩ c :=
+              congrFun (congrFun (matMul_assoc (matMul (ret1 ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (inc1 ⟨i + 1, hi⟩) (ret1 ⟨i + 1, hi⟩)) ⟨r.1 - dim0 ⟨i, 𝒜                 hi⟩, hr'⟩) c
             rw [hR]
             have hβ0 : matMul (M.beta i hi) (inc0 ⟨i + 1, hi⟩) = fun _ _ => 0 := by
               funext a b; dsimp only [matMul, inc0]; simp only [hpar1, ↓reduceDIte]
@@ -3114,24 +3118,24 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
               have hsub : ∀ x y, matMul (inc1 ⟨i + 1, hi⟩) (ret1 ⟨i + 1, hi⟩) x y =
                   matId x y - matMul (inc0 ⟨i + 1, hi⟩) (ret0 ⟨i + 1, hi⟩) x y :=
                 fun x y => eq_sub_of_add_eq' (hsum01 ⟨i + 1, hi⟩ x y)
-              simp_rw [hsub, mul_sub, Finset.sum_sub_distrib]
+              simp_rw [hsub, mul_sub, 𝒰                     ]
               have h1 : (∑ x, M.beta i hi a x * matId x b) = M.beta i hi a b :=
                 congrFun (congrFun (matMul_id_right (M.beta i hi)) a) b
               have h2 : (∑ x, M.beta i hi a x * matMul (inc0 ⟨i + 1, hi⟩) (ret0 ⟨i + 1, hi⟩) x b) = 0 :=
                 congrFun (congrFun (by rw [← matMul_assoc, hβ0, matMul_zero_left] :
                   matMul (M.beta i hi) (matMul (inc0 ⟨i + 1, hi⟩) (ret0 ⟨i + 1, hi⟩)) = fun _ _ => 0) a) b
               rw [h1, h2, sub_zero]
-            rw [matMul_assoc (ret1 ⟨i, Nat.lt_of_succ_lt hi⟩), hβ11]; rfl
+            rw [matMul_assoc (ret1 ⟨i, 𝒜                 hi⟩), hβ11]; rfl
         · have hpar1 : (i + 1) % 2 = 0 := by omega
           have hpar_eq : i % 2 = 1 := by omega
-          by_cases hr : r.1 < dim0 ⟨i, Nat.lt_of_succ_lt hi⟩
+          by_cases hr : r.1 < dim0 ⟨i, 𝒜                 hi⟩
           · simp only [hr, hpar_eq, Fin.is_lt, ↓reduceDIte, ↓reduceIte, fin_not_add_lt, zero_mul,
-              Finset.sum_const_zero, add_zero]
+              𝒥                    , add_zero]
             have hR : (∑ x : Fin (dim0 ⟨i + 1, hi⟩),
-                matMul (matMul (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (inc0 ⟨i + 1, hi⟩) ⟨r.1, hr⟩ x *
+                matMul (matMul (ret0 ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (inc0 ⟨i + 1, hi⟩) ⟨r.1, hr⟩ x *
                 ret0 ⟨i + 1, hi⟩ x c) =
-                matMul (matMul (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (matMul (inc0 ⟨i + 1, hi⟩) (ret0 ⟨i + 1, hi⟩)) ⟨r.1, hr⟩ c :=
-              congrFun (congrFun (matMul_assoc (matMul (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi)) (inc0 ⟨i + 1, hi⟩) (ret0 ⟨i + 1, hi⟩)) ⟨r.1, hr⟩) c
+                matMul (matMul (ret0 ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (matMul (inc0 ⟨i + 1, hi⟩) (ret0 ⟨i + 1, hi⟩)) ⟨r.1, hr⟩ c :=
+              congrFun (congrFun (matMul_assoc (matMul (ret0 ⟨i, 𝒜                 hi⟩) (M.beta i hi)) (inc0 ⟨i + 1, hi⟩) (ret0 ⟨i + 1, hi⟩)) ⟨r.1, hr⟩) c
             rw [hR]
             have hβ1 : matMul (M.beta i hi) (inc1 ⟨i + 1, hi⟩) = fun _ _ => 0 := by
               funext a b; dsimp only [matMul, inc1]; simp only [hpar1, ↓reduceDIte]
@@ -3142,16 +3146,16 @@ private lemma rad2_split {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
               have hsub : ∀ x y, matMul (inc0 ⟨i + 1, hi⟩) (ret0 ⟨i + 1, hi⟩) x y =
                   matId x y - matMul (inc1 ⟨i + 1, hi⟩) (ret1 ⟨i + 1, hi⟩) x y :=
                 fun x y => eq_sub_of_add_eq (hsum01 ⟨i + 1, hi⟩ x y)
-              simp_rw [hsub, mul_sub, Finset.sum_sub_distrib]
+              simp_rw [hsub, mul_sub, 𝒰                     ]
               have h1 : (∑ x, M.beta i hi a x * matId x b) = M.beta i hi a b :=
                 congrFun (congrFun (matMul_id_right (M.beta i hi)) a) b
               have h2 : (∑ x, M.beta i hi a x * matMul (inc1 ⟨i + 1, hi⟩) (ret1 ⟨i + 1, hi⟩) x b) = 0 :=
                 congrFun (congrFun (by rw [← matMul_assoc, hβ1, matMul_zero_left] :
                   matMul (M.beta i hi) (matMul (inc1 ⟨i + 1, hi⟩) (ret1 ⟨i + 1, hi⟩)) = fun _ _ => 0) a) b
               rw [h1, h2, sub_zero]
-            rw [matMul_assoc (ret0 ⟨i, Nat.lt_of_succ_lt hi⟩), hβ00]; rfl
+            rw [matMul_assoc (ret0 ⟨i, 𝒜                 hi⟩), hβ00]; rfl
           · simp only [hr, hpar_eq, Fin.is_lt, ↓reduceDIte, one_ne_zero, ↓reduceIte, fin_not_add_lt, zero_mul,
-              Finset.sum_const_zero, add_zero]
+              𝒥                    , add_zero]
             dsimp only [ret1]; simp only [hpar, ↓reduceDIte]
             exact congrFun (congrFun (hretCβ i hi) _) c }
 
@@ -3192,14 +3196,14 @@ private lemma altSegRep_dim {F : Type 0} [Field F] {N : ℕ} (par : ℕ) (s : Al
 private lemma altSegRep_dim_pos_bounds {F : Type 0} [Field F] {N : ℕ} (par : ℕ) (s : AltSeg N)
     {j : Fin N} (x : Fin ((altSegRep F N par s).dim j)) :
     s.a.1 ≤ j.1 ∧ j.1 ≤ s.b.1 := by
-  have hpos : 0 < (altSegRep F N par s).dim j := Nat.lt_of_le_of_lt (Nat.zero_le _) x.2
+  have hpos : 0 < (altSegRep F N par s).dim j := Nat.lt_of_le_of_lt (𝓀           _) x.2
   rw [altSegRep_dim] at hpos
   by_contra h; rw [if_neg h] at hpos; exact Nat.not_lt_zero _ hpos
 
 private lemma altSegRep_alpha {F : Type 0} [Field F] {N : ℕ} (par : ℕ) (hpar : par = 0 ∨ par = 1)
     (s : AltSeg N) (i : ℕ) (hi : i + 1 < N)
     (r : Fin ((altSegRep F N par s).dim ⟨i + 1, hi⟩))
-    (c : Fin ((altSegRep F N par s).dim ⟨i, Nat.lt_of_succ_lt hi⟩)) :
+    (c : Fin ((altSegRep F N par s).dim ⟨i, 𝒜                 hi⟩)) :
     (altSegRep F N par s).alpha i hi r c = if i % 2 = par then 1 else 0 := by
   have h1 := altSegRep_dim_pos_bounds par s r
   have h2 := altSegRep_dim_pos_bounds par s c
@@ -3218,7 +3222,7 @@ private lemma altSegRep_alpha {F : Type 0} [Field F] {N : ℕ} (par : ℕ) (hpar
 
 private lemma altSegRep_beta {F : Type 0} [Field F] {N : ℕ} (par : ℕ) (hpar : par = 0 ∨ par = 1)
     (s : AltSeg N) (i : ℕ) (hi : i + 1 < N)
-    (r : Fin ((altSegRep F N par s).dim ⟨i, Nat.lt_of_succ_lt hi⟩))
+    (r : Fin ((altSegRep F N par s).dim ⟨i, 𝒜                 hi⟩))
     (c : Fin ((altSegRep F N par s).dim ⟨i + 1, hi⟩)) :
     (altSegRep F N par s).beta i hi r c = if i % 2 = par then 0 else 1 := by
   have h1 := altSegRep_dim_pos_bounds par s r
@@ -3256,15 +3260,15 @@ private lemma altInterval_hom {F : Type 0} [Field F] {N : ℕ}
       fun _ _ _ => 1
     (∀ (i : ℕ) (hi : i + 1 < N),
       matMul (φ ⟨i + 1, hi⟩) ((altSegRep F N par s₁).alpha i hi) =
-      matMul ((altSegRep F N par s₂).alpha i hi) (φ ⟨i, Nat.lt_of_succ_lt hi⟩)) ∧
+      matMul ((altSegRep F N par s₂).alpha i hi) (φ ⟨i, 𝒜                 hi⟩)) ∧
     (∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (φ ⟨i, Nat.lt_of_succ_lt hi⟩) ((altSegRep F N par s₁).beta i hi) =
+      matMul (φ ⟨i, 𝒜                 hi⟩) ((altSegRep F N par s₁).beta i hi) =
       matMul ((altSegRep F N par s₂).beta i hi) (φ ⟨i + 1, hi⟩)) := by
   have hsum1 : ∀ {d : ℕ} (hd : d = 1) (f : Fin d → F), (∑ x : Fin d, f x) = f ⟨0, by omega⟩ := by
     intro d hd f
-    rw [Finset.sum_eq_single ⟨0, by omega⟩]
+    rw [𝒢                    ⟨0, by omega⟩]
     · intro x _ hx; exact absurd (Fin.ext (by have := x.2; omega)) hx
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒞               _) h
   constructor
   · intro i hi; funext r c; dsimp only [matMul]
     have h2 := altSegRep_dim_pos_bounds par s₂ r
@@ -3274,7 +3278,7 @@ private lemma altInterval_hom {F : Type 0} [Field F] {N : ℕ}
     · have hbv : s₁.b.1 = s₂.b.1 := congrArg Fin.val hb
       have h1_next : (altSegRep F N par s₁).dim ⟨i + 1, hi⟩ = 1 := by
         rw [altSegRep_dim, if_pos (by dsimp only; omega)]
-      have h2_prev : (altSegRep F N par s₂).dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 1 := by
+      have h2_prev : (altSegRep F N par s₂).dim ⟨i, 𝒜                 hi⟩ = 1 := by
         have ha2 : s₂.a.1 ≤ i := by
           by_contra hgt
           have heq : s₂.a.1 = i + 1 := by omega
@@ -3289,11 +3293,11 @@ private lemma altInterval_hom {F : Type 0} [Field F] {N : ℕ}
       simp [hmod]
     · have hL : (∑ x : Fin ((altSegRep F N par s₁).dim ⟨i + 1, hi⟩),
           (1 : F) * (altSegRep F N par s₁).alpha i hi x c) = 0 := by
-        apply Finset.sum_eq_zero; intro x _
+        apply 𝒦                 ; intro x _
         rw [altSegRep_alpha par hpar, if_neg hmod, mul_zero]
-      have hR : (∑ x : Fin ((altSegRep F N par s₂).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
+      have hR : (∑ x : Fin ((altSegRep F N par s₂).dim ⟨i, 𝒜                 hi⟩),
           (altSegRep F N par s₂).alpha i hi r x * (1 : F)) = 0 := by
-        apply Finset.sum_eq_zero; intro x _
+        apply 𝒦                 ; intro x _
         rw [altSegRep_alpha par hpar, if_neg hmod, zero_mul]
       rw [hL, hR]
   · intro i hi; funext r c; dsimp only [matMul]
@@ -3301,19 +3305,19 @@ private lemma altInterval_hom {F : Type 0} [Field F] {N : ℕ}
     have h1 := altSegRep_dim_pos_bounds par s₁ c
     dsimp at h1 h2
     by_cases hmod : i % 2 = par
-    · have hL : (∑ x : Fin ((altSegRep F N par s₁).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
+    · have hL : (∑ x : Fin ((altSegRep F N par s₁).dim ⟨i, 𝒜                 hi⟩),
           (1 : F) * (altSegRep F N par s₁).beta i hi x c) = 0 := by
-        apply Finset.sum_eq_zero; intro x _
+        apply 𝒦                 ; intro x _
         rw [altSegRep_beta par hpar, if_pos hmod, mul_zero]
       have hR : (∑ x : Fin ((altSegRep F N par s₂).dim ⟨i + 1, hi⟩),
           (altSegRep F N par s₂).beta i hi r x * (1 : F)) = 0 := by
-        apply Finset.sum_eq_zero; intro x _
+        apply 𝒦                 ; intro x _
         rw [altSegRep_beta par hpar, if_pos hmod, zero_mul]
       rw [hL, hR]
     · have hbv : s₁.b.1 = s₂.b.1 := congrArg Fin.val hb
       have h2_next : (altSegRep F N par s₂).dim ⟨i + 1, hi⟩ = 1 := by
         rw [altSegRep_dim, if_pos (by dsimp only; omega)]
-      have h1_prev : (altSegRep F N par s₁).dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 1 := by
+      have h1_prev : (altSegRep F N par s₁).dim ⟨i, 𝒜                 hi⟩ = 1 := by
         have ha1 : s₁.a.1 ≤ i := by
           by_contra hgt
           have heq : s₁.a.1 = i + 1 := by omega
@@ -3333,22 +3337,22 @@ private lemma exists_max_fin {n : ℕ} {P : Fin n → Prop} [DecidablePred P]
   induction n with
   | zero => rcases hex with ⟨i, _⟩; exact Fin.elim0 i
   | succ k ih =>
-    by_cases hlast : P ⟨k, Nat.lt_succ_self k⟩
-    · exact ⟨⟨k, Nat.lt_succ_self k⟩, hlast, fun j hj => by have := j.2; dsimp at hj; omega⟩
-    · have hex' : ∃ i : Fin k, P ⟨i.1, Nat.lt_succ_of_lt i.2⟩ := by
+    by_cases hlast : P ⟨k, 𝒿                k⟩
+    · exact ⟨⟨k, 𝒿                k⟩, hlast, fun j hj => by have := j.2; dsimp at hj; omega⟩
+    · have hex' : ∃ i : Fin k, P ⟨i.1, 𝓊                 i.2⟩ := by
         rcases hex with ⟨i, hi⟩
         have hlt : i.1 < k := by
           by_contra hge
           have hi2 := i.2
-          have heq : i = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext (by dsimp; omega)
+          have heq : i = ⟨k, 𝒿                k⟩ := Fin.ext (by dsimp; omega)
           exact hlast (heq ▸ hi)
         exact ⟨⟨i.1, hlt⟩, hi⟩
       rcases ih hex' with ⟨m, hm, hmax⟩
-      refine ⟨⟨m.1, Nat.lt_succ_of_lt m.2⟩, hm, fun j hj => ?_⟩
+      refine ⟨⟨m.1, 𝓊                 m.2⟩, hm, fun j hj => ?_⟩
       by_cases hjk : j.1 < k
       · exact hmax ⟨j.1, hjk⟩ hj
       · have hj2 := j.2
-        have heq : j = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext (by dsimp; omega)
+        have heq : j = ⟨k, 𝒿                k⟩ := Fin.ext (by dsimp; omega)
         rw [heq]; exact hlast
 
 private lemma exists_max_int_fin {n : ℕ} {P : Fin n → Prop} [DecidablePred P]
@@ -3389,16 +3393,16 @@ private lemma blockDirectSumList_summands {F : Type 0} [Field F] [DecidableEq F]
       (∀ (j : Fin N) (r c : Fin ((blockDirectSumList L).dim j)),
         (∑ t : Fin L.length, matMul (inc t j) (ret t j) r c) = matId r c) ∧
       (∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
-        matMul ((blockDirectSumList L).alpha i hi) (inc t ⟨i, Nat.lt_of_succ_lt hi⟩) =
+        matMul ((blockDirectSumList L).alpha i hi) (inc t ⟨i, 𝒜                 hi⟩) =
         matMul (inc t ⟨i + 1, hi⟩) ((L.get t).alpha i hi)) ∧
       (∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
         matMul ((blockDirectSumList L).beta i hi) (inc t ⟨i + 1, hi⟩) =
-        matMul (inc t ⟨i, Nat.lt_of_succ_lt hi⟩) ((L.get t).beta i hi)) ∧
+        matMul (inc t ⟨i, 𝒜                 hi⟩) ((L.get t).beta i hi)) ∧
       (∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
         matMul (ret t ⟨i + 1, hi⟩) ((blockDirectSumList L).alpha i hi) =
-        matMul ((L.get t).alpha i hi) (ret t ⟨i, Nat.lt_of_succ_lt hi⟩)) ∧
+        matMul ((L.get t).alpha i hi) (ret t ⟨i, 𝒜                 hi⟩)) ∧
       (∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
-        matMul (ret t ⟨i, Nat.lt_of_succ_lt hi⟩) ((blockDirectSumList L).beta i hi) =
+        matMul (ret t ⟨i, 𝒜                 hi⟩) ((blockDirectSumList L).beta i hi) =
         matMul ((L.get t).beta i hi) (ret t ⟨i + 1, hi⟩))
   | [] => by
     refine ⟨fun t => Fin.elim0 t, fun t => Fin.elim0 t,
@@ -3416,7 +3420,7 @@ private lemma blockDirectSumList_summands {F : Type 0} [Field F] [DecidableEq F]
         | ⟨0, _⟩, c => if r.1 = c.1 then 1 else 0
         | ⟨k + 1, hk⟩, c =>
           if h : r.1 < M.dim j then 0
-          else inc' ⟨k, Nat.lt_of_succ_lt_succ hk⟩ j ⟨r.1 - M.dim j, by have := r.2; dsimp only [blockDirectSumList, blockDirectSum] at this; omega⟩ c
+          else inc' ⟨k, 𝒴                      hk⟩ j ⟨r.1 - M.dim j, by have := r.2; dsimp only [blockDirectSumList, blockDirectSum] at this; omega⟩ c
     let ret : (t : Fin (M :: Ms).length) → (j : Fin N) →
         Fin (((M :: Ms).get t).dim j) → Fin ((blockDirectSumList (M :: Ms)).dim j) → F :=
       fun t j r c =>
@@ -3424,7 +3428,7 @@ private lemma blockDirectSumList_summands {F : Type 0} [Field F] [DecidableEq F]
         | ⟨0, _⟩, r => if r.1 = c.1 then 1 else 0
         | ⟨k + 1, hk⟩, r =>
           if h : c.1 < M.dim j then 0
-          else ret' ⟨k, Nat.lt_of_succ_lt_succ hk⟩ j r ⟨c.1 - M.dim j, by have := c.2; dsimp only [blockDirectSumList, blockDirectSum] at this; omega⟩
+          else ret' ⟨k, 𝒴                      hk⟩ j r ⟨c.1 - M.dim j, by have := c.2; dsimp only [blockDirectSumList, blockDirectSum] at this; omega⟩
     refine ⟨inc, ret, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro ⟨k, hk⟩ j
       cases k with
@@ -3435,20 +3439,20 @@ private lemma blockDirectSumList_summands {F : Type 0} [Field F] [DecidableEq F]
         rw [fin_sum_add]
         have h2 : (∑ x : Fin ((blockDirectSumList Ms).dim j),
             (if r.1 = M.dim j + x.1 then (1 : F) else 0) * (if M.dim j + x.1 = c.1 then 1 else 0)) = 0 := by
-          apply Finset.sum_eq_zero; intro x _
-          have hne : r.1 ≠ M.dim j + x.1 := by have := r.2; dsimp only [List.get] at this; omega
+          apply 𝒦                 ; intro x _
+          have hne : r.1 ≠ M.dim j + x.1 := by have := r.2; dsimp only [𝒽       ] at this; omega
           simp [hne]
-        rw [h2, add_zero, Finset.sum_eq_single ⟨r.1, r.2⟩]
+        rw [h2, add_zero, 𝒢                    ⟨r.1, r.2⟩]
         · simp [Fin.ext_iff]
         · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       | succ k =>
         funext r c; dsimp only [inc, ret, matMul]
         change (∑ x : Fin (M.dim j + (blockDirectSumList Ms).dim j), _) = _
         rw [fin_sum_add]
-        simp only [Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, Finset.sum_const_zero, zero_add,
-          Nat.add_sub_cancel_left]
-        exact congrFun (congrFun (hri' ⟨k, Nat.lt_of_succ_lt_succ hk⟩ j) r) c
+        simp only [Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, 𝒥                    , zero_add,
+          𝒳                      ]
+        exact congrFun (congrFun (hri' ⟨k, 𝒴                      hk⟩ j) r) c
     · intro ⟨k, hk⟩ ⟨l, hl⟩ hne j
       cases k with
       | zero =>
@@ -3458,9 +3462,9 @@ private lemma blockDirectSumList_summands {F : Type 0} [Field F] [DecidableEq F]
           funext r c; dsimp only [inc, ret, matMul]
           change (∑ x : Fin (M.dim j + (blockDirectSumList Ms).dim j), _) = 0
           rw [fin_sum_add]
-          simp only [Fin.is_lt, ↓reduceDIte, mul_zero, Finset.sum_const_zero, zero_add]
-          apply Finset.sum_eq_zero; intro x _
-          have hne' : r.1 ≠ M.dim j + x.1 := by have := r.2; dsimp only [List.get] at this; omega
+          simp only [Fin.is_lt, ↓reduceDIte, mul_zero, 𝒥                    , zero_add]
+          apply 𝒦                 ; intro x _
+          have hne' : r.1 ≠ M.dim j + x.1 := by have := r.2; dsimp only [𝒽       ] at this; omega
           simp [hne']
       | succ k =>
         cases l with
@@ -3468,45 +3472,45 @@ private lemma blockDirectSumList_summands {F : Type 0} [Field F] [DecidableEq F]
           funext r c; dsimp only [inc, ret, matMul]
           change (∑ x : Fin (M.dim j + (blockDirectSumList Ms).dim j), _) = 0
           rw [fin_sum_add]
-          simp only [Fin.is_lt, ↓reduceDIte, zero_mul, Finset.sum_const_zero, zero_add]
-          apply Finset.sum_eq_zero; intro x _
-          have hne' : M.dim j + x.1 ≠ c.1 := by have := c.2; dsimp only [List.get] at this; omega
+          simp only [Fin.is_lt, ↓reduceDIte, zero_mul, 𝒥                    , zero_add]
+          apply 𝒦                 ; intro x _
+          have hne' : M.dim j + x.1 ≠ c.1 := by have := c.2; dsimp only [𝒽       ] at this; omega
           simp [hne']
         | succ l =>
-          have hne' : (⟨k, Nat.lt_of_succ_lt_succ hk⟩ : Fin Ms.length) ≠ ⟨l, Nat.lt_of_succ_lt_succ hl⟩ := by
+          have hne' : (⟨k, 𝒴                      hk⟩ : Fin Ms.length) ≠ ⟨l, 𝒴                      hl⟩ := by
             intro h; apply hne; exact Fin.ext (congrArg (fun x : Fin Ms.length => x.1 + 1) h)
           funext r c; dsimp only [inc, ret, matMul]
           change (∑ x : Fin (M.dim j + (blockDirectSumList Ms).dim j), _) = 0
           rw [fin_sum_add]
-          simp only [Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, Finset.sum_const_zero, zero_add,
-            Nat.add_sub_cancel_left]
-          exact congrFun (congrFun (horth' ⟨k, Nat.lt_of_succ_lt_succ hk⟩ ⟨l, Nat.lt_of_succ_lt_succ hl⟩ hne' j) r) c
+          simp only [Fin.is_lt, ↓reduceDIte, fin_not_add_lt, zero_mul, 𝒥                    , zero_add,
+            𝒳                      ]
+          exact congrFun (congrFun (horth' ⟨k, 𝒴                      hk⟩ ⟨l, 𝒴                      hl⟩ hne' j) r) c
     · intro j r c
       have hr2 : r.1 < M.dim j + (blockDirectSumList Ms).dim j := r.2
       have hc2 : c.1 < M.dim j + (blockDirectSumList Ms).dim j := c.2
       change (∑ t : Fin (Ms.length + 1), _) = _
       rw [Fin.sum_univ_succ]
-      change matMul (inc ⟨0, Nat.zero_lt_succ _⟩ j) (ret ⟨0, Nat.zero_lt_succ _⟩ j) r c +
-          (∑ t' : Fin Ms.length, matMul (inc ⟨t'.1 + 1, Nat.succ_lt_succ t'.2⟩ j) (ret ⟨t'.1 + 1, Nat.succ_lt_succ t'.2⟩ j) r c) =
+      change matMul (inc ⟨0, 𝒲                _⟩ j) (ret ⟨0, 𝒲                _⟩ j) r c +
+          (∑ t' : Fin Ms.length, matMul (inc ⟨t'.1 + 1, 𝓋                t'.2⟩ j) (ret ⟨t'.1 + 1, 𝓋                t'.2⟩ j) r c) =
           matId r c
       dsimp only [inc, ret, matMul, matId]
       simp only [Fin.eta]
       by_cases hr : r.1 < M.dim j <;> by_cases hc : c.1 < M.dim j
-      · simp only [hr, hc, ↓reduceDIte, zero_mul, Finset.sum_const_zero, add_zero]
-        rw [Finset.sum_eq_single ⟨r.1, hr⟩]
+      · simp only [hr, hc, ↓reduceDIte, zero_mul, 𝒥                    , add_zero]
+        rw [𝒢                    ⟨r.1, hr⟩]
         · simp [Fin.ext_iff]
         · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · have hrc : r ≠ c := fun h => hc (h ▸ hr)
-        simp only [hr, hc, hrc, ↓reduceDIte, ↓reduceIte, zero_mul, Finset.sum_const_zero, add_zero]
-        apply Finset.sum_eq_zero; intro x _; have hx : x.1 < M.dim j := x.2; have hne : x.1 ≠ c.1 := by omega
+        simp only [hr, hc, hrc, ↓reduceDIte, ↓reduceIte, zero_mul, 𝒥                    , add_zero]
+        apply 𝒦                 ; intro x _; have hx : x.1 < M.dim j := x.2; have hne : x.1 ≠ c.1 := by omega
         simp [hne]
       · have hrc : r ≠ c := fun h => hr (h ▸ hc)
-        simp only [hr, hc, hrc, ↓reduceDIte, ↓reduceIte, mul_zero, Finset.sum_const_zero, add_zero]
-        apply Finset.sum_eq_zero; intro x _; have hx : x.1 < M.dim j := x.2; have hne : r.1 ≠ x.1 := by omega
+        simp only [hr, hc, hrc, ↓reduceDIte, ↓reduceIte, mul_zero, 𝒥                    , add_zero]
+        apply 𝒦                 ; intro x _; have hx : x.1 < M.dim j := x.2; have hne : r.1 ≠ x.1 := by omega
         simp [hne]
-      · have h1 : (∑ x : Fin (((M :: Ms).get ⟨0, Nat.zero_lt_succ _⟩).dim j), (if r.1 = x.1 then (1 : F) else 0) * (if x.1 = c.1 then 1 else 0)) = 0 := by
-          apply Finset.sum_eq_zero; intro x _; have hx : x.1 < M.dim j := x.2; have hne : r.1 ≠ x.1 := by omega
+      · have h1 : (∑ x : Fin (((M :: Ms).get ⟨0, 𝒲                _⟩).dim j), (if r.1 = x.1 then (1 : F) else 0) * (if x.1 = c.1 then 1 else 0)) = 0 := by
+          apply 𝒦                 ; intro x _; have hx : x.1 < M.dim j := x.2; have hne : r.1 ≠ x.1 := by omega
           simp [hne]
         have h2 : (∑ x : Fin Ms.length, ∑ x_1 : Fin ((Ms.get x).dim j),
             (if h : r.1 < M.dim j then (0 : F) else inc' x j ⟨r.1 - M.dim j, by omega⟩ x_1) *
@@ -3530,90 +3534,90 @@ private lemma blockDirectSumList_summands {F : Type 0} [Field F] [DecidableEq F]
         funext r c
         have hr2 : r.1 < M.dim ⟨i + 1, hi⟩ + (blockDirectSumList Ms).dim ⟨i + 1, hi⟩ := r.2
         dsimp only [inc, matMul, blockDirectSumList, blockDirectSum]
-        change (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + (blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩), _) = _
+        change (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩ + (blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩), _) = _
         rw [fin_sum_add]
-        have h2 : (∑ x : Fin ((blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
+        have h2 : (∑ x : Fin ((blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩),
             (if hr : r.1 < M.dim ⟨i + 1, hi⟩ then
-              if hc : M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + x.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ then
-                M.alpha i hi ⟨r.1, hr⟩ ⟨M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + x.1, hc⟩
+              if hc : M.dim ⟨i, 𝒜                 hi⟩ + x.1 < M.dim ⟨i, 𝒜                 hi⟩ then
+                M.alpha i hi ⟨r.1, hr⟩ ⟨M.dim ⟨i, 𝒜                 hi⟩ + x.1, hc⟩
               else 0
-            else if hc : M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + x.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ then 0
+            else if hc : M.dim ⟨i, 𝒜                 hi⟩ + x.1 < M.dim ⟨i, 𝒜                 hi⟩ then 0
             else (blockDirectSumList Ms).alpha i hi ⟨r.1 - M.dim ⟨i + 1, hi⟩, by omega⟩
-              ⟨M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + x.1 - M.dim ⟨i, Nat.lt_of_succ_lt hi⟩, by have := x.2; omega⟩) *
-            (if M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + x.1 = c.1 then (1 : F) else 0)) = 0 := by
-          apply Finset.sum_eq_zero; intro x _; have hne : M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + x.1 ≠ c.1 := by have := c.2; dsimp only [List.get] at this; omega
+              ⟨M.dim ⟨i, 𝒜                 hi⟩ + x.1 - M.dim ⟨i, 𝒜                 hi⟩, by have := x.2; omega⟩) *
+            (if M.dim ⟨i, 𝒜                 hi⟩ + x.1 = c.1 then (1 : F) else 0)) = 0 := by
+          apply 𝒦                 ; intro x _; have hne : M.dim ⟨i, 𝒜                 hi⟩ + x.1 ≠ c.1 := by have := c.2; dsimp only [𝒽       ] at this; omega
           simp [hne]
-        have hc2 : c.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := c.2
-        rw [h2, add_zero, Finset.sum_eq_single ⟨c.1, hc2⟩]
+        have hc2 : c.1 < M.dim ⟨i, 𝒜                 hi⟩ := c.2
+        rw [h2, add_zero, 𝒢                    ⟨c.1, hc2⟩]
         · by_cases hr : r.1 < M.dim ⟨i + 1, hi⟩
           · simp only [hr, hc2, ↓reduceDIte, ↓reduceIte, mul_one]
-            rw [Finset.sum_eq_single ⟨r.1, hr⟩]
+            rw [𝒢                    ⟨r.1, hr⟩]
             · simp only [↓reduceIte, one_mul]; rfl
             · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-            · intro h; exact absurd (Finset.mem_univ _) h
+            · intro h; exact absurd (𝒞               _) h
           · simp only [hr, hc2, ↓reduceDIte, ↓reduceIte, mul_one]
-            symm; apply Finset.sum_eq_zero; intro x _
-            have hne : r.1 ≠ x.1 := by have := x.2; dsimp only [List.get] at this; omega
+            symm; apply 𝒦                 ; intro x _
+            have hne : r.1 ≠ x.1 := by have := x.2; dsimp only [𝒽       ] at this; omega
             simp [hne]
         · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       | succ k =>
         funext r c
         have hr2 : r.1 < M.dim ⟨i + 1, hi⟩ + (blockDirectSumList Ms).dim ⟨i + 1, hi⟩ := r.2
         dsimp only [inc, matMul, blockDirectSumList, blockDirectSum]
-        change (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + (blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩), _) = _
+        change (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩ + (blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩), _) = _
         rw [fin_sum_add]
         by_cases hr : r.1 < M.dim ⟨i + 1, hi⟩
-        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, mul_zero, zero_mul, Finset.sum_const_zero, add_zero]
+        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, mul_zero, zero_mul, 𝒥                    , add_zero]
         · have hr' : r.1 - M.dim ⟨i + 1, hi⟩ < (blockDirectSumList Ms).dim ⟨i + 1, hi⟩ := by omega
-          simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, mul_zero, Finset.sum_const_zero, zero_add,
-            Nat.add_sub_cancel_left]
-          exact congrFun (congrFun (hia' ⟨k, Nat.lt_of_succ_lt_succ hk⟩ i hi) ⟨r.1 - M.dim ⟨i + 1, hi⟩, hr'⟩) c
+          simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, mul_zero, 𝒥                    , zero_add,
+            𝒳                      ]
+          exact congrFun (congrFun (hia' ⟨k, 𝒴                      hk⟩ i hi) ⟨r.1 - M.dim ⟨i + 1, hi⟩, hr'⟩) c
     · intro ⟨k, hk⟩ i hi
       cases k with
       | zero =>
         funext r c
-        have hr2 : r.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + (blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩ := r.2
+        have hr2 : r.1 < M.dim ⟨i, 𝒜                 hi⟩ + (blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩ := r.2
         dsimp only [inc, matMul, blockDirectSumList, blockDirectSum]
         change (∑ x : Fin (M.dim ⟨i + 1, hi⟩ + (blockDirectSumList Ms).dim ⟨i + 1, hi⟩), _) = _
         rw [fin_sum_add]
         have h2 : (∑ x : Fin ((blockDirectSumList Ms).dim ⟨i + 1, hi⟩),
-            (if hr : r.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ then
+            (if hr : r.1 < M.dim ⟨i, 𝒜                 hi⟩ then
               if hc : M.dim ⟨i + 1, hi⟩ + x.1 < M.dim ⟨i + 1, hi⟩ then
                 M.beta i hi ⟨r.1, hr⟩ ⟨M.dim ⟨i + 1, hi⟩ + x.1, hc⟩
               else 0
             else if hc : M.dim ⟨i + 1, hi⟩ + x.1 < M.dim ⟨i + 1, hi⟩ then 0
-            else (blockDirectSumList Ms).beta i hi ⟨r.1 - M.dim ⟨i, Nat.lt_of_succ_lt hi⟩, by omega⟩
+            else (blockDirectSumList Ms).beta i hi ⟨r.1 - M.dim ⟨i, 𝒜                 hi⟩, by omega⟩
               ⟨M.dim ⟨i + 1, hi⟩ + x.1 - M.dim ⟨i + 1, hi⟩, by have := x.2; omega⟩) *
             (if M.dim ⟨i + 1, hi⟩ + x.1 = c.1 then (1 : F) else 0)) = 0 := by
-          apply Finset.sum_eq_zero; intro x _; have hne : M.dim ⟨i + 1, hi⟩ + x.1 ≠ c.1 := by have := c.2; dsimp only [List.get] at this; omega
+          apply 𝒦                 ; intro x _; have hne : M.dim ⟨i + 1, hi⟩ + x.1 ≠ c.1 := by have := c.2; dsimp only [𝒽       ] at this; omega
           simp [hne]
         have hc2 : c.1 < M.dim ⟨i + 1, hi⟩ := c.2
-        rw [h2, add_zero, Finset.sum_eq_single ⟨c.1, hc2⟩]
-        · by_cases hr : r.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩
+        rw [h2, add_zero, 𝒢                    ⟨c.1, hc2⟩]
+        · by_cases hr : r.1 < M.dim ⟨i, 𝒜                 hi⟩
           · simp only [hr, hc2, ↓reduceDIte, ↓reduceIte, mul_one]
-            rw [Finset.sum_eq_single ⟨r.1, hr⟩]
+            rw [𝒢                    ⟨r.1, hr⟩]
             · simp only [↓reduceIte, one_mul]; rfl
             · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-            · intro h; exact absurd (Finset.mem_univ _) h
+            · intro h; exact absurd (𝒞               _) h
           · simp only [hr, hc2, ↓reduceDIte, ↓reduceIte, mul_one]
-            symm; apply Finset.sum_eq_zero; intro x _
-            have hne : r.1 ≠ x.1 := by have := x.2; dsimp only [List.get] at this; omega
+            symm; apply 𝒦                 ; intro x _
+            have hne : r.1 ≠ x.1 := by have := x.2; dsimp only [𝒽       ] at this; omega
             simp [hne]
         · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       | succ k =>
         funext r c
-        have hr2 : r.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + (blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩ := r.2
+        have hr2 : r.1 < M.dim ⟨i, 𝒜                 hi⟩ + (blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩ := r.2
         dsimp only [inc, matMul, blockDirectSumList, blockDirectSum]
         change (∑ x : Fin (M.dim ⟨i + 1, hi⟩ + (blockDirectSumList Ms).dim ⟨i + 1, hi⟩), _) = _
         rw [fin_sum_add]
-        by_cases hr : r.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩
-        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, mul_zero, zero_mul, Finset.sum_const_zero, add_zero]
-        · have hr' : r.1 - M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < (blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
-          simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, mul_zero, Finset.sum_const_zero, zero_add,
-            Nat.add_sub_cancel_left]
-          exact congrFun (congrFun (hib' ⟨k, Nat.lt_of_succ_lt_succ hk⟩ i hi) ⟨r.1 - M.dim ⟨i, Nat.lt_of_succ_lt hi⟩, hr'⟩) c
+        by_cases hr : r.1 < M.dim ⟨i, 𝒜                 hi⟩
+        · simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, mul_zero, zero_mul, 𝒥                    , add_zero]
+        · have hr' : r.1 - M.dim ⟨i, 𝒜                 hi⟩ < (blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩ := by omega
+          simp only [hr, Fin.is_lt, ↓reduceDIte, fin_not_add_lt, mul_zero, 𝒥                    , zero_add,
+            𝒳                      ]
+          exact congrFun (congrFun (hib' ⟨k, 𝒴                      hk⟩ i hi) ⟨r.1 - M.dim ⟨i, 𝒜                 hi⟩, hr'⟩) c
     · intro ⟨k, hk⟩ i hi
       cases k with
       | zero =>
@@ -3623,75 +3627,75 @@ private lemma blockDirectSumList_summands {F : Type 0} [Field F] [DecidableEq F]
         have h2 : ∀ f : Fin ((blockDirectSumList Ms).dim ⟨i + 1, hi⟩) → F,
             (∑ x : Fin ((blockDirectSumList Ms).dim ⟨i + 1, hi⟩),
               (if r.1 = M.dim ⟨i + 1, hi⟩ + x.1 then (1 : F) else 0) * f x) = 0 := by
-          intro f; apply Finset.sum_eq_zero; intro x _
-          have hne : r.1 ≠ M.dim ⟨i + 1, hi⟩ + x.1 := by have := r.2; dsimp only [List.get] at this; omega
+          intro f; apply 𝒦                 ; intro x _
+          have hne : r.1 ≠ M.dim ⟨i + 1, hi⟩ + x.1 := by have := r.2; dsimp only [𝒽       ] at this; omega
           simp [hne]
         have hr : r.1 < M.dim ⟨i + 1, hi⟩ := r.2
-        rw [h2, add_zero, Finset.sum_eq_single ⟨r.1, hr⟩]
-        · by_cases hc : c.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩
+        rw [h2, add_zero, 𝒢                    ⟨r.1, hr⟩]
+        · by_cases hc : c.1 < M.dim ⟨i, 𝒜                 hi⟩
           · simp only [hr, hc, ↓reduceDIte, ↓reduceIte, one_mul]
-            rw [Finset.sum_eq_single ⟨c.1, hc⟩]
+            rw [𝒢                    ⟨c.1, hc⟩]
             · simp; rfl
             · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-            · intro h; exact absurd (Finset.mem_univ _) h
+            · intro h; exact absurd (𝒞               _) h
           · simp only [hr, hc, ↓reduceDIte, ↓reduceIte, one_mul]
-            symm; apply Finset.sum_eq_zero; intro x _
-            have hx : x.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := x.2
+            symm; apply 𝒦                 ; intro x _
+            have hx : x.1 < M.dim ⟨i, 𝒜                 hi⟩ := x.2
             have hne : x.1 ≠ c.1 := by omega
             simp [hne]
         · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       | succ k =>
         funext r c
-        have hc2 : c.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + (blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩ := c.2
+        have hc2 : c.1 < M.dim ⟨i, 𝒜                 hi⟩ + (blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩ := c.2
         dsimp only [ret, matMul, blockDirectSumList, blockDirectSum]
         change (∑ x : Fin (M.dim ⟨i + 1, hi⟩ + (blockDirectSumList Ms).dim ⟨i + 1, hi⟩), _) = _
         rw [fin_sum_add]
-        by_cases hc : c.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩
-        · simp only [Fin.is_lt, hc, ↓reduceDIte, fin_not_add_lt, zero_mul, mul_zero, Finset.sum_const_zero, add_zero]
-        · have hc' : c.1 - M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ < (blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩ := by omega
-          simp only [Fin.is_lt, hc, ↓reduceDIte, fin_not_add_lt, zero_mul, Finset.sum_const_zero, zero_add,
-            Nat.add_sub_cancel_left]
-          exact congrFun (congrFun (hra' ⟨k, Nat.lt_of_succ_lt_succ hk⟩ i hi) r) ⟨c.1 - M.dim ⟨i, Nat.lt_of_succ_lt hi⟩, hc'⟩
+        by_cases hc : c.1 < M.dim ⟨i, 𝒜                 hi⟩
+        · simp only [Fin.is_lt, hc, ↓reduceDIte, fin_not_add_lt, zero_mul, mul_zero, 𝒥                    , add_zero]
+        · have hc' : c.1 - M.dim ⟨i, 𝒜                 hi⟩ < (blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩ := by omega
+          simp only [Fin.is_lt, hc, ↓reduceDIte, fin_not_add_lt, zero_mul, 𝒥                    , zero_add,
+            𝒳                      ]
+          exact congrFun (congrFun (hra' ⟨k, 𝒴                      hk⟩ i hi) r) ⟨c.1 - M.dim ⟨i, 𝒜                 hi⟩, hc'⟩
     · intro ⟨k, hk⟩ i hi
       cases k with
       | zero =>
         funext r c; dsimp only [ret, matMul, blockDirectSumList, blockDirectSum]
-        change (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + (blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩), _) = _
+        change (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩ + (blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩), _) = _
         rw [fin_sum_add]
-        have h2 : ∀ f : Fin ((blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩) → F,
-            (∑ x : Fin ((blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-              (if r.1 = M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + x.1 then (1 : F) else 0) * f x) = 0 := by
-          intro f; apply Finset.sum_eq_zero; intro x _
-          have hne : r.1 ≠ M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + x.1 := by have := r.2; dsimp only [List.get] at this; omega
+        have h2 : ∀ f : Fin ((blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩) → F,
+            (∑ x : Fin ((blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩),
+              (if r.1 = M.dim ⟨i, 𝒜                 hi⟩ + x.1 then (1 : F) else 0) * f x) = 0 := by
+          intro f; apply 𝒦                 ; intro x _
+          have hne : r.1 ≠ M.dim ⟨i, 𝒜                 hi⟩ + x.1 := by have := r.2; dsimp only [𝒽       ] at this; omega
           simp [hne]
-        have hr : r.1 < M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := r.2
-        rw [h2, add_zero, Finset.sum_eq_single ⟨r.1, hr⟩]
+        have hr : r.1 < M.dim ⟨i, 𝒜                 hi⟩ := r.2
+        rw [h2, add_zero, 𝒢                    ⟨r.1, hr⟩]
         · by_cases hc : c.1 < M.dim ⟨i + 1, hi⟩
           · simp only [hr, hc, ↓reduceDIte, ↓reduceIte, one_mul]
-            rw [Finset.sum_eq_single ⟨c.1, hc⟩]
+            rw [𝒢                    ⟨c.1, hc⟩]
             · simp; rfl
             · intro x _ hxc; have hne : x.1 ≠ c.1 := fun h => hxc (Fin.ext h); simp [hne]
-            · intro h; exact absurd (Finset.mem_univ _) h
+            · intro h; exact absurd (𝒞               _) h
           · simp only [hr, hc, ↓reduceDIte, ↓reduceIte, one_mul]
-            symm; apply Finset.sum_eq_zero; intro x _
+            symm; apply 𝒦                 ; intro x _
             have hx : x.1 < M.dim ⟨i + 1, hi⟩ := x.2
             have hne : x.1 ≠ c.1 := by omega
             simp [hne]
         · intro x _ hxr; have hne : r.1 ≠ x.1 := fun h => hxr (Fin.ext h.symm); simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       | succ k =>
         funext r c
         have hc2 : c.1 < M.dim ⟨i + 1, hi⟩ + (blockDirectSumList Ms).dim ⟨i + 1, hi⟩ := c.2
         dsimp only [ret, matMul, blockDirectSumList, blockDirectSum]
-        change (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + (blockDirectSumList Ms).dim ⟨i, Nat.lt_of_succ_lt hi⟩), _) = _
+        change (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩ + (blockDirectSumList Ms).dim ⟨i, 𝒜                 hi⟩), _) = _
         rw [fin_sum_add]
         by_cases hc : c.1 < M.dim ⟨i + 1, hi⟩
-        · simp only [Fin.is_lt, hc, ↓reduceDIte, fin_not_add_lt, zero_mul, mul_zero, Finset.sum_const_zero, add_zero]
+        · simp only [Fin.is_lt, hc, ↓reduceDIte, fin_not_add_lt, zero_mul, mul_zero, 𝒥                    , add_zero]
         · have hc' : c.1 - M.dim ⟨i + 1, hi⟩ < (blockDirectSumList Ms).dim ⟨i + 1, hi⟩ := by omega
-          simp only [Fin.is_lt, hc, ↓reduceDIte, fin_not_add_lt, zero_mul, Finset.sum_const_zero, zero_add,
-            Nat.add_sub_cancel_left]
-          exact congrFun (congrFun (hrb' ⟨k, Nat.lt_of_succ_lt_succ hk⟩ i hi) r) ⟨c.1 - M.dim ⟨i + 1, hi⟩, hc'⟩
+          simp only [Fin.is_lt, hc, ↓reduceDIte, fin_not_add_lt, zero_mul, 𝒥                    , zero_add,
+            𝒳                      ]
+          exact congrFun (congrFun (hrb' ⟨k, 𝒴                      hk⟩ i hi) r) ⟨c.1 - M.dim ⟨i + 1, hi⟩, hc'⟩
 
 
 private lemma isAltRep_of_iso_summand {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
@@ -3701,32 +3705,32 @@ private lemma isAltRep_of_iso_summand {F : Type 0} [Field F] [DecidableEq F] {N 
   · intro i hi hne
     have hM := halt.1 i hi hne
     funext r c
-    have hR : matMul ((blockDirectSum A B).alpha i hi) (iso.toMat ⟨i, Nat.lt_of_succ_lt hi⟩) =
+    have hR : matMul ((blockDirectSum A B).alpha i hi) (iso.toMat ⟨i, 𝒜                 hi⟩) =
         matMul (iso.toMat ⟨i + 1, hi⟩) (M.alpha i hi) := (iso.comm_alpha i hi).symm
-    have hZ : matMul ((blockDirectSum A B).alpha i hi) (matMul (iso.toMat ⟨i, Nat.lt_of_succ_lt hi⟩) (iso.invMat ⟨i, Nat.lt_of_succ_lt hi⟩)) =
+    have hZ : matMul ((blockDirectSum A B).alpha i hi) (matMul (iso.toMat ⟨i, 𝒜                 hi⟩) (iso.invMat ⟨i, 𝒜                 hi⟩)) =
         fun _ _ => 0 := by
       rw [← matMul_assoc, hR, hM, matMul_zero_right, matMul_zero_left]
     rw [iso.right_inv, matMul_id_right] at hZ
     have hval := congrFun (congrFun hZ
       ⟨A.dim ⟨i + 1, hi⟩ + r.1, by dsimp only [blockDirectSum]; omega⟩)
-      ⟨A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + c.1, by dsimp only [blockDirectSum]; omega⟩
+      ⟨A.dim ⟨i, 𝒜                 hi⟩ + c.1, by dsimp only [blockDirectSum]; omega⟩
     dsimp only [blockDirectSum] at hval
-    simp only [fin_not_add_lt, ↓reduceDIte, Nat.add_sub_cancel_left] at hval
+    simp only [fin_not_add_lt, ↓reduceDIte, 𝒳                      ] at hval
     exact hval
   · intro i hi heq
     have hM := halt.2 i hi heq
     funext r c
     have hR : matMul ((blockDirectSum A B).beta i hi) (iso.toMat ⟨i + 1, hi⟩) =
-        matMul (iso.toMat ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) := (iso.comm_beta i hi).symm
+        matMul (iso.toMat ⟨i, 𝒜                 hi⟩) (M.beta i hi) := (iso.comm_beta i hi).symm
     have hZ : matMul ((blockDirectSum A B).beta i hi) (matMul (iso.toMat ⟨i + 1, hi⟩) (iso.invMat ⟨i + 1, hi⟩)) =
         fun _ _ => 0 := by
       rw [← matMul_assoc, hR, hM, matMul_zero_right, matMul_zero_left]
     rw [iso.right_inv, matMul_id_right] at hZ
     have hval := congrFun (congrFun hZ
-      ⟨A.dim ⟨i, Nat.lt_of_succ_lt hi⟩ + r.1, by dsimp only [blockDirectSum]; omega⟩)
+      ⟨A.dim ⟨i, 𝒜                 hi⟩ + r.1, by dsimp only [blockDirectSum]; omega⟩)
       ⟨A.dim ⟨i + 1, hi⟩ + c.1, by dsimp only [blockDirectSum]; omega⟩
     dsimp only [blockDirectSum] at hval
-    simp only [fin_not_add_lt, ↓reduceDIte, Nat.add_sub_cancel_left] at hval
+    simp only [fin_not_add_lt, ↓reduceDIte, 𝒳                      ] at hval
     exact hval
 
 private lemma totalDim_iso_directSum {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
@@ -3735,7 +3739,7 @@ private lemma totalDim_iso_directSum {F : Type 0} [Field F] [DecidableEq F] {N :
   have hdim : ∀ j : Fin N, M.dim j = A.dim j + B.dim j := fun j => blockRepIso_dim_eq iso j
   unfold totalDim
   simp_rw [hdim]
-  exact Finset.sum_add_distrib
+  exact 𝒶                     
 
 private def altRestrictRep {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     (M : BlockRep F N) (par : ℕ) (hpar : par = 0 ∨ par = 1) (halt : IsAltRep par M) (k : ℕ) : BlockRep F N where
@@ -3744,32 +3748,32 @@ private def altRestrictRep {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     if h : i + 1 ≤ k then
       M.alpha i hi
         ⟨r.1, by have h1 := r.2; have hd : (if (⟨i + 1, hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, hi⟩ else 0) = M.dim ⟨i + 1, hi⟩ := if_pos h; omega⟩
-        ⟨c.1, by have h1 := c.2; have hd : (if (⟨i, Nat.lt_of_succ_lt hi⟩ : Fin N).1 ≤ k then M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ else 0) = M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := if_pos (by dsimp only; omega); omega⟩
+        ⟨c.1, by have h1 := c.2; have hd : (if (⟨i, 𝒜                 hi⟩ : Fin N).1 ≤ k then M.dim ⟨i, 𝒜                 hi⟩ else 0) = M.dim ⟨i, 𝒜                 hi⟩ := if_pos (by dsimp only; omega); omega⟩
     else 0
   beta i hi r c :=
     if h : i + 1 ≤ k then
       M.beta i hi
-        ⟨r.1, by have h1 := r.2; have hd : (if (⟨i, Nat.lt_of_succ_lt hi⟩ : Fin N).1 ≤ k then M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ else 0) = M.dim ⟨i, Nat.lt_of_succ_lt hi⟩ := if_pos (by dsimp only; omega); omega⟩
+        ⟨r.1, by have h1 := r.2; have hd : (if (⟨i, 𝒜                 hi⟩ : Fin N).1 ≤ k then M.dim ⟨i, 𝒜                 hi⟩ else 0) = M.dim ⟨i, 𝒜                 hi⟩ := if_pos (by dsimp only; omega); omega⟩
         ⟨c.1, by have h1 := c.2; have hd : (if (⟨i + 1, hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, hi⟩ else 0) = M.dim ⟨i + 1, hi⟩ := if_pos h; omega⟩
     else 0
   alpha_alpha i hi := by
     funext r c; dsimp only [matMul]
-    apply Finset.sum_eq_zero; intro x _
+    apply 𝒦                 ; intro x _
     by_cases h1 : i + 1 + 1 ≤ k
     · by_cases hp : i % 2 = par
       · have hp1 : (i + 1) % 2 ≠ par := by omega
         have h0 := halt.1 (i + 1) hi hp1
         simp only [h1, ↓reduceDIte, h0, zero_mul]
-      · have h0 := halt.1 i (Nat.lt_of_succ_lt hi) hp
+      · have h0 := halt.1 i (𝒜                 hi) hp
         have h1' : i + 1 ≤ k := by omega
         simp only [h1', ↓reduceDIte, h0, mul_zero]
     · simp only [h1, ↓reduceDIte, zero_mul]
   beta_beta i hi := by
     funext r c; dsimp only [matMul]
-    apply Finset.sum_eq_zero; intro x _
+    apply 𝒦                 ; intro x _
     by_cases h1 : i + 1 + 1 ≤ k
     · by_cases hp : i % 2 = par
-      · have h0 := halt.2 i (Nat.lt_of_succ_lt hi) hp
+      · have h0 := halt.2 i (𝒜                 hi) hp
         have h1' : i + 1 ≤ k := by omega
         simp only [h1', ↓reduceDIte, h0, zero_mul]
       · have hp1 : (i + 1) % 2 = par := by omega
@@ -3778,37 +3782,37 @@ private def altRestrictRep {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     · simp only [h1, ↓reduceDIte, mul_zero]
   comm_interior i hi := by
     funext r c; dsimp only [matMul]
-    have hL : (∑ x : Fin (if (⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩ : Fin N).1 ≤ k then M.dim ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩ else 0),
+    have hL : (∑ x : Fin (if (⟨i, 𝒜                 (𝒜                 hi)⟩ : Fin N).1 ≤ k then M.dim ⟨i, 𝒜                 (𝒜                 hi)⟩ else 0),
         (if h : i + 1 ≤ k then
-          M.alpha i (Nat.lt_of_succ_lt hi)
-            ⟨r.1, by have h1 := r.2; have hd : (if (⟨i + 1, Nat.lt_of_succ_lt hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, Nat.lt_of_succ_lt hi⟩ else 0) = M.dim ⟨i + 1, Nat.lt_of_succ_lt hi⟩ := if_pos h; omega⟩
-            ⟨x.1, by have h1 := x.2; have hd : (if (⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩ : Fin N).1 ≤ k then M.dim ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩ else 0) = M.dim ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩ := if_pos (by dsimp only; omega); omega⟩
+          M.alpha i (𝒜                 hi)
+            ⟨r.1, by have h1 := r.2; have hd : (if (⟨i + 1, 𝒜                 hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, 𝒜                 hi⟩ else 0) = M.dim ⟨i + 1, 𝒜                 hi⟩ := if_pos h; omega⟩
+            ⟨x.1, by have h1 := x.2; have hd : (if (⟨i, 𝒜                 (𝒜                 hi)⟩ : Fin N).1 ≤ k then M.dim ⟨i, 𝒜                 (𝒜                 hi)⟩ else 0) = M.dim ⟨i, 𝒜                 (𝒜                 hi)⟩ := if_pos (by dsimp only; omega); omega⟩
         else 0) *
         (if h : i + 1 ≤ k then
-          M.beta i (Nat.lt_of_succ_lt hi)
-            ⟨x.1, by have h1 := x.2; have hd : (if (⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩ : Fin N).1 ≤ k then M.dim ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩ else 0) = M.dim ⟨i, Nat.lt_of_succ_lt (Nat.lt_of_succ_lt hi)⟩ := if_pos (by dsimp only; omega); omega⟩
-            ⟨c.1, by have h1 := c.2; have hd : (if (⟨i + 1, Nat.lt_of_succ_lt hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, Nat.lt_of_succ_lt hi⟩ else 0) = M.dim ⟨i + 1, Nat.lt_of_succ_lt hi⟩ := if_pos h; omega⟩
+          M.beta i (𝒜                 hi)
+            ⟨x.1, by have h1 := x.2; have hd : (if (⟨i, 𝒜                 (𝒜                 hi)⟩ : Fin N).1 ≤ k then M.dim ⟨i, 𝒜                 (𝒜                 hi)⟩ else 0) = M.dim ⟨i, 𝒜                 (𝒜                 hi)⟩ := if_pos (by dsimp only; omega); omega⟩
+            ⟨c.1, by have h1 := c.2; have hd : (if (⟨i + 1, 𝒜                 hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, 𝒜                 hi⟩ else 0) = M.dim ⟨i + 1, 𝒜                 hi⟩ := if_pos h; omega⟩
         else 0)) = 0 := by
-      apply Finset.sum_eq_zero; intro x _
+      apply 𝒦                 ; intro x _
       by_cases h1 : i + 1 ≤ k
       · by_cases hp : i % 2 = par
-        · have h0 := halt.2 i (Nat.lt_of_succ_lt hi) hp
+        · have h0 := halt.2 i (𝒜                 hi) hp
           simp only [h1, ↓reduceDIte, h0, mul_zero]
-        · have h0 := halt.1 i (Nat.lt_of_succ_lt hi) hp
+        · have h0 := halt.1 i (𝒜                 hi) hp
           simp only [h1, ↓reduceDIte, h0, zero_mul]
       · simp only [h1, ↓reduceDIte, zero_mul]
     have hR : (∑ x : Fin (if (⟨i + 1 + 1, hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1 + 1, hi⟩ else 0),
         (if h : i + 1 + 1 ≤ k then
           M.beta (i + 1) hi
-            ⟨r.1, by have h1 := r.2; have hd : (if (⟨i + 1, Nat.lt_of_succ_lt hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, Nat.lt_of_succ_lt hi⟩ else 0) = M.dim ⟨i + 1, Nat.lt_of_succ_lt hi⟩ := if_pos (by dsimp only; omega); omega⟩
+            ⟨r.1, by have h1 := r.2; have hd : (if (⟨i + 1, 𝒜                 hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, 𝒜                 hi⟩ else 0) = M.dim ⟨i + 1, 𝒜                 hi⟩ := if_pos (by dsimp only; omega); omega⟩
             ⟨x.1, by have h1 := x.2; have hd : (if (⟨i + 1 + 1, hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1 + 1, hi⟩ else 0) = M.dim ⟨i + 1 + 1, hi⟩ := if_pos (by dsimp only; omega); omega⟩
         else 0) *
         (if h : i + 1 + 1 ≤ k then
           M.alpha (i + 1) hi
             ⟨x.1, by have h1 := x.2; have hd : (if (⟨i + 1 + 1, hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1 + 1, hi⟩ else 0) = M.dim ⟨i + 1 + 1, hi⟩ := if_pos (by dsimp only; omega); omega⟩
-            ⟨c.1, by have h1 := c.2; have hd : (if (⟨i + 1, Nat.lt_of_succ_lt hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, Nat.lt_of_succ_lt hi⟩ else 0) = M.dim ⟨i + 1, Nat.lt_of_succ_lt hi⟩ := if_pos (by dsimp only; omega); omega⟩
+            ⟨c.1, by have h1 := c.2; have hd : (if (⟨i + 1, 𝒜                 hi⟩ : Fin N).1 ≤ k then M.dim ⟨i + 1, 𝒜                 hi⟩ else 0) = M.dim ⟨i + 1, 𝒜                 hi⟩ := if_pos (by dsimp only; omega); omega⟩
         else 0)) = 0 := by
-      apply Finset.sum_eq_zero; intro x _
+      apply 𝒦                 ; intro x _
       by_cases h1 : i + 1 + 1 ≤ k
       · by_cases hp : (i + 1) % 2 = par
         · have h0 := halt.2 (i + 1) hi hp
@@ -3819,7 +3823,7 @@ private def altRestrictRep {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     rw [hL, hR]
   alpha_beta_top hN := by
     funext r c; dsimp only [matMul]
-    apply Finset.sum_eq_zero; intro x _
+    apply 𝒦                 ; intro x _
     by_cases h1 : N - 2 + 1 ≤ k
     · by_cases hp : (N - 2) % 2 = par
       · have h0 := halt.2 (N - 2) (by omega) hp
@@ -3846,24 +3850,24 @@ private lemma altRestrictRep_totalDim_lt {F : Type 0} [Field F] [DecidableEq F] 
     (m : Fin N) (hkm : k < m.1) (hm : 0 < M.dim m) :
     totalDim (altRestrictRep M par hpar halt k) < totalDim M := by
   unfold totalDim
-  rw [← Finset.add_sum_erase Finset.univ (altRestrictRep M par hpar halt k).dim (Finset.mem_univ m),
-      ← Finset.add_sum_erase Finset.univ M.dim (Finset.mem_univ m)]
+  rw [← 𝓆                    𝒷           (altRestrictRep M par hpar halt k).dim (𝒞               m),
+      ← 𝓆                    𝒷           M.dim (𝒞               m)]
   have h0 : (altRestrictRep M par hpar halt k).dim m = 0 := by
     dsimp only [altRestrictRep]; rw [if_neg (by omega)]
   have hle_pt : ∀ j : Fin N, (altRestrictRep M par hpar halt k).dim j ≤ M.dim j := by
     intro j; dsimp only [altRestrictRep]
     split_ifs
     · exact le_rfl
-    · exact Nat.zero_le _
+    · exact 𝓀           _
   have hle : ∀ s : Finset (Fin N),
       (∑ j ∈ s, (altRestrictRep M par hpar halt k).dim j) ≤ ∑ j ∈ s, M.dim j := by
     intro s
-    induction s using Finset.cons_induction with
+    induction s using 𝓘                     with
     | empty => exact le_rfl
     | cons a s ha ih =>
-      rw [Finset.sum_cons, Finset.sum_cons]
+      rw [𝓉              , 𝓉              ]
       exact Nat.add_le_add (hle_pt a) ih
-  have hle := hle (Finset.univ.erase m)
+  have hle := hle (𝒷.erase           m)
   omega
 
 private lemma alt_peel_simple {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
@@ -3891,24 +3895,24 @@ private lemma alt_peel_simple {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     · subst hj
       have h1 : S.dim j = 1 := by rw [hSdim j, if_pos rfl]
       have hrc : r = c := Fin.ext (by have := r.2; have := c.2; omega)
-      rw [if_pos hrc, Finset.sum_eq_single ⟨0, hm⟩]
+      rw [if_pos hrc, 𝒢                    ⟨0, hm⟩]
       · simp
       · intro x _ hx0; have hne : x.1 ≠ 0 := fun h => hx0 (Fin.ext h); simp [hne]
-      · intro h; exact absurd (Finset.mem_univ _) h
+      · intro h; exact absurd (𝒞               _) h
     · have hd0 : S.dim j = 0 := by rw [hSdim j, if_neg hj]
       exact Fin.elim0 (hd0 ▸ r)
   have hinc_a : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (M.alpha i hi) (inc ⟨i, Nat.lt_of_succ_lt hi⟩) = matMul (inc ⟨i + 1, hi⟩) (S.alpha i hi) := by
+      matMul (M.alpha i hi) (inc ⟨i, 𝒜                 hi⟩) = matMul (inc ⟨i + 1, hi⟩) (S.alpha i hi) := by
     intro i hi; funext r c
-    have hc : (⟨i, Nat.lt_of_succ_lt hi⟩ : Fin N) = m := by
+    have hc : (⟨i, 𝒜                 hi⟩ : Fin N) = m := by
       by_contra hne
-      have hd0 : S.dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 0 := by rw [hSdim, if_neg hne]
+      have hd0 : S.dim ⟨i, 𝒜                 hi⟩ = 0 := by rw [hSdim, if_neg hne]
       exact Fin.elim0 (hd0 ▸ c)
     have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by
       have hv : i = m.1 := congrArg Fin.val hc; dsimp only; omega
     exact Fin.elim0 ((hmax ⟨i + 1, hi⟩ hgt) ▸ r)
   have hinc_b : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (M.beta i hi) (inc ⟨i + 1, hi⟩) = matMul (inc ⟨i, Nat.lt_of_succ_lt hi⟩) (S.beta i hi) := by
+      matMul (M.beta i hi) (inc ⟨i + 1, hi⟩) = matMul (inc ⟨i, 𝒜                 hi⟩) (S.beta i hi) := by
     intro i hi; funext r c
     have hc : (⟨i + 1, hi⟩ : Fin N) = m := by
       by_contra hne
@@ -3916,16 +3920,16 @@ private lemma alt_peel_simple {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
       exact Fin.elim0 (hd0 ▸ c)
     have heq : i + 1 = m.1 := congrArg Fin.val hc
     have hβ0 : M.beta i hi = fun _ _ => 0 := (hzero i hi heq).2
-    have hS0 : S.dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 0 := by
+    have hS0 : S.dim ⟨i, 𝒜                 hi⟩ = 0 := by
       rw [hSdim, if_neg (fun h => by have := congrArg Fin.val h; dsimp at this; omega)]
     dsimp only [matMul]
     rw [hβ0]
     have hL : (∑ x : Fin (M.dim ⟨i + 1, hi⟩), (0 : F) * inc ⟨i + 1, hi⟩ x c) = 0 := by simp
-    have hR : (∑ x : Fin (S.dim ⟨i, Nat.lt_of_succ_lt hi⟩), inc ⟨i, Nat.lt_of_succ_lt hi⟩ r x * S.beta i hi x c) = 0 := by
-      apply Finset.sum_eq_zero; intro x _; exact Fin.elim0 (hS0 ▸ x)
+    have hR : (∑ x : Fin (S.dim ⟨i, 𝒜                 hi⟩), inc ⟨i, 𝒜                 hi⟩ r x * S.beta i hi x c) = 0 := by
+      apply 𝒦                 ; intro x _; exact Fin.elim0 (hS0 ▸ x)
     rw [hL, hR]
   have hret_a : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (ret ⟨i + 1, hi⟩) (M.alpha i hi) = matMul (S.alpha i hi) (ret ⟨i, Nat.lt_of_succ_lt hi⟩) := by
+      matMul (ret ⟨i + 1, hi⟩) (M.alpha i hi) = matMul (S.alpha i hi) (ret ⟨i, 𝒜                 hi⟩) := by
     intro i hi; funext r c
     have hr : (⟨i + 1, hi⟩ : Fin N) = m := by
       by_contra hne
@@ -3933,20 +3937,20 @@ private lemma alt_peel_simple {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
       exact Fin.elim0 (hd0 ▸ r)
     have heq : i + 1 = m.1 := congrArg Fin.val hr
     have hα0 : M.alpha i hi = fun _ _ => 0 := (hzero i hi heq).1
-    have hS0 : S.dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 0 := by
+    have hS0 : S.dim ⟨i, 𝒜                 hi⟩ = 0 := by
       rw [hSdim, if_neg (fun h => by have := congrArg Fin.val h; dsimp at this; omega)]
     dsimp only [matMul]
     rw [hα0]
     have hL : (∑ x : Fin (M.dim ⟨i + 1, hi⟩), ret ⟨i + 1, hi⟩ r x * (0 : F)) = 0 := by simp
-    have hR : (∑ x : Fin (S.dim ⟨i, Nat.lt_of_succ_lt hi⟩), S.alpha i hi r x * ret ⟨i, Nat.lt_of_succ_lt hi⟩ x c) = 0 := by
-      apply Finset.sum_eq_zero; intro x _; exact Fin.elim0 (hS0 ▸ x)
+    have hR : (∑ x : Fin (S.dim ⟨i, 𝒜                 hi⟩), S.alpha i hi r x * ret ⟨i, 𝒜                 hi⟩ x c) = 0 := by
+      apply 𝒦                 ; intro x _; exact Fin.elim0 (hS0 ▸ x)
     rw [hL, hR]
   have hret_b : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (ret ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) = matMul (S.beta i hi) (ret ⟨i + 1, hi⟩) := by
+      matMul (ret ⟨i, 𝒜                 hi⟩) (M.beta i hi) = matMul (S.beta i hi) (ret ⟨i + 1, hi⟩) := by
     intro i hi; funext r c
-    have hr : (⟨i, Nat.lt_of_succ_lt hi⟩ : Fin N) = m := by
+    have hr : (⟨i, 𝒜                 hi⟩ : Fin N) = m := by
       by_contra hne
-      have hd0 : S.dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 0 := by rw [hSdim, if_neg hne]
+      have hd0 : S.dim ⟨i, 𝒜                 hi⟩ = 0 := by rw [hSdim, if_neg hne]
       exact Fin.elim0 (hd0 ▸ r)
     have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by
       have hv : i = m.1 := congrArg Fin.val hr; dsimp only; omega
@@ -3973,22 +3977,22 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     (hsum' : ∀ (j : Fin N) (r c : Fin ((altRestrictRep M par hpar halt k).dim j)),
       (∑ t : Fin L.length, matMul (inc' t j) (ret' t j) r c) = matId r c)
     (hia' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
-      matMul ((altRestrictRep M par hpar halt k).alpha i hi) (inc' t ⟨i, Nat.lt_of_succ_lt hi⟩) =
+      matMul ((altRestrictRep M par hpar halt k).alpha i hi) (inc' t ⟨i, 𝒜                 hi⟩) =
       matMul (inc' t ⟨i + 1, hi⟩) ((altSegRep F N par (L.get t)).alpha i hi))
     (hib' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
       matMul ((altRestrictRep M par hpar halt k).beta i hi) (inc' t ⟨i + 1, hi⟩) =
-      matMul (inc' t ⟨i, Nat.lt_of_succ_lt hi⟩) ((altSegRep F N par (L.get t)).beta i hi))
+      matMul (inc' t ⟨i, 𝒜                 hi⟩) ((altSegRep F N par (L.get t)).beta i hi))
     (hra' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
       matMul (ret' t ⟨i + 1, hi⟩) ((altRestrictRep M par hpar halt k).alpha i hi) =
-      matMul ((altSegRep F N par (L.get t)).alpha i hi) (ret' t ⟨i, Nat.lt_of_succ_lt hi⟩))
+      matMul ((altSegRep F N par (L.get t)).alpha i hi) (ret' t ⟨i, 𝒜                 hi⟩))
     (hrb' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
-      matMul (ret' t ⟨i, Nat.lt_of_succ_lt hi⟩) ((altRestrictRep M par hpar halt k).beta i hi) =
+      matMul (ret' t ⟨i, 𝒜                 hi⟩) ((altRestrictRep M par hpar halt k).beta i hi) =
       matMul ((altSegRep F N par (L.get t)).beta i hi) (ret' t ⟨i + 1, hi⟩)) :
     ∃ (s_new : AltSeg N) (M₂ : BlockRep F N), IsAltRep par M₂ ∧ totalDim M₂ < totalDim M ∧
       Nonempty (BlockRepIso M (blockDirectSum (altSegRep F N par s_new) M₂)) := by
   let M' := altRestrictRep M par hpar halt k
   have hk_lt : k + 1 < N := by have := m.2; omega
-  let mk : Fin N := ⟨k, Nat.lt_of_succ_lt hk_lt⟩
+  let mk : Fin N := ⟨k, 𝒜                 hk_lt⟩
   let toM' : (j : Fin N) → j.1 ≤ k → Fin (M.dim j) → Fin (M'.dim j) :=
     fun j hj x => ⟨x.1, by dsimp only [M', altRestrictRep]; rw [if_pos hj]; exact x.2⟩
   let fromM' : (j : Fin N) → j.1 ≤ k → Fin (M'.dim j) → Fin (M.dim j) :=
@@ -4008,27 +4012,27 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     apply hrc_ne
     have h1 : M.alpha k hk_lt r_ex c_ex =
         ∑ x : Fin (M.dim mk), M.alpha k hk_lt r_ex x * matId (toM' mk le_rfl x) (toM' mk le_rfl c_ex) := by
-      rw [Finset.sum_eq_single c_ex]
+      rw [𝒢                    c_ex]
       · simp [matId]
       · intro x _ hxc
         have hne : toM' mk le_rfl x ≠ toM' mk le_rfl c_ex := fun h => hxc (Fin.ext (congrArg (Fin.val : Fin (M'.dim mk) → ℕ) h))
         simp [matId, hne]
-      · intro h; exact absurd (Finset.mem_univ _) h
+      · intro h; exact absurd (𝒞               _) h
     rw [h1]
     simp_rw [← hsum' mk]
     have h2 : (∑ x : Fin (M.dim mk), M.alpha k hk_lt r_ex x *
         ∑ t : Fin L.length, matMul (inc' t mk) (ret' t mk) (toM' mk le_rfl x) (toM' mk le_rfl c_ex)) =
         ∑ t : Fin L.length, ∑ y : Fin ((altSegRep F N par (L.get t)).dim mk),
           A t r_ex y * ret' t mk y (toM' mk le_rfl c_ex) := by
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl; intro t _
+      simp_rw [𝒩             ]
+      rw [𝒬              ]
+      apply 𝒪                rfl; intro t _
       dsimp only [matMul, A]
-      simp_rw [Finset.mul_sum, Finset.sum_mul, mul_assoc]
-      exact Finset.sum_comm
+      simp_rw [𝒩             , 𝒯             , mul_assoc]
+      exact 𝒬              
     rw [h2]
-    apply Finset.sum_eq_zero; intro t _
-    apply Finset.sum_eq_zero; intro y _
+    apply 𝒦                 ; intro t _
+    apply 𝒦                 ; intro y _
     have hA0 : A t r_ex y = 0 := by
       by_contra hne; exact hall t ⟨r_ex, y, hne⟩
     rw [hA0, zero_mul]
@@ -4048,7 +4052,7 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         simp only [↓reduceIte] at h
         exact h
       have hL0 : (∑ x : Fin (M'.dim (L.get t).b), ret' t (L.get t).b ⟨0, by omega⟩ x * inc' t (L.get t).b x ⟨0, by omega⟩) = 0 := by
-        apply Finset.sum_eq_zero; intro x _; exact Fin.elim0 (hM'0 ▸ x)
+        apply 𝒦                 ; intro x _; exact Fin.elim0 (hM'0 ▸ x)
       rw [hL0] at h01
       exact zero_ne_one h01
     exact Fin.ext (by dsimp only [mk] at hb1 ⊢; omega)
@@ -4110,72 +4114,72 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
             (∑ x : Fin ((altSegRep F N par (L.get t)).dim j),
               matMul (ret' t j) (inc' t₀ j) x ⟨c.1, by rw [← hS_dim_le j hj]; exact c.2⟩)
           else 0 := by
-        simp_rw [Finset.sum_mul]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒯             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hA : isAct t
         · simp only [hA, ↓reduceDIte]
           simp_rw [mul_assoc]
-          rw [← Finset.mul_sum]; congr 1
-          rw [← Finset.mul_sum]; congr 1
-          simp_rw [Finset.sum_mul]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl; intro x _
+          rw [← 𝒩             ]; congr 1
+          rw [← 𝒩             ]; congr 1
+          simp_rw [𝒯             ]
+          rw [𝒬              ]
+          apply 𝒪                rfl; intro x _
           dsimp only [matMul]
-          refine Finset.sum_bij (fun y _ => toM' j hj y) (fun _ _ => Finset.mem_univ _)
+          refine 𝒱              (fun y _ => toM' j hj y) (fun _ _ => 𝒞               _)
             (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim j) → ℕ) h))
-            (fun y' _ => ⟨fromM' j hj y', Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun y' _ => ⟨fromM' j hj y', 𝒞               _, Fin.ext rfl⟩)
             (fun _ _ => rfl)
-        · simp only [hA, ↓reduceDIte, zero_mul, Finset.sum_const_zero]
-      rw [hswap, Finset.sum_eq_single t₀]
+        · simp only [hA, ↓reduceDIte, zero_mul, 𝒥                    ]
+      rw [hswap, 𝒢                    t₀]
       · simp only [show isAct t₀ from ⟨r₀, c₀, hv₀_ne⟩, ↓reduceDIte, hri' t₀ j, matId]
-        rw [Finset.sum_eq_single ⟨c.1, by rw [← hS_dim_le j hj]; exact c.2⟩]
+        rw [𝒢                    ⟨c.1, by rw [← hS_dim_le j hj]; exact c.2⟩]
         · simp only [↓reduceIte, mul_one]
           exact inv_mul_cancel₀ hv₀
         · intro x _ hx; rw [if_neg hx]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · intro t _ htt₀
         by_cases hA : isAct t
-        · simp only [hA, ↓reduceDIte, horth' t t₀ htt₀ j, Finset.sum_const_zero, mul_zero]
+        · simp only [hA, ↓reduceDIte, horth' t t₀ htt₀ j, 𝒥                    , mul_zero]
         · simp only [hA, ↓reduceDIte]
-      · intro h; exact absurd (Finset.mem_univ _) h
+      · intro h; exact absurd (𝒞               _) h
     · by_cases hjm : j = m
       · subst hjm
         have hrc : r = c := Fin.ext (by have := r.2; have := c.2; omega)
         rw [if_pos hrc]
         dsimp only [ret, inc]; simp only [hj, ↓reduceDIte]
         have hr0_lt : r₀.1 < M.dim j := by rw [← hm_eq]; exact r₀.2
-        rw [Finset.sum_eq_single ⟨r₀.1, hr0_lt⟩]
+        rw [𝒢                    ⟨r₀.1, hr0_lt⟩]
         · simp only [↓reduceIte]
           exact inv_mul_cancel₀ hv₀
         · intro x _ hxr; have hne : x.1 ≠ r₀.1 := fun h => hxr (Fin.ext h); simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · have hgt : m.1 < j.1 := by
           have hne : j.1 ≠ m.1 := fun h => hjm (Fin.ext h); omega
         exact Fin.elim0 ((hS_dim_gt j hgt) ▸ r)
   have hinc_a : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (M.alpha i hi) (inc ⟨i, Nat.lt_of_succ_lt hi⟩) = matMul (inc ⟨i + 1, hi⟩) (S.alpha i hi) := by
+      matMul (M.alpha i hi) (inc ⟨i, 𝒜                 hi⟩) = matMul (inc ⟨i + 1, hi⟩) (S.alpha i hi) := by
     intro i hi; funext r c
     by_cases hik : i + 1 ≤ k
     · have hi0 : i ≤ k := by omega
       dsimp only [matMul, inc]
       simp only [hik, hi0, ↓reduceDIte]
-      have hL : (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-          M.alpha i hi r x * inc' t₀ ⟨i, Nat.lt_of_succ_lt hi⟩ (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 x)
-            ⟨c.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact c.2⟩) =
-          matMul (M'.alpha i hi) (inc' t₀ ⟨i, Nat.lt_of_succ_lt hi⟩)
-            (toM' ⟨i + 1, hi⟩ hik r) ⟨c.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact c.2⟩ := by
+      have hL : (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩),
+          M.alpha i hi r x * inc' t₀ ⟨i, 𝒜                 hi⟩ (toM' ⟨i, 𝒜                 hi⟩ hi0 x)
+            ⟨c.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact c.2⟩) =
+          matMul (M'.alpha i hi) (inc' t₀ ⟨i, 𝒜                 hi⟩)
+            (toM' ⟨i + 1, hi⟩ hik r) ⟨c.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact c.2⟩ := by
         dsimp only [matMul]
-        refine Finset.sum_bij (fun x _ => toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 x) (fun _ _ => Finset.mem_univ _)
-          (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-          (fun x' _ => ⟨fromM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 x', Finset.mem_univ _, Fin.ext rfl⟩)
+        refine 𝒱              (fun x _ => toM' ⟨i, 𝒜                 hi⟩ hi0 x) (fun _ _ => 𝒞               _)
+          (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+          (fun x' _ => ⟨fromM' ⟨i, 𝒜                 hi⟩ hi0 x', 𝒞               _, Fin.ext rfl⟩)
           (fun x _ => by dsimp only [M', altRestrictRep, toM']; simp only [hik, ↓reduceDIte])
       rw [hL, hia' t₀ i hi]
       dsimp only [matMul]
-      refine Finset.sum_bij (fun x _ => ⟨x.1, by rw [hS_dim_le ⟨i + 1, hi⟩ hik]; exact x.2⟩)
-        (fun _ _ => Finset.mem_univ _)
+      refine 𝒱              (fun x _ => ⟨x.1, by rw [hS_dim_le ⟨i + 1, hi⟩ hik]; exact x.2⟩)
+        (fun _ _ => 𝒞               _)
         (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (S.dim ⟨i + 1, hi⟩) → ℕ) h))
-        (fun y _ => ⟨⟨y.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact y.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        (fun y _ => ⟨⟨y.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact y.2⟩, 𝒞               _, Fin.ext rfl⟩)
         (fun x _ => by
           rw [altSegRep_alpha par hpar (L.get t₀), altSegRep_alpha par hpar s_new])
     · by_cases hki : i = k
@@ -4186,19 +4190,19 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         simp only [le_rfl, hnot, hjm, ↓reduceDIte]
         have hS1 : S.dim ⟨i + 1, hi⟩ = 1 := by rw [hjm]; exact hS_dim_m
         symm
-        rw [Finset.sum_eq_single ⟨0, by rw [hS1]; exact Nat.zero_lt_one⟩]
+        rw [𝒢                    ⟨0, by rw [hS1]; exact 𝓍              ⟩]
         · rw [altSegRep_alpha par hpar s_new, if_pos hpar_k, mul_one]
-          have hd1 : S.dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 1 := (hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ le_rfl).trans hdim_t0
+          have hd1 : S.dim ⟨i, 𝒜                 hi⟩ = 1 := (hS_dim_le ⟨i, 𝒜                 hi⟩ le_rfl).trans hdim_t0
           have hc0 : c.1 = 0 := by have := c.2; omega
           dsimp only [A]
           symm
           congr 1; funext x; congr 2; exact Fin.ext hc0
         · intro x _ hx; exact absurd (Fin.ext (by have := x.2; omega)) hx
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by dsimp only; omega
         exact Fin.elim0 ((hmax ⟨i + 1, hi⟩ hgt) ▸ r)
   have hinc_b : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (M.beta i hi) (inc ⟨i + 1, hi⟩) = matMul (inc ⟨i, Nat.lt_of_succ_lt hi⟩) (S.beta i hi) := by
+      matMul (M.beta i hi) (inc ⟨i + 1, hi⟩) = matMul (inc ⟨i, 𝒜                 hi⟩) (S.beta i hi) := by
     intro i hi; funext r c
     by_cases hik : i + 1 ≤ k
     · have hi0 : i ≤ k := by omega
@@ -4208,18 +4212,18 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
           M.beta i hi r x * inc' t₀ ⟨i + 1, hi⟩ (toM' ⟨i + 1, hi⟩ hik x)
             ⟨c.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact c.2⟩) =
           matMul (M'.beta i hi) (inc' t₀ ⟨i + 1, hi⟩)
-            (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 r) ⟨c.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact c.2⟩ := by
+            (toM' ⟨i, 𝒜                 hi⟩ hi0 r) ⟨c.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact c.2⟩ := by
         dsimp only [matMul]
-        refine Finset.sum_bij (fun x _ => toM' ⟨i + 1, hi⟩ hik x) (fun _ _ => Finset.mem_univ _)
+        refine 𝒱              (fun x _ => toM' ⟨i + 1, hi⟩ hik x) (fun _ _ => 𝒞               _)
           (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i + 1, hi⟩) → ℕ) h))
-          (fun x' _ => ⟨fromM' ⟨i + 1, hi⟩ hik x', Finset.mem_univ _, Fin.ext rfl⟩)
+          (fun x' _ => ⟨fromM' ⟨i + 1, hi⟩ hik x', 𝒞               _, Fin.ext rfl⟩)
           (fun x _ => by dsimp only [M', altRestrictRep, toM']; simp only [hik, ↓reduceDIte])
       rw [hL, hib' t₀ i hi]
       dsimp only [matMul]
-      refine Finset.sum_bij (fun x _ => ⟨x.1, by rw [hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact x.2⟩)
-        (fun _ _ => Finset.mem_univ _)
-        (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (S.dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-        (fun y _ => ⟨⟨y.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact y.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      refine 𝒱              (fun x _ => ⟨x.1, by rw [hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact x.2⟩)
+        (fun _ _ => 𝒞               _)
+        (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (S.dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+        (fun y _ => ⟨⟨y.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact y.2⟩, 𝒞               _, Fin.ext rfl⟩)
         (fun x _ => by
           rw [altSegRep_beta par hpar (L.get t₀), altSegRep_beta par hpar s_new])
     · by_cases hki : i = k
@@ -4228,15 +4232,15 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         dsimp only [matMul]
         rw [hβ0]
         have hL : (∑ x : Fin (M.dim ⟨i + 1, hi⟩), (0 : F) * inc ⟨i + 1, hi⟩ x c) = 0 := by simp
-        have hR : (∑ x : Fin (S.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-            inc ⟨i, Nat.lt_of_succ_lt hi⟩ r x * S.beta i hi x c) = 0 := by
-          apply Finset.sum_eq_zero; intro x _
+        have hR : (∑ x : Fin (S.dim ⟨i, 𝒜                 hi⟩),
+            inc ⟨i, 𝒜                 hi⟩ r x * S.beta i hi x c) = 0 := by
+          apply 𝒦                 ; intro x _
           rw [altSegRep_beta par hpar s_new, if_pos hpar_k, mul_zero]
         rw [hL, hR]
       · have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by dsimp only; omega
         exact Fin.elim0 ((hS_dim_gt ⟨i + 1, hi⟩ hgt) ▸ c)
   have hret_a : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (ret ⟨i + 1, hi⟩) (M.alpha i hi) = matMul (S.alpha i hi) (ret ⟨i, Nat.lt_of_succ_lt hi⟩) := by
+      matMul (ret ⟨i + 1, hi⟩) (M.alpha i hi) = matMul (S.alpha i hi) (ret ⟨i, 𝒜                 hi⟩) := by
     intro i hi; funext r c
     by_cases hik : i + 1 ≤ k
     · have hi0 : i ≤ k := by omega
@@ -4254,62 +4258,62 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
                 (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i + 1, hi⟩)) => (1 : F))
               (matMul (ret' t ⟨i + 1, hi⟩) (M'.alpha i hi))
               ⟨r.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact r.2⟩
-              (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 c))
+              (toM' ⟨i, 𝒜                 hi⟩ hi0 c))
           else 0 := by
-        simp_rw [Finset.sum_mul]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒯             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hA : isAct t
         · simp only [hA, ↓reduceDIte]
           simp_rw [mul_assoc]
-          rw [← Finset.mul_sum]; congr 1
-          rw [← Finset.mul_sum]; congr 1
+          rw [← 𝒩             ]; congr 1
+          rw [← 𝒩             ]; congr 1
           dsimp only [matMul]
-          simp_rw [one_mul, Finset.sum_mul]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl; intro x _
-          refine Finset.sum_bij (fun y _ => toM' ⟨i + 1, hi⟩ hik y) (fun _ _ => Finset.mem_univ _)
+          simp_rw [one_mul, 𝒯             ]
+          rw [𝒬              ]
+          apply 𝒪                rfl; intro x _
+          refine 𝒱              (fun y _ => toM' ⟨i + 1, hi⟩ hik y) (fun _ _ => 𝒞               _)
             (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i + 1, hi⟩) → ℕ) h))
-            (fun y' _ => ⟨fromM' ⟨i + 1, hi⟩ hik y', Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun y' _ => ⟨fromM' ⟨i + 1, hi⟩ hik y', 𝒞               _, Fin.ext rfl⟩)
             (fun y _ => by dsimp only [M', altRestrictRep, toM']; simp only [hik, ↓reduceDIte])
-        · simp only [hA, ↓reduceDIte, zero_mul, Finset.sum_const_zero]
-      have hR : (∑ y : Fin (S.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
+        · simp only [hA, ↓reduceDIte, zero_mul, 𝒥                    ]
+      have hR : (∑ y : Fin (S.dim ⟨i, 𝒜                 hi⟩),
           S.alpha i hi r y *
           (∑ t : Fin L.length, if hA : isAct t then
             (v₀⁻¹ * A t r₀ ⟨0, by rw [hact_dim t hA]; omega⟩) *
-            (∑ x : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-              ret' t ⟨i, Nat.lt_of_succ_lt hi⟩ x (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 c))
+            (∑ x : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩),
+              ret' t ⟨i, 𝒜                 hi⟩ x (toM' ⟨i, 𝒜                 hi⟩ hi0 c))
           else 0)) =
           ∑ t : Fin L.length, if hA : isAct t then
             (v₀⁻¹ * A t r₀ ⟨0, by rw [hact_dim t hA]; omega⟩) *
             (matMul (matMul ((altSegRep F N par (L.get t₀)).alpha i hi)
-                (fun (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, Nat.lt_of_succ_lt hi⟩))
-                  (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩)) => (1 : F)))
-              (ret' t ⟨i, Nat.lt_of_succ_lt hi⟩)
+                (fun (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, 𝒜                 hi⟩))
+                  (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩)) => (1 : F)))
+              (ret' t ⟨i, 𝒜                 hi⟩)
               ⟨r.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact r.2⟩
-              (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 c))
+              (toM' ⟨i, 𝒜                 hi⟩ hi0 c))
           else 0 := by
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒩             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hA : isAct t
         · simp only [hA, ↓reduceDIte]
-          simp_rw [← Finset.mul_sum]
-          rw [Finset.sum_congr rfl (fun y _ => mul_left_comm (S.alpha i hi r y) _ _)]
-          rw [← Finset.mul_sum]; congr 1
+          simp_rw [← 𝒩             ]
+          rw [𝒪                rfl (fun y _ => mul_left_comm (S.alpha i hi r y) _ _)]
+          rw [← 𝒩             ]; congr 1
           rw [matMul_assoc]
           dsimp only [matMul]
-          simp_rw [one_mul, Finset.mul_sum]
-          refine Finset.sum_bij (fun y _ => ⟨y.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact y.2⟩)
-            (fun _ _ => Finset.mem_univ _)
-            (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-            (fun y' _ => ⟨⟨y'.1, by rw [hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact y'.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+          simp_rw [one_mul, 𝒩             ]
+          refine 𝒱              (fun y _ => ⟨y.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact y.2⟩)
+            (fun _ _ => 𝒞               _)
+            (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+            (fun y' _ => ⟨⟨y'.1, by rw [hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact y'.2⟩, 𝒞               _, Fin.ext rfl⟩)
             (fun y _ => by
               congr 1; funext x
               rw [altSegRep_alpha par hpar s_new, altSegRep_alpha par hpar (L.get t₀)])
-        · simp only [hA, ↓reduceDIte, mul_zero, Finset.sum_const_zero]
+        · simp only [hA, ↓reduceDIte, mul_zero, 𝒥                    ]
       rw [hL, hR]
-      apply Finset.sum_congr rfl; intro t _
+      apply 𝒪                rfl; intro t _
       by_cases hA : isAct t
       · simp only [hA, ↓reduceDIte]
         congr 1
@@ -4326,13 +4330,13 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         have hL : (∑ x : Fin (M.dim ⟨i + 1, hi⟩),
             (if x.1 = r₀.1 then v₀⁻¹ else 0) * M.alpha i hi x c) =
             v₀⁻¹ * M.alpha i hi r₀ c := by
-          rw [Finset.sum_eq_single r₀]
+          rw [𝒢                    r₀]
           · simp
           · intro x _ hxr; have hne : x.1 ≠ r₀.1 := fun h => hxr (Fin.ext h); simp [hne]
-          · intro h; exact absurd (Finset.mem_univ _) h
-        have hSk1 : S.dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 1 := by
+          · intro h; exact absurd (𝒞               _) h
+        have hSk1 : S.dim ⟨i, 𝒜                 hi⟩ = 1 := by
           rw [hS_dim_le mk le_rfl]; exact hdim_t0
-        rw [hL, Finset.sum_eq_single ⟨0, by omega⟩]
+        rw [hL, 𝒢                    ⟨0, by omega⟩]
         · rw [altSegRep_alpha par hpar s_new, if_pos hpar_k, one_mul]
           have hsum_eq : (∑ t : Fin L.length, if hA : isAct t then
               (v₀⁻¹ * A t r₀ ⟨0, by rw [hact_dim t hA]; omega⟩) *
@@ -4340,19 +4344,19 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
             else 0) =
             v₀⁻¹ * ∑ t : Fin L.length, ∑ x : Fin ((altSegRep F N par (L.get t)).dim mk),
               A t r₀ x * ret' t mk x (toM' mk le_rfl c) := by
-            rw [Finset.mul_sum]
-            apply Finset.sum_congr rfl; intro t _
+            rw [𝒩             ]
+            apply 𝒪                rfl; intro t _
             by_cases hA : isAct t
             · simp only [hA, ↓reduceDIte, mul_assoc]
               congr 1
-              rw [Finset.mul_sum]
-              apply Finset.sum_congr rfl; intro x _
+              rw [𝒩             ]
+              apply 𝒪                rfl; intro x _
               have hd1 : (altSegRep F N par (L.get t)).dim mk = 1 := hact_dim t hA
               have hx0 : x = ⟨0, by omega⟩ := Fin.ext (by have := x.2; omega)
               rw [hx0]
             · simp only [hA, ↓reduceDIte]
               symm; rw [mul_eq_zero]; right
-              apply Finset.sum_eq_zero; intro x _
+              apply 𝒦                 ; intro x _
               have hA0 : A t r₀ x = 0 := by by_contra hne; exact hA ⟨r₀, x, hne⟩
               rw [hA0, zero_mul]
           rw [hsum_eq]
@@ -4362,60 +4366,60 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
               ∑ y : Fin (M.dim mk), M.alpha i hi r₀ y *
                 ∑ t : Fin L.length, matMul (inc' t mk) (ret' t mk) (toM' mk le_rfl y) (toM' mk le_rfl c) := by
             dsimp only [A, matMul]
-            simp_rw [Finset.sum_mul, mul_assoc, Finset.mul_sum]
-            rw [Finset.sum_comm]
-            apply Finset.sum_congr rfl; intro t _
-            exact Finset.sum_comm
+            simp_rw [𝒯             , mul_assoc, 𝒩             ]
+            rw [𝒬              ]
+            apply 𝒪                rfl; intro t _
+            exact 𝒬              
           rw [h3]
           simp_rw [hsum' mk]
-          rw [Finset.sum_eq_single c]
+          rw [𝒢                    c]
           · simp [matId]
           · intro y _ hyc
             have hne : toM' mk le_rfl y ≠ toM' mk le_rfl c := fun h => hyc (Fin.ext (congrArg (Fin.val : Fin (M'.dim mk) → ℕ) h))
             simp [matId, hne]
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         · intro x _ hx; exact absurd (Fin.ext (by have := x.2; omega)) hx
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by dsimp only; omega
         exact Fin.elim0 ((hS_dim_gt ⟨i + 1, hi⟩ hgt) ▸ r)
   have hret_b : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (ret ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) = matMul (S.beta i hi) (ret ⟨i + 1, hi⟩) := by
+      matMul (ret ⟨i, 𝒜                 hi⟩) (M.beta i hi) = matMul (S.beta i hi) (ret ⟨i + 1, hi⟩) := by
     intro i hi; funext r c
     by_cases hik : i + 1 ≤ k
     · have hi0 : i ≤ k := by omega
       dsimp only [matMul, ret]
       simp only [hik, hi0, ↓reduceDIte]
-      have hL : (∑ y : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
+      have hL : (∑ y : Fin (M.dim ⟨i, 𝒜                 hi⟩),
           (∑ t : Fin L.length, if hA : isAct t then
             (v₀⁻¹ * A t r₀ ⟨0, by rw [hact_dim t hA]; omega⟩) *
-            (∑ x : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-              ret' t ⟨i, Nat.lt_of_succ_lt hi⟩ x (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 y))
+            (∑ x : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩),
+              ret' t ⟨i, 𝒜                 hi⟩ x (toM' ⟨i, 𝒜                 hi⟩ hi0 y))
           else 0) * M.beta i hi y c) =
           ∑ t : Fin L.length, if hA : isAct t then
             (v₀⁻¹ * A t r₀ ⟨0, by rw [hact_dim t hA]; omega⟩) *
-            (matMul (fun (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, Nat.lt_of_succ_lt hi⟩))
-                (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩)) => (1 : F))
-              (matMul (ret' t ⟨i, Nat.lt_of_succ_lt hi⟩) (M'.beta i hi))
-              ⟨r.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact r.2⟩
+            (matMul (fun (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, 𝒜                 hi⟩))
+                (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩)) => (1 : F))
+              (matMul (ret' t ⟨i, 𝒜                 hi⟩) (M'.beta i hi))
+              ⟨r.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact r.2⟩
               (toM' ⟨i + 1, hi⟩ hik c))
           else 0 := by
-        simp_rw [Finset.sum_mul]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒯             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hA : isAct t
         · simp only [hA, ↓reduceDIte]
           simp_rw [mul_assoc]
-          rw [← Finset.mul_sum]; congr 1
-          rw [← Finset.mul_sum]; congr 1
+          rw [← 𝒩             ]; congr 1
+          rw [← 𝒩             ]; congr 1
           dsimp only [matMul]
-          simp_rw [one_mul, Finset.sum_mul]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl; intro x _
-          refine Finset.sum_bij (fun y _ => toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 y) (fun _ _ => Finset.mem_univ _)
-            (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-            (fun y' _ => ⟨fromM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 y', Finset.mem_univ _, Fin.ext rfl⟩)
+          simp_rw [one_mul, 𝒯             ]
+          rw [𝒬              ]
+          apply 𝒪                rfl; intro x _
+          refine 𝒱              (fun y _ => toM' ⟨i, 𝒜                 hi⟩ hi0 y) (fun _ _ => 𝒞               _)
+            (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+            (fun y' _ => ⟨fromM' ⟨i, 𝒜                 hi⟩ hi0 y', 𝒞               _, Fin.ext rfl⟩)
             (fun y _ => by dsimp only [M', altRestrictRep, toM']; simp only [hik, ↓reduceDIte])
-        · simp only [hA, ↓reduceDIte, zero_mul, Finset.sum_const_zero]
+        · simp only [hA, ↓reduceDIte, zero_mul, 𝒥                    ]
       have hR : (∑ y : Fin (S.dim ⟨i + 1, hi⟩),
           S.beta i hi r y *
           (∑ t : Fin L.length, if hA : isAct t then
@@ -4429,30 +4433,30 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
                 (fun (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i + 1, hi⟩))
                   (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i + 1, hi⟩)) => (1 : F)))
               (ret' t ⟨i + 1, hi⟩)
-              ⟨r.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact r.2⟩
+              ⟨r.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact r.2⟩
               (toM' ⟨i + 1, hi⟩ hik c))
           else 0 := by
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒩             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hA : isAct t
         · simp only [hA, ↓reduceDIte]
-          simp_rw [← Finset.mul_sum]
-          rw [Finset.sum_congr rfl (fun y _ => mul_left_comm (S.beta i hi r y) _ _)]
-          rw [← Finset.mul_sum]; congr 1
+          simp_rw [← 𝒩             ]
+          rw [𝒪                rfl (fun y _ => mul_left_comm (S.beta i hi r y) _ _)]
+          rw [← 𝒩             ]; congr 1
           rw [matMul_assoc]
           dsimp only [matMul]
-          simp_rw [one_mul, Finset.mul_sum]
-          refine Finset.sum_bij (fun y _ => ⟨y.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact y.2⟩)
-            (fun _ _ => Finset.mem_univ _)
+          simp_rw [one_mul, 𝒩             ]
+          refine 𝒱              (fun y _ => ⟨y.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact y.2⟩)
+            (fun _ _ => 𝒞               _)
             (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i + 1, hi⟩) → ℕ) h))
-            (fun y' _ => ⟨⟨y'.1, by rw [hS_dim_le ⟨i + 1, hi⟩ hik]; exact y'.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun y' _ => ⟨⟨y'.1, by rw [hS_dim_le ⟨i + 1, hi⟩ hik]; exact y'.2⟩, 𝒞               _, Fin.ext rfl⟩)
             (fun y _ => by
               congr 1; funext x
               rw [altSegRep_beta par hpar s_new, altSegRep_beta par hpar (L.get t₀)])
-        · simp only [hA, ↓reduceDIte, mul_zero, Finset.sum_const_zero]
+        · simp only [hA, ↓reduceDIte, mul_zero, 𝒥                    ]
       rw [hL, hR]
-      apply Finset.sum_congr rfl; intro t _
+      apply 𝒪                rfl; intro t _
       by_cases hA : isAct t
       · simp only [hA, ↓reduceDIte]
         congr 1
@@ -4465,11 +4469,11 @@ private lemma alt_peel_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         have hβ0 := halt.2 i hi hpar_k
         dsimp only [matMul]
         rw [hβ0]
-        have hL : (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-            ret ⟨i, Nat.lt_of_succ_lt hi⟩ r x * (0 : F)) = 0 := by simp
+        have hL : (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩),
+            ret ⟨i, 𝒜                 hi⟩ r x * (0 : F)) = 0 := by simp
         have hR : (∑ x : Fin (S.dim ⟨i + 1, hi⟩),
             S.beta i hi r x * ret ⟨i + 1, hi⟩ x c) = 0 := by
-          apply Finset.sum_eq_zero; intro x _
+          apply 𝒦                 ; intro x _
           rw [altSegRep_beta par hpar s_new, if_pos hpar_k, zero_mul]
         rw [hL, hR]
       · have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by dsimp only; omega
@@ -4496,22 +4500,22 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     (hsum' : ∀ (j : Fin N) (r c : Fin ((altRestrictRep M par hpar halt k).dim j)),
       (∑ t : Fin L.length, matMul (inc' t j) (ret' t j) r c) = matId r c)
     (hia' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
-      matMul ((altRestrictRep M par hpar halt k).alpha i hi) (inc' t ⟨i, Nat.lt_of_succ_lt hi⟩) =
+      matMul ((altRestrictRep M par hpar halt k).alpha i hi) (inc' t ⟨i, 𝒜                 hi⟩) =
       matMul (inc' t ⟨i + 1, hi⟩) ((altSegRep F N par (L.get t)).alpha i hi))
     (hib' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
       matMul ((altRestrictRep M par hpar halt k).beta i hi) (inc' t ⟨i + 1, hi⟩) =
-      matMul (inc' t ⟨i, Nat.lt_of_succ_lt hi⟩) ((altSegRep F N par (L.get t)).beta i hi))
+      matMul (inc' t ⟨i, 𝒜                 hi⟩) ((altSegRep F N par (L.get t)).beta i hi))
     (hra' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
       matMul (ret' t ⟨i + 1, hi⟩) ((altRestrictRep M par hpar halt k).alpha i hi) =
-      matMul ((altSegRep F N par (L.get t)).alpha i hi) (ret' t ⟨i, Nat.lt_of_succ_lt hi⟩))
+      matMul ((altSegRep F N par (L.get t)).alpha i hi) (ret' t ⟨i, 𝒜                 hi⟩))
     (hrb' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
-      matMul (ret' t ⟨i, Nat.lt_of_succ_lt hi⟩) ((altRestrictRep M par hpar halt k).beta i hi) =
+      matMul (ret' t ⟨i, 𝒜                 hi⟩) ((altRestrictRep M par hpar halt k).beta i hi) =
       matMul ((altSegRep F N par (L.get t)).beta i hi) (ret' t ⟨i + 1, hi⟩)) :
     ∃ (s_new : AltSeg N) (M₂ : BlockRep F N), IsAltRep par M₂ ∧ totalDim M₂ < totalDim M ∧
       Nonempty (BlockRepIso M (blockDirectSum (altSegRep F N par s_new) M₂)) := by
   let M' := altRestrictRep M par hpar halt k
   have hk_lt : k + 1 < N := by have := m.2; omega
-  let mk : Fin N := ⟨k, Nat.lt_of_succ_lt hk_lt⟩
+  let mk : Fin N := ⟨k, 𝒜                 hk_lt⟩
   let toM' : (j : Fin N) → j.1 ≤ k → Fin (M.dim j) → Fin (M'.dim j) :=
     fun j hj x => ⟨x.1, by dsimp only [M', altRestrictRep]; rw [if_pos hj]; exact x.2⟩
   let fromM' : (j : Fin N) → j.1 ≤ k → Fin (M'.dim j) → Fin (M.dim j) :=
@@ -4531,12 +4535,12 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     apply hrc_ne
     have h1 : M.beta k hk_lt r_ex c_ex =
         ∑ x : Fin (M.dim mk), matId (toM' mk le_rfl r_ex) (toM' mk le_rfl x) * M.beta k hk_lt x c_ex := by
-      rw [Finset.sum_eq_single r_ex]
+      rw [𝒢                    r_ex]
       · simp [matId]
       · intro x _ hxr
         have hne : toM' mk le_rfl r_ex ≠ toM' mk le_rfl x := fun h => hxr (Fin.ext (congrArg (Fin.val : Fin (M'.dim mk) → ℕ) h).symm)
         simp [matId, hne]
-      · intro h; exact absurd (Finset.mem_univ _) h
+      · intro h; exact absurd (𝒞               _) h
     rw [h1]
     simp_rw [← hsum' mk]
     have h2 : (∑ x : Fin (M.dim mk),
@@ -4544,15 +4548,15 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         M.beta k hk_lt x c_ex) =
         ∑ t : Fin L.length, ∑ y : Fin ((altSegRep F N par (L.get t)).dim mk),
           inc' t mk (toM' mk le_rfl r_ex) y * B t y c_ex := by
-      simp_rw [Finset.sum_mul]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl; intro t _
+      simp_rw [𝒯             ]
+      rw [𝒬              ]
+      apply 𝒪                rfl; intro t _
       dsimp only [matMul, B]
-      simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]
-      exact Finset.sum_comm
+      simp_rw [𝒯             , 𝒩             , mul_assoc]
+      exact 𝒬              
     rw [h2]
-    apply Finset.sum_eq_zero; intro t _
-    apply Finset.sum_eq_zero; intro y _
+    apply 𝒦                 ; intro t _
+    apply 𝒦                 ; intro y _
     have hB0 : B t y c_ex = 0 := by
       by_contra hne; exact hall t ⟨y, c_ex, hne⟩
     rw [hB0, mul_zero]
@@ -4571,7 +4575,7 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         simp only [↓reduceIte] at h
         exact h
       have hL0 : (∑ x : Fin (M'.dim (L.get t).b), ret' t (L.get t).b ⟨0, by omega⟩ x * inc' t (L.get t).b x ⟨0, by omega⟩) = 0 := by
-        apply Finset.sum_eq_zero; intro x _; exact Fin.elim0 (hM'0 ▸ x)
+        apply 𝒦                 ; intro x _; exact Fin.elim0 (hM'0 ▸ x)
       rw [hL0] at h01
       exact zero_ne_one h01
     exact Fin.ext (by dsimp only [mk] at hb1 ⊢; omega)
@@ -4634,51 +4638,51 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
               matMul (ret' t₀ j) (inc' t j) ⟨r.1, by rw [← hS_dim_le j hj]; exact r.2⟩ x) *
             (v₀⁻¹ * B t ⟨0, by rw [hact_dim t hB]; omega⟩ c₀)
           else 0 := by
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒩             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hB : isAct t
         · simp only [hB, ↓reduceDIte]
           simp_rw [← mul_assoc]
-          rw [← Finset.sum_mul]; congr 1
-          rw [← Finset.sum_mul]; congr 1
-          simp_rw [Finset.mul_sum]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl; intro x _
+          rw [← 𝒯             ]; congr 1
+          rw [← 𝒯             ]; congr 1
+          simp_rw [𝒩             ]
+          rw [𝒬              ]
+          apply 𝒪                rfl; intro x _
           dsimp only [matMul]
-          refine Finset.sum_bij (fun y _ => toM' j hj y) (fun _ _ => Finset.mem_univ _)
+          refine 𝒱              (fun y _ => toM' j hj y) (fun _ _ => 𝒞               _)
             (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim j) → ℕ) h))
-            (fun y' _ => ⟨fromM' j hj y', Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun y' _ => ⟨fromM' j hj y', 𝒞               _, Fin.ext rfl⟩)
             (fun _ _ => rfl)
-        · simp only [hB, ↓reduceDIte, mul_zero, Finset.sum_const_zero]
-      rw [hswap, Finset.sum_eq_single t₀]
+        · simp only [hB, ↓reduceDIte, mul_zero, 𝒥                    ]
+      rw [hswap, 𝒢                    t₀]
       · simp only [show isAct t₀ from ⟨r₀, c₀, hv₀_ne⟩, ↓reduceDIte, hri' t₀ j, matId]
-        rw [Finset.sum_eq_single ⟨r.1, by rw [← hS_dim_le j hj]; exact r.2⟩]
+        rw [𝒢                    ⟨r.1, by rw [← hS_dim_le j hj]; exact r.2⟩]
         · simp only [↓reduceIte, one_mul]
           exact inv_mul_cancel₀ hv₀
         · intro x _ hx; rw [if_neg (Ne.symm hx)]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · intro t _ htt₀
         by_cases hB : isAct t
-        · simp only [hB, ↓reduceDIte, horth' t₀ t (Ne.symm htt₀) j, Finset.sum_const_zero, zero_mul]
+        · simp only [hB, ↓reduceDIte, horth' t₀ t (Ne.symm htt₀) j, 𝒥                    , zero_mul]
         · simp only [hB, ↓reduceDIte]
-      · intro h; exact absurd (Finset.mem_univ _) h
+      · intro h; exact absurd (𝒞               _) h
     · by_cases hjm : j = m
       · subst hjm
         have hrc : r = c := Fin.ext (by have := r.2; have := c.2; omega)
         rw [if_pos hrc]
         dsimp only [ret, inc]; simp only [hj, ↓reduceDIte]
         have hc0_lt : c₀.1 < M.dim j := by rw [← hm_eq]; exact c₀.2
-        rw [Finset.sum_eq_single ⟨c₀.1, hc0_lt⟩]
+        rw [𝒢                    ⟨c₀.1, hc0_lt⟩]
         · simp only [↓reduceIte]
           exact mul_inv_cancel₀ hv₀
         · intro x _ hxc; have hne : x.1 ≠ c₀.1 := fun h => hxc (Fin.ext h); simp [hne]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · have hgt : m.1 < j.1 := by
           have hne : j.1 ≠ m.1 := fun h => hjm (Fin.ext h); omega
         exact Fin.elim0 ((hS_dim_gt j hgt) ▸ r)
   have hret_a : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (ret ⟨i + 1, hi⟩) (M.alpha i hi) = matMul (S.alpha i hi) (ret ⟨i, Nat.lt_of_succ_lt hi⟩) := by
+      matMul (ret ⟨i + 1, hi⟩) (M.alpha i hi) = matMul (S.alpha i hi) (ret ⟨i, 𝒜                 hi⟩) := by
     intro i hi; funext r c
     by_cases hik : i + 1 ≤ k
     · have hi0 : i ≤ k := by omega
@@ -4688,18 +4692,18 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
           ret' t₀ ⟨i + 1, hi⟩ ⟨r.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact r.2⟩ (toM' ⟨i + 1, hi⟩ hik x) *
           M.alpha i hi x c) =
           matMul (ret' t₀ ⟨i + 1, hi⟩) (M'.alpha i hi)
-            ⟨r.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact r.2⟩ (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 c) := by
+            ⟨r.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact r.2⟩ (toM' ⟨i, 𝒜                 hi⟩ hi0 c) := by
         dsimp only [matMul]
-        refine Finset.sum_bij (fun x _ => toM' ⟨i + 1, hi⟩ hik x) (fun _ _ => Finset.mem_univ _)
+        refine 𝒱              (fun x _ => toM' ⟨i + 1, hi⟩ hik x) (fun _ _ => 𝒞               _)
           (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i + 1, hi⟩) → ℕ) h))
-          (fun x' _ => ⟨fromM' ⟨i + 1, hi⟩ hik x', Finset.mem_univ _, Fin.ext rfl⟩)
+          (fun x' _ => ⟨fromM' ⟨i + 1, hi⟩ hik x', 𝒞               _, Fin.ext rfl⟩)
           (fun x _ => by dsimp only [M', altRestrictRep, toM']; simp only [hik, ↓reduceDIte])
       rw [hL, hra' t₀ i hi]
       dsimp only [matMul]
-      refine Finset.sum_bij (fun x _ => ⟨x.1, by rw [hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact x.2⟩)
-        (fun _ _ => Finset.mem_univ _)
-        (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (S.dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-        (fun y _ => ⟨⟨y.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact y.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      refine 𝒱              (fun x _ => ⟨x.1, by rw [hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact x.2⟩)
+        (fun _ _ => 𝒞               _)
+        (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (S.dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+        (fun y _ => ⟨⟨y.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact y.2⟩, 𝒞               _, Fin.ext rfl⟩)
         (fun x _ => by
           rw [altSegRep_alpha par hpar (L.get t₀), altSegRep_alpha par hpar s_new])
     · by_cases hki : i = k
@@ -4708,36 +4712,36 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         dsimp only [matMul]
         rw [hα0]
         have hL : (∑ x : Fin (M.dim ⟨i + 1, hi⟩), ret ⟨i + 1, hi⟩ r x * (0 : F)) = 0 := by simp
-        have hR : (∑ x : Fin (S.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-            S.alpha i hi r x * ret ⟨i, Nat.lt_of_succ_lt hi⟩ x c) = 0 := by
-          apply Finset.sum_eq_zero; intro x _
+        have hR : (∑ x : Fin (S.dim ⟨i, 𝒜                 hi⟩),
+            S.alpha i hi r x * ret ⟨i, 𝒜                 hi⟩ x c) = 0 := by
+          apply 𝒦                 ; intro x _
           rw [altSegRep_alpha par hpar s_new, if_neg hpar_k, zero_mul]
         rw [hL, hR]
       · have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by dsimp only; omega
         exact Fin.elim0 ((hS_dim_gt ⟨i + 1, hi⟩ hgt) ▸ r)
   have hret_b : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (ret ⟨i, Nat.lt_of_succ_lt hi⟩) (M.beta i hi) = matMul (S.beta i hi) (ret ⟨i + 1, hi⟩) := by
+      matMul (ret ⟨i, 𝒜                 hi⟩) (M.beta i hi) = matMul (S.beta i hi) (ret ⟨i + 1, hi⟩) := by
     intro i hi; funext r c
     by_cases hik : i + 1 ≤ k
     · have hi0 : i ≤ k := by omega
       dsimp only [matMul, ret]
       simp only [hik, hi0, ↓reduceDIte]
-      have hL : (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-          ret' t₀ ⟨i, Nat.lt_of_succ_lt hi⟩ ⟨r.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact r.2⟩
-            (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 x) * M.beta i hi x c) =
-          matMul (ret' t₀ ⟨i, Nat.lt_of_succ_lt hi⟩) (M'.beta i hi)
-            ⟨r.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact r.2⟩ (toM' ⟨i + 1, hi⟩ hik c) := by
+      have hL : (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩),
+          ret' t₀ ⟨i, 𝒜                 hi⟩ ⟨r.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact r.2⟩
+            (toM' ⟨i, 𝒜                 hi⟩ hi0 x) * M.beta i hi x c) =
+          matMul (ret' t₀ ⟨i, 𝒜                 hi⟩) (M'.beta i hi)
+            ⟨r.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact r.2⟩ (toM' ⟨i + 1, hi⟩ hik c) := by
         dsimp only [matMul]
-        refine Finset.sum_bij (fun x _ => toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 x) (fun _ _ => Finset.mem_univ _)
-          (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-          (fun x' _ => ⟨fromM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 x', Finset.mem_univ _, Fin.ext rfl⟩)
+        refine 𝒱              (fun x _ => toM' ⟨i, 𝒜                 hi⟩ hi0 x) (fun _ _ => 𝒞               _)
+          (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+          (fun x' _ => ⟨fromM' ⟨i, 𝒜                 hi⟩ hi0 x', 𝒞               _, Fin.ext rfl⟩)
           (fun x _ => by dsimp only [M', altRestrictRep, toM']; simp only [hik, ↓reduceDIte])
       rw [hL, hrb' t₀ i hi]
       dsimp only [matMul]
-      refine Finset.sum_bij (fun x _ => ⟨x.1, by rw [hS_dim_le ⟨i + 1, hi⟩ hik]; exact x.2⟩)
-        (fun _ _ => Finset.mem_univ _)
+      refine 𝒱              (fun x _ => ⟨x.1, by rw [hS_dim_le ⟨i + 1, hi⟩ hik]; exact x.2⟩)
+        (fun _ _ => 𝒞               _)
         (fun x₁ _ x₂ _ h => Fin.ext (congrArg (Fin.val : Fin (S.dim ⟨i + 1, hi⟩) → ℕ) h))
-        (fun y _ => ⟨⟨y.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact y.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        (fun y _ => ⟨⟨y.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact y.2⟩, 𝒞               _, Fin.ext rfl⟩)
         (fun x _ => by
           rw [altSegRep_beta par hpar (L.get t₀), altSegRep_beta par hpar s_new])
     · by_cases hki : i = k
@@ -4748,55 +4752,55 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         simp only [le_rfl, hnot, hjm, ↓reduceDIte]
         have hS1 : S.dim ⟨i + 1, hi⟩ = 1 := by rw [hjm]; exact hS_dim_m
         symm
-        rw [Finset.sum_eq_single ⟨0, by rw [hS1]; exact Nat.zero_lt_one⟩]
+        rw [𝒢                    ⟨0, by rw [hS1]; exact 𝓍              ⟩]
         · rw [altSegRep_beta par hpar s_new, if_neg hpar_k, one_mul]
-          have hd1 : S.dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 1 := (hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ le_rfl).trans hdim_t0
+          have hd1 : S.dim ⟨i, 𝒜                 hi⟩ = 1 := (hS_dim_le ⟨i, 𝒜                 hi⟩ le_rfl).trans hdim_t0
           have hr0 : r.1 = 0 := by have := r.2; omega
           dsimp only [B]
           symm
           congr 1; funext x; congr 2; exact Fin.ext hr0
         · intro x _ hx; exact absurd (Fin.ext (by have := x.2; omega)) hx
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by dsimp only; omega
         exact Fin.elim0 ((hmax ⟨i + 1, hi⟩ hgt) ▸ c)
   have hinc_a : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (M.alpha i hi) (inc ⟨i, Nat.lt_of_succ_lt hi⟩) = matMul (inc ⟨i + 1, hi⟩) (S.alpha i hi) := by
+      matMul (M.alpha i hi) (inc ⟨i, 𝒜                 hi⟩) = matMul (inc ⟨i + 1, hi⟩) (S.alpha i hi) := by
     intro i hi; funext r c
     by_cases hik : i + 1 ≤ k
     · have hi0 : i ≤ k := by omega
       dsimp only [matMul, inc]
       simp only [hik, hi0, ↓reduceDIte]
-      have hL : (∑ y : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
+      have hL : (∑ y : Fin (M.dim ⟨i, 𝒜                 hi⟩),
           M.alpha i hi r y *
           (∑ t : Fin L.length, if hB : isAct t then
-            (∑ x : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-              inc' t ⟨i, Nat.lt_of_succ_lt hi⟩ (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 y) x) *
+            (∑ x : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩),
+              inc' t ⟨i, 𝒜                 hi⟩ (toM' ⟨i, 𝒜                 hi⟩ hi0 y) x) *
             (v₀⁻¹ * B t ⟨0, by rw [hact_dim t hB]; omega⟩ c₀)
           else 0)) =
           ∑ t : Fin L.length, if hB : isAct t then
-            (matMul (matMul (M'.alpha i hi) (inc' t ⟨i, Nat.lt_of_succ_lt hi⟩))
-                (fun (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩))
-                  (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, Nat.lt_of_succ_lt hi⟩)) => (1 : F))
-              (toM' ⟨i + 1, hi⟩ hik r) ⟨c.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact c.2⟩) *
+            (matMul (matMul (M'.alpha i hi) (inc' t ⟨i, 𝒜                 hi⟩))
+                (fun (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩))
+                  (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, 𝒜                 hi⟩)) => (1 : F))
+              (toM' ⟨i + 1, hi⟩ hik r) ⟨c.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact c.2⟩) *
             (v₀⁻¹ * B t ⟨0, by rw [hact_dim t hB]; omega⟩ c₀)
           else 0 := by
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒩             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hB : isAct t
         · simp only [hB, ↓reduceDIte]
           simp_rw [← mul_assoc]
-          rw [← Finset.sum_mul]; congr 1
-          rw [← Finset.sum_mul]; congr 1
+          rw [← 𝒯             ]; congr 1
+          rw [← 𝒯             ]; congr 1
           dsimp only [matMul]
-          simp_rw [mul_one, Finset.mul_sum]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl; intro x _
-          refine Finset.sum_bij (fun y _ => toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 y) (fun _ _ => Finset.mem_univ _)
-            (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-            (fun y' _ => ⟨fromM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 y', Finset.mem_univ _, Fin.ext rfl⟩)
+          simp_rw [mul_one, 𝒩             ]
+          rw [𝒬              ]
+          apply 𝒪                rfl; intro x _
+          refine 𝒱              (fun y _ => toM' ⟨i, 𝒜                 hi⟩ hi0 y) (fun _ _ => 𝒞               _)
+            (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+            (fun y' _ => ⟨fromM' ⟨i, 𝒜                 hi⟩ hi0 y', 𝒞               _, Fin.ext rfl⟩)
             (fun y _ => by dsimp only [M', altRestrictRep, toM']; simp only [hik, ↓reduceDIte])
-        · simp only [hB, ↓reduceDIte, mul_zero, Finset.sum_const_zero]
+        · simp only [hB, ↓reduceDIte, mul_zero, 𝒥                    ]
       have hR : (∑ y : Fin (S.dim ⟨i + 1, hi⟩),
           (∑ t : Fin L.length, if hB : isAct t then
             (∑ x : Fin ((altSegRep F N par (L.get t)).dim ⟨i + 1, hi⟩),
@@ -4808,30 +4812,30 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
                 (matMul (fun (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i + 1, hi⟩))
                     (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i + 1, hi⟩)) => (1 : F))
                   ((altSegRep F N par (L.get t₀)).alpha i hi))
-              (toM' ⟨i + 1, hi⟩ hik r) ⟨c.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact c.2⟩) *
+              (toM' ⟨i + 1, hi⟩ hik r) ⟨c.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact c.2⟩) *
             (v₀⁻¹ * B t ⟨0, by rw [hact_dim t hB]; omega⟩ c₀)
           else 0 := by
-        simp_rw [Finset.sum_mul]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒯             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hB : isAct t
         · simp only [hB, ↓reduceDIte]
-          simp_rw [← Finset.sum_mul]
-          rw [Finset.sum_congr rfl (fun y _ => mul_right_comm _ _ (S.alpha i hi y c))]
-          rw [← Finset.sum_mul]; congr 1
+          simp_rw [← 𝒯             ]
+          rw [𝒪                rfl (fun y _ => mul_right_comm _ _ (S.alpha i hi y c))]
+          rw [← 𝒯             ]; congr 1
           rw [← matMul_assoc]
           dsimp only [matMul]
           simp_rw [mul_one]
-          refine Finset.sum_bij (fun y _ => ⟨y.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact y.2⟩)
-            (fun _ _ => Finset.mem_univ _)
+          refine 𝒱              (fun y _ => ⟨y.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact y.2⟩)
+            (fun _ _ => 𝒞               _)
             (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i + 1, hi⟩) → ℕ) h))
-            (fun y' _ => ⟨⟨y'.1, by rw [hS_dim_le ⟨i + 1, hi⟩ hik]; exact y'.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun y' _ => ⟨⟨y'.1, by rw [hS_dim_le ⟨i + 1, hi⟩ hik]; exact y'.2⟩, 𝒞               _, Fin.ext rfl⟩)
             (fun y _ => by
               congr 1
               rw [altSegRep_alpha par hpar s_new, altSegRep_alpha par hpar (L.get t₀)])
-        · simp only [hB, ↓reduceDIte, zero_mul, Finset.sum_const_zero]
+        · simp only [hB, ↓reduceDIte, zero_mul, 𝒥                    ]
       rw [hL, hR]
-      apply Finset.sum_congr rfl; intro t _
+      apply 𝒪                rfl; intro t _
       by_cases hB : isAct t
       · simp only [hB, ↓reduceDIte]
         congr 1
@@ -4844,15 +4848,15 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         have hα0 := halt.1 i hi hpar_k
         dsimp only [matMul]
         rw [hα0]
-        have hL : (∑ x : Fin (M.dim ⟨i, Nat.lt_of_succ_lt hi⟩), (0 : F) * inc ⟨i, Nat.lt_of_succ_lt hi⟩ x c) = 0 := by simp
+        have hL : (∑ x : Fin (M.dim ⟨i, 𝒜                 hi⟩), (0 : F) * inc ⟨i, 𝒜                 hi⟩ x c) = 0 := by simp
         have hR : (∑ x : Fin (S.dim ⟨i + 1, hi⟩), inc ⟨i + 1, hi⟩ r x * S.alpha i hi x c) = 0 := by
-          apply Finset.sum_eq_zero; intro x _
+          apply 𝒦                 ; intro x _
           rw [altSegRep_alpha par hpar s_new, if_neg hpar_k, mul_zero]
         rw [hL, hR]
       · have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by dsimp only; omega
         exact Fin.elim0 ((hmax ⟨i + 1, hi⟩ hgt) ▸ r)
   have hinc_b : ∀ (i : ℕ) (hi : i + 1 < N),
-      matMul (M.beta i hi) (inc ⟨i + 1, hi⟩) = matMul (inc ⟨i, Nat.lt_of_succ_lt hi⟩) (S.beta i hi) := by
+      matMul (M.beta i hi) (inc ⟨i + 1, hi⟩) = matMul (inc ⟨i, 𝒜                 hi⟩) (S.beta i hi) := by
     intro i hi; funext r c
     by_cases hik : i + 1 ≤ k
     · have hi0 : i ≤ k := by omega
@@ -4869,61 +4873,61 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
             (matMul (matMul (M'.beta i hi) (inc' t ⟨i + 1, hi⟩))
                 (fun (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i + 1, hi⟩))
                   (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i + 1, hi⟩)) => (1 : F))
-              (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 r) ⟨c.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact c.2⟩) *
+              (toM' ⟨i, 𝒜                 hi⟩ hi0 r) ⟨c.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact c.2⟩) *
             (v₀⁻¹ * B t ⟨0, by rw [hact_dim t hB]; omega⟩ c₀)
           else 0 := by
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒩             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hB : isAct t
         · simp only [hB, ↓reduceDIte]
           simp_rw [← mul_assoc]
-          rw [← Finset.sum_mul]; congr 1
-          rw [← Finset.sum_mul]; congr 1
+          rw [← 𝒯             ]; congr 1
+          rw [← 𝒯             ]; congr 1
           dsimp only [matMul]
-          simp_rw [mul_one, Finset.mul_sum]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl; intro x _
-          refine Finset.sum_bij (fun y _ => toM' ⟨i + 1, hi⟩ hik y) (fun _ _ => Finset.mem_univ _)
+          simp_rw [mul_one, 𝒩             ]
+          rw [𝒬              ]
+          apply 𝒪                rfl; intro x _
+          refine 𝒱              (fun y _ => toM' ⟨i + 1, hi⟩ hik y) (fun _ _ => 𝒞               _)
             (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin (M'.dim ⟨i + 1, hi⟩) → ℕ) h))
-            (fun y' _ => ⟨fromM' ⟨i + 1, hi⟩ hik y', Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun y' _ => ⟨fromM' ⟨i + 1, hi⟩ hik y', 𝒞               _, Fin.ext rfl⟩)
             (fun y _ => by dsimp only [M', altRestrictRep, toM']; simp only [hik, ↓reduceDIte])
-        · simp only [hB, ↓reduceDIte, mul_zero, Finset.sum_const_zero]
-      have hR : (∑ y : Fin (S.dim ⟨i, Nat.lt_of_succ_lt hi⟩),
+        · simp only [hB, ↓reduceDIte, mul_zero, 𝒥                    ]
+      have hR : (∑ y : Fin (S.dim ⟨i, 𝒜                 hi⟩),
           (∑ t : Fin L.length, if hB : isAct t then
-            (∑ x : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩),
-              inc' t ⟨i, Nat.lt_of_succ_lt hi⟩ (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 r) x) *
+            (∑ x : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩),
+              inc' t ⟨i, 𝒜                 hi⟩ (toM' ⟨i, 𝒜                 hi⟩ hi0 r) x) *
             (v₀⁻¹ * B t ⟨0, by rw [hact_dim t hB]; omega⟩ c₀)
           else 0) * S.beta i hi y c) =
           ∑ t : Fin L.length, if hB : isAct t then
-            (matMul (inc' t ⟨i, Nat.lt_of_succ_lt hi⟩)
-                (matMul (fun (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩))
-                    (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, Nat.lt_of_succ_lt hi⟩)) => (1 : F))
+            (matMul (inc' t ⟨i, 𝒜                 hi⟩)
+                (matMul (fun (_ : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩))
+                    (_ : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, 𝒜                 hi⟩)) => (1 : F))
                   ((altSegRep F N par (L.get t₀)).beta i hi))
-              (toM' ⟨i, Nat.lt_of_succ_lt hi⟩ hi0 r) ⟨c.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact c.2⟩) *
+              (toM' ⟨i, 𝒜                 hi⟩ hi0 r) ⟨c.1, by rw [← hS_dim_le ⟨i + 1, hi⟩ hik]; exact c.2⟩) *
             (v₀⁻¹ * B t ⟨0, by rw [hact_dim t hB]; omega⟩ c₀)
           else 0 := by
-        simp_rw [Finset.sum_mul]
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro t _
+        simp_rw [𝒯             ]
+        rw [𝒬              ]
+        apply 𝒪                rfl; intro t _
         by_cases hB : isAct t
         · simp only [hB, ↓reduceDIte]
-          simp_rw [← Finset.sum_mul]
-          rw [Finset.sum_congr rfl (fun y _ => mul_right_comm _ _ (S.beta i hi y c))]
-          rw [← Finset.sum_mul]; congr 1
+          simp_rw [← 𝒯             ]
+          rw [𝒪                rfl (fun y _ => mul_right_comm _ _ (S.beta i hi y c))]
+          rw [← 𝒯             ]; congr 1
           rw [← matMul_assoc]
           dsimp only [matMul]
           simp_rw [mul_one]
-          refine Finset.sum_bij (fun y _ => ⟨y.1, by rw [← hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact y.2⟩)
-            (fun _ _ => Finset.mem_univ _)
-            (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-            (fun y' _ => ⟨⟨y'.1, by rw [hS_dim_le ⟨i, Nat.lt_of_succ_lt hi⟩ hi0]; exact y'.2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+          refine 𝒱              (fun y _ => ⟨y.1, by rw [← hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact y.2⟩)
+            (fun _ _ => 𝒞               _)
+            (fun y₁ _ y₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t₀)).dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+            (fun y' _ => ⟨⟨y'.1, by rw [hS_dim_le ⟨i, 𝒜                 hi⟩ hi0]; exact y'.2⟩, 𝒞               _, Fin.ext rfl⟩)
             (fun y _ => by
               congr 1
               rw [altSegRep_beta par hpar s_new, altSegRep_beta par hpar (L.get t₀)])
-        · simp only [hB, ↓reduceDIte, zero_mul, Finset.sum_const_zero]
+        · simp only [hB, ↓reduceDIte, zero_mul, 𝒥                    ]
       rw [hL, hR]
-      apply Finset.sum_congr rfl; intro t _
+      apply 𝒪                rfl; intro t _
       by_cases hB : isAct t
       · simp only [hB, ↓reduceDIte]
         congr 1
@@ -4940,13 +4944,13 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
         have hL : (∑ x : Fin (M.dim ⟨i + 1, hi⟩),
             M.beta i hi r x * (if x.1 = c₀.1 then v₀⁻¹ else 0)) =
             M.beta i hi r c₀ * v₀⁻¹ := by
-          rw [Finset.sum_eq_single c₀]
+          rw [𝒢                    c₀]
           · simp
           · intro x _ hxc; have hne : x.1 ≠ c₀.1 := fun h => hxc (Fin.ext h); simp [hne]
-          · intro h; exact absurd (Finset.mem_univ _) h
-        have hSk1 : S.dim ⟨i, Nat.lt_of_succ_lt hi⟩ = 1 := by
+          · intro h; exact absurd (𝒞               _) h
+        have hSk1 : S.dim ⟨i, 𝒜                 hi⟩ = 1 := by
           rw [hS_dim_le mk le_rfl]; exact hdim_t0
-        rw [hL, Finset.sum_eq_single ⟨0, by omega⟩]
+        rw [hL, 𝒢                    ⟨0, by omega⟩]
         · rw [altSegRep_beta par hpar s_new, if_neg hpar_k, mul_one]
           have hsum_eq : (∑ t : Fin L.length, if hB : isAct t then
               (∑ x : Fin ((altSegRep F N par (L.get t)).dim mk), inc' t mk (toM' mk le_rfl r) x) *
@@ -4954,20 +4958,20 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
             else 0) =
             (∑ t : Fin L.length, ∑ x : Fin ((altSegRep F N par (L.get t)).dim mk),
               inc' t mk (toM' mk le_rfl r) x * B t x c₀) * v₀⁻¹ := by
-            rw [Finset.sum_mul]
-            apply Finset.sum_congr rfl; intro t _
+            rw [𝒯             ]
+            apply 𝒪                rfl; intro t _
             by_cases hB : isAct t
             · simp only [hB, ↓reduceDIte]
               rw [mul_comm v₀⁻¹, ← mul_assoc]
               congr 1
-              rw [Finset.sum_mul]
-              apply Finset.sum_congr rfl; intro x _
+              rw [𝒯             ]
+              apply 𝒪                rfl; intro x _
               have hd1 : (altSegRep F N par (L.get t)).dim mk = 1 := hact_dim t hB
               have hx0 : x = ⟨0, by omega⟩ := Fin.ext (by have := x.2; omega)
               rw [hx0]
             · simp only [hB, ↓reduceDIte]
               symm; rw [mul_eq_zero]; left
-              apply Finset.sum_eq_zero; intro x _
+              apply 𝒦                 ; intro x _
               have hB0 : B t x c₀ = 0 := by by_contra hne; exact hB ⟨x, c₀, hne⟩
               rw [hB0, mul_zero]
           rw [hsum_eq]
@@ -4978,20 +4982,20 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
                 (∑ t : Fin L.length, matMul (inc' t mk) (ret' t mk) (toM' mk le_rfl r) (toM' mk le_rfl y)) *
                 M.beta i hi y c₀ := by
             dsimp only [B, matMul]
-            simp_rw [Finset.mul_sum, ← mul_assoc, Finset.sum_mul]
-            rw [Finset.sum_comm]
-            apply Finset.sum_congr rfl; intro t _
-            exact Finset.sum_comm
+            simp_rw [𝒩             , ← mul_assoc, 𝒯             ]
+            rw [𝒬              ]
+            apply 𝒪                rfl; intro t _
+            exact 𝒬              
           rw [h3]
           simp_rw [hsum' mk]
-          rw [Finset.sum_eq_single r]
+          rw [𝒢                    r]
           · simp [matId]
           · intro y _ hyr
             have hne : toM' mk le_rfl r ≠ toM' mk le_rfl y := fun h => hyr (Fin.ext (congrArg (Fin.val : Fin (M'.dim mk) → ℕ) h).symm)
             simp [matId, hne]
-          · intro h; exact absurd (Finset.mem_univ _) h
+          · intro h; exact absurd (𝒞               _) h
         · intro x _ hx; exact absurd (Fin.ext (by have := x.2; omega)) hx
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒞               _) h
       · have hgt : m.1 < (⟨i + 1, hi⟩ : Fin N).1 := by dsimp only; omega
         exact Fin.elim0 ((hS_dim_gt ⟨i + 1, hi⟩ hgt) ▸ c)
   rcases blockRep_split_retract S M inc ret hri hinc_a hinc_b hret_a hret_b with ⟨M₂, _, ⟨iso⟩⟩
@@ -5003,20 +5007,20 @@ private lemma alt_peel_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
 
 private lemma eq_alpha_of_eq {F : Type 0} [Field F] {N : ℕ} {M₁ M₂ : BlockRep F N}
     (h : M₁ = M₂) (i : ℕ) (hi : i + 1 < N)
-    (r : Fin (M₁.dim ⟨i + 1, hi⟩)) (c : Fin (M₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩)) :
+    (r : Fin (M₁.dim ⟨i + 1, hi⟩)) (c : Fin (M₁.dim ⟨i, 𝒜                 hi⟩)) :
     M₁.alpha i hi r c = M₂.alpha i hi ⟨r.1, h ▸ r.2⟩ ⟨c.1, h ▸ c.2⟩ := by
   subst h; rfl
 
 private lemma eq_beta_of_eq {F : Type 0} [Field F] {N : ℕ} {M₁ M₂ : BlockRep F N}
     (h : M₁ = M₂) (i : ℕ) (hi : i + 1 < N)
-    (r : Fin (M₁.dim ⟨i, Nat.lt_of_succ_lt hi⟩)) (c : Fin (M₁.dim ⟨i + 1, hi⟩)) :
+    (r : Fin (M₁.dim ⟨i, 𝒜                 hi⟩)) (c : Fin (M₁.dim ⟨i + 1, hi⟩)) :
     M₁.beta i hi r c = M₂.beta i hi ⟨r.1, h ▸ r.2⟩ ⟨c.1, h ▸ c.2⟩ := by
   subst h; rfl
 
 private lemma list_get_map_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     (L : List (AltSeg N)) (par : ℕ) (t : Fin L.length) (i : ℕ) (hi : i + 1 < N)
     (r : Fin (((L.map (altSegRep F N par)).get ⟨t.1, by simp [t.2]⟩).dim ⟨i + 1, hi⟩))
-    (c : Fin (((L.map (altSegRep F N par)).get ⟨t.1, by simp [t.2]⟩).dim ⟨i, Nat.lt_of_succ_lt hi⟩)) :
+    (c : Fin (((L.map (altSegRep F N par)).get ⟨t.1, by simp [t.2]⟩).dim ⟨i, 𝒜                 hi⟩)) :
     ((L.map (altSegRep F N par)).get ⟨t.1, by simp [t.2]⟩).alpha i hi r c =
     (altSegRep F N par (L.get t)).alpha i hi
       ⟨r.1, by have := r.2; simp at this; exact this⟩
@@ -5025,7 +5029,7 @@ private lemma list_get_map_alpha {F : Type 0} [Field F] [DecidableEq F] {N : ℕ
 
 private lemma list_get_map_beta {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
     (L : List (AltSeg N)) (par : ℕ) (t : Fin L.length) (i : ℕ) (hi : i + 1 < N)
-    (r : Fin (((L.map (altSegRep F N par)).get ⟨t.1, by simp [t.2]⟩).dim ⟨i, Nat.lt_of_succ_lt hi⟩))
+    (r : Fin (((L.map (altSegRep F N par)).get ⟨t.1, by simp [t.2]⟩).dim ⟨i, 𝒜                 hi⟩))
     (c : Fin (((L.map (altSegRep F N par)).get ⟨t.1, by simp [t.2]⟩).dim ⟨i + 1, hi⟩)) :
     ((L.map (altSegRep F N par)).get ⟨t.1, by simp [t.2]⟩).beta i hi r c =
     (altSegRep F N par (L.get t)).beta i hi
@@ -5125,25 +5129,25 @@ private lemma decomp_alt_quiver {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
                 dsimp only [inc', ret']
                 rw [matMul_assoc (iso'.invMat j), ← matMul_assoc _ _ (iso'.toMat j)]
                 dsimp only [matMul]
-                apply Finset.sum_congr rfl; intro x _
-                rw [Finset.mul_sum]
-                apply Finset.sum_congr rfl; intro y _
+                apply 𝒪                rfl; intro x _
+                rw [𝒩             ]
+                apply 𝒪                rfl; intro y _
                 rw [← mul_assoc]
                 congr 2
-                refine Finset.sum_bij (fun z _ => ⟨z.1, by simp⟩) (fun _ _ => Finset.mem_univ _)
+                refine 𝒱              (fun z _ => ⟨z.1, by simp⟩) (fun _ _ => 𝒞               _)
                   (fun z₁ _ z₂ _ h => Fin.ext (congrArg (Fin.val : Fin (((L.map (altSegRep F N par)).get ⟨t.1, by simp [t.2]⟩).dim j) → ℕ) h))
-                  (fun z' _ => ⟨⟨z'.1, by have := z'.2; simp at this; exact this⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+                  (fun z' _ => ⟨⟨z'.1, by have := z'.2; simp at this; exact this⟩, 𝒞               _, Fin.ext rfl⟩)
                   (fun _ _ => rfl)
               simp_rw [hstep]
-              rw [Finset.sum_comm]
-              apply Finset.sum_congr rfl; intro x _
-              rw [Finset.sum_comm]
-              apply Finset.sum_congr rfl; intro y _
-              simp_rw [← Finset.sum_mul, ← Finset.mul_sum]
+              rw [𝒬              ]
+              apply 𝒪                rfl; intro x _
+              rw [𝒬              ]
+              apply 𝒪                rfl; intro y _
+              simp_rw [← 𝒯             , ← 𝒩             ]
               congr 2
-              refine Finset.sum_bij (fun t _ => ⟨t.1, by simp [t.2]⟩) (fun _ _ => Finset.mem_univ _)
+              refine 𝒱              (fun t _ => ⟨t.1, by simp [t.2]⟩) (fun _ _ => 𝒞               _)
                 (fun t₁ _ t₂ _ h => Fin.ext (congrArg (Fin.val : Fin (L.map (altSegRep F N par)).length → ℕ) h))
-                (fun t' _ => ⟨⟨t'.1, by have := t'.2; simp at this; exact this⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+                (fun t' _ => ⟨⟨t'.1, by have := t'.2; simp at this; exact this⟩, 𝒞               _, Fin.ext rfl⟩)
                 (fun _ _ => rfl)
             rw [h1]
             simp_rw [hsumS j]
@@ -5152,14 +5156,14 @@ private lemma decomp_alt_quiver {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
                   iso'.invMat j r x * matId x y * iso'.toMat j y c) =
                 matMul (iso'.invMat j) (iso'.toMat j) r c := by
               dsimp only [matMul, matId]
-              apply Finset.sum_congr rfl; intro x _
-              rw [Finset.sum_eq_single x]
+              apply 𝒪                rfl; intro x _
+              rw [𝒢                    x]
               · simp
               · intro y _ hyx; simp [Ne.symm hyx]
-              · intro h; exact absurd (Finset.mem_univ _) h
+              · intro h; exact absurd (𝒞               _) h
             rw [h2, iso'.left_inv]
           have hia' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
-              matMul (M'.alpha i hi) (inc' t ⟨i, Nat.lt_of_succ_lt hi⟩) =
+              matMul (M'.alpha i hi) (inc' t ⟨i, 𝒜                 hi⟩) =
               matMul (inc' t ⟨i + 1, hi⟩) ((altSegRep F N par (L.get t)).alpha i hi) := by
             intro t i hi; dsimp only [inc']
             have hsym := (blockRepIso_symm iso').comm_alpha i hi
@@ -5167,68 +5171,68 @@ private lemma decomp_alt_quiver {F : Type 0} [Field F] [DecidableEq F] {N : ℕ}
             rw [← matMul_assoc, ← hsym, matMul_assoc, matMul_assoc]
             have hS := hiaS ⟨t.1, by simp [t.2]⟩ i hi
             funext r c; dsimp only [matMul]
-            apply Finset.sum_congr rfl; intro x _
+            apply 𝒪                rfl; intro x _
             congr 1
             have h1 := congrFun (congrFun hS x) ⟨c.1, by simp⟩
             dsimp only [matMul] at h1 ⊢
             rw [h1]
-            refine Finset.sum_bij (fun z _ => ⟨z.1, by have := z.2; simp at this; exact this⟩)
-              (fun _ _ => Finset.mem_univ _)
+            refine 𝒱              (fun z _ => ⟨z.1, by have := z.2; simp at this; exact this⟩)
+              (fun _ _ => 𝒞               _)
               (fun z₁ _ z₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t)).dim ⟨i + 1, hi⟩) → ℕ) h))
-              (fun z' _ => ⟨⟨z'.1, by simp⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+              (fun z' _ => ⟨⟨z'.1, by simp⟩, 𝒞               _, Fin.ext rfl⟩)
               (fun z _ => by congr 1; exact list_get_map_alpha L par t i hi z ⟨c.1, by simp⟩)
           have hib' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
               matMul (M'.beta i hi) (inc' t ⟨i + 1, hi⟩) =
-              matMul (inc' t ⟨i, Nat.lt_of_succ_lt hi⟩) ((altSegRep F N par (L.get t)).beta i hi) := by
+              matMul (inc' t ⟨i, 𝒜                 hi⟩) ((altSegRep F N par (L.get t)).beta i hi) := by
             intro t i hi; dsimp only [inc']
             have hsym := (blockRepIso_symm iso').comm_beta i hi
             dsimp only [blockRepIso_symm] at hsym
             rw [← matMul_assoc, ← hsym, matMul_assoc, matMul_assoc]
             have hS := hibS ⟨t.1, by simp [t.2]⟩ i hi
             funext r c; dsimp only [matMul]
-            apply Finset.sum_congr rfl; intro x _
+            apply 𝒪                rfl; intro x _
             congr 1
             have h1 := congrFun (congrFun hS x) ⟨c.1, by simp⟩
             dsimp only [matMul] at h1 ⊢
             rw [h1]
-            refine Finset.sum_bij (fun z _ => ⟨z.1, by have := z.2; simp at this; exact this⟩)
-              (fun _ _ => Finset.mem_univ _)
-              (fun z₁ _ z₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-              (fun z' _ => ⟨⟨z'.1, by simp⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+            refine 𝒱              (fun z _ => ⟨z.1, by have := z.2; simp at this; exact this⟩)
+              (fun _ _ => 𝒞               _)
+              (fun z₁ _ z₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+              (fun z' _ => ⟨⟨z'.1, by simp⟩, 𝒞               _, Fin.ext rfl⟩)
               (fun z _ => by congr 1; exact list_get_map_beta L par t i hi z ⟨c.1, by simp⟩)
           have hra' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
               matMul (ret' t ⟨i + 1, hi⟩) (M'.alpha i hi) =
-              matMul ((altSegRep F N par (L.get t)).alpha i hi) (ret' t ⟨i, Nat.lt_of_succ_lt hi⟩) := by
+              matMul ((altSegRep F N par (L.get t)).alpha i hi) (ret' t ⟨i, 𝒜                 hi⟩) := by
             intro t i hi; dsimp only [ret']
             rw [matMul_assoc, iso'.comm_alpha i hi, ← matMul_assoc, ← matMul_assoc]
             have hS := hraS ⟨t.1, by simp [t.2]⟩ i hi
             funext r c; dsimp only [matMul]
-            apply Finset.sum_congr rfl; intro x _
+            apply 𝒪                rfl; intro x _
             congr 1
             have h1 := congrFun (congrFun hS ⟨r.1, by simp⟩) x
             dsimp only [matMul] at h1 ⊢
             rw [h1]
-            refine Finset.sum_bij (fun z _ => ⟨z.1, by have := z.2; simp at this; exact this⟩)
-              (fun _ _ => Finset.mem_univ _)
-              (fun z₁ _ z₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t)).dim ⟨i, Nat.lt_of_succ_lt hi⟩) → ℕ) h))
-              (fun z' _ => ⟨⟨z'.1, by simp⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+            refine 𝒱              (fun z _ => ⟨z.1, by have := z.2; simp at this; exact this⟩)
+              (fun _ _ => 𝒞               _)
+              (fun z₁ _ z₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t)).dim ⟨i, 𝒜                 hi⟩) → ℕ) h))
+              (fun z' _ => ⟨⟨z'.1, by simp⟩, 𝒞               _, Fin.ext rfl⟩)
               (fun z _ => by congr 1; exact list_get_map_alpha L par t i hi ⟨r.1, by simp⟩ z)
           have hrb' : ∀ (t : Fin L.length) (i : ℕ) (hi : i + 1 < N),
-              matMul (ret' t ⟨i, Nat.lt_of_succ_lt hi⟩) (M'.beta i hi) =
+              matMul (ret' t ⟨i, 𝒜                 hi⟩) (M'.beta i hi) =
               matMul ((altSegRep F N par (L.get t)).beta i hi) (ret' t ⟨i + 1, hi⟩) := by
             intro t i hi; dsimp only [ret']
             rw [matMul_assoc, iso'.comm_beta i hi, ← matMul_assoc, ← matMul_assoc]
             have hS := hrbS ⟨t.1, by simp [t.2]⟩ i hi
             funext r c; dsimp only [matMul]
-            apply Finset.sum_congr rfl; intro x _
+            apply 𝒪                rfl; intro x _
             congr 1
             have h1 := congrFun (congrFun hS ⟨r.1, by simp⟩) x
             dsimp only [matMul] at h1 ⊢
             rw [h1]
-            refine Finset.sum_bij (fun z _ => ⟨z.1, by have := z.2; simp at this; exact this⟩)
-              (fun _ _ => Finset.mem_univ _)
+            refine 𝒱              (fun z _ => ⟨z.1, by have := z.2; simp at this; exact this⟩)
+              (fun _ _ => 𝒞               _)
               (fun z₁ _ z₂ _ h => Fin.ext (congrArg (Fin.val : Fin ((altSegRep F N par (L.get t)).dim ⟨i + 1, hi⟩) → ℕ) h))
-              (fun z' _ => ⟨⟨z'.1, by simp⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+              (fun z' _ => ⟨⟨z'.1, by simp⟩, 𝒞               _, Fin.ext rfl⟩)
               (fun z _ => by congr 1; exact list_get_map_beta L par t i hi ⟨r.1, by simp⟩ z)
           by_cases hpar_k : k % 2 = par
           · have hα_ne : M.alpha k hk_lt ≠ fun _ _ => 0 := by
@@ -5266,13 +5270,13 @@ private lemma part2_complete_decomp {F : Type 0} [Field F] [DecidableEq F] {N : 
       (blockDirectSum (blockDirectSumList (L₀.map (altSegRep F N 0)))
         (blockDirectSumList (L₁.map (altSegRep F N 1))))
       (blockDirectSumList ((L₀.map (altIdx N 0) ++ L₁.map (altIdx N 1)).map (canonRep F N))) := by
-    rw [List.map_append, List.map_map, List.map_map]
+    rw [𝓌              , 𝓎           , 𝓎           ]
     exact blockDirectSumList_append _ _
   have h3 : BlockRepIso
       (blockDirectSum (blockDirectSumList (ps.map (canonRep F N)))
         (blockDirectSumList ((L₀.map (altIdx N 0) ++ L₁.map (altIdx N 1)).map (canonRep F N))))
       (blockDirectSumList (ms.map (canonRep F N))) := by
-    simp only [ms, List.map_append]
+    simp only [ms, 𝓌              ]
     exact blockDirectSumList_append (ps.map (canonRep F N))
       ((L₀.map (altIdx N 0)).map (canonRep F N) ++ (L₁.map (altIdx N 1)).map (canonRep F N))
   exact blockRepIso_trans h1 (blockRepIso_trans (blockDirectSum_congr (blockRepIso_refl _) h2) h3)
@@ -5285,7 +5289,7 @@ private lemma part2_indec_unique {F : Type 0} [Field F] [DecidableEq F] {N : ℕ
   | nil =>
     rcases hind.1 with ⟨j, hj⟩
     have h0 := blockRepIso_dim_eq iso j
-    dsimp only [List.map, blockDirectSumList, blockZero] at h0
+    dsimp only [𝓛       , blockDirectSumList, blockZero] at h0
     omega
   | cons m ms' =>
     have hsplit := hind.2 (canonRep F N m) (blockDirectSumList (ms'.map (canonRep F N))) ⟨iso⟩

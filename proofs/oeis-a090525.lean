@@ -1,16 +1,8 @@
 import OMAStatements.S_oeis_a090525
-import Mathlib
 
-open OMA.S_oeis_a090525
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a090525.main := by
-  intro n hn hz
-  have h4 : 4 ≤ n ^ n := calc
-    4 ≤ n ^ 2 := Nat.pow_le_pow_left hn 2
-    _ ≤ n ^ n := Nat.pow_le_pow_right (by omega) hn
-  have hq : n ^ n / (n ^ n / 2) = 2 :=
-    (Nat.div_eq_iff (by omega)).2 (by omega)
-  have h : ∃ k : ℕ, (n ^ n / k).Prime :=
-    ⟨n ^ n / 2, by rw [hq]; exact Nat.prime_two⟩
-  have hp : (n ^ n / a n).Prime := Nat.sInf_mem h
-  exact Nat.not_prime_zero (by simpa [hz] using hp)
+theorem OMA.solution : type_of% @OMA.S_oeis_a090525.main := fun n hn h => by
+  have : 4 ≤ n ^ n := (Nat.pow_le_pow_left hn 2).trans (Nat.pow_le_pow_right (by omega) hn)
+  rcases Nat.sInf_eq_zero.1 h with h | h
+  · exact Nat.not_prime_zero (by simpa using h)
+  · exact h.subset (show (n ^ n / (n ^ n / 2)).Prime by
+      rw [Nat.div_eq_of_lt_le (k := 2) (by omega) (by omega)]; exact Nat.prime_two)
