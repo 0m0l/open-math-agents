@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_436649
+open Real
 
 namespace OMA.A_mo_436649
 
@@ -111,24 +112,24 @@ private lemma apTriples_card {N : ℕ} {A : Finset ℕ} (hA : A ⊆ Finset.range
     exact Prod.ext rfl (natCast_eq_of_lt_zmod ha1_lt ha2_lt hdiff)
 
 private lemma exists_of_N (c : ℝ) (hc0 : 0 < c) (hc_lt : c < 1 / 64) (N : ℕ) (hN2 : 2 ≤ N)
-    (hsqrt_gt : 1 / (108 * Real.exp (-(Real.log 27) ^ 2 / 32)) < Real.sqrt N) :
+    (hsqrt_gt : 1 / (108 * exp (-(log 27) ^ 2 / 32)) < √ N) :
     ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V) (_ : Nonempty V)
       (G : SimpleGraph V) (_ : DecidableRel G.Adj) (ε : ℝ),
       0 < ε ∧ ε < 1 ∧
       ((G.cliqueFinset 3).card : ℝ) <
-        Real.exp (-c * (Real.log (1 / ε)) ^ 2) * (Fintype.card V : ℝ) ^ 3 ∧
+        exp (-c * (log (1 / ε)) ^ 2) * (Fintype.card V : ℝ) ^ 3 ∧
       G.FarFromTriangleFree ε := by
-  let K₀ : ℝ := Real.exp (-(Real.log 27) ^ 2 / 32)
-  have hK₀_pos : 0 < K₀ := Real.exp_pos _
+  let K₀ : ℝ := exp (-(log 27) ^ 2 / 32)
+  have hK₀_pos : 0 < K₀ := exp_pos _
   have hN_pos : (0 : ℝ) < N := by positivity
   let M : ℕ := 2 * N + 1
   have hM_real : (0 : ℝ) < M := by positivity
   obtain ⟨A, hA_sub, hA_card, h3ap⟩ := rothNumberNat_spec N
-  have hBehrend : (N : ℝ) * Real.exp (-4 * Real.sqrt (Real.log N)) ≤ A.card := by
+  have hBehrend : (N : ℝ) * exp (-4 * √ (log N)) ≤ A.card := by
     rw [hA_card]
     exact Behrend.roth_lower_bound
   have hA_pos : 0 < A.card := by
-    have h1 : (0 : ℝ) < (N : ℝ) * Real.exp (-4 * Real.sqrt (Real.log N)) := by positivity
+    have h1 : (0 : ℝ) < (N : ℝ) * exp (-4 * √ (log N)) := by positivity
     exact_mod_cast h1.trans_le hBehrend
   have hA_le_N : A.card ≤ N := by
     calc
@@ -156,7 +157,7 @@ private lemma exists_of_N (c : ℝ) (hc0 : 0 < c) (hc_lt : c < 1 / 64) (N : ℕ)
     norm_num
   have htri_bound :
       ((G.cliqueFinset 3).card : ℝ) <
-        Real.exp (-c * (Real.log (1 / ε)) ^ 2) * (Fintype.card V : ℝ) ^ 3 := by
+        exp (-c * (log (1 / ε)) ^ 2) * (Fintype.card V : ℝ) ^ 3 := by
     have hcard_tri : (G.cliqueFinset 3).card = M * A.card := by
       rw [SimpleGraph.TripartiteFromTriangles.card_triangles (apTriples N A),
         apTriples_card hA_sub]
@@ -166,57 +167,57 @@ private lemma exists_of_N (c : ℝ) (hc0 : 0 < c) (hc_lt : c < 1 / 64) (N : ℕ)
     have hM_le_3N : (9 * M : ℝ) ≤ 27 * N := by
       have hMN : (M : ℝ) = 2 * N + 1 := by push_cast [M]; rfl
       linarith [show (1 : ℝ) ≤ N by exact_mod_cast (by omega : 1 ≤ N)]
-    have hε_ge : Real.exp (-4 * Real.sqrt (Real.log N)) / 27 ≤ ε := by
+    have hε_ge : exp (-4 * √ (log N)) / 27 ≤ ε := by
       calc
-        Real.exp (-4 * Real.sqrt (Real.log N)) / 27
-            = (N * Real.exp (-4 * Real.sqrt (Real.log N))) / (27 * N) := by field_simp
+        exp (-4 * √ (log N)) / 27
+            = (N * exp (-4 * √ (log N))) / (27 * N) := by field_simp
         _ ≤ (A.card : ℝ) / (27 * N) := by gcongr
         _ ≤ (A.card : ℝ) / (9 * M) := by gcongr
-    have hinv_le : 1 / ε ≤ 27 * Real.exp (4 * Real.sqrt (Real.log N)) := by
+    have hinv_le : 1 / ε ≤ 27 * exp (4 * √ (log N)) := by
       calc
-        1 / ε ≤ 1 / (Real.exp (-4 * Real.sqrt (Real.log N)) / 27) :=
+        1 / ε ≤ 1 / (exp (-4 * √ (log N)) / 27) :=
           one_div_le_one_div_of_le (by positivity) hε_ge
-        _ = 27 * Real.exp (4 * Real.sqrt (Real.log N)) := by
-          rw [one_div_div, div_eq_mul_inv, ← Real.exp_neg]
+        _ = 27 * exp (4 * √ (log N)) := by
+          rw [one_div_div, div_eq_mul_inv, ← exp_neg]
           ring_nf
-    have hlog_pos : 0 < Real.log (1 / ε) := Real.log_pos (one_lt_one_div hε_pos hε_lt1)
-    have hlog_le : Real.log (1 / ε) ≤ Real.log 27 + 4 * Real.sqrt (Real.log N) := by
+    have hlog_pos : 0 < log (1 / ε) := log_pos (one_lt_one_div hε_pos hε_lt1)
+    have hlog_le : log (1 / ε) ≤ log 27 + 4 * √ (log N) := by
       calc
-        Real.log (1 / ε) ≤ Real.log (27 * Real.exp (4 * Real.sqrt (Real.log N))) :=
-          Real.log_le_log (one_div_pos.mpr hε_pos) hinv_le
-        _ = Real.log 27 + Real.log (Real.exp (4 * Real.sqrt (Real.log N))) :=
-          Real.log_mul (by norm_num) (Real.exp_pos _).ne'
-        _ = Real.log 27 + 4 * Real.sqrt (Real.log N) := by rw [Real.log_exp]
-    have hlogN_nn : 0 ≤ Real.log N := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
-    have hsq_le : (Real.log (1 / ε)) ^ 2 ≤ 2 * (Real.log 27) ^ 2 + 32 * Real.log N := by
-      have h1 : (Real.log (1 / ε)) ^ 2 ≤ (Real.log 27 + 4 * Real.sqrt (Real.log N)) ^ 2 :=
+        log (1 / ε) ≤ log (27 * exp (4 * √ (log N))) :=
+          log_le_log (one_div_pos.mpr hε_pos) hinv_le
+        _ = log 27 + log (exp (4 * √ (log N))) :=
+          log_mul (by norm_num) (exp_pos _).ne'
+        _ = log 27 + 4 * √ (log N) := by rw [log_exp]
+    have hlogN_nn : 0 ≤ log N := log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+    have hsq_le : (log (1 / ε)) ^ 2 ≤ 2 * (log 27) ^ 2 + 32 * log N := by
+      have h1 : (log (1 / ε)) ^ 2 ≤ (log 27 + 4 * √ (log N)) ^ 2 :=
         pow_le_pow_left₀ hlog_pos.le hlog_le 2
-      have h2 : (Real.log 27 + 4 * Real.sqrt (Real.log N)) ^ 2 ≤
-          2 * (Real.log 27) ^ 2 + 2 * (4 * Real.sqrt (Real.log N)) ^ 2 := by
-        nlinarith [sq_nonneg (Real.log 27 - 4 * Real.sqrt (Real.log N))]
-      have h3 : (4 * Real.sqrt (Real.log N)) ^ 2 = 16 * Real.log N := by
-        rw [mul_pow, Real.sq_sqrt hlogN_nn]
+      have h2 : (log 27 + 4 * √ (log N)) ^ 2 ≤
+          2 * (log 27) ^ 2 + 2 * (4 * √ (log N)) ^ 2 := by
+        nlinarith [sq_nonneg (log 27 - 4 * √ (log N))]
+      have h3 : (4 * √ (log N)) ^ 2 = 16 * log N := by
+        rw [mul_pow, sq_sqrt hlogN_nn]
         norm_num
       linarith
-    have hc_mul : c * (Real.log (1 / ε)) ^ 2 ≤ (Real.log 27) ^ 2 / 32 + (1 / 2) * Real.log N := by
+    have hc_mul : c * (log (1 / ε)) ^ 2 ≤ (log 27) ^ 2 / 32 + (1 / 2) * log N := by
       have h1 := mul_le_mul_of_nonneg_left hsq_le hc0.le
-      have h2 : c * (2 * (Real.log 27) ^ 2 + 32 * Real.log N) ≤
-          (1 / 64) * (2 * (Real.log 27) ^ 2 + 32 * Real.log N) :=
+      have h2 : c * (2 * (log 27) ^ 2 + 32 * log N) ≤
+          (1 / 64) * (2 * (log 27) ^ 2 + 32 * log N) :=
         mul_le_mul_of_nonneg_right hc_lt.le (by positivity)
       linarith
-    have hexp_sqrt : Real.exp ((1 / 2 : ℝ) * Real.log N) = Real.sqrt N := by
-      rw [← Real.sqrt_sq (Real.exp_pos _).le, ← Real.exp_nat_mul]
-      rw [show ((2 : ℕ) : ℝ) * ((1 / 2 : ℝ) * Real.log N) = Real.log N by ring, Real.exp_log hN_pos]
-    have hexp_ge : K₀ / Real.sqrt N ≤ Real.exp (-c * (Real.log (1 / ε)) ^ 2) := by
+    have hexp_sqrt : exp ((1 / 2 : ℝ) * log N) = √ N := by
+      rw [← sqrt_sq (exp_pos _).le, ← exp_nat_mul]
+      rw [show ((2 : ℕ) : ℝ) * ((1 / 2 : ℝ) * log N) = log N by ring, exp_log hN_pos]
+    have hexp_ge : K₀ / √ N ≤ exp (-c * (log (1 / ε)) ^ 2) := by
       calc
-        K₀ / Real.sqrt N
-            = Real.exp (-(Real.log 27) ^ 2 / 32) * (Real.exp ((1 / 2 : ℝ) * Real.log N))⁻¹ := by
+        K₀ / √ N
+            = exp (-(log 27) ^ 2 / 32) * (exp ((1 / 2 : ℝ) * log N))⁻¹ := by
               rw [div_eq_mul_inv, hexp_sqrt]
-        _ = Real.exp (-((Real.log 27) ^ 2 / 32 + (1 / 2 : ℝ) * Real.log N)) := by
-              rw [← Real.exp_neg, ← Real.exp_add]
+        _ = exp (-((log 27) ^ 2 / 32 + (1 / 2 : ℝ) * log N)) := by
+              rw [← exp_neg, ← exp_add]
               ring_nf
-        _ ≤ Real.exp (-c * (Real.log (1 / ε)) ^ 2) := by
-              apply Real.exp_le_exp.mpr
+        _ ≤ exp (-c * (log (1 / ε)) ^ 2) := by
+              apply exp_le_exp.mpr
               linarith
     have hV3_ge : 108 * (N : ℝ) ^ 2 * M ≤ (Fintype.card V : ℝ) ^ 3 := by
       rw [hcard_V]
@@ -227,26 +228,26 @@ private lemma exists_of_N (c : ℝ) (hc0 : 0 < c) (hc_lt : c < 1 / 64) (N : ℕ)
         _ ≤ 27 * (M : ℝ) ^ 2 * M := by gcongr
         _ = (3 * (M : ℝ)) ^ 3 := by ring
         _ = ((3 * M : ℕ) : ℝ) ^ 3 := by push_cast; rfl
-    have hrhs_ge : 108 * K₀ * Real.sqrt N * ((M : ℝ) * N) ≤
-        Real.exp (-c * (Real.log (1 / ε)) ^ 2) * (Fintype.card V : ℝ) ^ 3 := by
+    have hrhs_ge : 108 * K₀ * √ N * ((M : ℝ) * N) ≤
+        exp (-c * (log (1 / ε)) ^ 2) * (Fintype.card V : ℝ) ^ 3 := by
       calc
-        108 * K₀ * Real.sqrt N * ((M : ℝ) * N)
-            = (K₀ / Real.sqrt N) * (108 * (N : ℝ) ^ 2 * M) := by
+        108 * K₀ * √ N * ((M : ℝ) * N)
+            = (K₀ / √ N) * (108 * (N : ℝ) ^ 2 * M) := by
               field_simp
-              rw [Real.sq_sqrt hN_pos.le]
-        _ ≤ Real.exp (-c * (Real.log (1 / ε)) ^ 2) * (Fintype.card V : ℝ) ^ 3 := by
+              rw [sq_sqrt hN_pos.le]
+        _ ≤ exp (-c * (log (1 / ε)) ^ 2) * (Fintype.card V : ℝ) ^ 3 := by
               gcongr
     have hlhs_le : ((G.cliqueFinset 3).card : ℝ) ≤ M * N := by
       rw [hcard_tri]
       push_cast
       gcongr
     have hMN_pos : (0 : ℝ) < (M : ℝ) * N := mul_pos hM_real hN_pos
-    have hstrict : (M : ℝ) * N < 108 * K₀ * Real.sqrt N * ((M : ℝ) * N) := by
-      have h1 : 1 < 108 * K₀ * Real.sqrt N := by
+    have hstrict : (M : ℝ) * N < 108 * K₀ * √ N * ((M : ℝ) * N) := by
+      have h1 : 1 < 108 * K₀ * √ N := by
         calc
           1 = (108 * K₀) * (1 / (108 * K₀)) := by field_simp
-          _ < (108 * K₀) * Real.sqrt N := mul_lt_mul_of_pos_left hsqrt_gt (by positivity)
-          _ = 108 * K₀ * Real.sqrt N := by ring
+          _ < (108 * K₀) * √ N := mul_lt_mul_of_pos_left hsqrt_gt (by positivity)
+          _ = 108 * K₀ * √ N := by ring
       nlinarith
     linarith
   exact ⟨V, inferInstance, inferInstance, ⟨Sum.inl 0⟩, G, inferInstance, ε, hε_pos, hε_lt1,
@@ -256,16 +257,16 @@ end OMA.A_mo_436649
 
 theorem OMA.solution : type_of% @OMA.S_mo_436649.main := by
   refine ⟨1 / 64, by norm_num, fun c hc0 hc_lt => ?_⟩
-  let K₀ : ℝ := Real.exp (-(Real.log 27) ^ 2 / 32)
-  have hK₀_pos : 0 < K₀ := Real.exp_pos _
+  let K₀ : ℝ := exp (-(log 27) ^ 2 / 32)
+  have hK₀_pos : 0 < K₀ := exp_pos _
   let N : ℕ := max 2 (Nat.ceil ((1 / (108 * K₀)) ^ 2) + 1)
   have hN2 : 2 ≤ N := le_max_left _ _
-  have hsqrt_gt : 1 / (108 * K₀) < Real.sqrt N := by
+  have hsqrt_gt : 1 / (108 * K₀) < √ N := by
     have hlt : (1 / (108 * K₀)) ^ 2 < N := by
       have hceil : (1 / (108 * K₀)) ^ 2 ≤ Nat.ceil ((1 / (108 * K₀)) ^ 2) := Nat.le_ceil _
       have hmax : Nat.ceil ((1 / (108 * K₀)) ^ 2) + 1 ≤ N := le_max_right _ _
       have hcast : (Nat.ceil ((1 / (108 * K₀)) ^ 2) : ℝ) + 1 ≤ N := by exact_mod_cast hmax
       linarith
-    rw [Real.lt_sqrt (by positivity)]
+    rw [lt_sqrt (by positivity)]
     exact hlt
   exact OMA.A_mo_436649.exists_of_N c hc0 hc_lt N hN2 hsqrt_gt

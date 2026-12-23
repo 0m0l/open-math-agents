@@ -39,9 +39,7 @@ private lemma sweep_times {n : ℕ} (A T : Mat n) (hT : A.transpose*T=lowerGram 
       rw [he,projection_mul,hdot,ih (by omega)]
       by_cases h : r=j
       · subst j;simp [r]
-      · have hne : j.val≠k := fun he => h (Fin.ext he.symm)
-        have he : j.val<k+1 ↔ j.val<k := by omega
-        simp [h,he]
+      · grind
   ext i j
   simpa [j.isLt] using sub n le_rfl i j
 
@@ -87,11 +85,7 @@ private lemma norms_of_energy {n : ℕ} [NeZero n] (q t : E n →L[ℝ] E n)
   have hs : Function.Surjective t := (LinearMap.injective_iff_surjective (f := t.toLinearMap)).mp hi
   obtain ⟨x,hx,hx'⟩ := attain t
   obtain ⟨y,hy,hy'⟩ := attain q
-  have ht : 0 < ‖t‖ := by
-    rw [← hx',norm_pos_iff]
-    intro hz
-    have := hi (hz.trans (map_zero t).symm)
-    simp [this] at hx
+  have ht : 0 < ‖t‖ := by aesop
   have h1 := h x
   rw [hx,hx',one_pow] at h1
   have h2 := q.le_opNorm (t x)
@@ -103,11 +97,7 @@ private lemma norms_of_energy {n : ℕ} [NeZero n] (q t : E n →L[ℝ] E n)
   have h4 := t.le_opNorm z
   rw [hz,hy] at h4
   have h5 := pow_le_pow_left₀ zero_le_one h4 2
-  have hgt : ‖q‖^2*‖t‖^2 = ‖t‖^2-1 := by
-    apply le_antisymm
-    · rw [eq_sub_iff_add_eq] at hy1
-      nlinarith only [h5,congrArg (fun a : ℝ => a*‖t‖^2) hy1]
-    · nlinarith only [h1,h3]
+  have hgt : ‖q‖^2*‖t‖^2 = ‖t‖^2-1 := by nlinarith
   refine ⟨?_,ht⟩
   field_simp
   linarith
@@ -133,8 +123,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_316603.main := by
   let : NeZero n := ⟨hn.ne'⟩
   let Q := sweep A n
   let T := A.transpose⁻¹*lowerGram A
-  have hT : A.transpose*T = lowerGram A := by
-    simp [T, ←Matrix.mul_assoc,Matrix.mul_nonsing_inv _ (A.isUnit_det_transpose hA)]
+  have hT : A.transpose*T = lowerGram A := by aesop
   have he := op_energy Q T (energy_matrix A T hT hu)
   have hnrm := norms_of_energy (toEuclideanCLM (𝕜 := ℝ) Q) (toEuclideanCLM (𝕜 := ℝ) T) he
   have hQ : opNorm (Q.transpose*Q) = (opNorm Q)^2 := by
@@ -145,4 +134,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_316603.main := by
   change opNorm (Q.transpose*Q)<1
   rw [hQ,show (opNorm Q)^2=1-(opNorm T)⁻¹^2 from hnrm.1]
   have hp : 0<opNorm T := hnrm.2
-  exact sub_lt_self _ (by positivity)
+  simp_all
