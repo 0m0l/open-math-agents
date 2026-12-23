@@ -101,11 +101,6 @@ private def vector (V : G →ᵇ H) : H := (InnerProductSpace.toDual ℝ H).symm
 lemma vector_pair (V : G →ᵇ H) (v : H) :
     inner ℝ (M.vector V) v = M.map (pairing V v) := InnerProductSpace.toDual_symm_apply
 
-lemma vector_norm_le (V : G →ᵇ H) : ‖M.vector V‖ ≤ M.map (normFn V) := by
-  rw [vector, LinearIsometryEquiv.norm_map]
-  apply (M.pairingMap V).opNorm_le_bound (M.positive _ (fun x => by simp))
-  exact M.pairing_bound V
-
 lemma vector_add (V W : G →ᵇ H) : M.vector (V+W) = M.vector V + M.vector W := by
   apply ext_inner_right ℝ; intro v
   rw [inner_add_left, M.vector_pair, M.vector_pair, M.vector_pair]
@@ -406,12 +401,6 @@ lemma inner_fixed_zero (v : Lp E 2 μ)
 
 variable [TopologicalSpace G] [DiscreteTopology G]
 
-theorem vector_orbit_zero (M : Mean G) (v : Lp E 2 μ)
-    (hv : ∫ x, v x ∂μ = 0) : M.vector (H := Lp E 2 μ) (Mean.orbit (action (G := G) (E := E) μ) v) = 0 :=
-by
-  apply M.vector_orbit_eq_zero (H := Lp E 2 μ) (action (G := G) (E := E) μ)
-    (action_add (G := G) (E := E) μ) v
-  exact inner_fixed_zero (G := G) (E := E) μ v hv
 
 end EuclideanFiveColor.Amenable.Koopman
 
@@ -615,17 +604,6 @@ theorem continuous_j : Continuous j := by
   intro z
   exact Circle.exp.continuous.comp (continuous_id.inner continuous_const)
 
-omit [Carrier] in
-
-theorem fixed_of_finite_orbit {G X : Type*} [Group G] [MulAction G X]
-    [RootableBy G ℕ] (x : X) (hf : (MulAction.orbit G x).Finite) (g : G) :
-    g • x = x := by
-  let := hf.fintype
-  have h := finite_image_trivial (MulAction.toPermHom G (MulAction.orbit G x)) g
-  have h' := congrArg (fun p : Equiv.Perm (MulAction.orbit G x) =>
-    (p ⟨x, MulAction.mem_orbit_self x⟩).val) h
-  exact h'
-
 private instance : MeasurableSpace D := borel D
 private instance : BorelSpace D := ⟨rfl⟩
 
@@ -694,43 +672,6 @@ theorem scalar_mem_C_iff {a : E} (ha : a ≠ 0) (d : D) : scalar a d ∈ C ↔ d
     simpa [ha] using h'
   · exact scalar_mem_C a
 
-omit [Carrier] in
-
-theorem fixed_of_positive_fiber {G X Y : Type*} [Group G] [RootableBy G ℕ]
-    [MulAction G X] [MulAction G Y] [MeasurableSpace X]
-    (μ : MeasureTheory.Measure X) [MeasureTheory.IsFiniteMeasure μ]
-    (π : X → Y) (heq : ∀ (g : G) (x : X), π (g • x) = g • π x)
-    (hmeas : ∀ y, MeasurableSet (π ⁻¹' {y}))
-    (hinv : ∀ g : G, MeasureTheory.MeasurePreserving (fun x : X => g • x) μ μ)
-    (y : Y) (hpos : 0 < μ (π ⁻¹' {y})) (g : G) : g • y = y := by
-  classical
-  let A (z : MulAction.orbit G y) : Set X := π ⁻¹' {z.val}
-  have hm (z : MulAction.orbit G y) : μ (A z) = μ (π ⁻¹' {y}) := by
-    obtain ⟨g, hg⟩ := z.property
-    have hs : (fun x : X => g • x) ⁻¹' A z = π ⁻¹' {y} := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, A, heq, ← hg]
-      constructor
-      · intro h
-        have h' := congrArg (fun z : Y => g⁻¹ • z) h
-        simpa only [inv_smul_smul] using h'
-      · exact congrArg (fun z : Y => g • z)
-    rw [← (hinv g).measure_preimage ((hmeas z.val).nullMeasurableSet), hs]
-  have hd : Pairwise (Function.onFun Disjoint A) := by
-    intro z w hzw
-    change Disjoint (A z) (A w)
-    rw [Set.disjoint_left]
-    intro x hz hw
-    exact hzw (Subtype.ext (hz.symm.trans hw))
-  have hf := MeasureTheory.Measure.finite_const_le_meas_of_disjoint_iUnion μ hpos (As := A)
-    (fun z => hmeas z.val) hd (MeasureTheory.measure_ne_top μ _)
-  have hu : {z : MulAction.orbit G y | μ (π ⁻¹' {y}) ≤ μ (A z)} = Set.univ := by
-    ext z
-    simp [hm]
-  rw [hu] at hf
-  let := Set.finite_univ_iff.mp hf
-  exact fixed_of_finite_orbit y (Set.toFinite _) g
-
 private def kCoeff (u : K) : E := ⟨(u.val : ℂ), u.property⟩
 
 @[simp] theorem kCoeff_one : kCoeff 1 = 1 := rfl
@@ -768,17 +709,6 @@ private instance : MulAction K Cosets where
 @[simp] theorem quotient_equivariant (u : K) (d : D) :
     QuotientGroup.mk (u • d) = u • (QuotientGroup.mk d : Cosets) := rfl
 
-theorem measurableSet_coset (q : Cosets) :
-    MeasurableSet ((QuotientGroup.mk : D → Cosets) ⁻¹' {q}) := by
-  induction q using QuotientGroup.induction_on with
-  | H d =>
-    have h : (QuotientGroup.mk : D → Cosets) ⁻¹' {QuotientGroup.mk d} =
-        (fun x => x / d) ⁻¹' (C : Set D) := by
-      ext x
-      exact QuotientGroup.eq_iff_div_mem
-    rw [h]
-    exact measurableSet_C.preimage (continuous_id.div_const d).measurable
-
 @[simp] theorem scalar_neg (a : E) (d : D) : scalar (-a) d = (scalar a d)⁻¹ := by
   apply PontryaginDual.ext
   intro z
@@ -797,109 +727,22 @@ private def minusOne : K := ⟨-1, by
 
 @[simp] theorem kCoeff_minusOne : kCoeff minusOne = -1 := rfl
 
-theorem coset_fixed_minusOne (q : Cosets) (h : minusOne • q = q) : q = 1 := by
-  induction q using QuotientGroup.induction_on with
-  | H d =>
-    change QuotientGroup.mk (scalar (-1) d) = QuotientGroup.mk d at h
-    have hm : scalar ((-1 : E) - 1) d ∈ C := by
-      rw [scalar_sub, scalar_one]
-      exact QuotientGroup.eq_iff_div_mem.mp h
-    exact (QuotientGroup.eq_one_iff d).mpr ((scalar_mem_C_iff (by norm_num) d).mp hm)
-
 private def IsWild (ν : MeasureTheory.Measure D) : Prop :=
   (∀ u : K, MeasureTheory.MeasurePreserving (fun d : D => u • d) ν ν) ∧
     ν (C : Set D) = 0
 
-theorem wild_coset_null (ν : MeasureTheory.Measure D) [MeasureTheory.IsProbabilityMeasure ν]
-    (hν : IsWild ν) (q : Cosets) :
-    ν ((QuotientGroup.mk : D → Cosets) ⁻¹' {q}) = 0 := by
-  by_contra hn
-  have hp : 0 < ν ((QuotientGroup.mk : D → Cosets) ⁻¹' {q}) := pos_iff_ne_zero.mpr hn
-  have hfix := fixed_of_positive_fiber ν (QuotientGroup.mk : D → Cosets)
-    quotient_equivariant measurableSet_coset hν.1 q hp minusOne
-  have hq := coset_fixed_minusOne q hfix
-  subst q
-  have hs : (QuotientGroup.mk : D → Cosets) ⁻¹' {1} = C := by
-    ext d
-    exact QuotientGroup.eq_one_iff d
-  rw [hs, hν.2] at hn
-  exact hn rfl
-
-theorem wild_div_mem_null (ν : MeasureTheory.Measure D) [MeasureTheory.IsProbabilityMeasure ν]
-    (hν : IsWild ν) (d : D) : ν {x | x / d ∈ C} = 0 := by
-  convert wild_coset_null ν hν (QuotientGroup.mk d) using 1
-  congr 1
-  ext x
-  exact (QuotientGroup.eq_iff_div_mem (N := C) (x := x) (y := d)).symm
-
-theorem wild_independent_difference (ν : MeasureTheory.Measure D)
-    [MeasureTheory.IsProbabilityMeasure ν] (hν : IsWild ν) :
-    (ν.prod ν) {p : D × D | p.1 / p.2 ∈ C} = 0 := by
-  have hm : MeasurableSet {p : D × D | p.1 / p.2 ∈ C} :=
-    measurableSet_C.preimage (continuous_fst.div' continuous_snd).measurable
-  rw [MeasureTheory.Measure.prod_apply_symm hm]
-  have h (d : D) : ν ((fun x => (x, d)) ⁻¹' {p : D × D | p.1 / p.2 ∈ C}) = 0 :=
-    wild_div_mem_null ν hν d
-  simp_rw [h]
-  simp
-
 theorem continuous_scalar (a : E) : Continuous (scalar a) :=
   (scaleE a).continuous_comp_left
-
-omit [Carrier] in
-
-theorem frequency_zero_of_rational_tests (a : ℝ)
-    (h : ∀ q : ℚ, Circle.exp (a * (q : ℝ)) = 1) : a = 0 := by
-  have heq : (fun t : ℝ => Circle.exp (a * t)) = fun _ => 1 :=
-    Rat.denseRange_cast.equalizer
-      (Circle.exp.continuous.comp (continuous_const.mul continuous_id))
-      continuous_const (funext h)
-  have hpi : Circle.exp Real.pi ≠ 1 := by
-    intro hone
-    have ha := congrArg (fun u : Circle => (u : ℂ).arg) hone
-    rw [Circle.arg_exp (by linarith [Real.pi_pos]) le_rfl] at ha
-    simp at ha
-  by_contra ha
-  have ht := congrFun heq (Real.pi / a)
-  have hmul : a * (Real.pi / a) = Real.pi := by field_simp
-  rw [hmul] at ht
-  exact hpi ht
 
 private def imagUnit : E := ⟨Complex.I, Carrier.I_mem⟩
 
 @[simp] theorem coe_imagUnit : (imagUnit : ℂ) = Complex.I := rfl
-
-theorem j_eq_one_iff (ξ : ℂ) : j ξ = 1 ↔ ξ = 0 := by
-  constructor
-  · intro h
-    have hre : ξ.re = 0 := frequency_zero_of_rational_tests ξ.re (by
-      intro q
-      have ht := congrArg (fun d : D => d (Multiplicative.ofAdd (q : E))) h
-      change Circle.exp (inner ℝ ξ ((q : E) : ℂ)) = 1 at ht
-      simpa [Complex.inner, Complex.mul_re, mul_comm] using ht)
-    have him : ξ.im = 0 := frequency_zero_of_rational_tests ξ.im (by
-      intro q
-      have ht := congrArg (fun d : D => d (Multiplicative.ofAdd ((q : E) * imagUnit))) h
-      change Circle.exp (inner ℝ ξ (((q : E) * imagUnit : E) : ℂ)) = 1 at ht
-      simpa [Complex.inner, Complex.mul_re, mul_comm] using ht)
-    exact Complex.ext hre him
-  · rintro rfl
-    exact j_zero
 
 @[simp] theorem j_neg (ξ : ℂ) : j (-ξ) = (j ξ)⁻¹ :=
   map_inv jHom (Multiplicative.ofAdd ξ)
 
 @[simp] theorem j_sub (ξ η : ℂ) : j (ξ - η) = j ξ / j η := by
   rw [sub_eq_add_neg, j_add, j_neg, div_eq_mul_inv]
-
-theorem j_injective : Function.Injective j := by
-  intro ξ η h
-  apply sub_eq_zero.mp
-  apply (j_eq_one_iff _).mp
-  rw [j_sub, h, div_self']
-
-theorem j_measurableEmbedding : MeasurableEmbedding j :=
-  continuous_j.measurableEmbedding j_injective
 
 omit [Carrier] in
 
@@ -1770,10 +1613,6 @@ private def shift (g : G) (f : G →ᵇ ℝ) : G →ᵇ ℝ :=
 
 @[simp] lemma shift_apply (g x : G) (f : G →ᵇ ℝ) : shift g f x = f (x+g) := rfl
 
-lemma shift_comm (g h : G) (f : G →ᵇ ℝ) : shift g (shift h f) = shift h (shift g f) := by
-  ext x
-  simp only [shift_apply, add_assoc, add_comm g h]
-
 @[simp] lemma shift_add (g : G) (f h : G →ᵇ ℝ) : shift g (f+h) = shift g f + shift g h := by
   ext x
   rfl
@@ -2276,14 +2115,6 @@ lemma weakMean_norm_bound (V : G →ᵇ H) : ‖weakMean V‖ ≤ mean (normFn V
   change |mean (pairing V v)| ≤ mean (normFn V) * ‖v‖
   simpa only [mul_comm] using pairing_mean_bound V v
 
-lemma weakMean_add (V W : G →ᵇ H) : weakMean (V+W) = weakMean V + weakMean W := by
-  apply ext_inner_right ℝ
-  intro v
-  rw [inner_add_left, weakMean_pair, weakMean_pair, weakMean_pair]
-  have he : pairing (V+W) v = pairing V v + pairing W v := by
-    ext x; simp [inner_add_right]
-  rw [he, mean_add]
-
 lemma weakMean_sub (V W : G →ᵇ H) : weakMean (V-W) = weakMean V - weakMean W := by
   apply ext_inner_right ℝ
   intro v
@@ -2394,12 +2225,6 @@ lemma period_summable {h : AF → H} {N : ℕ}
   · have hk' : (N : ℝ)+M+2 < (k : ℝ) := by exact_mod_cast hn
     rw [abs_of_pos] <;> linarith
 
-lemma periodSum_add {h j : AF → H} {N M : ℕ}
-    (hh : ∀ t : AF, (N : ℝ) < |(t : ℝ)| → h t = 0)
-    (hj : ∀ t : AF, (M : ℝ) < |(t : ℝ)| → j t = 0) (t : AF) :
-    periodSum (h+j) t = periodSum h t + periodSum j t :=
-  (period_summable hh t).tsum_add (period_summable hj t)
-
 lemma periodSum_shift (h : AF → H) (s t : AF) :
     periodSum (fun x => h (x+s)) t = periodSum h (t+s) := by
   unfold periodSum
@@ -2429,28 +2254,6 @@ private def integralComplex (h : AF → ℂ) {N : ℕ} {B : ℝ}
     (hs : ∀ t : AF, (N : ℝ) < |(t : ℝ)| → h t = 0)
     (hb : ∀ t, ‖h t‖ ≤ B) : ℂ := cmean (periodBCF h hs hb)
 
-lemma integralReal_nonneg (h : AF → ℝ) {N : ℕ} {B : ℝ}
-    (hs : ∀ t : AF, (N : ℝ) < |(t : ℝ)| → h t = 0)
-    (hb : ∀ t, ‖h t‖ ≤ B) (hp : ∀ t, 0 ≤ h t) : 0 ≤ integralReal h hs hb := by
-  apply mean_nonneg
-  intro x
-  induction x using QuotientAddGroup.induction_on with
-  | H t => exact tsum_nonneg (fun k => hp (t+k))
-
-lemma integralReal_shift (h : AF → ℝ) (s : AF) {N M : ℕ} {B C : ℝ}
-    (hs : ∀ t : AF, (N : ℝ) < |(t : ℝ)| → h t = 0)
-    (hb : ∀ t, ‖h t‖ ≤ B)
-    (hss : ∀ t : AF, (M : ℝ) < |(t : ℝ)| → h (t+s) = 0)
-    (hbs : ∀ t, ‖h (t+s)‖ ≤ C) :
-    integralReal (fun t => h (t+s)) hss hbs = integralReal h hs hb := by
-  have he : periodBCF (fun t => h (t+s)) hss hbs =
-      shift (G := PeriodGroup) (periodMk s) (periodBCF h hs hb) := by
-    ext x
-    induction x using QuotientAddGroup.induction_on with
-    | H t => exact periodSum_shift h s t
-  unfold integralReal
-  rw [he, mean_shift]
-
 lemma integralReal_mono (h j : AF → ℝ) {N M : ℕ} {B C : ℝ}
     (hs : ∀ t : AF, (N : ℝ) < |(t : ℝ)| → h t = 0)
     (hb : ∀ t, ‖h t‖ ≤ B)
@@ -2467,19 +2270,6 @@ variable [InnerProductSpace ℝ H] [CompleteSpace H]
 private def weakIntegral (h : AF → H) {N : ℕ} {B : ℝ}
     (hs : ∀ t : AF, (N : ℝ) < |(t : ℝ)| → h t = 0)
     (hb : ∀ t, ‖h t‖ ≤ B) : H := weakMean (periodBCF h hs hb)
-
-lemma weakIntegral_pair (h : AF → H) {N M : ℕ} {B C : ℝ} (v : H)
-    (hs : ∀ t : AF, (N : ℝ) < |(t : ℝ)| → h t = 0)
-    (hb : ∀ t, ‖h t‖ ≤ B)
-    (vs : ∀ t : AF, (M : ℝ) < |(t : ℝ)| → inner ℝ v (h t) = 0)
-    (vb : ∀ t, ‖inner ℝ v (h t)‖ ≤ C) :
-    inner ℝ (weakIntegral h hs hb) v = integralReal (fun t => inner ℝ v (h t)) vs vb := by
-  rw [weakIntegral, weakMean_pair]
-  unfold integralReal
-  congr 1
-  ext x
-  induction x using QuotientAddGroup.induction_on with
-  | H t => exact (innerSL ℝ v).map_tsum (period_summable hs t)
 
 lemma weakIntegral_norm_bound (h : AF → H) {N : ℕ} {B : ℝ}
     (hs : ∀ t : AF, (N : ℝ) < |(t : ℝ)| → h t = 0)
@@ -2877,21 +2667,6 @@ private instance weight_finite (v : Lp ℂ 2 μ) : IsFiniteMeasure (weight v) :=
 
 lemma weight_ac (v : Lp ℂ 2 μ) : weight v ≪ μ :=
   withDensity_absolutelyContinuous _ _
-
-lemma weight_inner (h : X → ℂ) (hm : AEStronglyMeasurable h μ)
-    (hn : ∀ x, ‖h x‖ = 1) (v : Lp ℂ 2 μ) :
-    (∫ x, h x ∂weight v) = inner ℂ v (mul h hm hn v) := by
-  rw [weight, integral_withDensity_eq_integral_toReal_smul₀ (weight_measurable v)
-    (Eventually.of_forall (fun _ => ENNReal.ofReal_lt_top)), L2.inner_def]
-  apply integral_congr_ae
-  filter_upwards [mul_ae h hm hn v] with x hx
-  rw [hx, ENNReal.toReal_ofReal (sq_nonneg _)]
-  simp only [RCLike.inner_apply, Complex.real_smul]
-  rw [← Complex.normSq_eq_norm_sq]
-  have hh := Complex.mul_conj (v x)
-  calc
-    _ = (v x * conj (v x)) * h x := by rw [hh]
-    _ = _ := by ring
 
 lemma weight_eq_zero_iff (v : Lp ℂ 2 μ) : weight v = 0 ↔ v = 0 := by
   constructor
@@ -3377,15 +3152,6 @@ lemma difference_coefficient (hχ : Measurable (fun d => (χ d : ℂ))) (ν : Me
   · exact Integrable.of_bound (hm.comp hdiv).aestronglyMeasurable 1
       (Filter.Eventually.of_forall (fun _ => (Circle.norm_coe _).le))
 
-lemma difference_coefficient_nonneg (hχ : Measurable (fun d => (χ d : ℂ))) (ν : Measure Y) [IsProbabilityMeasure ν]
-    (κ : Kernel Y G) [IsMarkovKernel κ] :
-    0 ≤ (∫ d, (χ d : ℂ) ∂differenceLaw ν κ).re := by
-  rw [difference_coefficient χ hχ]
-  simp only [Complex.ofReal_re]
-  apply integral_nonneg
-  intro y
-  positivity
-
 end EuclideanFiveColor.DifferenceFourier
 
 end
@@ -3430,199 +3196,12 @@ noncomputable section
 
 private def phaseSum (z : ℂ) (N : ℕ) : ℂ := ∑ n ∈ Finset.range N, z ^ n
 
-lemma pow_sub_one_bound (z : ℂ) (hz : ‖z‖ = 1) (n : ℕ) :
-    ‖z ^ n - 1‖ ≤ n * ‖z - 1‖ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have he : z ^ (n+1) - 1 = z ^ n * (z - 1) + (z ^ n - 1) := by ring
-    rw [he]
-    calc
-      _ ≤ ‖z ^ n * (z - 1)‖ + ‖z ^ n - 1‖ := norm_add_le _ _
-      _ ≤ ‖z - 1‖ + n * ‖z - 1‖ := by
-        simpa only [norm_mul, norm_pow, hz, one_pow, one_mul] using
-          add_le_add_right ih ‖z - 1‖
-      _ = _ := by push_cast; ring
-
-lemma phaseSum_sub_bound (z : ℂ) (hz : ‖z‖ = 1) (N : ℕ) :
-    ‖phaseSum z N - (N : ℂ)‖ ≤ (N : ℝ)^2 * ‖z-1‖ := by
-  have he : phaseSum z N - (N : ℂ) = ∑ n ∈ Finset.range N, (z^n-1) := by
-    simp [phaseSum, Finset.sum_sub_distrib]
-  rw [he]
-  calc
-    _ ≤ ∑ n ∈ Finset.range N, ‖z^n-1‖ := norm_sum_le _ _
-    _ ≤ ∑ _n ∈ Finset.range N, (N : ℝ) * ‖z-1‖ := by
-      apply Finset.sum_le_sum
-      intro n hn
-      exact (pow_sub_one_bound z hz n).trans
-        (mul_le_mul_of_nonneg_right (by exact_mod_cast (Finset.mem_range.mp hn).le)
-          (norm_nonneg _))
-    _ = _ := by simp; ring
-
-lemma phaseSum_lower (z : ℂ) (hz : ‖z‖ = 1) {N : ℕ} (hN : 0 < N)
-    (hd : ‖z-1‖ ≤ 1 / (2 * (N : ℝ))) : (N : ℝ) / 2 ≤ ‖phaseSum z N‖ := by
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  have hb := phaseSum_sub_bound z hz N
-  have he : (N : ℝ)^2 * ‖z-1‖ ≤ (N : ℝ)/2 := by
-    have := mul_le_mul_of_nonneg_left hd (sq_nonneg (N : ℝ))
-    calc
-      _ ≤ (N : ℝ)^2 * (1 / (2 * (N : ℝ))) := this
-      _ = _ := by field_simp
-  have ht := norm_sub_norm_le (N : ℂ) (phaseSum z N)
-  rw [norm_sub_rev] at ht
-  have hn : ‖(N : ℂ)‖ = (N : ℝ) := by simp
-  rw [hn] at ht
-  linarith
-
-lemma phase_energy (z : ℂ) (N : ℕ) :
-    ‖phaseSum z N‖ ^ 2 = ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-      (z^i * conj (z^j)).re := by
-  calc
-    _ = (phaseSum z N * conj (phaseSum z N)).re := by
-      rw [Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
-    _ = _ := by
-      simp only [phaseSum, map_sum, Finset.mul_sum, Finset.sum_mul]
-      rw [Finset.sum_comm]
-      change Complex.reCLM (∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, _) = _
-      simp only [map_sum]
-      rfl
-
-lemma pow_mul_conj_pow (z : ℂ) (hz : ‖z‖ = 1) {i j : ℕ} (hji : j ≤ i) :
-    z^i * conj (z^j) = z^(i-j) := by
-  nth_rw 1 [← Nat.sub_add_cancel hji]
-  rw [pow_add, mul_assoc, Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_pow,
-    hz, one_pow, one_pow, Complex.ofReal_one, mul_one]
-
 variable {X : Type*} [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ]
   (z : X → ℂ) (hz : Measurable z) (hu : ∀ x, ‖z x‖ = 1)
 
 include hz hu
-lemma integrable_pair (i j : ℕ) : Integrable (fun x => z x ^ i * conj (z x ^ j)) μ := by
-  apply Integrable.of_bound (by fun_prop) 1
-  exact Filter.Eventually.of_forall (fun x => by simp [hu])
-
-omit hz in
-lemma pair_moment_bound {N : ℕ} {c : ℝ} (hc : 0 ≤ c)
-    (hm : ∀ n, 0 < n → n < N → ‖∫ x, z x ^ n ∂μ‖ ≤ c)
-    {i j : ℕ} (hi : i < N) (hj : j < N) :
-    (∫ x, z x^i * conj (z x^j) ∂μ).re ≤ (if i=j then 1 else 0) + c := by
-  by_cases he : i = j
-  · subst j
-    have he : (fun x => z x^i * conj (z x^i)) = fun _ => (1 : ℂ) := by
-      funext x
-      simpa using pow_mul_conj_pow (z x) (hu x) (le_refl i)
-    rw [he, integral_const]
-    simp [hc]
-  · simp only [he, ↓reduceIte, zero_add]
-    by_cases hji : j ≤ i
-    · have he : (fun x => z x^i * conj (z x^j)) = fun x => z x^(i-j) := by
-        funext x
-        exact pow_mul_conj_pow (z x) (hu x) hji
-      rw [he]
-      exact (Complex.re_le_norm _).trans (hm (i-j) (by omega) (by omega))
-    · have he : (fun x => z x^i * conj (z x^j)) =
-          fun x => conj (z x^(j-i)) := by
-        funext x
-        rw [← pow_mul_conj_pow (z x) (hu x) (by omega : i ≤ j)]
-        simp only [map_mul, starRingEnd_self_apply]
-        exact mul_comm _ _
-      rw [he, integral_conj]
-      exact (Complex.re_le_norm _).trans (by simpa using hm (j-i) (by omega) (by omega))
-
-lemma phase_energy_integral_bound {N : ℕ} {c : ℝ} (hc : 0 ≤ c)
-    (hm : ∀ n, 0 < n → n < N → ‖∫ x, z x ^ n ∂μ‖ ≤ c) :
-    (∫ x, ‖phaseSum (z x) N‖ ^ 2 ∂μ) ≤ N + (N : ℝ)^2 * c := by
-  simp_rw [phase_energy]
-  rw [integral_finsetSum]
-  · calc
-      _ = ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-          (∫ x, z x^i * conj (z x^j) ∂μ).re := by
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [integral_finsetSum]
-        · apply Finset.sum_congr rfl
-          intro j _
-          exact (integral_re (integrable_pair μ z hz hu i j))
-        · intro j _
-          exact (integrable_pair μ z hz hu i j).re
-      _ ≤ ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-          ((if i=j then (1 : ℝ) else 0) + c) := by
-        apply Finset.sum_le_sum
-        intro i hi
-        apply Finset.sum_le_sum
-        intro j hj
-        exact pair_moment_bound μ z hu hc hm (Finset.mem_range.mp hi)
-          (Finset.mem_range.mp hj)
-      _ = _ := by
-        rw [Finset.sum_congr rfl (fun i hi => by
-          rw [Finset.sum_add_distrib, Finset.sum_ite_eq, if_pos hi])]
-        simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-        ring
-  · intro i _
-    exact integrable_finsetSum _ (fun j _ => (integrable_pair μ z hz hu i j).re)
-
-lemma integrable_energy (N : ℕ) : Integrable (fun x => ‖phaseSum (z x) N‖^2) μ := by
-  have h : ∀ x, ‖phaseSum (z x) N‖ ≤ N := by
-    intro x
-    calc
-      _ ≤ ∑ n ∈ Finset.range N, ‖z x ^ n‖ := norm_sum_le _ _
-      _ = N := by simp [hu]
-  apply Integrable.of_bound (by unfold phaseSum; fun_prop) ((N : ℝ)^2)
-  exact Filter.Eventually.of_forall (fun x => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    exact pow_le_pow_left₀ (norm_nonneg _) (h x) 2)
-
-theorem small_arc_bound {N : ℕ} (hN : 0 < N) {c : ℝ} (hc : 0 ≤ c)
-    (hm : ∀ n, 0 < n → n < N → ‖∫ x, z x ^ n ∂μ‖ ≤ c) :
-    μ.real {x | ‖z x-1‖ ≤ 1 / (2 * (N : ℝ))} ≤ 4 / N + 4*c := by
-  have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  have hs : {x | ‖z x-1‖ ≤ 1 / (2 * (N : ℝ))} ⊆
-      {x | (N : ℝ)^2 / 4 ≤ ‖phaseSum (z x) N‖ ^ 2} := by
-    intro x hx
-    have hh := phaseSum_lower (z x) (hu x) hN hx
-    change (N : ℝ)^2 / 4 ≤ _
-    nlinarith [norm_nonneg (phaseSum (z x) N)]
-  have hmark := mul_meas_ge_le_integral_of_nonneg
-    (Filter.Eventually.of_forall (fun x => sq_nonneg ‖phaseSum (z x) N‖))
-    (integrable_energy μ z hz hu N) ((N : ℝ)^2/4)
-  have he := phase_energy_integral_bound μ z hz hu hc hm
-  have hreal := measureReal_mono (μ := μ) hs
-  have hm' : (N : ℝ)^2/4 * μ.real {x | ‖z x-1‖ ≤ 1 / (2 * (N : ℝ))} ≤
-      N + (N : ℝ)^2*c :=
-    (mul_le_mul_of_nonneg_left hreal (by positivity)).trans (hmark.trans he)
-  calc
-    _ ≤ (N + (N : ℝ)^2*c)/((N : ℝ)^2/4) :=
-      (le_div_iff₀ (by positivity)).mpr (by nlinarith [hm'])
-    _ = _ := by field_simp
-
 local instance : MeasurableSpace Circle := borel Circle
 local instance : BorelSpace Circle := ⟨rfl⟩
-
-omit [MeasurableSpace X] hz hu in
-
-theorem exists_small_arc_constants (m : ℕ) (hm : 0 < m) :
-    ∃ (ρ c : ℝ) (N : ℕ), 0 < ρ ∧ 0 < c ∧ 0 < N ∧
-      ∀ (ω : Measure Circle) [IsProbabilityMeasure ω],
-      (∀ n, 0 < n → n ≤ N → ‖∫ w, (w : ℂ)^n ∂ω‖ < c) →
-      ω.real {w | ‖(w : ℂ)-1‖ ≤ 4*ρ} < 1/(4*(m : ℝ)^2) := by
-  let N := 64*m^2
-  have hN : 0 < N := by dsimp [N]; positivity
-  have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  have hmp : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-  refine ⟨1/(8*N), 1/N, N, by positivity, by positivity, hN, ?_⟩
-  intro ω _ hω
-  have hco : Continuous (fun w : Circle => (w : ℂ)) := continuous_subtype_val
-  have hcm : Measurable (fun w : Circle => (w : ℂ)) := hco.measurable
-  have hb := small_arc_bound ω (fun w : Circle => (w : ℂ))
-    hcm Circle.norm_coe hN (by positivity : (0 : ℝ) ≤ 1/N)
-    (fun n hn hnN => (hω n hn (le_of_lt hnN)).le)
-  have hr : 4*(1/(8*(N : ℝ))) = 1/(2*N) := by ring
-  rw [hr]
-  apply hb.trans_lt
-  have he : (N : ℝ) = 64*(m : ℝ)^2 := by dsimp [N]; push_cast; rfl
-  rw [he]
-  field_simp
-  norm_num
 
 end
 end EuclideanFiveColor.SmallArc
@@ -3634,78 +3213,7 @@ noncomputable section
 variable {X Y G : Type*} [MeasurableSpace X] [MeasurableSpace Y]
   [MeasurableSpace G] [MeasurableEq G]
 
-lemma measurable_atom_mass (κ : Kernel Y G) [IsSFiniteKernel κ] :
-    Measurable (fun p : Y × G => κ p.1 {p.2}) := by
-  classical
-  let η : Kernel (Y × G) G := κ.comap Prod.fst measurable_fst
-  have hm : Measurable (fun p : (Y × G) × G =>
-      if p.2 = p.1.2 then (1 : ℝ≥0∞) else 0) :=
-    Measurable.ite (measurableSet_eq_fun measurable_snd (measurable_snd.comp measurable_fst))
-      measurable_const measurable_const
-  have h := hm.lintegral_kernel_prod_right' (κ := η)
-  convert h using 1
-  ext p
-  change κ p.1 {p.2} = ∫⁻ d, (if d=p.2 then (1:ℝ≥0∞) else 0) ∂κ p.1
-  simpa only [Set.indicator_apply, Set.mem_singleton_iff, Pi.one_apply] using
-    (lintegral_indicator_one (μ := κ p.1) (measurableSet_singleton p.2)).symm
-
 variable [StandardBorelSpace G] [Nonempty G]
-lemma ae_sampled_positive_atom (μ : Measure X) [IsFiniteMeasure μ]
-    (p : X → Y) (b : X → G) (hp : Measurable p) (hb : Measurable b)
-    (ha : ∀ᵐ y ∂μ.map p, ∀ᵐ d ∂condDistrib b p μ y, 0 < condDistrib b p μ y {d}) :
-    ∀ᵐ x ∂μ, 0 < condDistrib b p μ (p x) {b x} := by
-  have hm : MeasurableSet {z : Y × G | 0 < condDistrib b p μ z.1 {z.2}} :=
-    measurableSet_lt measurable_const (measurable_atom_mass _)
-  have he : ∀ᵐ z ∂μ.map p ⊗ₘ condDistrib b p μ,
-      0 < condDistrib b p μ z.1 {z.2} := (Measure.ae_compProd_iff hm).mpr ha
-  rw [compProd_map_condDistrib hb.aemeasurable] at he
-  exact ae_of_ae_map (hp.prodMk hb).aemeasurable he
-
-omit [StandardBorelSpace G] [Nonempty G] in
-lemma uniform_list_positive_atoms (μ : Measure G) {m : ℕ} (_hm : 0 < m)
-    (g : Fin m → G) (hμ : μ = (m : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (g i)) :
-    ∀ᵐ d ∂μ, 0 < μ {d} := by
-  classical
-  have hi : (m : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.mpr (by simp)
-  have hpt (i : Fin m) : 0 < μ {g i} := by
-    rw [hμ, Measure.smul_apply, smul_eq_mul]
-    apply ENNReal.mul_pos hi
-    have hle : (1 : ℝ≥0∞) ≤ (∑ j, Measure.dirac (g j)) {g i} := by
-      rw [Measure.finsetSum_apply]
-      calc
-        _ = Measure.dirac (g i) {g i} := by simp
-        _ ≤ ∑ j, Measure.dirac (g j) {g i} :=
-          Finset.single_le_sum (f := fun j : Fin m => Measure.dirac (g j) {g i})
-            (fun j _ => bot_le) (Finset.mem_univ i)
-    exact ne_of_gt (lt_of_lt_of_le (by norm_num) hle)
-  rw [hμ] at hpt ⊢
-  rw [Measure.ae_ennreal_smul_measure_iff hi, ae_finsetSum_measure_iff]
-  intro i _
-  simpa only [ae_dirac_eq, Filter.eventually_pure] using hpt i
-
-omit [MeasurableSpace X] [MeasurableSpace Y] [StandardBorelSpace G] [Nonempty G] in
-lemma in_list_of_positive_atom (μ : Measure G) {m : ℕ} (g : Fin m → G)
-    (hμ : μ = (m : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (g i))
-    {d : G} (hd : 0 < μ {d}) : ∃ i, d = g i := by
-  classical
-  by_contra hn
-  have hne (i : Fin m) : g i ≠ d := by intro hi; exact hn ⟨i, hi.symm⟩
-  have hz : μ {d} = 0 := by
-    rw [hμ, Measure.smul_apply, Measure.finsetSum_apply]
-    simp [Measure.dirac_apply', hne]
-  exact (ne_of_gt hd) hz
-
-lemma ae_sampled_list (μ : Measure X) [IsFiniteMeasure μ]
-    (p : X → Y) (b : X → G) (hp : Measurable p) (hb : Measurable b)
-    {m : ℕ} (hm : 0 < m) (g : Y → Fin m → G)
-    (hg : ∀ᵐ y ∂μ.map p, condDistrib b p μ y =
-      (m : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (g y i)) :
-    ∀ᵐ x ∂μ, ∃ i, b x = g (p x) i := by
-  have hat := ae_sampled_positive_atom μ p b hp hb
-    (hg.mono fun y hy => uniform_list_positive_atoms _ hm (g y) hy)
-  filter_upwards [hat, ae_of_ae_map hp.aemeasurable hg] with x hx hxl
-  exact in_list_of_positive_atom _ _ hxl hx
-
 end
 end EuclideanFiveColor.SampledAtoms
 
@@ -3756,89 +3264,11 @@ private def phasePolynomial {m : ℕ} (z : Fin m → Circle) : ℂ[X] :=
 @[simp] theorem elem_zero {m : ℕ} (z : Fin m → Circle) : elem z 0 = 1 := by
   simp [elem, Multiset.esymm]
 
-theorem elem_eq_sum {m : ℕ} (z : Fin m → Circle) (n : ℕ) :
-    elem z n = ∑ t ∈ (Finset.univ : Finset (Fin m)).powersetCard n,
-      ∏ i ∈ t, (z i : ℂ) :=
-  Finset.esymm_map_val _ _ n
-
-theorem continuous_encoding {m : ℕ} : Continuous (encoding (m := m)) := by
-  apply continuous_pi
-  intro i
-  simp only [encoding, elem_eq_sum]
-  fun_prop
-
-theorem polynomial_expansion {m : ℕ} (z : Fin m → Circle) :
-    phasePolynomial z = ∑ n ∈ Finset.range (m + 1),
-      (-1) ^ n * (C (elem z n) * X ^ (m - n)) := by
-  have he : phasePolynomial z = ((phases z).map (fun t => X - C t)).prod := by
-    rw [phasePolynomial, Finset.prod_eq_multiset_prod]
-    simp only [phases, Multiset.map_map, Function.comp_def]
-  rw [he, Multiset.prod_X_sub_X_eq_sum_esymm, card_phases]
-  rfl
-
 @[simp] theorem eval_at_phase {m : ℕ} (z : Fin m → Circle) (i : Fin m) :
     (phasePolynomial z).eval (z i : ℂ) = 0 := by
   rw [phasePolynomial, Polynomial.eval_prod]
   apply Finset.prod_eq_zero (Finset.mem_univ i)
   simp
-
-theorem eval_expansion {m : ℕ} (z : Fin m → Circle) (a : ℂ) :
-    (phasePolynomial z).eval a = ∑ n ∈ Finset.range (m + 1),
-      (-1 : ℂ) ^ n * (elem z n * a ^ (m - n)) := by
-  rw [polynomial_expansion, Polynomial.eval_finsetSum]
-  apply Finset.sum_congr rfl
-  intro n _
-  simp
-
-theorem eval_difference {m : ℕ} (z w : Fin m → Circle) (a : ℂ) :
-    (phasePolynomial w).eval a - (phasePolynomial z).eval a =
-      ∑ n ∈ Finset.range m,
-        (-1 : ℂ) ^ (n+1) * ((elem w (n+1) - elem z (n+1)) * a ^ (m-(n+1))) := by
-  rw [eval_expansion, eval_expansion, ← Finset.sum_sub_distrib,
-    Finset.sum_range_succ']
-  simp only [pow_zero, elem_zero, one_mul, sub_self, add_zero]
-  apply Finset.sum_congr rfl
-  intro n _
-  ring
-
-theorem eval_difference_bound {m : ℕ} (z w : Fin m → Circle) (a : Circle) :
-    ‖(phasePolynomial w).eval (a : ℂ) - (phasePolynomial z).eval (a : ℂ)‖ ≤
-      m * dist (encoding z) (encoding w) := by
-  rw [eval_difference]
-  calc
-    _ ≤ ∑ n ∈ Finset.range m,
-      ‖(-1 : ℂ) ^ (n+1) * ((elem w (n+1) - elem z (n+1)) * (a : ℂ) ^ (m-(n+1)))‖ :=
-      norm_sum_le _ _
-    _ ≤ ∑ _n ∈ Finset.range m, dist (encoding z) (encoding w) := by
-      apply Finset.sum_le_sum
-      intro n hn
-      simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, Circle.norm_coe,
-        one_mul, mul_one]
-      have h := dist_le_pi_dist (encoding z) (encoding w) ⟨n, Finset.mem_range.mp hn⟩
-      simpa only [dist_eq_norm, encoding, norm_sub_rev] using h
-    _ = _ := by simp
-
-theorem close_encoding_each_phase {m : ℕ} (hm : 0 < m)
-    (z w : Fin m → Circle) {ρ : ℝ} (hρ : 0 < ρ)
-    (hzw : dist (encoding z) (encoding w) < ρ ^ m / m) :
-    ∀ i, ∃ j, dist (z i : ℂ) (w j : ℂ) < ρ := by
-  intro i
-  by_contra h
-  push Not at h
-  have hl : ρ ^ m ≤ ‖(phasePolynomial w).eval (z i : ℂ)‖ := by
-    rw [phasePolynomial, Polynomial.eval_prod]
-    simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-    rw [norm_prod]
-    calc
-      ρ ^ m = ∏ _j : Fin m, ρ := by simp
-      _ ≤ _ := Finset.prod_le_prod (fun _ _ => hρ.le) (fun j _ => by
-        simpa only [dist_eq_norm] using h j)
-  have hu := eval_difference_bound z w (z i)
-  rw [eval_at_phase, sub_zero] at hu
-  have hm' : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-  have hb : (m : ℝ) * dist (encoding z) (encoding w) < ρ ^ m := by
-    simpa only [mul_comm] using (lt_div_iff₀ hm').mp hzw
-  exact (not_lt_of_ge (hl.trans hu)) hb
 
 open scoped BigOperators
 
@@ -3851,62 +3281,6 @@ termination_by n
 decreasing_by
   exact i.isLt
 
-lemma measurable_fromPowers {Y : Type*} [MeasurableSpace Y] (p : Y → ℕ → ℂ)
-    (hp : ∀ n, Measurable (fun y => p y n)) (n : ℕ) :
-    Measurable (fun y => fromPowers (p y) n) := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    cases n with
-    | zero => simp only [fromPowers]; exact measurable_const
-    | succ k =>
-      simp only [fromPowers]
-      apply Measurable.const_mul
-      apply Finset.measurable_sum
-      intro i _
-      exact (Measurable.const_mul (ih i i.isLt) _).mul (hp _)
-
-lemma newton_elem {m : ℕ} (z : Fin m → Circle) (k : ℕ) :
-    (k : ℂ) * elem z k = (-1) ^ (k + 1) *
-      ∑ a ∈ (Finset.HasAntidiagonal.antidiagonal k).filter (fun a => a.1 < k),
-        (-1) ^ a.1 * elem z a.1 * (∑ i, (z i : ℂ) ^ a.2) := by
-  have h := congrArg (MvPolynomial.aeval (fun i => (z i : ℂ)))
-    (MvPolynomial.mul_esymm_eq_sum (Fin m) ℂ k)
-  simpa only [map_mul, map_natCast, map_pow, map_neg, map_one, map_sum,
-    MvPolynomial.aeval_esymm_eq_multiset_esymm, MvPolynomial.psum, MvPolynomial.aeval_X,
-    elem, phases] using h
-
-lemma filtered_antidiagonal_sum (f : ℕ → ℕ → ℂ) (k : ℕ) :
-    (∑ a ∈ (Finset.HasAntidiagonal.antidiagonal (k+1)).filter (fun a => a.1 < k+1), f a.1 a.2) =
-      ∑ i : Fin (k+1), f i (k+1-i) := by
-  rw [Fin.sum_univ_eq_sum_range (fun i => f i (k+1-i)) (k+1), Finset.sum_filter, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    Finset.sum_range_succ]
-  simp only [lt_self_iff_false, ↓reduceIte, add_zero]
-  apply Finset.sum_congr rfl
-  intro i hi
-  simp [Finset.mem_range.mp hi]
-
-theorem fromPowers_eq_elem {m : ℕ} (z : Fin m → Circle) (n : ℕ) :
-    fromPowers (fun k => ∑ i, (z i : ℂ) ^ k) n = elem z n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    cases n with
-    | zero => simp [fromPowers]
-    | succ k =>
-      rw [fromPowers]
-      have hs : (∑ i : Fin (k+1), (-1 : ℂ)^(i : ℕ) *
-          fromPowers (fun n => ∑ j, (z j : ℂ)^n) i * (∑ j, (z j : ℂ)^(k+1-i))) =
-          ∑ i : Fin (k+1), (-1 : ℂ)^(i : ℕ) * elem z i *
-            (∑ j, (z j : ℂ)^(k+1-i)) := by
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [ih i i.isLt]
-      rw [hs, mul_assoc, ← filtered_antidiagonal_sum
-        (fun i j => (-1 : ℂ)^i * elem z i * (∑ l, (z l : ℂ)^j)) k]
-      have hn := newton_elem z (k+1)
-      rw [Nat.cast_add, Nat.cast_one] at hn
-      rw [← hn, inv_mul_cancel_left₀]
-      exact_mod_cast (Nat.succ_ne_zero k)
-
 end
 
 section
@@ -3918,47 +3292,8 @@ variable {Y G : Type*} [MeasurableSpace Y] [MeasurableSpace G]
 private def kernelEncoding (β : Kernel Y G) (χ : G → ℂ) (m : ℕ) (y : Y) : Fin m → ℂ :=
   fun i => fromPowers (fun n => (m : ℂ) * ∫ d, χ d ^ n ∂β y) (i.val + 1)
 
-theorem measurable_kernelEncoding (β : Kernel Y G) [IsMarkovKernel β]
-    (χ : G → ℂ) (hχ : Measurable χ) (m : ℕ) :
-    Measurable (kernelEncoding β χ m) := by
-  apply measurable_pi_iff.mpr
-  intro i
-  apply measurable_fromPowers
-  intro n
-  exact (((hχ.pow_const n).stronglyMeasurable.integral_kernel).measurable).const_mul _
-
-theorem moments_uniform_list [MeasurableSingletonClass G] (χ : G → ℂ) (m : ℕ) (hm : 0 < m) (g : Fin m → G)
-    (μ : Measure G) (hμ : μ = (m : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (g i))
-    (n : ℕ) :
-    (m : ℂ) * (∫ d, χ d ^ n ∂μ) = ∑ i, χ (g i) ^ n := by
-  classical
-  rw [hμ, integral_smul_measure, integral_finsetSum_measure]
-  · simp only [integral_dirac, ENNReal.toReal_inv, ENNReal.toReal_natCast,
-      Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_natCast]
-    rw [← mul_assoc, mul_inv_cancel₀, one_mul]
-    exact_mod_cast hm.ne'
-  · intro i _
-    exact integrable_dirac (by simp)
-
-theorem kernelEncoding_eq_encoding [MeasurableSingletonClass G] (β : Kernel Y G) (χ : G → Circle)
-    (m : ℕ) (hm : 0 < m) (y : Y) (g : Fin m → G)
-    (hβ : β y = (m : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (g i)) :
-    kernelEncoding β (fun d => (χ d : ℂ)) m y = encoding (fun i => χ (g i)) := by
-  have hp : (fun n => (m : ℂ) * ∫ d, (χ d : ℂ)^n ∂β y) =
-      fun n => ∑ i, (χ (g i) : ℂ)^n := by
-    funext n
-    exact moments_uniform_list (fun d => (χ d : ℂ)) m hm g (β y) hβ n
-  funext i
-  change fromPowers _ (i.val+1) = elem _ (i.val+1)
-  rw [hp]
-  exact fromPowers_eq_elem (fun i => χ (g i)) (i.val+1)
-
 end
 
-theorem exists_encoding_bound (m : ℕ) :
-    ∃ B : ℝ, ∀ z : Fin m → Circle, ‖encoding z‖ ≤ B := by
-  obtain ⟨B, hB⟩ := (isCompact_range (continuous_encoding (m := m))).isBounded.exists_norm_le
-  exact ⟨B, fun z => hB _ ⟨z, rfl⟩⟩
 end EuclideanFiveColor.PhaseEncoding
 
 end
@@ -3994,103 +3329,11 @@ private def repeatedPairs (s : Finset ι) (f : ι → κ) : Finset (ι × ι) :=
   classical
   exact (s ×ˢ s).filter (fun p => p.1 ≠ p.2 ∧ f p.1 = f p.2)
 
-omit [Fintype ι] in
-lemma sameBin_card (s : Finset ι) (f : ι → κ) :
-    ((s ×ˢ s).filter (fun p => f p.1 = f p.2)).card =
-      ∑ b : κ, (s.filter (fun i => f i = b)).card ^ 2 := by
-  classical
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun p : ι × ι => f p.1)
-    (t := Finset.univ) (fun _ _ => Finset.mem_univ _)]
-  apply Finset.sum_congr rfl
-  intro b _
-  have he : (((s ×ˢ s).filter (fun p => f p.1 = f p.2)).filter
-      (fun p => f p.1 = b)) =
-      (s.filter (fun i => f i = b)) ×ˢ (s.filter (fun i => f i = b)) := by
-    ext p
-    simp only [Finset.mem_filter, Finset.mem_product]
-    aesop
-  rw [he, Finset.card_product, pow_two]
-
-omit [Fintype ι] [Fintype κ] in
-lemma sameBin_card_eq (s : Finset ι) (f : ι → κ) :
-    ((s ×ˢ s).filter (fun p => f p.1 = f p.2)).card =
-      (repeatedPairs s f).card + s.card := by
-  classical
-  let T := (s ×ˢ s).filter (fun p => f p.1 = f p.2)
-  have hsplit := Finset.card_filter_add_card_filter_not (s := T)
-    (p := fun p => p.1 ≠ p.2)
-  have hfirst : T.filter (fun p => p.1 ≠ p.2) = repeatedPairs s f := by
-    ext p
-    simp only [T, repeatedPairs, Finset.mem_filter, Finset.mem_product]
-    tauto
-  have hsecond : T.filter (fun p => ¬p.1 ≠ p.2) = s.diag := by
-    ext p
-    simp only [T, Finset.mem_filter, Finset.mem_product, not_not, Finset.mem_diag]
-    aesop
-  rw [hfirst, hsecond, Finset.diag_card] at hsplit
-  exact hsplit.symm
-
-omit [Fintype ι] in
-theorem repeated_bin_lower_bound (s : Finset ι) (f : ι → κ) :
-    (s.card : ℝ) ^ 2 ≤ (Fintype.card κ : ℝ) *
-      ((repeatedPairs s f).card + (s.card : ℝ)) := by
-  classical
-  have hs : ∑ b : κ, (s.filter (fun i => f i = b)).card = s.card := by
-    symm
-    exact Finset.card_eq_sum_card_fiberwise (t := Finset.univ) (fun _ _ => Finset.mem_univ _)
-  have hs' : ∑ b : κ, ((s.filter (fun i => f i = b)).card : ℝ) = s.card := by
-    exact_mod_cast hs
-  have hpair : ∑ b : κ, ((s.filter (fun i => f i = b)).card : ℝ) ^ 2 =
-      (repeatedPairs s f).card + (s.card : ℝ) := by
-    exact_mod_cast (sameBin_card s f).symm.trans (sameBin_card_eq s f)
-  simpa only [hs', hpair, Finset.card_univ] using
-    (sq_sum_le_card_mul_sum_sq (s := Finset.univ)
-      (f := fun b : κ => ((s.filter (fun i => f i = b)).card : ℝ)))
-
 variable [PseudoMetricSpace V]
 
 private def closePairs (v : ι → V) (r : ℝ) : Finset (ι × ι) := by
   classical
   exact Finset.univ.filter (fun p => p.1 ≠ p.2 ∧ dist (v p.1) (v p.2) ≤ r)
-
-theorem close_pair_lower_bound (s : Finset ι) (f : ι → κ)
-    (v : ι → V) (w : κ → V) (r : ℝ)
-    (h : ∀ i ∈ s, dist (v i) (w (f i)) ≤ r) :
-    (s.card : ℝ) ^ 2 ≤ (Fintype.card κ : ℝ) *
-      ((closePairs v (2 * r)).card + (Fintype.card ι : ℝ)) := by
-  classical
-  have hsub : repeatedPairs s f ⊆ closePairs v (2 * r) := by
-    intro p hp
-    simp only [repeatedPairs, Finset.mem_filter, Finset.mem_product] at hp
-    simp only [closePairs, Finset.mem_filter, Finset.mem_univ, true_and]
-    refine ⟨hp.2.1, ?_⟩
-    calc
-      dist (v p.1) (v p.2) ≤ dist (v p.1) (w (f p.1)) +
-          dist (w (f p.1)) (v p.2) := dist_triangle _ _ _
-      _ ≤ r + r := by
-        apply add_le_add (h p.1 hp.1.1)
-        rw [hp.2.2, dist_comm]
-        exact h p.2 hp.1.2
-      _ = 2 * r := by ring
-  calc
-    _ ≤ (Fintype.card κ : ℝ) * ((repeatedPairs s f).card + (s.card : ℝ)) :=
-      repeated_bin_lower_bound s f
-    _ ≤ _ := by
-      exact mul_le_mul_of_nonneg_left (add_le_add
-        (Nat.cast_le.mpr (Finset.card_le_card hsub))
-        (Nat.cast_le.mpr (Finset.card_le_univ s))) (Nat.cast_nonneg _)
-
-theorem normalized_close_pair_lower_bound [Nonempty ι] [Nonempty κ]
-    (s : Finset ι) (f : ι → κ) (v : ι → V) (w : κ → V) (r : ℝ)
-    (h : ∀ i ∈ s, dist (v i) (w (f i)) ≤ r) :
-    ((s.card : ℝ) / Fintype.card ι) ^ 2 / Fintype.card κ - 1 / Fintype.card ι ≤
-      (closePairs v (2 * r)).card / (Fintype.card ι : ℝ) ^ 2 := by
-  have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
-  have hm : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.mpr Fintype.card_pos
-  have hc := close_pair_lower_bound s f v w r h
-  apply (le_div_iff₀ (sq_pos_of_pos hn)).mpr
-  field_simp
-  nlinarith
 
 end
 
@@ -4099,103 +3342,6 @@ open scoped BigOperators
 
 variable {Ω ι κ V : Type*} [MeasurableSpace Ω]
 variable [Fintype ι] [Fintype κ] [Nonempty ι] [Nonempty κ] [PseudoMetricSpace V]
-
-theorem average_cover_forces_collision (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (s : Ω → Finset ι) (f : Ω → ι → κ) (v : Ω → ι → V) (w : Ω → κ → V)
-    (r : ℝ)
-    (hcov : ∀ᵐ x ∂μ, ∀ i ∈ s x, dist (v x i) (w x (f x i)) ≤ r)
-    (hm : ∀ i j, Measurable (fun x => dist (v x i) (v x j)))
-    (hq : Measurable (fun x => ((s x).card : ℝ) / Fintype.card ι))
-    (hlarge : 10 * Fintype.card κ < Fintype.card ι)
-    (havg : (19/20 : ℝ) < ∫ x, ((s x).card : ℝ) / Fintype.card ι ∂μ) :
-    ∃ i j : ι, i ≠ j ∧
-      1 / (4 * (Fintype.card κ : ℝ)) ≤ μ.real {x | dist (v x i) (v x j) ≤ 2*r} := by
-  classical
-  let n : ℝ := Fintype.card ι
-  let k : ℝ := Fintype.card κ
-  have hn : 0 < n := Nat.cast_pos.mpr Fintype.card_pos
-  have hk : 0 < k := Nat.cast_pos.mpr Fintype.card_pos
-  have hlarge' : 10*k < n := by dsimp [k, n]; exact_mod_cast hlarge
-  let q : Ω → ℝ := fun x => (s x).card / n
-  have hq0 (x) : 0 ≤ q x := div_nonneg (Nat.cast_nonneg _) hn.le
-  have hq1 (x) : q x ≤ 1 := by
-    apply (div_le_one hn).mpr
-    dsimp [n]
-    exact_mod_cast Finset.card_le_univ (s x)
-  have hiq : Integrable q μ := Integrable.of_bound hq.aestronglyMeasurable 1
-    (Filter.Eventually.of_forall (fun x => by rw [Real.norm_of_nonneg (hq0 x)]; exact hq1 x))
-  have hiq2 : Integrable (fun x => (q x)^2) μ := Integrable.of_bound
-    (hq.pow_const 2).aestronglyMeasurable 1 (Filter.Eventually.of_forall (fun x => by
-      rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact pow_le_one₀ (hq0 x) (hq1 x)))
-  have hsq : (19/20 : ℝ)^2 < ∫ x, (q x)^2 ∂μ := by
-    have hv : 0 ≤ ∫ x, (q x-19/20)^2 ∂μ :=
-      integral_nonneg (fun x => sq_nonneg (q x - 19/20))
-    have he : (fun x => (q x-19/20)^2) =
-        (fun x => (q x)^2 - (19/10)*q x + (19/20)^2) := by funext x; ring
-    have hsub : Integrable (fun x => (q x)^2 - (19/10)*q x) μ :=
-      hiq2.sub (hiq.const_mul (19/10))
-    rw [he, integral_add hsub (integrable_const ((19/20 : ℝ)^2)),
-      integral_sub hiq2 (hiq.const_mul (19/10)), integral_const_mul] at hv
-    simp only [integral_const, Measure.real, measure_univ, ENNReal.toReal_one,
-      smul_eq_mul, one_mul] at hv
-    change 19/20 < ∫ x, q x ∂μ at havg
-    linarith
-  let a : (ι × ι) → Ω → ℝ := fun p x =>
-    if p.1 ≠ p.2 ∧ dist (v x p.1) (v x p.2) ≤ 2*r then 1 else 0
-  have hma (p : ι × ι) : Measurable (a p) := by
-    have hset : MeasurableSet {x | p.1 ≠ p.2 ∧ dist (v x p.1) (v x p.2) ≤ 2*r} := by
-      by_cases h : p.1 = p.2
-      · simp [h]
-      · simpa [h] using
-          (measurableSet_le (hm p.1 p.2) (measurable_const (a := 2*r)))
-    exact measurable_const.ite hset measurable_const
-  have hia (p : ι × ι) : Integrable (a p) μ := Integrable.of_bound
-    (hma p).aestronglyMeasurable 1 (Filter.Eventually.of_forall (fun x => by
-      dsimp [a]; split_ifs <;> norm_num))
-  have hcnt (x : Ω) : ((closePairs (v x) (2*r)).card : ℝ) = ∑ p, a p x := by
-    simp only [closePairs, a, Finset.cast_card, Finset.sum_filter]
-  have hic : Integrable (fun x => ((closePairs (v x) (2*r)).card : ℝ)/n^2) μ := by
-    simp_rw [hcnt]
-    exact (integrable_finsetSum _ (fun p _ => hia p)).div_const _
-  have hlow := integral_mono_ae (μ := μ) ((hiq2.div_const k).sub (integrable_const (1/n))) hic
-    (hcov.mono (fun x hx =>
-      normalized_close_pair_lower_bound (s x) (f x) (v x) (w x) r hx))
-  simp only [Pi.sub_apply] at hlow
-  rw [integral_sub (hiq2.div_const k) (integrable_const (1/n)), integral_div,
-    integral_const, Measure.real, measure_univ, ENNReal.toReal_one, one_smul] at hlow
-  have hstrict : 1/(4*k) < (∫ x, (q x)^2 ∂μ)/k - 1/n := by
-    have hi : 1/n < 1/(10*k) := one_div_lt_one_div_of_lt (by positivity) hlarge'
-    have hsq' := (div_lt_div_iff_of_pos_right hk).mpr hsq
-    apply lt_of_lt_of_le _ (le_of_lt (sub_lt_sub hsq' hi))
-    field_simp
-    norm_num
-  by_contra hh
-  push Not at hh
-  have hailt (p : ι × ι) : ∫ x, a p x ∂μ < 1/(4*k) := by
-    by_cases hp : p.1 = p.2
-    · simp only [a, hp, ne_eq, not_true_eq_false, false_and, ↓reduceIte, integral_zero]
-      positivity
-    · have he : a p = Set.indicator {x | dist (v x p.1) (v x p.2) ≤ 2*r}
-          (fun _ => (1 : ℝ)) := by
-        funext x
-        simp [a, hp, Set.indicator_apply]
-      rw [he, integral_indicator (measurableSet_le (hm p.1 p.2) measurable_const)]
-      simpa only [setIntegral_const, Measure.real, smul_eq_mul, mul_one] using hh p.1 p.2 hp
-  have hiupper : (∫ x, ((closePairs (v x) (2*r)).card : ℝ)/n^2 ∂μ) < 1/(4*k) := by
-    simp_rw [hcnt]
-    rw [integral_div, integral_finsetSum _ (fun p _ => hia p)]
-    have hsum := Finset.sum_lt_sum_of_nonempty (s := (Finset.univ : Finset (ι × ι)))
-      Finset.univ_nonempty (fun p _ => hailt p)
-    have hnum : (∑ _p : ι × ι, 1/(4*k)) = n^2/(4*k) := by
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, nsmul_eq_mul,
-        Nat.cast_mul, n, pow_two, mul_div_assoc]
-      ring
-    rw [hnum] at hsum
-    apply (div_lt_iff₀ (sq_pos_of_pos hn)).mpr
-    convert hsum using 1
-    ring
-  exact (not_lt_of_ge (hstrict.le.trans hlow)) hiupper
 
 end EuclideanFiveColor.PhaseCollision
 
@@ -4220,83 +3366,6 @@ private def goodFraction (e : ι → Ω → ℝ) (t : ℝ) (x : Ω) : ℝ := by
   classical
   exact ((Finset.univ.filter (fun i => e i x < t)).card : ℝ) / Fintype.card ι
 
-omit [MeasurableSpace Ω] [Nonempty ι] in
-lemma goodFraction_eq_sum (e : ι → Ω → ℝ) (t : ℝ) (x : Ω) :
-    goodFraction e t x = (∑ i, if e i x < t then (1 : ℝ) else 0) / Fintype.card ι := by
-  classical
-  simp only [goodFraction, Finset.cast_card, Finset.sum_filter]
-
-omit [Nonempty ι] in
-lemma measurable_goodFraction (e : ι → Ω → ℝ) (t : ℝ)
-    (he : ∀ i, Measurable (e i)) : Measurable (goodFraction e t) := by
-  classical
-  change Measurable (fun x => goodFraction e t x)
-  simp_rw [goodFraction_eq_sum]
-  exact (Finset.measurable_sum _ (fun i _ => measurable_const.ite
-    (measurableSet_lt (he i) measurable_const) measurable_const)).div_const _
-
-omit [MeasurableSpace Ω] [Nonempty ι] in
-lemma goodFraction_nonneg (e : ι → Ω → ℝ) (t : ℝ) (x : Ω) :
-    0 ≤ goodFraction e t x := by unfold goodFraction; positivity
-
-omit [MeasurableSpace Ω] in
-lemma goodFraction_le_one (e : ι → Ω → ℝ) (t : ℝ) (x : Ω) :
-    goodFraction e t x ≤ 1 := by
-  classical
-  apply (div_le_one (Nat.cast_pos.mpr Fintype.card_pos)).mpr
-  exact_mod_cast Finset.card_le_univ (Finset.univ.filter (fun i => e i x < t))
-
-lemma integrable_goodFraction (μ : Measure Ω) [IsFiniteMeasure μ]
-    (e : ι → Ω → ℝ) (t : ℝ) (he : ∀ i, Measurable (e i)) :
-    Integrable (goodFraction e t) μ :=
-  Integrable.of_bound (measurable_goodFraction e t he).aestronglyMeasurable 1
-    (Filter.Eventually.of_forall fun x => by
-      rw [Real.norm_of_nonneg (goodFraction_nonneg e t x)]
-      exact goodFraction_le_one e t x)
-
-theorem average_goodFraction (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (e : ι → Ω → ℝ) (t : ℝ) (ht : 0 < t)
-    (he : ∀ i, Measurable (e i)) (hi : ∀ i, Integrable (e i) μ)
-    (hn : ∀ᵐ x ∂μ, ∀ i, 0 ≤ e i x)
-    (havg : ∀ i, ∫ x, e i x ∂μ < t/20) :
-    (19/20 : ℝ) < ∫ x, goodFraction e t x ∂μ := by
-  classical
-  let n : ℝ := Fintype.card ι
-  have hnpos : 0 < n := Nat.cast_pos.mpr Fintype.card_pos
-  have hpoint : ∀ᵐ x ∂μ,
-      1 - (∑ i, e i x) / (n*t) ≤ goodFraction e t x := by
-    filter_upwards [hn] with x hx
-    have hi' (i) : 1 - e i x / t ≤ if e i x < t then (1 : ℝ) else 0 := by
-      split_ifs with h
-      · have : 0 ≤ e i x / t := div_nonneg (hx i) ht.le
-        linarith
-      · have : 1 ≤ e i x / t := (le_div_iff₀ ht).mpr (by simpa using le_of_not_gt h)
-        linarith
-    have hs := Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) => hi' i)
-    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-      nsmul_eq_mul, mul_one, ← Finset.sum_div] at hs
-    rw [goodFraction_eq_sum]
-    apply (le_div_iff₀ hnpos).mpr
-    have heq : (1 - (∑ i, e i x)/(n*t))*n = n - (∑ i, e i x)/t := by
-      field_simp
-    rw [heq]
-    exact hs
-  have hil : Integrable (fun x => 1 - (∑ i, e i x)/(n*t)) μ :=
-    (integrable_const 1).sub ((integrable_finsetSum _ (fun i _ => hi i)).div_const _)
-  have hlow := integral_mono_ae hil (integrable_goodFraction μ e t he) hpoint
-  rw [integral_sub (integrable_const 1) ((integrable_finsetSum _ (fun i _ => hi i)).div_const _),
-    integral_div, integral_finsetSum _ (fun i _ => hi i)] at hlow
-  simp only [integral_const, probReal_univ, smul_eq_mul, one_mul] at hlow
-  have hu := Finset.sum_lt_sum_of_nonempty (s := (Finset.univ : Finset ι))
-    Finset.univ_nonempty (fun i _ => havg i)
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hu
-  have hr : (∑ i, ∫ x, e i x ∂μ) / (n*t) < 1/20 := by
-    apply (div_lt_iff₀ (mul_pos hnpos ht)).mpr
-    convert hu using 1
-    dsimp [n]
-    ring
-  linarith
-
 end EuclideanFiveColor.AverageErrors
 
 namespace EuclideanFiveColor.PhaseCollision
@@ -4305,37 +3374,6 @@ open scoped BigOperators
 
 variable {Ω ι κ V : Type*} [MeasurableSpace Ω]
 variable [Fintype ι] [Fintype κ] [Nonempty ι] [Nonempty κ] [PseudoMetricSpace V]
-
-theorem average_exists_cover_forces_collision (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (s : Ω → Finset ι) (v : Ω → ι → V) (w : Ω → κ → V) (r : ℝ)
-    (hcov : ∀ᵐ x ∂μ, ∀ i ∈ s x, ∃ j, dist (v x i) (w x j) ≤ r)
-    (hm : ∀ i j, Measurable (fun x => dist (v x i) (v x j)))
-    (hq : Measurable (fun x => ((s x).card : ℝ) / Fintype.card ι))
-    (hlarge : 10 * Fintype.card κ < Fintype.card ι)
-    (havg : (19/20 : ℝ) < ∫ x, ((s x).card : ℝ) / Fintype.card ι ∂μ) :
-    ∃ i j : ι, i ≠ j ∧
-      1 / (4 * (Fintype.card κ : ℝ)) ≤ μ.real {x | dist (v x i) (v x j) ≤ 2*r} := by
-  classical
-  let f : Ω → ι → κ := fun x i =>
-    if h : ∃ j, dist (v x i) (w x j) ≤ r then h.choose else Classical.choice inferInstance
-  apply average_cover_forces_collision μ s f v w r _ hm hq hlarge havg
-  filter_upwards [hcov] with x hx
-  intro i hi
-  dsimp [f]
-  rw [dif_pos (hx i hi)]
-  exact (hx i hi).choose_spec
-
-omit [MeasurableSpace Ω] [Fintype ι] [Fintype κ] [Nonempty ι] [Nonempty κ]
-  [PseudoMetricSpace V] in
-lemma circle_product_dist (a b c d : Circle) :
-    dist ((a : ℂ)*(b : ℂ)) ((c : ℂ)*(d : ℂ)) ≤
-      dist (a : ℂ) (c : ℂ) + dist (b : ℂ) (d : ℂ) := by
-  simp only [dist_eq_norm]
-  have he : (a : ℂ)*(b : ℂ)-(c : ℂ)*(d : ℂ) =
-      ((a : ℂ)-(c : ℂ))*(b : ℂ) + (c : ℂ)*((b : ℂ)-(d : ℂ)) := by ring
-  rw [he]
-  simpa only [norm_mul, Circle.norm_coe, mul_one, one_mul] using
-    norm_add_le (((a : ℂ)-(c : ℂ))*(b : ℂ)) ((c : ℂ)*((b : ℂ)-(d : ℂ)))
 
 end EuclideanFiveColor.PhaseCollision
 
@@ -4346,140 +3384,6 @@ open MeasureTheory
 open scoped BigOperators
 open PhaseEncoding AverageErrors PhaseCollision
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
-
-theorem collision_from_close_encodings (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (m : ℕ) (hm : 0 < m) (ρ : ℝ) (hρ : 0 < ρ)
-    (zp zm : Ω → ι → Fin m → Circle) (ap am : ι → Ω → Circle) (j₀ : ι)
-    (hap : ∀ j, Measurable (ap j)) (ham : ∀ j, Measurable (am j))
-    (hDp : ∀ j, Measurable (fun x => dist (encoding (zp x j)) (encoding (zp x j₀))))
-    (hDm : ∀ j, Measurable (fun x => dist (encoding (zm x j)) (encoding (zm x j₀))))
-    (hmem : ∀ᵐ x ∂μ, ∀ j, (∃ r, ap j x = zp x j r) ∧ (∃ r, am j x = zm x j r))
-    (hi : ∀ j, Integrable (fun x =>
-       dist (encoding (zp x j)) (encoding (zp x j₀))^2 +
-       dist (encoding (zm x j)) (encoding (zm x j₀))^2) μ)
-    (he : ∀ j, (∫ x,
-       dist (encoding (zp x j)) (encoding (zp x j₀))^2 +
-       dist (encoding (zm x j)) (encoding (zm x j₀))^2 ∂μ) <
-       (ρ^m / m)^2 / 20)
-    (hlarge : 10 * m^2 < Fintype.card ι) :
-    ∃ i j : ι, i ≠ j ∧ 1/(4*(m : ℝ)^2) ≤ μ.real {x |
-      dist ((ap i x : ℂ)*(am i x : ℂ)) ((ap j x : ℂ)*(am j x : ℂ)) ≤ 4*ρ} := by
-  classical
-  let δ : ℝ := ρ^m / m
-  have hδ : 0 < δ := div_pos (pow_pos hρ _) (Nat.cast_pos.mpr hm)
-  let e : ι → Ω → ℝ := fun j x =>
-    dist (encoding (zp x j)) (encoding (zp x j₀))^2 +
-    dist (encoding (zm x j)) (encoding (zm x j₀))^2
-  have hem (i) : Measurable (e i) :=
-    (hDp i |>.pow_const 2).add (hDm i |>.pow_const 2)
-  have hen (x) (i) : 0 ≤ e i x := add_nonneg (sq_nonneg _) (sq_nonneg _)
-  have havg := average_goodFraction μ e (δ^2) (sq_pos_of_pos hδ) hem hi
-    (Filter.Eventually.of_forall hen) he
-  let s : Ω → Finset ι := fun x => Finset.univ.filter (fun i => e i x < δ^2)
-  let v : Ω → ι → ℂ := fun x i => (ap i x : ℂ)*(am i x : ℂ)
-  let w : Ω → (Fin m × Fin m) → ℂ := fun x p =>
-    (zp x j₀ p.1 : ℂ)*(zm x j₀ p.2 : ℂ)
-  have hcover : ∀ᵐ x ∂μ, ∀ i ∈ s x, ∃ p, dist (v x i) (w x p) ≤ 2*ρ := by
-    filter_upwards [hmem] with x hx
-    intro i hi'
-    have hie : e i x < δ^2 := (Finset.mem_filter.mp hi').2
-    have hp : dist (encoding (zp x i)) (encoding (zp x j₀)) < δ := by
-      dsimp [e] at hie
-      nlinarith [sq_nonneg (dist (encoding (zm x i)) (encoding (zm x j₀))), dist_nonneg
-        (x := encoding (zp x i)) (y := encoding (zp x j₀))]
-    have hm' : dist (encoding (zm x i)) (encoding (zm x j₀)) < δ := by
-      dsimp [e] at hie
-      nlinarith [sq_nonneg (dist (encoding (zp x i)) (encoding (zp x j₀))), dist_nonneg
-        (x := encoding (zm x i)) (y := encoding (zm x j₀))]
-    obtain ⟨⟨rp, hrp⟩, ⟨rm, hrm⟩⟩ := hx i
-    obtain ⟨cp, hcp⟩ := close_encoding_each_phase hm (zp x i) (zp x j₀) hρ hp rp
-    obtain ⟨cm, hcm⟩ := close_encoding_each_phase hm (zm x i) (zm x j₀) hρ hm' rm
-    refine ⟨(cp, cm), ?_⟩
-    dsimp [v, w]
-    rw [hrp, hrm]
-    exact (circle_product_dist _ _ _ _).trans (by linarith)
-  let : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
-  have hv' (i j) : Measurable (fun x => dist (v x i) (v x j)) := by
-    have hco : Continuous (fun z : Circle => (z : ℂ)) := continuous_subtype_val
-    have hvm (i) : Measurable (fun x => v x i) :=
-      (hco.measurable.comp (hap i)).mul (hco.measurable.comp (ham i))
-    exact (hvm i).dist (hvm j)
-  obtain ⟨i, j, hij, hc⟩ := average_exists_cover_forces_collision μ s v w (2*ρ)
-    hcover hv' (measurable_goodFraction e (δ^2) hem)
-    (by simpa only [Fintype.card_prod, Fintype.card_fin, pow_two] using hlarge) havg
-  refine ⟨i, j, hij, ?_⟩
-  simpa only [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul, pow_two,
-    v, show 2*(2*ρ)=4*ρ by ring] using hc
-
-theorem collision_from_measurable_encodings (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (m : ℕ) (hm : 0 < m) (ρ : ℝ) (hρ : 0 < ρ)
-    (zp zm : Ω → ι → Fin m → Circle) (ap am : ι → Ω → Circle) (j₀ : ι)
-    (Hp Hm : ι → Ω → Fin m → ℂ)
-    (henc : ∀ᵐ x ∂μ, ∀ j, encoding (zp x j) = Hp j x ∧ encoding (zm x j) = Hm j x)
-    (hap : ∀ j, Measurable (ap j)) (ham : ∀ j, Measurable (am j))
-    (hDp : ∀ j, Measurable (fun x => dist (Hp j x) (Hp j₀ x)))
-    (hDm : ∀ j, Measurable (fun x => dist (Hm j x) (Hm j₀ x)))
-    (hmem : ∀ᵐ x ∂μ, ∀ j, (∃ r, ap j x = zp x j r) ∧ (∃ r, am j x = zm x j r))
-    (hi : ∀ j, Integrable (fun x =>
-       dist (Hp j x) (Hp j₀ x)^2 +
-       dist (Hm j x) (Hm j₀ x)^2) μ)
-    (he : ∀ j, (∫ x,
-       dist (Hp j x) (Hp j₀ x)^2 +
-       dist (Hm j x) (Hm j₀ x)^2 ∂μ) <
-       (ρ^m / m)^2 / 20)
-    (hlarge : 10 * m^2 < Fintype.card ι) :
-    ∃ i j : ι, i ≠ j ∧ 1/(4*(m : ℝ)^2) ≤ μ.real {x |
-      dist ((ap i x : ℂ)*(am i x : ℂ)) ((ap j x : ℂ)*(am j x : ℂ)) ≤ 4*ρ} := by
-  classical
-  let δ : ℝ := ρ^m / m
-  have hδ : 0 < δ := div_pos (pow_pos hρ _) (Nat.cast_pos.mpr hm)
-  let e : ι → Ω → ℝ := fun j x =>
-    dist (Hp j x) (Hp j₀ x)^2 +
-    dist (Hm j x) (Hm j₀ x)^2
-  have hem (i) : Measurable (e i) :=
-    (hDp i |>.pow_const 2).add (hDm i |>.pow_const 2)
-  have hen (x) (i) : 0 ≤ e i x := add_nonneg (sq_nonneg _) (sq_nonneg _)
-  have havg := average_goodFraction μ e (δ^2) (sq_pos_of_pos hδ) hem hi
-    (Filter.Eventually.of_forall hen) he
-  let s : Ω → Finset ι := fun x => Finset.univ.filter (fun i => e i x < δ^2)
-  let v : Ω → ι → ℂ := fun x i => (ap i x : ℂ)*(am i x : ℂ)
-  let w : Ω → (Fin m × Fin m) → ℂ := fun x p =>
-    (zp x j₀ p.1 : ℂ)*(zm x j₀ p.2 : ℂ)
-  have hcover : ∀ᵐ x ∂μ, ∀ i ∈ s x, ∃ p, dist (v x i) (w x p) ≤ 2*ρ := by
-    filter_upwards [hmem, henc] with x hx hxe
-    intro i hi'
-    have hie : e i x < δ^2 := (Finset.mem_filter.mp hi').2
-    have hp : dist (Hp i x) (Hp j₀ x) < δ := by
-      dsimp [e] at hie
-      nlinarith [sq_nonneg (dist (Hm i x) (Hm j₀ x)), dist_nonneg
-        (x := Hp i x) (y := Hp j₀ x)]
-    have hm' : dist (Hm i x) (Hm j₀ x) < δ := by
-      dsimp [e] at hie
-      nlinarith [sq_nonneg (dist (Hp i x) (Hp j₀ x)), dist_nonneg
-        (x := Hm i x) (y := Hm j₀ x)]
-    have hp' : dist (encoding (zp x i)) (encoding (zp x j₀)) < δ := by
-      rw [(hxe i).1, (hxe j₀).1]; exact hp
-    have hm'' : dist (encoding (zm x i)) (encoding (zm x j₀)) < δ := by
-      rw [(hxe i).2, (hxe j₀).2]; exact hm'
-    obtain ⟨⟨rp, hrp⟩, ⟨rm, hrm⟩⟩ := hx i
-    obtain ⟨cp, hcp⟩ := close_encoding_each_phase hm (zp x i) (zp x j₀) hρ hp' rp
-    obtain ⟨cm, hcm⟩ := close_encoding_each_phase hm (zm x i) (zm x j₀) hρ hm'' rm
-    refine ⟨(cp, cm), ?_⟩
-    dsimp [v, w]
-    rw [hrp, hrm]
-    exact (circle_product_dist _ _ _ _).trans (by linarith)
-  let : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
-  have hv' (i j) : Measurable (fun x => dist (v x i) (v x j)) := by
-    have hco : Continuous (fun z : Circle => (z : ℂ)) := continuous_subtype_val
-    have hvm (i) : Measurable (fun x => v x i) :=
-      (hco.measurable.comp (hap i)).mul (hco.measurable.comp (ham i))
-    exact (hvm i).dist (hvm j)
-  obtain ⟨i, j, hij, hc⟩ := average_exists_cover_forces_collision μ s v w (2*ρ)
-    hcover hv' (measurable_goodFraction e (δ^2) hem)
-    (by simpa only [Fintype.card_prod, Fintype.card_fin, pow_two] using hlarge) havg
-  refine ⟨i, j, hij, ?_⟩
-  simpa only [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul, pow_two,
-    v, show 2*(2*ρ)=4*ρ by ring] using hc
 
 end EuclideanFiveColor.EncodedCollision
 
@@ -4514,153 +3418,13 @@ namespace EuclideanFiveColor.GoodFiber
 
 variable {W ι T : Type*} [MeasurableSpace W] [Fintype ι] [Nonempty ι] [Fintype T]
 
-omit [Fintype ι] [Nonempty ι] [Fintype T] in
-theorem exists_lt_on_conull (μ : Measure W) [IsProbabilityMeasure μ]
-    (g : W → ℝ) (hg : Integrable g μ) (havg : ∫ w, g w ∂μ < 1)
-    (P : W → Prop) (hP : ∀ᵐ w ∂μ, P w) : ∃ w, P w ∧ g w < 1 := by
-  by_contra h
-  push Not at h
-  have hle : ∀ᵐ w ∂μ, (1 : ℝ) ≤ g w := hP.mono fun w hw => h w hw
-  have hi := integral_mono_ae (integrable_const 1) hg hle
-  simp only [integral_const, probReal_univ, smul_eq_mul, one_mul] at hi
-  exact (not_lt_of_ge hi) havg
-
-omit [MeasurableSpace W] [Fintype T] in
-lemma fraction_lower_bound (e : ι → ℝ) (he : ∀ i, 0 ≤ e i) (τ : ℝ) (hτ : 0 < τ) :
-    (1 - (∑ i, e i)/((Fintype.card ι : ℝ)*τ)) ≤
-      ((Finset.univ.filter (fun i => e i < τ)).card : ℝ) / Fintype.card ι := by
-  classical
-  have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
-  have hpoint (i) : 1-e i/τ ≤ if e i < τ then (1 : ℝ) else 0 := by
-    split_ifs with h
-    · have := div_nonneg (he i) hτ.le; linarith
-    · have : 1 ≤ e i/τ := (le_div_iff₀ hτ).mpr (by simpa using le_of_not_gt h)
-      linarith
-  have hs := Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) => hpoint i)
-  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    nsmul_eq_mul, mul_one, ← Finset.sum_div] at hs
-  simp only [Finset.cast_card, Finset.sum_filter]
-  apply (le_div_iff₀ hn).mpr
-  have heq : (1 - (∑ i, e i)/((Fintype.card ι : ℝ)*τ)) * Fintype.card ι =
-      Fintype.card ι - (∑ i, e i)/τ := by field_simp
-  rw [heq]
-  exact hs
-
-theorem simultaneous_good_fiber (μ : Measure W) [IsProbabilityMeasure μ]
-    (f : T → W → ℝ) (e : ι → W → ℝ) (c τ : ℝ) (hc : 0 < c) (hτ : 0 < τ)
-    (hf : ∀ t, Integrable (f t) μ) (he : ∀ i, Integrable (e i) μ)
-    (hf0 : ∀ᵐ w ∂μ, ∀ t, 0 ≤ f t w) (he0 : ∀ᵐ w ∂μ, ∀ i, 0 ≤ e i w)
-    (hbudget : (∑ t, ∫ w, f t w ∂μ)/c +
-      10*(∑ i, ∫ w, e i w ∂μ)/((Fintype.card ι : ℝ)*τ) < 1)
-    (P : W → Prop) (hP : ∀ᵐ w ∂μ, P w) :
-    ∃ w, P w ∧ (∀ t, f t w < c) ∧
-      (9/10 : ℝ)*(Fintype.card ι) <
-        (Finset.univ.filter (fun i => e i w < τ)).card := by
-  classical
-  let n : ℝ := Fintype.card ι
-  have hn : 0 < n := Nat.cast_pos.mpr Fintype.card_pos
-  let g : W → ℝ := fun w => (∑ t, f t w)/c + 10*(∑ i, e i w)/(n*τ)
-  have hig : Integrable g μ := ((integrable_finsetSum _ (fun t _ => hf t)).div_const c).add
-    (((integrable_finsetSum _ (fun i _ => he i)).const_mul 10).div_const _)
-  have hi : ∫ w, g w ∂μ < 1 := by
-    dsimp [g]
-    rw [integral_add ((integrable_finsetSum _ (fun t _ => hf t)).div_const c)
-      (((integrable_finsetSum _ (fun i _ => he i)).const_mul 10).div_const _),
-      integral_div, integral_div, integral_const_mul,
-      integral_finsetSum _ (fun t _ => hf t), integral_finsetSum _ (fun i _ => he i)]
-    exact hbudget
-  obtain ⟨w, ⟨hwP, hwf, hwe⟩, hw⟩ := exists_lt_on_conull μ g hig hi
-    (fun w => P w ∧ (∀ t, 0 ≤ f t w) ∧ ∀ i, 0 ≤ e i w) (hP.and (hf0.and he0))
-  have hfs : 0 ≤ ∑ t, f t w := Finset.sum_nonneg (fun t _ => hwf t)
-  have hes : 0 ≤ ∑ i, e i w := Finset.sum_nonneg (fun i _ => hwe i)
-  refine ⟨w, hwP, ?_, ?_⟩
-  · intro t
-    have ht : f t w ≤ ∑ t, f t w :=
-      Finset.single_le_sum (fun t _ => hwf t) (Finset.mem_univ t)
-    have hb : f t w/c ≤ g w := by
-      dsimp [g]
-      have := div_nonneg (mul_nonneg (by norm_num : (0:ℝ) ≤ 10) hes) (mul_pos hn hτ).le
-      have := (div_le_div_iff_of_pos_right hc).mpr ht
-      linarith
-    exact (div_lt_one hc).mp (hb.trans_lt hw)
-  · have hew : (∑ i, e i w)/(n*τ) < 1/10 := by
-      dsimp [g] at hw
-      have : 0 ≤ (∑ t, f t w)/c := div_nonneg hfs hc.le
-      rw [mul_div_assoc] at hw
-      linarith
-    have hlo := fraction_lower_bound (fun i => e i w) hwe τ hτ
-    have hfrac : (9/10 : ℝ) <
-        ((Finset.univ.filter (fun i => e i w < τ)).card : ℝ)/n := by
-      change 1 - (∑ i, e i w)/(n*τ) ≤ _ at hlo
-      linarith
-    exact (lt_div_iff₀ hn).mp hfrac
-
-omit [MeasurableSpace W] [Fintype T] [Nonempty ι] in
-
-theorem large_common_bin {L B : ℕ} (s : Finset ι) (b : ι → Fin L)
-    (hs : (9/10 : ℝ)*Fintype.card ι < s.card)
-    (hLB : (L : ℝ)*B < (9/10 : ℝ)*Fintype.card ι) :
-    ∃ J : Finset ι, J ⊆ s ∧ B < J.card ∧ ∀ i ∈ J, ∀ j ∈ J, b i = b j := by
-  classical
-  have hcard : L*B < s.card := by exact_mod_cast hLB.trans hs
-  obtain ⟨k, _, hk⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to
-    (s := s) (t := Finset.univ) (f := b) (fun _ _ => Finset.mem_univ _)
-    (by simpa using hcard)
-  refine ⟨s.filter (fun i => b i = k), Finset.filter_subset _ _, hk, ?_⟩
-  intro i hi j hj
-  exact (Finset.mem_filter.mp hi).2.trans (Finset.mem_filter.mp hj).2.symm
-
 end EuclideanFiveColor.GoodFiber
 
 open MeasureTheory
 namespace EuclideanFiveColor.Approximation
 variable {A X : Type*} [PseudoMetricSpace A] [MeasurableSpace X]
 
-omit [MeasurableSpace X] in
-lemma dist_sq_four_points (a b c d : A) :
-    dist a d ^ 2 ≤ 3*(dist a b ^ 2 + dist b c ^ 2 + dist d c ^ 2) := by
-  have ht : dist a d ≤ dist a b + dist b c + dist d c := by
-    have := dist_triangle a b d
-    have := dist_triangle b c d
-    rw [dist_comm c d] at this
-    linarith
-  have ha := dist_nonneg (x := a) (y := b)
-  have hb := dist_nonneg (x := b) (y := c)
-  have hc := dist_nonneg (x := d) (y := c)
-  have hd := dist_nonneg (x := a) (y := d)
-  nlinarith [sq_nonneg (dist a b - dist b c), sq_nonneg (dist a b - dist d c),
-    sq_nonneg (dist b c - dist d c)]
-
 variable [MeasurableSpace A] [BorelSpace A] [SecondCountableTopology A]
-
-theorem integrated_distance_bound (μ : Measure X) [IsProbabilityMeasure μ]
-    (H A' H₀ A₀ : X → A) (τ : ℝ)
-    (hHm : Measurable H) (hH₀m : Measurable H₀)
-    (hj : Integrable (fun x => dist (H x) (A' x)^2) μ)
-    (h₀ : Integrable (fun x => dist (H₀ x) (A₀ x)^2) μ)
-    (hAj : ∫ x, dist (H x) (A' x)^2 ∂μ < τ^2)
-    (hA₀ : ∫ x, dist (H₀ x) (A₀ x)^2 ∂μ < τ^2)
-    (hbin : ∀ᵐ x ∂μ, dist (A' x) (A₀ x) ≤ τ) :
-    Integrable (fun x => dist (H x) (H₀ x)^2) μ ∧
-      (∫ x, dist (H x) (H₀ x)^2 ∂μ) < 9*τ^2 := by
-  have hdom : Integrable (fun x => 3*(dist (H x) (A' x)^2 + τ^2 +
-      dist (H₀ x) (A₀ x)^2)) μ := ((hj.add (integrable_const _)).add h₀).const_mul 3
-  have hle : ∀ᵐ x ∂μ, dist (H x) (H₀ x)^2 ≤
-      3*(dist (H x) (A' x)^2 + τ^2 + dist (H₀ x) (A₀ x)^2) := by
-    filter_upwards [hbin] with x hx
-    have hs : dist (A' x) (A₀ x)^2 ≤ τ^2 :=
-      pow_le_pow_left₀ dist_nonneg hx 2
-    exact (dist_sq_four_points _ _ _ _).trans (by linarith)
-  have hi : Integrable (fun x => dist (H x) (H₀ x)^2) μ := by
-    apply hdom.mono' ((hHm.dist hH₀m).pow_const 2).aestronglyMeasurable
-    exact hle.mono fun x hx => by simpa only [Real.norm_eq_abs, abs_sq] using hx
-  refine ⟨hi, ?_⟩
-  have he := integral_mono_ae hi hdom hle
-  have hc : Integrable (fun _ : X => τ^2) μ := integrable_const _
-  have hjc : Integrable (fun x => dist (H x) (A' x)^2 + τ^2) μ := hj.add hc
-  rw [integral_const_mul, integral_add hjc h₀,
-    integral_add hj hc, integral_const, probReal_univ, smul_eq_mul, one_mul] at he
-  linarith
 
 end EuclideanFiveColor.Approximation
 
@@ -4712,14 +3476,6 @@ lemma integral_fiber (μ : Measure X) [IsFiniteMeasure μ]
   simpa [Kernel.const_apply, ← Measure.comp_eq_comp_const_apply,
     comp_identity_fiber μ p hp] using he.symm
 
-omit [MeasurableSpace G] [StandardBorelSpace G] [Nonempty G] [NormedSpace ℝ V] in
-lemma integrable_ae_fiber (μ : Measure X) [IsFiniteMeasure μ]
-    (p : X → W) (hp : Measurable p) (f : X → V) (hf : Integrable f μ) :
-    ∀ᵐ w ∂μ.map p, Integrable f (condDistrib id p μ w) := by
-  have hi : Integrable f ((condDistrib id p μ) ∘ₘ μ.map p) := by
-    rwa [comp_identity_fiber μ p hp]
-  exact ((Measure.integrable_comp_iff hi.aestronglyMeasurable).mp hi).1
-
 omit [MeasurableSpace G] [StandardBorelSpace G] [Nonempty G] in
 lemma integrable_fiber_integral (μ : Measure X) [IsFiniteMeasure μ]
     (p : X → W) (hp : Measurable p) (f : X → V) (hf : Integrable f μ) :
@@ -4740,118 +3496,6 @@ local instance : BorelSpace Circle := ⟨rfl⟩
 variable {X W ι T : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
   [MeasurableSpace W] [Fintype ι] [Nonempty ι] [Fintype T]
 
-theorem common_fiber_contradiction (μ : Measure X) [IsProbabilityMeasure μ]
-    (p : X → W) (hp : Measurable p) (m : ℕ) (hm : 0 < m)
-    (ρ τ c : ℝ) (hρ : 0 < ρ) (hτ : 0 < τ) (hc : 0 < c)
-    (hτδ : 18*τ^2 < (ρ^m/m)^2/20)
-    (Hp Hm Ap Am : ι → X → Fin m → ℂ)
-    (hHp : ∀ j, Measurable (Hp j)) (hHm : ∀ j, Measurable (Hm j))
-    (hIp : ∀ j, Integrable (fun x => dist (Hp j x) (Ap j x)^2) μ)
-    (hIm : ∀ j, Integrable (fun x => dist (Hm j x) (Am j x)^2) μ)
-    (zp zm : X → ι → Fin m → Circle) (ap am : ι → X → Circle)
-    (hap : ∀ j, Measurable (ap j)) (ham : ∀ j, Measurable (am j))
-    (henc : ∀ᵐ x ∂μ, ∀ j, PhaseEncoding.encoding (zp x j) = Hp j x ∧
-      PhaseEncoding.encoding (zm x j) = Hm j x)
-    (hmem : ∀ᵐ x ∂μ, ∀ j, (∃ r, ap j x = zp x j r) ∧ (∃ r, am j x = zm x j r))
-    (f : T → W → ℝ) (hf : ∀ t, Integrable (f t) (μ.map p))
-    (hf0 : ∀ᵐ w ∂μ.map p, ∀ t, 0 ≤ f t w)
-    (hbudget : (∑ t, ∫ w, f t w ∂μ.map p)/c +
-      10*(∑ j, ((∫ x, dist (Hp j x) (Ap j x)^2 ∂μ) +
-        (∫ x, dist (Hm j x) (Am j x)^2 ∂μ)))/((Fintype.card ι : ℝ)*τ^2) < 1)
-    (L : ℕ) (bin : W → ι → Fin L)
-    (hlarge : (L : ℝ)*(10*m^2 : ℕ) < (9/10 : ℝ)*Fintype.card ι)
-    (hbin : ∀ᵐ w ∂μ.map p, ∀ i j, bin w i = bin w j →
-      ∀ᵐ x ∂condDistrib id p μ w, dist (Ap i x) (Ap j x) ≤ τ ∧
-        dist (Am i x) (Am j x) ≤ τ)
-    (hupper : ∀ᵐ w ∂μ.map p, (∀ t, f t w < c) → ∀ i j, i ≠ j →
-      (condDistrib id p μ w).real {x |
-        dist ((ap i x : ℂ)*(am i x : ℂ)) ((ap j x : ℂ)*(am j x : ℂ)) ≤ 4*ρ}
-        < 1/(4*(m : ℝ)^2)) : False := by
-  classical
-  let e : ι → W → ℝ := fun j w =>
-    (∫ x, dist (Hp j x) (Ap j x)^2 ∂condDistrib id p μ w) +
-    (∫ x, dist (Hm j x) (Am j x)^2 ∂condDistrib id p μ w)
-  have he (j : ι) : Integrable (e j) (μ.map p) :=
-    (integrable_fiber_integral μ p hp _ (hIp j)).add
-      (integrable_fiber_integral μ p hp _ (hIm j))
-  have hinte (j : ι) : (∫ w, e j w ∂μ.map p) =
-      (∫ x, dist (Hp j x) (Ap j x)^2 ∂μ) +
-      (∫ x, dist (Hm j x) (Am j x)^2 ∂μ) := by
-    rw [show e j = fun w =>
-      (∫ x, dist (Hp j x) (Ap j x)^2 ∂condDistrib id p μ w) +
-      (∫ x, dist (Hm j x) (Am j x)^2 ∂condDistrib id p μ w) from rfl,
-      integral_add (integrable_fiber_integral μ p hp _ (hIp j))
-        (integrable_fiber_integral μ p hp _ (hIm j)),
-      integral_fiber μ p hp _ (hIp j), integral_fiber μ p hp _ (hIm j)]
-  have he0 (w) (j) : 0 ≤ e j w :=
-    add_nonneg (integral_nonneg fun x => sq_nonneg _) (integral_nonneg fun x => sq_nonneg _)
-  have hbudget' : (∑ t, ∫ w, f t w ∂μ.map p)/c +
-      10*(∑ j, ∫ w, e j w ∂μ.map p)/((Fintype.card ι : ℝ)*τ^2) < 1 := by
-    simpa only [hinte] using hbudget
-  have hcondp : ∀ᵐ w ∂μ.map p, ∀ j, Integrable
-      (fun x => dist (Hp j x) (Ap j x)^2) (condDistrib id p μ w) :=
-    ae_all_iff.mpr fun j => integrable_ae_fiber μ p hp _ (hIp j)
-  have hcondm : ∀ᵐ w ∂μ.map p, ∀ j, Integrable
-      (fun x => dist (Hm j x) (Am j x)^2) (condDistrib id p μ w) :=
-    ae_all_iff.mpr fun j => integrable_ae_fiber μ p hp _ (hIm j)
-  let P : W → Prop := fun w =>
-    (∀ᵐ x ∂condDistrib id p μ w, ∀ j, PhaseEncoding.encoding (zp x j) = Hp j x ∧
-      PhaseEncoding.encoding (zm x j) = Hm j x) ∧
-    (∀ᵐ x ∂condDistrib id p μ w, ∀ j, (∃ r, ap j x = zp x j r) ∧ (∃ r, am j x = zm x j r)) ∧
-    (∀ j, Integrable (fun x => dist (Hp j x) (Ap j x)^2) (condDistrib id p μ w)) ∧
-    (∀ j, Integrable (fun x => dist (Hm j x) (Am j x)^2) (condDistrib id p μ w)) ∧
-    (∀ i j, bin w i = bin w j → ∀ᵐ x ∂condDistrib id p μ w,
-      dist (Ap i x) (Ap j x) ≤ τ ∧ dist (Am i x) (Am j x) ≤ τ) ∧
-    ((∀ t, f t w < c) → ∀ i j, i ≠ j →
-      (condDistrib id p μ w).real {x |
-        dist ((ap i x : ℂ)*(am i x : ℂ)) ((ap j x : ℂ)*(am j x : ℂ)) ≤ 4*ρ}
-        < 1/(4*(m : ℝ)^2))
-  have hP : ∀ᵐ w ∂μ.map p, P w := by
-    filter_upwards [ae_fiber_of_ae μ p hp henc, ae_fiber_of_ae μ p hp hmem,
-      hcondp, hcondm, hbin, hupper] with w h₁ h₂ h₃ h₄ h₅ h₆
-    exact ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩
-  haveI := Measure.isProbabilityMeasure_map (μ := μ) hp.aemeasurable
-  obtain ⟨w, ⟨hwenc, hwmem, hwIp, hwIm, hwbin, hwup⟩, hwf, hmany⟩ :=
-    GoodFiber.simultaneous_good_fiber (μ.map p) f e c (τ^2) hc (sq_pos_of_pos hτ)
-      hf he hf0 (Filter.Eventually.of_forall he0) hbudget' P hP
-  let s := Finset.univ.filter (fun j => e j w < τ^2)
-  obtain ⟨J, hJs, hJ, hJbin⟩ := GoodFiber.large_common_bin s (bin w) hmany hlarge
-  have hJpos : 0 < J.card := lt_of_le_of_lt (Nat.zero_le _) hJ
-  let : Nonempty J := Set.Nonempty.to_subtype (Finset.card_pos.mp hJpos)
-  obtain ⟨j₀⟩ := (inferInstance : Nonempty J)
-  have herr (j : J) :
-      (∫ x, dist (Hp j x) (Ap j x)^2 ∂condDistrib id p μ w) < τ^2 ∧
-      (∫ x, dist (Hm j x) (Am j x)^2 ∂condDistrib id p μ w) < τ^2 := by
-    have hj : e j w < τ^2 := (Finset.mem_filter.mp (hJs j.property)).2
-    have hn1 : 0 ≤ ∫ x, dist (Hp j x) (Ap j x)^2 ∂condDistrib id p μ w :=
-      integral_nonneg fun _ => sq_nonneg _
-    have hn2 : 0 ≤ ∫ x, dist (Hm j x) (Am j x)^2 ∂condDistrib id p μ w :=
-      integral_nonneg fun _ => sq_nonneg _
-    dsimp [e] at hj
-    constructor <;> linarith
-  have hd (j : J) := hwbin j j₀ (hJbin j j.property j₀ j₀.property)
-  have hdp (j : J) := Approximation.integrated_distance_bound
-    (condDistrib id p μ w) (Hp j) (Ap j) (Hp j₀) (Ap j₀) τ
-    (hHp j) (hHp j₀) (hwIp j) (hwIp j₀) (herr j).1 (herr j₀).1
-    ((hd j).mono fun x hx => hx.1)
-  have hdm (j : J) := Approximation.integrated_distance_bound
-    (condDistrib id p μ w) (Hm j) (Am j) (Hm j₀) (Am j₀) τ
-    (hHm j) (hHm j₀) (hwIm j) (hwIm j₀) (herr j).2 (herr j₀).2
-    ((hd j).mono fun x hx => hx.2)
-  obtain ⟨i, j, hij, hlo⟩ := EncodedCollision.collision_from_measurable_encodings
-    (condDistrib id p μ w) m hm ρ hρ
-    (fun x (j : J) => zp x j) (fun x (j : J) => zm x j)
-    (fun j : J => ap j) (fun j : J => am j) j₀ (fun j : J => Hp j) (fun j : J => Hm j)
-    (hwenc.mono fun x hx j => hx j) (fun j => hap j) (fun j => ham j)
-    (fun j => (hHp j).dist (hHp j₀)) (fun j => (hHm j).dist (hHm j₀))
-    (hwmem.mono fun x hx j => hx j)
-    (fun j => (hdp j).1.add (hdm j).1)
-    (fun j => by
-      rw [integral_add (hdp j).1 (hdm j).1]
-      exact (add_lt_add (hdp j).2 (hdm j).2).trans (by nlinarith [hτδ]))
-    (by simpa only [Fintype.card_coe] using hJ)
-  exact (not_lt_of_ge hlo) (hwup hwf i j (fun heq => hij (Subtype.ext heq)))
-
 end EuclideanFiveColor.FiniteModule
 
 open scoped BigOperators
@@ -4859,65 +3503,7 @@ namespace EuclideanFiveColor.FiniteBins
 
 variable {A : Type*} [PseudoMetricSpace A]
 
-theorem compact_bins {s : Set A} (hs : IsCompact s) {r : ℝ} (hr : 0 < r) :
-    ∃ L : ℕ, ∃ f : s → Fin L, ∀ x y, f x = f y → dist (x : A) (y : A) < r := by
-  classical
-  obtain ⟨u, _, hu, hucover⟩ := hs.finite_cover_balls (half_pos hr)
-  let t := hu.toFinset
-  have ht : s ⊆ ⋃ a ∈ t, Metric.ball a (r/2) := by simpa only [t, hu.mem_toFinset] using hucover
-  have hx (x : s) : ∃ a ∈ t, dist (x : A) a < r/2 := by
-    obtain ⟨a, ha⟩ := Set.mem_iUnion.mp (ht x.property)
-    obtain ⟨hat, hx⟩ := Set.mem_iUnion.mp ha
-    exact ⟨a, hat, hx⟩
-  let c : s → t := fun x => ⟨(hx x).choose, (hx x).choose_spec.1⟩
-  let e : t ≃ Fin t.card := t.equivFin
-  refine ⟨t.card, fun x => e (c x), ?_⟩
-  intro x y hxy
-  have hc : c x = c y := e.injective hxy
-  have hdx : dist (x : A) (c x : A) < r/2 := (hx x).choose_spec.2
-  have hdy : dist (y : A) (c x : A) < r/2 := by rw [hc]; exact (hx y).choose_spec.2
-  calc
-    _ ≤ dist (x : A) (c x : A) + dist (c x : A) (y : A) := dist_triangle _ _ _
-    _ < r/2+r/2 := add_lt_add hdx (by simpa only [dist_comm] using hdy)
-    _ = r := by ring
-
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-
-lemma linear_combination_dist_bound {q : ℕ} (H : Fin q → V)
-    (b c : Fin q → ℂ) :
-    dist (∑ i, b i • H i) (∑ i, c i • H i) ≤
-      dist b c * ∑ i, ‖H i‖ := by
-  rw [dist_eq_norm, ← Finset.sum_sub_distrib]
-  calc
-    _ ≤ ∑ i, ‖b i • H i - c i • H i‖ := norm_sum_le _ _
-    _ ≤ ∑ i, dist b c * ‖H i‖ := by
-      apply Finset.sum_le_sum
-      intro i _
-      rw [← sub_smul, norm_smul]
-      exact mul_le_mul_of_nonneg_right
-        (by simpa only [dist_eq_norm] using dist_le_pi_dist b c i) (norm_nonneg _)
-    _ = _ := by rw [Finset.mul_sum]
-
-theorem bounded_coefficient_bins (q : ℕ) (B D τ : ℝ) (hD : 0 ≤ D) (hτ : 0 < τ) :
-    ∃ L : ℕ, ∃ f : {b : Fin 2 → Fin q → ℂ // ‖b‖ ≤ B} → Fin L,
-      ∀ b c, f b = f c → ∀ H : Fin q → V, (∑ i, ‖H i‖) ≤ D →
-      ∀ j : Fin 2, dist (∑ i, b.val j i • H i) (∑ i, c.val j i • H i) < τ := by
-  have hden : 0 < 1+D := by linarith
-  have hs : IsCompact {b : Fin 2 → Fin q → ℂ | ‖b‖ ≤ B} := by
-    simpa only [Metric.closedBall, dist_zero_right] using
-      (isCompact_closedBall (0 : Fin 2 → Fin q → ℂ) B)
-  obtain ⟨L, f, hf⟩ := compact_bins hs (div_pos hτ hden)
-  refine ⟨L, f, ?_⟩
-  intro b c hbc H hH j
-  have hdist : dist (b.val j) (c.val j) < τ/(1+D) :=
-    (dist_le_pi_dist b.val c.val j).trans_lt (hf b c hbc)
-  calc
-    _ ≤ dist (b.val j) (c.val j) * ∑ i, ‖H i‖ := linear_combination_dist_bound H _ _
-    _ ≤ dist (b.val j) (c.val j) * D :=
-      mul_le_mul_of_nonneg_left hH dist_nonneg
-    _ ≤ dist (b.val j) (c.val j) * (1+D) :=
-      mul_le_mul_of_nonneg_left (by linarith) dist_nonneg
-    _ < τ := (lt_div_iff₀ hden).mp hdist
 
 end EuclideanFiveColor.FiniteBins
 
@@ -4979,7 +3565,6 @@ lemma continuous_eval (a : E) : Continuous (eval a) :=
   (continuous_apply (Multiplicative.ofAdd a)).comp
     ContinuousMonoidHom.isClosedEmbedding_coe.continuous
 
-lemma measurable_eval (a : E) : Measurable (eval a) := (continuous_eval a).measurable
 lemma measurable_eval_coe (a : E) : Measurable (fun d => (eval a d : ℂ)) :=
   ((show Continuous (fun z : Circle => (z : ℂ)) from continuous_subtype_val).comp
     (continuous_eval a)).measurable
@@ -4987,90 +3572,13 @@ lemma measurable_eval_coe (a : E) : Measurable (fun d => (eval a d : ℂ)) :=
 @[simp] lemma eval_zero (d : D) : eval 0 d = 1 := map_one d
 lemma eval_add (a b : E) (d : D) : eval (a+b) d = eval a d * eval b d :=
   map_mul d (Multiplicative.ofAdd a) (Multiplicative.ofAdd b)
-lemma eval_neg (a : E) (d : D) : eval (-a) d = (eval a d)⁻¹ :=
-  d.map_inv (Multiplicative.ofAdd a)
-lemma eval_sub (a b : E) (d : D) : eval (a-b) d = eval a d / eval b d := by
-  rw [sub_eq_add_neg, eval_add, eval_neg, div_eq_mul_inv]
-lemma eval_nat_mul (n : ℕ) (a : E) (d : D) : eval ((n:E)*a) d = eval a d ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp only [Nat.cast_add, Nat.cast_one, add_mul, one_mul,
-      eval_add, ih, pow_succ]
-lemma eval_scalar (a b : E) (d : D) : eval a (scalar b d) = eval (b*a) d := rfl
-lemma eval_smul_one (u : K) (d : D) : eval 1 (u • d) = eval (kCoeff u) d := by
-  change eval (kCoeff u * 1) d = _
-  rw [mul_one]
 lemma lineFourier_eq (ν : Measure D) (a : E) (t : F) :
     lineFourier ν a t = ∫ d, (eval (a * ofF t) d : ℂ) ∂ν := rfl
 
 variable {X W : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
   [MeasurableSpace W]
 
-lemma predecessor_moment_sq (μ : Measure X) [IsProbabilityMeasure μ]
-    (p : X → W) (b : X → D) (hp : Measurable p) (hb : Measurable b) (a : E) :
-    (∫ w, ‖∫ x, (eval a (b x) : ℂ) ∂condDistrib id p μ w‖^2 ∂μ.map p) =
-      (∫ d, (eval a d : ℂ) ∂DifferenceFourier.differenceLaw (μ.map p)
-        (condDistrib b p μ)).re := by
-  let : IsProbabilityMeasure (μ.map p) :=
-    (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).mpr inferInstance
-  rw [DifferenceFourier.difference_coefficient (eval a) (measurable_eval_coe a),
-    Complex.ofReal_re]
-  apply integral_congr_ae
-  filter_upwards [ConditionalFiber.map_identity_fiber μ p hp.aemeasurable b hb] with w hw
-  congr 1
-  rw [← hw, integral_map hb.aemeasurable (measurable_eval_coe a).aestronglyMeasurable]
-
-lemma integrable_predecessor_moment_sq (μ : Measure X) [IsProbabilityMeasure μ]
-    (p : X → W) (b : X → D) (hp : Measurable p) (hb : Measurable b) (a : E) :
-    Integrable (fun w => ‖∫ x, (eval a (b x) : ℂ) ∂condDistrib id p μ w‖^2) (μ.map p) := by
-  let : IsProbabilityMeasure (μ.map p) :=
-    (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).mpr inferInstance
-  have hm := ((measurable_eval_coe a).comp hb).stronglyMeasurable.integral_kernel
-    (κ := condDistrib id p μ)
-  apply Integrable.of_bound (hm.norm.pow 2).aestronglyMeasurable 1
-  apply Filter.Eventually.of_forall
-  intro w
-  have hh : ‖∫ x, (eval a (b x) : ℂ) ∂condDistrib id p μ w‖ ≤ 1 := by
-    simpa using norm_integral_le_of_norm_le_const (μ := condDistrib id p μ w)
-      (C := (1 : ℝ)) (Filter.Eventually.of_forall (fun x => (Circle.norm_coe _).le))
-  simpa only [Real.norm_eq_abs, Pi.pow_apply, Function.comp_apply, abs_sq, one_pow] using pow_le_pow_left₀ (norm_nonneg _) hh 2
-
 end
-
-theorem real_algebraic_sum_two_rotations (x : F) (hx : |(x : ℝ)| < 2) :
-    ∃ u v : K, ofF x = kCoeff u + kCoeff v := by
-  let r : ℝ := (x : ℝ)/2
-  have hr : |r| < 1 := by dsimp [r]; rw [abs_div]; norm_num; linarith
-  have hnon : 0 ≤ 1-r^2 := by nlinarith [sq_abs r, abs_nonneg r]
-  let s : ℝ := Real.sqrt (1-r^2)
-  have hs : s^2 = 1-r^2 := Real.sq_sqrt hnon
-  have hrAlg : r ∈ F := by
-    change ((x / 2 : F) : ℝ) ∈ F
-    exact (x / 2 : F).property
-  have hsAlg : s ∈ F := Carrier.sqrt_mem (F.sub_mem F.one_mem (F.pow_mem hrAlg 2))
-  have huAlg : (r : ℂ) + Complex.I * s ∈ E :=
-    E.add_mem (Carrier.ofReal_mem hrAlg) (E.mul_mem Carrier.I_mem (Carrier.ofReal_mem hsAlg))
-  have hvAlg : (r : ℂ) - Complex.I * s ∈ E :=
-    E.sub_mem (Carrier.ofReal_mem hrAlg) (E.mul_mem Carrier.I_mem (Carrier.ofReal_mem hsAlg))
-  have huNorm : ‖(r : ℂ)+Complex.I*s‖ = 1 := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one]
-    rw [← Complex.normSq_eq_norm_sq]
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
-    nlinarith
-  have hvNorm : ‖(r : ℂ)-Complex.I*s‖ = 1 := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one]
-    rw [← Complex.normSq_eq_norm_sq]
-    simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.mul_re,
-      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
-    nlinarith
-  let u : K := ⟨⟨(r : ℂ)+Complex.I*s, mem_sphere_zero_iff_norm.mpr huNorm⟩, huAlg⟩
-  let v : K := ⟨⟨(r : ℂ)-Complex.I*s, mem_sphere_zero_iff_norm.mpr hvNorm⟩, hvAlg⟩
-  refine ⟨u, v, ?_⟩
-  apply Subtype.ext
-  change ((x : ℝ) : ℂ) = ((r : ℂ)+Complex.I*s)+((r : ℂ)-Complex.I*s)
-  simp only [r, Complex.ofReal_div, Complex.ofReal_ofNat]
-  ring
 
 end PlaneFiveColor.Spectral
 
@@ -5078,16 +3586,6 @@ namespace EuclideanFiveColor.PhaseEncoding
 open MeasureTheory ProbabilityTheory
 variable {Y G : Type*} [MeasurableSpace Y] [MeasurableSpace G]
 
-theorem kernelEncoding_covariance (ν : Measure Y) (β : Kernel Y G)
-    (R : Y → Y) (T : G → G) (hT : Measurable T)
-    (χ : G → ℂ) (hχ : Measurable χ) (m : ℕ)
-    (hβ : ∀ᵐ y ∂ν, β (R y) = (β y).map T) :
-    ∀ᵐ y ∂ν, kernelEncoding β χ m (R y) = kernelEncoding β (χ ∘ T) m y := by
-  filter_upwards [hβ] with y hy
-  have he (n : ℕ) : (∫ d, χ d ^ n ∂β (R y)) = ∫ d, χ (T d)^n ∂β y := by
-    rw [hy, integral_map hT.aemeasurable (hχ.pow_const n).aestronglyMeasurable]
-  funext i
-  simp only [kernelEncoding, he, Function.comp_def]
 end EuclideanFiveColor.PhaseEncoding
 
 namespace PlaneFiveColor.Spectral
@@ -5104,73 +3602,6 @@ private abbrev MomentTest (M N : ℕ) := Fin N × {p : Fin M × Fin M // p.1 ≠
 
 private def momentArgument {M N : ℕ} (z : MomentTest M N) : E :=
   (z.1.val + 1) * ((z.2.val.1.val : E) - z.2.val.2.val)
-
-lemma momentArgument_ne_zero {M N : ℕ} (z : MomentTest M N) : momentArgument z ≠ 0 := by
-  unfold momentArgument
-  apply mul_ne_zero
-  · exact_mod_cast Nat.succ_ne_zero z.1.val
-  · apply sub_ne_zero.mpr
-    intro h
-    have hh : z.2.val.1.val = z.2.val.2.val := by exact_mod_cast h
-    exact z.2.property (Fin.ext hh)
-
-omit [Carrier] in
-lemma momentTest_nonempty {M N : ℕ} (hM : 2 ≤ M) (hN : 0 < N) :
-    Nonempty (MomentTest M N) := by
-  refine ⟨⟨⟨0, hN⟩, ⟨(⟨0, by omega⟩, ⟨1, by omega⟩), ?_⟩⟩⟩
-  intro h
-  have hh := congrArg Fin.val h
-  norm_num at hh
-
-theorem exists_simultaneous_moment_parameter (ν : Measure D) [IsProbabilityMeasure ν]
-    (hν : IsWild ν) (hn : ∀ a : E, 0 ≤ (∫ d, (eval a d : ℂ) ∂ν).re)
-    (M N : ℕ) (hM : 2 ≤ M) (hN : 0 < N) (ε : ℝ) (hε : 0 < ε) (hε1 : ε ≤ 1) :
-    ∃ t : F, t ≠ 0 ∧ |(t : ℝ)| < 1/(M : ℝ) ∧
-      ∀ z : MomentTest M N, (∫ d, (eval (momentArgument z * ofF t) d : ℂ) ∂ν).re < ε := by
-  let : Nonempty (MomentTest M N) := momentTest_nonempty hM hN
-  have hMr : (0 : ℝ) < M := by exact_mod_cast (by omega : 0 < M)
-  obtain ⟨t, ht, htr, hh⟩ := exists_small_wild_parameter
-    (Finset.univ : Finset (MomentTest M N)) Finset.univ_nonempty ν hν
-    momentArgument momentArgument_ne_zero
-    (fun z t => by simpa only [lineFourier_eq] using hn (momentArgument z * ofF t))
-    (one_div_pos.mpr hMr) hε hε1
-  exact ⟨t, ht, htr, fun z => hh z (Finset.mem_univ z)⟩
-
-lemma eval_dist (a b : E) (d : D) :
-    dist (eval a d : ℂ) (eval b d : ℂ) = ‖(eval (a-b) d : ℂ)-1‖ := by
-  rw [eval_sub, Circle.coe_div, dist_eq_norm]
-  have he : (eval a d : ℂ) / (eval b d : ℂ) - 1 =
-      ((eval a d : ℂ) - (eval b d : ℂ)) / (eval b d : ℂ) := by
-    field_simp
-  rw [he, norm_div, Circle.norm_coe, div_one]
-
-theorem pair_collision_upper {X : Type*} [MeasurableSpace X]
-    (μ : Measure X) [IsProbabilityMeasure μ] (b : X → D) (hb : Measurable b)
-    (a₁ a₂ : E) (m N : ℕ) (ρ c : ℝ)
-    (harc : ∀ (ω : Measure Circle) [IsProbabilityMeasure ω],
-      (∀ n, 0 < n → n ≤ N → ‖∫ w, (w : ℂ)^n ∂ω‖ < c) →
-      ω.real {w | ‖(w : ℂ)-1‖ ≤ 4*ρ} < 1/(4*(m : ℝ)^2))
-    (hMom : ∀ n, 0 < n → n ≤ N →
-      ‖∫ x, (eval ((n : E)*(a₁-a₂)) (b x) : ℂ) ∂μ‖ < c) :
-    μ.real {x | dist (eval a₁ (b x) : ℂ) (eval a₂ (b x) : ℂ) ≤ 4*ρ}
-      < 1/(4*(m : ℝ)^2) := by
-  let φ : X → Circle := fun x => eval (a₁-a₂) (b x)
-  have hφ : Measurable φ := (measurable_eval _).comp hb
-  let ω := μ.map φ
-  let : IsProbabilityMeasure ω :=
-    (Measure.isProbabilityMeasure_map_iff hφ.aemeasurable).mpr inferInstance
-  have hco : Measurable (fun z : Circle => (z : ℂ)) :=
-    (show Continuous (fun z : Circle => (z : ℂ)) from continuous_subtype_val).measurable
-  have hmom : ∀ n, 0 < n → n ≤ N → ‖∫ z, (z : ℂ)^n ∂ω‖ < c := by
-    intro n hn hnN
-    rw [show ω = μ.map φ from rfl,
-      integral_map hφ.aemeasurable (hco.pow_const n).aestronglyMeasurable]
-    simpa only [φ, eval_nat_mul, Circle.coe_pow] using hMom n hn hnN
-  have hu := harc ω hmom
-  have hs : MeasurableSet {z : Circle | ‖(z : ℂ)-1‖ ≤ 4*ρ} :=
-    measurableSet_le ((hco.sub_const 1).norm) measurable_const
-  rw [Measure.real, show ω = μ.map φ from rfl, Measure.map_apply hφ hs] at hu
-  simpa only [Measure.real, Set.preimage_ofPred_eq, φ, eval_dist] using hu
 
 end
 
@@ -5201,215 +3632,6 @@ private def FiniteEncodingApproximationAt (μ : Measure X) [IsProbabilityMeasure
 private def FiniteEncodingApproximation (μ : Measure X) [IsProbabilityMeasure μ]
     (p : X → Y) (q : Y → W) (b : X → D) (m : ℕ) : Prop :=
   ∀ γ : ℝ, 0 < γ → FiniteEncodingApproximationAt μ p q b m γ
-
-omit [Carrier] in
-lemma two_array_norm_bound {r : ℕ} {a b : Fin r → ℂ} {B : ℝ}
-    (ha : ‖a‖ ≤ B) (hb : ‖b‖ ≤ B) (hB : 0 ≤ B) : ‖![a,b]‖ ≤ B := by
-  rw [pi_norm_le_iff_of_nonneg hB]
-  intro j
-  fin_cases j <;> assumption
-
-omit [Carrier] in
-lemma simultaneous_test_budget {T : Type*} [Fintype T]
-    (v : T → ℝ) (c : ℝ) (hc : 0 < c)
-    (hv : ∀ t, v t < min 1 (c^2 / (4*(Fintype.card T+1)))) :
-    (∑ t, v t)/(c^2) < 1/4 := by
-  have hs : (∑ t, v t) ≤ (Fintype.card T : ℝ) *
-      (c^2 / (4*(Fintype.card T+1))) := by
-    calc
-      _ ≤ ∑ _t : T, c^2 / (4*(Fintype.card T+1)) :=
-        Finset.sum_le_sum fun t _ => (hv t).le.trans (min_le_right _ _)
-      _ = _ := by simp
-  have hn : (0 : ℝ) < Fintype.card T+1 := by positivity
-  rw [div_lt_iff₀ (sq_pos_of_pos hc)]
-  apply hs.trans_lt
-  rw [← mul_div_assoc, div_lt_iff₀ (by positivity : (0 : ℝ) < 4*(Fintype.card T+1))]
-  nlinarith [sq_pos_of_pos hc]
-
-omit [StandardBorelSpace Y] [Nonempty Y] in
-
-theorem finite_uniform_precision_contradiction
-    (μ : Measure X) [IsProbabilityMeasure μ]
-    (p : X → Y) (q : Y → W) (b : X → D)
-    (hp : Measurable p) (hq : Measurable q) (hb : Measurable b)
-    (m : ℕ) (hm : 0 < m) (g : Y → Fin m → D)
-    (hg : ∀ᵐ y ∂μ.map p, condDistrib b p μ y =
-      (m : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (g y i))
-    (hwild : IsWild (DifferenceFourier.differenceLaw (μ.map (q ∘ p))
-      (condDistrib b (q ∘ p) μ)))
-    (ρ c : ℝ) (N : ℕ) (hρ : 0 < ρ) (hc : 0 < c) (hN : 0 < N)
-    (harc : ∀ (ω : Measure Circle) [IsProbabilityMeasure ω],
-      (∀ n, 0 < n → n ≤ N → ‖∫ w, (w : ℂ)^n ∂ω‖ < c) →
-      ω.real {w | ‖(w : ℂ)-1‖ ≤ 4*ρ} < 1/(4*(m : ℝ)^2))
-    (happrox : FiniteEncodingApproximationAt μ p q b m (((ρ^m/(m : ℝ))/100)/100)) : False := by
-  classical
-  let P : X → W := q ∘ p
-  have hP : Measurable P := hq.comp hp
-  let : IsProbabilityMeasure (μ.map P) :=
-    (Measure.isProbabilityMeasure_map_iff hP.aemeasurable).mpr inferInstance
-  let ν := DifferenceFourier.differenceLaw (μ.map P) (condDistrib b P μ)
-  let : IsProbabilityMeasure ν := inferInstance
-  have hn (a : E) : 0 ≤ (∫ d, (eval a d : ℂ) ∂ν).re := by
-    rw [← predecessor_moment_sq μ P b hP hb a]
-    exact integral_nonneg fun _ => sq_nonneg _
-  let τ := (ρ^m/(m : ℝ))/100
-  let γ := τ/100
-  have hmr : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-  have hτ : 0 < τ := by dsimp [τ]; positivity
-  have hτδ : 18*τ^2 < (ρ^m/(m : ℝ))^2/20 := by
-    dsimp [τ]
-    nlinarith [sq_pos_of_pos (div_pos (pow_pos hρ m) hmr)]
-  obtain ⟨r, B, C, H, hB, hC, hH, happ⟩ := happrox
-  choose coeff hcoeff hInt hErr using happ
-  obtain ⟨L, bins, hbins⟩ := FiniteBins.bounded_coefficient_bins
-    (V := Fin m → ℂ) r B C τ hC hτ
-  let M := 20*(L+1)*m^2
-  have hM : 2 ≤ M := by dsimp [M]; nlinarith [Nat.one_le_iff_ne_zero.mpr hm.ne']
-  let : NeZero M := ⟨by omega⟩
-  let T := MomentTest M N
-  let ε := min 1 (c^2/(4*(Fintype.card T+1)))
-  have hε : 0 < ε := by dsimp [ε]; apply lt_min (by norm_num); positivity
-  have hε1 : ε ≤ 1 := min_le_left _ _
-  obtain ⟨t, ht, htM, hTest⟩ := exists_simultaneous_moment_parameter ν hwild hn M N hM hN ε hε hε1
-  let xs : Fin M → F := fun j => (j.val+1)*t
-  have hxs (j : Fin M) : |(xs j : ℝ)| < 2 := by
-    have hMr : (0 : ℝ) < M := Nat.cast_pos.mpr (by omega)
-    have hj : (j.val+1 : ℝ) ≤ M := by exact_mod_cast j.isLt
-    have hx : |(xs j : ℝ)| = (j.val+1 : ℝ)*|(t : ℝ)| := by
-      simp [xs, abs_mul, abs_of_nonneg (show (0 : ℝ) ≤ j.val+1 by positivity)]
-    rw [hx]
-    have hmul := mul_lt_mul_of_pos_left htM (by positivity : (0 : ℝ) < j.val+1)
-    have hbound : (j.val+1 : ℝ) * (1/(M : ℝ)) ≤ 1 := by
-      rw [mul_one_div, div_le_one hMr]
-      exact hj
-    linarith
-  choose u v huv using fun j => real_algebraic_sum_two_rotations (xs j) (hxs j)
-  let β := condDistrib b p μ
-  let enc : K → Y → Fin m → ℂ := fun k =>
-    PhaseEncoding.kernelEncoding β (fun d => (eval (kCoeff k) d : ℂ)) m
-  let Hp : Fin M → X → Fin m → ℂ := fun j x => enc (u j) (p x)
-  let Hm : Fin M → X → Fin m → ℂ := fun j x => enc (v j) (p x)
-  let Ap : Fin M → X → Fin m → ℂ := fun j x => ∑ i, coeff (u j) (P x) i • H i (p x)
-  let Am : Fin M → X → Fin m → ℂ := fun j x => ∑ i, coeff (v j) (P x) i • H i (p x)
-  let ap : Fin M → X → Circle := fun j x => eval (kCoeff (u j)) (b x)
-  let am : Fin M → X → Circle := fun j x => eval (kCoeff (v j)) (b x)
-  let zp : X → Fin M → Fin m → Circle := fun x j i => eval (kCoeff (u j)) (g (p x) i)
-  let zm : X → Fin M → Fin m → Circle := fun x j i => eval (kCoeff (v j)) (g (p x) i)
-  have henc : ∀ᵐ x ∂μ, ∀ j, PhaseEncoding.encoding (zp x j) = Hp j x ∧
-      PhaseEncoding.encoding (zm x j) = Hm j x := by
-    filter_upwards [ae_of_ae_map hp.aemeasurable hg] with x hx
-    intro j
-    exact ⟨(PhaseEncoding.kernelEncoding_eq_encoding β (eval (kCoeff (u j))) m hm (p x) (g (p x)) hx).symm,
-      (PhaseEncoding.kernelEncoding_eq_encoding β (eval (kCoeff (v j))) m hm (p x) (g (p x)) hx).symm⟩
-  have hmem : ∀ᵐ x ∂μ, ∀ j, (∃ i, ap j x = zp x j i) ∧ (∃ i, am j x = zm x j i) := by
-    filter_upwards [SampledAtoms.ae_sampled_list μ p b hp hb hm g hg] with x hx
-    obtain ⟨i, hi⟩ := hx
-    intro j
-    exact ⟨⟨i, congrArg (eval (kCoeff (u j))) hi⟩, ⟨i, congrArg (eval (kCoeff (v j))) hi⟩⟩
-  let f : T → W → ℝ := fun z w =>
-    ‖∫ x, (eval (momentArgument z * ofF t) (b x) : ℂ) ∂condDistrib id P μ w‖^2
-  have hf (z : T) : Integrable (f z) (μ.map P) :=
-    integrable_predecessor_moment_sq μ P b hP hb _
-  have hfTest (z : T) : (∫ w, f z w ∂μ.map P) < ε := by
-    rw [show (∫ w, f z w ∂μ.map P) =
-      (∫ d, (eval (momentArgument z * ofF t) d : ℂ) ∂ν).re from
-        predecessor_moment_sq μ P b hP hb _]
-    exact hTest z
-  have hfBudget : (∑ z, ∫ w, f z w ∂μ.map P)/(c^2) < 1/4 :=
-    simultaneous_test_budget _ c hc hfTest
-  have heBudget : 10*(∑ j, ((∫ x, dist (Hp j x) (Ap j x)^2 ∂μ) +
-      (∫ x, dist (Hm j x) (Am j x)^2 ∂μ)))/((M : ℝ)*τ^2) < 1/4 := by
-    have hs : (∑ j, ((∫ x, dist (Hp j x) (Ap j x)^2 ∂μ) +
-        (∫ x, dist (Hm j x) (Am j x)^2 ∂μ))) < (M : ℝ)*(2*γ^2) := by
-      calc
-        _ < ∑ _j : Fin M, 2*γ^2 := Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty
-          (fun j _ => by
-            have h1 : (∫ x, dist (Hp j x) (Ap j x)^2 ∂μ) < γ^2 := hErr (u j)
-            have h2 : (∫ x, dist (Hm j x) (Am j x)^2 ∂μ) < γ^2 := hErr (v j)
-            linarith)
-        _ = _ := by simp
-    have hMr : (0 : ℝ) < M := Nat.cast_pos.mpr (by omega)
-    rw [div_lt_iff₀ (mul_pos hMr (sq_pos_of_pos hτ))]
-    dsimp [γ] at hs
-    nlinarith
-  let arr : W → Fin M → {a : Fin 2 → Fin r → ℂ // ‖a‖ ≤ B} := fun w j =>
-    ⟨![coeff (u j) w, coeff (v j) w], two_array_norm_bound (hcoeff _ _) (hcoeff _ _) hB⟩
-  let bin : W → Fin M → Fin L := fun w j => bins (arr w j)
-  have hlarge : (L : ℝ)*(10*m^2 : ℕ) < (9/10 : ℝ)*Fintype.card (Fin M) := by
-    simp only [Fintype.card_fin]
-    dsimp [M]
-    push_cast
-    nlinarith [sq_pos_of_pos hmr, Nat.cast_nonneg (α := ℝ) L]
-  have hbin : ∀ᵐ w ∂μ.map P, ∀ i j, bin w i = bin w j →
-      ∀ᵐ x ∂condDistrib id P μ w, dist (Ap i x) (Ap j x) ≤ τ ∧
-        dist (Am i x) (Am j x) ≤ τ := by
-    filter_upwards [ConditionalFiber.ae_in_own_fiber μ P hP] with w hw
-    intro i j hij
-    filter_upwards [hw] with x hx
-    have hh := hbins (arr w i) (arr w j) hij (fun k => H k (p x)) (hH (p x))
-    have h0 := (hh 0).le
-    have h1 := (hh 1).le
-    change dist (∑ k, coeff (u i) (P x) k • H k (p x))
-      (∑ k, coeff (u j) (P x) k • H k (p x)) ≤ τ ∧
-      dist (∑ k, coeff (v i) (P x) k • H k (p x))
-      (∑ k, coeff (v j) (P x) k • H k (p x)) ≤ τ
-    rw [hx]
-    exact ⟨h0, h1⟩
-  have hupper : ∀ᵐ w ∂μ.map P, (∀ z, f z w < c^2) → ∀ i j, i ≠ j →
-      (condDistrib id P μ w).real {x |
-        dist ((ap i x : ℂ)*(am i x : ℂ)) ((ap j x : ℂ)*(am j x : ℂ)) ≤ 4*ρ}
-        < 1/(4*(m : ℝ)^2) := by
-    apply Filter.Eventually.of_forall
-    intro w hw i j hij
-    have hMom : ∀ n : ℕ, 0 < n → n ≤ N →
-        ‖∫ x, (eval ((n : E)*(ofF (xs i)-ofF (xs j))) (b x) : ℂ)
-          ∂condDistrib id P μ w‖ < c := by
-      intro n hn hnN
-      let z : T := (⟨n-1, by omega⟩, ⟨(i,j), hij⟩)
-      have he : (n : E)*(ofF (xs i)-ofF (xs j)) = momentArgument z * ofF t := by
-        have hnv : (n-1)+1 = n := by omega
-        have hnv' : ((n-1 : ℕ) : E)+1=(n : E) := by exact_mod_cast hnv
-        simp only [momentArgument, z, hnv']
-        dsimp [xs]
-        simp only [map_mul, map_add, map_natCast, map_one]
-        ring
-      have hh := hw z
-      change ‖∫ x, (eval (momentArgument z * ofF t) (b x) : ℂ)
-         ∂condDistrib id P μ w‖^2 < c^2 at hh
-      rw [he]
-      nlinarith [norm_nonneg (∫ x, (eval (momentArgument z * ofF t) (b x) : ℂ)
-         ∂condDistrib id P μ w)]
-    have hh := pair_collision_upper (condDistrib id P μ w) b hb
-      (ofF (xs i)) (ofF (xs j)) m N ρ c harc hMom
-    have he (j : Fin M) (x : X) : (ap j x : ℂ)*(am j x : ℂ) =
-        (eval (ofF (xs j)) (b x) : ℂ) := by
-      change (eval (kCoeff (u j)) (b x) : ℂ) * (eval (kCoeff (v j)) (b x) : ℂ) = _
-      rw [huv j]
-      exact congrArg (fun z : Circle => (z : ℂ)) (eval_add _ _ _).symm
-    simpa only [he] using hh
-  apply FiniteModule.common_fiber_contradiction μ P hP m hm ρ τ (c^2) hρ hτ
-    (sq_pos_of_pos hc) hτδ Hp Hm Ap Am
-    (fun j => (PhaseEncoding.measurable_kernelEncoding β _ (measurable_eval_coe _) m).comp hp)
-    (fun j => (PhaseEncoding.measurable_kernelEncoding β _ (measurable_eval_coe _) m).comp hp)
-    (fun j => hInt (u j)) (fun j => hInt (v j)) zp zm ap am
-    (fun j => (measurable_eval _).comp hb) (fun j => (measurable_eval _).comp hb)
-    henc hmem f hf (Filter.Eventually.of_forall (fun w z => sq_nonneg _))
-    (by simp only [Fintype.card_fin]; linarith) L bin hlarge hbin hupper
-
-omit [StandardBorelSpace Y] [Nonempty Y] in
-theorem finite_uniform_successor_contradiction
-    (μ : Measure X) [IsProbabilityMeasure μ]
-    (p : X → Y) (q : Y → W) (b : X → D)
-    (hp : Measurable p) (hq : Measurable q) (hb : Measurable b)
-    (m : ℕ) (hm : 0 < m) (g : Y → Fin m → D)
-    (hg : ∀ᵐ y ∂μ.map p, condDistrib b p μ y =
-      (m : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (g y i))
-    (hwild : IsWild (DifferenceFourier.differenceLaw (μ.map (q ∘ p))
-      (condDistrib b (q ∘ p) μ)))
-    (happrox : FiniteEncodingApproximation μ p q b m) : False := by
-  obtain ⟨ρ, c, N, hρ, hc, hN, harc⟩ := SmallArc.exists_small_arc_constants m hm
-  exact finite_uniform_precision_contradiction μ p q b hp hq hb m hm g hg hwild
-    ρ c N hρ hc hN harc (happrox _ (by positivity))
 
 end PlaneFiveColor.Spectral
 
@@ -5906,12 +4128,6 @@ lemma law_eq_mixture (μ : Measure X) [IsProbabilityMeasure μ]
   rw [Kernel.prod_apply, Measure.prod_apply hs]
   exact lintegral_congr_ae (hy.mono fun x hx => by change κ (q x) _ = _; rw [hx])
 
-lemma law_swap (μ : Measure X) [IsProbabilityMeasure μ]
-    (q : X → Y) (hq : Measurable q) :
-    (law μ q hq).map Prod.swap = law μ q hq := by
-  rw [law_eq_mixture]
-  rw [Measure.map_comp _ _ measurable_swap, Kernel.map_prod_swap]
-
 end EuclideanFiveColor.RelativeProduct
 
 open MeasureTheory ProbabilityTheory
@@ -5927,60 +4143,6 @@ variable {K X Y : Type*} [Group K] [MulAction K X] [MulAction K Y]
 private instance law_probability (μ : Measure X) [IsProbabilityMeasure μ]
     (q : X → Y) (hq : Measurable q) : IsProbabilityMeasure (law μ q hq) := by
   dsimp [law]; infer_instance
-
-omit [StandardBorelSpace Y] [Nonempty Y] in
-lemma conditional_covariance (μ : Measure X) [IsProbabilityMeasure μ]
-    (q : X → Y) (hq : Measurable q)
-    (hpres : ∀ k : K, MeasurePreserving (fun x : X => k • x) μ μ)
-    (hqcov : ∀ k : K, ∀ᵐ x ∂μ, q (k • x) = k • q x) (k : K) :
-    ∀ᵐ y ∂μ.map q, condDistrib id q μ (k • y) =
-      (condDistrib id q μ y).map (fun x => k • x) :=
-  KernelSupport.condDistrib_equivariant μ id q measurable_id hq
-    (MeasurableEquiv.smul k) (MeasurableEquiv.smul k) (fun x => k • x)
-    (measurable_const_smul k) (hpres k) (hqcov k) (Filter.Eventually.of_forall fun _ => rfl)
-
-lemma law_preserving (μ : Measure X) [IsProbabilityMeasure μ]
-    (q : X → Y) (hq : Measurable q)
-    (hpres : ∀ k : K, MeasurePreserving (fun x : X => k • x) μ μ)
-    (hqcov : ∀ k : K, ∀ᵐ x ∂μ, q (k • x) = k • q x) (k : K) :
-    MeasurePreserving (fun z : X × X => (k • z.1,k • z.2)) (law μ q hq) (law μ q hq) := by
-  let κ := condDistrib id q μ
-  let ν := μ.map q
-  have hS := measurable_const_smul (M := K) (α := X) k
-  have hR := measurable_const_smul (M := K) (α := Y) k
-  have hν : ν.map (fun y => k • y) = ν := by
-    dsimp [ν]
-    rw [Measure.map_map hR hq]
-    calc
-      _ = μ.map (q ∘ (fun x => k • x)) := Measure.map_congr (Filter.EventuallyEq.symm (hqcov k))
-      _ = _ := by rw [← Measure.map_map hq hS, (hpres k).map_eq]
-  have hc := conditional_covariance μ q hq hpres hqcov k
-  refine ⟨hS.prodMap hS, ?_⟩
-  change (law μ q hq).map (Prod.map (fun x => k • x) (fun x => k • x)) = _
-  rw [law_eq_mixture, Measure.map_comp _ _ (hS.prodMap hS), ← Kernel.map_prod_map _ _ hS hS]
-  change ((κ.map (fun x => k • x)).prod (κ.map (fun x => k • x))) ∘ₘ ν = _
-  calc
-    _ = ((κ.prod κ).comap (fun y => k • y) hR) ∘ₘ ν := by
-      apply Measure.comp_congr
-      filter_upwards [hc] with y hy
-      simp only [Kernel.prod_apply, Kernel.map_apply _ hS, Kernel.comap_apply]
-      rw [hy]
-    _ = (κ.prod κ) ∘ₘ ν.map (fun y => k • y) := by
-      ext s hs
-      rw [Measure.bind_apply hs (Kernel.measurable _).aemeasurable,
-        Measure.bind_apply hs (Kernel.measurable _).aemeasurable,
-        lintegral_map ((κ.prod κ).measurable_coe hs) hR]
-      rfl
-    _ = (κ.prod κ) ∘ₘ ν := by rw [hν]
-
-lemma law_invariant (μ : Measure X) [IsProbabilityMeasure μ]
-    (q : X → Y) (hq : Measurable q)
-    (hpres : ∀ k : K, MeasurePreserving (fun x : X => k • x) μ μ)
-    (hqcov : ∀ k : K, ∀ᵐ x ∂μ, q (k • x) = k • q x) :
-    SMulInvariantMeasure K (X × X) (law μ q hq) := by
-  constructor
-  intro k s hs
-  exact (law_preserving μ q hq hpres hqcov k).measure_preimage hs.nullMeasurableSet
 
 end EuclideanFiveColor.RelativeProduct
 end
@@ -6201,11 +4363,6 @@ lemma conditional_norm_l2_le (f : Func X) :
       exact KernelCompact.norm_integral_sq _ f (integrable _ f) (integrable_norm_sq _ f)
   nlinarith [norm_nonneg (l2 (μ.map q) (conditional μ q f)), norm_nonneg (l2 μ f)]
 
-omit [StandardBorelSpace Y] [Nonempty Y] in
-lemma project_eq_condexp (f : Func X) :
-    project μ q hq f =ᵐ[μ] μ[(f : X → ℂ) | MeasurableSpace.comap q ‹MeasurableSpace Y›] :=
-  (condExp_ae_eq_integral_condDistrib_id hq (integrable μ f)).symm
-
 end EuclideanFiveColor.BoundedMeasurable
 
 end
@@ -6302,11 +4459,6 @@ variable (μ : Measure X) [IsProbabilityMeasure μ] (q : X → Y) (hq : Measurab
 private def projectCLM : Lp ℂ 2 μ →L[ℝ] Lp ℂ 2 μ :=
   (lpMeas ℂ ℝ (MeasurableSpace.comap q ‹MeasurableSpace Y›) 2 μ).subtypeL.comp
     (condExpL2 ℂ ℝ hq.comap_le)
-
-lemma projectCLM_l2 (f : Func X) : projectCLM μ q hq (l2 μ f) = l2 μ (project μ q hq f) := by
-  apply Lp.ext
-  exact ((memLp μ f 2).condExpL2_ae_eq_condExp (𝕜 := ℝ) hq.comap_le).trans
-    ((project_eq_condexp μ q hq f).symm.trans (l2_ae μ (project μ q hq f)).symm)
 
 lemma norm_project_l2 (f : Func X) :
     ‖l2 μ (project μ q hq f)‖ = ‖l2 (μ.map q) (conditional μ q f)‖ := by
@@ -6480,20 +4632,12 @@ private def avg : Family G X →ₗ[ℝ] Lp ℂ 2 μ where
 lemma avg_pair (F : Family G X) (h : Lp ℂ 2 μ) :
     inner ℝ (avg μ M F) h = M.map (Amenable.Mean.pairing (toL2 μ F) h) := M.vector_pair _ _
 
-lemma avg_congr_ae {F H : Family G X} (he : ∀ g, F g =ᵐ[μ] H g) : avg μ M F = avg μ M H := by
-  change M.vector (toL2 μ F) = M.vector (toL2 μ H)
-  congr 1
-  apply BoundedContinuousFunction.ext
-  intro g
-  exact (l2_eq_iff μ _ _).mpr (he g)
-
 omit [TopologicalSpace G] [DiscreteTopology G]
 variable [AddAction G X] [MeasurableConstVAdd G X]
 private def orbit (φ : G →+ G) (f : Func X) : Family G X :=
   ⟨fun g => act (φ g) f, BoundedMeasurable.bound f,
     fun g x => BoundedMeasurable.norm_le_bound f (φ g +ᵥ x)⟩
 @[simp] lemma orbit_apply (φ : G →+ G) (f : Func X) (g : G) : orbit φ f g = act (φ g) f := rfl
-lemma orbit_add (φ : G →+ G) (f h : Func X) : orbit φ (f+h) = orbit φ f + orbit φ h := rfl
 lemma orbit_sub (φ : G →+ G) (f h : Func X) : orbit φ (f-h) = orbit φ f - orbit φ h := rfl
 
 end Family
@@ -6509,9 +4653,6 @@ private def tensor (f : Func X) (g : Func Y) : Func (X×Y) :=
 @[simp] lemma tensor_apply (f : Func X) (g : Func Y) (z : X×Y) : tensor f g z = f z.1 * g z.2 := rfl
 lemma tensor_mul (f h : Func X) (g k : Func Y) : tensor (f*h) (g*k) = tensor f g * tensor h k := by
   ext z; simp only [tensor_apply, mul_apply]; ring
-lemma tensor_conj (f : Func X) (g : Func Y) : tensor (bmConj f) (bmConj g) = bmConj (tensor f g) := by
-  ext z; simp only [tensor_apply, conj_apply, star_mul']
-
 variable [StandardBorelSpace X] [Nonempty X] [StandardBorelSpace Y] [Nonempty Y]
 variable (μ : Measure X) [IsProbabilityMeasure μ] (q : X → Y) (hq : Measurable q)
 
@@ -6655,18 +4796,6 @@ lemma mixed_prod (s t : Finset ι) (ht : t ⊆ s) (f g : ι → A) :
   have hn : s.filter (fun i => ¬ i∈t) = s\t := by ext i; simp
   rw [Finset.prod_ite, he, hn]
 
-lemma linear_prod_replace (L : A →ₗ[R] H) (s : Finset ι) (f g : ι → A)
-    (h : ∀ t ∈ s.powerset, t ≠ ∅ →
-      L ((∏ i ∈ t, (f i - g i)) * ∏ i ∈ s\t, g i) = 0) :
-    L (∏ i ∈ s, f i) = L (∏ i ∈ s, g i) := by
-  have he := Finset.prod_add (fun i => f i - g i) g s
-  simp only [sub_add_cancel] at he
-  rw [he, map_sum]
-  rw [Finset.sum_eq_single ∅]
-  · simp
-  · intro t ht hn
-    exact h t ht hn
-  · simp
 end
 variable {ι A H : Type*} [DecidableEq ι] [CommRing A] [AddCommMonoid H]
 lemma add_prod_replace (L : A →+ H) (s : Finset ι) (f g : ι → A)
@@ -6739,12 +4868,6 @@ lemma l2_inner (f h : Func X) : inner ℝ (l2 μ f) (l2 μ h) =
   change (∫ x, RCLike.re ((bmConj f * h) x) ∂μ) = _
   exact integral_re (integrable μ (bmConj f * h))
 
-omit [TopologicalSpace G] [DiscreteTopology G] in
-lemma inner_act (g : G) (f h : Func X) :
-    inner ℝ (l2 μ (act g f)) (l2 μ (act g h)) = inner ℝ (l2 μ f) (l2 μ h) := by
-  rw [l2_act, l2_act]
-  exact (Amenable.Koopman.action (E := ℂ) μ g).inner_map_map _ _
-
 omit [TopologicalSpace G] [DiscreteTopology G] [IsProbabilityMeasure μ] in
 lemma integral_act (g : G) (f : Func X) : ∫ x, act g f x ∂μ = ∫ x, f x ∂μ :=
   (measurePreserving_vadd g μ).integral_comp (MeasurableEquiv.vadd g).measurableEmbedding (f : X → ℂ)
@@ -6783,7 +4906,6 @@ variable {ι G X : Type*} [DecidableEq ι] [AddCommGroup G] [MeasurableSpace X]
   | @insert i s hi ih => simp [hi, ih]
 
 @[simp] lemma conj_conj (f : Func X) : bmConj (bmConj f) = f := by ext x; simp
-lemma conj_mul (f h : Func X) : bmConj (f*h) = bmConj f * bmConj h := by ext x; simp
 lemma conj_prod (s : Finset ι) (f : ι → Func X) : bmConj (∏ i ∈ s, f i) = ∏ i ∈ s, bmConj (f i) := by
   ext x
   simp
@@ -6793,8 +4915,6 @@ lemma comp_prod {Y : Type*} [MeasurableSpace Y] (s : Finset ι) (f : ι → Func
   simp
 lemma act_prod (g : G) (s : Finset ι) (f : ι → Func X) :
     act g (∏ i ∈ s, f i) = ∏ i ∈ s, act g (f i) := by ext x; simp
-lemma act_zero (f : Func X) : act (0 : G) f = f := by ext x; simp
-
 lemma prod_orbit_correlation (s : Finset ι) (φ : ι → G →+ G) (f : ι → Func X) (u h : G) :
     (∏ i ∈ s, act (φ i (u+h)) (f i)) * bmConj (∏ i ∈ s, act (φ i u) (f i)) =
     ∏ i ∈ s, act (φ i u) (act (φ i h) (f i) * bmConj (f i)) := by
@@ -7058,8 +5178,6 @@ lemma meanNorm_nonneg (F : Family G X) : 0 ≤ meanNorm μ M F :=
   M.positive _ (fun g => by
     change 0 ≤ ‖l2 μ (F g)‖
     exact norm_nonneg _)
-lemma meanNorm_mono {F H : Family G X} (h : ∀ g, ‖l2 μ (F g)‖ ≤ ‖l2 μ (H g)‖) :
-    meanNorm μ M F ≤ meanNorm μ M H := M.mono _ _ h
 lemma meanNorm_congr {F H : Family G X} (h : ∀ g, F g =ᵐ[μ] H g) :
     meanNorm μ M F = meanNorm μ M H := by
   apply congrArg M.map
@@ -7084,18 +5202,6 @@ lemma meanNorm_add_le (F H : Family G X) :
   intro g
   simpa only [Amenable.Mean.normFn_apply, BoundedContinuousFunction.add_apply,
     toL2_apply, add_apply, map_add] using norm_add_le (l2 μ (F g)) (l2 μ (H g))
-lemma meanNorm_neg (F : Family G X) : meanNorm μ M (-F) = meanNorm μ M F := by
-  apply congrArg M.map
-  apply BoundedContinuousFunction.ext
-  intro g
-  change ‖l2 μ (-(F g))‖ = ‖l2 μ (F g)‖
-  rw [map_neg, norm_neg]
-lemma meanNorm_sub_le (F H : Family G X) :
-    meanNorm μ M (F-H) ≤ meanNorm μ M F + meanNorm μ M H := by
-  have h := meanNorm_add_le μ M F (-H)
-  rw [meanNorm_neg] at h
-  change meanNorm μ M (F + -H) ≤ _
-  exact h
 lemma meanNorm_mul_le (F H : Family G X) {C : ℝ} (hC : ∀ g x, ‖H g x‖ ≤ C) :
     meanNorm μ M (F*H) ≤ C * meanNorm μ M F := by
   unfold meanNorm
@@ -7105,13 +5211,6 @@ lemma meanNorm_mul_le (F H : Family G X) {C : ℝ} (hC : ∀ g x, ‖H g x‖ �
       intro g
       exact l2_mul_norm_le μ (F g) (H g) (hC g)
     _ = _ := by rw [map_smul]; rfl
-lemma meanNorm_const (f : Func X) : meanNorm μ M (const f : Family G X) = ‖l2 μ f‖ := by
-  have he : Amenable.Mean.normFn (toL2 μ (const f : Family G X)) =
-      BoundedContinuousFunction.const G ‖l2 μ f‖ := by
-    ext g
-    rfl
-  unfold meanNorm
-  rw [he, M.map_const]
 lemma meanNorm_add_zero {F H : Family G X} (hF : meanNorm μ M F = 0) (hH : meanNorm μ M H = 0) :
     meanNorm μ M (F+H) = 0 := by
   have h := meanNorm_add_le μ M F H
@@ -8374,10 +6473,6 @@ private def char (z : E) : Func D := ⟨fun d => (eval z d : ℂ), measurable_ev
 lemma char_add (z w : E) : char (z+w) = char z * char w := by
   ext d
   exact congrArg (fun a : Circle => (a : ℂ)) (eval_add z w d)
-lemma char_neg (z : E) : char (-z) = bmConj (char z) := by
-  ext d
-  simp only [char_apply, eval_neg, conj_apply]
-  exact Circle.coe_inv_eq_conj _
 lemma char_act (g : Rot) (z : E) : act g (char z) = char (kCoeff (rotMul g)*z) := rfl
 
 variable {Y : Type*} [MeasurableSpace Y]
@@ -8463,137 +6558,10 @@ open Polynomial
 namespace EuclideanFiveColor.AlgebraicCayley
 variable {L : Type*} [Field L] [Algebra ℚ L]
 
-lemma minpoly_reverse_eval_ne_zero (b : L) (hb : IsAlgebraic ℚ b) (t : ℚ)
-    (ht : 1-b*algebraMap ℚ L t ≠ 0) : (minpoly ℚ b).reverse.eval t ≠ 0 := by
-  intro hz
-  by_cases ht0 : t = 0
-  · subst t
-    rw [← coeff_zero_eq_eval_zero, coeff_zero_reverse, (minpoly.monic hb.isIntegral).leadingCoeff] at hz
-    exact one_ne_zero hz
-  let : Invertible (t⁻¹) := invertibleOfNonzero (inv_ne_zero ht0)
-  have hp : (minpoly ℚ b).IsRoot t⁻¹ := by
-    have he := (eval₂_reverse_eq_zero_iff (RingHom.id ℚ) t⁻¹ (minpoly ℚ b))
-    simp only [invOf_eq_inv, inv_inv, eval₂_id] at he
-    exact he.mp hz
-  have he := minpoly.root hb.isIntegral hp
-  apply ht
-  rw [← he, ← map_mul, inv_mul_cancel₀ ht0, map_one, sub_self]
-
-lemma reciprocal_denominator (b : L) (hb : IsAlgebraic ℚ b) :
-    ∃ (P : ℚ[X]) (R : L[X]), P.coeff 0 = 1 ∧
-      (1-C b*X)*R = P.map (algebraMap ℚ L) ∧
-      ∀ t : ℚ, 1-b*algebraMap ℚ L t ≠ 0 → P.eval t ≠ 0 := by
-  by_cases hb0 : b = 0
-  · subst b
-    exact ⟨1,1,by simp,by simp,by simp⟩
-  let p := minpoly ℚ b
-  have hm : p.Monic := minpoly.monic hb.isIntegral
-  let : Invertible b := invertibleOfNonzero hb0
-  have hz : (p.reverse.map (algebraMap ℚ L)).IsRoot b⁻¹ := by
-    rw [IsRoot, eval_map]
-    have h := (eval₂_reverse_eq_zero_iff (algebraMap ℚ L) b p).mpr (minpoly.aeval ℚ b)
-    simpa only [invOf_eq_inv] using h
-  obtain ⟨R,hR⟩ := (dvd_iff_isRoot.mpr hz)
-  refine ⟨p.reverse,C (-b⁻¹)*R,?_,?_,minpoly_reverse_eval_ne_zero b hb⟩
-  · rw [coeff_zero_reverse, hm.leadingCoeff]
-  · calc
-      _ = (X-C b⁻¹)*R := by
-        have he : (1-C b*X)*C (-b⁻¹) = X-C b⁻¹ := by
-          have hc : C b*C b⁻¹ = (1 : L[X]) := by rw [← map_mul, mul_inv_cancel₀ hb0, map_one]
-          rw [map_neg]
-          calc
-            _ = (C b*C b⁻¹)*X-C b⁻¹ := by ring
-            _ = _ := by rw [hc, one_mul]
-        rw [← mul_assoc, he]
-      _ = _ := hR.symm
-
 private def polyLinear (ℓ : L →ₗ[ℚ] ℚ) (p : L[X]) : ℚ[X] :=
   Polynomial.ofFinsupp (AddMonoidAlgebra.ofCoeff (p.toFinsupp.coeff.mapRange ℓ (map_zero ℓ)))
 @[simp] lemma coeff_polyLinear (ℓ : L →ₗ[ℚ] ℚ) (p : L[X]) (n : ℕ) :
     (polyLinear ℓ p).coeff n = ℓ (p.coeff n) := rfl
-lemma polyLinear_add (ℓ : L →ₗ[ℚ] ℚ) (p q : L[X]) :
-    polyLinear ℓ (p+q) = polyLinear ℓ p + polyLinear ℓ q := by
-  ext n
-  simp only [coeff_polyLinear, coeff_add, map_add]
-lemma polyLinear_monomial (ℓ : L →ₗ[ℚ] ℚ) (n : ℕ) (a : L) :
-    polyLinear ℓ (monomial n a) = monomial n (ℓ a) := by
-  ext k
-  simp only [coeff_polyLinear, coeff_monomial]
-  split_ifs <;> simp
-lemma eval_polyLinear (ℓ : L →ₗ[ℚ] ℚ) (p : L[X]) (t : ℚ) :
-    (polyLinear ℓ p).eval t = ℓ (p.eval (algebraMap ℚ L t)) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp only [polyLinear_add, eval_add, hp, hq, map_add]
-  | monomial n a =>
-    rw [polyLinear_monomial, eval_monomial, eval_monomial]
-    have he : a*(algebraMap ℚ L t)^n = (t^n) • a := by
-      rw [Algebra.smul_def, map_pow, mul_comm]
-    rw [he, map_smul]
-    exact mul_comm _ _
-
-lemma polyLinear_eq_zero_iff (ℓ : L →ₗ[ℚ] ℚ) (p : L[X]) :
-    polyLinear ℓ p = 0 ↔ ∀ t : ℚ, ℓ (p.eval (algebraMap ℚ L t)) = 0 := by
-  simp_rw [← eval_polyLinear]
-  exact ⟨fun he _ => by rw [he, eval_zero], fun h => Polynomial.funext fun t => by simpa using h t⟩
-
-lemma cayley_annihilation (b : L) (hb : IsAlgebraic ℚ b) (ℓ : L →ₗ[ℚ] ℚ)
-    (hd : ∀ t : ℚ, 1-b*(algebraMap ℚ L t) ≠ 0)
-    (h : ∀ t : ℚ, ℓ ((1+b*(algebraMap ℚ L t))/(1-b*(algebraMap ℚ L t))) = 0) :
-    ℓ 1 = 0 ∧ ℓ b = 0 ∧ ℓ (b^2) = 0 := by
-  obtain ⟨P,R,hP,hR,_hPreg⟩ := reciprocal_denominator b hb
-  have hR' : R-(C b*R)*X = P.map (algebraMap ℚ L) := by
-    convert hR using 1
-    ring
-  let T := R+(C b*R)*X
-  have hT : polyLinear ℓ T = 0 := by
-    apply (polyLinear_eq_zero_iff ℓ T).mpr
-    intro t
-    have hRt := congrArg (Polynomial.eval (algebraMap ℚ L t)) hR
-    simp only [eval_mul, eval_sub, eval_one, eval_C, eval_X, eval_map, eval₂_at_apply] at hRt
-    have he : T.eval (algebraMap ℚ L t) =
-        (P.eval t) • ((1+b*(algebraMap ℚ L t))/(1-b*(algebraMap ℚ L t))) := by
-      dsimp only [T]
-      simp only [eval_add, eval_mul, eval_C, eval_X, Algebra.smul_def]
-      rw [← hRt]
-      rw [← mul_div_assoc, eq_div_iff (hd t)]
-      ring
-    rw [he, map_smul, h t, smul_zero]
-  have h0 : R.coeff 0 = 1 := by
-    have he := congrArg (fun p : L[X] => p.coeff 0) hR'
-    simpa only [coeff_sub, coeff_mul_X_zero, sub_zero, coeff_map, hP, map_one] using he
-  have h1 : R.coeff 1-b = algebraMap ℚ L (P.coeff 1) := by
-    have he := congrArg (fun p : L[X] => p.coeff 1) hR'
-    simpa only [coeff_sub, coeff_mul_X, coeff_C_mul, h0, mul_one, coeff_map] using he
-  have h2 : R.coeff 2-b*R.coeff 1 = algebraMap ℚ L (P.coeff 2) := by
-    have he := congrArg (fun p : L[X] => p.coeff 2) hR'
-    simpa only [coeff_sub, coeff_mul_X, coeff_C_mul, coeff_map] using he
-  have ht0 : ℓ 1 = 0 := by
-    have he := congrArg (fun p : ℚ[X] => p.coeff 0) hT
-    simpa only [coeff_polyLinear, T, coeff_add, coeff_mul_X_zero, add_zero, h0, coeff_zero] using he
-  have ht1 : ℓ (R.coeff 1) + ℓ b = 0 := by
-    have he := congrArg (fun p : ℚ[X] => p.coeff 1) hT
-    simpa only [coeff_polyLinear, T, coeff_add, coeff_mul_X, coeff_C_mul, h0, mul_one,
-      map_add, coeff_zero] using he
-  have ht2 : ℓ (R.coeff 2) + ℓ (b*R.coeff 1) = 0 := by
-    have he := congrArg (fun p : ℚ[X] => p.coeff 2) hT
-    simpa only [coeff_polyLinear, T, coeff_add, coeff_mul_X, coeff_C_mul,
-      map_add, coeff_zero] using he
-  have hlQ (c : ℚ) : ℓ (algebraMap ℚ L c) = 0 := by
-    have he : algebraMap ℚ L c = c • (1:L) := by rw [Algebra.smul_def, mul_one]
-    rw [he, map_smul, ht0, smul_zero]
-  have hh1 := congrArg ℓ h1
-  rw [map_sub, hlQ] at hh1
-  have hb0 : ℓ b = 0 := by linarith
-  have hh2 := congrArg ℓ h2
-  rw [map_sub, hlQ] at hh2
-  have hbR : ℓ (b*R.coeff 1) = 0 := by linarith
-  have hR1 : R.coeff 1 = algebraMap ℚ L (P.coeff 1)+b := sub_eq_iff_eq_add.mp h1
-  rw [hR1, mul_add, map_add] at hbR
-  have he : b*algebraMap ℚ L (P.coeff 1) = (P.coeff 1) • b := by
-    rw [Algebra.smul_def, mul_comm]
-  rw [he, map_smul, hb0, smul_zero, zero_add, ← sq] at hbR
-  exact ⟨ht0,hb0,hbR⟩
-
 end EuclideanFiveColor.AlgebraicCayley
 
 end
@@ -8603,77 +6571,6 @@ open Polynomial
 namespace EuclideanFiveColor.AlgebraicCayley
 variable {L : Type*} [Field L] [Algebra ℚ L]
 
-lemma linearFraction_polynomials (a b c d : L) (hc : c ≠ 0)
-    (hb : IsAlgebraic ℚ (-d/c)) (ℓ : L →ₗ[ℚ] ℚ)
-    (hd : ∀ t : ℚ, c+d*algebraMap ℚ L t ≠ 0) :
-    ∃ P Q : ℚ[X], ∀ t : ℚ, Q.eval t ≠ 0 ∧
-      P.eval t = Q.eval t * ℓ ((a+b*algebraMap ℚ L t)/(c+d*algebraMap ℚ L t)) := by
-  obtain ⟨Q,R,hQ,hR,hQreg⟩ := reciprocal_denominator (-d/c) hb
-  clear hQ
-  have hdn (t : ℚ) : 1-(-d/c)*algebraMap ℚ L t ≠ 0 := by
-    intro hh
-    apply hd t
-    have he : c+d*algebraMap ℚ L t = c*(1-(-d/c)*algebraMap ℚ L t) := by
-      field_simp
-      ring
-    rw [he, hh, mul_zero]
-  let U : L[X] := (C (a/c)+C (b/c)*X)*R
-  refine ⟨polyLinear ℓ U,Q,fun t => ⟨hQreg t (hdn t),?_⟩⟩
-  rw [eval_polyLinear]
-  have hRt := congrArg (Polynomial.eval (algebraMap ℚ L t)) hR
-  simp only [eval_mul, eval_sub, eval_one, eval_C, eval_X, eval_map, eval₂_at_apply] at hRt
-  have he : U.eval (algebraMap ℚ L t) =
-      (Q.eval t) • ((a+b*algebraMap ℚ L t)/(c+d*algebraMap ℚ L t)) := by
-    dsimp only [U]
-    simp only [eval_mul, eval_add, eval_C, eval_X, Algebra.smul_def]
-    rw [← hRt, ← mul_div_assoc, eq_div_iff (hd t)]
-    field_simp
-    ring
-  rw [he, map_smul, smul_eq_mul]
-
-lemma rational_functions_avoid {ι : Type*} (s : Finset ι) (f : ι → ℚ → ℚ)
-    (hpoly : ∀ i ∈ s, ∃ P Q : ℚ[X], ∀ t, Q.eval t ≠ 0 ∧ P.eval t = Q.eval t*f i t)
-    (hn : ∀ i ∈ s, ∃ t, f i t ≠ 0) :
-    ∃ t, ∀ i ∈ s, f i t ≠ 0 := by
-  classical
-  choose P Q hQ using fun i : s => hpoly i i.property
-  have hP (i : s) : P i ≠ 0 := by
-    obtain ⟨t,ht⟩ := hn i i.property
-    intro he
-    have hh := (hQ i t).2
-    rw [he, eval_zero] at hh
-    exact mul_ne_zero (hQ i t).1 ht hh.symm
-  have hz : (∏ i : s, P i) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun _ _ => hP _)
-  obtain ⟨t,ht⟩ : ∃ t : ℚ, (∏ i : s, P i).eval t ≠ 0 := by
-    by_contra! hn
-    exact hz (Polynomial.funext fun t => by simpa using hn t)
-  refine ⟨t,fun i hi hh => ?_⟩
-  have hpt : (P ⟨i,hi⟩).eval t ≠ 0 := by
-    rw [eval_prod] at ht
-    exact Finset.prod_ne_zero_iff.mp ht _ (Finset.mem_univ _)
-  apply hpt
-  rw [(hQ ⟨i,hi⟩ t).2, hh, mul_zero]
-
-lemma finite_hyperplanes_avoid {T : Type*} [Nonempty T]
-    (f : T → L) (line : T → T → ℚ → T)
-    (hzero : ∀ a b, line a b 0 = a) (hone : ∀ a b, line a b 1 = b)
-    (hline : ∀ a b (ℓ : L →ₗ[ℚ] ℚ), ∃ P Q : ℚ[X], ∀ t,
-      Q.eval t ≠ 0 ∧ P.eval t = Q.eval t * ℓ (f (line a b t)))
-    (s : Finset (L →ₗ[ℚ] ℚ)) (hs : ∀ ℓ ∈ s, ∃ t, ℓ (f t) ≠ 0) :
-    ∃ t, ∀ ℓ ∈ s, ℓ (f t) ≠ 0 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨Classical.arbitrary T, by simp⟩
-  | @insert ℓ s hℓ ih =>
-    obtain ⟨a,ha⟩ := ih (fun ψ hψ => hs ψ (Finset.mem_insert_of_mem hψ))
-    obtain ⟨b,hb⟩ := hs ℓ (Finset.mem_insert_self _ _)
-    obtain ⟨t,ht⟩ := rational_functions_avoid (insert ℓ s)
-      (fun ψ t => ψ (f (line a b t))) (fun ψ _ => hline a b ψ) (by
-        intro ψ hψ
-        rcases Finset.mem_insert.mp hψ with rfl | hψ
-        · exact ⟨1,by simpa only [hone] using hb⟩
-        · exact ⟨0,by simpa only [hzero] using ha ψ hψ⟩)
-    exact ⟨line a b t,ht⟩
 end EuclideanFiveColor.AlgebraicCayley
 end
 
@@ -8693,98 +6590,15 @@ private def asN : realSlice N →+* N where
 variable (hi : Complex.I ∈ N)
 private def iN : N := ⟨Complex.I, hi⟩
 @[simp] lemma coe_iN : ((iN N hi : N) : ℂ) = Complex.I := rfl
-lemma iN_sq : iN N hi ^2 = -1 := by ext; exact Complex.I_sq
-lemma cayley_den_ne (a : realSlice N) : 1-iN N hi*asN N a ≠ 0 := by
-  intro h
-  have hh := congrArg (fun z : N => (z : ℂ).re) h
-  simp [iN, asN] at hh
-
 private def realCayley (a : realSlice N) : N :=
   (1+iN N hi*asN N a)/(1-iN N hi*asN N a)
-lemma cayley_real_norm (a : realSlice N) : ‖((realCayley N hi a : N) : ℂ)‖ = 1 := by
-  change ‖(1+Complex.I*(a:ℝ))/(1-Complex.I*(a:ℝ))‖ = 1
-  have hn : ‖(1+Complex.I*(a:ℝ))‖ = ‖(1-Complex.I*(a:ℝ))‖ := by
-    have he : conj (1+Complex.I*(a:ℝ)) = 1-Complex.I*(a:ℝ) := by simp; ring
-    rw [← he, Complex.norm_conj]
-  rw [norm_div, hn, div_self]
-  apply norm_ne_zero_iff.mpr
-  intro hz
-  have he := congrArg Complex.re hz
-  simp at he
-
 variable [FiniteDimensional ℚ N]
-lemma cayley_functional_escape
-    (hre : ∀ z : N, ((z : ℂ).re : ℂ) ∈ N)
-    (him : ∀ z : N, ((z : ℂ).im : ℂ) ∈ N)
-    (ℓ : N →ₗ[ℚ] ℚ) (hℓ : ℓ ≠ 0) :
-    ∃ a : realSlice N, ℓ (realCayley N hi a) ≠ 0 := by
-  by_contra! hh
-  have hx (a : realSlice N) : ℓ 1 = 0 ∧ ℓ (iN N hi*asN N a) = 0 ∧
-      ℓ ((asN N a)^2) = 0 := by
-    have he (t : ℚ) : asN N (a*algebraMap ℚ (realSlice N) t) =
-        asN N a*algebraMap ℚ N t := by simp
-    have hd (t : ℚ) : 1-(iN N hi*asN N a)*algebraMap ℚ N t ≠ 0 := by
-      simpa only [he, mul_assoc] using cayley_den_ne N hi (a*algebraMap ℚ (realSlice N) t)
-    have ha (t : ℚ) : ℓ ((1+(iN N hi*asN N a)*algebraMap ℚ N t)/
-        (1-(iN N hi*asN N a)*algebraMap ℚ N t)) = 0 := by
-      simpa only [realCayley, he, mul_assoc] using hh (a*algebraMap ℚ (realSlice N) t)
-    obtain ⟨h1,hia,hsa⟩ := cayley_annihilation (iN N hi*asN N a)
-      (Algebra.IsAlgebraic.isAlgebraic _) ℓ hd ha
-    rw [mul_pow, iN_sq, neg_one_mul, map_neg, neg_eq_zero] at hsa
-    exact ⟨h1,hia,hsa⟩
-  have hreal (a : realSlice N) : ℓ (asN N a) = 0 := by
-    have h1 := (hx (a+1)).2.2
-    have h2 := (hx (a-1)).2.2
-    have he : (asN N (a+1))^2-(asN N (a-1))^2 = (4:ℚ) • asN N a := by
-      simp only [map_add, map_one, map_sub, Algebra.smul_def, map_ofNat]
-      ring
-    have hh := congrArg ℓ he
-    rw [map_sub, h1,h2,sub_self,map_smul,smul_eq_mul] at hh
-    linarith
-  apply hℓ
-  ext z
-  let a : realSlice N := ⟨(z:ℂ).re,hre z⟩
-  let b : realSlice N := ⟨(z:ℂ).im,him z⟩
-  have he : z = asN N a+iN N hi*asN N b := by
-    apply Subtype.ext
-    change (z:ℂ) = (z:ℂ).re+Complex.I*(z:ℂ).im
-    rw [mul_comm]
-    exact (Complex.re_add_im _).symm
-  rw [he,map_add,hreal,(hx b).2.1,add_zero]
-  rfl
-
 private def realLine (a b : realSlice N) (t : ℚ) : realSlice N :=
   a+algebraMap ℚ (realSlice N) t*(b-a)
 omit [FiniteDimensional ℚ N] in
 @[simp] lemma realLine_zero (a b : realSlice N) : realLine N a b 0 = a := by simp [realLine]
 omit [FiniteDimensional ℚ N] in
 @[simp] lemma realLine_one (a b : realSlice N) : realLine N a b 1 = b := by simp [realLine]
-lemma cayley_line_polynomials (a b : realSlice N) (ℓ : N →ₗ[ℚ] ℚ) :
-    ∃ P Q : ℚ[X], ∀ t, Q.eval t ≠ 0 ∧
-      P.eval t = Q.eval t*ℓ (realCayley N hi (realLine N a b t)) := by
-  let A := 1+iN N hi*asN N a
-  let B := iN N hi*(asN N b-asN N a)
-  let C := 1-iN N hi*asN N a
-  let D := -iN N hi*(asN N b-asN N a)
-  have he (t : ℚ) : asN N (realLine N a b t) =
-      asN N a+algebraMap ℚ N t*(asN N b-asN N a) := by simp [realLine]
-  have hd (t : ℚ) : C+D*algebraMap ℚ N t = 1-iN N hi*asN N (realLine N a b t) := by
-    rw [he]; dsimp [C,D]; ring
-  have hn (t : ℚ) : A+B*algebraMap ℚ N t = 1+iN N hi*asN N (realLine N a b t) := by
-    rw [he]; dsimp [A,B]; ring
-  obtain ⟨P,Q,hPQ⟩ := linearFraction_polynomials A B C D (cayley_den_ne N hi a)
-    (Algebra.IsAlgebraic.isAlgebraic _) ℓ (fun t => by rw [hd]; exact cayley_den_ne N hi _)
-  refine ⟨P,Q,fun t => ?_⟩
-  simpa only [hn,hd,realCayley] using hPQ t
-
-lemma cayley_finite_avoid
-    (hre : ∀ z : N, ((z : ℂ).re : ℂ) ∈ N)
-    (him : ∀ z : N, ((z : ℂ).im : ℂ) ∈ N)
-    (s : Finset (N →ₗ[ℚ] ℚ)) (hs : ∀ ℓ ∈ s, ℓ ≠ 0) :
-    ∃ a : realSlice N, ∀ ℓ ∈ s, ℓ (realCayley N hi a) ≠ 0 :=
-  finite_hyperplanes_avoid (realCayley N hi) (realLine N)
-    (realLine_zero N) (realLine_one N) (cayley_line_polynomials N hi) s
-    (fun ℓ hℓ => cayley_functional_escape N hi hre him ℓ (hs ℓ hℓ))
 end EuclideanFiveColor.AlgebraicCayley
 end
 
@@ -8795,68 +6609,6 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] [FiniteDimensional ℚ V]
 
 private def General (s : Finset V) : Prop :=
   ∀ t ⊆ s, t.card ≤ finrank ℚ V → LinearIndepOn ℚ id (t : Set V)
-
-omit [FiniteDimensional ℚ V] in
-
-lemma exists_general (A : Set V) (hd : 2 ≤ finrank ℚ V)
-    (ha : ∀ P : Finset (Submodule ℚ V), (∀ p ∈ P, p < ⊤) →
-      ∃ x ∈ A, ∀ p ∈ P, x ∉ p) (n : ℕ) :
-    ∃ s : Finset V, s.card = n ∧ (s : Set V) ⊆ A ∧ General s := by
-  classical
-  induction n with
-  | zero =>
-    refine ⟨∅,rfl,by simp,?_⟩
-    intro t ht _
-    have : t = ∅ := Finset.subset_empty.mp ht
-    simp [this, linearIndepOn_empty]
-  | succ n ih =>
-    obtain ⟨s,hs,hA,hg⟩ := ih
-    let B := s.powerset.filter (fun t => t.card < finrank ℚ V)
-    let P := B.image (fun t : Finset V => Submodule.span ℚ (t : Set V))
-    have hP : ∀ p ∈ P, p < ⊤ := by
-      intro p hp
-      obtain ⟨t,ht,rfl⟩ := Finset.mem_image.mp hp
-      have hc : t.card < finrank ℚ V := (Finset.mem_filter.mp ht).2
-      apply Submodule.lt_top_of_finrank_lt_finrank
-      exact (finrank_span_finset_le_card t).trans_lt hc
-    obtain ⟨x,hx,havoid⟩ := ha P hP
-    have havo (t : Finset V) (ht : t ⊆ s) (hc : t.card < finrank ℚ V) :
-        x ∉ Submodule.span ℚ (t : Set V) := by
-      apply havoid _
-      exact Finset.mem_image.mpr ⟨t,Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr ht,hc⟩,rfl⟩
-    have hxs : x ∉ s := by
-      intro hh
-      exact havo {x} (Finset.singleton_subset_iff.mpr hh) (by simpa only [Finset.card_singleton] using (show 1 < finrank ℚ V by omega))
-        (Submodule.subset_span (by simp))
-    refine ⟨insert x s,by simp [hxs,hs],?_,?_⟩
-    · intro y hy
-      rcases Finset.mem_insert.mp hy with rfl | hy
-      · exact hx
-      · exact hA hy
-    · intro t ht hc
-      by_cases hxt : x ∈ t
-      · have hts : t.erase x ⊆ s := by
-          intro y hy
-          obtain ⟨hyx,hyt⟩ := Finset.mem_erase.mp hy
-          exact (Finset.mem_insert.mp (ht hyt)).resolve_left hyx
-        have hct : (t.erase x).card < finrank ℚ V := by
-          rw [Finset.card_erase_of_mem hxt]
-          have hp := Finset.card_pos.mpr ⟨x,hxt⟩
-          omega
-        have hli := hg (t.erase x) hts hct.le
-        have hn := havo (t.erase x) hts hct
-        have hh := (linearIndepOn_id_insert (K := ℚ) (by simp : x ∉ (t.erase x : Set V))).mpr ⟨hli,hn⟩
-        simpa only [← Finset.coe_insert, Finset.insert_erase hxt] using hh
-      · exact hg t (by
-          intro y hy
-          exact (Finset.mem_insert.mp (ht hy)).resolve_left (fun he => hxt (he ▸ hy))) hc
-
-lemma General.spans {s t : Finset V} (hs : General s) (ht : t ⊆ s)
-    (hc : t.card = finrank ℚ V) : Submodule.span ℚ (t : Set V) = ⊤ := by
-  have hli := hs t ht hc.le
-  have hr : finrank ℚ (Submodule.span ℚ (t : Set V)) = finrank ℚ V :=
-    (finrank_span_finset_eq_card hli).trans hc
-  exact Submodule.eq_top_of_finrank_eq hr
 
 end EuclideanFiveColor.GeneralPosition
 end
@@ -8870,104 +6622,6 @@ private def generatingSet (s : Finset ℂ) : Finset ℂ :=
   {Complex.I} ∪ s.image (fun z => (z.re : ℂ)) ∪ s.image (fun z => (z.im : ℂ))
 private def generatedField (s : Finset ℂ) : IntermediateField ℚ ℂ :=
   IntermediateField.adjoin ℚ (generatingSet s : Set ℂ)
-lemma generatedField_I (s : Finset ℂ) : Complex.I ∈ generatedField s := by
-  apply IntermediateField.subset_adjoin
-  simp [generatingSet]
-lemma generatedField_real (s : Finset ℂ) (z : ℂ) (hz : z ∈ s) :
-    (z.re : ℂ) ∈ generatedField s := by
-  apply IntermediateField.subset_adjoin
-  simp only [generatingSet, Finset.mem_coe, Finset.mem_union]
-  exact Or.inl (Or.inr (Finset.mem_image.mpr ⟨z,hz,rfl⟩))
-lemma generatedField_imag (s : Finset ℂ) (z : ℂ) (hz : z ∈ s) :
-    (z.im : ℂ) ∈ generatedField s := by
-  apply IntermediateField.subset_adjoin
-  simp only [generatingSet, Finset.mem_coe, Finset.mem_union]
-  exact Or.inr (Finset.mem_image.mpr ⟨z,hz,rfl⟩)
-lemma generatedField_contains (s : Finset ℂ) (z : ℂ) (hz : z ∈ s) : z ∈ generatedField s := by
-  rw [← Complex.re_add_im z]
-  exact (generatedField s).add_mem (generatedField_real s z hz)
-    ((generatedField s).mul_mem (generatedField_imag s z hz) (generatedField_I s))
-lemma generatedField_conj (s : Finset ℂ) {z : ℂ} (hz : z ∈ generatedField s) :
-    conj z ∈ generatedField s := by
-  induction hz using IntermediateField.adjoin_induction ℚ with
-  | mem z hz =>
-    rcases Finset.mem_union.mp hz with hz | hz
-    · rcases Finset.mem_union.mp hz with hz | hz
-      · have : z = Complex.I := Finset.mem_singleton.mp hz
-        rw [this,Complex.conj_I]
-        exact (generatedField s).neg_mem (generatedField_I s)
-      · obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hz
-        simpa using generatedField_real s w hw
-    · obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hz
-      simpa using generatedField_imag s w hw
-  | algebraMap r => simp
-  | add x y hx hy ihx ihy => simpa using (generatedField s).add_mem ihx ihy
-  | inv x hx ihx => simpa using (generatedField s).inv_mem ihx
-  | mul x y hx hy ihx ihy => simpa using (generatedField s).mul_mem ihx ihy
-lemma generatedField_re_closed (s : Finset ℂ) (z : generatedField s) :
-    ((z:ℂ).re : ℂ) ∈ generatedField s := by
-  rw [Complex.re_eq_add_conj]
-  exact (generatedField s).div_mem ((generatedField s).add_mem z.property
-    (generatedField_conj s z.property)) (by norm_cast; exact (generatedField s).natCast_mem 2)
-lemma generatedField_im_closed (s : Finset ℂ) (z : generatedField s) :
-    ((z:ℂ).im : ℂ) ∈ generatedField s := by
-  rw [Complex.im_eq_sub_conj]
-  exact (generatedField s).div_mem ((generatedField s).sub_mem z.property
-    (generatedField_conj s z.property)) ((generatedField s).mul_mem
-      (by norm_cast; exact (generatedField s).natCast_mem 2) (generatedField_I s))
-
-lemma generatedField_finite (s : Finset ℂ) (hs : ∀ z ∈ s, IsAlgebraic ℚ z) :
-    FiniteDimensional ℚ (generatedField s) := by
-  have hiAlg : IsAlgebraic ℚ Complex.I := IsAlgebraic.of_pow (n := 2) (by norm_num) (by
-    rw [Complex.I_sq]; exact isAlgebraic_one.neg)
-  apply IntermediateField.finiteDimensional_adjoin
-  intro z hz
-  rcases Finset.mem_union.mp hz with hz | hz
-  · rcases Finset.mem_union.mp hz with hz | hz
-    · have : z = Complex.I := Finset.mem_singleton.mp hz
-      rw [this]
-      exact hiAlg.isIntegral
-    · obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hz
-      rw [Complex.re_eq_add_conj, div_eq_mul_inv]
-      exact ((hs w hw).add (IsAlgebraic.algHom (Complex.conjAe.restrictScalars ℚ).toAlgHom
-        (hs w hw))).mul (isAlgebraic_natCast 2).inv |>.isIntegral
-  · obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp hz
-    rw [Complex.im_eq_sub_conj, div_eq_mul_inv]
-    exact ((hs w hw).sub (IsAlgebraic.algHom (Complex.conjAe.restrictScalars ℚ).toAlgHom
-      (hs w hw))).mul ((isAlgebraic_natCast 2).mul hiAlg).inv |>.isIntegral
-
-lemma finrank_ge_two (N : IntermediateField ℚ ℂ) [FiniteDimensional ℚ N]
-    (hi : Complex.I ∈ N) : 2 ≤ finrank ℚ N := by
-  have hp : 0 < finrank ℚ N := finrank_pos
-  by_contra! hh
-  have he : finrank ℚ N = 1 := by omega
-  obtain ⟨q,hq⟩ := (finrank_eq_one_iff_of_nonzero' (1:N) one_ne_zero).mp he (iN N hi)
-  have hqc := congrArg (fun z : N => (z:ℂ).im) hq
-  simp [iN,Algebra.smul_def] at hqc
-
-lemma cayley_subspaces_avoid (N : IntermediateField ℚ ℂ) [FiniteDimensional ℚ N]
-    (hi : Complex.I ∈ N) (hre : ∀ z : N, ((z:ℂ).re : ℂ) ∈ N)
-    (him : ∀ z : N, ((z:ℂ).im : ℂ) ∈ N)
-    (P : Finset (Submodule ℚ N)) (hP : ∀ p ∈ P, p < ⊤) :
-    ∃ x : N, ‖(x:ℂ)‖ = 1 ∧ ∀ p ∈ P, x ∉ p := by
-  classical
-  choose ℓ hn hker using fun p : P => Submodule.exists_le_ker_of_lt_top p.val (hP p p.property)
-  let s : Finset (N →ₗ[ℚ] ℚ) := Finset.univ.image ℓ
-  have hs : ∀ ψ ∈ s, ψ ≠ 0 := by
-    intro ψ hψ
-    obtain ⟨p,_,rfl⟩ := Finset.mem_image.mp hψ
-    exact hn p
-  obtain ⟨a,ha⟩ := cayley_finite_avoid N hi hre him s hs
-  refine ⟨realCayley N hi a,cayley_real_norm N hi a,fun p hp hx => ?_⟩
-  exact ha (ℓ ⟨p,hp⟩) (Finset.mem_image.mpr ⟨⟨p,hp⟩,Finset.mem_univ _,rfl⟩) (hker ⟨p,hp⟩ hx)
-
-lemma numberField_general_position (N : IntermediateField ℚ ℂ) [FiniteDimensional ℚ N]
-    (hi : Complex.I ∈ N) (hre : ∀ z : N, ((z:ℂ).re : ℂ) ∈ N)
-    (him : ∀ z : N, ((z:ℂ).im : ℂ) ∈ N) (n : ℕ) :
-    ∃ s : Finset N, s.card = n ∧ (∀ z ∈ s, ‖(z:ℂ)‖ = 1) ∧ GeneralPosition.General s := by
-  obtain ⟨s,hs,hA,hg⟩ := GeneralPosition.exists_general {z : N | ‖(z:ℂ)‖ = 1}
-    (finrank_ge_two N hi) (cayley_subspaces_avoid N hi hre him) n
-  exact ⟨s,hs,hA,hg⟩
 end EuclideanFiveColor.AlgebraicCayley
 end
 
@@ -8983,32 +6637,6 @@ open Module
 namespace EuclideanFiveColor.GeneralPosition
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] [FiniteDimensional ℚ V]
 
-lemma spanning_selection {ι : Type*} (Q : Finset ι) (S : Finset V) (hS : General S)
-    (hcard : Q.card*(finrank ℚ V-1) < S.card)
-    (A : ι → V → Prop) (hA : ∀ x ∈ S, ∃ i ∈ Q, A i x) :
-    ∃ i ∈ Q, ∃ T ⊆ S, T.card = finrank ℚ V ∧
-      Submodule.span ℚ (T : Set V) = ⊤ ∧ ∀ x ∈ T, A i x := by
-  classical
-  choose f hfQ hfA using fun x : S => hA x x.property
-  have hs : Fintype.card Q * (finrank ℚ V-1) < Fintype.card S := by simpa using hcard
-  let g : S → Q := fun x => ⟨f x,hfQ x⟩
-  obtain ⟨i,hi⟩ := Fintype.exists_lt_card_fiber_of_mul_lt_card g hs
-  have hi' : finrank ℚ V ≤ (S.filter (fun x => A i x)).card := by
-    have hx : (Finset.univ.filter (fun x : S => g x = i)).card ≤
-        (S.filter (fun x => A i x)).card := by
-      apply Finset.card_le_card_of_injOn (fun x : S => x.val)
-      · intro x hx
-        have hg : g x = i := (Finset.mem_filter.mp hx).2
-        exact Finset.mem_filter.mpr ⟨x.property,by
-          have hh := hfA x
-          change A (g x).val x.val at hh
-          rwa [hg] at hh⟩
-      · intro x hx y hy hxy
-        exact Subtype.ext hxy
-    omega
-  obtain ⟨T,hT,hTc⟩ := Finset.exists_subset_card_eq hi'
-  have hTS : T ⊆ S := fun x hx => (Finset.mem_filter.mp (hT hx)).1
-  exact ⟨i,i.property,T,hTS,hTc,hS.spans hTS hTc, fun x hx => (Finset.mem_filter.mp (hT hx)).2⟩
 end EuclideanFiveColor.GeneralPosition
 end
 
@@ -9072,80 +6700,6 @@ noncomputable section
 open Module
 namespace EuclideanFiveColor.Arithmetic
 open AlgebraicCayley GeneralPosition
-
-lemma span_mult_rep (N : IntermediateField ℚ ℂ) (T : Finset N)
-    (hT : Submodule.span ℚ (T : Set N) = ⊤) (q : N) (hq : q ≠ 0) (x : N) :
-    ∃ c : T → ℚ, ∑ j, c j • (q*j.val) = x := by
-  have hs : Set.range (fun j : T => j.val) = (T : Set N) := Subtype.range_coe
-  have hx : q⁻¹*x ∈ Submodule.span ℚ (Set.range (fun j : T => j.val)) := by rw [hs,hT]; trivial
-  obtain ⟨c,hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℚ).mp hx
-  refine ⟨c,?_⟩
-  calc
-    (∑ j, c j • (q*j.val)) = q * ∑ j, c j • j.val := by
-      simp only [Finset.mul_sum, mul_smul_comm]
-    _ = x := by rw [hc,← mul_assoc,mul_inv_cancel₀ hq,one_mul]
-
-lemma uniform_selection (Q : Finset ℂ)
-    (hQn : ∀ q ∈ Q, ‖q‖ = 1) (hQa : ∀ q ∈ Q, IsAlgebraic ℚ q)
-    (A : ℂ → Prop)
-    (hA : ∀ v : ℂ, ‖v‖ = 1 → IsAlgebraic ℚ v → ∃ q ∈ Q, A (q*v)) :
-    ∃ D M : ℕ, 0 < D ∧ 0 < M ∧ ∀ v : ℂ, ‖v‖ = 1 → IsAlgebraic ℚ v →
-      ∃ n : ℕ, ∃ k : Fin n → ℂ, ∃ a b : Fin n → ℤ,
-        (∀ j, ‖k j‖ = 1 ∧ IsAlgebraic ℚ (k j) ∧ A (k j*v)) ∧
-        (∑ j, a j • k j) = D • (1:ℂ) ∧
-        (∑ j, b j • k j) = D • Complex.I ∧
-        (∑ j, ((a j).natAbs+(b j).natAbs)) ≤ M := by
-  classical
-  let N := generatedField Q
-  have : FiniteDimensional ℚ N := generatedField_finite Q hQa
-  obtain ⟨S,hSc,hSn,hSg⟩ := numberField_general_position N (generatedField_I Q)
-    (generatedField_re_closed Q) (generatedField_im_closed Q)
-    (Q.card*(finrank ℚ N-1)+1)
-  let TS : Finset (Finset N) := S.powerset.filter (fun T => Submodule.span ℚ (T:Set N) = ⊤)
-  let I := Q × TS
-  let κ : I → Type := fun i => i.2.val
-  let qs : Q → N := fun q => ⟨q.val,generatedField_contains Q q.val q.property⟩
-  have hqs (q : Q) : qs q ≠ 0 := by
-    intro he
-    have hec := congrArg (fun z : N => (z:ℂ)) he
-    have hn := hQn q q.property
-    change q.val = 0 at hec
-    simp [hec] at hn
-  let k : ∀ i : I, κ i → N := fun i j => qs i.1*j.val
-  have hs (i : I) : Submodule.span ℚ (i.2.val:Set N) = ⊤ := (Finset.mem_filter.mp i.2.property).2
-  obtain ⟨D,M,hD,hM,a,b,hab⟩ := uniform_integral_representations k (1:N) (iN N (generatedField_I Q))
-    (fun i => span_mult_rep N i.2.val (hs i) _ (hqs _) _)
-    (fun i => span_mult_rep N i.2.val (hs i) _ (hqs _) _)
-  refine ⟨D,M,hD,hM,fun v hv hva => ?_⟩
-  have hAlg (z : N) : IsAlgebraic ℚ (z:ℂ) :=
-    IsAlgebraic.algHom N.val (IsAlgebraic.of_finite ℚ z)
-  obtain ⟨q,hq,T,hTS,hTc,hTspan,hTA⟩ := spanning_selection Q S hSg (by omega)
-    (fun q s => A (q*(s:ℂ)*v)) (by
-      intro s hs
-      have hn : ‖(s:ℂ)*v‖ = 1 := by rw [norm_mul,hSn s hs,hv,one_mul]
-      obtain ⟨q,hq,hqA⟩ := hA ((s:ℂ)*v) hn ((hAlg s).mul hva)
-      exact ⟨q,hq,by simpa only [mul_assoc] using hqA⟩)
-  have hTmem : T ∈ TS := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hTS,hTspan⟩
-  let i : I := (⟨q,hq⟩,⟨T,hTmem⟩)
-  let e := (Fintype.equivFin (κ i)).symm
-  refine ⟨Fintype.card (κ i),fun j => (k i (e j):ℂ),fun j => a i (e j),fun j => b i (e j),?_,?_,?_,?_⟩
-  · intro j
-    have hj : (e j).val ∈ T := (e j).property
-    refine ⟨?_,hAlg (k i (e j)),?_⟩
-    · change ‖q*((e j).val:ℂ)‖ = 1
-      rw [norm_mul,hQn q hq,hSn _ (hTS hj),one_mul]
-    · exact hTA _ hj
-  · have he := congrArg (fun z : N => (z:ℂ)) (hab i).1
-    push_cast at he
-    rw [← he]
-    exact Fintype.sum_equiv e _ _ (fun _ => by simp)
-  · have he := congrArg (fun z : N => (z:ℂ)) (hab i).2.1
-    push_cast at he
-    change (∑ j, b i j • (k i j:ℂ)) = D • Complex.I at he
-    rw [← he]
-    exact Fintype.sum_equiv e _ _ (fun _ => by simp)
-  · rw [Fintype.sum_equiv e _ (fun j => (a i j).natAbs+(b i j).natAbs) (fun _ => rfl)]
-    exact (hab i).2.2
 
 lemma uniform_selection_of_template (E : Set ℂ) (hE : PlaneFiveColor.Spectral.TemplateProperty E)
     (hEmul : ∀ a ∈ E, ∀ b ∈ E, a*b ∈ E) (Q : Finset ℂ)

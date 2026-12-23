@@ -973,13 +973,6 @@ lemma eval_weight_term_zero (a : Fin (2*b) → ℝ) (t : Fin m) (i j : Fin b)
   · simp
 
 
-theorem eval_Q_test_zero (a : Fin (2*b) → ℝ) :
-    Evaluates (baseMeasure (Fin (4*m)) (Fin (2*b))) (prodWeight a)
-      test 0 := by
-  exact GaussianBlocks.eval_weight_test_zero a (fun t i j u v =>
-    eval_weight_term_zero a t i j u v)
-
-
 theorem eval_weight_one (a : Fin (2*b) → ℝ) :
     Evaluates (baseMeasure (Fin (4*m)) (Fin (2*b))) (prodWeight a)
       (fun _ : Samples b m => (1 : ℝ)) 1 := by
@@ -1348,62 +1341,6 @@ theorem lower_from_moments {b m : ℕ} (hm : 0 < m) (g c : ℝ) :
   dsimp [μ] at hI
   linarith
 
-/-- The expectation diverges along the integer family d=2s², n=4s⁵, γ=1/s². -/
-theorem divergence_family (s : ℕ) (hs : 1 ≤ s) :
-    (s:ℝ) / 4 ≤ phi (1/(s:ℝ)^2) (2*s^2) (4*s^5) := by
-  have hsR : (1:ℝ) ≤ s := by exact_mod_cast hs
-  have hs0 : (0:ℝ) < s := by linarith
-  have hn : 0 < s^5 := pow_pos hs _
-  have h := lower_from_moments (b:=s^2) hn (1/(s:ℝ)^2) ((s:ℝ)^5/8)
-  push_cast at h
-  have he :
-      4 * ((s:ℝ)^5/8) * ((s:ℝ)^2)^2 * (1/(s:ℝ)^2)^4 -
-        ((s:ℝ)^5/8)^2 * (4/(s:ℝ)^5 * ((s:ℝ)^2)^2 * ((1/(s:ℝ)^2)^2 + ((s:ℝ)^5)⁻¹)^2)
-      = (s:ℝ)/2 - ((s:ℝ)+1)^2/(16*s) := by
-    field_simp
-    ring
-  rw [he] at h
-  apply le_trans _ h
-  field_simp
-  nlinarith [mul_nonneg (sub_nonneg.mpr hsR) (show 0 ≤ 3*(s:ℝ)+1 by positivity)]
-
-theorem fixed_quarter (b : ℕ) (hb : 2 ≤ b) :
-    (1/4 : ℝ) ≤ phi (1/(b:ℝ)) (2*b) (4*b^2) := by
-  have hb' : 0 < b := by omega
-  have hbr : (b:ℝ) ≠ 0 := by exact_mod_cast hb'.ne'
-  have h := lower_from_moments (b:=b) (pow_pos hb' 2) (1/(b:ℝ)) ((b:ℝ)^2/8)
-  push_cast at h
-  convert h using 1
-  field_simp
-  ring
-
-theorem unbounded_at_small_parameter (M δ : ℝ) (hδ : 0 < δ) (D : ℕ) :
-    ∃ (d n : ℕ) (g : ℝ), D ≤ d ∧ 0 < n ∧ 0 < g ∧ g ≤ 1 ∧ g^2*d ≤ 1 ∧
-      (n:ℝ)*g^4*d < δ ∧ M < phi g d n := by
-  obtain ⟨s, hs⟩ := exists_nat_gt (max (max (4*M) (8/δ)) (max (D:ℝ) 2))
-  have hM : 4*M < s := ((le_max_left _ _).trans (le_max_left _ _)).trans_lt hs
-  have hS : 8/δ < s := ((le_max_right _ _).trans (le_max_left _ _)).trans_lt hs
-  have hD : (D:ℝ) < s := ((le_max_left _ _).trans (le_max_right _ _)).trans_lt hs
-  have h2 : (2:ℝ) < s := ((le_max_right _ _).trans (le_max_right _ _)).trans_lt hs
-  have hnat : 2 < s := by exact_mod_cast h2
-  have hn : 0 < s := by omega
-  have hr : (0:ℝ) < s := by linarith
-  have hd : D < s := by exact_mod_cast hD
-  refine ⟨2*s^2,4*s^5,1/(s:ℝ)^2, ?_, by positivity, by positivity, ?_, ?_, ?_, ?_⟩
-  · nlinarith [Nat.zero_le ((s-1)^2)]
-  · apply (div_le_iff₀ (sq_pos_of_pos hr)).2
-    nlinarith
-  · push_cast
-    field_simp
-    nlinarith
-  · have he : ((4*s^5 : ℕ):ℝ) * (1/(s:ℝ)^2)^4 * (2*s^2 : ℕ) = 8/(s:ℝ) := by
-      push_cast
-      field_simp
-      norm_num
-    rw [he]
-    exact (div_lt_iff₀ hr).2 (by linarith [(div_lt_iff₀ hδ).1 hS])
-  · exact (show M < (s:ℝ)/4 by linarith).trans_le (divergence_family s (by omega))
-
 end
 end GaussianRoot
 end
@@ -1472,32 +1409,6 @@ theorem unbounded_on_balanced_level
   · apply lt_of_lt_of_le _ (balanced_lower hmn hc hg2)
     apply (lt_div_iff₀ (by positivity)).2
     exact (div_lt_iff₀ (by positivity : 0 < c^4)).mp hM
-
-/-- An explicit diagonal family with both scale parameters tending to zero. -/
-theorem balanced_vanishing_scale
-    (s : ℕ) (hs : 1 ≤ s) :
-    (s:ℝ) ≤ phi (1/(s:ℝ)^3) (4*s^5) (4*s^5) := by
-  have hs' : (1:ℝ) ≤ s := by exact_mod_cast hs
-  have hpos : (0:ℝ) < s := by linarith
-  have hscale : (1/(s:ℝ)^3)^2 = (4/(s:ℝ))/(4*((s^5:ℕ):ℝ)) := by
-    push_cast
-    field_simp
-  apply le_trans _ (balanced_lower (m:=s^5) (pow_pos hs 5) (by positivity) hscale)
-  push_cast
-  field_simp
-  nlinarith [mul_nonneg (sub_nonneg.mpr hs') (show 0 ≤ (s:ℝ)+1 by positivity),
-    mul_nonneg (sub_nonneg.mpr hs') (show 0 ≤ (s:ℝ) by positivity)]
-
-/-- The parameters for the equal-row, equal-column family of the preceding theorem. -/
-theorem balanced_vanishing_parameters (s : ℕ) (hs : 1 ≤ s) :
-    ((4*s^5 : ℕ):ℝ) * (1/(s:ℝ)^3)^2 = 4/(s:ℝ) ∧
-    ((4*s^5 : ℕ):ℝ) * (1/(s:ℝ)^3)^4 * ((4*s^5 : ℕ):ℝ) = 16/(s:ℝ)^2 := by
-  have hs' : (0:ℝ) < s := by exact_mod_cast hs
-  push_cast
-  constructor
-  · field_simp
-  · field_simp
-    ring
 
 end
 end GaussianRoot

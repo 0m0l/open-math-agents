@@ -39,12 +39,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2003_10072.main) := by
   rw [ZMod.card] at he
   let f (i : Fin 5) : {r : Coeffs (ZMod 2) 4 4 // Valid r} :=
     ⟨candidates i, validCandidate i⟩
-  have hf : Function.Injective f := by
-    intro i j hij
-    have eq := congrArg (fun r : {r : Coeffs (ZMod 2) 4 4 // Valid r} => r.val.2.2) hij
-    change denominators i = denominators j at eq
-    have hinj : Function.Injective denominators := by decide
-    exact hinj eq
+  have hf : Function.Injective f := by decide
   have lb := Nat.card_le_card_of_injective f hf
   rw [Nat.card_fin] at lb
   change 5 ≤ count (ZMod 2) 4 4 at lb

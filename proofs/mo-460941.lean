@@ -1,315 +1,249 @@
 import OMAStatements.S_mo_460941
+import Mathlib
 
-open CategoryTheory Limits OMA.S_mo_460941
+namespace OMA.W273
 
-private lemma isMCM_of_shortExact {R : Type} [CommRing R]
-    {A B C : Type} [AddCommGroup A] [Module R A]
-    [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
-    {φ : A →ₗ[R] B} {ψ : B →ₗ[R] C}
-    (hse : IsShortExact φ ψ) (hfinB : Module.Finite R B)
-    (hA : IsMCM R A) (hC : IsMCM R C) :
-    IsMCM R B := by
-  refine ⟨hfinB, fun n hn ↦ ?_⟩
-  have hcomp : ψ.comp φ = 0 := by
+open OMA.S_mo_460941 CategoryTheory
+
+section
+variable {R : Type} [CommRing R]
+
+theorem stable_proj {M M₀ : Type} [AddCommGroup M] [Module R M] [AddCommGroup M₀] [Module R M₀]
+    [Module.Finite R M₀] (α : M →ₗ[R] M₀) (α' : M₀ →ₗ[R] M)
+    (h1 : StableEq (α'.comp α) LinearMap.id) (h2 : StableEq (α.comp α') LinearMap.id) :
+    ProjectivelyIso R M M₀ := by
+  obtain ⟨P1, _, _, hP1f, hP1p, g1, k1, e1⟩ := h1
+  obtain ⟨P2, _, _, hP2f, hP2p, g2, k2, e2⟩ := h2
+  have E1 : ∀ m, k1 (g1 m) = α' (α m) - m := fun m => by
+    have := LinearMap.congr_fun e1 m
+    simpa using this.symm
+  have E2 : ∀ x, k2 (g2 x) = α (α' x) - x := fun x => by
+    have := LinearMap.congr_fun e2 x
+    simpa using this.symm
+  let σ : M →ₗ[R] M₀ × P1 := α.prod (-g1)
+  let τ : M₀ × P1 →ₗ[R] M := α'.coprod k1
+  have hτσ : ∀ m, τ (σ m) = m := fun m => by
+    have : τ (σ m) = α' (α m) + k1 (-(g1 m)) := rfl
+    rw [this, map_neg, E1]
+    abel
+  let π : M₀ × P1 →ₗ[R] M₀ × P1 := LinearMap.id - σ.comp τ
+  have hπ : ∀ x, π x ∈ LinearMap.ker τ := fun x => by
+    rw [LinearMap.mem_ker]
+    simp only [π, LinearMap.sub_apply, LinearMap.id_coe, id_eq, LinearMap.comp_apply, map_sub,
+      hτσ, sub_self]
+  have hπK : ∀ x, x ∈ LinearMap.ker τ → π x = x := fun x hx => by
+    rw [LinearMap.mem_ker] at hx
+    simp only [π, LinearMap.sub_apply, LinearMap.id_coe, id_eq, LinearMap.comp_apply, hx, map_zero,
+      sub_zero]
+  let f1 : M × LinearMap.ker τ →ₗ[R] M₀ × P1 := σ.coprod (LinearMap.ker τ).subtype
+  let f2 : M₀ × P1 →ₗ[R] M × LinearMap.ker τ := τ.prod (π.codRestrict (LinearMap.ker τ) hπ)
+  have h12 : f1.comp f2 = LinearMap.id := by
     apply LinearMap.ext
-    intro a
-    exact (hse.2.2 (φ a)).mpr ⟨a, rfl⟩
-  let S : ShortComplex (ModuleCat.{0} R) := ShortComplex.moduleCatMk φ ψ hcomp
-  have hSexact : S.Exact :=
-    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).mpr hse.2.2
-  have hSmono : Mono S.f := (ModuleCat.mono_iff_injective S.f).mpr hse.1
-  have hSepi : Epi S.g := (ModuleCat.epi_iff_surjective S.g).mpr hse.2.1
-  have hS : S.ShortExact := { exact := hSexact, mono_f := hSmono, epi_g := hSepi }
-  have hsubA : Subsingleton (Abelian.Ext (ModuleCat.of R A) (ModuleCat.of R R) n) := hA.2 n hn
-  have hsubC : Subsingleton (Abelian.Ext (ModuleCat.of R C) (ModuleCat.of R R) n) := hC.2 n hn
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  have hxA : (Abelian.Ext.mk₀ S.f).comp x (zero_add n) = 0 := hsubA.elim _ _
-  obtain ⟨x₃, hx₃⟩ := Abelian.Ext.contravariant_sequence_exact₂ hS (ModuleCat.of R R) x hxA
-  have hx₃0 : x₃ = 0 := hsubC.elim _ _
-  rw [← hx₃, hx₃0]
-  exact ((Abelian.Ext.mk₀ S.g).precomp (ModuleCat.of R R) (zero_add n)).map_zero
-
-private lemma isMCM_of_projective {R : Type} [CommRing R]
-    (P : Type) [AddCommGroup P] [Module R P]
-    [Module.Finite R P] [Module.Projective R P] :
-    IsMCM R P := by
-  refine ⟨inferInstance, fun n hn ↦ ?_⟩
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn)
-  exact Abelian.Ext.subsingleton_of_projective (ModuleCat.of R P) (ModuleCat.of R R) m
-
-private lemma isMCM_prod_projective {R : Type} [CommRing R]
-    (N I : Type) [AddCommGroup N] [Module R N] [AddCommGroup I] [Module R I]
-    (hN : IsMCM R N) (hIfin : Module.Finite R I) (hIproj : Module.Projective R I) :
-    IsMCM R (N × I) := by
-  have : Module.Finite R N := hN.1
-  have : Module.Finite R I := hIfin
-  have : Module.Projective R I := hIproj
-  have hse : IsShortExact (LinearMap.inl R N I) (LinearMap.snd R N I) := by
-    refine ⟨?_, ?_, ?_⟩
-    · intro a b hab
-      exact congrArg Prod.fst hab
-    · intro y
-      exact ⟨(0, y), rfl⟩
-    · intro x
-      simp only [LinearMap.snd_apply, Set.mem_range, LinearMap.inl_apply]
-      constructor
-      · intro hx
-        exact ⟨x.1, Prod.ext rfl hx.symm⟩
-      · rintro ⟨a, rfl⟩
-        rfl
-  exact isMCM_of_shortExact hse inferInstance hN (isMCM_of_projective I)
-
-private lemma projectivelyIso_of_stableIso {R : Type} [CommRing R]
-    {A B : Type} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
-    (α : A →ₗ[R] B) (α' : B →ₗ[R] A)
-    (h1 : StableEq (α'.comp α) LinearMap.id)
-    (h2 : StableEq (α.comp α') LinearMap.id) :
-    ProjectivelyIso R A B := by
-  rcases h1 with ⟨P₁, _, _, hP₁fin, hP₁proj, k₁, h₁, hk₁⟩
-  rcases h2 with ⟨P₂, _, _, hP₂fin, hP₂proj, k₂, h₂, hk₂⟩
-  have : Module.Finite R P₁ := hP₁fin
-  have : Module.Projective R P₁ := hP₁proj
-  have : Module.Finite R P₂ := hP₂fin
-  have : Module.Projective R P₂ := hP₂proj
-  have ha_id : ∀ a : A, α' (α a) - h₁ (k₁ a) = a := fun a ↦ by
-    have := LinearMap.congr_fun hk₁ a
-    simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.id_apply] at this
-    exact sub_eq_of_eq_add' (eq_add_of_sub_eq this)
-  have hb_id : ∀ b : B, α (α' b) - h₂ (k₂ b) = b := fun b ↦ by
-    have := LinearMap.congr_fun hk₂ b
-    simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.id_apply] at this
-    exact sub_eq_of_eq_add' (eq_add_of_sub_eq this)
-  let Φ : A × P₂ →ₗ[R] B := α.coprod (-h₂)
-  let s : B →ₗ[R] A × P₂ := LinearMap.prod α' k₂
-  have hΦs : ∀ b : B, Φ (s b) = b := fun b ↦ by
-    change α (α' b) + -(h₂ (k₂ b)) = b
-    rw [← sub_eq_add_neg]
-    exact hb_id b
-  let Q : Submodule R (A × P₂) := LinearMap.ker Φ
-  let toFunMap : A × P₂ →ₗ[R] B × Q :=
-    LinearMap.prod Φ (LinearMap.codRestrict Q (LinearMap.id - s.comp Φ) fun x ↦ by
-      simp only [Q, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply,
-        LinearMap.comp_apply, map_sub, hΦs, sub_self])
-  let invFunMap : B × Q →ₗ[R] A × P₂ := s.coprod Q.subtype
-  let e : (A × P₂) ≃ₗ[R] (B × Q) :=
-    { toFun := toFunMap
-      invFun := invFunMap
-      map_add' := toFunMap.map_add
-      map_smul' := toFunMap.map_smul
-      left_inv := fun x ↦ by
-        change s (Φ x) + (x - s (Φ x)) = x
-        exact add_sub_cancel (s (Φ x)) x
-      right_inv := fun ⟨b, ⟨q, hq⟩⟩ ↦ by
-        have hΦq : Φ q = 0 := LinearMap.mem_ker.mp hq
-        apply Prod.ext
-        · change Φ (s b + q) = b
-          rw [map_add, hΦs, hΦq, add_zero]
-        · apply Subtype.ext
-          change (s b + q) - s (Φ (s b + q)) = q
-          rw [map_add, hΦs, hΦq, add_zero, add_sub_cancel_left] }
-  let ι : Q →ₗ[R] P₁ × P₂ :=
-    (LinearMap.prod (k₁.comp (LinearMap.fst R A P₂)) (LinearMap.snd R A P₂)).comp Q.subtype
-  let liftMap : P₁ × P₂ →ₗ[R] A × P₂ :=
-    LinearMap.prod ((-h₁).coprod (α'.comp h₂)) (LinearMap.snd R P₁ P₂)
-  let ρ : P₁ × P₂ →ₗ[R] Q :=
-    LinearMap.codRestrict Q ((LinearMap.id - s.comp Φ).comp liftMap) fun x ↦ by
-      simp only [Q, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.sub_apply,
-        LinearMap.id_apply, map_sub, hΦs, sub_self]
-  have hρι : ρ.comp ι = LinearMap.id := by
+    intro x
+    have : (f1.comp f2) x = σ (τ x) + (x - σ (τ x)) := rfl
+    rw [this]
+    simp
+  have h21 : f2.comp f1 = LinearMap.id := by
     apply LinearMap.ext
-    rintro ⟨⟨a, q⟩, hq⟩
-    apply Subtype.ext
-    have hΦaq : Φ (a, q) = 0 := LinearMap.mem_ker.mp hq
-    have hker : α a = h₂ q := by
-      have hq' : α a + -(h₂ q) = 0 := hΦaq
-      exact sub_eq_zero.mp (by rwa [sub_eq_add_neg])
-    have h1st : -(h₁ (k₁ a)) + α' (h₂ q) = a := by
-      rw [← hker, add_comm, ← sub_eq_add_neg]
-      exact ha_id a
-    have hlift : liftMap (k₁ a, q) = (a, q) := Prod.ext h1st rfl
-    change liftMap (k₁ a, q) - s (Φ (liftMap (k₁ a, q))) = (a, q)
-    rw [hlift, hΦaq, map_zero, sub_zero]
-  have hQfin : Module.Finite R Q :=
-    Module.Finite.of_surjective ρ (Function.LeftInverse.surjective (LinearMap.congr_fun hρι))
-  have hQproj : Module.Projective R Q := Module.Projective.of_split ι ρ hρι
-  exact ⟨P₂, Q, inferInstance, inferInstance, inferInstance, inferInstance,
-    hP₂fin, hP₂proj, hQfin, hQproj, ⟨e⟩⟩
-
-private lemma projectivelyIso_prod_right {R : Type} [CommRing R]
-    {N N₀ I₀ : Type} [AddCommGroup N] [Module R N]
-    [AddCommGroup N₀] [Module R N₀] [AddCommGroup I₀] [Module R I₀]
-    (h : ProjectivelyIso R N N₀)
-    (hIfin : Module.Finite R I₀) (hIproj : Module.Projective R I₀) :
-    ProjectivelyIso R N (N₀ × I₀) := by
-  rcases h with ⟨P, Q, _, _, _, _, hPfin, hPproj, hQfin, hQproj, ⟨e⟩⟩
-  have : Module.Finite R P := hPfin
-  have : Module.Projective R P := hPproj
-  have : Module.Finite R I₀ := hIfin
-  have : Module.Projective R I₀ := hIproj
-  let e' : (N × (P × I₀)) ≃ₗ[R] ((N₀ × I₀) × Q) :=
-    ((LinearEquiv.prodAssoc R N P I₀).symm.trans
-      (e.prodCongr (LinearEquiv.refl R I₀))).trans
-      ((LinearEquiv.prodAssoc R N₀ Q I₀).trans
-        ((LinearEquiv.refl R N₀).prodCongr (LinearEquiv.prodComm R Q I₀) |>.trans
-          (LinearEquiv.prodAssoc R N₀ I₀ Q).symm))
-  exact ⟨P × I₀, Q, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, hQfin, hQproj, ⟨e'⟩⟩
-
-private lemma projectivelyIso_trans_equiv {R : Type} [CommRing R]
-    {L C C' : Type} [AddCommGroup L] [Module R L]
-    [AddCommGroup C] [Module R C] [AddCommGroup C'] [Module R C']
-    (h : ProjectivelyIso R L C) (e₂ : C ≃ₗ[R] C') :
-    ProjectivelyIso R L C' := by
-  rcases h with ⟨P, Q, _, _, _, _, hPfin, hPproj, hQfin, hQproj, ⟨e₁⟩⟩
-  exact ⟨P, Q, inferInstance, inferInstance, inferInstance, inferInstance,
-    hPfin, hPproj, hQfin, hQproj, ⟨e₁.trans (e₂.prodCongr (LinearEquiv.refl R Q))⟩⟩
-
-private lemma isPushout_quotient {R : Type} [CommRing R]
-    {M₀ N₀ I₀ : Type} [AddCommGroup M₀] [Module R M₀]
-    [AddCommGroup N₀] [Module R N₀] [AddCommGroup I₀] [Module R I₀]
-    (f : M₀ →ₗ[R] N₀) (i₀ : M₀ →ₗ[R] I₀) :
-    let K : Submodule R (N₀ × I₀) := LinearMap.range (LinearMap.prod f (-i₀))
-    let g_std : N₀ →ₗ[R] ((N₀ × I₀) ⧸ K) := K.mkQ.comp (LinearMap.inl R N₀ I₀)
-    let q_std : I₀ →ₗ[R] ((N₀ × I₀) ⧸ K) := K.mkQ.comp (LinearMap.inr R N₀ I₀)
-    IsPushout (ModuleCat.ofHom f) (ModuleCat.ofHom i₀)
-      (ModuleCat.ofHom g_std) (ModuleCat.ofHom q_std) := by
-  intro K g_std q_std
-  have hw : ModuleCat.ofHom f ≫ ModuleCat.ofHom g_std =
-      ModuleCat.ofHom i₀ ≫ ModuleCat.ofHom q_std := by
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro m
-    change K.mkQ (f m, 0) = K.mkQ (0, i₀ m)
-    rw [← sub_eq_zero, ← map_sub, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    refine ⟨m, ?_⟩
-    change (f m, -i₀ m) = (f m, 0) - (0, i₀ m)
-    ext <;> simp
-  let descMap : ∀ s : PushoutCocone (ModuleCat.ofHom f) (ModuleCat.ofHom i₀),
-      ModuleCat.of R ((N₀ × I₀) ⧸ K) ⟶ s.pt := fun s ↦
-    ModuleCat.ofHom <| K.liftQ (s.inl.hom.coprod s.inr.hom) (by
-      rintro _ ⟨m, rfl⟩
-      change s.inl.hom (f m) + s.inr.hom (-i₀ m) = 0
-      rw [map_neg]
-      have hcond := ModuleCat.hom_ext_iff.mp s.condition
-      have hm : s.inl.hom (f m) = s.inr.hom (i₀ m) := LinearMap.congr_fun hcond m
-      rw [hm, add_neg_cancel])
-  have hc : IsColimit (PushoutCocone.mk (ModuleCat.ofHom g_std) (ModuleCat.ofHom q_std) hw) := by
-    refine PushoutCocone.IsColimit.mk hw descMap ?_ ?_ ?_
-    · intro s
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro n
-      change (s.inl.hom.coprod s.inr.hom) (n, 0) = s.inl.hom n
+    rintro ⟨m, ⟨k, hk⟩⟩
+    have hk' : τ k = 0 := hk
+    apply Prod.ext
+    · have : ((f2.comp f1) (m, ⟨k, hk⟩)).1 = τ (σ m + k) := rfl
+      rw [this, map_add, hτσ, hk', add_zero]
+      rfl
+    · apply Subtype.ext
+      have : (((f2.comp f1) (m, ⟨k, hk⟩)).2 : M₀ × P1) = (σ m + k) - σ (τ (σ m + k)) := rfl
+      rw [this, map_add, hτσ, hk', add_zero]
       simp
-    · intro s
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro x
-      change (s.inl.hom.coprod s.inr.hom) (0, x) = s.inr.hom x
-      simp
-    · intro s m hm1 hm2
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro z
-      induction z using Submodule.Quotient.induction_on with
-      | _ nx =>
-        have hdecomp : K.mkQ nx = g_std nx.1 + q_std nx.2 := by
-          change K.mkQ nx = K.mkQ (nx.1, 0) + K.mkQ (0, nx.2)
-          rw [← map_add]
-          congr 1
-          ext <;> simp
-        change m.hom (K.mkQ nx) = (s.inl.hom.coprod s.inr.hom) nx
-        rw [hdecomp, map_add]
-        have h1 : m.hom (g_std nx.1) = s.inl.hom nx.1 :=
-          LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp hm1) nx.1
-        have h2 : m.hom (q_std nx.2) = s.inr.hom nx.2 :=
-          LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp hm2) nx.2
-        rw [h1, h2]
-        rfl
-  exact IsPushout.of_isColimit hc
+  have hKf : Module.Finite R (LinearMap.ker τ) :=
+    Module.Finite.of_surjective (π.codRestrict (LinearMap.ker τ) hπ) (by
+      rintro ⟨k, hk⟩
+      exact ⟨k, Subtype.ext (hπK k hk)⟩)
+  let A : M₀ × P1 →ₗ[R] P2 × P1 × P1 :=
+    (g2.comp (LinearMap.fst R M₀ P1)).prod ((LinearMap.snd R M₀ P1).prod
+      ((g1.comp α').comp (LinearMap.fst R M₀ P1)))
+  let B : P2 × P1 × P1 →ₗ[R] M₀ × P1 :=
+    ((-k2).comp (LinearMap.fst R P2 (P1 × P1)) -
+      (α.comp k1).comp ((LinearMap.fst R P1 P1).comp (LinearMap.snd R P2 (P1 × P1)))).prod
+    ((LinearMap.fst R P1 P1).comp (LinearMap.snd R P2 (P1 × P1)) +
+      (LinearMap.snd R P1 P1).comp (LinearMap.snd R P2 (P1 × P1)) +
+      (g1.comp k1).comp ((LinearMap.fst R P1 P1).comp (LinearMap.snd R P2 (P1 × P1))))
+  have hBA : ∀ x, B (A x) = π x := by
+    rintro ⟨m0, p⟩
+    apply Prod.ext
+    · have : (B (A (m0, p))).1 = -(k2 (g2 m0)) - α (k1 p) := rfl
+      have h3 : (π (m0, p)).1 = m0 - α (α' m0 + k1 p) := rfl
+      rw [this, h3, E2, map_add]
+      abel
+    · have : (B (A (m0, p))).2 = p + g1 (α' m0) + g1 (k1 p) := rfl
+      have h3 : (π (m0, p)).2 = p - (-(g1 (α' m0 + k1 p))) := rfl
+      rw [this, h3, map_add]
+      abel
+  have hKp : Module.Projective R (LinearMap.ker τ) :=
+    Module.Projective.of_split (M := P2 × P1 × P1) (A.comp (LinearMap.ker τ).subtype)
+      ((π.comp B).codRestrict (LinearMap.ker τ) (fun x => hπ _)) (by
+        apply LinearMap.ext
+        rintro ⟨k, hk⟩
+        apply Subtype.ext
+        simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.subtype_apply,
+          hBA, LinearMap.id_coe, id_eq]
+        rw [hπK k hk, hπK k hk])
+  exact ⟨LinearMap.ker τ, P1, inferInstance, inferInstance, inferInstance, inferInstance,
+    hKf, hKp, hP1f, hP1p, ⟨LinearEquiv.ofLinearMap f1 f2 h12 h21⟩⟩
 
+theorem pushout_ses {M₀ N₀ I₀ C : Type} [AddCommGroup M₀] [Module R M₀] [AddCommGroup N₀]
+    [Module R N₀] [AddCommGroup I₀] [Module R I₀] [AddCommGroup C] [Module R C]
+    (f : M₀ →ₗ[R] N₀) (i₀ : M₀ →ₗ[R] I₀) (g : N₀ →ₗ[R] C) (q : I₀ →ₗ[R] C)
+    (hi : Function.Injective i₀)
+    (h : IsPushout (ModuleCat.ofHom f) (ModuleCat.ofHom i₀) (ModuleCat.ofHom g)
+      (ModuleCat.ofHom q)) :
+    IsShortExact (f.prod (-i₀)) (g.coprod q) := by
+  have hw : ∀ m, g (f m) = q (i₀ m) := fun m => by
+    have h1 := congrArg (fun k => k.hom m) h.w
+    simpa using h1
+  have hφ : ∀ m, (f.prod (-i₀)) m = (f m, -(i₀ m)) := fun m => rfl
+  have hψ : ∀ n i, (g.coprod q) (n, i) = g n + q i := fun n i => rfl
+  refine ⟨?_, ?_, ?_⟩
+  · intro a b hab
+    rw [hφ, hφ] at hab
+    have h1 := congrArg Prod.snd hab
+    exact hi (neg_injective h1)
+  · have key : ModuleCat.ofHom (LinearMap.range (g.coprod q)).mkQ =
+        ModuleCat.ofHom (0 : C →ₗ[R] C ⧸ LinearMap.range (g.coprod q)) := by
+      apply h.hom_ext
+      · ext x
+        simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+          Submodule.mkQ_apply, LinearMap.zero_apply]
+        exact (Submodule.Quotient.mk_eq_zero _).2 ⟨(x, 0), by rw [hψ]; simp⟩
+      · ext x
+        simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+          Submodule.mkQ_apply, LinearMap.zero_apply]
+        exact (Submodule.Quotient.mk_eq_zero _).2 ⟨(0, x), by rw [hψ]; simp⟩
+    intro c
+    have h1 := congrArg (fun k => k.hom c) key
+    simp only [ModuleCat.hom_ofHom, Submodule.mkQ_apply, LinearMap.zero_apply] at h1
+    exact (Submodule.Quotient.mk_eq_zero _).1 h1
+  · rintro ⟨n, i⟩
+    constructor
+    · intro hy
+      rw [hψ] at hy
+      have hcomm : ModuleCat.ofHom f ≫ ModuleCat.ofHom
+            ((LinearMap.range (f.prod (-i₀))).mkQ.comp (LinearMap.inl R N₀ I₀)) =
+          ModuleCat.ofHom i₀ ≫ ModuleCat.ofHom
+            ((LinearMap.range (f.prod (-i₀))).mkQ.comp (LinearMap.inr R N₀ I₀)) := by
+        ext m
+        simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+          Submodule.mkQ_apply, LinearMap.inl_apply, LinearMap.inr_apply]
+        rw [Submodule.Quotient.eq]
+        refine ⟨m, ?_⟩
+        rw [hφ]
+        simp
+      have d1 := congrArg (fun k => k.hom n) (h.inl_desc _ _ hcomm)
+      have d2 := congrArg (fun k => k.hom i) (h.inr_desc _ _ hcomm)
+      simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+        Submodule.mkQ_apply, LinearMap.inl_apply, LinearMap.inr_apply] at d1 d2
+      have d3 : (h.desc _ _ hcomm).hom (g n + q i) = 0 := by rw [hy, map_zero]
+      rw [map_add, d1, d2, ← Submodule.Quotient.mk_add] at d3
+      have d4 := (Submodule.Quotient.mk_eq_zero _).1 d3
+      simpa using d4
+    · rintro ⟨m, hm⟩
+      rw [hφ] at hm
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hm
+      rw [hψ, hw, map_neg]
+      abel
+
+theorem ext_retract {A B : Type} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    (i : B →ₗ[R] A) (r : A →ₗ[R] B) (hri : r.comp i = LinearMap.id) (n : ℕ)
+    (hA : Subsingleton (Abelian.Ext (ModuleCat.of R A) (ModuleCat.of R R) n)) :
+    Subsingleton (Abelian.Ext (ModuleCat.of R B) (ModuleCat.of R R) n) := by
+  have key : ∀ x : Abelian.Ext (ModuleCat.of R B) (ModuleCat.of R R) n, x = 0 := by
+    intro x
+    have h1 : (Abelian.Ext.mk₀ (ModuleCat.ofHom r)).comp x (zero_add n) = 0 :=
+      Subsingleton.elim _ _
+    have h2 := Abelian.Ext.mk₀_comp_mk₀_assoc (ModuleCat.ofHom i) (ModuleCat.ofHom r) x
+    rw [h1, Abelian.Ext.comp_zero] at h2
+    have h3 : ModuleCat.ofHom i ≫ ModuleCat.ofHom r = 𝟙 (ModuleCat.of R B) := by
+      rw [← ModuleCat.ofHom_comp, hri]
+      rfl
+    rw [h3, Abelian.Ext.mk₀_id_comp] at h2
+    exact h2.symm
+  exact ⟨fun x y => by rw [key x, key y]⟩
+
+theorem ext_prod {A P : Type} [AddCommGroup A] [Module R A] [AddCommGroup P] [Module R P]
+    (n : ℕ) (hA : Subsingleton (Abelian.Ext (ModuleCat.of R A) (ModuleCat.of R R) n))
+    (hP : Subsingleton (Abelian.Ext (ModuleCat.of R P) (ModuleCat.of R R) n)) :
+    Subsingleton (Abelian.Ext (ModuleCat.of R (A × P)) (ModuleCat.of R R) n) := by
+  have key : ∀ x : Abelian.Ext (ModuleCat.of R (A × P)) (ModuleCat.of R R) n, x = 0 := by
+    intro x
+    have hid : ModuleCat.ofHom (LinearMap.fst R A P) ≫ ModuleCat.ofHom (LinearMap.inl R A P) +
+        ModuleCat.ofHom (LinearMap.snd R A P) ≫ ModuleCat.ofHom (LinearMap.inr R A P) =
+        𝟙 (ModuleCat.of R (A × P)) := by
+      ext x <;> simp
+    have h0 := Abelian.Ext.mk₀_id_comp x
+    rw [← hid, Abelian.Ext.mk₀_add, Abelian.Ext.add_comp, ← Abelian.Ext.mk₀_comp_mk₀_assoc,
+      ← Abelian.Ext.mk₀_comp_mk₀_assoc] at h0
+    have a1 : (Abelian.Ext.mk₀ (ModuleCat.ofHom (LinearMap.inl R A P))).comp x (zero_add n) = 0 :=
+      Subsingleton.elim _ _
+    have a2 : (Abelian.Ext.mk₀ (ModuleCat.ofHom (LinearMap.inr R A P))).comp x (zero_add n) = 0 :=
+      Subsingleton.elim _ _
+    rw [a1, a2, Abelian.Ext.comp_zero, Abelian.Ext.comp_zero, add_zero] at h0
+    exact h0.symm
+  exact ⟨fun x y => by rw [key x, key y]⟩
+
+theorem ext_proj {P : Type} [AddCommGroup P] [Module R P] [Module.Projective R P] (n : ℕ)
+    (hn : 0 < n) : Subsingleton (Abelian.Ext (ModuleCat.of R P) (ModuleCat.of R R) n) := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  have : CategoryTheory.Projective (ModuleCat.of R P) :=
+    (ModuleCat.of R P).projective_of_categoryTheory_projective
+  exact ⟨fun x y => by
+    rw [Abelian.Ext.eq_zero_of_projective x, Abelian.Ext.eq_zero_of_projective y]⟩
+
+theorem mcm_prod {A P : Type} [AddCommGroup A] [Module R A] [AddCommGroup P] [Module R P]
+    (hA : IsMCM R A) (hPf : Module.Finite R P) (hPp : Module.Projective R P) :
+    IsMCM R (A × P) := by
+  obtain ⟨hAf, hAe⟩ := hA
+  exact ⟨inferInstance, fun n hn => ext_prod n (hAe n hn) (ext_proj n hn)⟩
+
+theorem mcm_transfer {A B : Type} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    (hA : IsMCM R A) (h : ProjectivelyIso R A B) : IsMCM R B := by
+  obtain ⟨P, Q, _, _, _, _, hPf, hPp, hQf, hQp, ⟨e⟩⟩ := h
+  have h1 := mcm_prod hA hPf hPp
+  obtain ⟨h1f, h1e⟩ := h1
+  have hBQf : Module.Finite R (B × Q) := Module.Finite.equiv e
+  refine ⟨Module.Finite.of_surjective (LinearMap.fst R B Q) LinearMap.fst_surjective, ?_⟩
+  intro n hn
+  have h2 : Subsingleton (Abelian.Ext (ModuleCat.of R (B × Q)) (ModuleCat.of R R) n) :=
+    ext_retract (e.symm : B × Q →ₗ[R] A × P) (e : A × P →ₗ[R] B × Q) (by ext x <;> simp) n
+      (h1e n hn)
+  exact ext_retract (LinearMap.inl R B Q) (LinearMap.fst R B Q) (by ext x; simp) n h2
+
+end
+
+end OMA.W273
+
+open OMA.S_mo_460941 in
 theorem OMA.solution : type_of% @OMA.S_mo_460941.main := by
   intro R _ _ _ _ M N L SM _ _ _ _ _ _ _ _ u v w htri
-  rcases htri with ⟨_, _, _, _, I_M, _, _, i_M, p_M, _, _, _,
-    M₀, N₀, I₀, SM₀, C, _, _, _, _, _, _, _, _, _, _,
-    i₀, p₀, f, g, q, h, hM₀, hN₀, hSM₀, hI₀fin, hI₀proj, hi₀p₀, hpo, _, _,
-    α, α', β, β', γ, γ', δ, δ', k, hα1, hα2, hβ1, hβ2, hγ1, hγ2, _, _, _, _, _, _, _⟩
-  let φ : M₀ →ₗ[R] N₀ × I₀ := LinearMap.prod f (-i₀)
-  let K : Submodule R (N₀ × I₀) := LinearMap.range φ
-  let C_std : Type := (N₀ × I₀) ⧸ K
-  let ψ : N₀ × I₀ →ₗ[R] C_std := K.mkQ
-  have hse1 : IsShortExact φ ψ := by
-    refine ⟨?_, Submodule.mkQ_surjective K, ?_⟩
-    · intro m₁ m₂ hm
-      have h2 : -i₀ m₁ = -i₀ m₂ := congrArg Prod.snd hm
-      exact hi₀p₀.1 (neg_inj.mp h2)
-    · exact LinearMap.exact_iff.mpr (Submodule.ker_mkQ K)
-  let g_std : N₀ →ₗ[R] C_std := K.mkQ.comp (LinearMap.inl R N₀ I₀)
-  let h_std : C_std →ₗ[R] SM₀ := K.liftQ (p₀.comp (LinearMap.snd R N₀ I₀)) (by
-    rintro _ ⟨m, rfl⟩
-    change p₀ (-i₀ m) = 0
-    rw [map_neg, neg_eq_zero]
-    exact (hi₀p₀.2.2 (i₀ m)).mpr ⟨m, rfl⟩)
-  have hse2 : IsShortExact g_std h_std := by
-    refine ⟨?_, ?_, ?_⟩
-    · intro n₁ n₂ hn
-      have hsub : K.mkQ (n₁ - n₂, 0) = 0 := by
-        have hpair : (n₁ - n₂, (0 : I₀)) = (n₁, 0) - (n₂, 0) := by ext <;> simp
-        rw [hpair, map_sub, sub_eq_zero]
-        exact hn
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hsub
-      rcases hsub with ⟨m, hm⟩
-      have hm2 : -i₀ m = 0 := congrArg Prod.snd hm
-      have hm0 : m = 0 := hi₀p₀.1 (by simpa using hm2)
-      have hm1 : f m = n₁ - n₂ := congrArg Prod.fst hm
-      rw [hm0, map_zero] at hm1
-      exact sub_eq_zero.mp hm1.symm
-    · intro y
-      obtain ⟨x, rfl⟩ := hi₀p₀.2.1 y
-      exact ⟨K.mkQ (0, x), rfl⟩
-    · intro z
-      induction z using Submodule.Quotient.induction_on with
-      | _ nx =>
-        change p₀ nx.2 = 0 ↔ K.mkQ nx ∈ Set.range g_std
-        constructor
-        · intro hpx
-          obtain ⟨m, hm⟩ := (hi₀p₀.2.2 nx.2).mp hpx
-          refine ⟨nx.1 + f m, ?_⟩
-          change K.mkQ (nx.1 + f m, 0) = K.mkQ nx
-          rw [← sub_eq_zero, ← map_sub, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-          refine ⟨m, ?_⟩
-          change (f m, -i₀ m) = (nx.1 + f m, 0) - nx
-          ext
-          · simp
-          · simp [hm]
-        · rintro ⟨n, hn⟩
-          have hsub : K.mkQ ((n, 0) - nx) = 0 := by
-            rw [map_sub, sub_eq_zero]
-            exact hn
-          rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hsub
-          rcases hsub with ⟨m, hm⟩
-          have hm2 : -i₀ m = 0 - nx.2 := congrArg Prod.snd hm
-          rw [zero_sub] at hm2
-          rw [← neg_inj.mp hm2]
-          exact (hi₀p₀.2.2 (i₀ m)).mpr ⟨m, rfl⟩
-  have hN₀I₀ : IsMCM R (N₀ × I₀) := isMCM_prod_projective N₀ I₀ hN₀ hI₀fin hI₀proj
-  have : Module.Finite R (N₀ × I₀) := hN₀I₀.1
-  have hCstdFin : Module.Finite R C_std := Module.Finite.of_surjective ψ (Submodule.mkQ_surjective K)
-  have hCstdMCM : IsMCM R C_std := isMCM_of_shortExact hse2 hCstdFin hN₀ hSM₀
-  have hpo_std := isPushout_quotient f i₀
-  let iso : ModuleCat.of R C ≅ ModuleCat.of R C_std :=
-    IsColimit.coconePointUniqueUpToIso hpo.isColimit hpo_std.isColimit
-  let eC : C ≃ₗ[R] C_std :=
-    { toFun := iso.hom.hom
-      invFun := iso.inv.hom
-      map_add' := iso.hom.hom.map_add
-      map_smul' := iso.hom.hom.map_smul
-      left_inv := fun c ↦ LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp iso.hom_inv_id) c
-      right_inv := fun c ↦ LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp iso.inv_hom_id) c }
-  have hMiso : ProjectivelyIso R M M₀ := projectivelyIso_of_stableIso α α' hα1 hα2
-  have hNiso : ProjectivelyIso R N (N₀ × I₀) :=
-    projectivelyIso_prod_right (projectivelyIso_of_stableIso β β' hβ1 hβ2) hI₀fin hI₀proj
-  have hLiso : ProjectivelyIso R L C_std :=
-    projectivelyIso_trans_equiv (projectivelyIso_of_stableIso γ γ' hγ1 hγ2) eC
-  exact ⟨M₀, N₀ × I₀, C_std, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, φ, ψ, hM₀, hN₀I₀, hCstdMCM, hse1, hMiso, hNiso, hLiso⟩
+  obtain ⟨hM, hN, hL, hSM, I_M, _, _, i_M, p_M, hIf, hIp, hses, M₀, N₀, I₀, SM₀, C,
+    _, _, _, _, _, _, _, _, _, _, i₀, p₀, f, g, q, h, hM₀, hN₀, hSM₀, hI₀f, hI₀p, hses₀, hpo,
+    hhg, hhq, α, α', β, β', γ, γ', δ, δ', k, sα, sα', sβ, sβ', sγ, sγ', -⟩ := htri
+  have hSES := OMA.W273.pushout_ses f i₀ g q hses₀.1 hpo
+  have hM₀f : Module.Finite R M₀ := hM₀.1
+  have hN₀f : Module.Finite R N₀ := hN₀.1
+  have hNI : IsMCM R (N₀ × I₀) := OMA.W273.mcm_prod hN₀ hI₀f hI₀p
+  have hNIf : Module.Finite R (N₀ × I₀) := hNI.1
+  have hCf : Module.Finite R C := Module.Finite.of_surjective (g.coprod q) hSES.2.1
+  have pM : ProjectivelyIso R M M₀ := OMA.W273.stable_proj α α' sα sα'
+  have pN0 : ProjectivelyIso R N N₀ := OMA.W273.stable_proj β β' sβ sβ'
+  have pL : ProjectivelyIso R L C := OMA.W273.stable_proj γ γ' sγ sγ'
+  have pN : ProjectivelyIso R N (N₀ × I₀) := by
+    obtain ⟨P, Q, _, _, _, _, hPf, hPp, hQf, hQp, ⟨e⟩⟩ := pN0
+    refine ⟨P × I₀, Q, inferInstance, inferInstance, inferInstance, inferInstance,
+      inferInstance, inferInstance, hQf, hQp, ⟨?_⟩⟩
+    exact (LinearEquiv.prodAssoc R N P I₀).symm ≪≫ₗ (e.prodCongr (LinearEquiv.refl R I₀)) ≪≫ₗ
+      (LinearEquiv.prodAssoc R N₀ Q I₀) ≪≫ₗ
+      ((LinearEquiv.refl R N₀).prodCongr (LinearEquiv.prodComm R Q I₀)) ≪≫ₗ
+      (LinearEquiv.prodAssoc R N₀ I₀ Q).symm
+  exact ⟨M₀, N₀ × I₀, C, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, f.prod (-i₀), g.coprod q, hM₀, hNI,
+    OMA.W273.mcm_transfer hL pL, hSES, pM, pN, pL⟩

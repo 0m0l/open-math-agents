@@ -54,34 +54,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a277201.main := by
   constructor
   · rintro ⟨h4, h5⟩
     obtain ⟨p, hp, hpk⟩ := card_five h5
-    have hk1 : 1 ≤ k := by
-      rcases Nat.eq_zero_or_pos k with rfl | h
-      · simp at h5
-      · exact h
-    have hpo : Odd p := by
-      rcases hp.eq_two_or_odd' with rfl | ho
-      · have : 2 * k - 1 = 16 := by rw [hpk]; norm_num
-        omega
-      · exact ho
+    rcases hp.eq_two_or_odd' with rfl | hpo
+    · norm_num at hpk; omega
     have hkeq : k = (p ^ 4 + 1) / 2 := by omega
     have hko : k % 2 = 1 := by rw [hkeq]; exact odd_pow4 hpo
-    have hcop : Nat.Coprime 2 k := by
-      rw [Nat.coprime_two_left]; exact Nat.odd_iff.2 hko
+    have hcop : Nat.Coprime 2 k := Nat.coprime_two_left.2 (Nat.odd_iff.2 hko)
     rw [hcop.card_divisors_mul, Nat.prime_two.divisors] at h4
     simp at h4
     exact ⟨prime_of_card_two (by omega), p, hp, hkeq⟩
   · rintro ⟨hq, p, hp, rfl⟩
-    have hpo : Odd p := by
-      rcases hp.eq_two_or_odd' with rfl | ho
-      · norm_num at hq
-      · exact ho
-    have hko := odd_pow4 hpo
-    have hcop : Nat.Coprime 2 ((p ^ 4 + 1) / 2) := by
-      rw [Nat.coprime_two_left]; exact Nat.odd_iff.2 hko
-    have hev : (p ^ 4 + 1) % 2 = 0 := by
-      have := Nat.odd_iff.1 (hpo.pow (n := 4)); omega
-    refine ⟨?_, ?_⟩
+    rcases hp.eq_two_or_odd' with rfl | hpo
+    · norm_num at hq
+    have hcop : Nat.Coprime 2 ((p ^ 4 + 1) / 2) := Nat.coprime_two_left.2 (Nat.odd_iff.2 (odd_pow4 hpo))
+    constructor
     · rw [hcop.card_divisors_mul, Nat.prime_two.divisors, hq.divisors,
         Finset.card_pair (by norm_num), Finset.card_pair hq.one_lt.ne]
-    · have : 2 * ((p ^ 4 + 1) / 2) - 1 = p ^ 4 := by omega
+    · have : 2 * ((p ^ 4 + 1) / 2) - 1 = p ^ 4 := by
+        have := Nat.odd_iff.1 (hpo.pow (n := 4)); omega
       rw [this, card_div_pp hp]

@@ -49,9 +49,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a295318.main := by
       3 * a (m + 8) - 3 * a (m + 5) + 3 * a (m + 4) + a (m + 1) -
       a m : ℤ) : ℚ) := by
     push_cast
-    rw [PA295318.closed, PA295318.closed, PA295318.closed, PA295318.closed, PA295318.closed, PA295318.closed, PA295318.closed,
-      PA295318.closed]
-    rw [show (((m + 13) - 1) / 2) / 2 = (((m + 1) - 1) / 2) / 2 + 3 by omega,
+    simp only [PA295318.closed, show (((m + 13) - 1) / 2) / 2 = (((m + 1) - 1) / 2) / 2 + 3 by omega,
       show (((m + 9) - 1) / 2) / 2 = (((m + 1) - 1) / 2) / 2 + 2 by omega,
       show (((m + 5) - 1) / 2) / 2 = (((m + 1) - 1) / 2) / 2 + 1 by omega,
       show (((m + 12) - 1) / 2) / 2 = (((m) - 1) / 2) / 2 + 3 by omega,

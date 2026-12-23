@@ -1,4 +1,9 @@
 import OMAStatements.S_mo_260875
+set_option maxRecDepth 10000 in
+section
+set_option maxHeartbeats 1000000 in
+section
+
 
 open CategoryTheory CategoryTheory.Limits
 open scoped BigOperators
@@ -114,8 +119,6 @@ def tab (i j : Fin 23) : Option (Fin 23) :=
   | 22, 4 => some 22
   | _, _ => none
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma tab_assoc : ∀ i j k : Fin 23,
     (tab i j).bind (fun l => tab l k) = (tab j k).bind (fun l => tab i l) := by
   decide
@@ -218,8 +221,6 @@ lemma bmul_one_right : bmul (identV (F := F)) = LinearMap.id := by
   apply ext_e
   exact ident_left_data
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 1000000 in
 instance : Ring (Alg F) where
   mul x y := bmul (F := F) x y
   one := identV (F := F)
@@ -233,7 +234,6 @@ instance : Ring (Alg F) where
     change bmul (F := F) x (0 : Vec F 23) = 0
     exact (bmul (F := F) x).map_zero
 
-set_option maxRecDepth 1024 in
 instance : Algebra F (Alg F) := Algebra.ofModule (fun k x y =>
   DFunLike.congr_fun (LinearMap.map_smul (bmul (F := F)) k x) y) (fun k x y =>
   LinearMap.map_smul (bmul (F := F) x) k y)
@@ -434,14 +434,12 @@ lemma sum_b : (∑ i : Fin 5, d.b (vertex i)) = 1 := by
 
 end Coords
 
-set_option maxRecDepth 1024 in
 def leftCoords (F : Type) [Field F] : Coords F (Alg F) where
   lin := LinearEquiv.refl F (Vec F 23)
   tab := tab
   basis_mul i j := bmul_e (F := F) i j
   one_coord := rfl
 
-set_option maxRecDepth 1024 in
 def rightCoords (F : Type) [Field F] : Coords F (Alg F)ᵐᵒᵖ where
   lin := (MulOpposite.opLinearEquiv F (M := Alg F)).symm.trans (leftCoords F).lin
   tab i j := tab j i
@@ -809,7 +807,6 @@ noncomputable def rightActionLin (d : Coords F R) : R →ₗ[F] Rest F R →ₗ[
     (fun r a b => add_mul (show R from a) (show R from b) r)
     (fun s r a => mul_assoc (algebraMap F R s) (show R from a) r)
 
-set_option maxRecDepth 2000 in
 lemma coindAction_matches (M : Rep d 23)
     (h : ∀ a i j, sv (M.act a i) j =
       (d.tab j a).elim 0 (fun p => e i p))
@@ -1011,8 +1008,6 @@ def arrRows {m n : ℕ} (a : Array (Row K n)) (i : Fin m) : Row K n :=
 def arrAct {n : ℕ} (a : Array (Array (Row K n))) (i : Fin 23) : Table K n n :=
   arrRows ((a[i.val]?).getD #[])
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftRegular : Rep lcoord 23 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [(5, 1)], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []],
@@ -1040,8 +1035,6 @@ def leftRegular : Rep lcoord 23 :=
     #[[], [], [], [], [(22, 1)], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def dualRightRegular : Rep lcoord 23 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [], [(6, 1)], [], [], [], [], [], [], [], [], [], [(16, 1)], [], [], [], [], [], []],
@@ -1069,8 +1062,6 @@ def dualRightRegular : Rep lcoord 23 :=
     #[[], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [(4, 1)]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def dualLeftRegular : Rep rcoord 23 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [(5, 1)], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []],
@@ -1098,27 +1089,19 @@ def dualLeftRegular : Rep rcoord 23 :=
     #[[], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [(4, 1)]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftRegularIso : leftRegular.obj ≅ (Reg (R := A)) :=
   regIso leftRegular (fun a i => funext fun j =>
     (show ∀ a i j, sv (leftRegular.act a i) j = eo (lcoord.tab a i) j from by decide +kernel) a i j)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma dualRightInjective : Injective dualRightRegular.obj := by
   haveI : Injective (Coind (F := K) (R := A)) := coind_injective
   exact (coindIso dualRightRegular (by decide +kernel)).retract.injective
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma dualLeftInjective : Injective dualLeftRegular.obj := by
   haveI : Injective (Coind (F := K) (R := Aᵐᵒᵖ)) := coind_injective
   exact (coindIso dualLeftRegular (by decide +kernel)).retract.injective
 
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI : Rep lcoord 14 :=
   certifiedRep (arrAct #[
     #[[], [(1, 1)], [], [], [], [], [], [], [], [], [], [], [], []],
@@ -1146,8 +1129,6 @@ def leftPI : Rep lcoord 14 :=
     #[[], [], [], [], [], [], [], [], [(13, 1)], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def rightPdual : Rep lcoord 14 :=
   certifiedRep (arrAct #[
     #[[], [], [], [], [(4, 1)], [], [], [], [], [], [], [], [], []],
@@ -1175,82 +1156,54 @@ def rightPdual : Rep lcoord 14 :=
     #[[], [], [], [], [], [], [], [], [], [], [], [], [], [(8, 1)]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_regular_i : CertifiedHom leftPI leftRegular :=
   certifiedHom leftPI leftRegular (arrRows #[[(3, 1)], [(5, 1)], [(10, 1)], [(13, 1)], [(14, 1)], [(18, 1)], [(20, 1)], [(21, 1)], [(4, 1)], [(7, 1)], [(11, 1)], [(15, 1)], [(17, 1)], [(22, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_regular_r : CertifiedHom leftRegular leftPI :=
   certifiedHom leftRegular leftPI (arrRows #[[], [], [], [(0, 1)], [(8, 1)], [(1, 1)], [], [(9, 1)], [], [], [(2, 1)], [(10, 1)], [], [(3, 1)], [(4, 1)], [(11, 1)], [], [(12, 1)], [(5, 1)], [], [(6, 1)], [(7, 1)], [(13, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_regular : Retract leftPI.obj leftRegular.obj := leftPI_regular_i.retract leftPI_regular_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_dual_i : CertifiedHom leftPI rightPdual :=
   certifiedHom leftPI rightPdual (arrRows #[[(7, 1)], [(4, 1)], [(6, 1)], [(5, 1)], [(1, 1)], [(2, 1)], [(3, 1)], [(0, 1)], [(13, 1)], [(11, 1)], [(12, 1)], [(9, 1)], [(10, 1)], [(8, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_dual_r : CertifiedHom rightPdual leftPI :=
   certifiedHom rightPdual leftPI (arrRows #[[(7, 1)], [(4, 1)], [(5, 1)], [(6, 1)], [(1, 1)], [(3, 1)], [(2, 1)], [(0, 1)], [(13, 1)], [(11, 1)], [(12, 1)], [(9, 1)], [(10, 1)], [(8, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_dual : Retract leftPI.obj rightPdual.obj := leftPI_dual_i.retract leftPI_dual_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def rightPdual_dualRegular_i : CertifiedHom rightPdual dualRightRegular :=
   certifiedHom rightPdual dualRightRegular (arrRows #[[(3, 1)], [(9, 1)], [(10, 1)], [(11, 1)], [(16, 1)], [(17, 1)], [(18, 1)], [(21, 1)], [(4, 1)], [(12, 1)], [(13, 1)], [(19, 1)], [(20, 1)], [(22, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def rightPdual_dualRegular_r : CertifiedHom dualRightRegular rightPdual :=
   certifiedHom dualRightRegular rightPdual (arrRows #[[], [], [], [(0, 1)], [(8, 1)], [], [], [], [], [(1, 1)], [(2, 1)], [(3, 1)], [(9, 1)], [(10, 1)], [], [], [(4, 1)], [(5, 1)], [(6, 1)], [(11, 1)], [(12, 1)], [(7, 1)], [(13, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def rightPdual_dualRegular : Retract rightPdual.obj dualRightRegular.obj := rightPdual_dualRegular_i.retract rightPdual_dualRegular_r (by decide +kernel)
 
 lemma rightPdual_inj : Injective rightPdual.obj := letI := dualRightInjective; rightPdual_dualRegular.injective
 
 lemma leftPI_inj : Injective leftPI.obj := letI := rightPdual_inj; leftPI_dual.injective
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_embed1 : CertifiedHom leftRegular leftPI :=
   certifiedHom leftRegular leftPI (arrRows #[[(1, 1)], [], [], [], [], [], [(4, 1)], [], [], [], [], [], [], [], [], [], [(7, 1)], [], [], [], [], [], []]) (by decide +kernel)
 
 def leftPI_back1 : Table K 14 23 := arrRows #[[], [(0, 1)], [], [], [(6, 1)], [], [], [(16, 1)], [], [], [], [], [], []]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_embed2 : CertifiedHom leftRegular leftPI :=
   certifiedHom leftRegular leftPI (arrRows #[[], [(9, 1)], [], [], [], [], [], [], [(11, 1)], [(12, 1)], [], [], [], [], [], [], [], [], [], [(13, 1)], [], [], []]) (by decide +kernel)
 
 def leftPI_back2 : Table K 14 23 := arrRows #[[], [], [], [], [], [], [], [], [], [(1, 1)], [], [(8, 1)], [(9, 1)], [(19, 1)]]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_embed3 : CertifiedHom leftRegular leftPI :=
   certifiedHom leftRegular leftPI (arrRows #[[], [], [(11, 1)], [], [], [], [], [], [], [], [], [], [(13, 1)], [], [], [], [], [], [], [], [], [], []]) (by decide +kernel)
 
 def leftPI_back3 : Table K 14 23 := arrRows #[[], [], [], [], [], [], [], [], [], [], [], [(2, 1)], [], [(12, 1)]]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_embed4 : CertifiedHom leftRegular leftPI :=
   certifiedHom leftRegular leftPI (arrRows #[[], [], [], [(0, 1)], [], [(1, 1)], [], [], [], [], [(2, 1)], [], [], [(3, 1)], [(4, 1)], [], [], [], [(5, 1)], [], [(6, 1)], [(7, 1)], []]) (by decide +kernel)
 
 def leftPI_back4 : Table K 14 23 := arrRows #[[(3, 1)], [(5, 1)], [(10, 1)], [(13, 1)], [(14, 1)], [(18, 1)], [(20, 1)], [(21, 1)], [], [], [], [], [], []]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftPI_embed5 : CertifiedHom leftRegular leftPI :=
   certifiedHom leftRegular leftPI (arrRows #[[], [], [], [], [(8, 1)], [], [], [(9, 1)], [], [], [], [(10, 1)], [], [], [], [(11, 1)], [], [(12, 1)], [], [], [], [], [(13, 1)]]) (by decide +kernel)
 
@@ -1260,8 +1213,6 @@ def leftPI_back5 : Table K 14 23 := arrRows #[[], [], [], [], [], [], [], [], [(
 The objects w1, w2 and w3 are its successive kernels in the displayed projective resolution. -/
 
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def w0 : Rep lcoord 3 :=
   certifiedRep (arrAct #[
     #[[], [], []],
@@ -1289,8 +1240,6 @@ def w0 : Rep lcoord 3 :=
     #[[], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def w1 : Rep lcoord 3 :=
   certifiedRep (arrAct #[
     #[[], [], []],
@@ -1318,8 +1267,6 @@ def w1 : Rep lcoord 3 :=
     #[[], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def w2 : Rep lcoord 5 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], []],
@@ -1347,8 +1294,6 @@ def w2 : Rep lcoord 5 :=
     #[[], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def w3 : Rep lcoord 4 :=
   certifiedRep (arrAct #[
     #[[], [], [], []],
@@ -1376,8 +1321,6 @@ def w3 : Rep lcoord 4 :=
     #[[], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj1 : Rep lcoord 6 :=
   certifiedRep (arrAct #[
     #[[], [], [], [], [], []],
@@ -1405,38 +1348,24 @@ def wProj1 : Rep lcoord 6 :=
     #[[(5, 1)], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wExact1_f : CertifiedHom w1 wProj1 :=
   certifiedHom w1 wProj1 (arrRows #[[(2, 1)], [(4, 1)], [(5, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wExact1_g : CertifiedHom wProj1 w0 :=
   certifiedHom wProj1 w0 (arrRows #[[(2, 1)], [(1, 1)], [], [(0, 1)], [], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma wExact1 : (wExact1_f.complex wExact1_g (by decide +kernel)).ShortExact :=
   wExact1_f.shortExact wExact1_g (by decide +kernel) (arrRows #[[], [], [(0, 1)], [], [(1, 1)], [(2, 1)]]) (arrRows #[[(3, 1)], [(1, 1)], [(0, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj1_regular_i : CertifiedHom wProj1 leftRegular :=
   certifiedHom wProj1 leftRegular (arrRows #[[(4, 1)], [(7, 1)], [(11, 1)], [(15, 1)], [(17, 1)], [(22, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj1_regular_r : CertifiedHom leftRegular wProj1 :=
   certifiedHom leftRegular wProj1 (arrRows #[[], [], [], [], [(0, 1)], [], [], [(1, 1)], [], [], [], [(2, 1)], [], [], [], [(3, 1)], [], [(4, 1)], [], [], [], [], [(5, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj1_regular : Retract wProj1.obj leftRegular.obj := wProj1_regular_i.retract wProj1_regular_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj2 : Rep lcoord 8 :=
   certifiedRep (arrAct #[
     #[[], [(1, 1)], [], [], [], [], [], []],
@@ -1464,38 +1393,24 @@ def wProj2 : Rep lcoord 8 :=
     #[[], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wExact2_f : CertifiedHom w2 wProj2 :=
   certifiedHom w2 wProj2 (arrRows #[[(1, 1)], [(4, 1)], [(5, 1)], [(7, 1)], [(3, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wExact2_g : CertifiedHom wProj2 w1 :=
   certifiedHom wProj2 w1 (arrRows #[[(0, 1)], [], [(1, 1)], [], [], [], [(2, 1)], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma wExact2 : (wExact2_f.complex wExact2_g (by decide +kernel)).ShortExact :=
   wExact2_f.shortExact wExact2_g (by decide +kernel) (arrRows #[[], [(0, 1)], [], [(4, 1)], [(1, 1)], [(2, 1)], [], [(3, 1)]]) (arrRows #[[(0, 1)], [(2, 1)], [(6, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj2_regular_i : CertifiedHom wProj2 leftRegular :=
   certifiedHom wProj2 leftRegular (arrRows #[[(3, 1)], [(5, 1)], [(10, 1)], [(13, 1)], [(14, 1)], [(18, 1)], [(20, 1)], [(21, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj2_regular_r : CertifiedHom leftRegular wProj2 :=
   certifiedHom leftRegular wProj2 (arrRows #[[], [], [], [(0, 1)], [], [(1, 1)], [], [], [], [], [(2, 1)], [], [], [(3, 1)], [(4, 1)], [], [], [], [(5, 1)], [], [(6, 1)], [(7, 1)], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj2_regular : Retract wProj2.obj leftRegular.obj := wProj2_regular_i.retract wProj2_regular_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj3 : Rep lcoord 9 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [], [], [], []],
@@ -1523,38 +1438,24 @@ def wProj3 : Rep lcoord 9 :=
     #[[], [], [], [(8, 1)], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wExact3_f : CertifiedHom w3 wProj3 :=
   certifiedHom w3 wProj3 (arrRows #[[(1, 1), (4, 2)], [(6, 1)], [(2, 1), (7, 2)], [(8, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wExact3_g : CertifiedHom wProj3 w2 :=
   certifiedHom wProj3 w2 (arrRows #[[(0, 1)], [(1, 1)], [(3, 1)], [(4, 1)], [(1, 1)], [(2, 1)], [], [(3, 1)], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma wExact3 : (wExact3_f.complex wExact3_g (by decide +kernel)).ShortExact :=
   wExact3_f.shortExact wExact3_g (by decide +kernel) (arrRows #[[], [], [], [], [(0, 2)], [], [(1, 1)], [(2, 2)], [(3, 1)]]) (arrRows #[[(0, 1)], [(1, 1)], [(5, 1)], [(2, 1)], [(3, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj3_regular_i : CertifiedHom wProj3 leftRegular :=
   certifiedHom wProj3 leftRegular (arrRows #[[(0, 1)], [(6, 1)], [(16, 1)], [(4, 1)], [(7, 1)], [(11, 1)], [(15, 1)], [(17, 1)], [(22, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj3_regular_r : CertifiedHom leftRegular wProj3 :=
   certifiedHom leftRegular wProj3 (arrRows #[[(0, 1)], [], [], [], [(3, 1)], [], [(1, 1)], [(4, 1)], [], [], [], [(5, 1)], [], [], [], [(6, 1)], [(2, 1)], [(7, 1)], [], [], [], [], [(8, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def wProj3_regular : Retract wProj3.obj leftRegular.obj := wProj3_regular_i.retract wProj3_regular_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftP2 : Rep lcoord 4 :=
   certifiedRep (arrAct #[
     #[[], [], [], []],
@@ -1582,36 +1483,22 @@ def leftP2 : Rep lcoord 4 :=
     #[[], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftP2_regular_i : CertifiedHom leftP2 leftRegular :=
   certifiedHom leftP2 leftRegular (arrRows #[[(1, 1)], [(8, 1)], [(9, 1)], [(19, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftP2_regular_r : CertifiedHom leftRegular leftP2 :=
   certifiedHom leftRegular leftP2 (arrRows #[[], [(0, 1)], [], [], [], [], [], [], [(1, 1)], [(2, 1)], [], [], [], [], [], [], [], [], [], [(3, 1)], [], [], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftP2_regular : Retract leftP2.obj leftRegular.obj := leftP2_regular_i.retract leftP2_regular_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def w3_projective_i : CertifiedHom w3 leftP2 :=
   certifiedHom w3 leftP2 (arrRows #[[(0, 1)], [(1, 2)], [(2, 1)], [(3, 2)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def w3_projective_r : CertifiedHom leftP2 w3 :=
   certifiedHom leftP2 w3 (arrRows #[[(0, 1)], [(1, 2)], [(2, 1)], [(3, 2)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def w3_projective : Retract w3.obj leftP2.obj := w3_projective_i.retract w3_projective_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def leftS2 : Rep lcoord 1 :=
   certifiedRep (arrAct #[
     #[[]],
@@ -1639,8 +1526,6 @@ def leftS2 : Rep lcoord 1 :=
     #[[]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def w3_top2 : CertifiedHom w3 leftS2 :=
   certifiedHom w3 leftS2 (arrRows #[[(0, 1)], [], [], []]) (by decide +kernel)
 
@@ -1650,8 +1535,6 @@ P2 / span(a5, a8*a4) and P4 / span(a7*a9, a5*a2*a1), respectively.
 The second index is the number of cokernels taken so far. -/
 
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c1_0 : Rep rcoord 1 :=
   certifiedRep (arrAct #[
     #[[(0, 1)]],
@@ -1679,8 +1562,6 @@ def c1_0 : Rep rcoord 1 :=
     #[[]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c1_1 : Rep rcoord 2 :=
   certifiedRep (arrAct #[
     #[[], []],
@@ -1708,8 +1589,6 @@ def c1_1 : Rep rcoord 2 :=
     #[[], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c1_2 : Rep rcoord 2 :=
   certifiedRep (arrAct #[
     #[[], []],
@@ -1737,8 +1616,6 @@ def c1_2 : Rep rcoord 2 :=
     #[[], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c2_0 : Rep rcoord 1 :=
   certifiedRep (arrAct #[
     #[[]],
@@ -1766,8 +1643,6 @@ def c2_0 : Rep rcoord 1 :=
     #[[]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c2_1 : Rep rcoord 3 :=
   certifiedRep (arrAct #[
     #[[], [], []],
@@ -1795,8 +1670,6 @@ def c2_1 : Rep rcoord 3 :=
     #[[], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c2_2 : Rep rcoord 7 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [], []],
@@ -1824,8 +1697,6 @@ def c2_2 : Rep rcoord 7 :=
     #[[], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c2_3 : Rep rcoord 10 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [], [], [], [], []],
@@ -1853,8 +1724,6 @@ def c2_3 : Rep rcoord 10 :=
     #[[], [], [], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c3_0 : Rep rcoord 1 :=
   certifiedRep (arrAct #[
     #[[]],
@@ -1882,8 +1751,6 @@ def c3_0 : Rep rcoord 1 :=
     #[[]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c3_1 : Rep rcoord 1 :=
   certifiedRep (arrAct #[
     #[[]],
@@ -1911,8 +1778,6 @@ def c3_1 : Rep rcoord 1 :=
     #[[]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c3_2 : Rep rcoord 5 :=
   certifiedRep (arrAct #[
     #[[], [], [], [], []],
@@ -1940,8 +1805,6 @@ def c3_2 : Rep rcoord 5 :=
     #[[], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c4_0 : Rep rcoord 1 :=
   certifiedRep (arrAct #[
     #[[]],
@@ -1969,8 +1832,6 @@ def c4_0 : Rep rcoord 1 :=
     #[[]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c4_1 : Rep rcoord 7 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [], []],
@@ -1998,8 +1859,6 @@ def c4_1 : Rep rcoord 7 :=
     #[[], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c4_2 : Rep rcoord 10 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [], [], [], [], []],
@@ -2027,8 +1886,6 @@ def c4_2 : Rep rcoord 10 :=
     #[[], [], [], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c5_2 : Rep rcoord 7 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [], []],
@@ -2056,8 +1913,6 @@ def c5_2 : Rep rcoord 7 :=
     #[[], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c6_0 : Rep rcoord 2 :=
   certifiedRep (arrAct #[
     #[[], []],
@@ -2085,8 +1940,6 @@ def c6_0 : Rep rcoord 2 :=
     #[[], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c6_1 : Rep rcoord 2 :=
   certifiedRep (arrAct #[
     #[[], []],
@@ -2114,8 +1967,6 @@ def c6_1 : Rep rcoord 2 :=
     #[[], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c6_2 : Rep rcoord 6 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], []],
@@ -2143,8 +1994,6 @@ def c6_2 : Rep rcoord 6 :=
     #[[], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c6_3 : Rep rcoord 13 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [(1, 1)], [], [], [], [], [], [], [], [], [], [], []],
@@ -2172,8 +2021,6 @@ def c6_3 : Rep rcoord 13 :=
     #[[], [], [], [], [], [], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c7_0 : Rep rcoord 6 :=
   certifiedRep (arrAct #[
     #[[], [(1, 1)], [], [], [], []],
@@ -2201,8 +2048,6 @@ def c7_0 : Rep rcoord 6 :=
     #[[], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c7_1 : Rep rcoord 2 :=
   certifiedRep (arrAct #[
     #[[], []],
@@ -2230,8 +2075,6 @@ def c7_1 : Rep rcoord 2 :=
     #[[], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c7_2 : Rep rcoord 6 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], []],
@@ -2259,8 +2102,6 @@ def c7_2 : Rep rcoord 6 :=
     #[[], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c7_3 : Rep rcoord 9 :=
   certifiedRep (arrAct #[
     #[[], [], [], [], [], [], [], [], []],
@@ -2288,8 +2129,6 @@ def c7_3 : Rep rcoord 9 :=
     #[[], [], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj1_1 : Rep rcoord 3 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], []],
@@ -2317,42 +2156,28 @@ def cInj1_1 : Rep rcoord 3 :=
     #[[], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact1_1_f : CertifiedHom c1_0 cInj1_1 :=
   certifiedHom c1_0 cInj1_1 (arrRows #[[(0, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact1_1_g : CertifiedHom cInj1_1 c1_1 :=
   certifiedHom cInj1_1 c1_1 (arrRows #[[], [(0, 1)], [(1, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact1_1 : (cExact1_1_f.complex cExact1_1_g (by decide +kernel)).ShortExact :=
   cExact1_1_f.shortExact cExact1_1_g (by decide +kernel) (arrRows #[[(0, 1)], [], []]) (arrRows #[[(1, 1)], [(2, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj1_1_dualRegular_i : CertifiedHom cInj1_1 dualLeftRegular :=
   certifiedHom cInj1_1 dualLeftRegular (arrRows #[[(0, 1)], [(6, 1)], [(16, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj1_1_dualRegular_r : CertifiedHom dualLeftRegular cInj1_1 :=
   certifiedHom dualLeftRegular cInj1_1 (arrRows #[[(0, 1)], [], [], [], [], [], [(1, 1)], [], [], [], [], [], [], [], [], [], [(2, 1)], [], [], [], [], [], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj1_1_dualRegular : Retract cInj1_1.obj dualLeftRegular.obj := cInj1_1_dualRegular_i.retract cInj1_1_dualRegular_r (by decide +kernel)
 
 lemma cInj1_1_inj : Injective cInj1_1.obj := letI := dualLeftInjective; cInj1_1_dualRegular.injective
 
 lemma cExact1_1_inj : Injective cInj1_1.obj := cInj1_1_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj1_2 : Rep rcoord 4 :=
   certifiedRep (arrAct #[
     #[[], [], [], []],
@@ -2380,60 +2205,40 @@ def cInj1_2 : Rep rcoord 4 :=
     #[[], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact1_2_f : CertifiedHom c1_1 cInj1_2 :=
   certifiedHom c1_1 cInj1_2 (arrRows #[[(0, 1)], [(2, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact1_2_g : CertifiedHom cInj1_2 c1_2 :=
   certifiedHom cInj1_2 c1_2 (arrRows #[[], [(0, 1)], [], [(1, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact1_2 : (cExact1_2_f.complex cExact1_2_g (by decide +kernel)).ShortExact :=
   cExact1_2_f.shortExact cExact1_2_g (by decide +kernel) (arrRows #[[(0, 1)], [], [(1, 1)], []]) (arrRows #[[(1, 1)], [(3, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj1_2_dualRegular_i : CertifiedHom cInj1_2 dualLeftRegular :=
   certifiedHom cInj1_2 dualLeftRegular (arrRows #[[(1, 1)], [(8, 1)], [(9, 1)], [(19, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj1_2_dualRegular_r : CertifiedHom dualLeftRegular cInj1_2 :=
   certifiedHom dualLeftRegular cInj1_2 (arrRows #[[], [(0, 1)], [], [], [], [], [], [], [(1, 1)], [(2, 1)], [], [], [], [], [], [], [], [], [], [(3, 1)], [], [], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj1_2_dualRegular : Retract cInj1_2.obj dualLeftRegular.obj := cInj1_2_dualRegular_i.retract cInj1_2_dualRegular_r (by decide +kernel)
 
 lemma cInj1_2_inj : Injective cInj1_2.obj := letI := dualLeftInjective; cInj1_2_dualRegular.injective
 
 lemma cExact1_2_inj : Injective cInj1_2.obj := cInj1_2_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact2_1_f : CertifiedHom c2_0 cInj1_2 :=
   certifiedHom c2_0 cInj1_2 (arrRows #[[(0, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact2_1_g : CertifiedHom cInj1_2 c2_1 :=
   certifiedHom cInj1_2 c2_1 (arrRows #[[], [(0, 1)], [(1, 1)], [(2, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact2_1 : (cExact2_1_f.complex cExact2_1_g (by decide +kernel)).ShortExact :=
   cExact2_1_f.shortExact cExact2_1_g (by decide +kernel) (arrRows #[[(0, 1)], [], [], []]) (arrRows #[[(1, 1)], [(2, 1)], [(3, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma cExact2_1_inj : Injective cInj1_2.obj := cInj1_2_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj2_2 : Rep rcoord 10 :=
   certifiedRep (arrAct #[
     #[[], [], [], [(3, 1)], [], [], [], [], [], []],
@@ -2461,42 +2266,28 @@ def cInj2_2 : Rep rcoord 10 :=
     #[[], [], [], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact2_2_f : CertifiedHom c2_1 cInj2_2 :=
   certifiedHom c2_1 cInj2_2 (arrRows #[[(0, 1)], [(2, 1)], [(1, 1), (5, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact2_2_g : CertifiedHom cInj2_2 c2_2 :=
   certifiedHom cInj2_2 c2_2 (arrRows #[[], [(5, 1)], [], [(0, 1)], [(2, 1)], [(5, 2)], [(1, 1)], [(3, 1)], [(6, 1)], [(4, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact2_2 : (cExact2_2_f.complex cExact2_2_g (by decide +kernel)).ShortExact :=
   cExact2_2_f.shortExact cExact2_2_g (by decide +kernel) (arrRows #[[(0, 1)], [], [(1, 1)], [], [], [(2, 1)], [], [], [], []]) (arrRows #[[(3, 1)], [(6, 1)], [(4, 1)], [(7, 1)], [(9, 1)], [(1, 1)], [(8, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj2_2_dualRegular_i : CertifiedHom cInj2_2 dualLeftRegular :=
   certifiedHom cInj2_2 dualLeftRegular (arrRows #[[(2, 1)], [(12, 1)], [(3, 1)], [(5, 1)], [(10, 1)], [(13, 1)], [(14, 1)], [(18, 1)], [(20, 1)], [(21, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj2_2_dualRegular_r : CertifiedHom dualLeftRegular cInj2_2 :=
   certifiedHom dualLeftRegular cInj2_2 (arrRows #[[], [], [(0, 1)], [(2, 1)], [], [(3, 1)], [], [], [], [], [(4, 1)], [], [(1, 1)], [(5, 1)], [(6, 1)], [], [], [], [(7, 1)], [], [(8, 1)], [(9, 1)], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj2_2_dualRegular : Retract cInj2_2.obj dualLeftRegular.obj := cInj2_2_dualRegular_i.retract cInj2_2_dualRegular_r (by decide +kernel)
 
 lemma cInj2_2_inj : Injective cInj2_2.obj := letI := dualLeftInjective; cInj2_2_dualRegular.injective
 
 lemma cExact2_2_inj : Injective cInj2_2.obj := cInj2_2_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj2_3 : Rep rcoord 17 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [(4, 1)], [], [], [], [], [], [], [], [], [], [], [], []],
@@ -2524,76 +2315,50 @@ def cInj2_3 : Rep rcoord 17 :=
     #[[], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [(11, 1)]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact2_3_f : CertifiedHom c2_2 cInj2_3 :=
   certifiedHom c2_2 cInj2_3 (arrRows #[[(0, 1)], [(1, 1), (12, 2)], [(3, 1)], [(13, 2)], [(2, 1), (8, 1), (15, 2)], [(11, 1)], [(6, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact2_3_g : CertifiedHom cInj2_3 c2_3 :=
   certifiedHom cInj2_3 c2_3 (arrRows #[[], [(2, 1)], [(5, 1)], [], [(0, 1)], [(4, 1)], [], [(1, 1)], [(5, 2), (7, 1)], [(8, 1)], [(6, 1)], [], [(2, 1)], [], [(3, 1)], [(7, 1)], [(9, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact2_3 : (cExact2_3_f.complex cExact2_3_g (by decide +kernel)).ShortExact :=
   cExact2_3_f.shortExact cExact2_3_g (by decide +kernel) (arrRows #[[(0, 1)], [], [], [(2, 1)], [], [], [(6, 1)], [], [], [], [], [(5, 1)], [(1, 2)], [(3, 2)], [], [(4, 2)], []]) (arrRows #[[(4, 1)], [(7, 1)], [(1, 1)], [(14, 1)], [(5, 1)], [(2, 1)], [(10, 1)], [(2, 1), (8, 1)], [(9, 1)], [(16, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj2_3_dualRegular_i : CertifiedHom cInj2_3 dualLeftRegular :=
   certifiedHom cInj2_3 dualLeftRegular (arrRows #[[(0, 1)], [(6, 1)], [(16, 1)], [(3, 1)], [(5, 1)], [(10, 1)], [(13, 1)], [(14, 1)], [(18, 1)], [(20, 1)], [(21, 1)], [(4, 1)], [(7, 1)], [(11, 1)], [(15, 1)], [(17, 1)], [(22, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj2_3_dualRegular_r : CertifiedHom dualLeftRegular cInj2_3 :=
   certifiedHom dualLeftRegular cInj2_3 (arrRows #[[(0, 1)], [], [], [(3, 1)], [(11, 1)], [(4, 1)], [(1, 1)], [(12, 1)], [], [], [(5, 1)], [(13, 1)], [], [(6, 1)], [(7, 1)], [(14, 1)], [(2, 1)], [(15, 1)], [(8, 1)], [], [(9, 1)], [(10, 1)], [(16, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj2_3_dualRegular : Retract cInj2_3.obj dualLeftRegular.obj := cInj2_3_dualRegular_i.retract cInj2_3_dualRegular_r (by decide +kernel)
 
 lemma cInj2_3_inj : Injective cInj2_3.obj := letI := dualLeftInjective; cInj2_3_dualRegular.injective
 
 lemma cExact2_3_inj : Injective cInj2_3.obj := cInj2_3_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact3_1_f : CertifiedHom c3_0 c1_2 :=
   certifiedHom c3_0 c1_2 (arrRows #[[(0, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact3_1_g : CertifiedHom c1_2 c3_1 :=
   certifiedHom c1_2 c3_1 (arrRows #[[], [(0, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact3_1 : (cExact3_1_f.complex cExact3_1_g (by decide +kernel)).ShortExact :=
   cExact3_1_f.shortExact cExact3_1_g (by decide +kernel) (arrRows #[[(0, 1)], []]) (arrRows #[[(1, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c1_2_dualRegular_i : CertifiedHom c1_2 dualLeftRegular :=
   certifiedHom c1_2 dualLeftRegular (arrRows #[[(2, 1)], [(12, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c1_2_dualRegular_r : CertifiedHom dualLeftRegular c1_2 :=
   certifiedHom dualLeftRegular c1_2 (arrRows #[[], [], [(0, 1)], [], [], [], [], [], [], [], [], [], [(1, 1)], [], [], [], [], [], [], [], [], [], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c1_2_dualRegular : Retract c1_2.obj dualLeftRegular.obj := c1_2_dualRegular_i.retract c1_2_dualRegular_r (by decide +kernel)
 
 lemma c1_2_inj : Injective c1_2.obj := letI := dualLeftInjective; c1_2_dualRegular.injective
 
 lemma cExact3_1_inj : Injective c1_2.obj := c1_2_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj3_2 : Rep rcoord 6 :=
   certifiedRep (arrAct #[
     #[[], [], [], [], [], []],
@@ -2621,42 +2386,28 @@ def cInj3_2 : Rep rcoord 6 :=
     #[[], [], [], [], [], [(0, 1)]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact3_2_f : CertifiedHom c3_1 cInj3_2 :=
   certifiedHom c3_1 cInj3_2 (arrRows #[[(0, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact3_2_g : CertifiedHom cInj3_2 c3_2 :=
   certifiedHom cInj3_2 c3_2 (arrRows #[[], [(0, 1)], [(2, 1)], [(1, 1)], [(3, 1)], [(4, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact3_2 : (cExact3_2_f.complex cExact3_2_g (by decide +kernel)).ShortExact :=
   cExact3_2_f.shortExact cExact3_2_g (by decide +kernel) (arrRows #[[(0, 1)], [], [], [], [], []]) (arrRows #[[(1, 1)], [(3, 1)], [(2, 1)], [(4, 1)], [(5, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj3_2_dualRegular_i : CertifiedHom cInj3_2 dualLeftRegular :=
   certifiedHom cInj3_2 dualLeftRegular (arrRows #[[(4, 1)], [(7, 1)], [(11, 1)], [(15, 1)], [(17, 1)], [(22, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj3_2_dualRegular_r : CertifiedHom dualLeftRegular cInj3_2 :=
   certifiedHom dualLeftRegular cInj3_2 (arrRows #[[], [], [], [], [(0, 1)], [], [], [(1, 1)], [], [], [], [(2, 1)], [], [], [], [(3, 1)], [], [(4, 1)], [], [], [], [], [(5, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj3_2_dualRegular : Retract cInj3_2.obj dualLeftRegular.obj := cInj3_2_dualRegular_i.retract cInj3_2_dualRegular_r (by decide +kernel)
 
 lemma cInj3_2_inj : Injective cInj3_2.obj := letI := dualLeftInjective; cInj3_2_dualRegular.injective
 
 lemma cExact3_2_inj : Injective cInj3_2.obj := cInj3_2_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj4_1 : Rep rcoord 8 :=
   certifiedRep (arrAct #[
     #[[], [(1, 1)], [], [], [], [], [], []],
@@ -2684,78 +2435,52 @@ def cInj4_1 : Rep rcoord 8 :=
     #[[], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact4_1_f : CertifiedHom c4_0 cInj4_1 :=
   certifiedHom c4_0 cInj4_1 (arrRows #[[(0, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact4_1_g : CertifiedHom cInj4_1 c4_1 :=
   certifiedHom cInj4_1 c4_1 (arrRows #[[], [(0, 1)], [(2, 1)], [(5, 1)], [(1, 1)], [(3, 1)], [(6, 1)], [(4, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact4_1 : (cExact4_1_f.complex cExact4_1_g (by decide +kernel)).ShortExact :=
   cExact4_1_f.shortExact cExact4_1_g (by decide +kernel) (arrRows #[[(0, 1)], [], [], [], [], [], [], []]) (arrRows #[[(1, 1)], [(4, 1)], [(2, 1)], [(5, 1)], [(7, 1)], [(3, 1)], [(6, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj4_1_dualRegular_i : CertifiedHom cInj4_1 dualLeftRegular :=
   certifiedHom cInj4_1 dualLeftRegular (arrRows #[[(3, 1)], [(5, 1)], [(10, 1)], [(13, 1)], [(14, 1)], [(18, 1)], [(20, 1)], [(21, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj4_1_dualRegular_r : CertifiedHom dualLeftRegular cInj4_1 :=
   certifiedHom dualLeftRegular cInj4_1 (arrRows #[[], [], [], [(0, 1)], [], [(1, 1)], [], [], [], [], [(2, 1)], [], [], [(3, 1)], [(4, 1)], [], [], [], [(5, 1)], [], [(6, 1)], [(7, 1)], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj4_1_dualRegular : Retract cInj4_1.obj dualLeftRegular.obj := cInj4_1_dualRegular_i.retract cInj4_1_dualRegular_r (by decide +kernel)
 
 lemma cInj4_1_inj : Injective cInj4_1.obj := letI := dualLeftInjective; cInj4_1_dualRegular.injective
 
 lemma cExact4_1_inj : Injective cInj4_1.obj := cInj4_1_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact4_2_f : CertifiedHom c4_1 cInj2_3 :=
   certifiedHom c4_1 cInj2_3 (arrRows #[[(0, 1)], [(1, 1), (12, 1)], [(3, 1)], [(13, 1)], [(2, 1), (8, 1), (15, 1)], [(11, 1)], [(6, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact4_2_g : CertifiedHom cInj2_3 c4_2 :=
   certifiedHom cInj2_3 c4_2 (arrRows #[[], [(2, 1)], [(5, 1)], [], [(0, 1)], [(4, 1)], [], [(1, 1)], [(5, 2), (7, 1)], [(8, 1)], [(6, 1)], [], [(2, 2)], [], [(3, 1)], [(7, 2)], [(9, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact4_2 : (cExact4_2_f.complex cExact4_2_g (by decide +kernel)).ShortExact :=
   cExact4_2_f.shortExact cExact4_2_g (by decide +kernel) (arrRows #[[(0, 1)], [], [], [(2, 1)], [], [], [(6, 1)], [], [], [], [], [(5, 1)], [(1, 1)], [(3, 1)], [], [(4, 1)], []]) (arrRows #[[(4, 1)], [(7, 1)], [(1, 1)], [(14, 1)], [(5, 1)], [(2, 1)], [(10, 1)], [(2, 1), (8, 1)], [(9, 1)], [(16, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma cExact4_2_inj : Injective cInj2_3.obj := cInj2_3_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact5_1_f : CertifiedHom c3_1 cInj3_2 :=
   certifiedHom c3_1 cInj3_2 (arrRows #[[(0, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact5_1_g : CertifiedHom cInj3_2 c3_2 :=
   certifiedHom cInj3_2 c3_2 (arrRows #[[], [(0, 1)], [(2, 1)], [(1, 1)], [(3, 1)], [(4, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact5_1 : (cExact5_1_f.complex cExact5_1_g (by decide +kernel)).ShortExact :=
   cExact5_1_f.shortExact cExact5_1_g (by decide +kernel) (arrRows #[[(0, 1)], [], [], [], [], []]) (arrRows #[[(1, 1)], [(3, 1)], [(2, 1)], [(4, 1)], [(5, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma cExact5_1_inj : Injective cInj3_2.obj := cInj3_2_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj5_2 : Rep rcoord 12 :=
   certifiedRep (arrAct #[
     #[[], [], [], [], [], [(5, 1)], [], [], [], [], [], []],
@@ -2783,78 +2508,52 @@ def cInj5_2 : Rep rcoord 12 :=
     #[[], [], [], [], [], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact5_2_f : CertifiedHom c3_2 cInj5_2 :=
   certifiedHom c3_2 cInj5_2 (arrRows #[[(0, 1)], [(1, 1)], [(4, 1)], [(2, 1), (6, 1)], [(3, 1), (10, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact5_2_g : CertifiedHom cInj5_2 c5_2 :=
   certifiedHom cInj5_2 c5_2 (arrRows #[[], [], [(2, 1)], [(6, 1)], [], [(0, 1)], [(2, 2)], [(5, 1)], [(1, 1)], [(3, 1)], [(6, 2)], [(4, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact5_2 : (cExact5_2_f.complex cExact5_2_g (by decide +kernel)).ShortExact :=
   cExact5_2_f.shortExact cExact5_2_g (by decide +kernel) (arrRows #[[(0, 1)], [(1, 1)], [], [], [(2, 1)], [], [(3, 1)], [], [], [], [(4, 1)], []]) (arrRows #[[(5, 1)], [(8, 1)], [(2, 1)], [(9, 1)], [(11, 1)], [(7, 1)], [(3, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj5_2_dualRegular_i : CertifiedHom cInj5_2 dualLeftRegular :=
   certifiedHom cInj5_2 dualLeftRegular (arrRows #[[(1, 1)], [(8, 1)], [(9, 1)], [(19, 1)], [(3, 1)], [(5, 1)], [(10, 1)], [(13, 1)], [(14, 1)], [(18, 1)], [(20, 1)], [(21, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj5_2_dualRegular_r : CertifiedHom dualLeftRegular cInj5_2 :=
   certifiedHom dualLeftRegular cInj5_2 (arrRows #[[], [(0, 1)], [], [(4, 1)], [], [(5, 1)], [], [], [(1, 1)], [(2, 1)], [(6, 1)], [], [], [(7, 1)], [(8, 1)], [], [], [], [(9, 1)], [(3, 1)], [(10, 1)], [(11, 1)], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj5_2_dualRegular : Retract cInj5_2.obj dualLeftRegular.obj := cInj5_2_dualRegular_i.retract cInj5_2_dualRegular_r (by decide +kernel)
 
 lemma cInj5_2_inj : Injective cInj5_2.obj := letI := dualLeftInjective; cInj5_2_dualRegular.injective
 
 lemma cExact5_2_inj : Injective cInj5_2.obj := cInj5_2_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact6_1_f : CertifiedHom c6_0 cInj1_2 :=
   certifiedHom c6_0 cInj1_2 (arrRows #[[(0, 1)], [(1, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact6_1_g : CertifiedHom cInj1_2 c6_1 :=
   certifiedHom cInj1_2 c6_1 (arrRows #[[], [], [(0, 1)], [(1, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact6_1 : (cExact6_1_f.complex cExact6_1_g (by decide +kernel)).ShortExact :=
   cExact6_1_f.shortExact cExact6_1_g (by decide +kernel) (arrRows #[[(0, 1)], [(1, 1)], [], []]) (arrRows #[[(2, 1)], [(3, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma cExact6_1_inj : Injective cInj1_2.obj := cInj1_2_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact6_2_f : CertifiedHom c6_1 cInj4_1 :=
   certifiedHom c6_1 cInj4_1 (arrRows #[[(0, 1)], [(3, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact6_2_g : CertifiedHom cInj4_1 c6_2 :=
   certifiedHom cInj4_1 c6_2 (arrRows #[[], [(0, 1)], [(2, 1)], [], [(1, 1)], [(3, 1)], [(5, 1)], [(4, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact6_2 : (cExact6_2_f.complex cExact6_2_g (by decide +kernel)).ShortExact :=
   cExact6_2_f.shortExact cExact6_2_g (by decide +kernel) (arrRows #[[(0, 1)], [], [], [(1, 1)], [], [], [], []]) (arrRows #[[(1, 1)], [(4, 1)], [(2, 1)], [(5, 1)], [(7, 1)], [(6, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma cExact6_2_inj : Injective cInj4_1.obj := cInj4_1_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj6_3 : Rep rcoord 19 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [(4, 1)], [], [], [], [], [], [], [], [(12, 1)], [], [], [], [], [], []],
@@ -2882,44 +2581,28 @@ def cInj6_3 : Rep rcoord 19 :=
     #[[], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact6_3_f : CertifiedHom c6_2 cInj6_3 :=
   certifiedHom c6_2 cInj6_3 (arrRows #[[(0, 1)], [(1, 1)], [(3, 1)], [(11, 1)], [(2, 1), (8, 1), (13, 1)], [(6, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact6_3_g : CertifiedHom cInj6_3 c6_3 :=
   certifiedHom cInj6_3 c6_3 (arrRows #[[], [], [(5, 1)], [], [(0, 1)], [(4, 1)], [], [(2, 1)], [(5, 2), (7, 1)], [(10, 1)], [(6, 1)], [], [(1, 1)], [(7, 2)], [(11, 1)], [(3, 1)], [(8, 1)], [(12, 1)], [(9, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact6_3 : (cExact6_3_f.complex cExact6_3_g (by decide +kernel)).ShortExact :=
   cExact6_3_f.shortExact cExact6_3_g (by decide +kernel) (arrRows #[[(0, 1)], [(1, 1)], [], [(2, 1)], [], [], [(5, 1)], [], [], [], [], [(3, 1)], [], [(4, 1)], [], [], [], [], []]) (arrRows #[[(4, 1)], [(12, 1)], [(7, 1)], [(15, 1)], [(5, 1)], [(2, 1)], [(10, 1)], [(2, 1), (8, 1)], [(16, 1)], [(18, 1)], [(9, 1)], [(14, 1)], [(17, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj6_3_f1 : CertifiedHom cInj6_3 dualLeftRegular :=
   certifiedHom cInj6_3 dualLeftRegular (arrRows #[[(0, 1)], [(6, 1)], [(16, 1)], [(3, 1)], [(5, 1)], [(10, 1)], [(13, 1)], [(14, 1)], [(18, 1)], [(20, 1)], [(21, 1)], [], [], [], [], [], [], [], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj6_3_f2 : CertifiedHom cInj6_3 dualLeftRegular :=
   certifiedHom cInj6_3 dualLeftRegular (arrRows #[[], [], [], [], [], [], [], [], [], [], [], [(3, 1)], [(5, 1)], [(10, 1)], [(13, 1)], [(14, 1)], [(18, 1)], [(20, 1)], [(21, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj6_3_g1 : CertifiedHom dualLeftRegular cInj6_3 :=
   certifiedHom dualLeftRegular cInj6_3 (arrRows #[[(0, 1)], [], [], [(3, 1)], [], [(4, 1)], [(1, 1)], [], [], [], [(5, 1)], [], [], [(6, 1)], [(7, 1)], [], [(2, 1)], [], [(8, 1)], [], [(9, 1)], [(10, 1)], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj6_3_g2 : CertifiedHom dualLeftRegular cInj6_3 :=
   certifiedHom dualLeftRegular cInj6_3 (arrRows #[[], [], [], [(11, 1)], [], [(12, 1)], [], [], [], [], [(13, 1)], [], [], [(14, 1)], [(15, 1)], [], [], [], [(16, 1)], [], [(17, 1)], [(18, 1)], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cInj6_3_inj : Injective cInj6_3.obj := by
   have : Injective dualLeftRegular.obj := dualLeftInjective
   apply injective_from_two cInj6_3_f1.hom cInj6_3_f2.hom cInj6_3_g1.hom cInj6_3_g2.hom
@@ -2930,44 +2613,30 @@ lemma cInj6_3_inj : Injective cInj6_3.obj := by
 
 lemma cExact6_3_inj : Injective cInj6_3.obj := cInj6_3_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact7_1_f : CertifiedHom c7_0 cInj4_1 :=
   certifiedHom c7_0 cInj4_1 (arrRows #[[(0, 1)], [(1, 1)], [(2, 1)], [(3, 1)], [(4, 1)], [(6, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact7_1_g : CertifiedHom cInj4_1 c7_1 :=
   certifiedHom cInj4_1 c7_1 (arrRows #[[], [], [], [], [], [(0, 1)], [], [(1, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact7_1 : (cExact7_1_f.complex cExact7_1_g (by decide +kernel)).ShortExact :=
   cExact7_1_f.shortExact cExact7_1_g (by decide +kernel) (arrRows #[[(0, 1)], [(1, 1)], [(2, 1)], [(3, 1)], [(4, 1)], [], [(5, 1)], []]) (arrRows #[[(5, 1)], [(7, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma cExact7_1_inj : Injective cInj4_1.obj := cInj4_1_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact7_2_f : CertifiedHom c7_1 cInj4_1 :=
   certifiedHom c7_1 cInj4_1 (arrRows #[[(0, 1)], [(2, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact7_2_g : CertifiedHom cInj4_1 c7_2 :=
   certifiedHom cInj4_1 c7_2 (arrRows #[[], [(0, 1)], [], [(4, 1)], [(1, 1)], [(2, 1)], [(5, 1)], [(3, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact7_2 : (cExact7_2_f.complex cExact7_2_g (by decide +kernel)).ShortExact :=
   cExact7_2_f.shortExact cExact7_2_g (by decide +kernel) (arrRows #[[(0, 1)], [], [(1, 1)], [], [], [], [], []]) (arrRows #[[(1, 1)], [(4, 1)], [(5, 1)], [(7, 1)], [(3, 1)], [(6, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 lemma cExact7_2_inj : Injective cInj4_1.obj := cInj4_1_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj7_3 : Rep rcoord 15 :=
   certifiedRep (arrAct #[
     #[[(0, 1)], [], [], [], [], [], [], [], [], [], [], [], [], [], []],
@@ -2995,44 +2664,28 @@ def cInj7_3 : Rep rcoord 15 :=
     #[[], [], [], [], [], [], [], [], [(3, 1)], [], [], [], [], [], [(9, 1)]]]
   ) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact7_3_f : CertifiedHom c7_2 cInj7_3 :=
   certifiedHom c7_2 cInj7_3 (arrRows #[[(0, 1)], [(1, 1), (4, 1)], [(5, 1)], [(2, 1), (7, 1), (11, 1)], [(3, 1)], [(9, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cExact7_3_g : CertifiedHom cInj7_3 c7_3 :=
   certifiedHom cInj7_3 c7_3 (arrRows #[[], [(0, 1)], [(4, 1)], [], [(0, 2)], [], [(2, 1)], [(4, 2), (5, 1)], [(7, 1)], [], [(1, 1)], [(5, 2)], [(3, 1)], [(6, 1)], [(8, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cExact7_3 : (cExact7_3_f.complex cExact7_3_g (by decide +kernel)).ShortExact :=
   cExact7_3_f.shortExact cExact7_3_g (by decide +kernel) (arrRows #[[(0, 1)], [], [], [(4, 1)], [(1, 1)], [(2, 1)], [], [], [], [(5, 1)], [], [(3, 1)], [], [], []]) (arrRows #[[(1, 1)], [(10, 1)], [(6, 1)], [(12, 1)], [(2, 1)], [(2, 1), (7, 1)], [(13, 1)], [(8, 1)], [(14, 1)]])
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj7_3_f1 : CertifiedHom cInj7_3 dualLeftRegular :=
   certifiedHom cInj7_3 dualLeftRegular (arrRows #[[(0, 1)], [(6, 1)], [(16, 1)], [(4, 1)], [(7, 1)], [(11, 1)], [(15, 1)], [(17, 1)], [(22, 1)], [], [], [], [], [], []]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj7_3_f2 : CertifiedHom cInj7_3 dualLeftRegular :=
   certifiedHom cInj7_3 dualLeftRegular (arrRows #[[], [], [], [], [], [], [], [], [], [(4, 1)], [(7, 1)], [(11, 1)], [(15, 1)], [(17, 1)], [(22, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj7_3_g1 : CertifiedHom dualLeftRegular cInj7_3 :=
   certifiedHom dualLeftRegular cInj7_3 (arrRows #[[(0, 1)], [], [], [], [(3, 1)], [], [(1, 1)], [(4, 1)], [], [], [], [(5, 1)], [], [], [], [(6, 1)], [(2, 1)], [(7, 1)], [], [], [], [], [(8, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cInj7_3_g2 : CertifiedHom dualLeftRegular cInj7_3 :=
   certifiedHom dualLeftRegular cInj7_3 (arrRows #[[], [], [], [], [(9, 1)], [], [], [(10, 1)], [], [], [], [(11, 1)], [], [], [], [(12, 1)], [], [(13, 1)], [], [], [], [], [(14, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cInj7_3_inj : Injective cInj7_3.obj := by
   have : Injective dualLeftRegular.obj := dualLeftInjective
   apply injective_from_two cInj7_3_f1.hom cInj7_3_f2.hom cInj7_3_g1.hom cInj7_3_g2.hom
@@ -3043,74 +2696,44 @@ lemma cInj7_3_inj : Injective cInj7_3.obj := by
 
 lemma cExact7_3_inj : Injective cInj7_3.obj := cInj7_3_inj
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c1_2_injRet_i : CertifiedHom c1_2 c1_2 :=
   certifiedHom c1_2 c1_2 (arrRows #[[(0, 1)], [(1, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c1_2_injRet_r : CertifiedHom c1_2 c1_2 :=
   certifiedHom c1_2 c1_2 (arrRows #[[(0, 1)], [(1, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def c1_2_injRet : Retract c1_2.obj c1_2.obj := c1_2_injRet_i.retract c1_2_injRet_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet2_i : CertifiedHom c2_2 c6_3 :=
   certifiedHom c2_2 c6_3 (arrRows #[[(1, 1)], [(3, 1)], [(7, 2)], [(8, 1)], [(9, 1)], [(11, 2)], [(12, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet2_r : CertifiedHom c6_3 c2_2 :=
   certifiedHom c6_3 c2_2 (arrRows #[[], [(0, 1)], [], [(1, 1)], [], [(2, 2)], [], [(2, 2)], [(3, 1)], [(4, 1)], [], [(5, 2)], [(6, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet2 : Retract c2_2.obj c6_3.obj := cRet2_i.retract cRet2_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet3_i : CertifiedHom c3_2 c7_3 :=
   certifiedHom c3_2 c7_3 (arrRows #[[(1, 1)], [(3, 1)], [(5, 2)], [(6, 1)], [(8, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet3_r : CertifiedHom c7_3 c3_2 :=
   certifiedHom c7_3 c3_2 (arrRows #[[], [(0, 1)], [], [(1, 1)], [(2, 2)], [(2, 2)], [(3, 1)], [], [(4, 1)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet3 : Retract c3_2.obj c7_3.obj := cRet3_i.retract cRet3_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet5_i : CertifiedHom c5_2 c6_3 :=
   certifiedHom c5_2 c6_3 (arrRows #[[(1, 1)], [(3, 1)], [(7, 1)], [(8, 1)], [(9, 1)], [(11, 1)], [(12, 2)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet5_r : CertifiedHom c6_3 c5_2 :=
   certifiedHom c6_3 c5_2 (arrRows #[[], [(0, 1)], [], [(1, 1)], [], [(2, 1)], [], [(2, 1)], [(3, 1)], [(4, 1)], [], [(5, 1)], [(6, 2)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet5 : Retract c5_2.obj c6_3.obj := cRet5_i.retract cRet5_r (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet4_i : CertifiedHom c4_2 c2_3 :=
   certifiedHom c4_2 c2_3 (arrRows #[[(0, 1)], [(1, 1)], [(2, 1)], [(3, 2)], [(4, 1)], [(5, 1)], [(6, 1)], [(7, 1)], [(8, 1)], [(9, 2)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet4_r : CertifiedHom c2_3 c4_2 :=
   certifiedHom c2_3 c4_2 (arrRows #[[(0, 1)], [(1, 1)], [(2, 1)], [(3, 2)], [(4, 1)], [(5, 1)], [(6, 1)], [(7, 1)], [(8, 1)], [(9, 2)]]) (by decide +kernel)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def cRet4 : Retract c4_2.obj c2_3.obj := cRet4_i.retract cRet4_r (by decide +kernel)
 
 end Counterexample
@@ -3128,7 +2751,6 @@ lemma basis_zero_or_vertex : ∀ a : Fin 23, 5 ≤ a.val ∨ ∃ i : Fin 5, vert
 
 lemma source_vertex : ∀ p : Fin 5, source (vertex p) = p := by decide +kernel
 
-set_option maxRecDepth 10000 in
 lemma right_degree_increases : ∀ a j k : Fin 23,
     5 ≤ a.val → rcoord.tab a j = some k → degree j < degree k := by decide +kernel
 
@@ -3149,8 +2771,6 @@ lemma some_vertex_detects {R : Type} [Ring R] {F : Type} [Field F] [Algebra F R]
     x = (∑ p : Fin 5, d.b (vertex p)) • x := by rw [d.sum_b, one_smul]
     _ = 0 := by simp only [Finset.sum_smul, H, Finset.sum_const_zero]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma simple_scalar_action (p : Fin 5) (a : Aᵐᵒᵖ) (v : (simpleRep p).Carrier) :
     a • v = (fun t => rcoord.lin a (vertex p) * v t) := by
   have h : ∀ (p : Fin 5) (i : Fin 23) (j t : Fin 1),
@@ -3171,8 +2791,6 @@ lemma simple_scalar_action (p : Fin 5) (a : Aᵐᵒᵖ) (v : (simpleRep p).Carri
   rw [hh]
   rfl
 
-set_option maxRecDepth 1024 in
-set_option maxHeartbeats 1000000 in
 lemma simples_embed (Y : ModuleCat Aᵐᵒᵖ) (_ : Finite Y) (hY : Nontrivial Y) :
     ∃ p, ∃ f : simples p ⟶ Y, Mono f ∧ Nontrivial (simples p) := by
   classical
@@ -3317,8 +2935,6 @@ lemma regularProjective : Projective leftRegular.obj := by
   have : Projective (Reg (R := A)) := inferInstanceAs (Projective (ModuleCat.of A A))
   exact leftRegularIso.retract.projective
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma w2_not_projective : ¬ Projective w2.obj := by
   intro hP
   have : Projective (wExact3_f.complex wExact3_g (by decide +kernel)).X₃ := hP
@@ -3388,8 +3004,6 @@ def qfFamily : Fin 5 → CertifiedHom leftRegular leftPI :=
 def qfBack : Fin 5 → Table K 14 23 :=
   ![leftPI_back1,leftPI_back2,leftPI_back3,leftPI_back4,leftPI_back5]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma qfFamily_extract (x : V 23) :
     ∑ i : Fin 5, lm (qfBack i) (lm (qfFamily i).data x) = x := by
   have data : ∀ j k : Fin 23,
@@ -3467,3 +3081,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_260875.main) := by
   have h := H K A isQF3
   have hh := lowers_findim.trans (h.le.trans bounds_op_findim)
   exact (by decide +kernel : ¬ (3 : WithBot ℕ∞) ≤ 2) hh
+
+end
+end

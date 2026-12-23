@@ -16,7 +16,7 @@ private theorem spectral (d : ℂ) (h : Complex.normSq d ≤ 4) :
 private theorem ab_diff :
     (diagonal ![(3:ℂ),1] : M) - diagonal ![1,-1] = diagonal ![2,2] := by
   ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [diagonal_apply]
+  fin_cases i <;> fin_cases j <;> norm_num
 
 end OMA.S_mo_427691
 
@@ -34,14 +34,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_427691.main := by
   · refine ⟨Y,1, ?_⟩
     have hY : Yᴴ = Y := by
       ext i j
-      fin_cases i <;> fin_cases j <;> norm_num [Y, diagonal_apply, conjTranspose_apply]
+      fin_cases i <;> fin_cases j <;> simp [Y]
     have hY2 : Y * Y = 1 := by
       rw [show Y = diagonal ![1,-1] by rfl, diagonal_mul_diagonal]
       ext i j
-      fin_cases i <;> fin_cases j <;> norm_num [diagonal_apply, one_apply]
+      fin_cases i <;> fin_cases j <;> simp
     have hD : diagonal ![1,1] = (1 : M) := by
       ext i j
-      fin_cases i <;> fin_cases j <;> norm_num [diagonal_apply, one_apply]
+      fin_cases i <;> fin_cases j <;> simp
     simp [Factor, Unitary, hb, hD, hY, hY2]
   · change SpectralValue ((diagonal ![3,1] : M) - diagonal ![1,-1]) 2
     rw [ab_diff]
@@ -53,12 +53,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_427691.main := by
     rw [hb] at hY
     have eX := congrArg det hX
     have eY := congrArg det hY
-    simp [X, det_mul, det_diagonal, Fin.prod_univ_two] at eX
-    simp [Y, det_mul, det_diagonal, Fin.prod_univ_two] at eY
-    have he : (3 : ℂ) = -3 := by
-      calc
-        3 = det U * 3 * (starRingEnd ℂ) (det V) := eX
-        _ = 3 * (det U * (starRingEnd ℂ) (det V)) := by ring
-        _ = 3 * (-1) := congrArg (fun z : ℂ => 3 * z) eY.symm
-        _ = -3 := by ring
-    norm_num at he
+    simp [X, Y, det_mul, det_diagonal, Fin.prod_univ_two] at eX eY
+    grind
+

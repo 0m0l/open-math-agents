@@ -1,0 +1,357 @@
+import OMAStatements.S_mo_282667
+
+/-!
+# Mutual retracts from triangular Steinberg groups
+
+Two orthogonal Leavitt pairs give split linear maps between the free modules
+of ranks one and two. Addition and multiplication in the triangular rings
+respect these maps, so the Steinberg groups are mutual retracts. A finitely
+presented group passes finite presentability to each of its retracts.
+
+The distinguishing invariant uses a subgroup constructed from abelian normal
+subgroups, finite permutation representations, and commutators. On this
+subgroup we compare square-zero endomorphisms that respect conjugation.
+
+Credit: @UlteriorAI.
+Krstić and McCool's finite presentation theorem is the input for H1.
+The projective-module monoid computation of Ara, Moreno, and Pardo
+provides the rank-one obstruction for H2.
+-/
+
+namespace OMA.R_mo_282667_R1
+
+open scoped commutatorElement
+
+private theorem linear_split_retract
+    {R V W : Type} [Ring R] [Algebra (ZMod 2) R] [AddCommMonoid V] [AddCommMonoid W]
+    [Module R V] [Module R W] (i : V →ₗ[R] W) (r : W →ₗ[R] V)
+    (hi : ∀ x, r (i x) = x) :
+  let T := fun V : Type => R × V × ZMod 2
+  let P := {p : Fin 5 × Fin 5 // p.1 ≠ p.2}
+  let w := fun {V : Type} i j h (x : T V) => FreeGroup.of ((⟨(i, j), h⟩ : P), x)
+  let S := fun (V : Type) [AddCommMonoid V] [Module R V] =>
+    let mul := fun x y : T V =>
+      (x.1 * y.1, x.1 • y.2.1 + (algebraMap (ZMod 2) R y.2.2) • x.2.1, x.2.2 * y.2.2)
+    PresentedGroup {z : FreeGroup (P × T V) |
+      (∃ (i j : Fin 5) (h : i ≠ j) (x y : T V), z = w i j h x * w i j h y * (w i j h (x + y))⁻¹) ∨
+      (∃ (i j k l : Fin 5) (h : i ≠ j) (h' : k ≠ l) (_ : i ≠ l) (_ : j ≠ k) (x y : T V),
+        z = ⁅w i j h x, w k l h' y⁆) ∨
+      (∃ (i j k : Fin 5) (h : i ≠ j) (h' : j ≠ k) (h'' : i ≠ k) (x y : T V),
+        z = ⁅w i j h x, w j k h' y⁆ * (w i k h'' (mul x y))⁻¹)}
+  ∃ (I : S V →* S W) (Q : S W →* S V), Q.comp I = MonoidHom.id _ := by
+  intro T P w S
+  let lift : ∀ {X Y : Type} [AddCommMonoid X] [AddCommMonoid Y]
+      [Module R X] [Module R Y], (X →ₗ[R] Y) → S X →* S Y :=
+    fun {X Y} _ _ _ _ f =>
+      PresentedGroup.map (FreeGroup.map (fun p : P × T X => (p.1, ((p.2.1, f p.2.2.1, p.2.2.2) : T Y))))
+        (by
+          dsimp [S, w]
+          rintro _ (⟨i, j, h, x, y, rfl⟩ | ⟨i, j, k, l, hij, hkl, hil, hjk, x, y, rfl⟩ |
+            ⟨i, j, k, hij, hjk, hik, x, y, rfl⟩)
+          · refine Or.inl ⟨i, j, h, (x.1, f x.2.1, x.2.2), (y.1, f y.2.1, y.2.2), ?_⟩
+            have additive : ((x + y).1, f (x + y).2.1, (x + y).2.2) =
+                ((x.1, f x.2.1, x.2.2) : T Y) + (y.1, f y.2.1, y.2.2) := by
+              change (_, f (x.2.1 + y.2.1), _) = (_, f x.2.1 + f y.2.1, _)
+              rw [map_add]
+              rfl
+            simp [additive]
+            rfl
+          · exact Or.inr (Or.inl ⟨i, j, k, l, hij, hkl, hil, hjk,
+              (x.1, f x.2.1, x.2.2), (y.1, f y.2.1, y.2.2), by simp [map_commutatorElement]⟩)
+          · exact Or.inr (Or.inr ⟨i, j, k, hij, hjk, hik,
+              (x.1, f x.2.1, x.2.2), (y.1, f y.2.1, y.2.2), by simp [map_commutatorElement]⟩))
+  have onGenerators {X Y : Type} [AddCommMonoid X] [AddCommMonoid Y]
+      [Module R X] [Module R Y] (f : X →ₗ[R] Y) (p : P × T X) :
+      lift f (PresentedGroup.of p) =
+        PresentedGroup.of (p.1, ((p.2.1, f p.2.2.1, p.2.2.2) : T Y)) := by
+    change PresentedGroup.mk _ (FreeGroup.map
+      (fun p : P × T X => (p.1, ((p.2.1, f p.2.2.1, p.2.2.2) : T Y))) (FreeGroup.of p)) = _
+    simp [PresentedGroup.of]
+  refine ⟨lift i, lift r, ?_⟩
+  apply PresentedGroup.ext
+  rintro ⟨p, a, v, b⟩
+  simp [onGenerators, hi]
+  rfl
+
+private theorem leavitt_split :
+  let F := FreeAlgebra (ZMod 2) (Bool × Fin 3)
+  let a := fun t i => (FreeAlgebra.ι (ZMod 2) (t, i) : F)
+  let rel := fun x y : F => (∃ i j, x = a true i * a false j ∧ y = if i = j then 1 else 0) ∨
+    x = (∑ i : Fin 3, a false i * a true i) ∧ y = 1
+  let R := RingQuot rel
+  ∃ (i : R × R →ₗ[R] R) (r : R →ₗ[R] R × R), ∀ x, r (i x) = x := by
+  intro F a rel R
+  let u := fun i : Fin 3 => RingQuot.mkRingHom rel (a false i)
+  let v := fun i : Fin 3 => RingQuot.mkRingHom rel (a true i)
+  have pair (i j : Fin 3) : v i * u j = if i = j then 1 else 0 := by
+    have hr : rel (a true i * a false j) (if i = j then 1 else 0) := Or.inl ⟨i, j, rfl, rfl⟩
+    dsimp only [u, v]
+    rw [← map_mul (RingQuot.mkRingHom rel), RingQuot.mkRingHom_rel (r := rel) hr]
+    split <;> simp
+  let i : R × R →ₗ[R] R :=
+    { toFun := fun x => x.1 * v 0 + x.2 * v 1
+      map_add' := by intro x y; simp [add_mul]; abel
+      map_smul' := by intro a x; simp [mul_add, mul_assoc] }
+  let r : R →ₗ[R] R × R :=
+    { toFun := fun x => (x * u 0, x * u 1)
+      map_add' := by intro x y; simp [add_mul]
+      map_smul' := by intro a x; simp [mul_assoc] }
+  refine ⟨i, r, fun x => ?_⟩
+  apply Prod.ext <;> simp [i, r, add_mul, mul_assoc, pair]
+
+-- The kernel of a split quotient of a finitely generated group is normally
+-- generated by the differences between a generator and its retracted image.
+private theorem fp_of_split {G H : Type} [Group G] [Group H]
+    [Group.IsFinitelyPresented G] (i : H →* G) (r : G →* H)
+    (h : r.comp i = MonoidHom.id H) : Group.IsFinitelyPresented H := by
+  have hr (x : H) : r (i x) = x := DFunLike.congr_fun h x
+  obtain ⟨n, q, hq, _⟩ := Group.IsFinitelyPresented.out (G := G)
+  let d (x : G) := x * (i (r x))⁻¹
+  let N := Subgroup.normalClosure (Set.range (d ∘ q ∘ FreeGroup.of))
+  have hN : N ≤ r.ker := Subgroup.normalClosure_le_normal (by
+    rintro _ ⟨j, rfl⟩
+    simp [d, hr])
+  let p := QuotientGroup.mk' N
+  have equal : p = p.comp (i.comp r) := by
+    have onFree : p.comp q = (p.comp (i.comp r)).comp q := by
+      apply FreeGroup.ext_hom
+      intro j
+      have hmem : d (q (FreeGroup.of j)) ∈ N :=
+        Subgroup.subset_normalClosure ⟨j, rfl⟩
+      have kill : p (d (q (FreeGroup.of j))) = 1 :=
+        (QuotientGroup.eq_one_iff (N := N) _).mpr hmem
+      exact eq_of_mul_inv_eq_one (by simpa [d] using kill)
+    ext x
+    obtain ⟨w, rfl⟩ := hq x
+    exact DFunLike.congr_fun onFree w
+  apply Group.IsFinitelyPresented.of_surjective r (fun y => ⟨i y, hr y⟩)
+  refine ⟨Set.range (d ∘ q ∘ FreeGroup.of), Set.finite_range _, le_antisymm hN ?_⟩
+  intro x hx
+  have : r x = 1 := hx
+  have kill : p x = 1 := by simpa [this] using DFunLike.congr_fun equal x
+  exact (QuotientGroup.eq_one_iff (N := N) x).mp kill
+
+section DistinguishingInvariant
+
+variable {G H : Type} [Group G] [Group H]
+
+private theorem map_closure_of_mem_iff (e : G ≃* H) (s : Set G) (t : Set H)
+    (he : ∀ x, e x ∈ t ↔ x ∈ s) :
+    (Subgroup.closure s).map e.toMonoidHom = Subgroup.closure t := by
+  rw [MonoidHom.map_closure]
+  congr 1
+  ext x
+  obtain ⟨y, rfl⟩ := e.surjective x
+  exact ⟨fun ⟨z, hz, hzy⟩ => (he y).2 (e.injective hzy ▸ hz),
+    fun hy => ⟨y, (he y).1 hy, rfl⟩⟩
+
+private theorem equiv_mem_map (e : G ≃* H) (K : Subgroup G) (x : G) :
+    e x ∈ K.map e.toMonoidHom ↔ x ∈ K := by
+  rw [Subgroup.mem_map_equiv, e.symm_apply_apply]
+
+private theorem splitTranslations_of_equiv (e : G ≃* H) :
+  let norm := fun (G : Type) [Group G] => Subgroup.closure {x : G | ∃ B : Subgroup G,
+    B.Normal ∧ (∀ y ∈ B, ∀ z ∈ B, Commute y z) ∧ x ∈ B}
+  let res := fun (G : Type) [Group G] (B : Subgroup G) =>
+    ⨅ (n : ℕ) (f : G →* Equiv.Perm (Fin n)) (_ : B ≤ f.ker), f.ker
+  let cent := fun (G : Type) [Group G] (B : Subgroup G) =>
+    Subgroup.closure {x : G | ∀ y ∈ res G B, ⁅x, y⁆ ∈ B}
+  let trans := fun (G : Type) [Group G] =>
+    let B := norm G
+    let C := cent G B
+    ⁅B ⊔ ⁅C, C⁆, Subgroup.closure {x : G | x ∈ B ∧ ∀ y ∈ B, Commute x y}⁆
+  let split := fun (G : Type) [Group G] =>
+    let U := trans G
+    let ok (f : G → G) := (∀ x ∈ U, f x ∈ U) ∧
+      (∀ x ∈ U, ∀ y ∈ U, f (x * y) = f x * f y) ∧
+      (∀ x ∈ U, ∀ g : G, f (g * x * g⁻¹) = g * f x * g⁻¹)
+    ∃ f g : G → G, ok f ∧ ok g ∧
+      ∀ x ∈ U, f (f x) = 1 ∧ g (g x) = 1 ∧ f (g x) * g (f x) = x
+  split G → split H := by
+  intro norm res cent trans split h
+  have abelianNormalJoin_map (e : G ≃* H) :
+      (norm G).map e.toMonoidHom = norm H := by
+    dsimp only [norm]
+    apply map_closure_of_mem_iff
+    have forward {A D : Type} [Group A] [Group D] (v : A ≃* D) (x : A)
+        (h : ∃ K : Subgroup A, K.Normal ∧
+          (∀ y ∈ K, ∀ z ∈ K, Commute y z) ∧ x ∈ K) :
+        ∃ K : Subgroup D, K.Normal ∧
+          (∀ y ∈ K, ∀ z ∈ K, Commute y z) ∧ v x ∈ K := by
+      obtain ⟨K, hn, hc, hx⟩ := h
+      refine ⟨K.map v.toMonoidHom, hn.map _ v.surjective, ?_, (equiv_mem_map v K x).2 hx⟩
+      rintro _ ⟨y, hy, rfl⟩ _ ⟨z, hz, rfl⟩
+      exact (hc y hy z hz).map v.toMonoidHom
+    intro x
+    exact ⟨fun h => by simpa using forward e.symm (e x) h, forward e x⟩
+
+  have finiteResidualAbove_map (e : G ≃* H) (B : Subgroup G) :
+      (res G B).map e.toMonoidHom =
+        res H (B.map e.toMonoidHom) := by
+    have forward {A D : Type} [Group A] [Group D] (v : A ≃* D) (K : Subgroup A) {x : A}
+        (hx : x ∈ res A K) :
+        v x ∈ res D (K.map v.toMonoidHom) := by
+      simp only [res, Subgroup.mem_iInf] at hx ⊢
+      intro n f hf
+      exact hx n (f.comp v.toMonoidHom) (fun y hy => hf ((equiv_mem_map v K y).2 hy))
+    ext x
+    obtain ⟨y, rfl⟩ := e.surjective x
+    rw [equiv_mem_map]
+    refine ⟨forward e B, fun h => ?_⟩
+    simpa [Subgroup.map_map] using forward e.symm (B.map e.toMonoidHom) h
+
+  have residualCentralizer_map (e : G ≃* H) (B : Subgroup G) :
+      (cent G B).map e.toMonoidHom = cent H (B.map e.toMonoidHom) := by
+    dsimp only [cent]
+    apply map_closure_of_mem_iff
+    intro x
+    simp only [Set.mem_ofPred_eq, ← finiteResidualAbove_map]
+    refine ⟨fun h y hy => ?_, ?_⟩
+    · have hm := h (e y) ((equiv_mem_map e _ y).2 hy)
+      change ⁅e.toMonoidHom x, e.toMonoidHom y⁆ ∈ B.map e.toMonoidHom at hm
+      rw [← map_commutatorElement e.toMonoidHom] at hm
+      exact (equiv_mem_map e B _).1 hm
+    · rintro h _ ⟨y, hy, rfl⟩
+      change ⁅e.toMonoidHom x, e.toMonoidHom y⁆ ∈ B.map e.toMonoidHom
+      rw [← map_commutatorElement e.toMonoidHom]
+      exact (equiv_mem_map e B _).2 (h y hy)
+
+  have ambientCenter_map (e : G ≃* H) (B : Subgroup G) :
+      ((Subgroup.closure {x : G | x ∈ B ∧ ∀ y ∈ B, Commute x y})).map e.toMonoidHom = (Subgroup.closure {x : H | x ∈ B.map e.toMonoidHom ∧ ∀ y ∈ B.map e.toMonoidHom, Commute x y}) := by
+    apply map_closure_of_mem_iff
+    intro x
+    simp only [Set.mem_ofPred_eq, equiv_mem_map]
+    constructor
+    · rintro ⟨hx, h⟩
+      exact ⟨hx, fun y hy => e.injective (by simpa only [map_mul] using
+        (h (e y) ((equiv_mem_map e B y).2 hy)).eq)⟩
+    · rintro ⟨hx, h⟩
+      refine ⟨hx, ?_⟩
+      rintro _ ⟨y, hy, rfl⟩
+      exact (h y hy).map e.toMonoidHom
+
+  have translations_map (e : G ≃* H) :
+      (trans G).map e.toMonoidHom = trans H := by
+    simp only [trans, Subgroup.map_commutator, Subgroup.map_sup,
+      ambientCenter_map, residualCentralizer_map, abelianNormalJoin_map]
+
+  obtain ⟨f, g, hf, hg, hid⟩ := h
+  have mem (x : G) : e x ∈ trans H ↔ x ∈ trans G := by
+    rw [← translations_map e, equiv_mem_map]
+  let ok (T : Type) [Group T] (k : T → T) :=
+    (∀ x ∈ trans T, k x ∈ trans T) ∧
+      (∀ x ∈ trans T, ∀ y ∈ trans T, k (x * y) = k x * k y) ∧
+      (∀ x ∈ trans T, ∀ y : T, k (y * x * y⁻¹) = y * k x * y⁻¹)
+  have transport {k : G → G} (hk : ok G k) : ok H (fun x => e (k (e.symm x))) := by
+    obtain ⟨hm, hp, hc⟩ := hk
+    refine ⟨?_, ?_, ?_⟩
+    · intro x hx
+      obtain ⟨x, rfl⟩ := e.surjective x
+      simpa using (mem (k x)).2 (hm x ((mem x).1 hx))
+    · intro x hx y hy
+      obtain ⟨x, rfl⟩ := e.surjective x
+      obtain ⟨y, rfl⟩ := e.surjective y
+      simpa using congrArg e (hp x ((mem x).1 hx) y ((mem y).1 hy))
+    · intro x hx y
+      obtain ⟨x, rfl⟩ := e.surjective x
+      obtain ⟨y, rfl⟩ := e.surjective y
+      simpa using congrArg e (hc x ((mem x).1 hx) y)
+  refine ⟨fun x => e (f (e.symm x)), fun x => e (g (e.symm x)), transport hf, transport hg, ?_⟩
+  intro x hx
+  obtain ⟨x, rfl⟩ := e.surjective x
+  obtain ⟨hff, hgg, hsum⟩ := hid x ((mem x).1 hx)
+  simp [hff, hgg, ← map_mul, hsum]
+
+
+end DistinguishingInvariant
+
+/-- Finite presentability of the rank-five Steinberg group over the triangular ring
+with one free ternary Leavitt coordinate. -/
+def H1 : Prop :=
+  let F := FreeAlgebra (ZMod 2) (Bool × Fin 3)
+  let a := fun t i => (FreeAlgebra.ι (ZMod 2) (t, i) : F)
+  let rel := fun x y : F => (∃ i j, x = a true i * a false j ∧ y = if i = j then 1 else 0) ∨
+    x = (∑ i : Fin 3, a false i * a true i) ∧ y = 1
+  let R := RingQuot rel
+  let T := fun V : Type => R × V × ZMod 2
+  let P := {p : Fin 5 × Fin 5 // p.1 ≠ p.2}
+  let w := fun {V : Type} i j h (x : T V) => FreeGroup.of ((⟨(i, j), h⟩ : P), x)
+  let S := fun (V : Type) [AddCommMonoid V] [Module R V] =>
+    let mul := fun x y : T V =>
+      (x.1 * y.1, x.1 • y.2.1 + (algebraMap (ZMod 2) R y.2.2) • x.2.1, x.2.2 * y.2.2)
+    PresentedGroup {z : FreeGroup (P × T V) |
+      (∃ (i j : Fin 5) (h : i ≠ j) (x y : T V), z = w i j h x * w i j h y * (w i j h (x + y))⁻¹) ∨
+      (∃ (i j k l : Fin 5) (h : i ≠ j) (h' : k ≠ l) (_ : i ≠ l) (_ : j ≠ k) (x y : T V),
+        z = ⁅w i j h x, w k l h' y⁆) ∨
+      (∃ (i j k : Fin 5) (h : i ≠ j) (h' : j ≠ k) (h'' : i ≠ k) (x y : T V),
+        z = ⁅w i j h x, w j k h' y⁆ * (w i k h'' (mul x y))⁻¹)}
+  Group.IsFinitelyPresented (S R)
+
+/-- The split translation operator equations distinguish the two groups. -/
+def H2 : Prop :=
+  let F := FreeAlgebra (ZMod 2) (Bool × Fin 3)
+  let a := fun t i => (FreeAlgebra.ι (ZMod 2) (t, i) : F)
+  let rel := fun x y : F => (∃ i j, x = a true i * a false j ∧ y = if i = j then 1 else 0) ∨
+    x = (∑ i : Fin 3, a false i * a true i) ∧ y = 1
+  let R := RingQuot rel
+  let T := fun V : Type => R × V × ZMod 2
+  let P := {p : Fin 5 × Fin 5 // p.1 ≠ p.2}
+  let w := fun {V : Type} i j h (x : T V) => FreeGroup.of ((⟨(i, j), h⟩ : P), x)
+  let S := fun (V : Type) [AddCommMonoid V] [Module R V] =>
+    let mul := fun x y : T V =>
+      (x.1 * y.1, x.1 • y.2.1 + (algebraMap (ZMod 2) R y.2.2) • x.2.1, x.2.2 * y.2.2)
+    PresentedGroup {z : FreeGroup (P × T V) |
+      (∃ (i j : Fin 5) (h : i ≠ j) (x y : T V), z = w i j h x * w i j h y * (w i j h (x + y))⁻¹) ∨
+      (∃ (i j k l : Fin 5) (h : i ≠ j) (h' : k ≠ l) (_ : i ≠ l) (_ : j ≠ k) (x y : T V),
+        z = ⁅w i j h x, w k l h' y⁆) ∨
+      (∃ (i j k : Fin 5) (h : i ≠ j) (h' : j ≠ k) (h'' : i ≠ k) (x y : T V),
+        z = ⁅w i j h x, w j k h' y⁆ * (w i k h'' (mul x y))⁻¹)}
+  let norm := fun (G : Type) [Group G] => Subgroup.closure {x : G | ∃ B : Subgroup G,
+    B.Normal ∧ (∀ y ∈ B, ∀ z ∈ B, Commute y z) ∧ x ∈ B}
+  let res := fun (G : Type) [Group G] (B : Subgroup G) =>
+    ⨅ (n : ℕ) (f : G →* Equiv.Perm (Fin n)) (_ : B ≤ f.ker), f.ker
+  let cent := fun (G : Type) [Group G] (B : Subgroup G) =>
+    Subgroup.closure {x : G | ∀ y ∈ res G B, ⁅x, y⁆ ∈ B}
+  let trans := fun (G : Type) [Group G] =>
+    let B := norm G
+    let C := cent G B
+    ⁅B ⊔ ⁅C, C⁆, Subgroup.closure {x : G | x ∈ B ∧ ∀ y ∈ B, Commute x y}⁆
+  let split := fun (G : Type) [Group G] =>
+    let U := trans G
+    let ok (f : G → G) := (∀ x ∈ U, f x ∈ U) ∧
+      (∀ x ∈ U, ∀ y ∈ U, f (x * y) = f x * f y) ∧
+      (∀ x ∈ U, ∀ g : G, f (g * x * g⁻¹) = g * f x * g⁻¹)
+    ∃ f g : G → G, ok f ∧ ok g ∧
+      ∀ x ∈ U, f (f x) = 1 ∧ g (g x) = 1 ∧ f (g x) * g (f x) = x
+  ¬ split (S R) ∧ split (S (R × R))
+
+theorem main : H1 → H2 → type_of% @OMA.S_mo_282667.main := by
+  intro hfp hsplit
+  let F := FreeAlgebra (ZMod 2) (Bool × Fin 3)
+  let a := fun t i => (FreeAlgebra.ι (ZMod 2) (t, i) : F)
+  let rel := fun x y : F => (∃ i j, x = a true i * a false j ∧ y = if i = j then 1 else 0) ∨
+    x = (∑ i : Fin 3, a false i * a true i) ∧ y = 1
+  let R := RingQuot rel
+  let T := fun V : Type => R × V × ZMod 2
+  let P := {p : Fin 5 × Fin 5 // p.1 ≠ p.2}
+  let w := fun {V : Type} i j h (x : T V) => FreeGroup.of ((⟨(i, j), h⟩ : P), x)
+  let S := fun (V : Type) [AddCommMonoid V] [Module R V] =>
+    let mul := fun x y : T V =>
+      (x.1 * y.1, x.1 • y.2.1 + (algebraMap (ZMod 2) R y.2.2) • x.2.1, x.2.2 * y.2.2)
+    PresentedGroup {z : FreeGroup (P × T V) |
+      (∃ (i j : Fin 5) (h : i ≠ j) (x y : T V), z = w i j h x * w i j h y * (w i j h (x + y))⁻¹) ∨
+      (∃ (i j k l : Fin 5) (h : i ≠ j) (h' : k ≠ l) (_ : i ≠ l) (_ : j ≠ k) (x y : T V),
+        z = ⁅w i j h x, w k l h' y⁆) ∨
+      (∃ (i j k : Fin 5) (h : i ≠ j) (h' : j ≠ k) (h'' : i ≠ k) (x y : T V),
+        z = ⁅w i j h x, w j k h' y⁆ * (w i k h'' (mul x y))⁻¹)}
+  let i₁ : R →ₗ[R] R × R := LinearMap.id.prod 0
+  let r₁ : R × R →ₗ[R] R := LinearMap.fst _ _ _
+  obtain ⟨s₁, p₁, hp₁⟩ := linear_split_retract i₁ r₁ (fun _ => rfl)
+  obtain ⟨i₂, r₂, h₂⟩ := leavitt_split
+  obtain ⟨s₂, p₂, hp₂⟩ := linear_split_retract i₂ r₂ h₂
+  let _ : Group.IsFinitelyPresented (S R) := hfp
+  refine ⟨S R, S (R × R), inferInstance, inferInstance, hfp, fp_of_split s₂ p₂ hp₂,
+    ⟨fun e => hsplit.1 (splitTranslations_of_equiv e.symm hsplit.2)⟩,
+    ⟨s₁, p₁, hp₁⟩, ⟨s₂, p₂, hp₂⟩⟩
+
+end OMA.R_mo_282667_R1

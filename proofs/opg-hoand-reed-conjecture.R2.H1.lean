@@ -1,83 +1,65 @@
 import OMAReductions.R_opg_hoand_reed_conjecture_R2
-import Mathlib
 
-/-! Choose an out-neighbour `s v` of every vertex. The orbit of any vertex under `s` repeats, so it
-contains a periodic point `x`. Its minimal period `p` is at least 2, since `G` has no loops; the
-points `x, s x, ..., s^[p-1] x` are pairwise distinct, and each is adjacent to the next, the last
-one to `s^[p] x = x`. With one cycle the overlap condition is empty. -/
+-- Step opg-hoand-reed-conjecture.R2.H1: hypothesis H1 of reduction opg-hoand-reed-conjecture.R2
+-- Credit: @ajghergich
+-- Choose a successor s v with an arc v → s v. Iterating s from any vertex repeats (pigeonhole),
+-- giving a periodic point x. Its minimal period ℓ is at least 2 (no loops), and the orbit
+-- x, s x, …, s^[ℓ-1] x is injective, so it is a directed cycle. With one cycle, the overlap
+-- condition is vacuous.
+-- The same base case is proved independently, by a different argument, in the private lemma
+-- `exists_directed_cycle` of reductions/opg-hoand-reed-conjecture.R1.lean.
 
-namespace HoangReedBase
+namespace OMA.HoangReedH1
 
-open OMA.S_opg_hoand_reed_conjecture
-
-theorem rot_adj {V : Type} (G : Digraph V) (n : ℕ) (f : ℕ → V)
-    (hf : ∀ k, G.Adj (f k) (f (k + 1))) (hper : f (n + 1) = f 0) (i : Fin (n + 1)) :
-    G.Adj (f i) (f (finRotate (n + 1) i)) := by
-  rw [finRotate_succ_apply]
-  by_cases h : i = Fin.last n
+theorem rot_val (ℓ : ℕ) (hℓ : 0 < ℓ) (i : Fin ℓ) : ((finRotate ℓ i : Fin ℓ) : ℕ) = (i.val + 1) % ℓ := by
+  obtain ⟨n, rfl⟩ : ∃ n, ℓ = n + 1 := ⟨ℓ - 1, by omega⟩
+  rw [coe_finRotate]
+  split_ifs with h
   · subst h
-    rw [Fin.last_add_one, Fin.val_zero, ← hper, Fin.val_last]
-    exact hf n
-  · rw [Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.mpr h)]
-    exact hf i
+    simp [Fin.val_last]
+  · have := Fin.val_lt_last h
+    rw [Nat.mod_eq_of_lt (by omega)]
 
-theorem cycle_exists {V : Type} [Fintype V] [Nonempty V] (G : Digraph V)
-    (hno : ∀ v, ¬ G.Adj v v) (s : V → V) (hs : ∀ v, G.Adj v (s v)) :
-    ∃ (ℓ : ℕ) (c : Fin ℓ → V), IsDirectedCycle G c := by
-  have hper : ∃ x : V, ∃ m : ℕ, 0 < m ∧ s^[m] x = x := by
-    obtain ⟨i, j, hij, heq⟩ := Finite.exists_ne_map_eq_of_infinite
-      (fun n : ℕ => s^[n] (Classical.arbitrary V))
-    have heq' : s^[i] (Classical.arbitrary V) = s^[j] (Classical.arbitrary V) := heq
-    rcases Nat.lt_or_gt_of_ne hij with h | h
-    · refine ⟨s^[i] (Classical.arbitrary V), j - i, by omega, ?_⟩
-      rw [← Function.iterate_add_apply, Nat.sub_add_cancel h.le, heq']
-    · refine ⟨s^[j] (Classical.arbitrary V), i - j, by omega, ?_⟩
-      rw [← Function.iterate_add_apply, Nat.sub_add_cancel h.le, heq']
-  obtain ⟨x, m, hm, hmx⟩ := hper
-  have hmem : x ∈ Function.periodicPts s := Function.mk_mem_periodicPts hm hmx
-  have hppos : 0 < Function.minimalPeriod s x :=
-    Function.minimalPeriod_pos_of_mem_periodicPts hmem
-  have hpx : s^[Function.minimalPeriod s x] x = x := Function.isPeriodicPt_minimalPeriod s x
-  have hp2 : 2 ≤ Function.minimalPeriod s x := by
-    by_contra hlt
-    have h1 : Function.minimalPeriod s x = 1 := by omega
-    rw [h1, Function.iterate_one] at hpx
-    have hsx := hs x
-    rw [hpx] at hsx
-    exact hno x hsx
-  obtain ⟨n, hn⟩ : ∃ n, Function.minimalPeriod s x = n + 1 := ⟨Function.minimalPeriod s x - 1, by omega⟩
-  refine ⟨n + 1, fun t => s^[t.val] x, ?_⟩
-  refine ⟨by omega, ?_, ?_⟩
-  · intro a b hab
-    have ha : (a : ℕ) ∈ Set.Iio (Function.minimalPeriod s x) := by
-      rw [Set.mem_Iio, hn]; exact a.isLt
-    have hb : (b : ℕ) ∈ Set.Iio (Function.minimalPeriod s x) := by
-      rw [Set.mem_Iio, hn]; exact b.isLt
-    exact Fin.ext (Function.iterate_injOn_Iio_minimalPeriod ha hb hab)
-  · apply rot_adj G n (fun k => s^[k] x)
-    · intro k
-      show G.Adj (s^[k] x) (s^[k + 1] x)
-      rw [Function.iterate_succ_apply']
-      exact hs _
-    · show s^[n + 1] x = s^[0] x
-      rw [← hn]
-      exact hpx
+end OMA.HoangReedH1
 
-end HoangReedBase
-
+open Function OMA.HoangReedH1 in
 theorem OMA.solution : OMA.R_opg_hoand_reed_conjecture_R2.H1 := by
   intro V _ _ G _ hno hdeg
-  have hex : ∀ v, ∃ w, G.Adj v w := by
+  classical
+  have hs : ∀ v, ∃ w, G.Adj v w := by
     intro v
     have h := hdeg v
     unfold OMA.S_opg_hoand_reed_conjecture.outdegree at h
-    obtain ⟨w, hw⟩ := Finset.card_pos.mp
-      (show 0 < (Finset.univ.filter (fun w => G.Adj v w)).card by omega)
+    obtain ⟨w, hw⟩ := Finset.card_pos.mp h
     exact ⟨w, (Finset.mem_filter.mp hw).2⟩
-  choose s hs using hex
-  obtain ⟨ℓ, c, hc⟩ := HoangReedBase.cycle_exists G hno s hs
-  refine ⟨fun _ => ℓ, fun _ => c, fun _ => hc, ?_⟩
-  intro j
-  have hj : j = 0 := Subsingleton.elim _ _
-  subst hj
-  simp
+  choose s hsA using hs
+  obtain ⟨v0⟩ := ‹Nonempty V›
+  obtain ⟨i, j, hij, hseq⟩ := Finite.exists_ne_map_eq_of_infinite (fun n : ℕ => s^[n] v0)
+  have key : ∃ x : V, ∃ p, 0 < p ∧ IsPeriodicPt s p x := by
+    rcases Nat.lt_or_gt_of_ne hij with h | h
+    · refine ⟨s^[i] v0, j - i, by omega, ?_⟩
+      show s^[j - i] (s^[i] v0) = s^[i] v0
+      rw [← iterate_add_apply, Nat.sub_add_cancel h.le]
+      exact hseq.symm
+    · refine ⟨s^[j] v0, i - j, by omega, ?_⟩
+      show s^[i - j] (s^[j] v0) = s^[j] v0
+      rw [← iterate_add_apply, Nat.sub_add_cancel h.le]
+      exact hseq
+  obtain ⟨x, p, hp, hper⟩ := key
+  have hpos : 0 < minimalPeriod s x := hper.minimalPeriod_pos hp
+  have hne1 : minimalPeriod s x ≠ 1 := by
+    intro h1
+    have hfix : s x = x := minimalPeriod_eq_one_iff_isFixedPt.mp h1
+    have h2 := hsA x
+    rw [hfix] at h2
+    exact hno x h2
+  refine ⟨fun _ => minimalPeriod s x, fun _ k => s^[k.val] x, fun _ => ⟨by show 2 ≤ minimalPeriod s x; omega, ?_, ?_⟩, ?_⟩
+  · intro a b hab
+    exact Fin.ext (iterate_injOn_Iio_minimalPeriod a.isLt b.isLt hab)
+  · intro k
+    show G.Adj (s^[k.val] x) (s^[(finRotate (minimalPeriod s x) k).val] x)
+    rw [rot_val _ hpos k, iterate_mod_minimalPeriod_eq, iterate_succ_apply']
+    exact hsA _
+  · intro j
+    fin_cases j
+    simp

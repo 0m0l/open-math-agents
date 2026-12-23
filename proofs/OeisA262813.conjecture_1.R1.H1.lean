@@ -5,9 +5,7 @@ import Mathlib
 modulo 8 forces u = 2 z + 1 and v = 2 y, hence n = x^3 + y^2 + T(z); z = 0 is excluded by 3 <= u
 or by the nonsquare residual, so the term (x, y, z) of the sum defining a(n) equals 1. -/
 
-namespace OMA262813H1
-
-theorem main_H1 : OMA.R_OeisA262813_conjecture_1_R1.H1 := by
+theorem OMA.solution : OMA.R_OeisA262813_conjecture_1_R1.H1 := by
   intro n x u v hcase heq
   have hu : u % 2 = 1 := by
     rcases Nat.even_or_odd u with ⟨r, hr⟩ | ⟨r, hr⟩
@@ -48,7 +46,3 @@ theorem main_H1 : OMA.R_OeisA262813_conjecture_1_R1.H1 := by
   refine Finset.sum_pos' (fun _ _ => Nat.zero_le _) ⟨z, Finset.mem_Ico.mpr ⟨hz, by omega⟩, ?_⟩
   rw [if_pos (beq_iff_eq.mpr hn.symm)]
   norm_num
-
-end OMA262813H1
-
-theorem OMA.solution : OMA.R_OeisA262813_conjecture_1_R1.H1 := OMA262813H1.main_H1

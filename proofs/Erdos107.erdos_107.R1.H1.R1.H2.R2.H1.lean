@@ -1,219 +1,174 @@
 import OMAReductions.R_Erdos107_erdos_107_R1_H1_R1_H2_R2
 
-/-!
-Proof of the abstract rank-three signotope Erdős–Szekeres cup–cap theorem
-(`Erdos107.erdos_107.R1.H1.R1.H2.R2.H1`): every rank-three signotope on
-`(r + s).choose r + 1` elements contains either a `true`-homogeneous `(r + 2)`-cup
-or a `false`-homogeneous `(s + 2)`-cap.
--/
-
-namespace Erdos107CupCap
+namespace SignotopeCupCap
 
 open Finset
 
-private def IsHomo {α : Type*} [LinearOrder α] (h : α → α → α → Bool) (b : Bool)
-    (C : Finset α) : Prop :=
-  ∀ a ∈ C, ∀ x ∈ C, ∀ c ∈ C, a < x → x < c → h a x c = b
+variable {α : Type*} [LinearOrder α] (h : α → α → α → Bool)
 
-private lemma signotope_mid {u v w z b : Bool}
-    (hp : (u = v ∧ v = w) ∨ (u = v ∧ w = z) ∨ (v = w ∧ w = z))
-    (hu : u = b) (hz : z = b) : v = b ∧ w = b := by
-  revert hp hu hz
-  cases u <;> cases v <;> cases w <;> cases z <;> cases b <;> decide
+def Sig : Prop := ∀ a b c d : α, a < b → b < c → c < d →
+  (h a b c = h a b d ∧ h a b d = h a c d) ∨
+  (h a b c = h a b d ∧ h a c d = h b c d) ∨
+  (h a b d = h a c d ∧ h a c d = h b c d)
 
-private lemma isHomo_of_card_eq_two {α : Type*} [LinearOrder α]
-    (h : α → α → α → Bool) (b : Bool) {C : Finset α} (hcard : C.card = 2) :
-    IsHomo h b C := by
-  intro a ha x hx c hc hax hxc
+def Mono (v : Bool) (C : Finset α) : Prop :=
+  ∀ a ∈ C, ∀ b ∈ C, ∀ c ∈ C, a < b → b < c → h a b c = v
+
+variable {h}
+
+lemma sig_trans (hs : Sig h) {a b c d : α} (hab : a < b) (hbc : b < c) (hcd : c < d) {v : Bool}
+    (h1 : h a b c = v) (h2 : h b c d = v) : h a b d = v ∧ h a c d = v := by
+  rcases hs a b c d hab hbc hcd with ⟨e1, e2⟩ | ⟨e1, e2⟩ | ⟨e1, e2⟩
+  · exact ⟨e1 ▸ h1, e2 ▸ e1 ▸ h1⟩
+  · exact ⟨e1 ▸ h1, e2.symm ▸ h2⟩
+  · exact ⟨e1.symm ▸ e2.symm ▸ h2, e2.symm ▸ h2⟩
+
+lemma mono_small (v : Bool) {C : Finset α} (hC : C.card ≤ 2) : Mono h v C := by
+  intro a ha b hb c hc hab hbc
   exfalso
-  have hsub : ({a, x, c} : Finset α) ⊆ C := by
-    intro t ht
-    simp only [mem_insert, mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl <;> assumption
-  have h3 : ({a, x, c} : Finset α).card = 3 := by
+  have hsub : ({a, b, c} : Finset α) ⊆ C := by
+    intro x hx
+    simp only [mem_insert, mem_singleton] at hx
+    rcases hx with rfl | rfl | rfl <;> assumption
+  have h3 : ({a, b, c} : Finset α).card = 3 := by
     rw [card_insert_of_notMem, card_insert_of_notMem, card_singleton]
-    · simp [ne_of_lt hxc]
-    · simp [ne_of_lt hax, ne_of_lt (hax.trans hxc)]
-  have hle := card_le_card hsub
+    · simp only [mem_singleton]; exact hbc.ne
+    · simp only [mem_insert, mem_singleton, not_or]; exact ⟨hab.ne, (hab.trans hbc).ne⟩
+  have := card_le_card hsub
   omega
 
-private lemma cup_extend_right {α : Type*} [LinearOrder α]
-    (h : α → α → α → Bool)
-    (hpack : ∀ a b c d : α, a < b → b < c → c < d →
-      (h a b c = h a b d ∧ h a b d = h a c d) ∨
-      (h a b c = h a b d ∧ h a c d = h b c d) ∨
-      (h a b d = h a c d ∧ h a c d = h b c d))
-    {C : Finset α} {w x y : α}
-    (hC : IsHomo h true C) (hx : x ∈ C) (hmax : ∀ a ∈ C, a ≤ x)
-    (hw : w ∈ C) (hwx : w < x) (hmax2 : ∀ a ∈ C, a < x → a ≤ w)
-    (hxy : x < y) (hwxy : h w x y = true) :
-    IsHomo h true (insert y C) := by
-  have h_axy : ∀ a ∈ C, a < x → h a x y = true := by
-    intro a ha hax
-    rcases eq_or_lt_of_le (hmax2 a ha hax) with rfl | haw
-    · exact hwxy
-    · exact (signotope_mid (hpack a w x y haw hwx hxy) (hC a ha w hw x hx haw hwx) hwxy).2
+lemma cup_extend (hs : Sig h) {C : Finset α} {p q t : α} (hC : Mono h true C)
+    (hp : p ∈ C) (hpmax : ∀ c ∈ C, c ≤ p) (hq : q ∈ C) (hqp : q < p)
+    (hqmax : ∀ c ∈ C, c ≠ p → c ≤ q) (hpt : p < t) (hqpt : h q p t = true) :
+    Mono h true (insert t C) := by
+  have step1 : ∀ a ∈ C, a < p → h a p t = true := by
+    intro a ha hap
+    by_cases haq : a = q
+    · rw [haq]; exact hqpt
+    · have haq' : a < q := lt_of_le_of_ne (hqmax a ha hap.ne) haq
+      exact (sig_trans hs haq' hqp hpt (hC a ha q hq p hp haq' hqp) hqpt).2
   intro a ha b hb c hc hab hbc
-  have hlt_y : ∀ z ∈ C, z < y := fun z hz => lt_of_le_of_lt (hmax z hz) hxy
-  have haC : a ∈ C := by
-    rcases mem_insert.mp ha with rfl | hmem
-    · exfalso
-      rcases mem_insert.mp hb with rfl | hbC
-      · exact lt_irrefl _ hab
-      · exact not_lt_of_gt (hlt_y b hbC) hab
-    · exact hmem
-  have hbC : b ∈ C := by
-    rcases mem_insert.mp hb with rfl | hmem
-    · exfalso
-      rcases mem_insert.mp hc with rfl | hcC
-      · exact lt_irrefl _ hbc
-      · exact not_lt_of_gt (hlt_y c hcC) hbc
-    · exact hmem
-  rcases mem_insert.mp hc with rfl | hcC
-  · rcases eq_or_lt_of_le (hmax b hbC) with rfl | hbx
-    · exact h_axy a haC hab
-    · exact (signotope_mid (hpack a b x c hab hbx hxy)
-        (hC a haC b hbC x hx hab hbx) (h_axy b hbC hbx)).1
-  · exact hC a haC b hbC c hcC hab hbc
+  rw [mem_insert] at ha hb hc
+  have hlt : ∀ x ∈ C, x < t := fun x hx => (hpmax x hx).trans_lt hpt
+  rcases ha with rfl | ha
+  · rcases hb with rfl | hb
+    · exact absurd hab (lt_irrefl _)
+    · exact absurd hab (not_lt.mpr (hlt b hb).le)
+  rcases hb with rfl | hb
+  · rcases hc with rfl | hc
+    · exact absurd hbc (lt_irrefl _)
+    · exact absurd hbc (not_lt.mpr (hlt c hc).le)
+  rcases hc with rfl | hc
+  · by_cases hbp : b = p
+    · rw [hbp] at hab ⊢; exact step1 a ha hab
+    · have hbp' : b < p := lt_of_le_of_ne (hpmax b hb) hbp
+      exact (sig_trans hs hab hbp' hpt (hC a ha b hb p hp hab hbp') (step1 b hb hbp')).1
+  · exact hC a ha b hb c hc hab hbc
 
-private lemma cap_extend_left {α : Type*} [LinearOrder α]
-    (h : α → α → α → Bool)
-    (hpack : ∀ a b c d : α, a < b → b < c → c < d →
-      (h a b c = h a b d ∧ h a b d = h a c d) ∨
-      (h a b c = h a b d ∧ h a c d = h b c d) ∨
-      (h a b d = h a c d ∧ h a c d = h b c d))
-    {D : Finset α} {w x y : α}
-    (hD : IsHomo h false D) (hx : x ∈ D) (hmin : ∀ d ∈ D, x ≤ d)
-    (hy : y ∈ D) (hxy : x < y) (hmin2 : ∀ d ∈ D, x < d → y ≤ d)
-    (hwx : w < x) (hwxy : h w x y = false) :
-    IsHomo h false (insert w D) := by
-  have h_wxd : ∀ d ∈ D, x < d → h w x d = false := by
-    intro d hd hxd
-    rcases eq_or_lt_of_le (hmin2 d hd hxd) with rfl | hyd
-    · exact hwxy
-    · exact (signotope_mid (hpack w x y d hwx hxy hyd) hwxy (hD x hx y hy d hd hxy hyd)).1
+lemma cap_extend (hs : Sig h) {D : Finset α} {p q t : α} (hD : Mono h false D)
+    (hp : p ∈ D) (hpmin : ∀ d ∈ D, p ≤ d) (ht : t ∈ D) (hpt : p < t)
+    (htmin : ∀ d ∈ D, d ≠ p → t ≤ d) (hqp : q < p) (hqpt : h q p t = false) :
+    Mono h false (insert q D) := by
+  have step1 : ∀ c ∈ D, p < c → h q p c = false := by
+    intro c hc hpc
+    by_cases hct : c = t
+    · rw [hct]; exact hqpt
+    · have htc : t < c := lt_of_le_of_ne (htmin c hc hpc.ne') (Ne.symm hct)
+      exact (sig_trans hs hqp hpt htc hqpt (hD p hp t ht c hc hpt htc)).1
   intro a ha b hb c hc hab hbc
-  have hw_lt : ∀ z ∈ D, w < z := fun z hz => lt_of_lt_of_le hwx (hmin z hz)
-  have hcD : c ∈ D := by
-    rcases mem_insert.mp hc with rfl | hmem
-    · exfalso
-      rcases mem_insert.mp hb with rfl | hbD
-      · exact lt_irrefl _ hbc
-      · exact not_lt_of_gt (hw_lt b hbD) hbc
-    · exact hmem
-  have hbD : b ∈ D := by
-    rcases mem_insert.mp hb with rfl | hmem
-    · exfalso
-      rcases mem_insert.mp ha with rfl | haD
-      · exact lt_irrefl _ hab
-      · exact not_lt_of_gt (hw_lt a haD) hab
-    · exact hmem
-  rcases mem_insert.mp ha with rfl | haD
-  · rcases eq_or_lt_of_le (hmin b hbD) with rfl | hxb
-    · exact h_wxd c hcD hbc
-    · exact (signotope_mid (hpack a x b c hwx hxb hbc)
-        (h_wxd b hbD hxb) (hD x hx b hbD c hcD hxb hbc)).2
-  · exact hD a haD b hbD c hcD hab hbc
+  rw [mem_insert] at ha hb hc
+  have hgt : ∀ x ∈ D, q < x := fun x hx => hqp.trans_le (hpmin x hx)
+  rcases hb with rfl | hb
+  · rcases ha with rfl | ha
+    · exact absurd hab (lt_irrefl _)
+    · exact absurd hab (not_lt.mpr (hgt a ha).le)
+  rcases hc with rfl | hc
+  · exact absurd hbc (not_lt.mpr (hgt b hb).le)
+  rcases ha with rfl | ha
+  · by_cases hbp : b = p
+    · rw [hbp] at hbc ⊢; exact step1 c hc hbc
+    · have hpb : p < b := lt_of_le_of_ne (hpmin b hb) (Ne.symm hbp)
+      exact (sig_trans hs hqp hpb hbc (step1 b hb hpb) (hD p hp b hb c hc hpb hbc)).2
+  · exact hD a ha b hb c hc hab hbc
 
-private lemma erdos_szekeres_finset {α : Type*} [LinearOrder α]
-    (h : α → α → α → Bool)
-    (hpack : ∀ a b c d : α, a < b → b < c → c < d →
-      (h a b c = h a b d ∧ h a b d = h a c d) ∨
-      (h a b c = h a b d ∧ h a c d = h b c d) ∨
-      (h a b d = h a c d ∧ h a c d = h b c d)) :
-    ∀ (k r s : ℕ), r + s = k →
-      ∀ S : Finset α, (r + s).choose r + 1 ≤ S.card →
-        (∃ C ⊆ S, C.card = r + 2 ∧ IsHomo h true C) ∨
-        (∃ D ⊆ S, D.card = s + 2 ∧ IsHomo h false D) := by
+theorem es (hs : Sig h) : ∀ n r s : ℕ, r + s = n → ∀ X : Finset α, (r + s).choose r + 1 ≤ X.card →
+    (∃ C ⊆ X, C.card = r + 2 ∧ Mono h true C) ∨ (∃ D ⊆ X, D.card = s + 2 ∧ Mono h false D) := by
   classical
-  intro k
-  induction k with
+  intro n
+  induction n with
   | zero =>
-    intro r s hrs S hS
-    have hr0 : r = 0 := by omega
-    subst hr0
-    have h2 : 2 ≤ S.card := by simpa using hS
-    obtain ⟨C, hCS, hCcard⟩ := exists_subset_card_eq h2
-    exact Or.inl ⟨C, hCS, hCcard, isHomo_of_card_eq_two h true hCcard⟩
-  | succ k ih =>
-    intro r s hrs S hS
+    intro r s hrs X hX
+    have hr : r = 0 := by omega
+    subst hr
+    obtain ⟨C, hCX, hC⟩ := exists_subset_card_eq (s := X) (n := 2) (by simp at hX; omega)
+    exact Or.inl ⟨C, hCX, hC, mono_small true hC.le⟩
+  | succ n ih =>
+    intro r s hrs X hX
     rcases r with _ | r
-    · have h2 : 2 ≤ S.card := by simpa using hS
-      obtain ⟨C, hCS, hCcard⟩ := exists_subset_card_eq h2
-      exact Or.inl ⟨C, hCS, hCcard, isHomo_of_card_eq_two h true hCcard⟩
+    · obtain ⟨C, hCX, hC⟩ := exists_subset_card_eq (s := X) (n := 2) (by simp at hX; omega)
+      exact Or.inl ⟨C, hCX, hC, mono_small true hC.le⟩
     rcases s with _ | s
-    · have h2 : 2 ≤ S.card := by simpa using hS
-      obtain ⟨D, hDS, hDcard⟩ := exists_subset_card_eq h2
-      exact Or.inr ⟨D, hDS, hDcard, isHomo_of_card_eq_two h false hDcard⟩
-    -- Inductive step: `(r + 1, s + 1)` via Pascal's identity!
-    let A : Finset α := S.filter fun x =>
-      ∃ C ⊆ S, C.card = r + 2 ∧ x ∈ C ∧ (∀ a ∈ C, a ≤ x) ∧ IsHomo h true C
-    have hAS : A ⊆ S := filter_subset _ S
-    have hsum_card : (S \ A).card + A.card = S.card := card_sdiff_add_card_eq_card hAS
-    have hpascal : (r + 1 + (s + 1)).choose (r + 1) =
+    · obtain ⟨D, hDX, hD⟩ := exists_subset_card_eq (s := X) (n := 2) (by simp at hX; omega)
+      exact Or.inr ⟨D, hDX, hD, mono_small false hD.le⟩
+    let P : α → Prop := fun p => ∃ C ⊆ X, C.card = r + 2 ∧ Mono h true C ∧ p ∈ C ∧ ∀ c ∈ C, c ≤ p
+    let E := X.filter P
+    let Y := X.filter (fun p => ¬ P p)
+    have hcard : E.card + Y.card = X.card := card_filter_add_card_filter_not P
+    have pascal : (r + 1 + (s + 1)).choose (r + 1) =
         (r + (s + 1)).choose r + (r + 1 + s).choose (r + 1) := by
-      have h1 : r + 1 + (s + 1) = (r + s + 1) + 1 := by omega
-      have h2 : r + (s + 1) = r + s + 1 := by omega
-      have h3 : r + 1 + s = r + s + 1 := by omega
-      rw [h1, h2, h3, Nat.choose_succ_succ]
-    by_cases hSA : (r + (s + 1)).choose r + 1 ≤ (S \ A).card
-    · rcases ih r (s + 1) (by omega) (S \ A) hSA with ⟨C, hCS, hCcard, hChomo⟩ | ⟨D, hDS, hDcard, hDhomo⟩
+      rw [show r + 1 + (s + 1) = (r + s + 1) + 1 by omega, Nat.choose_succ_succ,
+        show r + (s + 1) = r + s + 1 by omega, show r + 1 + s = r + s + 1 by omega]
+    by_cases hY : (r + (s + 1)).choose r + 1 ≤ Y.card
+    · rcases ih r (s + 1) (by omega) Y hY with ⟨C, hCY, hC, hCm⟩ | ⟨D, hDY, hD, hDm⟩
       · exfalso
-        have hCne : C.Nonempty := card_pos.mp (by omega)
-        let x := C.max' hCne
-        have hxC : x ∈ C := max'_mem C hCne
-        have hxSA : x ∈ S \ A := hCS hxC
-        have hxA : x ∈ A := by
-          rw [mem_filter]
-          exact ⟨(mem_sdiff.mp hxSA).1, C, hCS.trans sdiff_subset, hCcard, hxC,
-            fun a ha => le_max' C a ha, hChomo⟩
-        exact (mem_sdiff.mp hxSA).2 hxA
-      · exact Or.inr ⟨D, hDS.trans sdiff_subset, hDcard, hDhomo⟩
-    · have hA_ge : (r + 1 + s).choose (r + 1) + 1 ≤ A.card := by omega
-      rcases ih (r + 1) s (by omega) A hA_ge with ⟨C, hCA, hCcard, hChomo⟩ | ⟨D, hDA, hDcard, hDhomo⟩
-      · exact Or.inl ⟨C, hCA.trans hAS, hCcard, hChomo⟩
-      · have hDne : D.Nonempty := card_pos.mp (by omega)
-        let x := D.min' hDne
-        have hxD : x ∈ D := min'_mem D hDne
-        have hDmin : ∀ d ∈ D, x ≤ d := fun d hd => min'_le D d hd
-        have hDer_ne : (D.erase x).Nonempty := by
-          rw [← card_pos, card_erase_of_mem hxD]; omega
-        let y := (D.erase x).min' hDer_ne
-        have hyDer : y ∈ D.erase x := min'_mem (D.erase x) hDer_ne
-        have hyD : y ∈ D := (mem_erase.mp hyDer).2
-        have hxy : x < y := lt_of_le_of_ne (hDmin y hyD) (Ne.symm (mem_erase.mp hyDer).1)
-        have hDmin2 : ∀ d ∈ D, x < d → y ≤ d := fun d hd hxd =>
-          min'_le (D.erase x) d (mem_erase.mpr ⟨ne_of_gt hxd, hd⟩)
-        have hxA : x ∈ A := hDA hxD
-        obtain ⟨_, C, hCS, hCcard, hxC, hCmax, hChomo⟩ := mem_filter.mp hxA
-        have hCer_ne : (C.erase x).Nonempty := by
-          rw [← card_pos, card_erase_of_mem hxC]; omega
-        let w := (C.erase x).max' hCer_ne
-        have hwCer : w ∈ C.erase x := max'_mem (C.erase x) hCer_ne
-        have hwC : w ∈ C := (mem_erase.mp hwCer).2
-        have hwx : w < x := lt_of_le_of_ne (hCmax w hwC) (mem_erase.mp hwCer).1
-        have hCmax2 : ∀ a ∈ C, a < x → a ≤ w := fun a ha hax =>
-          le_max' (C.erase x) a (mem_erase.mpr ⟨ne_of_lt hax, ha⟩)
-        cases hwxy : h w x y with
-        | true =>
-          have hy_notC : y ∉ C := fun hyC => not_lt_of_ge (hCmax y hyC) hxy
-          refine Or.inl ⟨insert y C, insert_subset (hAS (hDA hyD)) hCS, ?_,
-            cup_extend_right h hpack hChomo hxC hCmax hwC hwx hCmax2 hxy hwxy⟩
-          rw [card_insert_of_notMem hy_notC, hCcard]
-        | false =>
-          have hw_notD : w ∉ D := fun hwD => not_lt_of_ge (hDmin w hwD) hwx
-          refine Or.inr ⟨insert w D, insert_subset (hCS hwC) (hDA.trans hAS), ?_,
-            cap_extend_left h hpack hDhomo hxD hDmin hyD hxy hDmin2 hwx hwxy⟩
-          rw [card_insert_of_notMem hw_notD, hDcard]
+        have hne : C.Nonempty := by rw [← card_pos]; omega
+        have hm := hCY (C.max'_mem hne)
+        simp only [Y, mem_filter] at hm
+        exact hm.2 ⟨C, hCY.trans (filter_subset _ _), hC, hCm, C.max'_mem hne,
+          fun c hc => C.le_max' c hc⟩
+      · exact Or.inr ⟨D, hDY.trans (filter_subset _ _), hD, hDm⟩
+    · have hE : (r + 1 + s).choose (r + 1) + 1 ≤ E.card := by omega
+      rcases ih (r + 1) s (by omega) E hE with ⟨C, hCE, hC, hCm⟩ | ⟨D, hDE, hD, hDm⟩
+      · exact Or.inl ⟨C, hCE.trans (filter_subset _ _), hC, hCm⟩
+      · have hDne : D.Nonempty := by rw [← card_pos]; omega
+        set p := D.min' hDne with hpdef
+        have hpD : p ∈ D := D.min'_mem hDne
+        have hpmin : ∀ d ∈ D, p ≤ d := fun d hd => D.min'_le d hd
+        have hpE := hDE hpD
+        simp only [E, mem_filter] at hpE
+        obtain ⟨C, hCX, hC, hCm, hpC, hpmax⟩ := hpE.2
+        have hCne : (C.erase p).Nonempty := by
+          rw [← card_pos, card_erase_of_mem hpC]; omega
+        have hDne' : (D.erase p).Nonempty := by
+          rw [← card_pos, card_erase_of_mem hpD]; omega
+        set q := (C.erase p).max' hCne
+        set t := (D.erase p).min' hDne'
+        have hqC' := (C.erase p).max'_mem hCne
+        have htD' := (D.erase p).min'_mem hDne'
+        rw [mem_erase] at hqC' htD'
+        have hqp : q < p := lt_of_le_of_ne (hpmax q hqC'.2) hqC'.1
+        have hpt : p < t := lt_of_le_of_ne (hpmin t htD'.2) (Ne.symm htD'.1)
+        have hqmax : ∀ c ∈ C, c ≠ p → c ≤ q := fun c hc hcp =>
+          (C.erase p).le_max' c (mem_erase.mpr ⟨hcp, hc⟩)
+        have htmin : ∀ d ∈ D, d ≠ p → t ≤ d := fun d hd hdp =>
+          (D.erase p).min'_le d (mem_erase.mpr ⟨hdp, hd⟩)
+        have hDX : D ⊆ X := hDE.trans (filter_subset _ _)
+        cases hv : h q p t
+        · right
+          refine ⟨insert q D, insert_subset (hCX hqC'.2) hDX, ?_,
+            cap_extend hs hDm hpD hpmin htD'.2 hpt htmin hqp hv⟩
+          rw [card_insert_of_notMem (fun hq => absurd (hpmin q hq) (not_le.mpr hqp)), hD]
+        · left
+          refine ⟨insert t C, insert_subset (hDX htD'.2) hCX, ?_,
+            cup_extend hs hCm hpC hpmax hqC'.2 hqp hqmax hpt hv⟩
+          rw [card_insert_of_notMem (fun ht => absurd (hpmax t ht) (not_le.mpr hpt)), hC]
 
-end Erdos107CupCap
+end SignotopeCupCap
 
-/-- Solution to `Erdos107.erdos_107.R1.H1.R1.H2.R2.H1`. -/
 theorem OMA.solution : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R2.H1 := by
-  intro r s N h hpack
-  have hcard : (r + s).choose r + 1 ≤ (Finset.univ : Finset (Fin N)).card := by
-    simp [N]
-  rcases Erdos107CupCap.erdos_szekeres_finset h hpack (r + s) r s rfl Finset.univ hcard with
-    ⟨C, _, hCcard, hChomo⟩ | ⟨D, _, hDcard, hDhomo⟩
-  · exact Or.inl ⟨C, hCcard, hChomo⟩
-  · exact Or.inr ⟨D, hDcard, hDhomo⟩
+  intro r s N h hsig
+  have hs : SignotopeCupCap.Sig h := hsig
+  rcases SignotopeCupCap.es hs (r + s) r s rfl Finset.univ (by simp [N]) with
+    ⟨C, -, hC, hCm⟩ | ⟨D, -, hD, hDm⟩
+  · exact Or.inl ⟨C, hC, hCm⟩
+  · exact Or.inr ⟨D, hD, hDm⟩

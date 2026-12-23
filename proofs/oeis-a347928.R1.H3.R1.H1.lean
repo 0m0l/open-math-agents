@@ -1,1291 +1,895 @@
 import OMAReductions.R_oeis_a347928_R1_H3_R1
-import Mathlib
 
--- Step H1 of reduction oeis-a347928.R1.H3.R1 (A347928): Theorem B for the prime 7, index 2 * m.
--- Credit: @MK-Henry
--- Claim: if K = v2(m) + 1 is divisible by 3 but not by 7, and 2 * m is not 0 or 1 modulo 7,
--- then 7 does not divide the content of P(2 * m).
--- Proof. V R h n a is the refinement of P(n) with one variable a_j per 2-adic level (normalised like
--- N_n = P(n)(2t)/2^(2n-1), h = 1/2). It has the symmetry V(g^(2^j) a_j) = g^n V(a) for every g, and
--- V(-1, -1, ...) = 0 for n >= 2. In F_7[X]/(X^3) the element u = 1 + X satisfies u^7 = 1, and the
--- curve a_j = -(1+X)^((2^j - 1) mod 7) is mapped by g = u^6 to the diagonal, so 7 | content forces
--- the X^2-coefficient of V(n, curve) to vanish. Truncating to finitely many levels, the first and
--- second order coefficient series in w are solved explicitly ((1 - w) Y, (1 - w) Z with sums of
--- O(w^(2^e)) and the telescoped sum Pi_e = sum_(i<=e) 2^i P(w^(2^i)), P = (1-w)/(1+w)), and a support
--- argument leaves only the diagonal levels e < K, e not divisible by 3, each contributing
--- 2 b_e^2 n (n - 1). The total is +-6 (K/3) n (n - 1), which is non-zero modulo 7.
+/-!
+Proof of oeis-a347928.R1.H3.R1.H1: for m >= 1 with K = v2(m) + 1 divisible by 3,
+not divisible by 7, and 2*m not 0 or 1 mod 7, 7 does not divide the content of P(2*m).
+-/
 
-namespace OMA.ZB
+namespace OMA.Proof_oeis_a347928_R1_H3_R1_H1
 
-open OMA.S_oeis_a347928
+open Polynomial OMA.S_oeis_a347928 OMA.R_oeis_a347928_R1
 
-open Polynomial OMA.S_oeis_a347928
+/-- Truncated polynomial ring (ZMod 7)[T] / (T^3). -/
+structure T3 where
+  a0 : ZMod 7
+  a1 : ZMod 7
+  a2 : ZMod 7
+  deriving DecidableEq
 
-lemma P_zero : P 0 = 0 := by rw [P.eq_1]
+namespace T3
 
-lemma P_one : P 1 = X := by rw [P.eq_2]
+instance : Zero T3 := ⟨⟨0, 0, 0⟩⟩
+instance : One T3 := ⟨⟨1, 0, 0⟩⟩
+instance : Add T3 := ⟨fun x y => ⟨x.a0 + y.a0, x.a1 + y.a1, x.a2 + y.a2⟩⟩
+instance : Neg T3 := ⟨fun x => ⟨-x.a0, -x.a1, -x.a2⟩⟩
+instance : Sub T3 := ⟨fun x y => ⟨x.a0 - y.a0, x.a1 - y.a1, x.a2 - y.a2⟩⟩
+instance : Mul T3 := ⟨fun x y =>
+  ⟨x.a0 * y.a0, x.a0 * y.a1 + x.a1 * y.a0, x.a0 * y.a2 + x.a1 * y.a1 + x.a2 * y.a0⟩⟩
 
-lemma P_rec (n : ℕ) : P (n + 2) =
-    (if Even (n + 2) then (2 : ℤ[X]) ^ (n + 1) * P ((n + 2) / 2) else 0)
-      + ∑ k ∈ Finset.range (n + 1), P (k + 1) * P (n + 1 - k) := by
-  rw [P.eq_3]
-  congr 1
-  exact Fin.sum_univ_eq_sum_range (fun k => P (k + 1) * P (n + 1 - k)) (n + 1)
+@[simp] lemma zero_a0 : (0 : T3).a0 = 0 := rfl
+@[simp] lemma zero_a1 : (0 : T3).a1 = 0 := rfl
+@[simp] lemma zero_a2 : (0 : T3).a2 = 0 := rfl
+@[simp] lemma one_a0 : (1 : T3).a0 = 1 := rfl
+@[simp] lemma one_a1 : (1 : T3).a1 = 0 := rfl
+@[simp] lemma one_a2 : (1 : T3).a2 = 0 := rfl
+@[simp] lemma add_a0 (x y : T3) : (x + y).a0 = x.a0 + y.a0 := rfl
+@[simp] lemma add_a1 (x y : T3) : (x + y).a1 = x.a1 + y.a1 := rfl
+@[simp] lemma add_a2 (x y : T3) : (x + y).a2 = x.a2 + y.a2 := rfl
+@[simp] lemma neg_a0 (x : T3) : (-x).a0 = -x.a0 := rfl
+@[simp] lemma neg_a1 (x : T3) : (-x).a1 = -x.a1 := rfl
+@[simp] lemma neg_a2 (x : T3) : (-x).a2 = -x.a2 := rfl
+@[simp] lemma sub_a0 (x y : T3) : (x - y).a0 = x.a0 - y.a0 := rfl
+@[simp] lemma sub_a1 (x y : T3) : (x - y).a1 = x.a1 - y.a1 := rfl
+@[simp] lemma sub_a2 (x y : T3) : (x - y).a2 = x.a2 - y.a2 := rfl
+@[simp] lemma mul_a0 (x y : T3) : (x * y).a0 = x.a0 * y.a0 := rfl
+@[simp] lemma mul_a1 (x y : T3) : (x * y).a1 = x.a0 * y.a1 + x.a1 * y.a0 := rfl
+@[simp] lemma mul_a2 (x y : T3) : (x * y).a2 = x.a0 * y.a2 + x.a1 * y.a1 + x.a2 * y.a0 := rfl
 
-/-- The full refinement (one variable `a j` for the symmetry cycles of length `2^j`), normalised
-like `N_n`, with `h` playing the role of `1/2`. -/
-def V (R : Type) [CommRing R] (h : R) : ℕ → (ℕ → R) → R
-  | 0 => fun _ => 0
-  | 1 => fun a => a 0
-  | (n+2) => fun a =>
-      h * ((if Even (n+2) then V R h ((n+2)/2) (fun j => a (j+1)) else 0)
-        + ∑ k : Fin (n+1), V R h (k.1+1) a * V R h (n+1-k.1) a)
+lemma t3_ext {x y : T3} (h0 : x.a0 = y.a0) (h1 : x.a1 = y.a1) (h2 : x.a2 = y.a2) : x = y := by
+  cases x
+  cases y
+  simp_all
+
+instance : CommRing T3 where
+  add := (· + ·)
+  add_assoc a b c := by apply t3_ext <;> simp <;> ring
+  zero := 0
+  zero_add a := by apply t3_ext <;> simp
+  add_zero a := by apply t3_ext <;> simp
+  neg := (- ·)
+  sub := (· - ·)
+  sub_eq_add_neg a b := by apply t3_ext <;> simp [sub_eq_add_neg]
+  neg_add_cancel a := by apply t3_ext <;> simp
+  add_comm a b := by apply t3_ext <;> simp <;> ring
+  mul := (· * ·)
+  mul_assoc a b c := by apply t3_ext <;> simp <;> ring
+  one := 1
+  one_mul a := by apply t3_ext <;> simp
+  mul_one a := by apply t3_ext <;> simp
+  zero_mul a := by apply t3_ext <;> simp
+  mul_zero a := by apply t3_ext <;> simp
+  left_distrib a b c := by apply t3_ext <;> simp <;> ring
+  right_distrib a b c := by apply t3_ext <;> simp <;> ring
+  mul_comm a b := by apply t3_ext <;> simp <;> ring
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+
+end T3
+
+noncomputable def phi : ℤ[X] →+* T3 :=
+  Polynomial.eval₂RingHom (Int.castRingHom T3) ⟨-2, 1, 0⟩
+
+lemma intCast_T3 (c : ℤ) : (c : T3) = ⟨(c : ZMod 7), 0, 0⟩ := by
+  induction c using Int.induction_on with
+  | zero => apply T3.t3_ext <;> simp
+  | succ i ih =>
+    rw [Int.cast_add, Int.cast_one, ih]
+    apply T3.t3_ext <;> simp
+  | pred i ih =>
+    rw [Int.cast_sub, Int.cast_one, ih]
+    apply T3.t3_ext <;> simp
+
+lemma phi_C (c : ℤ) : phi (C c) = ⟨(c : ZMod 7), 0, 0⟩ := by
+  rw [phi, coe_eval₂RingHom, eval₂_C]
+  exact intCast_T3 c
+
+lemma phi_X : phi X = ⟨-2, 1, 0⟩ := by
+  rw [phi, coe_eval₂RingHom, eval₂_X]
+
+lemma phi_a0 (p : ℤ[X]) : (phi p).a0 = ((p.eval (-2) : ℤ) : ZMod 7) := by
+  induction p using Polynomial.induction_on with
+  | C a =>
+    rw [phi_C, eval_C]
+  | add p q hp hq =>
+    simp [map_add, hp, hq]
+  | monomial n a ih =>
+    rw [pow_succ, ← mul_assoc, map_mul, eval_mul, eval_X, Int.cast_mul, Int.cast_neg,
+      Int.cast_ofNat, T3.mul_a0, ih, phi_X]
+
+lemma phi_a1 (p : ℤ[X]) : (phi p).a1 = (((derivative p).eval (-2) : ℤ) : ZMod 7) := by
+  induction p using Polynomial.induction_on with
+  | C a =>
+    rw [phi_C, derivative_C, eval_zero]
+    simp
+  | add p q hp hq =>
+    simp [map_add, hp, hq]
+  | monomial n a ih =>
+    rw [pow_succ, ← mul_assoc, map_mul, derivative_mul, derivative_X, mul_one, eval_add,
+      eval_mul, eval_X, Int.cast_add, Int.cast_mul, Int.cast_neg, Int.cast_ofNat, phi_X]
+    simp only [T3.mul_a1, phi_a0]
+    rw [ih]
+    ring
+
+lemma a2_eq_zero_of_dvd_content (p : ℤ[X]) (h : (7 : ℤ) ∣ p.content) : (phi p).a2 = 0 := by
+  have hdvd : C (7 : ℤ) ∣ p := dvd_content_iff_C_dvd.1 h
+  have h0 : phi (C (7 : ℤ)) = 0 := by
+    rw [phi_C]
+    apply T3.t3_ext <;> simp
+    decide
+  have hp0 : phi p = 0 := by
+    obtain ⟨q, hq⟩ := hdvd
+    rw [hq, map_mul, h0, zero_mul]
+  rw [hp0]
+  rfl
+
+-- Coefficients b(n) and c(n) in ZMod 7
+
+noncomputable def b (n : ℕ) : ZMod 7 := (((derivative (P n)).eval (-2) : ℤ) : ZMod 7)
+noncomputable def c (n : ℕ) : ZMod 7 := (phi (P n)).a2
+
+lemma a0_P_eq_zero {n : ℕ} (hn : 2 ≤ n) : (phi (P n)).a0 = 0 := by
+  rw [phi_a0, eval_P_neg_two n hn]
+  simp
+
+lemma a1_P_eq_b (n : ℕ) : (phi (P n)).a1 = b n := phi_a1 (P n)
+
+lemma c_zero : c 0 = 0 := by simp [c, P_zero]
+lemma c_one : c 1 = 0 := by simp [c, P_one, phi_X]
+
+lemma sum_a2 {ι : Type*} [DecidableEq ι] (s : Finset ι) (F : ι → T3) :
+    (∑ i ∈ s, F i).a2 = ∑ i ∈ s, (F i).a2 := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => simp [Finset.sum_insert ha, ih]
+
+lemma c_rec (n : ℕ) :
+    c (n + 2) =
+      (if Even (n + 2) then (2 : ZMod 7) ^ (n + 1) * c ((n + 2) / 2) else 0)
+        - 4 * c (n + 1) + ∑ k ∈ Finset.range (n + 1), b (k + 1) * b (n + 1 - k) := by
+  unfold c
+  rw [P_rec, map_add, T3.add_a2, map_sum, sum_a2]
+  have hE : (phi (if Even (n + 2) then (2 : ℤ[X]) ^ (n + 1) * P ((n + 2) / 2) else 0)).a2 =
+      (if Even (n + 2) then (2 : ZMod 7) ^ (n + 1) * (phi (P ((n + 2) / 2))).a2 else 0) := by
+    split_ifs with hev
+    · rw [two_pow_eq_C, map_mul, phi_C]
+      simp
+    · simp
+  rw [hE]
+  have hterm : ∀ k ∈ Finset.range (n + 1),
+      (phi (P (k + 1) * P (n + 1 - k))).a2 =
+        (phi (P (k + 1))).a0 * (phi (P (n + 1 - k))).a2 +
+        b (k + 1) * b (n + 1 - k) +
+        (phi (P (k + 1))).a2 * (phi (P (n + 1 - k))).a0 := by
+    intro k _
+    rw [map_mul, T3.mul_a2, a1_P_eq_b, a1_P_eq_b]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_add_distrib]
+  have h1 : ∑ k ∈ Finset.range (n + 1), (phi (P (k + 1))).a0 * (phi (P (n + 1 - k))).a2 =
+      (-2 : ZMod 7) * (phi (P (n + 1))).a2 := by
+    rw [Finset.sum_eq_single 0]
+    · simp [P_one, phi_X]
+    · intro k hk hk0
+      rw [a0_P_eq_zero (by omega), zero_mul]
+    · intro h
+      exact absurd (Finset.mem_range.2 (Nat.succ_pos n)) h
+  have h2 : ∑ k ∈ Finset.range (n + 1), (phi (P (k + 1))).a2 * (phi (P (n + 1 - k))).a0 =
+      (phi (P (n + 1))).a2 * (-2 : ZMod 7) := by
+    rw [Finset.sum_eq_single n]
+    · have e : n + 1 - n = 1 := by omega
+      rw [e, P_one, phi_X]
+    · intro k hk hkn
+      rw [Finset.mem_range] at hk
+      rw [a0_P_eq_zero (by omega), mul_zero]
+    · intro h
+      exact absurd (Finset.mem_range.2 (Nat.lt_succ_self n)) h
+  rw [h1, h2]
+  ring
+
+-- Rescaled sequences g1 and g2
+
+lemma z7 : (7 : ZMod 7) = 0 := by decide
+
+def f (n : ℕ) : ZMod 7 := if n = 0 then 0 else (4 : ZMod 7) ^ padicValNat 2 n
+
+def g1 (n : ℕ) : ZMod 7 := if n = 0 then 0 else f n - f (n - 1)
+
+lemma f_zero : f 0 = 0 := rfl
+lemma f_one : f 1 = 1 := by simp [f]
+lemma f_pos {n : ℕ} (hn : 1 ≤ n) : f n = (4 : ZMod 7) ^ padicValNat 2 n := by
+  simp [f, show n ≠ 0 by omega]
+
+lemma f_double {n : ℕ} (hn : 1 ≤ n) : f (2 * n) = 4 * f n := by
+  rw [f_pos (by omega), f_pos hn, v_double n hn, pow_succ']
+
+lemma f_odd {n : ℕ} (hn : Odd n) : f n = 1 := by
+  have hpos : 1 ≤ n := by
+    rcases hn with ⟨k, rfl⟩
+    omega
+  have hnd : ¬ 2 ∣ n := by
+    intro hd
+    exact Nat.not_even_iff_odd.2 hn (even_iff_two_dvd.2 hd)
+  rw [f_pos hpos, padicValNat.eq_zero_of_not_dvd hnd, pow_zero]
+
+lemma b_eq_g1 : ∀ n : ℕ, 1 ≤ n → b n = (4 : ZMod 7) ^ (n - 1) * g1 n := by
+  intro n hn
+  rcases Nat.lt_or_ge n 2 with hlt | hge
+  · have hn1 : n = 1 := by omega
+    subst hn1
+    simp [b, P_one, g1, f_one, f_zero]
+  · rcases Nat.even_or_odd n with hev | hod
+    · obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m := by
+        obtain ⟨r, hr⟩ := hev
+        exact ⟨r, by omega⟩
+      have hm : 1 ≤ m := by omega
+      have hcf := closed_form (fun k => (derivative (P k)).eval (-2))
+        (by simp [P_one]) deriv_rec m hm
+      have hcf7 : b (2 * m) * (2 : ZMod 7) ^ (padicValNat 2 m + 3) =
+          (2 : ZMod 7) ^ (4 * m) * (1 - (2 : ZMod 7) ^ (padicValNat 2 m + 1)) := by
+        have hcast := congr_arg (Int.cast : ℤ → ZMod 7) hcf
+        unfold b
+        push_cast at hcast ⊢
+        exact hcast
+      have h23 : (2 : ZMod 7) ^ 3 = 1 := by decide
+      have hpow1 : (2 : ZMod 7) ^ (padicValNat 2 m + 3) =
+          4 * (2 : ZMod 7) ^ (padicValNat 2 m + 1) := by
+        rw [pow_add, h23, mul_one, pow_succ]
+        have h4 : (4 : ZMod 7) * 2 = 1 := by decide
+        calc (2 : ZMod 7) ^ padicValNat 2 m
+            = 1 * (2 : ZMod 7) ^ padicValNat 2 m := by ring
+          _ = (4 * 2) * (2 : ZMod 7) ^ padicValNat 2 m := by rw [h4]
+          _ = 4 * ((2 : ZMod 7) ^ padicValNat 2 m * 2) := by ring
+      have hpow2 : (2 : ZMod 7) ^ (4 * m) = 4 * (4 : ZMod 7) ^ (2 * m - 1) := by
+        have e4m : 4 * m = 2 * (2 * m - 1) + 2 := by omega
+        rw [e4m, pow_add, pow_mul]
+        norm_num
+        ring
+      rw [hpow1, hpow2] at hcf7
+      have hinv : (4 : ZMod 7) ^ (padicValNat 2 m + 1) * (2 : ZMod 7) ^ (padicValNat 2 m + 1) = 1 := by
+        rw [← mul_pow]
+        have h8 : (4 : ZMod 7) * 2 = 1 := by decide
+        rw [h8, one_pow]
+      have hmul := congr_arg (· * (4 : ZMod 7) ^ (padicValNat 2 m + 1)) hcf7
+      have hlhs : b (2 * m) * (4 * (2 : ZMod 7) ^ (padicValNat 2 m + 1)) *
+          (4 : ZMod 7) ^ (padicValNat 2 m + 1) = 4 * b (2 * m) := by
+        calc b (2 * m) * (4 * (2 : ZMod 7) ^ (padicValNat 2 m + 1)) *
+              (4 : ZMod 7) ^ (padicValNat 2 m + 1)
+            = 4 * b (2 * m) * ((4 : ZMod 7) ^ (padicValNat 2 m + 1) *
+              (2 : ZMod 7) ^ (padicValNat 2 m + 1)) := by ring
+          _ = 4 * b (2 * m) := by rw [hinv, mul_one]
+      have hrhs : 4 * (4 : ZMod 7) ^ (2 * m - 1) *
+          (1 - (2 : ZMod 7) ^ (padicValNat 2 m + 1)) *
+          (4 : ZMod 7) ^ (padicValNat 2 m + 1) =
+          4 * ((4 : ZMod 7) ^ (2 * m - 1) * ((4 : ZMod 7) ^ (padicValNat 2 m + 1) - 1)) := by
+        calc 4 * (4 : ZMod 7) ^ (2 * m - 1) * (1 - (2 : ZMod 7) ^ (padicValNat 2 m + 1)) *
+              (4 : ZMod 7) ^ (padicValNat 2 m + 1)
+            = 4 * ((4 : ZMod 7) ^ (2 * m - 1) * ((4 : ZMod 7) ^ (padicValNat 2 m + 1) -
+              ((4 : ZMod 7) ^ (padicValNat 2 m + 1) * (2 : ZMod 7) ^ (padicValNat 2 m + 1)))) := by ring
+          _ = 4 * ((4 : ZMod 7) ^ (2 * m - 1) * ((4 : ZMod 7) ^ (padicValNat 2 m + 1) - 1)) := by
+              rw [hinv]
+      rw [hlhs, hrhs] at hmul
+      have hb : b (2 * m) = (4 : ZMod 7) ^ (2 * m - 1) * ((4 : ZMod 7) ^ (padicValNat 2 m + 1) - 1) := by
+        have h2 := congr_arg (2 * ·) hmul
+        have h24 : (2 : ZMod 7) * 4 = 1 := by decide
+        linear_combination h2 - b (2 * m) * h24 +
+          ((4 : ZMod 7) ^ (2 * m - 1) * ((4 : ZMod 7) ^ (padicValNat 2 m + 1) - 1)) * h24
+      rw [hb]
+      congr 1
+      rw [g1, if_neg (by omega), f_pos (by omega), v_double m hm, f_pos (by omega)]
+      have hodd : ¬ 2 ∣ (2 * m - 1) := by omega
+      rw [padicValNat.eq_zero_of_not_dvd hodd, pow_zero]
+    · obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m + 1 := hod
+      have hm : 1 ≤ m := by omega
+      have hrec := deriv_rec (2 * m - 1)
+      have e1 : 2 * m - 1 + 2 = 2 * m + 1 := by omega
+      have e2 : 2 * m - 1 + 1 = 2 * m := by omega
+      rw [e1, e2] at hrec
+      have hnot : ¬ Even (2 * m + 1) := by
+        rw [Nat.not_even_iff_odd]
+        exact ⟨m, rfl⟩
+      rw [if_neg hnot, zero_sub] at hrec
+      have hb_odd : b (2 * m + 1) = -4 * b (2 * m) := by
+        have hcast := congr_arg (Int.cast : ℤ → ZMod 7) hrec
+        unfold b
+        push_cast at hcast ⊢
+        linear_combination hcast
+      have hbm := b_eq_g1 (2 * m) (by omega)
+      have hg1_even : g1 (2 * m) = (4 : ZMod 7) ^ (padicValNat 2 m + 1) - 1 := by
+        rw [g1, if_neg (by omega), f_pos (by omega), v_double m hm, f_pos (by omega)]
+        have hodd : ¬ 2 ∣ (2 * m - 1) := by omega
+        rw [padicValNat.eq_zero_of_not_dvd hodd, pow_zero]
+      have hg1_odd : g1 (2 * m + 1) = 1 - (4 : ZMod 7) ^ (padicValNat 2 m + 1) := by
+        rw [g1, if_neg (by omega), f_pos (by omega), f_pos (by omega)]
+        have hodd : ¬ 2 ∣ (2 * m + 1) := by omega
+        rw [padicValNat.eq_zero_of_not_dvd hodd, pow_zero, Nat.add_sub_cancel, v_double m hm]
+      rw [hb_odd, hbm, hg1_even, hg1_odd]
+      have epow : 2 * m + 1 - 1 = (2 * m - 1) + 1 := by omega
+      rw [epow, pow_succ']
+      ring
 decreasing_by
-  all_goals (try have := k.2)
   all_goals omega
 
-section basics
+noncomputable def g2 (n : ℕ) : ZMod 7 := if n = 0 then 0 else (2 : ZMod 7) ^ (n - 1) * c n
 
-variable {R : Type} [CommRing R]
+lemma g2_zero : g2 0 = 0 := rfl
+lemma g2_one : g2 1 = 0 := by simp [g2, c_one]
 
-lemma V_zero (h : R) (a : ℕ → R) : V R h 0 a = 0 := by rw [V.eq_1]
-
-lemma V_one (h : R) (a : ℕ → R) : V R h 1 a = a 0 := by rw [V.eq_2]
-
-lemma V_rec (h : R) (n : ℕ) (a : ℕ → R) : V R h (n + 2) a =
-    h * ((if Even (n + 2) then V R h ((n + 2) / 2) (fun j => a (j + 1)) else 0)
-      + ∑ k ∈ Finset.range (n + 1), V R h (k + 1) a * V R h (n + 1 - k) a) := by
-  rw [V.eq_3]
-  beta_reduce
-  congr 2
-  exact Fin.sum_univ_eq_sum_range (fun k => V R h (k + 1) a * V R h (n + 1 - k) a) (n + 1)
-
-lemma V_map {S : Type} [CommRing S] (f : R →+* S) (h : R) (n : ℕ) : ∀ a : ℕ → R,
-    f (V R h n a) = V S (f h) n (fun j => f (a j)) := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro a
-    match n, ih with
-    | 0, _ => simp [V_zero]
-    | 1, _ => simp [V_one]
-    | (n+2), ih =>
-      rw [V_rec, V_rec, map_mul, map_add, map_sum]
-      congr 2
-      · split_ifs with hev
-        · exact ih ((n+2)/2) (by omega) (fun j => a (j + 1))
-        · simp
-      · apply Finset.sum_congr rfl
-        intro k hk
-        have hk' := Finset.mem_range.mp hk
-        rw [map_mul, ih (k+1) (by omega), ih (n+1-k) (by omega)]
-
-/-- The diagonal is `P` itself: `P(n)(2t) = 2^(2n-1) V(n)(t, t, ...)`. -/
-lemma V_diag (h : R) (h2 : (2 : R) * h = 1) (n : ℕ) : ∀ t : R,
-    aeval (2 * t) (P n) = 2 ^ (2 * n - 1) * V R h n (fun _ => t) := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro t
-    match n, ih with
-    | 0, _ => simp [V_zero, P_zero]
-    | 1, _ => simp [V_one, P_one]
-    | (n+2), ih =>
-      rw [P_rec, V_rec, map_add, map_sum]
-      have hpow : (2 : R) ^ (2 * (n + 2) - 1) * h = 2 ^ (2 * n + 2) := by
-        have : 2 * (n + 2) - 1 = (2 * n + 2) + 1 := by omega
-        rw [this, pow_succ, mul_assoc, h2, mul_one]
-      rw [← mul_assoc, hpow, mul_add, Finset.mul_sum]
-      congr 1
-      · split_ifs with hev
-        · obtain ⟨r, hr⟩ := hev
-          have hhalf : (n + 2) / 2 = r := by omega
-          rw [map_mul, map_pow, map_ofNat, hhalf, ih r (by omega)]
-          have : 2 * n + 2 = (n + 1) + (2 * r - 1) := by omega
-          rw [this, pow_add]
+lemma g2_rec (n : ℕ) :
+    g2 (n + 2) + g2 (n + 1) =
+      2 * ∑ k ∈ Finset.range (n + 1), g1 (k + 1) * g1 (n + 1 - k) +
+        (if Even (n + 2) then 4 * g2 ((n + 2) / 2) else 0) := by
+  have h24 : (2 : ZMod 7) * 4 = 1 := by decide
+  have hc := c_rec n
+  have hg2_2 : g2 (n + 2) = (2 : ZMod 7) ^ (n + 1) * c (n + 2) := by
+    simp [g2]
+  have hg2_1 : g2 (n + 1) = (2 : ZMod 7) ^ n * c (n + 1) := by
+    simp [g2]
+  rw [hg2_2, hg2_1, hc]
+  have hsum : (2 : ZMod 7) ^ (n + 1) * ∑ k ∈ Finset.range (n + 1), b (k + 1) * b (n + 1 - k) =
+      2 * ∑ k ∈ Finset.range (n + 1), g1 (k + 1) * g1 (n + 1 - k) := by
+    rw [Finset.mul_sum, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro k hk
+    rw [Finset.mem_range] at hk
+    rw [b_eq_g1 (k + 1) (by omega), b_eq_g1 (n + 1 - k) (by omega)]
+    have e1 : k + 1 - 1 = k := by omega
+    have e2 : n + 1 - k - 1 = n - k := by omega
+    rw [e1, e2]
+    have e3 : n + 1 = k + (n - k) + 1 := by omega
+    calc (2 : ZMod 7) ^ (n + 1) * ((4 : ZMod 7) ^ k * g1 (k + 1) * ((4 : ZMod 7) ^ (n - k) * g1 (n + 1 - k)))
+        = (2 : ZMod 7) * ((2 : ZMod 7) ^ (k + (n - k)) * (4 : ZMod 7) ^ (k + (n - k))) *
+            (g1 (k + 1) * g1 (n + 1 - k)) := by
+          rw [e3, pow_add, pow_add]
           ring
-        · simp
-      · apply Finset.sum_congr rfl
-        intro k hk
-        have hk' := Finset.mem_range.mp hk
-        rw [map_mul, ih (k+1) (by omega), ih (n+1-k) (by omega)]
-        have : 2 * n + 2 = (2 * (k + 1) - 1) + (2 * (n + 1 - k) - 1) := by omega
-        rw [this, pow_add]
+      _ = 2 * (g1 (k + 1) * g1 (n + 1 - k)) := by
+          rw [← mul_pow, h24, one_pow, mul_one]
+  have hhalf : (2 : ZMod 7) ^ (n + 1) *
+      (if Even (n + 2) then (2 : ZMod 7) ^ (n + 1) * c ((n + 2) / 2) else 0) =
+      (if Even (n + 2) then 4 * g2 ((n + 2) / 2) else 0) := by
+    split_ifs with hev
+    · obtain ⟨m, hm⟩ := hev
+      have hm1 : 1 ≤ m := by omega
+      have hdiv : (n + 2) / 2 = m := by omega
+      have hn1 : n + 1 = 2 * m - 1 := by omega
+      rw [hdiv, g2, if_neg (by omega), hn1]
+      have h4pow : (2 : ZMod 7) ^ (2 * m - 1) * (2 : ZMod 7) ^ (2 * m - 1) =
+          4 * (2 : ZMod 7) ^ (m - 1) := by
+        have e1 : (2 : ZMod 7) ^ (2 * m - 1) * (2 : ZMod 7) ^ (2 * m - 1) =
+            (2 : ZMod 7) ^ (2 * (2 * m - 1)) := by rw [← pow_add]; congr 1; omega
+        have e2 : 2 * (2 * m - 1) = 3 * (m - 1) + (m - 1) + 2 := by omega
+        have h23 : (2 : ZMod 7) ^ 3 = 1 := by decide
+        rw [e1, e2, pow_add, pow_add, pow_mul, h23, one_pow, one_mul]
+        norm_num
+        ring
+      linear_combination c m * h4pow
+    · simp
+  calc (2 : ZMod 7) ^ (n + 1) *
+        ((if Even (n + 2) then (2 : ZMod 7) ^ (n + 1) * c ((n + 2) / 2) else 0) - 4 * c (n + 1) +
+          ∑ k ∈ Finset.range (n + 1), b (k + 1) * b (n + 1 - k)) + (2 : ZMod 7) ^ n * c (n + 1)
+      = (2 : ZMod 7) ^ (n + 1) * (if Even (n + 2) then (2 : ZMod 7) ^ (n + 1) * c ((n + 2) / 2) else 0)
+          + (2 : ZMod 7) ^ (n + 1) * ∑ k ∈ Finset.range (n + 1), b (k + 1) * b (n + 1 - k)
+          + (1 - 2 * 4) * (2 : ZMod 7) ^ n * c (n + 1) := by rw [pow_succ']; ring
+    _ = 2 * ∑ k ∈ Finset.range (n + 1), g1 (k + 1) * g1 (n + 1 - k) +
+          (if Even (n + 2) then 4 * g2 ((n + 2) / 2) else 0) := by
+        rw [hsum, hhalf, show (1 - 2 * 4 : ZMod 7) = 0 by decide]
         ring
 
-/-- The symmetry, valid for every `γ`. -/
-lemma V_sym (h : R) (n : ℕ) : ∀ (γ : R) (a : ℕ → R),
-    V R h n (fun j => γ ^ (2 ^ j) * a j) = γ ^ n * V R h n a := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro γ a
-    match n, ih with
-    | 0, _ => simp [V_zero]
-    | 1, _ => simp [V_one]
-    | (n+2), ih =>
-      rw [V_rec, V_rec]
-      have hsum : ∀ k ∈ Finset.range (n + 1),
-          V R h (k + 1) (fun j => γ ^ (2 ^ j) * a j) * V R h (n + 1 - k) (fun j => γ ^ (2 ^ j) * a j)
-            = γ ^ (n + 2) * (V R h (k + 1) a * V R h (n + 1 - k) a) := by
-        intro k hk
-        have hk' := Finset.mem_range.mp hk
-        rw [ih (k+1) (by omega), ih (n+1-k) (by omega)]
-        have : n + 2 = (k + 1) + (n + 1 - k) := by omega
-        rw [this, pow_add]
-        ring
-      rw [Finset.sum_congr rfl hsum, ← Finset.mul_sum]
-      split_ifs with hev
-      · obtain ⟨r, hr⟩ := hev
-        have hhalf : (n + 2) / 2 = r := by omega
-        rw [hhalf]
-        have hshift : (fun j => (fun j => γ ^ (2 ^ j) * a j) (j + 1))
-            = (fun j => (γ ^ 2) ^ (2 ^ j) * a (j + 1)) := by
-          funext j
-          simp only
-          rw [← pow_mul, pow_succ, mul_comm 2 (2 ^ j)]
-        rw [hshift, ih r (by omega) (γ ^ 2) (fun j => a (j + 1))]
-        have : γ ^ (n + 2) = (γ ^ 2) ^ r := by rw [← pow_mul]; congr 1; omega
-        rw [this]
-        ring
-      · ring
-
-/-- `V n a` only depends on the levels `j` with `2^j ≤ n`. -/
-lemma V_local (h : R) (n : ℕ) : ∀ (a b : ℕ → R), (∀ j, 2 ^ j ≤ n → a j = b j) →
-    V R h n a = V R h n b := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro a b hab
-    match n, ih with
-    | 0, _ => simp [V_zero]
-    | 1, _ => simp [V_one, hab 0 (by norm_num)]
-    | (n+2), ih =>
-      rw [V_rec, V_rec]
-      congr 2
-      · split_ifs with hev
-        · apply ih ((n+2)/2) (by omega)
-          intro j hj
-          apply hab (j + 1)
-          rw [pow_succ]
-          omega
-        · rfl
-      · apply Finset.sum_congr rfl
-        intro k hk
-        have hk' := Finset.mem_range.mp hk
-        rw [ih (k+1) (by omega) a b (fun j hj => hab j (by omega)),
-          ih (n+1-k) (by omega) a b (fun j hj => hab j (by omega))]
-
-/-- The base point: all variables `-1`. -/
-lemma V_neg_one (h : R) (n : ℕ) :
-    V R h n (fun _ => -1) = if n = 1 then -1 else 0 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    match n, ih with
-    | 0, _ => simp [V_zero]
-    | 1, _ => simp [V_one]
-    | (n+2), ih =>
-      rw [V_rec]
-      rcases Nat.eq_zero_or_pos n with h0 | hpos
-      · subst h0
-        have h22 : (0 + 2) / 2 = 1 := rfl
-        have hev : Even (0 + 2) := by decide
-        rw [if_pos hev, h22, Finset.sum_range_one]
-        simp [V_one]
-      · have hsum : ∑ k ∈ Finset.range (n+1),
-            V R h (k+1) (fun _ => -1) * V R h (n+1-k) (fun _ => -1) = 0 := by
-          apply Finset.sum_eq_zero
-          intro k hk
-          have hk' := Finset.mem_range.mp hk
-          rw [ih (k+1) (by omega), ih (n+1-k) (by omega)]
-          by_cases h1 : k + 1 = 1
-          · have h2 : ¬ (n + 1 - k = 1) := by omega
-            rw [if_neg h2, mul_zero]
-          · rw [if_neg h1, zero_mul]
-        have h2 : ¬ (n + 2 = 1) := by omega
-        rw [hsum, if_neg h2, add_zero]
-        by_cases hev : Even (n + 2)
-        · obtain ⟨r, hr⟩ := hev
-          have h1 : ¬ ((n+2)/2 = 1) := by omega
-          rw [if_pos ⟨r, hr⟩]
-          have := ih ((n+2)/2) (by omega)
-          rw [this, if_neg h1, mul_zero]
-        · rw [if_neg hev, mul_zero]
-
-end basics
-
-/-- Coefficient series of level `j`: `n ↦` the `k`-th coefficient of `V n` at the shifted curve. -/
-noncomputable def Gs (a : ℕ → Polynomial (ZMod 7)) (j k : ℕ) : PowerSeries (ZMod 7) :=
-  PowerSeries.mk (fun n => (V (Polynomial (ZMod 7)) 4 n (fun i => a (i + j))).coeff k)
-
-lemma sum_antidiag_shift {M : Type} [AddCommMonoid M] (f : ℕ → ℕ → M) (n : ℕ)
-    (h0 : ∀ b, f 0 b = 0) (h0' : ∀ a, f a 0 = 0) :
-    ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n+2), f p.1 p.2
-      = ∑ j ∈ Finset.range (n+1), f (j+1) (n+1-j) := by
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ f (n+2), Finset.sum_range_succ',
-    Finset.sum_range_succ, h0, add_zero]
-  have hlast : f (n + 1 + 1) (n + 2 - (n + 1 + 1)) = 0 := by
-    have : n + 2 - (n + 1 + 1) = 0 := by omega
-    rw [this]; exact h0' _
-  rw [hlast, add_zero]
-  apply Finset.sum_congr rfl
-  intro j hj
-  have hj' := Finset.mem_range.mp hj
-  have : n + 2 - (j + 1) = n + 1 - j := by omega
-  rw [this]
-
-lemma poly_coeff_mul_range {A : Type} [CommRing A] (p q : Polynomial A) (k : ℕ) :
-    (p * q).coeff k = ∑ i ∈ Finset.range (k+1), p.coeff i * q.coeff (k - i) := by
-  rw [Polynomial.coeff_mul]
-  exact Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => p.coeff i * q.coeff j) k
-
-lemma two_mul_four : (2 : ZMod 7) * 4 = 1 := by decide
-
-lemma coeff_four_mul (p : Polynomial (ZMod 7)) (k : ℕ) : (4 * p).coeff k = 4 * p.coeff k := by
-  have h4 : (4 : Polynomial (ZMod 7)) = Polynomial.C 4 := by
-    rw [show (4 : ZMod 7) = ((4 : ℕ) : ZMod 7) by norm_num, Polynomial.C_eq_natCast]; norm_num
-  rw [h4, Polynomial.coeff_C_mul]
-
-lemma C_two : PowerSeries.C (2 : ZMod 7) = 2 := map_ofNat _ 2
-
-lemma Gs_eq (a : ℕ → Polynomial (ZMod 7)) (j k : ℕ) :
-    PowerSeries.C (2 : ZMod 7) * Gs a j k
-      = PowerSeries.C (2 * (a j).coeff k) * PowerSeries.X
-        + PowerSeries.expand 2 two_ne_zero (Gs a (j + 1) k)
-        + ∑ i ∈ Finset.range (k+1), Gs a j i * Gs a j (k - i) := by
-  ext n
-  rw [PowerSeries.coeff_C_mul, map_add, map_add, map_sum, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_X, PowerSeries.coeff_expand]
-  simp only [PowerSeries.coeff_mul, Gs, PowerSeries.coeff_mk]
-  match n with
-  | 0 =>
-    simp [V_zero]
-  | 1 =>
-    have hodd : ¬ (2 ∣ 1) := by decide
-    rw [if_neg hodd, add_zero, if_pos rfl, mul_one, V_one, zero_add]
-    have hz : ∀ i ∈ Finset.range (k+1), ∑ p ∈ Finset.HasAntidiagonal.antidiagonal 1,
-        (V (Polynomial (ZMod 7)) 4 p.1 (fun i => a (i + j))).coeff i
-          * (V (Polynomial (ZMod 7)) 4 p.2 (fun i => a (i + j))).coeff (k - i) = 0 := by
-      intro i _
-      rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun x y => (V (Polynomial (ZMod 7)) 4 x (fun i => a (i + j))).coeff i
-          * (V (Polynomial (ZMod 7)) 4 y (fun i => a (i + j))).coeff (k - i)) 1]
-      simp [Finset.sum_range_succ, V_zero]
-    rw [Finset.sum_eq_zero hz, add_zero]
-  | (n+2) =>
-    have hne : ¬ (n + 2 = 1) := by omega
-    rw [if_neg hne, mul_zero, zero_add]
-    rw [V_rec]
-    rw [coeff_four_mul, ← mul_assoc, two_mul_four, one_mul]
-    rw [Polynomial.coeff_add, Polynomial.finsetSum_coeff]
-    have hsum : ∑ i ∈ Finset.range (n + 1),
-        (V (Polynomial (ZMod 7)) 4 (i + 1) (fun i => a (i + j))
-          * V (Polynomial (ZMod 7)) 4 (n + 1 - i) (fun i => a (i + j))).coeff k
-        = ∑ i ∈ Finset.range (k+1), ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n+2),
-          (V (Polynomial (ZMod 7)) 4 p.1 (fun i => a (i + j))).coeff i
-            * (V (Polynomial (ZMod 7)) 4 p.2 (fun i => a (i + j))).coeff (k - i) := by
-      have h1 : ∀ i ∈ Finset.range (k+1), ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n+2),
-          (V (Polynomial (ZMod 7)) 4 p.1 (fun i => a (i + j))).coeff i
-            * (V (Polynomial (ZMod 7)) 4 p.2 (fun i => a (i + j))).coeff (k - i)
-          = ∑ t ∈ Finset.range (n+1), (V (Polynomial (ZMod 7)) 4 (t+1) (fun i => a (i + j))).coeff i
-            * (V (Polynomial (ZMod 7)) 4 (n+1-t) (fun i => a (i + j))).coeff (k - i) := by
-        intro i _
-        exact sum_antidiag_shift (fun x y => (V (Polynomial (ZMod 7)) 4 x (fun i => a (i + j))).coeff i
-            * (V (Polynomial (ZMod 7)) 4 y (fun i => a (i + j))).coeff (k - i)) n
-          (fun b => by simp [V_zero]) (fun a' => by simp [V_zero])
-      rw [Finset.sum_congr rfl h1, Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro t _
-      exact poly_coeff_mul_range _ _ k
-    rw [hsum]
-    congr 1
-    by_cases hev : Even (n + 2)
-    · have hdvd : 2 ∣ n + 2 := even_iff_two_dvd.mp hev
-      rw [if_pos hev, if_pos hdvd]
-      have hf : (fun i => (fun i => a (i + j)) (i + 1)) = (fun i => a (i + (j + 1))) := by
-        funext i
-        simp only
-        congr 1
-        omega
-      rw [hf]
-    · have hdvd : ¬ (2 ∣ n + 2) := fun h => hev (even_iff_two_dvd.mpr h)
-      rw [if_neg hev, if_neg hdvd]
-      simp
-
-/-- Order zero: along a curve through the base point, the zeroth coefficient series is `-X`. -/
-lemma Gs_zero (a : ℕ → Polynomial (ZMod 7)) (ha : ∀ j, (a j).coeff 0 = -1) (j : ℕ) :
-    Gs a j 0 = - PowerSeries.X := by
-  ext n
-  rw [Gs, PowerSeries.coeff_mk, map_neg, PowerSeries.coeff_X]
-  have hc : (V (Polynomial (ZMod 7)) 4 n (fun i => a (i + j))).coeff 0
-      = Polynomial.constantCoeff (V (Polynomial (ZMod 7)) 4 n (fun i => a (i + j))) := by
-    rw [Polynomial.constantCoeff_apply]
-  rw [hc, V_map]
-  have hf : (fun i => Polynomial.constantCoeff (a (i + j))) = (fun _ => (-1 : ZMod 7)) := by
-    funext i
-    rw [Polynomial.constantCoeff_apply, ha]
-  have h4 : Polynomial.constantCoeff (4 : Polynomial (ZMod 7)) = 4 := by simp
-  rw [hf, h4, V_neg_one]
-  split_ifs <;> simp
-
-/-- The linear operator of the linearised equations. -/
-noncomputable def Lop (U : ℕ → PowerSeries (ZMod 7)) (j : ℕ) : PowerSeries (ZMod 7) :=
-  PowerSeries.C (2 : ZMod 7) * (1 + PowerSeries.X) * U j - PowerSeries.expand 2 two_ne_zero (U (j + 1))
-
-lemma Gs_one_eq (a : ℕ → Polynomial (ZMod 7)) (ha : ∀ j, (a j).coeff 0 = -1) (j : ℕ) :
-    Lop (fun j => Gs a j 1) j = PowerSeries.C (2 * (a j).coeff 1) * PowerSeries.X := by
-  have h := Gs_eq a j 1
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.sub_self,
-    Nat.sub_zero, Gs_zero a ha] at h
-  rw [Lop]
-  rw [C_two] at h ⊢
-  linear_combination h
-
-lemma Gs_two_eq (a : ℕ → Polynomial (ZMod 7)) (ha : ∀ j, (a j).coeff 0 = -1) (j : ℕ) :
-    Lop (fun j => Gs a j 2) j = PowerSeries.C (2 * (a j).coeff 2) * PowerSeries.X
-      + Gs a j 1 * Gs a j 1 := by
-  have h := Gs_eq a j 2
-  have e0 : (2 : ℕ) - 0 = 2 := rfl
-  have e1 : (2 : ℕ) - 1 = 1 := rfl
-  have e2 : (2 : ℕ) - 2 = 0 := rfl
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, e0, e1, e2,
-    Gs_zero a ha] at h
-  rw [Lop]
-  rw [C_two] at h ⊢
-  linear_combination h
-
-/-- Uniqueness for the linearised equations. -/
-lemma Lop_unique (U W : ℕ → PowerSeries (ZMod 7))
-    (hU : ∀ j, PowerSeries.constantCoeff (U j) = 0) (hW : ∀ j, PowerSeries.constantCoeff (W j) = 0)
-    (hL : ∀ j, Lop U j = Lop W j) : ∀ j, U j = W j := by
-  have key : ∀ n j, PowerSeries.coeff n (U j) = PowerSeries.coeff n (W j) := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      intro j
-      match n, ih with
-      | 0, _ =>
-        rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_zero_eq_constantCoeff_apply,
-          hU, hW]
-      | (m+1), ih =>
-        have hc := congrArg (PowerSeries.coeff (m+1)) (hL j)
-        simp only [Lop, map_sub, mul_add, mul_one, add_mul, map_add, PowerSeries.coeff_C_mul,
-          mul_assoc, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_expand] at hc
-        have hprev := ih m (by omega) j
-        have hhalf : (if 2 ∣ m + 1 then PowerSeries.coeff ((m + 1) / 2) (U (j + 1)) else 0)
-            = (if 2 ∣ m + 1 then PowerSeries.coeff ((m + 1) / 2) (W (j + 1)) else 0) := by
-          split_ifs with hd
-          · exact ih ((m+1)/2) (by omega) (j+1)
-          · rfl
-        rw [hprev, hhalf] at hc
-        have h2 : (2 : ZMod 7) * PowerSeries.coeff (m + 1) (U j)
-            = 2 * PowerSeries.coeff (m + 1) (W j) := by linear_combination hc
-        have hu : IsUnit (2 : ZMod 7) := by decide
-        exact hu.mul_left_cancel h2
-  intro j
-  ext n
-  exact key n j
-
-lemma pow2_ne (e : ℕ) : 2 ^ e ≠ 0 := pow_ne_zero e two_ne_zero
-
-lemma expand_congr {p q : ℕ} (hpq : p = q) (hp : p ≠ 0) (hq : q ≠ 0) (f : PowerSeries (ZMod 7)) :
-    PowerSeries.expand p hp f = PowerSeries.expand q hq f := by
-  subst hpq; rfl
-
-lemma expand_two_pow_succ (e : ℕ) (f : PowerSeries (ZMod 7)) :
-    PowerSeries.expand 2 two_ne_zero (PowerSeries.expand (2 ^ e) (pow2_ne e) f)
-      = PowerSeries.expand (2 ^ (e + 1)) (pow2_ne (e + 1)) f := by
-  rw [← PowerSeries.expand_mul]
-  exact expand_congr (by rw [pow_succ']) _ _ f
-
-lemma expand_pow_two (e : ℕ) (f : PowerSeries (ZMod 7)) :
-    PowerSeries.expand (2 ^ e) (pow2_ne e) (PowerSeries.expand 2 two_ne_zero f)
-      = PowerSeries.expand (2 ^ (e + 1)) (pow2_ne (e + 1)) f := by
-  rw [← PowerSeries.expand_mul]
-  exact expand_congr (by rw [pow_succ]) _ _ f
-
-lemma expand_pow_zero (f : PowerSeries (ZMod 7)) :
-    PowerSeries.expand (2 ^ 0) (pow2_ne 0) f = f := by
-  rw [expand_congr (by norm_num : 2 ^ 0 = 1) _ one_ne_zero, PowerSeries.expand_one_apply]
-
-noncomputable def Os : PowerSeries (ZMod 7) := PowerSeries.mk (fun N => if N % 2 = 1 then 1 else 0)
-noncomputable def Rs : PowerSeries (ZMod 7) := PowerSeries.mk (fun N => if N = 0 then 0 else 1)
-noncomputable def Ps : PowerSeries (ZMod 7) :=
-  PowerSeries.mk (fun N => if N = 0 then 1 else 2 * (-1) ^ N)
-
-noncomputable def Oe (e : ℕ) : PowerSeries (ZMod 7) := PowerSeries.expand (2 ^ e) (pow2_ne e) Os
-noncomputable def ExR (e : ℕ) : PowerSeries (ZMod 7) := PowerSeries.expand (2 ^ e) (pow2_ne e) Rs
-
-/-- The closed form of `Σ_{i ≤ m} 2^i P(w^(2^i))`. -/
-noncomputable def Pi (m : ℕ) : PowerSeries (ZMod 7) :=
-  ((2 : PowerSeries (ZMod 7)) ^ (m + 1) - 1) - 2 * Rs + (2 : PowerSeries (ZMod 7)) ^ (m + 2) * ExR (m + 1)
-
-lemma Oe_zero : Oe 0 = Os := expand_pow_zero Os
-lemma ExR_zero : ExR 0 = Rs := expand_pow_zero Rs
-lemma Oe_succ (e : ℕ) : PowerSeries.expand 2 two_ne_zero (Oe e) = Oe (e + 1) :=
-  expand_two_pow_succ e Os
-lemma ExR_succ (e : ℕ) : PowerSeries.expand 2 two_ne_zero (ExR e) = ExR (e + 1) :=
-  expand_two_pow_succ e Rs
-
-lemma constantCoeff_Os : PowerSeries.constantCoeff Os = 0 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, Os, PowerSeries.coeff_mk]; simp
-
-lemma constantCoeff_Rs : PowerSeries.constantCoeff Rs = 0 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, Rs, PowerSeries.coeff_mk]; simp
-
-lemma constantCoeff_ExR (e : ℕ) : PowerSeries.constantCoeff (ExR e) = 0 := by
-  rw [ExR, PowerSeries.constantCoeff_expand, constantCoeff_Rs]
-
-lemma constantCoeff_Oe (e : ℕ) : PowerSeries.constantCoeff (Oe e) = 0 := by
-  rw [Oe, PowerSeries.constantCoeff_expand, constantCoeff_Os]
-
-lemma coeff_X_sq_mul (f : PowerSeries (ZMod 7)) (N : ℕ) :
-    PowerSeries.coeff (N + 2) ((PowerSeries.X : PowerSeries (ZMod 7)) ^ 2 * f) = PowerSeries.coeff N f := by
-  rw [PowerSeries.coeff_X_pow_mul', if_pos (by omega)]; congr 1
-
-lemma one_sub_X_sq_mul_Os : (1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2) * Os = (PowerSeries.X : PowerSeries (ZMod 7)) := by
-  ext N
-  rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_X]
-  match N with
-  | 0 => simp [Os, PowerSeries.coeff_X_pow_mul']
-  | 1 => simp [Os, PowerSeries.coeff_X_pow_mul']
-  | (N+2) =>
-    rw [coeff_X_sq_mul, Os, PowerSeries.coeff_mk, PowerSeries.coeff_mk,
-      if_neg (show ¬ (N + 2 = 1) by omega), show (N + 2) % 2 = N % 2 by omega, sub_self]
-
-lemma one_sub_X_mul_Rs : (1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Rs = (PowerSeries.X : PowerSeries (ZMod 7)) := by
-  ext N
-  rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_X]
-  match N with
-  | 0 => simp [Rs]
-  | (N+1) =>
-    rw [PowerSeries.coeff_succ_X_mul, Rs, PowerSeries.coeff_mk, PowerSeries.coeff_mk, if_neg (by omega)]
-    rcases Nat.eq_zero_or_pos N with h | h
-    · subst h; simp
-    · rw [if_neg (by omega), if_neg (by omega), sub_self]
-
-lemma one_add_X_mul_Ps : (1 + (PowerSeries.X : PowerSeries (ZMod 7))) * Ps = 1 - (PowerSeries.X : PowerSeries (ZMod 7)) := by
-  ext N
-  rw [add_mul, one_mul, map_add, map_sub, PowerSeries.coeff_X, PowerSeries.coeff_one]
-  match N with
-  | 0 => simp [Ps]
-  | (N+1) =>
-    rw [PowerSeries.coeff_succ_X_mul, Ps, PowerSeries.coeff_mk, PowerSeries.coeff_mk, if_neg (by omega)]
-    rcases Nat.eq_zero_or_pos N with h | h
-    · subst h; simp; decide
-    · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), pow_succ]; ring
-
-lemma Ps_eq : Ps = 1 - 2 * Rs + 4 * ExR 1 := by
-  ext N
-  have h2 : (2 : PowerSeries (ZMod 7)) = PowerSeries.C 2 := (map_ofNat _ 2).symm
-  have h4 : (4 : PowerSeries (ZMod 7)) = PowerSeries.C 4 := (map_ofNat _ 4).symm
-  rw [h2, h4, map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_one,
-    ExR, PowerSeries.coeff_expand]
-  simp only [Ps, Rs, PowerSeries.coeff_mk, pow_one]
-  rcases Nat.even_or_odd N with ⟨r, hr⟩ | ⟨r, hr⟩
-  · subst hr
-    rcases Nat.eq_zero_or_pos r with h | h
-    · subst h; simp
-    · have h1 : r + r ≠ 0 := by omega
-      have h2 : 2 ∣ r + r := ⟨r, by ring⟩
-      have h3 : (r + r) / 2 ≠ 0 := by omega
-      simp only [h1, h2, h3, if_false, if_true]
-      rw [show r + r = 2 * r by ring, pow_mul]; norm_num
-  · subst hr
-    have h1 : 2 * r + 1 ≠ 0 := by omega
-    have h2 : ¬ 2 ∣ 2 * r + 1 := by omega
-    simp only [h1, h2, if_false]
-    rw [pow_succ, pow_mul]; norm_num
-
-lemma Pi_zero : Pi 0 = Ps := by
-  rw [Pi, Ps_eq]; ring
-
-lemma Pi_succ (m : ℕ) : Pi (m + 1) = Ps + 2 * PowerSeries.expand 2 two_ne_zero (Pi m) := by
-  have e2 : PowerSeries.expand 2 two_ne_zero (2 : PowerSeries (ZMod 7)) = 2 := by
-    rw [← map_ofNat PowerSeries.C 2, PowerSeries.expand_C]
-  have eR : PowerSeries.expand 2 two_ne_zero Rs = ExR 1 := by
-    rw [← ExR_zero, ExR_succ]
-  rw [Pi, Pi, Ps_eq, map_add, map_sub, map_sub, map_mul, map_mul, map_pow, map_pow, map_one, e2, eR,
-    ExR_succ]
-  ring
-
-/-- `O(w)^2 = Σ x w^(2x)`. -/
-noncomputable def Q2 : PowerSeries (ZMod 7) := Os * Os
-
-lemma one_sub_X_sq_mul_Q2 : (1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2) * Q2 = (PowerSeries.X : PowerSeries (ZMod 7)) * Os := by
-  rw [Q2, ← mul_assoc, one_sub_X_sq_mul_Os]
-
-lemma coeff_rec (F G : PowerSeries (ZMod 7)) (hFG : (1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2) * F = G) (N : ℕ) :
-    PowerSeries.coeff (N + 2) F = PowerSeries.coeff (N + 2) G + PowerSeries.coeff N F := by
-  have h := congrArg (PowerSeries.coeff (N + 2)) hFG
-  rw [sub_mul, one_mul, map_sub, coeff_X_sq_mul] at h
-  linear_combination h
-
-lemma Q2_coeff (x : ℕ) :
-    PowerSeries.coeff (2 * x) Q2 = (x : (ZMod 7)) ∧ PowerSeries.coeff (2 * x + 1) Q2 = 0 := by
-  induction x with
-  | zero =>
-    constructor
-    · simp [Q2, constantCoeff_Os]
-    · rw [Q2, PowerSeries.coeff_mul]
-      simp [Finset.Nat.antidiagonal_succ, Os]
-  | succ x ih =>
-    constructor
-    · rw [show 2 * (x + 1) = 2 * x + 2 by ring, coeff_rec Q2 _ one_sub_X_sq_mul_Q2,
-        show 2 * x + 2 = (2 * x + 1) + 1 by ring, PowerSeries.coeff_succ_X_mul, ih.1, Os,
-        PowerSeries.coeff_mk, if_pos (by omega)]
-      push_cast; ring
-    · rw [show 2 * (x + 1) + 1 = (2 * x + 1) + 2 by ring, coeff_rec Q2 _ one_sub_X_sq_mul_Q2,
-        show 2 * x + 1 + 2 = (2 * x + 2) + 1 by ring, PowerSeries.coeff_succ_X_mul, ih.2, Os,
-        PowerSeries.coeff_mk, if_neg (by omega), add_zero]
-
-/-- `R(w^2) O(w)^2`, coefficients `x(x-1)/2` at `2x`. -/
-noncomputable def T2 : PowerSeries (ZMod 7) := ExR 1 * Q2
-
-lemma one_sub_X_sq_mul_ExR1 : (1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2) * ExR 1 = (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2 := by
-  have h := congrArg (PowerSeries.expand 2 two_ne_zero) one_sub_X_mul_Rs
-  rw [map_mul, map_sub, map_one, PowerSeries.expand_X, ← ExR_zero, ExR_succ] at h
-  exact h
-
-lemma one_sub_X_sq_mul_T2 : (1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2) * T2 = (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2 * Q2 := by
-  rw [T2, ← mul_assoc, one_sub_X_sq_mul_ExR1]
-
-lemma seven_eq_zero : (7 : (ZMod 7)) = 0 := by decide
-
-lemma T2_coeff (x : ℕ) :
-    PowerSeries.coeff (2 * x) T2 = (x : (ZMod 7)) * ((x : (ZMod 7)) - 1) * 4
-      ∧ PowerSeries.coeff (2 * x + 1) T2 = 0 := by
-  induction x with
-  | zero =>
-    constructor
-    · simp [T2, Q2, constantCoeff_Os]
-    · rw [T2, PowerSeries.coeff_mul]
-      simp [Finset.Nat.antidiagonal_succ, Q2, constantCoeff_Os, constantCoeff_ExR]
-  | succ x ih =>
-    constructor
-    · rw [show 2 * (x + 1) = 2 * x + 2 by ring, coeff_rec T2 _ one_sub_X_sq_mul_T2,
-        coeff_X_sq_mul, (Q2_coeff x).1, ih.1]
-      push_cast
-      linear_combination (-(x : (ZMod 7))) * seven_eq_zero
-    · rw [show 2 * (x + 1) + 1 = (2 * x + 1) + 2 by ring, coeff_rec T2 _ one_sub_X_sq_mul_T2,
-        coeff_X_sq_mul, (Q2_coeff x).2, ih.2, add_zero]
-
-lemma Oe_sq (e : ℕ) : Oe e * Oe e = PowerSeries.expand (2 ^ e) (pow2_ne e) Q2 := by
-  rw [Oe, Q2, map_mul]
-
-lemma ExR_one : ExR 1 = PowerSeries.expand 2 two_ne_zero Rs := expand_congr (by norm_num) _ _ Rs
-
-lemma ExR_Oe_sq (e : ℕ) :
-    ExR (e + 1) * (Oe e * Oe e) = PowerSeries.expand (2 ^ e) (pow2_ne e) T2 := by
-  rw [Oe_sq, T2, map_mul, ExR_one, expand_pow_two, ExR]
-
-/-- Coefficients of `O_e`: `1` exactly at the `N` with 2-adic valuation `e`. -/
-lemma coeff_Oe (e N : ℕ) :
-    PowerSeries.coeff N (Oe e) = if 2 ^ e ∣ N ∧ ¬ 2 ^ (e + 1) ∣ N then 1 else 0 := by
-  rw [Oe, PowerSeries.coeff_expand]
-  by_cases h1 : 2 ^ e ∣ N
-  · obtain ⟨q, rfl⟩ := h1
-    rw [if_pos (dvd_mul_right _ _), Os, PowerSeries.coeff_mk, Nat.mul_div_cancel_left _ (by positivity)]
-    have hiff : 2 ^ (e + 1) ∣ 2 ^ e * q ↔ 2 ∣ q := by
-      rw [pow_succ]; exact Nat.mul_dvd_mul_iff_left (by positivity)
-    by_cases hq : 2 ∣ q
-    · rw [if_neg (by omega), if_neg (fun h => h.2 (hiff.mpr hq))]
-    · rw [if_pos (by omega), if_pos ⟨dvd_mul_right _ _, fun h => hq (hiff.mp h)⟩]
-  · rw [if_neg h1, if_neg (fun h => h1 h.1)]
-
-/-- One term of the first order solution at level `j`. -/
-noncomputable def Yt (b : ℕ → (ZMod 7)) (j E : ℕ) : PowerSeries (ZMod 7) :=
-  if j ≤ E then (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b E * 4 ^ (E - j)) * Oe (E - j) else 0
-
-noncomputable def Ysol (L : ℕ) (b : ℕ → (ZMod 7)) (j : ℕ) : PowerSeries (ZMod 7) :=
-  ∑ E ∈ Finset.range (L + 1), Yt b j E
-
-/-- One pair term of the second order solution at level `j`. -/
-noncomputable def Zq (b : ℕ → (ZMod 7)) (j E E' : ℕ) : PowerSeries (ZMod 7) :=
-  if j ≤ E ∧ j ≤ E' then
-    (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b E * b E' * 4 ^ (E + E' - 2 * j + 1)) * Oe (E - j) * Oe (E' - j) * Pi (min E E' - j)
-  else 0
-
-noncomputable def Zsol (L : ℕ) (b c : ℕ → (ZMod 7)) (j : ℕ) : PowerSeries (ZMod 7) :=
-  ∑ E ∈ Finset.range (L + 1), Yt c j E
-    + ∑ E ∈ Finset.range (L + 1), ∑ E' ∈ Finset.range (L + 1), Zq b j E E'
-
-lemma expand_C7 (r : (ZMod 7)) : (PowerSeries.expand 2 two_ne_zero) ((PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) r) = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) r := PowerSeries.expand_C 2 two_ne_zero r
-
-lemma ex2_C_mul (r : (ZMod 7)) (F : PowerSeries (ZMod 7)) : (PowerSeries.expand 2 two_ne_zero) ((PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) r * F) = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) r * (PowerSeries.expand 2 two_ne_zero) F := by
-  rw [map_mul, expand_C7]
-
-lemma ex2_C_mul3 (r : (ZMod 7)) (F G H : PowerSeries (ZMod 7)) :
-    (PowerSeries.expand 2 two_ne_zero) ((PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) r * F * G * H) = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) r * (PowerSeries.expand 2 two_ne_zero) F * (PowerSeries.expand 2 two_ne_zero) G * (PowerSeries.expand 2 two_ne_zero) H := by
-  rw [map_mul, map_mul, map_mul, expand_C7]
-
-lemma Yt_step (b : ℕ → (ZMod 7)) (j E : ℕ) :
-    (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * Yt b j E - (PowerSeries.expand 2 two_ne_zero) (Yt b (j + 1) E) = if E = j then (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (2 * b j) * Os else 0 := by
-  unfold Yt
-  rcases lt_trichotomy E j with hlt | heq | hgt
-  · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), map_zero]; ring
-  · rw [heq, if_pos le_rfl, if_neg (show ¬ (j + 1 ≤ j) by omega), if_pos rfl, map_zero,
-      Nat.sub_self, pow_zero, mul_one, Oe_zero, map_mul]; ring
-  · obtain ⟨d, rfl⟩ : ∃ d, E = j + 1 + d := ⟨E - (j + 1), by omega⟩
-    rw [if_pos (show j ≤ j + 1 + d by omega), if_pos (show j + 1 ≤ j + 1 + d by omega),
-      if_neg (show ¬ (j + 1 + d = j) by omega), ex2_C_mul, Oe_succ,
-      show j + 1 + d - j = d + 1 by omega, show j + 1 + d - (j + 1) = d by omega]
-    have hconst : (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b (j + 1 + d) * 4 ^ (d + 1)) = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b (j + 1 + d) * 4 ^ d) := by
-      rw [← map_mul]; congr 1
-      linear_combination (b (j + 1 + d) * 4 ^ d) * seven_eq_zero
-    linear_combination (Oe (d + 1)) * hconst
-
-lemma Ysol_step (L : ℕ) (b : ℕ → (ZMod 7)) (hb : ∀ j, L < j → b j = 0) (j : ℕ) :
-    (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * Ysol L b j - (PowerSeries.expand 2 two_ne_zero) (Ysol L b (j + 1)) = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (2 * b j) * Os := by
-  unfold Ysol
-  rw [map_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  simp only [Yt_step]
-  rw [Finset.sum_ite_eq']
-  split_ifs with h
-  · rfl
-  · rw [hb j (by simp at h; omega), mul_zero, map_zero, zero_mul]
-
-lemma Zq_step (b : ℕ → (ZMod 7)) (j E E' : ℕ) :
-    (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * Zq b j E E' - (PowerSeries.expand 2 two_ne_zero) (Zq b (j + 1) E E') = Ps * (Yt b j E * Yt b j E') := by
-  unfold Zq Yt
-  by_cases hc : j ≤ E ∧ j ≤ E'
-  · rw [if_pos hc, if_pos hc.1, if_pos hc.2]
-    by_cases hc1 : j + 1 ≤ E ∧ j + 1 ≤ E'
-    · rw [if_pos hc1]
-      obtain ⟨d, rfl⟩ : ∃ d, E = j + 1 + d := ⟨E - (j + 1), by omega⟩
-      obtain ⟨d', rfl⟩ : ∃ d', E' = j + 1 + d' := ⟨E' - (j + 1), by omega⟩
-      rw [show j + 1 + d - j = d + 1 by omega, show j + 1 + d' - j = d' + 1 by omega,
-        show j + 1 + d - (j + 1) = d by omega, show j + 1 + d' - (j + 1) = d' by omega,
-        show j + 1 + d + (j + 1 + d') - 2 * j + 1 = d + d' + 3 by omega,
-        show j + 1 + d + (j + 1 + d') - 2 * (j + 1) + 1 = d + d' + 1 by omega,
-        show min (j + 1 + d) (j + 1 + d') - j = min d d' + 1 by omega,
-        show min (j + 1 + d) (j + 1 + d') - (j + 1) = min d d' by omega,
-        Pi_succ, ex2_C_mul3, Oe_succ, Oe_succ]
-      have h1 : (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b (j + 1 + d) * b (j + 1 + d') * 4 ^ (d + d' + 3))
-          = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b (j + 1 + d) * 4 ^ (d + 1)) * (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b (j + 1 + d') * 4 ^ (d' + 1)) := by
-        rw [← map_mul, ← map_mul]; congr 1
-        linear_combination (b (j + 1 + d) * b (j + 1 + d') * 4 ^ (d + d') * 16) * seven_eq_zero
-      have h2 : (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b (j + 1 + d) * b (j + 1 + d') * 4 ^ (d + d' + 3)) * 2
-          = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b (j + 1 + d) * b (j + 1 + d') * 4 ^ (d + d' + 1)) := by
-        rw [← map_mul, show (2 : PowerSeries (ZMod 7)) = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 from (map_ofNat _ 2).symm, ← map_mul]
-        congr 1
-        linear_combination (b (j + 1 + d) * b (j + 1 + d') * 4 ^ (d + d') * 36) * seven_eq_zero
-      linear_combination (Oe (d + 1) * Oe (d' + 1) * Ps) * h1
-        + (Oe (d + 1) * Oe (d' + 1) * (PowerSeries.expand 2 two_ne_zero) (Pi (min d d'))) * h2
-    · rw [if_neg hc1, map_zero, sub_zero]
-      have hm : min E E' - j = 0 := by omega
-      rw [hm, Pi_zero]
-      have h1 : (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b E * b E' * 4 ^ (E + E' - 2 * j + 1))
-          = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b E * 4 ^ (E - j)) * (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b E' * 4 ^ (E' - j)) := by
-        rw [← map_mul, ← map_mul]; congr 1
-        rw [show E + E' - 2 * j + 1 = (E - j) + (E' - j) + 1 by omega, pow_succ, pow_add]
-        linear_combination (b E * b E' * 4 ^ (E - j) * 4 ^ (E' - j)) * seven_eq_zero
-      linear_combination (Oe (E - j) * Oe (E' - j) * Ps) * h1
-  · have hc1 : ¬ (j + 1 ≤ E ∧ j + 1 ≤ E') := by omega
-    rw [if_neg hc, if_neg hc1, map_zero]
-    rcases not_and_or.mp hc with h | h <;> simp [h]
-
-lemma Zsum_step (L : ℕ) (b : ℕ → (ZMod 7)) (j : ℕ) :
-    (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * (∑ E ∈ Finset.range (L + 1), ∑ E' ∈ Finset.range (L + 1), Zq b j E E')
-      - (PowerSeries.expand 2 two_ne_zero) (∑ E ∈ Finset.range (L + 1), ∑ E' ∈ Finset.range (L + 1), Zq b (j + 1) E E')
-      = Ps * (Ysol L b j * Ysol L b j) := by
-  rw [Ysol, Finset.sum_mul_sum]
-  simp only [Finset.mul_sum, map_sum]
-  rw [← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
-  intro E _
-  rw [← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
-  intro E' _
-  exact Zq_step b j E E'
-
-lemma Zsol_step (L : ℕ) (b c : ℕ → (ZMod 7)) (hc : ∀ j, L < j → c j = 0) (j : ℕ) :
-    (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * Zsol L b c j - (PowerSeries.expand 2 two_ne_zero) (Zsol L b c (j + 1))
-      = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (2 * c j) * Os + Ps * (Ysol L b j * Ysol L b j) := by
-  have hY := Ysol_step L c hc j
-  unfold Ysol at hY
-  have hZ := Zsum_step L b j
-  unfold Zsol
-  rw [map_add]
-  linear_combination hY + hZ
-
-lemma one_sub_X_mul_Ps_sq : (1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2) * Ps = (1 - (PowerSeries.X : PowerSeries (ZMod 7))) * (1 - (PowerSeries.X : PowerSeries (ZMod 7))) := by
-  rw [show (1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2) = (1 - (PowerSeries.X : PowerSeries (ZMod 7))) * (1 + (PowerSeries.X : PowerSeries (ZMod 7))) by ring, mul_assoc, one_add_X_mul_Ps]
-
-lemma expand_one_sub_X (F : PowerSeries (ZMod 7)) : (PowerSeries.expand 2 two_ne_zero) ((1 - (PowerSeries.X : PowerSeries (ZMod 7))) * F) = (1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2) * (PowerSeries.expand 2 two_ne_zero) F := by
-  rw [map_mul, map_sub, map_one, PowerSeries.expand_X]
-
-lemma constantCoeff_Yt (b : ℕ → (ZMod 7)) (j E : ℕ) : PowerSeries.constantCoeff (Yt b j E) = 0 := by
-  unfold Yt; split_ifs <;> simp [constantCoeff_Oe]
-
-lemma constantCoeff_Zq (b : ℕ → (ZMod 7)) (j E E' : ℕ) : PowerSeries.constantCoeff (Zq b j E E') = 0 := by
-  unfold Zq; split_ifs <;> simp [constantCoeff_Oe]
-
-/-- First order: the coefficient series is `(1 - X) Y`. -/
-lemma Gs_one_sol (a : ℕ → Polynomial (ZMod 7)) (L : ℕ) (b : ℕ → (ZMod 7))
-    (ha0 : ∀ j, (a j).coeff 0 = -1) (ha1 : ∀ j, (a j).coeff 1 = b j)
-    (hb : ∀ j, L < j → b j = 0) (j : ℕ) :
-    Gs a j 1 = (1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Ysol L b j := by
-  refine Lop_unique (fun j => Gs a j 1) (fun j => (1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Ysol L b j) ?_ ?_ ?_ j
-  · intro j
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, Gs, PowerSeries.coeff_mk, V_zero]; simp
-  · intro j
-    rw [map_mul, Ysol, map_sum]; simp [constantCoeff_Yt]
-  · intro j
-    rw [Gs_one_eq a ha0 j, ha1]
-    show (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (2 * b j) * (PowerSeries.X : PowerSeries (ZMod 7)) = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * (1 + (PowerSeries.X : PowerSeries (ZMod 7))) * ((1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Ysol L b j)
-      - (PowerSeries.expand 2 two_ne_zero) ((1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Ysol L b (j + 1))
-    rw [expand_one_sub_X]
-    have h := Ysol_step L b hb j
-    have hO := one_sub_X_sq_mul_Os
-    linear_combination (-(1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2)) * h - (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (2 * b j) * hO
-
-/-- Second order: the coefficient series is `(1 - X) Z`. -/
-lemma Gs_two_sol (a : ℕ → Polynomial (ZMod 7)) (L : ℕ) (b c : ℕ → (ZMod 7))
-    (ha0 : ∀ j, (a j).coeff 0 = -1) (ha1 : ∀ j, (a j).coeff 1 = b j)
-    (ha2 : ∀ j, (a j).coeff 2 = c j)
-    (hb : ∀ j, L < j → b j = 0) (hc : ∀ j, L < j → c j = 0) (j : ℕ) :
-    Gs a j 2 = (1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Zsol L b c j := by
-  refine Lop_unique (fun j => Gs a j 2) (fun j => (1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Zsol L b c j) ?_ ?_ ?_ j
-  · intro j
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, Gs, PowerSeries.coeff_mk, V_zero]; simp
-  · intro j
-    rw [map_mul, Zsol, map_add, map_sum, map_sum]
-    simp [constantCoeff_Yt, constantCoeff_Zq]
-  · intro j
-    rw [Gs_two_eq a ha0 j, ha2, Gs_one_sol a L b ha0 ha1 hb j]
-    show (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (2 * c j) * (PowerSeries.X : PowerSeries (ZMod 7)) + (1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Ysol L b j * ((1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Ysol L b j)
-      = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * (1 + (PowerSeries.X : PowerSeries (ZMod 7))) * ((1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Zsol L b c j) - (PowerSeries.expand 2 two_ne_zero) ((1 - (PowerSeries.X : PowerSeries (ZMod 7))) * Zsol L b c (j + 1))
-    rw [expand_one_sub_X]
-    have h := Zsol_step L b c hc j
-    have hO := one_sub_X_sq_mul_Os
-    have hP := one_sub_X_mul_Ps_sq
-    linear_combination (-(1 - (PowerSeries.X : PowerSeries (ZMod 7)) ^ 2)) * h - (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (2 * c j) * hO
-      - (Ysol L b j * Ysol L b j) * hP
-
-/-- `eps m F` is the coefficient of `w^(m+1)` in `(1 - w) F`. -/
-noncomputable def eps (m : ℕ) (F : PowerSeries (ZMod 7)) : (ZMod 7) := PowerSeries.coeff (m + 1) ((1 - (PowerSeries.X : PowerSeries (ZMod 7))) * F)
-
-lemma eps_eq (m : ℕ) (F : PowerSeries (ZMod 7)) :
-    eps m F = PowerSeries.coeff (m + 1) F - PowerSeries.coeff m F := by
-  rw [eps, sub_mul, one_mul, map_sub, PowerSeries.coeff_succ_X_mul]
-
-lemma eps_add (m : ℕ) (F G : PowerSeries (ZMod 7)) : eps m (F + G) = eps m F + eps m G := by
-  simp only [eps, mul_add, map_add]
-
-lemma eps_sub (m : ℕ) (F G : PowerSeries (ZMod 7)) : eps m (F - G) = eps m F - eps m G := by
-  simp only [eps, mul_sub, map_sub]
-
-lemma eps_C_mul (m : ℕ) (r : (ZMod 7)) (F : PowerSeries (ZMod 7)) : eps m ((PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) r * F) = r * eps m F := by
-  rw [eps, eps, mul_left_comm, PowerSeries.coeff_C_mul]
-
-lemma eps_sum (m : ℕ) (s : Finset ℕ) (F : ℕ → PowerSeries (ZMod 7)) :
-    eps m (∑ i ∈ s, F i) = ∑ i ∈ s, eps m (F i) := by
-  simp only [eps, Finset.mul_sum, map_sum]
-
-lemma eps_mul_Rs (m : ℕ) (F : PowerSeries (ZMod 7)) : eps m (F * Rs) = PowerSeries.coeff m F := by
-  rw [eps, mul_comm F Rs, ← mul_assoc, one_sub_X_mul_Rs, PowerSeries.coeff_succ_X_mul]
-
-/-- Valuation predicate: `N` has 2-adic valuation exactly `E`. -/
-def Val (E N : ℕ) : Prop := 2 ^ E ∣ N ∧ ¬ 2 ^ (E + 1) ∣ N
-
-/-- `F` is supported on indices of 2-adic valuation exactly `E`. -/
-def Supp (E : ℕ) (F : PowerSeries (ZMod 7)) : Prop := ∀ N, PowerSeries.coeff N F ≠ 0 → Val E N
-
-/-- `G` is supported on multiples of `2^k`. -/
-def Mult (k : ℕ) (G : PowerSeries (ZMod 7)) : Prop := ∀ N, PowerSeries.coeff N G ≠ 0 → 2 ^ k ∣ N
-
-lemma Supp_Oe (E : ℕ) : Supp E (Oe E) := by
-  intro N hN
-  rw [coeff_Oe] at hN
-  by_contra h
-  exact hN (if_neg h)
-
-lemma Mult_Oe (E k : ℕ) (hk : k ≤ E) : Mult k (Oe E) := by
-  intro N hN
-  rw [coeff_Oe] at hN
-  by_cases h : 2 ^ E ∣ N ∧ ¬ 2 ^ (E + 1) ∣ N
-  · exact (pow_dvd_pow 2 hk).trans h.1
-  · exact absurd (if_neg h) hN
-
-lemma Mult_ExR (k : ℕ) : Mult k (ExR k) := by
-  intro N hN
-  rw [ExR, PowerSeries.coeff_expand] at hN
-  by_contra h
-  exact hN (if_neg h)
-
-lemma Supp_mul (E : ℕ) (F G : PowerSeries (ZMod 7)) (hF : Supp E F) (hG : Mult (E + 1) G) :
-    Supp E (F * G) := by
-  intro N hN
-  rw [PowerSeries.coeff_mul] at hN
-  obtain ⟨p, hp, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hN
-  have h1 : PowerSeries.coeff p.1 F ≠ 0 := left_ne_zero_of_mul hne
-  have h2 : PowerSeries.coeff p.2 G ≠ 0 := right_ne_zero_of_mul hne
-  have hv := hF _ h1
-  have hm := hG _ h2
-  have hsum : p.1 + p.2 = N := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-  rw [← hsum]
-  refine ⟨dvd_add hv.1 ((pow_dvd_pow 2 (Nat.le_succ E)).trans hm), fun h => hv.2 ?_⟩
-  rw [Nat.add_comm p.1 p.2] at h
-  exact (Nat.dvd_add_right hm).mp h
-
-lemma Supp_C_mul (E : ℕ) (r : (ZMod 7)) (F : PowerSeries (ZMod 7)) (hF : Supp E F) : Supp E ((PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) r * F) := by
-  intro N hN
-  rw [PowerSeries.coeff_C_mul] at hN
-  exact hF N (right_ne_zero_of_mul hN)
-
-/-- Admissible index: valuation divisible by 3 (for `N ≥ 1`). -/
-def Adm (N : ℕ) : Prop := ∀ E, E % 3 ≠ 0 → ¬ Val E N
-
-lemma eps_Supp_zero (m E : ℕ) (hE : E % 3 ≠ 0) (hm1 : Adm (m + 1)) (hm : Adm m)
-    (F : PowerSeries (ZMod 7)) (hF : Supp E F) : eps m F = 0 := by
-  rw [eps_eq]
-  have a1 : PowerSeries.coeff (m + 1) F = 0 := by
-    by_contra h; exact hm1 E hE (hF _ h)
-  have a2 : PowerSeries.coeff m F = 0 := by
-    by_contra h; exact hm E hE (hF _ h)
-  rw [a1, a2, sub_zero]
-
-lemma coeff_Supp_zero (m E : ℕ) (hE : E % 3 ≠ 0) (hm : Adm m)
-    (F : PowerSeries (ZMod 7)) (hF : Supp E F) : PowerSeries.coeff m F = 0 := by
-  by_contra h; exact hm E hE (hF _ h)
-
-/-- Off-diagonal pairs vanish. -/
-lemma eps_cross (m E E' : ℕ) (hlt : E < E') (hE : E % 3 ≠ 0) (hm1 : Adm (m + 1)) (hm : Adm m) :
-    eps m (Oe E * Oe E' * Pi E) = 0 := by
-  have hS : Supp E (Oe E * Oe E') := Supp_mul E _ _ (Supp_Oe E) (Mult_Oe E' (E + 1) (by omega))
-  have hS2 : Supp E (Oe E * Oe E' * ExR (E + 1)) := Supp_mul E _ _ hS (Mult_ExR (E + 1))
-  have hPi : Oe E * Oe E' * Pi E
-      = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) ((2 : (ZMod 7)) ^ (E + 1) - 1) * (Oe E * Oe E') - (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * ((Oe E * Oe E') * Rs)
-        + (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) ((2 : (ZMod 7)) ^ (E + 2)) * (Oe E * Oe E' * ExR (E + 1)) := by
-    rw [Pi]; simp only [map_sub, map_pow, map_ofNat, map_one]; ring
-  rw [hPi, eps_add, eps_sub, eps_C_mul, eps_C_mul, eps_C_mul, eps_mul_Rs,
-    eps_Supp_zero m E hE hm1 hm _ hS, eps_Supp_zero m E hE hm1 hm _ hS2,
-    coeff_Supp_zero m E hE hm _ hS]
-  ring
-
-lemma coeff_expand_Q2 (E N : ℕ) :
-    PowerSeries.coeff N (PowerSeries.expand (2 ^ E) (pow2_ne E) Q2)
-      = if 2 ^ (E + 1) ∣ N then ((N / 2 ^ (E + 1) : ℕ) : (ZMod 7)) else 0 := by
-  rw [PowerSeries.coeff_expand]
-  by_cases h : 2 ^ E ∣ N
-  · obtain ⟨q, rfl⟩ := h
-    rw [if_pos (dvd_mul_right _ _), Nat.mul_div_cancel_left _ (by positivity)]
-    have hiff : 2 ^ (E + 1) ∣ 2 ^ E * q ↔ 2 ∣ q := by
-      rw [pow_succ]; exact Nat.mul_dvd_mul_iff_left (by positivity)
-    rcases Nat.even_or_odd' q with ⟨x, rfl | rfl⟩
-    · rw [if_pos (hiff.mpr (dvd_mul_right 2 x)), (Q2_coeff x).1,
-        show 2 ^ E * (2 * x) = 2 ^ (E + 1) * x by ring, Nat.mul_div_cancel_left _ (by positivity)]
-    · rw [(Q2_coeff x).2, if_neg (fun h => by have := hiff.mp h; omega)]
-  · rw [if_neg h, if_neg (fun h' => h ((pow_dvd_pow 2 (Nat.le_succ E)).trans h'))]
-
-lemma coeff_expand_T2 (E N : ℕ) :
-    PowerSeries.coeff N (PowerSeries.expand (2 ^ E) (pow2_ne E) T2)
-      = if 2 ^ (E + 1) ∣ N then ((N / 2 ^ (E + 1) : ℕ) : (ZMod 7)) * (((N / 2 ^ (E + 1) : ℕ) : (ZMod 7)) - 1) * 4
-        else 0 := by
-  rw [PowerSeries.coeff_expand]
-  by_cases h : 2 ^ E ∣ N
-  · obtain ⟨q, rfl⟩ := h
-    rw [if_pos (dvd_mul_right _ _), Nat.mul_div_cancel_left _ (by positivity)]
-    have hiff : 2 ^ (E + 1) ∣ 2 ^ E * q ↔ 2 ∣ q := by
-      rw [pow_succ]; exact Nat.mul_dvd_mul_iff_left (by positivity)
-    rcases Nat.even_or_odd' q with ⟨x, rfl | rfl⟩
-    · rw [if_pos (hiff.mpr (dvd_mul_right 2 x)), (T2_coeff x).1,
-        show 2 ^ E * (2 * x) = 2 ^ (E + 1) * x by ring, Nat.mul_div_cancel_left _ (by positivity)]
-    · rw [(T2_coeff x).2, if_neg (fun h => by have := hiff.mp h; omega)]
-  · rw [if_neg h, if_neg (fun h' => h ((pow_dvd_pow 2 (Nat.le_succ E)).trans h'))]
-
-lemma Pi_diag (E : ℕ) : Oe E * Oe E * Pi E
-    = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) ((2 : (ZMod 7)) ^ (E + 1) - 1) * PowerSeries.expand (2 ^ E) (pow2_ne E) Q2
-      - (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) 2 * (PowerSeries.expand (2 ^ E) (pow2_ne E) Q2 * Rs)
-      + (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) ((2 : (ZMod 7)) ^ (E + 2)) * PowerSeries.expand (2 ^ E) (pow2_ne E) T2 := by
-  rw [← Oe_sq, ← ExR_Oe_sq, Pi]; simp only [map_sub, map_pow, map_ofNat, map_one]; ring
-
-/-- Diagonal term, index `n = 2^(E+1) x` (so `m + 1 = n`). -/
-lemma eps_diag_even (E x : ℕ) (hx : 1 ≤ x) :
-    eps (2 ^ (E + 1) * x - 1) (Oe E * Oe E * Pi E)
-      = (x : (ZMod 7)) * ((2 : (ZMod 7)) ^ (E + 1) * x - 1) := by
-  have hpos : 1 ≤ 2 ^ (E + 1) * x := Nat.one_le_iff_ne_zero.mpr (by positivity)
-  have hm : 2 ^ (E + 1) * x - 1 + 1 = 2 ^ (E + 1) * x := by omega
-  have hnd : ¬ 2 ^ (E + 1) ∣ 2 ^ (E + 1) * x - 1 := by
-    intro h
-    have h2 : 2 ∣ 2 ^ (E + 1) * x - 1 := (dvd_pow_self 2 (Nat.succ_ne_zero E)).trans h
-    have h3 : 2 ∣ 2 ^ (E + 1) * x := (dvd_pow_self 2 (Nat.succ_ne_zero E)).trans (dvd_mul_right _ _)
-    omega
-  have hd : 2 ^ (E + 1) ∣ 2 ^ (E + 1) * x := dvd_mul_right _ _
-  rw [Pi_diag, eps_add, eps_sub, eps_C_mul, eps_C_mul, eps_C_mul, eps_mul_Rs, eps_eq, eps_eq, hm,
-    coeff_expand_Q2, coeff_expand_Q2, coeff_expand_T2, coeff_expand_T2]
-  simp only [if_pos hd, if_neg hnd, Nat.mul_div_cancel_left x (Nat.pos_of_ne_zero (pow2_ne (E + 1)))]
-  linear_combination ((2 : (ZMod 7)) ^ (E + 1) * (x : (ZMod 7)) * ((x : (ZMod 7)) - 1)) * seven_eq_zero
-
-/-- Diagonal term, index `n = 2^(E+1) x + 1` (so `m = n - 1 = 2^(E+1) x`). -/
-lemma eps_diag_odd (E x : ℕ) (hx : 1 ≤ x) :
-    eps (2 ^ (E + 1) * x) (Oe E * Oe E * Pi E)
-      = -((x : (ZMod 7)) * ((2 : (ZMod 7)) ^ (E + 1) * x + 1)) := by
-  have hnd : ¬ 2 ^ (E + 1) ∣ 2 ^ (E + 1) * x + 1 := by
-    intro h
-    have h2 : 2 ∣ 2 ^ (E + 1) * x + 1 := (dvd_pow_self 2 (Nat.succ_ne_zero E)).trans h
-    have h3 : 2 ∣ 2 ^ (E + 1) * x := (dvd_pow_self 2 (Nat.succ_ne_zero E)).trans (dvd_mul_right _ _)
-    omega
-  have hd : 2 ^ (E + 1) ∣ 2 ^ (E + 1) * x := dvd_mul_right _ _
-  rw [Pi_diag, eps_add, eps_sub, eps_C_mul, eps_C_mul, eps_C_mul, eps_mul_Rs, eps_eq, eps_eq,
-    coeff_expand_Q2, coeff_expand_Q2, coeff_expand_T2, coeff_expand_T2]
-  simp only [if_pos hd, if_neg hnd, Nat.mul_div_cancel_left x (Nat.pos_of_ne_zero (pow2_ne (E + 1)))]
-  linear_combination (-(2 : (ZMod 7)) ^ (E + 1) * (x : (ZMod 7)) * ((x : (ZMod 7)) - 1)) * seven_eq_zero
-
-/-- Diagonal term vanishes if neither `n` nor `n - 1` is a multiple of `2^(E+1)`. -/
-lemma eps_diag_zero (E m : ℕ) (h1 : ¬ 2 ^ (E + 1) ∣ m + 1) (h0 : ¬ 2 ^ (E + 1) ∣ m) :
-    eps m (Oe E * Oe E * Pi E) = 0 := by
-  rw [Pi_diag, eps_add, eps_sub, eps_C_mul, eps_C_mul, eps_C_mul, eps_mul_Rs, eps_eq, eps_eq,
-    coeff_expand_Q2, coeff_expand_Q2, coeff_expand_T2, coeff_expand_T2,
-    if_neg h1, if_neg h0, if_neg h1, if_neg h0]
-  ring
-
-/-- The `w^(m+1)` coefficient of the second order series at an admissible index. -/
-lemma eps_Zsol (L : ℕ) (b c : ℕ → (ZMod 7)) (hb0 : ∀ E, E % 3 = 0 → b E = 0)
-    (hc0 : ∀ E, E % 3 = 0 → c E = 0) (m : ℕ) (hm1 : Adm (m + 1)) (hm : Adm m) :
-    eps m (Zsol L b c 0)
-      = ∑ E ∈ Finset.range (L + 1), b E * b E * 4 ^ (E + E + 1) * eps m (Oe E * Oe E * Pi E) := by
-  unfold Zsol
-  rw [eps_add, eps_sum, eps_sum]
-  have hY : ∀ E ∈ Finset.range (L + 1), eps m (Yt c 0 E) = 0 := by
-    intro E _
-    unfold Yt
-    rw [if_pos (Nat.zero_le E), Nat.sub_zero, eps_C_mul]
-    by_cases hE : E % 3 = 0
-    · rw [hc0 E hE]; ring
-    · rw [eps_Supp_zero m E hE hm1 hm _ (Supp_Oe E), mul_zero]
-  rw [Finset.sum_eq_zero hY, zero_add]
-  apply Finset.sum_congr rfl
-  intro E hEr
-  rw [eps_sum]
-  have hterm : ∀ E', eps m (Zq b 0 E E')
-      = b E * b E' * 4 ^ (E + E' + 1) * eps m (Oe E * Oe E' * Pi (min E E')) := by
-    intro E'
-    unfold Zq
-    simp only [Nat.zero_le, and_self, ↓reduceIte, Nat.sub_zero, Nat.mul_zero]
-    rw [show (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b E * b E' * 4 ^ (E + E' + 1)) * Oe E * Oe E' * Pi (min E E')
-        = (PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) (b E * b E' * 4 ^ (E + E' + 1)) * (Oe E * Oe E' * Pi (min E E')) by ring, eps_C_mul]
-  simp only [hterm]
-  rw [Finset.sum_eq_single E]
-  · rw [min_self]
-  · intro E' _ hne
-    by_cases hb : E % 3 = 0
-    · rw [hb0 E hb]; ring
-    by_cases hb' : E' % 3 = 0
-    · rw [hb0 E' hb']; ring
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · rw [min_eq_right hlt.le, mul_comm (Oe E) (Oe E'), eps_cross m E' E hlt hb' hm1 hm]; ring
-    · rw [min_eq_left hgt.le, eps_cross m E E' hgt hb hm1 hm]; ring
-  · intro h; exact absurd hEr h
-
-/-- The curve modulo `X^3`: `-(1+X)^((2^E - 1) mod 7)`. -/
-noncomputable def Acurve (E : ℕ) : Polynomial (ZMod 7) :=
-  if E % 3 = 0 then -1 else if E % 3 = 1 then -1 - X else -1 - C 3 * X - C 3 * X ^ 2 - X ^ 3
-
-def bA (E : ℕ) : (ZMod 7) := if E % 3 = 0 then 0 else if E % 3 = 1 then -1 else -3
-def cA (E : ℕ) : (ZMod 7) := if E % 3 = 2 then -3 else 0
-
-noncomputable def AL (L E : ℕ) : Polynomial (ZMod 7) := if E ≤ L then Acurve E else -1
-def bL (L E : ℕ) : (ZMod 7) := if E ≤ L then bA E else 0
-def cL (L E : ℕ) : (ZMod 7) := if E ≤ L then cA E else 0
-
-lemma mod3_cases (E : ℕ) : E % 3 = 0 ∨ E % 3 = 1 ∨ E % 3 = 2 := by omega
-
-lemma Acurve_coeff (E : ℕ) : (Acurve E).coeff 0 = -1 ∧ (Acurve E).coeff 1 = bA E
-    ∧ (Acurve E).coeff 2 = cA E := by
-  rcases mod3_cases E with h | h | h <;>
-    simp [Acurve, bA, cA, h, Polynomial.coeff_X, Polynomial.coeff_one, Polynomial.coeff_C_mul,
-      Polynomial.coeff_X_pow]
-
-lemma AL_coeff (L E : ℕ) : (AL L E).coeff 0 = -1 ∧ (AL L E).coeff 1 = bL L E
-    ∧ (AL L E).coeff 2 = cL L E := by
-  unfold AL bL cL
-  split_ifs with h
-  · exact Acurve_coeff E
-  · simp [Polynomial.coeff_one]
-
--- The quotient ring F_7[X]/(X^3).
-
-abbrev BB := Polynomial (ZMod 7) ⧸ Ideal.span {(X : Polynomial (ZMod 7)) ^ 3}
-
-noncomputable def mkB : Polynomial (ZMod 7) →+* BB := Ideal.Quotient.mk _
-
-noncomputable def uB : BB := mkB (1 + X)
-
-instance fact_prime_seven : Fact (Nat.Prime 7) := ⟨by norm_num⟩
-
-lemma uB_pow7 : uB ^ 7 = 1 := by
-  have h : (1 + X : Polynomial (ZMod 7)) ^ 7 = 1 + X ^ 7 := by
-    rw [add_pow_char]; simp
-  rw [uB, ← map_pow, h, map_add, map_one]
-  have : mkB (X ^ 7) = 0 := by
-    rw [mkB, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-    exact ⟨X ^ 4, by ring⟩
-  rw [this, add_zero]
-
-lemma uB_pow_mod (k : ℕ) : uB ^ k = uB ^ (k % 7) := by
-  conv_lhs => rw [← Nat.div_add_mod k 7, pow_add, pow_mul, uB_pow7, one_pow, one_mul]
-
-lemma u12 : uB ^ 12 = uB ^ 5 := by rw [uB_pow_mod 12]
-lemma u10 : uB ^ 10 = uB ^ 3 := by rw [uB_pow_mod 10]
-
-lemma gamma_pow (j : ℕ) : (uB ^ 6) ^ (2 ^ j)
-    = if j % 3 = 0 then uB ^ 6 else if j % 3 = 1 then uB ^ 5 else uB ^ 3 := by
-  induction j with
+-- Combinatorial sums B, A, SB, SA, E, O, S2
+
+lemma sum_range_two_mul (F : ℕ → ZMod 7) (m : ℕ) :
+    ∑ k ∈ Finset.range (2 * m), F k =
+      ∑ j ∈ Finset.range m, F (2 * j) + ∑ j ∈ Finset.range m, F (2 * j + 1) := by
+  induction m with
   | zero => simp
-  | succ j ih =>
-    rw [show (2 : ℕ) ^ (j + 1) = 2 ^ j * 2 from pow_succ 2 j, pow_mul, ih]
-    rcases mod3_cases j with h | h | h
-    · rw [if_pos h, if_neg (show ¬ (j + 1) % 3 = 0 by omega), if_pos (show (j + 1) % 3 = 1 by omega),
-        ← pow_mul]
-      exact u12
-    · rw [if_neg (show ¬ j % 3 = 0 by omega), if_pos h, if_neg (show ¬ (j + 1) % 3 = 0 by omega),
-        if_neg (show ¬ (j + 1) % 3 = 1 by omega), ← pow_mul]
-      exact u10
-    · rw [if_neg (show ¬ j % 3 = 0 by omega), if_neg (show ¬ j % 3 = 1 by omega),
-        if_pos (show (j + 1) % 3 = 0 by omega), ← pow_mul]
+  | succ m ih =>
+    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ,
+      ih, Finset.sum_range_succ, Finset.sum_range_succ]
+    ring
 
-lemma gamma_curve (j : ℕ) : (uB ^ 6) ^ (2 ^ j) * mkB (Acurve j) = -(uB ^ 6) := by
-  rw [gamma_pow, Acurve]
-  rcases mod3_cases j with h | h | h
-  · rw [if_pos h, if_pos h, map_neg, map_one]; ring
-  · rw [if_neg (show ¬ j % 3 = 0 by omega), if_pos h, if_neg (show ¬ j % 3 = 0 by omega), if_pos h]
-    have : mkB (-1 - X) = -uB := by rw [uB, ← map_neg]; congr 1; ring
-    rw [this]; ring
-  · rw [if_neg (show ¬ j % 3 = 0 by omega), if_neg (show ¬ j % 3 = 1 by omega),
-      if_neg (show ¬ j % 3 = 0 by omega), if_neg (show ¬ j % 3 = 1 by omega)]
-    have : mkB (-1 - C 3 * X - C 3 * X ^ 2 - X ^ 3) = -uB ^ 3 := by
-      rw [uB, ← map_pow, ← map_neg]; congr 1
-      rw [show (C 3 : Polynomial (ZMod 7)) = 3 from map_ofNat C 3]; ring
-    rw [this]; ring
+def B (m : ℕ) : ZMod 7 := ∑ j ∈ Finset.range m, f (j + 1)
 
-lemma two_mul_four_B : (2 : BB) * 4 = 1 := by
-  have h := congrArg (fun r : (ZMod 7) => mkB (C r)) two_mul_four
-  simp only [map_mul, map_one] at h
-  rwa [show mkB (C (2 : (ZMod 7))) = 2 by rw [map_ofNat C 2, map_ofNat],
-    show mkB (C (4 : (ZMod 7))) = 4 by rw [map_ofNat C 4, map_ofNat]] at h
+def A (n : ℕ) : ZMod 7 := ∑ k ∈ Finset.range n, f k * f (n - k)
 
-/-- If 7 divides the content, the `X^2`-coefficient along the curve vanishes. -/
-lemma coeff2_zero (n : ℕ) (h7 : (7 : ℤ) ∣ (P n).content) :
-    (V (Polynomial (ZMod 7)) 4 n Acurve).coeff 2 = 0 := by
-  have hmap : Polynomial.map (algebraMap ℤ (ZMod 7)) (P n) = 0 := by
-    ext k
-    rw [Polynomial.coeff_map, Polynomial.coeff_zero, eq_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd]
-    exact_mod_cast h7.trans (Polynomial.content_dvd_coeff k)
-  have haev : ∀ t : BB, aeval t (P n) = 0 := by
-    intro t
-    rw [← Polynomial.aeval_map_algebraMap (ZMod 7), hmap, map_zero]
-  have hd := V_diag (4 : BB) two_mul_four_B n (-(uB ^ 6))
-  have hd' : (2 : BB) ^ (2 * n - 1) * V BB 4 n (fun _ => -(uB ^ 6)) = 0 := by
-    rw [← hd]; exact haev _
-  have h2u : IsUnit ((2 : BB) ^ (2 * n - 1)) := (IsUnit.of_mul_eq_one 4 two_mul_four_B).pow _
-  have hc : V BB 4 n (fun _ => -(uB ^ 6)) = 0 := h2u.mul_right_eq_zero.mp hd'
-  have hs := V_sym (4 : BB) n (uB ^ 6) (fun j => mkB (Acurve j))
-  have hf : (fun j => (uB ^ 6) ^ (2 ^ j) * mkB (Acurve j)) = (fun _ => -(uB ^ 6)) := by
-    funext j; exact gamma_curve j
-  rw [hf, hc] at hs
-  have hgu : IsUnit ((uB ^ 6) ^ n) := by
-    apply IsUnit.pow
-    exact IsUnit.of_mul_eq_one uB (by rw [← pow_succ, uB_pow7])
-  have hV : V BB 4 n (fun j => mkB (Acurve j)) = 0 := (hgu.mul_right_eq_zero.mp hs.symm)
-  have hm := V_map mkB (4 : Polynomial (ZMod 7)) n Acurve
-  rw [map_ofNat] at hm
-  rw [← hm, mkB, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hV
-  obtain ⟨q, hq⟩ := hV
-  rw [hq, Polynomial.coeff_X_pow_mul', if_neg (by norm_num)]
+def SB (m : ℕ) : ZMod 7 := ∑ j ∈ Finset.range m, B (j + 1)
 
-lemma lt_two_pow' (K : ℕ) : K < 2 ^ K := by
-  induction K with
-  | zero => norm_num
-  | succ K ih => rw [pow_succ]; omega
+def SA (m : ℕ) : ZMod 7 := ∑ j ∈ Finset.range m, A (j + 1)
 
-/-- The `X^2`-coefficient along the curve is the explicit second order coefficient. -/
-lemma coeff2_eq (m : ℕ) :
-    (V (Polynomial (ZMod 7)) 4 (m + 1) Acurve).coeff 2 = eps m (Zsol (m + 1) (bL (m + 1)) (cL (m + 1)) 0) := by
-  have hloc : V (Polynomial (ZMod 7)) 4 (m + 1) Acurve = V (Polynomial (ZMod 7)) 4 (m + 1) (AL (m + 1)) := by
-    apply V_local
-    intro j hj
-    have : j ≤ m + 1 := by have := lt_two_pow' j; omega
-    rw [AL, if_pos this]
-  have hG := Gs_two_sol (AL (m + 1)) (m + 1) (bL (m + 1)) (cL (m + 1))
-    (fun j => (AL_coeff (m + 1) j).1) (fun j => (AL_coeff (m + 1) j).2.1)
-    (fun j => (AL_coeff (m + 1) j).2.2)
-    (fun j hj => by rw [bL, if_neg (by omega)]) (fun j hj => by rw [cL, if_neg (by omega)]) 0
-  have hc := congrArg (PowerSeries.coeff (m + 1)) hG
-  rw [Gs, PowerSeries.coeff_mk] at hc
-  simp only [Nat.add_zero] at hc
-  rw [hloc, hc, eps]
+def E (m : ℕ) : ZMod 7 := ∑ j ∈ Finset.range m, A (2 * (j + 1))
 
-lemma four_pow_eq (E : ℕ) : (4 : (ZMod 7)) ^ (E + E + 1) = 2 ^ (E + 2) := by
-  rw [show (4 : (ZMod 7)) = 2 ^ 2 by norm_num, ← pow_mul,
-    show 2 * (E + E + 1) = 3 * E + (E + 2) by ring, pow_add, pow_mul,
-    show (2 : (ZMod 7)) ^ 3 = 1 by decide, one_pow, one_mul]
+def O (m : ℕ) : ZMod 7 := ∑ j ∈ Finset.range m, A (2 * j + 1)
 
-lemma sum_bA_sq (k : ℕ) : ∑ E ∈ Finset.range (3 * k), bA E * bA E = 3 * (k : (ZMod 7)) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [show 3 * (k + 1) = 3 * k + 1 + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ, ih]
-    simp only [bA, show (3 * k) % 3 = 0 by omega, show (3 * k + 1) % 3 = 1 by omega,
-      show (3 * k + 1 + 1) % 3 = 2 by omega, ↓reduceIte]
+noncomputable def S2 (n : ℕ) : ZMod 7 := ∑ j ∈ Finset.range n, g2 (j + 1)
+
+lemma B_zero : B 0 = 0 := rfl
+lemma B_succ (m : ℕ) : B (m + 1) = B m + f (m + 1) := Finset.sum_range_succ _ m
+
+lemma A_zero : A 0 = 0 := rfl
+lemma A_one : A 1 = 0 := by simp [A, f_zero]
+
+lemma SB_zero : SB 0 = 0 := rfl
+lemma SB_succ (m : ℕ) : SB (m + 1) = SB m + B (m + 1) := Finset.sum_range_succ _ m
+
+lemma SA_zero : SA 0 = 0 := rfl
+lemma SA_succ (m : ℕ) : SA (m + 1) = SA m + A (m + 1) := Finset.sum_range_succ _ m
+
+lemma E_zero : E 0 = 0 := rfl
+lemma E_succ (m : ℕ) : E (m + 1) = E m + A (2 * (m + 1)) := Finset.sum_range_succ _ m
+
+lemma O_zero : O 0 = 0 := rfl
+lemma O_succ (m : ℕ) : O (m + 1) = O m + A (2 * m + 1) := Finset.sum_range_succ _ m
+
+lemma S2_zero : S2 0 = 0 := rfl
+lemma S2_succ (n : ℕ) : S2 (n + 1) = S2 n + g2 (n + 1) := Finset.sum_range_succ _ n
+lemma g2_eq_S2_sub (n : ℕ) (hn : 1 ≤ n) : g2 n = S2 n - S2 (n - 1) := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  rw [Nat.add_sub_cancel, S2_succ]
+  ring
+
+lemma B_two_mul (m : ℕ) : B (2 * m) = (m : ZMod 7) + 4 * B m := by
+  induction m with
+  | zero => simp [B]
+  | succ m ih =>
+    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, B_succ, B_succ, ih, B_succ]
+    have hodd : f (2 * m + 1) = 1 := f_odd ⟨m, rfl⟩
+    have hev : f (2 * m + 2) = 4 * f (m + 1) := by
+      have e : 2 * m + 2 = 2 * (m + 1) := by ring
+      rw [e]
+      exact f_double (by omega)
+    rw [hodd, hev]
     push_cast
-    linear_combination seven_eq_zero
+    ring
 
-lemma Val_iff (E N : ℕ) (hN : N ≠ 0) : Val E N ↔ padicValNat 2 N = E := by
-  unfold Val
-  rw [padicValNat_dvd_iff_le hN, padicValNat_dvd_iff_le hN]
-  omega
+lemma B_two_mul_add_one (m : ℕ) : B (2 * m + 1) = ((m + 1 : ℕ) : ZMod 7) + 4 * B m := by
+  rw [B_succ, B_two_mul, f_odd ⟨m, rfl⟩]
+  push_cast
+  ring
 
-lemma Adm_of (N : ℕ) (hN : N ≠ 0) (h : padicValNat 2 N % 3 = 0) : Adm N := by
-  intro E hE hv
-  rw [Val_iff E N hN] at hv
-  omega
+lemma A_two_mul (m : ℕ) : A (2 * m) = (m : ZMod 7) + 2 * A m := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [A_zero]
+  · unfold A
+    rw [sum_range_two_mul (fun k => f k * f (2 * m - k)) m]
+    have heven : ∑ j ∈ Finset.range m, f (2 * j) * f (2 * m - 2 * j) =
+        2 * ∑ j ∈ Finset.range m, f j * f (m - j) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [Finset.mem_range] at hj
+      rcases Nat.eq_zero_or_pos j with rfl | hjpos
+      · simp [f_zero]
+      · have e1 : 2 * m - 2 * j = 2 * (m - j) := by omega
+        rw [e1, f_double hjpos, f_double (by omega)]
+        linear_combination (2 * f j * f (m - j)) * z7
+    have hodd : ∑ j ∈ Finset.range m, f (2 * j + 1) * f (2 * m - (2 * j + 1)) = (m : ZMod 7) := by
+      have hconst : ∀ j ∈ Finset.range m, f (2 * j + 1) * f (2 * m - (2 * j + 1)) = 1 := by
+        intro j hj
+        rw [Finset.mem_range] at hj
+        have ho1 : Odd (2 * j + 1) := ⟨j, rfl⟩
+        have ho2 : Odd (2 * m - (2 * j + 1)) := ⟨m - j - 1, by omega⟩
+        rw [f_odd ho1, f_odd ho2, mul_one]
+      rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+    rw [heven, hodd]
+    ring
 
-lemma sum_filter_lt (K n : ℕ) (hK : K ≤ n + 1) (f : ℕ → (ZMod 7)) :
-    ∑ E ∈ Finset.range (n + 1 + 1), (if E < K then f E else 0) = ∑ E ∈ Finset.range K, f E := by
-  rw [← Finset.sum_filter]
-  congr 1
-  ext E
-  simp only [Finset.mem_filter, Finset.mem_range]
-  omega
+lemma A_two_mul_add_one (m : ℕ) : A (2 * m + 1) = B m := by
+  unfold A
+  rw [Finset.sum_range_succ', f_zero, zero_mul, add_zero]
+  rw [sum_range_two_mul (fun k => f (k + 1) * f (2 * m + 1 - (k + 1))) m]
+  have h1 : ∑ j ∈ Finset.range m, f (2 * j + 1) * f (2 * m + 1 - (2 * j + 1)) = 4 * B m := by
+    have hterm : ∀ j ∈ Finset.range m,
+        f (2 * j + 1) * f (2 * m + 1 - (2 * j + 1)) = 4 * f (m - j) := by
+      intro j hj
+      rw [Finset.mem_range] at hj
+      have e : 2 * m + 1 - (2 * j + 1) = 2 * (m - j) := by omega
+      rw [f_odd ⟨j, rfl⟩, one_mul, e, f_double (by omega)]
+    rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
+    congr 1
+    have href : ∑ j ∈ Finset.range m, f (m - j) = ∑ j ∈ Finset.range m, f (j + 1) := by
+      rw [← Finset.sum_range_reflect (fun j => f (j + 1)) m]
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [Finset.mem_range] at hj
+      congr 1
+      omega
+    exact href
+  have h2 : ∑ j ∈ Finset.range m, f (2 * j + 1 + 1) * f (2 * m + 1 - (2 * j + 1 + 1)) = 4 * B m := by
+    have hterm : ∀ j ∈ Finset.range m,
+        f (2 * j + 1 + 1) * f (2 * m + 1 - (2 * j + 1 + 1)) = 4 * f (j + 1) := by
+      intro j hj
+      rw [Finset.mem_range] at hj
+      have e : 2 * j + 1 + 1 = 2 * (j + 1) := by ring
+      have ho : Odd (2 * m + 1 - 2 * (j + 1)) := ⟨m - j - 1, by omega⟩
+      rw [e, f_double (by omega), f_odd ho, mul_one]
+    rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
+    rfl
+  rw [h1, h2]
+  linear_combination B m * z7
 
-/-- Evaluation of the second order coefficient. `σ = 1` for even, `σ = -1` for odd `n`. -/
-lemma eps_value (n K : ℕ) (hn : 2 ≤ n) (σ : (ZMod 7))
-    (hK : 3 ∣ K) (hKn : K ≤ n)
-    (hm1 : Adm n) (hm : Adm (n - 1))
-    (hdiag : ∀ E, E % 3 ≠ 0 → E ≤ n →
-      bA E * bA E * 4 ^ (E + E + 1) * eps (n - 1) (Oe E * Oe E * Pi E)
-        = if E < K then σ * 2 * (bA E * bA E) * ((n : (ZMod 7)) * ((n : (ZMod 7)) - 1)) else 0) :
-    eps (n - 1) (Zsol n (bL n) (cL n) 0) = σ * 2 * (3 * ((K / 3 : ℕ) : (ZMod 7))) * ((n : (ZMod 7)) * ((n : (ZMod 7)) - 1)) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [Nat.add_sub_cancel] at hm hdiag ⊢
-  rw [eps_Zsol (m + 1) (bL (m + 1)) (cL (m + 1))
-    (fun E hE => by unfold bL bA; split_ifs <;> simp_all)
-    (fun E hE => by unfold cL cA; split_ifs <;> simp_all <;> omega) m hm1 hm]
-  have hterm : ∀ E ∈ Finset.range (m + 1 + 1),
-      bL (m + 1) E * bL (m + 1) E * 4 ^ (E + E + 1) * eps m (Oe E * Oe E * Pi E)
-        = if E < K then σ * 2 * (bA E * bA E) * (((m + 1 : ℕ) : (ZMod 7)) * (((m + 1 : ℕ) : (ZMod 7)) - 1)) else 0 := by
-    intro E hE
-    have hEle : E ≤ m + 1 := by simp at hE; omega
-    rw [bL, if_pos hEle]
-    by_cases h0 : E % 3 = 0
-    · have : bA E = 0 := by simp [bA, h0]
-      rw [this]; split_ifs <;> ring
-    · exact hdiag E h0 hEle
-  rw [Finset.sum_congr rfl hterm, sum_filter_lt K m hKn]
-  obtain ⟨k, rfl⟩ := hK
-  rw [← Finset.sum_mul, ← Finset.mul_sum, sum_bA_sq, Nat.mul_div_cancel_left k (by norm_num)]
-
-/-- Theorem B, even index `n = 2m`. -/
-lemma satzB_even (m : ℕ) (hm : 1 ≤ m) (h3 : 3 ∣ padicValNat 2 m + 1)
-    (h7 : ¬ 7 ∣ padicValNat 2 m + 1) (h70 : (2 * m) % 7 ≠ 0) (h71 : (2 * m) % 7 ≠ 1) :
-    ¬ (7 : ℤ) ∣ (P (2 * m)).content := by
-  intro hc
-  set n := 2 * m with hn
-  set K := padicValNat 2 m + 1 with hKdef
-  have hn0 : n ≠ 0 := by omega
-  have hvn : padicValNat 2 n = K := by
-    rw [hn, padicValNat.mul (by norm_num) (by omega), padicValNat.self (by norm_num)]; omega
-  have hodd : ¬ 2 ∣ n - 1 := by omega
-  have hv1 : padicValNat 2 (n - 1) = 0 := padicValNat.eq_zero_of_not_dvd hodd
-  have hK2 : 2 ^ K ∣ n := by rw [← hvn]; exact pow_padicValNat_dvd
-  have hKn : K ≤ n := by have := Nat.le_of_dvd (by omega) hK2; have := lt_two_pow' K; omega
-  have hz := coeff2_zero n hc
-  obtain ⟨m', hm'⟩ : ∃ m', n = m' + 1 := ⟨n - 1, by omega⟩
-  rw [hm', coeff2_eq m', ← hm', show m' = n - 1 by omega] at hz
-  have hval := eps_value n K (by omega) 1 h3 hKn
-    (Adm_of n hn0 (by rw [hvn]; omega)) (Adm_of (n - 1) (by omega) (by rw [hv1]))
-    (by
-      intro E hE hEn
-      split_ifs with hlt
-      · have hd : 2 ^ (E + 1) ∣ n := by
-          rw [padicValNat_dvd_iff_le hn0, hvn]; omega
-        obtain ⟨x, hx⟩ := hd
-        have hx1 : 1 ≤ x := Nat.pos_of_ne_zero (by rintro rfl; simp at hx; omega)
-        rw [hx, eps_diag_even E x hx1, four_pow_eq]
-        push_cast
-        ring
-      · have hEK : K < E := by
-          rcases Nat.lt_or_ge K E with h | h
-          · exact h
-          · have : E ≠ K := by intro he; rw [he] at hE; omega
-            omega
-        have h1 : ¬ 2 ^ (E + 1) ∣ n - 1 + 1 := by
-          rw [show n - 1 + 1 = n by omega, padicValNat_dvd_iff_le hn0, hvn]; omega
-        have h0 : ¬ 2 ^ (E + 1) ∣ n - 1 := by
-          intro h; exact hodd ((dvd_pow_self 2 (Nat.succ_ne_zero E)).trans h)
-        rw [eps_diag_zero E (n - 1) h1 h0, mul_zero])
-  rw [hval] at hz
-  obtain ⟨k, hk⟩ := h3
-  have hk7 : ((K / 3 : ℕ) : (ZMod 7)) ≠ 0 := by
-    rw [hk, Nat.mul_div_cancel_left k (by norm_num), Ne, ZMod.natCast_eq_zero_iff]
-    intro h; exact h7 (by rw [hk]; exact Dvd.dvd.mul_left h 3)
-  have hn7 : (n : (ZMod 7)) ≠ 0 := by
-    rw [Ne, ZMod.natCast_eq_zero_iff]; omega
-  have hn71 : (n : (ZMod 7)) - 1 ≠ 0 := by
-    rw [Ne, sub_eq_zero, show (1 : (ZMod 7)) = ((1 : ℕ) : (ZMod 7)) by norm_num, ZMod.natCast_eq_natCast_iff']
+lemma sum_g1_mul (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), g1 (k + 1) * g1 (n + 1 - k) =
+      A (n + 2) - 2 * A (n + 1) + A n := by
+  have hterm : ∀ k ∈ Finset.range (n + 1),
+      g1 (k + 1) * g1 (n + 1 - k) =
+        f (k + 1) * f (n + 1 - k) - f (k + 1) * f (n - k) -
+        f k * f (n + 1 - k) + f k * f (n - k) := by
+    intro k hk
+    rw [Finset.mem_range] at hk
+    rw [g1, if_neg (by omega), g1, if_neg (by omega)]
+    have e1 : k + 1 - 1 = k := by omega
+    have e2 : n + 1 - k - 1 = n - k := by omega
+    rw [e1, e2]
+    ring
+  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    Finset.sum_sub_distrib]
+  have s1 : ∑ k ∈ Finset.range (n + 1), f (k + 1) * f (n + 1 - k) = A (n + 2) := by
+    unfold A
+    symm
+    rw [Finset.sum_range_succ', f_zero, zero_mul, add_zero]
+    apply Finset.sum_congr rfl
+    intro k _
+    congr 2
     omega
-  have : (1 : (ZMod 7)) * 2 * (3 * ((K / 3 : ℕ) : (ZMod 7))) * ((n : (ZMod 7)) * ((n : (ZMod 7)) - 1)) ≠ 0 := by
-    apply mul_ne_zero (mul_ne_zero (by decide) (mul_ne_zero (by decide) hk7)) (mul_ne_zero hn7 hn71)
-  exact this hz
-
-/-- Theorem B, odd index `n = 2m + 1`. -/
-lemma satzB_odd (m : ℕ) (hm : 1 ≤ m) (h3 : 3 ∣ padicValNat 2 m + 1)
-    (h7 : ¬ 7 ∣ padicValNat 2 m + 1) (h70 : (2 * m + 1) % 7 ≠ 0) (h71 : (2 * m + 1) % 7 ≠ 1) :
-    ¬ (7 : ℤ) ∣ (P (2 * m + 1)).content := by
-  intro hc
-  set n := 2 * m + 1 with hn
-  set K := padicValNat 2 m + 1 with hKdef
-  have hn0 : n ≠ 0 := by omega
-  have hvn1 : padicValNat 2 (n - 1) = K := by
-    rw [show n - 1 = 2 * m by omega, padicValNat.mul (by norm_num) (by omega),
-      padicValNat.self (by norm_num)]; omega
-  have hodd : ¬ 2 ∣ n := by omega
-  have hv : padicValNat 2 n = 0 := padicValNat.eq_zero_of_not_dvd hodd
-  have hK2 : 2 ^ K ∣ n - 1 := by rw [← hvn1]; exact pow_padicValNat_dvd
-  have hKn : K ≤ n := by
-    have := Nat.le_of_dvd (by omega) hK2; have := lt_two_pow' K; omega
-  have hz := coeff2_zero n hc
-  obtain ⟨m', hm'⟩ : ∃ m', n = m' + 1 := ⟨n - 1, by omega⟩
-  rw [hm', coeff2_eq m', ← hm', show m' = n - 1 by omega] at hz
-  have hval := eps_value n K (by omega) (-1) h3 hKn
-    (Adm_of n hn0 (by rw [hv])) (Adm_of (n - 1) (by omega) (by rw [hvn1]; omega))
-    (by
-      intro E hE hEn
-      split_ifs with hlt
-      · have hd : 2 ^ (E + 1) ∣ n - 1 := by
-          rw [padicValNat_dvd_iff_le (by omega), hvn1]; omega
-        obtain ⟨x, hx⟩ := hd
-        have hx1 : 1 ≤ x := Nat.pos_of_ne_zero (by rintro rfl; simp at hx; omega)
-        have hnx : n = 2 ^ (E + 1) * x + 1 := by omega
-        rw [hx, eps_diag_odd E x hx1, four_pow_eq, hnx]
-        push_cast
-        ring
-      · have hEK : K < E := by
-          rcases Nat.lt_or_ge K E with h | h
-          · exact h
-          · have : E ≠ K := by intro he; rw [he] at hE; omega
-            omega
-        have h1 : ¬ 2 ^ (E + 1) ∣ n - 1 + 1 := by
-          rw [show n - 1 + 1 = n by omega]
-          intro h; exact hodd ((dvd_pow_self 2 (Nat.succ_ne_zero E)).trans h)
-        have h0 : ¬ 2 ^ (E + 1) ∣ n - 1 := by
-          rw [padicValNat_dvd_iff_le (by omega), hvn1]; omega
-        rw [eps_diag_zero E (n - 1) h1 h0, mul_zero])
-  rw [hval] at hz
-  obtain ⟨k, hk⟩ := h3
-  have hk7 : ((K / 3 : ℕ) : (ZMod 7)) ≠ 0 := by
-    rw [hk, Nat.mul_div_cancel_left k (by norm_num), Ne, ZMod.natCast_eq_zero_iff]
-    intro h; exact h7 (by rw [hk]; exact Dvd.dvd.mul_left h 3)
-  have hn7 : (n : (ZMod 7)) ≠ 0 := by
-    rw [Ne, ZMod.natCast_eq_zero_iff]; omega
-  have hn71 : (n : (ZMod 7)) - 1 ≠ 0 := by
-    rw [Ne, sub_eq_zero, show (1 : (ZMod 7)) = ((1 : ℕ) : (ZMod 7)) by norm_num, ZMod.natCast_eq_natCast_iff']
+  have s2 : ∑ k ∈ Finset.range (n + 1), f (k + 1) * f (n - k) = A (n + 1) := by
+    unfold A
+    symm
+    rw [Finset.sum_range_succ', f_zero, zero_mul, add_zero]
+    symm
+    rw [Finset.sum_range_succ, Nat.sub_self, f_zero, mul_zero, add_zero]
+    apply Finset.sum_congr rfl
+    intro k hk
+    rw [Finset.mem_range] at hk
+    congr 2
     omega
-  have : (-1 : (ZMod 7)) * 2 * (3 * ((K / 3 : ℕ) : (ZMod 7))) * ((n : (ZMod 7)) * ((n : (ZMod 7)) - 1)) ≠ 0 := by
-    apply mul_ne_zero (mul_ne_zero (by decide) (mul_ne_zero (by decide) hk7)) (mul_ne_zero hn7 hn71)
-  exact this hz
+  have s3 : ∑ k ∈ Finset.range (n + 1), f k * f (n + 1 - k) = A (n + 1) := rfl
+  have s4 : ∑ k ∈ Finset.range (n + 1), f k * f (n - k) = A n := by
+    unfold A
+    rw [Finset.sum_range_succ, Nat.sub_self, f_zero, mul_zero, add_zero]
+  rw [s1, s2, s3, s4]
+  ring
 
-end OMA.ZB
+-- Recurrences for SB, SA, E, O, S2
+
+lemma SB_two_mul (m : ℕ) : SB (2 * m) = (m : ZMod 7) * (m + 1) + SB m - 4 * B m := by
+  induction m with
+  | zero => simp [SB_zero, B_zero]
+  | succ m ih =>
+    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, SB_succ, SB_succ, ih, SB_succ]
+    rw [B_two_mul_add_one, show 2 * m + 1 + 1 = 2 * (m + 1) by ring, B_two_mul, B_succ]
+    push_cast
+    linear_combination (B m + f (m + 1)) * z7
+
+lemma E_eq (m : ℕ) : E m = 4 * (m : ZMod 7) * (m + 1) + 2 * SA m := by
+  induction m with
+  | zero => simp [E_zero, SA_zero]
+  | succ m ih =>
+    rw [E_succ, ih, SA_succ, A_two_mul]
+    push_cast
+    have h8 : (4 : ZMod 7) * 2 = 1 := by decide
+    linear_combination (m + 1 : ZMod 7) * h8 + (-2 - 2 * (m : ZMod 7)) * z7
+
+lemma O_succ_eq (m : ℕ) : O (m + 1) = SB m := by
+  induction m with
+  | zero => simp [O_succ, O_zero, A_one, SB_zero]
+  | succ m ih =>
+    rw [O_succ, ih, SB_succ, A_two_mul_add_one]
+
+lemma SA_two_mul (m : ℕ) : SA (2 * m) = 4 * (m : ZMod 7) * (m + 1) + 2 * SA m + SB m - B m := by
+  induction m with
+  | zero => simp [SA_zero, SB_zero, B_zero]
+  | succ m ih =>
+    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, SA_succ, SA_succ, ih, SA_succ, SB_succ, B_succ]
+    rw [A_two_mul_add_one, show 2 * m + 1 + 1 = 2 * (m + 1) by ring, A_two_mul]
+    push_cast
+    linear_combination (-(1 + (m : ZMod 7))) * z7
+
+lemma S2_two_mul_add_one (m : ℕ) :
+    S2 (2 * m + 1) = 4 * SB m + 5 * B m + 5 * (m : ZMod 7) * (m + 1) + 6 * SA m := by
+  induction m with
+  | zero => simp [S2_succ, S2_zero, g2_one, SB_zero, B_zero, SA_zero]
+  | succ m ih =>
+    rw [show 2 * (m + 1) + 1 = (2 * m + 1) + 1 + 1 by ring, S2_succ, S2_succ, add_assoc]
+    have hrec := g2_rec (2 * m + 1)
+    have hnot : ¬ Even (2 * m + 1 + 2) := by
+      rw [Nat.not_even_iff_odd]
+      exact ⟨m + 1, by ring⟩
+    rw [if_neg hnot, add_zero, sum_g1_mul (2 * m + 1)] at hrec
+    rw [add_comm (g2 (2 * m + 1 + 1)) (g2 (2 * m + 1 + 1 + 1)),
+      show 2 * m + 1 + 1 + 1 = 2 * m + 1 + 2 by ring, hrec, ih]
+    have ha1 : A (2 * m + 1 + 2) = B (m + 1) := by
+      rw [show 2 * m + 1 + 2 = 2 * (m + 1) + 1 by ring, A_two_mul_add_one]
+    have ha2 : A (2 * m + 1 + 1) = (m + 1 : ZMod 7) + 2 * A (m + 1) := by
+      rw [show 2 * m + 1 + 1 = 2 * (m + 1) by ring, A_two_mul]
+      push_cast
+      ring
+    have ha3 : A (2 * m + 1) = B m := A_two_mul_add_one m
+    rw [ha1, ha2, ha3, SB_succ, B_succ, SA_succ]
+    push_cast
+    linear_combination (-7 - 2 * SB m - 4 * B m - 7 * (m : ZMod 7) - 2 * SA m -
+      5 * f (m + 1) - 2 * A (m + 1) + 4 * B m + 4 * f (m + 1) + 2 * SB m + 2 * SA m +
+      5 * (m : ZMod 7) + 5) * z7
+
+lemma S2_two_mul (m : ℕ) :
+    S2 (2 * m) = 2 * (m : ZMod 7) ^ 2 + SA m + 3 * SB m + 4 * B m + 3 * A m + 4 * S2 m := by
+  induction m with
+  | zero => simp [S2_zero, SA_zero, SB_zero, B_zero, A_zero]
+  | succ m ih =>
+    rw [show 2 * (m + 1) = 2 * m + 2 by ring, S2_succ, S2_succ, add_assoc]
+    have hrec := g2_rec (2 * m)
+    have hev : Even (2 * m + 2) := ⟨m + 1, by ring⟩
+    have hdiv : (2 * m + 2) / 2 = m + 1 := by omega
+    rw [if_pos hev, hdiv, sum_g1_mul (2 * m)] at hrec
+    rw [show 2 * m + 1 + 1 = 2 * m + 2 by ring,
+      add_comm (g2 (2 * m + 1)) (g2 (2 * m + 2)), hrec, ih,
+      show 2 * m + 2 = 2 * (m + 1) by ring,
+      A_two_mul (m + 1), A_two_mul_add_one m, A_two_mul m, S2_succ, SA_succ, SB_succ, B_succ]
+    push_cast
+    linear_combination (A m - B m - f (m + 1)) * z7
+
+-- 8 * m periodicity identities mod 7
+
+lemma B_eight_mul (m : ℕ) : B (8 * m) = B m := by
+  have h1 := B_two_mul m
+  have h2 := B_two_mul (2 * m)
+  have h4 := B_two_mul (4 * m)
+  rw [show 8 * m = 2 * (4 * m) by ring, h4, show 4 * m = 2 * (2 * m) by ring, h2, h1]
+  push_cast
+  linear_combination (4 * (m : ZMod 7) + 9 * B m) * z7
+
+lemma SB_eight_mul (m : ℕ) : SB (8 * m) = SB m := by
+  have h1 := SB_two_mul m
+  have h2 := SB_two_mul (2 * m)
+  have h4 := SB_two_mul (4 * m)
+  rw [show 8 * m = 2 * (4 * m) by ring, h4, show 4 * m = 2 * (2 * m) by ring, h2, h1,
+    B_two_mul (2 * m), B_two_mul m]
+  push_cast
+  linear_combination (3 * (m : ZMod 7) ^ 2 - 3 * (m : ZMod 7) - 12 * B m) * z7
+
+lemma A_eight_mul (m : ℕ) : A (8 * m) = A m + 5 * (m : ZMod 7) := by
+  have h1 := A_two_mul m
+  have h2 := A_two_mul (2 * m)
+  have h4 := A_two_mul (4 * m)
+  rw [show 8 * m = 2 * (4 * m) by ring, h4, show 4 * m = 2 * (2 * m) by ring, h2, h1]
+  push_cast
+  linear_combination ((m : ZMod 7) + A m) * z7
+
+lemma SA_eight_mul (m : ℕ) : SA (8 * m) = SA m - (m : ZMod 7) := by
+  have h1 := SA_two_mul m
+  have h2 := SA_two_mul (2 * m)
+  have h4 := SA_two_mul (4 * m)
+  rw [show 8 * m = 2 * (4 * m) by ring, h4, show 4 * m = 2 * (2 * m) by ring, h2, h1,
+    SB_two_mul (2 * m), SB_two_mul m, B_two_mul (2 * m), B_two_mul m]
+  push_cast
+  linear_combination (17 * (m : ZMod 7) ^ 2 + 6 * (m : ZMod 7) + SA m + SB m - 8 * B m) * z7
+
+lemma S2_eight_mul (m : ℕ) : S2 (8 * m) = S2 m + 3 * (m : ZMod 7) ^ 2 := by
+  have h1 := S2_two_mul m
+  have h2 := S2_two_mul (2 * m)
+  have h4 := S2_two_mul (4 * m)
+  rw [show 8 * m = 2 * (4 * m) by ring, h4, show 4 * m = 2 * (2 * m) by ring, h2, h1,
+    SA_two_mul (2 * m), SA_two_mul m, SB_two_mul (2 * m), SB_two_mul m,
+    B_two_mul (2 * m), B_two_mul m, A_two_mul (2 * m), A_two_mul m]
+  push_cast
+  linear_combination (23 * (m : ZMod 7) ^ 2 + 15 * (m : ZMod 7) + 4 * SA m + 10 * SB m +
+    10 * B m + 12 * A m + 9 * S2 m) * z7
+
+lemma S2_eight_mul_sub_one_aux (m : ℕ) (hm : 1 ≤ m) :
+    S2 (8 * m - 1) = 5 * (m : ZMod 7) ^ 2 + 5 * (m : ZMod 7) + SB m + 6 * B m +
+      3 * B (m - 1) + 3 * SA m + 4 * A m := by
+  have e1 : 8 * m - 1 = 2 * (4 * m - 1) + 1 := by omega
+  rw [e1, S2_two_mul_add_one (4 * m - 1)]
+  have hSB : SB (4 * m - 1) = SB (4 * m) - B (4 * m) := by
+    have e : 4 * m = (4 * m - 1) + 1 := by omega
+    have hsucc : SB (4 * m) = SB (4 * m - 1) + B (4 * m) := by
+      conv_lhs => rw [e, SB_succ, ← e]
+    linear_combination -hsucc
+  have hSA : SA (4 * m - 1) = SA (4 * m) - A (4 * m) := by
+    have e : 4 * m = (4 * m - 1) + 1 := by omega
+    have hsucc : SA (4 * m) = SA (4 * m - 1) + A (4 * m) := by
+      conv_lhs => rw [e, SA_succ, ← e]
+    linear_combination -hsucc
+  have hB : B (4 * m - 1) = B (4 * m) - 2 * (B m - B (m - 1)) := by
+    have e4 : 4 * m = (4 * m - 1) + 1 := by omega
+    have em : m = (m - 1) + 1 := by omega
+    have h1 : B (4 * m) - B (4 * m - 1) = f (4 * m) := by
+      have hs : B (4 * m) = B (4 * m - 1) + f (4 * m) := by
+        conv_lhs => rw [e4, B_succ, ← e4]
+      linear_combination hs
+    have h2 : B m - B (m - 1) = f m := by
+      have hs : B m = B (m - 1) + f m := by
+        conv_lhs => rw [em, B_succ, ← em]
+      linear_combination hs
+    have hf4 : f (4 * m) = 2 * f m := by
+      rw [show 4 * m = 2 * (2 * m) by ring, f_double (by omega), f_double hm]
+      linear_combination (2 * f m) * z7
+    linear_combination -h1 + 2 * h2 - hf4
+  have hSB4 : SB (4 * m) = 5 * (m : ZMod 7) ^ 2 + 6 * (m : ZMod 7) + SB m + B m := by
+    rw [show 4 * m = 2 * (2 * m) by ring, SB_two_mul, SB_two_mul, B_two_mul]
+    push_cast
+    linear_combination (-(m : ZMod 7) - 3 * B m) * z7
+  have hSA4 : SA (4 * m) = 4 * (m : ZMod 7) ^ 2 + 2 * (m : ZMod 7) + 4 * SA m + 3 * SB m + 4 * B m := by
+    rw [show 4 * m = 2 * (2 * m) by ring, SA_two_mul, SA_two_mul, SB_two_mul, B_two_mul]
+    push_cast
+    linear_combination (3 * (m : ZMod 7) ^ 2 + 2 * (m : ZMod 7) - 2 * B m) * z7
+  have hB4 : B (4 * m) = 6 * (m : ZMod 7) + 2 * B m := by
+    rw [show 4 * m = 2 * (2 * m) by ring, B_two_mul, B_two_mul]
+    push_cast
+    linear_combination (2 * B m) * z7
+  have hA4 : A (4 * m) = 4 * (m : ZMod 7) + 4 * A m := by
+    rw [show 4 * m = 2 * (2 * m) by ring, A_two_mul, A_two_mul]
+    push_cast
+    ring
+  rw [hSB, hSA, hB, hSB4, hSA4, hB4, hA4]
+  have e4m1 : ((4 * m - 1 : ℕ) : ZMod 7) = 4 * (m : ZMod 7) - 1 := by
+    have e : (4 * m - 1) + 1 = 4 * m := by omega
+    have hcast := congr_arg (Nat.cast : ℕ → ZMod 7) e
+    push_cast at hcast
+    linear_combination hcast
+  rw [e4m1]
+  linear_combination (17 * (m : ZMod 7) ^ 2 - (m : ZMod 7) + 3 * SA m + 3 * SB m +
+    2 * B m + B (m - 1) - 4 * A m) * z7
+
+lemma S2_eight_mul_sub_one_odd (j : ℕ) :
+    S2 (8 * (2 * j + 1) - 1) = S2 (2 * j + 1) + 3 * ((2 * j + 1 : ℕ) : ZMod 7) := by
+  rw [S2_eight_mul_sub_one_aux (2 * j + 1) (by omega), S2_two_mul_add_one j]
+  have hBm : B (2 * j + 1 - 1) = B (2 * j + 1) - 1 := by
+    rw [Nat.add_sub_cancel, B_two_mul_add_one, B_two_mul]
+    push_cast
+    ring
+  have hSB : SB (2 * j + 1) = (j : ZMod 7) ^ 2 + 2 * (j : ZMod 7) + 1 + SB j := by
+    rw [SB_succ, SB_two_mul, B_two_mul_add_one]
+    push_cast
+    ring
+  have hSA : SA (2 * j + 1) = 4 * (j : ZMod 7) ^ 2 + 4 * (j : ZMod 7) + 2 * SA j + SB j := by
+    rw [SA_succ, SA_two_mul, A_two_mul_add_one]
+    ring
+  rw [hBm, B_two_mul_add_one, hSB, hSA, A_two_mul_add_one]
+  push_cast
+  linear_combination (2 + 6 * (j : ZMod 7) + 4 * (j : ZMod 7) ^ 2 + 5 * B j) * z7
+
+lemma S2_eight_mul_sub_one_even (j : ℕ) (hj : 1 ≤ j) :
+    S2 (8 * (2 * j) - 1) = S2 (2 * j - 1) + 3 * ((2 * j : ℕ) : ZMod 7) := by
+  rw [S2_eight_mul_sub_one_aux (2 * j) (by omega)]
+  have e2j : 2 * j - 1 = 2 * (j - 1) + 1 := by omega
+  have hS2 : S2 (2 * j - 1) =
+      4 * SB (j - 1) + 5 * B (j - 1) + 5 * ((j - 1 : ℕ) : ZMod 7) * (((j - 1 : ℕ) : ZMod 7) + 1) +
+        6 * SA (j - 1) := by
+    rw [e2j, S2_two_mul_add_one (j - 1)]
+  have hBm : B (2 * j - 1) = (j : ZMod 7) + 4 * B (j - 1) := by
+    rw [e2j, B_two_mul_add_one]
+    have ej : (j - 1) + 1 = j := by omega
+    rw [ej]
+  have hSB : SB (2 * j) = (j : ZMod 7) ^ 2 + (j : ZMod 7) + SB (j - 1) + 4 * B j := by
+    have ej : (j - 1) + 1 = j := by omega
+    have hsbj : SB j = SB (j - 1) + B j := by
+      conv_lhs => rw [← ej, SB_succ, ej]
+    rw [SB_two_mul, hsbj]
+    linear_combination (-B j) * z7
+  have hSA : SA (2 * j) = 4 * (j : ZMod 7) ^ 2 + 4 * (j : ZMod 7) + 2 * SA (j - 1) + 2 * A j +
+      SB (j - 1) := by
+    have ej : (j - 1) + 1 = j := by omega
+    have hsaj : SA j = SA (j - 1) + A j := by
+      conv_lhs => rw [← ej, SA_succ, ej]
+    have hsbj : SB j = SB (j - 1) + B j := by
+      conv_lhs => rw [← ej, SB_succ, ej]
+    rw [SA_two_mul, hsaj, hsbj]
+    ring
+  rw [hS2, hBm, hSB, hSA, B_two_mul, A_two_mul]
+  have ej1 : ((j - 1 : ℕ) : ZMod 7) = (j : ZMod 7) - 1 := by
+    have e : (j - 1) + 1 = j := by omega
+    have hcast := congr_arg (Nat.cast : ℕ → ZMod 7) e
+    push_cast at hcast
+    linear_combination hcast
+  rw [ej1]
+  push_cast
+  linear_combination (4 * (j : ZMod 7) ^ 2 + 5 * (j : ZMod 7) + 4 * B j + B (j - 1) +
+    2 * A j) * z7
+
+-- Main closed form for g2(2*m) when 3 | K
+
+lemma g2_eight_mul_odd (u : ℕ) (hu : Odd u) :
+    g2 (8 * u) = 3 * ((8 * u : ℕ) : ZMod 7) * ((8 * u : ℕ) - 1) := by
+  obtain ⟨j, rfl⟩ := hu
+  rw [g2_eq_S2_sub (8 * (2 * j + 1)) (by omega), S2_eight_mul, S2_eight_mul_sub_one_odd]
+  push_cast
+  linear_combination (-24 - 102 * (j : ZMod 7) - 108 * (j : ZMod 7) ^ 2) * z7
+
+lemma g2_eight_mul_even (m : ℕ) (hm : 1 ≤ m) (hev : Even m) :
+    g2 (8 * m) - g2 m = 3 * ((8 * m : ℕ) : ZMod 7) * ((8 * m : ℕ) - 1) := by
+  obtain ⟨j, rfl⟩ : ∃ j, m = 2 * j := by
+    obtain ⟨r, hr⟩ := hev
+    exact ⟨r, by omega⟩
+  rw [g2_eq_S2_sub (8 * (2 * j)) (by omega), g2_eq_S2_sub (2 * j) (by omega),
+    S2_eight_mul, S2_eight_mul_sub_one_even j (by omega)]
+  push_cast
+  linear_combination (6 * (j : ZMod 7) - 108 * (j : ZMod 7) ^ 2) * z7
+
+lemma g2_three_dvd_K (m : ℕ) (hm : 1 ≤ m) (hK : 3 ∣ padicValNat 2 m + 1) :
+    g2 (2 * m) = ((padicValNat 2 m + 1 : ℕ) : ZMod 7) * ((2 * m : ℕ) : ZMod 7) *
+      (((2 * m : ℕ) : ZMod 7) - 1) := by
+  obtain ⟨t, ht⟩ := hK
+  have ht1 : 1 ≤ t := by
+    rcases Nat.eq_zero_or_pos t with rfl | hpos
+    · omega
+    · exact hpos
+  have h2m_v : padicValNat 2 (2 * m) = 3 * t := by
+    rw [v_double m hm, ht]
+  have hdvd : 8 ^ t ∣ 2 * m := by
+    rw [show 8 ^ t = 2 ^ (3 * t) by rw [pow_mul]; norm_num]
+    rw [← h2m_v]
+    exact pow_padicValNat_dvd
+  obtain ⟨u, hu⟩ := hdvd
+  have hu_pos : 1 ≤ u := by
+    rcases Nat.eq_zero_or_pos u with rfl | hpos
+    · simp at hu
+      omega
+    · exact hpos
+  have hu_odd : Odd u := by
+    rw [Nat.odd_iff]
+    by_contra hev
+    have h2u : 2 ∣ u := by omega
+    have hdiv : 2 ^ (3 * t + 1) ∣ 2 * m := by
+      rw [pow_succ, hu, show 8 ^ t = 2 ^ (3 * t) by rw [pow_mul]; norm_num]
+      exact mul_dvd_mul_left _ h2u
+    have hle := (padicValNat_dvd_iff_le (by omega : 2 * m ≠ 0)).1 hdiv
+    omega
+  rw [hu, ht]
+  clear ht h2m_v hu
+  induction t with
+  | zero => omega
+  | succ t ih =>
+    rcases Nat.eq_zero_or_pos t with rfl | htpos
+    · simp only [zero_add, mul_one, pow_one]
+      rw [g2_eight_mul_odd u hu_odd]
+      push_cast
+      ring
+    · have ih' := ih htpos
+      have hev : Even (8 ^ t * u) := by
+        obtain ⟨k, hk⟩ : ∃ k, t = k + 1 := ⟨t - 1, by omega⟩
+        rw [hk, pow_succ']
+        exact ⟨4 * (8 ^ k * u), by ring⟩
+      have hstep := g2_eight_mul_even (8 ^ t * u) (Nat.mul_pos (pow_pos (by omega) _) hu_pos) hev
+      rw [show 8 ^ (t + 1) * u = 8 * (8 ^ t * u) by ring,
+        show g2 (8 * (8 ^ t * u)) = g2 (8 ^ t * u) + (g2 (8 * (8 ^ t * u)) - g2 (8 ^ t * u)) by ring,
+        hstep, ih']
+      push_cast
+      have h8 : (8 : ZMod 7) = 1 := by decide
+      rw [h8, one_pow, one_mul]
+      ring
+
+end OMA.Proof_oeis_a347928_R1_H3_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a347928_R1_H3_R1.H1 := by
-  intro m hm h3 h7 h70 h71
-  exact OMA.ZB.satzB_even m hm h3 h7 h70 h71
+  intro m hm hK3 hK7 hmod0 hmod1 hdvd
+  open OMA.Proof_oeis_a347928_R1_H3_R1_H1 in
+  have hc0 : c (2 * m) = 0 := a2_eq_zero_of_dvd_content _ hdvd
+  have hg2_0 : g2 (2 * m) = 0 := by
+    rw [g2, if_neg (by omega), hc0, mul_zero]
+  have hg2_val := g2_three_dvd_K m hm hK3
+  rw [hg2_0] at hg2_val
+  have : Fact (Nat.Prime 7) := ⟨by decide⟩
+  have hK_ne : ((padicValNat 2 m + 1 : ℕ) : ZMod 7) ≠ 0 := by
+    intro h
+    rw [ZMod.natCast_eq_zero_iff] at h
+    exact hK7 h
+  have hm0_ne : ((2 * m : ℕ) : ZMod 7) ≠ 0 := by
+    intro h
+    rw [ZMod.natCast_eq_zero_iff] at h
+    exact hmod0 (Nat.mod_eq_zero_of_dvd h)
+  have hm1_ne : ((2 * m : ℕ) : ZMod 7) - 1 ≠ 0 := by
+    intro h
+    have h1 : ((2 * m : ℕ) : ZMod 7) = ((1 : ℕ) : ZMod 7) := by
+      simpa using sub_eq_zero.1 h
+    rw [ZMod.natCast_eq_natCast_iff] at h1
+    exact hmod1 (by simpa [Nat.ModEq] using h1)
+  have hprod : ((padicValNat 2 m + 1 : ℕ) : ZMod 7) * ((2 * m : ℕ) : ZMod 7) *
+      (((2 * m : ℕ) : ZMod 7) - 1) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero hK_ne hm0_ne) hm1_ne
+  exact hprod hg2_val.symm

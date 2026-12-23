@@ -1,296 +1,220 @@
 import OMAStatements.S_mo_375597
+import Mathlib
 
--- Problem: Outer automorphism group of posets
--- Upstream: formal-conjectures statements/mo-375597.lean:0 (declaration OMA.S_mo_375597.main)
--- Credit: @ACabrejas (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+namespace OMA.W261f
 
-namespace OMA.M_mo_375597
+open OMA.S_mo_375597
 
-inductive Butterfly : Type
-  | x0 | x1 | y0 | y1
+inductive BF : Type
+  | p0 | p1 | q0 | q1
   deriving DecidableEq
 
-instance : Fintype Butterfly where
-  elems := {.x0, .x1, .y0, .y1}
-  complete x := by cases x <;> simp
+instance : Fintype BF := ⟨{BF.p0, BF.p1, BF.q0, BF.q1}, by intro x; cases x <;> decide⟩
 
-def Butterfly.le (a b : Butterfly) : Prop :=
-  a = b ∨ ((a = .x0 ∨ a = .x1) ∧ (b = .y0 ∨ b = .y1))
+def lo : BF → Bool
+  | .p0 => true
+  | .p1 => true
+  | .q0 => false
+  | .q1 => false
 
-instance : DecidableRel Butterfly.le :=
-  fun a b => inferInstanceAs (Decidable (a = b ∨ ((a = .x0 ∨ a = .x1) ∧ (b = .y0 ∨ b = .y1))))
+def ble (a b : BF) : Prop := a = b ∨ (lo a = true ∧ lo b = false)
 
-instance : PartialOrder Butterfly where
-  le := Butterfly.le
-  le_refl _ := Or.inl rfl
-  le_trans a b c hab hbc := by
-    cases a <;> cases b <;> cases c <;> simp_all [Butterfly.le]
-  le_antisymm a b hab hba := by
-    cases a <;> cases b <;> simp_all [Butterfly.le]
+instance : DecidableRel ble := fun a b => inferInstanceAs (Decidable (a = b ∨ _))
 
-noncomputable instance : LocallyFiniteOrder Butterfly := by
-  classical exact Fintype.toLocallyFiniteOrder
+instance : PartialOrder BF where
+  le := ble
+  le_refl := by decide
+  le_trans := by decide
+  le_antisymm := by decide
 
-lemma butterfly_connected : OMA.S_mo_375597.PosetConnected Butterfly := by
-  have h00 : Butterfly.x0 ≤ Butterfly.y0 := Or.inr ⟨Or.inl rfl, Or.inl rfl⟩
-  have h01 : Butterfly.x0 ≤ Butterfly.y1 := Or.inr ⟨Or.inl rfl, Or.inr rfl⟩
-  have h10 : Butterfly.x1 ≤ Butterfly.y0 := Or.inr ⟨Or.inr rfl, Or.inl rfl⟩
-  have step : ∀ {s t : Butterfly}, (s ≤ t ∨ t ≤ s) →
-      Relation.ReflTransGen (fun u v : Butterfly => u ≤ v ∨ v ≤ u) s t :=
-    fun h => Relation.ReflTransGen.single h
-  have to_x0 : ∀ a : Butterfly,
-      Relation.ReflTransGen (fun s t : Butterfly => s ≤ t ∨ t ≤ s) a .x0 := by
+instance : DecidableRel (fun a b : BF => a ≤ b) := fun a b => inferInstanceAs (Decidable (ble a b))
+
+instance : DecidableRel (fun a b : BF => a < b) :=
+  fun a b => decidable_of_iff (a ≤ b ∧ ¬ b ≤ a) lt_iff_le_not_ge.symm
+
+instance : LocallyFiniteOrder BF := Fintype.toLocallyFiniteOrder
+
+theorem mid : ∀ a x b : BF, a ≤ x → x ≤ b → x = a ∨ x = b := by decide
+
+abbrev IA : Type := IncidenceAlgebra ℚ BF
+
+def cw (l : ℚ) (a b : BF) : ℚ := if a = BF.p0 ∧ b = BF.q0 then l else 1
+
+theorem cw_self (l : ℚ) (a : BF) : cw l a a = 1 := by
+  unfold cw
+  rw [if_neg]
+  rintro ⟨rfl, h⟩
+  exact absurd h (by decide)
+
+theorem cw_ne (l : ℚ) (hl : l ≠ 0) (a b : BF) : cw l a b ≠ 0 := by
+  unfold cw; split_ifs
+  · exact hl
+  · exact one_ne_zero
+
+theorem cw_mul (l : ℚ) (a x b : BF) (h1 : a ≤ x) (h2 : x ≤ b) : cw l a x * cw l x b = cw l a b := by
+  rcases mid a x b h1 h2 with rfl | rfl
+  · rw [cw_self, one_mul]
+  · rw [cw_self, mul_one]
+
+def scl (l : ℚ) (f : IA) : IA :=
+  ⟨fun a b => cw l a b * f a b, fun a b h => by
+    rw [IncidenceAlgebra.apply_eq_zero_of_not_le h, mul_zero]⟩
+
+theorem scl_apply (l : ℚ) (f : IA) (a b : BF) : scl l f a b = cw l a b * f a b := rfl
+
+noncomputable def phiL (l : ℚ) (hl : l ≠ 0) : IA ≃ₗ[ℚ] IA where
+  toFun := scl l
+  invFun := scl l⁻¹
+  map_add' f g := by
+    ext a b _
+    simp only [scl_apply, IncidenceAlgebra.add_apply]
+    ring
+  map_smul' r f := by
+    ext a b _
+    simp only [scl_apply, IncidenceAlgebra.constSMul_apply, RingHom.id_apply, smul_eq_mul]
+    ring
+  left_inv f := by
+    ext a b _
+    simp only [scl_apply]
+    unfold cw
+    split_ifs
+    · field_simp
+    · ring
+  right_inv f := by
+    ext a b _
+    simp only [scl_apply]
+    unfold cw
+    split_ifs
+    · field_simp
+    · ring
+
+noncomputable def phi (l : ℚ) (hl : l ≠ 0) : IA ≃ₐ[ℚ] IA :=
+  AlgEquiv.ofLinearEquiv (phiL l hl)
+    (by
+      ext a b _
+      change scl l 1 a b = _
+      rw [scl_apply, IncidenceAlgebra.one_apply]
+      split_ifs with h
+      · subst h; rw [cw_self, one_mul]
+      · rw [mul_zero])
+    (by
+      intro f g
+      ext a b _
+      change scl l (f * g) a b = (scl l f * scl l g) a b
+      rw [scl_apply, IncidenceAlgebra.mul_apply, IncidenceAlgebra.mul_apply, Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro x hx
+      rw [Finset.mem_Icc] at hx
+      rw [scl_apply, scl_apply, ← cw_mul l a x b hx.1 hx.2]
+      ring)
+
+theorem phi_apply (l : ℚ) (hl : l ≠ 0) (f : IA) (a b : BF) :
+    phi l hl f a b = cw l a b * f a b := rfl
+
+/-- elementary matrix -/
+def EE (a b : BF) (h : a ≤ b) : IA :=
+  ⟨fun x y => if x = a ∧ y = b then 1 else 0, fun x y hxy => by
+    rw [if_neg]
+    rintro ⟨rfl, rfl⟩
+    exact hxy h⟩
+
+theorem EE_apply (a b : BF) (h : a ≤ b) (x y : BF) :
+    EE a b h x y = if x = a ∧ y = b then 1 else 0 := rfl
+
+theorem rel (l m : ℚ) (hl : l ≠ 0) (hm : m ≠ 0) (u : IAˣ)
+    (h : ∀ f : IA, phi l hl ((u : IA) * f * ((u⁻¹ : IAˣ) : IA)) = phi m hm f)
+    (a b : BF) (hab : a ≤ b) :
+    cw l a b * (u : IA) a a = cw m a b * (u : IA) b b := by
+  obtain ⟨w, hw⟩ : ∃ w : IA, w = (u : IA) * EE a b hab * ((u⁻¹ : IAˣ) : IA) := ⟨_, rfl⟩
+  have h1 : w * (u : IA) = (u : IA) * EE a b hab := by
+    rw [hw, mul_assoc, Units.inv_mul, mul_one]
+  have h2 : ∀ x y, cw l x y * w x y = cw m x y * EE a b hab x y := by
+    intro x y
+    have := congrArg (fun F : IA => F x y) (h (EE a b hab))
+    simp only [phi_apply] at this
+    rw [hw]; exact this
+  have h3 := congrArg (fun F : IA => F a b) h1
+  simp only [IncidenceAlgebra.mul_apply] at h3
+  rw [Finset.sum_eq_single_of_mem b (Finset.right_mem_Icc.mpr hab), Finset.sum_eq_single_of_mem a
+    (Finset.left_mem_Icc.mpr hab)] at h3
+  · have h4 := h2 a b
+    rw [EE_apply, if_pos ⟨rfl, rfl⟩, mul_one] at h4
+    rw [EE_apply, if_pos ⟨rfl, rfl⟩, mul_one] at h3
+    rw [← h3, ← mul_assoc, h4]
+  · intro x _ hx
+    rw [EE_apply, if_neg (fun hh => hx hh.1), mul_zero]
+  · intro x _ hx
+    have h4 := h2 a x
+    rw [EE_apply, if_neg (fun hh => hx hh.2), mul_zero] at h4
+    rcases mul_eq_zero.mp h4 with h5 | h5
+    · exact absurd h5 (cw_ne l hl a x)
+    · rw [h5, zero_mul]
+
+theorem unit_diag (u : IAˣ) (a : BF) : (u : IA) a a ≠ 0 := by
+  intro h0
+  have := congrArg (fun F : IA => F a a) (Units.mul_inv u)
+  simp only [IncidenceAlgebra.mul_apply, Finset.Icc_self, Finset.sum_singleton,
+    IncidenceAlgebra.one_apply, if_true] at this
+  rw [h0, zero_mul] at this
+  exact zero_ne_one this
+
+theorem eq_of (l m : ℚ) (hl : l ≠ 0) (hm : m ≠ 0) (u : IAˣ)
+    (h : ∀ f : IA, phi l hl ((u : IA) * f * ((u⁻¹ : IAˣ) : IA)) = phi m hm f) : l = m := by
+  have r1 := rel l m hl hm u h BF.p0 BF.q0 (by decide)
+  have r2 := rel l m hl hm u h BF.p0 BF.q1 (by decide)
+  have r3 := rel l m hl hm u h BF.p1 BF.q0 (by decide)
+  have r4 := rel l m hl hm u h BF.p1 BF.q1 (by decide)
+  simp [cw] at r1 r2 r3 r4
+  have hd := unit_diag u BF.q0
+  rw [r2, ← r4, r3] at r1
+  exact mul_right_cancel₀ hd r1
+
+theorem conn : PosetConnected BF := by
+  have h : ∀ a : BF, Relation.ReflTransGen (fun s t : BF => s ≤ t ∨ t ≤ s) BF.p0 a := by
     intro a
     cases a
-    · exact .refl
-    · exact (step (Or.inl h10)).tail (Or.inr h00)
-    · exact step (Or.inr h00)
-    · exact step (Or.inr h01)
-  have from_x0 : ∀ b : Butterfly,
-      Relation.ReflTransGen (fun s t : Butterfly => s ≤ t ∨ t ≤ s) .x0 b := by
-    intro b
-    cases b
-    · exact .refl
-    · exact (step (Or.inl h00)).tail (Or.inr h10)
-    · exact step (Or.inl h00)
-    · exact step (Or.inl h01)
+    · exact Relation.ReflTransGen.refl
+    · exact Relation.ReflTransGen.tail (Relation.ReflTransGen.single (b := BF.q0)
+        (Or.inl (by decide))) (Or.inr (by decide))
+    · exact Relation.ReflTransGen.single (Or.inl (by decide))
+    · exact Relation.ReflTransGen.single (Or.inl (by decide))
+  have h' : ∀ a : BF, Relation.ReflTransGen (fun s t : BF => s ≤ t ∨ t ≤ s) a BF.p0 := by
+    intro a
+    cases a
+    · exact Relation.ReflTransGen.refl
+    · exact Relation.ReflTransGen.tail (Relation.ReflTransGen.single (b := BF.q0)
+        (Or.inl (by decide))) (Or.inr (by decide))
+    · exact Relation.ReflTransGen.single (Or.inr (by decide))
+    · exact Relation.ReflTransGen.single (Or.inr (by decide))
   intro a b
-  exact (to_x0 a).trans (from_x0 b)
+  exact (h' a).trans (h b)
 
-noncomputable def twistFun (ν : ℚˣ) (f : IncidenceAlgebra ℚ Butterfly) :
-    IncidenceAlgebra ℚ Butterfly where
-  toFun a b := if a = .x0 ∧ b = .y0 then (ν : ℚ) * f a b else f a b
-  eq_zero_of_not_le' a b hnot := by
-    split_ifs with h
-    · exfalso
-      apply hnot
-      rw [h.1, h.2]
-      exact Or.inr ⟨Or.inl rfl, Or.inl rfl⟩
-    · exact f.eq_zero_of_not_le' hnot
-
-@[simp]
-lemma twistFun_apply (ν : ℚˣ) (f : IncidenceAlgebra ℚ Butterfly) (a b : Butterfly) :
-    twistFun ν f a b = if a = .x0 ∧ b = .y0 then (ν : ℚ) * f a b else f a b :=
-  rfl
-
-lemma twistFun_comp (ν₁ ν₂ : ℚˣ) (f : IncidenceAlgebra ℚ Butterfly) :
-    twistFun ν₁ (twistFun ν₂ f) = twistFun (ν₁ * ν₂) f := by
-  ext a b
-  simp only [twistFun_apply, Units.val_mul]
-  split_ifs <;> ring
-
-lemma twistFun_one (f : IncidenceAlgebra ℚ Butterfly) :
-    twistFun 1 f = f := by
-  ext a b
-  simp [twistFun_apply]
-
-noncomputable def twist (ν : ℚˣ) :
-    IncidenceAlgebra ℚ Butterfly ≃ₐ[ℚ] IncidenceAlgebra ℚ Butterfly where
-  toFun := twistFun ν
-  invFun := twistFun ν⁻¹
-  left_inv f := by rw [twistFun_comp, inv_mul_cancel, twistFun_one]
-  right_inv f := by rw [twistFun_comp, mul_inv_cancel, twistFun_one]
-  map_mul' f g := by
-    ext a b
-    simp only [twistFun_apply, IncidenceAlgebra.mul_apply]
-    by_cases hxy : a = .x0 ∧ b = .y0
-    · rcases hxy with ⟨rfl, rfl⟩
-      have hIcc : Finset.Icc Butterfly.x0 Butterfly.y0 = {.x0, .y0} := by
-        ext z
-        simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_singleton]
-        cases z <;> simp [LE.le, Butterfly.le]
-      rw [if_pos ⟨rfl, rfl⟩, hIcc, Finset.sum_pair (by decide)]
-      rw [Finset.sum_pair (by decide)]
-      simp [twistFun_apply]
-      ring
-    · rw [if_neg hxy]
-      refine Finset.sum_congr rfl fun x hx => ?_
-      rw [Finset.mem_Icc] at hx
-      have h1 : ¬(a = .x0 ∧ x = .y0) := by
-        rintro ⟨rfl, rfl⟩
-        apply hxy
-        refine ⟨rfl, ?_⟩
-        cases b <;> simp_all [LE.le, Butterfly.le]
-      have h2 : ¬(x = .x0 ∧ b = .y0) := by
-        rintro ⟨rfl, rfl⟩
-        apply hxy
-        refine ⟨?_, rfl⟩
-        cases a <;> simp_all [LE.le, Butterfly.le]
-      simp [h1, h2]
-  map_add' f g := by
-    ext a b
-    simp only [twistFun_apply, IncidenceAlgebra.add_apply]
-    split_ifs <;> ring
-  commutes' c := by
-    ext a b _
-    rw [Algebra.algebraMap_eq_smul_one]
-    simp only [twistFun_apply, IncidenceAlgebra.constSMul_apply, IncidenceAlgebra.one_apply,
-      smul_eq_mul]
-    split_ifs with h1 h2
-    · exfalso
-      have : Butterfly.x0 = Butterfly.y0 := h1.1.symm.trans (h2.trans h1.2)
-      exact absurd this (by decide)
-    · simp
-    · rfl
-    · rfl
-
-noncomputable def edgeInd (a b : Butterfly) (h : a ≤ b) : IncidenceAlgebra ℚ Butterfly where
-  toFun s t := if s = a ∧ t = b then 1 else 0
-  eq_zero_of_not_le' s t hnot := by
-    split_ifs with heq
-    · exfalso
-      apply hnot
-      rw [heq.1, heq.2]
-      exact h
-    · rfl
-
-lemma mul_edgeInd_apply (u : IncidenceAlgebra ℚ Butterfly) (a b : Butterfly) (h : a ≤ b) :
-    (u * edgeInd a b h) a b = u a a := by
-  rw [IncidenceAlgebra.mul_apply]
-  have ha : a ∈ Finset.Icc a b := Finset.mem_Icc.mpr ⟨le_rfl, h⟩
-  rw [Finset.sum_eq_single a]
-  · simp [edgeInd]
-  · intro x _ hxa
-    simp [edgeInd, hxa]
-  · intro hna
-    exact absurd ha hna
-
-lemma edgeInd_mul_apply (u : IncidenceAlgebra ℚ Butterfly) (a b : Butterfly) (h : a ≤ b) :
-    (edgeInd a b h * u) a b = u b b := by
-  rw [IncidenceAlgebra.mul_apply]
-  have hb : b ∈ Finset.Icc a b := Finset.mem_Icc.mpr ⟨h, le_rfl⟩
-  rw [Finset.sum_eq_single b]
-  · simp [edgeInd]
-  · intro x _ hxb
-    simp [edgeInd, hxb]
-  · intro hnb
-    exact absurd hb hnb
-
-lemma twist_edgeInd_mul_apply (ν : ℚˣ) (u : IncidenceAlgebra ℚ Butterfly) (h00 : Butterfly.x0 ≤ Butterfly.y0) :
-    (twist ν (edgeInd .x0 .y0 h00) * u) .x0 .y0 = (ν : ℚ) * u .y0 .y0 := by
-  rw [IncidenceAlgebra.mul_apply]
-  have hy0 : Butterfly.y0 ∈ Finset.Icc Butterfly.x0 Butterfly.y0 :=
-    Finset.mem_Icc.mpr ⟨h00, le_rfl⟩
-  rw [Finset.sum_eq_single Butterfly.y0]
-  · simp [twist, twistFun_apply, edgeInd]
-  · intro x _ hxy
-    simp [twist, twistFun_apply, edgeInd, hxy]
-  · intro hny
-    exact absurd hy0 hny
-
-lemma twist_edgeInd_of_ne (ν : ℚˣ) (a b : Butterfly) (h : a ≤ b)
-    (hne : ¬(a = .x0 ∧ b = .y0)) :
-    twist ν (edgeInd a b h) = edgeInd a b h := by
-  ext s t _
-  change twistFun ν (edgeInd a b h) s t = edgeInd a b h s t
-  rw [twistFun_apply]
-  split_ifs with h1
-  · have hzero : edgeInd a b h s t = 0 := by
-      simp only [edgeInd, IncidenceAlgebra.coe_mk, ite_eq_right_iff, one_ne_zero, imp_false]
-      intro heq
-      exact hne ⟨heq.1.symm.trans h1.1, heq.2.symm.trans h1.2⟩
-    rw [hzero, mul_zero]
-  · rfl
-
-lemma twist_eq_inner_imp (ν : ℚˣ)
-    (h : twist ν ∈
-      (MulSemiringAction.toAlgAut (ConjAct (IncidenceAlgebra ℚ Butterfly)ˣ) ℚ
-        (IncidenceAlgebra ℚ Butterfly)).range) :
-    ν = 1 := by
-  rcases h with ⟨g, hg⟩
-  set u : (IncidenceAlgebra ℚ Butterfly)ˣ := ConjAct.ofConjAct g
-  have hconj : ∀ f : IncidenceAlgebra ℚ Butterfly,
-      (u : IncidenceAlgebra ℚ Butterfly) * f * ((u⁻¹ : (IncidenceAlgebra ℚ Butterfly)ˣ) :
-        IncidenceAlgebra ℚ Butterfly) = twist ν f := by
+theorem inf : Infinite (OuterAut ℚ BF) := by
+  have hpos : ∀ n : ℕ, ((n : ℚ) + 1) ≠ 0 := fun n => by positivity
+  apply Infinite.of_injective (fun n : ℕ => (QuotientGroup.mk (phi ((n : ℚ) + 1) (hpos n)) :
+    OuterAut ℚ BF))
+  intro n m hnm
+  rw [QuotientGroup.eq] at hnm
+  obtain ⟨g, hg⟩ := hnm
+  have key : ∀ f : IA, phi ((n : ℚ) + 1) (hpos n)
+      (((ConjAct.ofConjAct g : IAˣ) : IA) * f * (((ConjAct.ofConjAct g)⁻¹ : IAˣ) : IA)) =
+      phi ((m : ℚ) + 1) (hpos m) f := by
     intro f
-    have hfg := congr_arg (fun φ => φ f) hg
-    simpa [MulSemiringAction.toAlgAut_apply, ConjAct.units_smul_def, u] using hfg
-  have hcomm : ∀ f : IncidenceAlgebra ℚ Butterfly,
-      (u : IncidenceAlgebra ℚ Butterfly) * f =
-        twist ν f * (u : IncidenceAlgebra ℚ Butterfly) := by
-    intro f
-    calc
-      (u : IncidenceAlgebra ℚ Butterfly) * f
-          = (u : IncidenceAlgebra ℚ Butterfly) * f *
-              (((u⁻¹ : (IncidenceAlgebra ℚ Butterfly)ˣ) : IncidenceAlgebra ℚ Butterfly) *
-                (u : IncidenceAlgebra ℚ Butterfly)) := by
-            simp [← Units.val_mul]
-      _ = ((u : IncidenceAlgebra ℚ Butterfly) * f *
-              ((u⁻¹ : (IncidenceAlgebra ℚ Butterfly)ˣ) : IncidenceAlgebra ℚ Butterfly)) *
-              (u : IncidenceAlgebra ℚ Butterfly) := by
-            simp [mul_assoc]
-      _ = twist ν f * (u : IncidenceAlgebra ℚ Butterfly) := by rw [hconj f]
-  have h00 : Butterfly.x0 ≤ Butterfly.y0 := Or.inr ⟨Or.inl rfl, Or.inl rfl⟩
-  have h01 : Butterfly.x0 ≤ Butterfly.y1 := Or.inr ⟨Or.inl rfl, Or.inr rfl⟩
-  have h10 : Butterfly.x1 ≤ Butterfly.y0 := Or.inr ⟨Or.inr rfl, Or.inl rfl⟩
-  have h11 : Butterfly.x1 ≤ Butterfly.y1 := Or.inr ⟨Or.inr rfl, Or.inr rfl⟩
-  have eq00 : (u : IncidenceAlgebra ℚ Butterfly) .x0 .x0 =
-      (ν : ℚ) * (u : IncidenceAlgebra ℚ Butterfly) .y0 .y0 := by
-    have := congr_arg (fun m => m .x0 .y0) (hcomm (edgeInd .x0 .y0 h00))
-    rw [mul_edgeInd_apply, twist_edgeInd_mul_apply] at this
-    exact this
-  have eq01 : (u : IncidenceAlgebra ℚ Butterfly) .x0 .x0 =
-      (u : IncidenceAlgebra ℚ Butterfly) .y1 .y1 := by
-    have := congr_arg (fun m => m .x0 .y1) (hcomm (edgeInd .x0 .y1 h01))
-    rw [mul_edgeInd_apply, twist_edgeInd_of_ne _ _ _ _ (by decide), edgeInd_mul_apply] at this
-    exact this
-  have eq10 : (u : IncidenceAlgebra ℚ Butterfly) .x1 .x1 =
-      (u : IncidenceAlgebra ℚ Butterfly) .y0 .y0 := by
-    have := congr_arg (fun m => m .x1 .y0) (hcomm (edgeInd .x1 .y0 h10))
-    rw [mul_edgeInd_apply, twist_edgeInd_of_ne _ _ _ _ (by decide), edgeInd_mul_apply] at this
-    exact this
-  have eq11 : (u : IncidenceAlgebra ℚ Butterfly) .x1 .x1 =
-      (u : IncidenceAlgebra ℚ Butterfly) .y1 .y1 := by
-    have := congr_arg (fun m => m .x1 .y1) (hcomm (edgeInd .x1 .y1 h11))
-    rw [mul_edgeInd_apply, twist_edgeInd_of_ne _ _ _ _ (by decide), edgeInd_mul_apply] at this
-    exact this
-  have hne : (u : IncidenceAlgebra ℚ Butterfly) .y0 .y0 ≠ 0 := by
-    intro hzero
-    have hmul : ((u : IncidenceAlgebra ℚ Butterfly) *
-        ((u⁻¹ : (IncidenceAlgebra ℚ Butterfly)ˣ) : IncidenceAlgebra ℚ Butterfly)) .y0 .y0 = 1 := by
-      rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-      simp [IncidenceAlgebra.one_apply]
-    rw [IncidenceAlgebra.mul_apply, Finset.Icc_self, Finset.sum_singleton, hzero,
-      zero_mul] at hmul
-    norm_num at hmul
-  have hchain : (ν : ℚ) * (u : IncidenceAlgebra ℚ Butterfly) .y0 .y0 =
-      (u : IncidenceAlgebra ℚ Butterfly) .y0 .y0 := by
-    calc
-      (ν : ℚ) * (u : IncidenceAlgebra ℚ Butterfly) .y0 .y0
-          = (u : IncidenceAlgebra ℚ Butterfly) .x0 .x0 := eq00.symm
-      _ = (u : IncidenceAlgebra ℚ Butterfly) .y1 .y1 := eq01
-      _ = (u : IncidenceAlgebra ℚ Butterfly) .x1 .x1 := eq11.symm
-      _ = (u : IncidenceAlgebra ℚ Butterfly) .y0 .y0 := eq10
-  have hval : (ν : ℚ) = 1 := by
-    apply mul_right_cancel₀ hne
-    rw [hchain, one_mul]
-  exact Units.ext hval
+    have h1 := congrArg (fun F : IA ≃ₐ[ℚ] IA => phi ((n : ℚ) + 1) (hpos n) (F f)) hg
+    have e1 : (MulSemiringAction.toAlgAut (ConjAct IAˣ) ℚ IA g) f =
+        ((ConjAct.ofConjAct g : IAˣ) : IA) * f * (((ConjAct.ofConjAct g)⁻¹ : IAˣ) : IA) :=
+      ConjAct.units_smul_def g f
+    have e2 : ((phi ((n : ℚ) + 1) (hpos n))⁻¹ * phi ((m : ℚ) + 1) (hpos m)) f =
+        (phi ((n : ℚ) + 1) (hpos n)).symm (phi ((m : ℚ) + 1) (hpos m) f) := rfl
+    beta_reduce at h1
+    rw [e2, AlgEquiv.apply_symm_apply] at h1
+    rw [← e1]
+    exact h1
+  have := eq_of _ _ (hpos n) (hpos m) _ key
+  exact_mod_cast add_right_cancel this
 
-lemma twist_inv (ν : ℚˣ) : (twist ν)⁻¹ = twist ν⁻¹ := by
-  ext f a b
-  rfl
+end OMA.W261f
 
-lemma twist_mul (ν₁ ν₂ : ℚˣ) : twist ν₁ * twist ν₂ = twist (ν₁ * ν₂) := by
-  ext f a b
-  rw [AlgEquiv.mul_apply]
-  exact congr_arg (fun g => g a b) (twistFun_comp ν₁ ν₂ f)
-
-end OMA.M_mo_375597
-
-theorem OMA.solution : type_of% @OMA.S_mo_375597.main := by
-  refine ⟨OMA.M_mo_375597.Butterfly, inferInstance, inferInstance, inferInstance, inferInstance,
-    OMA.M_mo_375597.butterfly_connected, ℚ, inferInstance, ?_⟩
-  let u2 : ℚˣ := Units.mk0 (2 : ℚ) (by norm_num)
-  refine Infinite.of_injective
-    (fun n : ℕ => QuotientGroup.mk (OMA.M_mo_375597.twist (u2 ^ n))) ?_
-  intro m n hmn
-  rw [QuotientGroup.eq] at hmn
-  rw [OMA.M_mo_375597.twist_inv, OMA.M_mo_375597.twist_mul] at hmn
-  have h1 := OMA.M_mo_375597.twist_eq_inner_imp _ hmn
-  have h3 : u2 ^ n = u2 ^ m := (inv_mul_eq_one.mp h1).symm
-  have h4 : (2 : ℚ) ^ n = (2 : ℚ) ^ m := by
-    simpa [u2] using congr_arg (fun x : ℚˣ => (x : ℚ)) h3
-  have hinj : Function.Injective (fun k : ℕ => (2 : ℚ) ^ k) :=
-    StrictMono.injective (pow_right_strictMono₀ (by norm_num : (1 : ℚ) < 2))
-  exact (hinj h4).symm
+theorem OMA.solution : type_of% @OMA.S_mo_375597.main :=
+  ⟨OMA.W261f.BF, inferInstance, inferInstance, inferInstance, inferInstance, OMA.W261f.conn,
+    ℚ, inferInstance, OMA.W261f.inf⟩

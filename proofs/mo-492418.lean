@@ -4,17 +4,14 @@ import Mathlib
 theorem OMA.solution : type_of% @OMA.S_mo_492418.main := by
   intro G _ _ p _ S P₁ P₂ L₁ h₁ h₂ hL π hret hker
   let Q := S.subtype (Subgroup.le_normalizer.trans h₁)
-  have hsur : Function.Surjective π := fun l => ⟨Subgroup.inclusion hL l, hret l⟩
-  let T := Q.mapSurjective hsur
+  let T := Q.mapSurjective (fun l => ⟨Subgroup.inclusion hL l, hret l⟩ : Function.Surjective π)
   have hQ : Q.toSubgroup = S.toSubgroup.subgroupOf P₁ := Sylow.coe_subtype _ _
   have hT : T.toSubgroup = Q.toSubgroup.map π := Sylow.coe_mapSurjective _ _
   have hmem (x : P₁) : π x ∈ T.toSubgroup ↔ x ∈ Q.toSubgroup := by
     rw [hT, Subgroup.mem_map]
     constructor
     · rintro ⟨y, hy, he⟩
-      have hk : y⁻¹ * x ∈ π.ker := by
-        rw [MonoidHom.mem_ker, map_mul, map_inv, he, inv_mul_cancel]
-      have hm := Q.toSubgroup.mul_mem hy (hQ ▸ (show y⁻¹ * x ∈ S.toSubgroup.subgroupOf P₁ from hker hk))
+      have hm := Q.toSubgroup.mul_mem hy (hQ ▸ (show y⁻¹ * x ∈ S.toSubgroup.subgroupOf P₁ from hker (by simp [he])))
       rwa [mul_inv_cancel_left] at hm
     · intro hx
       exact ⟨x, hx, rfl⟩
@@ -35,8 +32,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_492418.main := by
           rw [map_mul, map_mul, map_inv, ha]
           exact (hl (π y)).mp ((hmem y).mpr hy)
         have hm := (hmem _).mp hc
-        rw [hQ] at hm
-        exact hm
+        rwa [hQ] at hm
       · intro hx
         have hxP : x ∈ P₁ := by
           have h := P₁.mul_mem (P₁.mul_mem (P₁.inv_mem a.property) (hSP hx)) a.property
@@ -47,8 +43,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_492418.main := by
         have hc := (hmem _).mpr hy
         rw [map_mul, map_mul, map_inv, ha] at hc
         have hm := (hmem y).mp ((hl (π y)).mpr hc)
-        rw [hQ] at hm
-        exact hm
+        rwa [hQ] at hm
     · intro hl x
       let y : P₁ := Subgroup.inclusion hL x
       have hy : π y = x := hret x

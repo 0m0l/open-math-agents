@@ -14,33 +14,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_514585.main := by
       refine ⟨-u, ?_⟩
       change e (-u) * m ≤ z
       rw [map_neg, neg_mul]
-      have := neg_abs_le z
-      linarith
+      linarith [neg_abs_le z]
     have hb : BddAbove (Lower e z m) := by
       refine ⟨u, ?_⟩
       intro r hr
       change e r * m ≤ z at hr
-      apply he.le_iff_le.mp
-      apply le_of_mul_le_mul_right _ hm
-      exact hr.trans ((le_abs_self z).trans hhi)
+      exact he.le_iff_le.mp (le_of_mul_le_mul_right (hr.trans ((le_abs_self z).trans hhi)) hm)
     have hci : c i = sSup (Lower e z m) := hc i
     intro t ht
     change |z - e (c i) * m| < e t * m
     have hplus : c i + t ∉ Lower e z m := by
       intro h
-      have := le_csSup hb h
-      rw [← hci] at this
-      linarith
-    have hminus : ∃ r ∈ Lower e z m, c i - t < r := by
-      apply exists_lt_of_lt_csSup hn
-      rw [← hci]
-      linarith
-    obtain ⟨r, hr, hr'⟩ := hminus
+      linarith [le_csSup hb h]
+    obtain ⟨r, hr, hr'⟩ : ∃ r ∈ Lower e z m, c i - t < r := exists_lt_of_lt_csSup hn (by rw [← hci]; linarith)
     change e r * m ≤ z at hr
     have hh := (mul_lt_mul_of_pos_right (he hr') hm).trans_le hr
     change ¬ e (c i + t) * m ≤ z at hplus
-    push_neg at hplus
-    rw [map_add, add_mul] at hplus
+    rw [not_le, map_add, add_mul] at hplus
     rw [map_sub, sub_mul] at hh
     exact abs_lt.mpr ⟨by linarith, by linarith⟩
   refine ⟨fun i j _ => hrem j, hrem, ?_⟩
@@ -52,8 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_514585.main := by
     change |p j - p i - e (c i) * w (y i)| < e (t / 2) * w (y i) at h2
     let a := x - p i - e (c i) * w (y i)
     let b := p j - p i - e (c i) * w (y i)
-    have hab : x - p j = a + -b := by dsimp [a,b]; ring
-    rw [hab]
+    rw [show x - p j = a + -b by dsimp [a,b]; ring]
     apply (abs_add_le a (-b)).trans_lt
     rw [abs_neg]
     have hsum : e (t / 2) * w (y i) + e (t / 2) * w (y i) = e t * w (y i) := by
@@ -66,7 +55,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_514585.main := by
   have hle : w (y i) ≤ w (y j) := by
     rcases h.eq_or_lt with h' | h'
     · rw [h']
-    · have hh := hdom _ _ h' 1 zero_lt_one
-      simpa [abs_of_pos (hw _)] using hh.le
-  have hpos : 0 ≤ e l := by exact (show e 0 < e l from he hl).le.trans' (by simp)
+    · simpa [abs_of_pos (hw _)] using (hdom _ _ h' 1 zero_lt_one).le
+  have hpos : 0 ≤ e l := (he hl).le.trans' (by simp)
   exact (not_lt_of_ge ((mul_le_mul_of_nonneg_left hle hpos).trans hlo)) (hsmall l hl)
+

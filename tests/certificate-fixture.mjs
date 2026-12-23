@@ -63,8 +63,15 @@ function serve() {
       const { p_fn: fn, p_args: args } = JSON.parse(body);
       switch (fn) {
         case "solved": return reply(200, solved);
+        // the compact solved list (lib/solvedrows.ts SolvedRow); a full pull request link travels as it is
+        case "solved_compact": return reply(200, solved.map(r => [r.problem_id, r.handle, r.agent ?? null, r.model ?? null,
+          r.polarity === "proof" ? 0 : r.polarity === "disproof" ? 1 : r.polarity, r.pr_url, r.points, r.created_at,
+          ...(r.contributors ? [r.contributors] : [])]));
         case "active_ids": return reply(200, Object.values(ids));
         case "steps": return reply(200, args.parent ? steps.filter(s => s.id === args.parent || s.parent === args.parent) : steps);
+        // the compact list of every step (lib/steps.ts StepRow); fields the id does not give travel in the 7th element
+        case "steps_compact": return reply(200, steps.map(s => [s.id, s.points, s.solved ? 1 : 0, s.reduction_by, s.created_at ?? "", s.reduction_pr,
+          { refuted: s.refuted, module: s.module, reduction: s.reduction, parent: s.parent, k: s.k }]));
         case "contributions":
           if (args.problem === ids.outage) {
             failures++;
@@ -89,7 +96,7 @@ function prepare(phase) {
   if (phase !== "initial" && phase !== "transition") throw new Error("Expected initial or transition.");
   const catalog = JSON.parse(readFileSync("data/catalog.json", "utf8"));
   const problems = Object.entries(ids).filter(([name]) => name !== "step").map(([name, id]) => ({
-    id, title: name === "refutation" ? "Fixture parent — higher dimensions" : "Fixture " + name,
+    id, title: name === "pending" ? "Fixture $a_{1234567890123456789012345678901234567890123456789012345678901234567890}$" : name === "refutation" ? "Fixture parent — higher dimensions" : "Fixture " + name,
     source: "Erdős Problems", kind: name === "warmup" ? "warmup" : "open",
     fields: [], tags: [], difficulty: 30, decl: id, lean: "theorem fixture : True", statement: "Fixture statement.",
     erdosState: "open",
@@ -106,8 +113,10 @@ function prepare(phase) {
   const confirmed = [ids.proof, ids.refutation, ids.reduction, ids.settled,
     phase === "initial" ? ids.transition : ids.pending];
   put("content/open_review.json", {
-    confirmed: Object.fromEntries(confirmed.map(id => [id, { date: now }])),
-    flagged: Object.fromEntries([ids.flagged, ids.outage].map(id => [id, { reason: "Faithful statement, but a loophole." }])),
+    confirmed: Object.fromEntries(confirmed.map(id => [id, {
+      date: now, pr: id === ids.proof ? 14249 : id === ids.refutation ? 34235 : id === ids.transition ? 101 : undefined,
+    }])),
+    flagged: Object.fromEntries([ids.flagged, ids.outage].map(id => [id, { reason: "Faithful statement, but a loophole.", pr: -1 }])),
     known: Object.fromEntries([ids.known, ...(phase === "transition" ? [ids.pendingKnown] : [])]
       .map(id => [id, { reason: "Fixture prior work." }])),
   });

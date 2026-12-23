@@ -1,56 +1,39 @@
 import OMAStatements.S_mo_67489
-import Mathlib
+open OMA.S_mo_67489 Set
 
-open OMA.S_mo_67489 in
 theorem OMA.solution : type_of% @OMA.S_mo_67489.main := by
-  intro G X _ _ _ _ H Y h1 h2
-  have hcont : Continuous (shrinkMap H Y) := by
-    unfold shrinkMap
-    exact Continuous.quotient_map' continuous_subtype_val _
-  have hmk : ∀ y : Y, shrinkMap H Y (Quotient.mk'' y) = Quotient.mk'' (y : X) := fun y => rfl
-  have hinj : Function.Injective (shrinkMap H Y) := by
+  classical
+  intro G X _ _ _ _ H Y hits reflects
+  let F := shrinkMap H Y
+  have hc : Continuous F := continuous_subtype_val.quotient_map' _
+  have inj : Function.Injective F := by
     intro a b
-    refine Quotient.inductionOn₂' a b ?_
-    intro y z h
-    rw [hmk, hmk, Quotient.eq''] at h
-    rw [Quotient.eq'']
-    exact MulAction.orbitRel_apply.mpr (h2 y z (MulAction.orbitRel_apply.mp h))
-  have hsurj : Function.Surjective (shrinkMap H Y) := by
-    intro q
-    refine Quotient.inductionOn' q ?_
-    intro x
-    obtain ⟨y, hy⟩ := h1 x
-    refine ⟨Quotient.mk'' y, ?_⟩
-    rw [hmk, Quotient.eq'']
-    exact MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_symm.mp hy)
-  refine ⟨hcont, ⟨hinj, hsurj⟩, ?_⟩
-  rintro (hYo | ⟨hYc, hT2⟩)
-  · have hopen : IsOpenMap (shrinkMap H Y) := by
+    induction a using Quotient.inductionOn with
+    | _ y =>
+      induction b using Quotient.inductionOn with
+      | _ z =>
+        intro h
+        exact Quotient.sound (reflects y z (Quotient.exact h))
+  have sur : Function.Surjective F := by
+    intro a
+    induction a using Quotient.inductionOn with
+    | _ x =>
+      obtain ⟨y,hy⟩ := hits x
+      exact ⟨Quotient.mk _ y, (Quotient.sound hy).symm⟩
+  let e := Equiv.ofBijective F ⟨inj, sur⟩
+  refine ⟨hc, ⟨inj,sur⟩, ?_⟩
+  rintro (ho | ⟨hK, ht⟩)
+  · have op : IsOpenMap F := by
+      let q := Quotient.mk (MulAction.orbitRel H Y)
+      let p := Quotient.mk (MulAction.orbitRel G X)
+      have hp : IsOpenMap p := MulAction.isOpenQuotientMap_quotientMk.isOpenMap
+      have compOpen : IsOpenMap (F ∘ q) := hp.comp ho.isOpenMap_subtype_val
       intro U hU
-      have hpre : IsOpen ((Quotient.mk'' : Y → Quotient (MulAction.orbitRel H Y)) ⁻¹' U) :=
-        hU.preimage continuous_quotient_mk'
-      obtain ⟨W, hW, hWV⟩ := isOpen_induced_iff.mp hpre
-      have h3 : IsOpenMap (Quotient.mk'' : X → Quotient (MulAction.orbitRel G X)) :=
-        isOpenMap_quotient_mk'_mul
-      have h4 := h3 _ (hW.inter hYo)
-      have e : shrinkMap H Y '' U =
-          (Quotient.mk'' : X → Quotient (MulAction.orbitRel G X)) '' (W ∩ (Y : Set X)) := by
-        ext q
-        constructor
-        · rintro ⟨a, ha, rfl⟩
-          revert ha
-          refine Quotient.inductionOn' a ?_
-          intro y hy
-          have hy' : y ∈ (Subtype.val ⁻¹' W : Set Y) := by rw [hWV]; exact hy
-          exact ⟨(y : X), ⟨hy', y.2⟩, rfl⟩
-        · rintro ⟨x, ⟨hxW, hxY⟩, rfl⟩
-          have hy' : (⟨x, hxY⟩ : Y) ∈ (Subtype.val ⁻¹' W : Set Y) := hxW
-          rw [hWV] at hy'
-          exact ⟨Quotient.mk'' ⟨x, hxY⟩, hy', rfl⟩
-      rw [e]
-      exact h4
-    exact isHomeomorph_iff_exists_homeomorph.mp ⟨hcont, hopen, ⟨hinj, hsurj⟩⟩
-  · haveI : CompactSpace Y := isCompact_iff_compactSpace.mp hYc
-    haveI := hT2
-    exact isHomeomorph_iff_exists_homeomorph.mp
-      (isHomeomorph_iff_continuous_bijective.mpr ⟨hcont, hinj, hsurj⟩)
+      have hs : Function.Surjective q := Quotient.mk_surjective
+      have h := compOpen (q ⁻¹' U) (continuous_quotient_mk'.isOpen_preimage _ hU)
+      rwa [Set.image_comp, Set.image_preimage_eq _ hs] at h
+    exact ⟨e.toHomeomorphOfContinuousOpen hc op, rfl⟩
+  · let _ : T2Space (Quotient (MulAction.orbitRel G X)) := ht
+    let _ : CompactSpace Y := isCompact_iff_compactSpace.mp hK
+    exact ⟨Continuous.homeoOfEquivCompactToT2 (f := e) hc, rfl⟩
+

@@ -43,10 +43,8 @@ lemma sf (m : ℕ) (x : Fin (4 * m) → Bool) :
     simp [hA, hC] <;> omega
 
 theorem OMA.solution : type_of% @StrongSensitivityConjecture.nisanExample_sensitivity := by
-  intro n hn hp
-  obtain ⟨m, rfl⟩ := hn
-  have hd : 4 * m / 2 + 2 = 2 * m + 2 := by omega
-  rw [hd]
+  rintro n ⟨m, rfl⟩ hp
+  rw [show 4 * m / 2 + 2 = 2 * m + 2 by omega]
   apply le_antisymm
   · apply Finset.sup_le
     intro x _
@@ -58,11 +56,8 @@ theorem OMA.solution : type_of% @StrongSensitivityConjecture.nisanExample_sensit
       by_cases hC : (ac m (w + 1) ↔ ac m w) <;>
       simp only [hA, hC, if_true, if_false] <;>
       simp only [ac] at hA hC <;> omega
-  · obtain ⟨S, -, hS⟩ := exists_subset_card_eq (s := (univ : Finset (Fin (4 * m))))
-      (n := 2 * m + 2) (by simp; omega)
-    let x (i : Fin (4 * m)) := decide (i ∈ S)
-    have hx : #{j | x j} = 2 * m + 2 := by simp [x, hS]
-    calc 2 * m + 2 = sensitivityAt (nisanExample (4 * m)) x := by
-          rw [sf]
-          rw [hx, if_neg (by unfold ac; omega), if_pos (by unfold ac; omega), add_zero]
-      _ ≤ _ := Finset.le_sup (mem_univ x)
+  · let x (i : Fin (4 * m)) := decide (i.val < 2 * m + 2)
+    have hx : #{j | x j} = 2 * m + 2 := by
+      simp [x, Fin.card_filter_val_lt, min_eq_right (show 2 * m + 2 ≤ 4 * m by omega)]
+    refine le_trans ?_ (Finset.le_sup (mem_univ x))
+    simp (disch := omega) [sf, hx, ac]

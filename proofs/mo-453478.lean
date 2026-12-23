@@ -1,205 +1,84 @@
 import OMAStatements.S_mo_453478
 import Mathlib
 
-namespace OMA.P_mo_453478
-
-open Filter MeasureTheory ProbabilityTheory OMA.S_mo_453478
+open Filter MeasureTheory ProbabilityTheory
+open OMA.S_mo_453478
+open scoped BigOperators ENNReal
 open scoped BigOperators ENNReal NNReal
 
-private lemma weight_le_two {n : ℕ} (S T : Cut n) (e : Edge n) :
-    weight S T e ≤ 2 := by
+private lemma wt {n} (S T : Cut n) (e : Edge n) : weight S T e ≤ 2 := by
   unfold weight
-  split_ifs <;> omega
+  split <;> split <;> decide
 
-private lemma card_edge_pos (n : ℕ) : 0 < Fintype.card (Edge n) := by
-  have : Nonempty (Edge n) := ⟨⟨(0, 0), le_refl 0⟩⟩
-  exact Fintype.card_pos
+private lemma cardE (n : ℕ) : Fintype.card (Edge n) ≤ (n+1)^2 := by
+  simpa [Fintype.card_prod, pow_two] using Fintype.card_subtype_le (fun e : Fin (n+1) × Fin (n+1) => e.1 ≤ e.2)
 
-private lemma card_edge_le (n : ℕ) : Fintype.card (Edge n) ≤ (n + 1) ^ 2 := by
-  have h := Fintype.card_le_of_injective (Subtype.val : Edge n → Fin (n + 1) × Fin (n + 1))
-    Subtype.val_injective
-  simpa [Fintype.card_prod, Fintype.card_fin, sq] using h
+private lemma cutMG {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {n : ℕ} {X : Edge n → Ω → ℝ} {m : ℝ} (hi : iIndepFun X μ) (hme : ∀ e, Measurable (X e)) (hb : ∀ e, ∀ᵐ ω ∂μ, X e ω ∈ Set.Icc (0:ℝ) 1) (he : ∀ e, ∫ ω, X e ω ∂μ = m) (S T : Cut n) : HasSubgaussianMGF (centeredCut X m S T) (Fintype.card (Edge n)) μ := by
+  let w (e : Edge n) : ℝ := weight S T e
+  have hind := hi.comp (fun e x => w e * (x-m)) (fun e => by fun_prop)
+  have hg (e : Edge n) : HasSubgaussianMGF (fun ω => w e * (X e ω - m)) 1 μ := by
+    have hme' : Measurable (fun ω => w e * X e ω) := measurable_const.mul (hme e)
+    have hbound : ∀ᵐ ω ∂μ, w e * X e ω ∈ Set.Icc (0:ℝ) 2 := by
+      filter_upwards [hb e] with ω h
+      have hw : 0 ≤ w e := Nat.cast_nonneg _
+      have hw' : w e ≤ 2 := by dsimp [w]; exact_mod_cast wt S T e
+      exact ⟨mul_nonneg hw h.1, (mul_le_mul_of_nonneg_left h.2 hw).trans (by simpa using hw')⟩
+    have h := hasSubgaussianMGF_of_mem_Icc hme'.aemeasurable hbound
+    simpa [integral_const_mul, he, mul_sub] using h
+  have h := HasSubgaussianMGF.sum_of_iIndepFun (s := Finset.univ) hind (fun e _ => hg e)
+  unfold centeredCut
+  simpa [w, Function.comp_def] using h
 
-private lemma tail_bound_single {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {n : ℕ} {X : Edge n → Ω → ℝ} {m : ℝ}
-    (hm : m ∈ Set.Icc (0 : ℝ) 1)
-    (hInd : iIndepFun X μ) (hMeas : ∀ e, Measurable (X e))
-    (hIcc : ∀ e, ∀ᵐ ω ∂μ, X e ω ∈ Set.Icc (0 : ℝ) 1)
-    (hInt : ∀ e, ∫ ω, X e ω ∂μ = m)
-    (S T : Cut n) {ε : ℝ} (hε : 0 < ε) :
-    μ {ω | ε * ((n : ℝ) + 1) ^ 2 ≤ |centeredCut X m S T ω|} ≤
-      ENNReal.ofReal (2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2)) := by
-  set Y : Edge n → Ω → ℝ := fun e ω => (weight S T e : ℝ) * (X e ω - m)
-  have hY_indep : iIndepFun Y μ :=
-    hInd.comp (fun e x => (weight S T e : ℝ) * (x - m)) (fun e => by fun_prop)
-  have hY_subG : ∀ e : Edge n, HasSubgaussianMGF (Y e) (4 : ℝ≥0) μ := by
-    intro e
-    have hYm : AEMeasurable (Y e) μ := by
-      have : Measurable (Y e) := by
-        unfold Y
-        exact measurable_const.mul ((hMeas e).sub measurable_const)
-      exact this.aemeasurable
-    have hYicc : ∀ᵐ ω ∂μ, Y e ω ∈ Set.Icc (-2 : ℝ) 2 := by
-      filter_upwards [hIcc e] with ω ⟨h0, h1⟩
-      have hw0 : (0 : ℝ) ≤ (weight S T e : ℝ) := Nat.cast_nonneg _
-      have hw2 : (weight S T e : ℝ) ≤ 2 := by exact_mod_cast weight_le_two S T e
-      have hsub1 : -1 ≤ X e ω - m := by linarith [hm.1, hm.2]
-      have hsub2 : X e ω - m ≤ 1 := by linarith [hm.1, hm.2]
-      constructor <;> dsimp [Y] <;> nlinarith
-    have hYint : ∫ ω, Y e ω ∂μ = 0 := by
-      have hXint : Integrable (X e) μ :=
-        Integrable.of_bound (hMeas e).aestronglyMeasurable 1 (by
-          filter_upwards [hIcc e] with ω ⟨h0, h1⟩
-          rw [Real.norm_eq_abs, abs_of_nonneg h0]
-          exact h1)
-      dsimp [Y]
-      rw [integral_const_mul, integral_sub hXint (integrable_const m), hInt e,
-        integral_const, probReal_univ, one_smul, sub_self, mul_zero]
-    have hsg := hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero hYm hYicc hYint
-    have hc4 : (‖(2 : ℝ) - (-2 : ℝ)‖₊ / 2) ^ 2 = (4 : ℝ≥0) := by
-      ext
-      simp only [NNReal.coe_pow, NNReal.coe_div, coe_nnnorm, NNReal.coe_ofNat]
-      norm_num
-    rwa [hc4] at hsg
-  have hsum_subG : HasSubgaussianMGF (centeredCut X m S T)
-      (∑ _e : Edge n, (4 : ℝ≥0)) μ :=
-    HasSubgaussianMGF.sum_of_iIndepFun hY_indep (s := Finset.univ) (fun e _ => hY_subG e)
-  set t : ℝ := ε * ((n : ℝ) + 1) ^ 2
-  have ht_nonneg : 0 ≤ t := by positivity
-  have hpos_tail := hsum_subG.measure_ge_le ht_nonneg
-  have hneg_tail := hsum_subG.neg.measure_ge_le ht_nonneg
-  have hexp_le : Real.exp (-t ^ 2 / (2 * ((∑ _e : Edge n, (4 : ℝ≥0) : ℝ≥0) : ℝ))) ≤
-      Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2) := by
+private lemma cutTail {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {n : ℕ} {f : Ω → ℝ} (h : HasSubgaussianMGF f (Fintype.card (Edge n)) μ) {q : ℝ} (hq : 0 < q) : μ {ω | q * ((n:ℝ)+1)^2 ≤ |f ω|} ≤ ENNReal.ofReal (2 * Real.exp (-(q^2/2)*((n:ℝ)+1)^2)) := by
+  let N := (n:ℝ)+1
+  let a := q*N^2
+  have ha : 0 ≤ a := by dsimp [a,N]; positivity
+  have b : Real.exp (-a^2 / (2*(Fintype.card (Edge n):ℝ))) ≤ Real.exp (-(q^2/2)*N^2) := by
     apply Real.exp_le_exp.mpr
-    have hcard_pos : (0 : ℝ) < (Fintype.card (Edge n) : ℝ) := by
-      exact_mod_cast card_edge_pos n
-    have hcard_le : (Fintype.card (Edge n) : ℝ) ≤ ((n : ℝ) + 1) ^ 2 := by
-      exact_mod_cast card_edge_le n
-    have hsum_val : ((∑ _e : Edge n, (4 : ℝ≥0) : ℝ≥0) : ℝ) = 4 * (Fintype.card (Edge n) : ℝ) := by
-      simp [mul_comm]
-    rw [hsum_val]
-    have hden_pos : 0 < 2 * (4 * (Fintype.card (Edge n) : ℝ)) := by positivity
-    rw [div_le_iff₀ hden_pos]
-    dsimp [t]
-    have h1 : 0 ≤ ε ^ 2 * ((n : ℝ) + 1) ^ 2 := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left hcard_le h1]
-  have hsub : {ω | t ≤ |centeredCut X m S T ω|} ⊆
-      {ω | t ≤ centeredCut X m S T ω} ∪ {ω | t ≤ (-centeredCut X m S T) ω} := by
-    intro ω hω
-    simp only [Set.mem_setOf_eq, Set.mem_union, Pi.neg_apply] at hω ⊢
-    rcases le_abs.mp hω with h | h
-    · exact Or.inl h
-    · exact Or.inr h
-  have hreal : μ.real {ω | t ≤ |centeredCut X m S T ω|} ≤
-      2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2) := by
-    calc μ.real {ω | t ≤ |centeredCut X m S T ω|}
-        ≤ μ.real ({ω | t ≤ centeredCut X m S T ω} ∪ {ω | t ≤ (-centeredCut X m S T) ω}) :=
-          measureReal_mono hsub
-      _ ≤ μ.real {ω | t ≤ centeredCut X m S T ω} +
-          μ.real {ω | t ≤ (-centeredCut X m S T) ω} :=
-          measureReal_union_le _ _
-      _ ≤ Real.exp (-t ^ 2 / (2 * ((∑ _e : Edge n, (4 : ℝ≥0) : ℝ≥0) : ℝ))) +
-          Real.exp (-t ^ 2 / (2 * ((∑ _e : Edge n, (4 : ℝ≥0) : ℝ≥0) : ℝ))) :=
-          add_le_add hpos_tail hneg_tail
-      _ ≤ Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2) +
-          Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2) :=
-          add_le_add hexp_le hexp_le
-      _ = 2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2) := by ring
-  rw [MeasureTheory.measureReal_def] at hreal
-  exact (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top μ _) (by positivity)).mpr hreal
-
-private lemma summable_union_bound {ε : ℝ} (hε : 0 < ε) :
-    Summable (fun n : ℕ => (4 : ℝ) ^ (n + 1) * (2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2))) := by
-  set c : ℝ := ε ^ 2 / 8
-  have hc : 0 < c := by positivity
-  obtain ⟨N, hN⟩ := exists_nat_gt (Real.log 8 / c)
-  have hcomp : Summable (fun n : ℕ => (2 : ℝ) * (1 / 2 : ℝ) ^ (n + 1)) := by
-    have h1 : Summable (fun n : ℕ => (1 / 2 : ℝ) ^ n) := summable_geometric_two
-    simpa [pow_succ] using (h1.mul_right (1 / 2 : ℝ)).mul_left (2 : ℝ)
-  refine Summable.of_norm_bounded_eventually (g := fun n : ℕ => (2 : ℝ) * (1 / 2 : ℝ) ^ (n + 1))
-    hcomp ?_
-  rw [Nat.cofinite_eq_atTop]
-  filter_upwards [eventually_ge_atTop N] with n hn
-  have hnn : 0 ≤ (4 : ℝ) ^ (n + 1) * (2 * Real.exp (-c * ((n : ℝ) + 1) ^ 2)) := by positivity
-  rw [Real.norm_eq_abs, abs_of_nonneg hnn]
-  have hge : Real.log 8 ≤ c * ((n : ℝ) + 1) := by
-    have h1 : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-    have h2 : Real.log 8 / c < (n : ℝ) + 1 := by linarith
-    have h3 := (div_lt_iff₀ hc).mp h2
-    linarith
-  have hexp : Real.exp (-c * ((n : ℝ) + 1) ^ 2) ≤ (1 / 8 : ℝ) ^ (n + 1) := by
-    have hpow : (1 / 8 : ℝ) ^ (n + 1) = Real.exp (-Real.log 8 * ((n : ℝ) + 1)) := by
-      have h8 : (1 / 8 : ℝ) = Real.exp (-Real.log 8) := by
-        rw [Real.exp_neg, Real.exp_log (by norm_num : (0 : ℝ) < 8), one_div]
-      rw [h8, ← Real.exp_nat_mul]
-      congr 1
-      push_cast
-      ring
-    rw [hpow]
-    apply Real.exp_le_exp.mpr
-    have hn1 : (0 : ℝ) ≤ (n : ℝ) + 1 := by positivity
-    nlinarith
-  calc (4 : ℝ) ^ (n + 1) * (2 * Real.exp (-c * ((n : ℝ) + 1) ^ 2))
-      ≤ (4 : ℝ) ^ (n + 1) * (2 * (1 / 8 : ℝ) ^ (n + 1)) := by gcongr
-    _ = 2 * ((4 : ℝ) * (1 / 8 : ℝ)) ^ (n + 1) := by rw [mul_pow]; ring
-    _ = 2 * (1 / 2 : ℝ) ^ (n + 1) := by norm_num
-
-end OMA.P_mo_453478
+    haveI : Nonempty (Edge n) := ⟨⟨(0,0),le_rfl⟩⟩
+    apply (div_le_iff₀ (by positivity)).mpr
+    have hc : (Fintype.card (Edge n):ℝ) ≤ N^2 := by dsimp [N]; exact_mod_cast cardE n
+    dsimp [a]; nlinarith [mul_nonneg (sub_nonneg.mpr hc) (mul_nonneg (sq_nonneg q) (sq_nonneg N))]
+  have hb (g : Ω → ℝ) (hg : HasSubgaussianMGF g (Fintype.card (Edge n)) μ) : μ {ω | a ≤ g ω} ≤ ENNReal.ofReal (Real.exp (-(q^2/2)*N^2)) := by
+    rw [← ofReal_measureReal]; exact ENNReal.ofReal_le_ofReal ((hg.measure_ge_le ha).trans b)
+  calc
+    _ ≤ μ ({ω | a ≤ f ω} ∪ {ω | a ≤ (-f) ω}) := measure_mono (by intro ω hω; change a ≤ |f ω| at hω; simpa [abs_eq_max_neg, le_max_iff] using hω)
+    _ ≤ _ := measure_union_le _ _
+    _ ≤ _ := (add_le_add (hb f h) (hb (-f) h.neg)).trans (by rw [two_mul, ENNReal.ofReal_add] <;> positivity)
 
 theorem OMA.solution : type_of% @OMA.S_mo_453478.main := by
-  intro Ω _ μ _ X m hm hInd hMeas hIcc hInt
-  have hrat : ∀ k : ℕ, ∀ᵐ ω ∂μ, ∀ᶠ n : ℕ in Filter.atTop,
-      ∀ S T : OMA.S_mo_453478.Cut n,
-        |OMA.S_mo_453478.centeredCut (X n) m S T ω| <
-          (1 / ((k : ℝ) + 1)) * ((n : ℝ) + 1) ^ 2 := by
-    intro k
-    set ε : ℝ := 1 / ((k : ℝ) + 1)
-    have hε : 0 < ε := by positivity
-    set Bad : ℕ → Set Ω := fun n =>
-      ⋃ p : OMA.S_mo_453478.Cut n × OMA.S_mo_453478.Cut n,
-        {ω | ε * ((n : ℝ) + 1) ^ 2 ≤ |OMA.S_mo_453478.centeredCut (X n) m p.1 p.2 ω|}
-    have hBad_le : ∀ n : ℕ, μ (Bad n) ≤
-        ENNReal.ofReal ((4 : ℝ) ^ (n + 1) * (2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2))) := by
-      intro n
-      have hcard_cut : Fintype.card (OMA.S_mo_453478.Cut n × OMA.S_mo_453478.Cut n) = 4 ^ (n + 1) := by
-        simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
-        rw [← mul_pow]
-        norm_num
-      calc μ (Bad n)
-          ≤ ∑ p : OMA.S_mo_453478.Cut n × OMA.S_mo_453478.Cut n,
-              μ {ω | ε * ((n : ℝ) + 1) ^ 2 ≤ |OMA.S_mo_453478.centeredCut (X n) m p.1 p.2 ω|} :=
-            MeasureTheory.measure_iUnion_fintype_le μ _
-        _ ≤ ∑ _p : OMA.S_mo_453478.Cut n × OMA.S_mo_453478.Cut n,
-              ENNReal.ofReal (2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2)) :=
-            Finset.sum_le_sum fun p _ =>
-              OMA.P_mo_453478.tail_bound_single hm (hInd n) (hMeas n) (hIcc n) (hInt n) p.1 p.2 hε
-        _ = (4 ^ (n + 1) : ℕ) * ENNReal.ofReal (2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2)) := by
-            rw [Finset.sum_const, Finset.card_univ, hcard_cut, nsmul_eq_mul]
-        _ = ENNReal.ofReal ((4 : ℝ) ^ (n + 1) * (2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2))) := by
-            rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-            push_cast
-            rfl
-    have htsum_ne : ∑' n : ℕ, μ (Bad n) ≠ ⊤ := by
-      have hle : ∑' n : ℕ, μ (Bad n) ≤
-          ∑' n : ℕ, ENNReal.ofReal ((4 : ℝ) ^ (n + 1) * (2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2))) :=
-        ENNReal.tsum_le_tsum hBad_le
-      have hfin : ∑' n : ℕ, ENNReal.ofReal
-          ((4 : ℝ) ^ (n + 1) * (2 * Real.exp (-(ε ^ 2 / 8) * ((n : ℝ) + 1) ^ 2))) < ⊤ := by
-        rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity)
-          (OMA.P_mo_453478.summable_union_bound hε)]
-        exact ENNReal.ofReal_lt_top
-      exact ne_top_of_le_ne_top hfin.ne hle
-    have hbc := MeasureTheory.ae_eventually_notMem htsum_ne
+  intro Ω _ μ _ X m hm hi hme hb he
+  have step (q : ℝ) (hq : 0 < q) := fun n S T => cutTail (cutMG (hi n) (hme n) (hb n) (he n) S T) hq
+  classical
+  have fixed (q : ℝ) (hq : 0 < q) : ∀ᵐ ω ∂μ, ∀ᶠ n : ℕ in atTop, ∀ S T : Cut n, |centeredCut (X n) m S T ω| < q*((n:ℝ)+1)^2 := by
+    let B (n : ℕ) : Set Ω := ⋃ p : Cut n × Cut n, {ω | q*((n:ℝ)+1)^2 ≤ |centeredCut (X n) m p.1 p.2 ω|}
+    let u (n : ℕ) : ℝ := (4:ℝ)^(n+1) * (2 * Real.exp (-(q^2/2)*((n:ℝ)+1)^2))
+    have hu (n : ℕ) : μ (B n) ≤ ENNReal.ofReal (u n) := by
+      refine (measure_iUnion_fintype_le μ _).trans ((Finset.sum_le_sum (fun p _ => step q hq n p.1 p.2)).trans ?_)
+      simp [u, Fintype.card_prod, Fintype.card_fun, Cut, ← mul_pow, ENNReal.ofReal_mul]
+      <;> norm_num
+    have hs : Summable u := by
+      apply Summable.of_norm_bounded_eventually ((summable_geometric_of_norm_lt_one (x := Real.exp (-1)) (by simp)))
+      obtain ⟨K, hK⟩ := exists_nat_gt ((Real.log 4 + Real.log 2 + 1)/(q^2/2))
+      rw [Nat.cofinite_eq_atTop]
+      filter_upwards [eventually_ge_atTop K] with n hn
+      have hN : (0:ℝ) ≤ n := by positivity
+      have h1 : (Real.log 4 + Real.log 2 + 1) ≤ (q^2/2)*((n:ℝ)+1) := by
+        have := (div_lt_iff₀ (by positivity : 0 < q^2/2)).mp hK
+        have hkn : (K:ℝ) ≤ n := by exact_mod_cast hn
+        nlinarith [mul_nonneg (sq_nonneg q) (sub_nonneg.mpr hkn)]
+      have hfour : (4:ℝ)^(n+1) = Real.exp ((n+1:ℕ) * Real.log 4) := by rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+      have htwo (x : ℝ) : 2 * Real.exp x = Real.exp (Real.log 2 + x) := by rw [Real.exp_add, Real.exp_log (by norm_num)]
+      dsimp [u]; rw [abs_of_nonneg (by positivity), hfour, htwo, ← Real.exp_add, ← Real.exp_nat_mul, Real.exp_le_exp]
+      push_cast
+      nlinarith [mul_nonneg (sub_nonneg.mpr h1) (by positivity : (0:ℝ) ≤ n+1), mul_nonneg hN (Real.log_nonneg (by norm_num : (1:ℝ) ≤ 2))]
+    have hbc := ae_eventually_notMem (μ := μ) (s := B) (ne_top_of_le_ne_top (hs.tsum_ofReal_ne_top) (ENNReal.tsum_le_tsum hu))
     filter_upwards [hbc] with ω hω
     filter_upwards [hω] with n hn S T
-    have hnot : ¬ (ε * ((n : ℝ) + 1) ^ 2 ≤ |OMA.S_mo_453478.centeredCut (X n) m S T ω|) := by
-      intro hle
-      exact hn (Set.mem_iUnion.mpr ⟨(S, T), hle⟩)
-    exact lt_of_not_ge hnot
-  filter_upwards [MeasureTheory.ae_all_iff.mpr hrat] with ω hω ε hε
-  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
-  filter_upwards [hω k] with n hn S T
-  have hpos : (0 : ℝ) < ((n : ℝ) + 1) ^ 2 := by positivity
-  calc |OMA.S_mo_453478.centeredCut (X n) m S T ω|
-      < (1 / ((k : ℝ) + 1)) * ((n : ℝ) + 1) ^ 2 := hn S T
-    _ < ε * ((n : ℝ) + 1) ^ 2 := mul_lt_mul_of_pos_right hk hpos
+    exact lt_of_not_ge (fun h => hn (Set.mem_iUnion.mpr ⟨(S,T),h⟩))
+  have hall := ae_all_iff.mpr (fun q : {q : ℚ // 0 < q} => fixed (q:ℚ) (by exact_mod_cast q.property))
+  filter_upwards [hall] with ω hω ε hε
+  obtain ⟨q,hq,hq'⟩ := exists_rat_btwn hε
+  have h := hω ⟨q, by exact_mod_cast hq⟩
+  filter_upwards [h] with n hn S T
+  exact (hn S T).trans_le (mul_le_mul_of_nonneg_right hq'.le (sq_nonneg _))

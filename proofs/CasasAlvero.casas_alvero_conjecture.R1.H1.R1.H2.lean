@@ -1,52 +1,37 @@
 import OMAReductions.R_CasasAlvero_casas_alvero_conjecture_R1_H1_R1
 import Mathlib
 
--- Step CasasAlvero.casas_alvero_conjecture.R1.H1.R1.H2: hypothesis H2 of reduction CasasAlvero.casas_alvero_conjecture.R1.H1.R1
--- Credit: @ryanchard
--- Simple roots: the coefficient of order 1 is the value at 0 of the derivative; by the product
--- rule only the term at the root located at 0 survives, a product of nonzero differences.
+/-! At a simple root, the coefficient of order one is the product of the
+constant terms of the other translated factors. -/
 
 open Polynomial
 
-lemma ca_key {K : Type} [Field K] (t : Finset K) (c : K → K) (w : K) (hw : w ∈ t)
-    (hc0 : c w = 0) (hc : ∀ a ∈ t, a ≠ w → c a ≠ 0) :
-    (∏ r ∈ t, (X + C (c r)) : K[X]).coeff 1 ≠ 0 := by
+private theorem translated_coeff_one_ne_zero {K : Type} [Field K]
+    {s : Multiset K} (hs : s.Nodup) {z : K} (hz : z ∈ s) :
+    ((s.map (fun r => X + C (z - r))).prod : K[X]).coeff 1 ≠ 0 := by
   classical
-  have h1 : (∏ r ∈ t, (X + C (c r)) : K[X]).coeff 1 =
-      (derivative (∏ r ∈ t, (X + C (c r)) : K[X])).eval 0 := by
-    rw [← coeff_zero_eq_eval_zero, coeff_derivative]
-    simp
-  rw [h1, derivative_prod_finset, eval_finsetSum]
-  rw [Finset.sum_eq_single w]
-  · simp only [derivative_add, derivative_X, derivative_C, add_zero, mul_one, eval_prod,
-      eval_add, eval_X, eval_C, zero_add]
-    rw [Finset.prod_ne_zero_iff]
-    intro a ha
-    exact hc a (Finset.mem_of_mem_erase ha) (Finset.ne_of_mem_erase ha)
-  · intro b _ hbw
-    simp only [derivative_add, derivative_X, derivative_C, add_zero, mul_one, eval_prod,
-      eval_add, eval_X, eval_C, zero_add]
-    apply Finset.prod_eq_zero (i := w)
-    · exact Finset.mem_erase.mpr ⟨fun h => hbw h.symm, hw⟩
-    · exact hc0
-  · intro h
-    exact absurd hw h
+  have hsplit := Multiset.cons_erase hz
+  have hz_erase : z ∉ s.erase z := by
+    rw [← hsplit] at hs
+    exact (Multiset.nodup_cons.mp hs).1
+  rw [← hsplit, Multiset.map_cons, Multiset.prod_cons]
+  simp only [sub_self, map_zero, add_zero]
+  rw [show (1 : ℕ) = 0 + 1 from rfl, coeff_X_mul, coeff_zero_multiset_prod, Multiset.map_map]
+  apply Multiset.prod_ne_zero
+  rintro h
+  obtain ⟨r, hr, hrzero⟩ := Multiset.mem_map.mp h
+  have hzr : z = r := by
+    simpa [Function.comp_def, sub_eq_zero] using hrzero
+  exact hz_erase (hzr ▸ hr)
 
 theorem OMA.solution : OMA.R_CasasAlvero_casas_alvero_conjecture_R1_H1_R1.H2 := by
-  intro K _ _ s _ h0 hab hnd
+  intro K _ _ s _ hzero hdist hs
   classical
-  obtain ⟨a, ha, b, hb, _, _, hne⟩ := hab
-  have hs : s = s.toFinset.val := (Multiset.toFinset_val s).symm ▸ (Multiset.dedup_eq_self.mpr hnd).symm
-  refine ⟨1, ?_, ?_, ?_⟩
-  · have : 1 < s.toFinset.card :=
-      Finset.one_lt_card.mpr ⟨a, Multiset.mem_toFinset.mpr ha, b, Multiset.mem_toFinset.mpr hb, hne⟩
-    rw [Multiset.toFinset_card_of_nodup hnd] at this
-    exact this
-  · rw [hs, ← Finset.prod_eq_multiset_prod]
-    have := ca_key s.toFinset (fun r => -r) 0 (Multiset.mem_toFinset.mpr h0) (by simp)
-      (fun r _ hr => neg_ne_zero.mpr hr)
-    simpa [sub_eq_add_neg] using this
-  · intro z hz _
-    rw [hs, ← Finset.prod_eq_multiset_prod]
-    exact ca_key s.toFinset (fun r => z - r) z (Multiset.mem_toFinset.mpr hz) (sub_self z)
-      (fun r _ hr => sub_ne_zero.mpr (Ne.symm hr))
+  obtain ⟨a, ha, _, _, ha0, _, _⟩ := hdist
+  refine ⟨1, ?_, ?_, fun z hz _ => translated_coeff_one_ne_zero hs hz⟩
+  · have ha_erase := (Multiset.mem_erase_of_ne ha0).2 ha
+    have hpos := Multiset.card_pos_iff_exists_mem.mpr ⟨a, ha_erase⟩
+    calc
+      1 < (s.erase 0).card + 1 := Nat.succ_lt_succ hpos
+      _ = s.card := by rw [← Multiset.card_cons 0, Multiset.cons_erase hzero]
+  · simpa only [sub_eq_add_neg, zero_add, map_neg] using translated_coeff_one_ne_zero hs hzero

@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_348805
 
+-- Source: Jochen Glueck's answer, https://mathoverflow.net/a/348808
+-- Credit: Original Lean proof by @CydeWeys (#170286), shortened by @hafidh561 (#183516).
+
 /-!
 Disproof of MO 348805:
 For any continuous map `T : [0, 1] → [0, 1]`, the spectrum of the Koopman composition operator
@@ -33,93 +36,11 @@ lemma one_mem_spectrum_koopmanOp (T : C(I, I)) : (1 : ℂ) ∈ spectrum ℂ (koo
   have hval : c1 ⟨0, unitInterval.zero_mem⟩ = (0 : C(I, ℂ)) ⟨0, unitInterval.zero_mem⟩ :=
     congrArg (fun f : C(I, ℂ) => f ⟨0, unitInterval.zero_mem⟩) h0
   simp [c1] at hval
-
+set_option maxHeartbeats 1000000 in
 lemma norm_le_one_of_mem_spectrum (T : C(I, I)) {z : ℂ} (hz : z ∈ spectrum ℂ (koopmanOp T)) :
-    ‖z‖ ≤ 1 := by
-  by_contra hgt
-  push Not at hgt
-  have hz0 : z ≠ 0 := norm_pos_iff.mp (lt_trans zero_lt_one hgt)
-  have hinv_lt : ‖z⁻¹‖ < 1 := by
-    rw [norm_inv]
-    exact inv_lt_one_of_one_lt₀ hgt
-  apply hz
-  rw [resolventSet, Set.mem_ofPred_eq, ContinuousLinearMap.isUnit_iff_bijective]
-  let L : C(I, ℂ) →L[ℂ] C(I, ℂ) := algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z - koopmanOp T
-  change Function.Bijective L
-  constructor
-  · intro f₁ f₂ hfeq
-    have hker : L (f₁ - f₂) = 0 := by rw [map_sub, hfeq, sub_self]
-    suffices f₁ - f₂ = 0 from sub_eq_zero.mp this
-    let d : C(I, ℂ) := f₁ - f₂
-    change L d = 0 at hker
-    have hzd : z • d = koopmanOp T d := by
-      have hsub : (algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z) d - koopmanOp T d = 0 := hker
-      rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self, sub_eq_zero] at hsub
-      exact hsub
-    have hnorm : ‖z‖ * ‖d‖ ≤ ‖d‖ := by
-      calc
-        ‖z‖ * ‖d‖ = ‖z • d‖ := (norm_smul z d).symm
-        _ = ‖koopmanOp T d‖ := by rw [hzd]
-        _ ≤ ‖koopmanOp T‖ * ‖d‖ := (koopmanOp T).le_opNorm d
-        _ ≤ 1 * ‖d‖ := mul_le_mul_of_nonneg_right (koopmanOp_norm_le T) (norm_nonneg d)
-        _ = ‖d‖ := one_mul _
-    by_contra hd0
-    have hd_pos : 0 < ‖d‖ := norm_pos_iff.mpr hd0
-    nlinarith
-  · intro h
-    let term : ℕ → C(I, ℂ) := fun k => (z⁻¹ ^ (k + 1)) • ((koopmanOp T ^ k) h)
-    have hpow_le : ∀ k : ℕ, ‖(koopmanOp T ^ k) h‖ ≤ ‖h‖ := by
-      intro k
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        calc
-          ‖(koopmanOp T ^ (k + 1)) h‖ = ‖koopmanOp T ((koopmanOp T ^ k) h)‖ := by
-            rw [pow_succ', mul_apply_eq_comp]
-          _ ≤ ‖koopmanOp T‖ * ‖(koopmanOp T ^ k) h‖ := (koopmanOp T).le_opNorm _
-          _ ≤ 1 * ‖h‖ := mul_le_mul (koopmanOp_norm_le T) ih (norm_nonneg _) zero_le_one
-          _ = ‖h‖ := one_mul _
-    have hnorm_term : ∀ k : ℕ, ‖term k‖ ≤ (‖z‖⁻¹ * ‖h‖) * ‖z⁻¹‖ ^ k := by
-      intro k
-      calc
-        ‖term k‖ = ‖z⁻¹‖ ^ (k + 1) * ‖(koopmanOp T ^ k) h‖ := by
-          rw [norm_smul, norm_pow]
-        _ ≤ ‖z⁻¹‖ ^ (k + 1) * ‖h‖ := by gcongr; exact hpow_le k
-        _ = (‖z‖⁻¹ * ‖h‖) * ‖z⁻¹‖ ^ k := by rw [pow_succ', norm_inv]; ring
-    have hsumm : Summable term :=
-      Summable.of_norm_bounded (g := fun k => (‖z‖⁻¹ * ‖h‖) * ‖z⁻¹‖ ^ k)
-        ((summable_geometric_of_lt_one (norm_nonneg _) hinv_lt).mul_left _) hnorm_term
-    refine ⟨∑' k : ℕ, term k, ?_⟩
-    have hL_map : L (∑' k : ℕ, term k) = ∑' k : ℕ, L (term k) := L.map_tsum hsumm
-    rw [hL_map]
-    have hL_term : ∀ k : ℕ, L (term k) =
-        (z⁻¹ ^ k) • ((koopmanOp T ^ k) h) -
-          (z⁻¹ ^ (k + 1)) • ((koopmanOp T ^ (k + 1)) h) := by
-      intro k
-      have h1 : (algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z) (term k) =
-          (z⁻¹ ^ k) • ((koopmanOp T ^ k) h) := by
-        rw [Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self]
-        dsimp [term]
-        rw [smul_smul, pow_succ', ← mul_assoc, mul_inv_cancel₀ hz0, one_mul]
-      have h2 : koopmanOp T (term k) = (z⁻¹ ^ (k + 1)) • ((koopmanOp T ^ (k + 1)) h) := by
-        dsimp [term]
-        rw [map_smul, ← mul_apply_eq_comp, ← pow_succ']
-      rw [show L (term k) = (algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z) (term k) - koopmanOp T (term k) from rfl,
-        h1, h2]
-    simp_rw [hL_term]
-    have hsumm_p : Summable (fun k : ℕ => (z⁻¹ ^ k) • ((koopmanOp T ^ k) h)) := by
-      refine Summable.of_norm_bounded (g := fun k => ‖h‖ * ‖z⁻¹‖ ^ k)
-        ((summable_geometric_of_lt_one (norm_nonneg _) hinv_lt).mul_left _) fun k => ?_
-      rw [norm_smul, norm_pow, mul_comm ‖h‖]
-      gcongr
-      exact hpow_le k
-    have hsumm_q : Summable (fun k : ℕ => (z⁻¹ ^ (k + 1)) • ((koopmanOp T ^ (k + 1)) h)) :=
-      (summable_nat_add_iff 1).mpr hsumm_p
-    rw [hsumm_p.tsum_sub hsumm_q, hsumm_p.tsum_eq_zero_add]
-    have h0 : (z⁻¹ ^ 0) • ((koopmanOp T ^ 0) h) = h := by
-      rw [pow_zero, one_smul, pow_zero]
-      rfl
-    rw [h0, add_sub_cancel_right]
+    ‖z‖ ≤ 1 :=
+  (spectrum.norm_le_norm_of_mem (A := C(I, ℂ) →L[ℂ] C(I, ℂ)) (a := koopmanOp T) (k := z) hz).trans
+    (koopmanOp_norm_le T)
 
 lemma spectralRadius_koopmanOp (T : C(I, I)) : spectralRadius ℂ (koopmanOp T) = 1 := by
   apply le_antisymm
@@ -324,36 +245,20 @@ lemma closedBall_subset_of_strict_anti (T : C(I, I))
   rw [hcl]
   exact (spectrum.isClosed (𝕜 := ℂ) (koopmanOp T)).closure_subset_iff.mpr hball
 
-lemma exists_complex_restrict_eq {s : Set I} (hs : IsClosed s) (g : C(s, ℂ)) :
-    ∃ G : C(I, ℂ), G.restrict s = g := by
-  let gRe : C(s, ℝ) := ⟨fun x => (g x).re, Complex.continuous_re.comp g.continuous⟩
-  let gIm : C(s, ℝ) := ⟨fun x => (g x).im, Complex.continuous_im.comp g.continuous⟩
-  obtain ⟨GRe, hGRe⟩ := gRe.exists_restrict_eq hs
-  obtain ⟨GIm, hGIm⟩ := gIm.exists_restrict_eq hs
-  refine ⟨⟨fun x => (GRe x : ℂ) + Complex.I * (GIm x : ℂ), by fun_prop⟩, ?_⟩
-  apply ContinuousMap.ext
-  intro x
-  apply Complex.ext
-  · have hre := congrArg (fun f : C(s, ℝ) => f x) hGRe
-    simpa [gRe] using hre
-  · have him := congrArg (fun f : C(s, ℝ) => f x) hGIm
-    simpa [gIm] using him
-
-private lemma iterate_inv_eval (T : C(I, I)) {A : Set I} (TA S : C(A, A))
-    (hTS : ∀ a : A, TA (S a) = a) (hTA_val : ∀ a : A, (TA a).1 = T a.1)
-    {d : C(I, ℂ)} {z : ℂ} (hd_step : ∀ x : I, d (T x) = z * d x) :
-    ∀ (k : ℕ) (a : A), d a.1 = z ^ k * d (S^[k] a).1 := by
-  intro k
+-- If the resolvent equation is solvable for h ∘ T, divide by z to recover
+-- a solution for h. This lets us descend from any iterate in finitely many steps.
+private lemma descend_resolvent (T : C(I, I)) {z : ℂ} (hz : z ≠ 0) (h : C(I, ℂ)) (k : ℕ) :
+    (∃ f : C(I, ℂ), ∀ x, z * f x - f (T x) = h (T^[k] x)) →
+      ∃ f : C(I, ℂ), ∀ x, z * f x - f (T x) = h x := by
   induction k with
-  | zero => intro a; simp
+  | zero => exact fun hsol => hsol
   | succ k ih =>
-    intro a
-    rw [ih a, Function.iterate_succ_apply']
-    have hTval : T (S (S^[k] a)).1 = (S^[k] a).1 := by
-      rw [← hTA_val, hTS]
-    have hstep : d (S^[k] a).1 = z * d (S (S^[k] a)).1 := by
-      simpa [hTval] using hd_step (S (S^[k] a)).1
-    rw [hstep]
+    rintro ⟨f, hf⟩
+    apply ih
+    refine ⟨⟨fun x => (f x + h (T^[k] x)) / z, by fun_prop⟩, fun x => ?_⟩
+    change z * ((f x + h (T^[k] x)) / z) - (f (T x) + h (T^[k] (T x))) / z = _
+    rw [← Function.iterate_succ_apply, ← hf x]
+    field_simp
     ring
 
 lemma not_mem_spectrum_of_stabilize_injOn (T : C(I, I)) (n : ℕ)
@@ -363,7 +268,6 @@ lemma not_mem_spectrum_of_stabilize_injOn (T : C(I, I)) (n : ℕ)
   rw [spectrum.mem_iff, not_not, ContinuousLinearMap.isUnit_iff_bijective]
   let A : Set I := Set.range (T^[n])
   have hA_comp : IsCompact A := iterate_range_compact T n
-  have hA_closed : IsClosed A := hA_comp.isClosed
   have hTA : T '' A = A := by rw [← iterate_range_succ, hstab]
   have hT_mem : ∀ x : I, x ∈ A → T x ∈ A := fun x hx => hTA ▸ Set.mem_image_of_mem T hx
   let TA : C(A, A) := ⟨fun a => ⟨T a.1, hT_mem a.1 a.2⟩, T.continuous.subtype_map hT_mem⟩
@@ -381,133 +285,62 @@ lemma not_mem_spectrum_of_stabilize_injOn (T : C(I, I)) (n : ℕ)
   have hST : ∀ a : A, S (TA a) = a := fun a => hHomeo.left_inv a
   have hTS : ∀ a : A, TA (S a) = a := fun a => hHomeo.right_inv a
   let L : C(I, ℂ) →L[ℂ] C(I, ℂ) := algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z - koopmanOp T
+  have hL (f : C(I, ℂ)) (x : I) : L f x = z * f x - f (T x) := by
+    simp [L, koopmanOp]
+  -- On A the inverse S turns Lf = h into a contraction with factor ‖z‖.
+  let F (h : C(I, ℂ)) (g : C(A, ℂ)) : C(A, ℂ) :=
+    ⟨fun a => z * g (S a) - h (S a).1, by fun_prop⟩
+  have hF (h : C(I, ℂ)) : ContractingWith ‖z‖₊ (F h) := by
+    refine ⟨hz1, LipschitzWith.of_dist_le_mul fun f g => ?_⟩
+    refine (ContinuousMap.dist_le (mul_nonneg (norm_nonneg z) dist_nonneg)).2 fun a => ?_
+    change dist (z * f (S a) - h (S a).1) (z * g (S a) - h (S a).1) ≤ ‖z‖ * dist f g
+    rw [dist_eq_norm, sub_sub_sub_cancel_right, ← mul_sub, norm_mul, ← dist_eq_norm]
+    exact mul_le_mul_of_nonneg_left (ContinuousMap.dist_apply_le_dist _) (norm_nonneg _)
+  change Function.Bijective L
   constructor
-  · intro f₁ f₂ hfeq
-    have hker : L (f₁ - f₂) = 0 := by rw [map_sub, hfeq, sub_self]
-    suffices f₁ - f₂ = 0 from sub_eq_zero.mp this
-    let d : C(I, ℂ) := f₁ - f₂
-    change L d = 0 at hker
-    have hd_step : ∀ x : I, d (T x) = z * d x := by
-      intro x
-      have hx := congrArg (fun w : C(I, ℂ) => w x) hker
-      simp only [L, sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self,
-        koopmanOp, ContinuousMap.coe_sub, ContinuousMap.coe_smul, Pi.sub_apply,
-        Pi.smul_apply, smul_eq_mul, ContinuousMap.coe_zero, Pi.zero_apply, sub_eq_zero] at hx
-      exact hx.symm
-    have hd_iter : ∀ m : ℕ, ∀ x : I, d (T^[m] x) = z ^ m * d x := by
-      intro m x
-      induction m with
-      | zero => simp
-      | succ m ih =>
-        rw [Function.iterate_succ_apply', hd_step, ih, pow_succ']
-        ring
-    have hd_A : ∀ a : A, d a.1 = 0 := by
+  · intro f g hfg
+    have fixed (d : C(I, ℂ)) : Function.IsFixedPt (F (L d)) (d.restrict A) := by
+      apply ContinuousMap.ext
       intro a
-      have hbound : ∀ k : ℕ, ‖d a.1‖ ≤ ‖z‖ ^ k * ‖d‖ := by
-        intro k
-        have hSk := iterate_inv_eval T TA S hTS (fun _ => rfl) hd_step k a
-        calc
-          ‖d a.1‖ = ‖z‖ ^ k * ‖d (S^[k] a).1‖ := by rw [hSk, norm_mul, norm_pow]
-          _ ≤ ‖z‖ ^ k * ‖d‖ := by gcongr; exact ContinuousMap.norm_coe_le_norm d _
-      have htend : Filter.Tendsto (fun k : ℕ => ‖z‖ ^ k * ‖d‖) Filter.atTop (nhds 0) := by
-        simpa [zero_mul] using
-          (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg z) hz1).mul tendsto_const_nhds
-      have hle0 : ‖d a.1‖ ≤ 0 := ge_of_tendsto htend (Filter.Eventually.of_forall hbound)
-      exact norm_eq_zero.mp (le_antisymm hle0 (norm_nonneg _))
-    ext x
-    have hxA : T^[n] x ∈ A := ⟨x, rfl⟩
-    have hzero : z ^ n * d x = 0 := by rw [← hd_iter n x]; exact hd_A ⟨T^[n] x, hxA⟩
-    rcases mul_eq_zero.mp hzero with hzn | hdx
-    · exact absurd hzn (pow_ne_zero n hz0)
-    · exact hdx
+      change z * d (S a).1 - L d (S a).1 = d a.1
+      have hts : T (S a).1 = a.1 := congrArg Subtype.val (hTS a)
+      rw [hL, hts, sub_sub_cancel]
+    have hf := fixed f
+    rw [hfg] at hf
+    have heq := (hF (L g)).fixedPoint_unique' hf (fixed g)
+    -- Equality on the stabilized range propagates back along every orbit.
+    have back (k : ℕ) (x : I) (hx : f (T^[k] x) = g (T^[k] x)) : f x = g x := by
+      induction k with
+      | zero => exact hx
+      | succ k ih =>
+        apply ih
+        rw [Function.iterate_succ_apply'] at hx
+        have he := congrArg (fun u : C(I, ℂ) => u (T^[k] x)) hfg
+        change L f (T^[k] x) = L g (T^[k] x) at he
+        rw [hL, hL, hx, sub_left_inj] at he
+        exact mul_left_cancel₀ hz0 he
+    apply ContinuousMap.ext
+    intro x
+    exact back n x (congrArg (fun u : C(A, ℂ) => u ⟨T^[n] x, x, rfl⟩) heq)
   · intro h
-    let term : ℕ → C(A, ℂ) := fun k =>
-      ⟨fun a => -(z ^ k * h (S^[k + 1] a).1), by fun_prop⟩
-    have hnorm_term : ∀ k : ℕ, ‖term k‖ ≤ ‖h‖ * ‖z‖ ^ k := by
-      intro k
-      rw [ContinuousMap.norm_le _ (mul_nonneg (norm_nonneg h) (pow_nonneg (norm_nonneg z) k))]
-      intro a
-      simp only [term, ContinuousMap.coe_mk, norm_neg, norm_mul, norm_pow]
-      rw [mul_comm]
-      gcongr
-      exact ContinuousMap.norm_coe_le_norm h _
-    have hsumm : Summable term :=
-      Summable.of_norm_bounded (g := fun k => ‖h‖ * ‖z‖ ^ k)
-        ((summable_geometric_of_lt_one (norm_nonneg z) hz1).mul_left ‖h‖) hnorm_term
-    let gA : C(A, ℂ) := ∑' k : ℕ, term k
-    have hgA_apply : ∀ a : A, gA a = ∑' k : ℕ, -(z ^ k * h (S^[k + 1] a).1) := by
-      intro a
-      have hev := ContinuousLinearMap.map_tsum (ContinuousMap.evalCLM ℂ a) hsumm
-      simpa [gA, term] using hev
-    have hgA_eq : ∀ a : A, z * gA a - gA (TA a) = h a.1 := by
-      intro a
-      rw [hgA_apply a, hgA_apply (TA a)]
-      have hsumm_Ta : Summable (fun k : ℕ => -(z ^ k * h (S^[k + 1] (TA a)).1)) :=
-        hsumm.map (ContinuousMap.evalCLM ℂ (TA a)) (ContinuousMap.evalCLM ℂ (TA a)).continuous
-      rw [hsumm_Ta.tsum_eq_zero_add, pow_zero, one_mul, zero_add, Function.iterate_one, hST a]
-      have hshift : (∑' k : ℕ, -(z ^ (k + 1) * h (S^[k + 1 + 1] (TA a)).1)) =
-          z * ∑' k : ℕ, -(z ^ k * h (S^[k + 1] a).1) := by
-        rw [← tsum_mul_left]
-        refine tsum_congr fun k => ?_
-        rw [Function.iterate_succ_apply, hST a]
-        simp [pow_succ']
-        ring
-      rw [hshift]
-      ring
-    obtain ⟨g, hg⟩ := exists_complex_restrict_eq hA_closed gA
-    have hg_A : ∀ a : A, g a.1 = gA a := fun a => congrArg (fun w : C(A, ℂ) => w a) hg
-    let u : C(I, ℂ) := h - L g
-    have hu_A : ∀ a : A, u a.1 = 0 := by
-      intro a
-      have ha1 : L g a.1 = z * g a.1 - g (T a.1) := by
-        simp [L, koopmanOp]
-      have hTa : T a.1 = (TA a).1 := rfl
-      rw [ContinuousMap.sub_apply, ha1, hTa, hg_A a, hg_A (TA a), hgA_eq a, sub_self]
-    have hu_pow : (koopmanOp T ^ n) u = 0 := by
-      ext x
-      rw [koopmanOp_pow_apply]
-      exact hu_A ⟨T^[n] x, x, rfl⟩
-    let v : C(I, ℂ) := ∑ k ∈ Finset.range n, (z ^ (-(k + 1 : ℤ))) • ((koopmanOp T ^ k) u)
-    have hv : L v = u := by
-      have hA : (algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z) v =
-          ∑ k ∈ Finset.range n, (z ^ (-(k : ℤ))) • ((koopmanOp T ^ k) u) := by
-        simp only [v, Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self,
-          Finset.smul_sum, smul_smul]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        have hzpow : z * z ^ (-(k + 1 : ℤ)) = z ^ (-(k : ℤ)) := by
-          rw [← zpow_one_add₀ hz0]
-          congr 1
-          omega
-        rw [hzpow]
-      have hB : (koopmanOp T) v =
-          ∑ k ∈ Finset.range n, (z ^ (-(k + 1 : ℤ))) • ((koopmanOp T ^ (k + 1)) u) := by
-        simp only [v, map_sum, map_smul]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [pow_succ', mul_apply_eq_comp]
-      rw [show L v = (algebraMap ℂ (C(I, ℂ) →L[ℂ] C(I, ℂ)) z) v - (koopmanOp T) v from rfl, hA, hB]
-      let p : ℕ → C(I, ℂ) := fun k => (z ^ (-(k : ℤ))) • ((koopmanOp T ^ k) u)
-      have htel := Finset.sum_range_sub' p n
-      have hsub_eq : (∑ k ∈ Finset.range n, p k) -
-          (∑ k ∈ Finset.range n, (z ^ (-(k + 1 : ℤ))) • ((koopmanOp T ^ (k + 1)) u)) =
-          ∑ k ∈ Finset.range n, (p k - p (k + 1)) := by
-        rw [← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        dsimp [p]
-      rw [hsub_eq, htel]
-      have hp0 : p 0 = u := by
-        dsimp [p]
-        rw [zpow_zero, one_smul, pow_zero]
-        rfl
-      have hpn : p n = 0 := by
-        dsimp [p]
-        rw [hu_pow]
-        ext x
-        simp
-      rw [hp0, hpn, sub_zero]
-    refine ⟨g + v, ?_⟩
-    rw [map_add, hv]
-    dsimp [u]
-    rw [add_sub_cancel]
+    let g := ContractingWith.fixedPoint (F h) (hF h)
+    have hg (a : A) : z * g a - g (TA a) = h a.1 := by
+      have hfix : F h g = g := (hF h).fixedPoint_isFixedPt
+      have he := congrArg (fun u : C(A, ℂ) => u (TA a)) hfix
+      change z * g (S (TA a)) - h (S (TA a)).1 = g (TA a) at he
+      rw [hST] at he
+      rw [← he, sub_sub_cancel]
+    -- Pull the fixed point back by Tⁿ. Its right-hand side becomes h ∘ Tⁿ.
+    let R : C(I, A) := ⟨fun x => ⟨T^[n] x, x, rfl⟩,
+      (T.continuous.iterate n).subtype_mk (fun x => ⟨x, rfl⟩)⟩
+    have hR (x : I) : R (T x) = TA (R x) := by
+      apply Subtype.ext
+      exact (Function.iterate_succ_apply T n x).symm.trans (Function.iterate_succ_apply' T n x)
+    have hpull (x : I) : z * g (R x) - g (R (T x)) = h (T^[n] x) := by
+      rw [hR]
+      exact hg (R x)
+    obtain ⟨f, hf⟩ := descend_resolvent T hz0 h n ⟨g.comp R, hpull⟩
+    exact ⟨f, ContinuousMap.ext fun x => (hL f x).trans (hf x)⟩
 
 private lemma exists_backward_orbit (T : C(I, I)) {A : Set I} (hTA : T '' A = A)
     {x₀ : I} (hx₀ : x₀ ∈ A) :

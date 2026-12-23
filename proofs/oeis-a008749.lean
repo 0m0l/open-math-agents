@@ -1,102 +1,70 @@
 import OMAStatements.S_oeis_a008749
 import Mathlib
 
-/-!
-# OEIS A008749: first differences of the coefficients of `(1 + x⁶)/((1 - x)(1 - x²)(1 - x³))`
+-- A shorter proof, written independently of the proof that was merged first.
 
-Since `(1 - x)(1 - x²)(1 - x³) = 1 - x - x² + x⁴ + x⁵ - x⁶`, the hypothesis says, coefficient by
-coefficient,
+namespace A008749Aux
 
-  `f(m) = f(m-1) + f(m-2) - f(m-4) - f(m-5) + f(m-6) + [m = 0] + [m = 6]`.
+/-- The expected coefficients of `(1 - X) * f`: constant term one, then the sequence `bSeq`. -/
+def cS : ℕ → ℤ
+  | 0 => 1
+  | n + 1 => (OMA.S_oeis_a008749.bSeq n : ℤ)
 
-This gives `f(0), …, f(6) = 1, 1, 2, 3, 4, 5, 8` and, for `k ≥ 0`,
-`f(k+7) - f(k+6) = (f(k+5) - f(k+3)) - (f(k+2) - f(k+1))`.
+open PowerSeries in
+lemma coeff_term (f : ℕ → ℤ) (c : ℤ) (k n : ℕ) :
+    coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
+  rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
+  split_ifs <;> simp [coeff_mk]
 
-The claim `f(n+1) = f(n) + b(n)` follows by strong induction: the first seven cases are the
-values above, and the step is the identity `b(k+6) = b(k+4) + b(k+3) - b(k+1)`, which is checked
-by cases on `k mod 6`.
--/
-
-open PowerSeries OMA.S_oeis_a008749
-
-namespace OMA.A008749
-
-/-- The coefficient of `xⁿ` in `c xⁱ φ`. -/
-lemma coeff_term (c : ℤ) (i n : ℕ) (φ : ℤ⟦X⟧) :
-    coeff n (((c : ℤ) : ℤ⟦X⟧) * X ^ i * φ) = if i ≤ n then c * coeff (n - i) φ else 0 := by
-  rw [mul_assoc, ← eq_intCast (C : ℤ →+* ℤ⟦X⟧) c, coeff_C_mul, coeff_X_pow_mul']
-  split_ifs <;> simp
-
-/-- The identity satisfied by the conjectured differences. -/
-lemma bSeq_id (k : ℕ) :
-    (bSeq (k + 6) : ℤ) = bSeq (k + 4) + bSeq (k + 3) - bSeq (k + 1) := by
-  have e : ∀ j, bSeq (j + 1) = 2 * (j / 6) + 1 + if (j + 2) % 6 = 0 then 2 else 0 :=
-    fun j => rfl
-  rw [show k + 6 = (k + 5) + 1 from rfl, e, show k + 4 = (k + 3) + 1 from rfl, e,
-    show k + 3 = (k + 2) + 1 from rfl, e, e]
-  push_cast
+open OMA.S_oeis_a008749 in
+lemma brec (m : ℕ) : cS (m + 7) - cS (m + 5) - cS (m + 4) + cS (m + 2) = 0 := by
+  simp only [cS, bSeq]
   split_ifs <;> omega
 
-end OMA.A008749
-
-open OMA.A008749 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a008749.main := by
-  intro f h
-  -- the hypothesis, term by term
-  have hT : ((1 : ℤ) : ℤ⟦X⟧) * X ^ 0 * f + (((-1) : ℤ) : ℤ⟦X⟧) * X ^ 1 * f
-      + (((-1) : ℤ) : ℤ⟦X⟧) * X ^ 2 * f + ((1 : ℤ) : ℤ⟦X⟧) * X ^ 4 * f
-      + ((1 : ℤ) : ℤ⟦X⟧) * X ^ 5 * f + (((-1) : ℤ) : ℤ⟦X⟧) * X ^ 6 * f
-      = ((1 : ℤ) : ℤ⟦X⟧) * X ^ 0 * 1 + ((1 : ℤ) : ℤ⟦X⟧) * X ^ 6 * 1 := by
-    linear_combination (norm := (push_cast; ring)) h
-  have key : ∀ m : ℕ,
-      (if 0 ≤ m then 1 * coeff (m - 0) f else 0) + (if 1 ≤ m then -1 * coeff (m - 1) f else 0)
-        + (if 2 ≤ m then -1 * coeff (m - 2) f else 0) + (if 4 ≤ m then 1 * coeff (m - 4) f else 0)
-        + (if 5 ≤ m then 1 * coeff (m - 5) f else 0) + (if 6 ≤ m then -1 * coeff (m - 6) f else 0)
-      = (if 0 ≤ m then 1 * (if m - 0 = 0 then (1 : ℤ) else 0) else 0)
-        + (if 6 ≤ m then 1 * (if m - 6 = 0 then (1 : ℤ) else 0) else 0) := by
-    intro m
-    have hm := congrArg (coeff m) hT
-    simpa only [map_add, coeff_term, coeff_one] using hm
-  -- the first values
-  have h0 := key 0
-  have h1 := key 1
-  have h2 := key 2
-  have h3 := key 3
-  have h4 := key 4
-  have h5 := key 5
-  have h6 := key 6
-  norm_num [-PowerSeries.coeff_zero_eq_constantCoeff] at h0 h1 h2 h3 h4 h5 h6
-  -- the recurrence beyond the degree of the right-hand side
-  have hrec : ∀ k : ℕ, coeff (k + 7) f
-      = coeff (k + 6) f + coeff (k + 5) f - coeff (k + 3) f - coeff (k + 2) f
-        + coeff (k + 1) f := by
-    intro k
-    have hk := key (k + 7)
-    simp at hk
+open PowerSeries OMA.S_oeis_a008749 in
+lemma key : PowerSeries.mk cS * ((1 - X ^ 2) * (1 - X ^ 3)) = (1 + X ^ 6 : PowerSeries ℤ) := by
+  have hP : ((1 - X ^ 2) * (1 - X ^ 3) : PowerSeries ℤ) =
+      C (1 : ℤ) * X ^ 0 + C (-1 : ℤ) * X ^ 2 + C (-1 : ℤ) * X ^ 3 + C (1 : ℤ) * X ^ 5 := by
+    simp only [map_one, map_neg]
+    ring
+  have hN : (1 + X ^ 6 : PowerSeries ℤ) = C (1 : ℤ) * X ^ 0 + C (1 : ℤ) * X ^ 6 := by
+    simp only [map_one]
+    ring
+  rw [hP, hN]
+  ext n
+  simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+  rcases Nat.lt_or_ge n 7 with hs | hs
+  · interval_cases n <;> simp [cS, bSeq]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
+    rw [if_pos (show 0 ≤ m + 7 by omega), if_pos (show 2 ≤ m + 7 by omega),
+      if_pos (show 3 ≤ m + 7 by omega), if_pos (show 5 ≤ m + 7 by omega),
+      if_neg (show ¬ (m + 7 = 0) by omega), if_neg (show ¬ (m + 7 = 6) by omega)]
+    rw [show m + 7 - 0 = m + 7 from by omega, show m + 7 - 2 = m + 5 from by omega,
+      show m + 7 - 3 = m + 4 from by omega, show m + 7 - 5 = m + 2 from by omega]
+    have h := brec m
     linarith
-  refine ⟨by linarith, ?_⟩
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases Nat.lt_or_ge n 6 with hn | hn
-    · -- the first six differences
-      have hb : bSeq 0 = 0 ∧ bSeq 1 = 1 ∧ bSeq 2 = 1 ∧ bSeq 3 = 1 ∧ bSeq 4 = 1 ∧ bSeq 5 = 3 := by
-        decide
-      obtain ⟨b0, b1, b2, b3, b4, b5⟩ := hb
-      interval_cases n
-      · rw [b0]; push_cast; linarith
-      · rw [b1]; push_cast; linarith
-      · rw [b2]; push_cast; linarith
-      · rw [b3]; push_cast; linarith
-      · rw [b4]; push_cast; linarith
-      · rw [b5]; push_cast; linarith
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-      have i4 := ih (k + 4) (by omega)
-      have i3 := ih (k + 3) (by omega)
-      have i1 := ih (k + 1) (by omega)
-      have hid := bSeq_id k
-      rw [show k + 6 + 1 = k + 7 by omega, hrec k]
-      rw [show k + 4 + 1 = k + 5 by omega] at i4
-      rw [show k + 3 + 1 = k + 4 by omega] at i3
-      rw [show k + 1 + 1 = k + 2 by omega] at i1
-      linarith
+
+end A008749Aux
+
+open PowerSeries OMA.S_oeis_a008749 A008749Aux in
+theorem OMA.solution : type_of% @OMA.S_oeis_a008749.main := by
+  intro f hf
+  have hne : ((1 - X ^ 2) * (1 - X ^ 3) : PowerSeries ℤ) ≠ 0 := by
+    intro h
+    have h0 := congrArg (coeff 0) h
+    simp at h0
+  have h1 : ((1 - X ^ 2) * (1 - X ^ 3) : PowerSeries ℤ) * ((1 - X) * f) =
+      ((1 - X ^ 2) * (1 - X ^ 3)) * PowerSeries.mk cS := by
+    rw [mul_comm _ (PowerSeries.mk cS), key, ← hf]
+    ring
+  have h2 : (1 - X) * f = PowerSeries.mk cS := mul_left_cancel₀ hne h1
+  refine ⟨?_, ?_⟩
+  · have h3 := congrArg (coeff 0) h2
+    rw [sub_mul, one_mul, map_sub, coeff_zero_X_mul, coeff_mk] at h3
+    simpa [cS] using h3
+  · intro n
+    have h3 := congrArg (coeff (n + 1)) h2
+    rw [sub_mul, one_mul, map_sub, coeff_succ_X_mul, coeff_mk] at h3
+    have h4 : cS (n + 1) = (bSeq n : ℤ) := rfl
+    rw [h4] at h3
+    linarith

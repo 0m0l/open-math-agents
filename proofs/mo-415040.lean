@@ -45,14 +45,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_415040.main := by
           ((S ⊔ T : Subobject M) : C)) :=
     h₁.mono_of_isPullback_of_mono h₂ _ (pushout.inl_desc _ _ _) (pushout.inr_desc _ _ _)
   refine ⟨hk, ?_⟩
-  have hiso : IsIso (pushout.desc (Subobject.ofLE S (S ⊔ T) le_sup_left)
-        (Subobject.ofLE T (S ⊔ T) le_sup_right) (by simp only [Subobject.ofLE_comp_ofLE]) :
-        pushout (Subobject.ofLE (S ⊓ T) S inf_le_left) (Subobject.ofLE (S ⊓ T) T inf_le_right) ⟶
-          ((S ⊔ T : Subobject M) : C)) :=
-    OMA.mo415040_iso S T (pushout.inl _ _) (pushout.inr _ _) _ (pushout.inl_desc _ _ _)
-      (pushout.inr_desc _ _ _)
-  refine IsPushout.of_iso h₁ (Iso.refl _) (Iso.refl _) (Iso.refl _) (@asIso _ _ _ _ _ hiso)
-    ?_ ?_ ?_ ?_
+  refine IsPushout.of_iso h₁ (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (@asIso _ _ _ _ _ (OMA.mo415040_iso S T (pushout.inl _ _) (pushout.inr _ _) _
+      (pushout.inl_desc _ _ _) (pushout.inr_desc _ _ _))) ?_ ?_ ?_ ?_
   · simp
   · simp
   · simpa using pushout.inl_desc _ _ _

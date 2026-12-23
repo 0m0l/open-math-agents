@@ -1,121 +1,81 @@
 import OMAStatements.S_arxiv_2103_14143
+import Mathlib
 
 open OMA.S_arxiv_2103_14143
 
-private theorem f_mono (n : ℕ) (hn : 4 ≤ n) {x y : ℝ}
-    (hx : 0 ≤ x) (hxy : x < y) : f n x < f n y := by
-  have hn' : (4 : ℝ) ≤ n := by exact_mod_cast hn
-  have ha : 0 < (n : ℝ) - 2 := by linarith
-  have hb : 0 < (n : ℝ)^2 - 4*n + 5 := by nlinarith [sq_nonneg ((n : ℝ)-2)]
-  have hsq : x^2 < y^2 := by nlinarith [mul_pos (sub_pos.mpr hxy) (show 0 < y+x by linarith)]
-  unfold f
-  linarith [mul_lt_mul_of_pos_left hsq ha, mul_lt_mul_of_pos_left hxy hb]
+lemma c4 {n : ℕ} (hn : 4 ≤ n) : (4 : ℝ) ≤ n := by exact_mod_cast hn
 
-private theorem f_zero_neg (n : ℕ) (hn : 4 ≤ n) : f n 0 < 0 := by
-  have hn' : (4 : ℝ) ≤ n := by exact_mod_cast hn
-  unfold f
-  nlinarith [mul_nonneg (show 0 ≤ (n : ℝ)-4 by linarith)
-    (show 0 ≤ (n : ℝ)-1 by linarith)]
+private lemma lt_one {n : ℕ} (hn : 4 ≤ n) {g : ℝ} (hg : 0 < g) (h : f n g = 0) : g < 1 := by
+  have hN := c4 hn
+  unfold f at h
+  by_contra! hc
+  nlinarith [mul_nonneg (sub_nonneg.2 hc) (by nlinarith : (0 : ℝ) ≤ ((n : ℝ) - 2) * (g + 1) +
+    ((n : ℝ) ^ 2 - 4 * n + 5))]
 
-private theorem f_one_pos (n : ℕ) (hn : 4 ≤ n) : 0 < f n 1 := by
-  have hn' : (4 : ℝ) ≤ n := by exact_mod_cast hn
-  unfold f
-  nlinarith
+private lemma uniq {n : ℕ} (hn : 4 ≤ n) {g g' : ℝ} (hg : 0 < g) (hg' : 0 < g') (h : f n g = 0)
+    (h' : f n g' = 0) : g = g' := by
+  have hN := c4 hn
+  unfold f at h h'
+  have hpos : 0 < ((n : ℝ) - 2) * (g + g') + ((n : ℝ) ^ 2 - 4 * n + 5) := by nlinarith
+  have : (g - g') * (((n : ℝ) - 2) * (g + g') + ((n : ℝ) ^ 2 - 4 * n + 5)) = 0 := by
+    linear_combination h - h'
+  rcases mul_eq_zero.1 this with h0 | h0
+  all_goals linarith
 
-private theorem root_lt_one (n : ℕ) (hn : 4 ≤ n) (x : ℝ)
-    (hx : 0 < x) (hr : f n x = 0) : x < 1 := by
-  by_contra! h
-  rcases eq_or_lt_of_le h with he | hl
-  · rw [← he] at hr
-    linarith [f_one_pos n hn]
-  · linarith [f_mono n hn (by norm_num : (0 : ℝ) ≤ 1) hl, f_one_pos n hn]
-
-private theorem root_exists (n : ℕ) (hn : 4 ≤ n) :
-    ∃! x : ℝ, 0 < x ∧ f n x = 0 := by
-  have hc : Continuous (f n) := by
-    unfold f
-    fun_prop
-  have h0 : (0 : ℝ) ∈ Set.Icc (f n 0) (f n 1) :=
-    ⟨(f_zero_neg n hn).le, (f_one_pos n hn).le⟩
-  obtain ⟨x, hx, hr⟩ := intermediate_value_Icc
-    (show (0 : ℝ) ≤ 1 by norm_num) hc.continuousOn h0
-  have hp : 0 < x := by
-    rcases eq_or_lt_of_le hx.1 with he | hl
-    · rw [← he] at hr
-      linarith [f_zero_neg n hn]
-    · exact hl
-  refine ⟨x, ⟨hp, hr⟩, ?_⟩
-  intro y hy
-  rcases lt_trichotomy y x with h | h | h
-  · linarith [f_mono n hn hy.1.le h, hy.2]
-  · exact h
-  · linarith [f_mono n hn hp.le h, hy.2]
-
-private theorem f_shift (n : ℕ) (hn : 4 ≤ n) (x : ℝ)
-    (hx : 0 < x) (hu : x < 1) (hr : f n x = 0) :
-    f (n+1) x < 0 := by
-  have hn' : (4 : ℝ) ≤ n := by exact_mod_cast hn
-  have he : ((n : ℝ)-2) * f (n+1) x -
-      ((n : ℝ)-1) * f n x =
-      ((n : ℝ)-2) * ((n : ℝ)-1) * (x-1) - (x+1) := by
-    unfold f
-    push_cast
-    ring
-  rw [hr, mul_zero, sub_zero] at he
-  have hp : 0 < (n : ℝ)-2 := by linarith
-  have hq : 0 < (n : ℝ)-1 := by linarith
-  have hneg : ((n : ℝ)-2) * ((n : ℝ)-1) * (x-1) < 0 :=
-    mul_neg_of_pos_of_neg (mul_pos hp hq) (by linarith)
-  have hm : ((n : ℝ)-2) * f (n+1) x < 0 := by linarith
-  exact neg_of_mul_neg_right hm hp.le
-
-private theorem root_bound (n : ℕ) (hn : 4 ≤ n) (x : ℝ)
-    (hx : 0 < x) (hr : f n x = 0) :
-    ((n : ℝ)-2) * (1-x) ≤ 3 := by
-  have hn' : (4 : ℝ) ≤ n := by exact_mod_cast hn
-  have hu := root_lt_one n hn x hx hr
-  have hsq : x^2 ≤ 1 := by
-    nlinarith [mul_nonneg hx.le (show 0 ≤ 1-x by linarith)]
-  have hm : 0 < (n : ℝ)-2 := by linarith
-  have he : ((n : ℝ)-2) * (((n : ℝ)-2)*(1-x)) =
-      ((n : ℝ)-2)*(x^2+1) + x+1 := by
-    unfold f at hr
-    linarith only [hr, show ((n : ℝ)-2) * (((n : ℝ)-2)*(1-x)) -
-      (((n : ℝ)-2)*(x^2+1) + x+1) = -(((n : ℝ)-2)*x^2 +
-      ((n : ℝ)^2-4*n+5)*x - ((n : ℝ)^2-5*n+5)) by ring]
-  have hb : ((n : ℝ)-2)*(x^2+1) ≤ ((n : ℝ)-2)*2 :=
-    mul_le_mul_of_nonneg_left (by linarith) hm.le
-  apply le_of_mul_le_mul_left ?_ hm
-  linarith
+private lemma exists_root {n : ℕ} (hn : 4 ≤ n) : ∃ g : ℝ, 0 < g ∧ f n g = 0 := by
+  have hN := c4 hn
+  have hc : ContinuousOn (f n) (Set.Icc 0 1) := by unfold f; fun_prop
+  have h0 : f n 0 < 0 := by unfold f; nlinarith
+  have h1 : 0 < f n 1 := by unfold f; nlinarith
+  obtain ⟨g, hg, hfg⟩ := intermediate_value_Ioo zero_le_one hc ⟨h0, h1⟩
+  exact ⟨g, hg.1, hfg⟩
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2103_14143.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro n hn
-    exact ⟨root_exists n hn, root_lt_one n hn⟩
-  · intro n hn x y hx hr hy hs
-    have hshift := f_shift n hn x hx (root_lt_one n hn x hx hr) hr
-    by_contra! h
-    rcases eq_or_lt_of_le h with he | hl
-    · rw [he] at hs
-      linarith
-    · linarith [f_mono (n+1) (by omega) hy.le hl]
+  refine ⟨fun n hn => ⟨?_, fun g hg h => lt_one hn hg h⟩, ?_, ?_, ?_⟩
+  · obtain ⟨g, hg, h⟩ := exists_root hn
+    exact ⟨g, ⟨hg, h⟩, fun g' ⟨hg', h'⟩ => (uniq hn hg hg' h h').symm⟩
+  · intro n hn g g' hg h hg' h'
+    have hN := c4 hn
+    have hg1 := lt_one hn hg h
+    have hg1' := lt_one (by omega : 4 ≤ n + 1) hg' h'
+    unfold f at h h'
+    push_cast at h'
+    -- f_{n+1}(g) < 0
+    have hneg : ((n : ℝ) + 1 - 2) * g ^ 2 + (((n : ℝ) + 1) ^ 2 - 4 * ((n : ℝ) + 1) + 5) * g -
+        (((n : ℝ) + 1) ^ 2 - 5 * ((n : ℝ) + 1) + 5) < 0 := by
+      have hid : ((n : ℝ) - 2) * (g ^ 2 + (2 * n - 3) * g - (2 * n - 4)) =
+          ((n : ℝ) ^ 2 - 3 * n + 1) * g - ((n : ℝ) ^ 2 - 3 * n + 3) := by
+        linear_combination h
+      have hh : g ^ 2 + (2 * (n : ℝ) - 3) * g - (2 * n - 4) < 0 := by
+        by_contra! hc
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ (n : ℝ) - 2) hc]
+      nlinarith
+    by_contra! hc
+    nlinarith [mul_nonneg (sub_nonneg.2 hc) (by nlinarith : (0 : ℝ) ≤ ((n : ℝ) + 1 - 2) * (g + g') +
+      (((n : ℝ) + 1) ^ 2 - 4 * ((n : ℝ) + 1) + 5))]
   · intro s hs
-    rw [Metric.tendsto_atTop]
-    intro e he
-    obtain ⟨N, hN⟩ := exists_nat_gt (3 / e)
-    refine ⟨N+4, ?_⟩
-    intro n hn
-    have hn4 : 4 ≤ n := by omega
-    obtain ⟨hp, hr⟩ := hs n hn4
-    have hu := root_lt_one n hn4 (s n) hp hr
-    have hb := root_bound n hn4 (s n) hp hr
-    have hcast : (N : ℝ)+4 ≤ n := by exact_mod_cast hn
-    have hgt : 3 < ((n : ℝ)-2)*e := by
-      have he' := (div_lt_iff₀ he).mp hN
-      nlinarith [mul_nonneg he.le (show 0 ≤ (n : ℝ)-(N : ℝ)-4 by linarith)]
-    rw [Real.dist_eq, abs_of_neg (show s n - 1 < 0 by linarith)]
-    by_contra! h
-    have hm := mul_le_mul_of_nonneg_left h (show 0 ≤ (n : ℝ)-2 by linarith)
-    linarith
-  · intro x hx
-    constructor <;> intro h <;> norm_num [f] at h <;> nlinarith [sq_nonneg x]
+    have hb : ∀ n : ℕ, 4 ≤ n → 1 - 6 / (n : ℝ) ≤ s n ∧ s n ≤ 1 := by
+      intro n hn
+      have hN := c4 hn
+      obtain ⟨hp, h⟩ := hs n hn
+      have h1 := lt_one hn hp h
+      unfold f at h
+      refine ⟨?_, h1.le⟩
+      have hD : 0 < (n : ℝ) ^ 2 - 4 * n + 5 := by nlinarith
+      have hA : ((n : ℝ) ^ 2 - 4 * n + 5) * (1 - s n) ≤ 2 * n - 2 := by
+        nlinarith [mul_le_mul_of_nonneg_left (by nlinarith : s n ^ 2 ≤ 1)
+          (by linarith : (0 : ℝ) ≤ (n : ℝ) - 2)]
+      have hB : (n : ℝ) * (1 - s n) ≤ 6 := by
+        by_contra! hc
+        nlinarith [mul_lt_mul_of_pos_left hc hD, mul_le_mul_of_nonneg_left hA
+          (by linarith : (0 : ℝ) ≤ n)]
+      rw [sub_le_comm, le_div_iff₀ (by linarith)]
+      linarith
+    have hlow : Filter.Tendsto (fun n : ℕ => 1 - 6 / (n : ℝ)) Filter.atTop (nhds 1) := by
+      simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub (tendsto_const_div_atTop_nhds_zero_nat 6)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_ ?_
+    · filter_upwards [Filter.eventually_ge_atTop 4] with n hn using (hb n hn).1
+    · filter_upwards [Filter.eventually_ge_atTop 4] with n hn using (hb n hn).2
+  · intro g hg
+    unfold f
+    constructor <;> norm_num <;> nlinarith

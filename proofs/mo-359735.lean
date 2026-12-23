@@ -1,243 +1,78 @@
 import OMAStatements.S_mo_359735
+import Mathlib
+open MeasureTheory Set OMA.S_mo_359735
+set_option maxHeartbeats 2000000 in
+private lemma section_eq (e : Oval) (hL : 0 < e.major) (hK : 0 < e.major^2-e.hx^2-e.hy^2) (x y : ℝ) : filled e (x,y) ↔ y ∈ Icc (bounds e x).1 (bounds e x).2 := by
+  let X := x-e.mx
+  let Y := y-e.my
+  let h := e.hx
+  let k := e.hy
+  let L := e.major
+  let A := L^2-k^2
+  let D := L^2*(L^2-h^2-k^2)*(A/4-X^2)
+  let r := Real.sqrt ((X+h/2)^2+(Y+k/2)^2)
+  let s := Real.sqrt ((X-h/2)^2+(Y-k/2)^2)
+  have hr : r^2 = (X+h/2)^2+(Y+k/2)^2 := Real.sq_sqrt (by positivity)
+  have hs : s^2 = (X-h/2)^2+(Y-k/2)^2 := Real.sq_sqrt (by positivity)
+  have hk : 0 < L^2-h^2-k^2 := hK
+  have ha : 0 < A := by dsimp [A]; nlinarith [sq_nonneg h]
+  have H : (r-s)^2 ≤ h^2+k^2 := by
+    have p : (r*s)^2-((X+h/2)*(X-h/2)+(Y+k/2)*(Y-k/2))^2 ≥ 0 := by rw [mul_pow,hr,hs]; nlinarith [sq_nonneg ((X+h/2)*(Y-k/2)-(Y+k/2)*(X-h/2))]
+    have q : 0 ≤ r*s := mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+    have z : (X+h/2)*(X-h/2)+(Y+k/2)*(Y-k/2) ≤ r*s := by nlinarith [sq_nonneg ((X+h/2)*(X-h/2)+(Y+k/2)*(Y-k/2)-r*s), mul_nonneg q (show 0 ≤ r*s by exact q)]
+    nlinarith
+  have hp : 0 < L^2-(r-s)^2 := by linarith
+  have ident : D-(A*Y-h*k*X)^2 = A/4*((L^2-(r+s)^2)*(L^2-(r-s)^2)) := by
+    calc
+      _ = A/4*((L^2-r^2-s^2)^2-4*r^2*s^2) := by rw [hr,hs]; dsimp [D,A]; ring
+      _ = _ := by ring
+  have eqv : r+s ≤ L ↔ (A*Y-h*k*X)^2 ≤ D := by
+    have rs : 0 ≤ r+s := add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+    constructor
+    · intro u; have v : 0 ≤ L^2-(r+s)^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr u) (show 0 ≤ L+(r+s) by linarith)]
+      linarith [mul_nonneg (show 0 ≤ A/4 by positivity) (mul_nonneg v hp.le)]
+    · intro u; by_contra! v
+      have w : L^2-(r+s)^2 < 0 := by nlinarith [mul_pos (sub_pos.mpr v) (show 0 < L+(r+s) by linarith)]
+      linarith [mul_neg_of_pos_of_neg (show 0 < A/4 by positivity) (mul_neg_of_neg_of_pos w hp)]
+  change r+s ≤ L ↔ _
+  rw [eqv]; let B : ℝ × ℝ := if D < 0 then (1,0) else (e.my+(h*k*X-Real.sqrt D)/A,e.my+(h*k*X+Real.sqrt D)/A)
+  change _ ↔ B.1 ≤ y ∧ y ≤ B.2
+  dsimp only [B]
+  split_ifs with hd
+  · change _ ↔ 1 ≤ y ∧ y ≤ 0
+    constructor
+    · intro u; exfalso; linarith only [u,hd,sq_nonneg (A*Y-h*k*X)]
+    · rintro ⟨u,v⟩; linarith only [u,v]
+  · change _ ↔ e.my+_ ≤ y ∧ y ≤ e.my+_
+    have hd' := Real.sq_sqrt (le_of_not_gt hd)
+    have hnn := Real.sqrt_nonneg D
+    rw [← le_sub_iff_add_le', ← sub_le_iff_le_add', div_le_iff₀ ha, le_div_iff₀ ha]
+    change _ ↔ h*k*X-Real.sqrt D ≤ Y*A ∧ Y*A ≤ h*k*X+Real.sqrt D
+    calc
+      _ ↔ (A*Y-h*k*X)^2 ≤ (Real.sqrt D)^2 := by rw [hd']
+      _ ↔ _ := by rw [sq_le_sq, abs_of_nonneg hnn, abs_le]; constructor <;> intro u <;> constructor <;> linarith only [u.1,u.2]
 
-/-!
-# Proof of MathOverflow 359735
-
-We verify the one-dimensional quadrature formula `OMA.S_mo_359735.areaFromSides` for the area of
-the intersection of the three focal ellipses of a nondegenerate triangle with side lengths
-`a, b, c`.
-
-For any `Oval` whose major sum strictly exceeds its focal distance, we characterize each vertical
-section `{y | filled e (x, y)}` as the closed interval between the two components of `bounds e x`,
-and then apply Tonelli's theorem (`Measure.prod_apply`) together with `Real.volume_Icc`.
--/
-
-namespace OMA.S_mo_359735_proof
-
-open MeasureTheory Set
-open OMA.S_mo_359735
-
-private lemma filled_measurableSet (e : Oval) :
-    MeasurableSet {p : Pt | filled e p} := by
-  have h1 : Continuous fun p : Pt =>
-      Real.sqrt ((p.1 - e.mx + e.hx / 2) ^ 2 + (p.2 - e.my + e.hy / 2) ^ 2) :=
-    Real.continuous_sqrt.comp (by fun_prop)
-  have h2 : Continuous fun p : Pt =>
-      Real.sqrt ((p.1 - e.mx - e.hx / 2) ^ 2 + (p.2 - e.my - e.hy / 2) ^ 2) :=
-    Real.continuous_sqrt.comp (by fun_prop)
-  exact (isClosed_le (h1.add h2) continuous_const).measurableSet
-
-private lemma common_measurableSet (e f g : Oval) :
-    MeasurableSet (common e f g) :=
-  (filled_measurableSet e).inter ((filled_measurableSet f).inter (filled_measurableSet g))
-
-private lemma focus_diff_sq_le (e : Oval) (x y : ℝ) :
-    (Real.sqrt ((x - e.mx + e.hx / 2) ^ 2 + (y - e.my + e.hy / 2) ^ 2) -
-      Real.sqrt ((x - e.mx - e.hx / 2) ^ 2 + (y - e.my - e.hy / 2) ^ 2)) ^ 2 ≤
-      e.hx ^ 2 + e.hy ^ 2 := by
-  set X := x - e.mx
-  set Y := y - e.my
-  set u := (X + e.hx / 2) ^ 2 + (Y + e.hy / 2) ^ 2
-  set v := (X - e.hx / 2) ^ 2 + (Y - e.hy / 2) ^ 2
-  set r₁ := Real.sqrt u
-  set r₂ := Real.sqrt v
-  set d := e.hx ^ 2 + e.hy ^ 2
-  have hu : 0 ≤ u := by positivity
-  have hv : 0 ≤ v := by positivity
-  have hr1_sq : r₁ ^ 2 = u := Real.sq_sqrt hu
-  have hr2_sq : r₂ ^ 2 = v := Real.sq_sqrt hv
-  have hsq : (u + v - d) ^ 2 ≤ (2 * r₁ * r₂) ^ 2 := by
-    have hid : (2 * r₁ * r₂) ^ 2 - (u + v - d) ^ 2 = 4 * (e.hx * Y - e.hy * X) ^ 2 := by
-      calc (2 * r₁ * r₂) ^ 2 - (u + v - d) ^ 2
-          = 4 * r₁ ^ 2 * r₂ ^ 2 - (u + v - d) ^ 2 := by ring
-        _ = 4 * u * v - (u + v - d) ^ 2 := by rw [hr1_sq, hr2_sq]
-        _ = 4 * (e.hx * Y - e.hy * X) ^ 2 := by dsimp [u, v, d]; ring
-    linarith [sq_nonneg (e.hx * Y - e.hy * X)]
-  have hle : u + v - d ≤ 2 * r₁ * r₂ := by
-    by_cases hneg : u + v - d ≤ 0
-    · linarith [show 0 ≤ 2 * r₁ * r₂ by positivity]
-    · have hnonneg : 0 ≤ u + v - d := le_of_not_ge hneg
-      exact (sq_le_sq₀ hnonneg (by positivity)).mp hsq
-  calc (r₁ - r₂) ^ 2
-      = r₁ ^ 2 + r₂ ^ 2 - 2 * r₁ * r₂ := by ring
-    _ = u + v - 2 * r₁ * r₂ := by rw [hr1_sq, hr2_sq]
-    _ ≤ d := by linarith
-
-private lemma filled_iff_bounds (e : Oval) (hmaj : 0 < e.major)
-    (hfoc : e.hx ^ 2 + e.hy ^ 2 < e.major ^ 2) (x y : ℝ) :
-    filled e (x, y) ↔ (bounds e x).1 ≤ y ∧ y ≤ (bounds e x).2 := by
-  set X := x - e.mx
-  set Y := y - e.my
-  set u := (X + e.hx / 2) ^ 2 + (Y + e.hy / 2) ^ 2
-  set v := (X - e.hx / 2) ^ 2 + (Y - e.hy / 2) ^ 2
-  set r₁ := Real.sqrt u
-  set r₂ := Real.sqrt v
-  set L := e.major
-  set A := L ^ 2 - e.hy ^ 2
-  set K := L ^ 2 - e.hx ^ 2 - e.hy ^ 2
-  set D := L ^ 2 * K * (A / 4 - X ^ 2)
-  have hu : 0 ≤ u := by positivity
-  have hv : 0 ≤ v := by positivity
-  have hr1_sq : r₁ ^ 2 = u := Real.sq_sqrt hu
-  have hr2_sq : r₂ ^ 2 = v := Real.sq_sqrt hv
-  have hK : 0 < K := by dsimp [K, L]; linarith
-  have hA : 0 < A := by dsimp [A, L]; linarith [sq_nonneg e.hx]
-  have hdiff : 0 < L ^ 2 - (r₁ - r₂) ^ 2 := by
-    have hle := focus_diff_sq_le e x y
-    change (r₁ - r₂) ^ 2 ≤ e.hx ^ 2 + e.hy ^ 2 at hle
-    dsimp [L]
-    linarith
-  have hpos_fac : 0 < A * (L ^ 2 - (r₁ - r₂) ^ 2) := mul_pos hA hdiff
-  have hid : A * (L ^ 2 - (r₁ - r₂) ^ 2) * (L ^ 2 - (r₁ + r₂) ^ 2) =
-      4 * (D - (A * Y - e.hx * e.hy * X) ^ 2) := by
-    calc A * (L ^ 2 - (r₁ - r₂) ^ 2) * (L ^ 2 - (r₁ + r₂) ^ 2)
-        = A * ((L ^ 2 - r₁ ^ 2 - r₂ ^ 2) ^ 2 - 4 * r₁ ^ 2 * r₂ ^ 2) := by ring
-      _ = A * ((L ^ 2 - u - v) ^ 2 - 4 * u * v) := by rw [hr1_sq, hr2_sq]
-      _ = 4 * (D - (A * Y - e.hx * e.hy * X) ^ 2) := by
-          dsimp [D, K, A, L, u, v]; ring
-  have hfill_sq : filled e (x, y) ↔ (A * Y - e.hx * e.hy * X) ^ 2 ≤ D := by
-    have hsum_nonneg : 0 ≤ r₁ + r₂ := by positivity
-    have h1 : filled e (x, y) ↔ (r₁ + r₂) ^ 2 ≤ L ^ 2 := by
-      change r₁ + r₂ ≤ L ↔ (r₁ + r₂) ^ 2 ≤ L ^ 2
-      exact (sq_le_sq₀ hsum_nonneg hmaj.le).symm
-    have h2 : (r₁ + r₂) ^ 2 ≤ L ^ 2 ↔
-        0 ≤ A * (L ^ 2 - (r₁ - r₂) ^ 2) * (L ^ 2 - (r₁ + r₂) ^ 2) := by
-      constructor
-      · intro h
-        exact mul_nonneg hpos_fac.le (sub_nonneg.mpr h)
-      · intro h
-        exact sub_nonneg.mp (nonneg_of_mul_nonneg_right h hpos_fac)
-    rw [h1, h2, hid]
-    constructor <;> intro h <;> linarith
-  rw [hfill_sq]
-  dsimp [bounds]
-  change (A * Y - e.hx * e.hy * X) ^ 2 ≤ D ↔
-    (if D < 0 then ((1 : ℝ), (0 : ℝ)) else
-      (e.my + (e.hx * e.hy * X - Real.sqrt D) / A,
-       e.my + (e.hx * e.hy * X + Real.sqrt D) / A)).1 ≤ y ∧
-    y ≤ (if D < 0 then ((1 : ℝ), (0 : ℝ)) else
-      (e.my + (e.hx * e.hy * X - Real.sqrt D) / A,
-       e.my + (e.hx * e.hy * X + Real.sqrt D) / A)).2
-  split_ifs with hD
-  · constructor <;> intro h <;> linarith [sq_nonneg (A * Y - e.hx * e.hy * X)]
-  · have hD' : 0 ≤ D := not_lt.mp hD
-    have hsqrt : (A * Y - e.hx * e.hy * X) ^ 2 ≤ D ↔
-        |A * Y - e.hx * e.hy * X| ≤ Real.sqrt D := by
-      have hsq := sq_le_sq₀ (abs_nonneg (A * Y - e.hx * e.hy * X)) (Real.sqrt_nonneg D)
-      rw [sq_abs, Real.sq_sqrt hD'] at hsq
-      exact hsq
-    rw [hsqrt, abs_le]
-    dsimp [Y]
-    have hlo : e.my + (e.hx * e.hy * X - Real.sqrt D) / A ≤ y ↔
-        -Real.sqrt D ≤ A * (y - e.my) - e.hx * e.hy * X := by
-      have hsub : e.my + (e.hx * e.hy * X - Real.sqrt D) / A ≤ y ↔
-          (e.hx * e.hy * X - Real.sqrt D) / A ≤ y - e.my := by
-        constructor <;> intro h <;> linarith
-      have hdiv : (e.hx * e.hy * X - Real.sqrt D) / A ≤ y - e.my ↔
-          e.hx * e.hy * X - Real.sqrt D ≤ (y - e.my) * A := div_le_iff₀ hA
-      rw [hsub, hdiv]
-      constructor <;> intro h <;> linarith
-    have hhi : y ≤ e.my + (e.hx * e.hy * X + Real.sqrt D) / A ↔
-        A * (y - e.my) - e.hx * e.hy * X ≤ Real.sqrt D := by
-      have hsub : y ≤ e.my + (e.hx * e.hy * X + Real.sqrt D) / A ↔
-          y - e.my ≤ (e.hx * e.hy * X + Real.sqrt D) / A := by
-        constructor <;> intro h <;> linarith
-      have hdiv : y - e.my ≤ (e.hx * e.hy * X + Real.sqrt D) / A ↔
-          (y - e.my) * A ≤ e.hx * e.hy * X + Real.sqrt D := le_div_iff₀ hA
-      rw [hsub, hdiv]
-      constructor <;> intro h <;> linarith
-    rw [hlo, hhi]
-
-private lemma common_eq_integral (e f g : Oval)
-    (he₁ : 0 < e.major) (he₂ : e.hx ^ 2 + e.hy ^ 2 < e.major ^ 2)
-    (hf₁ : 0 < f.major) (hf₂ : f.hx ^ 2 + f.hy ^ 2 < f.major ^ 2)
-    (hg₁ : 0 < g.major) (hg₂ : g.hx ^ 2 + g.hy ^ 2 < g.major ^ 2) :
-    volume (common e f g) = ∫⁻ x : ℝ, width e f g x := by
-  rw [Measure.volume_eq_prod ℝ ℝ, Measure.prod_apply (common_measurableSet e f g)]
-  refine lintegral_congr fun x => ?_
-  have hsec : Prod.mk x ⁻¹' common e f g =
-      Icc (max (bounds e x).1 (max (bounds f x).1 (bounds g x).1))
-          (min (bounds e x).2 (min (bounds f x).2 (bounds g x).2)) := by
+theorem OMA.solution : type_of% @OMA.S_mo_359735.main := by
+  intro a b c ha hb hc hab hbc hca
+  unfold areaFromSides
+  have hm (e : Oval) : MeasurableSet {p | filled e p} := by unfold filled; apply measurableSet_le <;> fun_prop
+  rw [Measure.volume_eq_prod ℝ ℝ, Measure.prod_apply (show MeasurableSet (common (abOval a b c) (bcOval a b c) (caOval a b c)) from (hm _).inter ((hm _).inter (hm _)))]
+  apply lintegral_congr
+  intro x
+  let X := apexX a b c
+  let Y := apexY a b c
+  have hx : 2*c*X = b^2+c^2-a^2 := by dsimp [X,apexX]; field_simp
+  have p : 0 < b-X := by apply pos_of_mul_pos_right (a := 2*c) _ (by positivity); nlinarith [mul_pos (show 0 < a-b+c by linarith) (show 0 < a+b-c by linarith)]
+  have q : 0 < b+X := by apply pos_of_mul_pos_right (a := 2*c) _ (by positivity); nlinarith [mul_pos (show 0 < b+c-a by linarith) (show 0 < b+c+a by linarith)]
+  have hy : Y^2 = b^2-X^2 := Real.sq_sqrt (by nlinarith [mul_pos p q])
+  let E := abOval a b c
+  let F := bcOval a b c
+  let G := caOval a b c
+  have he : 0 < E.major^2-E.hx^2-E.hy^2 := by change 0 < (a+b)^2-(c-0)^2-(0-0)^2; nlinarith [mul_pos (sub_pos.mpr hab) (show 0 < a+b+c by positivity)]
+  have hf : 0 < F.major^2-F.hx^2-F.hy^2 := by change 0 < (b+c)^2-(X-c)^2-(Y-0)^2; nlinarith [mul_pos (sub_pos.mpr hbc) (show 0 < b+c+a by positivity)]
+  have hg : 0 < G.major^2-G.hx^2-G.hy^2 := by change 0 < (c+a)^2-(0-X)^2-(0-Y)^2; nlinarith [mul_pos (sub_pos.mpr hca) (show 0 < c+a+b by positivity)]
+  have eqs : Prod.mk x ⁻¹' common E F G = Icc (max (bounds E x).1 (max (bounds F x).1 (bounds G x).1)) (min (bounds E x).2 (min (bounds F x).2 (bounds G x).2)) := by
     ext y
-    change (filled e (x, y) ∧ filled f (x, y) ∧ filled g (x, y)) ↔
-      max (bounds e x).1 (max (bounds f x).1 (bounds g x).1) ≤ y ∧
-      y ≤ min (bounds e x).2 (min (bounds f x).2 (bounds g x).2)
-    rw [filled_iff_bounds e he₁ he₂, filled_iff_bounds f hf₁ hf₂,
-      filled_iff_bounds g hg₁ hg₂]
-    simp only [max_le_iff, le_min_iff]
-    tauto
-  rw [hsec, Real.volume_Icc]
-  rfl
-
-private lemma apex_sq_eq {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
-    (hcab : c < a + b) (habc : a < b + c) (hbca : b < c + a) :
-    (apexX a b c) ^ 2 + (apexY a b c) ^ 2 = b ^ 2 := by
-  have hnonneg : 0 ≤ b ^ 2 - (apexX a b c) ^ 2 := by
-    have h1 : 0 < b + c - a := by linarith
-    have h2 : 0 < a + c - b := by linarith
-    have h3 : 0 < a + b - c := by linarith
-    have hnum : 0 < (a + b + c) * (b + c - a) * (a + c - b) * (a + b - c) := by positivity
-    have hden : (0 : ℝ) < 4 * c ^ 2 := by positivity
-    have hid : b ^ 2 - (apexX a b c) ^ 2 =
-        (a + b + c) * (b + c - a) * (a + c - b) * (a + b - c) / (4 * c ^ 2) := by
-      dsimp [apexX]
-      field_simp [hc.ne']
-      ring
-    rw [hid]
-    exact (div_pos hnum hden).le
-  dsimp [apexY]
-  rw [Real.sq_sqrt hnonneg]
-  ring
-
-private lemma abOval_valid {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
-    (hcab : c < a + b) :
-    0 < (abOval a b c).major ∧
-      (abOval a b c).hx ^ 2 + (abOval a b c).hy ^ 2 < (abOval a b c).major ^ 2 := by
-  dsimp [abOval, oval]
-  refine ⟨by linarith, ?_⟩
-  nlinarith
-
-private lemma bcOval_valid {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
-    (hcab : c < a + b) (habc : a < b + c) (hbca : b < c + a) :
-    0 < (bcOval a b c).major ∧
-      (bcOval a b c).hx ^ 2 + (bcOval a b c).hy ^ 2 < (bcOval a b c).major ^ 2 := by
-  have hapex := apex_sq_eq ha hb hc hcab habc hbca
-  have h2c : 2 * c * apexX a b c = b ^ 2 + c ^ 2 - a ^ 2 := by
-    dsimp [apexX]
-    field_simp [hc.ne']
-  dsimp [bcOval, oval]
-  refine ⟨by linarith, ?_⟩
-  have hsq : (apexX a b c - c) ^ 2 + (apexY a b c - 0) ^ 2 = a ^ 2 := by
-    calc (apexX a b c - c) ^ 2 + (apexY a b c - 0) ^ 2
-        = ((apexX a b c) ^ 2 + (apexY a b c) ^ 2) - 2 * c * apexX a b c + c ^ 2 := by ring
-      _ = b ^ 2 - (b ^ 2 + c ^ 2 - a ^ 2) + c ^ 2 := by rw [hapex, h2c]
-      _ = a ^ 2 := by ring
-  rw [hsq]
-  nlinarith
-
-private lemma caOval_valid {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
-    (hcab : c < a + b) (habc : a < b + c) (hbca : b < c + a) :
-    0 < (caOval a b c).major ∧
-      (caOval a b c).hx ^ 2 + (caOval a b c).hy ^ 2 < (caOval a b c).major ^ 2 := by
-  have hapex := apex_sq_eq ha hb hc hcab habc hbca
-  dsimp [caOval, oval]
-  refine ⟨by linarith, ?_⟩
-  have hsq : (0 - apexX a b c) ^ 2 + (0 - apexY a b c) ^ 2 = b ^ 2 := by
-    calc (0 - apexX a b c) ^ 2 + (0 - apexY a b c) ^ 2
-        = (apexX a b c) ^ 2 + (apexY a b c) ^ 2 := by ring
-      _ = b ^ 2 := hapex
-  rw [hsq]
-  nlinarith
-
-private lemma main_proof : type_of% @OMA.S_mo_359735.main := by
-  intro a b c ha hb hc hcab habc hbca
-  have hab := abOval_valid ha hb hc hcab
-  have hbc := bcOval_valid ha hb hc hcab habc hbca
-  have hca := caOval_valid ha hb hc hcab habc hbca
-  exact common_eq_integral (abOval a b c) (bcOval a b c) (caOval a b c)
-    hab.1 hab.2 hbc.1 hbc.2 hca.1 hca.2
-
-end OMA.S_mo_359735_proof
-
-open OMA.S_mo_359735_proof in
-theorem OMA.solution : type_of% @OMA.S_mo_359735.main := main_proof
+    change (filled E (x,y) ∧ filled F (x,y) ∧ filled G (x,y)) ↔ _
+    rw [section_eq E (show 0 < a+b by positivity) he, section_eq F (show 0 < b+c by positivity) hf, section_eq G (show 0 < c+a by positivity) hg]; simp only [mem_Icc,max_le_iff,le_min_iff]; tauto
+  rw [eqs, Real.volume_Icc]; rfl

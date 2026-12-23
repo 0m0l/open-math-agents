@@ -31,8 +31,8 @@ theorem det_piecewise_smul {k : ℕ} (M : Matrix (Fin k) (Fin k) ℝ) (c : ℝ) 
         (Matrix.of (s.piecewise M.row (1 : Matrix (Fin k) (Fin k) ℝ).row)) i j) := by
     ext i j
     by_cases hi : i ∈ s
-    · simp [Finset.piecewise, hi, Matrix.row]
-    · simp [Finset.piecewise, hi, Matrix.row, hD i hi]
+    · simp_all
+    · simp_all
   rw [h, det_mul_column, det_piecewise_one_eq_submatrix_det, prod_ite_card]
 
 
@@ -40,11 +40,6 @@ theorem gram_eq {n k : ℕ} (X : Matrix (Fin n) (Fin k) ℝ) (S : Finset (Fin k)
     (cols X S)ᵀ * cols X S = (Xᵀ * X).submatrix ((↑) : S → Fin k) ((↑) : S → Fin k) := by
   ext i j
   simp [cols, mul_apply]
-
-theorem bvec_eq {n k : ℕ} (X : Matrix (Fin n) (Fin k) ℝ) (y : Fin n → ℝ) (S : Finset (Fin k)) :
-    (cols X S)ᵀ *ᵥ y = fun i : S => (Xᵀ *ᵥ y) i.1 := by
-  ext i
-  simp [cols, mulVec, dotProduct]
 
 theorem inv_mulVec_apply {m : Type} [Fintype m] [DecidableEq m] (P : Matrix m m ℝ) (v : m → ℝ)
     (i : m) : (P⁻¹ *ᵥ v) i = (P.det)⁻¹ * (P.updateCol i v).det := by
@@ -91,17 +86,13 @@ theorem det_upd_eq {n k : ℕ} (X : Matrix (Fin n) (Fin k) ℝ) (y : Fin n → �
     · congr 2
       ext a c
       by_cases hc : (c : Fin k) = j
-      · have : c = ⟨j, hj⟩ := Subtype.ext hc
-        subst this
-        simp [bvec_eq]
-      · have : c ≠ ⟨j, hj⟩ := fun e => hc (congrArg Subtype.val e)
-        simp [updateCol_apply, hc, this, gram_eq]
+      · aesop
+      · aesop
     · intro i hi
       have hij : i ≠ j := fun e => hi (e ▸ hj)
       ext c
       by_cases hc : c = j
-      · subst hc
-        simp [Matrix.one_apply, hij]
+      · simp_all
       · simp [updateCol_apply, hc]
   · rw [dif_neg hj]
     apply det_eq_zero_of_row_eq_zero j
@@ -118,7 +109,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_485964.main := by
   have hA : (Xᵀ * X + lam • (1 : Matrix (Fin k) (Fin k) ℝ)).PosDef := by
     have h1 : (Xᵀ * X).PosSemidef := by
       have := posSemidef_conjTranspose_mul_self X
-      rwa [conjTranspose_eq_transpose_of_trivial] at this
+      tauto
     rw [add_comm]
     exact Matrix.PosDef.add_posSemidef (Matrix.PosDef.smul Matrix.PosDef.one hlam) h1
   have hdet := hA.det_pos
@@ -126,7 +117,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_485964.main := by
   · unfold weight
     have h1 : ((cols X S)ᵀ * cols X S).PosSemidef := by
       have := posSemidef_conjTranspose_mul_self (cols X S)
-      rwa [conjTranspose_eq_transpose_of_trivial] at this
+      tauto
     have := h1.det_nonneg
     positivity
   · unfold weight
