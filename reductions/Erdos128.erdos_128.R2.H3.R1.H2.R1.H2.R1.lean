@@ -1,13 +1,13 @@
 import OMAReductions.R_Erdos128_erdos_128_R2_H3_R1_H2_R1
 import Mathlib
 /-
-# Three 16-site endpoint templates for the sparse-half problem
+# Three 16-site models for sparse halves: the complete regular-fibre cone
 
-Fix any of the explicit 16-vertex triangle-free four-chromatic templates below (six-position types 4d and 6, and the twelve-position GENREG-11 survivor). Every finite graph mapping into it and of independence number at most one third of its order has an exact bisection inducing at most n²/54 unordered edges. The map need only preserve edges: no regularity, minimum degree, surjectivity, equal fibres, or completeness of the actual graph is needed. The 4d and twelve-position templates both give the smaller n²/64 bound. The 14-site single-active 4e template is induced in the 6-run host; an order-18 four-chromatic example from 4e attains n²/54.
+A finite simple graph can have arbitrarily missing inter-fibre edges, uneven or empty fibres, and independence number above n/3. If it maps to any of the three explicit four-chromatic triangle-free targets below, and each target neighbourhood pulls back to at most n/3 vertices, it has an actual bisection inducing at most n²/54 unordered edges. For the 4d and twelve-position targets the stronger n²/64 holds. Positive stationary weights imply equality in every neighbourhood bound. A global independence cap also implies these bounds, but is unnecessary.
 
-The 0–1 matrices are written both as readable rows and compact adjacency bit sets, whose equality Lean checks exhaustively. Neighbourhood cap inequalities force the weighted-template degree equations. Additional independent supports pin down the ranges of the three free masses. Explicit integral selections from the fibres give the bisection.
+In the six-run model the regular weight cone is the nonnegative hull of four six-cycles. Away from its middle range, split its two mass pairs by order. Each of the eight resulting cones is generated over the nonnegative integers by seven explicit rays. Integral balanced selections extend to every combination by a pairwise cost certificate; the Lean kernel checks all 49 polar inequalities on each cone. Thus cardinalities are exact at the original graph order. The middle range uses a direct two-way selection. A four-chromatic 18-vertex example in the 4e subfamily attains n²/54.
 
-This resolves model cases, not all of Erdős 128. The remaining saturated low-degree cases have either larger independence number or do not map into any of the three templates. The file does not use a graph-structure classification as an axiom or prove it. Six-cycle signature notation 4d, 4e, 6 and the switched positions follow @Neutron-ICEY, github.com/CGandGameEngineLearner/goldbach-proofs/discussions/9055, §§5–9. The 12-position graph and its six-site selectors are from the same source’s first mathematical reply (GENREG graph 11); that source already proves n²/64 for its classified family. We formalize the selector argument for arbitrary cap-constrained homomorphic preimages with missing edges. The source’s ≥n/3 minimum-degree theorem n²/50 is distinct. Credit @BigBastid for merged parent #159290, @iskamag for its parent #10355 and the merged R2 induced-edge double count. No priority claim.
+The six-cycle signatures and the twelve-position GENREG-11 survivor/selector are from @Neutron-ICEY, github.com/CGandGameEngineLearner/goldbach-proofs/discussions/9055, §§5–9 and first mathematical reply. That source proves n²/50 for graphs of minimum degree at least n/3, and already gives n²/64 for its classified twelve-position family. We do not claim first priority. This finite-template argument assumes no structure theorem as an axiom and imposes no minimum degree on the actual graph. See also Mota, Densidade local em grafos (2019): the strict upper-degree regular theorem for non-3-colourable graphs applies to degree greater than n/3, not to the equality endpoint. Credit @BigBastid for merged parent #159290, @iskamag for its parent #10355 and the merged R2 induced-edge count. This is a partial reduction, not all of Erdős #128.
 -/
 namespace OMA.R_Erdos128_erdos_128_R2_H3_R1_H2_R1_H2_R1
 open Finset
@@ -85,15 +85,313 @@ theorem realize (f:V→Fin k)(z:Fin k→ℕ)(hz:∀i,z i≤ ((univ:Finset V).fil
   exact (congrArg Finset.card eq).trans (size i)
 end
 end Signature
-namespace Signature.T4d
+namespace NatureCone
+open Finset
+open scoped BigOperators
+lemma cycleSum {I J K:Type} [Fintype I] [Fintype J] [Fintype K] (f:I→J→K→ℕ):
+    (∑i,∑j,∑k,f i j k) = ∑k,∑i,∑j,f i j k:=by
+  calc _ = ∑i,∑k,∑j,f i j k:=by apply sum_congr rfl;intro i _;exact sum_comm
+       _ = _ :=sum_comm
+lemma scaleSum {K:Type} [Fintype K] (t:ℕ)(v:K→K→ℕ): t*(∑a,∑b,v a b)=∑a,∑b,t*v a b:=by simp only[mul_sum]
+lemma bi {I K:Type} [Fintype I] [Fintype K] (R:I→I→ℕ)(v:K→I→ℕ)(l:K→ℕ):
+    (∑i,∑j,R i j*(∑a,l a*v a i)*(∑b,l b*v b j)) =
+      ∑a,∑b,l a*l b*(∑i,∑j,R i j*v a i*v b j):=by
+  calc _ = ∑i,∑j,∑a,∑b,l a*l b*(R i j*v a i*v b j):=by
+             apply sum_congr rfl;intro i _;apply sum_congr rfl;intro j _
+             rw[show R i j*(∑a,l a*v a i) = ∑a,R i j*(l a*v a i) by rw[mul_sum]];rw[sum_mul];apply sum_congr rfl;intro a _;rw[mul_sum];apply sum_congr rfl;intro b _;ring
+       _ = ∑a,∑i,∑j,∑b,l a*l b*(R i j*v a i*v b j):=cycleSum _
+       _ = ∑a,∑b,∑i,∑j,l a*l b*(R i j*v a i*v b j):=by apply sum_congr rfl;intro a _;exact cycleSum _
+       _ = _ :=by simp only[mul_sum]
+lemma combine {I K:Type} [Fintype I] [Fintype K] (C:I→I→Bool)(v w:K→I→ℕ)(h l:K→ℕ)
+    (cap:∀a i,v a i≤w a i)(sz:∀a,(∑i,v a i)=3*h a)
+    (pol:∀a b,3*(∑i,∑j,if C i j then v a i*v b j else 0)≤4*h a*h b):
+    ∃z:I→ℕ,(∀i,z i≤∑a,l a*w a i) ∧ (∑i,z i)=3*(∑a,l a*h a) ∧
+      54*(∑i,∑j,if C i j then z i*z j else 0)≤2*(6*(∑a,l a*h a))^2:=by
+  let z:I→ℕ:=fun i=>∑a,l a*v a i
+  refine ⟨z,fun i=>sum_le_sum (fun a _=>Nat.mul_le_mul_left _ (cap a i)),?_,?_⟩
+  · change (∑i,∑a,l a*v a i)=_;rw[sum_comm];simp only[←mul_sum,sz];rw[mul_sum];apply sum_congr rfl;intro a _;ring
+  · let R:=fun i j=>if C i j then 1 else (0:ℕ)
+    have rv (a b:K):3*(∑i,∑j,R i j*v a i*v b j)≤4*h a*h b:=by simpa only[R,ite_mul,one_mul,zero_mul] using pol a b
+    have H:3*(∑i,∑j,R i j*z i*z j)≤4*(∑a,l a*h a)^2:=by
+      calc _ = ∑a,∑b,l a*l b*(3*(∑i,∑j,R i j*v a i*v b j)):=by
+                 dsimp only[z];rw[bi,scaleSum];apply sum_congr rfl;intro a _;apply sum_congr rfl;intro b _;ring
+           _ ≤ ∑a,∑b,l a*l b*(4*h a*h b):=sum_le_sum fun a _=>sum_le_sum fun b _=>Nat.mul_le_mul_left _ (rv a b)
+           _ = _ :=by
+             have E:(∑a,l a*h a)^2=∑a,∑b,l a*h a*(l b*h b):=by
+               rw[pow_two,sum_mul];apply sum_congr rfl;intro a _;rw[mul_sum]
+             rw[E,scaleSum];apply sum_congr rfl;intro a _;apply sum_congr rfl;intro b _;ring
+    simp only[R,ite_mul,one_mul,zero_mul] at H
+    nlinarith only[H]
+lemma pack (p q r s:ℕ)(hp:p≤q)(hr:r≤ s)(small:2*(p+q)≤r+s):
+    ∃a b c d e f g:ℕ,p=e+f+g ∧ q=c+d+e+f+g ∧ r=b+d+f+2*g ∧ s=a+b+2*c+d+4*e+3*f+2*g:=by
+  let B:=r+s-2*(p+q)
+  let P:=q-p
+  let b:=min r (B/2)
+  let d:=min (r-b) P
+  let S:=r-b-d
+  refine ⟨B-2*b,b,P-d,d,p-(S/2+S%2),S%2,S/2,?_⟩
+  dsimp only[B,P,b,d,S]
+  omega
+end NatureCone
+namespace IntegralTail
+open Finset
+open scoped BigOperators
+set_option maxHeartbeats 25000000 in
+theorem c0 (p q r s:ℕ)(hm:p ≤ q)(hr:r ≤ s)(sm:2*(p+q) ≤ r+s):
+    ∃z:Fin 16→ℕ,(∀i,z i≤![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*(6*(p+q+r+s))^2 :=by
+  obtain ⟨a,b,c,d,e,f,g,hp,hq,hr0,hs⟩:=NatureCone.pack p q r s hm hr sm
+  let l:Fin 7→ℕ:=![a,b,c,d,e,f,g]
+  let h:Fin 7→ℕ:=![1,2,3,3,6,6,6]
+  let z0:Fin 7→Fin 16→ℕ:=![![0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0],![0,0,0,0,2,2,1,0,0,0,0,0,0,0,0,1],![0,0,0,0,2,2,1,1,0,0,1,0,1,1,0,0],![0,0,0,0,2,2,1,1,0,0,1,0,1,1,0,0],![0,0,0,0,4,3,4,2,0,1,1,0,2,1,0,0],![0,0,0,0,4,4,2,2,0,1,1,0,2,1,1,0],![0,0,0,0,4,4,2,2,0,1,1,0,2,1,1,0]]
+  let w0:Fin 7→Fin 16→ℕ:=![![1,1,1,0,1,1,1,0,0,0,0,0,0,0,0,0],![2,2,1,0,2,2,1,0,1,0,0,0,0,0,0,1],![2,2,2,1,2,2,2,1,0,0,1,1,1,1,0,0],![2,2,1,1,2,2,1,1,1,0,1,1,1,1,0,1],![4,4,4,2,4,4,4,2,0,1,1,2,2,1,1,0],![4,4,3,2,4,4,3,2,1,1,1,2,2,1,1,1],![4,4,2,2,4,4,2,2,2,1,1,2,2,1,1,2]]
+  have cap:∀a i,z0 a i ≤ w0 a i:=by dsimp only[z0,w0];decide +kernel
+  have sz:∀a,(∑i,z0 a i)=3*h a:=by dsimp only[z0,h];decide +kernel
+  have pol:∀a b,3*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z0 a i*z0 b j else 0)≤4*h a*h b:=by dsimp only[z0,h];decide +kernel
+  obtain ⟨z,capz,sumz,cost⟩:=NatureCone.combine (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) z0 w0 h l cap sz pol
+  have weights:(fun i=>∑a,l a*w0 a i)=![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] :=by
+    rw[hp,hq,hr0,hs];funext i;fin_cases i <;> simp [Fin.sum_univ_succ,l,w0] <;> ring
+  have hh:(∑a,l a*h a)=(p+q+r+s):=by rw[hp,hq,hr0,hs];simp [Fin.sum_univ_succ,l,h];ring
+  exact ⟨z,fun i=>le_of_le_of_eq (capz i) (congrFun weights i),by simpa only[hh] using sumz,by simpa only[hh] using cost⟩
+end IntegralTail
+namespace IntegralTail
+open Finset
+open scoped BigOperators
+set_option maxHeartbeats 25000000 in
+theorem c1 (p q r s:ℕ)(hm:p ≤ q)(hr:s ≤ r)(sm:2*(p+q) ≤ s+r):
+    ∃z:Fin 16→ℕ,(∀i,z i≤![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*(6*(p+q+r+s))^2 :=by
+  obtain ⟨a,b,c,d,e,f,g,hp,hq,hr0,hs⟩:=NatureCone.pack p q s r hm hr sm
+  let l:Fin 7→ℕ:=![a,b,c,d,e,f,g]
+  let h:Fin 7→ℕ:=![1,2,3,3,6,6,6]
+  let z0:Fin 7→Fin 16→ℕ:=![![0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1],![0,2,0,0,0,2,1,0,0,0,0,0,0,0,0,1],![0,2,0,0,0,2,0,0,0,0,1,1,0,1,0,2],![0,2,0,0,0,2,0,1,0,0,1,1,0,1,0,1],![0,3,0,0,0,4,0,2,0,1,0,2,0,1,1,4],![0,4,0,0,0,4,0,1,0,1,1,2,0,1,1,3],![0,4,0,0,0,4,0,2,0,1,1,2,0,1,1,2]]
+  let w0:Fin 7→Fin 16→ℕ:=![![1,1,0,0,1,1,0,0,1,0,0,0,0,0,0,1],![2,2,1,0,2,2,1,0,1,0,0,0,0,0,0,1],![2,2,0,1,2,2,0,1,2,0,1,1,1,1,0,2],![2,2,1,1,2,2,1,1,1,0,1,1,1,1,0,1],![4,4,0,2,4,4,0,2,4,1,1,2,2,1,1,4],![4,4,1,2,4,4,1,2,3,1,1,2,2,1,1,3],![4,4,2,2,4,4,2,2,2,1,1,2,2,1,1,2]]
+  have cap:∀a i,z0 a i ≤ w0 a i:=by dsimp only[z0,w0];decide +kernel
+  have sz:∀a,(∑i,z0 a i)=3*h a:=by dsimp only[z0,h];decide +kernel
+  have pol:∀a b,3*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z0 a i*z0 b j else 0)≤4*h a*h b:=by dsimp only[z0,h];decide +kernel
+  obtain ⟨z,capz,sumz,cost⟩:=NatureCone.combine (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) z0 w0 h l cap sz pol
+  have weights:(fun i=>∑a,l a*w0 a i)=![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] :=by
+    rw[hp,hq,hr0,hs];funext i;fin_cases i <;> simp [Fin.sum_univ_succ,l,w0] <;> ring
+  have hh:(∑a,l a*h a)=(p+q+r+s):=by rw[hp,hq,hr0,hs];simp [Fin.sum_univ_succ,l,h];ring
+  exact ⟨z,fun i=>le_of_le_of_eq (capz i) (congrFun weights i),by simpa only[hh] using sumz,by simpa only[hh] using cost⟩
+end IntegralTail
+namespace IntegralTail
+open Finset
+open scoped BigOperators
+set_option maxHeartbeats 25000000 in
+theorem c2 (p q r s:ℕ)(hm:q ≤ p)(hr:r ≤ s)(sm:2*(q+p) ≤ r+s):
+    ∃z:Fin 16→ℕ,(∀i,z i≤![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*(6*(p+q+r+s))^2 :=by
+  obtain ⟨a,b,c,d,e,f,g,hp,hq,hr0,hs⟩:=NatureCone.pack q p r s hm hr sm
+  let l:Fin 7→ℕ:=![a,b,c,d,e,f,g]
+  let h:Fin 7→ℕ:=![1,2,3,3,6,6,6]
+  let z0:Fin 7→Fin 16→ℕ:=![![0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0],![0,0,0,0,2,2,1,0,0,0,0,0,0,0,0,1],![0,0,0,0,2,2,1,1,0,1,0,0,1,0,1,0],![0,0,0,0,2,2,1,1,0,1,0,0,1,0,1,0],![0,0,0,0,4,3,4,2,0,1,1,0,2,1,0,0],![0,0,0,0,4,4,2,2,0,1,1,0,2,1,1,0],![0,0,0,0,4,4,2,2,0,1,1,0,2,1,1,0]]
+  let w0:Fin 7→Fin 16→ℕ:=![![1,1,1,0,1,1,1,0,0,0,0,0,0,0,0,0],![2,2,1,0,2,2,1,0,1,0,0,0,0,0,0,1],![2,2,2,1,2,2,2,1,0,1,0,1,1,0,1,0],![2,2,1,1,2,2,1,1,1,1,0,1,1,0,1,1],![4,4,4,2,4,4,4,2,0,1,1,2,2,1,1,0],![4,4,3,2,4,4,3,2,1,1,1,2,2,1,1,1],![4,4,2,2,4,4,2,2,2,1,1,2,2,1,1,2]]
+  have cap:∀a i,z0 a i ≤ w0 a i:=by dsimp only[z0,w0];decide +kernel
+  have sz:∀a,(∑i,z0 a i)=3*h a:=by dsimp only[z0,h];decide +kernel
+  have pol:∀a b,3*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z0 a i*z0 b j else 0)≤4*h a*h b:=by dsimp only[z0,h];decide +kernel
+  obtain ⟨z,capz,sumz,cost⟩:=NatureCone.combine (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) z0 w0 h l cap sz pol
+  have weights:(fun i=>∑a,l a*w0 a i)=![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] :=by
+    rw[hp,hq,hr0,hs];funext i;fin_cases i <;> simp [Fin.sum_univ_succ,l,w0] <;> ring
+  have hh:(∑a,l a*h a)=(p+q+r+s):=by rw[hp,hq,hr0,hs];simp [Fin.sum_univ_succ,l,h];ring
+  exact ⟨z,fun i=>le_of_le_of_eq (capz i) (congrFun weights i),by simpa only[hh] using sumz,by simpa only[hh] using cost⟩
+end IntegralTail
+namespace IntegralTail
+open Finset
+open scoped BigOperators
+set_option maxHeartbeats 25000000 in
+theorem c3 (p q r s:ℕ)(hm:q ≤ p)(hr:s ≤ r)(sm:2*(q+p) ≤ s+r):
+    ∃z:Fin 16→ℕ,(∀i,z i≤![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*(6*(p+q+r+s))^2 :=by
+  obtain ⟨a,b,c,d,e,f,g,hp,hq,hr0,hs⟩:=NatureCone.pack q p s r hm hr sm
+  let l:Fin 7→ℕ:=![a,b,c,d,e,f,g]
+  let h:Fin 7→ℕ:=![1,2,3,3,6,6,6]
+  let z0:Fin 7→Fin 16→ℕ:=![![0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1],![0,2,0,0,0,2,1,0,0,0,0,0,0,0,0,1],![0,2,0,0,0,2,0,0,0,1,0,1,0,0,1,2],![0,2,0,0,0,2,0,1,0,1,0,1,0,0,1,1],![0,3,0,0,0,4,0,2,0,1,0,2,0,1,1,4],![0,4,0,0,0,4,0,1,0,1,1,2,0,1,1,3],![0,4,0,0,0,4,0,2,0,1,1,2,0,1,1,2]]
+  let w0:Fin 7→Fin 16→ℕ:=![![1,1,0,0,1,1,0,0,1,0,0,0,0,0,0,1],![2,2,1,0,2,2,1,0,1,0,0,0,0,0,0,1],![2,2,0,1,2,2,0,1,2,1,0,1,1,0,1,2],![2,2,1,1,2,2,1,1,1,1,0,1,1,0,1,1],![4,4,0,2,4,4,0,2,4,1,1,2,2,1,1,4],![4,4,1,2,4,4,1,2,3,1,1,2,2,1,1,3],![4,4,2,2,4,4,2,2,2,1,1,2,2,1,1,2]]
+  have cap:∀a i,z0 a i ≤ w0 a i:=by dsimp only[z0,w0];decide +kernel
+  have sz:∀a,(∑i,z0 a i)=3*h a:=by dsimp only[z0,h];decide +kernel
+  have pol:∀a b,3*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z0 a i*z0 b j else 0)≤4*h a*h b:=by dsimp only[z0,h];decide +kernel
+  obtain ⟨z,capz,sumz,cost⟩:=NatureCone.combine (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) z0 w0 h l cap sz pol
+  have weights:(fun i=>∑a,l a*w0 a i)=![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] :=by
+    rw[hp,hq,hr0,hs];funext i;fin_cases i <;> simp [Fin.sum_univ_succ,l,w0] <;> ring
+  have hh:(∑a,l a*h a)=(p+q+r+s):=by rw[hp,hq,hr0,hs];simp [Fin.sum_univ_succ,l,h];ring
+  exact ⟨z,fun i=>le_of_le_of_eq (capz i) (congrFun weights i),by simpa only[hh] using sumz,by simpa only[hh] using cost⟩
+end IntegralTail
+namespace IntegralTail
+open Finset
+open scoped BigOperators
+set_option maxHeartbeats 25000000 in
+theorem c4 (p q r s:ℕ)(hm:r ≤ s)(hr:p ≤ q)(sm:2*(r+s) ≤ p+q):
+    ∃z:Fin 16→ℕ,(∀i,z i≤![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*(6*(p+q+r+s))^2 :=by
+  obtain ⟨a,b,c,d,e,f,g,hp,hq,hr0,hs⟩:=NatureCone.pack r s p q hm hr sm
+  let l:Fin 7→ℕ:=![a,b,c,d,e,f,g]
+  let h:Fin 7→ℕ:=![1,2,3,3,6,6,6]
+  let z0:Fin 7→Fin 16→ℕ:=![![0,0,0,0,0,0,0,1,0,0,0,1,0,1,0,0],![0,0,0,0,0,0,0,2,0,0,0,2,0,1,1,0],![0,0,0,0,1,1,0,2,0,0,1,2,0,2,0,0],![0,0,0,0,1,1,0,2,0,1,0,2,0,1,1,0],![0,0,0,0,2,2,0,4,0,0,1,4,0,4,0,1],![0,0,0,0,2,2,0,4,0,1,0,4,0,3,1,1],![0,0,0,0,2,2,0,4,0,2,0,4,0,2,2,0]]
+  let w0:Fin 7→Fin 16→ℕ:=![![0,0,0,1,0,0,0,1,0,0,1,1,1,1,0,0],![0,0,0,2,0,0,0,2,0,1,1,2,2,1,1,0],![1,1,1,2,1,1,1,2,0,0,2,2,2,2,0,0],![1,1,1,2,1,1,1,2,0,1,1,2,2,1,1,0],![2,2,1,4,2,2,1,4,1,0,4,4,4,4,0,1],![2,2,1,4,2,2,1,4,1,1,3,4,4,3,1,1],![2,2,1,4,2,2,1,4,1,2,2,4,4,2,2,1]]
+  have cap:∀a i,z0 a i ≤ w0 a i:=by dsimp only[z0,w0];decide +kernel
+  have sz:∀a,(∑i,z0 a i)=3*h a:=by dsimp only[z0,h];decide +kernel
+  have pol:∀a b,3*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z0 a i*z0 b j else 0)≤4*h a*h b:=by dsimp only[z0,h];decide +kernel
+  obtain ⟨z,capz,sumz,cost⟩:=NatureCone.combine (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) z0 w0 h l cap sz pol
+  have weights:(fun i=>∑a,l a*w0 a i)=![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] :=by
+    rw[hp,hq,hr0,hs];funext i;fin_cases i <;> simp [Fin.sum_univ_succ,l,w0] <;> ring
+  have hh:(∑a,l a*h a)=(p+q+r+s):=by rw[hp,hq,hr0,hs];simp [Fin.sum_univ_succ,l,h];ring
+  exact ⟨z,fun i=>le_of_le_of_eq (capz i) (congrFun weights i),by simpa only[hh] using sumz,by simpa only[hh] using cost⟩
+end IntegralTail
+namespace IntegralTail
+open Finset
+open scoped BigOperators
+set_option maxHeartbeats 25000000 in
+theorem c5 (p q r s:ℕ)(hm:r ≤ s)(hr:q ≤ p)(sm:2*(r+s) ≤ q+p):
+    ∃z:Fin 16→ℕ,(∀i,z i≤![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*(6*(p+q+r+s))^2 :=by
+  obtain ⟨a,b,c,d,e,f,g,hp,hq,hr0,hs⟩:=NatureCone.pack r s q p hm hr sm
+  let l:Fin 7→ℕ:=![a,b,c,d,e,f,g]
+  let h:Fin 7→ℕ:=![1,2,3,3,6,6,6]
+  let z0:Fin 7→Fin 16→ℕ:=![![0,0,0,0,0,0,0,1,0,1,0,0,1,0,0,0],![0,0,0,0,0,0,0,2,0,1,0,0,2,1,0,0],![0,0,0,0,1,1,0,2,0,2,0,0,2,0,1,0],![0,0,0,0,1,1,0,2,0,1,1,0,2,1,0,0],![0,0,0,0,2,2,0,4,0,4,0,0,4,0,1,1],![0,0,0,0,2,2,0,4,0,3,1,0,4,1,0,1],![0,0,0,0,2,2,0,4,0,2,2,0,4,2,0,0]]
+  let w0:Fin 7→Fin 16→ℕ:=![![0,0,0,1,0,0,0,1,0,1,0,1,1,0,1,0],![0,0,0,2,0,0,0,2,0,1,1,2,2,1,1,0],![1,1,1,2,1,1,1,2,0,2,0,2,2,0,2,0],![1,1,1,2,1,1,1,2,0,1,1,2,2,1,1,0],![2,2,1,4,2,2,1,4,1,4,0,4,4,0,4,1],![2,2,1,4,2,2,1,4,1,3,1,4,4,1,3,1],![2,2,1,4,2,2,1,4,1,2,2,4,4,2,2,1]]
+  have cap:∀a i,z0 a i ≤ w0 a i:=by dsimp only[z0,w0];decide +kernel
+  have sz:∀a,(∑i,z0 a i)=3*h a:=by dsimp only[z0,h];decide +kernel
+  have pol:∀a b,3*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z0 a i*z0 b j else 0)≤4*h a*h b:=by dsimp only[z0,h];decide +kernel
+  obtain ⟨z,capz,sumz,cost⟩:=NatureCone.combine (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) z0 w0 h l cap sz pol
+  have weights:(fun i=>∑a,l a*w0 a i)=![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] :=by
+    rw[hp,hq,hr0,hs];funext i;fin_cases i <;> simp [Fin.sum_univ_succ,l,w0] <;> ring
+  have hh:(∑a,l a*h a)=(p+q+r+s):=by rw[hp,hq,hr0,hs];simp [Fin.sum_univ_succ,l,h];ring
+  exact ⟨z,fun i=>le_of_le_of_eq (capz i) (congrFun weights i),by simpa only[hh] using sumz,by simpa only[hh] using cost⟩
+end IntegralTail
+namespace IntegralTail
+open Finset
+open scoped BigOperators
+set_option maxHeartbeats 25000000 in
+theorem c6 (p q r s:ℕ)(hm:s ≤ r)(hr:p ≤ q)(sm:2*(s+r) ≤ p+q):
+    ∃z:Fin 16→ℕ,(∀i,z i≤![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*(6*(p+q+r+s))^2 :=by
+  obtain ⟨a,b,c,d,e,f,g,hp,hq,hr0,hs⟩:=NatureCone.pack s r p q hm hr sm
+  let l:Fin 7→ℕ:=![a,b,c,d,e,f,g]
+  let h:Fin 7→ℕ:=![1,2,3,3,6,6,6]
+  let z0:Fin 7→Fin 16→ℕ:=![![0,0,0,0,0,0,0,1,0,0,0,1,0,1,0,0],![0,0,0,0,0,0,0,2,0,0,0,2,0,1,1,0],![0,0,0,0,1,1,0,2,0,0,0,2,0,2,0,1],![0,0,0,0,1,1,0,2,0,1,0,2,0,1,1,0],![0,0,0,0,2,2,0,4,0,0,1,4,0,4,0,1],![0,0,0,0,2,2,0,4,0,1,0,4,0,3,1,1],![0,0,0,0,2,2,0,4,0,2,0,4,0,2,2,0]]
+  let w0:Fin 7→Fin 16→ℕ:=![![0,0,0,1,0,0,0,1,0,0,1,1,1,1,0,0],![0,0,0,2,0,0,0,2,0,1,1,2,2,1,1,0],![1,1,0,2,1,1,0,2,1,0,2,2,2,2,0,1],![1,1,0,2,1,1,0,2,1,1,1,2,2,1,1,1],![2,2,1,4,2,2,1,4,1,0,4,4,4,4,0,1],![2,2,1,4,2,2,1,4,1,1,3,4,4,3,1,1],![2,2,1,4,2,2,1,4,1,2,2,4,4,2,2,1]]
+  have cap:∀a i,z0 a i ≤ w0 a i:=by dsimp only[z0,w0];decide +kernel
+  have sz:∀a,(∑i,z0 a i)=3*h a:=by dsimp only[z0,h];decide +kernel
+  have pol:∀a b,3*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z0 a i*z0 b j else 0)≤4*h a*h b:=by dsimp only[z0,h];decide +kernel
+  obtain ⟨z,capz,sumz,cost⟩:=NatureCone.combine (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) z0 w0 h l cap sz pol
+  have weights:(fun i=>∑a,l a*w0 a i)=![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] :=by
+    rw[hp,hq,hr0,hs];funext i;fin_cases i <;> simp [Fin.sum_univ_succ,l,w0] <;> ring
+  have hh:(∑a,l a*h a)=(p+q+r+s):=by rw[hp,hq,hr0,hs];simp [Fin.sum_univ_succ,l,h];ring
+  exact ⟨z,fun i=>le_of_le_of_eq (capz i) (congrFun weights i),by simpa only[hh] using sumz,by simpa only[hh] using cost⟩
+end IntegralTail
+namespace IntegralTail
+open Finset
+open scoped BigOperators
+set_option maxHeartbeats 25000000 in
+theorem c7 (p q r s:ℕ)(hm:s ≤ r)(hr:q ≤ p)(sm:2*(s+r) ≤ q+p):
+    ∃z:Fin 16→ℕ,(∀i,z i≤![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*(6*(p+q+r+s))^2 :=by
+  obtain ⟨a,b,c,d,e,f,g,hp,hq,hr0,hs⟩:=NatureCone.pack s r q p hm hr sm
+  let l:Fin 7→ℕ:=![a,b,c,d,e,f,g]
+  let h:Fin 7→ℕ:=![1,2,3,3,6,6,6]
+  let z0:Fin 7→Fin 16→ℕ:=![![0,0,0,0,0,0,0,1,0,1,0,0,1,0,0,0],![0,0,0,0,0,0,0,2,0,1,0,0,2,1,0,0],![0,0,0,0,1,1,0,2,0,2,0,0,2,0,1,0],![0,0,0,0,1,1,0,2,0,1,1,0,2,1,0,0],![0,0,0,0,2,2,0,4,0,4,0,0,4,0,1,1],![0,0,0,0,2,2,0,4,0,3,1,0,4,1,0,1],![0,0,0,0,2,2,0,4,0,2,2,0,4,2,0,0]]
+  let w0:Fin 7→Fin 16→ℕ:=![![0,0,0,1,0,0,0,1,0,1,0,1,1,0,1,0],![0,0,0,2,0,0,0,2,0,1,1,2,2,1,1,0],![1,1,0,2,1,1,0,2,1,2,0,2,2,0,2,1],![1,1,0,2,1,1,0,2,1,1,1,2,2,1,1,1],![2,2,1,4,2,2,1,4,1,4,0,4,4,0,4,1],![2,2,1,4,2,2,1,4,1,3,1,4,4,1,3,1],![2,2,1,4,2,2,1,4,1,2,2,4,4,2,2,1]]
+  have cap:∀a i,z0 a i ≤ w0 a i:=by dsimp only[z0,w0];decide +kernel
+  have sz:∀a,(∑i,z0 a i)=3*h a:=by dsimp only[z0,h];decide +kernel
+  have pol:∀a b,3*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z0 a i*z0 b j else 0)≤4*h a*h b:=by dsimp only[z0,h];decide +kernel
+  obtain ⟨z,capz,sumz,cost⟩:=NatureCone.combine (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) z0 w0 h l cap sz pol
+  have weights:(fun i=>∑a,l a*w0 a i)=![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] :=by
+    rw[hp,hq,hr0,hs];funext i;fin_cases i <;> simp [Fin.sum_univ_succ,l,w0] <;> ring
+  have hh:(∑a,l a*h a)=(p+q+r+s):=by rw[hp,hq,hr0,hs];simp [Fin.sum_univ_succ,l,h];ring
+  exact ⟨z,fun i=>le_of_le_of_eq (capz i) (congrFun weights i),by simpa only[hh] using sumz,by simpa only[hh] using cost⟩
+end IntegralTail
+namespace NaturalSix
+open Finset
+open scoped BigOperators
+set_option maxHeartbeats 15000000 in
+theorem middle (p q r s:ℕ)(u:p+q ≤ 2*(r+s))(v:r+s ≤ 2*(p+q)):
+  ∃z:Fin 16→ℕ,(∀i,z i ≤ ![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0) ≤ 2*(6*(p+q+r+s))^2 :=by
+  let C:Fin 16→Fin 16→Bool:=fun i j=> match i.val with
+  | 0 => decide (j.val=5 ∨ j.val=6 ∨ j.val=7 ∨ j.val=11 ∨ j.val=15)
+  | 1 => decide (j.val=4 ∨ j.val=6 ∨ j.val=7 ∨ j.val=8 ∨ j.val=12)
+  | 2 => decide (j.val=4 ∨ j.val=5 ∨ j.val=9 ∨ j.val=10 ∨ j.val=13 ∨ j.val=14)
+  | 3 => decide (j.val=4 ∨ j.val=5 ∨ j.val=7 ∨ j.val=9 ∨ j.val=13)
+  | 4 => decide (j.val=1 ∨ j.val=2 ∨ j.val=3 ∨ j.val=11 ∨ j.val=15)
+  | 5 => decide (j.val=0 ∨ j.val=2 ∨ j.val=3 ∨ j.val=8 ∨ j.val=12)
+  | 6 => decide (j.val=0 ∨ j.val=1 ∨ j.val=9 ∨ j.val=10 ∨ j.val=13 ∨ j.val=14)
+  | 7 => decide (j.val=0 ∨ j.val=1 ∨ j.val=3 ∨ j.val=10 ∨ j.val=14)
+  | 8 => decide (j.val=1 ∨ j.val=5 ∨ j.val=9 ∨ j.val=10 ∨ j.val=13 ∨ j.val=14)
+  | 9 => decide (j.val=2 ∨ j.val=3 ∨ j.val=6 ∨ j.val=8 ∨ j.val=11 ∨ j.val=15)
+  | 10 => decide (j.val=2 ∨ j.val=6 ∨ j.val=7 ∨ j.val=8 ∨ j.val=11 ∨ j.val=15)
+  | 11 => decide (j.val=0 ∨ j.val=4 ∨ j.val=9 ∨ j.val=10 ∨ j.val=12)
+  | 12 => decide (j.val=1 ∨ j.val=5 ∨ j.val=11 ∨ j.val=13 ∨ j.val=14)
+  | 13 => decide (j.val=2 ∨ j.val=3 ∨ j.val=6 ∨ j.val=8 ∨ j.val=12 ∨ j.val=15)
+  | 14 => decide (j.val=2 ∨ j.val=6 ∨ j.val=7 ∨ j.val=8 ∨ j.val=12 ∨ j.val=15)
+  | 15 => decide (j.val=0 ∨ j.val=4 ∨ j.val=9 ∨ j.val=10 ∨ j.val=13 ∨ j.val=14)
+  | _ => false
+  have ec:(fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val))=C:=by dsimp only[C];funext i j;revert i j;decide +kernel
+  rw[ec]
+  by_cases mid:r+s ≤ p+q
+  · let z:Fin 16→ℕ:=![0,0,s,p+q,0,0,s,p+q,r,0,0,p+q,r+s,0,0,r]
+    refine ⟨z,?_,?_,?_⟩
+    · intro i;fin_cases i
+      · change 0 ≤ r+s;omega
+      · change 0 ≤ r+s;omega
+      · change s ≤ s;omega
+      · change p+q ≤ p+q;omega
+      · change 0 ≤ r+s;omega
+      · change 0 ≤ r+s;omega
+      · change s ≤ s;omega
+      · change p+q ≤ p+q;omega
+      · change r ≤ r;omega
+      · change 0 ≤ p;omega
+      · change 0 ≤ q;omega
+      · change p+q ≤ p+q;omega
+      · change r+s ≤ p+q;omega
+      · change 0 ≤ q;omega
+      · change 0 ≤ p;omega
+      · change r ≤ r;omega
+    · simp [z,Fin.sum_univ_succ];ring
+    · simp [z,C,Fin.sum_univ_succ]
+      nlinarith only [Nat.mul_le_mul_right (p+q+r+s) u]
+  · let z:Fin 16→ℕ:=![r+s,r+s,0,0,r+s,p+q,0,0,0,p,q,0,0,q,p,0]
+    refine ⟨z,?_,?_,?_⟩
+    · intro i;fin_cases i
+      · change r+s ≤ r+s;omega
+      · change r+s ≤ r+s;omega
+      · change 0 ≤ s;omega
+      · change 0 ≤ p+q;omega
+      · change r+s ≤ r+s;omega
+      · change p+q ≤ r+s;omega
+      · change 0 ≤ s;omega
+      · change 0 ≤ p+q;omega
+      · change 0 ≤ r;omega
+      · change p ≤ p;omega
+      · change q ≤ q;omega
+      · change 0 ≤ p+q;omega
+      · change 0 ≤ p+q;omega
+      · change q ≤ q;omega
+      · change p ≤ p;omega
+      · change 0 ≤ r;omega
+    · simp [z,Fin.sum_univ_succ];ring
+    · simp [z,C,Fin.sum_univ_succ]
+      nlinarith only [Nat.mul_le_mul_right (p+q+r+s) v]
+end NaturalSix
+namespace NaturalSix
+open Finset
+open scoped BigOperators
+theorem all (p q r s:ℕ) : ∃z:Fin 16→ℕ,(∀i,z i ≤ ![r+s,r+s,s,p+q,r+s,r+s,s,p+q,r,p,q,p+q,p+q,q,p,r] i) ∧ (∑i,z i)=3*(p+q+r+s) ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0) ≤ 2*(6*(p+q+r+s))^2 :=by
+  by_cases L:2*(p+q) ≤ r+s
+  · by_cases LM:p ≤ q <;> by_cases LR:r ≤ s
+    · exact IntegralTail.c0 p q r s (by omega) (by omega) (by omega)
+    · exact IntegralTail.c1 p q r s (by omega) (by omega) (by omega)
+    · exact IntegralTail.c2 p q r s (by omega) (by omega) (by omega)
+    · exact IntegralTail.c3 p q r s (by omega) (by omega) (by omega)
+  · by_cases R:2*(r+s) ≤ p+q
+    · by_cases RM:r ≤ s <;> by_cases RS:p ≤ q
+      · exact IntegralTail.c4 p q r s (by omega) (by omega) (by omega)
+      · exact IntegralTail.c5 p q r s (by omega) (by omega) (by omega)
+      · exact IntegralTail.c6 p q r s (by omega) (by omega) (by omega)
+      · exact IntegralTail.c7 p q r s (by omega) (by omega) (by omega)
+    · exact NaturalSix.middle p q r s (by omega) (by omega)
+end NaturalSix
+namespace Signature.Regular4d
 open Finset SimpleGraph
 open scoped BigOperators Classical
 noncomputable section
 set_option maxHeartbeats 25000000 in
 theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
-  (cap:∀(p:Fin 16→Bool),(∀i j,p i=true→p j=true→(fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) i j=false)→3*(∑i,if p i then w i else 0)≤n) :
+  (cap:∀i,3*(∑j,if (fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) i j then w j else 0)≤n) :
   ∃z:Fin 16→ℕ, (∀i,z i≤w i) ∧ 2*(∑i,z i)=n ∧ 64*(∑i,∑j,if (fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*n^2 :=by
-  let C:Fin 16→Fin 16→Bool := (fun (i j:Fin 16)=>match i.val with
+  let C:Fin 16→Fin 16→Bool:=(fun (i j:Fin 16)=>match i.val with
   | 0 => decide (j.val=7 ∨ j.val=8 ∨ j.val=9 ∨ j.val=13 ∨ j.val=14)
   | 1 => decide (j.val=6 ∨ j.val=7 ∨ j.val=8 ∨ j.val=9 ∨ j.val=13)
   | 2 => decide (j.val=5 ∨ j.val=6 ∨ j.val=8 ∨ j.val=9 ∨ j.val=10 ∨ j.val=15)
@@ -111,8 +409,9 @@ theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
   | 14 => decide (j.val=0 ∨ j.val=5 ∨ j.val=6 ∨ j.val=11 ∨ j.val=12 ∨ j.val=15)
   | 15 => decide (j.val=2 ∨ j.val=7 ∨ j.val=13 ∨ j.val=14)
   | _ => false)
-  have ec : (fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val))=C:=by dsimp only [C]; funext i j; revert i j; decide +kernel
-  rw[ec]at cap ⊢
+  have fromMask:(fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val))=C:=by dsimp only[C];funext i j;revert i j;decide +kernel
+  rw[fromMask]at cap ⊢
+
   let x0:ℕ:=w 0
   let x1:ℕ:=w 1
   let x2:ℕ:=w 2
@@ -131,53 +430,53 @@ theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
   let x15:ℕ:=w 15
   have total : x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9 + x10 + x11 + x12 + x13 + x14 + x15=n:=by simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15] using hm
   have r0 : 3*(x7 + x8 + x9 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=7 ∨ i.val=8 ∨ i.val=9 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x7,x8,x9,x13,x14] using a
+    have a:=cap 0
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x7,x8,x9,x13,x14] using a
   have r1 : 3*(x6 + x7 + x8 + x9 + x13)≤n:=by
-    have a:=cap (fun i=> decide (i.val=6 ∨ i.val=7 ∨ i.val=8 ∨ i.val=9 ∨ i.val=13)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x6,x7,x8,x9,x13] using a
+    have a:=cap 1
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x6,x7,x8,x9,x13] using a
   have r2 : 3*(x5 + x6 + x8 + x9 + x10 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=5 ∨ i.val=6 ∨ i.val=8 ∨ i.val=9 ∨ i.val=10 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x8,x9,x10,x15] using a
+    have a:=cap 2
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x8,x9,x10,x15] using a
   have r3 : 3*(x5 + x6 + x7 + x11 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=5 ∨ i.val=6 ∨ i.val=7 ∨ i.val=11 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x11,x12] using a
+    have a:=cap 3
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x11,x12] using a
   have r4 : 3*(x5 + x6 + x7 + x9 + x11)≤n:=by
-    have a:=cap (fun i=> decide (i.val=5 ∨ i.val=6 ∨ i.val=7 ∨ i.val=9 ∨ i.val=11)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x9,x11] using a
+    have a:=cap 4
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x9,x11] using a
   have r5 : 3*(x2 + x3 + x4 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=2 ∨ i.val=3 ∨ i.val=4 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x2,x3,x4,x13,x14] using a
+    have a:=cap 5
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x2,x3,x4,x13,x14] using a
   have r6 : 3*(x1 + x2 + x3 + x4 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=1 ∨ i.val=2 ∨ i.val=3 ∨ i.val=4 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x1,x2,x3,x4,x14] using a
+    have a:=cap 6
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x1,x2,x3,x4,x14] using a
   have r7 : 3*(x0 + x1 + x3 + x4 + x10 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=3 ∨ i.val=4 ∨ i.val=10 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x3,x4,x10,x15] using a
+    have a:=cap 7
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x3,x4,x10,x15] using a
   have r8 : 3*(x0 + x1 + x2 + x11 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=2 ∨ i.val=11 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x11,x12] using a
+    have a:=cap 8
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x11,x12] using a
   have r9 : 3*(x0 + x1 + x2 + x4 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=2 ∨ i.val=4 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x4,x12] using a
+    have a:=cap 9
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x4,x12] using a
   have r10 : 3*(x2 + x7 + x11 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=2 ∨ i.val=7 ∨ i.val=11 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x2,x7,x11,x12] using a
+    have a:=cap 10
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x2,x7,x11,x12] using a
   have r11 : 3*(x3 + x4 + x8 + x10 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=3 ∨ i.val=4 ∨ i.val=8 ∨ i.val=10 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x3,x4,x8,x10,x13,x14] using a
+    have a:=cap 11
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x3,x4,x8,x10,x13,x14] using a
   have r12 : 3*(x3 + x8 + x9 + x10 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=3 ∨ i.val=8 ∨ i.val=9 ∨ i.val=10 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x3,x8,x9,x10,x13,x14] using a
+    have a:=cap 12
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x3,x8,x9,x10,x13,x14] using a
   have r13 : 3*(x0 + x1 + x5 + x11 + x12 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=5 ∨ i.val=11 ∨ i.val=12 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x5,x11,x12,x15] using a
+    have a:=cap 13
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x5,x11,x12,x15] using a
   have r14 : 3*(x0 + x5 + x6 + x11 + x12 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=5 ∨ i.val=6 ∨ i.val=11 ∨ i.val=12 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x5,x6,x11,x12,x15] using a
+    have a:=cap 14
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x5,x6,x11,x12,x15] using a
   have r15 : 3*(x2 + x7 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=2 ∨ i.val=7 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x2,x7,x13,x14] using a
+    have a:=cap 15
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x2,x7,x13,x14] using a
   let deg:Fin 16→ℕ:=![3*(x7 + x8 + x9 + x13 + x14),3*(x6 + x7 + x8 + x9 + x13),3*(x5 + x6 + x8 + x9 + x10 + x15),3*(x5 + x6 + x7 + x11 + x12),3*(x5 + x6 + x7 + x9 + x11),3*(x2 + x3 + x4 + x13 + x14),3*(x1 + x2 + x3 + x4 + x14),3*(x0 + x1 + x3 + x4 + x10 + x15),3*(x0 + x1 + x2 + x11 + x12),3*(x0 + x1 + x2 + x4 + x12),3*(x2 + x7 + x11 + x12),3*(x3 + x4 + x8 + x10 + x13 + x14),3*(x3 + x8 + x9 + x10 + x13 + x14),3*(x0 + x1 + x5 + x11 + x12 + x15),3*(x0 + x5 + x6 + x11 + x12 + x15),3*(x2 + x7 + x13 + x14)]
   let mul:Fin 16→ℕ:=![1,2,3,1,2,1,2,3,1,2,2,2,2,2,2,2]
   have pos:∀i, 0 < mul i:=by intro i;fin_cases i <;> decide
@@ -303,12 +602,12 @@ theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
     rw[n6]; zify; nlinarith only [sq_nonneg (3*(x0:ℤ)-2*(x1:ℤ))]
 theorem graph {V:Type} [Fintype V] (G:SimpleGraph V)(f:V→Fin 16)
    (map:∀u v,G.Adj u v → (fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) (f u) (f v)=true)
-   (bound:∀S:Set V,G.IsIndepSet S→3*S.ncard≤Fintype.card V) :
+   (bound:∀i,3*(∑j,if (fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) i j then ((univ:Finset V).filter (fun v=>f v=j)).card else 0)≤Fintype.card V) :
    ∃S:Set V,2*S.ncard=Fintype.card V ∧ 64*(G.induce S).edgeSet.ncard≤(Fintype.card V)^2:=by
   classical
   have tot:=Signature.total f univ
   rw[Finset.card_univ]at tot
-  obtain ⟨z,hz,totalZ,cost⟩:=plan (fun i => ((univ:Finset V).filter (fun v=>f v=i)).card) tot.symm (Signature.indep_mass G (fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) f map bound)
+  obtain ⟨z,hz,totalZ,cost⟩:=plan (fun i => ((univ:Finset V).filter (fun v=>f v=i)).card) tot.symm bound
   obtain ⟨S,hs⟩:=Signature.realize f z hz
   have b:=Signature.edge_upper G (fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) f map S
   simp_rw[hs]at b
@@ -318,16 +617,16 @@ theorem graph {V:Type} [Fintype V] (G:SimpleGraph V)(f:V→Fin 16)
   · have double:=le_trans (Nat.mul_le_mul_left 64 b) cost
     omega
 end
-end Signature.T4d
-namespace Signature.T6
+end Signature.Regular4d
+namespace Signature.Regular6
 open Finset SimpleGraph
 open scoped BigOperators Classical
 noncomputable section
 set_option maxHeartbeats 25000000 in
 theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
-  (cap:∀(p:Fin 16→Bool),(∀i j,p i=true→p j=true→(fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j=false)→3*(∑i,if p i then w i else 0)≤n) :
+  (cap:∀i,3*(∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then w j else 0)≤n) :
   ∃z:Fin 16→ℕ, (∀i,z i≤w i) ∧ 2*(∑i,z i)=n ∧ 54*(∑i,∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*n^2 :=by
-  let C:Fin 16→Fin 16→Bool := (fun (i j:Fin 16)=>match i.val with
+  let C:Fin 16→Fin 16→Bool:=(fun (i j:Fin 16)=>match i.val with
   | 0 => decide (j.val=5 ∨ j.val=6 ∨ j.val=7 ∨ j.val=11 ∨ j.val=15)
   | 1 => decide (j.val=4 ∨ j.val=6 ∨ j.val=7 ∨ j.val=8 ∨ j.val=12)
   | 2 => decide (j.val=4 ∨ j.val=5 ∨ j.val=9 ∨ j.val=10 ∨ j.val=13 ∨ j.val=14)
@@ -345,8 +644,9 @@ theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
   | 14 => decide (j.val=2 ∨ j.val=6 ∨ j.val=7 ∨ j.val=8 ∨ j.val=12 ∨ j.val=15)
   | 15 => decide (j.val=0 ∨ j.val=4 ∨ j.val=9 ∨ j.val=10 ∨ j.val=13 ∨ j.val=14)
   | _ => false)
-  have ec : (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val))=C:=by dsimp only [C]; funext i j; revert i j; decide +kernel
-  rw[ec]at cap ⊢
+  have fromMask:(fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val))=C:=by dsimp only[C];funext i j;revert i j;decide +kernel
+  rw[fromMask]at cap ⊢
+
   let x0:ℕ:=w 0
   let x1:ℕ:=w 1
   let x2:ℕ:=w 2
@@ -365,65 +665,53 @@ theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
   let x15:ℕ:=w 15
   have total : x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9 + x10 + x11 + x12 + x13 + x14 + x15=n:=by simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15] using hm
   have r0 : 3*(x5 + x6 + x7 + x11 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=5 ∨ i.val=6 ∨ i.val=7 ∨ i.val=11 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x11,x15] using a
+    have a:=cap 0
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x11,x15] using a
   have r1 : 3*(x4 + x6 + x7 + x8 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=4 ∨ i.val=6 ∨ i.val=7 ∨ i.val=8 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x4,x6,x7,x8,x12] using a
+    have a:=cap 1
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x4,x6,x7,x8,x12] using a
   have r2 : 3*(x4 + x5 + x9 + x10 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=4 ∨ i.val=5 ∨ i.val=9 ∨ i.val=10 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x4,x5,x9,x10,x13,x14] using a
+    have a:=cap 2
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x4,x5,x9,x10,x13,x14] using a
   have r3 : 3*(x4 + x5 + x7 + x9 + x13)≤n:=by
-    have a:=cap (fun i=> decide (i.val=4 ∨ i.val=5 ∨ i.val=7 ∨ i.val=9 ∨ i.val=13)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x4,x5,x7,x9,x13] using a
+    have a:=cap 3
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x4,x5,x7,x9,x13] using a
   have r4 : 3*(x1 + x2 + x3 + x11 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=1 ∨ i.val=2 ∨ i.val=3 ∨ i.val=11 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x1,x2,x3,x11,x15] using a
+    have a:=cap 4
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x1,x2,x3,x11,x15] using a
   have r5 : 3*(x0 + x2 + x3 + x8 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=2 ∨ i.val=3 ∨ i.val=8 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x2,x3,x8,x12] using a
+    have a:=cap 5
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x2,x3,x8,x12] using a
   have r6 : 3*(x0 + x1 + x9 + x10 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=9 ∨ i.val=10 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x9,x10,x13,x14] using a
+    have a:=cap 6
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x9,x10,x13,x14] using a
   have r7 : 3*(x0 + x1 + x3 + x10 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=3 ∨ i.val=10 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x3,x10,x14] using a
+    have a:=cap 7
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x3,x10,x14] using a
   have r8 : 3*(x1 + x5 + x9 + x10 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=1 ∨ i.val=5 ∨ i.val=9 ∨ i.val=10 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x1,x5,x9,x10,x13,x14] using a
+    have a:=cap 8
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x1,x5,x9,x10,x13,x14] using a
   have r9 : 3*(x2 + x3 + x6 + x8 + x11 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=2 ∨ i.val=3 ∨ i.val=6 ∨ i.val=8 ∨ i.val=11 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x2,x3,x6,x8,x11,x15] using a
+    have a:=cap 9
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x2,x3,x6,x8,x11,x15] using a
   have r10 : 3*(x2 + x6 + x7 + x8 + x11 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=2 ∨ i.val=6 ∨ i.val=7 ∨ i.val=8 ∨ i.val=11 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x2,x6,x7,x8,x11,x15] using a
+    have a:=cap 10
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x2,x6,x7,x8,x11,x15] using a
   have r11 : 3*(x0 + x4 + x9 + x10 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=4 ∨ i.val=9 ∨ i.val=10 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x4,x9,x10,x12] using a
+    have a:=cap 11
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x4,x9,x10,x12] using a
   have r12 : 3*(x1 + x5 + x11 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=1 ∨ i.val=5 ∨ i.val=11 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x1,x5,x11,x13,x14] using a
+    have a:=cap 12
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x1,x5,x11,x13,x14] using a
   have r13 : 3*(x2 + x3 + x6 + x8 + x12 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=2 ∨ i.val=3 ∨ i.val=6 ∨ i.val=8 ∨ i.val=12 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x2,x3,x6,x8,x12,x15] using a
+    have a:=cap 13
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x2,x3,x6,x8,x12,x15] using a
   have r14 : 3*(x2 + x6 + x7 + x8 + x12 + x15)≤n:=by
-    have a:=cap (fun i=> decide (i.val=2 ∨ i.val=6 ∨ i.val=7 ∨ i.val=8 ∨ i.val=12 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x2,x6,x7,x8,x12,x15] using a
+    have a:=cap 14
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x2,x6,x7,x8,x12,x15] using a
   have r15 : 3*(x0 + x4 + x9 + x10 + x13 + x14)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=4 ∨ i.val=9 ∨ i.val=10 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x4,x9,x10,x13,x14] using a
-  have r16 : 3*(x0 + x1 + x2 + x3)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=2 ∨ i.val=3)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x3] using a
-  have r17 : 3*(x0 + x4 + x8 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=4 ∨ i.val=8 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x4,x8,x12] using a
-  have r18 : 3*(x4 + x7 + x9 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=4 ∨ i.val=7 ∨ i.val=9 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x4,x7,x9,x12] using a
-  have r19 : 3*(x0 + x3 + x10 + x12)≤n:=by
-    have a:=cap (fun i=> decide (i.val=0 ∨ i.val=3 ∨ i.val=10 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x3,x10,x12] using a
+    have a:=cap 15
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x4,x9,x10,x13,x14] using a
   let deg:Fin 16→ℕ:=![3*(x5 + x6 + x7 + x11 + x15),3*(x4 + x6 + x7 + x8 + x12),3*(x4 + x5 + x9 + x10 + x13 + x14),3*(x4 + x5 + x7 + x9 + x13),3*(x1 + x2 + x3 + x11 + x15),3*(x0 + x2 + x3 + x8 + x12),3*(x0 + x1 + x9 + x10 + x13 + x14),3*(x0 + x1 + x3 + x10 + x14),3*(x1 + x5 + x9 + x10 + x13 + x14),3*(x2 + x3 + x6 + x8 + x11 + x15),3*(x2 + x6 + x7 + x8 + x11 + x15),3*(x0 + x4 + x9 + x10 + x12),3*(x1 + x5 + x11 + x13 + x14),3*(x2 + x3 + x6 + x8 + x12 + x15),3*(x2 + x6 + x7 + x8 + x12 + x15),3*(x0 + x4 + x9 + x10 + x13 + x14)]
   let mul:Fin 16→ℕ:=![3,3,1,2,3,3,1,2,2,1,1,2,2,1,1,2]
   have pos:∀i, 0 < mul i:=by intro i;fin_cases i <;> decide
@@ -513,62 +801,42 @@ theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
     apply EqualSlack.nat_eq (m:=6) (by decide)
     push_cast
     linear_combination d0z + d1z + 3 * d2z - 2 * d3z + d4z + d5z + 3 * d6z - 2 * d7z - 2 * d8z - 2 * d9z - 2 * d11z
-  have capc: 3*x3≤2*(x2+x8+x3):=by linarith only [n6,v0,v1,v4,v5,v6,v7,v11,v12,v15,splitB,splitD,r18,r19]
-  have capp: 3*(x2+x8)≤2*(x2+x8+x3):=by linarith only [n6,v0,v1,v4,v5,v6,v7,v11,v12,v15,splitB,splitD,r16,r17]
-  by_cases mid:(x2+x8)≤x3
-  · let z:Fin 16→ℕ:=![0,0,x2,x3,0,0,x2,x3,x8,0,0,x3,(x2+x8),0,0,x8]
-    refine ⟨z,?_,?_,?_⟩
-    · intro i; fin_cases i <;> dsimp only [z,Matrix.cons_val_zero,Matrix.cons_val_succ,Matrix.cons_val_one]
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · exact le_rfl
-      · exact le_rfl
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · change x2≤x6;exact le_of_eq v6.symm
-      · change x3≤x7;exact le_of_eq v7.symm
-      · exact le_rfl
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · change x3≤x11;exact le_of_eq v11.symm
-      · change (x2+x8)≤x12; linarith only [v12,mid]
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · change x8≤x15;exact le_of_eq v15.symm
-    · simp [z,Fin.sum_univ_succ]; linarith only [n6]
-    · simp [z,C,Fin.sum_univ_succ]
-      rw[n6]; nlinarith only [Nat.mul_le_mul_right (x2+x8+x3) capc]
-  · have sb : x9+x10+x13+x14=2*x3:=by linarith only [splitB,splitD]
-    let z:Fin 16→ℕ:=![(x2+x8),(x2+x8),0,0,(x2+x8),x3,0,0,0,x9,x10,0,0,x13,x14,0]
-    refine ⟨z,?_,?_,?_⟩
-    · intro i; fin_cases i <;> dsimp only [z,Matrix.cons_val_zero,Matrix.cons_val_succ,Matrix.cons_val_one]
-      · change (x2+x8)≤x0;exact le_of_eq v0.symm
-      · change (x2+x8)≤x1;exact le_of_eq v1.symm
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · change (x2+x8)≤x4;exact le_of_eq v4.symm
-      · change x3≤x5; linarith only [v5,mid]
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · exact le_rfl
-      · exact le_rfl
-      · exact Nat.zero_le _
-      · exact Nat.zero_le _
-      · exact le_rfl
-      · exact le_rfl
-      · exact Nat.zero_le _
-    · simp [z,Fin.sum_univ_succ]; linarith only [n6,sb]
-    · simp [z,C,Fin.sum_univ_succ]
-      rw[n6]; nlinarith only [Nat.mul_le_mul_right (x2+x8+x3) capp]
+  have v13: x13=x10:=by
+    apply EqualSlack.nat_eq (m:=6) (by decide)
+    push_cast
+    linear_combination 0 * dtz + d0z + d1z + d2z + d4z + d5z + 3 * d6z - 2 * d7z - 2 * d8z - 2 * d10z - 2 * d11z
+  have v14: x14=x9:=by linarith only [v13,splitB,splitD]
+  have n':n=6*(x9+x10+x8+x2):=by linarith only [n6,splitB]
+  have ww: ![x8+x2,x8+x2,x2,x9+x10,x8+x2,x8+x2,x2,x9+x10,x8,x9,x10,x9+x10,x9+x10,x10,x9,x8]=w:=by
+    funext i; fin_cases i
+    · change x8+x2=x0;omega
+    · change x8+x2=x1;omega
+    · change x2=x2;omega
+    · change x9+x10=x3;omega
+    · change x8+x2=x4;omega
+    · change x8+x2=x5;omega
+    · change x2=x6;omega
+    · change x9+x10=x7;omega
+    · change x8=x8;omega
+    · change x9=x9;omega
+    · change x10=x10;omega
+    · change x9+x10=x11;omega
+    · change x9+x10=x12;omega
+    · change x10=x13;omega
+    · change x9=x14;omega
+    · change x8=x15;omega
+  obtain ⟨z,hz,size,cost⟩:=NaturalSix.all x9 x10 x8 x2
+  have ec:(fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val))=C:=by dsimp only[C];funext i j;revert i j;decide +kernel
+  rw[ec,←n']at cost
+  exact ⟨z,fun i=>le_of_le_of_eq (hz i) (congrFun ww i),by omega,cost⟩
 theorem graph {V:Type} [Fintype V] (G:SimpleGraph V)(f:V→Fin 16)
    (map:∀u v,G.Adj u v → (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) (f u) (f v)=true)
-   (bound:∀S:Set V,G.IsIndepSet S→3*S.ncard≤Fintype.card V) :
+   (bound:∀i,3*(∑j,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then ((univ:Finset V).filter (fun v=>f v=j)).card else 0)≤Fintype.card V) :
    ∃S:Set V,2*S.ncard=Fintype.card V ∧ 54*(G.induce S).edgeSet.ncard≤(Fintype.card V)^2:=by
   classical
   have tot:=Signature.total f univ
   rw[Finset.card_univ]at tot
-  obtain ⟨z,hz,totalZ,cost⟩:=plan (fun i => ((univ:Finset V).filter (fun v=>f v=i)).card) tot.symm (Signature.indep_mass G (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) f map bound)
+  obtain ⟨z,hz,totalZ,cost⟩:=plan (fun i => ((univ:Finset V).filter (fun v=>f v=i)).card) tot.symm bound
   obtain ⟨S,hs⟩:=Signature.realize f z hz
   have b:=Signature.edge_upper G (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) f map S
   simp_rw[hs]at b
@@ -578,16 +846,16 @@ theorem graph {V:Type} [Fintype V] (G:SimpleGraph V)(f:V→Fin 16)
   · have double:=le_trans (Nat.mul_le_mul_left 54 b) cost
     omega
 end
-end Signature.T6
-namespace Signature.T12
+end Signature.Regular6
+namespace Signature.Regular12
 open Finset SimpleGraph
 open scoped BigOperators Classical
 noncomputable section
 set_option maxHeartbeats 25000000 in
 theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
-  (cap:∀(p:Fin 16→Bool),(∀i j,p i=true→p j=true→(fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) i j=false)→3*(∑i,if p i then w i else 0)≤n) :
+  (cap:∀i,3*(∑j,if (fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) i j then w j else 0)≤n) :
   ∃z:Fin 16→ℕ, (∀i,z i≤w i) ∧ 2*(∑i,z i)=n ∧ 64*(∑i,∑j,if (fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) i j then z i*z j else 0)≤2*n^2 :=by
-  let C:Fin 16→Fin 16→Bool := (fun (i j:Fin 16)=>match i.val with
+  let C:Fin 16→Fin 16→Bool:=(fun (i j:Fin 16)=>match i.val with
   | 0 => decide (j.val=5 ∨ j.val=6 ∨ j.val=7 ∨ j.val=8 ∨ j.val=9)
   | 1 => decide (j.val=5 ∨ j.val=6 ∨ j.val=7 ∨ j.val=8 ∨ j.val=10 ∨ j.val=11)
   | 2 => decide (j.val=5 ∨ j.val=6 ∨ j.val=7 ∨ j.val=9 ∨ j.val=12)
@@ -605,8 +873,9 @@ theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
   | 14 => decide (j.val=4 ∨ j.val=6 ∨ j.val=8 ∨ j.val=10 ∨ j.val=11)
   | 15 => decide (j.val=4 ∨ j.val=6 ∨ j.val=10 ∨ j.val=11 ∨ j.val=13)
   | _ => false)
-  have ec : (fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val))=C:=by dsimp only [C]; funext i j; revert i j; decide +kernel
-  rw[ec]at cap ⊢
+  have fromMask:(fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val))=C:=by dsimp only[C];funext i j;revert i j;decide +kernel
+  rw[fromMask]at cap ⊢
+
   let x0:ℕ:=w 0
   let x1:ℕ:=w 1
   let x2:ℕ:=w 2
@@ -625,53 +894,53 @@ theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
   let x15:ℕ:=w 15
   have total : x0+x1+x2+x3+x4+x5+x6+x7+x8+x9+x10+x11+x12+x13+x14+x15=n:=by simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15] using hm
   have r0:3*(x5+x6+x7+x8+x9)≤n:=by
-    have h:=cap (fun i=> decide (i.val=5 ∨ i.val=6 ∨ i.val=7 ∨ i.val=8 ∨ i.val=9)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x8,x9] using h
+    have h:=cap 0
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x8,x9] using h
   have r1:3*(x5+x6+x7+x8+x10+x11)≤n:=by
-    have h:=cap (fun i=> decide (i.val=5 ∨ i.val=6 ∨ i.val=7 ∨ i.val=8 ∨ i.val=10 ∨ i.val=11)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x8,x10,x11] using h
+    have h:=cap 1
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x8,x10,x11] using h
   have r2:3*(x5+x6+x7+x9+x12)≤n:=by
-    have h:=cap (fun i=> decide (i.val=5 ∨ i.val=6 ∨ i.val=7 ∨ i.val=9 ∨ i.val=12)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x9,x12] using h
+    have h:=cap 2
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x7,x9,x12] using h
   have r3:3*(x5+x6+x10+x12+x13)≤n:=by
-    have h:=cap (fun i=> decide (i.val=5 ∨ i.val=6 ∨ i.val=10 ∨ i.val=12 ∨ i.val=13)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x10,x12,x13] using h
+    have h:=cap 3
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x5,x6,x10,x12,x13] using h
   have r4:3*(x5+x7+x9+x12+x14+x15)≤n:=by
-    have h:=cap (fun i=> decide (i.val=5 ∨ i.val=7 ∨ i.val=9 ∨ i.val=12 ∨ i.val=14 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x5,x7,x9,x12,x14,x15] using h
+    have h:=cap 4
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x5,x7,x9,x12,x14,x15] using h
   have r5:3*(x0+x1+x2+x3+x4)≤n:=by
-    have h:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=2 ∨ i.val=3 ∨ i.val=4)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x3,x4] using h
+    have h:=cap 5
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x3,x4] using h
   have r6:3*(x0+x1+x2+x3+x14+x15)≤n:=by
-    have h:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=2 ∨ i.val=3 ∨ i.val=14 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x3,x14,x15] using h
+    have h:=cap 6
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x3,x14,x15] using h
   have r7:3*(x0+x1+x2+x4+x13)≤n:=by
-    have h:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=2 ∨ i.val=4 ∨ i.val=13)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x4,x13] using h
+    have h:=cap 7
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x2,x4,x13] using h
   have r8:3*(x0+x1+x12+x13+x14)≤n:=by
-    have h:=cap (fun i=> decide (i.val=0 ∨ i.val=1 ∨ i.val=12 ∨ i.val=13 ∨ i.val=14)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x12,x13,x14] using h
+    have h:=cap 8
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x1,x12,x13,x14] using h
   have r9:3*(x0+x2+x4+x10+x11+x13)≤n:=by
-    have h:=cap (fun i=> decide (i.val=0 ∨ i.val=2 ∨ i.val=4 ∨ i.val=10 ∨ i.val=11 ∨ i.val=13)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x0,x2,x4,x10,x11,x13] using h
+    have h:=cap 9
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x0,x2,x4,x10,x11,x13] using h
   have r10:3*(x1+x3+x9+x14+x15)≤n:=by
-    have h:=cap (fun i=> decide (i.val=1 ∨ i.val=3 ∨ i.val=9 ∨ i.val=14 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x1,x3,x9,x14,x15] using h
+    have h:=cap 10
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x1,x3,x9,x14,x15] using h
   have r11:3*(x1+x9+x12+x14+x15)≤n:=by
-    have h:=cap (fun i=> decide (i.val=1 ∨ i.val=9 ∨ i.val=12 ∨ i.val=14 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x1,x9,x12,x14,x15] using h
+    have h:=cap 11
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x1,x9,x12,x14,x15] using h
   have r12:3*(x2+x3+x4+x8+x11)≤n:=by
-    have h:=cap (fun i=> decide (i.val=2 ∨ i.val=3 ∨ i.val=4 ∨ i.val=8 ∨ i.val=11)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x2,x3,x4,x8,x11] using h
+    have h:=cap 12
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x2,x3,x4,x8,x11] using h
   have r13:3*(x3+x7+x8+x9+x15)≤n:=by
-    have h:=cap (fun i=> decide (i.val=3 ∨ i.val=7 ∨ i.val=8 ∨ i.val=9 ∨ i.val=15)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x3,x7,x8,x9,x15] using h
+    have h:=cap 13
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x3,x7,x8,x9,x15] using h
   have r14:3*(x4+x6+x8+x10+x11)≤n:=by
-    have h:=cap (fun i=> decide (i.val=4 ∨ i.val=6 ∨ i.val=8 ∨ i.val=10 ∨ i.val=11)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x4,x6,x8,x10,x11] using h
+    have h:=cap 14
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x4,x6,x8,x10,x11] using h
   have r15:3*(x4+x6+x10+x11+x13)≤n:=by
-    have h:=cap (fun i=> decide (i.val=4 ∨ i.val=6 ∨ i.val=10 ∨ i.val=11 ∨ i.val=13)) (by dsimp only [C]; decide +kernel)
-    simpa [Fin.sum_univ_succ,Nat.add_assoc,x4,x6,x10,x11,x13] using h
+    have h:=cap 15
+    simpa [C,Fin.sum_univ_succ,Nat.add_assoc,x4,x6,x10,x11,x13] using h
   let deg:Fin 16→ℕ:=![3*(x5 + x6 + x7 + x8 + x9),3*(x5 + x6 + x7 + x8 + x10 + x11),3*(x5 + x6 + x7 + x9 + x12),3*(x5 + x6 + x10 + x12 + x13),3*(x5 + x7 + x9 + x12 + x14 + x15),3*(x0 + x1 + x2 + x3 + x4),3*(x0 + x1 + x2 + x3 + x14 + x15),3*(x0 + x1 + x2 + x4 + x13),3*(x0 + x1 + x12 + x13 + x14),3*(x0 + x2 + x4 + x10 + x11 + x13),3*(x1 + x3 + x9 + x14 + x15),3*(x1 + x9 + x12 + x14 + x15),3*(x2 + x3 + x4 + x8 + x11),3*(x3 + x7 + x8 + x9 + x15),3*(x4 + x6 + x8 + x10 + x11),3*(x4 + x6 + x10 + x11 + x13)]
   let mul:Fin 16→ℕ:=![1,2,1,2,2,1,2,1,2,2,1,1,2,2,1,1]
   have pos:∀i, 0 < mul i:=by intro i;fin_cases i <;> decide
@@ -796,12 +1065,12 @@ theorem plan {n:ℕ} (w:Fin 16→ℕ)(hm:(∑i,w i)=n)
   · simp [z,C,Fin.sum_univ_succ]; rw[hN]; zify; nlinarith only [sq_nonneg ((x2:ℤ)-x0)]
 theorem graph {V:Type} [Fintype V] (G:SimpleGraph V)(f:V→Fin 16)
    (map:∀u v,G.Adj u v → (fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) (f u) (f v)=true)
-   (bound:∀S:Set V,G.IsIndepSet S→3*S.ncard≤Fintype.card V) :
+   (bound:∀i,3*(∑j,if (fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) i j then ((univ:Finset V).filter (fun v=>f v=j)).card else 0)≤Fintype.card V) :
    ∃S:Set V,2*S.ncard=Fintype.card V ∧ 64*(G.induce S).edgeSet.ncard≤(Fintype.card V)^2:=by
   classical
   have tot:=Signature.total f univ
   rw[Finset.card_univ]at tot
-  obtain ⟨z,hz,totalZ,cost⟩:=plan (fun i => ((univ:Finset V).filter (fun v=>f v=i)).card) tot.symm (Signature.indep_mass G (fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) f map bound)
+  obtain ⟨z,hz,totalZ,cost⟩:=plan (fun i => ((univ:Finset V).filter (fun v=>f v=i)).card) tot.symm bound
   obtain ⟨S,hs⟩:=Signature.realize f z hz
   have b:=Signature.edge_upper G (fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) f map S
   simp_rw[hs]at b
@@ -811,8 +1080,7 @@ theorem graph {V:Type} [Fintype V] (G:SimpleGraph V)(f:V→Fin 16)
   · have double:=le_trans (Nat.mul_le_mul_left 64 b) cost
     omega
 end
-end Signature.T12
-
+end Signature.Regular12
 open SimpleGraph
 def H1 : Prop :=
   ∀(V:Type)[Fintype V](G:SimpleGraph V), let n:=Fintype.card V
@@ -826,6 +1094,9 @@ def H1 : Prop :=
   (∀x y:V,x≠y→¬G.Adj x y→∃z,G.Adj x z∧G.Adj y z) →
   (∃v:V,3*(G.neighborSet v).ncard≤n) →
   (∃I:Set V,G.IsIndepSet I ∧ n<3*I.ncard) →
+  (∀d:ℕ, (d=43656308973125890960463311013818493338752056208263319583500750649426997961600 ∨ d=46166953008265949755005633367302109648359220050843359791310472320144469166304 ∨ d=20043204996196105491053955636351157292944872361378418153177914209917690971104) → ∀f:V→Fin 16,
+    (∀u v,G.Adj u v → d.testBit (16*(f u).val+(f v).val)) →
+    ∃i:Fin 16,n<3*(∑j:Fin 16,if d.testBit (16*i.val+j.val) then ((Finset.univ:Finset V).filter (fun v=>f v=j)).card else 0)) →
   (∀S:Set V,2*S.ncard+1≥n →50*(G.induce S).edgeSet.ncard>n^2) → ¬G.CliqueFree 3
 def H2 : Prop :=
   ∀(V:Type)[Fintype V](G:SimpleGraph V), let n:=Fintype.card V
@@ -847,19 +1118,42 @@ theorem main : H1 → H2 → OMA.R_Erdos128_erdos_128_R2_H3_R1_H2_R1.H2 :=by
   intro hbig hsmall V _ G hm sat low
   obtain ⟨hn,lo,hi,ind,sq,pent,pair,ncol,cut,bad⟩:=hm
   by_cases big:∃I:Set V,G.IsIndepSet I ∧ Fintype.card V<3*I.ncard
-  · exact hbig V G hn lo hi ind sq pent pair ncol cut sat low big bad
+  · apply hbig V G hn lo hi ind sq pent pair ncol cut sat low big _ bad
+    intro d hd f hf
+    rcases hd with rfl|rfl|rfl
+    · by_contra! hregular
+      obtain ⟨S,hs,cost⟩:=Signature.Regular4d.graph G f hf hregular
+      have h:=bad S (by omega)
+      omega
+    · by_contra! hregular
+      obtain ⟨S,hs,cost⟩:=Signature.Regular6.graph G f hf hregular
+      have h:=bad S (by omega)
+      omega
+    · by_contra! hregular
+      obtain ⟨S,hs,cost⟩:=Signature.Regular12.graph G f hf hregular
+      have h:=bad S (by omega)
+      omega
   · have cap (I:Set V)(hI:G.IsIndepSet I):3*I.ncard≤Fintype.card V:=le_of_not_gt fun h=>big ⟨I,hI,h⟩
     apply hsmall V G hn lo hi ind sq pent pair ncol cut sat low cap _ _ _ bad
     · rintro ⟨f,map⟩
-      obtain ⟨S,hs,cost⟩:=Signature.T4d.graph G f map cap
+      have rows (i:Fin 16):3*(∑j:Fin 16,if (fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) i j then ((Finset.univ:Finset V).filter (fun v=>f v=j)).card else 0)≤Fintype.card V:=by
+        apply Signature.indep_mass G (fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) f map cap ((fun (i j:Fin 16)=>(43656308973125890960463311013818493338752056208263319583500750649426997961600:ℕ).testBit (16*i.val+j.val)) i)
+        revert i;decide +kernel
+      obtain ⟨S,hs,cost⟩:=Signature.Regular4d.graph G f map rows
       have h:=bad S (by omega)
       omega
     · rintro ⟨f,map⟩
-      obtain ⟨S,hs,cost⟩:=Signature.T6.graph G f map cap
+      have rows (i:Fin 16):3*(∑j:Fin 16,if (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i j then ((Finset.univ:Finset V).filter (fun v=>f v=j)).card else 0)≤Fintype.card V:=by
+        apply Signature.indep_mass G (fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) f map cap ((fun (i j:Fin 16)=>(46166953008265949755005633367302109648359220050843359791310472320144469166304:ℕ).testBit (16*i.val+j.val)) i)
+        revert i;decide +kernel
+      obtain ⟨S,hs,cost⟩:=Signature.Regular6.graph G f map rows
       have h:=bad S (by omega)
       omega
     · rintro ⟨f,map⟩
-      obtain ⟨S,hs,cost⟩:=Signature.T12.graph G f map cap
+      have rows (i:Fin 16):3*(∑j:Fin 16,if (fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) i j then ((Finset.univ:Finset V).filter (fun v=>f v=j)).card else 0)≤Fintype.card V:=by
+        apply Signature.indep_mass G (fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) f map cap ((fun (i j:Fin 16)=>(20043204996196105491053955636351157292944872361378418153177914209917690971104:ℕ).testBit (16*i.val+j.val)) i)
+        revert i;decide +kernel
+      obtain ⟨S,hs,cost⟩:=Signature.Regular12.graph G f map rows
       have h:=bad S (by omega)
       omega
 end OMA.R_Erdos128_erdos_128_R2_H3_R1_H2_R1_H2_R1
