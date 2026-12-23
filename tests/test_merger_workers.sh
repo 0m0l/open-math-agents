@@ -8,6 +8,312 @@ mkdir -p "$ROOT/base/.github" "$ROOT/done" "$ROOT/review-rows"
 cd "$ROOT"
 touch queue.tsv verdicts.log
 source "$repo/tools/merger_workers.sh"
+# Above-floor reserve pressure releases only unusable stale checkouts, after
+# measuring feasible private bytes. Exercise real launch/reap
+# and post-lock admission, with scaled disk accounting instead of GiB fixtures.
+(
+  ROOT="$ROOT/reserve-reclaim"; mkdir -p "$ROOT/base/.github"
+  trap 'touch "$ROOT"/go-{1..4}; wait' EXIT
+  declare -A SPID=() SYNC_PIDS=() SYNC_NEED=() SYNCED=() SYNCED_AT=() SYNC_REVS=() SYNC_RETRY=()
+  SYNC_COLD=(); COLD_SYNC=""
+  HIGH_SLOT=4; SLOTS=4; SZ=3167; NOW=$(date +%s); NEW_CHECKOUT=0; TOOLS_REV=current
+  FREE=5779; PRIVATE=3000
+  for s in {1..4}; do
+    mkdir -p "$ROOT/base_$s/.git" "$ROOT/work_$s"
+    touch "$ROOT/base_$s/.git/HEAD" "$ROOT/base_$s/old"
+    SYNCED[$s]=$TOOLS_REV; SYNCED_AT[$s]=$(( NOW - 3600 ))
+  done
+  SYNCED_AT[4]=$NOW
+  review_disk_free() {
+    local s free=$FREE
+    for s in {1..4}; do [[ -d "$ROOT/base_$s" ]] || free=$((free + PRIVATE)); done
+    echo "$free"
+  }
+  review_slot_private_mib() { echo "$PRIVATE"; }
+  sed -n '/^sync_slot() {/,/^}/p' "$repo/tools/merger_loop.sh" > "$ROOT/sync.sh"
+  source "$ROOT/sync.sh"
+  copy_review_checkout() {
+    touch "$ROOT/started-$1"
+    while [[ ! -e "$ROOT/go-$1" ]]; do sleep .01; done
+    mkdir -p "$ROOT/base_$1/.git"
+    touch "$ROOT/base_$1/.git/HEAD"
+    echo "$1" >> "$ROOT/copies"
+  }
+  # A missing slot, a fresh slot, and repeated legacy sweeps release nothing.
+  for pass in 1 2 3; do
+    reclaim_review_disk
+    if start_slot_copy 5 || reclaim_review_slot 4 6239; then exit 1; fi
+    for s in {1..4}; do [[ -f "$ROOT/base_$s/old" ]]; done
+  done
+  # Busy reviews and syncs protect their own checkout; another active sync
+  # also prevents the pressure-renewal path from overcommitting disk.
+  SPID[1]=$$
+  if start_slot_copy 1; then exit 1; fi
+  unset 'SPID[1]'
+  SYNC_PIDS[1]=$$; SYNC_NEED[1]=$SZ
+  if start_slot_copy 1 || reclaim_review_slot 1 6239 || reclaim_review_slot 2 6239; then exit 1; fi
+  unset 'SYNC_PIDS[1]' 'SYNC_NEED[1]'
+  # The switch accepts case, whitespace, comments, CRLF and no final newline.
+  policy="$ROOT/base/.github/merger-reserve-reclaim"
+  for mode in off OFF 'off # comment' $'Off\r\n' $' # heading\r\n \tOFF # paused\r\n'; do
+    printf '%s' "$mode" > "$policy"
+    if start_slot_copy 1; then exit 1; fi
+    [[ -f "$ROOT/base_1/old" && -d "$ROOT/work_1" ]]
+  done
+  for mode in on ON '' '# default'; do
+    printf '%s\n' "$mode" > "$policy"; review_reserve_reclaim_enabled
+  done
+  rm "$policy"; review_reserve_reclaim_enabled
+  # A copy still usable during the staggered age grace is also preserved.
+  FREE=8192; SZ=6000; SYNCED_AT[1]=$(( NOW - 901 )); unset REVIEW_DISK_AT
+  ready_review_slot 1
+  [[ -f "$ROOT/base_1/old" && ${#SYNC_PIDS[@]} == 0 ]]
+  FREE=5779; SZ=3167; SYNCED_AT[1]=$(( NOW - 3600 )); unset REVIEW_DISK_AT
+  # Infeasible private bytes, including only shared packs, never delete data
+  # even across repeated passes. A failed measurement also fails closed.
+  for PRIVATE in 0 149; do
+    (
+      for pass in 1 2 3; do
+        if start_slot_copy 1; then exit 1; fi
+        reclaim_review_disk
+        for s in {1..4}; do [[ -f "$ROOT/base_$s/old" && -d "$ROOT/work_$s" ]]; done
+      done
+    )
+  done
+  (
+    review_slot_private_mib() { return 1; }
+    if start_slot_copy 1; then exit 1; fi
+  )
+  PRIVATE=3000
+  # A stale peak is irrelevant; finished sync entries contribute no inflight
+  # bytes, and a changed current copy size controls admission immediately.
+  REVIEW_DISK_COPY_REQUIRED=999999
+  (exit 0) & finished=$!; wait "$finished"
+  SYNC_PIDS[3]=$finished; SYNC_NEED[3]=999999; SYNC_REVS[3]=$TOOLS_REV
+  if can_prepare_review_slot 1; then exit 1; fi
+  [[ $PREPARED_REQUIRED == 6239 ]]
+  SZ=2707; can_prepare_review_slot 1; [[ $PREPARED_NEED == 2707 ]]
+  SZ=3167
+  unset 'SYNC_PIDS[3]' 'SYNC_NEED[3]' 'SYNC_REVS[3]'
+  # All three stale slots renew serially at 5779 free / 6239 required.
+  # Rebuilt slots occupy the same private space, so free returns to 5779.
+  for s in 1 2 3; do
+    start_slot_copy "$s"
+    [[ ! -e "$ROOT/base_$s" && ! -e "$ROOT/work_$s" && $COLD_SYNC == "$s" ]]
+    [[ ${#SYNC_PIDS[@]} == 1 && -z ${SYNCED[$s]:-} ]]
+    if (( s < 3 )); then
+      if start_slot_copy "$((s + 1))"; then exit 1; fi
+      [[ -f "$ROOT/base_$((s + 1))/old" ]]
+    fi
+    touch "$ROOT/go-$s"; finish_slot_sync wait
+    [[ ${SYNCED[$s]} == "$TOOLS_REV" && -z $COLD_SYNC && $(review_disk_free) == 5779 ]]
+    ready_review_slot "$s"
+  done
+  [[ $(wc -l < "$ROOT/copies") == 3 && -f "$ROOT/base_4/old" && -d "$ROOT/work_4" ]]
+  for pass in 1 2 3; do
+    NOW=$(( NOW + 60 )); reclaim_review_disk
+    for s in {1..4}; do ready_review_slot "$s"; done
+    [[ ${#SYNC_PIDS[@]} == 0 && $(wc -l < "$ROOT/copies") == 3 ]]
+  done
+  # The reserve opt-out never disables emergency reclaim, including fresh
+  # idle copies. Exactly the floor is safe; below it, release highest first,
+  # at most two per minute, even if the first release restores free space.
+  echo off > "$policy"
+  FREE=$REVIEW_DISK_FLOOR; NOW=$(( NOW + 60 )); reclaim_review_disk
+  for s in {1..4}; do [[ -f "$ROOT/base_$s/.git/HEAD" ]]; done
+  FREE=1000; NOW=$(( NOW + 60 )); reclaim_review_disk
+  [[ ! -d "$ROOT/base_4" && ! -d "$ROOT/work_4" && ! -d "$ROOT/base_3" ]]
+  [[ -d "$ROOT/base_2" && -d "$ROOT/base_1" && -z ${SYNCED[4]:-} && -z ${SYNCED_AT[4]:-} ]]
+  review_disk_free() { echo 1000; }
+  NOW=$(( NOW + 59 )); reclaim_review_disk
+  [[ -d "$ROOT/base_2" && -d "$ROOT/base_1" ]]
+  NOW=$(( NOW + 1 )); reclaim_review_disk
+  [[ ! -d "$ROOT/base_2" && ! -d "$ROOT/base_1" ]]
+)
+echo 'Own stale checkout renewal, infeasible/no-thrash cases, active users, and switch variants passed.'
+
+# Shared packs can leave each slot below the deficit while a few stale copies
+# together cover it. Count measurements and removals, including failed passes.
+(
+  ROOT="$ROOT/stale-set"; mkdir -p "$ROOT/base/.github"
+  declare -A SPID=() SYNC_PIDS=() SYNC_NEED=() SYNCED=() SYNCED_AT=() SYNC_REVS=() SYNC_RETRY=()
+  HIGH_SLOT=7; SLOTS=7; SZ=3167; NOW=$(date +%s); TOOLS_REV=current; NEW_CHECKOUT=0
+  FREE=5779; COLD_SYNC=""; SYNC_COLD=()
+  for s in {1..7}; do
+    mkdir -p "$ROOT/base_$s/.git" "$ROOT/work_$s"
+    touch "$ROOT/base_$s/.git/HEAD" "$ROOT/base_$s/old"
+    SYNCED[$s]=$TOOLS_REV; SYNCED_AT[$s]=$(( NOW - 3600 ))
+  done
+  SYNCED_AT[5]=$NOW; SPID[6]=$$
+  # Even a finished sync entry protects that slot until it has been reaped.
+  SYNC_PIDS[7]=999999999
+  review_disk_free() {
+    local s free=$FREE
+    for s in {1..7}; do [[ -d "$ROOT/base_$s" ]] || free=$(( free + PRIVATE )); done
+    echo "$free"
+  }
+  review_slot_private_mib() { echo "$1" >> "$ROOT/walks"; echo "$PRIVATE"; }
+  rm() { echo "${3##*/}" >> "$ROOT/deleted"; command rm "$@"; }
+  # No measurement is needed while any copy is still running.
+  PRIVATE=240; SYNC_PIDS[7]=$$
+  if reclaim_review_slot 1 6239; then exit 1; fi
+  [[ ! -e "$ROOT/walks" ]]; SYNC_PIDS[7]=999999999
+  # At high free space, an age-grace-usable candidate must also be skipped.
+  (
+    FREE=8192; REVIEW_DISK_FREE=$FREE; SYNCED_AT[4]=$(( NOW - 901 ))
+    reclaim_review_slot 1 8652
+    [[ $(cat "$ROOT/walks") == $'1\n3' && -f "$ROOT/base_4/old" ]]
+    [[ $(cat "$ROOT/deleted") == $'base_3\nbase_1' ]]
+  )
+  # Restore files removed by the isolated grace-period scenario.
+  for s in 1 3; do mkdir -p "$ROOT/base_$s/.git" "$ROOT/work_$s"; touch "$ROOT/base_$s/.git/HEAD" "$ROOT/base_$s/old"; done
+  command rm "$ROOT/walks" "$ROOT/deleted"
+  for PRIVATE in 240 160; do
+    (
+      reclaim_review_slot 1 6239
+      if (( PRIVATE == 240 )); then
+        [[ $(cat "$ROOT/walks") == $'1\n4' && $(cat "$ROOT/deleted") == $'base_4\nbase_1' ]]
+        [[ -f "$ROOT/base_3/old" ]]
+      else
+        [[ $(cat "$ROOT/walks") == $'1\n4\n3' && $(cat "$ROOT/deleted") == $'base_4\nbase_3\nbase_1' ]]
+      fi
+      for s in 2 5 6 7; do [[ -f "$ROOT/base_$s/old" && -d "$ROOT/work_$s" ]]; done
+      [[ ! -e "$ROOT/work_4" && -z ${SYNCED[4]:-} && -z ${SYNCED_AT[4]:-} && -z ${REVIEW_PRIVATE_AT[4]:-} ]]
+      # The released helper follows the ordinary missing-copy admission path.
+      FREE=10000; SYNC_PIDS=(); unset REVIEW_DISK_AT
+      sync_slot() { mkdir -p "$ROOT/base_$1/.git"; touch "$ROOT/base_$1/.git/HEAD"; }
+      start_slot_copy 4; finish_slot_sync wait; ready_review_slot 4
+      [[ ${SYNCED[4]} == "$TOOLS_REV" ]]
+    )
+    for s in 1 3 4; do mkdir -p "$ROOT/base_$s/.git" "$ROOT/work_$s"; touch "$ROOT/base_$s/.git/HEAD" "$ROOT/base_$s/old"; done
+    command rm "$ROOT/walks" "$ROOT/deleted"
+  done
+  PRIVATE=100; initial=$NOW
+  for elapsed in 0 1 59; do
+    NOW=$(( initial + elapsed ))
+    for s in {1..7}; do if reclaim_review_slot "$s" 6239; then exit 1; fi; done
+    [[ $(cat "$ROOT/walks") == $'1\n4\n3\n2' && ! -e "$ROOT/deleted" ]]
+    for s in {1..7}; do [[ -f "$ROOT/base_$s/old" && -d "$ROOT/work_$s" ]]; done
+  done
+  # On retry the short-lived measurements are reused, then expire. A changed
+  # copy stamp invalidates its cached bytes even inside that cache lifetime.
+  NOW=$(( initial + 60 ))
+  if reclaim_review_slot 2 6239; then exit 1; fi
+  [[ $(wc -l < "$ROOT/walks") == 4 ]]
+  SYNCED_AT[3]=$(( NOW - 4000 )); measure_review_slot_private_mib 3
+  [[ $(wc -l < "$ROOT/walks") == 5 ]]
+  NOW=$(( initial + 120 ))
+  if reclaim_review_slot 1 6239; then exit 1; fi
+  [[ $(wc -l < "$ROOT/walks") == 8 && ! -e "$ROOT/deleted" ]]
+  # A cached age-stale copy can become grace-usable after disk recovery. Drop
+  # the measurement before a review changes it, even without a refresh.
+  (
+    SYNCED_AT[2]=$(( NOW - 901 )); measure_review_slot_private_mib 2
+    FREE=8192; SZ=6000; SYNC_PIDS=(); unset REVIEW_DISK_AT
+    ready_review_slot 2
+    [[ -z ${REVIEW_PRIVATE_AT[2]:-} && ${#SYNC_PIDS[@]} == 0 ]]
+  )
+  # Normal refreshes also discard measurements even if a failed copy leaves
+  # the same absent stamps; it may have changed only part of the checkout.
+  (
+    unset 'SYNCED[2]' 'SYNCED_AT[2]'; measure_review_slot_private_mib 2
+    FREE=10000; SYNC_PIDS=(); unset REVIEW_DISK_AT
+    sync_slot() { return 1; }
+    start_slot_copy 2; finish_slot_sync wait
+    [[ -z ${REVIEW_PRIVATE_AT[2]:-} ]]
+    before=$(wc -l < "$ROOT/walks"); measure_review_slot_private_mib 2
+    [[ $(wc -l < "$ROOT/walks") == $(( before + 1 )) ]]
+  )
+  # An unmeasurable helper is skipped, and an incomplete scan cannot set the
+  # global infeasible cooldown. Cached healthy measurements avoid rewalks.
+  (
+    NOW=$(( NOW + 120 )); unset REVIEW_SLOT_RECLAIM_RETRY
+    review_slot_private_mib() { echo "$1" >> "$ROOT/walks"; [[ $1 != 4 ]] || return 1; echo "$PRIVATE"; }
+    before=$(wc -l < "$ROOT/walks")
+    for elapsed in 0 1 59; do
+      NOW=$(( initial + 240 + elapsed ))
+      if reclaim_review_slot 1 6239; then exit 1; fi
+      [[ -z ${REVIEW_SLOT_RECLAIM_RETRY:-} && ! -e "$ROOT/deleted" ]]
+      [[ $(wc -l < "$ROOT/walks") == $(( before + 4 )) ]]
+    done
+    PRIVATE=240; REVIEW_PRIVATE_AT=()
+    reclaim_review_slot 1 6239
+    [[ $(cat "$ROOT/deleted") == $'base_3\nbase_1' && -f "$ROOT/base_4/old" ]]
+  )
+  # Ascending dispatch must renew slot 2 at 5779/6239 with 3000 MiB private
+  # even when slot 1 always fails, including at the 60-second retry boundary.
+  for failure in measure remove; do
+    (
+      ROOT="$ROOT/failure-$failure"; mkdir -p "$ROOT/base/.github"
+      NOW=$(( NOW + 120 )); PRIVATE=3000
+      HIGH_SLOT=2; SLOTS=2; SYNC_PIDS=(); REVIEW_PRIVATE_AT=()
+      unset REVIEW_SLOT_RECLAIM_RETRY REVIEW_DISK_AT
+      for s in 1 2; do
+        mkdir -p "$ROOT/base_$s/.git" "$ROOT/work_$s"
+        touch "$ROOT/base_$s/.git/HEAD" "$ROOT/base_$s/old"
+        SYNCED[$s]=$TOOLS_REV; SYNCED_AT[$s]=$(( NOW - 3600 ))
+      done
+      review_disk_free() { if [[ -d "$ROOT/base_2" ]]; then echo 5779; else echo 8779; fi; }
+      review_slot_private_mib() {
+        if [[ $failure == measure && $1 == 1 ]]; then echo fail >> "$ROOT/failures"; return 1; fi
+        echo "$PRIVATE"
+      }
+      rm() {
+        if [[ $failure == remove && $3 == "$ROOT/base_1" ]]; then echo fail >> "$ROOT/failures"; return 1; fi
+        command rm "$@"
+      }
+      sed -n '/^sync_slot() {/,/^}/p' "$repo/tools/merger_loop.sh" > "$ROOT/sync.sh"
+      source "$ROOT/sync.sh"
+      copy_review_checkout() { mkdir -p "$ROOT/base_$1/.git"; touch "$ROOT/base_$1/.git/HEAD"; echo "$1" >> "$ROOT/copies"; }
+      initial=$NOW
+      for elapsed in 0 59 60; do
+        NOW=$(( initial + elapsed ))
+        if start_slot_copy 1; then exit 1; fi
+        [[ -z ${REVIEW_SLOT_RECLAIM_RETRY:-} && -f "$ROOT/base_1/old" ]]
+        if (( elapsed == 59 )); then
+          [[ $(wc -l < "$ROOT/failures") == 1 ]]
+          continue
+        fi
+        SYNCED_AT[2]=$(( NOW - 3600 ))
+        start_slot_copy 2; finish_slot_sync wait
+        [[ ${SYNCED[2]} == "$TOOLS_REV" && -f "$ROOT/base_2/.git/HEAD" && ! -e "$ROOT/base_2/old" ]]
+      done
+      [[ $(wc -l < "$ROOT/failures") == 2 && $(cat "$ROOT/copies") == $'2\n2' ]]
+    )
+  done
+)
+echo 'Minimal stale-slot sets, fresh/grace/busy/sync protection, reclaim cooldown, and private-byte cache passed.'
+
+# Measure actual allocated bytes: private packs, loose objects and scratch work
+# count; links shared with base/another slot, sparse holes and symlink targets do
+# not. Compare the result to filesystem block counts, not apparent file sizes.
+(
+  ROOT="$ROOT/private-bytes"
+  python3 - "$ROOT" <<'PY_PRIVATE_TEST'
+import os
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+for name in ('base/.git/objects/pack', 'base_1/.git/objects/pack', 'base_1/.git/objects/aa', 'base_2', 'work_1'):
+    (root / name).mkdir(parents=True)
+for name in ('base/.git/objects/pack/shared', 'base/.git/objects/pack/current', 'base_1/.git/objects/pack/private', 'base_1/.git/objects/aa/loose', 'work_1/work'):
+    (root / name).write_bytes(b'x' * 1048576)
+os.link(root / 'base/.git/objects/pack/shared', root / 'base_1/.git/objects/pack/shared')
+os.link(root / 'base/.git/objects/pack/current', root / 'base_1/.git/objects/pack/current')
+os.link(root / 'base_1/.git/objects/pack/shared', root / 'base_2/retired-shared')
+(root / 'base/.git/objects/pack/shared').unlink()
+(root / 'base_1/external').symlink_to(root / 'base_2', target_is_directory=True)
+with (root / 'base_1/sparse').open('wb') as f:
+    f.truncate(1024 ** 3)
+expected = sum(p.stat().st_blocks for p in (
+    root / 'base_1/.git/objects/pack/private', root / 'base_1/.git/objects/aa/loose', root / 'work_1/work', root / 'base_1/sparse')) // 2048
+(root / 'expected').write_text(str(expected))
+PY_PRIVATE_TEST
+  [[ $(review_slot_private_mib 1) == "$(cat "$ROOT/expected")" ]]
+  ln -s "$ROOT/base_2" "$ROOT/base_3"
+  if review_slot_private_mib 3; then exit 1; fi
+)
+echo 'Private allocated-byte accounting excludes shared packs, symlinks, and sparse holes.'
 source "$repo/tools/merger_handoff.sh"
 source "$repo/tools/merger_order.sh"
 source "$repo/tools/merger_pick.sh"
@@ -450,5 +756,7 @@ echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retr
   kill "${SPID[4]}" 2>/dev/null; wait "${SPID[4]}" 2>/dev/null || true
   rm -rf "$ROOT"/base_[34]
 )
+
+echo 'Emergency-floor idle reclaim, busy protection, and pacing passed.'
 
 python3 -I "$repo/tests/test_rejected_diff.py"
