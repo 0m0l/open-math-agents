@@ -1,307 +1,87 @@
 import OMAReductions.R_oeis_a224794_R1
 
+private lemma all_prime_cons {a : ℕ} {l : List ℕ} (ha : a.Prime) (hl : ∀ x ∈ l, x.Prime) :
+    ∀ x ∈ a :: l, x.Prime := by
+  intro x hx
+  rcases List.mem_cons.mp hx with rfl | hmem
+  · exact ha
+  · exact hl x hmem
+
+private def certPrimes : List ℕ := [
+  3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+  59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127,
+  131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199,
+  211, 223, 227, 233, 239, 241, 251, 257, 263, 269, 277, 281, 283, 293, 311,
+  313, 317, 331, 677, 701, 709, 739, 743, 769, 773, 797, 1117, 1123, 1129, 1151,
+  1153, 1171, 1181, 1201, 1213, 1223, 1231, 1237, 2459, 2549, 2579, 3461, 3467, 3511, 3557,
+  3559, 6133, 6199, 6203, 6217, 12227, 12251, 12253, 12301, 25339, 25349, 25411, 25423, 25439, 25447,
+  25453, 25469, 25471, 34607, 39901, 74453, 74509, 102761, 113497, 113539, 113557, 179057, 194569, 456427, 515231,
+  647551, 647557, 647593, 721547, 1124087, 3594557, 6324809, 6998869, 18132409
+]
+
+private lemma certPrimes_prime : ∀ p ∈ certPrimes, p.Prime := by
+  unfold certPrimes
+  repeat refine all_prime_cons (by norm_num) ?_
+  intro x hx
+  cases hx
+
+private def witnesses : List (ℕ × ℕ) := [
+  (0, 0), (173, 7), (2459, 17), (17, 3), (67, 5), (19, 3), (113497, 61), (179, 7), (71, 5), (23, 3),
+  (73, 5), (677, 11), (25339, 37), (0, 0), (74453, 53), (29, 3), (79, 5), (31, 3), (1117, 13), (191, 7),
+  (83, 5), (193, 7), (25349, 37), (37, 3), (1123, 13), (197, 7), (89, 5), (41, 3), (3594557, 193), (43, 3),
+  (1129, 13), (3461, 19), (12227, 29), (47, 3), (97, 5), (701, 11), (647551, 109), (3467, 19), (101, 5), (53, 3),
+  (103, 5), (1124087, 131), (647557, 109), (709, 11), (107, 5), (59, 3), (109, 5), (61, 3), (113539, 61), (6133, 23),
+  (113, 5), (223, 7), (1151, 13), (67, 3), (1153, 13), (227, 7), (12251, 29), (71, 3), (12253, 29), (73, 3),
+  (194569, 73), (233, 7), (0, 0), (18132409, 331), (127, 5), (79, 3), (113557, 61), (239, 7), (131, 5), (83, 3),
+  (74509, 53), (102761, 59), (1171, 13), (739, 11), (137, 5), (89, 3), (139, 5), (743, 11), (647593, 109), (251, 7),
+  (515231, 101), (3511, 19), (1181, 13), (97, 3), (25411, 37), (257, 7), (149, 5), (101, 3), (151, 5), (103, 3),
+  (456427, 97), (263, 7), (2549, 17), (107, 3), (157, 5), (109, 3), (25423, 37), (269, 7), (721547, 113), (113, 3),
+  (163, 5), (179057, 71), (1201, 13), (769, 11), (167, 5), (277, 7), (12301, 29), (773, 11), (6998869, 241), (281, 7),
+  (173, 5), (283, 7), (25439, 37), (127, 3), (1213, 13), (6199, 23), (179, 5), (131, 3), (181, 5), (6203, 23),
+  (25447, 37), (293, 7), (2579, 17), (137, 3), (1223, 13), (139, 3), (25453, 37), (3557, 19), (191, 5), (3559, 19),
+  (193, 5), (797, 11), (1231, 13), (6217, 23), (197, 5), (149, 3), (199, 5), (151, 3), (1237, 13), (311, 7),
+  (6324809, 233), (313, 7), (25469, 37), (157, 3), (25471, 37), (317, 7), (34607, 41), (39901, 43), (211, 5), (163, 3)
+]
+
+private def checkFrom : ℕ → List (ℕ × ℕ) → List ℕ → Bool
+  | _, [], _ => true
+  | m, (p, q) :: rest, C =>
+    (decide (m = 1 ∨ m = 27 ∨ m = 125) ||
+      (decide (2 * p = m + q ^ 3) && C.contains p && C.contains q)) &&
+      checkFrom (m + 2) rest C
+
+private lemma checkFrom_sound : ∀ (k : ℕ) (L : List (ℕ × ℕ)) (C : List ℕ),
+    (∀ x ∈ C, x.Prime) →
+    checkFrom k L C = true →
+    ∀ m : ℕ, k ≤ m → m < k + 2 * L.length → m % 2 = k % 2 → (¬ ∃ c : ℕ, m = c ^ 3) →
+      ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ 2 * p = m + q ^ 3 := by
+  intro k L C hC
+  induction L generalizing k with
+  | nil => intro _ m h1 h2 _ _; simp at h2; omega
+  | cons hd tl ih =>
+    rcases hd with ⟨p, q⟩
+    intro h m h1 h2 hpar hnc
+    simp only [checkFrom, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
+      List.contains_eq_mem] at h
+    rcases h with ⟨hnow, hrest⟩
+    by_cases hmk : m = k
+    · subst hmk
+      rcases hnow with hcube | ⟨⟨heq, hp⟩, hq⟩
+      · exfalso
+        rcases hcube with rfl | rfl | rfl
+        · exact hnc ⟨1, by norm_num⟩
+        · exact hnc ⟨3, by norm_num⟩
+        · exact hnc ⟨5, by norm_num⟩
+      · exact ⟨p, q, hC p hp, hC q hq, heq⟩
+    · simp only [List.length_cons] at h2
+      exact ih (k + 2) hrest m (by omega) (by omega) (by omega) hnc
+
+private lemma witnesses_ok : checkFrom 1 witnesses certPrimes = true := by decide +kernel
+private lemma witnesses_len : witnesses.length = 150 := by decide +kernel
+
 theorem OMA.solution : OMA.R_oeis_a224794_R1.H1 := by
   intro m hle hodd hnc
-  match m, hle, hodd, hnc with
-  | 0, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 1, _, _, hnc => exact absurd ⟨1, rfl⟩ hnc
-  | 2, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 3, _, _, _ => exact ⟨173, 7, by norm_num, by norm_num, rfl⟩
-  | 4, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 5, _, _, _ => exact ⟨2459, 17, by norm_num, by norm_num, rfl⟩
-  | 6, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 7, _, _, _ => exact ⟨17, 3, by norm_num, by norm_num, rfl⟩
-  | 8, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 9, _, _, _ => exact ⟨67, 5, by norm_num, by norm_num, rfl⟩
-  | 10, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 11, _, _, _ => exact ⟨19, 3, by norm_num, by norm_num, rfl⟩
-  | 12, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 13, _, _, _ => exact ⟨113497, 61, by norm_num, by norm_num, rfl⟩
-  | 14, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 15, _, _, _ => exact ⟨179, 7, by norm_num, by norm_num, rfl⟩
-  | 16, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 17, _, _, _ => exact ⟨71, 5, by norm_num, by norm_num, rfl⟩
-  | 18, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 19, _, _, _ => exact ⟨23, 3, by norm_num, by norm_num, rfl⟩
-  | 20, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 21, _, _, _ => exact ⟨73, 5, by norm_num, by norm_num, rfl⟩
-  | 22, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 23, _, _, _ => exact ⟨677, 11, by norm_num, by norm_num, rfl⟩
-  | 24, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 25, _, _, _ => exact ⟨25339, 37, by norm_num, by norm_num, rfl⟩
-  | 26, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 27, _, _, hnc => exact absurd ⟨3, rfl⟩ hnc
-  | 28, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 29, _, _, _ => exact ⟨74453, 53, by norm_num, by norm_num, rfl⟩
-  | 30, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 31, _, _, _ => exact ⟨29, 3, by norm_num, by norm_num, rfl⟩
-  | 32, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 33, _, _, _ => exact ⟨79, 5, by norm_num, by norm_num, rfl⟩
-  | 34, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 35, _, _, _ => exact ⟨31, 3, by norm_num, by norm_num, rfl⟩
-  | 36, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 37, _, _, _ => exact ⟨1117, 13, by norm_num, by norm_num, rfl⟩
-  | 38, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 39, _, _, _ => exact ⟨191, 7, by norm_num, by norm_num, rfl⟩
-  | 40, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 41, _, _, _ => exact ⟨83, 5, by norm_num, by norm_num, rfl⟩
-  | 42, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 43, _, _, _ => exact ⟨193, 7, by norm_num, by norm_num, rfl⟩
-  | 44, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 45, _, _, _ => exact ⟨25349, 37, by norm_num, by norm_num, rfl⟩
-  | 46, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 47, _, _, _ => exact ⟨37, 3, by norm_num, by norm_num, rfl⟩
-  | 48, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 49, _, _, _ => exact ⟨1123, 13, by norm_num, by norm_num, rfl⟩
-  | 50, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 51, _, _, _ => exact ⟨197, 7, by norm_num, by norm_num, rfl⟩
-  | 52, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 53, _, _, _ => exact ⟨89, 5, by norm_num, by norm_num, rfl⟩
-  | 54, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 55, _, _, _ => exact ⟨41, 3, by norm_num, by norm_num, rfl⟩
-  | 56, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 57, _, _, _ => exact ⟨3594557, 193, by norm_num, by norm_num, rfl⟩
-  | 58, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 59, _, _, _ => exact ⟨43, 3, by norm_num, by norm_num, rfl⟩
-  | 60, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 61, _, _, _ => exact ⟨1129, 13, by norm_num, by norm_num, rfl⟩
-  | 62, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 63, _, _, _ => exact ⟨3461, 19, by norm_num, by norm_num, rfl⟩
-  | 64, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 65, _, _, _ => exact ⟨12227, 29, by norm_num, by norm_num, rfl⟩
-  | 66, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 67, _, _, _ => exact ⟨47, 3, by norm_num, by norm_num, rfl⟩
-  | 68, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 69, _, _, _ => exact ⟨97, 5, by norm_num, by norm_num, rfl⟩
-  | 70, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 71, _, _, _ => exact ⟨701, 11, by norm_num, by norm_num, rfl⟩
-  | 72, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 73, _, _, _ => exact ⟨647551, 109, by norm_num, by norm_num, rfl⟩
-  | 74, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 75, _, _, _ => exact ⟨3467, 19, by norm_num, by norm_num, rfl⟩
-  | 76, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 77, _, _, _ => exact ⟨101, 5, by norm_num, by norm_num, rfl⟩
-  | 78, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 79, _, _, _ => exact ⟨53, 3, by norm_num, by norm_num, rfl⟩
-  | 80, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 81, _, _, _ => exact ⟨103, 5, by norm_num, by norm_num, rfl⟩
-  | 82, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 83, _, _, _ => exact ⟨1124087, 131, by norm_num, by norm_num, rfl⟩
-  | 84, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 85, _, _, _ => exact ⟨647557, 109, by norm_num, by norm_num, rfl⟩
-  | 86, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 87, _, _, _ => exact ⟨709, 11, by norm_num, by norm_num, rfl⟩
-  | 88, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 89, _, _, _ => exact ⟨107, 5, by norm_num, by norm_num, rfl⟩
-  | 90, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 91, _, _, _ => exact ⟨59, 3, by norm_num, by norm_num, rfl⟩
-  | 92, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 93, _, _, _ => exact ⟨109, 5, by norm_num, by norm_num, rfl⟩
-  | 94, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 95, _, _, _ => exact ⟨61, 3, by norm_num, by norm_num, rfl⟩
-  | 96, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 97, _, _, _ => exact ⟨113539, 61, by norm_num, by norm_num, rfl⟩
-  | 98, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 99, _, _, _ => exact ⟨6133, 23, by norm_num, by norm_num, rfl⟩
-  | 100, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 101, _, _, _ => exact ⟨113, 5, by norm_num, by norm_num, rfl⟩
-  | 102, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 103, _, _, _ => exact ⟨223, 7, by norm_num, by norm_num, rfl⟩
-  | 104, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 105, _, _, _ => exact ⟨1151, 13, by norm_num, by norm_num, rfl⟩
-  | 106, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 107, _, _, _ => exact ⟨67, 3, by norm_num, by norm_num, rfl⟩
-  | 108, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 109, _, _, _ => exact ⟨1153, 13, by norm_num, by norm_num, rfl⟩
-  | 110, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 111, _, _, _ => exact ⟨227, 7, by norm_num, by norm_num, rfl⟩
-  | 112, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 113, _, _, _ => exact ⟨12251, 29, by norm_num, by norm_num, rfl⟩
-  | 114, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 115, _, _, _ => exact ⟨71, 3, by norm_num, by norm_num, rfl⟩
-  | 116, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 117, _, _, _ => exact ⟨12253, 29, by norm_num, by norm_num, rfl⟩
-  | 118, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 119, _, _, _ => exact ⟨73, 3, by norm_num, by norm_num, rfl⟩
-  | 120, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 121, _, _, _ => exact ⟨194569, 73, by norm_num, by norm_num, rfl⟩
-  | 122, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 123, _, _, _ => exact ⟨233, 7, by norm_num, by norm_num, rfl⟩
-  | 124, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 125, _, _, hnc => exact absurd ⟨5, rfl⟩ hnc
-  | 126, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 127, _, _, _ => exact ⟨18132409, 331, by norm_num, by norm_num, rfl⟩
-  | 128, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 129, _, _, _ => exact ⟨127, 5, by norm_num, by norm_num, rfl⟩
-  | 130, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 131, _, _, _ => exact ⟨79, 3, by norm_num, by norm_num, rfl⟩
-  | 132, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 133, _, _, _ => exact ⟨113557, 61, by norm_num, by norm_num, rfl⟩
-  | 134, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 135, _, _, _ => exact ⟨239, 7, by norm_num, by norm_num, rfl⟩
-  | 136, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 137, _, _, _ => exact ⟨131, 5, by norm_num, by norm_num, rfl⟩
-  | 138, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 139, _, _, _ => exact ⟨83, 3, by norm_num, by norm_num, rfl⟩
-  | 140, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 141, _, _, _ => exact ⟨74509, 53, by norm_num, by norm_num, rfl⟩
-  | 142, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 143, _, _, _ => exact ⟨102761, 59, by norm_num, by norm_num, rfl⟩
-  | 144, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 145, _, _, _ => exact ⟨1171, 13, by norm_num, by norm_num, rfl⟩
-  | 146, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 147, _, _, _ => exact ⟨739, 11, by norm_num, by norm_num, rfl⟩
-  | 148, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 149, _, _, _ => exact ⟨137, 5, by norm_num, by norm_num, rfl⟩
-  | 150, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 151, _, _, _ => exact ⟨89, 3, by norm_num, by norm_num, rfl⟩
-  | 152, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 153, _, _, _ => exact ⟨139, 5, by norm_num, by norm_num, rfl⟩
-  | 154, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 155, _, _, _ => exact ⟨743, 11, by norm_num, by norm_num, rfl⟩
-  | 156, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 157, _, _, _ => exact ⟨647593, 109, by norm_num, by norm_num, rfl⟩
-  | 158, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 159, _, _, _ => exact ⟨251, 7, by norm_num, by norm_num, rfl⟩
-  | 160, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 161, _, _, _ => exact ⟨515231, 101, by norm_num, by norm_num, rfl⟩
-  | 162, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 163, _, _, _ => exact ⟨3511, 19, by norm_num, by norm_num, rfl⟩
-  | 164, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 165, _, _, _ => exact ⟨1181, 13, by norm_num, by norm_num, rfl⟩
-  | 166, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 167, _, _, _ => exact ⟨97, 3, by norm_num, by norm_num, rfl⟩
-  | 168, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 169, _, _, _ => exact ⟨25411, 37, by norm_num, by norm_num, rfl⟩
-  | 170, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 171, _, _, _ => exact ⟨257, 7, by norm_num, by norm_num, rfl⟩
-  | 172, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 173, _, _, _ => exact ⟨149, 5, by norm_num, by norm_num, rfl⟩
-  | 174, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 175, _, _, _ => exact ⟨101, 3, by norm_num, by norm_num, rfl⟩
-  | 176, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 177, _, _, _ => exact ⟨151, 5, by norm_num, by norm_num, rfl⟩
-  | 178, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 179, _, _, _ => exact ⟨103, 3, by norm_num, by norm_num, rfl⟩
-  | 180, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 181, _, _, _ => exact ⟨456427, 97, by norm_num, by norm_num, rfl⟩
-  | 182, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 183, _, _, _ => exact ⟨263, 7, by norm_num, by norm_num, rfl⟩
-  | 184, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 185, _, _, _ => exact ⟨2549, 17, by norm_num, by norm_num, rfl⟩
-  | 186, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 187, _, _, _ => exact ⟨107, 3, by norm_num, by norm_num, rfl⟩
-  | 188, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 189, _, _, _ => exact ⟨157, 5, by norm_num, by norm_num, rfl⟩
-  | 190, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 191, _, _, _ => exact ⟨109, 3, by norm_num, by norm_num, rfl⟩
-  | 192, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 193, _, _, _ => exact ⟨25423, 37, by norm_num, by norm_num, rfl⟩
-  | 194, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 195, _, _, _ => exact ⟨269, 7, by norm_num, by norm_num, rfl⟩
-  | 196, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 197, _, _, _ => exact ⟨721547, 113, by norm_num, by norm_num, rfl⟩
-  | 198, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 199, _, _, _ => exact ⟨113, 3, by norm_num, by norm_num, rfl⟩
-  | 200, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 201, _, _, _ => exact ⟨163, 5, by norm_num, by norm_num, rfl⟩
-  | 202, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 203, _, _, _ => exact ⟨179057, 71, by norm_num, by norm_num, rfl⟩
-  | 204, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 205, _, _, _ => exact ⟨1201, 13, by norm_num, by norm_num, rfl⟩
-  | 206, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 207, _, _, _ => exact ⟨769, 11, by norm_num, by norm_num, rfl⟩
-  | 208, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 209, _, _, _ => exact ⟨167, 5, by norm_num, by norm_num, rfl⟩
-  | 210, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 211, _, _, _ => exact ⟨277, 7, by norm_num, by norm_num, rfl⟩
-  | 212, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 213, _, _, _ => exact ⟨12301, 29, by norm_num, by norm_num, rfl⟩
-  | 214, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 215, _, _, _ => exact ⟨773, 11, by norm_num, by norm_num, rfl⟩
-  | 216, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 217, _, _, _ => exact ⟨6998869, 241, by norm_num, by norm_num, rfl⟩
-  | 218, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 219, _, _, _ => exact ⟨281, 7, by norm_num, by norm_num, rfl⟩
-  | 220, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 221, _, _, _ => exact ⟨173, 5, by norm_num, by norm_num, rfl⟩
-  | 222, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 223, _, _, _ => exact ⟨283, 7, by norm_num, by norm_num, rfl⟩
-  | 224, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 225, _, _, _ => exact ⟨25439, 37, by norm_num, by norm_num, rfl⟩
-  | 226, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 227, _, _, _ => exact ⟨127, 3, by norm_num, by norm_num, rfl⟩
-  | 228, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 229, _, _, _ => exact ⟨1213, 13, by norm_num, by norm_num, rfl⟩
-  | 230, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 231, _, _, _ => exact ⟨6199, 23, by norm_num, by norm_num, rfl⟩
-  | 232, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 233, _, _, _ => exact ⟨179, 5, by norm_num, by norm_num, rfl⟩
-  | 234, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 235, _, _, _ => exact ⟨131, 3, by norm_num, by norm_num, rfl⟩
-  | 236, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 237, _, _, _ => exact ⟨181, 5, by norm_num, by norm_num, rfl⟩
-  | 238, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 239, _, _, _ => exact ⟨6203, 23, by norm_num, by norm_num, rfl⟩
-  | 240, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 241, _, _, _ => exact ⟨25447, 37, by norm_num, by norm_num, rfl⟩
-  | 242, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 243, _, _, _ => exact ⟨293, 7, by norm_num, by norm_num, rfl⟩
-  | 244, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 245, _, _, _ => exact ⟨2579, 17, by norm_num, by norm_num, rfl⟩
-  | 246, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 247, _, _, _ => exact ⟨137, 3, by norm_num, by norm_num, rfl⟩
-  | 248, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 249, _, _, _ => exact ⟨1223, 13, by norm_num, by norm_num, rfl⟩
-  | 250, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 251, _, _, _ => exact ⟨139, 3, by norm_num, by norm_num, rfl⟩
-  | 252, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 253, _, _, _ => exact ⟨25453, 37, by norm_num, by norm_num, rfl⟩
-  | 254, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 255, _, _, _ => exact ⟨3557, 19, by norm_num, by norm_num, rfl⟩
-  | 256, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 257, _, _, _ => exact ⟨191, 5, by norm_num, by norm_num, rfl⟩
-  | 258, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 259, _, _, _ => exact ⟨3559, 19, by norm_num, by norm_num, rfl⟩
-  | 260, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 261, _, _, _ => exact ⟨193, 5, by norm_num, by norm_num, rfl⟩
-  | 262, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 263, _, _, _ => exact ⟨797, 11, by norm_num, by norm_num, rfl⟩
-  | 264, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 265, _, _, _ => exact ⟨1231, 13, by norm_num, by norm_num, rfl⟩
-  | 266, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 267, _, _, _ => exact ⟨6217, 23, by norm_num, by norm_num, rfl⟩
-  | 268, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 269, _, _, _ => exact ⟨197, 5, by norm_num, by norm_num, rfl⟩
-  | 270, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 271, _, _, _ => exact ⟨149, 3, by norm_num, by norm_num, rfl⟩
-  | 272, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 273, _, _, _ => exact ⟨199, 5, by norm_num, by norm_num, rfl⟩
-  | 274, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 275, _, _, _ => exact ⟨151, 3, by norm_num, by norm_num, rfl⟩
-  | 276, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 277, _, _, _ => exact ⟨1237, 13, by norm_num, by norm_num, rfl⟩
-  | 278, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 279, _, _, _ => exact ⟨311, 7, by norm_num, by norm_num, rfl⟩
-  | 280, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 281, _, _, _ => exact ⟨6324809, 233, by norm_num, by norm_num, rfl⟩
-  | 282, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 283, _, _, _ => exact ⟨313, 7, by norm_num, by norm_num, rfl⟩
-  | 284, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 285, _, _, _ => exact ⟨25469, 37, by norm_num, by norm_num, rfl⟩
-  | 286, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 287, _, _, _ => exact ⟨157, 3, by norm_num, by norm_num, rfl⟩
-  | 288, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 289, _, _, _ => exact ⟨25471, 37, by norm_num, by norm_num, rfl⟩
-  | 290, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 291, _, _, _ => exact ⟨317, 7, by norm_num, by norm_num, rfl⟩
-  | 292, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 293, _, _, _ => exact ⟨34607, 41, by norm_num, by norm_num, rfl⟩
-  | 294, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 295, _, _, _ => exact ⟨39901, 43, by norm_num, by norm_num, rfl⟩
-  | 296, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 297, _, _, _ => exact ⟨211, 5, by norm_num, by norm_num, rfl⟩
-  | 298, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | 299, _, _, _ => exact ⟨163, 3, by norm_num, by norm_num, rfl⟩
-  | 300, _, ho, _ => rcases ho with ⟨k, hk⟩; omega
-  | m + 301, h, _, _ => omega
+  rcases hodd with ⟨r, hr⟩
+  have h := checkFrom_sound 1 witnesses certPrimes certPrimes_prime witnesses_ok m (by omega)
+  rw [witnesses_len] at h
+  exact h (by omega) (by omega) hnc

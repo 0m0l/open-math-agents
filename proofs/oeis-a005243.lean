@@ -16,21 +16,13 @@ private theorem double_prefix (y : ℕ) :
     (∑ i ∈ range (y + 1), i) * 2 = y * (y + 1) := by
   simpa [Nat.mul_comm] using sum_range_id_mul_two (y + 1)
 
-private theorem double_block (x y : ℕ) (hx : 0 < x) (hxy : x ≤ y) :
+private theorem double_block (x y : ℕ) (_hx : 0 < x) (hxy : x ≤ y) :
     (∑ i ∈ Icc x y, i) * 2 = (y - x + 1) * (x + y) := by
-  obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le (show 1 ≤ x by omega)
   obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hxy
-  have he : Ico (1+a) (1+a+b+1) = Icc (1+a) (1+a+b) := by
-    ext i
-    simp only [mem_Ico, mem_Icc]
-    omega
-  have h := sum_range_add_sum_Ico (fun i : ℕ => i) (show 1+a ≤ 1+a+b+1 by omega)
-  rw [he] at h
-  have h₁ := double_prefix a
-  rw [Nat.add_comm a 1] at h₁
-  have h₂ := double_prefix (1+a+b)
-  rw [show 1+a+b-(1+a) = b by omega]
-  nlinarith
+  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range,
+    show x+b+1-x = b+1 by omega, show x+b-x = b by omega, sum_add_distrib]
+  simp only [sum_const, card_range, Nat.nsmul_eq_mul]
+  nlinarith [double_prefix b]
 
 private theorem block_ne_pow (x y e : ℕ) (hx : 0 < x) (hxy : x < y) :
     (∑ i ∈ Icc x y, i) ≠ 2^e := by
@@ -43,21 +35,10 @@ private theorem block_ne_pow (x y e : ℕ) (hx : 0 < x) (hxy : x < y) :
     simp only [Nat.odd_iff]
     omega
   rcases hpar with hl | hr
-  · have hone := odd_factor hl (hfac ▸ Nat.dvd_mul_right (y-x+1) (x+y))
+  · have := odd_factor hl (hfac ▸ Nat.dvd_mul_right (y-x+1) (x+y))
     omega
-  · have hone := odd_factor hr (hfac ▸ Nat.dvd_mul_left (x+y) (y-x+1))
+  · have := odd_factor hr (hfac ▸ Nat.dvd_mul_left (x+y) (y-x+1))
     omega
-
-private theorem prefix_avoids (y v b : ℕ) (hb : b < v)
-    (lo : 2*v^2 ≤ ∑ i ∈ range (y+1), i)
-    (hi : (∑ i ∈ range (y+1), i) ≤ 2*v^2 + b) : False := by
-  have h := double_prefix y
-  by_cases hy : y < 2*v
-  · have h₁ := Nat.mul_le_mul_left y (show y+1 ≤ 2*v by omega)
-    have h₂ := Nat.mul_lt_mul_of_pos_right hy (show 0 < 2*v by omega)
-    nlinarith
-  · have h₁ := Nat.mul_le_mul (show 2*v ≤ y by omega) (show 2*v+1 ≤ y+1 by omega)
-    nlinarith
 
 /-- An explicit upper bound for the next omitted positive integer. -/
 theorem missing_in_interval {S : Set ℕ}
@@ -70,13 +51,10 @@ theorem missing_in_interval {S : Set ℕ}
   let v := 2^e
   let N := 2*v^2
   have hv : T < v := Nat.lt_pow_succ_log_self (by decide : 1 < 2) T
+  have hT : 0 < T := by dsimp [T]; positivity
   have hv' : v ≤ 2*T := by
-    dsimp [v,e]
-    rw [pow_succ]
-    have ht : T ≠ 0 := by dsimp [T]; positivity
-    have h := Nat.pow_log_le_self 2 ht
-    omega
-  have hTpos : 0 < T := by dsimp [T]; positivity
+    simpa [v, e, pow_succ, Nat.mul_comm] using
+      Nat.mul_le_mul_right 2 (Nat.pow_log_le_self 2 hT.ne')
   have hv0 : 1 < v := by omega
   have hnK : K < N := by dsimp [N,T] at *; nlinarith
   have hn2 : 2 < N := by dsimp [N]; nlinarith
@@ -89,38 +67,37 @@ theorem missing_in_interval {S : Set ℕ}
     hall z lo (hi.trans hupper)
   obtain ⟨x,y,hxy,hy,hsum⟩ := gen N (mem hnK le_rfl) hn2
   by_cases hx : K < x
-  · have he : (Icc x y).filter (· ∈ S) = Icc x y := by
-      apply filter_eq_self.mpr
-      intro z hz
-      obtain ⟨h₁,h₂⟩ := mem_Icc.mp hz
-      exact mem (hx.trans_le h₁) (h₂.trans hy.le)
-    rw [he] at hsum
+  · rw [filter_eq_self.mpr (fun z hz ↦
+      mem (hx.trans_le (mem_Icc.mp hz).1) ((mem_Icc.mp hz).2.trans hy.le))] at hsum
     have hpow : N = 2^(2*e+1) := by
-      calc
-        N = 2*(2^e)^2 := rfl
-        _ = 2^(e*2)*2 := by rw [pow_mul]; ring
-        _ = 2^(2*e+1) := by rw [pow_succ 2 (2*e), Nat.mul_comm 2 e]
+      change 2*(2^e)^2 = _
+      rw [← pow_mul, pow_succ 2 (2*e), mul_comm e, mul_comm]
     exact block_ne_pow x y (2*e+1) (by omega) hxy (hsum.trans hpow)
   · let A := (Icc x y).filter (· ∈ S)
     have hA : A ⊆ range (y+1) := by
-      intro z hz
-      exact mem_range.mpr (by have h := (mem_Icc.mp (mem_filter.mp hz).1).2; omega)
+      simp only [A, subset_iff, mem_filter, mem_Icc, mem_range]
+      omega
     have hdiff : range (y+1) \ A ⊆ range (K+1) := by
+      simp only [A, subset_iff, mem_sdiff, mem_range, mem_filter, mem_Icc]
       intro z hz
-      obtain ⟨hz,hout⟩ := mem_sdiff.mp hz
-      have hz' := mem_range.mp hz
-      apply mem_range.mpr
       by_contra! h
-      exact hout (mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega,by omega⟩,mem (by omega) (by omega)⟩)
-    have h₁ := sum_le_sum_of_subset (f := fun z : ℕ => z) hdiff
-    have h₂ := sum_sdiff (f := fun z : ℕ => z) hA
-    have h₃ : (∑ z ∈ A, z) = N := hsum
-    rw [h₃] at h₂
+      exact hz.2 ⟨⟨by omega, by omega⟩, mem (by omega) (by omega)⟩
+    have h₁ := sum_le_sum_of_subset (f := fun z => z) hdiff
+    have h₂ := sum_sdiff (f := fun z => z) hA
+    change (∑ z ∈ A, z) = N at hsum
+    simp only [hsum, N] at h₂
     have hB : (∑ i ∈ range (K+1), i) < v := by
       have h := double_prefix K
       dsimp [T] at hv
       nlinarith
-    exact prefix_avoids y v _ hB (by dsimp [N] at h₂; omega) (by dsimp [N] at h₂; omega)
+    have h := double_prefix y
+    rw [← h₂] at h
+    by_cases hsmall : y < 2*v
+    · have : y*(y+1) < (2*v)*(2*v) :=
+        Nat.mul_lt_mul_of_lt_of_le' hsmall (by omega) (by omega)
+      nlinarith [Nat.zero_le (∑ z ∈ range (y+1) \ A, z)]
+    · have : (2*v)*(2*v+1) ≤ y*(y+1) := by gcongr <;> omega
+      nlinarith
 
 end OMA.HofstadterOmissions
 
@@ -129,11 +106,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a005243.main := by
   intro S rule
   apply Set.infinite_of_forall_exists_gt
   intro K
-  have gen (m : ℕ) (hm : m ∈ S) (hlarge : 2 < m) := (rule m).mp hm
-  obtain ⟨z,hz,-,hout⟩ := OMA.HofstadterOmissions.missing_in_interval (S := S) (by
+  obtain ⟨z,hz,-,hout⟩ := OMA.HofstadterOmissions.missing_in_interval (by
     intro m hm hlarge
-    rcases gen m hm hlarge with h | h | ⟨x,-,y,-,hxy,hy,hs⟩
-    · omega
-    · omega
-    · exact ⟨x,y,hxy,hy,hs⟩) K
+    rcases (rule m).mp hm with h | h | ⟨x,-,y,-,hxy,hy,hs⟩ <;> try omega
+    exact ⟨x,y,hxy,hy,hs⟩) K
   exact ⟨z,⟨by omega,hout⟩,hz⟩

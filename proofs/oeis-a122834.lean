@@ -8,7 +8,6 @@ conjecture makes `(2 ^ p + 1) / 3` prime.  If `(2 ^ p + 1) / 3` is prime, the se
 `2 ^ p ≥ 8`.
 -/
 
-open OMA.S_oeis_a122834 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a122834.main := by
   intro hconj p hp hodd hform
   obtain ⟨h1, h2, -⟩ := hconj p hodd

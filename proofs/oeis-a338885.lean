@@ -16,7 +16,7 @@ open OMA.S_oeis_a338885
 
 lemma mem104 : (104 : ℕ) ∈ row 655 := by
   show Touches 655 104
-  refine ⟨((0 : ℤ), (42 : ℤ)), ((651 : ℤ), (-42 : ℤ)), ((4 : ℤ), (62 : ℤ)), ?_⟩
+  refine ⟨(0, 42), (651, -42), (4, 62), ?_⟩
   decide
 
 set_option maxRecDepth 100000 in
@@ -33,11 +33,8 @@ lemma b655 : 105 ≤ b 655 := by
   by_contra hlt
   push Not at hlt
   have hyz : y ≤ y * z := Nat.le_mul_of_pos_right y hz
-  have hx' : x < 105 := by omega
-  have hy' : y < 105 := by omega
-  have hxy : x * y < 655 := by omega
   have hz' : z = 655 - x * y := by omega
-  have := key x hx' y hy' hx hy hxy
+  have := key x (by omega) y (by omega) hx hy (by omega)
   rw [← hz'] at this
   omega
 
@@ -46,6 +43,7 @@ end OMA.JsA338885Disproof
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a338885.main) := by
   intro h
   have h1 := (h 655 (by norm_num)).1
-  have hle : OMA.S_oeis_a338885.b 655 ≤ 104 := h1.2 OMA.JsA338885Disproof.mem104
+  have hle := h1.2 OMA.JsA338885Disproof.mem104
   have := OMA.JsA338885Disproof.b655
   omega
+

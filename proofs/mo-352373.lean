@@ -2,109 +2,63 @@ import OMAStatements.S_mo_352373
 import Mathlib
 
 open scoped TensorProduct
+open OMA.S_mo_352373
 
-namespace Mo352373
-
-variable {n : ℕ} {M : Type*} [AddCommGroup M] [Module ℂ M] [FiniteDimensional ℂ M]
-  (R : Representation ℂ (Equiv.Perm (Fin n)) M)
-
-noncomputable def avg : M →ₗ[ℂ] M := (1 / (n.factorial : ℂ)) • ∑ π : Equiv.Perm (Fin n), R π
-
-lemma avg_apply (x : M) : avg R x = (1 / (n.factorial : ℂ)) • ∑ π : Equiv.Perm (Fin n), R π x := by
-  simp [avg, LinearMap.sum_apply]
-
-lemma avg_mem (x : M) : avg R x ∈ R.invariants := by
-  intro g
-  rw [avg_apply, map_smul, map_sum]
-  congr 1
-  have : ∀ π, R g (R π x) = R (g * π) x := fun π => by simp [map_mul]
-  simp only [this]
-  exact Fintype.sum_equiv (Equiv.mulLeft g) _ _ (fun _ => rfl)
-
-lemma avg_id (x : M) (hx : x ∈ R.invariants) : avg R x = x := by
-  rw [avg_apply]
-  have : ∀ π : Equiv.Perm (Fin n), R π x = x := hx
-  simp only [this, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
-  rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
-  have : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-  field_simp
-  simp
-
-lemma avg_comp (π : Equiv.Perm (Fin n)) (x : M) : avg R (R π x) = avg R x := by
-  rw [avg_apply, avg_apply]
-  congr 1
-  have : ∀ ρ, R ρ (R π x) = R (ρ * π) x := fun ρ => by simp [map_mul]
-  simp only [this]
-  exact Fintype.sum_equiv (Equiv.mulRight π) _ _ (fun _ => rfl)
-
-lemma uniq (q : M →ₗ[ℂ] R.invariants) (h1 : ∀ x : R.invariants, q x = x)
-    (h2 : ∀ (i j : Fin n) (x : M), q (R (Equiv.swap i j) x) = q x) (x : M) :
-    (q x : M) = avg R x := by
-  have h3 : ∀ π : Equiv.Perm (Fin n), ∀ x : M, q (R π x) = q x := by
-    intro π
-    induction π using Equiv.Perm.swap_induction_on with
-    | one => intro x; simp
-    | swap_mul f a b hab ih =>
-      intro x
-      have : R (Equiv.swap a b * f) x = R (Equiv.swap a b) (R f x) := by simp [map_mul]
-      rw [this, h2, ih]
-  have hq : q x = q (avg R x) := by
-    rw [avg_apply, map_smul, map_sum]
-    simp only [h3, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
-    rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
-    have : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-    field_simp
-    simp
-  rw [hq]
-  have := h1 ⟨avg R x, avg_mem R x⟩
-  rw [this]
-
-lemma exists_unique_proj :
-    ∃! p : M →ₗ[ℂ] R.invariants, (∀ x : R.invariants, p x = x) ∧
-      (∀ (i j : Fin n) (x : M), p (R (Equiv.swap i j) x) = p x) := by
-  refine ⟨(avg R).codRestrict R.invariants (avg_mem R), ⟨?_, ?_⟩, ?_⟩
+private lemma avg_exists {n : ℕ} {E : Type*} [AddCommGroup E] [Module ℂ E]
+    (R : Representation ℂ (Equiv.Perm (Fin n)) E) :
+    ∃ p : E →ₗ[ℂ] R.invariants, (∀ x : R.invariants, p x = x) ∧
+    (∀ g x, p (R g x) = p x) ∧ R.invariants.subtype.comp p = (n.factorial : ℂ)⁻¹ • ∑ g, R g := by
+  classical
+  let A := (n.factorial : ℂ)⁻¹ • ∑ g, R g
+  have ha (x : E) : A x = (n.factorial : ℂ)⁻¹ • ∑ g, R g x := by simp [A, LinearMap.sum_apply]
+  have hi x : A x ∈ R.invariants := by
+    intro g
+    rw [ha, map_smul, map_sum]
+    congr 1
+    have hl (i : Equiv.Perm (Fin n)) : Equiv.mulLeft g i = g * i := rfl
+    simpa only [hl, map_mul, Module.End.mul_apply] using Equiv.sum_comp (Equiv.mulLeft g) (fun k => R k x)
+  refine ⟨A.codRestrict _ hi, ?_, ?_, rfl⟩
   · intro x
     apply Subtype.ext
-    simpa using avg_id R x.1 x.2
-  · intro i j x
+    change A x = _
+    have hx : ∀ g, R g x = x := x.property
+    simp [ha, hx, Fintype.card_perm, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, Nat.factorial_ne_zero]
+  · intro g x
     apply Subtype.ext
-    simp [avg_comp]
-  · rintro q ⟨h1, h2⟩
-    ext x
-    simpa using uniq R q h1 h2 x
+    change A _ = A _
+    rw [ha, ha]
+    congr 1
+    have hr (i : Equiv.Perm (Fin n)) : Equiv.mulRight g i = i * g := rfl
+    simpa only [hr, map_mul, Module.End.mul_apply] using Equiv.sum_comp (Equiv.mulRight g) (fun k => R k x)
 
-lemma trace_eq (p : M →ₗ[ℂ] R.invariants) (h1 : ∀ x : R.invariants, p x = x)
-    (h2 : ∀ (i j : Fin n) (x : M), p (R (Equiv.swap i j) x) = p x) (A : M →ₗ[ℂ] M) :
-    (n.factorial : ℂ) * LinearMap.trace ℂ R.invariants (p.comp (A.comp R.invariants.subtype)) =
-      ∑ π : Equiv.Perm (Fin n), LinearMap.trace ℂ M ((R π).comp A) := by
-  have hp := uniq R p h1 h2
-  rw [LinearMap.trace_comp_comm']
-  have : (A.comp R.invariants.subtype).comp p =
-      (1 / (n.factorial : ℂ)) • ∑ π : Equiv.Perm (Fin n), A.comp (R π) := by
-    ext x
-    simp only [LinearMap.comp_apply, Submodule.subtype_apply, hp, avg_apply, map_smul, map_sum,
-      LinearMap.smul_apply, LinearMap.sum_apply]
-  rw [this, map_smul, map_sum]
-  have hne : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-  simp only [smul_eq_mul]
-  rw [← mul_assoc, mul_one_div_cancel hne, one_mul]
-  refine Finset.sum_congr rfl (fun π _ => ?_)
-  exact LinearMap.trace_mul_comm ℂ _ _
-
-end Mo352373
 theorem OMA.solution : type_of% @OMA.S_mo_352373.main := by
+  classical
   intro m n h V W _ _ _ _ _ _ ρ η _ _ R
-  obtain ⟨p, hp, hu⟩ := Mo352373.exists_unique_proj R
-  refine ⟨p, ⟨hp.1, hp.2, ?_⟩, fun q hq => hu q ⟨hq.1, hq.2.1⟩⟩
-  intro σ τ
-  have key := Mo352373.trace_eq R p hp.1 hp.2 (TensorProduct.map (ρ σ) (η τ))
-  rw [key]
-  refine Finset.sum_congr rfl (fun π _ => ?_)
-  have e : (R π).comp (TensorProduct.map (ρ σ) (η τ)) =
-      TensorProduct.map (ρ (OMA.S_mo_352373.initialPerm h π * σ))
-        (η (OMA.S_mo_352373.initialPerm h π * τ)) := by
-    show (TensorProduct.map (ρ (OMA.S_mo_352373.initialPerm h π)) (η (OMA.S_mo_352373.initialPerm h π))).comp _ = _
-    rw [← TensorProduct.map_comp]
-    simp only [map_mul]; rfl
-  rw [e, LinearMap.trace_tensorProduct']
-  rfl
+  obtain ⟨p, hp, hg, he⟩ := avg_exists R
+  refine ⟨p, ⟨hp, fun i j => hg _, ?_⟩, ?_⟩
+  · intro σ τ
+    let T := TensorProduct.map (ρ σ) (η τ)
+    have ht (g : Equiv.Perm (Fin n)) : ρ.character (initialPerm h g * σ) * η.character (initialPerm h g * τ) = LinearMap.trace ℂ _ ((R g).comp T) := by
+      change _ = LinearMap.trace ℂ _ ((TensorProduct.map (ρ _) (η _)).comp T)
+      rw [← TensorProduct.map_comp, LinearMap.trace_tensorProduct']
+      simp [Representation.character, map_mul]
+      rfl
+    simp_rw [ht]
+    change _ = _ * LinearMap.trace ℂ _ (p.comp (T.comp R.invariants.subtype))
+    rw [← LinearMap.comp_assoc, ← LinearMap.trace_comp_comm']
+    change _ = _ * LinearMap.trace ℂ _ ((R.invariants.subtype.comp p).comp T)
+    rw [he]
+    have hs : (∑ g, R g).comp T = ∑ g, (R g).comp T := by
+      apply LinearMap.ext
+      intro x
+      simp [LinearMap.sum_apply]
+    simp [LinearMap.smul_comp, hs, Nat.factorial_ne_zero]
+  · intro q hq
+    have hall (g : Equiv.Perm (Fin n)) (x) : q (R g x) = q x := by
+      induction g using Equiv.Perm.swap_induction_on with
+      | one => simp
+      | swap_mul g i j _ ih => simpa only [map_mul, Module.End.mul_apply, hq.2.1, ih]
+    apply LinearMap.ext
+    intro x
+    have hh := congrArg (fun f : V ⊗[ℂ] W →ₗ[ℂ] V ⊗[ℂ] W => q (f x)) he
+    simpa [LinearMap.sum_apply, hq.1, hall, Fintype.card_perm, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, Nat.factorial_ne_zero] using hh.symm

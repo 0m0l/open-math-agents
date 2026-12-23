@@ -1,4 +1,17 @@
 import FormalConjectures.GreensOpenProblems.«54»
+open Complex renaming exp → 𝒯,norm_exp_ofReal_mul_I → 𝓃,ofReal_pow → 𝓵,tendsto_one_add_div_pow_exp → 𝔛,real_smul → 𝔜,ofReal_add → 𝔞,exp_bound → 𝔟,exp_add → 𝔡,I_sq → 𝔢
+open ENNReal renaming ofReal → 𝒦,ofReal_ne_top → 𝓆,ofReal_pos → 𝓍,inv_mul_cancel → 𝓏,ofReal_le_iff_le_toReal → 𝓔,toReal_ofReal → 𝓖,ofReal_lt_top → 𝓣,ofReal_mul → 𝓩,ofReal_div_of_pos → 𝓮,ofNat_ne_top → 𝓲,toReal_pos → 𝔓,toReal_eq_one_iff → 𝔔,ofReal_prod_of_nonneg → 𝔖,ofReal_one → 𝔗,ofReal_le_ofReal → 𝔘,ofReal_inv_of_pos → 𝔙,mul_inv_cancel → 𝔚
+open Filter.Eventually renaming of_forall → 𝓐
+open Finset renaming univ_nonempty → 𝒢,univ → 𝒥,sum_congr → 𝒪,mem_univ → 𝒴,mul_sum → 𝒵,sum_sub_distrib → 𝒶,sum_add_distrib → 𝒷,le_sup' → 𝒹,measurable_sum → 𝒻,sum_le_sum → 𝒽,exists_mem_eq_sup' → 𝒾,sum_nonneg → 𝒿,sum_eq_single_of_mem → 𝓈,sum_mul → 𝓑,sum_neg_distrib → 𝓓,single_le_sum → 𝓘,sup'_le → 𝓠,range → 𝓢,sum_div → 𝓧,mem_filter → 𝓬,sum_range_succ → 𝓱,prod_congr → 𝓹,inf'_le → 𝓿,sup'_apply → 𝔧,sum_sq_le_sq_sum_of_nonneg → 𝔨,sum_pos → 𝔩,sum_of_isEmpty → 𝔪,sum_mul_sq_le_sq_mul_sq → 𝔫,sum_eq_zero_iff_of_nonpos → 𝔬,sum_eq_zero_iff_of_nonneg → 𝔭,sum_eq_zero → 𝔮,sum_const_zero → 𝔯,sum_comm → 𝔰,prod_nonneg → 𝔱,prod_mul_distrib → 𝔲,prod_const → 𝔳,mem_Icc → 𝔴,measurable_sup' → 𝔵,lt_inf'_iff → 𝔶,coe_range → 𝔷,card_univ → 𝔸,abs_sum_le_sum_abs → 𝔹,Icc → 𝔾
+open Function renaming comp_def → 𝓀,support → 𝓫,onFun → 𝔍,invFun_eq → 𝔎,invFun → 𝔏,comp_apply → 𝔐
+open Int renaming floor_le_floor → 𝓻
+open Matrix renaming toEuclideanCLM → 𝓦,of → 𝔊,isHermitian_one → 𝔥,conjTranspose_apply → 𝔦
+open MeasureTheory renaming integrable_eval → 𝓨
+open NNReal renaming mk → 𝓯,coe_ofScientific → 𝔣,coe_mk → 𝔤
+open Nat renaming ne_zero_of_lt → 𝓽,lt_succ_of_lt → 𝓾,lt_succ_self → 𝔀,factorial → 𝔉
+open Real renaming exp → 𝒜,log → 𝒩,exp_pos → 𝒬,sqrt → 𝒱,norm_eq_abs → 𝒳,exp_add → 𝒸,rpow_pos_of_pos → 𝓁,continuous_exp → 𝓂,sq_sqrt → 𝓅,log_le_log → 𝓇,log_mul → 𝓊,log_exp → 𝓋,rpow_nonneg → 𝓌,exp_le_exp → 𝓎,sqrt_nonneg → 𝓗,measurable_exp → 𝓚,exp_mul → 𝓛,dist_eq → 𝓜,exp_log → 𝓥,mul_rpow → 𝓪,one_le_exp → 𝓭,sqrt_mul → 𝓰,sqrt_sq → 𝓳,exp_sub → 𝓴,le_coe_toNNReal → 𝓶,measurable_log → 𝓷,rpow_le_rpow → 𝓺,toNNReal → 𝔂,rpow_one → 𝔃,rpow_add → 𝔄,log_rpow → 𝔅,div_rpow → 𝔇,exp_sum → 𝔈,toNNReal_coe → 𝕁,sqrt_sq_eq_abs → 𝕂,sqrt_le_sqrt → 𝕃,sqrt_le_iff → 𝕄,sqrt_eq_rpow → 𝕆,pow_div_factorial_le_exp → 𝕊,log_div → 𝕌,geom_mean_le_arith_mean2_weighted → 𝕍,exp_zero → 𝕎,continuous_sqrt → 𝕏,contDiff_exp → 𝕐,coe_toNNReal → 𝕒
+open Set renaming indicator → 𝓉,indicator_of_notMem → 𝓒,indicator_of_mem → 𝓙,disjoint_left → 𝓼
+
 
 /-!
 # Ben Green's Open Problem 54 (Talagrand's convexity conjecture)
@@ -253,11 +266,11 @@ theorem G54.exists_measure_of_separation {Q : Type*} [TopologicalSpace Q] [Compa
     have h1 : dist (g' x) (g x) < g x₁ - 3 :=
       lt_of_le_of_lt (ContinuousMap.dist_apply_le_dist x) hg'
     have h2 : g x₁ ≤ g x := hx₁ (mem_univ x)
-    rw [Real.dist_eq] at h1
+    rw [𝓜           ] at h1
     have h3 := abs_lt.mp h1
     linarith [h3.1]
   have hdisj : Disjoint s 𝒞 := by
-    rw [Set.disjoint_left]
+    rw [𝓼                ]
     intro g hgs hg𝒞
     obtain ⟨x, hx⟩ := h g hg𝒞
     exact absurd (hgs x) (not_lt.mpr hx)
@@ -331,7 +344,7 @@ theorem G54.exists_measure_of_separation {Q : Type*} [TopologicalSpace Q] [Compa
     have h3 : a * (-(φ 1)) = 1 := by
       rw [ha]; exact inv_mul_cancel₀ (by linarith)
     rw [h3, measureReal_def] at h1
-    exact (ENNReal.toReal_eq_one_iff _).mp h1
+    exact (𝔔                         _).mp h1
   refine ⟨μ, ⟨hμuniv⟩, ?_⟩
   intro f hf
   rw [hint f]
@@ -363,24 +376,24 @@ open scoped Pointwise ENNReal
 
 theorem G54.ennreal_ofScientific (m : ℕ) (s : Bool) (e : ℕ) :
     (OfScientific.ofScientific m s e : ℝ≥0∞)
-      = ENNReal.ofReal (OfScientific.ofScientific m s e) := by
+      = 𝒦              (OfScientific.ofScientific m s e) := by
   have h1 : (OfScientific.ofScientific m s e : ℝ≥0∞)
       = ((OfScientific.ofScientific m s e : NNReal) : ℝ≥0∞) := rfl
-  rw [h1, ENNReal.ofReal, ← NNReal.coe_ofScientific, Real.toNNReal_coe]
+  rw [h1, 𝒦             , ← 𝔣                      , 𝕁                ]
 
 theorem G54.le_real_of_ofScientific_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
     [IsFiniteMeasure μ] (s : Set α) (m : ℕ) (b : Bool) (e : ℕ)
     (h : (OfScientific.ofScientific m b e : ℝ≥0∞) ≤ μ s) :
     (OfScientific.ofScientific m b e : ℝ) ≤ μ.real s := by
   rw [G54.ennreal_ofScientific] at h
-  exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top μ s)).mp h
+  exact (𝓔                               (measure_ne_top μ s)).mp h
 
 theorem G54.ofScientific_le_of_le_real {α : Type*} [MeasurableSpace α] (μ : Measure α)
     [IsFiniteMeasure μ] (s : Set α) (m : ℕ) (b : Bool) (e : ℕ)
     (h : (OfScientific.ofScientific m b e : ℝ) ≤ μ.real s) :
     (OfScientific.ofScientific m b e : ℝ≥0∞) ≤ μ s := by
   rw [G54.ennreal_ofScientific]
-  exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top μ s)).mpr h
+  exact (𝓔                               (measure_ne_top μ s)).mpr h
 
 /- ### Symmetry and finite-dimensional marginals of the Gaussian measures -/
 
@@ -404,9 +417,9 @@ theorem G54.gInf_map_proj (n : ℕ) :
   rw [Measure.map_apply hmeas (MeasurableSet.univ_pi hs)]
   set t : ℕ → Set ℝ := fun k => if h : k < n then s ⟨k, h⟩ else univ with ht
   have hpre : (fun (x : ℕ → ℝ) (i : Fin n) => x i) ⁻¹' (univ.pi s)
-      = Set.pi (Finset.range n : Set ℕ) t := by
+      = Set.pi (𝓢            n : Set ℕ) t := by
     ext x
-    simp only [mem_preimage, Set.mem_pi, Finset.coe_range, mem_Iio]
+    simp only [mem_preimage, Set.mem_pi, 𝔷               , mem_Iio]
     constructor
     · intro h k hk
       have h1 : t k = s ⟨k, hk⟩ := by simp only [ht, dif_pos hk]
@@ -419,7 +432,7 @@ theorem G54.gInf_map_proj (n : ℕ) :
       exact h2
   rw [hpre, Measure.infinitePi_pi]
   · rw [← Fin.prod_univ_eq_prod_range (fun k => (gaussianReal 0 1) (t k)) n]
-    refine Finset.prod_congr rfl fun i _ => ?_
+    refine 𝓹                 rfl fun i _ => ?_
     simp only [ht, dif_pos i.2]
   · intro k hk
     simp only [ht]
@@ -450,7 +463,7 @@ theorem G54.integrable_clm_pi_gauss (n : ℕ) (l : (Fin n → ℝ) →L[ℝ] ℝ
   rw [hrep]
   refine integrable_finsetSum _ fun i _ => ?_
   refine Integrable.mul_const ?_ _
-  exact MeasureTheory.integrable_eval (μ := fun _ : Fin n => gaussianReal 0 1)
+  exact 𝓨                             (μ := fun _ : Fin n => gaussianReal 0 1)
     ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable (by norm_num))
 
 /-- A closed subset of `ℕ → ℝ` is the intersection of its finite-dimensional cylinders. -/
@@ -636,7 +649,7 @@ theorem G54.scaled_dom (ν : Measure (ℕ → ℝ)) [IsProbabilityMeasure ν] {Q
     exact h1.symm
   have hconv' : ConvexOn ℝ univ (fun x : ℕ → ℝ => f (-x)) := by
     have := hfconv.comp_linearMap (-LinearMap.id : (ℕ → ℝ) →ₗ[ℝ] (ℕ → ℝ))
-    simpa [Function.comp_def] using this
+    simpa [𝓀                ] using this
   have h4 := step2 (fun x => f (-x)) (hfc.comp continuous_neg) hconv' (fun x => hf0 _)
     (by simp [hfz]) hfi'
   rw [hfint'] at h4
@@ -690,7 +703,7 @@ theorem G54.half_le_cylinder
     constructor
     rw [hμ, Measure.smul_apply, Measure.add_apply, measure_univ, measure_univ, smul_eq_mul,
       one_add_one_eq_two]
-    exact ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top
+    exact 𝓏                      two_ne_zero 𝓲                   
   -- symmetry
   have hμsymm : μ.map (fun x => -x) = μ := by
     have h1 : (fun x : Fin n → ℝ => -x) ∘ pp = pm := by
@@ -795,7 +808,7 @@ theorem G54.half_le_cylinder
         gcongr
     _ = ν An := by
         rw [smul_eq_mul, ← two_mul, ← mul_assoc,
-          ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+          𝓏                      two_ne_zero 𝓲                   , one_mul]
 
 end ModCyl
 
@@ -1006,7 +1019,7 @@ theorem G54.green54_of_landing
       have hDB : B ∩ {x | f x ≤ 3} ∩ {x | f (-x) ≤ 3} ⊆ B := fun x hx => hx.1.1
       have hconv' : ConvexOn ℝ univ (fun x : ℕ → ℝ => f (-x)) := by
         have := hfconv.comp_linearMap (-LinearMap.id : (ℕ → ℝ) →ₗ[ℝ] (ℕ → ℝ))
-        simpa [Function.comp_def] using this
+        simpa [𝓀                ] using this
       have hDconv : Convex ℝ (B ∩ {x | f x ≤ 3} ∩ {x | f (-x) ≤ 3}) := by
         have h1 : Convex ℝ {x : ℕ → ℝ | f x ≤ 3} := by
           have := hfconv.convex_le 3
@@ -1083,107 +1096,107 @@ open scoped Pointwise ENNReal
 /- ### The log-sum-exp function `a ↦ log (∑ i, p i * exp (a i))` -/
 
 theorem G54.lse_sum_pos {ι : Type*} [Fintype ι] [Nonempty ι] (p : ι → ℝ) (hp : ∀ i, 0 < p i)
-    (a : ι → ℝ) : 0 < ∑ i, p i * Real.exp (a i) :=
-  Finset.sum_pos (fun i _ => mul_pos (hp i) (Real.exp_pos _)) Finset.univ_nonempty
+    (a : ι → ℝ) : 0 < ∑ i, p i * 𝒜        (a i) :=
+  𝔩              (fun i _ => mul_pos (hp i) (𝒬            _)) 𝒢                   
 
 theorem G54.lse_ge {ι : Type*} [Fintype ι] [Nonempty ι] (p : ι → ℝ) (hp : ∀ i, 0 < p i)
     (a : ι → ℝ) (j : ι) :
-    a j + Real.log (p j) ≤ Real.log (∑ i, p i * Real.exp (a i)) := by
-  have h1 : a j + Real.log (p j) = Real.log (p j * Real.exp (a j)) := by
-    rw [Real.log_mul (hp j).ne' (Real.exp_pos _).ne', Real.log_exp]
+    a j + 𝒩        (p j) ≤ 𝒩        (∑ i, p i * 𝒜        (a i)) := by
+  have h1 : a j + 𝒩        (p j) = 𝒩        (p j * 𝒜        (a j)) := by
+    rw [𝓊            (hp j).ne' (𝒬            _).ne', 𝓋           ]
     ring
   rw [h1]
-  apply Real.log_le_log (mul_pos (hp j) (Real.exp_pos _))
-  exact Finset.single_le_sum (f := fun i => p i * Real.exp (a i))
-    (fun i _ => (mul_pos (hp i) (Real.exp_pos _)).le) (Finset.mem_univ j)
+  apply 𝓇               (mul_pos (hp j) (𝒬            _))
+  exact 𝓘                    (f := fun i => p i * 𝒜        (a i))
+    (fun i _ => (mul_pos (hp i) (𝒬            _)).le) (𝒴               j)
 
 theorem G54.lse_le_add {ι : Type*} [Fintype ι] [Nonempty ι] (p : ι → ℝ) (hp : ∀ i, 0 < p i)
     (a b : ι → ℝ) (s : ℝ) (h : ∀ i, a i ≤ b i + s) :
-    Real.log (∑ i, p i * Real.exp (a i)) ≤ Real.log (∑ i, p i * Real.exp (b i)) + s := by
-  have h1 : Real.log (∑ i, p i * Real.exp (b i)) + s
-      = Real.log ((∑ i, p i * Real.exp (b i)) * Real.exp s) := by
-    rw [Real.log_mul (G54.lse_sum_pos p hp b).ne' (Real.exp_pos _).ne', Real.log_exp]
+    𝒩        (∑ i, p i * 𝒜        (a i)) ≤ 𝒩        (∑ i, p i * 𝒜        (b i)) + s := by
+  have h1 : 𝒩        (∑ i, p i * 𝒜        (b i)) + s
+      = 𝒩        ((∑ i, p i * 𝒜        (b i)) * 𝒜        s) := by
+    rw [𝓊            (G54.lse_sum_pos p hp b).ne' (𝒬            _).ne', 𝓋           ]
   rw [h1]
-  apply Real.log_le_log (G54.lse_sum_pos p hp a)
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [mul_assoc, ← Real.exp_add]
-  exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (h i)) (hp i).le
+  apply 𝓇               (G54.lse_sum_pos p hp a)
+  rw [𝓑             ]
+  refine 𝒽                 fun i _ => ?_
+  rw [mul_assoc, ← 𝒸           ]
+  exact mul_le_mul_of_nonneg_left (𝓎.mpr               (h i)) (hp i).le
 
 theorem G54.lse_le_of_le {ι : Type*} [Fintype ι] [Nonempty ι] (p : ι → ℝ) (hp : ∀ i, 0 < p i)
     (hp1 : ∑ i, p i = 1) (a : ι → ℝ) (c : ℝ) (h : ∀ i, a i ≤ c) :
-    Real.log (∑ i, p i * Real.exp (a i)) ≤ c := by
+    𝒩        (∑ i, p i * 𝒜        (a i)) ≤ c := by
   have h1 := G54.lse_le_add p hp a (fun _ => 0) c (fun i => by simpa using h i)
   simpa [hp1] using h1
 
 /-- Hölder's inequality in logarithmic form: log-sum-exp is convex. -/
 theorem G54.lse_convex {ι : Type*} [Fintype ι] [Nonempty ι] (p : ι → ℝ) (hp : ∀ i, 0 < p i) :
-    ConvexOn ℝ univ (fun a : ι → ℝ => Real.log (∑ i, p i * Real.exp (a i))) := by
+    ConvexOn ℝ univ (fun a : ι → ℝ => 𝒩        (∑ i, p i * 𝒜        (a i))) := by
   refine ⟨convex_univ, ?_⟩
   intro a _ b _ lam mu hlam hmu hlm
-  set X : ℝ := ∑ i, p i * Real.exp (a i) with hX
-  set Y : ℝ := ∑ i, p i * Real.exp (b i) with hY
+  set X : ℝ := ∑ i, p i * 𝒜        (a i) with hX
+  set Y : ℝ := ∑ i, p i * 𝒜        (b i) with hY
   have hXpos : 0 < X := G54.lse_sum_pos p hp a
   have hYpos : 0 < Y := G54.lse_sum_pos p hp b
-  have hterm : ∀ i, p i * Real.exp ((lam • a + mu • b) i)
-      ≤ Real.exp (lam * Real.log X + mu * Real.log Y)
-        * (lam * (p i * Real.exp (a i) / X) + mu * (p i * Real.exp (b i) / Y)) := by
+  have hterm : ∀ i, p i * 𝒜        ((lam • a + mu • b) i)
+      ≤ 𝒜        (lam * 𝒩        X + mu * 𝒩        Y)
+        * (lam * (p i * 𝒜        (a i) / X) + mu * (p i * 𝒜        (b i) / Y)) := by
     intro i
-    have hconv := convexOn_exp.2 (mem_univ (a i - Real.log X)) (mem_univ (b i - Real.log Y))
+    have hconv := convexOn_exp.2 (mem_univ (a i - 𝒩        X)) (mem_univ (b i - 𝒩        Y))
       hlam hmu hlm
     simp only [smul_eq_mul] at hconv
     have h1 : (lam • a + mu • b) i
-        = (lam * (a i - Real.log X) + mu * (b i - Real.log Y))
-          + (lam * Real.log X + mu * Real.log Y) := by
+        = (lam * (a i - 𝒩        X) + mu * (b i - 𝒩        Y))
+          + (lam * 𝒩        X + mu * 𝒩        Y) := by
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
-    rw [h1, Real.exp_add]
-    have h2 : Real.exp (a i - Real.log X) = Real.exp (a i) / X := by
-      rw [Real.exp_sub, Real.exp_log hXpos]
-    have h3 : Real.exp (b i - Real.log Y) = Real.exp (b i) / Y := by
-      rw [Real.exp_sub, Real.exp_log hYpos]
+    rw [h1, 𝒸           ]
+    have h2 : 𝒜        (a i - 𝒩        X) = 𝒜        (a i) / X := by
+      rw [𝓴           , 𝓥            hXpos]
+    have h3 : 𝒜        (b i - 𝒩        Y) = 𝒜        (b i) / Y := by
+      rw [𝓴           , 𝓥            hYpos]
     rw [h2, h3] at hconv
-    have h4 : p i * (Real.exp (lam * (a i - Real.log X) + mu * (b i - Real.log Y))
-        * Real.exp (lam * Real.log X + mu * Real.log Y))
-        ≤ p i * ((lam * (Real.exp (a i) / X) + mu * (Real.exp (b i) / Y))
-          * Real.exp (lam * Real.log X + mu * Real.log Y)) :=
+    have h4 : p i * (𝒜        (lam * (a i - 𝒩        X) + mu * (b i - 𝒩        Y))
+        * 𝒜        (lam * 𝒩        X + mu * 𝒩        Y))
+        ≤ p i * ((lam * (𝒜        (a i) / X) + mu * (𝒜        (b i) / Y))
+          * 𝒜        (lam * 𝒩        X + mu * 𝒩        Y)) :=
       mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_right hconv (Real.exp_pos _).le) (hp i).le
+        (mul_le_mul_of_nonneg_right hconv (𝒬            _).le) (hp i).le
     refine h4.trans (le_of_eq ?_)
     ring
-  have hsum : ∑ i, p i * Real.exp ((lam • a + mu • b) i)
-      ≤ Real.exp (lam * Real.log X + mu * Real.log Y) := by
-    calc ∑ i, p i * Real.exp ((lam • a + mu • b) i)
-        ≤ ∑ i, Real.exp (lam * Real.log X + mu * Real.log Y)
-          * (lam * (p i * Real.exp (a i) / X) + mu * (p i * Real.exp (b i) / Y)) :=
-          Finset.sum_le_sum fun i _ => hterm i
-      _ = Real.exp (lam * Real.log X + mu * Real.log Y)
+  have hsum : ∑ i, p i * 𝒜        ((lam • a + mu • b) i)
+      ≤ 𝒜        (lam * 𝒩        X + mu * 𝒩        Y) := by
+    calc ∑ i, p i * 𝒜        ((lam • a + mu • b) i)
+        ≤ ∑ i, 𝒜        (lam * 𝒩        X + mu * 𝒩        Y)
+          * (lam * (p i * 𝒜        (a i) / X) + mu * (p i * 𝒜        (b i) / Y)) :=
+          𝒽                 fun i _ => hterm i
+      _ = 𝒜        (lam * 𝒩        X + mu * 𝒩        Y)
           * (lam * (X / X) + mu * (Y / Y)) := by
-          rw [← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-            ← Finset.sum_div, ← Finset.sum_div]
-      _ = Real.exp (lam * Real.log X + mu * Real.log Y) := by
+          rw [← 𝒵             , 𝒷                     , ← 𝒵             , ← 𝒵             ,
+            ← 𝓧             , ← 𝓧             ]
+      _ = 𝒜        (lam * 𝒩        X + mu * 𝒩        Y) := by
           rw [div_self hXpos.ne', div_self hYpos.ne', mul_one, mul_one, hlm, mul_one]
-  have hfin := Real.log_le_log (G54.lse_sum_pos p hp (lam • a + mu • b)) hsum
-  rw [Real.log_exp] at hfin
+  have hfin := 𝓇               (G54.lse_sum_pos p hp (lam • a + mu • b)) hsum
+  rw [𝓋           ] at hfin
   simpa [smul_eq_mul] using hfin
 
 /-- Derivative of log-sum-exp along a line. -/
 theorem G54.lse_hasDerivAt {ι : Type*} [Fintype ι] [Nonempty ι] (p : ι → ℝ) (hp : ∀ i, 0 < p i)
     (a b : ι → ℝ) (t : ℝ) :
-    HasDerivAt (fun t : ℝ => Real.log (∑ i, p i * Real.exp (a i + t * b i)))
-      ((∑ i, b i * (p i * Real.exp (a i + t * b i))) / (∑ i, p i * Real.exp (a i + t * b i)))
+    HasDerivAt (fun t : ℝ => 𝒩        (∑ i, p i * 𝒜        (a i + t * b i)))
+      ((∑ i, b i * (p i * 𝒜        (a i + t * b i))) / (∑ i, p i * 𝒜        (a i + t * b i)))
       t := by
-  have hpos : 0 < ∑ i, p i * Real.exp (a i + t * b i) :=
+  have hpos : 0 < ∑ i, p i * 𝒜        (a i + t * b i) :=
     G54.lse_sum_pos p hp (fun i => a i + t * b i)
-  have hterm : ∀ i ∈ (Finset.univ : Finset ι), HasDerivAt
-      (fun t : ℝ => p i * Real.exp (a i + t * b i))
-      (b i * (p i * Real.exp (a i + t * b i))) t := by
+  have hterm : ∀ i ∈ (𝒥           : Finset ι), HasDerivAt
+      (fun t : ℝ => p i * 𝒜        (a i + t * b i))
+      (b i * (p i * 𝒜        (a i + t * b i))) t := by
     intro i _
     have h1 : HasDerivAt (fun t : ℝ => a i + t * b i) (b i) t := by
       simpa using ((hasDerivAt_id t).mul_const (b i)).const_add (a i)
     have h2 := (h1.exp).const_mul (p i)
-    have h3 : b i * (p i * Real.exp (a i + t * b i))
-        = p i * (Real.exp (a i + t * b i) * b i) := by ring
+    have h3 : b i * (p i * 𝒜        (a i + t * b i))
+        = p i * (𝒜        (a i + t * b i) * b i) := by ring
     rw [h3]
     exact h2
   have hsum := HasDerivAt.fun_sum hterm
@@ -1198,25 +1211,25 @@ open scoped Pointwise ENNReal
 
 theorem G54.abs_dot_le {ι : Type*} [Fintype ι] {d : ℕ} (θ : ι → Fin d → ℝ) (i : ι)
     (v : Fin d → ℝ) : |∑ k, θ i k * v k| ≤ ‖θ‖ * ∑ k, |v k| := by
-  calc |∑ k, θ i k * v k| ≤ ∑ k, |θ i k * v k| := Finset.abs_sum_le_sum_abs _ _
+  calc |∑ k, θ i k * v k| ≤ ∑ k, |θ i k * v k| := 𝔹                         _ _
     _ ≤ ∑ k, ‖θ‖ * |v k| := by
-        refine Finset.sum_le_sum fun k _ => ?_
+        refine 𝒽                 fun k _ => ?_
         rw [abs_mul]
         refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-        calc |θ i k| = ‖θ i k‖ := (Real.norm_eq_abs _).symm
+        calc |θ i k| = ‖θ i k‖ := (𝒳                _).symm
           _ ≤ ‖θ i‖ := norm_le_pi_norm (θ i) k
           _ ≤ ‖θ‖ := norm_le_pi_norm θ i
-    _ = ‖θ‖ * ∑ k, |v k| := by rw [Finset.mul_sum]
+    _ = ‖θ‖ * ∑ k, |v k| := by rw [𝒵             ]
 
 theorem G54.measurable_sup' {Y : Type*} [MeasurableSpace Y] {ι : Type*} [Fintype ι] [Nonempty ι]
     (f : Y → ι → ℝ) (hf : ∀ i, Measurable (fun y => f y i)) :
-    Measurable (fun y => Finset.univ.sup' Finset.univ_nonempty (f y)) := by
-  have h := Finset.measurable_sup' (s := (Finset.univ : Finset ι)) Finset.univ_nonempty
+    Measurable (fun y => 𝒥.sup'           𝒢                    (f y)) := by
+  have h := 𝔵                      (s := (𝒥           : Finset ι)) 𝒢                   
     (f := fun i y => f y i) (fun i _ => hf i)
-  have heq : (fun y => Finset.univ.sup' Finset.univ_nonempty (f y))
-      = Finset.univ.sup' Finset.univ_nonempty (fun i y => f y i) := by
+  have heq : (fun y => 𝒥.sup'           𝒢                    (f y))
+      = 𝒥.sup'           𝒢                    (fun i y => f y i) := by
     funext y
-    rw [Finset.sup'_apply]
+    rw [𝔧                ]
   rw [heq]
   exact h
 
@@ -1230,33 +1243,33 @@ theorem G54.softmax_max {Y : Type*} [MeasurableSpace Y] (γ : Measure Y) [IsProb
     (t : ι → Fin d → ℝ)
     (hm : ∀ k, ∫ y, T y k ∂γ = ∑ i, p i * t i k)
     (hc : ∃ c : ℝ, 0 < c ∧ ∀ θ : ι → Fin d → ℝ, (∀ k, ∑ i, p i * θ i k = 0) →
-      c * ‖θ‖ ≤ ∫ y, (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k) ∂γ
+      c * ‖θ‖ ≤ ∫ y, (𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k) ∂γ
         - ∑ i, p i * ∑ k, θ i k * t i k) :
     ∃ θs : ι → Fin d → ℝ, ∀ θ : ι → Fin d → ℝ,
       (∑ i, p i * ∑ k, θ i k * t i k)
-          - ∫ y, Real.log (∑ j, p j * Real.exp (∑ k, θ j k * T y k)) ∂γ
+          - ∫ y, 𝒩        (∑ j, p j * 𝒜        (∑ k, θ j k * T y k)) ∂γ
         ≤ (∑ i, p i * ∑ k, θs i k * t i k)
-          - ∫ y, Real.log (∑ j, p j * Real.exp (∑ k, θs j k * T y k)) ∂γ := by
+          - ∫ y, 𝒩        (∑ j, p j * 𝒜        (∑ k, θs j k * T y k)) ∂γ := by
   classical
   obtain ⟨c, hc0, hcS⟩ := hc
   set N : Y → ℝ := fun y => ∑ k, |T y k| with hN
   have hNi : Integrable N γ := integrable_finsetSum _ (fun k _ => (hTi k).abs)
-  have hN0 : ∀ y, 0 ≤ N y := fun y => Finset.sum_nonneg (fun k _ => abs_nonneg _)
+  have hN0 : ∀ y, 0 ≤ N y := fun y => 𝒿                 (fun k _ => abs_nonneg _)
   have hTkm : ∀ k, Measurable (fun y => T y k) := fun k => (measurable_pi_apply k).comp hTm
   set A : (ι → Fin d → ℝ) → Y → ι → ℝ := fun θ y i => ∑ k, θ i k * T y k with hA
   have hAm : ∀ θ i, Measurable (fun y => A θ y i) := fun θ i =>
-    Finset.measurable_sum _ (fun k _ => (hTkm k).const_mul _)
+    𝒻                     _ (fun k _ => (hTkm k).const_mul _)
   have hAbd : ∀ θ y i, |A θ y i| ≤ ‖θ‖ * N y := fun θ y i => G54.abs_dot_le θ i (T y)
   have hAsub : ∀ θ θ' y i, A θ y i - A θ' y i = A (θ - θ') y i := by
     intro θ θ' y i
-    simp only [hA, Pi.sub_apply, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    simp only [hA, Pi.sub_apply, ← 𝒶                     ]
+    refine 𝒪                rfl fun k _ => ?_
     ring
-  set Ψ : (ι → Fin d → ℝ) → Y → ℝ := fun θ y => Real.log (∑ j, p j * Real.exp (A θ y j))
+  set Ψ : (ι → Fin d → ℝ) → Y → ℝ := fun θ y => 𝒩        (∑ j, p j * 𝒜        (A θ y j))
     with hΨ
   have hΨm : ∀ θ, Measurable (Ψ θ) := fun θ =>
-    Real.measurable_log.comp (Finset.measurable_sum _ fun j _ =>
-      (Real.measurable_exp.comp (hAm θ j)).const_mul _)
+    𝓷.comp                   (𝒻                     _ fun j _ =>
+      (𝓚.comp                   (hAm θ j)).const_mul _)
   have hΨlip : ∀ θ θ' y, |Ψ θ y - Ψ θ' y| ≤ ‖θ - θ'‖ * N y := by
     intro θ θ' y
     have hdiff : ∀ i, |A θ y i - A θ' y i| ≤ ‖θ - θ'‖ * N y := by
@@ -1284,7 +1297,7 @@ theorem G54.softmax_max {Y : Type*} [MeasurableSpace Y] (γ : Measure Y) [IsProb
   have hΨi : ∀ θ, Integrable (Ψ θ) γ := fun θ =>
     (hNi.const_mul ‖θ‖).mono' (hΨm θ).aestronglyMeasurable
       (Eventually.of_forall fun y => by
-        rw [Real.norm_eq_abs]
+        rw [𝒳               ]
         exact hΨbd θ y)
   set lin : (ι → Fin d → ℝ) → ℝ := fun θ => ∑ i, p i * ∑ k, θ i k * t i k with hlin
   set g : (ι → Fin d → ℝ) → ℝ := fun θ => lin θ - ∫ y, Ψ θ y ∂γ with hg
@@ -1297,7 +1310,7 @@ theorem G54.softmax_max {Y : Type*} [MeasurableSpace Y] (γ : Measure Y) [IsProb
     have hlip : LipschitzWith ⟨∫ y, N y ∂γ, hK⟩ (fun θ : ι → Fin d → ℝ => ∫ y, Ψ θ y ∂γ) := by
       apply LipschitzWith.of_dist_le_mul
       intro θ θ'
-      rw [Real.dist_eq, dist_eq_norm, ← integral_sub (hΨi θ) (hΨi θ')]
+      rw [𝓜           , dist_eq_norm, ← integral_sub (hΨi θ) (hΨi θ')]
       calc |∫ y, (Ψ θ y - Ψ θ' y) ∂γ| ≤ ∫ y, |Ψ θ y - Ψ θ' y| ∂γ := abs_integral_le_integral_abs
         _ ≤ ∫ y, ‖θ - θ'‖ * N y ∂γ :=
             integral_mono ((hΨi θ).sub (hΨi θ')).abs (hNi.const_mul _) (fun y => hΨlip θ θ' y)
@@ -1314,19 +1327,19 @@ theorem G54.softmax_max {Y : Type*} [MeasurableSpace Y] (γ : Measure Y) [IsProb
     have hsi : Integrable s γ := integrable_finsetSum _ (fun k _ => (hTi k).const_mul _)
     have hAshift : ∀ y i, A (fun i k => θ i k - v k) y i = A θ y i - s y := by
       intro y i
-      simp only [hA, hs, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun k _ => ?_
+      simp only [hA, hs, ← 𝒶                     ]
+      refine 𝒪                rfl fun k _ => ?_
       ring
     have hΨshift : ∀ y, Ψ (fun i k => θ i k - v k) y = Ψ θ y - s y := by
       intro y
       simp only [hΨ]
-      have h1 : ∑ j, p j * Real.exp (A (fun i k => θ i k - v k) y j)
-          = (∑ j, p j * Real.exp (A θ y j)) * Real.exp (-(s y)) := by
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [hAshift, sub_eq_add_neg, Real.exp_add]
+      have h1 : ∑ j, p j * 𝒜        (A (fun i k => θ i k - v k) y j)
+          = (∑ j, p j * 𝒜        (A θ y j)) * 𝒜        (-(s y)) := by
+        rw [𝓑             ]
+        refine 𝒪                rfl fun j _ => ?_
+        rw [hAshift, sub_eq_add_neg, 𝒸           ]
         ring
-      rw [h1, Real.log_mul (G54.lse_sum_pos p hp _).ne' (Real.exp_pos _).ne', Real.log_exp]
+      rw [h1, 𝓊            (G54.lse_sum_pos p hp _).ne' (𝒬            _).ne', 𝓋           ]
       ring
     have hint : ∫ y, Ψ (fun i k => θ i k - v k) y ∂γ = ∫ y, Ψ θ y ∂γ - ∫ y, s y ∂γ := by
       rw [← integral_sub (hΨi θ) hsi]
@@ -1334,55 +1347,55 @@ theorem G54.softmax_max {Y : Type*} [MeasurableSpace Y] (γ : Measure Y) [IsProb
     have hsint : ∫ y, s y ∂γ = ∑ k, v k * ∑ i, p i * t i k := by
       simp only [hs]
       rw [integral_finsetSum _ (fun k _ => (hTi k).const_mul _)]
-      refine Finset.sum_congr rfl fun k _ => ?_
+      refine 𝒪                rfl fun k _ => ?_
       rw [integral_const_mul, hm k]
     have hlinshift : lin (fun i k => θ i k - v k) = lin θ - ∑ k, v k * ∑ i, p i * t i k := by
       simp only [hlin]
       have h1 : ∑ k, v k * ∑ i, p i * t i k = ∑ i, p i * ∑ k, v k * t i k := by
-        simp only [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
+        simp only [𝒵             ]
+        rw [𝔰              ]
+        refine 𝒪                rfl fun i _ => 𝒪                rfl fun k _ => ?_
         ring
-      rw [h1, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [← mul_sub, ← Finset.sum_sub_distrib]
+      rw [h1, ← 𝒶                     ]
+      refine 𝒪                rfl fun i _ => ?_
+      rw [← mul_sub, ← 𝒶                     ]
       congr 1
-      refine Finset.sum_congr rfl fun k _ => ?_
+      refine 𝒪                rfl fun k _ => ?_
       ring
     simp only [hg]
     rw [hint, hsint, hlinshift]
     ring
   -- the upper bound on the gauge-fixed subspace
-  set pmin : ℝ := Finset.univ.inf' Finset.univ_nonempty p with hpmin
+  set pmin : ℝ := 𝒥.inf'           𝒢                    p with hpmin
   have hpmin0 : 0 < pmin := by
-    rw [hpmin, Finset.lt_inf'_iff]
+    rw [hpmin, 𝔶                 ]
     exact fun i _ => hp i
-  have hsupm : ∀ θ, Measurable (fun y => Finset.univ.sup' Finset.univ_nonempty (A θ y)) :=
+  have hsupm : ∀ θ, Measurable (fun y => 𝒥.sup'           𝒢                    (A θ y)) :=
     fun θ => G54.measurable_sup' (fun y => A θ y) (hAm θ)
-  have hsupbd : ∀ θ y, |Finset.univ.sup' Finset.univ_nonempty (A θ y)| ≤ ‖θ‖ * N y := by
+  have hsupbd : ∀ θ y, |𝒥.sup'           𝒢                    (A θ y)| ≤ ‖θ‖ * N y := by
     intro θ y
-    obtain ⟨i₀, -, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (A θ y)
+    obtain ⟨i₀, -, hi₀⟩ := 𝒾                         𝒢                    (A θ y)
     rw [hi₀]
     exact hAbd θ y i₀
-  have hsupi : ∀ θ, Integrable (fun y => Finset.univ.sup' Finset.univ_nonempty (A θ y)) γ :=
+  have hsupi : ∀ θ, Integrable (fun y => 𝒥.sup'           𝒢                    (A θ y)) γ :=
     fun θ => (hNi.const_mul ‖θ‖).mono' (hsupm θ).aestronglyMeasurable
       (Eventually.of_forall fun y => by
-        rw [Real.norm_eq_abs]
+        rw [𝒳               ]
         exact hsupbd θ y)
-  have hΨlow : ∀ θ y, Finset.univ.sup' Finset.univ_nonempty (A θ y) + Real.log pmin ≤ Ψ θ y := by
+  have hΨlow : ∀ θ y, 𝒥.sup'           𝒢                    (A θ y) + 𝒩        pmin ≤ Ψ θ y := by
     intro θ y
-    obtain ⟨i₀, -, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (A θ y)
+    obtain ⟨i₀, -, hi₀⟩ := 𝒾                         𝒢                    (A θ y)
     rw [hi₀]
     have h1 := G54.lse_ge p hp (A θ y) i₀
-    have h2 : Real.log pmin ≤ Real.log (p i₀) :=
-      Real.log_le_log hpmin0 (Finset.inf'_le _ (Finset.mem_univ i₀))
+    have h2 : 𝒩        pmin ≤ 𝒩        (p i₀) :=
+      𝓇               hpmin0 (𝓿              _ (𝒴               i₀))
     simp only [hΨ]
     linarith
   have hupper : ∀ θ : ι → Fin d → ℝ, (∀ k, ∑ i, p i * θ i k = 0) →
-      g θ ≤ -(c * ‖θ‖) - Real.log pmin := by
+      g θ ≤ -(c * ‖θ‖) - 𝒩        pmin := by
     intro θ hθ
     have h1 := hcS θ hθ
-    have h2 : ∫ y, (Finset.univ.sup' Finset.univ_nonempty (A θ y) + Real.log pmin) ∂γ
+    have h2 : ∫ y, (𝒥.sup'           𝒢                    (A θ y) + 𝒩        pmin) ∂γ
         ≤ ∫ y, Ψ θ y ∂γ :=
       integral_mono ((hsupi θ).add (integrable_const _)) (hΨi θ) (fun y => hΨlow θ y)
     rw [integral_add (hsupi θ) (integrable_const _)] at h2
@@ -1398,7 +1411,7 @@ theorem G54.softmax_max {Y : Type*} [MeasurableSpace Y] (γ : Measure Y) [IsProb
     rw [this]
     refine isClosed_iInter fun k => isClosed_eq ?_ continuous_const
     fun_prop
-  set r : ℝ := (-Real.log pmin) / c with hr
+  set r : ℝ := (-𝒩        pmin) / c with hr
   have hcomp : IsCompact (S ∩ Metric.closedBall (0 : ι → Fin d → ℝ) r) :=
     (isCompact_closedBall _ _).inter_left hSclosed
   have h0S : (0 : ι → Fin d → ℝ) ∈ S := by
@@ -1418,7 +1431,7 @@ theorem G54.softmax_max {Y : Type*} [MeasurableSpace Y] (γ : Measure Y) [IsProb
         rw [Metric.mem_closedBall, dist_zero_right] at hball
         exact not_le.mp hball
       have h2 := hupper θ hθ
-      have h3 : -Real.log pmin < c * ‖θ‖ := by
+      have h3 : -𝒩        pmin < c * ‖θ‖ := by
         rw [hr, div_lt_iff₀ hc0] at h1
         linarith
       have h4 : g 0 ≤ g θs := hmax ⟨h0S, Metric.mem_closedBall_self hr0⟩
@@ -1430,8 +1443,8 @@ theorem G54.softmax_max {Y : Type*} [MeasurableSpace Y] (γ : Measure Y) [IsProb
   have hmem : (fun i k => θ i k - v k) ∈ S := by
     intro k
     have h1 : ∑ i, p i * (θ i k - v k) = ∑ i, p i * θ i k - (∑ i, p i) * v k := by
-      rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [𝓑             , ← 𝒶                     ]
+      refine 𝒪                rfl fun i _ => ?_
       ring
     rw [h1, hp1, one_mul]
     simp [hv]
@@ -1448,7 +1461,7 @@ open scoped Pointwise ENNReal
 
 theorem G54.abs_lse_dot_le {ι : Type*} [Fintype ι] [Nonempty ι] (p : ι → ℝ) (hp : ∀ i, 0 < p i)
     (hp1 : ∑ i, p i = 1) {d : ℕ} (θ : ι → Fin d → ℝ) (v : Fin d → ℝ) :
-    |Real.log (∑ j, p j * Real.exp (∑ k, θ j k * v k))| ≤ ‖θ‖ * ∑ k, |v k| := by
+    |𝒩        (∑ j, p j * 𝒜        (∑ k, θ j k * v k))| ≤ ‖θ‖ * ∑ k, |v k| := by
   have hb : ∀ j, |∑ k, θ j k * v k| ≤ ‖θ‖ * ∑ k, |v k| := fun j => G54.abs_dot_le θ j v
   rw [abs_le]
   constructor
@@ -1456,8 +1469,8 @@ theorem G54.abs_lse_dot_le {ι : Type*} [Fintype ι] [Nonempty ι] (p : ι → �
       (fun j => by
         have := (abs_le.mp (hb j)).1
         linarith)
-    have h2 : Real.log (∑ i, p i * Real.exp (-(‖θ‖ * ∑ k, |v k|))) = -(‖θ‖ * ∑ k, |v k|) := by
-      rw [← Finset.sum_mul, hp1, one_mul, Real.log_exp]
+    have h2 : 𝒩        (∑ i, p i * 𝒜        (-(‖θ‖ * ∑ k, |v k|))) = -(‖θ‖ * ∑ k, |v k|) := by
+      rw [← 𝓑             , hp1, one_mul, 𝓋           ]
     rw [h2] at h1
     linarith
   · exact G54.lse_le_of_le p hp hp1 _ _ (fun j => (abs_le.mp (hb j)).2)
@@ -1471,68 +1484,68 @@ theorem G54.softmax_stationary {Y : Type*} [MeasurableSpace Y] (γ : Measure Y)
     (t : ι → Fin d → ℝ) (θs : ι → Fin d → ℝ)
     (hmax : ∀ θ : ι → Fin d → ℝ,
       (∑ i, p i * ∑ k, θ i k * t i k)
-          - ∫ y, Real.log (∑ j, p j * Real.exp (∑ k, θ j k * T y k)) ∂γ
+          - ∫ y, 𝒩        (∑ j, p j * 𝒜        (∑ k, θ j k * T y k)) ∂γ
         ≤ (∑ i, p i * ∑ k, θs i k * t i k)
-          - ∫ y, Real.log (∑ j, p j * Real.exp (∑ k, θs j k * T y k)) ∂γ)
+          - ∫ y, 𝒩        (∑ j, p j * 𝒜        (∑ k, θs j k * T y k)) ∂γ)
     (i₀ : ι) (k₀ : Fin d) :
-    ∫ y, T y k₀ * (p i₀ * Real.exp (∑ k, θs i₀ k * T y k)
-      / ∑ j, p j * Real.exp (∑ k, θs j k * T y k)) ∂γ = p i₀ * t i₀ k₀ := by
+    ∫ y, T y k₀ * (p i₀ * 𝒜        (∑ k, θs i₀ k * T y k)
+      / ∑ j, p j * 𝒜        (∑ k, θs j k * T y k)) ∂γ = p i₀ * t i₀ k₀ := by
   classical
   have hTkm : ∀ k, Measurable (fun y => T y k) := fun k => (measurable_pi_apply k).comp hTm
   set a : Y → ι → ℝ := fun y j => ∑ k, θs j k * T y k with ha
   set b : Y → ι → ℝ := fun y j => if j = i₀ then T y k₀ else 0 with hb
   have ham : ∀ j, Measurable (fun y => a y j) := fun j =>
-    Finset.measurable_sum _ (fun k _ => (hTkm k).const_mul _)
+    𝒻                     _ (fun k _ => (hTkm k).const_mul _)
   have hbm : ∀ j, Measurable (fun y => b y j) := by
     intro j
     simp only [hb]
     split_ifs
     · exact hTkm k₀
     · exact measurable_const
-  set F : ℝ → Y → ℝ := fun s y => Real.log (∑ j, p j * Real.exp (a y j + s * b y j)) with hF
-  set F' : ℝ → Y → ℝ := fun s y => (∑ j, b y j * (p j * Real.exp (a y j + s * b y j)))
-    / (∑ j, p j * Real.exp (a y j + s * b y j)) with hF'
+  set F : ℝ → Y → ℝ := fun s y => 𝒩        (∑ j, p j * 𝒜        (a y j + s * b y j)) with hF
+  set F' : ℝ → Y → ℝ := fun s y => (∑ j, b y j * (p j * 𝒜        (a y j + s * b y j)))
+    / (∑ j, p j * 𝒜        (a y j + s * b y j)) with hF'
   have hFm : ∀ s, Measurable (F s) := fun s =>
-    Real.measurable_log.comp (Finset.measurable_sum _ fun j _ =>
-      (Real.measurable_exp.comp ((ham j).add ((hbm j).const_mul s))).const_mul _)
+    𝓷.comp                   (𝒻                     _ fun j _ =>
+      (𝓚.comp                   ((ham j).add ((hbm j).const_mul s))).const_mul _)
   have hF'm : ∀ s, Measurable (F' s) := fun s =>
-    (Finset.measurable_sum _ fun j _ => (hbm j).mul
-      ((Real.measurable_exp.comp ((ham j).add ((hbm j).const_mul s))).const_mul _)).div
-    (Finset.measurable_sum _ fun j _ =>
-      (Real.measurable_exp.comp ((ham j).add ((hbm j).const_mul s))).const_mul _)
+    (𝒻                     _ fun j _ => (hbm j).mul
+      ((𝓚.comp                   ((ham j).add ((hbm j).const_mul s))).const_mul _)).div
+    (𝒻                     _ fun j _ =>
+      (𝓚.comp                   ((ham j).add ((hbm j).const_mul s))).const_mul _)
   -- the numerator of `F'`
-  have hnum : ∀ s y, (∑ j, b y j * (p j * Real.exp (a y j + s * b y j)))
-      = T y k₀ * (p i₀ * Real.exp (a y i₀ + s * b y i₀)) := by
+  have hnum : ∀ s y, (∑ j, b y j * (p j * 𝒜        (a y j + s * b y j)))
+      = T y k₀ * (p i₀ * 𝒜        (a y i₀ + s * b y i₀)) := by
     intro s y
-    have h1 : ∀ j ∈ (Finset.univ : Finset ι), j ≠ i₀ →
-        b y j * (p j * Real.exp (a y j + s * b y j)) = 0 := by
+    have h1 : ∀ j ∈ (𝒥           : Finset ι), j ≠ i₀ →
+        b y j * (p j * 𝒜        (a y j + s * b y j)) = 0 := by
       intro j _ hj
       simp only [hb, if_neg hj, zero_mul]
-    rw [Finset.sum_eq_single_of_mem i₀ (Finset.mem_univ i₀) h1]
+    rw [𝓈                           i₀ (𝒴               i₀) h1]
     simp only [hb, if_true]
   have hF'bd : ∀ s y, ‖F' s y‖ ≤ |T y k₀| := by
     intro s y
-    have hpos : 0 < ∑ j, p j * Real.exp (a y j + s * b y j) :=
+    have hpos : 0 < ∑ j, p j * 𝒜        (a y j + s * b y j) :=
       G54.lse_sum_pos p hp (fun j => a y j + s * b y j)
-    have hterm : p i₀ * Real.exp (a y i₀ + s * b y i₀)
-        ≤ ∑ j, p j * Real.exp (a y j + s * b y j) :=
-      Finset.single_le_sum (f := fun j => p j * Real.exp (a y j + s * b y j))
-        (fun j _ => (mul_pos (hp j) (Real.exp_pos _)).le) (Finset.mem_univ i₀)
-    have hterm0 : 0 ≤ p i₀ * Real.exp (a y i₀ + s * b y i₀) :=
-      (mul_pos (hp i₀) (Real.exp_pos _)).le
+    have hterm : p i₀ * 𝒜        (a y i₀ + s * b y i₀)
+        ≤ ∑ j, p j * 𝒜        (a y j + s * b y j) :=
+      𝓘                    (f := fun j => p j * 𝒜        (a y j + s * b y j))
+        (fun j _ => (mul_pos (hp j) (𝒬            _)).le) (𝒴               i₀)
+    have hterm0 : 0 ≤ p i₀ * 𝒜        (a y i₀ + s * b y i₀) :=
+      (mul_pos (hp i₀) (𝒬            _)).le
     simp only [hF']
-    rw [hnum, Real.norm_eq_abs, abs_div, abs_mul, abs_of_pos hpos, abs_of_nonneg hterm0,
+    rw [hnum, 𝒳               , abs_div, abs_mul, abs_of_pos hpos, abs_of_nonneg hterm0,
       div_le_iff₀ hpos]
     exact mul_le_mul_of_nonneg_left hterm (abs_nonneg _)
   -- integrability of `F 0`
-  have hF0 : ∀ y, F 0 y = Real.log (∑ j, p j * Real.exp (∑ k, θs j k * T y k)) := by
+  have hF0 : ∀ y, F 0 y = 𝒩        (∑ j, p j * 𝒜        (∑ k, θs j k * T y k)) := by
     intro y
     simp only [hF, ha, zero_mul, add_zero]
   have hF0i : Integrable (F 0) γ := by
     have hNi : Integrable (fun y => ‖θs‖ * ∑ k, |T y k|) γ :=
       (integrable_finsetSum _ (fun k _ => (hTi k).abs)).const_mul _
     refine hNi.mono' (hFm 0).aestronglyMeasurable (Eventually.of_forall fun y => ?_)
-    rw [Real.norm_eq_abs, hF0]
+    rw [𝒳               , hF0]
     exact G54.abs_lse_dot_le p hp hp1 θs (T y)
   have hderiv := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := γ) (F := F) (F' := F')
     (x₀ := (0 : ℝ)) (s := univ) (bound := fun y => |T y k₀|) univ_mem
@@ -1555,22 +1568,22 @@ theorem G54.softmax_stationary {Y : Type*} [MeasurableSpace Y] (γ : Measure Y)
     set θ : ι → Fin d → ℝ := fun i k => θs i k + s * (if i = i₀ ∧ k = k₀ then 1 else 0) with hθ
     have hAθ : ∀ y j, ∑ k, θ j k * T y k = a y j + s * b y j := by
       intro y j
-      simp only [hθ, ha, hb, add_mul, Finset.sum_add_distrib]
+      simp only [hθ, ha, hb, add_mul, 𝒷                     ]
       congr 1
       by_cases hj : j = i₀
       · subst hj
         simp only [true_and, if_true]
-        rw [Finset.sum_eq_single_of_mem k₀ (Finset.mem_univ k₀)]
+        rw [𝓈                           k₀ (𝒴               k₀)]
         · simp
         · intro k _ hk
           simp [hk]
       · simp [hj]
     have hlinθ : ∑ i, p i * ∑ k, θ i k * t i k
         = (∑ i, p i * ∑ k, θs i k * t i k) + s * (p i₀ * t i₀ k₀) := by
-      simp only [hθ, add_mul, Finset.sum_add_distrib, mul_add]
+      simp only [hθ, add_mul, 𝒷                     , mul_add]
       congr 1
-      rw [Finset.sum_eq_single_of_mem i₀ (Finset.mem_univ i₀)]
-      · rw [Finset.sum_eq_single_of_mem k₀ (Finset.mem_univ k₀)]
+      rw [𝓈                           i₀ (𝒴               i₀)]
+      · rw [𝓈                           k₀ (𝒴               k₀)]
         · simp
           ring
         · intro k _ hk
@@ -1579,21 +1592,21 @@ theorem G54.softmax_stationary {Y : Type*} [MeasurableSpace Y] (γ : Measure Y)
         simp [hi]
     have h1 := hmax θ
     rw [hlinθ] at h1
-    have h2 : ∫ y, Real.log (∑ j, p j * Real.exp (∑ k, θ j k * T y k)) ∂γ = ∫ y, F s y ∂γ := by
+    have h2 : ∫ y, 𝒩        (∑ j, p j * 𝒜        (∑ k, θ j k * T y k)) ∂γ = ∫ y, F s y ∂γ := by
       refine integral_congr_ae (Eventually.of_forall fun y => ?_)
       simp only [hF]
       congr 1
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine 𝒪                rfl fun j _ => ?_
       rw [hAθ]
-    have h3 : ∫ y, Real.log (∑ j, p j * Real.exp (∑ k, θs j k * T y k)) ∂γ = ∫ y, F 0 y ∂γ :=
+    have h3 : ∫ y, 𝒩        (∑ j, p j * 𝒜        (∑ k, θs j k * T y k)) ∂γ = ∫ y, F 0 y ∂γ :=
       integral_congr_ae (Eventually.of_forall fun y => (hF0 y).symm)
     rw [h2, h3] at h1
     simp only [hφ, zero_mul, add_zero]
     exact h1
   have hloc : IsLocalMax φ 0 := Eventually.of_forall hφmax
   have hzero := hloc.hasDerivAt_eq_zero hφder
-  have hF'0 : ∀ y, F' 0 y = T y k₀ * (p i₀ * Real.exp (∑ k, θs i₀ k * T y k)
-      / ∑ j, p j * Real.exp (∑ k, θs j k * T y k)) := by
+  have hF'0 : ∀ y, F' 0 y = T y k₀ * (p i₀ * 𝒜        (∑ k, θs i₀ k * T y k)
+      / ∑ j, p j * 𝒜        (∑ k, θs j k * T y k)) := by
     intro y
     simp only [hF']
     rw [hnum]
@@ -1636,7 +1649,7 @@ theorem G54.continuous_cons (n : ℕ) :
 
 theorem G54.integrable_coord_pi_gauss (n : ℕ) (j : Fin n) :
     Integrable (fun y : Fin n → ℝ => y j) (Measure.pi (fun _ : Fin n => gaussianReal 0 1)) :=
-  MeasureTheory.integrable_eval (μ := fun _ : Fin n => gaussianReal 0 1)
+  𝓨                             (μ := fun _ : Fin n => gaussianReal 0 1)
     ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable (by norm_num))
 
 theorem G54.integral_coord_pi_gauss (n : ℕ) (j : Fin n) :
@@ -1668,57 +1681,57 @@ theorem G54.pi_gauss_isOpenPos (n : ℕ) :
 
 theorem G54.sup_dot_lip {Y : Type*} {d : ℕ} (T : Y → Fin d → ℝ) {ι : Type*} [Fintype ι]
     [Nonempty ι] (θ θ' : ι → Fin d → ℝ) (y : Y) :
-    |(Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k)
-      - (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ' i k * T y k)|
+    |(𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k)
+      - (𝒥.sup'           𝒢                    fun i => ∑ k, θ' i k * T y k)|
       ≤ ‖θ - θ'‖ * ∑ k, |T y k| := by
   have hdiff : ∀ i, |(∑ k, θ i k * T y k) - ∑ k, θ' i k * T y k| ≤ ‖θ - θ'‖ * ∑ k, |T y k| := by
     intro i
     have h1 : (∑ k, θ i k * T y k) - ∑ k, θ' i k * T y k = ∑ k, (θ - θ') i k * T y k := by
-      rw [← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [← 𝒶                     ]
+      refine 𝒪                rfl fun k _ => ?_
       simp only [Pi.sub_apply]
       ring
     rw [h1]
     exact G54.abs_dot_le (θ - θ') i (T y)
   rw [abs_le]
   constructor
-  · have h1 : (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ' i k * T y k)
-        ≤ (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k)
+  · have h1 : (𝒥.sup'           𝒢                    fun i => ∑ k, θ' i k * T y k)
+        ≤ (𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k)
           + ‖θ - θ'‖ * ∑ k, |T y k| := by
-      apply Finset.sup'_le
+      apply 𝓠             
       intro i _
       have h2 := (abs_le.mp (hdiff i)).1
       have h3 : (∑ k, θ i k * T y k)
-          ≤ Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k :=
-        Finset.le_sup' (fun i => ∑ k, θ i k * T y k) (Finset.mem_univ i)
+          ≤ 𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k :=
+        𝒹              (fun i => ∑ k, θ i k * T y k) (𝒴               i)
       linarith
     linarith
-  · have h1 : (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k)
-        ≤ (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ' i k * T y k)
+  · have h1 : (𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k)
+        ≤ (𝒥.sup'           𝒢                    fun i => ∑ k, θ' i k * T y k)
           + ‖θ - θ'‖ * ∑ k, |T y k| := by
-      apply Finset.sup'_le
+      apply 𝓠             
       intro i _
       have h2 := (abs_le.mp (hdiff i)).2
       have h3 : (∑ k, θ' i k * T y k)
-          ≤ Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ' i k * T y k :=
-        Finset.le_sup' (fun i => ∑ k, θ' i k * T y k) (Finset.mem_univ i)
+          ≤ 𝒥.sup'           𝒢                    fun i => ∑ k, θ' i k * T y k :=
+        𝒹              (fun i => ∑ k, θ' i k * T y k) (𝒴               i)
       linarith
     linarith
 
 theorem G54.sup_dot_integrable {Y : Type*} [MeasurableSpace Y] (γ : Measure Y)
     {d : ℕ} (T : Y → Fin d → ℝ) (hTm : Measurable T) (hTi : ∀ k, Integrable (fun y => T y k) γ)
     {ι : Type*} [Fintype ι] [Nonempty ι] (θ : ι → Fin d → ℝ) :
-    Integrable (fun y => Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k) γ := by
+    Integrable (fun y => 𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k) γ := by
   have hTkm : ∀ k, Measurable (fun y => T y k) := fun k => (measurable_pi_apply k).comp hTm
-  have hm : Measurable (fun y => Finset.univ.sup' Finset.univ_nonempty
+  have hm : Measurable (fun y => 𝒥.sup'           𝒢                   
       fun i => ∑ k, θ i k * T y k) :=
     G54.measurable_sup' (fun y i => ∑ k, θ i k * T y k)
-      (fun i => Finset.measurable_sum _ (fun k _ => (hTkm k).const_mul _))
+      (fun i => 𝒻                     _ (fun k _ => (hTkm k).const_mul _))
   have hNi : Integrable (fun y => ‖θ‖ * ∑ k, |T y k|) γ :=
     (integrable_finsetSum _ (fun k _ => (hTi k).abs)).const_mul _
   refine hNi.mono' hm.aestronglyMeasurable (Eventually.of_forall fun y => ?_)
-  rw [Real.norm_eq_abs]
-  obtain ⟨i₀, -, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
+  rw [𝒳               ]
+  obtain ⟨i₀, -, hi₀⟩ := 𝒾                         𝒢                   
     (fun i => ∑ k, θ i k * T y k)
   rw [hi₀]
   exact G54.abs_dot_le θ i₀ (T y)
@@ -1727,21 +1740,21 @@ theorem G54.sup_dot_continuous {Y : Type*} [MeasurableSpace Y] (γ : Measure Y)
     {d : ℕ} (T : Y → Fin d → ℝ) (hTm : Measurable T) (hTi : ∀ k, Integrable (fun y => T y k) γ)
     {ι : Type*} [Fintype ι] [Nonempty ι] :
     Continuous (fun θ : ι → Fin d → ℝ =>
-      ∫ y, (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k) ∂γ) := by
+      ∫ y, (𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k) ∂γ) := by
   have hNi : Integrable (fun y => ∑ k, |T y k|) γ :=
     integrable_finsetSum _ (fun k _ => (hTi k).abs)
   have hK : (0 : ℝ) ≤ ∫ y, ∑ k, |T y k| ∂γ :=
-    integral_nonneg (fun y => Finset.sum_nonneg (fun k _ => abs_nonneg _))
+    integral_nonneg (fun y => 𝒿                 (fun k _ => abs_nonneg _))
   have hlip : LipschitzWith ⟨∫ y, ∑ k, |T y k| ∂γ, hK⟩ (fun θ : ι → Fin d → ℝ =>
-      ∫ y, (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k) ∂γ) := by
+      ∫ y, (𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k) ∂γ) := by
     apply LipschitzWith.of_dist_le_mul
     intro θ θ'
-    rw [Real.dist_eq, dist_eq_norm, ← integral_sub (G54.sup_dot_integrable γ T hTm hTi θ)
+    rw [𝓜           , dist_eq_norm, ← integral_sub (G54.sup_dot_integrable γ T hTm hTi θ)
       (G54.sup_dot_integrable γ T hTm hTi θ')]
-    calc |∫ y, ((Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k)
-          - (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ' i k * T y k)) ∂γ|
-        ≤ ∫ y, |(Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k)
-          - (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ' i k * T y k)| ∂γ :=
+    calc |∫ y, ((𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k)
+          - (𝒥.sup'           𝒢                    fun i => ∑ k, θ' i k * T y k)) ∂γ|
+        ≤ ∫ y, |(𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k)
+          - (𝒥.sup'           𝒢                    fun i => ∑ k, θ' i k * T y k)| ∂γ :=
           abs_integral_le_integral_abs
       _ ≤ ∫ y, ‖θ - θ'‖ * ∑ k, |T y k| ∂γ :=
           integral_mono ((G54.sup_dot_integrable γ T hTm hTi θ).sub
@@ -1752,24 +1765,24 @@ theorem G54.sup_dot_continuous {Y : Type*} [MeasurableSpace Y] (γ : Measure Y)
 
 theorem G54.sup_dot_smul {Y : Type*} {d : ℕ} (T : Y → Fin d → ℝ) {ι : Type*} [Fintype ι]
     [Nonempty ι] (θ : ι → Fin d → ℝ) (lam : ℝ) (hlam : 0 ≤ lam) (y : Y) :
-    (Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, (lam • θ) i k * T y k)
-      = lam * Finset.univ.sup' Finset.univ_nonempty fun i => ∑ k, θ i k * T y k := by
+    (𝒥.sup'           𝒢                    fun i => ∑ k, (lam • θ) i k * T y k)
+      = lam * 𝒥.sup'           𝒢                    fun i => ∑ k, θ i k * T y k := by
   have hterm : ∀ i, ∑ k, (lam • θ) i k * T y k = lam * ∑ k, θ i k * T y k := by
     intro i
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [𝒵             ]
+    refine 𝒪                rfl fun k _ => ?_
     simp only [Pi.smul_apply, smul_eq_mul]
     ring
   apply le_antisymm
-  · apply Finset.sup'_le
+  · apply 𝓠             
     intro i _
     rw [hterm]
     exact mul_le_mul_of_nonneg_left
-      (Finset.le_sup' (fun i => ∑ k, θ i k * T y k) (Finset.mem_univ i)) hlam
-  · obtain ⟨i₀, -, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
+      (𝒹              (fun i => ∑ k, θ i k * T y k) (𝒴               i)) hlam
+  · obtain ⟨i₀, -, hi₀⟩ := 𝒾                         𝒢                   
       (fun i => ∑ k, θ i k * T y k)
     rw [hi₀, ← hterm]
-    exact Finset.le_sup' (fun i => ∑ k, (lam • θ) i k * T y k) (Finset.mem_univ i₀)
+    exact 𝒹              (fun i => ∑ k, (lam • θ) i k * T y k) (𝒴               i₀)
 
 /-- A continuous positively homogeneous function which is positive away from the origin on a closed
 cone dominates a multiple of the norm there. -/
@@ -1830,26 +1843,26 @@ theorem G54.gauss_slack {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
       ∑ i, p i * f (x i) ≤ ∫ y, f y ∂(Measure.pi (fun _ : Fin n => gaussianReal 0 1)))
     (θ : ι → Fin (n + 1) → ℝ) :
     ∑ i, p i * ∑ k, θ i k * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k
-      ≤ (1 - ε) * ∫ y, (Finset.univ.sup' Finset.univ_nonempty
+      ≤ (1 - ε) * ∫ y, (𝒥.sup'           𝒢                   
           fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
           ∂(Measure.pi (fun _ : Fin n => gaussianReal 0 1))
-        + ε * Finset.univ.sup' Finset.univ_nonempty (fun i => θ i 0) := by
+        + ε * 𝒥.sup'           𝒢                    (fun i => θ i 0) := by
   set γn : Measure (Fin n → ℝ) := Measure.pi (fun _ : Fin n => gaussianReal 0 1) with hγn
   have hγn1 : IsProbabilityMeasure γn := by rw [hγn]; infer_instance
-  set M : (Fin n → ℝ) → ℝ := fun y => Finset.univ.sup' Finset.univ_nonempty
+  set M : (Fin n → ℝ) → ℝ := fun y => 𝒥.sup'           𝒢                   
     fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k with hM
   have hMi : Integrable M γn :=
     G54.sup_dot_integrable γn _ (G54.measurable_cons n) (G54.integrable_cons_pi_gauss n) θ
-  set f : (Fin n → ℝ) → ℝ := fun y => Finset.univ.sup' Finset.univ_nonempty
+  set f : (Fin n → ℝ) → ℝ := fun y => 𝒥.sup'           𝒢                   
     fun i => ∑ k, θ i k * (Fin.cons 1 ((1 - ε) • y) : Fin (n + 1) → ℝ) k with hf
   -- the scaled row
   have hrow : ∀ i y, ∑ k, θ i k * (Fin.cons 1 ((1 - ε) • y) : Fin (n + 1) → ℝ) k
       = (1 - ε) * (∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) + ε * θ i 0 := by
     intro i y
-    rw [G54.cons_dot, G54.cons_dot, mul_add, Finset.mul_sum]
+    rw [G54.cons_dot, G54.cons_dot, mul_add, 𝒵             ]
     have h1 : ∑ k : Fin n, θ i k.succ * ((1 - ε) • y) k
         = ∑ k : Fin n, (1 - ε) * (θ i k.succ * y k) := by
-      refine Finset.sum_congr rfl fun k _ => ?_
+      refine 𝒪                rfl fun k _ => ?_
       simp only [Pi.smul_apply, smul_eq_mul]
       ring
     rw [h1]
@@ -1857,7 +1870,7 @@ theorem G54.gauss_slack {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
   have hfconv : ConvexOn ℝ univ f := by
     refine ⟨convex_univ, fun y _ y' _ a b ha hb hab => ?_⟩
     simp only [hf]
-    apply Finset.sup'_le
+    apply 𝓠             
     intro i _
     have h1 : ∑ k, θ i k * (Fin.cons 1 ((1 - ε) • (a • y + b • y')) : Fin (n + 1) → ℝ) k
         = a * (∑ k, θ i k * (Fin.cons 1 ((1 - ε) • y) : Fin (n + 1) → ℝ) k)
@@ -1866,29 +1879,29 @@ theorem G54.gauss_slack {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
       have h2 : ∑ k : Fin n, θ i k.succ * ((1 - ε) • (a • y + b • y')) k
           = a * (∑ k : Fin n, θ i k.succ * ((1 - ε) • y) k)
             + b * (∑ k : Fin n, θ i k.succ * ((1 - ε) • y') k) := by
-        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [𝒵             , 𝒵             , ← 𝒷                     ]
+        refine 𝒪                rfl fun k _ => ?_
         simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
         ring
       rw [h2]
       have h3 : θ i 0 = a * θ i 0 + b * θ i 0 := by rw [← add_mul, hab, one_mul]
       nlinarith [h3]
     rw [h1, smul_eq_mul, smul_eq_mul]
-    have h4 := Finset.le_sup' (fun i => ∑ k, θ i k
-      * (Fin.cons 1 ((1 - ε) • y) : Fin (n + 1) → ℝ) k) (Finset.mem_univ i)
-    have h5 := Finset.le_sup' (fun i => ∑ k, θ i k
-      * (Fin.cons 1 ((1 - ε) • y') : Fin (n + 1) → ℝ) k) (Finset.mem_univ i)
+    have h4 := 𝒹              (fun i => ∑ k, θ i k
+      * (Fin.cons 1 ((1 - ε) • y) : Fin (n + 1) → ℝ) k) (𝒴               i)
+    have h5 := 𝒹              (fun i => ∑ k, θ i k
+      * (Fin.cons 1 ((1 - ε) • y') : Fin (n + 1) → ℝ) k) (𝒴               i)
     exact add_le_add (mul_le_mul_of_nonneg_left h4 ha) (mul_le_mul_of_nonneg_left h5 hb)
   have hfupper : ∀ y, f y ≤ (1 - ε) * M y
-      + ε * Finset.univ.sup' Finset.univ_nonempty (fun i => θ i 0) := by
+      + ε * 𝒥.sup'           𝒢                    (fun i => θ i 0) := by
     intro y
     simp only [hf]
-    apply Finset.sup'_le
+    apply 𝓠             
     intro i _
     rw [hrow]
-    have h4 := Finset.le_sup' (fun i => ∑ k, θ i k
-      * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) (Finset.mem_univ i)
-    have h5 := Finset.le_sup' (fun i => θ i 0) (Finset.mem_univ i)
+    have h4 := 𝒹              (fun i => ∑ k, θ i k
+      * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) (𝒴               i)
+    have h5 := 𝒹              (fun i => θ i 0) (𝒴               i)
     exact add_le_add (mul_le_mul_of_nonneg_left h4 (by linarith))
       (mul_le_mul_of_nonneg_left h5 hε)
   have hfm : Measurable f := by
@@ -1896,48 +1909,48 @@ theorem G54.gauss_slack {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
       (G54.measurable_cons n).comp (measurable_const_smul _)
     exact G54.measurable_sup' (fun y i => ∑ k, θ i k
       * (Fin.cons 1 ((1 - ε) • y) : Fin (n + 1) → ℝ) k)
-      (fun i => Finset.measurable_sum _ (fun k _ =>
+      (fun i => 𝒻                     _ (fun k _ =>
         ((measurable_pi_apply k).comp hmeas).const_mul _))
-  have hflower : ∀ y, (1 - ε) * M y + ε * Finset.univ.inf' Finset.univ_nonempty (fun i => θ i 0)
+  have hflower : ∀ y, (1 - ε) * M y + ε * 𝒥.inf'           𝒢                    (fun i => θ i 0)
       ≤ f y := by
     intro y
-    obtain ⟨i₀, -, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
+    obtain ⟨i₀, -, hi₀⟩ := 𝒾                         𝒢                   
       (fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
-    have h1 := Finset.le_sup' (fun i => ∑ k, θ i k
-      * (Fin.cons 1 ((1 - ε) • y) : Fin (n + 1) → ℝ) k) (Finset.mem_univ i₀)
+    have h1 := 𝒹              (fun i => ∑ k, θ i k
+      * (Fin.cons 1 ((1 - ε) • y) : Fin (n + 1) → ℝ) k) (𝒴               i₀)
     simp only [hf, hM]
     rw [hi₀]
     refine le_trans ?_ h1
     rw [hrow]
-    have h2 := Finset.inf'_le (fun i => θ i 0) (Finset.mem_univ i₀)
+    have h2 := 𝓿              (fun i => θ i 0) (𝒴               i₀)
     have := mul_le_mul_of_nonneg_left h2 hε
     linarith
   have hfint : Integrable f γn := by
     have hbd : Integrable (fun y => |(1 - ε) * M y|
-        + (|ε * Finset.univ.sup' Finset.univ_nonempty (fun i => θ i 0)|
-          + |ε * Finset.univ.inf' Finset.univ_nonempty (fun i => θ i 0)|)) γn :=
+        + (|ε * 𝒥.sup'           𝒢                    (fun i => θ i 0)|
+          + |ε * 𝒥.inf'           𝒢                    (fun i => θ i 0)|)) γn :=
       ((hMi.const_mul _).abs).add (integrable_const _)
     refine hbd.mono' hfm.aestronglyMeasurable (Eventually.of_forall fun y => ?_)
-    rw [Real.norm_eq_abs, abs_le]
+    rw [𝒳               , abs_le]
     have h1 := hfupper y
     have h2 := hflower y
     have h3 := neg_abs_le ((1 - ε) * M y)
     have h4 := le_abs_self ((1 - ε) * M y)
-    have h5 := le_abs_self (ε * Finset.univ.sup' Finset.univ_nonempty (fun i => θ i 0))
-    have h6 := neg_abs_le (ε * Finset.univ.inf' Finset.univ_nonempty (fun i => θ i 0))
-    have h7 := abs_nonneg (ε * Finset.univ.sup' Finset.univ_nonempty (fun i => θ i 0))
-    have h8 := abs_nonneg (ε * Finset.univ.inf' Finset.univ_nonempty (fun i => θ i 0))
+    have h5 := le_abs_self (ε * 𝒥.sup'           𝒢                    (fun i => θ i 0))
+    have h6 := neg_abs_le (ε * 𝒥.inf'           𝒢                    (fun i => θ i 0))
+    have h7 := abs_nonneg (ε * 𝒥.sup'           𝒢                    (fun i => θ i 0))
+    have h8 := abs_nonneg (ε * 𝒥.inf'           𝒢                    (fun i => θ i 0))
     constructor <;> linarith
   have hdom := hD f hfconv hfint
   have hleft : ∑ i, p i * ∑ k, θ i k * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k
       ≤ ∑ i, p i * f (x i) := by
-    refine Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left ?_ (hp i).le
-    exact Finset.le_sup' (fun j => ∑ k, θ j k
-      * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k) (Finset.mem_univ i)
+    refine 𝒽                 fun i _ => mul_le_mul_of_nonneg_left ?_ (hp i).le
+    exact 𝒹              (fun j => ∑ k, θ j k
+      * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k) (𝒴               i)
   have hright : ∫ y, f y ∂γn ≤ (1 - ε) * ∫ y, M y ∂γn
-      + ε * Finset.univ.sup' Finset.univ_nonempty (fun i => θ i 0) := by
+      + ε * 𝒥.sup'           𝒢                    (fun i => θ i 0) := by
     have h1 : ∫ y, f y ∂γn ≤ ∫ y, ((1 - ε) * M y
-        + ε * Finset.univ.sup' Finset.univ_nonempty (fun i => θ i 0)) ∂γn :=
+        + ε * 𝒥.sup'           𝒢                    (fun i => θ i 0)) ∂γn :=
       integral_mono hfint ((hMi.const_mul _).add (integrable_const _)) hfupper
     rw [integral_add (hMi.const_mul _) (integrable_const _), integral_const_mul] at h1
     simpa using h1
@@ -1965,14 +1978,14 @@ theorem G54.gauss_moment {n : ℕ} {ι : Type*} [Fintype ι] (p : ι → ℝ)
     rw [G54.integral_coord_pi_gauss] at h1
     rw [integral_neg, G54.integral_coord_pi_gauss] at h2
     have h3 : ∑ i, p i * -(x i j) = -∑ i, p i * x i j := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [← 𝓓                     ]
+      refine 𝒪                rfl fun i _ => ?_
       ring
     rw [h3] at h2
     have h4 : ∑ i, p i * x i j = 0 := by linarith
     have h5 : ∑ i, p i * ((1 - ε) * x i j) = (1 - ε) * ∑ i, p i * x i j := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [𝒵             ]
+      refine 𝒪                rfl fun i _ => ?_
       ring
     rw [h5, h4, mul_zero]
 
@@ -1992,7 +2005,7 @@ theorem G54.gauss_R_pos {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
       Integrable f (Measure.pi (fun _ : Fin n => gaussianReal 0 1)) →
       ∑ i, p i * f (x i) ≤ ∫ y, f y ∂(Measure.pi (fun _ : Fin n => gaussianReal 0 1)))
     (θ : ι → Fin (n + 1) → ℝ) (hθS : ∀ k, ∑ i, p i * θ i k = 0)
-    (hR : ∫ y, (Finset.univ.sup' Finset.univ_nonempty
+    (hR : ∫ y, (𝒥.sup'           𝒢                   
           fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
           ∂(Measure.pi (fun _ : Fin n => gaussianReal 0 1))
         - ∑ i, p i * ∑ k, θ i k * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k ≤ 0) :
@@ -2000,11 +2013,11 @@ theorem G54.gauss_R_pos {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
   set γn : Measure (Fin n → ℝ) := Measure.pi (fun _ : Fin n => gaussianReal 0 1) with hγn
   have hγn1 : IsProbabilityMeasure γn := by rw [hγn]; infer_instance
   have hγnpos : γn.IsOpenPosMeasure := G54.pi_gauss_isOpenPos n
-  set M : (Fin n → ℝ) → ℝ := fun y => Finset.univ.sup' Finset.univ_nonempty
+  set M : (Fin n → ℝ) → ℝ := fun y => 𝒥.sup'           𝒢                   
     fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k with hM
   have hMi : Integrable M γn :=
     G54.sup_dot_integrable γn _ (G54.measurable_cons n) (G54.integrable_cons_pi_gauss n) θ
-  obtain ⟨is, -, his⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun i => θ i 0)
+  obtain ⟨is, -, his⟩ := 𝒾                         𝒢                    (fun i => θ i 0)
   have hslack := G54.gauss_slack p hp x ε hε.le hε1 hD θ
   rw [his] at hslack
   -- `∫ M ≤ θ is 0`
@@ -2029,19 +2042,19 @@ theorem G54.gauss_R_pos {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
       integrable_finsetSum _ (fun k _ => (G54.integrable_coord_pi_gauss n k).const_mul _)
     have h3 : ∫ y : Fin n → ℝ, ∑ k : Fin n, θ is k.succ * y k ∂γn = 0 := by
       rw [integral_finsetSum _ (fun k _ => (G54.integrable_coord_pi_gauss n k).const_mul _)]
-      exact Finset.sum_eq_zero (fun k _ => h1 k)
+      exact 𝔮                  (fun k _ => h1 k)
     rw [integral_congr_ae (Eventually.of_forall h0), integral_add (integrable_const _) h2, h3]
     simp
   have hMc : Continuous M := by
     simp only [hM]
-    exact Continuous.finset_sup'_apply Finset.univ_nonempty (fun i _ => hrowc i)
+    exact Continuous.finset_sup'_apply 𝒢                    (fun i _ => hrowc i)
   set h : (Fin n → ℝ) → ℝ := fun y => M y
     - ∑ k, θ is k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k with hh
   have hh0 : ∀ y, 0 ≤ h y := by
     intro y
     simp only [hh, hM, sub_nonneg]
-    exact Finset.le_sup' (fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
-      (Finset.mem_univ is)
+    exact 𝒹              (fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
+      (𝒴               is)
   have hhi : Integrable h γn := hMi.sub (hrowi is)
   have hhint : ∫ y, h y ∂γn = 0 := by
     have h1 : ∫ y, h y ∂γn = ∫ y, M y ∂γn - θ is 0 := by
@@ -2056,8 +2069,8 @@ theorem G54.gauss_R_pos {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
     intro y i
     have h1 : h y = 0 := congrFun hhzero y
     simp only [hh, hM] at h1
-    have h2 := Finset.le_sup' (fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
-      (Finset.mem_univ i)
+    have h2 := 𝒹              (fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
+      (𝒴               i)
     linarith
   -- all linear parts coincide
   have hV : ∀ j (k : Fin n), θ j k.succ = θ is k.succ := by
@@ -2068,8 +2081,8 @@ theorem G54.gauss_R_pos {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
       have h1 := hdom y j
       rw [G54.cons_dot, G54.cons_dot] at h1
       have h2 : ∑ k, D k * y k = ∑ k, θ j k.succ * y k - ∑ k, θ is k.succ * y k := by
-        rw [← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [← 𝒶                     ]
+        refine 𝒪                rfl fun k _ => ?_
         simp only [hD']
         ring
       rw [h2]
@@ -2077,18 +2090,18 @@ theorem G54.gauss_R_pos {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
     have hsq : ∑ k, D k * D k = 0 := by
       by_contra hne
       have hpos : 0 < ∑ k, D k * D k :=
-        lt_of_le_of_ne (Finset.sum_nonneg (fun k _ => mul_self_nonneg _)) (Ne.symm hne)
+        lt_of_le_of_ne (𝒿                 (fun k _ => mul_self_nonneg _)) (Ne.symm hne)
       set s : ℝ := (θ is 0 - θ j 0 + 1) / ∑ k, D k * D k with hs
       have h1 := hineq (fun k => s * D k)
       have h2 : ∑ k, D k * (s * D k) = s * ∑ k, D k * D k := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [𝒵             ]
+        refine 𝒪                rfl fun k _ => ?_
         ring
       rw [h2, hs, div_mul_cancel₀ _ hpos.ne'] at h1
       linarith
     intro k
-    have h1 := (Finset.sum_eq_zero_iff_of_nonneg (fun k _ => mul_self_nonneg (D k))).mp hsq k
-      (Finset.mem_univ k)
+    have h1 := (𝔭                                (fun k _ => mul_self_nonneg (D k))).mp hsq k
+      (𝒴               k)
     have h2 : D k = 0 := mul_self_eq_zero.mp h1
     simp only [hD'] at h2
     linarith
@@ -2097,14 +2110,14 @@ theorem G54.gauss_R_pos {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
     have h1 := hθS k.succ
     have h2 : ∑ i, p i * θ i k.succ = θ is k.succ := by
       have h3 : ∑ i, p i * θ i k.succ = ∑ i, p i * θ is k.succ :=
-        Finset.sum_congr rfl fun i _ => by rw [hV i k]
-      rw [h3, ← Finset.sum_mul, hp1, one_mul]
+        𝒪                rfl fun i _ => by rw [hV i k]
+      rw [h3, ← 𝓑             , hp1, one_mul]
     rw [h2] at h1
     rw [hV j k, h1]
   have hrow0 : ∀ i (y : Fin n → ℝ), ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k = θ i 0 := by
     intro i y
     rw [G54.cons_dot]
-    simp only [hV0, zero_mul, Finset.sum_const_zero, add_zero]
+    simp only [hV0, zero_mul, 𝔯                    , add_zero]
   have hMconst : ∀ y, M y = θ is 0 := by
     intro y
     simp only [hM]
@@ -2121,14 +2134,14 @@ theorem G54.gauss_R_pos {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : �
     rw [hMint, hlin0] at h1
     linarith
   have hU0 : ∀ i, θ i 0 = 0 := by
-    have hnonpos : ∀ i ∈ (Finset.univ : Finset ι), p i * θ i 0 ≤ 0 := by
+    have hnonpos : ∀ i ∈ (𝒥           : Finset ι), p i * θ i 0 ≤ 0 := by
       intro i _
       have h1 : θ i 0 ≤ θ is 0 := by
         rw [← his]
-        exact Finset.le_sup' (fun i => θ i 0) (Finset.mem_univ i)
+        exact 𝒹              (fun i => θ i 0) (𝒴               i)
       exact mul_nonpos_of_nonneg_of_nonpos (hp i).le (h1.trans hθis)
     intro i
-    have h1 := (Finset.sum_eq_zero_iff_of_nonpos hnonpos).mp (hθS 0) i (Finset.mem_univ i)
+    have h1 := (𝔬                                hnonpos).mp (hθS 0) i (𝒴               i)
     rcases mul_eq_zero.mp h1 with h2 | h2
     · exact absurd h2 (hp i).ne'
     · exact h2
@@ -2150,8 +2163,8 @@ theorem G54.exists_softmax_gauss {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty �
       ∑ i, p i * f (x i) ≤ ∫ y, f y ∂(Measure.pi (fun _ : Fin n => gaussianReal 0 1))) :
     ∃ θ : ι → Fin (n + 1) → ℝ, ∀ i k,
       ∫ y, (Fin.cons 1 y : Fin (n + 1) → ℝ) k
-        * (p i * Real.exp (∑ k', θ i k' * (Fin.cons 1 y : Fin (n + 1) → ℝ) k')
-          / ∑ j, p j * Real.exp (∑ k', θ j k' * (Fin.cons 1 y : Fin (n + 1) → ℝ) k'))
+        * (p i * 𝒜        (∑ k', θ i k' * (Fin.cons 1 y : Fin (n + 1) → ℝ) k')
+          / ∑ j, p j * 𝒜        (∑ k', θ j k' * (Fin.cons 1 y : Fin (n + 1) → ℝ) k'))
         ∂(Measure.pi (fun _ : Fin n => gaussianReal 0 1))
       = p i * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k := by
   set γn : Measure (Fin n → ℝ) := Measure.pi (fun _ : Fin n => gaussianReal 0 1) with hγn
@@ -2160,26 +2173,26 @@ theorem G54.exists_softmax_gauss {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty �
   have hTi := G54.integrable_cons_pi_gauss n
   -- coercivity
   have hcoer : ∃ c : ℝ, 0 < c ∧ ∀ θ : ι → Fin (n + 1) → ℝ, (∀ k, ∑ i, p i * θ i k = 0) →
-      c * ‖θ‖ ≤ ∫ y, (Finset.univ.sup' Finset.univ_nonempty
+      c * ‖θ‖ ≤ ∫ y, (𝒥.sup'           𝒢                   
           fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) ∂γn
         - ∑ i, p i * ∑ k, θ i k * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k := by
     have hRc : Continuous (fun θ : ι → Fin (n + 1) → ℝ =>
-        ∫ y, (Finset.univ.sup' Finset.univ_nonempty
+        ∫ y, (𝒥.sup'           𝒢                   
           fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) ∂γn
         - ∑ i, p i * ∑ k, θ i k * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k) := by
       refine (G54.sup_dot_continuous γn _ hTm hTi).sub ?_
       fun_prop
     have hRh : ∀ (lam : ℝ) (θ : ι → Fin (n + 1) → ℝ), 0 ≤ lam →
-        (∫ y, (Finset.univ.sup' Finset.univ_nonempty
+        (∫ y, (𝒥.sup'           𝒢                   
           fun i => ∑ k, (lam • θ) i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) ∂γn
         - ∑ i, p i * ∑ k, (lam • θ) i k * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k)
-        = lam * (∫ y, (Finset.univ.sup' Finset.univ_nonempty
+        = lam * (∫ y, (𝒥.sup'           𝒢                   
           fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) ∂γn
         - ∑ i, p i * ∑ k, θ i k * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k) := by
       intro lam θ hlam
-      have h1 : ∫ y, (Finset.univ.sup' Finset.univ_nonempty
+      have h1 : ∫ y, (𝒥.sup'           𝒢                   
           fun i => ∑ k, (lam • θ) i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) ∂γn
-          = lam * ∫ y, (Finset.univ.sup' Finset.univ_nonempty
+          = lam * ∫ y, (𝒥.sup'           𝒢                   
           fun i => ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) ∂γn := by
         rw [← integral_const_mul]
         refine integral_congr_ae (Eventually.of_forall fun y => ?_)
@@ -2188,10 +2201,10 @@ theorem G54.exists_softmax_gauss {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty �
             * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k
           = lam * ∑ i, p i * ∑ k, θ i k
             * (Fin.cons 1 ((1 - ε) • x i) : Fin (n + 1) → ℝ) k := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [𝒵             ]
+        refine 𝒪                rfl fun i _ => ?_
+        rw [𝒵             , 𝒵             , 𝒵             ]
+        refine 𝒪                rfl fun k _ => ?_
         simp only [Pi.smul_apply, smul_eq_mul]
         ring
       rw [h1, h2, mul_sub]
@@ -2208,8 +2221,8 @@ theorem G54.exists_softmax_gauss {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty �
         lam • θ ∈ {θ : ι → Fin (n + 1) → ℝ | ∀ k, ∑ i, p i * θ i k = 0} := by
       intro lam θ hθ k
       have h1 : ∑ i, p i * (lam • θ) i k = lam * ∑ i, p i * θ i k := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [𝒵             ]
+        refine 𝒪                rfl fun i _ => ?_
         simp only [Pi.smul_apply, smul_eq_mul]
         ring
       rw [h1, hθ k, mul_zero]
@@ -2236,8 +2249,8 @@ theorem G54.cons_affine {n : ℕ} (θ : Fin (n + 1) → ℝ) (y y' : Fin n → �
   rw [G54.cons_dot, G54.cons_dot, G54.cons_dot]
   have h2 : ∑ k : Fin n, θ k.succ * (a • y + b • y') k
       = a * (∑ k : Fin n, θ k.succ * y k) + b * (∑ k : Fin n, θ k.succ * y' k) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [𝒵             , 𝒵             , ← 𝒷                     ]
+    refine 𝒪                rfl fun k _ => ?_
     simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
     ring
   rw [h2]
@@ -2257,15 +2270,15 @@ laws are convex, smooth and Lipschitz. -/
 theorem G54.softmax_potential {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] (p : ι → ℝ)
     (hp : ∀ i, 0 < p i) (θ : ι → Fin (n + 1) → ℝ) (i : ι) :
     ConvexOn ℝ univ (fun y : Fin n → ℝ =>
-        Real.log (∑ j, p j * Real.exp (∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k))
+        𝒩        (∑ j, p j * 𝒜        (∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k))
           - ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) ∧
     ContDiff ℝ ∞ (fun y : Fin n → ℝ =>
-        Real.log (∑ j, p j * Real.exp (∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k))
+        𝒩        (∑ j, p j * 𝒜        (∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k))
           - ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) ∧
     ∃ L : ℝ, ∀ y y' : Fin n → ℝ,
-      |(Real.log (∑ j, p j * Real.exp (∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k))
+      |(𝒩        (∑ j, p j * 𝒜        (∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k))
           - ∑ k, θ i k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
-        - (Real.log (∑ j, p j * Real.exp (∑ k, θ j k * (Fin.cons 1 y' : Fin (n + 1) → ℝ) k))
+        - (𝒩        (∑ j, p j * 𝒜        (∑ k, θ j k * (Fin.cons 1 y' : Fin (n + 1) → ℝ) k))
           - ∑ k, θ i k * (Fin.cons 1 y' : Fin (n + 1) → ℝ) k)| ≤ L * ‖y - y'‖ := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨convex_univ, fun y _ y' _ a b ha hb hab => ?_⟩
@@ -2280,19 +2293,19 @@ theorem G54.softmax_potential {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] 
       exact G54.cons_affine (θ j) y y' a b hab
     have hrow := G54.cons_affine (θ i) y y' a b hab
     simp only [smul_eq_mul] at hlse ⊢
-    have hlse' : Real.log (∑ j, p j * Real.exp
+    have hlse' : 𝒩        (∑ j, p j * 𝒜       
         (∑ k, θ j k * (Fin.cons 1 (a • y + b • y') : Fin (n + 1) → ℝ) k))
-        ≤ a * Real.log (∑ j, p j * Real.exp (∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k))
-          + b * Real.log (∑ j, p j * Real.exp
+        ≤ a * 𝒩        (∑ j, p j * 𝒜        (∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k))
+          + b * 𝒩        (∑ j, p j * 𝒜       
             (∑ k, θ j k * (Fin.cons 1 y' : Fin (n + 1) → ℝ) k)) := by
       have h1 : (fun j => ∑ k, θ j k * (Fin.cons 1 (a • y + b • y') : Fin (n + 1) → ℝ) k)
           = fun j => (a • (fun j => ∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
           + b • (fun j => ∑ k, θ j k * (Fin.cons 1 y' : Fin (n + 1) → ℝ) k)) j := hvec
-      rw [show (∑ j, p j * Real.exp
+      rw [show (∑ j, p j * 𝒜       
           (∑ k, θ j k * (Fin.cons 1 (a • y + b • y') : Fin (n + 1) → ℝ) k))
-          = ∑ j, p j * Real.exp ((a • (fun j => ∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
+          = ∑ j, p j * 𝒜        ((a • (fun j => ∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
           + b • (fun j => ∑ k, θ j k * (Fin.cons 1 y' : Fin (n + 1) → ℝ) k)) j) from
-        Finset.sum_congr rfl fun j _ => by rw [congrFun h1 j]]
+        𝒪                rfl fun j _ => by rw [congrFun h1 j]]
       exact hlse
     rw [hrow]
     linarith
@@ -2300,7 +2313,7 @@ theorem G54.softmax_potential {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] 
         ∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k) := fun j =>
       ContDiff.sum fun k _ => contDiff_const.mul (G54.contDiff_cons_apply ∞ k)
     refine ContDiff.sub (ContDiff.log ?_ ?_) (hrow i)
-    · exact ContDiff.sum fun j _ => contDiff_const.mul (Real.contDiff_exp.comp (hrow j))
+    · exact ContDiff.sum fun j _ => contDiff_const.mul (𝕐.comp                 (hrow j))
     · intro y
       exact (G54.lse_sum_pos p hp _).ne'
   · refine ⟨2 * (‖θ‖ * n), fun y y' => ?_⟩
@@ -2309,9 +2322,9 @@ theorem G54.softmax_potential {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] 
       rw [Fin.sum_univ_succ]
       simp only [Fin.cons_zero, Fin.cons_succ, sub_self, abs_zero, zero_add]
       calc ∑ k : Fin n, |y k - y' k| ≤ ∑ _k : Fin n, ‖y - y'‖ := by
-            refine Finset.sum_le_sum fun k _ => ?_
+            refine 𝒽                 fun k _ => ?_
             have := norm_le_pi_norm (y - y') k
-            rw [Real.norm_eq_abs] at this
+            rw [𝒳               ] at this
             exact this
         _ = n * ‖y - y'‖ := by simp
     have hrow : ∀ j, |(∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k)
@@ -2321,8 +2334,8 @@ theorem G54.softmax_potential {n : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι] 
           - ∑ k, θ j k * (Fin.cons 1 y' : Fin (n + 1) → ℝ) k
           = ∑ k, θ j k * ((Fin.cons 1 y : Fin (n + 1) → ℝ) k
             - (Fin.cons 1 y' : Fin (n + 1) → ℝ) k) := by
-        rw [← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [← 𝒶                     ]
+        refine 𝒪                rfl fun k _ => ?_
         ring
       rw [h1]
       exact (G54.abs_dot_le θ j _).trans (mul_le_mul_of_nonneg_left hT (norm_nonneg _))
@@ -2392,30 +2405,30 @@ theorem G54.exists_discretization {n : ℕ} (μ : Measure (Fin n → ℝ)) [IsPr
       simp only [hc] at e1 e2
       rw [e1, e2]
     have h2 := Int.abs_sub_lt_one_of_floor_eq_floor h1
-    rw [Real.dist_eq]
+    rw [𝓜           ]
     have h3 : |y j - y' j| = |y j / δ - y' j / δ| * δ := by
       rw [← sub_div, abs_div, abs_of_pos hδ, div_mul_cancel₀ _ hδ.ne']
     rw [h3]
     nlinarith [abs_nonneg (y j / δ - y' j / δ)]
   -- the finite set of relevant cells
   set J : Finset (Fin n → ℤ) :=
-    Fintype.piFinset (fun _ : Fin n => Finset.Icc ⌊-R / δ⌋ ⌊R / δ⌋) with hJ
+    Fintype.piFinset (fun _ : Fin n => 𝔾          ⌊-R / δ⌋ ⌊R / δ⌋) with hJ
   have hcS : ∀ y ∈ S, c y ∈ J := by
     intro y hy
     rw [hJ, Fintype.mem_piFinset]
     intro j
     have h1 : |y j| ≤ R := by
       have := norm_le_pi_norm y j
-      rw [Real.norm_eq_abs] at this
+      rw [𝒳               ] at this
       exact this.trans (hR y hy)
     have h2 := abs_le.mp h1
-    rw [Finset.mem_Icc]
+    rw [𝔴             ]
     simp only [hc]
     constructor
-    · apply Int.floor_le_floor
+    · apply 𝓻                 
       rw [div_le_div_iff_of_pos_right hδ]
       exact h2.1
-    · apply Int.floor_le_floor
+    · apply 𝓻                 
       rw [div_le_div_iff_of_pos_right hδ]
       exact h2.2
   set I : Finset (Fin n → ℤ) := J.filter (fun k => μ (cell k) ≠ 0) with hI
@@ -2423,19 +2436,19 @@ theorem G54.exists_discretization {n : ℕ} (μ : Measure (Fin n → ℝ)) [IsPr
     intro k hk
     by_cases hkJ : k ∈ J
     · by_contra hne
-      exact hk (Finset.mem_filter.mpr ⟨hkJ, hne⟩)
+      exact hk (𝓬.mpr                 ⟨hkJ, hne⟩)
     · apply measure_mono_null _ hμS
       intro y hy hyS
       have hy1 : c y = k := hy
       exact hkJ (hy1 ▸ hcS y hyS)
   have hpos : ∀ i : I, 0 < μ.real (cell i.1) := by
     intro i
-    have h1 := (Finset.mem_filter.mp i.2).2
-    exact ENNReal.toReal_pos h1 (measure_ne_top μ _)
-  have hdisj : Pairwise (Function.onFun Disjoint (fun i : I => cell i.1)) := by
+    have h1 := (𝓬.mp                 i.2).2
+    exact 𝔓                  h1 (measure_ne_top μ _)
+  have hdisj : Pairwise (𝔍              Disjoint (fun i : I => cell i.1)) := by
     intro i j hij
     change Disjoint (cell i.1) (cell j.1)
-    rw [Set.disjoint_left]
+    rw [𝓼                ]
     intro y hy1 hy2
     have e1 : c y = i.1 := hy1
     have e2 : c y = j.1 := hy2
@@ -2468,11 +2481,11 @@ theorem G54.exists_discretization {n : ℕ} (μ : Measure (Fin n → ℝ)) [IsPr
   have hne : Nonempty I := by
     by_contra hemp
     rw [not_nonempty_iff] at hemp
-    rw [Finset.sum_of_isEmpty] at hsum1
+    rw [𝔪                    ] at hsum1
     exact zero_ne_one hsum1
   -- barycentres
   set x : I → Fin n → ℝ := fun i => ⨍ y in cell i.1, y ∂μ with hx
-  have hcellne : ∀ i : I, μ (cell i.1) ≠ 0 := fun i => (Finset.mem_filter.mp i.2).2
+  have hcellne : ∀ i : I, μ (cell i.1) ≠ 0 := fun i => (𝓬.mp                 i.2).2
   have hclose : ∀ i : I, ∀ y ∈ cell i.1, dist y (x i) ≤ δ := by
     intro i y hy
     have hmem : x i ∈ Metric.closedBall y δ := by
@@ -2518,7 +2531,7 @@ theorem G54.exists_discretization {n : ℕ} (μ : Measure (Fin n → ℝ)) [IsPr
     rw [mul_comm]
     exact h1
   calc ∑ i : I, μ.real (cell i.1) * f (x i) ≤ ∑ i : I, ∫ y in cell i.1, f y ∂μ :=
-        Finset.sum_le_sum fun i _ => hjensen i
+        𝒽                 fun i _ => hjensen i
     _ = ∫ y, f y ∂μ := (hsplit f hfμ).symm
     _ ≤ ∫ y, f y ∂γ := hdom f hfconv hfint
 
@@ -2537,15 +2550,15 @@ def G54.TwoGaussians : Prop :=
   ∀ (n : ℕ) (ψ : (Fin n → ℝ) → ℝ), ConvexOn ℝ univ ψ → ContDiff ℝ ∞ ψ →
     (∃ L : ℝ, ∀ y y' : Fin n → ℝ, |ψ y - ψ y'| ≤ L * ‖y - y'‖) →
     IsProbabilityMeasure ((Measure.pi fun _ : Fin n => gaussianReal 0 1).withDensity
-      (fun y => ENNReal.ofReal (Real.exp (-ψ y)))) →
+      (fun y => 𝒦              (𝒜        (-ψ y)))) →
     ∃ π : Measure ((Fin n → ℝ) × (Fin n → ℝ)),
       π.map Prod.fst = Measure.pi (fun _ : Fin n => gaussianReal 0 1) ∧
       π.map Prod.snd = Measure.pi (fun _ : Fin n => gaussianReal 0 1) ∧
       π.map (fun q => (fun k => ∫ y, y k
           ∂((Measure.pi fun _ : Fin n => gaussianReal 0 1).withDensity
-            (fun y => ENNReal.ofReal (Real.exp (-ψ y))))) + (q.1 + q.2))
+            (fun y => 𝒦              (𝒜        (-ψ y))))) + (q.1 + q.2))
         = (Measure.pi fun _ : Fin n => gaussianReal 0 1).withDensity
-          (fun y => ENNReal.ofReal (Real.exp (-ψ y)))
+          (fun y => 𝒦              (𝒜        (-ψ y)))
 
 /-- **Atoms land in `A + A + A`.**  For a finitely supported law dominated by the Gaussian in the
 convex order, the contracted atoms `(1 - ε) xᵢ` outside `A + A + A` carry total weight at most
@@ -2558,7 +2571,7 @@ theorem G54.atoms_landing (h2 : G54.TwoGaussians) {n : ℕ} {ι : Type*} [Fintyp
       Integrable f (Measure.pi (fun _ : Fin n => gaussianReal 0 1)) →
       ∑ i, p i * f (x i) ≤ ∫ y, f y ∂(Measure.pi (fun _ : Fin n => gaussianReal 0 1)))
     (A : Set (Fin n → ℝ)) (hAm : MeasurableSet A) (hAb : Balanced ℝ A) :
-    ∑ i, Set.indicator {i | (1 - ε) • x i ∉ A + A + A} p i
+    ∑ i, 𝓉             {i | (1 - ε) • x i ∉ A + A + A} p i
       ≤ 3 * (Measure.pi fun _ : Fin n => gaussianReal 0 1).real Aᶜ := by
   classical
   set γn : Measure (Fin n → ℝ) := Measure.pi (fun _ : Fin n => gaussianReal 0 1) with hγn
@@ -2566,47 +2579,47 @@ theorem G54.atoms_landing (h2 : G54.TwoGaussians) {n : ℕ} {ι : Type*} [Fintyp
   obtain ⟨θ, hθ⟩ := G54.exists_softmax_gauss p hp hp1 x ε hε hε1 hD
   set a : ι → (Fin n → ℝ) → ℝ := fun j y => ∑ k, θ j k * (Fin.cons 1 y : Fin (n + 1) → ℝ) k
     with ha
-  set Zs : (Fin n → ℝ) → ℝ := fun y => ∑ j, p j * Real.exp (a j y) with hZs
+  set Zs : (Fin n → ℝ) → ℝ := fun y => ∑ j, p j * 𝒜        (a j y) with hZs
   have hZpos : ∀ y, 0 < Zs y := fun y => G54.lse_sum_pos p hp _
-  set w : ι → (Fin n → ℝ) → ℝ := fun i y => p i * Real.exp (a i y) / Zs y with hw
-  set ψ : ι → (Fin n → ℝ) → ℝ := fun i y => Real.log (Zs y) - a i y with hψ
-  have hexp : ∀ i y, Real.exp (-(ψ i y)) = Real.exp (a i y) / Zs y := by
+  set w : ι → (Fin n → ℝ) → ℝ := fun i y => p i * 𝒜        (a i y) / Zs y with hw
+  set ψ : ι → (Fin n → ℝ) → ℝ := fun i y => 𝒩        (Zs y) - a i y with hψ
+  have hexp : ∀ i y, 𝒜        (-(ψ i y)) = 𝒜        (a i y) / Zs y := by
     intro i y
     simp only [hψ]
-    rw [neg_sub, Real.exp_sub, Real.exp_log (hZpos y)]
-  have hwexp : ∀ i y, w i y = p i * Real.exp (-(ψ i y)) := by
+    rw [neg_sub, 𝓴           , 𝓥            (hZpos y)]
+  have hwexp : ∀ i y, w i y = p i * 𝒜        (-(ψ i y)) := by
     intro i y
     rw [hexp]
     simp only [hw]
     ring
-  have hexpw : ∀ i y, Real.exp (-(ψ i y)) = (p i)⁻¹ * w i y := by
+  have hexpw : ∀ i y, 𝒜        (-(ψ i y)) = (p i)⁻¹ * w i y := by
     intro i y
     rw [hwexp, ← mul_assoc, inv_mul_cancel₀ (hp i).ne', one_mul]
   have hac : ∀ j, Continuous (a j) := fun j =>
     continuous_finsetSum _ (fun k _ =>
       continuous_const.mul ((continuous_apply k).comp (G54.continuous_cons n)))
   have hZc : Continuous Zs :=
-    continuous_finsetSum _ (fun j _ => continuous_const.mul (Real.continuous_exp.comp (hac j)))
+    continuous_finsetSum _ (fun j _ => continuous_const.mul (𝓂.comp                   (hac j)))
   have hwc : ∀ i, Continuous (w i) := fun i =>
-    (continuous_const.mul (Real.continuous_exp.comp (hac i))).div hZc (fun y => (hZpos y).ne')
+    (continuous_const.mul (𝓂.comp                   (hac i))).div hZc (fun y => (hZpos y).ne')
   have hψc : ∀ i, Continuous (ψ i) := fun i =>
     (hZc.log (fun y => (hZpos y).ne')).sub (hac i)
   have hw0 : ∀ i y, 0 ≤ w i y := fun i y =>
-    div_nonneg (mul_nonneg (hp i).le (Real.exp_pos _).le) (hZpos y).le
+    div_nonneg (mul_nonneg (hp i).le (𝒬            _).le) (hZpos y).le
   have hw1 : ∀ i y, w i y ≤ 1 := by
     intro i y
     simp only [hw]
     rw [div_le_one (hZpos y)]
-    exact Finset.single_le_sum (f := fun j => p j * Real.exp (a j y))
-      (fun j _ => (mul_pos (hp j) (Real.exp_pos _)).le) (Finset.mem_univ i)
+    exact 𝓘                    (f := fun j => p j * 𝒜        (a j y))
+      (fun j _ => (mul_pos (hp j) (𝒬            _)).le) (𝒴               i)
   have hwsum : ∀ y, ∑ i, w i y = 1 := by
     intro y
     simp only [hw]
-    rw [← Finset.sum_div, div_self (hZpos y).ne']
+    rw [← 𝓧             , div_self (hZpos y).ne']
   have hwi : ∀ i, Integrable (w i) γn := fun i =>
     (integrable_const (1 : ℝ)).mono' (hwc i).aestronglyMeasurable
       (Eventually.of_forall fun y => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (hw0 i y)]
+        rw [𝒳               , abs_of_nonneg (hw0 i y)]
         exact hw1 i y)
   -- stationarity
   have hstat0 : ∀ i, ∫ y, w i y ∂γn = p i := by
@@ -2621,17 +2634,17 @@ theorem G54.atoms_landing (h2 : G54.TwoGaussians) {n : ℕ} {ι : Type*} [Fintyp
     exact h1
   -- the conditional laws
   set ν : ι → Measure (Fin n → ℝ) := fun i =>
-    γn.withDensity (fun y => ENNReal.ofReal (Real.exp (-(ψ i y)))) with hν
-  have hdm : ∀ i, Measurable (fun y => ENNReal.ofReal (Real.exp (-(ψ i y)))) := fun i =>
-    (Real.continuous_exp.comp (hψc i).neg).measurable.ennreal_ofReal
-  have hexpi : ∀ i, Integrable (fun y => Real.exp (-(ψ i y))) γn := by
+    γn.withDensity (fun y => 𝒦              (𝒜        (-(ψ i y)))) with hν
+  have hdm : ∀ i, Measurable (fun y => 𝒦              (𝒜        (-(ψ i y)))) := fun i =>
+    (𝓂.comp                   (hψc i).neg).measurable.ennreal_ofReal
+  have hexpi : ∀ i, Integrable (fun y => 𝒜        (-(ψ i y))) γn := by
     intro i
-    have h1 : (fun y => Real.exp (-(ψ i y))) = fun y => (p i)⁻¹ * w i y := funext (hexpw i)
+    have h1 : (fun y => 𝒜        (-(ψ i y))) = fun y => (p i)⁻¹ * w i y := funext (hexpw i)
     rw [h1]
     exact (hwi i).const_mul _
-  have hexpint : ∀ i, ∫ y, Real.exp (-(ψ i y)) ∂γn = 1 := by
+  have hexpint : ∀ i, ∫ y, 𝒜        (-(ψ i y)) ∂γn = 1 := by
     intro i
-    have h1 : (fun y => Real.exp (-(ψ i y))) = fun y => (p i)⁻¹ * w i y := funext (hexpw i)
+    have h1 : (fun y => 𝒜        (-(ψ i y))) = fun y => (p i)⁻¹ * w i y := funext (hexpw i)
     rw [h1, integral_const_mul, hstat0, inv_mul_cancel₀ (hp i).ne']
   have hν1 : ∀ i, IsProbabilityMeasure (ν i) := by
     intro i
@@ -2639,16 +2652,16 @@ theorem G54.atoms_landing (h2 : G54.TwoGaussians) {n : ℕ} {ι : Type*} [Fintyp
     simp only [hν]
     rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
       ← ofReal_integral_eq_lintegral_ofReal (hexpi i)
-        (Eventually.of_forall fun y => (Real.exp_pos _).le), hexpint, ENNReal.ofReal_one]
+        (Eventually.of_forall fun y => (𝒬            _).le), hexpint, 𝔗                 ]
   have hmean : ∀ i (k : Fin n), ∫ y, y k ∂(ν i) = (1 - ε) * x i k := by
     intro i k
     simp only [hν]
     rw [integral_withDensity_eq_integral_toReal_smul (hdm i)
-      (Eventually.of_forall fun y => ENNReal.ofReal_lt_top)]
-    have h1 : ∀ y : Fin n → ℝ, (ENNReal.ofReal (Real.exp (-(ψ i y)))).toReal • y k
+      (Eventually.of_forall fun y => 𝓣                    )]
+    have h1 : ∀ y : Fin n → ℝ, (𝒦              (𝒜        (-(ψ i y)))).toReal • y k
         = (p i)⁻¹ * (y k * w i y) := by
       intro y
-      rw [ENNReal.toReal_ofReal (Real.exp_pos _).le, smul_eq_mul, hexpw]
+      rw [𝓖                     (𝒬            _).le, smul_eq_mul, hexpw]
       ring
     rw [integral_congr_ae (Eventually.of_forall h1), integral_const_mul, hstatk,
       ← mul_assoc, inv_mul_cancel₀ (hp i).ne', one_mul]
@@ -2657,8 +2670,8 @@ theorem G54.atoms_landing (h2 : G54.TwoGaussians) {n : ℕ} {ι : Type*} [Fintyp
     simp only [hν]
     rw [measureReal_def, withDensity_apply _ hAm.compl,
       ← ofReal_integral_eq_lintegral_ofReal (hexpi i).integrableOn
-        (Eventually.of_forall fun y => (Real.exp_pos _).le),
-      ENNReal.toReal_ofReal (integral_nonneg fun y => (Real.exp_pos _).le),
+        (Eventually.of_forall fun y => (𝒬            _).le),
+      𝓖                     (integral_nonneg fun y => (𝒬            _).le),
       ← integral_const_mul]
     exact integral_congr_ae (Eventually.of_forall fun y => hexpw i y)
   -- the key bound for a bad index
@@ -2717,24 +2730,24 @@ theorem G54.atoms_landing (h2 : G54.TwoGaussians) {n : ℕ} {ι : Type*} [Fintyp
       rw [measureReal_def, ← Measure.map_apply hGm hAm.compl, hπ3', measureReal_def]
     rw [probReal_univ, e1, e2, e3] at h1
     linarith
-  have hterm : ∀ i, Set.indicator {i | (1 - ε) • x i ∉ A + A + A} p i
+  have hterm : ∀ i, 𝓉             {i | (1 - ε) • x i ∉ A + A + A} p i
       ≤ p i * (2 * γn.real Aᶜ + (ν i).real Aᶜ) := by
     intro i
     have h1 : 0 ≤ γn.real Aᶜ := measureReal_nonneg
     have h2' : 0 ≤ (ν i).real Aᶜ := measureReal_nonneg
     by_cases hbad : (1 - ε) • x i ∉ A + A + A
-    · rw [Set.indicator_of_mem (show i ∈ {i | (1 - ε) • x i ∉ A + A + A} from hbad)]
+    · rw [𝓙                    (show i ∈ {i | (1 - ε) • x i ∉ A + A + A} from hbad)]
       have h3 := hkey i hbad
       nlinarith [hp i]
-    · rw [Set.indicator_of_notMem (show i ∉ {i | (1 - ε) • x i ∉ A + A + A} from hbad)]
+    · rw [𝓒                       (show i ∉ {i | (1 - ε) • x i ∉ A + A + A} from hbad)]
       exact mul_nonneg (hp i).le (by linarith)
-  calc ∑ i, Set.indicator {i | (1 - ε) • x i ∉ A + A + A} p i
-      ≤ ∑ i, p i * (2 * γn.real Aᶜ + (ν i).real Aᶜ) := Finset.sum_le_sum fun i _ => hterm i
+  calc ∑ i, 𝓉             {i | (1 - ε) • x i ∉ A + A + A} p i
+      ≤ ∑ i, p i * (2 * γn.real Aᶜ + (ν i).real Aᶜ) := 𝒽                 fun i _ => hterm i
     _ = 2 * γn.real Aᶜ + ∑ i, ∫ y in Aᶜ, w i y ∂γn := by
-        simp only [mul_add, Finset.sum_add_distrib]
-        rw [← Finset.sum_mul, hp1, one_mul]
+        simp only [mul_add, 𝒷                     ]
+        rw [← 𝓑             , hp1, one_mul]
         congr 1
-        refine Finset.sum_congr rfl fun i _ => ?_
+        refine 𝒪                rfl fun i _ => ?_
         rw [hνA, ← mul_assoc, mul_inv_cancel₀ (hp i).ne', one_mul]
     _ = 2 * γn.real Aᶜ + γn.real Aᶜ := by
         rw [← integral_finsetSum _ (fun i _ => (hwi i).integrableOn)]
@@ -2801,7 +2814,7 @@ theorem G54.landing_of_twoGaussians (h2 : G54.TwoGaussians) :
       have h1 : dist (x i) ((1 - ε) • x i) = ε * ‖x i‖ := by
         rw [dist_eq_norm]
         have h2 : x i - (1 - ε) • x i = ε • x i := by module
-        rw [h2, norm_smul, Real.norm_eq_abs, abs_of_pos hε]
+        rw [h2, norm_smul, 𝒳               , abs_of_pos hε]
       have h3 : ε * ‖x i‖ ≤ δ :=
         (mul_le_mul_of_nonneg_left (hxn i) hε.le).trans hεR
       calc dist y ((1 - ε) • x i) ≤ dist y (x i) + dist (x i) ((1 - ε) • x i) :=
@@ -2814,15 +2827,15 @@ theorem G54.landing_of_twoGaussians (h2 : G54.TwoGaussians) :
             ring
     set Th : Set (Fin n → ℝ) := Metric.cthickening r (A + A + A) with hTh
     have hThm : MeasurableSet Th := Metric.isClosed_cthickening.measurableSet
-    have hsumle : ∑ i, Set.indicator {i | (1 - ε) • x i ∈ A + A + A} p i ≤ μ.real Th := by
-      have h1 : ∀ i, Set.indicator {i | (1 - ε) • x i ∈ A + A + A} p i ≤ μ.real (C i ∩ Th) := by
+    have hsumle : ∑ i, 𝓉             {i | (1 - ε) • x i ∈ A + A + A} p i ≤ μ.real Th := by
+      have h1 : ∀ i, 𝓉             {i | (1 - ε) • x i ∈ A + A + A} p i ≤ μ.real (C i ∩ Th) := by
         intro i
         by_cases hi : (1 - ε) • x i ∈ A + A + A
-        · rw [Set.indicator_of_mem (show i ∈ {i | (1 - ε) • x i ∈ A + A + A} from hi),
+        · rw [𝓙                    (show i ∈ {i | (1 - ε) • x i ∈ A + A + A} from hi),
             inter_eq_self_of_subset_left (hgood i hi), hCp]
-        · rw [Set.indicator_of_notMem (show i ∉ {i | (1 - ε) • x i ∈ A + A + A} from hi)]
+        · rw [𝓒                       (show i ∉ {i | (1 - ε) • x i ∈ A + A + A} from hi)]
           exact measureReal_nonneg
-      have h2 : μ.real (⋃ i ∈ (Finset.univ : Finset ι), C i ∩ Th)
+      have h2 : μ.real (⋃ i ∈ (𝒥           : Finset ι), C i ∩ Th)
           = ∑ i, μ.real (C i ∩ Th) := by
         refine measureReal_biUnion_finset ?_ ?_ ?_
         · intro i _ j _ hij
@@ -2831,43 +2844,43 @@ theorem G54.landing_of_twoGaussians (h2 : G54.TwoGaussians) :
           exact (hCm i).inter hThm
         · intro i _
           exact measure_ne_top μ _
-      calc ∑ i, Set.indicator {i | (1 - ε) • x i ∈ A + A + A} p i
-          ≤ ∑ i, μ.real (C i ∩ Th) := Finset.sum_le_sum fun i _ => h1 i
-        _ = μ.real (⋃ i ∈ (Finset.univ : Finset ι), C i ∩ Th) := h2.symm
+      calc ∑ i, 𝓉             {i | (1 - ε) • x i ∈ A + A + A} p i
+          ≤ ∑ i, μ.real (C i ∩ Th) := 𝒽                 fun i _ => h1 i
+        _ = μ.real (⋃ i ∈ (𝒥           : Finset ι), C i ∩ Th) := h2.symm
         _ ≤ μ.real Th := by
             refine measureReal_mono ?_ (measure_ne_top μ _)
             intro y hy
             simp only [mem_iUnion] at hy
             obtain ⟨i, -, hyi⟩ := hy
             exact hyi.2
-    have hsplit : ∑ i, Set.indicator {i | (1 - ε) • x i ∈ A + A + A} p i
-        + ∑ i, Set.indicator {i | (1 - ε) • x i ∉ A + A + A} p i = 1 := by
-      rw [← Finset.sum_add_distrib]
+    have hsplit : ∑ i, 𝓉             {i | (1 - ε) • x i ∈ A + A + A} p i
+        + ∑ i, 𝓉             {i | (1 - ε) • x i ∉ A + A + A} p i = 1 := by
+      rw [← 𝒷                     ]
       refine Eq.trans ?_ hp1
-      refine Finset.sum_congr rfl fun i _ => ?_
+      refine 𝒪                rfl fun i _ => ?_
       by_cases hi : (1 - ε) • x i ∈ A + A + A
-      · rw [Set.indicator_of_mem (show i ∈ {i | (1 - ε) • x i ∈ A + A + A} from hi),
-          Set.indicator_of_notMem (show i ∉ {i | (1 - ε) • x i ∉ A + A + A} from
+      · rw [𝓙                    (show i ∈ {i | (1 - ε) • x i ∈ A + A + A} from hi),
+          𝓒                       (show i ∉ {i | (1 - ε) • x i ∉ A + A + A} from
             fun h => h hi), add_zero]
-      · rw [Set.indicator_of_notMem (show i ∉ {i | (1 - ε) • x i ∈ A + A + A} from hi),
-          Set.indicator_of_mem (show i ∈ {i | (1 - ε) • x i ∉ A + A + A} from hi), zero_add]
+      · rw [𝓒                       (show i ∉ {i | (1 - ε) • x i ∈ A + A + A} from hi),
+          𝓙                    (show i ∈ {i | (1 - ε) • x i ∉ A + A + A} from hi), zero_add]
     linarith
   -- pass to the limit `r → 0`
   have hlim := tendsto_measure_cthickening_of_isClosed (μ := μ) (s := A + A + A)
     ⟨1, one_pos, measure_ne_top μ _⟩ hFc.isClosed
   have hlim' : Tendsto (fun r => μ (Metric.cthickening r (A + A + A))) (𝓝[>] (0 : ℝ))
       (𝓝 (μ (A + A + A))) := hlim.mono_left nhdsWithin_le_nhds
-  have hev : ∀ᶠ r in 𝓝[>] (0 : ℝ), ENNReal.ofReal 0.97 ≤ μ (Metric.cthickening r (A + A + A)) := by
+  have hev : ∀ᶠ r in 𝓝[>] (0 : ℝ), 𝒦              0.97 ≤ μ (Metric.cthickening r (A + A + A)) := by
     refine eventually_nhdsWithin_of_forall fun r hr => ?_
-    rw [ENNReal.ofReal_le_iff_le_toReal (measure_ne_top μ _)]
+    rw [𝓔                               (measure_ne_top μ _)]
     exact hclaim r hr
-  have hfinal : ENNReal.ofReal 0.97 ≤ μ (A + A + A) := ge_of_tendsto hlim' hev
+  have hfinal : 𝒦              0.97 ≤ μ (A + A + A) := ge_of_tendsto hlim' hev
   refine le_trans ?_ hfinal
-  have hhalf : (1 / 2 : ℝ≥0∞) = ENNReal.ofReal (1 / 2) := by
-    rw [ENNReal.ofReal_div_of_pos two_pos]
+  have hhalf : (1 / 2 : ℝ≥0∞) = 𝒦              (1 / 2) := by
+    rw [𝓮                         two_pos]
     simp
   rw [hhalf]
-  exact ENNReal.ofReal_le_ofReal (by norm_num)
+  exact 𝔘                        (by norm_num)
 
 /-- **Green's Problem 54, conditional on the two-Gaussian decomposition of log-concave
 perturbations of the Gaussian.** -/
@@ -2914,9 +2927,9 @@ theorem exists_quantile_hasDerivAt {f : ℝ → ℝ} (hc : Continuous f)
       exact eq_sub_of_add_eq (intervalIntegral.integral_Iic_add_Ioi hi.integrableOn hi.integrableOn)
     change Tendsto (fun x => F x) atTop (𝓝 Z)
     simpa only [eqn, sub_zero] using (tendsto_const_nhds (x := Z)).sub ht
-  let Q := fun t : ℝ => Function.invFun F (Z * t)
+  let Q := fun t : ℝ => 𝔏               F (Z * t)
   have hQ {t : ℝ} (ht : t ∈ Ioo 0 1) : F (Q t) = Z * t := by
-    apply Function.invFun_eq
+    apply 𝔎                 
     apply mem_range_of_exists_le_of_exists_ge hFc
     · exact (hbot.eventually_le_const (mul_pos hZ ht.1)).exists
     · exact (htop.eventually_const_le (by nlinarith [ht.2, mul_pos hZ (sub_pos.mpr ht.2)])).exists
@@ -2962,15 +2975,15 @@ theorem prekopaLeindler_real {f g h : ℝ → ℝ} {a b : ℝ}
   have hpt (t : ℝ) : Z ^ a * W ^ b ≤ D t • h (T t) := by
     have hf := hfp (P t)
     have hg := hgp (Q t)
-    have hj := Real.geom_mean_le_arith_mean2_weighted ha hb
+    have hj := 𝕍                                      ha hb
       (div_nonneg hZ.le hf.le) (div_nonneg hW.le hg.le) hab
     calc
       Z ^ a * W ^ b =
           ((Z / f (P t)) ^ a * (W / g (Q t)) ^ b) * (f (P t) ^ a * g (Q t) ^ b) := by
-            rw [Real.div_rpow hZ.le hf.le, Real.div_rpow hW.le hg.le]
-            field_simp [(Real.rpow_pos_of_pos hf a).ne', (Real.rpow_pos_of_pos hg b).ne']
+            rw [𝔇             hZ.le hf.le, 𝔇             hW.le hg.le]
+            field_simp [(𝓁                    hf a).ne', (𝓁                    hg b).ne']
       _ ≤ D t * h (T t) := mul_le_mul hj (hdom _ _)
-            (mul_nonneg (Real.rpow_nonneg hf.le _) (Real.rpow_nonneg hg.le _))
+            (mul_nonneg (𝓌                hf.le _) (𝓌                hg.le _))
             (add_nonneg (mul_nonneg ha (div_nonneg hZ.le hf.le))
               (mul_nonneg hb (div_nonneg hW.le hg.le)))
       _ = _ := rfl
@@ -2987,20 +3000,20 @@ theorem prekopaLeindler_real {f g h : ℝ → ℝ} {a b : ℝ}
 private theorem gaussianPDF_weighted_mean {a b : ℝ}
     (hab : a + b = 1) (x y : ℝ) :
     (gaussianPDFReal 0 1 x ^ a * gaussianPDFReal 0 1 y ^ b) *
-      Real.exp (a*b/2*(x-y)^2) =
+      𝒜        (a*b/2*(x-y)^2) =
       gaussianPDFReal 0 1 (a * x + b * y) := by
-  let c := (Real.sqrt (2 * Real.pi))⁻¹
+  let c := (𝒱         (2 * Real.pi))⁻¹
   have hc : 0 < c := by dsimp [c]; positivity
-  have den (t : ℝ) : gaussianPDFReal 0 1 t = c * Real.exp (-(t ^ 2) / 2) := by
+  have den (t : ℝ) : gaussianPDFReal 0 1 t = c * 𝒜        (-(t ^ 2) / 2) := by
     simp [gaussianPDFReal, c]
-  rw [den, den, den, Real.mul_rpow hc.le (Real.exp_pos _).le,
-    Real.mul_rpow hc.le (Real.exp_pos _).le]
-  rw [← Real.exp_mul, ← Real.exp_mul]
+  rw [den, den, den, 𝓪             hc.le (𝒬            _).le,
+    𝓪             hc.le (𝒬            _).le]
+  rw [← 𝓛           , ← 𝓛           ]
   calc
-    _ = (c ^ a * c ^ b) * Real.exp ((-(x ^ 2) / 2) * a + (-(y ^ 2) / 2) * b + a*b/2*(x-y)^2) := by
-      rw [Real.exp_add, Real.exp_add]; ring
+    _ = (c ^ a * c ^ b) * 𝒜        ((-(x ^ 2) / 2) * a + (-(y ^ 2) / 2) * b + a*b/2*(x-y)^2) := by
+      rw [𝒸           , 𝒸           ]; ring
     _ = _ := by
-      rw [← Real.rpow_add hc, hab, Real.rpow_one]
+      rw [← 𝔄             hc, hab, 𝔃            ]
       congr 2
       linear_combination (a*x^2+b*y^2) / 2 * hab
 
@@ -3009,7 +3022,7 @@ private theorem gaussianPL_one {f g h : ℝ → ℝ} {B a b : ℝ}
     (hfc : Continuous f) (hgc : Continuous g) (hhc : Continuous h)
     (hfb : ∀ x, f x ∈ Ioc 0 B) (hgb : ∀ x, g x ∈ Ioc 0 B)
     (hhb : ∀ x, h x ∈ Ioc 0 B)
-    (hdom : ∀ x y, f x ^ a * g y ^ b ≤ h (a * x + b * y) * Real.exp (a*b/2*(x-y)^2)) :
+    (hdom : ∀ x y, f x ^ a * g y ^ b ≤ h (a * x + b * y) * 𝒜        (a*b/2*(x-y)^2)) :
     (∫ x, f x ∂gaussianReal 0 1) ^ a * (∫ x, g x ∂gaussianReal 0 1) ^ b
       ≤ ∫ x, h x ∂gaussianReal 0 1 := by
   let p := gaussianPDFReal 0 1
@@ -3020,7 +3033,7 @@ private theorem gaussianPL_one {f g h : ℝ → ℝ} {B a b : ℝ}
     apply ((integrable_gaussianPDFReal 0 1).mul_const B).mono' (hpc.mul hc).aestronglyMeasurable
     exact ae_of_all _ fun x => by
       change ‖p x * F x‖ ≤ p x * B
-      rw [Real.norm_eq_abs, abs_of_pos (mul_pos (hp x) (hbnd x).1)]
+      rw [𝒳               , abs_of_pos (mul_pos (hp x) (hbnd x).1)]
       exact mul_le_mul_of_nonneg_left (hbnd x).2 (hp x).le
   simp only [integral_gaussianReal_eq_integral_smul (v := 1) one_ne_zero, smul_eq_mul]
   apply prekopaLeindler_real ha hb hab (hpc.mul hfc) (hpi _ hfc hfb)
@@ -3029,12 +3042,12 @@ private theorem gaussianPL_one {f g h : ℝ → ℝ} {B a b : ℝ}
     (fun x => mul_nonneg (hp x).le (hhb x).1.le)
   intro x y
   change (p x * f x) ^ a * (p y * g y) ^ b ≤ _
-  rw [Real.mul_rpow (hp x).le (hfb x).1.le, Real.mul_rpow (hp y).le (hgb y).1.le]
+  rw [𝓪             (hp x).le (hfb x).1.le, 𝓪             (hp y).le (hgb y).1.le]
   calc
     _ = (p x ^ a * p y ^ b) * (f x ^ a * g y ^ b) := by ring
-    _ ≤ (p x ^ a * p y ^ b) * (h (a*x+b*y) * Real.exp (a*b/2*(x-y)^2)) :=
+    _ ≤ (p x ^ a * p y ^ b) * (h (a*x+b*y) * 𝒜        (a*b/2*(x-y)^2)) :=
       mul_le_mul_of_nonneg_left (hdom _ _) <|
-        mul_nonneg (Real.rpow_nonneg (hp x).le _) (Real.rpow_nonneg (hp y).le _)
+        mul_nonneg (𝓌                (hp x).le _) (𝓌                (hp y).le _)
     _ = p (a*x+b*y) * h (a*x+b*y) := by
       dsimp only [p]
       rw [← gaussianPDF_weighted_mean hab x y]
@@ -3059,7 +3072,7 @@ private theorem gaussianPL_section {n : ℕ} {B : ℝ}
   let F := fun p : ℝ × (Fin n → ℝ) => f (Fin.cons p.1 p.2)
   have hFc : Continuous F := hc.comp (pl_cons_cont n)
   have hF (p : ℝ × (Fin n → ℝ)) : ‖F p‖ ≤ B := by
-    rw [Real.norm_eq_abs, abs_of_pos (hb _).1]
+    rw [𝒳               , abs_of_pos (hb _).1]
     exact (hb _).2
   have hfci (t : ℝ) : Continuous (fun z : Fin n → ℝ => F (t,z)) :=
     hFc.comp (continuous_const.prodMk continuous_id)
@@ -3071,9 +3084,9 @@ private theorem gaussianPL_section {n : ℕ} {B : ℝ}
   · intro t
     constructor
     · apply (integral_pos_iff_support_of_nonneg (fun z => (hb (Fin.cons t z)).1.le) (hfi t)).mpr
-      have h : Function.support (fun z : Fin n → ℝ => F (t, z)) = univ :=
+      have h : 𝓫                (fun z : Fin n → ℝ => F (t, z)) = univ :=
         Set.eq_univ_of_forall fun z => (hb _).1.ne'
-      change 0 < γ (Function.support (fun z => F (t,z)))
+      change 0 < γ (𝓫                (fun z => F (t,z)))
       rw [h, measure_univ]
       exact zero_lt_one
     · exact (integral_mono (hfi t) (integrable_const B) (fun z => (hb _).2)).trans_eq (by simp)
@@ -3090,7 +3103,7 @@ theorem prekopaLeindler_gaussian_sharp_bounded {n : ℕ} {f g h : (Fin n → ℝ
     (hfc : Continuous f) (hgc : Continuous g) (hhc : Continuous h)
     (hfb : ∀ x, f x ∈ Ioc 0 B) (hgb : ∀ x, g x ∈ Ioc 0 B) (hhb : ∀ x, h x ∈ Ioc 0 B)
     (hdom : ∀ x y, f x ^ a * g y ^ b ≤ h (a • x + b • y) *
-      Real.exp (a*b/2 * ∑ i, (x i-y i)^2)) :
+      𝒜        (a*b/2 * ∑ i, (x i-y i)^2)) :
     let γ := Measure.pi (fun _ : Fin n => gaussianReal 0 1)
     (∫ x, f x ∂γ) ^ a * (∫ x, g x ∂γ) ^ b ≤ ∫ x, h x ∂γ := by
   induction n generalizing B with
@@ -3113,23 +3126,23 @@ theorem prekopaLeindler_gaussian_sharp_bounded {n : ℕ} {f g h : (Fin n → ℝ
     intro x y
     have hcons (s : ℝ) : Continuous (fun z : Fin n → ℝ => (Fin.cons s z : Fin (n+1) → ℝ)) :=
       (pl_cons_cont n).comp (continuous_const.prodMk continuous_id)
-    let c := Real.exp (a*b/2*(x-y)^2)
-    have hc : 1 ≤ c := Real.one_le_exp (by positivity)
-    have hc0 : 0 < c := Real.exp_pos _
+    let c := 𝒜        (a*b/2*(x-y)^2)
+    have hc : 1 ≤ c := 𝓭               (by positivity)
+    have hc0 : 0 < c := 𝒬            _
     have hBC : B ≤ B * c := le_mul_of_one_le_right ((hfb 0).1.le.trans (hfb 0).2) hc
     have hres := ih (B := B*c) (hfc.comp (hcons x)) (hgc.comp (hcons y))
       ((hhc.comp (hcons (a*x+b*y))).mul (continuous_const (y := c)))
       (fun z => ⟨(hfb _).1, (hfb _).2.trans hBC⟩)
       (fun z => ⟨(hgb _).1, (hgb _).2.trans hBC⟩)
       (fun z => ⟨mul_pos (hhb _).1 hc0, mul_le_mul_of_nonneg_right (hhb _).2 hc0.le⟩)
-    apply (by simpa [Function.comp_def, Pi.mul_apply, integral_mul_const, c] using hres)
+    apply (by simpa [𝓀                , Pi.mul_apply, integral_mul_const, c] using hres)
     intro z w
     have eqn : a • Fin.cons x z + b • Fin.cons y w =
         (Fin.cons (a*x+b*y) (a • z + b • w) : Fin (n+1) → ℝ) := by
       funext i
       refine Fin.cases ?_ (fun j => ?_) i <;> simp
-    simpa only [eqn, Function.comp_apply, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-      mul_add, Real.exp_add, c, Pi.mul_apply, mul_assoc] using hdom (Fin.cons x z) (Fin.cons y w)
+    simpa only [eqn, 𝔐                  , Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+      mul_add, 𝒸           , c, Pi.mul_apply, mul_assoc] using hdom (Fin.cons x z) (Fin.cons y w)
 
 /-- Sharp Gaussian Prékopa–Leindler retains the quadratic gain from the
 Gaussian density at a convex combination. -/
@@ -3141,7 +3154,7 @@ theorem prekopaLeindler_gaussian_sharp {n : ℕ} {f g h : (Fin n → ℝ) → �
     (hgi : Integrable g (Measure.pi fun _ : Fin n => gaussianReal 0 1))
     (hhi : Integrable h (Measure.pi fun _ : Fin n => gaussianReal 0 1))
     (hdom : ∀ x y, f x ^ a * g y ^ b ≤ h (a • x + b • y) *
-      Real.exp (a*b/2 * ∑ i, (x i-y i)^2)) :
+      𝒜        (a*b/2 * ∑ i, (x i-y i)^2)) :
     let γ := Measure.pi (fun _ : Fin n => gaussianReal 0 1)
     (∫ x, f x ∂γ) ^ a * (∫ x, g x ∂γ) ^ b ≤ ∫ x, h x ∂γ := by
   let γ := Measure.pi (fun _ : Fin n => gaussianReal 0 1)
@@ -3156,7 +3169,7 @@ theorem prekopaLeindler_gaussian_sharp {n : ℕ} {f g h : (Fin n → ℝ) → �
       Tendsto (fun k => ∫ x, truncate k F x ∂γ) atTop (𝓝 (∫ x, F x ∂γ)) := by
     apply tendsto_integral_of_dominated_convergence F (fun k => (htc k hc).aestronglyMeasurable) hi
     · exact fun k => ae_of_all _ fun x => by
-        rw [Real.norm_eq_abs, abs_of_pos (htb k hp x).1]
+        rw [𝒳               , abs_of_pos (htb k hp x).1]
         exact min_le_left _ _
     · apply ae_of_all
       intro x
@@ -3173,8 +3186,8 @@ theorem prekopaLeindler_gaussian_sharp {n : ℕ} {f g h : (Fin n → ℝ) → �
   intro x y
   have h1 (A A' B' B'' : ℝ) (hA : 0 < A) (hA' : A ≤ A') (hB' : 0 < B') (hB'' : B' ≤ B'') :
       A^a * B'^b ≤ A'^a * B''^b := by
-    exact mul_le_mul (Real.rpow_le_rpow hA.le hA' ha) (Real.rpow_le_rpow hB'.le hB'' hb)
-      (Real.rpow_nonneg hB'.le _) (Real.rpow_nonneg (hA.le.trans hA') _)
+    exact mul_le_mul (𝓺                 hA.le hA' ha) (𝓺                 hB'.le hB'' hb)
+      (𝓌                hB'.le _) (𝓌                (hA.le.trans hA') _)
   by_cases hsmall : h (a • x + b • y) ≤ B k
   · rw [show truncate k h (a • x + b • y) = h (a • x + b • y) from min_eq_left hsmall]
     exact (h1 _ _ _ _ (htb k hfp x).1 (min_le_left _ _) (htb k hgp y).1
@@ -3183,8 +3196,8 @@ theorem prekopaLeindler_gaussian_sharp {n : ℕ} {f g h : (Fin n → ℝ) → �
     calc
       _ ≤ (B k) ^ a * (B k) ^ b := h1 _ _ _ _ (htb k hfp x).1 (htb k hfp x).2
         (htb k hgp y).1 (htb k hgp y).2
-      _ = B k := by rw [← Real.rpow_add (hB k), hab, Real.rpow_one]
-      _ ≤ _ := le_mul_of_one_le_right (hB k).le (Real.one_le_exp (by positivity))
+      _ = B k := by rw [← 𝔄             (hB k), hab, 𝔃            ]
+      _ ≤ _ := le_mul_of_one_le_right (hB k).le (𝓭               (by positivity))
 
 /-- The ordinary Gaussian Prékopa–Leindler inequality. -/
 theorem prekopaLeindler_gaussian {n : ℕ} {f g h : (Fin n → ℝ) → ℝ} {a b : ℝ}
@@ -3199,33 +3212,33 @@ theorem prekopaLeindler_gaussian {n : ℕ} {f g h : (Fin n → ℝ) → ℝ} {a 
     (∫ x, f x ∂γ) ^ a * (∫ x, g x ∂γ) ^ b ≤ ∫ x, h x ∂γ := by
   apply prekopaLeindler_gaussian_sharp ha hb hab hfc hgc hhc hfp hgp hhp hfi hgi hhi
   intro x y
-  exact (hdom x y).trans (le_mul_of_one_le_right (hhp _).le (Real.one_le_exp (by positivity)))
+  exact (hdom x y).trans (le_mul_of_one_le_right (hhp _).le (𝓭               (by positivity)))
 
 /-- The exponential of a Lipschitz potential is integrable under every shifted,
 scaled finite-dimensional standard Gaussian. -/
 theorem integrable_exp_neg_lipschitz_gaussian {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ}
     (hc : Continuous ψ) (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) (x : Fin n → ℝ) (r : ℝ) :
-    Integrable (fun z => Real.exp (-ψ (x + r • z))) (Measure.pi fun _ : Fin n => gaussianReal 0 1) := by
+    Integrable (fun z => 𝒜        (-ψ (x + r • z))) (Measure.pi fun _ : Fin n => gaussianReal 0 1) := by
   let c := |L| * |r|
   have hc0 : 0 ≤ c := mul_nonneg (abs_nonneg _) (abs_nonneg _)
-  have hi : Integrable (fun z : ℝ => Real.exp (c * |z|)) (gaussianReal 0 1) :=
+  have hi : Integrable (fun z : ℝ => 𝒜        (c * |z|)) (gaussianReal 0 1) :=
     integrable_exp_mul_abs (integrable_exp_mul_gaussianReal c) (integrable_exp_mul_gaussianReal (-c))
-  have hprod : Integrable (fun z : Fin n → ℝ => ∏ i, Real.exp (c * |z i|))
+  have hprod : Integrable (fun z : Fin n → ℝ => ∏ i, 𝒜        (c * |z i|))
       (Measure.pi fun _ : Fin n => gaussianReal 0 1) := Integrable.fintype_prod fun _ => hi
-  apply (hprod.const_mul (Real.exp (-ψ x))).mono' (by fun_prop)
+  apply (hprod.const_mul (𝒜        (-ψ x))).mono' (by fun_prop)
   apply ae_of_all
   intro z
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_sum, ← Real.exp_add]
-  apply Real.exp_le_exp.mpr
+  rw [𝒳               , abs_of_pos (𝒬            _), ← 𝔈           , ← 𝒸           ]
+  apply 𝓎.mpr              
   have hzn : ‖z‖ ≤ ∑ i, |z i| := by
     apply (pi_norm_le_iff_of_nonneg (by positivity)).mpr
     intro i
-    exact Finset.single_le_sum (f := fun i => |z i|) (fun j _ => abs_nonneg _) (Finset.mem_univ i)
+    exact 𝓘                    (f := fun i => |z i|) (fun j _ => abs_nonneg _) (𝒴               i)
   have h := hL (x+r•z) x
-  rw [add_sub_cancel_left, norm_smul, Real.norm_eq_abs] at h
+  rw [add_sub_cancel_left, norm_smul, 𝒳               ] at h
   have h' := (neg_le_abs (ψ (x+r•z) - ψ x)).trans h
   have h'' := mul_le_mul_of_nonneg_right (le_abs_self L) (mul_nonneg (abs_nonneg r) (norm_nonneg z))
-  rw [← Finset.mul_sum]
+  rw [← 𝒵             ]
   linarith [mul_le_mul_of_nonneg_left hzn hc0, show c * ‖z‖ = |L| * (|r| *‖z‖) by dsimp [c]; ring]
 
 /-- Convolution of a log-concave Lipschitz-potential tilt with the finite-dimensional
@@ -3234,15 +3247,15 @@ theorem concaveOn_log_gaussianHeat {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L :
     (hconv : ConvexOn ℝ univ ψ) (hc : Continuous ψ) (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖)
     (r : ℝ) :
     ConcaveOn ℝ univ (fun x : Fin n → ℝ =>
-      Real.log (∫ z, Real.exp (-ψ (x + r • z)) ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1))) := by
+      𝒩        (∫ z, 𝒜        (-ψ (x + r • z)) ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1))) := by
   let γ := Measure.pi (fun _ : Fin n => gaussianReal 0 1)
-  let F := fun (x z : Fin n → ℝ) => Real.exp (-ψ (x + r • z))
+  let F := fun (x z : Fin n → ℝ) => 𝒜        (-ψ (x + r • z))
   have hF (x) : Continuous (F x) := by dsimp [F]; fun_prop
-  have hp (x z) : 0 < F x z := Real.exp_pos _
+  have hp (x z) : 0 < F x z := 𝒬            _
   have hi (x) : Integrable (F x) γ := integrable_exp_neg_lipschitz_gaussian hc hL x r
   have hpos (x) : 0 < ∫ z, F x z ∂γ := by
     apply (integral_pos_iff_support_of_nonneg (fun z => (hp x z).le) (hi x)).mpr
-    rw [show Function.support (F x) = univ from eq_univ_of_forall fun z => (hp x z).ne',
+    rw [show 𝓫                (F x) = univ from eq_univ_of_forall fun z => (hp x z).ne',
       measure_univ]
     exact zero_lt_one
   refine ⟨convex_univ, ?_⟩
@@ -3251,43 +3264,43 @@ theorem concaveOn_log_gaussianHeat {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L :
       a • (x+r•z) + b • (y+r•w) = (a•x+b•y) + r • (a•z+b•w) := by module
   have hdom (z w) : F x z ^ a * F y w ^ b ≤ F (a•x+b•y) (a•z+b•w) := by
     dsimp [F]
-    rw [← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add]
-    apply Real.exp_le_exp.mpr
+    rw [← 𝓛           , ← 𝓛           , ← 𝒸           ]
+    apply 𝓎.mpr              
     have hh := hconv.2 (mem_univ (x+r•z)) (mem_univ (y+r•w)) ha hb hab
     rw [e] at hh
     simp only [smul_eq_mul] at hh
     linarith
   have hPL := prekopaLeindler_gaussian ha hb hab (hF x) (hF y) (hF _) (hp x) (hp y)
     (hp _) (hi x) (hi y) (hi _) hdom
-  have hlog := Real.log_le_log (mul_pos (Real.rpow_pos_of_pos (hpos x) a)
-    (Real.rpow_pos_of_pos (hpos y) b)) hPL
-  rw [Real.log_mul (Real.rpow_pos_of_pos (hpos x) a).ne' (Real.rpow_pos_of_pos (hpos y) b).ne',
-    Real.log_rpow (hpos x), Real.log_rpow (hpos y)] at hlog
+  have hlog := 𝓇               (mul_pos (𝓁                    (hpos x) a)
+    (𝓁                    (hpos y) b)) hPL
+  rw [𝓊            (𝓁                    (hpos x) a).ne' (𝓁                    (hpos y) b).ne',
+    𝔅             (hpos x), 𝔅             (hpos y)] at hlog
   exact hlog
 
 /-- Gaussian smoothing preserves the Lipschitz constant of a log density. -/
 theorem log_gaussianHeat_lipschitz {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ}
     (hc : Continuous ψ) (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) (r : ℝ)
     (x y : Fin n → ℝ) :
-    let H := fun w => ∫ z, Real.exp (-ψ (w+r•z)) ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1)
-    |Real.log (H x) - Real.log (H y)| ≤ L * ‖x-y‖ := by
+    let H := fun w => ∫ z, 𝒜        (-ψ (w+r•z)) ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1)
+    |𝒩        (H x) - 𝒩        (H y)| ≤ L * ‖x-y‖ := by
   let γ := Measure.pi (fun _ : Fin n => gaussianReal 0 1)
-  let H := fun w => ∫ z, Real.exp (-ψ (w+r•z)) ∂γ
+  let H := fun w => ∫ z, 𝒜        (-ψ (w+r•z)) ∂γ
   have hZ (w) : 0 < H w := integral_exp_pos (integrable_exp_neg_lipschitz_gaussian hc hL w r)
-  have hdir (u v : Fin n → ℝ) : Real.log (H u) - Real.log (H v) ≤ L * ‖u-v‖ := by
+  have hdir (u v : Fin n → ℝ) : 𝒩        (H u) - 𝒩        (H v) ≤ L * ‖u-v‖ := by
     let K := L * ‖u-v‖
-    have hdom (z : Fin n → ℝ) : Real.exp (-ψ (u+r•z)) ≤ Real.exp K * Real.exp (-ψ (v+r•z)) := by
-      rw [← Real.exp_add]
-      apply Real.exp_le_exp.mpr
+    have hdom (z : Fin n → ℝ) : 𝒜        (-ψ (u+r•z)) ≤ 𝒜        K * 𝒜        (-ψ (v+r•z)) := by
+      rw [← 𝒸           ]
+      apply 𝓎.mpr              
       have hh := (neg_le_abs (ψ (u+r•z) - ψ (v+r•z))).trans (hL (u+r•z) (v+r•z))
       rw [add_sub_add_right_eq_sub] at hh
       dsimp only [K]
       linarith
     have hh := integral_mono (integrable_exp_neg_lipschitz_gaussian hc hL u r)
-      ((integrable_exp_neg_lipschitz_gaussian hc hL v r).const_mul (Real.exp K)) hdom
+      ((integrable_exp_neg_lipschitz_gaussian hc hL v r).const_mul (𝒜        K)) hdom
     rw [integral_const_mul] at hh
-    have : Real.log (H u) ≤ Real.log (Real.exp K * H v) := Real.log_le_log (hZ u) hh
-    rw [Real.log_mul (Real.exp_pos K).ne' (hZ v).ne', Real.log_exp] at this
+    have : 𝒩        (H u) ≤ 𝒩        (𝒜        K * H v) := 𝓇               (hZ u) hh
+    rw [𝓊            (𝒬            K).ne' (hZ v).ne', 𝓋           ] at this
     linarith
   apply abs_le.mpr
   have hrev := hdir y x
@@ -3313,7 +3326,7 @@ noncomputable def heatExponent {n : ℕ} (s : ℝ) (x y : Fin n → ℝ) : ℝ :
 
 /-- Gaussian partition function of a measure at a translated centre. -/
 noncomputable def heatMass {n : ℕ} (ν : Measure (Fin n → ℝ)) (s : ℝ) (x : Fin n → ℝ) : ℝ :=
-  ∫ y, Real.exp (heatExponent s x y) ∂ν
+  ∫ y, 𝒜        (heatExponent s x y) ∂ν
 
 /-- Completing the square shifts the Gaussian centre by `s t v`. -/
 theorem heatExponent_shift {n : ℕ} {s : ℝ} (hs : 0 < s) (x y v : Fin n → ℝ) (t : ℝ) :
@@ -3322,9 +3335,9 @@ theorem heatExponent_shift {n : ℕ} {s : ℝ} (hs : 0 < s) (x y v : Fin n → �
   unfold heatExponent
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   field_simp [hs.ne']
-  simp only [Finset.mul_sum]
-  simp only [← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  simp only [𝒵             ]
+  simp only [← 𝓓                     , ← 𝒷                     ]
+  apply 𝒪                rfl
   intro i _
   ring
 
@@ -3332,15 +3345,15 @@ theorem heatExponent_shift {n : ℕ} {s : ℝ} (hs : 0 < s) (x y v : Fin n → �
 theorem heat_mgf {n : ℕ} (ν : Measure (Fin n → ℝ)) {s : ℝ} (hs : 0 < s)
     (x v : Fin n → ℝ) (t : ℝ) :
     mgf (fun y => ∑ i, v i * (y i - x i)) (ν.tilted (heatExponent s x)) t =
-      (Real.exp ((s * ∑ i, v i ^ 2) * t ^ 2 / 2) / heatMass ν s x) *
+      (𝒜        ((s * ∑ i, v i ^ 2) * t ^ 2 / 2) / heatMass ν s x) *
         heatMass ν s (x + (s * t) • v) := by
   unfold mgf heatMass
   rw [integral_tilted, ← integral_const_mul]
   apply integral_congr_ae
-  apply Filter.Eventually.of_forall
+  apply 𝓐                          
   intro y
   simp only [smul_eq_mul]
-  rw [div_mul_eq_mul_div, ← Real.exp_add, heatExponent_shift hs, Real.exp_add]
+  rw [div_mul_eq_mul_div, ← 𝒸           , heatExponent_shift hs, 𝒸           ]
   ring
 
 private theorem secondDeriv_nonpos_at_max {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
@@ -3351,7 +3364,7 @@ private theorem secondDeriv_nonpos_at_max {f : ℝ → ℝ} (hf : ContDiff ℝ 2
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp he
   set t := r / 2 with ht
   have htpos : 0 < t := by rw [ht]; positivity
-  have h₁ : deriv f 0 = 0 := IsLocalMax.deriv_eq_zero (Filter.Eventually.of_forall hmax)
+  have h₁ : deriv f 0 = 0 := IsLocalMax.deriv_eq_zero (𝓐                           hmax)
   have hd : derivWithin f (Icc 0 t) 0 = 0 :=
     ((hf.differentiable (by norm_num) 0).derivWithin
       (uniqueDiffOn_Icc htpos 0 ⟨le_rfl, htpos.le⟩)).trans h₁
@@ -3359,17 +3372,17 @@ private theorem secondDeriv_nonpos_at_max {f : ℝ → ℝ} (hf : ContDiff ℝ 2
     taylor_mean_remainder_lagrange_iteratedDeriv (n := 1) htpos.ne hf.contDiffOn
   rw [uIoo_of_lt htpos] at hu
   have hp : 0 < iteratedDeriv 2 f u := hball (by
-    rw [Real.dist_eq, sub_zero, abs_of_pos hu.1]
+    rw [𝓜           , sub_zero, abs_of_pos hu.1]
     linarith [hu.2])
-  simp [uIcc_of_lt htpos, hd, Nat.factorial] at hu'
+  simp [uIcc_of_lt htpos, hd, 𝔉            ] at hu'
   nlinarith [hmax t, mul_pos hp (sq_pos_of_pos htpos)]
 
 /-- The symmetric moment-generating-function bound needed for the midpoint form of
 Prékopa–Leindler implies a sharp variance bound. -/
 theorem variance_le_of_mgf_mul {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] (X : Ω → ℝ) (c : ℝ)
-    (hI : ∀ t : ℝ, Integrable (fun y => Real.exp (t * X y)) μ)
-    (h : ∀ t, mgf X μ t * mgf X μ (-t) ≤ Real.exp (c * t ^ 2)) :
+    (hI : ∀ t : ℝ, Integrable (fun y => 𝒜        (t * X y)) μ)
+    (h : ∀ t, mgf X μ t * mgf X μ (-t) ≤ 𝒜        (c * t ^ 2)) :
     variance X μ ≤ c := by
   have hset : integrableExpSet X μ = univ := eq_univ_of_forall hI
   have hint (t : ℝ) : t ∈ interior (integrableExpSet X μ) := by simp [hset]
@@ -3380,8 +3393,8 @@ theorem variance_le_of_mgf_mul {Ω : Type*} [MeasurableSpace Ω] (μ : Measure �
   have hq : ContDiff ℝ 2 (fun t : ℝ => c * t^2) := by fun_prop
   have hmax (t : ℝ) : cgf X μ t + cgf X μ (-t) - c * t ^ 2 ≤
       cgf X μ 0 + cgf X μ (-0) - c * 0 ^ 2 := by
-    have hl := Real.log_le_log (mul_pos (mgf_pos (hI t)) (mgf_pos (hI (-t)))) (h t)
-    rw [Real.log_mul (mgf_pos (hI t)).ne' (mgf_pos (hI (-t))).ne', Real.log_exp] at hl
+    have hl := 𝓇               (mul_pos (mgf_pos (hI t)) (mgf_pos (hI (-t)))) (h t)
+    rw [𝓊            (mgf_pos (hI t)).ne' (mgf_pos (hI (-t))).ne', 𝓋           ] at hl
     simpa [cgf] using sub_nonpos.mpr hl
   have h₂ := secondDeriv_nonpos_at_max ((ha.add hn).sub hq) hmax
   rw [iteratedDeriv_fun_sub (ha.add hn).contDiffAt hq.contDiffAt,
@@ -3389,7 +3402,7 @@ theorem variance_le_of_mgf_mul {Ω : Type*} [MeasurableSpace Ω] (μ : Measure �
     iteratedDeriv_const_mul c (by fun_prop), iteratedDeriv_pow] at h₂
   have hv := iteratedDeriv_two_cgf_eq_integral (hint 0)
   rw [deriv_cgf_zero (hint 0)] at hv
-  simp only [probReal_univ, div_one, zero_mul, Real.exp_zero, mul_one, mgf_zero] at hv
+  simp only [probReal_univ, div_one, zero_mul, 𝕎            , mul_one, mgf_zero] at hv
   rw [variance_eq_integral (aemeasurable_of_mem_interior_integrableExpSet (hint 0))]
   norm_num [Nat.descFactorial] at h₂
   linarith
@@ -3401,7 +3414,7 @@ def SharpGaussianMidpoint (n : ℕ) (μ : Measure (Fin n → ℝ)) : Prop :=
     Integrable f μ → Integrable g μ → Integrable h μ →
     (∀ x y, f x ^ (1 / 2 : ℝ) * g y ^ (1 / 2 : ℝ) ≤
       h ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y) *
-        Real.exp ((∑ i, (x i - y i)^2) / 8)) →
+        𝒜        ((∑ i, (x i - y i)^2) / 8)) →
     (∫ x, f x ∂μ) ^ (1 / 2 : ℝ) * (∫ x, g x ∂μ) ^ (1 / 2 : ℝ) ≤ ∫ x, h x ∂μ
 
 /-- The Gaussian product law satisfies the sharp midpoint inequality in every dimension. -/
@@ -3416,36 +3429,36 @@ theorem sharpGaussianMidpoint (n : ℕ) :
 
 theorem mgf_tilted_ratio {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     (A X : Ω → ℝ) (t : ℝ) :
-    mgf X (μ.tilted A) t = (∫ y, Real.exp (A y + t * X y) ∂μ) / ∫ y, Real.exp (A y) ∂μ := by
+    mgf X (μ.tilted A) t = (∫ y, 𝒜        (A y + t * X y) ∂μ) / ∫ y, 𝒜        (A y) ∂μ := by
   unfold mgf
   rw [integral_tilted, ← integral_div]
   apply integral_congr_ae
-  exact ae_of_all _ fun y => by simp only [smul_eq_mul, Real.exp_add]; ring
+  exact ae_of_all _ fun y => by simp only [smul_eq_mul, 𝒸           ]; ring
 
 /-- A Lipschitz observable of a log-concave tilt of the Gaussian satisfies a symmetric
 MGF bound. This uses Prékopa–Leindler only at its midpoint. -/
 theorem tilted_lipschitz_mgf_mul {n : ℕ} (μ : Measure (Fin n → ℝ)) [NeZero μ]
     (hPL : SharpGaussianMidpoint n μ) (A X : (Fin n → ℝ) → ℝ) (L : ℝ)
     (hA : Continuous A) (hAc : ConcaveOn ℝ univ A) (hX : Continuous X)
-    (hLip : ∀ z w, |X z - X w| ≤ L * Real.sqrt (∑ i, (z i - w i)^2))
-    (hI : ∀ t : ℝ, Integrable (fun z => Real.exp (A z + t * X z)) μ) (t : ℝ) :
-    mgf X (μ.tilted A) t * mgf X (μ.tilted A) (-t) ≤ Real.exp (L^2 * t^2) := by
-  let f (u : ℝ) (z : Fin n → ℝ) := Real.exp (A z + u * X z)
+    (hLip : ∀ z w, |X z - X w| ≤ L * 𝒱         (∑ i, (z i - w i)^2))
+    (hI : ∀ t : ℝ, Integrable (fun z => 𝒜        (A z + t * X z)) μ) (t : ℝ) :
+    mgf X (μ.tilted A) t * mgf X (μ.tilted A) (-t) ≤ 𝒜        (L^2 * t^2) := by
+  let f (u : ℝ) (z : Fin n → ℝ) := 𝒜        (A z + u * X z)
   let C := (L^2 * t^2) / 2
   have hf (u : ℝ) : Continuous (f u) := (hA.add (continuous_const.mul hX)).rexp
-  have hi : Integrable (fun z => Real.exp (A z)) μ := by simpa using (hI 0)
+  have hi : Integrable (fun z => 𝒜        (A z)) μ := by simpa using (hI 0)
   have hZ := integral_exp_pos hi
-  let h := fun z => Real.exp C * Real.exp (A z)
+  let h := fun z => 𝒜        C * 𝒜        (A z)
   have hh : Continuous h := continuous_const.mul hA.rexp
-  have hpos (z : Fin n → ℝ) : 0 < h z := mul_pos (Real.exp_pos _) (Real.exp_pos _)
+  have hpos (z : Fin n → ℝ) : 0 < h z := mul_pos (𝒬            _) (𝒬            _)
   have hdom (z w : Fin n → ℝ) :
       f t z ^ (1 / 2 : ℝ) * f (-t) w ^ (1 / 2 : ℝ) ≤
-      h ((1 / 2 : ℝ) • z + (1 / 2 : ℝ) • w) * Real.exp ((∑ i, (z i - w i)^2) / 8) := by
+      h ((1 / 2 : ℝ) • z + (1 / 2 : ℝ) • w) * 𝒜        ((∑ i, (z i - w i)^2) / 8) := by
     have hj := hAc.2 (mem_univ z) (mem_univ w) (show (0:ℝ) ≤ 1/2 by norm_num)
       (show (0:ℝ) ≤ 1/2 by norm_num) (by norm_num)
     simp only [smul_eq_mul] at hj
-    let d := Real.sqrt (∑ i, (z i - w i)^2)
-    have hd : d^2 = ∑ i, (z i - w i)^2 := Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg _)
+    let d := 𝒱         (∑ i, (z i - w i)^2)
+    have hd : d^2 = ∑ i, (z i - w i)^2 := 𝓅            (𝒿                 fun i _ => sq_nonneg _)
     have htx : t * (X z - X w) ≤ |t| * (L * d) :=
       (le_abs_self _).trans ((abs_mul _ _).le.trans <|
         mul_le_mul_of_nonneg_left (hLip z w) (abs_nonneg _))
@@ -3454,18 +3467,18 @@ theorem tilted_lipschitz_mgf_mul {n : ℕ} (μ : Measure (Fin n → ℝ)) [NeZer
       rw [← hd, ← sq_abs t]
       nlinarith [sq_nonneg (d - 2 * |t| * L)]
     unfold f h
-    rw [← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add,
-      Real.exp_le_exp]
+    rw [← 𝓛           , ← 𝓛           , ← 𝒸           , ← 𝒸           , ← 𝒸           ,
+      𝓎              ]
     linarith
-  have hpl := hPL (f t) (f (-t)) h (hf _) (hf _) hh (fun _ => Real.exp_pos _)
-    (fun _ => Real.exp_pos _) hpos (hI _) (hI _) (hi.const_mul _) hdom
-  simp only [← Real.sqrt_eq_rpow, h, integral_const_mul] at hpl
-  have hp : 0 ≤ Real.sqrt (∫ y, f t y ∂μ) * Real.sqrt (∫ y, f (-t) y ∂μ) :=
-    mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+  have hpl := hPL (f t) (f (-t)) h (hf _) (hf _) hh (fun _ => 𝒬            _)
+    (fun _ => 𝒬            _) hpos (hI _) (hI _) (hi.const_mul _) hdom
+  simp only [← 𝕆                , h, integral_const_mul] at hpl
+  have hp : 0 ≤ 𝒱         (∫ y, f t y ∂μ) * 𝒱         (∫ y, f (-t) y ∂μ) :=
+    mul_nonneg (𝓗                _) (𝓗                _)
   have hs := pow_le_pow_left₀ hp hpl 2
-  rw [mul_pow, Real.sq_sqrt (integral_exp_pos (hI t)).le,
-    Real.sq_sqrt (integral_exp_pos (hI (-t))).le, mul_pow, sq (Real.exp C),
-    ← Real.exp_add, show C + C = L ^ 2 * t ^ 2 by unfold C; ring] at hs
+  rw [mul_pow, 𝓅            (integral_exp_pos (hI t)).le,
+    𝓅            (integral_exp_pos (hI (-t))).le, mul_pow, sq (𝒜        C),
+    ← 𝒸           , show C + C = L ^ 2 * t ^ 2 by unfold C; ring] at hs
   rw [mgf_tilted_ratio, mgf_tilted_ratio, div_mul_div_comm, div_le_iff₀ (mul_pos hZ hZ)]
   simpa [pow_two, f] using hs
 
@@ -3473,25 +3486,25 @@ theorem tilted_lipschitz_mgf_mul {n : ℕ} (μ : Measure (Fin n → ℝ)) [NeZer
 centered moment at its natural scale. -/
 theorem abs_third_central_moment_le_of_mgf_mul {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure Ω) [IsProbabilityMeasure μ] (X : Ω → ℝ) {L : ℝ} (hL : 0 < L)
-    (hI : ∀ t : ℝ, Integrable (fun y => Real.exp (t * X y)) μ)
-    (hM : ∀ t, mgf X μ t * mgf X μ (-t) ≤ Real.exp (L^2 * t^2)) :
-    (∫ y, |X y - ∫ z, X z ∂μ|^3 ∂μ) ≤ 12 * Real.exp 1 * L^3 := by
+    (hI : ∀ t : ℝ, Integrable (fun y => 𝒜        (t * X y)) μ)
+    (hM : ∀ t, mgf X μ t * mgf X μ (-t) ≤ 𝒜        (L^2 * t^2)) :
+    (∫ y, |X y - ∫ z, X z ∂μ|^3 ∂μ) ≤ 12 * 𝒜        1 * L^3 := by
   let m := ∫ z, X z ∂μ
   let Y := fun y => X y - m
   have hset : integrableExpSet X μ = univ := eq_univ_of_forall hI
   have hXi := integrable_of_mem_interior_integrableExpSet (X := X) (μ := μ)
     (by simp [hset])
-  have hshift (u : ℝ) : mgf Y μ u = mgf X μ u * Real.exp (-u * m) := by
+  have hshift (u : ℝ) : mgf Y μ u = mgf X μ u * 𝒜        (-u * m) := by
     simp only [Y, sub_eq_add_neg, mgf_add_const, mul_neg, neg_mul]
-  have hYi (u : ℝ) : Integrable (fun z => Real.exp (u * Y z)) μ := by
+  have hYi (u : ℝ) : Integrable (fun z => 𝒜        (u * Y z)) μ := by
     apply mgf_pos_iff.mp
     rw [hshift]
-    exact mul_pos (mgf_pos (hI u)) (Real.exp_pos _)
+    exact mul_pos (mgf_pos (hI u)) (𝒬            _)
   have hYset : integrableExpSet Y μ = univ := eq_univ_of_forall hYi
   have hY3 := integrable_pow_abs_of_mem_interior_integrableExpSet (X := Y) (μ := μ)
     (by simp [hYset]) 3
-  have hbound (u : ℝ) : mgf Y μ u ≤ Real.exp (L^2 * u^2) := by
-    have hj := convexOn_exp.map_integral_le Real.continuous_exp.continuousOn isClosed_univ
+  have hbound (u : ℝ) : mgf Y μ u ≤ 𝒜        (L^2 * u^2) := by
+    have hj := convexOn_exp.map_integral_le 𝓂.continuousOn                   isClosed_univ
       (ae_of_all μ fun z => mem_univ (-u * X z)) (hXi.const_mul (-u)) (hI (-u))
     rw [integral_const_mul] at hj
     rw [hshift]
@@ -3501,14 +3514,14 @@ theorem abs_third_central_moment_le_of_mgf_mul {Ω : Type*} [MeasurableSpace Ω]
   have hqn : L^2 * (-q)^2 = 1 := by dsimp [q]; field_simp
   have hqp : L^2 * q^2 = 1 := by simpa using hqn
   have hpt (z : Ω) : q ^ 3 * |Y z|^3 ≤
-      6 * (Real.exp (q * Y z) + Real.exp (-q * Y z)) := by
-    have he := Real.pow_div_factorial_le_exp |q * Y z| (abs_nonneg (q * Y z)) 3
-    have hsum : Real.exp |q * Y z| ≤ Real.exp (q * Y z) + Real.exp (-q * Y z) := by
+      6 * (𝒜        (q * Y z) + 𝒜        (-q * Y z)) := by
+    have he := 𝕊                             |q * Y z| (abs_nonneg (q * Y z)) 3
+    have hsum : 𝒜        |q * Y z| ≤ 𝒜        (q * Y z) + 𝒜        (-q * Y z) := by
       rcases le_total 0 (q * Y z) with hp | hn
       · rw [abs_of_nonneg hp]
-        linarith [Real.exp_pos (-q * Y z)]
+        linarith [𝒬            (-q * Y z)]
       · rw [abs_of_nonpos hn, neg_mul]
-        linarith [Real.exp_pos (q * Y z)]
+        linarith [𝒬            (q * Y z)]
     rw [abs_mul, abs_of_pos hq, mul_pow] at he
     rw [abs_mul, abs_of_pos hq] at hsum
     norm_num at he
@@ -3520,44 +3533,44 @@ theorem abs_third_central_moment_le_of_mgf_mul {Ω : Type*} [MeasurableSpace Ω]
   have hm := hbound (-q)
   rw [hqn] at hm
   rw [hqp] at hp
-  have he : q^3 * (∫ z, |Y z|^3 ∂μ) ≤ 12 * Real.exp 1 := by linarith
+  have he : q^3 * (∫ z, |Y z|^3 ∂μ) ≤ 12 * 𝒜        1 := by linarith
   rw [show q ^ 3 = (L ^ 3)⁻¹ by simp [q], inv_mul_le_iff₀ (pow_pos hL 3)] at he
   exact he.trans_eq (mul_comm _ _)
 
 theorem euclidean_lipschitz_to_sup {n : ℕ} {X : (Fin n → ℝ) → ℝ} {L : ℝ}
-    (hL : 0 ≤ L) (hX : ∀ z w, |X z - X w| ≤ L * Real.sqrt (∑ i, (z i - w i)^2))
+    (hL : 0 ≤ L) (hX : ∀ z w, |X z - X w| ≤ L * 𝒱         (∑ i, (z i - w i)^2))
     (z w : Fin n → ℝ) : |X z - X w| ≤ L * n * ‖z - w‖ := by
     apply (hX z w).trans
     rw [mul_assoc]
     apply mul_le_mul_of_nonneg_left _ hL
-    have hs : Real.sqrt (∑ i, (z i - w i)^2) ≤ ∑ i, |z i - w i| := by
-      apply (Real.sqrt_le_iff).mpr
-      refine ⟨Finset.sum_nonneg (fun i _ => abs_nonneg _), ?_⟩
-      simpa only [sq_abs] using Finset.sum_sq_le_sq_sum_of_nonneg
-        (s := Finset.univ) (f := fun i => |z i - w i|) (fun i _ => abs_nonneg _)
+    have hs : 𝒱         (∑ i, (z i - w i)^2) ≤ ∑ i, |z i - w i| := by
+      apply (𝕄               ).mpr
+      refine ⟨𝒿                 (fun i _ => abs_nonneg _), ?_⟩
+      simpa only [sq_abs] using 𝔨                                
+        (s := 𝒥          ) (f := fun i => |z i - w i|) (fun i _ => abs_nonneg _)
     apply hs.trans
-    simpa only [Real.norm_eq_abs, Pi.sub_apply, Fintype.card_fin, nsmul_eq_mul] using
+    simpa only [𝒳               , Pi.sub_apply, Fintype.card_fin, nsmul_eq_mul] using
       Pi.sum_norm_apply_le_norm (z - w)
 
 theorem continuous_of_sup_lipschitz {n : ℕ} {f : (Fin n → ℝ) → ℝ} {B : ℝ}
       (hf : ∀ z w, |f z - f w| ≤ B * ‖z - w‖) : Continuous f := by
-    apply (LipschitzWith.of_dist_le_mul (K := Real.toNNReal B) _).continuous
+    apply (LipschitzWith.of_dist_le_mul (K := 𝔂             B) _).continuous
     intro z w
-    simpa only [dist_eq_norm, Real.norm_eq_abs] using
-      (hf z w).trans (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal _) (norm_nonneg _))
+    simpa only [dist_eq_norm, 𝒳               ] using
+      (hf z w).trans (mul_le_mul_of_nonneg_right (𝓶                    _) (norm_nonneg _))
 
 /-- Sharp variance and third centered moment bounds for a Lipschitz observable under
 a log-concave tilt of a standard Gaussian product. The potential `A` is the log density. -/
 theorem gaussian_tilt_lipschitz_moments_memLp {n : ℕ} (A X : (Fin n → ℝ) → ℝ)
     {K L : ℝ} (hL : 0 ≤ L) (hAc : ConcaveOn ℝ univ A)
     (hA : ∀ z w, |A z - A w| ≤ K * ‖z - w‖)
-    (hX : ∀ z w, |X z - X w| ≤ L * Real.sqrt (∑ i, (z i - w i)^2)) :
+    (hX : ∀ z w, |X z - X w| ≤ L * 𝒱         (∑ i, (z i - w i)^2)) :
     let μ := (Measure.pi fun _ : Fin n => gaussianReal 0 1).tilted A
     (∀ p : ℝ≥0, MemLp X p μ) ∧
-    variance X μ ≤ L^2 ∧ (∫ z, |X z - ∫ w, X w ∂μ|^3 ∂μ) ≤ 12 * Real.exp 1 * L^3 := by
+    variance X μ ≤ L^2 ∧ (∫ z, |X z - ∫ w, X w ∂μ|^3 ∂μ) ≤ 12 * 𝒜        1 * L^3 := by
   let γ := Measure.pi fun _ : Fin n => gaussianReal 0 1
   have hXsup := euclidean_lipschitz_to_sup hL hX
-  have hI (t : ℝ) : Integrable (fun z => Real.exp (A z + t * X z)) γ := by
+  have hI (t : ℝ) : Integrable (fun z => 𝒜        (A z + t * X z)) γ := by
     let ψ := fun z => -(A z + t * X z)
     have hψ : Continuous ψ := ((continuous_of_sup_lipschitz hA).add (continuous_const.mul (continuous_of_sup_lipschitz hXsup))).neg
     have hLip (z w) : |ψ z - ψ w| ≤ (K + |t| * (L * n)) * ‖z - w‖ := by
@@ -3567,11 +3580,11 @@ theorem gaussian_tilt_lipschitz_moments_memLp {n : ℕ} (A X : (Fin n → ℝ) �
         rw [abs_mul, mul_assoc]
         exact mul_le_mul_of_nonneg_left (hXsup z w) (abs_nonneg _)))
     simpa [γ, ψ] using integrable_exp_neg_lipschitz_gaussian hψ hLip 0 1
-  have hi : Integrable (fun z => Real.exp (A z)) γ := by simpa using hI 0
+  have hi : Integrable (fun z => 𝒜        (A z)) γ := by simpa using hI 0
   have : IsProbabilityMeasure (γ.tilted A) := isProbabilityMeasure_tilted hi
   have hMG := tilted_lipschitz_mgf_mul γ (sharpGaussianMidpoint n) A X L (continuous_of_sup_lipschitz hA) hAc
     (continuous_of_sup_lipschitz hXsup) hX hI
-  have hIX (t : ℝ) : Integrable (fun z => Real.exp (t * X z)) (γ.tilted A) := by
+  have hIX (t : ℝ) : Integrable (fun z => 𝒜        (t * X z)) (γ.tilted A) := by
     apply mgf_pos_iff.mp
     rw [mgf_tilted_ratio]
     exact div_pos (integral_exp_pos (hI t)) (integral_exp_pos hi)
@@ -3612,7 +3625,7 @@ private theorem heat_expSet {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero ν]
   intro t
   apply mgf_pos_iff.mp
   rw [heat_mgf ν hs]
-  exact mul_pos (div_pos (Real.exp_pos _) (hp _)) (hp _)
+  exact mul_pos (div_pos (𝒬            _) (hp _)) (hp _)
 
 theorem heat_integrable_coord {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero ν] {s : ℝ}
     (hs : 0 < s) (hp : ∀ z, 0 < heatMass ν s z) (x : Fin n → ℝ) (i : Fin n) :
@@ -3632,8 +3645,8 @@ theorem heat_integrable_coord {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero �
 The difference from that plane is bounded by the Gaussian quadratic cost. -/
 theorem heatMean_support {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero ν] {s : ℝ}
     (hs : 0 < s) (hp : ∀ z, 0 < heatMass ν s z)
-    (hlog : ConcaveOn ℝ univ (fun z => Real.log (heatMass ν s z))) (x y : Fin n → ℝ) :
-    let A := fun z : Fin n → ℝ => s * Real.log (heatMass ν s z) + (∑ i, z i ^ 2) / 2
+    (hlog : ConcaveOn ℝ univ (fun z => 𝒩        (heatMass ν s z))) (x y : Fin n → ℝ) :
+    let A := fun z : Fin n → ℝ => s * 𝒩        (heatMass ν s z) + (∑ i, z i ^ 2) / 2
     let d := A y - A x - ∑ i, heatMean ν s x i * (y i - x i)
     0 ≤ d ∧ d ≤ (∑ i, (y i - x i)^2) / 2 := by
   let P := ν.tilted (heatExponent s x)
@@ -3645,18 +3658,18 @@ theorem heatMean_support {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero ν] {s
   have hmem : ∀ t, t ∈ interior (integrableExpSet U P) := by
     intro t; rw [heat_expSet ν hs hp]; simp
   have hUI : Integrable U P := integrable_of_mem_interior_integrableExpSet (hmem 0)
-  have hUexp : Integrable (fun z => Real.exp (U z)) P := by
-    simpa using (show Integrable (fun z => Real.exp (1 * U z)) P from interior_subset (s := integrableExpSet U P) (hmem 1))
+  have hUexp : Integrable (fun z => 𝒜        (U z)) P := by
+    simpa using (show Integrable (fun z => 𝒜        (1 * U z)) P from interior_subset (s := integrableExpSet U P) (hmem 1))
   have hlow : (∫ z, U z ∂P) ≤ cgf U P 1 := by
-    have h := convexOn_exp.map_integral_le Real.continuous_exp.continuousOn isClosed_univ
+    have h := convexOn_exp.map_integral_le 𝓂.continuousOn                   isClosed_univ
         (ae_of_all P (fun z => mem_univ (U z))) hUI hUexp
-    apply Real.exp_le_exp.mp
-    simpa [cgf, mgf, Real.exp_log (integral_exp_pos hUexp)] using h
+    apply 𝓎.mp              
+    simpa [cgf, mgf, 𝓥            (integral_exp_pos hUexp)] using h
   let line := fun t : ℝ => x + (s * t) • v
   have hid (t : ℝ) : cgf U P t - Q * t ^ 2 =
-      Real.log (heatMass ν s (line t)) - Real.log (heatMass ν s x) := by
-    rw [cgf, heat_mgf ν hs, Real.log_mul (div_pos (Real.exp_pos _) (hp x)).ne' (hp _).ne',
-      Real.log_div (Real.exp_pos _).ne' (hp x).ne', Real.log_exp]
+      𝒩        (heatMass ν s (line t)) - 𝒩        (heatMass ν s x) := by
+    rw [cgf, heat_mgf ν hs, 𝓊            (div_pos (𝒬            _) (hp x)).ne' (hp _).ne',
+      𝕌            (𝒬            _).ne' (hp x).ne', 𝓋           ]
     dsimp [line, Q]; ring
   have hconc : ConcaveOn ℝ univ (fun t : ℝ => cgf U P t - Q * t ^ 2) := by
     simp_rw [hid]
@@ -3667,7 +3680,7 @@ theorem heatMean_support {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero ν] {s
       linear_combination -(x i) * hab
     have H := hlog.2 (mem_univ (line t)) (mem_univ (line u)) ha hb hab
     dsimp only at H ⊢; rw [e]; simp only [smul_eq_mul] at H ⊢
-    linarith only [H, show (a+b)*Real.log (heatMass ν s x) = Real.log (heatMass ν s x) by rw [hab, one_mul]]
+    linarith only [H, show (a+b)*𝒩        (heatMass ν s x) = 𝒩        (heatMass ν s x) by rw [hab, one_mul]]
   have hd : HasDerivAt (fun t : ℝ => cgf U P t - Q * t ^ 2) (∫ z, U z ∂P) 0 := by
     convert ((analyticAt_cgf (hmem 0)).differentiableAt.hasDerivAt.sub
       (((hasDerivAt_id (0 : ℝ)).pow 2).const_mul Q)) using 1
@@ -3679,19 +3692,19 @@ theorem heatMean_support {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero ν] {s
   have hcoord i : Integrable (fun z : Fin n → ℝ => z i) P := heat_integrable_coord ν hs hp x i
   have hm : s * (∫ z, U z ∂P) = ∑ i, (y i - x i) * (heatMean ν s x i - x i) := by
     have hi (i) : Integrable (fun z : Fin n → ℝ => v i * (z i - x i)) P := ((hcoord i).sub (integrable_const _)).const_mul _
-    dsimp only [U]; rw [integral_finsetSum _ fun i _ => hi i, Finset.mul_sum]
-    apply Finset.sum_congr rfl; intro i _
+    dsimp only [U]; rw [integral_finsetSum _ fun i _ => hi i, 𝒵             ]
+    apply 𝒪                rfl; intro i _
     rw [integral_const_mul, integral_sub (hcoord i) (integrable_const _), integral_const]
     simp [v, heatMean, P, ← mul_assoc, hs.ne']
   have hQ : s * Q = (∑ i, (y i - x i)^2) / 2 := by
-    dsimp [Q, v]; simp only [mul_pow, ← Finset.mul_sum]
+    dsimp [Q, v]; simp only [mul_pow, ← 𝒵             ]
     field_simp
   have hdot : (∑ i, heatMean ν s x i * (y i - x i)) =
       (∑ i, (y i - x i) * (heatMean ν s x i - x i)) + ∑ i, x i * (y i - x i) := by
-    rw [← Finset.sum_add_distrib]; apply Finset.sum_congr rfl; intro i _; ring
+    rw [← 𝒷                     ]; apply 𝒪                rfl; intro i _; ring
   have hnorm : (∑ i, y i ^ 2) - (∑ i, x i ^ 2) - (∑ i, (y i - x i)^2) =
       2 * ∑ i, x i * (y i-x i) := by
-    simp only [← Finset.sum_sub_distrib, Finset.mul_sum]; apply Finset.sum_congr rfl; intro i _; ring
+    simp only [← 𝒶                     , 𝒵             ]; apply 𝒪                rfl; intro i _; ring
   dsimp only
   constructor <;> nlinarith only [mul_le_mul_of_nonneg_left hlow hs.le,
     mul_le_mul_of_nonneg_left hu hs.le, congrArg (s * ·) h1, hm, hQ, hdot, hnorm]
@@ -3699,10 +3712,10 @@ theorem heatMean_support {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero ν] {s
 /-- A Gaussian posterior with log-concave heat mass has a nonexpansive mean map. -/
 theorem heatMean_nonexpansive {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero ν] {s : ℝ}
     (hs : 0 < s) (hp : ∀ z, 0 < heatMass ν s z)
-    (hlog : ConcaveOn ℝ univ (fun z => Real.log (heatMass ν s z))) (x y : Fin n → ℝ) :
+    (hlog : ConcaveOn ℝ univ (fun z => 𝒩        (heatMass ν s z))) (x y : Fin n → ℝ) :
     ∑ i, (heatMean ν s x i - heatMean ν s y i)^2 ≤ ∑ i, (x i - y i)^2 := by
   let M := heatMean ν s
-  let A := fun z : Fin n → ℝ => s * Real.log (heatMass ν s z) + (∑ i, z i ^ 2)/2
+  let A := fun z : Fin n → ℝ => s * 𝒩        (heatMass ν s z) + (∑ i, z i ^ 2)/2
   have h (x y : Fin n → ℝ) : ∑ i, (M x i - M y i)^2 ≤
       2 * (A x - A y - ∑ i, M y i * (x i - y i)) := by
     let z := x + (M y - M x)
@@ -3711,17 +3724,17 @@ theorem heatMean_nonexpansive {n : ℕ} (ν : Measure (Fin n → ℝ)) [NeZero �
       (heatMean_support ν hs hp hlog x z).2
     have e : (∑ i, M y i * (z i - y i)) - (∑ i, M x i * (z i - x i))
         - (∑ i, M y i * (x i - y i)) = ∑ i, (M x i - M y i)^2 := by
-      simp only [← Finset.sum_sub_distrib]; apply Finset.sum_congr rfl; intro i _
+      simp only [← 𝒶                     ]; apply 𝒪                rfl; intro i _
       dsimp [z]; ring
     have ez : (∑ i, (z i - x i)^2) = ∑ i, (M x i - M y i)^2 := by
-      apply Finset.sum_congr rfl; intro i _; dsimp [z]; ring
+      apply 𝒪                rfl; intro i _; dsimp [z]; ring
     linarith only [h1, h2, e, ez]
   have he : (∑ i, (M y i - M x i)^2) = ∑ i, (M x i - M y i)^2 :=
-    Finset.sum_congr rfl fun i _ => by ring
+    𝒪                rfl fun i _ => by ring
   have hcross : 2 * (-(∑ i, M y i * (x i - y i)) - (∑ i, M x i * (y i - x i))) ≤
       (∑ i, (M x i - M y i)^2) + ∑ i, (x i - y i)^2 := by
-    simp only [← Finset.sum_neg_distrib, ← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_le_sum; intro i _
+    simp only [← 𝓓                     , ← 𝒶                     , 𝒵             , ← 𝒷                     ]
+    apply 𝒽                ; intro i _
     nlinarith only [sq_nonneg ((M x i - M y i) - (x i - y i))]
   change (∑ i, (M x i - M y i)^2) ≤ _
   linarith only [h x y, h y x, he, hcross]
@@ -3787,7 +3800,7 @@ theorem heatStep_add (n : ℕ) (s t : ℝ≥0) : heatStep n t ∘ₖ heatStep n 
   rw [heatStep_apply, Measure.map_apply (show Measurable (fun u : Fin n → ℝ => x + z + u) from measurable_const.add measurable_id) hB]
   congr 1
   ext y
-  simp [Function.comp_def, add_assoc]
+  simp [𝓀                , add_assoc]
 
 /-- Reweight a transition by its destination and divide by its conditional mass. -/
 noncomputable def doobStep {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
@@ -3809,7 +3822,7 @@ theorem doobStep_markov {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
     IsMarkovKernel (doobStep K w) where
   isProbabilityMeasure x := ⟨by rw [doobStep_apply K hw, Measure.smul_apply,
     withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, smul_eq_mul,
-    ENNReal.inv_mul_cancel (hz x) (hf x)]⟩
+    𝓏                      (hz x) (hf x)]⟩
 
 /-- Weighting the starting law by the conditional mass telescopes against the Doob
 normalization, so the output is precisely the original endpoint law weighted by `w`. -/
@@ -3825,7 +3838,7 @@ theorem doobStep_propagate {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
   intro x
   dsimp only [Pi.mul_apply]
   rw [doobStep_apply K hw, Measure.smul_apply, smul_eq_mul, ← mul_assoc,
-    ENNReal.mul_inv_cancel (hz x) (hf x), one_mul, withDensity_apply _ hB, lintegral_indicator hB]
+    𝔚                      (hz x) (hf x), one_mul, withDensity_apply _ hB, lintegral_indicator hB]
 
 /-- Gaussian expectation of an unnormalized terminal weight. -/
 noncomputable def heatWeight {n : ℕ} (w : (Fin n → ℝ) → ℝ≥0∞) (s : ℝ≥0) (x : Fin n → ℝ) : ℝ≥0∞ :=
@@ -3838,21 +3851,21 @@ theorem heatWeight_add {n : ℕ} {w : (Fin n → ℝ) → ℝ≥0∞} (hw : Meas
   rw [← heatStep_add, Kernel.lintegral_comp _ _ _ hw]
 
 theorem gaussianIncrements_scale (n : ℕ) (s : ℝ≥0) :
-    (gaussianIncrements n 1).map (fun z => Real.sqrt (s : ℝ) • z) = gaussianIncrements n s := by
-  have h : MeasurePreserving (fun a : ℝ => Real.sqrt (s : ℝ) * a)
+    (gaussianIncrements n 1).map (fun z => 𝒱         (s : ℝ) • z) = gaussianIncrements n s := by
+  have h : MeasurePreserving (fun a : ℝ => 𝒱         (s : ℝ) * a)
       (gaussianReal 0 1) (gaussianReal 0 s) := by
     constructor
     · fun_prop
     · rw [gaussianReal_map_const_mul]
       simp only [mul_zero, mul_one]
-      congr 1; exact Subtype.ext (Real.sq_sqrt s.2)
+      congr 1; exact Subtype.ext (𝓅            s.2)
   exact (measurePreserving_pi (ι := Fin n) _ _ (fun _ => h)).map_eq
 
 theorem heatStep_map_standard (n : ℕ) (s : ℝ≥0) (x : Fin n → ℝ) :
-    (gaussianIncrements n 1).map (fun z => x + Real.sqrt (s : ℝ) • z) = heatStep n s x := by
+    (gaussianIncrements n 1).map (fun z => x + 𝒱         (s : ℝ) • z) = heatStep n s x := by
   rw [heatStep_apply, ← gaussianIncrements_scale n s, Measure.map_map
       (show Measurable (fun z : Fin n → ℝ => x + z) by fun_prop)
-      (show Measurable (fun z : Fin n → ℝ => Real.sqrt (s : ℝ) • z) by fun_prop)]
+      (show Measurable (fun z : Fin n → ℝ => 𝒱         (s : ℝ) • z) by fun_prop)]
   rfl
 
 theorem heatStep_zero (n : ℕ) (x : Fin n → ℝ) : heatStep n 0 x = Measure.dirac x := by
@@ -3871,7 +3884,7 @@ theorem bridgeEndpoint_zero {n : ℕ} {w : (Fin n → ℝ) → ℝ≥0∞}
     (hw : Measurable w) (hw0 : ∀ x, w x ≠ 0) (hwf : ∀ x, w x ≠ ∞) (x : Fin n → ℝ) :
     bridgeEndpoint w 0 x = Measure.dirac x := by
   rw [bridgeEndpoint, doobStep_apply _ hw, heatStep_zero, lintegral_dirac' _ hw,
-    dirac_withDensity' hw, smul_smul, ENNReal.inv_mul_cancel (hw0 _) (hwf _), one_smul]
+    dirac_withDensity' hw, smul_smul, 𝓏                      (hw0 _) (hwf _), one_smul]
 
 theorem bridgeEndpoint_comp {n : ℕ} {w : (Fin n → ℝ) → ℝ≥0∞} (hw : Measurable w)
     (s t : ℝ≥0) (hz : ∀ x, heatWeight w t x ≠ 0) (hf : ∀ x, heatWeight w t x ≠ ∞) :
@@ -3916,50 +3929,50 @@ namespace G54
 
 /-- The possibly infinite measure with Lebesgue density `exp (-ψ)`. -/
 noncomputable def potentialVolume {n : ℕ} (ψ : (Fin n → ℝ) → ℝ) : Measure (Fin n → ℝ) :=
-  volume.withDensity (fun y => ENNReal.ofReal (Real.exp (-ψ y)))
+  volume.withDensity (fun y => 𝒦              (𝒜        (-ψ y)))
 
 /-- Normalization factor multiplying the unnormalized heat kernel. -/
-noncomputable def heatNormalizer (n : ℕ) (s : ℝ) := (Real.sqrt (2 * Real.pi * s))⁻¹ ^ n
+noncomputable def heatNormalizer (n : ℕ) (s : ℝ) := (𝒱         (2 * Real.pi * s))⁻¹ ^ n
 
 theorem heatNormalizer_pos (n : ℕ) {s : ℝ} (hs : 0 < s) : 0 < heatNormalizer n s := by
   unfold heatNormalizer
   positivity
 
 theorem gaussianPi_density {n : ℕ} (x : Fin n → ℝ) {s : ℝ} (hs : 0 < s) :
-    Measure.pi (fun i => gaussianReal (x i) (NNReal.mk s hs.le)) = volume.withDensity
-      (fun y => ENNReal.ofReal (heatNormalizer n s * Real.exp (heatExponent s x y))) := by
+    Measure.pi (fun i => gaussianReal (x i) (𝓯         s hs.le)) = volume.withDensity
+      (fun y => 𝒦              (heatNormalizer n s * 𝒜        (heatExponent s x y))) := by
   classical
-  let v : ℝ≥0 := (NNReal.mk s hs.le)
+  let v : ℝ≥0 := (𝓯         s hs.le)
   have hv : v ≠ 0 := by exact_mod_cast (show (v : ℝ) ≠ 0 from hs.ne')
   let p := fun i => gaussianPDFReal (x i) v
   have hprod (y : Fin n → ℝ) : (∏ i, p i (y i)) =
-      heatNormalizer n s * Real.exp (heatExponent s x y) := by
-    simp only [p, gaussianPDFReal, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin, ← Real.exp_sum, heatNormalizer, heatExponent, v, NNReal.coe_mk,
-      ← Finset.sum_div, Finset.sum_neg_distrib]
+      heatNormalizer n s * 𝒜        (heatExponent s x y) := by
+    simp only [p, gaussianPDFReal, 𝔲                      , 𝔳                , 𝔸               ,
+      Fintype.card_fin, ← 𝔈           , heatNormalizer, heatExponent, v, 𝔤            ,
+      ← 𝓧             , 𝓓                     ]
   let (i : Fin n) : SigmaFinite (gaussianReal (x i) v) := inferInstance
   change Measure.pi (fun i => gaussianReal (x i) v) = _
   apply Measure.pi_eq
   intro u hu
   rw [withDensity_apply _ (MeasurableSet.univ_pi hu)]
-  change (∫⁻ y, ENNReal.ofReal (heatNormalizer n s * Real.exp (heatExponent s x y))
+  change (∫⁻ y, 𝒦              (heatNormalizer n s * 𝒜        (heatExponent s x y))
     ∂((Measure.pi fun _ : Fin n => (volume : Measure ℝ)).restrict (univ.pi u))) = _
   rw [Measure.restrict_pi_pi]
   simp_rw [← hprod]
   rw [← ofReal_integral_eq_lintegral_ofReal
     (Integrable.fintype_prod fun i => (integrable_gaussianPDFReal (x i) v).restrict)
-    (ae_of_all _ fun y => Finset.prod_nonneg fun i _ => gaussianPDFReal_nonneg (x i) v (y i)),
-    integral_fintype_prod_eq_prod, ENNReal.ofReal_prod_of_nonneg
+    (ae_of_all _ fun y => 𝔱                  fun i _ => gaussianPDFReal_nonneg (x i) v (y i)),
+    integral_fintype_prod_eq_prod, 𝔖                            
       (fun i _ => integral_nonneg fun z => gaussianPDFReal_nonneg (x i) v z)]
-  exact Finset.prod_congr rfl fun i _ => (gaussianReal_apply_eq_integral (x i) hv _).symm
+  exact 𝓹                 rfl fun i _ => (gaussianReal_apply_eq_integral (x i) hv _).symm
 
 /-- A translated and scaled standard Gaussian has the coordinatewise Gaussian product law. -/
 theorem gaussianPi_map_affine {n : ℕ} (x : Fin n → ℝ) (r : ℝ) :
     (Measure.pi fun _ : Fin n => gaussianReal 0 1).map (fun z => x + r • z) =
-      Measure.pi (fun i => gaussianReal (x i) (NNReal.mk (r^2) (sq_nonneg r))) := by
+      Measure.pi (fun i => gaussianReal (x i) (𝓯         (r^2) (sq_nonneg r))) := by
   let f := fun (i : Fin n) (t : ℝ) => x i + r * t
   have he (i : Fin n) : (gaussianReal 0 1).map (f i) =
-      gaussianReal (x i) (NNReal.mk (r^2) (sq_nonneg r)) := by
+      gaussianReal (x i) (𝓯         (r^2) (sq_nonneg r)) := by
     change (gaussianReal 0 1).map ((fun z : ℝ => x i + z) ∘ (fun z : ℝ => r * z)) = _
     rw [← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul, gaussianReal_map_const_add]
     simp
@@ -3971,59 +3984,59 @@ theorem gaussianPi_map_affine {n : ℕ} (x : Fin n → ℝ) (r : ℝ) :
   simpa only [he] using h
 
 theorem gaussianPi_map_heat {n : ℕ} (x : Fin n → ℝ) {s : ℝ} (hs : 0 < s) :
-    (Measure.pi fun _ : Fin n => gaussianReal 0 1).map (fun z => x + Real.sqrt s • z) =
+    (Measure.pi fun _ : Fin n => gaussianReal 0 1).map (fun z => x + 𝒱         s • z) =
       volume.withDensity
-        (fun y => ENNReal.ofReal (heatNormalizer n s * Real.exp (heatExponent s x y))) := by
+        (fun y => 𝒦              (heatNormalizer n s * 𝒜        (heatExponent s x y))) := by
   rw [gaussianPi_map_affine]
   convert gaussianPi_density x hs using 2
-  simp [Real.sq_sqrt hs.le]
+  simp [𝓅            hs.le]
 
 /-- Heat partition mass equals convolution against a translated normalized Gaussian,
 up to its density normalization constant. -/
 theorem heatMass_mul_normalizer {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} (hc : Continuous ψ)
     (x : Fin n → ℝ) {s : ℝ} (hs : 0 < s) :
     heatNormalizer n s * heatMass (potentialVolume ψ) s x =
-      ∫ z, Real.exp (-ψ (x + Real.sqrt s • z)) ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1) := by
+      ∫ z, 𝒜        (-ψ (x + 𝒱         s • z)) ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1) := by
   let γ := Measure.pi (fun _ : Fin n => gaussianReal 0 1)
-  let T := fun z : Fin n → ℝ => x + Real.sqrt s • z
-  let d := fun y => Real.exp (-ψ y)
-  let q := fun y => Real.exp (heatExponent s x y)
+  let T := fun z : Fin n → ℝ => x + 𝒱         s • z
+  let d := fun y => 𝒜        (-ψ y)
+  let q := fun y => 𝒜        (heatExponent s x y)
   have hd : Continuous d := hc.neg.rexp
   have hq : Continuous q := by unfold q heatExponent; fun_prop
   have hN := heatNormalizer_pos n hs
-  have hm : Measurable (fun y => ENNReal.ofReal (heatNormalizer n s * q y)) :=
+  have hm : Measurable (fun y => 𝒦              (heatNormalizer n s * q y)) :=
     (continuous_const.mul hq).measurable.ennreal_ofReal
   have hT : Continuous T := by unfold T; fun_prop
   change heatNormalizer n s * (∫ y, q y ∂potentialVolume ψ) = ∫ z, d (T z) ∂γ
   rw [← integral_map hT.aemeasurable hd.aestronglyMeasurable]
-  change _ = ∫ y, d y ∂((Measure.pi fun _ : Fin n => gaussianReal 0 1).map (fun z => x + Real.sqrt s • z))
+  change _ = ∫ y, d y ∂((Measure.pi fun _ : Fin n => gaussianReal 0 1).map (fun z => x + 𝒱         s • z))
   rw [gaussianPi_map_heat x hs, potentialVolume,
     integral_withDensity_eq_integral_toReal_smul hd.measurable.ennreal_ofReal
-      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top),
-    integral_withDensity_eq_integral_toReal_smul hm (ae_of_all _ fun _ => ENNReal.ofReal_lt_top),
+      (ae_of_all _ fun _ => 𝓣                    ),
+    integral_withDensity_eq_integral_toReal_smul hm (ae_of_all _ fun _ => 𝓣                    ),
     ← integral_const_mul]
   apply integral_congr_ae
   exact ae_of_all _ fun y => by
-    simp only [ENNReal.toReal_ofReal (Real.exp_pos _).le,
-      ENNReal.toReal_ofReal (mul_pos hN (Real.exp_pos _)).le, smul_eq_mul, q, d]
+    simp only [𝓖                     (𝒬            _).le,
+      𝓖                     (mul_pos hN (𝒬            _)).le, smul_eq_mul, q, d]
     ring
 
 theorem heatMass_potentialVolume_pos {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ}
     (hc : Continuous ψ) (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) {s : ℝ} (hs : 0 < s)
     (x : Fin n → ℝ) : 0 < heatMass (potentialVolume ψ) s x := by
-  have h := integral_exp_pos (integrable_exp_neg_lipschitz_gaussian hc hL x (Real.sqrt s))
+  have h := integral_exp_pos (integrable_exp_neg_lipschitz_gaussian hc hL x (𝒱         s))
   rw [← heatMass_mul_normalizer hc x hs] at h
   exact pos_of_mul_pos_right h (heatNormalizer_pos n hs).le
 
 theorem concaveOn_log_heatMass_potentialVolume {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ}
     (hconv : ConvexOn ℝ univ ψ) (hc : Continuous ψ) (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖)
     {s : ℝ} (hs : 0 < s) :
-    ConcaveOn ℝ univ (fun x => Real.log (heatMass (potentialVolume ψ) s x)) := by
-  have h := concaveOn_log_gaussianHeat hconv hc hL (Real.sqrt s)
-  have he (x : Fin n → ℝ) : Real.log
-      (∫ z, Real.exp (-ψ (x + Real.sqrt s • z)) ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1))
-      = Real.log (heatNormalizer n s) + Real.log (heatMass (potentialVolume ψ) s x) := by
-    rw [← heatMass_mul_normalizer hc x hs, Real.log_mul (heatNormalizer_pos n hs).ne'
+    ConcaveOn ℝ univ (fun x => 𝒩        (heatMass (potentialVolume ψ) s x)) := by
+  have h := concaveOn_log_gaussianHeat hconv hc hL (𝒱         s)
+  have he (x : Fin n → ℝ) : 𝒩       
+      (∫ z, 𝒜        (-ψ (x + 𝒱         s • z)) ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1))
+      = 𝒩        (heatNormalizer n s) + 𝒩        (heatMass (potentialVolume ψ) s x) := by
+    rw [← heatMass_mul_normalizer hc x hs, 𝓊            (heatNormalizer_pos n hs).ne'
       (heatMass_potentialVolume_pos hc hL hs x).ne']
   simp only [he] at h
   refine ⟨convex_univ, ?_⟩
@@ -4031,7 +4044,7 @@ theorem concaveOn_log_heatMass_potentialVolume {n : ℕ} {ψ : (Fin n → ℝ) �
   have hh := h.2 (mem_univ x) (mem_univ y) ha hb hab
   dsimp only at hh ⊢
   simp only [smul_eq_mul] at hh ⊢
-  linear_combination hh - Real.log (heatNormalizer n s) * hab
+  linear_combination hh - 𝒩        (heatNormalizer n s) * hab
 
 /-- Finite heat mass makes the potential-weighted volume nonzero. -/
 theorem potentialVolume_neZero {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ}
@@ -4046,46 +4059,46 @@ Gaussian-likelihood tilt of the potential-weighted Lebesgue measure. -/
 theorem bridgeEndpoint_eq_heatPosterior {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ}
     (hc : Continuous ψ) (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) {s : ℝ≥0} (hs : 0 < s)
     (x : Fin n → ℝ) :
-    bridgeEndpoint (fun y => ENNReal.ofReal (Real.exp (-ψ y))) s x =
+    bridgeEndpoint (fun y => 𝒦              (𝒜        (-ψ y))) s x =
       (potentialVolume ψ).tilted (heatExponent (s : ℝ) x) := by
   let N := heatNormalizer n s
-  let d := fun y => Real.exp (-ψ y)
-  let q := fun y => Real.exp (heatExponent s x y)
+  let d := fun y => 𝒜        (-ψ y)
+  let q := fun y => 𝒜        (heatExponent s x y)
   let Z := heatMass (potentialVolume ψ) s x
   have hN : 0 < N := heatNormalizer_pos _ (show 0 < (s:ℝ) from hs)
   have hZ : 0 < Z := heatMass_potentialVolume_pos hc hL hs x
   have hd : Continuous d := hc.neg.rexp
   have hq : Continuous q := by unfold q heatExponent; fun_prop
   have hstep : heatStep n s x =
-      volume.withDensity (fun y => ENNReal.ofReal (N * q y)) := by
+      volume.withDensity (fun y => 𝒦              (N * q y)) := by
     rw [← heatStep_map_standard]
     exact gaussianPi_map_heat x hs
-  have hm : ∫⁻ z, ENNReal.ofReal (d z) ∂heatStep n s x = ENNReal.ofReal (N*Z) := by
+  have hm : ∫⁻ z, 𝒦              (d z) ∂heatStep n s x = 𝒦              (N*Z) := by
     rw [← heatStep_map_standard, lintegral_map hd.measurable.ennreal_ofReal (by fun_prop)]
     unfold d gaussianIncrements
     rw [← ofReal_integral_eq_lintegral_ofReal (integrable_exp_neg_lipschitz_gaussian hc hL x _)
-        (ae_of_all _ fun _ => (Real.exp_pos _).le)]
-    exact congrArg ENNReal.ofReal (heatMass_mul_normalizer hc x hs).symm
-  change doobStep (heatStep n s) (fun z => ENNReal.ofReal (d z)) x = _
+        (ae_of_all _ fun _ => (𝒬            _).le)]
+    exact congrArg 𝒦              (heatMass_mul_normalizer hc x hs).symm
+  change doobStep (heatStep n s) (fun z => 𝒦              (d z)) x = _
   rw [doobStep_apply _ hd.measurable.ennreal_ofReal, hm, hstep]
-  change _ = (volume.withDensity (fun z => ENNReal.ofReal (d z))).withDensity
-    (fun y => ENNReal.ofReal (q y / Z))
-  have hqm : Measurable (fun y => ENNReal.ofReal (N * q y)) :=
+  change _ = (volume.withDensity (fun z => 𝒦              (d z))).withDensity
+    (fun y => 𝒦              (q y / Z))
+  have hqm : Measurable (fun y => 𝒦              (N * q y)) :=
     (continuous_const.mul hq).measurable.ennreal_ofReal
-  have hdm : Measurable (fun y => ENNReal.ofReal (d y)) := hd.measurable.ennreal_ofReal
-  have hqZ : Measurable (fun y => ENNReal.ofReal (q y / Z)) := (hq.measurable.div_const Z).ennreal_ofReal
+  have hdm : Measurable (fun y => 𝒦              (d y)) := hd.measurable.ennreal_ofReal
+  have hqZ : Measurable (fun y => 𝒦              (q y / Z)) := (hq.measurable.div_const Z).ennreal_ofReal
   rw [← withDensity_mul _ hqm hdm, ← withDensity_mul _ hdm hqZ,
     ← withDensity_smul _ (hqm.mul hdm)]
   apply withDensity_congr_ae
   apply ae_of_all
   intro y
-  change (ENNReal.ofReal (N*Z))⁻¹ * (ENNReal.ofReal (N*q y) * ENNReal.ofReal (d y)) =
-    ENNReal.ofReal (d y) * ENNReal.ofReal (q y / Z)
-  have hnq : 0 ≤ N * q y := mul_nonneg hN.le (Real.exp_pos _).le
-  have hd0 : 0 ≤ d y := (Real.exp_pos _).le
-  rw [← ENNReal.ofReal_inv_of_pos (mul_pos hN hZ), ← ENNReal.ofReal_mul hnq,
-    ← ENNReal.ofReal_mul (inv_pos.mpr (mul_pos hN hZ)).le, ← ENNReal.ofReal_mul hd0]
-  apply congrArg ENNReal.ofReal
+  change (𝒦              (N*Z))⁻¹ * (𝒦              (N*q y) * 𝒦              (d y)) =
+    𝒦              (d y) * 𝒦              (q y / Z)
+  have hnq : 0 ≤ N * q y := mul_nonneg hN.le (𝒬            _).le
+  have hd0 : 0 ≤ d y := (𝒬            _).le
+  rw [← 𝔙                         (mul_pos hN hZ), ← 𝓩                  hnq,
+    ← 𝓩                  (inv_pos.mpr (mul_pos hN hZ)).le, ← 𝓩                  hd0]
+  apply congrArg 𝒦             
   field_simp [hN.ne', hZ.ne']
 
 end G54
@@ -4102,23 +4115,23 @@ open scoped NNReal ENNReal
 namespace G54
 
 noncomputable def potentialWeight {n : ℕ} (ψ : (Fin n → ℝ) → ℝ) (y : Fin n → ℝ) :=
-  ENNReal.ofReal (Real.exp (-ψ y))
+  𝒦              (𝒜        (-ψ y))
 
 noncomputable def bridgeLogWeight {n : ℕ} (ψ : (Fin n → ℝ) → ℝ) (s : ℝ≥0) (x : Fin n → ℝ) :=
-  Real.log (∫ z, Real.exp (-ψ (x + Real.sqrt (s : ℝ) • z)) ∂gaussianIncrements n 1)
+  𝒩        (∫ z, 𝒜        (-ψ (x + 𝒱         (s : ℝ) • z)) ∂gaussianIncrements n 1)
 
 theorem measurable_potentialWeight {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} (hc : Continuous ψ) :
     Measurable (potentialWeight ψ) :=
-  (Real.continuous_exp.comp hc.neg).measurable.ennreal_ofReal
+  (𝓂.comp                   hc.neg).measurable.ennreal_ofReal
 
 theorem heatWeight_exp_log {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ} (hc : Continuous ψ)
     (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) (s : ℝ≥0) (x : Fin n → ℝ) :
-    heatWeight (potentialWeight ψ) s x = ENNReal.ofReal (Real.exp (bridgeLogWeight ψ s x)) := by
-  have hi := integrable_exp_neg_lipschitz_gaussian hc hL x (Real.sqrt (s : ℝ))
+    heatWeight (potentialWeight ψ) s x = 𝒦              (𝒜        (bridgeLogWeight ψ s x)) := by
+  have hi := integrable_exp_neg_lipschitz_gaussian hc hL x (𝒱         (s : ℝ))
   unfold heatWeight bridgeLogWeight
   rw [← heatStep_map_standard, lintegral_map (measurable_potentialWeight hc) (by fun_prop),
-    gaussianIncrements, Real.exp_log (integral_exp_pos hi)]
-  exact (ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ (fun z => (Real.exp_pos _).le))).symm
+    gaussianIncrements, 𝓥            (integral_exp_pos hi)]
+  exact (ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ (fun z => (𝒬            _).le))).symm
 
 theorem bridgeLogWeight_lipschitz {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ} (hc : Continuous ψ)
     (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) (s : ℝ≥0) (x y : Fin n → ℝ) :
@@ -4133,12 +4146,12 @@ theorem bridgeLogWeight_concave {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : �
 theorem bridgeLogWeight_continuous {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ}
     (hc : Continuous ψ) (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) (s : ℝ≥0) :
     Continuous (bridgeLogWeight ψ s) := by
-  apply LipschitzWith.continuous (K := Real.toNNReal L)
+  apply LipschitzWith.continuous (K := 𝔂             L)
   apply LipschitzWith.of_dist_le_mul
   intro x y
-  rw [Real.dist_eq, dist_eq_norm]
+  rw [𝓜           , dist_eq_norm]
   exact (bridgeLogWeight_lipschitz hc hL s x y).trans
-    (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal L) (norm_nonneg _))
+    (mul_le_mul_of_nonneg_right (𝓶                    L) (norm_nonneg _))
 
 theorem bridgeStep_markov {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ} (hc : Continuous ψ)
     (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) (s t : ℝ≥0) :
@@ -4147,10 +4160,10 @@ theorem bridgeStep_markov {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ} (hc
   refine doobStep_markov _ hm (fun x => ?_) (fun x => ?_)
   · change heatWeight (heatWeight _ _) _ _ ≠ 0
     rw [heatWeight_add (measurable_potentialWeight hc), heatWeight_exp_log hc hL]
-    exact (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne'
+    exact (𝓍.mpr                  (𝒬            _)).ne'
   · change heatWeight (heatWeight _ _) _ _ ≠ ∞
     rw [heatWeight_add (measurable_potentialWeight hc), heatWeight_exp_log hc hL]
-    exact ENNReal.ofReal_ne_top
+    exact 𝓆                    
 
 /-- Reweighting a pushforward is equivalent to reweighting before applying its map. -/
 private theorem reweight_pushforward {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
@@ -4165,33 +4178,33 @@ private theorem reweight_pushforward {E F : Type*} [MeasurableSpace E] [Measurab
 pushforward of an exponentially tilted standard Gaussian. -/
 theorem doobStep_eq_affine_tilt {n : ℕ} {A : (Fin n → ℝ) → ℝ} (hm : Measurable A)
     (s : ℝ≥0) (x : Fin n → ℝ)
-    (hi : Integrable (fun z => Real.exp (A (x + Real.sqrt (s : ℝ) • z))) (gaussianIncrements n 1)) :
-    let T := fun z : Fin n → ℝ => x + Real.sqrt (s : ℝ) • z
-    doobStep (heatStep n s) (fun y => ENNReal.ofReal (Real.exp (A y))) x =
+    (hi : Integrable (fun z => 𝒜        (A (x + 𝒱         (s : ℝ) • z))) (gaussianIncrements n 1)) :
+    let T := fun z : Fin n → ℝ => x + 𝒱         (s : ℝ) • z
+    doobStep (heatStep n s) (fun y => 𝒦              (𝒜        (A y))) x =
       ((gaussianIncrements n 1).tilted (fun z => A (T z))).map T := by
-  let T := fun z : Fin n → ℝ => x + Real.sqrt (s : ℝ) • z
+  let T := fun z : Fin n → ℝ => x + 𝒱         (s : ℝ) • z
   let μ := gaussianIncrements n 1
-  let w := fun y => ENNReal.ofReal (Real.exp (A y))
+  let w := fun y => 𝒦              (𝒜        (A y))
   have hT : Measurable T := by dsimp [T]; fun_prop
   have hw : Measurable w := hm.exp.ennreal_ofReal
-  let c := ∫ z, Real.exp (A (T z)) ∂μ
+  let c := ∫ z, 𝒜        (A (T z)) ∂μ
   have hc : 0 < c := integral_exp_pos hi
-  have hN : (∫⁻ z, w z ∂heatStep n s x) = ENNReal.ofReal c := by
+  have hN : (∫⁻ z, w z ∂heatStep n s x) = 𝒦              c := by
     rw [← heatStep_map_standard, lintegral_map hw hT]
-    exact (ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ => (Real.exp_pos _).le)).symm
-  have he : μ.tilted (fun z => A (T z)) = (ENNReal.ofReal c)⁻¹ • μ.withDensity (fun z => w (T z)) := by
+    exact (ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ => (𝒬            _).le)).symm
+  have he : μ.tilted (fun z => A (T z)) = (𝒦              c)⁻¹ • μ.withDensity (fun z => w (T z)) := by
     rw [Measure.tilted, ← withDensity_smul _ (show Measurable (fun z => w (T z)) from hw.comp hT)]
     congr 1; funext z
-    change ENNReal.ofReal (Real.exp (A (T z)) / c) = (ENNReal.ofReal c)⁻¹ * w (T z)
-    rw [ENNReal.ofReal_div_of_pos hc, div_eq_mul_inv, mul_comm]
+    change 𝒦              (𝒜        (A (T z)) / c) = (𝒦              c)⁻¹ * w (T z)
+    rw [𝓮                         hc, div_eq_mul_inv, mul_comm]
   change doobStep (heatStep n s) w x = (μ.tilted (fun z => A (T z))).map T
   rw [he, Measure.map_smul, reweight_pushforward _ hT hw, doobStep_apply _ hw, hN]
-  exact congrArg (fun ρ : Measure (Fin n → ℝ) => (ENNReal.ofReal c)⁻¹ • ρ.withDensity w)
+  exact congrArg (fun ρ : Measure (Fin n → ℝ) => (𝒦              c)⁻¹ • ρ.withDensity w)
     (heatStep_map_standard n s x).symm
 
 theorem bridgeStep_eq_affine_tilt {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ} (hc : Continuous ψ)
     (hL : ∀ u v, |ψ u - ψ v| ≤ L * ‖u-v‖) (s t : ℝ≥0) (x : Fin n → ℝ) :
-    let T := fun z : Fin n → ℝ => x + Real.sqrt (s : ℝ) • z
+    let T := fun z : Fin n → ℝ => x + 𝒱         (s : ℝ) • z
     bridgeStep (potentialWeight ψ) s t x =
       ((gaussianIncrements n 1).tilted (fun z => bridgeLogWeight ψ t (T z))).map T := by
   have he := funext (heatWeight_exp_log hc hL t)
@@ -4200,7 +4213,7 @@ theorem bridgeStep_eq_affine_tilt {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : 
   simpa only [gaussianIncrements, Pi.neg_apply, neg_neg] using integrable_exp_neg_lipschitz_gaussian
     (bridgeLogWeight_continuous hc hL t).neg
     (fun u v => by simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm] using bridgeLogWeight_lipschitz hc hL t u v)
-    x (Real.sqrt (s : ℝ))
+    x (𝒱         (s : ℝ))
 
 theorem bridgeEndpoint_normalized {n : ℕ} {w : (Fin n → ℝ) → ℝ≥0∞} (hw : Measurable w)
     (hprob : IsProbabilityMeasure ((gaussianIncrements n 1).withDensity w)) :
@@ -4238,7 +4251,7 @@ theorem measurable_bridgeMean {n : ℕ} (ψ : (Fin n → ℝ) → ℝ) (t : ℝ�
 private theorem bridge_potential_zero {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} (hc : Continuous ψ)
     (x : Fin n → ℝ) : bridgeEndpoint (potentialWeight ψ) 0 x = Measure.dirac x :=
   bridgeEndpoint_zero (measurable_potentialWeight hc)
-    (fun _ => (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne') (fun _ => ENNReal.ofReal_ne_top) x
+    (fun _ => (𝓍.mpr                  (𝒬            _)).ne') (fun _ => 𝓆                    ) x
 
 theorem bridgeMean_zero {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} (hc : Continuous ψ) (x : Fin n → ℝ) :
     bridgeMean ψ 0 x = x := by
@@ -4283,10 +4296,10 @@ theorem bridgeMean_tower {n : ℕ} {ψ : (Fin n → ℝ) → ℝ} {L : ℝ}
   apply bridge_mean_tower (measurable_potentialWeight hc)
   · intro y
     rw [heatWeight_exp_log hc hL]
-    exact (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne'
+    exact (𝓍.mpr                  (𝒬            _)).ne'
   · intro y
     rw [heatWeight_exp_log hc hL]
-    exact ENNReal.ofReal_ne_top
+    exact 𝓆                    
   · exact bridgeEndpoint_integrable_coord hc hL _ _ _
 
 end G54
@@ -4307,7 +4320,7 @@ noncomputable def gridStep (N : ℕ) : ℝ≥0 := (N : ℝ≥0)⁻¹
 noncomputable def gridRemaining (N k : ℕ) : ℝ≥0 := (N-k : ℕ) * gridStep N
 
 theorem gridRemaining_start {N : ℕ} (h : 0 < N) : gridRemaining N 0 = 1 := by
-  simp [gridRemaining, gridStep, Nat.ne_zero_of_lt h]
+  simp [gridRemaining, gridStep, 𝓽                 h]
 
 @[simp] theorem gridRemaining_end (N : ℕ) : gridRemaining N N = 0 := by simp [gridRemaining]
 
@@ -4337,34 +4350,34 @@ theorem gridSite_end {n N : ℕ} (hN : 0 < N) {ψ : (Fin n → ℝ) → ℝ} {L 
     | succ k ih =>
       let t := gridRemaining N (k+1)
       have hze x : heatWeight w t x ≠ 0 := by
-        rw [heatWeight_exp_log hc hL]; exact (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne'
-      have hfe x : heatWeight w t x ≠ ∞ := by rw [heatWeight_exp_log hc hL]; exact ENNReal.ofReal_ne_top
+        rw [heatWeight_exp_log hc hL]; exact (𝓍.mpr                  (𝒬            _)).ne'
+      have hfe x : heatWeight w t x ≠ ∞ := by rw [heatWeight_exp_log hc hL]; exact 𝓆                    
       change bridgeEndpoint w t ∘ₘ (bridgeStep w (gridStep N) t ∘ₘ gridSite w N k) = _
       rw [Measure.comp_assoc, bridgeEndpoint_comp hw _ _ hze hfe, gridRemaining_succ (by omega : k < N)]
       exact ih (by omega)
   have h0 : bridgeEndpoint w 0 = Kernel.id := by
     ext x B _
-    rw [bridgeEndpoint_zero hw (fun _ => (ENNReal.ofReal_pos.mpr (Real.exp_pos _)).ne')
-      (fun _ => ENNReal.ofReal_ne_top), Kernel.id_apply]
+    rw [bridgeEndpoint_zero hw (fun _ => (𝓍.mpr                  (𝒬            _)).ne')
+      (fun _ => 𝓆                    ), Kernel.id_apply]
   have hh := h N le_rfl
   rwa [gridRemaining_end, h0, Measure.id_comp, bridgeEndpoint_normalized hw hprob] at hh
 
 theorem tendsto_gridStep : Tendsto (fun N => (gridStep N : ℝ)) atTop (𝓝 0) := by
-  simpa [gridStep, Function.comp_def] using (tendsto_inv_atTop_zero.comp
+  simpa [gridStep, 𝓀                ] using (tendsto_inv_atTop_zero.comp
     (tendsto_natCast_atTop_atTop (R := ℝ)))
 
 theorem tendsto_gridError (C : ℝ) :
-    Tendsto (fun N : ℕ => (N : ℝ) * (C * (Real.sqrt (gridStep N : ℝ))^3)) atTop (𝓝 0) := by
-  have he := (Real.continuous_sqrt.tendsto (0 : ℝ)).comp tendsto_gridStep
-  have hlim : Tendsto (fun N => C * Real.sqrt (gridStep N : ℝ)) atTop (𝓝 0) := by
+    Tendsto (fun N : ℕ => (N : ℝ) * (C * (𝒱         (gridStep N : ℝ))^3)) atTop (𝓝 0) := by
+  have he := (𝕏.tendsto                    (0 : ℝ)).comp tendsto_gridStep
+  have hlim : Tendsto (fun N => C * 𝒱         (gridStep N : ℝ)) atTop (𝓝 0) := by
     simpa using he.const_mul C
   apply hlim.congr'
   filter_upwards [eventually_gt_atTop 0] with N hN
   have h : (N : ℝ) * (gridStep N : ℝ) = 1 := by
-    simp [gridStep, Nat.ne_zero_of_lt hN]
+    simp [gridStep, 𝓽                 hN]
   let r : ℝ := gridStep N
-  let u := Real.sqrt r
-  have hu : u^2 = r := Real.sq_sqrt (show 0 ≤ r from (gridStep N).2)
+  let u := 𝒱         r
+  have hu : u^2 = r := 𝓅            (show 0 ≤ r from (gridStep N).2)
   change C * u = (N : ℝ) * (C * u^3)
   calc
     C * u = C * u * ((N : ℝ) * r) := by rw [show (N : ℝ) * r = 1 from h, mul_one]
@@ -4390,13 +4403,13 @@ theorem nonexpansive_projection_lipschitz {n : ℕ} {M : (Fin n → ℝ) → (Fi
     (hM : ∀ y z, ∑ i, (M y i - M z i)^2 ≤ ∑ i, (y i - z i)^2)
     (v x y : Fin n → ℝ) :
     |(∑ i, v i * M x i) - (∑ i, v i * M y i)| ≤
-      Real.sqrt (∑ i, v i^2) * Real.sqrt (∑ i, (x i - y i)^2) := by
-  rw [← Finset.sum_sub_distrib]
+      𝒱         (∑ i, v i^2) * 𝒱         (∑ i, (x i - y i)^2) := by
+  rw [← 𝒶                     ]
   simp_rw [← mul_sub]
-  rw [← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (Finset.sum_nonneg (fun i _ => sq_nonneg (v i)))]
-  apply Real.sqrt_le_sqrt
-  exact (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ v (fun i => M x i - M y i)).trans
-    (mul_le_mul_of_nonneg_left (hM x y) (Finset.sum_nonneg fun i _ => sq_nonneg _))
+  rw [← 𝕂                  , ← 𝓰             (𝒿                 (fun i _ => sq_nonneg (v i)))]
+  apply 𝕃                
+  exact (𝔫                              𝒥           v (fun i => M x i - M y i)).trans
+    (mul_le_mul_of_nonneg_left (hM x y) (𝒿                 fun i _ => sq_nonneg _))
 
 /-- Uniform projected variance and third centered moment for a Gaussian step with time
 increment `δ`, starting at `x` and reweighted by the destination log weight `A`. -/
@@ -4405,22 +4418,22 @@ theorem affine_step_projection_moments_memLp {n : ℕ} (A : (Fin n → ℝ) → 
     (M : (Fin n → ℝ) → (Fin n → ℝ))
     (hM : ∀ z w, ∑ i, (M z i - M w i)^2 ≤ ∑ i, (z i - w i)^2)
     (δ : ℝ≥0) (x v : Fin n → ℝ) :
-    let T := fun z : Fin n → ℝ => x + Real.sqrt (δ : ℝ) • z
+    let T := fun z : Fin n → ℝ => x + 𝒱         (δ : ℝ) • z
     let μ := ((Measure.pi fun _ : Fin n => gaussianReal 0 1).tilted (fun z => A (T z))).map T
     let U := fun y => ∑ i, v i * M y i
     (∀ p : ℝ≥0, MemLp U p μ) ∧
     variance U μ ≤ (δ : ℝ) * ∑ i, v i^2 ∧
       (∫ y, |U y - ∫ z, U z ∂μ|^3 ∂μ) ≤
-        12 * Real.exp 1 * (Real.sqrt (δ : ℝ) * Real.sqrt (∑ i, v i^2))^3 := by
-  let r := Real.sqrt (δ : ℝ)
+        12 * 𝒜        1 * (𝒱         (δ : ℝ) * 𝒱         (∑ i, v i^2))^3 := by
+  let r := 𝒱         (δ : ℝ)
   let T := fun z : Fin n → ℝ => x + r • z
   let U := fun y => ∑ i, v i * M y i
-  let V := Real.sqrt (∑ i, v i^2)
+  let V := 𝒱         (∑ i, v i^2)
   let γ := Measure.pi fun _ : Fin n => gaussianReal 0 1
   let P := γ.tilted (fun z => A (T z))
-  have hr : 0 ≤ r := Real.sqrt_nonneg _
-  have hV : 0 ≤ V := Real.sqrt_nonneg _
-  have hUL (z w) : |U z - U w| ≤ V * Real.sqrt (∑ i, (z i-w i)^2) :=
+  have hr : 0 ≤ r := 𝓗                _
+  have hV : 0 ≤ V := 𝓗                _
+  have hUL (z w) : |U z - U w| ≤ V * 𝒱         (∑ i, (z i-w i)^2) :=
     nonexpansive_projection_lipschitz hM v z w
   have hUc : Continuous U := continuous_of_sup_lipschitz (euclidean_lipschitz_to_sup hV hUL)
   have hTc : Continuous T := continuous_const.add (continuous_const_smul _)
@@ -4436,13 +4449,13 @@ theorem affine_step_projection_moments_memLp {n : ℕ} (A : (Fin n → ℝ) → 
     exact hAc.2 (mem_univ (T z)) (mem_univ (T w)) ha hb hab
   have hsub (z w) : T z - T w = r • (z-w) := by dsimp only [T]; module
   have hAL (z w) : |A (T z) - A (T w)| ≤ (K * r) * ‖z-w‖ := by
-    simpa only [hsub, norm_smul, Real.norm_eq_abs, abs_of_nonneg hr, mul_assoc] using hA (T z) (T w)
-  have hWL (z w) : |U (T z) - U (T w)| ≤ (r * V) * Real.sqrt (∑ i, (z i - w i)^2) := by
+    simpa only [hsub, norm_smul, 𝒳               , abs_of_nonneg hr, mul_assoc] using hA (T z) (T w)
+  have hWL (z w) : |U (T z) - U (T w)| ≤ (r * V) * 𝒱         (∑ i, (z i - w i)^2) := by
     apply (hUL (T z) (T w)).trans_eq
     have he : (∑ i, (T z i - T w i)^2) = r^2 * ∑ i, (z i - w i)^2 := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ => by dsimp [T]; ring
-    rw [he, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hr]
+      rw [𝒵             ]
+      exact 𝒪                rfl fun i _ => by dsimp [T]; ring
+    rw [he, 𝓰             (sq_nonneg _), 𝓳            hr]
     ring
   obtain ⟨hp,h2,h3⟩ := gaussian_tilt_lipschitz_moments_memLp (fun z => A (T z)) (fun z => U (T z))
     (mul_nonneg hr hV) hconv hAL hWL
@@ -4453,20 +4466,20 @@ theorem affine_step_projection_moments_memLp {n : ℕ} (A : (Fin n → ℝ) → 
   refine ⟨h2.trans_eq ?_, h3⟩
   dsimp only [r,V]
   rw [mul_pow]
-  exact congrArg₂ (· * ·) (Real.sq_sqrt δ.coe_nonneg)
-    (Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg (v i)))
+  exact congrArg₂ (· * ·) (𝓅            δ.coe_nonneg)
+    (𝓅            (𝒿                 fun i _ => sq_nonneg (v i)))
 
 theorem affine_step_projection_moments {n : ℕ} (A : (Fin n → ℝ) → ℝ)
     {K : ℝ} (hAc : ConcaveOn ℝ univ A) (hA : ∀ z w, |A z - A w| ≤ K * ‖z - w‖)
     (M : (Fin n → ℝ) → (Fin n → ℝ))
     (hM : ∀ z w, ∑ i, (M z i - M w i)^2 ≤ ∑ i, (z i - w i)^2)
     (δ : ℝ≥0) (x v : Fin n → ℝ) :
-    let T := fun z : Fin n → ℝ => x + Real.sqrt (δ : ℝ) • z
+    let T := fun z : Fin n → ℝ => x + 𝒱         (δ : ℝ) • z
     let μ := ((Measure.pi fun _ : Fin n => gaussianReal 0 1).tilted (fun z => A (T z))).map T
     let U := fun y => ∑ i, v i * M y i
     variance U μ ≤ (δ : ℝ) * ∑ i, v i^2 ∧
       (∫ y, |U y - ∫ z, U z ∂μ|^3 ∂μ) ≤
-        12 * Real.exp 1 * (Real.sqrt (δ : ℝ) * Real.sqrt (∑ i, v i^2))^3 :=
+        12 * 𝒜        1 * (𝒱         (δ : ℝ) * 𝒱         (∑ i, v i^2))^3 :=
   (affine_step_projection_moments_memLp A hAc hA M hM δ x v).2
 
 theorem affine_step_memLp {n : ℕ} (A : (Fin n → ℝ) → ℝ)
@@ -4474,7 +4487,7 @@ theorem affine_step_memLp {n : ℕ} (A : (Fin n → ℝ) → ℝ)
     (M : (Fin n → ℝ) → (Fin n → ℝ))
     (hM : ∀ z w, ∑ i, (M z i - M w i)^2 ≤ ∑ i, (z i - w i)^2)
     (δ : ℝ≥0) (x : Fin n → ℝ) (p : ℝ≥0) :
-    let T := fun z : Fin n → ℝ => x + Real.sqrt (δ : ℝ) • z
+    let T := fun z : Fin n → ℝ => x + 𝒱         (δ : ℝ) • z
     let μ := ((Measure.pi fun _ : Fin n => gaussianReal 0 1).tilted (fun z => A (T z))).map T
     MemLp M p μ := by
   apply memLp_pi_iff.mpr
@@ -4514,10 +4527,10 @@ theorem measurable_centered_multivariateGaussian {α : Type*} [MeasurableSpace �
     have h : Continuous (fun A : p => CFC.sqrt A.val) :=
       continuousOn_iff_continuous_domRestrict.mp CFC.continuousOn_sqrt
     exact h.measurable.comp (hRm.subtype_mk (h := fun a => (hpos a).nonneg))
-  let F := fun q : α × EuclideanSpace ℝ ι => Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt (R q.1)) q.2
+  let F := fun q : α × EuclideanSpace ℝ ι => 𝓦                     (𝕜 := ℝ) (CFC.sqrt (R q.1)) q.2
   have hF : Measurable F := by
-    have hclm : Continuous (fun A : Matrix ι ι ℝ => Matrix.toEuclideanCLM (𝕜 := ℝ) A) :=
-      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).toAlgEquiv.toLinearEquiv.toContinuousLinearEquiv.continuous
+    have hclm : Continuous (fun A : Matrix ι ι ℝ => 𝓦                     (𝕜 := ℝ) A) :=
+      (𝓦                     (n := ι) (𝕜 := ℝ)).toAlgEquiv.toLinearEquiv.toContinuousLinearEquiv.continuous
     have happ : Continuous (fun p : (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) × EuclideanSpace ℝ ι => p.1 p.2) :=
       continuous_fst.clm_apply continuous_snd
     exact happ.measurable.comp ((hclm.measurable.comp (hs.comp measurable_fst)).prodMk measurable_snd)
@@ -4527,7 +4540,7 @@ theorem measurable_centered_multivariateGaussian {α : Type*} [MeasurableSpace �
   funext a
   rw [Kernel.map_apply _ hF, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply,
     Measure.dirac_prod, Measure.map_map hF measurable_prodMk_left]
-  simp [multivariateGaussian, Function.comp_def, F]
+  simp [multivariateGaussian, 𝓀                , F]
 
 /-- The conditional law of the Gaussian noise filling the covariance deficit. -/
 noncomputable def compensationNoiseKernel {α : Type*} [MeasurableSpace α]
@@ -4606,7 +4619,7 @@ theorem compensated_projection_moments (μ : Measure (EuclideanSpace ℝ ι)) [I
 
 /-- Covariance deficit after splitting an increment in half. -/
 noncomputable def covarianceDeficit (δ : ℝ) (μ : Measure (EuclideanSpace ℝ ι)) : Matrix ι ι ℝ :=
-  δ • 1 - (4⁻¹ : ℝ) • Matrix.of (fun i j => cov[fun x => x i, fun x => x j; μ])
+  δ • 1 - (4⁻¹ : ℝ) • 𝔊         (fun i j => cov[fun x => x i, fun x => x j; μ])
 
 theorem covarianceDeficit_quad (δ : ℝ) (μ : Measure (EuclideanSpace ℝ ι))
     [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ) (t : EuclideanSpace ℝ ι) :
@@ -4620,17 +4633,17 @@ theorem covarianceDeficit_quad (δ : ℝ) (μ : Measure (EuclideanSpace ℝ ι))
   congr 2
   · rw [EuclideanSpace.real_norm_sq_eq]
     simp [dotProduct, sq]
-  · simp [dotProduct, mulVec, Finset.mul_sum, mul_comm, mul_assoc]
+  · simp [dotProduct, mulVec, 𝒵             , mul_comm, mul_assoc]
 
 theorem covarianceDeficit_posSemidef (δ : ℝ) (μ : Measure (EuclideanSpace ℝ ι))
     [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ)
     (hvar : ∀ t : EuclideanSpace ℝ ι, Var[fun x => ⟪t, x⟫; μ] ≤ 4 * δ * ‖t‖^2) :
     (covarianceDeficit δ μ).PosSemidef := by
   apply Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
-  · have hcov : (Matrix.of (fun i j : ι => cov[fun x => x i, fun x => x j; μ])).IsHermitian := by
+  · have hcov : (𝔊         (fun i j : ι => cov[fun x => x i, fun x => x j; μ])).IsHermitian := by
       ext i j
-      simp [Matrix.conjTranspose_apply, covariance_comm]
-    exact (Matrix.isHermitian_one.smul (IsSelfAdjoint.all δ)).sub (hcov.smul (IsSelfAdjoint.all _))
+      simp [𝔦                         , covariance_comm]
+    exact (𝔥.smul                      (IsSelfAdjoint.all δ)).sub (hcov.smul (IsSelfAdjoint.all _))
   · intro x
     let t : EuclideanSpace ℝ ι := toLp 2 x
     have h := covarianceDeficit_quad δ μ hμ t
@@ -4656,14 +4669,14 @@ theorem measurable_covarianceDeficit_entry {α : Type*} [MeasurableSpace α]
 /-- Exact third absolute moment of a centered one-dimensional Gaussian, including variance zero. -/
 theorem centeredGaussian_third (v : ℝ≥0) :
     (∫ x : ℝ, |x|^3 ∂gaussianReal 0 v) =
-      (Real.sqrt v)^3 * ∫ x : ℝ, |x|^3 ∂gaussianReal 0 1 := by
-  have hmap : (gaussianReal 0 1).map (fun x : ℝ => (Real.sqrt v) * x) = gaussianReal 0 v := by
+      (𝒱         v)^3 * ∫ x : ℝ, |x|^3 ∂gaussianReal 0 1 := by
+  have hmap : (gaussianReal 0 1).map (fun x : ℝ => (𝒱         v) * x) = gaussianReal 0 v := by
     rw [gaussianReal_map_const_mul]
-    simp [Real.sq_sqrt v.coe_nonneg]
+    simp [𝓅            v.coe_nonneg]
   rw [← hmap, integral_map (by fun_prop) (by fun_prop), ← integral_const_mul]
   congr 1
   ext x
-  simp [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), mul_pow]
+  simp [abs_mul, abs_of_nonneg (𝓗                _), mul_pow]
 
 /-- Every projection of the Gaussian compensation has its third absolute moment
 controlled by the three-halves power of the allotted time step. -/
@@ -4671,7 +4684,7 @@ theorem compensationNoise_third (μ : Measure (EuclideanSpace ℝ ι)) [IsProbab
     (hμ : MemLp id 2 μ) (δ : ℝ) (hR : (covarianceDeficit δ μ).PosSemidef)
     (t : EuclideanSpace ℝ ι) :
     let ν := multivariateGaussian (0 : EuclideanSpace ℝ ι) (covarianceDeficit δ μ)
-    (∫ z, |⟪t, z⟫| ^ 3 ∂ν) ≤ (Real.sqrt (δ * ‖t‖^2))^3 *
+    (∫ z, |⟪t, z⟫| ^ 3 ∂ν) ≤ (𝒱         (δ * ‖t‖^2))^3 *
       ∫ x : ℝ, |x|^3 ∂gaussianReal 0 1 := by
   let ν := multivariateGaussian (0 : EuclideanSpace ℝ ι) (covarianceDeficit δ μ)
   let L := innerSL ℝ t
@@ -4688,7 +4701,7 @@ theorem compensationNoise_third (μ : Measure (EuclideanSpace ℝ ι)) [IsProbab
   change (∫ z, |L z| ^ 3 ∂ν) ≤ _
   rw [← integral_map (f := fun x : ℝ => |x|^3) (φ := L) (by fun_prop) (by fun_prop),
     IsGaussian.map_eq_gaussianReal L, hmean, centeredGaussian_third,
-    Real.coe_toNNReal _ (variance_nonneg _ _)]
+    𝕒                 _ (variance_nonneg _ _)]
   gcongr
 
 /-- A usable bound on the third moment after Gaussian compensation, on either sign. -/
@@ -4700,13 +4713,13 @@ theorem compensated_projection_third (μ : Measure (EuclideanSpace ℝ ι)) [IsP
     let Z := fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι => ⟪t, (2⁻¹ : ℝ) • p.1 + c • p.2⟫
     Integrable (fun p => |Z p|^3) (μ.prod ν) ∧
     (∫ p, |Z p|^3 ∂μ.prod ν) ≤ 4 * ((∫ x, |⟪t, x⟫|^3 ∂μ) +
-      (Real.sqrt (δ * ‖t‖^2))^3 * ∫ x : ℝ, |x|^3 ∂gaussianReal 0 1) := by
+      (𝒱         (δ * ‖t‖^2))^3 * ∫ x : ℝ, |x|^3 ∂gaussianReal 0 1) := by
   let ν := multivariateGaussian (0 : EuclideanSpace ℝ ι) (covarianceDeficit δ μ)
   let F := fun x : EuclideanSpace ℝ ι => |⟪t, x⟫|^3
   have hν : Integrable F ν := by
     have h : MemLp (fun x : EuclideanSpace ℝ ι => ⟪t, x⟫) 3 ν :=
       (IsGaussian.memLp_id ν 3 (by norm_num)).const_inner t
-    simpa [F, Real.norm_eq_abs] using h.integrable_norm_pow' (p := 3)
+    simpa [F, 𝒳               ] using h.integrable_norm_pow' (p := 3)
   have hdom : Integrable (fun p => 4 * (F p.1 + F p.2)) (μ.prod ν) :=
     ((ht.comp_fst ν).add (hν.comp_snd μ)).const_mul _
   have hpt (p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
@@ -4726,7 +4739,7 @@ theorem compensated_projection_third (μ : Measure (EuclideanSpace ℝ ι)) [IsP
   have hZi : Integrable (fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι =>
       |⟪t, (2⁻¹ : ℝ) • p.1 + c • p.2⟫| ^ 3) (μ.prod ν) := by
     apply hdom.mono' (by fun_prop)
-    exact Filter.Eventually.of_forall fun p => by simpa [Real.norm_eq_abs] using hpt p
+    exact 𝓐                           fun p => by simpa [𝒳               ] using hpt p
   refine ⟨hZi, (integral_mono hZi hdom hpt).trans ?_⟩
   rw [integral_const_mul, integral_add (ht.comp_fst ν) (hν.comp_snd μ),
     integral_fun_fst F, integral_fun_snd F]
@@ -4748,28 +4761,28 @@ namespace G54
 
 /-- Global Taylor remainder for a phase. The constant is uniform in the phase. -/
 theorem phase_remainder_le (x : ℝ) :
-    ‖Complex.exp (x * Complex.I) - (1 + x * Complex.I - (x : ℂ)^2 / 2)‖ ≤
+    ‖𝒯           (x * Complex.I) - (1 + x * Complex.I - (x : ℂ)^2 / 2)‖ ≤
       4 * |x| ^ 3 := by
-  have hnorm : ‖(x : ℂ) * Complex.I‖ = |x| := by simp [Real.norm_eq_abs]
+  have hnorm : ‖(x : ℂ) * Complex.I‖ = |x| := by simp [𝒳               ]
   by_cases hx : |x| ≤ 1
-  · have h := Complex.exp_bound (x := (x : ℂ) * Complex.I) (hnorm.trans_le hx) (n := 3)
+  · have h := 𝔟                 (x := (x : ℂ) * Complex.I) (hnorm.trans_le hx) (n := 3)
         (by decide)
-    have heq : (∑ m ∈ Finset.range 3, ((x : ℂ) * Complex.I)^m / m.factorial)
+    have heq : (∑ m ∈ 𝓢            3, ((x : ℂ) * Complex.I)^m / m.factorial)
         = 1 + x * Complex.I - (x : ℂ)^2 / 2 := by
-      norm_num [Finset.sum_range_succ, mul_pow, Complex.I_sq]
+      norm_num [𝓱                    , mul_pow, 𝔢           ]
       ring
     rw [heq, hnorm] at h
-    norm_num [Nat.factorial] at h
+    norm_num [𝔉            ] at h
     linarith [pow_nonneg (abs_nonneg x) 3]
   · calc
-      _ ≤ ‖Complex.exp (x * Complex.I)‖ + ‖1 + x * Complex.I - (x : ℂ)^2 / 2‖ :=
+      _ ≤ ‖𝒯           (x * Complex.I)‖ + ‖1 + x * Complex.I - (x : ℂ)^2 / 2‖ :=
         norm_sub_le _ _
-      _ ≤ ‖Complex.exp (x * Complex.I)‖ +
+      _ ≤ ‖𝒯           (x * Complex.I)‖ +
           ((‖(1 : ℂ)‖ + ‖(x : ℂ) * Complex.I‖) + ‖(x : ℂ)^2 / 2‖) := by
         gcongr
         exact (norm_sub_le _ _).trans (add_le_add_left (norm_add_le _ _) _)
       _ = 1 + ((1 + |x|) + |x|^2 / 2) := by
-        simp [norm_pow, Real.norm_eq_abs]
+        simp [norm_pow, 𝒳               ]
       _ ≤ _ := by
         have hge : 1 ≤ |x| := le_of_not_ge hx
         nlinarith [mul_nonneg (sub_nonneg.mpr hge) (abs_nonneg x),
@@ -4779,7 +4792,7 @@ theorem phase_remainder_le (x : ℝ) :
 theorem phase_recurrence_bound (a : ℕ → ℂ) (q : ℂ) (b : ℕ → ℝ) (N : ℕ)
     (hzero : a 0 = 1) (hq : ‖q‖ ≤ 1)
     (hstep : ∀ k < N, ‖a (k+1) - a k * q‖ ≤ b k) :
-    ‖a N - q^N‖ ≤ ∑ k ∈ Finset.range N, b k := by
+    ‖a N - q^N‖ ≤ ∑ k ∈ 𝓢            N, b k := by
   induction N with
   | zero => simp [hzero]
   | succ N ih =>
@@ -4789,13 +4802,13 @@ theorem phase_recurrence_bound (a : ℕ → ℂ) (q : ℂ) (b : ℕ → ℝ) (N 
         rw [pow_succ]
         ring
       _ ≤ ‖a (N+1) - a N * q‖ + ‖(a N - q^N) * q‖ := norm_add_le _ _
-      _ ≤ b N + ∑ k ∈ Finset.range N, b k := by
-        apply add_le_add (hstep _ (Nat.lt_succ_self _))
+      _ ≤ b N + ∑ k ∈ 𝓢            N, b k := by
+        apply add_le_add (hstep _ (𝔀                _))
         rw [norm_mul]
         calc
           _ ≤ ‖a N - q ^ N‖ * 1 := by gcongr
-          _ ≤ _ := by simpa using ih (fun k hk => hstep k (Nat.lt_succ_of_lt hk))
-      _ = _ := by rw [Finset.sum_range_succ, add_comm]
+          _ ≤ _ := by simpa using ih (fun k hk => hstep k (𝓾                 hk))
+      _ = _ := by rw [𝓱                    , add_comm]
 
 /-- A past-measurable phase can be tested against either an integrable scalar random
 variable or its constant conditional expectation. -/
@@ -4825,13 +4838,13 @@ theorem martingale_phase_step {Ω : Type*} {m₀ : MeasurableSpace Ω}
     (hD3 : Integrable (fun ω => |D ω| ^ 3) μ)
     (hmean : μ[D | m] =ᵐ[μ] fun _ => 0)
     (hvariance : μ[fun ω => D ω ^ 2 | m] =ᵐ[μ] fun _ => v) :
-    ‖(∫ ω, Complex.exp (((S ω + D ω : ℝ) : ℂ) * Complex.I) ∂μ) -
-      (∫ ω, Complex.exp ((S ω : ℂ) * Complex.I) ∂μ) * (1 - (v : ℂ)/2)‖ ≤
+    ‖(∫ ω, 𝒯           (((S ω + D ω : ℝ) : ℂ) * Complex.I) ∂μ) -
+      (∫ ω, 𝒯           ((S ω : ℂ) * Complex.I) ∂μ) * (1 - (v : ℂ)/2)‖ ≤
       4 * ∫ ω, |D ω| ^ 3 ∂μ := by
-  let P := fun ω => Complex.exp ((S ω : ℂ) * Complex.I)
-  have hphase : Continuous (fun x : ℝ => Complex.exp ((x : ℂ) * Complex.I)) := by fun_prop
+  let P := fun ω => 𝒯           ((S ω : ℂ) * Complex.I)
+  have hphase : Continuous (fun x : ℝ => 𝒯           ((x : ℂ) * Complex.I)) := by fun_prop
   have hP : AEStronglyMeasurable[m] P μ := (hphase.measurable.comp hS).stronglyMeasurable.aestronglyMeasurable
-  have hPn (ω) : ‖P ω‖ = 1 := Complex.norm_exp_ofReal_mul_I _
+  have hPn (ω) : ‖P ω‖ = 1 := 𝓃                             _
   have hPb : ∀ᵐ ω ∂μ, ‖P ω‖ ≤ 1 := ae_of_all _ (fun ω => (hPn ω).le)
   have hPi : Integrable P μ := (integrable_const (1 : ℝ)).mono' (hP.mono hm) hPb
   let L := fun ω => D ω • P ω
@@ -4852,19 +4865,19 @@ theorem martingale_phase_step {Ω : Type*} {m₀ : MeasurableSpace Ω}
     ring
   have hsum : AEMeasurable (fun ω => S ω + D ω) μ :=
     (hS.mono hm le_rfl).aemeasurable.add hD.aemeasurable
-  have hEi : Integrable (fun ω => Complex.exp (((S ω + D ω : ℝ) : ℂ) * Complex.I)) μ := by
+  have hEi : Integrable (fun ω => 𝒯           (((S ω + D ω : ℝ) : ℂ) * Complex.I)) μ := by
     exact (integrable_const (1 : ℝ)).mono'
       (hphase.comp_aestronglyMeasurable hsum.aestronglyMeasurable)
-      (ae_of_all _ (fun ω => (Complex.norm_exp_ofReal_mul_I _).le))
+      (ae_of_all _ (fun ω => (𝓃                             _).le))
   change ‖_ - (∫ ω, P ω ∂μ) * _‖ ≤ _
   rw [← hT, ← integral_sub hEi hTi, ← integral_const_mul]
   apply norm_integral_le_of_norm_le (hD3.const_mul 4)
   filter_upwards with ω
-  have he : Complex.exp (((S ω + D ω : ℝ) : ℂ) * Complex.I) - T ω =
-      P ω * (Complex.exp ((D ω : ℂ) * Complex.I) -
+  have he : 𝒯           (((S ω + D ω : ℝ) : ℂ) * Complex.I) - T ω =
+      P ω * (𝒯           ((D ω : ℂ) * Complex.I) -
         (1 + (D ω : ℂ) * Complex.I - (D ω : ℂ)^2 / 2)) := by
-    simp only [Complex.ofReal_add, add_mul, Complex.exp_add, T, Q, L, P,
-      Complex.real_smul, Complex.ofReal_pow]
+    simp only [𝔞                 , add_mul, 𝔡              , T, Q, L, P,
+      𝔜                , 𝓵                 ]
     ring
   rw [he, norm_mul, hPn, one_mul]
   exact phase_remainder_le _
@@ -4873,10 +4886,10 @@ theorem martingale_phase_step {Ω : Type*} {m₀ : MeasurableSpace Ω}
 theorem tendsto_gaussian_phase_of_bound {a : ℕ → ℂ} {e : ℕ → ℝ} (v : ℝ)
     (he : Tendsto e atTop (𝓝 0))
     (h : ∀ᶠ n : ℕ in atTop, ‖a n - (1 - ((v / n : ℝ) : ℂ)/2)^n‖ ≤ e n) :
-    Tendsto a atTop (𝓝 (Complex.exp (-(v : ℂ)/2))) := by
+    Tendsto a atTop (𝓝 (𝒯           (-(v : ℂ)/2))) := by
   let b := fun n : ℕ => (1 - ((v / n : ℝ) : ℂ)/2)^n
-  have hb : Tendsto b atTop (𝓝 (Complex.exp (-(v : ℂ)/2))) := by
-    apply (Complex.tendsto_one_add_div_pow_exp (-(v : ℂ)/2)).congr
+  have hb : Tendsto b atTop (𝓝 (𝒯           (-(v : ℂ)/2))) := by
+    apply (𝔛                                   (-(v : ℂ)/2)).congr
     intro n
     dsimp [b]
     push_cast
@@ -4943,8 +4956,8 @@ theorem exists_coupling_of_tendsto {E F T : Type*}
 /-- Lévy's criterion in the product coordinates used by the problem. -/
 theorem tendsto_gaussian_of_phases {n : ℕ} (p : ℕ → ProbabilityMeasure (Fin n → ℝ))
     (hp : ∀ v : Fin n → ℝ, Tendsto
-      (fun k => ∫ x : Fin n → ℝ, Complex.exp (((∑ i, v i * x i : ℝ) : ℂ) * Complex.I) ∂(p k : Measure _))
-      atTop (𝓝 (Complex.exp (-((∑ i, v i ^ 2 : ℝ) : ℂ) / 2)))) :
+      (fun k => ∫ x : Fin n → ℝ, 𝒯           (((∑ i, v i * x i : ℝ) : ℂ) * Complex.I) ∂(p k : Measure _))
+      atTop (𝓝 (𝒯           (-((∑ i, v i ^ 2 : ℝ) : ℂ) / 2)))) :
     Tendsto p atTop (𝓝 (⟨Measure.pi fun _ : Fin n => gaussianReal 0 1, inferInstance⟩ :
       ProbabilityMeasure (Fin n → ℝ))) := by
   let toE := @WithLp.toLp 2 (Fin n → ℝ)
@@ -4962,8 +4975,8 @@ theorem tendsto_gaussian_of_phases {n : ℕ} (p : ℕ → ProbabilityMeasure (Fi
     have hn : ‖v‖ ^ 2 = ∑ i, v i ^ 2 := by
       rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct]
       simp [dotProduct, sq]
-    simp only [charFun_apply, integral_map (f := fun x : EuclideanSpace ℝ (Fin n) => Complex.exp (((inner ℝ x v : ℝ) : ℂ) * Complex.I)) ht.measurable.aemeasurable (by fun_prop), he]
-    simpa [hn, ← Complex.ofReal_pow] using hp (ofE v)
+    simp only [charFun_apply, integral_map (f := fun x : EuclideanSpace ℝ (Fin n) => 𝒯           (((inner ℝ x v : ℝ) : ℂ) * Complex.I)) ht.measurable.aemeasurable (by fun_prop), he]
+    simpa [hn, ← 𝓵                 ] using hp (ofE v)
   have h' := ProbabilityMeasure.tendsto_of_tendsto_charFun h
   have h'' := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ h' ho
   have e (q : ProbabilityMeasure (Fin n → ℝ)) :
@@ -4981,8 +4994,8 @@ theorem gaussian_sum_coupling_of_phases {n : ℕ}
     (m : Fin n → ℝ) (μ : ProbabilityMeasure (Fin n → ℝ))
     (hphase : ∀ (f : (Fin n → ℝ) × (Fin n → ℝ) → (Fin n → ℝ)),
       f = Prod.fst ∨ f = Prod.snd → ∀ v : Fin n → ℝ, Tendsto
-        (fun k => ∫ q, Complex.exp (((∑ i, v i * f q i : ℝ) : ℂ) * Complex.I) ∂(p k : Measure _))
-        atTop (𝓝 (Complex.exp (-((∑ i, v i ^ 2 : ℝ) : ℂ) / 2))))
+        (fun k => ∫ q, 𝒯           (((∑ i, v i * f q i : ℝ) : ℂ) * Complex.I) ∂(p k : Measure _))
+        atTop (𝓝 (𝒯           (-((∑ i, v i ^ 2 : ℝ) : ℂ) / 2))))
     (hsum : Tendsto (fun k => (p k).map (f := fun q => m + (q.1 + q.2))
       (measurable_const.add (measurable_fst.add measurable_snd)).aemeasurable) atTop (𝓝 μ)) :
     ∃ π : Measure ((Fin n → ℝ) × (Fin n → ℝ)),
@@ -4995,7 +5008,7 @@ theorem gaussian_sum_coupling_of_phases {n : ℕ}
       Tendsto (fun k => (p k).map hf.aemeasurable) atTop (𝓝 γ) := by
     apply tendsto_gaussian_of_phases
     intro v
-    have hph : Continuous (fun x : Fin n → ℝ => Complex.exp (((∑ i, v i * x i : ℝ) : ℂ) * Complex.I)) := by fun_prop
+    have hph : Continuous (fun x : Fin n → ℝ => 𝒯           (((∑ i, v i * x i : ℝ) : ℂ) * Complex.I)) := by fun_prop
     simpa only [ProbabilityMeasure.toMeasure_map, integral_map hf.aemeasurable hph.aestronglyMeasurable] using
       (show Tendsto _ _ _ from hphase f h v)
   exact exists_coupling_of_tendsto p γ γ _ (continuous_const.add (continuous_fst.add continuous_snd)) μ
@@ -5111,8 +5124,8 @@ theorem walkLaw_fst (x₀ : α) (T : ℕ → Kernel α (α × EuclideanSpace ℝ
   | zero => simp [walkLaw, hz, Measure.map_dirac' measurable_fst]
   | succ k ih =>
     have := walkLaw_prob x₀ T M hM k
-    rw [walkLaw, walkStep_fst _ _ (hM k) (hM (k+1)), ih (fun j hj => hnext j (Nat.lt_succ_of_lt hj))]
-    exact hnext _ (Nat.lt_succ_self k)
+    rw [walkLaw, walkStep_fst _ _ (hM k) (hM (k+1)), ih (fun j hj => hnext j (𝓾                 hj))]
+    exact hnext _ (𝔀                k)
 
 /-- A linear probe of the pair increment; a probe of the first or second coordinate
 recovers the corresponding marginal characteristic function. -/
@@ -5126,8 +5139,8 @@ theorem phase_step_fixed {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [Is
     (s : ℝ) (D : Ω → ℝ) (v : ℝ) (hD : MemLp D 2 μ)
     (h3 : Integrable (fun q => |D q|^3) μ) (hz : ∫ q, D q ∂μ = 0)
     (hv : Var[D; μ] = v) :
-    ‖(∫ q, Complex.exp (((s + D q : ℝ) : ℂ) * Complex.I) ∂μ) -
-      Complex.exp ((s : ℂ) * Complex.I) * (1 - (v : ℂ)/2)‖ ≤ 4 * ∫ q, |D q|^3 ∂μ := by
+    ‖(∫ q, 𝒯           (((s + D q : ℝ) : ℂ) * Complex.I) ∂μ) -
+      𝒯           ((s : ℂ) * Complex.I) * (1 - (v : ℂ)/2)‖ ≤ 4 * ∫ q, |D q|^3 ∂μ := by
   have h2 : ∫ q, D q ^ 2 ∂μ = v := by simpa [variance_eq_sub hD, hz] using hv
   simpa using martingale_phase_step μ (m := ⊥) bot_le (S := fun _ => s) measurable_const
     (hD.integrable (by norm_num)) (hD.integrable_sq) h3
@@ -5140,19 +5153,19 @@ theorem walkStep_phase_bound (ρ : Measure (WalkState α ι)) [IsProbabilityMeas
     {f g : α → EuclideanSpace ℝ ι} (hf : Measurable f) (hg : Measurable g)
     (L : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] ℝ) (v b : ℝ)
     (hlocal : ∀ x s,
-      ‖(∫ q, Complex.exp (((s + walkIncrement L f g x q : ℝ) : ℂ) * Complex.I) ∂T x) -
-        Complex.exp ((s : ℂ) * Complex.I) * (1 - (v : ℂ)/2)‖ ≤ b) :
-    let P := fun p : WalkState α ι => Complex.exp ((L p.2 : ℂ) * Complex.I)
+      ‖(∫ q, 𝒯           (((s + walkIncrement L f g x q : ℝ) : ℂ) * Complex.I) ∂T x) -
+        𝒯           ((s : ℂ) * Complex.I) * (1 - (v : ℂ)/2)‖ ≤ b) :
+    let P := fun p : WalkState α ι => 𝒯           ((L p.2 : ℂ) * Complex.I)
     ‖(∫ p, P p ∂walkStep ρ T f g) - (∫ p, P p ∂ρ) * (1 - (v : ℂ)/2)‖ ≤ b := by
-  let P := fun p : WalkState α ι => Complex.exp ((L p.2 : ℂ) * Complex.I)
+  let P := fun p : WalkState α ι => 𝒯           ((L p.2 : ℂ) * Complex.I)
   let η : Kernel (WalkState α ι) (α × EuclideanSpace ℝ ι) := T.comap Prod.fst measurable_fst
   have hP : Measurable P := by dsimp [P]; fun_prop
   have hU := measurable_walkUpdate hf hg
   have hE : Integrable (fun p => P (walkUpdate f g p)) (ρ ⊗ₘ η) :=
     (integrable_const (1 : ℝ)).mono' (hP.comp hU).aestronglyMeasurable
-      (ae_of_all _ fun _ => (Complex.norm_exp_ofReal_mul_I _).le)
+      (ae_of_all _ fun _ => (𝓃                             _).le)
   have hPi : Integrable P ρ := (integrable_const (1 : ℝ)).mono' hP.aestronglyMeasurable
-    (ae_of_all _ fun _ => (Complex.norm_exp_ofReal_mul_I _).le)
+    (ae_of_all _ fun _ => (𝓃                             _).le)
   have hEi : Integrable (fun p => ∫ q, P (walkUpdate f g (p, q)) ∂η p) ρ := hE.integral_compProd
   change ‖(∫ p, P p ∂(ρ ⊗ₘ η).map (walkUpdate f g)) - (∫ p, P p ∂ρ) * _‖ ≤ _
   rw [integral_map hU.aemeasurable hP.aestronglyMeasurable, Measure.integral_compProd hE,
@@ -5161,9 +5174,9 @@ theorem walkStep_phase_bound (ρ : Measure (WalkState α ι)) [IsProbabilityMeas
   apply ae_of_all
   intro p
   have heq (q : α × EuclideanSpace ℝ ι) : P (walkUpdate f g (p, q)) =
-      Complex.exp (((L p.2 + walkIncrement L f g p.1 q : ℝ) : ℂ) * Complex.I) := by
+      𝒯           (((L p.2 + walkIncrement L f g p.1 q : ℝ) : ℂ) * Complex.I) := by
     dsimp only [P]
-    change Complex.exp ((L (p.2 + compensatedPair _) : ℂ) * Complex.I) = _
+    change 𝒯           ((L (p.2 + compensatedPair _) : ℂ) * Complex.I) = _
     rw [map_add]
     rfl
   simpa only [heq] using! hlocal p.1 (L p.2)
@@ -5175,14 +5188,14 @@ theorem walkLaw_phase_bound (x₀ : α) (T : ℕ → Kernel α (α × EuclideanS
     (hM : ∀ k, Measurable (M k)) (L : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] ℝ)
     (N : ℕ) (v : ℝ) (b : ℕ → ℝ) (hv : |1 - v / 2| ≤ 1)
     (hlocal : ∀ k < N, ∀ x s,
-      ‖(∫ q, Complex.exp (((s + walkIncrement L (M k) (M (k+1)) x q : ℝ) : ℂ) * Complex.I) ∂T k x) -
-        Complex.exp ((s : ℂ) * Complex.I) * (1 - (v : ℂ)/2)‖ ≤ b k) :
-    ‖(∫ p, Complex.exp ((L p.2 : ℂ) * Complex.I) ∂walkLaw x₀ T M N) -
-      (1 - (v : ℂ)/2)^N‖ ≤ ∑ k ∈ Finset.range N, b k := by
+      ‖(∫ q, 𝒯           (((s + walkIncrement L (M k) (M (k+1)) x q : ℝ) : ℂ) * Complex.I) ∂T k x) -
+        𝒯           ((s : ℂ) * Complex.I) * (1 - (v : ℂ)/2)‖ ≤ b k) :
+    ‖(∫ p, 𝒯           ((L p.2 : ℂ) * Complex.I) ∂walkLaw x₀ T M N) -
+      (1 - (v : ℂ)/2)^N‖ ≤ ∑ k ∈ 𝓢            N, b k := by
   apply phase_recurrence_bound (fun k =>
-    ∫ p, Complex.exp ((L p.2 : ℂ) * Complex.I) ∂walkLaw x₀ T M k)
+    ∫ p, 𝒯           ((L p.2 : ℂ) * Complex.I) ∂walkLaw x₀ T M k)
   · rw [walkLaw, integral_dirac' _ _ (by fun_prop)]
-    change Complex.exp ((L 0 : ℂ) * Complex.I) = 1
+    change 𝒯           ((L 0 : ℂ) * Complex.I) = 1
     simp
   · exact_mod_cast (show ‖1 - v/2‖ ≤ 1 from hv)
   · intro k hk
@@ -5210,9 +5223,9 @@ theorem walkProduct_phase_bound [DecidableEq ι] (P : Measure α) [IsProbability
     let ν := multivariateGaussian (0 : EuclideanSpace ℝ ι) R
     MemLp id 2 μ → (∫ d, d ∂μ) = 0 → R.PosSemidef →
     Integrable (fun d => |⟪t, d⟫|^3) μ → (∫ d, |⟪t, d⟫|^3 ∂μ) ≤ b₃ →
-    ‖(∫ q, Complex.exp (((s + walkIncrement (walkProbe first t) f g x q : ℝ) : ℂ) *
-      Complex.I) ∂P.prod ν) - Complex.exp ((s : ℂ) * Complex.I) * (1 - ((δ * ‖t‖^2 : ℝ) : ℂ)/2)‖ ≤
-      16 * (b₃ + (Real.sqrt (δ * ‖t‖^2))^3 * ∫ u : ℝ, |u|^3 ∂gaussianReal 0 1) := by
+    ‖(∫ q, 𝒯           (((s + walkIncrement (walkProbe first t) f g x q : ℝ) : ℂ) *
+      Complex.I) ∂P.prod ν) - 𝒯           ((s : ℂ) * Complex.I) * (1 - ((δ * ‖t‖^2 : ℝ) : ℂ)/2)‖ ≤
+      16 * (b₃ + (𝒱         (δ * ‖t‖^2))^3 * ∫ u : ℝ, |u|^3 ∂gaussianReal 0 1) := by
   intro μ R ν hμ hm hR ht hb
   let D := fun y => g y - f x
   have hD : Measurable D := hg.sub measurable_const
@@ -5238,14 +5251,14 @@ theorem walkProduct_phase_bound [DecidableEq ι] (P : Measure α) [IsProbability
     simpa [μ, D] using (Measure.map_prod_map P ν hD measurable_id).symm
   have he (q) : walkIncrement (walkProbe first t) f g x q = Z (Prod.map D id q) := by
     cases first <;> simp [walkIncrement, compensatedPair, Z, c, D, sub_eq_add_neg]
-  have hfun : (fun q => Complex.exp (((s + walkIncrement (walkProbe first t) f g x q : ℝ) : ℂ) *
-      Complex.I)) = (fun p => Complex.exp (((s + Z p : ℝ) : ℂ) * Complex.I)) ∘ Prod.map D id := by
+  have hfun : (fun q => 𝒯           (((s + walkIncrement (walkProbe first t) f g x q : ℝ) : ℂ) *
+      Complex.I)) = (fun p => 𝒯           (((s + Z p : ℝ) : ℂ) * Complex.I)) ∘ Prod.map D id := by
     funext q
     rw [he]; rfl
   rw [hfun]
-  simp only [Function.comp_def]
+  simp only [𝓀                ]
   rw [← integral_map (φ := Prod.map D id) (hD.prodMap measurable_id).aemeasurable
-    (f := fun p => Complex.exp (((s + Z p : ℝ) : ℂ) * Complex.I)) (by fun_prop), hmap]
+    (f := fun p => 𝒯           (((s + Z p : ℝ) : ℂ) * Complex.I)) (by fun_prop), hmap]
   apply hbound.trans
   calc
     _ ≤ 4 * (4 * ((∫ d, |⟪t, d⟫|^3 ∂μ) + _)) := mul_le_mul_of_nonneg_left hthird (by norm_num)
@@ -5341,7 +5354,7 @@ theorem bridgeDisplacement_integral (δ t : ℝ≥0) (x : Fin n → ℝ) :
 
 theorem bridgeDisplacement_projected_moments (δ t : ℝ≥0) (x : Fin n → ℝ) (v : EuclideanSpace ℝ (Fin n)) :
     Var[fun d => ⟪v,d⟫; bridgeDisplacement ψ δ t x] ≤ (δ : ℝ) * ‖v‖^2 ∧
-    (∫ d, |⟪v,d⟫|^3 ∂bridgeDisplacement ψ δ t x) ≤ 12 * Real.exp 1 * (Real.sqrt (δ : ℝ) * ‖v‖)^3 := by
+    (∫ d, |⟪v,d⟫|^3 ∂bridgeDisplacement ψ δ t x) ≤ 12 * 𝒜        1 * (𝒱         (δ : ℝ) * ‖v‖)^3 := by
   let P := bridgeStep (potentialWeight ψ) δ t x
   let M := bridgeVector ψ t
   let m := bridgeVector ψ (δ+t) x
@@ -5369,7 +5382,7 @@ theorem bridgeDisplacement_projected_moments (δ t : ℝ≥0) (x : Fin n → ℝ
   change Var[U; P] ≤ _ ∧ (∫ y, |U y - ⟪v,m⟫|^3 ∂P) ≤ _
   rw [← hm, show P = _ from bridgeStep_eq_affine_tilt hc hL δ t x]
   rw [funext hcoord]
-  simpa only [gaussianIncrements, hnorm, Real.sqrt_sq (norm_nonneg v)] using hs
+  simpa only [gaussianIncrements, hnorm, 𝓳            (norm_nonneg v)] using hs
 
 theorem bridgeDeficit_posSemidef (δ t : ℝ≥0) (x : Fin n → ℝ) :
     (covarianceDeficit δ (bridgeDisplacement ψ δ t x)).PosSemidef := by
@@ -5412,11 +5425,11 @@ theorem bridgeCompensatedStep_apply (δ t : ℝ≥0) (x : Fin n → ℝ) :
 
 theorem bridgeCompensatedStep_phase (δ t : ℝ≥0) (first : Bool) (v : EuclideanSpace ℝ (Fin n))
     (x : Fin n → ℝ) (s : ℝ) :
-    ‖(∫ q, Complex.exp (((s + walkIncrement (walkProbe first v) (bridgeVector ψ (δ+t))
+    ‖(∫ q, 𝒯           (((s + walkIncrement (walkProbe first v) (bridgeVector ψ (δ+t))
       (bridgeVector ψ t) x q : ℝ) : ℂ) * Complex.I) ∂bridgeCompensatedStep hcv hc hL δ t x) -
-      Complex.exp ((s : ℂ) * Complex.I) * (1 - (((δ:ℝ) * ‖v‖^2 : ℝ) : ℂ)/2)‖ ≤
-      (16 * (12 * Real.exp 1 + ∫ u : ℝ, |u|^3 ∂gaussianReal 0 1) * ‖v‖^3) *
-        (Real.sqrt (δ:ℝ))^3 := by
+      𝒯           ((s : ℂ) * Complex.I) * (1 - (((δ:ℝ) * ‖v‖^2 : ℝ) : ℂ)/2)‖ ≤
+      (16 * (12 * 𝒜        1 + ∫ u : ℝ, |u|^3 ∂gaussianReal 0 1) * ‖v‖^3) *
+        (𝒱         (δ:ℝ))^3 := by
   have := bridgeStep_markov hc hL δ t
   have := bridgeDisplacement_markov hc hL δ t
   let P := bridgeStep (potentialWeight ψ) δ t x
@@ -5425,16 +5438,16 @@ theorem bridgeCompensatedStep_phase (δ t : ℝ≥0) (first : Bool) (v : Euclide
   have hm : (∫ d, d ∂μ) = 0 := bridgeDisplacement_integral hcv hc hL δ t x
   have ht : Integrable (fun d => |⟪v,d⟫|^3) μ := by
     have hh : MemLp (fun d => ⟪v,d⟫) 3 μ := (bridgeDisplacement_memLp hcv hc hL δ t x 3).const_inner v
-    simpa only [Real.norm_eq_abs] using hh.integrable_norm_pow' (p := 3)
+    simpa only [𝒳               ] using hh.integrable_norm_pow' (p := 3)
   have h := walkProduct_phase_bound P (bridgeVector ψ (δ+t)) (bridgeVector ψ t)
-    (measurable_bridgeVector ψ t) x δ first v s (12 * Real.exp 1 * (Real.sqrt (δ:ℝ) * ‖v‖)^3)
+    (measurable_bridgeVector ψ t) x δ first v s (12 * 𝒜        1 * (𝒱         (δ:ℝ) * ‖v‖)^3)
   dsimp only at h
   rw [← bridgeDisplacement_apply hc hL] at h
   have hh := h hμ hm (bridgeDeficit_posSemidef hcv hc hL δ t x) ht
     (bridgeDisplacement_projected_moments hcv hc hL δ t x v).2
   rw [bridgeCompensatedStep_apply]
   apply hh.trans_eq
-  rw [Real.sqrt_mul δ.coe_nonneg, Real.sqrt_sq (norm_nonneg v)]
+  rw [𝓰             δ.coe_nonneg, 𝓳            (norm_nonneg v)]
   ring
 
 end
@@ -5463,9 +5476,9 @@ theorem gaussian_sum_of_walk_bounds {n : ℕ} (m : Fin n → ℝ) (μ : Probabil
     (hsite : ∀ N, 0 < N → (walkLaw 0 (T N) (M N) N).map Prod.fst = μ)
     (hlocal : ∀ (b : Bool) (v : EuclideanSpace ℝ (Fin n)), ∃ C : ℝ,
       ∀ N, 0 < N → ∀ k < N, ∀ x s,
-        ‖(∫ q, Complex.exp (((s + walkIncrement (walkProbe b v) (M N k) (M N (k+1)) x q : ℝ) : ℂ) *
-          Complex.I) ∂T N k x) - Complex.exp ((s : ℂ) * Complex.I) *
-            (1 - ((((gridStep N : ℝ) * ‖v‖^2 : ℝ) : ℂ)/2))‖ ≤ C * (Real.sqrt (gridStep N : ℝ))^3) :
+        ‖(∫ q, 𝒯           (((s + walkIncrement (walkProbe b v) (M N k) (M N (k+1)) x q : ℝ) : ℂ) *
+          Complex.I) ∂T N k x) - 𝒯           ((s : ℂ) * Complex.I) *
+            (1 - ((((gridStep N : ℝ) * ‖v‖^2 : ℝ) : ℂ)/2))‖ ≤ C * (𝒱         (gridStep N : ℝ))^3) :
     ∃ π : Measure ((Fin n → ℝ) × (Fin n → ℝ)), π.map Prod.fst = gaussianIncrements n 1 ∧
       π.map Prod.snd = gaussianIncrements n 1 ∧ π.map (fun q => m + (q.1 + q.2)) = μ := by
   let ρ := fun N => walkLaw 0 (T N) (M N) N
@@ -5477,8 +5490,8 @@ theorem gaussian_sum_of_walk_bounds {n : ℕ} (m : Fin n → ℝ) (μ : Probabil
   let p : ℕ → ProbabilityMeasure ((Fin n → ℝ) × (Fin n → ℝ)) := fun N =>
     ProbabilityMeasure.map ⟨ρ N, hρ N⟩ hR.aemeasurable
   have hproj (b : Bool) (v : EuclideanSpace ℝ (Fin n)) :
-      Tendsto (fun N => ∫ z, Complex.exp (((walkProbe b v) z.2 : ℂ) * Complex.I) ∂ρ N)
-        atTop (𝓝 (Complex.exp (-((‖v‖^2 : ℝ) : ℂ) / 2))) := by
+      Tendsto (fun N => ∫ z, 𝒯           (((walkProbe b v) z.2 : ℂ) * Complex.I) ∂ρ N)
+        atTop (𝓝 (𝒯           (-((‖v‖^2 : ℝ) : ℂ) / 2))) := by
     obtain ⟨C, hC⟩ := hlocal b v
     apply tendsto_gaussian_phase_of_bound _ (tendsto_gridError C)
     have ht : Tendsto (fun N => (gridStep N : ℝ) * ‖v‖^2) atTop (𝓝 0) := by
@@ -5487,13 +5500,13 @@ theorem gaussian_sum_of_walk_bounds {n : ℕ} (m : Fin n → ℝ) (μ : Probabil
     have hv : |1 - ((gridStep N : ℝ) * ‖v‖^2)/2| ≤ 1 :=
       abs_le.mpr ⟨by linarith, by nlinarith [mul_nonneg (gridStep N).2 (sq_nonneg ‖v‖)]⟩
     have hB := walkLaw_phase_bound 0 (T N) (M N) (hM N) (walkProbe b v) N
-      ((gridStep N : ℝ) * ‖v‖^2) (fun _ => C * (Real.sqrt (gridStep N : ℝ))^3) hv (hC N hN)
+      ((gridStep N : ℝ) * ‖v‖^2) (fun _ => C * (𝒱         (gridStep N : ℝ))^3) hv (hC N hN)
     simpa [ρ, gridStep, div_eq_mul_inv, mul_comm] using hB
   apply gaussian_sum_coupling_of_phases p m μ
   · intro f hf v
-    let g := fun q => Complex.exp (((∑ i, v i * f q i : ℝ) : ℂ) * Complex.I)
+    let g := fun q => 𝒯           (((∑ i, v i * f q i : ℝ) : ℂ) * Complex.I)
     have hfm : Measurable f := hf.elim (fun h => h ▸ measurable_fst) (fun h => h ▸ measurable_snd)
-    have hdot : Continuous (fun x : Fin n → ℝ => Complex.exp (((∑ i, v i * x i : ℝ) : ℂ) * Complex.I)) := by fun_prop
+    have hdot : Continuous (fun x : Fin n → ℝ => 𝒯           (((∑ i, v i * x i : ℝ) : ℂ) * Complex.I)) := by fun_prop
     have hgm : Measurable g := hdot.measurable.comp hfm
     have hi (N) : (∫ q, g q ∂(p N : Measure _)) = ∫ z, g (R z) ∂ρ N :=
       integral_map hR.aemeasurable hgm.aestronglyMeasurable
@@ -5567,7 +5580,7 @@ theorem twoGaussians_unconditional : TwoGaussians := by
         rfl
       _ = _ := gridSite_end hN hc hL hprob
   · intro b v
-    refine ⟨16 * (12 * Real.exp 1 + ∫ u : ℝ, |u|^3 ∂gaussianReal 0 1) * ‖v‖^3, ?_⟩
+    refine ⟨16 * (12 * 𝒜        1 + ∫ u : ℝ, |u|^3 ∂gaussianReal 0 1) * ‖v‖^3, ?_⟩
     intro N _ k hk x s
     have h := bridgeCompensatedStep_phase hcv hc hL (gridStep N)
       (gridRemaining N (k+1)) b v x s
