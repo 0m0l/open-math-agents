@@ -258,8 +258,8 @@ theorem terms_iff (v n : ℕ) : v ∈ terms n ↔ ∃ i ≤ n, a i=v := by
       · exact Or.inr ⟨i,by omega,e⟩
 
 /-- Every prescribed positive word is an aligned base-10^h digit of an attained term. -/
-theorem aligned_block {m h : ℕ} (hm : 0<m) (hh : 0<h) (limit : m<10^h) :
-    ∃ i j : ℕ, 0<i ∧ (a i)/(10^h)^j % 10^h=m := by
+theorem aligned_block {m h : ℕ} (hm : 0 < m) (hh : 0<h) (limit : m<10^h) :
+    ∃ i j : ℕ, 0 < i ∧ (a i)/(10^h)^j % 10^h=m := by
   let B := 10^h
   have hB : 1<B := Nat.one_lt_pow hh.ne' (by decide)
   obtain ⟨t,tp,space⟩ := room hB h
@@ -370,7 +370,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a357377_R2.H1 := by
     · exact same
     · exact False.elim (distinct_values hi eq.symm)
   · intro m hm
-    change 0<m at hm
+    change 0 < m at hm
     let h := Nat.log 10 m+1
     have hpos : 0<h := Nat.succ_pos _
     obtain ⟨i,j,ip,block⟩ := aligned_block hm hpos (Nat.lt_pow_succ_log_self (by decide) m)
