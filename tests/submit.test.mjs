@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  CONSENT_V1, MANIFEST_HEADER, NAMESPACE, LIMITS, acceptSubmission, deadOnMain, hintsFrom, gitBlobId, parseKeys, parseManifest, parseSshSig,
+  CONSENT_V1, MANIFEST_HEADER, NAMESPACE, LIMITS, acceptSubmission, deadOnMain, hintsFrom, hyphenTwin, gitBlobId, parseKeys, parseManifest, parseSshSig,
   receiptLine, sha256hex, verifyChain, verifySshSig, parseResults, parseCredits, receiptAsPr, receiptUrl, githubKeyLookup, earliestView,
   readLimited, QUEUE_BODY_MAX, parseRestoreGuard, restoreGate, checkpointState, restoreGuardReader, GUARD_KEYS, GUARD_TTL_MS, GUARD_STALE_MS,
   kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet, deadBatchSet, DEAD_BATCHES_MAX,
@@ -257,6 +257,64 @@ test("the door refuses an exact copy of a proof and any statement or reduction a
   const rs = await acceptSubmission(sh, lookup, await body("alice", files), new Date(), { live: false, main: main.view });
   assert.deepEqual(rs.rejected, []);
   assert.equal(rs.receipts.length, 6);
+});
+
+test("a problem id with a dot for its hyphen: hyphenTwin names the right path, and leaves every real id alone", () => {
+  const right = (p) => hyphenTwin(p)?.rightPath ?? null;
+  assert.equal(right("proofs/mo.486656.R1.H4.lean"), "proofs/mo-486656.R1.H4.lean");
+  assert.equal(right("proofs/oeis.a373610.R1.H1.R1.H2.lean"), "proofs/oeis-a373610.R1.H1.R1.H2.lean");
+  assert.equal(right("reductions/mse.3040258.R1.lean"), "reductions/mse-3040258.R1.lean");
+  assert.equal(right("proofs/arxiv.1801.01878.lean"), "proofs/arxiv-1801.01878.lean");
+  assert.equal(hyphenTwin("proofs/arxiv.1801.01878.R2.H1.lean").rightStatement, "statements/arxiv-1801.01878.lean");
+  for (const p of ["proofs/mo-486656.R1.H4.lean", "proofs/arxiv-1801.01878.R1.H1.lean", "proofs/Erdos677.erdos_677.R2.H2.lean", "proofs/Oeis.a1.lean",
+    "reductions/Erdos1081.erdos_1081.variants.blomer_granville.R1.lean", "proofs/monoid.x.lean", "statements/mo.1.lean", "proofs/mo.lean"]) assert.equal(right(p), null, p);
+});
+
+test("the door refuses a dotted problem id whose hyphen twin is on main (wrong_problem_id), names the right path, and receipts the rest", async () => {
+  const src = (id) => `import OMAReductions.R_mo_7_R1\n\ntheorem OMA.solution : ${id} := trivial\n`;
+  const main = await mainOf({ "statements/mo-7.lean": "theorem s : Prop := True\n", "reductions/mo-7.R1.lean": "theorem r : True := trivial\n",
+    "proofs/mo-7.R1.H1.lean": "theorem p : True := trivial\n" }, { commit: "e".repeat(40) });
+  const files = { "proofs/mo.7.R1.H1.lean": src("a"), "reductions/mo.7.R2.lean": src("b"), "proofs/mo.8.R1.H1.lean": src("c"), "proofs/mo-7.R1.H2.lean": src("d") };
+  for (const oldClient of [false, true]) {
+    const s = new MemStore();
+    const r = await acceptSubmission(s, lookup, await body("alice", files, ED.key, { oldClient }), new Date(), { live: true, main: main.view, mainRequired: true });
+    assert.equal(r.status, 200, JSON.stringify(r));
+    // (mo.8: no mo-8 on main, so nothing says what its id should be: receipted as before)
+    assert.deepEqual(r.receipts.map((x) => x.path).sort(), ["proofs/mo-7.R1.H2.lean", "proofs/mo.8.R1.H1.lean"]);
+    assert.deepEqual(r.rejected, [
+      { path: "proofs/mo.7.R1.H1.lean", reason: "wrong_problem_id", rightPath: "proofs/mo-7.R1.H1.lean", mainCommit: "e".repeat(40),
+        message: "There is no problem mo.7. Its id is mo-7, with a hyphen. Send this file again as proofs/mo-7.R1.H1.lean. If a proof is already there, yours replaces it only if it is at least 5% and 20 characters shorter." },
+      { path: "reductions/mo.7.R2.lean", reason: "wrong_problem_id", rightPath: "reductions/mo-7.R2.lean", mainCommit: "e".repeat(40),
+        message: "There is no problem mo.7. Its id is mo-7, with a hyphen. Send this file again as reductions/mo-7.R2.lean. If a reduction is already there, it is not replaced." },
+    ]);
+    assert.equal(s.blobs.size, 2, "the refused files' bodies not stored");
+    assert.deepEqual(s.subs[0].rejected, r.rejected, "the refusal is stored with the submission");
+    // the same bytes sent as told are receipted
+    const again = await acceptSubmission(s, lookup, await body("alice", { "proofs/mo-7.R1.H1.lean": files["proofs/mo.7.R1.H1.lean"] }), new Date(), { live: true, main: main.view });
+    assert.deepEqual(again.receipts.map((x) => x.path), ["proofs/mo-7.R1.H1.lean"]);
+  }
+});
+
+test("a dotted problem id is not refused without a sure answer: shadow mode, no copy of main or an old one, a dotted statement on main or in the submission, an earlier receipt", async () => {
+  const f = { "proofs/mo.7.lean": "theorem p : True := trivial\n" };
+  const twin = { "statements/mo-7.lean": "theorem s : Prop := True\n" };
+  const main = await mainOf(twin), both = await mainOf({ ...twin, "statements/mo.7.lean": "theorem s : Prop := True\n" });
+  const go = async (files, opts, s = new MemStore()) => acceptSubmission(s, lookup, await body("alice", files), new Date(), { live: true, ...opts });
+  const cases = {
+    shadow: await go(f, { live: false, main: main.view }),
+    "no reader": await go(f, {}),
+    "no index": await go(f, { main: async () => null }),
+    "old copy": await go(f, { main: async (p) => ({ ...(await main.view(p)), refusable: false }) }),
+    "dotted statement on main": await go(f, { main: both.view }),
+    "dotted statement sent with it": await go({ ...f, "statements/mo.7.lean": "theorem s : Prop := True\n" }, { main: main.view }),
+  };
+  for (const [name, r] of Object.entries(cases)) {
+    assert.deepEqual(r.rejected, [], name);
+    assert.ok(r.receipts.some((x) => x.path === "proofs/mo.7.lean"), name);
+  }
+  const s = new MemStore();
+  await go(f, {}, s);
+  assert.deepEqual((await go(f, { main: main.view }, s)).rejected, [{ path: "proofs/mo.7.lean", reason: "already_received", receipt: 1 }]);
 });
 
 test("desk-fail-closed r1 P1-A/E: an old client (no accepts) gets what it got before: receipted with hints, never refused, never a 503; a copy older than 1 h refuses nothing and is a 503 for a new client", async () => {
