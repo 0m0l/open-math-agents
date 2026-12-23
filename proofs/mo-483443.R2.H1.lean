@@ -64,20 +64,38 @@ def subst : FTerm→ℕ→FTerm→FTerm
   | .var y,x,u => if y = x then u else .var y
   | .cst c,_,_ => .cst c
   | .func f args,x,u => .func f (args.map (fun t => t.subst x u))
+mutual
 def hasVar : FTerm→ℕ→Bool
   | .var y,x => y == x
   | .cst _,_ => false
-  | .func _ args,x => args.any (fun t => t.hasVar x)
-@[simp] lemma hasVar_var (y x : ℕ) : (FTerm.var y).hasVar x = (y == x) := by unfold hasVar;rfl
-@[simp] lemma hasVar_cst (c x : ℕ) : (FTerm.cst c).hasVar x = false := by unfold hasVar;rfl
-@[simp] lemma hasVar_func (f : ℕ) (args : List FTerm) (x : ℕ) : (FTerm.func f args).hasVar x = args.any (fun t => t.hasVar x) := by simp [hasVar]
+  | .func _ args,x => hasVarList args x
+def hasVarList : List FTerm→ℕ→Bool
+  | [],_ => false
+  | t :: ts,x => hasVar t x || hasVarList ts x
+end
+lemma hasVarList_eq_any (args : List FTerm) (x : ℕ) : hasVarList args x = args.any (fun t => t.hasVar x) := by
+  induction args with
+  | nil => rfl
+  | cons t ts ih => simp [hasVarList,ih]
+@[simp] lemma hasVar_var (y x : ℕ) : (FTerm.var y).hasVar x = (y == x) := rfl
+@[simp] lemma hasVar_cst (c x : ℕ) : (FTerm.cst c).hasVar x = false := rfl
+@[simp] lemma hasVar_func (f : ℕ) (args : List FTerm) (x : ℕ) : (FTerm.func f args).hasVar x = args.any (fun t => t.hasVar x) := hasVarList_eq_any args x
+mutual
 def hasCst : FTerm→ℕ→Bool
   | .var _,_ => false
   | .cst d,c => d == c
-  | .func _ args,c => args.any (fun t => t.hasCst c)
-@[simp] lemma hasCst_var (y c : ℕ) : (FTerm.var y).hasCst c = false := by unfold hasCst;rfl
-@[simp] lemma hasCst_cst (d c : ℕ) : (FTerm.cst d).hasCst c = (d == c) := by unfold hasCst;rfl
-@[simp] lemma hasCst_func (f : ℕ) (args : List FTerm) (c : ℕ) : (FTerm.func f args).hasCst c = args.any (fun t => t.hasCst c) := by simp [hasCst]
+  | .func _ args,c => hasCstList args c
+def hasCstList : List FTerm→ℕ→Bool
+  | [],_ => false
+  | t :: ts,c => hasCst t c || hasCstList ts c
+end
+lemma hasCstList_eq_any (args : List FTerm) (c : ℕ) : hasCstList args c = args.any (fun t => t.hasCst c) := by
+  induction args with
+  | nil => rfl
+  | cons t ts ih => simp [hasCstList,ih]
+@[simp] lemma hasCst_var (y c : ℕ) : (FTerm.var y).hasCst c = false := rfl
+@[simp] lemma hasCst_cst (d c : ℕ) : (FTerm.cst d).hasCst c = (d == c) := rfl
+@[simp] lemma hasCst_func (f : ℕ) (args : List FTerm) (c : ℕ) : (FTerm.func f args).hasCst c = args.any (fun t => t.hasCst c) := hasCstList_eq_any args c
 def cstBound : FTerm→ℕ
   | .var _ => 0
   | .cst d => d + 1
@@ -90,27 +108,59 @@ def varBound : FTerm→ℕ
   | .var z => z + 1
   | .cst _ => 0
   | .func _ args => args.foldl (fun m t => max m (varBound t)) 0
+mutual
 def wf (s : Sig) : FTerm→Bool
   | .var _ => true
   | .cst _ => true
   | .func f args =>
       match s.fArity[f]? with
-      | some k => (args.length == k) && args.all (wf s)
+      | some k => (args.length == k) && wfList s args
       | none => false
+def wfList (s : Sig) : List FTerm→Bool
+  | [] => true
+  | t :: ts => wf s t && wfList s ts
+end
+lemma wfList_eq_all (s : Sig) (args : List FTerm) : wfList s args = args.all (wf s) := by
+  induction args with
+  | nil => rfl
+  | cons t ts ih => simp [wfList,ih]
+@[simp] lemma wf_var (s : Sig) (y : ℕ) : (FTerm.var y).wf s = true := rfl
+@[simp] lemma wf_cst (s : Sig) (c : ℕ) : (FTerm.cst c).wf s = true := rfl
+@[simp] lemma wf_func (s : Sig) (f : ℕ) (args : List FTerm) :
+    (FTerm.func f args).wf s = match s.fArity[f]? with | some k => (args.length == k) && args.all (wf s) | none => false := by
+  simp only [wf,wfList_eq_all]
+mutual
 def isClosed : FTerm→Bool
   | .var _ => false
   | .cst _ => true
-  | .func _ args => args.all isClosed
-@[simp] lemma isClosed_var (y : ℕ) : (FTerm.var y).isClosed = false := by unfold isClosed;rfl
-@[simp] lemma isClosed_cst (c : ℕ) : (FTerm.cst c).isClosed = true := by unfold isClosed;rfl
-@[simp] lemma isClosed_func (f : ℕ) (args : List FTerm) : (FTerm.func f args).isClosed = args.all isClosed := by simp [isClosed]
+  | .func _ args => isClosedList args
+def isClosedList : List FTerm→Bool
+  | [] => true
+  | t :: ts => isClosed t && isClosedList ts
+end
+lemma isClosedList_eq_all (args : List FTerm) : isClosedList args = args.all isClosed := by
+  induction args with
+  | nil => rfl
+  | cons t ts ih => simp [isClosedList,ih]
+@[simp] lemma isClosed_var (y : ℕ) : (FTerm.var y).isClosed = false := rfl
+@[simp] lemma isClosed_cst (c : ℕ) : (FTerm.cst c).isClosed = true := rfl
+@[simp] lemma isClosed_func (f : ℕ) (args : List FTerm) : (FTerm.func f args).isClosed = args.all isClosed := isClosedList_eq_all args
+mutual
 def isPure : FTerm→Bool
   | .var _ => true
   | .cst _ => false
-  | .func _ args => args.all isPure
-@[simp] lemma isPure_var (y : ℕ) : (FTerm.var y).isPure = true := by unfold isPure;rfl
-@[simp] lemma isPure_cst (c : ℕ) : (FTerm.cst c).isPure = false := by unfold isPure;rfl
-@[simp] lemma isPure_func (f : ℕ) (args : List FTerm) : (FTerm.func f args).isPure = args.all isPure := by simp [isPure]
+  | .func _ args => isPureList args
+def isPureList : List FTerm→Bool
+  | [] => true
+  | t :: ts => isPure t && isPureList ts
+end
+lemma isPureList_eq_all (args : List FTerm) : isPureList args = args.all isPure := by
+  induction args with
+  | nil => rfl
+  | cons t ts ih => simp [isPureList,ih]
+@[simp] lemma isPure_var (y : ℕ) : (FTerm.var y).isPure = true := rfl
+@[simp] lemma isPure_cst (c : ℕ) : (FTerm.cst c).isPure = false := rfl
+@[simp] lemma isPure_func (f : ℕ) (args : List FTerm) : (FTerm.func f args).isPure = args.all isPure := isPureList_eq_all args
 end FTerm
 namespace FForm
 def beq : FForm→FForm→Bool
@@ -1136,15 +1186,15 @@ lemma FTerm.wf_subst {s : Sig} {x : ℕ} {u : FTerm} (hu : u.wf s = true) :
     ∀ {t : FTerm},t.wf s = true→(t.subst x u).wf s = true
   | .var y,_ => by
       simp only [FTerm.subst]
-      by_cases h : y = x <;> simp [h,hu,FTerm.wf]
-  | .cst _,_ => by simp [FTerm.subst,FTerm.wf]
+      by_cases h : y = x <;> simp [h,hu]
+  | .cst _,_ => by simp [FTerm.subst]
   | .func f args,h => by
-      simp only [FTerm.wf] at h
+      simp only [FTerm.wf_func] at h
       cases hget : s.fArity[f]? with
       | none => simp [hget] at h
       | some k =>
           simp only [hget,Bool.and_eq_true,beq_iff_eq,List.all_eq_true] at h
-          simp only [FTerm.subst,FTerm.wf,hget,Bool.and_eq_true,beq_iff_eq,
+          simp only [FTerm.subst,FTerm.wf_func,hget,Bool.and_eq_true,beq_iff_eq,
             List.length_map,List.all_eq_true,List.mem_map]
           exact ⟨h.1,by rintro _ ⟨t',ht',rfl⟩;exact FTerm.wf_subst hu (h.2 t' ht')⟩
 lemma FForm.wf_subst {s : Sig} {x : ℕ} {u : FTerm} (hu : u.wf s = true) :
