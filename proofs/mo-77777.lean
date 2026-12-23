@@ -1,480 +1,278 @@
 import OMAStatements.S_mo_77777
 import Mathlib
-
 -- Credit: @pankajarm
 
-namespace OMA.W77777
-open MeasureTheory Set Filter Topology
-open OMA.S_mo_77777
+-- ID: mo-77777
+-- UTC: 2026-12-23T13:15:58Z
+-- SHA: e1ef543d0214a218e076c71dabf00f1337f4cc46
+-- Upstream main: da5784efab23e701b62ae30933e1bafecf99c49c
+-- Model: GPT-6
 
+open OMA.S_mo_77777 MeasureTheory Set Filter Topology
 
-/-- The quantile-integral form of the raw moment. -/
-noncomputable def qMoment (a b : ℝ) (n p : ℕ) : ℝ := ∫ u in (0:ℝ)..1, ((kumQuantile a b)^[n] u)^p
-
-noncomputable def VQ (a b : ℝ) (n : ℕ) : ℝ := qMoment a b n 2 - (qMoment a b n 1)^2
-
-lemma Q_mem {a b u : ℝ} (ha : 0 < a) (hb : 0 < b) (hu : u ∈ Icc (0:ℝ) 1) :
-    kumQuantile a b u ∈ Icc (0:ℝ) 1 := by
-  obtain ⟨h0, h1⟩ := hu
-  unfold kumQuantile
-  have h1u : 0 ≤ 1 - u := by linarith
-  have h1u' : 1 - u ≤ 1 := by linarith
-  have hA : 0 ≤ (1-u)^b⁻¹ := Real.rpow_nonneg h1u _
-  have hB : (1-u)^b⁻¹ ≤ 1 := Real.rpow_le_one h1u h1u' (inv_nonneg.2 hb.le)
-  exact ⟨Real.rpow_nonneg (by linarith) _, Real.rpow_le_one (by linarith) (by linarith)
-    (inv_nonneg.2 ha.le)⟩
-
-lemma F_mem {a b x : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : x ∈ Icc (0:ℝ) 1) :
-    kumCDF a b x ∈ Icc (0:ℝ) 1 := by
-  obtain ⟨h0, h1⟩ := hx
-  unfold kumCDF
-  have hA : 0 ≤ x^a := Real.rpow_nonneg h0 _
-  have hB : x^a ≤ 1 := Real.rpow_le_one h0 h1 ha.le
-  have hC : 0 ≤ (1 - x^a)^b := Real.rpow_nonneg (by linarith) _
-  have hD : (1 - x^a)^b ≤ 1 := Real.rpow_le_one (by linarith) (by linarith) hb.le
-  constructor <;> linarith
-
-lemma Q_cont {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : Continuous (kumQuantile a b) := by
-  unfold kumQuantile
-  apply Continuous.rpow_const
-  · exact continuous_const.sub ((continuous_const.sub continuous_id).rpow_const
-      (fun _ => Or.inr (inv_nonneg.2 hb.le)))
-  · intro _; exact Or.inr (inv_nonneg.2 ha.le)
-
-lemma Q_strictMonoOn {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : StrictMonoOn (kumQuantile a b) (Icc 0 1) := by
-  intro u hu v hv huv
-  obtain ⟨hu0, hu1⟩ := hu
-  obtain ⟨hv0, hv1⟩ := hv
-  unfold kumQuantile
-  have h1 : (1 - v)^b⁻¹ < (1 - u)^b⁻¹ :=
-    Real.rpow_lt_rpow (by linarith) (by linarith) (inv_pos.2 hb)
-  have h2 : (1 - u)^b⁻¹ ≤ 1 := Real.rpow_le_one (by linarith) (by linarith) (inv_nonneg.2 hb.le)
-  exact Real.rpow_lt_rpow (by linarith) (by linarith) (inv_pos.2 ha)
-
-lemma Q_zero {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : kumQuantile a b 0 = 0 := by
-  unfold kumQuantile
-  simp [Real.zero_rpow (inv_ne_zero ha.ne')]
-
-lemma Q_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : kumQuantile a b 1 = 1 := by
-  unfold kumQuantile
-  simp [Real.zero_rpow (inv_ne_zero hb.ne')]
-
-lemma Q_F {a b x : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : x ∈ Icc (0:ℝ) 1) : kumQuantile a b (kumCDF a b x) = x := by
-  obtain ⟨h0, h1⟩ := hx
-  unfold kumQuantile kumCDF
-  have hA : 0 ≤ x^a := Real.rpow_nonneg h0 _
-  have hB : x^a ≤ 1 := Real.rpow_le_one h0 h1 ha.le
-  rw [sub_sub_cancel, Real.rpow_rpow_inv (by linarith) hb.ne', sub_sub_cancel,
-    Real.rpow_rpow_inv h0 ha.ne']
-
-lemma Q_le_iff {a b u x : ℝ} (ha : 0 < a) (hb : 0 < b) (hu : u ∈ Icc (0:ℝ) 1)
-    (hx : x ∈ Icc (0:ℝ) 1) : kumQuantile a b u ≤ x ↔ u ≤ kumCDF a b x := by
-  conv_lhs => rw [← Q_F ha hb hx]
-  exact (Q_strictMonoOn ha hb).le_iff_le hu (F_mem ha hb hx)
-
-lemma Qn_mem {a b u : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) (hu : u ∈ Icc (0:ℝ) 1) :
-    (kumQuantile a b)^[n] u ∈ Icc (0:ℝ) 1 := by
-  induction n with
-  | zero => simpa using hu
-  | succ n ih => rw [Function.iterate_succ_apply']; exact Q_mem ha hb ih
-
-lemma Fn_mem {a b x : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) (hx : x ∈ Icc (0:ℝ) 1) :
-    (kumCDF a b)^[n] x ∈ Icc (0:ℝ) 1 := by
-  induction n with
-  | zero => simpa using hx
-  | succ n ih => rw [Function.iterate_succ_apply']; exact F_mem ha hb ih
-
-lemma Qn_le_iff {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
-    ∀ u x : ℝ, u ∈ Icc (0:ℝ) 1 → x ∈ Icc (0:ℝ) 1 → ((kumQuantile a b)^[n] u ≤ x ↔ u ≤ (kumCDF a b)^[n] x) := by
-  induction n with
-  | zero => intro u x _ _; simp
-  | succ n ih =>
-    intro u x hu hx
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply,
-      Q_le_iff ha hb (Qn_mem ha hb n hu) hx]
-    exact ih u (kumCDF a b x) hu (F_mem ha hb hx)
-
-lemma Qn_cont {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) : Continuous ((kumQuantile a b)^[n]) :=
-  (Q_cont ha hb).iterate n
-
-lemma Qn_monoOn {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
-    MonotoneOn ((kumQuantile a b)^[n]) (Icc 0 1) := by
-  induction n with
-  | zero => intro u _ v _ h; simpa using h
-  | succ n ih =>
-    intro u hu v hv h
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    exact (Q_strictMonoOn ha hb).monotoneOn (Qn_mem ha hb n hu) (Qn_mem ha hb n hv) (ih hu hv h)
-
-lemma Qn_zero {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) : (kumQuantile a b)^[n] 0 = 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Function.iterate_succ_apply', ih, Q_zero ha hb]
-
-lemma Qn_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) : (kumQuantile a b)^[n] 1 = 1 := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Function.iterate_succ_apply', ih, Q_one ha hb]
-
-end OMA.W77777
-namespace OMA.W77777
-open MeasureTheory Set Filter Topology
-open OMA.S_mo_77777
-
-lemma riemann {f : ℝ → ℝ} (hc : Continuous f) (hm : MonotoneOn f (Icc 0 1)) {N : ℕ}
-    (hN : 0 < N) :
-    (∑ i ∈ Finset.range N, f ((i:ℝ)/N)) / N ≤ ∫ u in (0:ℝ)..1, f u ∧
-    ∫ u in (0:ℝ)..1, f u ≤ (∑ i ∈ Finset.range N, f ((i:ℝ)/N)) / N + (f 1 - f 0) / N := by
-  have hNr : (0:ℝ) < N := Nat.cast_pos.2 hN
-  set a : ℕ → ℝ := fun i => (i:ℝ)/N with ha
-  have hint : ∀ k < N, IntervalIntegrable f volume (a k) (a (k+1)) :=
-    fun k _ => hc.intervalIntegrable _ _
-  have hsplit := intervalIntegral.sum_integral_adjacent_intervals hint
-  have ha0 : a 0 = 0 := by simp [a]
-  have haN : a N = 1 := by simp [a, hNr.ne']
-  rw [ha0, haN] at hsplit
-  have hstep : ∀ k, a (k+1) - a k = 1/N := by
-    intro k; simp only [a]; push_cast; field_simp; ring
-  have hle : ∀ k, a k ≤ a (k+1) := by
-    intro k; have := hstep k; have : (0:ℝ) < 1/N := by positivity
-    linarith
-  have hmem : ∀ k ∈ Finset.range N, ∀ x ∈ Icc (a k) (a (k+1)), x ∈ Icc (0:ℝ) 1 := by
-    intro k hk x hx
-    have hk' : k + 1 ≤ N := Finset.mem_range.1 hk
-    have h0 : 0 ≤ a k := by simp only [a]; positivity
-    have h1 : a (k+1) ≤ 1 := by
-      simp only [a]; rw [div_le_one hNr]; exact_mod_cast hk'
-    exact ⟨h0.trans hx.1, hx.2.trans h1⟩
-  have hlow : ∀ k ∈ Finset.range N, f (a k) / N ≤ ∫ x in a k..a (k+1), f x := by
-    intro k hk
-    have := intervalIntegral.integral_mono_on (μ := volume) (f := fun _ => f (a k)) (g := f)
-      (hle k) intervalIntegrable_const (hc.intervalIntegrable _ _)
-      (fun x hx => hm (hmem k hk (a k) ⟨le_rfl, hle k⟩) (hmem k hk x hx) hx.1)
-    rwa [intervalIntegral.integral_const, hstep k, smul_eq_mul, one_div_mul_eq_div] at this
-  have hup : ∀ k ∈ Finset.range N, ∫ x in a k..a (k+1), f x ≤ f (a (k+1)) / N := by
-    intro k hk
-    have := intervalIntegral.integral_mono_on (μ := volume) (g := fun _ => f (a (k+1))) (f := f)
-      (hle k) (hc.intervalIntegrable _ _) intervalIntegrable_const
-      (fun x hx => hm (hmem k hk x hx) (hmem k hk (a (k+1)) ⟨hle k, le_rfl⟩) hx.2)
-    rwa [intervalIntegral.integral_const, hstep k, smul_eq_mul, one_div_mul_eq_div] at this
-  constructor
-  · rw [← hsplit, Finset.sum_div]; exact Finset.sum_le_sum hlow
-  · rw [← hsplit]
-    calc _ ≤ ∑ k ∈ Finset.range N, f (a (k+1)) / N := Finset.sum_le_sum hup
-      _ = _ := by
-        rw [← Finset.sum_div]
-        have e1 := Finset.sum_range_succ (fun k => f (a k)) N
-        have e2 := Finset.sum_range_succ' (fun k => f (a k)) N
-        rw [haN] at e1
-        rw [ha0] at e2
-        rw [← add_div]
-        congr 1
-        have e3 : ∑ i ∈ Finset.range N, f ((i:ℝ) / N) = ∑ i ∈ Finset.range N, f (a i) := rfl
-        rw [e3]
-        linarith
-
-end OMA.W77777
-namespace OMA.W77777
-open MeasureTheory Set Filter Topology
-open OMA.S_mo_77777
-
-lemma f_cont {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n p : ℕ) :
-    Continuous (fun u => ((kumQuantile a b)^[n] u)^p) := (Qn_cont ha hb n).pow p
-
-lemma f_mono {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n p : ℕ) :
-    MonotoneOn (fun u => ((kumQuantile a b)^[n] u)^p) (Icc 0 1) :=
-  fun _ hu _ hv h => pow_le_pow_left₀ (Qn_mem ha hb n hu).1 (Qn_monoOn ha hb n hu hv h) p
-
-lemma grid_bounds {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n p N : ℕ) (hN : 0 < N) :
-    quantileSum a b n p N ≤ qMoment a b n p ∧ qMoment a b n p ≤ quantileSum a b n p N + 1/N := by
-  obtain ⟨h1, h2⟩ := riemann (f_cont ha hb n p) (f_mono ha hb n p) hN
-  beta_reduce at h1 h2
-  have hf1 : ((kumQuantile a b)^[n] 1)^p = 1 := by rw [Qn_one ha hb, one_pow]
-  have hf0 : 0 ≤ ((kumQuantile a b)^[n] 0)^p := by rw [Qn_zero ha hb]; positivity
-  have hNr : (0:ℝ) < N := Nat.cast_pos.2 hN
-  have h3 : (((kumQuantile a b)^[n] 1)^p - ((kumQuantile a b)^[n] 0)^p) / N ≤ 1 / N := by
-    apply div_le_div_of_nonneg_right _ hNr.le; linarith
-  unfold quantileSum qMoment
-  constructor <;> linarith
-
-lemma moment_nonneg {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n p : ℕ) : 0 ≤ qMoment a b n p :=
-  intervalIntegral.integral_nonneg zero_le_one
-    (fun _ hu => pow_nonneg (Qn_mem ha hb n hu).1 p)
-
-lemma moment_le_one {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n p : ℕ) : qMoment a b n p ≤ 1 := by
-  have := intervalIntegral.integral_mono_on (μ := volume) (g := fun _ => (1:ℝ))
-    (f := fun u => ((kumQuantile a b)^[n] u)^p) zero_le_one
-    ((f_cont ha hb n p).intervalIntegrable _ _) intervalIntegrable_const
-    (fun _ hu => pow_le_one₀ (Qn_mem ha hb n hu).1 (Qn_mem ha hb n hu).2)
-  unfold qMoment
-  simpa using this
-
-lemma grid_nonneg {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n p N : ℕ) : 0 ≤ quantileSum a b n p N := by
-  unfold quantileSum
-  rcases Nat.eq_zero_or_pos N with h | h
-  · subst h; simp
-  have hNr : (0:ℝ) < N := Nat.cast_pos.2 h
-  apply div_nonneg _ hNr.le
-  apply Finset.sum_nonneg
-  intro i hi
-  have hi' : (i:ℝ) + 1 ≤ N := by exact_mod_cast Finset.mem_range.1 hi
-  have hmem : (i:ℝ)/N ∈ Icc (0:ℝ) 1 := ⟨by positivity, by rw [div_le_one hNr]; linarith⟩
-  exact pow_nonneg (Qn_mem ha hb n hmem).1 p
-
-lemma var_bound {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n N : ℕ) (hN : 0 < N) :
-    |VQ a b n - (quantileSum a b n 2 N - (quantileSum a b n 1 N)^2)| ≤ 2/N := by
-  obtain ⟨h1, h2⟩ := grid_bounds ha hb n 1 N hN
-  obtain ⟨h3, h4⟩ := grid_bounds ha hb n 2 N hN
-  have h5 := moment_le_one ha hb n 1
-  have h6 := grid_nonneg ha hb n 1 N
-  have hNr : (0:ℝ) < N := Nat.cast_pos.2 hN
-  have hpos : (0:ℝ) < 1/N := by positivity
-  unfold VQ
-  have key : (qMoment a b n 1 - quantileSum a b n 1 N) * (qMoment a b n 1 + quantileSum a b n 1 N) ≤ 2/N := by
-    calc _ ≤ (1/(N:ℝ)) * 2 := mul_le_mul (by linarith) (by linarith) (by linarith) hpos.le
-      _ = 2/(N:ℝ) := by ring
-  have key2 : 0 ≤ (qMoment a b n 1 - quantileSum a b n 1 N) * (qMoment a b n 1 + quantileSum a b n 1 N) :=
-    mul_nonneg (by linarith) (by linarith)
-  have e : qMoment a b n 1 ^ 2 - quantileSum a b n 1 N ^ 2 =
-      (qMoment a b n 1 - quantileSum a b n 1 N) * (qMoment a b n 1 + quantileSum a b n 1 N) := by ring
-  have h12 : 1/(N:ℝ) ≤ 2/N := div_le_div_of_nonneg_right (by norm_num) hNr.le
-  rw [abs_le]
-  constructor <;> linarith
-
-lemma law_stats {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
-    IsProbabilityMeasure (iterLaw a b n) ∧
-    (∀ x ∈ Icc (0:ℝ) 1, (iterLaw a b n).real (Iic x) = (kumCDF a b)^[n] x) ∧
-    (∀ p, (∫ x, x^p ∂iterLaw a b n) = qMoment a b n p) := by
-  refine ⟨?_, ?_, ?_⟩
-  · have : IsProbabilityMeasure (volume.restrict (Icc (0:ℝ) 1)) := ⟨by simp⟩
-    exact Measure.isProbabilityMeasure_map (Qn_cont ha hb n).measurable.aemeasurable
-  · intro x hx
-    unfold iterLaw
-    rw [Measure.real, Measure.map_apply (Qn_cont ha hb n).measurable measurableSet_Iic,
-      Measure.restrict_apply (measurableSet_Iic.preimage (Qn_cont ha hb n).measurable)]
-    have hset : (kumQuantile a b)^[n] ⁻¹' Iic x ∩ Icc 0 1 = Icc 0 ((kumCDF a b)^[n] x) := by
-      ext u
-      simp only [mem_inter_iff, mem_preimage, mem_Iic, mem_Icc]
-      constructor
-      · rintro ⟨h1, h2, h3⟩
-        exact ⟨h2, (Qn_le_iff ha hb n u x ⟨h2, h3⟩ hx).1 h1⟩
-      · rintro ⟨h2, h3⟩
-        have hu : u ∈ Icc (0:ℝ) 1 := ⟨h2, h3.trans (Fn_mem ha hb n hx).2⟩
-        exact ⟨(Qn_le_iff ha hb n u x hu hx).2 h3, hu.1, hu.2⟩
-    rw [hset, Real.volume_Icc, sub_zero, ENNReal.toReal_ofReal (Fn_mem ha hb n hx).1]
-  · intro p
-    unfold iterLaw qMoment
-    rw [integral_map (Qn_cont ha hb n).measurable.aemeasurable
-      (continuous_pow p).aestronglyMeasurable, intervalIntegral.integral_of_le zero_le_one,
-      integral_Icc_eq_integral_Ioc]
-
-end OMA.W77777
-namespace OMA.W77777
-open MeasureTheory Set Filter Topology
-open OMA.S_mo_77777
-
-lemma Q_le_self {a b u : ℝ} (ha : 0 < a) (hb : 0 < b) (ha1 : a ≤ 1) (hb1 : 1 ≤ b)
-    (hu : u ∈ Icc (0:ℝ) 1) : kumQuantile a b u ≤ u := by
-  obtain ⟨h0, h1⟩ := hu
-  unfold kumQuantile
-  have hbi : b⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hb1
-  have hai : 1 ≤ a⁻¹ := (one_le_inv₀ ha).2 ha1
-  have hA : (1-u)^(1:ℝ) ≤ (1-u)^b⁻¹ :=
-    Real.rpow_le_rpow_of_exponent_ge' (by linarith) (by linarith) (inv_nonneg.2 hb.le) hbi
-  rw [Real.rpow_one] at hA
-  have hB : 0 ≤ (1-u)^b⁻¹ := Real.rpow_nonneg (by linarith) _
-  have hC : (1-u)^b⁻¹ ≤ 1 := Real.rpow_le_one (by linarith) (by linarith) (inv_nonneg.2 hb.le)
-  have hD : (1 - (1-u)^b⁻¹)^a⁻¹ ≤ (1 - (1-u)^b⁻¹)^(1:ℝ) :=
-    Real.rpow_le_rpow_of_exponent_ge' (by linarith) (by linarith) zero_le_one hai
-  rw [Real.rpow_one] at hD
-  linarith
-
-lemma self_le_Q {a b u : ℝ} (ha : 0 < a) (hb : 0 < b) (ha1 : 1 ≤ a) (hb1 : b ≤ 1)
-    (hu : u ∈ Icc (0:ℝ) 1) : u ≤ kumQuantile a b u := by
-  obtain ⟨h0, h1⟩ := hu
-  unfold kumQuantile
-  have hbi : 1 ≤ b⁻¹ := (one_le_inv₀ hb).2 hb1
-  have hai : a⁻¹ ≤ 1 := inv_le_one_of_one_le₀ ha1
-  have hA : (1-u)^b⁻¹ ≤ (1-u)^(1:ℝ) :=
-    Real.rpow_le_rpow_of_exponent_ge' (by linarith) (by linarith) zero_le_one hbi
-  rw [Real.rpow_one] at hA
-  have hB : 0 ≤ (1-u)^b⁻¹ := Real.rpow_nonneg (by linarith) _
-  have hD : (1 - (1-u)^b⁻¹)^(1:ℝ) ≤ (1 - (1-u)^b⁻¹)^a⁻¹ :=
-    Real.rpow_le_rpow_of_exponent_ge' (by linarith) (by linarith) (inv_nonneg.2 ha.le) hai
-  rw [Real.rpow_one] at hD
-  linarith
-
-lemma moment_succ_le {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hQ : ∀ u ∈ Icc (0:ℝ) 1, kumQuantile a b u ≤ u)
-    (n p : ℕ) : qMoment a b (n+1) p ≤ qMoment a b n p := by
-  unfold qMoment
-  apply intervalIntegral.integral_mono_on zero_le_one
-    ((f_cont ha hb (n+1) p).intervalIntegrable _ _) ((f_cont ha hb n p).intervalIntegrable _ _)
-  intro u hu
-  rw [Function.iterate_succ_apply']
-  exact pow_le_pow_left₀ (Q_mem ha hb (Qn_mem ha hb n hu)).1 (hQ _ (Qn_mem ha hb n hu)) p
-
-lemma moment_le_succ {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hQ : ∀ u ∈ Icc (0:ℝ) 1, u ≤ kumQuantile a b u)
-    (n p : ℕ) : qMoment a b n p ≤ qMoment a b (n+1) p := by
-  unfold qMoment
-  apply intervalIntegral.integral_mono_on zero_le_one
-    ((f_cont ha hb n p).intervalIntegrable _ _) ((f_cont ha hb (n+1) p).intervalIntegrable _ _)
-  intro u hu
-  rw [Function.iterate_succ_apply']
-  exact pow_le_pow_left₀ (Qn_mem ha hb n hu).1 (hQ _ (Qn_mem ha hb n hu)) p
-
-lemma Q1_eq (a u : ℝ) : kumQuantile a 1 u = u^a⁻¹ := by
-  unfold kumQuantile; rw [inv_one, Real.rpow_one, sub_sub_cancel]
-
-lemma Q1n_eq (a : ℝ) (n : ℕ) {u : ℝ} (hu : 0 ≤ u) : (kumQuantile a 1)^[n] u = u^((a⁻¹)^n) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Function.iterate_succ_apply', ih, Q1_eq, ← Real.rpow_mul hu, pow_succ]
-
-lemma moment1 {a : ℝ} (ha : 0 < a) (n p : ℕ) : qMoment a 1 n p = a^n / (a^n + p) := by
-  unfold qMoment
-  have h : ∫ u in (0:ℝ)..1, ((kumQuantile a 1)^[n] u)^p = ∫ u in (0:ℝ)..1, u^((a⁻¹)^n * p) := by
-    apply intervalIntegral.integral_congr
-    intro u hu
-    rw [uIcc_of_le zero_le_one] at hu
-    simp only
-    rw [Q1n_eq a n hu.1, ← Real.rpow_natCast, ← Real.rpow_mul hu.1]
-  have hpos : (0:ℝ) < (a⁻¹)^n * p + 1 := by positivity
-  rw [h, integral_rpow (Or.inl (by linarith)), Real.one_rpow, Real.zero_rpow hpos.ne']
-  have han : 0 < a^n := pow_pos ha n
-  rw [inv_pow]
-  field_simp
-  ring
-
-lemma V1 {a : ℝ} (ha : 0 < a) (n : ℕ) : VQ a 1 n = a^n / ((1+a^n)^2 * (2+a^n)) := by
-  unfold VQ
-  rw [moment1 ha, moment1 ha]
-  have han := pow_pos ha n
-  push_cast
-  field_simp
-  ring
-
-lemma V1_sign {a : ℝ} (ha : 0 < a) (n : ℕ) : VQ a 1 n ≤ VQ a 1 (n+1) ↔
-    0 ≤ (a-1) * (2 - a^n * a^(n+1) * (4 + a^n + a^(n+1))) := by
-  rw [V1 ha, V1 ha]
-  have hy : a^(n+1) = a * a^n := by rw [pow_succ]; ring
-  rw [hy]
-  have hx : 0 < a^n := pow_pos ha n
-  set x := a^n
-  have hax : 0 < a * x := by positivity
-  rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  have key : a * x * ((1 + x) ^ 2 * (2 + x)) - x * ((1 + a * x) ^ 2 * (2 + a * x)) =
-      x * ((a - 1) * (2 - x * (a * x) * (4 + x + a * x))) := by ring
-  constructor
-  · intro h
-    have : 0 ≤ x * ((a - 1) * (2 - x * (a * x) * (4 + x + a * x))) := by linarith
-    exact (mul_nonneg_iff_of_pos_left hx).1 this
-  · intro h
-    have := mul_nonneg hx.le h
-    linarith
-
-noncomputable def Qm (z : ℝ × ℝ) : ℝ → ℝ := kumQuantile (max z.1 (1/2)) (max z.2 (1/2))
-
-lemma Qm_apply (z : ℝ × ℝ) (u : ℝ) :
-    Qm z u = (1 - (1 - u)^((max z.2 (1/2))⁻¹))^((max z.1 (1/2))⁻¹) := rfl
-
-lemma Qm_cont (n : ℕ) : Continuous (fun x : (ℝ × ℝ) × ℝ => (Qm x.1)^[n] x.2) := by
-  induction n with
-  | zero => simpa using continuous_snd
-  | succ n ih =>
-    simp only [Function.iterate_succ_apply', Qm_apply]
-    have h1 : Continuous (fun x : (ℝ × ℝ) × ℝ => (max x.1.1 (1/2))⁻¹) :=
-      (continuous_fst.fst.max continuous_const).inv₀ (fun x => by positivity)
-    have h2 : Continuous (fun x : (ℝ × ℝ) × ℝ => (max x.1.2 (1/2))⁻¹) :=
-      (continuous_fst.snd.max continuous_const).inv₀ (fun x => by positivity)
-    apply Continuous.rpow _ h1 (fun x => Or.inr (by positivity))
-    exact continuous_const.sub (Continuous.rpow (continuous_const.sub ih) h2
-      (fun x => Or.inr (by positivity)))
-
-noncomputable def momentM (z : ℝ × ℝ) (n p : ℕ) : ℝ := ∫ u in (0:ℝ)..1, ((Qm z)^[n] u)^p
-
-noncomputable def VM (z : ℝ × ℝ) (n : ℕ) : ℝ := momentM z n 2 - (momentM z n 1)^2
-
-lemma momentM_cont (n p : ℕ) : Continuous (fun z => momentM z n p) := by
-  unfold momentM
-  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-    (f := fun z u => ((Qm z)^[n] u)^p) ((Qm_cont n).pow p) 0 1
-
-lemma VM_cont (n : ℕ) : Continuous (fun z => VM z n) := by
-  unfold VM
-  exact (momentM_cont n 2).sub ((momentM_cont n 1).pow 2)
-
-lemma V_eq_VM (z : ℝ × ℝ) (h1 : 1/2 < z.1) (h2 : 1/2 < z.2) (n : ℕ) : VQ z.1 z.2 n = VM z n := by
-  have : Qm z = kumQuantile z.1 z.2 := by
-    unfold Qm; rw [max_eq_left h1.le, max_eq_left h2.le]
-  unfold VQ VM qMoment momentM
-  rw [this]
-
-lemma part3 : ∀ᶠ z : ℝ × ℝ in 𝓝 ((4/5:ℝ), (1:ℝ)),
-    VQ z.1 z.2 1 < VQ z.1 z.2 2 ∧ VQ z.1 z.2 3 < VQ z.1 z.2 2 := by
-  have hopen : ∀ᶠ z : ℝ × ℝ in 𝓝 ((4/5:ℝ), (1:ℝ)), 1/2 < z.1 ∧ 1/2 < z.2 := by
-    have e1 : ∀ᶠ z : ℝ × ℝ in 𝓝 ((4/5:ℝ), (1:ℝ)), (1/2:ℝ) < z.1 :=
-      continuousAt_const.eventually_lt continuous_fst.continuousAt (by norm_num)
-    have e2 : ∀ᶠ z : ℝ × ℝ in 𝓝 ((4/5:ℝ), (1:ℝ)), (1/2:ℝ) < z.2 :=
-      continuousAt_const.eventually_lt continuous_snd.continuousAt (by norm_num)
-    filter_upwards [e1, e2] with z h1 h2 using ⟨h1, h2⟩
-  have hv : ∀ n, VM ((4/5:ℝ), (1:ℝ)) n = (4/5:ℝ)^n / ((1+(4/5:ℝ)^n)^2 * (2+(4/5:ℝ)^n)) := by
-    intro n
-    have := V_eq_VM ((4/5:ℝ), (1:ℝ)) (by norm_num) (by norm_num) n
-    simp only at this
-    rw [← this, V1 (by norm_num)]
-  have e1 := (VM_cont 1).continuousAt.eventually_lt (VM_cont 2).continuousAt
-    (x₀ := ((4/5:ℝ), (1:ℝ))) (by rw [hv, hv]; norm_num)
-  have e2 := (VM_cont 3).continuousAt.eventually_lt (VM_cont 2).continuousAt
-    (x₀ := ((4/5:ℝ), (1:ℝ))) (by rw [hv, hv]; norm_num)
-  filter_upwards [hopen, e1, e2] with z hz h1 h2
-  rw [V_eq_VM z hz.1 hz.2, V_eq_VM z hz.1 hz.2, V_eq_VM z hz.1 hz.2]
-  exact ⟨h1, h2⟩
-
-end OMA.W77777
-
-namespace OMA.W77777
-open MeasureTheory Set Filter Topology
-open OMA.S_mo_77777
-
-lemma rawMoment_eq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n p : ℕ) :
-    rawMoment a b n p = qMoment a b n p := (law_stats ha hb n).2.2 p
-
-lemma variance_eq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
-    variance a b n = VQ a b n := by
-  unfold variance VQ; rw [rawMoment_eq ha hb, rawMoment_eq ha hb]
-
-end OMA.W77777
-
-open OMA.W77777 OMA.S_mo_77777 Filter Topology in
+set_option maxHeartbeats 6000000 in
+set_option maxRecDepth 4000 in
 theorem OMA.solution : type_of% @OMA.S_mo_77777.main := by
-  refine ⟨fun a b ha hb n => ?_, fun a b ha hb ha1 hb1 p => ?_, fun a b ha hb ha1 hb1 p => ?_,
-    fun a ha n => ?_, ?_⟩
-  · obtain ⟨h1, h2, -⟩ := law_stats ha hb n
-    refine ⟨h1, h2, fun N hN => ⟨fun p => ?_, ?_⟩⟩
-    · rw [rawMoment_eq ha hb]; exact grid_bounds ha hb n p N hN
-    · rw [variance_eq ha hb]; exact var_bound ha hb n N hN
-  · have := antitone_nat_of_succ_le (f := fun n => qMoment a b n p) (fun n => moment_succ_le ha hb
-      (fun u hu => Q_le_self ha hb ha1 hb1 hu) n p)
-    intro m n hmn
-    simp only [rawMoment_eq ha hb]
-    exact this hmn
-  · have := monotone_nat_of_le_succ (f := fun n => qMoment a b n p) (fun n => moment_le_succ ha hb
-      (fun u hu => self_le_Q ha hb ha1 hb1 hu) n p)
-    intro m n hmn
-    simp only [rawMoment_eq ha hb]
-    exact this hmn
-  · have e : a ^ (2 * n + 1) * (4 + a ^ n * (1 + a)) = a ^ n * a ^ (n + 1) * (4 + a ^ n + a ^ (n + 1)) := by
-      ring
-    refine ⟨fun p => ?_, ?_, ?_⟩
-    · rw [rawMoment_eq ha one_pos]; exact moment1 ha n p
-    · rw [variance_eq ha one_pos]; exact V1 ha n
-    · rw [variance_eq ha one_pos, variance_eq ha one_pos, e]; exact V1_sign ha n
-  · have hopen : ∀ᶠ z : ℝ × ℝ in 𝓝 ((4/5:ℝ), (1:ℝ)), 0 < z.1 ∧ 0 < z.2 := by
-      have e1 : ∀ᶠ z : ℝ × ℝ in 𝓝 ((4/5:ℝ), (1:ℝ)), (0:ℝ) < z.1 :=
-        continuousAt_const.eventually_lt continuous_fst.continuousAt (by norm_num)
-      have e2 : ∀ᶠ z : ℝ × ℝ in 𝓝 ((4/5:ℝ), (1:ℝ)), (0:ℝ) < z.2 :=
-        continuousAt_const.eventually_lt continuous_snd.continuousAt (by norm_num)
-      filter_upwards [e1, e2] with z h1 h2 using ⟨h1, h2⟩
-    filter_upwards [hopen, part3] with z hz h
-    simp only [variance_eq hz.1 hz.2]
-    exact h
+  let I := Icc (0 : ℝ) 1
+  have flip {x : ℝ} (h : x ∈ I) : 1 - x ∈ I :=
+    ⟨sub_nonneg.mpr h.2, sub_le_self _ h.1⟩
+  have pw {x t : ℝ} (h : x ∈ I) (ht : 0 < t) : x ^ t ∈ I :=
+    ⟨Real.rpow_nonneg h.1 _, Real.rpow_le_one h.1 h.2 ht.le⟩
+  have stays {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+      MapsTo (kumQuantile a b) I I := fun _ h =>
+    pw (flip (pw (flip h) (inv_pos.mpr hb))) (inv_pos.mpr ha)
+  have qc {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) :
+      Continuous (kumQuantile a b)^[n] := by
+    apply Continuous.iterate
+    unfold kumQuantile
+    exact (Real.continuous_rpow_const (inv_pos.mpr ha).le).comp
+      (continuous_const.sub ((Real.continuous_rpow_const (inv_pos.mpr hb).le).comp
+        (continuous_const.sub continuous_id)))
+  have moment {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n p : ℕ) :
+      rawMoment a b n p = ∫ x in I, (kumQuantile a b)^[n] x ^ p := by
+    unfold rawMoment iterLaw
+    exact integral_map (qc ha hb n).measurable.aemeasurable
+      (continuous_id.pow p).aestronglyMeasurable
+  have bounds {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n p : ℕ)
+      {x : ℝ} (hx : x ∈ I) : (kumQuantile a b)^[n] x ^ p ∈ I := by
+    have h := (stays ha hb).iterate n hx
+    exact ⟨pow_nonneg h.1 _, pow_le_one₀ h.1 h.2⟩
+  have cdf {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n : ℕ) {x : ℝ} (hx : x ∈ I) :
+      (iterLaw a b n).real (Iic x) = (kumCDF a b)^[n] x := by
+    have fs : MapsTo (kumCDF a b) I I := fun _ h => flip (pw (flip (pw h ha)) hb)
+    have adj (k : ℕ) {u y : ℝ} (hu : u ∈ I) (hy : y ∈ I) :
+        (kumQuantile a b)^[k] u ≤ y ↔ u ≤ (kumCDF a b)^[k] y := by
+      induction k generalizing y with
+      | zero => rfl
+      | succ k ih =>
+        rw [Function.iterate_succ_apply', Function.iterate_succ_apply, ← ih (fs hy)]
+        have hv := (stays ha hb).iterate k hu
+        rw [kumQuantile, kumCDF]
+        rw [← Real.rpow_le_rpow_iff (pw (flip (pw (flip hv) (inv_pos.mpr hb)))
+          (inv_pos.mpr ha)).1 hy.1 ha, Real.rpow_inv_rpow
+          (flip (pw (flip hv) (inv_pos.mpr hb))).1 ha.ne', sub_le_comm,
+          ← Real.rpow_le_rpow_iff (flip (pw hy ha)).1
+            (pw (flip hv) (inv_pos.mpr hb)).1 hb,
+          Real.rpow_inv_rpow (flip hv).1 hb.ne', le_sub_comm]
+    have h := fs.iterate n hx
+    have eq : ((kumQuantile a b)^[n] ⁻¹' Iic x) ∩ I = Icc 0 ((kumCDF a b)^[n] x) := by
+      ext u
+      exact ⟨fun ⟨l,m⟩ => ⟨m.1, (adj n m hx).mp l⟩, fun ⟨l,m⟩ =>
+        let t : u ∈ I := ⟨l,m.trans h.2⟩
+        ⟨(adj n t hx).mpr m,t⟩⟩
+    unfold iterLaw Measure.real
+    rw [Measure.map_apply (qc ha hb n).measurable measurableSet_Iic,
+      Measure.restrict_apply ((qc ha hb n).measurable measurableSet_Iic)]
+    change volume.real (_ ∩ I) = _
+    rw [eq, Real.volume_real_Icc, sub_zero, max_eq_left h.1]
+  have riemann (f : ℝ → ℝ) (hc : Continuous f) (hm : MonotoneOn f I)
+      (hf : MapsTo f I I) (N : ℕ) (hN : 0 < N) :
+      let S := (∑ i ∈ Finset.range N, f ((i : ℝ) / N)) / N
+      S ∈ I ∧ S ≤ (∫ x in I, f x) ∧ (∫ x in I, f x) ≤ S + 1 / N := by
+    let d (i : ℕ) := (i : ℝ) / N
+    have hn : (0 : ℝ) < N := by exact_mod_cast hN
+    have hd {i : ℕ} (hi : i ≤ N) : d i ∈ I :=
+      ⟨by unfold d; positivity, (div_le_one hn).mpr (by exact_mod_cast hi)⟩
+    have h0 : d 0 = 0 := by simp [d]
+    have h1 : d N = 1 := div_self hn.ne'
+    let J (i : ℕ) := ∫ x in d i..d (i+1), f x
+    have hj : ∑ i ∈ Finset.range N, J i = ∫ x in I, f x := by
+      unfold J I
+      rw [intervalIntegral.sum_integral_adjacent_intervals
+        (a := d) (n := N) (fun _ _ => hc.intervalIntegrable _ _),
+        h0, h1, intervalIntegral.integral_of_le zero_le_one, integral_Icc_eq_integral_Ioc]
+    have step (i : ℕ) (hi : i ∈ Finset.range N) :
+        f (d i) / N ≤ J i ∧ J i ≤ f (d (i+1)) / N := by
+      have t := Finset.mem_range.mp hi
+      have l := hd t.le
+      have r := hd (Nat.succ_le_of_lt t)
+      have del : d (i+1) - d i = 1 / N := by unfold d; push_cast; ring
+      have le : d i ≤ d (i+1) := sub_nonneg.mp (del.symm ▸ (by positivity : 0 ≤ 1 / (N : ℝ)))
+      have subI : Icc (d i) (d (i+1)) ⊆ I := Icc_subset_Icc l.1 r.2
+      have const (c : ℝ) : (∫ _ : ℝ in d i..d (i+1), c) = c / N := by
+        rw [intervalIntegral.integral_const, del, smul_eq_mul]; ring
+      unfold J
+      rw [← const, ← const (f (d (i+1)))]
+      exact ⟨intervalIntegral.integral_mono_on le intervalIntegrable_const
+        (hc.intervalIntegrable _ _) (fun _ h => hm l (subI h) h.1),
+        intervalIntegral.integral_mono_on le (hc.intervalIntegrable _ _)
+          intervalIntegrable_const (fun _ h => hm (subI h) r h.2)⟩
+    dsimp only
+    refine ⟨⟨div_nonneg (Finset.sum_nonneg fun i hi =>
+      (hf (hd (Finset.mem_range.mp hi).le)).1) hn.le, (div_le_one hn).mpr ?_⟩, ?_, ?_⟩
+    · exact (Finset.sum_le_sum (s := Finset.range N) (fun i hi =>
+        (hf (hd (Finset.mem_range.mp hi).le)).2)).trans (by simp)
+    · rw [Finset.sum_div, ← hj]
+      exact Finset.sum_le_sum fun i hi => (step i hi).1
+    · rw [← hj]
+      refine (Finset.sum_le_sum fun i hi => (step i hi).2).trans ?_
+      rw [← Finset.sum_div, ← add_div]
+      apply div_le_div_of_nonneg_right _ hn.le
+      rw [← sub_le_iff_le_add', ← Finset.sum_sub_distrib,
+        Finset.sum_range_sub (fun i => f (d i))]
+      exact (sub_le_self _ (hf (hd (Nat.zero_le N))).1).trans (hf (hd le_rfl)).2
+  have formula {a : ℝ} (ha : 0 < a) (n p : ℕ) :
+      rawMoment a 1 n p = a ^ n / (a ^ n + p) := by
+    have it (k : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+        (kumQuantile a 1)^[k] x = x ^ ((a ^ k)⁻¹ : ℝ) := by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [Function.iterate_succ_apply', ih, kumQuantile, inv_one, Real.rpow_one,
+          sub_sub_cancel, ← Real.rpow_mul hx, pow_succ, mul_inv]
+    let r : ℝ := (a ^ n)⁻¹ * p
+    have hr : 0 < r + 1 := by unfold r; positivity
+    rw [moment ha zero_lt_one]
+    calc
+      _ = ∫ x in (0 : ℝ)..1, x ^ r := by
+        unfold I
+        rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
+        apply setIntegral_congr_fun measurableSet_Icc
+        intro x hx
+        dsimp only [r]
+        rw [it n hx.1, Real.rpow_mul_natCast hx.1]
+      _ = _ := by
+        rw [integral_rpow (Or.inl (by linarith : -1 < r)),
+          Real.one_rpow, Real.zero_rpow hr.ne']
+        unfold r
+        field_simp
+        ring
+  have vf {a : ℝ} (ha : 0 < a) (n : ℕ) :
+      variance a 1 n = a ^ n / ((1 + a ^ n) ^ 2 * (2 + a ^ n)) := by
+    rw [variance, formula ha, formula ha]
+    norm_num
+    field_simp
+    ring
+  let z₀ : ℝ × ℝ := (4/5, 1)
+  have near : ∀ᶠ z : ℝ × ℝ in 𝓝 z₀, 0 < z.1 ∧ 0 < z.2 :=
+    (continuousAt_fst.eventually (Ioi_mem_nhds (by norm_num [z₀] : 0 < z₀.1))).and
+      (continuousAt_snd.eventually (Ioi_mem_nhds (by norm_num [z₀] : 0 < z₀.2)))
+  have cm (n p : ℕ) : ContinuousAt (fun z : ℝ × ℝ => rawMoment z.1 z.2 n p) z₀ := by
+    let F (z : ℝ × ℝ) (x : ℝ) := (kumQuantile z.1 z.2)^[n] x ^ p
+    have cont : ContinuousAt (fun z => ∫ x in I, F z x) z₀ := by
+      apply continuousAt_of_dominated (bound := fun _ => (1 : ℝ))
+      · filter_upwards [near] with z hz
+        exact ((qc hz.1 hz.2 n).pow p).aestronglyMeasurable
+      · filter_upwards [near] with z hz
+        filter_upwards [ae_restrict_mem (μ := volume) (show MeasurableSet I from measurableSet_Icc)] with x hx
+        have h := bounds hz.1 hz.2 n p hx
+        rw [Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ F z x from h.1)]
+        exact h.2
+      · exact integrableOn_const (measure_Icc_lt_top.ne)
+      · apply Eventually.of_forall
+        intro x
+        have t (k : ℕ) : ContinuousAt (fun z : ℝ × ℝ => (kumQuantile z.1 z.2)^[k] x) z₀ := by
+          induction k with
+          | zero => exact continuousAt_const
+          | succ k ih =>
+            simp only [Function.iterate_succ_apply', kumQuantile]
+            exact (continuousAt_const.sub ((continuousAt_const.sub ih).rpow
+              (continuousAt_snd.inv₀ (by norm_num [z₀])) (Or.inr (by norm_num [z₀])))).rpow
+              (continuousAt_fst.inv₀ (by norm_num [z₀])) (Or.inr (by norm_num [z₀]))
+        exact (t n).pow p
+    apply cont.congr
+    filter_upwards [near] with z hz
+    exact (moment hz.1 hz.2 n p).symm
+  have cv (n : ℕ) : ContinuousAt (fun z : ℝ × ℝ => variance z.1 z.2 n) z₀ :=
+    (cm n 2).sub ((cm n 1).pow 2)
+  have expcmp {x s t : ℝ} (hx : x ∈ I) (hs : 0 < s) (ht : 0 < t)
+      (h : t ≤ s) : x ^ s ≤ x ^ t := by
+    rcases hx.1.eq_or_lt with he|hp
+    · rw [← he, Real.zero_rpow hs.ne', Real.zero_rpow ht.ne']
+    exact Real.rpow_le_rpow_of_exponent_ge hp hx.2 h
+  have cmp {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (p m n : ℕ)
+      (h : ∀ x ∈ I, (kumQuantile a b)^[m] x ≤ (kumQuantile a b)^[n] x) :
+      rawMoment a b m p ≤ rawMoment a b n p := by
+    rw [moment ha hb, moment ha hb]
+    apply setIntegral_mono_on ((qc ha hb m).pow p).continuousOn.integrableOn_Icc
+      ((qc ha hb n).pow p).continuousOn.integrableOn_Icc measurableSet_Icc
+    exact fun x hx => pow_le_pow_left₀ ((stays ha hb).iterate m hx).1 (h x hx) p
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro a b ha hb n
+    refine ⟨⟨?_⟩, fun x hx => cdf ha hb n hx, ?_⟩
+    · unfold iterLaw
+      rw [Measure.map_apply (qc ha hb n).measurable MeasurableSet.univ]
+      simp [Real.volume_Icc]
+    intro N hN
+    have monoQ : MonotoneOn (kumQuantile a b) I := by
+      intro x hx y hy hxy
+      exact Real.rpow_le_rpow (flip (pw (flip hx) (inv_pos.mpr hb))).1
+        (sub_le_sub_left (Real.rpow_le_rpow (flip hy).1
+          (sub_le_sub_left hxy _) (inv_pos.mpr hb).le) _) (inv_pos.mpr ha).le
+    have mi (k : ℕ) : MonotoneOn (kumQuantile a b)^[k] I := by
+      induction k with
+      | zero => exact fun _ _ _ _ h => h
+      | succ k ih =>
+        intro x hx y hy hxy
+        rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+        exact monoQ ((stays ha hb).iterate k hx) ((stays ha hb).iterate k hy) (ih hx hy hxy)
+    have est (p : ℕ) : quantileSum a b n p N ∈ I ∧
+        quantileSum a b n p N ≤ rawMoment a b n p ∧
+        rawMoment a b n p ≤ quantileSum a b n p N + 1 / N := by
+      rw [moment ha hb]
+      apply riemann _ ((qc ha hb n).pow p) _ (fun _ hx => bounds ha hb n p hx) N hN
+      intro x hx y hy hxy
+      exact pow_le_pow_left₀ ((stays ha hb).iterate n hx).1
+        (mi n hx hy hxy) p
+    refine ⟨fun p => (est p).2, ?_⟩
+    obtain ⟨⟨s0,s1⟩,l,u⟩ := est 1
+    obtain ⟨_,l₂,u₂⟩ := est 2
+    have m1 : rawMoment a b n 1 ≤ 1 := by
+      rw [moment ha hb]
+      calc
+        _ ≤ ∫ _ in I, (1 : ℝ) := by
+          apply setIntegral_mono_on ((qc ha hb n).pow 1).continuousOn.integrableOn_Icc
+            (integrableOn_const measure_Icc_lt_top.ne) measurableSet_Icc
+          exact fun x hx => (bounds ha hb n 1 hx).2
+        _ = 1 := by simp [I, Real.volume_real_Icc]
+    have hn : (0 : ℝ) ≤ 1 / N := by positivity
+    unfold variance
+    rw [show (2 : ℝ) / N = 2 * (1 / (N : ℝ)) by ring, abs_le]
+    constructor
+    · linarith [mul_nonneg (sub_nonneg.mpr l)
+        (sub_nonneg.mpr (add_le_add m1 s1))]
+    · linarith [pow_le_pow_left₀ s0 l 2]
+  · intro a b ha hb la lb p
+    apply antitone_nat_of_succ_le
+    intro n
+    apply cmp ha hb
+    intro x hx
+    rw [Function.iterate_succ_apply', kumQuantile]
+    have h := (stays ha hb).iterate n hx
+    have e := expcmp (flip h) zero_lt_one (inv_pos.mpr hb) (inv_le_one_of_one_le₀ lb)
+    have t := expcmp (flip (pw (flip h) (inv_pos.mpr hb))) (inv_pos.mpr ha)
+      zero_lt_one (one_le_inv₀ ha |>.mpr la)
+    rw [Real.rpow_one] at e t
+    exact t.trans (by linarith)
+  · intro a b ha hb la lb p
+    apply monotone_nat_of_le_succ
+    intro n
+    apply cmp ha hb
+    intro x hx
+    rw [Function.iterate_succ_apply', kumQuantile]
+    have h := (stays ha hb).iterate n hx
+    have e := expcmp (flip h) (inv_pos.mpr hb) zero_lt_one ((one_le_inv₀ hb).mpr lb)
+    have t := expcmp (flip (pw (flip h) (inv_pos.mpr hb))) zero_lt_one
+      (inv_pos.mpr ha) (inv_le_one_of_one_le₀ la)
+    rw [Real.rpow_one] at e t
+    exact le_trans (by linarith) t
+  · intro a ha n
+    refine ⟨formula ha n, vf ha n, ?_⟩
+    rw [vf ha, vf ha, pow_succ a n, pow_succ a (2 * n), mul_comm 2 n, pow_mul,
+      div_le_div_iff₀ (by positivity) (by positivity), ← sub_nonneg]
+    have eq : a ^ n * a * ((1 + a ^ n) ^ 2 * (2 + a ^ n)) -
+        a ^ n * ((1 + a ^ n * a) ^ 2 * (2 + a ^ n * a)) =
+        a ^ n * ((a - 1) * (2 - (a ^ n) ^ 2 * a * (4 + a ^ n * (1 + a)))) := by ring
+    rw [eq, mul_nonneg_iff_of_pos_left (pow_pos ha n)]
+  · have h : (0 : ℝ) < 4/5 := by norm_num
+    have h₁ : variance z₀.1 z₀.2 1 < variance z₀.1 z₀.2 2 := by
+      change variance (4/5) 1 1 < variance (4/5) 1 2
+      rw [vf h, vf h]
+      norm_num
+    have h₂ : variance z₀.1 z₀.2 3 < variance z₀.1 z₀.2 2 := by
+      change variance (4/5) 1 3 < variance (4/5) 1 2
+      rw [vf h, vf h]
+      norm_num
+    exact (ContinuousAt.eventually_lt (cv 1) (cv 2) h₁).and
+      (ContinuousAt.eventually_lt (cv 3) (cv 2) h₂)
+
