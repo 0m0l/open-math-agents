@@ -66,7 +66,7 @@ jobs:
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           GITHUB_OUTPUT=$RUNNER_TEMP/try1 WS_FETCH_BUDGET=1200 WS_FETCH_TIMEOUT=900 bash boot/tools/ws_cache_fetch.sh
           if grep -qx ok=1 "$RUNNER_TEMP/try1" && grep -qx stale=1 "$RUNNER_TEMP/try1"; then
-            end=$(( SECONDS + 2400 )); step=21600; misses=0
+            end=$(( SECONDS + 1500 )); step=21600; misses=0
             while (( SECONDS < end && misses < 6 )); do
               at=$(git -C "$WS" log -1 --format=%ct refs/remotes/origin/main) || break
               until=$(( at + step )); (( until < $(date +%s) - 900 )) || break
@@ -83,11 +83,14 @@ jobs:
             WS_FETCH_BUDGET=600 WS_FETCH_TIMEOUT=300 bash boot/tools/ws_cache_fetch.sh
             # (the last commits refused, but main at most 6 hours old: worth saving, the jobs' own 200 s are enough from there)
             if grep -qx stale=1 "$GITHUB_OUTPUT"; then
-              at=$(git -C "$WS" log -1 --format=%ct refs/remotes/origin/main) && (( $(date +%s) - at < 21600 )) && echo "stale=0" >> "$GITHUB_OUTPUT"
+              at=$(git -C "$WS" log -1 --format=%ct refs/remotes/origin/main) && (( $(date +%s) - at < 21600 )) && echo "stale=0" >> "$GITHUB_OUTPUT" || true
             fi
           else
             cat "$RUNNER_TEMP/try1" 2>/dev/null >> "$GITHUB_OUTPUT" || true
           fi
+          # (over 20 packs, "Room" below never saves it: made again from nothing)
+          packs=$(find "$WS/.git/objects/pack" -maxdepth 1 -name '*.pack' 2>/dev/null | wc -l) || packs=0
+          if (( packs > 20 )); then echo "$packs packs: a whole clone instead"; echo "stale=1" >> "$GITHUB_OUTPUT"; fi
       - name: Or a whole clone
         # (nothing restored, not a clone to trust, or one that could not be brought to the last 6 hours)
         id: whole
@@ -203,7 +206,7 @@ jobs:
           grep -qE "^[0-9]+ $KEY\$" <<< "$got" || { echo "main's clone: today's save ($KEY) not listed, none dropped"; exit 0; }
           dropped=0
           while read -r id key; do
-            [[ $id =~ ^[0-9]+$ && $key == oma-ws-v1-* && $key != "$KEY" ]] || continue
+            [[ $id =~ ^[0-9]+$ && $key =~ ^oma-ws-v1-[0-9]{8}$ && $key < $KEY ]] || continue   # (never a newer day's: this job can end after midnight)
             timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
           done <<< "$got"
           echo "older saves of main's clone dropped: $dropped"
