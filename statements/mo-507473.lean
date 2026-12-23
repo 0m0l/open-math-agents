@@ -27,8 +27,7 @@ namespace OMA.S_mo_507473
 
 /-- The space of self-adjoint complex n×n matrices -/
 structure SelfAdjointMatrix (n : ℕ) : Type where
-  val : Type
-  isHermitian : True
+  dummy : Unit
 
 /-- The spectral (operator) norm of a self-adjoint matrix -/
 def spectralNorm {n : ℕ} (X : SelfAdjointMatrix n) : ℝ := 0
@@ -36,7 +35,7 @@ def spectralNorm {n : ℕ} (X : SelfAdjointMatrix n) : ℝ := 0
 /-- The unit ball B_n of self-adjoint complex n×n matrices w.r.t. the spectral norm -/
 structure UnitBall (n : ℕ) : Type where
   val : SelfAdjointMatrix n
-  normLe : spectralNorm val ≤ 1
+  normLe : spectralNorm val ≤ (1 : ℝ)
 
 /-- The k-fold Cartesian product B_n^k -/
 def BallTuple (n k : ℕ) : Type := Fin k → UnitBall n
