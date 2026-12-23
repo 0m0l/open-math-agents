@@ -128,6 +128,31 @@ jq -e 'select(.seq == 2 and .credit == "held" and (.due | length > 0))' "$MOCK_S
   jq -e 'select(.seq == 1 and .credit == "ok")' "$MOCK_SITE/credits.log" > /dev/null || fail "credit states: $(cat "$MOCK_SITE/credits.log")"
 tip2=$tip
 
+# 2a. (22 Dec, run 51136812018) The claim's first read of main: refused twice by GitHub (429), then given: the claim goes on
+# (3 tries, SITE_MAIN_RETRY_SECONDS times the try apart), where it was given up at the first refusal; and another fetch
+# of this checkout holding refs/remotes/origin/main never makes it fail (only the claim's own ref is written). Refused
+# every time: exit 1, nothing claimed.
+mkdir -p "$fx/mainbin"; REAL2A=$(command -v git)
+cat > "$fx/mainbin/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" fetch "*"+refs/heads/main:refs/batch/main "* ]]; then
+  echo "\$*" >> "$fx/mainfetches"; n=\$(cat "$fx/mainrefused")
+  if (( n > 0 )); then echo \$(( n - 1 )) > "$fx/mainrefused"; echo "fatal: unable to access 'x': The requested URL returned error: 429" >&2; exit 128; fi
+fi
+exec $REAL2A "\$@"
+EOF
+chmod +x "$fx/mainbin/git"
+setup; echo 2 > "$fx/mainrefused"; : > "$fx/mainfetches"; echo "6 proofs/s2.lean bob proof-of-s2" | claim
+mkdir -p "$fx/ws/.git/refs/remotes/origin"; : > "$fx/ws/.git/refs/remotes/origin/main.lock"
+PATH="$fx/mainbin:$PATH" SITE_MAIN_RETRY_SECONDS=0 run || fail "2a: main refused twice: $(tail -5 "$fx/err")"
+rm -f "$fx/ws/.git/refs/remotes/origin/main.lock"
+[[ $(reported 6) == landed* ]] || fail "2a: not landed: $(reported 6) $(tail -5 "$fx/err")"
+! grep -v -e '--refmap=' "$fx/mainfetches" || fail "2a: a fetch of main that also writes refs/remotes/origin/main"
+setup; echo 99 > "$fx/mainrefused"; : > "$fx/mainfetches"; echo "7 proofs/s2.lean bob proof-of-s2" | claim
+! PATH="$fx/mainbin:$PATH" SITE_MAIN_RETRY_SECONDS=0 run || fail "2a: main never read, and the run went on"
+[[ $(grep -c . "$fx/mainfetches") == 3 ]] && grep -q "cannot fetch main" "$fx/err" && ! grep -q '"action": "claim"' "$MOCK_SITE/requests.log" 2>/dev/null ||
+  fail "2a: $(grep -c . "$fx/mainfetches") tries, want 3, nothing claimed: $(tail -3 "$fx/err")"
+
 # 3. Filing order: an earlier open pull request from another author, or an earlier open batch, goes first.
 setup
 mkdir -p "$fx/b60"; git clone -q "file://$fx/origin.git" "$fx/b60/c"
@@ -670,7 +695,10 @@ make_kept_heads() {
   git -C "$fx/b87" merge -q -m "merge A1" "$a1" && git -C "$fx/b87" push -q origin "HEAD:refs/pull/87/head"
   # #89 has no kept entry and its head sorts after every other (the check must not stop at a head without an entry)
   rm -rf "$fx/b89"; git clone -q "file://$fx/origin.git" "$fx/b89"; echo "batch 89" > "$fx/b89/statements/k89.lean"; git -C "$fx/b89" add -A
-  git -C "$fx/b89" commit -qm "b89 85"
+  # (its message is tried until its id sorts last: the other ids change with main and the time)
+  local k top; top=$(for n in 84 85 86 87; do git --git-dir="$fx/origin.git" rev-parse "refs/pull/$n/head"; done | cat - <(echo "$a1") | sort | tail -1)
+  git -C "$fx/b89" commit -qm "b89 0"
+  for (( k = 1; k < 2000; k++ )); do [[ $(git -C "$fx/b89" rev-parse HEAD) > $top ]] && break; git -C "$fx/b89" commit -q --amend -m "b89 $k"; done
   git -C "$fx/b89" push -q origin "HEAD:refs/pull/89/head"
 }
 make_kept_heads

@@ -465,7 +465,7 @@ accept_index_commit() {
   [[ -n $c ]] || return 1
   if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null; then
     w=${SITE_ACCEPT_FETCH_SECONDS:-20}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=20; w=$(lu_cap "$(( 10#$w ))")
-    (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/accept-main" 2>/dev/null < /dev/null || return 1
+    (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= origin "+refs/heads/main:refs/batch/accept-main" 2>/dev/null < /dev/null || return 1
     GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null || return 1
   fi
   printf '%s' "$c"
@@ -776,10 +776,18 @@ elif [[ ${1:-} == --main-observe ]]; then
   MAIN_REF=refs/batch/main-full
 else
   MAIN_OBSERVED=$(date -u +%s)   # (main is at least as new as this once fetched: the index's observedAt, lib/mainindex.ts)
-  # (the lane's overlap, SITE_LAND_AFTER below: the claim before lands in the same checkout, into a ref of its own
-  # (BATCH_MAIN_REF); a fetch that failed meanwhile (a lock of the repository's) is tried again once, 5 s later)
-  "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF" ||
-    { [[ -n ${SITE_LAND_AFTER:-} ]] && sleep 5 && "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF"; } || die "cannot fetch main"
+  # (three tries, 10 then 20 s apart, SITE_MAIN_RETRY_SECONDS times the try: a refusal of GitHub's, HTTP 429, often lasts
+  # seconds, and a claim given up here is made again a minute later with all that comes before it. --refmap=, here and
+  # where a claim reads main to check and to land: only the ref named is written. The lane's overlap runs two claims in one checkout, and
+  # each fetch also moved refs/remotes/origin/main: two at once, and one of them failed on its lock with main already in
+  # its own ref (22 Dec, run 51136812018: 5 times, three claims of 53 to 60 files given up))
+  for (( t = 1; ; t++ )); do
+    # (each try is cut after SITE_MAIN_FETCH_SECONDS (300): a refused read can hold for 20 minutes)
+    w=${SITE_MAIN_FETCH_SECONDS:-300}; [[ $w =~ ^[1-9][0-9]{0,3}$ ]] || w=300
+    timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags --refmap= origin "+refs/heads/main:$MAIN_REF" && break
+    (( t < 3 )) || die "cannot fetch main"
+    w=${SITE_MAIN_RETRY_SECONDS:-10}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=10; sleep $(( 10#$w * t ))
+  done
 fi
 
 # --- the first addition of each statement and reduction on main ------------------------------------------------------
@@ -1929,7 +1937,7 @@ land_stop_at() {  # $1 a commit of main: 0 when the stop is on it (or, the audit
 if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
   am=""
   if (( LAND_AUDIT_ON )); then
-    timeout -k 2 60 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/audit-main" 2>/dev/null &&
+    timeout -k 2 60 "${G[@]}" fetch -q --no-tags --refmap= origin "+refs/heads/main:refs/batch/audit-main" 2>/dev/null &&
       am=$("${G[@]}" rev-parse -q --verify refs/batch/audit-main 2>/dev/null)
   fi
   [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || am=""
@@ -2769,18 +2777,33 @@ with_files() {  # a tree of commit $1 plus the files whose indexes follow
   # tree; the blobs fetched by a try that failed are kept)
   tries=${SITE_TREE_TRIES:-3}; [[ $tries =~ ^[1-9]$ ]] || tries=3
   p=${SITE_TREE_RETRY_SECONDS:-10}; [[ $p =~ ^[0-9]{1,3}$ ]] || p=10
-  # (LAND_TREE=1, a landing's commit: only pushed, never checked out here. Every other blob of its index is main's own,
-  # which GitHub has: --missing-ok, so nothing is fetched for them (as group_rebase in tools/batch_lib.sh); the landed
-  # files' own blobs are looked for first (one not here is fetched). The trees of the checks: as before)
-  if [[ ${LAND_TREE:-0} == 1 ]]; then
-    mok=(--missing-ok); for i in "$@"; do "${G[@]}" cat-file -e "${BLOB[$i]}" || { rm -f "$idx"; return 1; }; done
-  fi
+  # (--missing-ok, for a check's tree as for a landing's: a lane's checkout leaves proofs/ out, so without it write-tree
+  # fetched every file of main that is not here, all of proofs/ the first time: 22 Dec, six reads of 16-28 min that
+  # GitHub then refused with a 429, in four of five lane runs, one claim's accepted files lost with it. The tree is the same; what a
+  # check or a checkout then needs is fetched by it, that alone. Every other blob of the index is main's own, which GitHub
+  # has; the files added here are looked for first (one not here is fetched))
+  mok=(--missing-ok); for i in "$@"; do "${G[@]}" cat-file -e "${BLOB[$i]}" || { rm -f "$idx"; return 1; }; done
   until tree=$(GIT_INDEX_FILE=$idx "${G[@]}" write-tree "${mok[@]}"); do
     (( k < tries )) || { rm -f "$idx"; return 1; }
     log "the tree on ${base:0:12} could not be written (main's files not fetched?): try $(( k + 1 )) of $tries in $(( 10#$p * k )) s"
     sleep $(( 10#$p * k )); k=$(( k + 1 ))
   done
   rm -f "$idx"; printf '%s\n' "$tree"
+}
+
+# $TIP checked out in $WS. In this blob-less clone that reads what landed in the checked-out directories since the last
+# checkout, and a claim whose tip cannot be checked out ends, its accepted files with it: tried again as with_files does.
+checkout_tip() {
+  # (each try is cut after SITE_CHECKOUT_SECONDS (600), as a lane's first work tree is: tools/lane_rest.sh lane_tree)
+  local k=1 tries p s
+  tries=${SITE_TREE_TRIES:-3}; [[ $tries =~ ^[1-9]$ ]] || tries=3
+  p=${SITE_TREE_RETRY_SECONDS:-10}; [[ $p =~ ^[0-9]{1,3}$ ]] || p=10
+  s=${SITE_CHECKOUT_SECONDS:-600}; [[ $s =~ ^[1-9][0-9]{0,3}$ ]] || s=600
+  until timeout -k 5 "$s" "${G[@]}" checkout -q -f --detach "$TIP"; do
+    (( k < tries )) || return 1
+    log "${TIP:0:12} could not be checked out: try $(( k + 1 )) of $tries in $(( 10#$p * k )) s"
+    sleep $(( 10#$p * k )); k=$(( k + 1 ))
+  done
 }
 # check_fresh <index>: before every check here. The checking server's result, an earlier try's or an earlier claim's may
 # stand in $BC/v.<index>.json: gone before the check starts, by the shell that later reads it, so that a check that died
@@ -2924,7 +2947,7 @@ for kind in statements reductions proofs; do
   done
   (( ${#todo[@]} )) || continue
   checked=1
-  "${G[@]}" checkout -q -f --detach "$TIP" || die "cannot check out $TIP in $WS"
+  checkout_tip || die "cannot check out $TIP in $WS"
   log "$kind: ${#todo[@]} files on $TIP"
   for i in "${todo[@]}"; do   # the claim's one check alone, first; any other file owed one goes back for a later claim
     alone_due "$i" || continue
@@ -3301,8 +3324,8 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
   main_tips
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
-    timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
-  else "${G[@]}" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi
+    timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
+  else "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi
 }
 # retip (land_accepted, right before a push): main moved since this landing was planned (the plan's renewal, review
 # flags and checks take tens of seconds; the merger and the other lanes push to main every few seconds, so the push of
@@ -3318,7 +3341,7 @@ retip() {
   local new ch i p pre watch=$'content/open_review.json\ncontent/community_review.json' t c rc w
   main_tips
   if (( land_until > 0 )); then lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
-  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
+  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
   { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
   [[ $new != "$LIVE" ]] || return 0
@@ -3343,7 +3366,7 @@ retip() {
   rc=0; grep -qxF -f <(printf '%s\n' "$watch") <<< "$ch" || rc=$?
   if (( rc == 0 )); then log "main moved since the plan, on a path of this landing: planned again"; return 2; fi
   (( rc == 1 )) || { log "main moved since the plan, its paths could not be compared: planned again"; return 2; }
-  t=$(LAND_TREE=1 with_files "$new" "${LANDED[@]}") || return 2
+  t=$(with_files "$new" "${LANDED[@]}") || return 2
   c=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
        "${G[@]}" commit-tree "$t" -p "$new" -m "$(message)") || return 2
   [[ $SPLIT != land ]] || split_diff_ok "$new" "$c" "${LANDED[@]}" || return 2
@@ -3651,7 +3674,7 @@ lane_land_site() {
       done
     fi
     if (( again )); then continue; fi
-    t=$(LAND_TREE=1 with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
+    t=$(with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
     c=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
          "${G[@]}" commit-tree "$t" -p "$LIVE" -m "$(message)") || die "cannot commit"
     [[ $SPLIT != land ]] || split_diff_ok "$LIVE" "$c" "${LANDED[@]}" || die "the landing commit is not exactly the gated files: nothing offered"
@@ -3881,7 +3904,7 @@ if (( has_accepted )); then
       done
       (( lo )) && continue
     fi
-    tree=$(LAND_TREE=1 with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
+    tree=$(with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
     C=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
          "${G[@]}" commit-tree "$tree" -p "$LIVE" -m "$(message)") || die "cannot commit"
     # (SITE_SPLIT=land: the commit's diff against main, checked before it is pushed: the gated files, added (a replacing
