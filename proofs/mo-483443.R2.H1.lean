@@ -873,7 +873,7 @@ lemma FForm.subst_replCst :
       simp only [FForm.subst,FForm.replCst]
       by_cases hz : z = x
       · simp [hz,FForm.replCst]
-      · simp [hz,FForm.replCst,FForm.subst,FForm.subst_replCst hxy]
+      · simp [hz,FForm.replCst,FForm.subst_replCst hxy]
 lemma FForm.freeFor_replCst :
     ∀ {p : FForm} {u : FTerm} {x c y : ℕ},x ≠ y→p.varBound ≤ y →
       p.freeFor x u = true→(p.replCst c y).freeFor x (u.replCst c y) = true
@@ -917,8 +917,8 @@ lemma Prov.finite_support {Γ : Set FForm} {p : FForm} (hΓ : ∀ q ∈ Γ,q.isS
         exact hq.elim (fun x => h1 x) (fun x => h2 x)
       have hUsent : ∀ q ∈ (↑(Δ₁ ∪ Δ₂) : Set FForm),q.isSent := fun q hq => hΓ q (hU hq)
       exact ⟨Δ₁ ∪ Δ₂,hU,
-        .mp (Prov.mono (by simp [Set.subset_def]) hUsent hp1)
-            (Prov.mono (by simp [Set.subset_def]) hUsent hp2)⟩
+        .mp (Prov.mono (by simp []) hUsent hp1)
+            (Prov.mono (by simp []) hUsent hp2)⟩
   | @gen x r _ _ ih =>
       obtain ⟨Δ,hsub,hp⟩ := ih
       exact ⟨Δ,hsub,.gen (fun q hq => hΓ q (hsub hq) x) hp⟩
@@ -1310,7 +1310,7 @@ lemma FTerm.parseCode_toCode_append :
       | var x => simp [FTerm.toCode,FTerm.parseCode]
       | cst c => simp [FTerm.toCode,FTerm.parseCode]
       | func f args =>
-          simp only [FTerm.toCode,List.cons_append,List.nil_append,List.append_assoc,
+          simp only [FTerm.toCode,List.cons_append,List.nil_append,
             FTerm.parseCode]
           simp only [FTerm.toCode,List.length_append,List.length_cons,List.length_nil] at hfuel
           have hparse : ∀ (ts : List FTerm) (tail : List ℕ),
@@ -1387,7 +1387,7 @@ lemma FForm.parseCode_toCode_append :
           rw [FTerm.parseCode_toCode_append t₂ _ fuel' (by omega)]
       | rel r args =>
           simp only [FForm.toCode,List.length_append,List.length_cons,List.length_nil] at hfuel
-          simp only [FForm.toCode,List.cons_append,List.nil_append,List.append_assoc,
+          simp only [FForm.toCode,List.cons_append,List.nil_append,
             FForm.parseCode]
           rw [FTerm.parseList_toCode_append args rest fuel' (by omega)]
       | imp p q =>
@@ -1399,7 +1399,7 @@ lemma FForm.parseCode_toCode_append :
           rw [FForm.parseCode_toCode_append q _ fuel' (by omega)]
       | all x p =>
           simp only [FForm.toCode,List.length_append,List.length_cons,List.length_nil] at hfuel
-          simp only [FForm.toCode,List.cons_append,List.nil_append,List.append_assoc,
+          simp only [FForm.toCode,List.cons_append,List.nil_append,
             FForm.parseCode]
           rw [FForm.parseCode_toCode_append p rest fuel' (by omega)]
 lemma FForm.toCode_injective : Function.Injective FForm.toCode := by
@@ -2143,9 +2143,9 @@ lemma eval_termToFTerm_of_agree {L : FirstOrder.Language.{0,0}}
     (termToFTerm funList t).eval H ρ = t.realize xs := by
   letI : L.Structure H.carrier := fStructToStruct funList relList H
   induction t with
-  | var i => simp [termToFTerm,FTerm.eval,Term.realize,hxs i]
+  | var i => simp [termToFTerm,Term.realize,hxs i]
   | func f args ih =>
-      simp only [termToFTerm,FTerm.eval,Term.realize,fStructToStruct,List.map_ofFn]
+      simp only [termToFTerm,FTerm.eval,Term.realize,List.map_ofFn]
       congr 1
       apply congrArg List.ofFn
       funext i
@@ -2161,7 +2161,7 @@ lemma sat_bfToFForm_of_agree {L : FirstOrder.Language.{0,0}}
   | _,.falsum,_,_,_ => Iff.rfl
   | _,.equal t₁ t₂,ρ,xs,hxs => by
       letI : L.Structure H.carrier := fStructToStruct funList relList H
-      simp only [bfToFForm,FForm.sat,BoundedFormula.realize_bdEqual]
+      simp only [bfToFForm,FForm.sat]
       have hre : ∀ (t : L.Term (Empty ⊕ Fin _)),
           (t.relabel (Sum.elim Empty.elim id)).realize xs = t.realize (Sum.elim Empty.elim xs) := by
         intro t
@@ -2175,7 +2175,7 @@ lemma sat_bfToFForm_of_agree {L : FirstOrder.Language.{0,0}}
       exact Iff.rfl
   | _,.rel r args,ρ,xs,hxs => by
       letI : L.Structure H.carrier := fStructToStruct funList relList H
-      simp only [bfToFForm,FForm.sat,BoundedFormula.realize_rel,fStructToStruct,List.map_ofFn]
+      simp only [bfToFForm,FForm.sat,List.map_ofFn]
       have hre : ∀ (t : L.Term (Empty ⊕ Fin _)),
           (t.relabel (Sum.elim Empty.elim id)).realize xs = t.realize (Sum.elim Empty.elim xs) := by
         intro t
@@ -2308,7 +2308,7 @@ theorem entails_iff_prov {L : FirstOrder.Language.{0,0}}
       | falsum => intro _ _ _;exact Iff.rfl
       | equal t₁ t₂ =>
           intro ρ xs hxs
-          simp only [bfToFForm,FForm.sat,BoundedFormula.realize_bdEqual]
+          simp only [bfToFForm,FForm.sat]
           rw [hT ρ xs hxs,hT ρ xs hxs]
           have hre : ∀ (t : L.Term (Empty ⊕ Fin _)),
               (t.relabel (Sum.elim Empty.elim id)).realize xs = t.realize (Sum.elim Empty.elim xs) := by
@@ -2516,7 +2516,7 @@ lemma checkProof_sound {Γ : Set FForm} {isHyp : FForm→Bool} {steps : List Pro
   cases hr : runProof isHyp [] steps with
   | none => simp [hr] at h
   | some seen =>
-      simp only [hr,List.contains_iff_mem,decide_eq_true_eq] at h
+      simp only [hr,List.contains_iff_mem] at h
       exact runProof_sound hΓ hhyp (fun _ hq => by cases hq) hr goal h
 lemma runProof_append {isHyp : FForm→Bool} {seen seen₁ seen₂ : List FForm}
     {s₁ s₂ : List ProofStep}
@@ -2681,7 +2681,7 @@ lemma exists_proofSteps_of_prov {Γ : Set FForm} {goal : FForm} (h : Prov Γ goa
   obtain ⟨steps,seen,hr,_,_,hmem⟩ := h1 []
   refine ⟨Δ,steps,hsub,fun isHyp hΔ => ?_⟩
   have hr' := runProof_mono (fun q hq => hΔ q (of_decide_eq_true hq)) hr
-  simp [checkProof,hr',List.contains_iff_mem,hmem]
+  simp [checkProof,hr',hmem]
 end ProofChecker
 end H1Proof
 namespace H1Comp
@@ -5067,7 +5067,7 @@ lemma gatherCodes_eq_flatten_map {tCodes : List (List ℕ)} {args : List ℕ} :
     gatherCodes tCodes args = (args.map (nthList tCodes)).flatten := by
   induction args with
   | nil => simp [gatherCodes]
-  | cons a as ih => simp [gatherCodes,ih]
+  | cons a as ih => simp [gatherCodes]
 lemma checkTerms_node_spec {funTbl terms tCodes : List (List ℕ)} {tDepths : List ℕ}
     (hchk : checkTerms funTbl terms tCodes tDepths = true) {i : ℕ} (hi : i < terms.length) :
     let node := nthList terms i
@@ -5084,26 +5084,26 @@ lemma checkTerms_node_spec {funTbl terms tCodes : List (List ℕ)} {tDepths : Li
   simp only [Bool.and_eq_true,decide_eq_true_eq] at hchk
   have hi' := list_all_of_eq_true hchk.2 i (List.mem_range.mpr hi)
   by_cases h0 : nthNat (nthList terms i) 0 = 0
-  · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
+  · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
     left
     refine ⟨h0,hi'.1,fun hd => ?_⟩
     have := hi'.2
-    simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq] at this
+    simp only [hd,ite_false,Bool.and_eq_true,decide_eq_true_eq] at this
     exact this
-  · simp only [h0,decide_false,Bool.false_eq_true,ite_false] at hi'
+  · simp only [h0,ite_false] at hi'
     by_cases h1 : nthNat (nthList terms i) 0 = 1
-    · simp only [h1,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
+    · simp only [h1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
       right;left
       refine ⟨h1,hi'.1.1,fun a ha => by simpa using list_all_of_eq_true hi'.1.2 a ha,fun hd => ?_⟩
       have hrest := hi'.2
-      simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true] at hrest
+      simp only [hd,ite_false,Bool.and_eq_true] at hrest
       obtain ⟨row,hrmem,hrcond⟩ := list_any_of_eq_true hrest.2
       simp only [Bool.and_eq_true,decide_eq_true_eq] at hrcond
       exact ⟨fun a ha => by simpa using list_all_of_eq_true hrest.1 a ha,
              row,hrmem,hrcond.1.1.1,hrcond.1.1.2,hrcond.1.2,hrcond.2⟩
-    · simp only [h1,decide_false,Bool.false_eq_true,ite_false] at hi'
+    · simp only [h1,ite_false] at hi'
       by_cases h5 : nthNat (nthList terms i) 0 = 5
-      · simp only [h5,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
+      · simp only [h5,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
         right;right;exact ⟨h5,hi'.1,hi'.2⟩
       · simp [h5] at hi'
 lemma checkForms_node_spec {relTbl terms tCodes forms fCodes : List (List ℕ)} {tDepths fDepths : List ℕ}
@@ -5129,35 +5129,35 @@ lemma checkForms_node_spec {relTbl terms tCodes forms fCodes : List (List ℕ)} 
   simp only [Bool.and_eq_true,decide_eq_true_eq] at hchk
   have hi' := list_all_of_eq_true hchk.2 i (List.mem_range.mpr hi)
   by_cases h0 : nthNat (nthList forms i) 0 = 0
-  · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
+  · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
     exact Or.inl ⟨h0,hi'.1,fun hd => by simpa [hd] using hi'.2⟩
-  · simp only [h0,decide_false,Bool.false_eq_true,ite_false] at hi'
+  · simp only [h0,ite_false] at hi'
     by_cases h1 : nthNat (nthList forms i) 0 = 1
-    · simp only [h1,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
+    · simp only [h1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
       refine Or.inr (Or.inl ⟨h1,hi'.1.1.1,hi'.1.1.2,hi'.1.2,fun hd => ?_⟩)
-      have := hi'.2;simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq] at this
+      have := hi'.2;simp only [hd,ite_false,Bool.and_eq_true,decide_eq_true_eq] at this
       exact ⟨this.1.1,this.1.2,this.2⟩
-    · simp only [h1,decide_false,Bool.false_eq_true,ite_false] at hi'
+    · simp only [h1,ite_false] at hi'
       by_cases h2 : nthNat (nthList forms i) 0 = 2
-      · simp only [h2,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
+      · simp only [h2,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
         refine Or.inr (Or.inr (Or.inl ⟨h2,hi'.1.1,fun a ha => by simpa using list_all_of_eq_true hi'.1.2 a ha,fun hd => ?_⟩))
         have hrest := hi'.2
-        simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true] at hrest
+        simp only [hd,ite_false,Bool.and_eq_true] at hrest
         obtain ⟨row,hrmem,hrcond⟩ := list_any_of_eq_true hrest.2
         simp only [Bool.and_eq_true,decide_eq_true_eq] at hrcond
         exact ⟨fun a ha => by simpa using list_all_of_eq_true hrest.1 a ha,
                row,hrmem,hrcond.1.1.1,hrcond.1.1.2,hrcond.1.2,hrcond.2⟩
-      · simp only [h2,decide_false,Bool.false_eq_true,ite_false] at hi'
+      · simp only [h2,ite_false] at hi'
         by_cases h3 : nthNat (nthList forms i) 0 = 3
-        · simp only [h3,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
+        · simp only [h3,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
           refine Or.inr (Or.inr (Or.inr (Or.inl ⟨h3,hi'.1.1.1,hi'.1.1.2,hi'.1.2,fun hd => ?_⟩)))
-          have := hi'.2;simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq] at this
+          have := hi'.2;simp only [hd,ite_false,Bool.and_eq_true,decide_eq_true_eq] at this
           exact ⟨this.1.1,this.1.2,this.2⟩
-        · simp only [h3,decide_false,Bool.false_eq_true,ite_false] at hi'
+        · simp only [h3,ite_false] at hi'
           by_cases h4 : nthNat (nthList forms i) 0 = 4
-          · simp only [h4,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
+          · simp only [h4,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi'
             refine Or.inr (Or.inr (Or.inr (Or.inr ⟨h4,hi'.1.1,hi'.1.2,fun hd => ?_⟩)))
-            have := hi'.2;simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq] at this
+            have := hi'.2;simp only [hd,ite_false,Bool.and_eq_true,decide_eq_true_eq] at this
             exact ⟨this.1.1,this.1.2,this.2⟩
           · simp [h4] at hi'
 private lemma nthNat_cons_zero (a : ℕ) (as : List ℕ) : nthNat (a :: as) 0 = a := rfl
@@ -5339,12 +5339,12 @@ lemma checkHasVarR_sound {terms hasVarR : List (List ℕ)}
       have hr := list_all_of_eq_true hchk row hmem
       simp only [ht,Bool.and_eq_true,decide_eq_true_eq] at hr
       by_cases h0 : nthNat (nthList terms t) 0 = 0
-      · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+      · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
         rw [decodeTerm_var h0,FTerm.hasVar]
         by_cases hxy : nthNat (nthList terms t) 1 = nthNat row 1 <;> simp [hr.2.2,hxy]
-      · simp only [h0,decide_false,Bool.false_eq_true,ite_false] at hr
+      · simp only [h0,ite_false] at hr
         by_cases h1 : nthNat (nthList terms t) 0 = 1
-        · simp only [h1,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+        · simp only [h1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
           have hlt : ∀ a ∈ (nthList terms t).drop 2,a < t := fun a ha => by
             simpa using list_all_of_eq_true hr.2.1.2 a ha
           rw [decodeTerm_func h1 hlt,FTerm.hasVar]
@@ -5363,9 +5363,9 @@ lemma checkHasVarR_sound {terms hasVarR : List (List ℕ)}
             have ha' := ih a (hlt a ha) [a,nthNat row 1,0] (memRow_iff.mp hamem) rfl
             simp only [nthNat_cons_zero,nthNat_cons_succ,show (0 : ℕ) ≠ 1 by omega,decide_false] at ha'
             simp [ha']
-        · simp only [h1,decide_false,Bool.false_eq_true,ite_false] at hr
+        · simp only [h1,ite_false] at hr
           by_cases h5 : nthNat (nthList terms t) 0 = 5
-          · simp only [h5,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+          · simp only [h5,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
             rw [decodeTerm_cst h5,FTerm.hasVar]
             simp [hr.2.2]
           · simp [h5] at hr
@@ -5394,16 +5394,16 @@ lemma checkTSubstR_sound {funTbl terms tCodes : List (List ℕ)} {tDepths : List
       have hr := list_all_of_eq_true hchk row hmem
       simp only [ht,Bool.and_eq_true,decide_eq_true_eq] at hr
       by_cases h0 : nthNat (nthList terms t) 0 = 0
-      · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+      · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
         rw [decodeTerm_var h0,FTerm.subst]
         by_cases hxy : nthNat (nthList terms t) 1 = nthNat row 1
-        · simp only [hxy,decide_true,ite_true,decide_eq_true_eq] at hr ⊢
+        · simp only [hxy,ite_true,decide_eq_true_eq] at hr ⊢
           rw [hr.2.2]
-        · simp only [hxy,decide_false,Bool.false_eq_true,ite_false,decide_eq_true_eq] at hr ⊢
+        · simp only [hxy,ite_false,decide_eq_true_eq] at hr ⊢
           rw [hr.2.2,decodeTerm_var h0]
-      · simp only [h0,decide_false,Bool.false_eq_true,ite_false] at hr
+      · simp only [h0,ite_false] at hr
         by_cases h1 : nthNat (nthList terms t) 0 = 1
-        · simp only [h1,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+        · simp only [h1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
           rcases hr with ⟨_,⟨⟨⟨⟨⟨_,_⟩,ht'_tag⟩,hfname⟩,hlen_eq⟩,hlt_b⟩,hzip_b⟩
           have hlt : ∀ a ∈ (nthList terms t).drop 2,a < t := fun a ha => by
             simpa using list_all_of_eq_true hlt_b a ha
@@ -5425,9 +5425,9 @@ lemma checkTSubstR_sound {funTbl terms tCodes : List (List ℕ)} {tDepths : List
             have hrm := list_all_of_eq_true hzip_b _ (mem_zip_of_getElem _ _ j hj1' hj2')
             exact ih _ (hlt _ (List.getElem_mem hj1'))
               [_,nthNat row 1,nthNat row 2,_] (memRow_iff.mp hrm) rfl
-        · simp only [h1,decide_false,Bool.false_eq_true,ite_false] at hr
+        · simp only [h1,ite_false] at hr
           by_cases h5 : nthNat (nthList terms t) 0 = 5
-          · simp only [h5,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+          · simp only [h5,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
             rw [decodeTerm_cst h5,FTerm.subst,hr.2.2,decodeTerm_cst h5]
           · simp [h5] at hr
   intro row hmem
@@ -5446,12 +5446,12 @@ lemma checkIsFreeR_sound {terms forms hasVarR isFreeR : List (List ℕ)}
       have hr := list_all_of_eq_true hchk row hmem
       simp only [hp,Bool.and_eq_true,decide_eq_true_eq] at hr
       by_cases h0 : nthNat (nthList forms p) 0 = 0
-      · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+      · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
         rw [decodeForm_falsum h0,FForm.isFree]
         simp [hr.2.2]
-      · simp only [h0,decide_false,Bool.false_eq_true,ite_false] at hr
+      · simp only [h0,ite_false] at hr
         by_cases h1 : nthNat (nthList forms p) 0 = 1
-        · simp only [h1,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+        · simp only [h1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
           rw [decodeForm_equal h1,FForm.isFree]
           by_cases hb : nthNat row 2 = 1
           · simp only [hb,decide_true,ite_true,Bool.or_eq_true] at hr ⊢
@@ -5469,9 +5469,9 @@ lemma checkIsFreeR_sound {terms forms hasVarR isFreeR : List (List ℕ)}
             have hm2 := checkHasVarR_sound hhv _ (memRow_iff.mp hr.2.2.2)
             simp only [nthNat_cons_zero,nthNat_cons_succ] at hm1 hm2
             simp [hm1,hm2]
-        · simp only [h1,decide_false,Bool.false_eq_true,ite_false] at hr
+        · simp only [h1,ite_false] at hr
           by_cases h2 : nthNat (nthList forms p) 0 = 2
-          · simp only [h2,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+          · simp only [h2,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
             rw [decodeForm_rel h2,FForm.isFree]
             by_cases hb : nthNat row 2 = 1
             · simp only [hb,decide_true,ite_true] at hr ⊢
@@ -5488,9 +5488,9 @@ lemma checkIsFreeR_sound {terms forms hasVarR isFreeR : List (List ℕ)}
               have ha' := checkHasVarR_sound hhv _ (memRow_iff.mp hamem)
               simp only [nthNat_cons_zero,nthNat_cons_succ,show (0 : ℕ) ≠ 1 by omega,decide_false] at ha'
               simp [ha']
-          · simp only [h2,decide_false,Bool.false_eq_true,ite_false] at hr
+          · simp only [h2,ite_false] at hr
             by_cases h3 : nthNat (nthList forms p) 0 = 3
-            · simp only [h3,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+            · simp only [h3,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
               have hp1 : nthNat (nthList forms p) 1 < p := hr.2.1.1.2
               have hp2 : nthNat (nthList forms p) 2 < p := hr.2.1.2
               rw [decodeForm_imp h3 hp1 hp2,FForm.isFree]
@@ -5510,15 +5510,15 @@ lemma checkIsFreeR_sound {terms forms hasVarR isFreeR : List (List ℕ)}
                 have hm2 := ih _ hp2 _ (memRow_iff.mp hr.2.2.2) rfl
                 simp only [nthNat_cons_zero,nthNat_cons_succ] at hm1 hm2
                 simp [hm1,hm2]
-            · simp only [h3,decide_false,Bool.false_eq_true,ite_false] at hr
+            · simp only [h3,ite_false] at hr
               by_cases h4 : nthNat (nthList forms p) 0 = 4
-              · simp only [h4,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+              · simp only [h4,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
                 have hp2 : nthNat (nthList forms p) 2 < p := hr.2.1.2
                 rw [decodeForm_all h4 hp2,FForm.isFree]
                 by_cases hxy : nthNat (nthList forms p) 1 = nthNat row 1
-                · simp only [hxy,decide_true,ite_true,decide_eq_true_eq] at hr ⊢
+                · simp only [hxy,ite_true,decide_eq_true_eq] at hr ⊢
                   simp [hr.2.2]
-                · simp only [hxy,decide_false,Bool.false_eq_true,ite_false] at hr ⊢
+                · simp only [hxy,ite_false] at hr ⊢
                   have := ih _ hp2 _ (memRow_iff.mp hr.2.2) rfl
                   simp only [nthNat_cons_zero,nthNat_cons_succ] at this
                   have hne : (nthNat (nthList forms p) 1 != nthNat row 1) = true := bne_iff_ne.mpr hxy
@@ -5543,29 +5543,29 @@ lemma checkFreeForR_sound {terms forms hasVarR isFreeR freeForR : List (List ℕ
       simp only [hp,Bool.and_eq_true,decide_eq_true_eq] at hr
       by_cases h0 : nthNat (nthList forms p) 0 = 0
       · rw [decodeForm_falsum h0,FForm.freeFor]
-      · simp only [h0,decide_false,Bool.false_eq_true,ite_false] at hr
+      · simp only [h0,ite_false] at hr
         by_cases h1 : nthNat (nthList forms p) 0 = 1
         · rw [decodeForm_equal h1,FForm.freeFor]
-        · simp only [h1,decide_false,Bool.false_eq_true,ite_false] at hr
+        · simp only [h1,ite_false] at hr
           by_cases h2 : nthNat (nthList forms p) 0 = 2
           · rw [decodeForm_rel h2,FForm.freeFor]
-          · simp only [h2,decide_false,Bool.false_eq_true,ite_false] at hr
+          · simp only [h2,ite_false] at hr
             by_cases h3 : nthNat (nthList forms p) 0 = 3
-            · simp only [h3,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+            · simp only [h3,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
               rcases hr with ⟨_,⟨⟨⟨⟨_,hp1⟩,hp2⟩,hm1b⟩,hm2b⟩⟩
               rw [decodeForm_imp h3 hp1 hp2,FForm.freeFor]
               have hm1 := ih _ hp1 _ (memRow_iff.mp hm1b) rfl
               have hm2 := ih _ hp2 _ (memRow_iff.mp hm2b) rfl
               simp only [nthNat_cons_zero,nthNat_cons_succ] at hm1 hm2
               simp [hm1,hm2]
-            · simp only [h3,decide_false,Bool.false_eq_true,ite_false] at hr
+            · simp only [h3,ite_false] at hr
               by_cases h4 : nthNat (nthList forms p) 0 = 4
-              · simp only [h4,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+              · simp only [h4,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
                 have hp2 : nthNat (nthList forms p) 2 < p := hr.2.1.2
                 rw [decodeForm_all h4 hp2,FForm.freeFor]
                 by_cases hxy : nthNat (nthList forms p) 1 = nthNat row 1
                 · simp [hxy]
-                · simp only [hxy,decide_false,Bool.false_eq_true,ite_false] at hr ⊢
+                · simp only [hxy,ite_false] at hr ⊢
                   by_cases hu : (decodeTerm terms (nthNat row 2)).hasVar (nthNat (nthList forms p) 1) = true
                   · simp only [hu,ite_true]
                     by_cases hrow : memRow hasVarR [nthNat row 2,nthNat (nthList forms p) 1,1] = true
@@ -5580,7 +5580,7 @@ lemma checkFreeForR_sound {terms forms hasVarR isFreeR freeForR : List (List ℕ
                   · simp only [hu,Bool.false_eq_true,ite_false]
                     by_cases hrow : memRow hasVarR [nthNat row 2,nthNat (nthList forms p) 1,1] = true
                     · have htrue := checkHasVarR_sound hhv _ (memRow_iff.mp hrow)
-                      simp only [nthNat_cons_zero,nthNat_cons_succ,decide_eq_true_eq] at htrue
+                      simp only [nthNat_cons_zero,nthNat_cons_succ] at htrue
                       simp at htrue
                       rw [htrue] at hu;exact absurd rfl hu
                     · simp only [hrow,Bool.false_eq_true,ite_false,Bool.and_eq_true] at hr
@@ -5607,20 +5607,20 @@ lemma checkFSubstR_sound {funTbl relTbl terms tCodes forms fCodes : List (List �
       have hr := list_all_of_eq_true hchk row hmem
       simp only [hp,Bool.and_eq_true,decide_eq_true_eq] at hr
       by_cases h0 : nthNat (nthList forms p) 0 = 0
-      · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+      · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
         rw [decodeForm_falsum h0,hr.2.2,decodeForm_falsum h0];rfl
-      · simp only [h0,decide_false,Bool.false_eq_true,ite_false] at hr
+      · simp only [h0,ite_false] at hr
         by_cases h1 : nthNat (nthList forms p) 0 = 1
-        · simp only [h1,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+        · simp only [h1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
           have h1' : nthNat (nthList forms (nthNat row 3)) 0 = 1 := hr.2.1.1.2
           rw [decodeForm_equal h1,decodeForm_equal h1',FForm.subst]
           have hs1 := checkTSubstR_sound ht_chk hts _ (memRow_iff.mp hr.2.1.2)
           have hs2 := checkTSubstR_sound ht_chk hts _ (memRow_iff.mp hr.2.2)
           simp only [nthNat_cons_zero,nthNat_cons_succ] at hs1 hs2
           rw [hs1,hs2]
-        · simp only [h1,decide_false,Bool.false_eq_true,ite_false] at hr
+        · simp only [h1,ite_false] at hr
           by_cases h2 : nthNat (nthList forms p) 0 = 2
-          · simp only [h2,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+          · simp only [h2,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
             have h2' : nthNat (nthList forms (nthNat row 3)) 0 = 2 := hr.2.1.1.1.2
             have hname : nthNat (nthList forms p) 1 = nthNat (nthList forms (nthNat row 3)) 1 := hr.2.1.1.2
             have hlen_eq : ((nthList forms p).drop 2).length = ((nthList forms (nthNat row 3)).drop 2).length := hr.2.1.2
@@ -5635,9 +5635,9 @@ lemma checkFSubstR_sound {funTbl relTbl terms tCodes forms fCodes : List (List �
               have hj2' : j < ((nthList forms (nthNat row 3)).drop 2).length := by simpa using hj2
               have hrm := list_all_of_eq_true hr.2.2 _ (mem_zip_of_getElem _ _ j hj1' hj2')
               simpa only [nthNat_cons_zero,nthNat_cons_succ] using checkTSubstR_sound ht_chk hts _ (memRow_iff.mp hrm)
-          · simp only [h2,decide_false,Bool.false_eq_true,ite_false] at hr
+          · simp only [h2,ite_false] at hr
             by_cases h3 : nthNat (nthList forms p) 0 = 3
-            · simp only [h3,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+            · simp only [h3,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
               rcases hr with ⟨_,⟨⟨⟨⟨⟨⟨_,_⟩,hp1⟩,hp2⟩,h3'⟩,hs1b⟩,hs2b⟩⟩
               have hp'_lt : nthNat row 3 < forms.length := nthList_lt_of_head_pos (by omega)
               obtain ⟨hp1',hp2'⟩ : nthNat (nthList forms (nthNat row 3)) 1 < nthNat row 3 ∧
@@ -5653,15 +5653,15 @@ lemma checkFSubstR_sound {funTbl relTbl terms tCodes forms fCodes : List (List �
               have hs2 := ih _ hp2 _ (memRow_iff.mp hs2b) rfl
               simp only [nthNat_cons_zero,nthNat_cons_succ] at hs1 hs2
               rw [hs1,hs2]
-            · simp only [h3,decide_false,Bool.false_eq_true,ite_false] at hr
+            · simp only [h3,ite_false] at hr
               by_cases h4 : nthNat (nthList forms p) 0 = 4
-              · simp only [h4,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+              · simp only [h4,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
                 rcases hr with ⟨_,⟨_,hp2⟩,hrest⟩
                 rw [decodeForm_all h4 hp2,FForm.subst]
                 by_cases hxy : nthNat (nthList forms p) 1 = nthNat row 1
-                · simp only [hxy,decide_true,ite_true,decide_eq_true_eq] at hrest ⊢
+                · simp only [hxy,ite_true,decide_eq_true_eq] at hrest ⊢
                   rw [hrest,decodeForm_all h4 hp2,hxy]
-                · simp only [hxy,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq] at hrest ⊢
+                · simp only [hxy,ite_false,Bool.and_eq_true,decide_eq_true_eq] at hrest ⊢
                   rcases hrest with ⟨⟨⟨_,h4'⟩,hname⟩,hs2b⟩
                   have hp'_lt : nthNat row 3 < forms.length := nthList_lt_of_head_pos (by omega)
                   have hp2' : nthNat (nthList forms (nthNat row 3)) 2 < nthNat row 3 := by
@@ -5691,11 +5691,11 @@ lemma checkTEqR_sound {funTbl terms tCodes : List (List ℕ)} {tDepths : List �
       have hr := list_all_of_eq_true hchk row hmem
       simp only [ht1,Bool.and_eq_true,decide_eq_true_eq] at hr
       by_cases h0 : nthNat (nthList terms t1) 0 = 0
-      · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+      · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
         rw [decodeTerm_var h0,decodeTerm_var hr.2.1.2,hr.2.2]
-      · simp only [h0,decide_false,Bool.false_eq_true,ite_false] at hr
+      · simp only [h0,ite_false] at hr
         by_cases h1 : nthNat (nthList terms t1) 0 = 1
-        · simp only [h1,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+        · simp only [h1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
           rcases hr with ⟨_,⟨⟨⟨⟨⟨_,_⟩,ht2_tag⟩,hfname⟩,hlen_eq⟩,hlt1_b⟩,hzip_b⟩
           have hlt1 : ∀ a ∈ (nthList terms t1).drop 2,a < t1 := fun a ha => by
             simpa using list_all_of_eq_true hlt1_b a ha
@@ -5715,9 +5715,9 @@ lemma checkTEqR_sound {funTbl terms tCodes : List (List ℕ)} {tDepths : List �
             have hj2' : j < ((nthList terms (nthNat row 1)).drop 2).length := by simpa using hj2
             have hrm := list_all_of_eq_true hzip_b _ (mem_zip_of_getElem _ _ j hj1' hj2')
             exact ih _ (hlt1 _ (List.getElem_mem hj1')) [_,_] (memRow_iff.mp hrm) rfl
-        · simp only [h1,decide_false,Bool.false_eq_true,ite_false] at hr
+        · simp only [h1,ite_false] at hr
           by_cases h5 : nthNat (nthList terms t1) 0 = 5
-          · simp only [h5,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+          · simp only [h5,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
             rcases hr with ⟨_,⟨⟨⟨_,_⟩,h5'⟩,heq⟩⟩
             rw [decodeTerm_cst h5,decodeTerm_cst h5',heq]
           · simp [h5] at hr
@@ -5739,19 +5739,19 @@ lemma checkFEqR_sound {funTbl relTbl terms tCodes forms fCodes : List (List ℕ)
       have hr := list_all_of_eq_true hchk row hmem
       simp only [hp1,Bool.and_eq_true,decide_eq_true_eq] at hr
       by_cases h0 : nthNat (nthList forms p1) 0 = 0
-      · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+      · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
         rw [decodeForm_falsum h0,decodeForm_falsum hr.2.2]
-      · simp only [h0,decide_false,Bool.false_eq_true,ite_false] at hr
+      · simp only [h0,ite_false] at hr
         by_cases h1 : nthNat (nthList forms p1) 0 = 1
-        · simp only [h1,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+        · simp only [h1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
           rw [decodeForm_equal h1,decodeForm_equal hr.2.1.1.2]
           have he1 := checkTEqR_sound ht_chk hte _ (memRow_iff.mp hr.2.1.2)
           have he2 := checkTEqR_sound ht_chk hte _ (memRow_iff.mp hr.2.2)
           simp only [nthNat_cons_zero,nthNat_cons_succ] at he1 he2
           rw [he1,he2]
-        · simp only [h1,decide_false,Bool.false_eq_true,ite_false] at hr
+        · simp only [h1,ite_false] at hr
           by_cases h2 : nthNat (nthList forms p1) 0 = 2
-          · simp only [h2,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+          · simp only [h2,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
             rw [decodeForm_rel h2,decodeForm_rel hr.2.1.1.1.2,hr.2.1.1.2]
             congr 1
             apply List.ext_getElem
@@ -5762,9 +5762,9 @@ lemma checkFEqR_sound {funTbl relTbl terms tCodes forms fCodes : List (List ℕ)
               have hj2' : j < ((nthList forms (nthNat row 1)).drop 2).length := by simpa using hj2
               have hrm := list_all_of_eq_true hr.2.2 _ (mem_zip_of_getElem _ _ j hj1' hj2')
               simpa only [nthNat_cons_zero,nthNat_cons_succ] using checkTEqR_sound ht_chk hte _ (memRow_iff.mp hrm)
-          · simp only [h2,decide_false,Bool.false_eq_true,ite_false] at hr
+          · simp only [h2,ite_false] at hr
             by_cases h3 : nthNat (nthList forms p1) 0 = 3
-            · simp only [h3,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+            · simp only [h3,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
               have h3' : nthNat (nthList forms (nthNat row 1)) 0 = 3 := hr.2.1.1.1.1.2
               have ha1 : nthNat (nthList forms p1) 1 < p1 := hr.2.1.1.1.2
               have ha2 : nthNat (nthList forms p1) 2 < p1 := hr.2.1.1.2
@@ -5782,9 +5782,9 @@ lemma checkFEqR_sound {funTbl relTbl terms tCodes forms fCodes : List (List ℕ)
               have he2 := ih _ ha2 _ (memRow_iff.mp hr.2.2) rfl
               simp only [nthNat_cons_zero,nthNat_cons_succ] at he1 he2
               rw [he1,he2]
-            · simp only [h3,decide_false,Bool.false_eq_true,ite_false] at hr
+            · simp only [h3,ite_false] at hr
               by_cases h4 : nthNat (nthList forms p1) 0 = 4
-              · simp only [h4,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
+              · simp only [h4,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
                 rcases hr with ⟨_,⟨⟨⟨⟨_,_⟩,h4'⟩,hname⟩,ha2⟩,he2b⟩
                 have hp2_lt : nthNat row 1 < forms.length := nthList_lt_of_head_pos (by omega)
                 have hb2 : nthNat (nthList forms (nthNat row 1)) 2 < nthNat row 1 := by
@@ -5899,7 +5899,7 @@ lemma checkProofLines_sound {Γ : Set FForm}
       · exact hs.2.2.1
     by_cases j0 : nthNat (nthList proofJust i) 0 = 0
     ·
-      simp only [j0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+      simp only [j0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
       obtain ⟨r,hrmem,hrcond⟩ := list_any_of_eq_true hstep.2
       simp only [Bool.or_eq_true,decide_eq_true_eq] at hrcond
       rcases hrcond with heq | hfeq
@@ -5907,10 +5907,10 @@ lemma checkProofLines_sound {Γ : Set FForm}
       · have heq := checkFEqR_sound ht_chk hf_chk hte hfe _ (memRow_iff.mp hfeq)
         simp only [nthNat_cons_zero,nthNat_cons_succ] at heq
         exact Prov.hyp (by rw [← heq];exact hhyp r hrmem)
-    · simp only [j0,decide_false,Bool.false_eq_true,ite_false] at hstep
+    · simp only [j0,ite_false] at hstep
       by_cases j1 : nthNat (nthList proofJust i) 0 = 1
       ·
-        simp only [j1,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+        simp only [j1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
         have hn0 : nthNat (nthList forms (nthNat proofLines i)) 0 = 3 := hstep.1.1.1.1.1.2
         have hn1 : nthNat (nthList forms (nthNat proofLines i)) 1 = nthNat (nthList proofJust i) 1 := hstep.1.1.1.1.2
         have ⟨ha1,ha2⟩ := hnode_lt hn0
@@ -5920,10 +5920,10 @@ lemma checkProofLines_sound {Γ : Set FForm}
         have ⟨hb1,hb2⟩ := hsub_lt (lt_trans ha2 hline_lt) hm1_0
         rw [decodeForm_imp hn0 ha1 ha2,decodeForm_imp hm1_0 hb1 hb2,hn1,hm1_1,hm1_2]
         exact Prov.ax (IsAxiom.propK _ _)
-      · simp only [j1,decide_false,Bool.false_eq_true,ite_false] at hstep
+      · simp only [j1,ite_false] at hstep
         by_cases j2 : nthNat (nthList proofJust i) 0 = 2
         ·
-          simp only [j2,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+          simp only [j2,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
           have hn0 : nthNat (nthList forms (nthNat proofLines i)) 0 = 3 :=
             hstep.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
           have ⟨ha1,ha2⟩ := hnode_lt hn0
@@ -5955,10 +5955,10 @@ lemma checkProofLines_sound {Γ : Set FForm}
               decodeForm_imp hr2_0 hr2_a1 hr2_a2,
               hl1,hl2_1,hl2_2,hr1_1,hr1_2,hr2_1,hr2_2]
           exact Prov.ax (IsAxiom.propS _ _ _)
-        · simp only [j2,decide_false,Bool.false_eq_true,ite_false] at hstep
+        · simp only [j2,ite_false] at hstep
           by_cases j3 : nthNat (nthList proofJust i) 0 = 3
           ·
-            simp only [j3,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+            simp only [j3,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
             rcases hstep with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_,_⟩,hn0⟩,hn2⟩,_⟩,hnnp0⟩,_⟩,hnp0⟩,hnp1⟩,_⟩,hbot1⟩,_⟩,hbot2⟩
             have ⟨ha1,ha2⟩ := hnode_lt hn0
             have ⟨hb1,hb2⟩ := hsub_lt (lt_trans ha1 hline_lt) hnnp0
@@ -5967,10 +5967,10 @@ lemma checkProofLines_sound {Γ : Set FForm}
                 decodeForm_imp hnp0 hc1 hc2,
                 decodeForm_falsum hbot1,decodeForm_falsum hbot2,hn2,hnp1]
             exact Prov.ax (IsAxiom.dne _)
-          · simp only [j3,decide_false,Bool.false_eq_true,ite_false] at hstep
+          · simp only [j3,ite_false] at hstep
             by_cases j4 : nthNat (nthList proofJust i) 0 = 4
             ·
-              simp only [j4,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+              simp only [j4,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
               have hn0 : nthNat (nthList forms (nthNat proofLines i)) 0 = 3 := hstep.1.1.1.1.1.1.2
               have ⟨ha1,ha2⟩ := hnode_lt hn0
               have hl0 : nthNat (nthList forms (nthNat (nthList forms (nthNat proofLines i)) 1)) 0 = 4 := hstep.1.1.1.1.2
@@ -5982,10 +5982,10 @@ lemma checkProofLines_sound {Γ : Set FForm}
               simp only [nthNat_cons_zero,nthNat_cons_succ] at hfree hsub
               rw [decodeForm_imp hn0 ha1 ha2,decodeForm_all hl0 hb2,hl1,hl2,← hsub]
               exact Prov.ax (IsAxiom.allElim _ _ _ hfree)
-            · simp only [j4,decide_false,Bool.false_eq_true,ite_false] at hstep
+            · simp only [j4,ite_false] at hstep
               by_cases j5 : nthNat (nthList proofJust i) 0 = 5
               ·
-                simp only [j5,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+                simp only [j5,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
                 have hn0 : nthNat (nthList forms (nthNat proofLines i)) 0 = 3 :=
                   hstep.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
                 have ⟨ha1,ha2⟩ := hnode_lt hn0
@@ -6016,10 +6016,10 @@ lemma checkProofLines_sound {Γ : Set FForm}
                     decodeForm_all haP0 he2,decodeForm_all haQ0 hf2,
                     hl1,hiPQ1,hiPQ2,haP1,haP2,haQ1,haQ2]
                 exact Prov.ax (IsAxiom.allDist _ _ _)
-              · simp only [j5,decide_false,Bool.false_eq_true,ite_false] at hstep
+              · simp only [j5,ite_false] at hstep
                 by_cases j6 : nthNat (nthList proofJust i) 0 = 6
                 ·
-                  simp only [j6,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+                  simp only [j6,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
                   have hn0 : nthNat (nthList forms (nthNat proofLines i)) 0 = 3 := hstep.1.1.1.1.1.1.2
                   have hn1 := hstep.1.1.1.1.1.2
                   have ⟨ha1,ha2⟩ := hnode_lt hn0
@@ -6031,16 +6031,16 @@ lemma checkProofLines_sound {Γ : Set FForm}
                   simp only [nthNat_cons_zero,nthNat_cons_succ] at hfree
                   rw [decodeForm_imp hn0 ha1 ha2,decodeForm_all hr0 hb2,hn1,hr1,hr2]
                   exact Prov.ax (IsAxiom.allVac _ _ hfree)
-                · simp only [j6,decide_false,Bool.false_eq_true,ite_false] at hstep
+                · simp only [j6,ite_false] at hstep
                   by_cases j7 : nthNat (nthList proofJust i) 0 = 7
                   ·
-                    simp only [j7,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+                    simp only [j7,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
                     rw [decodeForm_equal hstep.1.1.2,hstep.1.2,hstep.2]
                     exact Prov.ax (IsAxiom.eqRefl _)
-                  · simp only [j7,decide_false,Bool.false_eq_true,ite_false] at hstep
+                  · simp only [j7,ite_false] at hstep
                     by_cases j8 : nthNat (nthList proofJust i) 0 = 8
                     ·
-                      simp only [j8,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+                      simp only [j8,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
                       have hn0 : nthNat (nthList forms (nthNat proofLines i)) 0 = 3 :=
                         hstep.1.1.1.1.1.1.1.1.1.1.2
                       have ⟨ha1,ha2⟩ := hnode_lt hn0
@@ -6059,10 +6059,10 @@ lemma checkProofLines_sound {Γ : Set FForm}
                       rw [decodeForm_imp hn0 ha1 ha2,decodeForm_equal heq0,decodeForm_imp hr0 hd1 hd2,
                           heq1,heq2,← hfs1,← hfs2]
                       exact Prov.ax (IsAxiom.eqSubst _ _ _ _ hff1 hff2)
-                    · simp only [j8,decide_false,Bool.false_eq_true,ite_false] at hstep
+                    · simp only [j8,ite_false] at hstep
                       by_cases j9 : nthNat (nthList proofJust i) 0 = 9
                       ·
-                        simp only [j9,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+                        simp only [j9,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
                         have hi1 : nthNat (nthList proofJust i) 1 < i := hstep.1.1.1.1.1.2
                         have hi2 : nthNat (nthList proofJust i) 2 < i := hstep.1.1.1.1.2
                         have hp1 := ih _ hi1 (lt_trans hi1 hi)
@@ -6076,10 +6076,10 @@ lemma checkProofLines_sound {Γ : Set FForm}
                         have ⟨hb1,hb2⟩ := hsub_lt hi1_lt himp0
                         rw [decodeForm_imp himp0 hb1 hb2,hstep.1.2,hstep.2] at hp1
                         exact Prov.mp hp1 hp2
-                      · simp only [j9,decide_false,Bool.false_eq_true,ite_false] at hstep
+                      · simp only [j9,ite_false] at hstep
                         by_cases j10 : nthNat (nthList proofJust i) 0 = 10
                         ·
-                          simp only [j10,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
+                          simp only [j10,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hstep
                           have hi1 : nthNat (nthList proofJust i) 2 < i := hstep.1.1.1.1.2
                           have hp1 := ih _ hi1 (lt_trans hi1 hi)
                           have hn0 : nthNat (nthList forms (nthNat proofLines i)) 0 = 4 := hstep.1.1.2
@@ -6363,12 +6363,12 @@ lemma checkTerms_push {funTbl terms tCodes : List (List ℕ)} {tDepths : List �
     by_cases h0 : nthNat (nthList terms i) 0 = 0
     · simpa [h0] using hi_old
     · by_cases h1 : nthNat (nthList terms i) 0 = 1
-      · simp only [h0,h1,show (1 : ℕ) ≠ 0 by omega,decide_false,decide_true,Bool.false_eq_true,
+      · simp only [h1,show (1 : ℕ) ≠ 0 by omega,
           ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
         refine ⟨hi_old.1,?_⟩
         by_cases hd : nthNat tDepths i = 0
         · simp [hd]
-        · simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true] at hi_old ⊢
+        · simp only [hd,ite_false,Bool.and_eq_true] at hi_old ⊢
           refine ⟨?_,?_⟩
           · rw [List.all_eq_true]
             intro a ha
@@ -6394,18 +6394,18 @@ lemma checkTerms_push {funTbl terms tCodes : List (List ℕ)} {tDepths : List �
     have hd : nthNat (tDepths ++ [d]) terms.length = d := by simp [nthNat,hl2]
     rw [hn,hc,hd]
     rcases hnew with ⟨h0,hlen,hsc⟩ | ⟨h1,hlen,harg_lt,hsc⟩ | ⟨h5,hlen,hd0⟩
-    · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq]
+    · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq]
       refine ⟨hlen,?_⟩
       by_cases hd0 : d = 0
       · simp [hd0]
-      · simp only [hd0,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq]
+      · simp only [hd0,ite_false,Bool.and_eq_true,decide_eq_true_eq]
         exact hsc hd0
-    · simp only [h1,show (1 : ℕ) ≠ 0 by omega,decide_false,decide_true,Bool.false_eq_true,
+    · simp only [h1,show (1 : ℕ) ≠ 0 by omega,
         ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
       refine ⟨⟨hlen,by rw [List.all_eq_true];intro a ha;simpa using harg_lt a ha⟩,?_⟩
       by_cases hd0 : d = 0
       · simp [hd0]
-      · simp only [hd0,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true]
+      · simp only [hd0,ite_false,Bool.and_eq_true]
         obtain ⟨harg_d,row,hrmem,hrlen,hr0,hr2,hcode⟩ := hsc hd0
         refine ⟨?_,?_⟩
         · rw [List.all_eq_true];intro a ha
@@ -6433,22 +6433,21 @@ lemma checkForms_push_term {relTbl terms tCodes forms fCodes : List (List ℕ)} 
   by_cases h0 : nthNat (nthList forms i) 0 = 0
   · simpa [h0] using hi_old
   · by_cases h1 : nthNat (nthList forms i) 0 = 1
-    · simp only [h0,h1,show (1 : ℕ) ≠ 0 by omega,decide_false,decide_true,Bool.false_eq_true,
+    · simp only [h1,show (1 : ℕ) ≠ 0 by omega,
         ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
       have ht1 : nthNat (nthList forms i) 1 < terms.length := hi_old.1.1.2
       have ht2 : nthNat (nthList forms i) 2 < terms.length := hi_old.1.2
       refine ⟨⟨⟨hi_old.1.1.1,by omega⟩,by omega⟩,?_⟩
       by_cases hd : nthNat fDepths i = 0
       · simp [hd]
-      · simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
+      · simp only [hd,ite_false,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
         rw [nthNat_append_left (by omega : nthNat (nthList forms i) 1 < tDepths.length),
             nthNat_append_left (by omega : nthNat (nthList forms i) 2 < tDepths.length),
             nthList_append_left (by omega : nthNat (nthList forms i) 1 < tCodes.length),
             nthList_append_left (by omega : nthNat (nthList forms i) 2 < tCodes.length)]
         exact hi_old.2
     · by_cases h2 : nthNat (nthList forms i) 0 = 2
-      · simp only [h0,h1,h2,show (2 : ℕ) ≠ 0 by omega,show (2 : ℕ) ≠ 1 by omega,decide_false,decide_true,
-          Bool.false_eq_true,ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
+      · simp only [h2,show (2 : ℕ) ≠ 0 by omega,show (2 : ℕ) ≠ 1 by omega,ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
         have harg_lt : ∀ a ∈ (nthList forms i).drop 2,a < terms.length := fun a ha => by
           simpa using list_all_of_eq_true hi_old.1.2 a ha
         refine ⟨⟨hi_old.1.1,?_⟩,?_⟩
@@ -6456,7 +6455,7 @@ lemma checkForms_push_term {relTbl terms tCodes forms fCodes : List (List ℕ)} 
           have := harg_lt a ha;simpa using by omega
         · by_cases hd : nthNat fDepths i = 0
           · simp [hd]
-          · simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true] at hi_old ⊢
+          · simp only [hd,ite_false,Bool.and_eq_true] at hi_old ⊢
             refine ⟨?_,?_⟩
             · rw [List.all_eq_true];intro a ha
               have := harg_lt a ha
@@ -6514,26 +6513,25 @@ lemma checkForms_push_form {relTbl terms tCodes forms fCodes : List (List ℕ)} 
       · by_cases h2 : nthNat (nthList forms i) 0 = 2
         · simpa [h0,h1,h2] using hi_old
         · by_cases h3 : nthNat (nthList forms i) 0 = 3
-          · simp only [h0,h1,h2,h3,show (3 : ℕ) ≠ 0 by omega,show (3 : ℕ) ≠ 1 by omega,
-              show (3 : ℕ) ≠ 2 by omega,decide_false,decide_true,Bool.false_eq_true,
+          · simp only [h3,show (3 : ℕ) ≠ 0 by omega,show (3 : ℕ) ≠ 1 by omega,
+              show (3 : ℕ) ≠ 2 by omega,
               ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
             refine ⟨hi_old.1,?_⟩
             by_cases hd : nthNat fDepths i = 0
             · simp [hd]
-            · simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
+            · simp only [hd,ite_false,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
               rw [nthNat_append_left (by omega : nthNat (nthList forms i) 1 < fDepths.length),
                   nthNat_append_left (by omega : nthNat (nthList forms i) 2 < fDepths.length),
                   nthList_append_left (by omega : nthNat (nthList forms i) 1 < fCodes.length),
                   nthList_append_left (by omega : nthNat (nthList forms i) 2 < fCodes.length)]
               exact hi_old.2
           · by_cases h4 : nthNat (nthList forms i) 0 = 4
-            · simp only [h0,h1,h2,h3,h4,show (4 : ℕ) ≠ 0 by omega,show (4 : ℕ) ≠ 1 by omega,
-                show (4 : ℕ) ≠ 2 by omega,show (4 : ℕ) ≠ 3 by omega,decide_false,decide_true,
-                Bool.false_eq_true,ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
+            · simp only [h4,show (4 : ℕ) ≠ 0 by omega,show (4 : ℕ) ≠ 1 by omega,
+                show (4 : ℕ) ≠ 2 by omega,show (4 : ℕ) ≠ 3 by omega,ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
               refine ⟨hi_old.1,?_⟩
               by_cases hd : nthNat fDepths i = 0
               · simp [hd]
-              · simp only [hd,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
+              · simp only [hd,ite_false,Bool.and_eq_true,decide_eq_true_eq] at hi_old ⊢
                 rw [nthNat_append_left (by omega : nthNat (nthList forms i) 2 < fDepths.length),
                     nthList_append_left (by omega : nthNat (nthList forms i) 2 < fCodes.length)]
                 exact hi_old.2
@@ -6547,21 +6545,21 @@ lemma checkForms_push_form {relTbl terms tCodes forms fCodes : List (List ℕ)} 
     rcases hnew with ⟨h0,hlen,hsc⟩ | ⟨h1,hlen,ht1,ht2,hsc⟩ |
       ⟨h2,hlen,harg_lt,hsc⟩ |
       ⟨h3,hlen,hp1,hp2,hsc⟩ | ⟨h4,hlen,hp2,hsc⟩
-    · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq]
+    · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq]
       exact ⟨hlen,by by_cases hd0 : d = 0 <;> simp [hd0];exact hsc hd0⟩
-    · simp only [h1,show (1 : ℕ) ≠ 0 by omega,decide_false,decide_true,Bool.false_eq_true,
+    · simp only [h1,show (1 : ℕ) ≠ 0 by omega,
         ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
       refine ⟨⟨⟨hlen,ht1⟩,ht2⟩,?_⟩
       by_cases hd0 : d = 0
       · simp [hd0]
-      · simp only [hd0,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq]
+      · simp only [hd0,ite_false,Bool.and_eq_true,decide_eq_true_eq]
         exact ⟨⟨(hsc hd0).1,(hsc hd0).2.1⟩,(hsc hd0).2.2⟩
-    · simp only [h2,show (2 : ℕ) ≠ 0 by omega,show (2 : ℕ) ≠ 1 by omega,decide_false,decide_true,
-        Bool.false_eq_true,ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
+    · simp only [h2,show (2 : ℕ) ≠ 0 by omega,show (2 : ℕ) ≠ 1 by omega,
+        ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
       refine ⟨⟨hlen,by rw [List.all_eq_true];intro a ha;simpa using harg_lt a ha⟩,?_⟩
       by_cases hd0 : d = 0
       · simp [hd0]
-      · simp only [hd0,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true]
+      · simp only [hd0,ite_false,Bool.and_eq_true]
         obtain ⟨harg_d,row,hrmem,hrlen,hr0,hr2,hcode⟩ := hsc hd0
         refine ⟨?_,?_⟩
         · rw [List.all_eq_true];intro a ha;simpa using harg_d a ha
@@ -6570,23 +6568,23 @@ lemma checkForms_push_form {relTbl terms tCodes forms fCodes : List (List ℕ)} 
           simp only [Bool.and_eq_true,decide_eq_true_eq]
           exact ⟨⟨⟨hrlen,hr0⟩,hr2⟩,hcode⟩
     · simp only [h3,show (3 : ℕ) ≠ 0 by omega,show (3 : ℕ) ≠ 1 by omega,show (3 : ℕ) ≠ 2 by omega,
-        decide_false,decide_true,Bool.false_eq_true,ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
+        ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
       refine ⟨⟨⟨hlen,hp1⟩,hp2⟩,?_⟩
       by_cases hd0 : d = 0
       · simp [hd0]
-      · simp only [hd0,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq]
+      · simp only [hd0,ite_false,Bool.and_eq_true,decide_eq_true_eq]
         rw [nthNat_append_left (by omega : nthNat node 1 < fDepths.length),
             nthNat_append_left (by omega : nthNat node 2 < fDepths.length),
             nthList_append_left (by omega : nthNat node 1 < fCodes.length),
             nthList_append_left (by omega : nthNat node 2 < fCodes.length)]
         exact ⟨⟨(hsc hd0).1,(hsc hd0).2.1⟩,(hsc hd0).2.2⟩
     · simp only [h4,show (4 : ℕ) ≠ 0 by omega,show (4 : ℕ) ≠ 1 by omega,show (4 : ℕ) ≠ 2 by omega,
-        show (4 : ℕ) ≠ 3 by omega,decide_false,decide_true,Bool.false_eq_true,
+        show (4 : ℕ) ≠ 3 by omega,
         ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
       refine ⟨⟨hlen,hp2⟩,?_⟩
       by_cases hd0 : d = 0
       · simp [hd0]
-      · simp only [hd0,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq]
+      · simp only [hd0,ite_false,Bool.and_eq_true,decide_eq_true_eq]
         rw [nthNat_append_left (by omega : nthNat node 2 < fDepths.length),
             nthList_append_left (by omega : nthNat node 2 < fCodes.length)]
         exact ⟨⟨(hsc hd0).1,(hsc hd0).2.1⟩,(hsc hd0).2.2⟩
@@ -6615,14 +6613,14 @@ lemma checkHasVarR_mkHasVarR {funTbl terms tCodes : List (List ℕ)} {tDepths : 
   simp only [List.mem_flatMap,List.mem_range,List.mem_map] at hrow
   obtain ⟨t,ht,x,hx,rfl⟩ := hrow
   simp only [nthNat_cons_zero,nthNat_cons_succ,List.length_cons,List.length_nil,
-    Nat.reduceAdd,decide_true,Bool.true_and,Bool.and_eq_true,decide_eq_true_eq]
+    Nat.reduceAdd,decide_true,Bool.true_and]
   rcases checkTerms_node_spec ht_chk ht with ⟨h0,hlen,_⟩ | ⟨h1,hlen,hlt,_⟩ | ⟨h5,hlen,_⟩
   · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq]
     refine ⟨decide_eq_true hlen,?_⟩
     rw [decodeTerm_var h0,FTerm.hasVar]
     by_cases hxy : nthNat (nthList terms t) 1 = x <;> simp [hxy]
   · simp only [h1,show (1 : ℕ) ≠ 0 by omega,decide_false,decide_true,Bool.false_eq_true,
-      ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq,true_and]
+      ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
     refine ⟨⟨decide_eq_true hlen,by rw [List.all_eq_true];intro a ha;exact decide_eq_true (hlt a ha)⟩,?_⟩
     rw [decodeTerm_func h1 hlt,FTerm.hasVar]
     by_cases hhv : (((nthList terms t).drop 2).map (decodeTerm terms)).any (·.hasVar x) = true
@@ -6633,7 +6631,7 @@ lemma checkHasVarR_mkHasVarR {funTbl terms tCodes : List (List ℕ)} {tDepths : 
       refine ⟨a,ha,memRow_iff.mpr (mem_mkHasVarR_iff.mpr ⟨lt_trans (hlt a ha) ht,hx,by simp [hux]⟩)⟩
     · have hhvf : (((nthList terms t).drop 2).map (decodeTerm terms)).any (·.hasVar x) = false := by
         exact Bool.eq_false_iff.mpr hhv
-      simp only [hhvf,Bool.false_eq_true,ite_false,decide_eq_true_eq,show (0 : ℕ) ≠ 1 by omega,
+      simp only [hhvf,Bool.false_eq_true,ite_false,show (0 : ℕ) ≠ 1 by omega,
         decide_false,Bool.true_and,decide_true]
       rw [List.all_eq_true]
       intro a ha
@@ -6666,7 +6664,7 @@ lemma checkIsFreeR_mkIsFreeR {funTbl relTbl terms tCodes forms fCodes : List (Li
   simp only [List.mem_flatMap,List.mem_range,List.mem_map] at hrow
   obtain ⟨p,hp,x,hx,rfl⟩ := hrow
   simp only [nthNat_cons_zero,nthNat_cons_succ,List.length_cons,List.length_nil,
-    Nat.reduceAdd,decide_true,Bool.true_and,Bool.and_eq_true,decide_eq_true_eq]
+    Nat.reduceAdd,decide_true,Bool.true_and]
   rcases checkForms_node_spec hf_chk hp with
     ⟨h0,hlen,_⟩ | ⟨h1,hlen,ht1,ht2,_⟩ | ⟨h2,hlen,hlt,_⟩ |
     ⟨h3,hlen,hp1,hp2,_⟩ | ⟨h4,hlen,hp2,_⟩
@@ -6678,7 +6676,7 @@ lemma checkIsFreeR_mkIsFreeR {funTbl relTbl terms tCodes forms fCodes : List (Li
     cases hv1 : (decodeTerm terms (nthNat (nthList forms p) 1)).hasVar x <;>
     cases hv2 : (decodeTerm terms (nthNat (nthList forms p) 2)).hasVar x
     · simp only [Bool.or_false,Bool.false_eq_true,ite_false,decide_false,decide_true,
-        Bool.and_eq_true,decide_eq_true_eq,show (0 : ℕ) ≠ 1 by omega,true_and]
+        Bool.and_eq_true,show (0 : ℕ) ≠ 1 by omega,true_and]
       exact ⟨memRow_iff.mpr (mem_mkHasVarR_iff.mpr ⟨ht1,hx,by simp [hv1]⟩),
              memRow_iff.mpr (mem_mkHasVarR_iff.mpr ⟨ht2,hx,by simp [hv2]⟩)⟩
     · simp only [Bool.or_true,ite_true,decide_true,Bool.or_eq_true]
@@ -6722,7 +6720,7 @@ lemma checkIsFreeR_mkIsFreeR {funTbl relTbl terms tCodes forms fCodes : List (Li
       exact Or.inl (memRow_iff.mpr (mem_mkIsFreeR_iff.mpr ⟨lt_trans hp1 hp,hx,by simp [hv1]⟩))
   · simp only [h4,show (4 : ℕ) ≠ 0 by omega,show (4 : ℕ) ≠ 1 by omega,show (4 : ℕ) ≠ 2 by omega,
       show (4 : ℕ) ≠ 3 by omega,decide_false,decide_true,Bool.false_eq_true,ite_false,ite_true,
-      Bool.and_eq_true,decide_eq_true_eq]
+      Bool.and_eq_true]
     refine ⟨⟨decide_eq_true hlen,decide_eq_true hp2⟩,?_⟩
     rw [decodeForm_all h4 hp2,FForm.isFree]
     by_cases hxy : nthNat (nthList forms p) 1 = x
@@ -6776,7 +6774,7 @@ lemma checkFreeForR_mkFreeForR {funTbl relTbl terms tCodes forms fCodes : List (
     · simp at h
   obtain ⟨p,hp,x,hx,u,hu,rfl,hff⟩ := hp_ex
   simp only [nthNat_cons_zero,nthNat_cons_succ,List.length_cons,List.length_nil,
-    Nat.reduceAdd,decide_true,Bool.true_and,Bool.and_eq_true,decide_eq_true_eq]
+    Nat.reduceAdd,decide_true,Bool.true_and]
   rcases checkForms_node_spec hf_chk hp with
     ⟨h0,hlen,_⟩ | ⟨h1,hlen,_⟩ | ⟨h2,hlen,_⟩ | ⟨h3,hlen,hp1,hp2,_⟩ | ⟨h4,hlen,hp2,_⟩
   · simp [h0,hlen]
@@ -6790,7 +6788,7 @@ lemma checkFreeForR_mkFreeForR {funTbl relTbl terms tCodes forms fCodes : List (
   · rw [decodeForm_all h4 hp2,FForm.freeFor] at hff
     simp only [h4,show (4 : ℕ) ≠ 0 by omega,show (4 : ℕ) ≠ 1 by omega,show (4 : ℕ) ≠ 2 by omega,
       show (4 : ℕ) ≠ 3 by omega,decide_false,decide_true,Bool.false_eq_true,ite_false,ite_true,
-      Bool.and_eq_true,decide_eq_true_eq]
+      Bool.and_eq_true]
     refine ⟨⟨decide_eq_true hlen,decide_eq_true hp2⟩,?_⟩
     by_cases hxy : nthNat (nthList forms p) 1 = x
     · simp [hxy]
@@ -6809,8 +6807,8 @@ lemma checkFreeForR_mkFreeForR {funTbl relTbl terms tCodes forms fCodes : List (
       · have hyes : memRow (mkHasVarR terms vars) [u,nthNat (nthList forms p) 1,1] = true :=
           memRow_iff.mpr (mem_mkHasVarR_iff.mpr ⟨hu,hy_mem,by simp [hvy]⟩)
         simp only [hyes,ite_true]
-        simp only [hxy,hvy,ite_true,decide_false,Bool.not_eq_true'] at hff
-        exact memRow_iff.mpr (mem_mkIsFreeR_iff.mpr ⟨lt_trans hp2 hp,hx,by simp [hxy,hvy] at hff ⊢;exact hff⟩)
+        simp only [hxy,hvy,ite_true] at hff
+        exact memRow_iff.mpr (mem_mkIsFreeR_iff.mpr ⟨lt_trans hp2 hp,hx,by simp [] at hff ⊢;exact hff⟩)
 noncomputable def mkTSubstR (terms : List (List ℕ)) (tCanon vars : List ℕ) : List (List ℕ) :=
   open Classical in
   tCanon.flatMap fun t =>
@@ -6859,15 +6857,15 @@ lemma checkTSubstR_mkTSubstR {funTbl terms tCodes : List (List ℕ)} {tDepths : 
     · simp at h
   obtain ⟨t,ht,x,hx,u,hu,t',ht',rfl,heq⟩ := ht_ex
   simp only [nthNat_cons_zero,nthNat_cons_succ,List.length_cons,List.length_nil,
-    Nat.reduceAdd,decide_true,Bool.true_and,Bool.and_eq_true,decide_eq_true_eq]
+    Nat.reduceAdd,decide_true,Bool.true_and]
   rcases checkTerms_node_spec ht_chk (ht_lt t ht) with ⟨h0,hlen,_⟩ | ⟨h1,hlen,hlt,_⟩ | ⟨h5,hlen,_⟩
   · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq]
     refine ⟨decide_eq_true hlen,?_⟩
     rw [decodeTerm_var h0,FTerm.subst] at heq
     by_cases hxy : nthNat (nthList terms t) 1 = x
-    · simp only [hxy,decide_true,ite_true,decide_eq_true_eq] at heq ⊢
+    · simp only [hxy,decide_true,ite_true] at heq ⊢
       exact decide_eq_true (ht_inj t' ht' u hu heq.symm)
-    · simp only [hxy,decide_false,Bool.false_eq_true,ite_false,decide_eq_true_eq] at heq ⊢
+    · simp only [hxy,decide_false,Bool.false_eq_true,ite_false] at heq ⊢
       exact decide_eq_true (ht_inj t' ht' t ht (by rw [← heq,decodeTerm_var h0]))
   · simp only [h1,show (1 : ℕ) ≠ 0 by omega,decide_false,decide_true,Bool.false_eq_true,
       ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
@@ -6902,7 +6900,7 @@ lemma checkTSubstR_mkTSubstR {funTbl terms tCodes : List (List ℕ)} {tDepths : 
       exact memRow_iff.mpr (mem_mkTSubstR_iff.mpr ⟨hmem_a,hx,hu,hmem_a',hsub_eq⟩)
     · rw [decodeTerm_cst h5'] at heq;cases heq
   · rw [decodeTerm_cst h5,FTerm.subst] at heq
-    simp only [h5,show (5 : ℕ) ≠ 0 by omega,show (5 : ℕ) ≠ 1 by omega,decide_false,decide_true,Bool.false_eq_true,ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
+    simp only [h5,show (5 : ℕ) ≠ 0 by omega,show (5 : ℕ) ≠ 1 by omega,decide_false,decide_true,Bool.false_eq_true,ite_false,ite_true,Bool.and_eq_true]
     exact ⟨decide_eq_true hlen,decide_eq_true (ht_inj t' ht' t ht (by rw [← heq,decodeTerm_cst h5]))⟩
 noncomputable def mkFSubstR (terms forms : List (List ℕ)) (tCanon fCanon vars : List ℕ) : List (List ℕ) :=
   open Classical in
@@ -6958,7 +6956,7 @@ lemma checkFSubstR_mkFSubstR {funTbl relTbl terms tCodes forms fCodes : List (Li
     · simp at h
   obtain ⟨p,hp,x,hx,u,hu,p',hp',rfl,heq⟩ := hp_ex
   simp only [nthNat_cons_zero,nthNat_cons_succ,List.length_cons,List.length_nil,
-    Nat.reduceAdd,decide_true,Bool.true_and,Bool.and_eq_true,decide_eq_true_eq]
+    Nat.reduceAdd,decide_true,Bool.true_and]
   rcases checkForms_node_spec hf_chk (hf_lt p hp) with
     ⟨h0,hlen,_⟩ | ⟨h1,hlen,_,_,_⟩ | ⟨h2,hlen,_⟩ |
     ⟨h3,hlen,hp1,hp2,_⟩ | ⟨h4,hlen,hp2,_⟩
@@ -7034,12 +7032,12 @@ lemma checkFSubstR_mkFSubstR {funTbl relTbl terms tCodes forms fCodes : List (Li
   · rw [decodeForm_all h4 hp2,FForm.subst] at heq
     simp only [h4,show (4 : ℕ) ≠ 0 by omega,show (4 : ℕ) ≠ 1 by omega,show (4 : ℕ) ≠ 2 by omega,
       show (4 : ℕ) ≠ 3 by omega,decide_false,decide_true,Bool.false_eq_true,ite_false,ite_true,
-      Bool.and_eq_true,decide_eq_true_eq]
+      Bool.and_eq_true]
     refine ⟨⟨decide_eq_true hlen,decide_eq_true hp2⟩,?_⟩
     by_cases hxy : nthNat (nthList forms p) 1 = x
-    · simp only [hxy,decide_true,ite_true,decide_eq_true_eq] at heq ⊢
+    · simp only [hxy,decide_true,ite_true] at heq ⊢
       exact decide_eq_true (hf_inj p' hp' p hp (by rw [← heq,decodeForm_all h4 hp2,hxy]))
-    · simp only [hxy,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true,decide_eq_true_eq] at heq ⊢
+    · simp only [hxy,decide_false,Bool.false_eq_true,ite_false,Bool.and_eq_true] at heq ⊢
       rcases checkForms_node_spec hf_chk (hf_lt p' hp') with
         ⟨h0',_⟩ | ⟨h1',_⟩ | ⟨h2',_⟩ | ⟨h3',_,hp1',hp2',_⟩ | ⟨h4',hlen',hp2',_⟩
       · rw [decodeForm_falsum h0'] at heq;cases heq
@@ -7086,7 +7084,7 @@ lemma checkTEqR_mkTEqR {funTbl terms tCodes : List (List ℕ)} {tDepths : List �
     · simp at h
   obtain ⟨t1,ht1,t2,ht2,rfl,heq⟩ := ht1_ex
   simp only [nthNat_cons_zero,nthNat_cons_succ,List.length_cons,List.length_nil,
-    Nat.reduceAdd,decide_true,Bool.true_and,Bool.and_eq_true,decide_eq_true_eq]
+    Nat.reduceAdd,decide_true,Bool.true_and]
   rcases checkTerms_node_spec ht_chk ht1 with ⟨h0,hlen1,_⟩ | ⟨h1,hlen1,hlt1,_⟩ | ⟨h5,hlen1,_⟩
   · rcases checkTerms_node_spec ht_chk ht2 with ⟨h0',hlen2,_⟩ | ⟨h1',_,hlt2,_⟩ | ⟨h5',_,_⟩
     · rw [decodeTerm_var h0,decodeTerm_var h0'] at heq
@@ -7165,7 +7163,7 @@ lemma checkFEqR_mkFEqR {funTbl relTbl terms tCodes forms fCodes : List (List ℕ
     · simp at h
   obtain ⟨p1,hp1,p2,hp2,rfl,heq⟩ := hp1_ex
   simp only [nthNat_cons_zero,nthNat_cons_succ,List.length_cons,List.length_nil,
-    Nat.reduceAdd,decide_true,Bool.true_and,Bool.and_eq_true,decide_eq_true_eq]
+    Nat.reduceAdd,decide_true,Bool.true_and]
   rcases checkForms_node_spec hf_chk hp1 with
     ⟨h0,hlen1,_⟩ | ⟨h1,hlen1,ht1a,ht1b,_⟩ | ⟨h2,hlen1,hlt1,_⟩ |
     ⟨h3,hlen1,hp1a,hp1b,_⟩ | ⟨h4,hlen1,hp1b,_⟩
@@ -7240,7 +7238,7 @@ lemma checkFEqR_mkFEqR {funTbl relTbl terms tCodes forms fCodes : List (List ℕ
       injection heq with hname eb
       simp only [h4,show (4 : ℕ) ≠ 0 by omega,show (4 : ℕ) ≠ 1 by omega,show (4 : ℕ) ≠ 2 by omega,
         show (4 : ℕ) ≠ 3 by omega,decide_false,decide_true,Bool.false_eq_true,ite_false,ite_true,
-        Bool.and_eq_true,decide_eq_true_eq]
+        Bool.and_eq_true]
       exact ⟨⟨⟨⟨⟨decide_eq_true hlen1,decide_eq_true hlen2⟩,decide_eq_true h4'⟩,decide_eq_true hname⟩,decide_eq_true hp1b⟩,
         memRow_iff.mpr (mem_mkFEqR_iff.mpr ⟨lt_trans hp1b hp1,lt_trans hp2b hp2,eb⟩)⟩
 end H1Bridge
@@ -7517,7 +7515,7 @@ lemma push_form_inv {L : FirstOrder.Language.{0,0}}
       rw [List.all_eq_true] at hh ⊢
       intro row hrow
       have hr := hh row hrow
-      simp only [Bool.and_eq_true,decide_eq_true_eq,List.length_append,List.length_singleton] at hr ⊢
+      simp only [Bool.and_eq_true,decide_eq_true_eq] at hr ⊢
       have hfi : nthNat row 0 < P.fCodes.length := hr.1.1.2
       rw [nthNat_append_left (by omega : nthNat row 0 < P.fDepths.length),
           nthList_append_left hfi]
@@ -7907,8 +7905,8 @@ lemma emitForm {L : FirstOrder.Language.{0,0}}
           ht_cl := hQ0.ht_cl
           hf_tcl := fun e he => by
             rcases List.mem_cons.mp he with rfl | he'
-            · exact ⟨fun _ => ⟨by simp only [Q,Q0,idx,node,nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero,Option.getD_some,nthNat_cons_zero,nthNat_cons_succ];exact hcan1',
-                               by simp only [Q,Q0,idx,node,nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero,Option.getD_some,nthNat_cons_zero,nthNat_cons_succ];exact hcan2⟩,
+            · exact ⟨fun _ => ⟨by simp only [Q,Q0,idx,node,nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero];exact hcan1',
+                               by simp only [Q,Q0,idx,node,nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero];exact hcan2⟩,
                      fun h => by simp [Q,Q0,idx,node,nthList,nthNat_cons_zero] at h⟩
             · exact hQ0.hf_tcl e he'
           hf_fcl := fun e he => by
@@ -8028,10 +8026,10 @@ lemma emitForm {L : FirstOrder.Language.{0,0}}
             rcases List.mem_cons.mp he with rfl | he'
             · exact ⟨fun _ => ⟨by
                 change nthNat (nthList (Q2.forms ++ [node]) Q2.forms.length) 1 ∈ ({ Q0 with fCache := (.imp p q,idx) :: Q0.fCache } : Pool).fCanon
-                simp only [nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero,Option.getD_some,node,nthNat_cons_zero,nthNat_cons_succ]
+                simp only [nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero,node]
                 exact lift_fCanon_cons hcan1',by
                 change nthNat (nthList (Q2.forms ++ [node]) Q2.forms.length) 2 ∈ ({ Q0 with fCache := (.imp p q,idx) :: Q0.fCache } : Pool).fCanon
-                simp only [nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero,Option.getD_some,node,nthNat_cons_zero,nthNat_cons_succ]
+                simp only [nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero,node]
                 exact lift_fCanon_cons hcan2⟩,
                 fun h => by simp [Q,Q0,idx,node,nthList,nthNat_cons_zero] at h⟩
             · exact ⟨fun h => ⟨lift_fCanon_cons ((hQ0.hf_fcl e he').1 h).1,lift_fCanon_cons ((hQ0.hf_fcl e he').1 h).2⟩,
@@ -8089,7 +8087,7 @@ lemma emitForm {L : FirstOrder.Language.{0,0}}
             · exact ⟨fun h => by simp [Q,Q0,idx,node,nthList,nthNat_cons_zero] at h,
                      fun _ => by
                 change nthNat (nthList (Q1.forms ++ [node]) Q1.forms.length) 2 ∈ ({ Q0 with fCache := (.all x p,idx) :: Q0.fCache } : Pool).fCanon
-                simp only [nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero,Option.getD_some,node,nthNat_cons_zero,nthNat_cons_succ]
+                simp only [nthList,List.getElem?_append_right (le_refl _),Nat.sub_self,List.getElem?_cons_zero,node]
                 exact lift_fCanon_cons hcan1⟩
             · exact ⟨fun h => ⟨lift_fCanon_cons ((hQ0.hf_fcl e he').1 h).1,lift_fCanon_cons ((hQ0.hf_fcl e he').1 h).2⟩,
                      fun h => lift_fCanon_cons ((hQ0.hf_fcl e he').2 h)⟩
@@ -8675,8 +8673,7 @@ lemma checkProofLines_of_lineOk {L : FirstOrder.Language.{0,0}} {funList : List 
       · omega
       · omega
       · rw [← hr2];exact lt_trans h.2.2.1 hrhs_lt
-    simp only [jt,jl,hnl,hn0,hn1,hrl,hr0,hr1,hr2,
-      Bool.and_eq_true,decide_eq_true_eq,ite_true]
+    simp only [jt,jl,hnl,hn0,hn1,hrl,hr0,hr1,hr2,ite_true]
     exact memRow_iff.mpr (mem_mkIsFreeR_iff.mpr ⟨hp_lt,hxv,by rw [hif];rfl⟩)
   · simp [jt,jl,hnl,hn0,hn1,hn2]
   · have hp_lt : nthNat (nthList Q.proofJust i) 2 < Q.forms.length := hQ.fCanon_lt hpc
@@ -8895,7 +8892,7 @@ lemma emitSteps {L : FirstOrder.Language.{0,0}}
               exact ⟨r,hext1'.hyps r hr,(hext1'.decodeForm_eq hP hrlt).trans hreq,
                 lt_of_lt_of_le hrlt hext1'.forms_len⟩
             obtain ⟨Q,hQ,hext3,hqlen,hqjlen,hqc,hqok⟩ :=
-              ih (seen ++ [out]) hrun hQ2 (by simp [Q2,Q1',hseen_len]) hjlen2 hcache2 hok2 hhyp2
+              ih (seen ++ [out]) hrun hQ2 (by simp [Q1',hseen_len]) hjlen2 hcache2 hok2 hhyp2
             exact ⟨Q,hQ,(hext1'.trans hext2).trans hext3,hqlen,hqjlen,hqc,hqok⟩
           cases s with
           | hyp p =>
@@ -9289,9 +9286,9 @@ open FirstOrder FirstOrder.Language OMA.S_mo_483443 in
 theorem OMA.solution : OMA.R_mo_483443_R2.H1 := by
   intro L M hfun_fin hrel_fin T fId rId hf_inj hr_inj hMT hTcomp hRE
   classical
-  letI : L.Structure ℕ := M
-  haveI : Fintype (Σ k,L.Functions k) := Fintype.ofFinite _
-  haveI : Fintype (Σ k,L.Relations k) := Fintype.ofFinite _
+  let : L.Structure ℕ := M
+  have : Fintype (Σ k,L.Functions k) := Fintype.ofFinite _
+  have : Fintype (Σ k,L.Relations k) := Fintype.ofFinite _
   let funList : List (Σ k,L.Functions k) := (Finset.univ : Finset (Σ k,L.Functions k)).toList
   let relList : List (Σ k,L.Relations k) := (Finset.univ : Finset (Σ k,L.Relations k)).toList
   have hfun_all : ∀ s,s ∈ funList := fun s => Finset.mem_toList.mpr (Finset.mem_univ s)
