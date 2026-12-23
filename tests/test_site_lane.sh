@@ -487,6 +487,42 @@ lane env SITE_LANE_OVERLAP=0 SITE_LANE_SECONDS=4 STUB_CHECK=0.5 STUB_LAND=0.5
 ! grep -qv " $fx/bc.site unset unset unset unset unset$" "$fx/given" || fail "overlap off: a claim's work directory or markers: $(head -2 "$fx/given")"
 cp "$fx/stub-plain.sh" "$fx/repo/tools/site_batch.sh"
 
+# 4c. SITE_LANE_PURGE_MINUTES: the queue's purge, in the background, only in the lane whose turn it is, once a turn, as
+# --main-sync in delta mode with a work directory of its own; none when unset, 0, in another lane or without a lane's name
+cp "$fx/repo/tools/site_batch.sh" "$fx/stub-plain2.sh"
+{ echo '#!/usr/bin/env bash'
+  echo 'if [[ ${1:-} == --main-sync ]]; then echo "${SITE_MAIN_SYNC_MODE:-none} ${SITE_DEADLINE:-none} ${BC##*.}" >> "'"$fx"'/purges"; exit 0; fi'
+  tail -n +2 "$fx/stub-plain2.sh"; } > "$fx/repo/tools/site_batch.sh"
+echo "0 1" > "$fx/mode"; echo '{"queued": 12000}' > "$MOCK_SITE/counts.json"
+turn() { echo "site-$(( ($(date +%s) / 36000 + ${1:-0}) % 6 ))"; }   # (turns of 600 minutes: no turn ends in the test but at a multiple of 10 h)
+for ov in 0 1; do
+  rm -f "$fx/purges"; SITE_LANE_OVERLAP=$ov SITE_LANE_PURGE_MINUTES=600 SHARD=$(turn) SITE_LANE_SECONDS=4 lane; sleep 0.5
+  [[ $(wc -l < "$fx/purges" 2> /dev/null) == 1 && $(cat "$fx/purges") =~ ^delta\ [0-9]+\ site-main$ ]] || fail "4c overlap=$ov: its turn: $(cat "$fx/purges" 2>&1)"
+  for v in "600 $(turn 1)" "0 $(turn)" "600 gate" "600 "; do
+    rm -f "$fx/purges"; SITE_LANE_OVERLAP=$ov SITE_LANE_PURGE_MINUTES=${v%% *} SHARD=${v#* } SITE_LANE_SECONDS=2 lane; sleep 0.3
+    [[ ! -e $fx/purges ]] || fail "4c overlap=$ov [$v]: a purge: $(cat "$fx/purges")"
+  done
+done
+# the lane ends early (receipt numbers reused) while its purge runs: the purge is stopped with everything under it, one in a
+# session of its own and one that ignores TERM too, so what reads the lane's output (the job's | tee) ends with the lane
+{ echo '#!/usr/bin/env bash'
+  echo 'if [[ ${1:-} == --main-sync ]]; then setsid bash -c '"'"'trap "" TERM; echo $$ >> "$0"; sleep 40; sleep 40'"'"' "'"$fx"'/purge.pids" & sleep 40 & echo "$$ $!" >> "'"$fx"'/purge.pids"; wait; exit 0; fi'
+  echo '[[ -s "'"$fx"'/purge.pids" ]] || sleep 1'
+  tail -n +2 "$fx/stub-plain2.sh"; } > "$fx/repo/tools/site_batch.sh"
+echo "5 0" > "$fx/mode"
+for ov in 0 1; do
+  rm -f "$fx/purge.pids" "$fx/calls" "$fx/why"; t0=$(date +%s)
+  WS="$fx/ws" BC="$fx/bc" SITE_LANE_IDLE_SECONDS=1 SITE_LANE_ERROR_SECONDS=0 SITE_LANE_END_FILE="$fx/why" SITE_LANE_OVERLAP=$ov SITE_LANE_PURGE_MINUTES=600 \
+    SHARD=$(turn) SITE_LANE_SECONDS=30 bash "$fx/repo/tools/site_lane.sh" 2>&1 | cat > "$fx/err"
+  took=$(( $(date +%s) - t0 ))
+  [[ $(why) == halted && $(wc -w < "$fx/purge.pids") == 3 ]] || fail "4c overlap=$ov: the early end: $(why), purge: $(cat "$fx/purge.pids" 2>&1)"
+  (( took < 25 )) || fail "4c overlap=$ov: the lane's output held $took s"
+  sleep 1   # (the KILL of the last one takes effect; ended, not yet reaped by its new parent, is ended)
+  for p in $(cat "$fx/purge.pids"); do [[ $(ps -o stat= -p "$p") == [!Z]* ]] && { fail "4c overlap=$ov: process $p of the purge still runs"; kill -KILL "$p"; }; done
+  grep -q "the queue's purge: stopped with the lane" "$fx/err" || fail "4c overlap=$ov: no line for the stop"
+done
+cp "$fx/stub-plain2.sh" "$fx/repo/tools/site_batch.sh"
+
 # 5. The workflow: each lane is a run of its own (input lane: matrix [lane], group batch-pr-<lane>, named "batch-pr site
 # lane <lane>"); the loop's matrix is the six shards; a maintainer's run is one job in the group batch-pr, as before.
 mkdir -p "$fx/wf"
@@ -497,7 +533,7 @@ assert w["concurrency"] == {"group": "${{ inputs.lane && format('batch-pr-{0}', 
 assert w["run-name"] == "${{ inputs.lane && format('batch-pr site lane {0}', inputs.lane) || github.workflow }}", w["run-name"]
 assert "lane" in w[True]["workflow_dispatch"]["inputs"]   # "on" reads as True
 job = w["jobs"]["batch"]
-assert job["env"]["SITE_LANES"] == "site-0 site-1 site-2 site-3 site-4 site-5"
+assert job["env"]["SITE_LANES"] == "site-0 site-1 site-2 site-3 site-4 site-5 site-6"
 m = job["strategy"]["matrix"]["shard"]
 assert "inputs.lane && format('[{0}]', toJSON(inputs.lane))" in m and "'[0]'" in m and "'[0, 1, 2, 3, 4, 5]'" in m and "site-" not in m, m
 steps = {s.get("name"): s for s in job["steps"]}
@@ -625,7 +661,7 @@ runs() { printf '[%s]\n' "$(IFS=,; echo "$*")" > "$fx/runs.json"; }
 recent_run=$(date -u +%FT%TZ)
 run() { printf '{"databaseId": %s, "status": "%s", "displayTitle": "%s", "createdAt": "%s"}' "$1" "$2" "$3" "${4:-$recent_run}"; }
 step() { local f=$1; shift; rm -f "$fx/dispatched"; RC=0   # as Actions runs a step: bash -e
-  env -u OMA_NO_LOCAL_CHECKS RUNNER_TEMP="$fx/rt" SITE_LANES="site-0 site-1 site-2 site-3 site-4 site-5" "$@" bash -e "$fx/wf/$f.sh" > "$fx/out" 2>&1 || RC=$?; }
+  env -u OMA_NO_LOCAL_CHECKS RUNNER_TEMP="$fx/rt" SITE_LANES="site-0 site-1 site-2 site-3 site-4 site-5 site-6" "$@" bash -e "$fx/wf/$f.sh" > "$fx/out" 2>&1 || RC=$?; }
 dispatched() { cat "$fx/dispatched" 2>/dev/null; }
 mkdir -p "$fx/rt"
 # Stagger the loop's start: shard s waits s steps (BATCH_STAGGER_SECONDS, 60; junk: 60; at most 120; 0: none), site-0 2.5,
@@ -653,7 +689,10 @@ for c in "site-2 60 1800000000 0" "site-2 60 1800000149 0" "site-2 60 1800000150
   (( RC == 0 )) && [[ $got == "$want" && ! -s $fx/rt/out ]] && grep -qx "LOOP_START_DELAY=$want" "$fx/rt/env" ||
     fail "clone slot: $sh, step $st, at $now: rc $RC, slept $got (want $want), $(cat "$fx/rt/out")"
 done
-for c in "site-2 -" "site-5 5" "site-7 6" "site-1 1" "site-3 junk"; do
+# (site-6: at 7 it goes on at once, no clone slot; at any other count it is past)
+stag 1800000150 SHARD=site-6 STEP=60 LANE_COUNT=7
+(( RC == 0 )) && [[ $got == 0 && ! -s $fx/rt/out ]] && grep -qx "LOOP_START_DELAY=0" "$fx/rt/env" || fail "site-6 at SITE_LANE_COUNT 7: rc $RC, slept $got, $(cat "$fx/rt/out") $(cat "$fx/out")"
+for c in "site-2 -" "site-6 -" "site-6 6" "site-6 99" "site-6 junk" "site-7 7" "site-5 5" "site-7 6" "site-1 1" "site-3 junk"; do
   read -r sh n <<< "$c"; if [[ $n == - ]]; then stag 1800000150 SHARD="$sh" STEP=60; else stag 1800000150 SHARD="$sh" STEP=60 LANE_COUNT="$n"; fi
   (( RC == 0 )) && [[ $got == 0 && $(cat "$fx/rt/out") == past=1 && ! -s $fx/rt/env ]] && grep -q 'past SITE_LANE_COUNT' "$fx/out" ||
     fail "stagger past SITE_LANE_COUNT $n: $sh: rc $RC, slept $got, $(cat "$fx/rt/out") $(cat "$fx/out")"
@@ -870,10 +909,11 @@ for f in ("batch_pr.sh", "site_batch.sh", "site_batch_remote.sh", "site_split.sh
         bad.append(f"{f}: GITHUB_ENV and OMA_NO_LOCAL_CHECKS")
 assert not bad, bad
 PY
-# the lane asked for: one of site-0 to site-5 alone
+# the lane asked for: one of site-0 to site-6 alone
 step check LANE=site-1 OTHER=; (( RC == 0 )) || fail "lane site-1 refused: $(cat "$fx/out")"
 step check LANE=site-5 OTHER=; (( RC == 0 )) || fail "lane site-5 refused: $(cat "$fx/out")"
-for bad in site-6 SITE-0 "site-0 site-1" site- ""; do
+step check LANE=site-6 OTHER=; (( RC == 0 )) || fail "lane site-6 refused: $(cat "$fx/out")"
+for bad in site-7 SITE-0 "site-0 site-1" site- ""; do
   step check LANE="$bad" OTHER=; (( RC != 0 )) && grep -q '^::error' "$fx/out" || fail "lane '$bad' accepted: $(cat "$fx/out")"
 done
 step check LANE=site-0 OTHER=1; (( RC != 0 )) || fail "a lane with a pull request's number accepted"
@@ -883,9 +923,9 @@ step start
 (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-0" ]] || fail "lanes started: rc $RC, $(dispatched) ($(cat "$fx/out"))"
 runs "$(run 1 queued 'batch-pr site lane site-1')" "$(run 2 pending 'batch-pr site lane site-0')"
 step start; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "lanes already queued started again: $(dispatched)"
-# SITE_LANE_COUNT (default 2): the first that many lanes; 6: all six; junk: 2; 0: 1; over 6: 6
+# SITE_LANE_COUNT (default 2): the first that many lanes; 6: all six; 7: site-6 too; junk: 2; 0: 1; over 7: 6
 runs
-for c in "6 site-0,site-1,site-2,site-3,site-4,site-5" "3 site-0,site-1,site-2" "junk site-0,site-1" "0 site-0" "99 site-0,site-1,site-2,site-3,site-4,site-5" "- site-0,site-1"; do
+for c in "6 site-0,site-1,site-2,site-3,site-4,site-5" "3 site-0,site-1,site-2" "junk site-0,site-1" "0 site-0" "7 site-0,site-1,site-2,site-3,site-4,site-5,site-6" "99 site-0,site-1,site-2,site-3,site-4,site-5" "- site-0,site-1"; do
   read -r n want <<< "$c"; if [[ $n == - ]]; then step start; else step start LANE_COUNT="$n"; fi
   got=$(dispatched | sed 's/.*lane=//' | paste -sd, -)
   (( RC == 0 )) && [[ $got == "$want" ]] || fail "SITE_LANE_COUNT $n: started $got (want $want; rc $RC)"
@@ -894,8 +934,8 @@ runs "$(run 1 in_progress 'batch-pr site lane site-4')"
 # (the job ax_lane: SITE_AX_LANE names a lane that is not one of them, that has no run, or the runs cannot be listed: an
 # error; a run going or queued: not a word. A name that cannot run: at once; else asked 16 times, 30 s apart)
 axlane() { rm -f "$fx/slept"; step axlane PATH="$fx/nosleep:$PATH" "$@"; got=$(grep -c '^::error title=SITE_AX_LANE::' "$fx/out"); slept=$(cat "$fx/slept" 2>/dev/null | wc -l); }
-all=(); for l in 0 1 2 3 4 5 9; do all+=("$(run "$l" in_progress "batch-pr site lane site-$l")"); done; runs "${all[@]}"
-for c in "2|site-5|1" "2|site-1|0" "6|site-5|0" "6|site-9|1" "2|Site-1|1" "junk|site-2|1" "0|site-0|0" "99|site-5|0" "6|site-4 site-5|1" "6|site-5 |1" "6|gate|1"; do
+all=(); for l in 0 1 2 3 4 5 6 7 9; do all+=("$(run "$l" in_progress "batch-pr site lane site-$l")"); done; runs "${all[@]}"
+for c in "2|site-5|1" "2|site-1|0" "6|site-5|0" "6|site-9|1" "2|Site-1|1" "junk|site-2|1" "0|site-0|0" "99|site-5|0" "6|site-6|1" "7|site-6|0" "7|site-5|0" "7|site-7|1" "99|site-6|1" "6|site-4 site-5|1" "6|site-5 |1" "6|gate|1"; do
   IFS='|' read -r n l want <<< "$c"; axlane LANE_COUNT="$n" AX_LANE="$l"
   (( RC == want && got == want && slept == 0 )) && [[ -z $(dispatched) ]] || fail "ax_lane '$l' with $n lanes: rc $RC, $got errors, $slept waits"
 done
@@ -947,6 +987,8 @@ done
 echo time > "$fx/rt/lane-end"
 step again LANE=site-3; (( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q 'past SITE_LANE_COUNT' "$fx/out" || fail "site-3 restarted past SITE_LANE_COUNT 2: $(dispatched)"
 step again LANE=site-3 LANE_COUNT=6; (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-3" ]] || fail "site-3 under SITE_LANE_COUNT 6: $(dispatched) ($(cat "$fx/out"))"
+step again LANE=site-6 LANE_COUNT=7; (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-6" ]] || fail "site-6 under SITE_LANE_COUNT 7: $(dispatched) ($(cat "$fx/out"))"
+step again LANE=site-6 LANE_COUNT=6; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "site-6 restarted past SITE_LANE_COUNT 6: $(dispatched)"
 step again LANE=site-5 LANE_COUNT=5; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "site-5 restarted past SITE_LANE_COUNT 5: $(dispatched)"
 rm -f "$fx/rt/lane-end"; step again LANE=site-0
 (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the lane restarted with no reason written: rc $RC, $(dispatched) ($(cat "$fx/out"))"

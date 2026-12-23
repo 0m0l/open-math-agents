@@ -15,23 +15,13 @@ namespace OMA.P_mo_203667_R1_H1
 theorem uniqueProds_of_comm (G : Type) [CommGroup G] [IsMulTorsionFree G] : UniqueProds G := by
   classical
   refine ⟨fun {A B} hA hB => ?_⟩
-  let M : Submonoid G := Submonoid.closure ((A ∪ B : Finset G) : Set G)
-  letI : CancelCommMonoid M :=
-    { (inferInstance : CommMonoid M) with
-      mul_left_cancel := by
-        intro a b c h
-        have h' : (a : G) * b = a * c := congrArg Subtype.val h
-        exact Subtype.ext (mul_left_cancel h') }
-  haveI : Monoid.FG M := Monoid.fg_iff_submonoid_fg M |>.mpr ⟨A ∪ B, rfl⟩
-  haveI : IsMulTorsionFree M := ⟨fun n hn x y h => Subtype.ext
-    (IsMulTorsionFree.pow_left_injective hn (by simpa using congrArg Subtype.val h))⟩
-  haveI : TwoUniqueProds M := AffineMonoid.to_twoUniqueProds (M := M)
+  let M : Subgroup G := Subgroup.closure ((A ∪ B : Finset G) : Set G)
   let f : M →ₙ* G := M.subtype.toMulHom
   have hf : Function.Injective f := Subtype.val_injective
   have hAM : ∀ a ∈ A, a ∈ M := fun a ha =>
-    Submonoid.subset_closure (by simp [ha])
+    Subgroup.subset_closure (by simp [ha])
   have hBM : ∀ b ∈ B, b ∈ M := fun b hb =>
-    Submonoid.subset_closure (by simp [hb])
+    Subgroup.subset_closure (by simp [hb])
   let A' : Finset M := A.preimage f hf.injOn
   let B' : Finset M := B.preimage f hf.injOn
   have hA' : A'.image f = A := by

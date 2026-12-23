@@ -11,13 +11,14 @@ python3 -I "$repo/tools/batch_check_yml.py" > "$out"
 diff -u "$repo/.github/workflows/batch-check.yml" "$out" ||
   { echo "batch-check.yml differs from tools/batch_check_yml.py's output: edit the generator and regenerate" >&2; exit 1; }
 echo "batch-check.yml: matches its generator."
-# Disabled rollout and publication gates must survive regeneration. A successful legacy/degraded census alone
+# The gates of a round and of its publication must survive regeneration. A successful legacy/degraded census alone
 # cannot authorize replacing bcensus, and skipped rounds must never start a worker or upload bsource.
 python3 -I - "$repo" <<'PY'
 from pathlib import Path
 import sys
 root = Path(sys.argv[1])
-assert (root / '.github/batch-check-round').read_text().split()[0] == '0'
+# The number of pull requests a round is set by separate commits, so any whole number is right here (0: no round).
+assert (root / '.github/batch-check-round').read_text().split()[0].isdecimal()
 workflow = (root / '.github/workflows/batch-check.yml').read_text()
 assert 'BATCH_CENSUS_STRICT: "1"' in workflow
 assert workflow.count("if: steps.enabled.outputs.enabled == '1'") == 3
@@ -25,7 +26,7 @@ upload = workflow.split('name: bcensus', 1)[0].rsplit('- uses: actions/upload-ar
 assert "steps.census.outcome == 'success' && steps.round.outcome == 'success'" in upload
 assert "needs.census.outputs.count != '' && needs.census.outputs.count != '0'" in workflow
 assert "if: steps.round.outcome == 'success' && steps.round.outputs.count != '0'" in workflow
-print('batch-check.yml: off by default; failed or skipped rounds cannot publish or start workers.')
+print('batch-check.yml: failed or skipped rounds cannot publish or start workers.')
 PY
 # The worker hook is off by default. Check both fallback and explicitly reviewed fixtures.
 python3 -IB "$repo/tests/test_hf_gate.py"

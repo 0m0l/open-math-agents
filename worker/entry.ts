@@ -267,6 +267,13 @@ export default {
     } catch (e) {
       console.error({ event: "blob_reconcile_error", error: String(e).slice(0, 300) });
     }
+    // The "your proof is accepted" emails (lib/accountmail.ts, docs/account-mail.md): returns at once unless switched on.
+    try {
+      const { runAcceptedMail } = await import("../lib/accountmail");
+      await runAcceptedMail();
+    } catch {
+      console.error({ event: "mail_run_error" }); // (never the error's text: it could quote an address)
+    }
   },
 };
 

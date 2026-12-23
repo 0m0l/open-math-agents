@@ -4,7 +4,8 @@
 # "same <file> <blob>": an earlier version read and found to judge a file the same way. The first six of tools/batch_check.sh
 # since 20 Dec differ from today's in: the order sent to the remote checker (its verdicts are not used here), the lint's
 # "already proved" question, which filings wait, and where an approved proposal or physics problem is read for the lint.
-# The seventh (26f25abc) is main's of 22 Dec, 20:05Z. A change of that file later needs a line here for the version before it, once compared.
+# The seventh (26f25abc) is main's of 22 Dec, 20:05Z; the eighth (a7bd5ad9) main's of 22 Dec, evening; the ninth (6ce07a2c) the same
+# with the batch-check round (#336451), before the reason "already on main" for a merge that changes nothing. A change of that file later needs a line here for the version before it, once compared.
 same tools/batch_check.sh f0bb68d2b3880defc82f08fddf7b27ed24812898
 same tools/batch_check.sh ab2ece44a9d849893f536dfc7d493e06d7601324
 same tools/batch_check.sh 11e0f9c5e7ad14cec0fa4f848d157ce42dabbf00
@@ -12,6 +13,8 @@ same tools/batch_check.sh 3b8b6a80b8eb3c62ab19c8a0549281e2c36e50ca
 same tools/batch_check.sh eb700331cfb0db902f110baf3e0a4703d96523a9
 same tools/batch_check.sh 8a4ee76aa484a9ea091ad0853d771a7637c31175
 same tools/batch_check.sh 26f25abcc41f4551cda0044196c322968ce82d6c
+same tools/batch_check.sh a7bd5ad9eff7aa3f5c8c3b3c30dae5492fad1110
+same tools/batch_check.sh 6ce07a2cb016f70222bd8c19700d1f278cd036a0
 155523 09595d872997538e3a1bb1acfa309eb8f439e9f1 50740523105 reductions/WeierstrassCurve.Affine.Rat.weakBSD.R3.H2.R2.H1.R1.H2.R2.lean 1798434633
 158770 00128d68b4f40d7f3546c1dbb14a373731f805fe 51047279204 reductions/oeis-a185104.R1.H3.R1.lean 1798537283
 215527 f1efd342ef93f9b1f629fd59a09155493ba9884a 50952432943 reductions/oeis-a324296.R2.H2.R1.lean 1798499627
