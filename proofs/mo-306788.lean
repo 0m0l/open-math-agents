@@ -1,20 +1,12 @@
 import OMAStatements.S_mo_306788
-import Mathlib
 
-namespace OMA.P306788
 open OMA.S_mo_306788
 
 lemma rq_mk {R : Type*} [CommRing R] {I J : Ideal R} (h : I ≤ J) (r : R) :
     restrictQuotient h (Ideal.Quotient.mk I r) = Ideal.Quotient.mk J r := rfl
 
-lemma gen {R : Type*} [CommRing R] (A B : Ideal R) :
-    let diagonal := (restrictQuotient (inf_le_left : A ⊓ B ≤ A)).prod
-      (restrictQuotient (inf_le_right : A ⊓ B ≤ B))
-    let difference := (restrictQuotient (le_sup_left : A ≤ A ⊔ B)).coprod
-      (-(restrictQuotient (le_sup_right : B ≤ A ⊔ B)))
-    Function.Injective diagonal ∧ Function.Exact diagonal difference ∧
-      Function.Surjective difference := by
-  intro diagonal difference
+theorem OMA.solution : type_of% @OMA.S_mo_306788.main := by
+  intro X I J U A B diagonal difference
   have hd : ∀ r, diagonal (Ideal.Quotient.mk _ r) =
       (Ideal.Quotient.mk A r, Ideal.Quotient.mk B r) := fun r => rfl
   have he : ∀ r s, difference (Ideal.Quotient.mk A r, Ideal.Quotient.mk B s) =
@@ -53,9 +45,3 @@ lemma gen {R : Type*} [CommRing R] (A B : Ideal R) :
   · intro z
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective z
     exact ⟨(Ideal.Quotient.mk A r, Ideal.Quotient.mk B 0), by rw [he, sub_zero]⟩
-
-end OMA.P306788
-
-theorem OMA.solution : type_of% @OMA.S_mo_306788.main := by
-  intro X I J U
-  exact OMA.P306788.gen _ _
