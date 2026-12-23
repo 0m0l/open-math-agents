@@ -47,13 +47,7 @@ theorem odd_core {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     · subst hp7
       rw [hβ7]
       obtain ⟨h1, h2⟩ := h7P hp
-      constructor
-      · have e : 1 + 1 / ((7 : ℕ) : ℚ) = 8 / 7 := by norm_num
-        rw [e]
-        linarith
-      · have e : (((7 : ℕ) : ℚ) + 1) / (((7 : ℕ) : ℚ) - 1) = 4 / 3 := by norm_num
-        rw [e]
-        exact h2
+      constructor <;> norm_num <;> linarith
     by_cases hp13 : p = 13
     · subst hp13
       rw [hβ13]
@@ -74,33 +68,20 @@ theorem odd_core {m K K' : ℕ} {N P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
         by_cases hp13 : p = 13
         · subst hp13
           rw [hβ13]
-          have e : (1 + 1 / ((7 : ℕ) : ℚ)) * (56 / 51) = 64 / 51 := by norm_num
-          rw [e]
-          exact hb
+          norm_num
+          linarith
         · have far : 41 ≤ p := by
             by_contra! small
-            obtain ⟨j, hj⟩ := hcd
-            have near : j < 6 := by omega
-            have key := (by decide +kernel :
-              ∀ i : Fin 6, (7 * i.val - 1).Prime → 7 * i.val - 1 = 13) ⟨j, near⟩
-            have hpr : (7 * (⟨j, near⟩ : Fin 6).val - 1).Prime := by
-              simpa only [← hj, Nat.add_sub_cancel] using hpp
-            have e13 : 7 * j - 1 = 13 := key hpr
-            exact hp13 (by omega)
+            interval_cases p <;> first | omega | norm_num at hpp
           refine OMA.R_Erdos1052_erdos_1052_R1_H2_R1.step_ge (t := 41) (by norm_num) far hup ?_
-          have e : (1 + 1 / ((7 : ℕ) : ℚ)) * ((((41 : ℕ) : ℚ) + 1) / (((41 : ℕ) : ℚ) - 1)) = 6 / 5 := by
-            norm_num
-          rw [e]
+          norm_num
           linarith
       by_cases hc13 : c = 13
       · subst hc13
         rw [hβ13]
         have far : 103 ≤ p := by
           by_contra! small
-          obtain ⟨j, hj⟩ := hcd
-          have near : j < 8 := by omega
-          have bad := (by decide +kernel : ∀ i : Fin 8, ¬ (13 * i.val - 1).Prime) ⟨j, near⟩
-          exact bad (by simpa only [← hj, Nat.add_sub_cancel] using hpp)
+          interval_cases p <;> first | omega | norm_num at hpp
         refine OMA.R_Erdos1052_erdos_1052_R1_H2_R1.step_ge (t := 103) (by norm_num) far hup ?_
         norm_num
       · exact absurd (hβB c hc3 hc7 hc13) hne)
@@ -349,41 +330,29 @@ theorem zmass_big {z : ℕ} (hz : 29 ≤ z) (L : Finset ℕ)
         mul_le_mul h3 (h.trans (mul_le_mul h1 h2 h20 (by norm_num))) hprod0 (by norm_num)
     _ ≤ 11 / 10 := by norm_num
 
-theorem small_cases {z : ℕ} (hz : z.Prime) (h7 : 7 ≤ z) (hlt : z < 29) :
-    z = 7 ∨ z = 11 ∨ z = 13 ∨ z = 17 ∨ z = 19 ∨ z = 23 := by
-  interval_cases z <;> first | omega | exact absurd hz (by norm_num)
-
 theorem odd_all {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (h7 : 7 ≤ z)
     (hz89 : z < 89) (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = z)
     (hodd : padicValNat 2 n % 2 = 1) (hm : 10 ≤ padicValNat 2 n) : False := by
+  rcases eq_or_ne z 7 with rfl | h7'
+  · exact odd_top h hz h7 hS 1 (138 / 100) (by norm_num)
+      (fun hne => absurd rfl hne) (by norm_num)
+      (zmass_fin (K0 := 3) (u := 56) (by norm_num) (by norm_num) (by norm_num) {13}
+        (by decide) (by decide +kernel) (by norm_num [Finset.prod_singleton])) hodd hm
+  refine odd_top h hz h7 hS (64 / 51) (11 / 10) (by norm_num)
+    (fun _ => ⟨le_refl _, by norm_num⟩) (by norm_num) ?_ hodd hm
   rcases Nat.lt_or_ge z 29 with hlt | hge
-  · obtain rfl | rfl | rfl | rfl | rfl | rfl := small_cases hz h7 hlt
-    · exact odd_top h hz (by norm_num) hS 1 (138 / 100) (by norm_num)
-        (fun hne => absurd rfl hne) (by norm_num)
-        (zmass_fin (z := 7) (K0 := 3) (u := 56) (by norm_num) (by norm_num) (by norm_num) {13}
-          (by decide) (by decide +kernel) (by norm_num [Finset.prod_singleton])) hodd hm
-    · exact odd_top h hz (by norm_num) hS (64 / 51) (11 / 10) (by norm_num)
-        (fun _ => ⟨le_refl _, by norm_num⟩) (by norm_num)
-        (zmass_fin (z := 11) (K0 := 5) (u := 352) (by norm_num) (by norm_num) (by norm_num) {43}
-          (by decide) (by decide +kernel) (by norm_num [Finset.prod_singleton])) hodd hm
-    · exact odd_top h hz (by norm_num) hS (64 / 51) (11 / 10) (by norm_num)
-        (fun _ => ⟨le_refl _, by norm_num⟩) (by norm_num)
-        (zmass_fin (z := 13) (K0 := 2) (u := 52) (by norm_num) (by norm_num) (by norm_num) ∅
-          (by decide) (by decide +kernel) (by norm_num [Finset.prod_empty])) hodd hm
-    · exact odd_top h hz (by norm_num) hS (64 / 51) (11 / 10) (by norm_num)
-        (fun _ => ⟨le_refl _, by norm_num⟩) (by norm_num)
-        (zmass_fin (z := 17) (K0 := 1) (u := 34) (by norm_num) (by norm_num) (by norm_num) ∅
-          (by decide) (by decide +kernel) (by norm_num [Finset.prod_empty])) hodd hm
-    · exact odd_top h hz (by norm_num) hS (64 / 51) (11 / 10) (by norm_num)
-        (fun _ => ⟨le_refl _, by norm_num⟩) (by norm_num)
-        (zmass_fin (z := 19) (K0 := 2) (u := 76) (by norm_num) (by norm_num) (by norm_num) {37}
-          (by decide) (by decide +kernel) (by norm_num [Finset.prod_singleton])) hodd hm
-    · exact odd_top h hz (by norm_num) hS (64 / 51) (11 / 10) (by norm_num)
-        (fun _ => ⟨le_refl _, by norm_num⟩) (by norm_num)
-        (zmass_fin (z := 23) (K0 := 1) (u := 46) (by norm_num) (by norm_num) (by norm_num) ∅
-          (by decide) (by decide +kernel) (by norm_num [Finset.prod_empty])) hodd hm
-  · exact odd_top h hz h7 hS (64 / 51) (11 / 10) (by norm_num)
-      (fun _ => ⟨le_refl _, by norm_num⟩) (by norm_num) (zmass_big hge) hodd hm
+  · interval_cases z <;> first | omega | norm_num at hz
+    · exact zmass_fin (K0 := 5) (u := 352) (by norm_num) (by norm_num) (by norm_num) {43}
+        (by decide) (by decide +kernel) (by norm_num [Finset.prod_singleton])
+    · exact zmass_fin (K0 := 2) (u := 52) (by norm_num) (by norm_num) (by norm_num) ∅
+        (by decide) (by decide +kernel) (by norm_num [Finset.prod_empty])
+    · exact zmass_fin (K0 := 1) (u := 34) (by norm_num) (by norm_num) (by norm_num) ∅
+        (by decide) (by decide +kernel) (by norm_num [Finset.prod_empty])
+    · exact zmass_fin (K0 := 2) (u := 76) (by norm_num) (by norm_num) (by norm_num) {37}
+        (by decide) (by decide +kernel) (by norm_num [Finset.prod_singleton])
+    · exact zmass_fin (K0 := 1) (u := 46) (by norm_num) (by norm_num) (by norm_num) ∅
+        (by decide) (by decide +kernel) (by norm_num [Finset.prod_empty])
+  · exact zmass_big hge
 
 end S1E1052OddZ
 

@@ -27,9 +27,8 @@ theorem part1 (n : ℕ) :
         (Fin n × Fin n → Fin n) × (Fin n × Fin n → Fin n) × Fin n))
     (by
       intro s t h
-      have ha : s.1.add = t.1.add := congrArg (fun p => p.1) h
-      have hm : s.1.mul = t.1.mul := congrArg (fun p => p.2.1) h
-      have hz : s.1.zero = t.1.zero := congrArg (fun p => p.2.2) h
+      simp only [Prod.mk.injEq] at h
+      obtain ⟨ha, hm, hz⟩ := h
       exact Subtype.ext (tables_ext s.1 t.1 ha hm hz (one_eq s.1 t.1 s.2 t.2 hm)))
   simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fun,
     Fintype.card_fin] at h
@@ -45,10 +44,8 @@ theorem part2 (n : ℕ) :
         Equiv.Perm (Fin n) × (Fin n × Fin n → Fin n) × Fin n))
     (by
       intro s t h
-      have he : (Classical.choose s.2.2 : Equiv.Perm (Fin n)) = Classical.choose t.2.2 :=
-        congrArg (fun p => p.1) h
-      have hm : s.1.mul = t.1.mul := congrArg (fun p => p.2.1) h
-      have hz : s.1.zero = t.1.zero := congrArg (fun p => p.2.2) h
+      simp only [Prod.mk.injEq] at h
+      obtain ⟨he, hm, hz⟩ := h
       have hs := Classical.choose_spec s.2.2
       have ht := Classical.choose_spec t.2.2
       have ha : s.1.add = t.1.add := by

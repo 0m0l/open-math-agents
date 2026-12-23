@@ -1,24 +1,25 @@
 import OMAStatements.S_mo_462317
 import Mathlib
 
-/-!
-In a distributive lattice, `a = a ⊓ (b ⊔ c) = (a ⊓ b) ⊔ (a ⊓ c) = a ⊓ c ≤ c`. For integers with
-`gcd a b = 1`, `a ∣ b * c` gives `a ∣ c`, and `c` divides `lcm b c`, which divides `b * c`.
+-- Problem: Logical content of Gauss's Lemma (arithmetic)
+-- Upstream: formal-conjectures statements/mo-462317.lean:0 (declaration OMA.S_mo_462317.main)
+-- Credit: @YevhenDiachenko0 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+
+/-! Proof sketch
+
+(1) In a distributive lattice, a = a inf (b sup c) = (a inf b) sup (a inf c) = a inf c <= c.
+(2) gcd a b = 1 makes a, b coprime, so a | b c gives a | c, hence a | c | lcm b c. Conversely
+lcm b c | b c (Int.lcm_dvd_mul), so a | lcm b c gives a | b c.
 -/
 
 theorem OMA.solution : type_of% @OMA.S_mo_462317.main := by
-  constructor
-  · intro L _ _ a b c hab hle
-    have h1 : a = a ⊓ (b ⊔ c) := (inf_eq_left.mpr hle).symm
-    rw [inf_sup_left, hab, bot_sup_eq] at h1
-    calc a = a ⊓ c := h1
+  refine ⟨fun a b c hab habc => ?_, fun a b c hg => ?_⟩
+  · calc a = a ⊓ (b ⊔ c) := (inf_eq_left.mpr habc).symm
+      _ = (a ⊓ b) ⊔ (a ⊓ c) := by rw [inf_sup_left]
+      _ = a ⊓ c := by rw [hab, bot_sup_eq]
       _ ≤ c := inf_le_right
-  · intro a b c h
-    have key : a ∣ b * c → a ∣ c := fun h2 => Int.dvd_of_dvd_mul_right_of_gcd_one h2 h
-    have h3 : c ∣ ((Int.lcm b c : ℕ) : ℤ) := by
-      rw [Int.coe_lcm]
-      exact dvd_lcm_right b c
-    have h4 : ((Int.lcm b c : ℕ) : ℤ) ∣ b * c := by
-      rw [Int.coe_lcm]
-      exact lcm_dvd (dvd_mul_right b c) (dvd_mul_left c b)
-    exact ⟨⟨fun h2 => (key h2).trans h3, fun h2 => h2.trans h4⟩, key⟩
+  · have hcop : IsCoprime a b := Int.isCoprime_iff_gcd_eq_one.mpr hg
+    have h1 : a ∣ b * c → a ∣ c := fun h => hcop.dvd_of_dvd_mul_left h
+    exact ⟨⟨fun h => (h1 h).trans (Int.dvd_lcm_right b c),
+      fun h => h.trans (Int.lcm_dvd_mul b c)⟩, h1⟩

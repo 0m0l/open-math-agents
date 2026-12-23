@@ -89,62 +89,18 @@ private lemma dfaMask_ne_zero_iff : ∀ s : Fin 21, dfaMask s ≠ 0 ↔ s.1 ≠ 
 private lemma dfaMask_init : ∀ q : Fin 32,
     (dfaMask ⟨0, by omega⟩).testBit q.1 = true ↔ colUpd 0 ⟨q.1 / 4, by have := q.2; omega⟩ = some (q.1 % 4) := by decide
 
-private lemma dfaTrans_spec_bit_0_0 : ∀ i : Fin 16, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans ⟨0 + i.1, by omega⟩ ⟨0, by omega⟩)).testBit q'.1 = ((dfaMask ⟨0 + i.1, by omega⟩ &&& nfaPre ⟨0, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_0_16 : ∀ i : Fin 5, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans ⟨16 + i.1, by omega⟩ ⟨0, by omega⟩)).testBit q'.1 = ((dfaMask ⟨16 + i.1, by omega⟩ &&& nfaPre ⟨0, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_0 (s : Fin 21) (q' : Fin 32) :
-    (dfaMask (dfaTrans s ⟨0, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨0, by omega⟩ q') != 0) := by
-  if h0 : s.1 < 16 then
-    have hs : s = ⟨0 + (s.1 - 0), by omega⟩ := Fin.ext (by dsimp; omega)
-    rw [hs]; exact dfaTrans_spec_bit_0_0 ⟨s.1 - 0, by omega⟩ q'
-  else
-    have hs : s = ⟨16 + (s.1 - 16), by omega⟩ := Fin.ext (by dsimp; omega)
-    rw [hs]; exact dfaTrans_spec_bit_0_16 ⟨s.1 - 16, by omega⟩ q'
-private lemma dfaTrans_spec_bit_1_0 : ∀ i : Fin 16, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans ⟨0 + i.1, by omega⟩ ⟨1, by omega⟩)).testBit q'.1 = ((dfaMask ⟨0 + i.1, by omega⟩ &&& nfaPre ⟨1, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_1_16 : ∀ i : Fin 5, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans ⟨16 + i.1, by omega⟩ ⟨1, by omega⟩)).testBit q'.1 = ((dfaMask ⟨16 + i.1, by omega⟩ &&& nfaPre ⟨1, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_1 (s : Fin 21) (q' : Fin 32) :
-    (dfaMask (dfaTrans s ⟨1, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨1, by omega⟩ q') != 0) := by
-  if h0 : s.1 < 16 then
-    have hs : s = ⟨0 + (s.1 - 0), by omega⟩ := Fin.ext (by dsimp; omega)
-    rw [hs]; exact dfaTrans_spec_bit_1_0 ⟨s.1 - 0, by omega⟩ q'
-  else
-    have hs : s = ⟨16 + (s.1 - 16), by omega⟩ := Fin.ext (by dsimp; omega)
-    rw [hs]; exact dfaTrans_spec_bit_1_16 ⟨s.1 - 16, by omega⟩ q'
-private lemma dfaTrans_spec_bit_2_0 : ∀ i : Fin 16, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans ⟨0 + i.1, by omega⟩ ⟨2, by omega⟩)).testBit q'.1 = ((dfaMask ⟨0 + i.1, by omega⟩ &&& nfaPre ⟨2, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_2_16 : ∀ i : Fin 5, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans ⟨16 + i.1, by omega⟩ ⟨2, by omega⟩)).testBit q'.1 = ((dfaMask ⟨16 + i.1, by omega⟩ &&& nfaPre ⟨2, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_2 (s : Fin 21) (q' : Fin 32) :
-    (dfaMask (dfaTrans s ⟨2, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨2, by omega⟩ q') != 0) := by
-  if h0 : s.1 < 16 then
-    have hs : s = ⟨0 + (s.1 - 0), by omega⟩ := Fin.ext (by dsimp; omega)
-    rw [hs]; exact dfaTrans_spec_bit_2_0 ⟨s.1 - 0, by omega⟩ q'
-  else
-    have hs : s = ⟨16 + (s.1 - 16), by omega⟩ := Fin.ext (by dsimp; omega)
-    rw [hs]; exact dfaTrans_spec_bit_2_16 ⟨s.1 - 16, by omega⟩ q'
-private lemma dfaTrans_spec_bit_3_0 : ∀ i : Fin 16, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans ⟨0 + i.1, by omega⟩ ⟨3, by omega⟩)).testBit q'.1 = ((dfaMask ⟨0 + i.1, by omega⟩ &&& nfaPre ⟨3, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_3_16 : ∀ i : Fin 5, ∀ q' : Fin 32,
-    (dfaMask (dfaTrans ⟨16 + i.1, by omega⟩ ⟨3, by omega⟩)).testBit q'.1 = ((dfaMask ⟨16 + i.1, by omega⟩ &&& nfaPre ⟨3, by omega⟩ q') != 0) := by decide
-private lemma dfaTrans_spec_bit_3 (s : Fin 21) (q' : Fin 32) :
-    (dfaMask (dfaTrans s ⟨3, by omega⟩)).testBit q'.1 = ((dfaMask s &&& nfaPre ⟨3, by omega⟩ q') != 0) := by
-  if h0 : s.1 < 16 then
-    have hs : s = ⟨0 + (s.1 - 0), by omega⟩ := Fin.ext (by dsimp; omega)
-    rw [hs]; exact dfaTrans_spec_bit_3_0 ⟨s.1 - 0, by omega⟩ q'
-  else
-    have hs : s = ⟨16 + (s.1 - 16), by omega⟩ := Fin.ext (by dsimp; omega)
-    rw [hs]; exact dfaTrans_spec_bit_3_16 ⟨s.1 - 16, by omega⟩ q'
-
+private lemma dfaTrans_spec_bit_lo : ∀ sym : Fin 4, ∀ i : Fin 16, ∀ q' : Fin 32,
+    (dfaMask (dfaTrans ⟨0 + i.1, by omega⟩ sym)).testBit q'.1 = ((dfaMask ⟨0 + i.1, by omega⟩ &&& nfaPre sym q') != 0) := by decide
+private lemma dfaTrans_spec_bit_hi : ∀ sym : Fin 4, ∀ i : Fin 5, ∀ q' : Fin 32,
+    (dfaMask (dfaTrans ⟨16 + i.1, by omega⟩ sym)).testBit q'.1 = ((dfaMask ⟨16 + i.1, by omega⟩ &&& nfaPre sym q') != 0) := by decide
 private lemma dfaTrans_spec_bit (s : Fin 21) (sym : Fin 4) (q' : Fin 32) :
     (dfaMask (dfaTrans s sym)).testBit q'.1 = ((dfaMask s &&& nfaPre sym q') != 0) := by
-  fin_cases sym
-  · exact dfaTrans_spec_bit_0 s q'
-  · exact dfaTrans_spec_bit_1 s q'
-  · exact dfaTrans_spec_bit_2 s q'
-  · exact dfaTrans_spec_bit_3 s q'
+  if h0 : s.1 < 16 then
+    have hs : s = ⟨0 + (s.1 - 0), by omega⟩ := Fin.ext (by dsimp; omega)
+    rw [hs]; exact dfaTrans_spec_bit_lo sym ⟨s.1 - 0, by omega⟩ q'
+  else
+    have hs : s = ⟨16 + (s.1 - 16), by omega⟩ := Fin.ext (by dsimp; omega)
+    rw [hs]; exact dfaTrans_spec_bit_hi sym ⟨s.1 - 16, by omega⟩ q'
 
 private lemma and_ne_zero_iff (x y : ℕ) (hx : x < 2 ^ 32) :
     ((x &&& y) != 0) = true ↔ ∃ q : Fin 32, x.testBit q.1 = true ∧ y.testBit q.1 = true := by
@@ -541,66 +497,31 @@ private lemma dp_eq_tbl_0 (s : Fin 21) : dp 0 s = tbl_0 s := by revert s; decide
 private lemma dp_step_ok_1 : ∀ s' : Fin 21,
     (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_0 s else 0) = tbl_1 s' := by decide
 private lemma dp_eq_tbl_1 (s' : Fin 21) : dp 1 s' = tbl_1 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 0 s else 0) =
-      ∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_0 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_0]
-  rw [h1]; exact dp_step_ok_1 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_0]; exact dp_step_ok_1 s'
 private lemma dp_step_ok_2 : ∀ s' : Fin 21,
     (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_1 s else 0) = tbl_2 s' := by decide
 private lemma dp_eq_tbl_2 (s' : Fin 21) : dp 2 s' = tbl_2 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 1 s else 0) =
-      ∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_1 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_1]
-  rw [h1]; exact dp_step_ok_2 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_1]; exact dp_step_ok_2 s'
 private lemma dp_step_ok_3 : ∀ s' : Fin 21,
     (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_2 s else 0) = tbl_3 s' := by decide
 private lemma dp_eq_tbl_3 (s' : Fin 21) : dp 3 s' = tbl_3 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 2 s else 0) =
-      ∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_2 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_2]
-  rw [h1]; exact dp_step_ok_3 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_2]; exact dp_step_ok_3 s'
 private lemma dp_step_ok_4 : ∀ s' : Fin 21,
     (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_3 s else 0) = tbl_4 s' := by decide
 private lemma dp_eq_tbl_4 (s' : Fin 21) : dp 4 s' = tbl_4 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 3 s else 0) =
-      ∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_3 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_3]
-  rw [h1]; exact dp_step_ok_4 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_3]; exact dp_step_ok_4 s'
 private lemma dp_step_ok_5 : ∀ s' : Fin 21,
     (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_4 s else 0) = tbl_5 s' := by decide
 private lemma dp_eq_tbl_5 (s' : Fin 21) : dp 5 s' = tbl_5 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 4 s else 0) =
-      ∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_4 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_4]
-  rw [h1]; exact dp_step_ok_5 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_4]; exact dp_step_ok_5 s'
 private lemma dp_step_ok_6 : ∀ s' : Fin 21,
     (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_5 s else 0) = tbl_6 s' := by decide
 private lemma dp_eq_tbl_6 (s' : Fin 21) : dp 6 s' = tbl_6 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 5 s else 0) =
-      ∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_5 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_5]
-  rw [h1]; exact dp_step_ok_6 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_5]; exact dp_step_ok_6 s'
 private lemma dp_step_ok_7 : ∀ s' : Fin 21,
     (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_6 s else 0) = tbl_7 s' := by decide
 private lemma dp_eq_tbl_7 (s' : Fin 21) : dp 7 s' = tbl_7 s' := by
-  rw [dp_succ_eq]
-  have h1 : (∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp 6 s else 0) =
-      ∑ s : Fin 21, ∑ sym : Fin 4, if dfaTrans s sym = s' then tbl_6 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; apply Finset.sum_congr rfl; intro sym _
-    rw [dp_eq_tbl_6]
-  rw [h1]; exact dp_step_ok_7 s' 
+  rw [dp_succ_eq]; simp only [dp_eq_tbl_6]; exact dp_step_ok_7 s'
 
 private lemma dp_rec_tbl_ok : ∀ s : Fin 21, s.1 ≠ 3 → tbl_7 s + 10 * tbl_5 s + 5 * tbl_3 s = 5 * tbl_6 s + 10 * tbl_4 s + tbl_2 s := by decide
 
@@ -766,14 +687,6 @@ private lemma a_val_6 : a 6 = 93 := by
       ∑ s : Fin 21, if s.1 ≠ 3 then tbl_6 s else 0 := by
     apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_6]
   rw [h]; exact a_sum_ok_6
-private lemma a_sum_ok_7 : (∑ s : Fin 21, if s.1 ≠ 3 then tbl_7 s else 0) = 153 := by decide
-private lemma a_val_7 : a 7 = 153 := by
-  rw [a_eq_sum_dp 7 (by omega)]
-  have h : (∑ s : Fin 21, if s.1 ≠ 3 then dp 7 s else 0) =
-      ∑ s : Fin 21, if s.1 ≠ 3 then tbl_7 s else 0 := by
-    apply Finset.sum_congr rfl; intro s _; split_ifs <;> simp [dp_eq_tbl_7]
-  rw [h]; exact a_sum_ok_7
-
 private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :
     PowerSeries.coeff n (PowerSeries.X ^ j * f) = if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by
   induction j generalizing n with

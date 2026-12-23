@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_285933
-import Mathlib
-open OMA.S_mo_285933
 
 theorem OMA.solution : type_of% @OMA.S_mo_285933.main := by
   intro g hg

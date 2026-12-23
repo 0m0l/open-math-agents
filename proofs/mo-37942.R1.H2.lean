@@ -1,8 +1,9 @@
 import OMAReductions.R_mo_37942_R1
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-37942.lean (author @deetilya)
--- The merged proof of the full statement, unchanged except that its final theorem is renamed;
--- both clauses of the step follow from that equivalence.
+-- The merged proof of the full statement, shortened: Mathlib's smooth Icc inclusion,
+-- PreconnectedSpace.induction₂' and Homeomorph.contDiff_symm replace hand-made helpers;
+-- both clauses of the step follow from the two directions of that equivalence.
 
 -- Crux
 -- ∀ (F : Sphere 1 × Interval → Sphere 3),
@@ -186,109 +187,25 @@ private theorem extend_displacement (F : Sphere 1 × Interval → Sphere 3)
     simp_rw [hg', ← finsum_smul, ρ.sum_eq_one (show (↑(k x), t) ∈ K from
       ⟨mem_range_self _, mem_univ _⟩), one_smul]
 
-private theorem interval_val_smooth :
-    ContMDiff Iₜ 𝓘(ℝ) ∞ (Subtype.val : Interval → ℝ) := by
-  intro t
-  let d : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj 0
-  by_cases ht : (t : ℝ) < 1
-  · have h : ContMDiffAt Iₜ (𝓡 1) ∞ ((IccLeftChart 0 1).extend Iₜ) t :=
-      (IccLeftChart 0 1).contMDiffAt_extend (by
-          rw [← Icc_chartedSpaceChartAt_of_le_top (show ((0 : Interval) : ℝ) < 1 by norm_num)]
-          exact IsManifold.chart_mem_maximalAtlas _) (show t ∈ (IccLeftChart 0 1).source from ht)
-    have he : (fun z : Interval => d ((IccLeftChart 0 1).extend Iₜ z) + 0) = Subtype.val := by
-      funext z
-      change (z : ℝ) - 0 + 0 = (z : ℝ)
-      simp
-    rw [← he]
-    exact (d.contDiff.contMDiff.contMDiffAt.comp t h).add contMDiffAt_const
-  · have ht' : 0 < (t : ℝ) := lt_of_lt_of_le zero_lt_one (le_of_not_gt ht)
-    have h : ContMDiffAt Iₜ (𝓡 1) ∞ ((IccRightChart 0 1).extend Iₜ) t :=
-      (IccRightChart 0 1).contMDiffAt_extend (by
-          rw [← Icc_chartedSpaceChartAt_of_top_le (show (1 : ℝ) ≤ ((1 : Interval) : ℝ) by norm_num)]
-          exact IsManifold.chart_mem_maximalAtlas _) (show t ∈ (IccRightChart 0 1).source from ht')
-    have he : (fun z : Interval => 1 - d ((IccRightChart 0 1).extend Iₜ z)) = Subtype.val := by
-      funext z
-      change 1 - (1 - (z : ℝ)) = (z : ℝ)
-      ring
-    rw [← he]
-    exact contMDiffAt_const.sub (d.contDiff.contMDiff.contMDiffAt.comp t h)
-
-private theorem interval_codRestrict_smooth {f : Interval → ℝ}
-    (hf : ContMDiff Iₜ 𝓘(ℝ) ∞ f) (hb : ∀ t, f t ∈ Icc (0 : ℝ) 1) :
-    ContMDiff Iₜ Iₜ ∞ (fun t => (⟨f t, hb t⟩ : Interval)) := by
-  rw [contMDiff_iff_target]
-  refine ⟨hf.continuous.subtype_mk _, fun t => ?_⟩
-  let v : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 1
-  by_cases ht : (t : ℝ) < 1
-  · have he : (extChartAt Iₜ t ∘ fun z => (⟨f z, hb z⟩ : Interval)) =
-        (fun z => f z • v) := by
-      funext z
-      rw [extChartAt, Icc_chartedSpaceChartAt_of_le_top ht]
-      ext i
-      have hi : i = 0 := Subsingleton.elim _ _
-      subst i
-      change f z - 0 = f z * v 0
-      simp [v]
-    rw [he]
-    exact (hf.smul contMDiff_const).contMDiffOn
-  · have he : (extChartAt Iₜ t ∘ fun z => (⟨f z, hb z⟩ : Interval)) =
-        (fun z => (1 - f z) • v) := by
-      funext z
-      rw [extChartAt, Icc_chartedSpaceChartAt_of_top_le (le_of_not_gt ht)]
-      ext i
-      have hi : i = 0 := Subsingleton.elim _ _
-      subst i
-      change 1 - f z = (1 - f z) * v 0
-      simp [v]
-    rw [he]
-    exact ((contMDiff_const.sub hf).smul contMDiff_const).contMDiffOn
-
 private def intervalLine (a b u : Interval) : Interval :=
-  ⟨(1 - (u : ℝ)) * (a : ℝ) + (u : ℝ) * (b : ℝ), by
-    have hu := u.prop
-    have ha := a.prop
-    have hb := b.prop
-    constructor
-    · exact add_nonneg (mul_nonneg (sub_nonneg.mpr hu.2) ha.1) (mul_nonneg hu.1 hb.1)
-    · calc
-        _ ≤ (1 - (u : ℝ)) * 1 + (u : ℝ) * 1 := add_le_add
-          (mul_le_mul_of_nonneg_left ha.2 (sub_nonneg.mpr hu.2))
-          (mul_le_mul_of_nonneg_left hb.2 hu.1)
-        _ = 1 := by ring⟩
+  ⟨_, convex_Icc (0 : ℝ) 1 a.2 b.2 (sub_nonneg.2 u.2.2) u.2.1 (by ring)⟩
 
 private theorem intervalLine_smooth (a b : Interval) :
     ContMDiff Iₜ Iₜ ∞ (intervalLine a b) :=
-  interval_codRestrict_smooth
-    (((contMDiff_const.sub interval_val_smooth).mul contMDiff_const).add
-      (interval_val_smooth.mul contMDiff_const)) (fun u => (intervalLine a b u).prop)
+  contMDiff_iff_comp_subtypeVal_Icc.2 ⟨.subtype_mk (by fun_prop) _,
+    ((contMDiff_const.sub contMDiff_subtypeVal_Icc).smul contMDiff_const).add
+      (contMDiff_subtypeVal_Icc.smul contMDiff_const)⟩
 
-private theorem intervalLine_zero (a b : Interval) : intervalLine a b 0 = a := by
-  apply Subtype.ext
-  change (1 - (0 : ℝ)) * (a : ℝ) + 0 * (b : ℝ) = (a : ℝ)
-  ring
+private theorem intervalLine_zero (a b : Interval) : intervalLine a b 0 = a :=
+  Subtype.ext (by simp [intervalLine])
 
-private theorem intervalLine_one (a b : Interval) : intervalLine a b 1 = b := by
-  apply Subtype.ext
-  change (1 - (1 : ℝ)) * (a : ℝ) + 1 * (b : ℝ) = (b : ℝ)
-  ring
+private theorem intervalLine_one (a b : Interval) : intervalLine a b 1 = b :=
+  Subtype.ext (by simp [intervalLine])
 
-private theorem intervalLine_mem_ball {s t : Interval} {ε : ℝ}
-    (ht : t ∈ Metric.ball s ε) (u : Interval) : intervalLine s t u ∈ Metric.ball s ε := by
-  have he : (1 - (u : ℝ)) * (s : ℝ) + (u : ℝ) * (t : ℝ) - (s : ℝ) =
-      (u : ℝ) * ((t : ℝ) - (s : ℝ)) := by ring
-  change dist (↑t : ℝ) ↑s < ε at ht
-  change dist (↑(intervalLine s t u) : ℝ) ↑s < ε
-  rw [Real.dist_eq] at ht ⊢
-  change |(1 - (u : ℝ)) * (s : ℝ) + (u : ℝ) * (t : ℝ) - (s : ℝ)| < ε
-  rw [he, abs_mul, abs_of_nonneg u.prop.1]
-  exact (mul_le_of_le_one_left (abs_nonneg _) u.prop.2).trans_lt ht
-
-private theorem intervalLine_reverse (s t u : Interval) :
-    intervalLine t s u = intervalLine s t (unitInterval.symm u) := by
-  apply Subtype.ext
-  change (1 - (u : ℝ)) * (t : ℝ) + (u : ℝ) * (s : ℝ) =
-    (1 - (1 - (u : ℝ))) * (s : ℝ) + (1 - (u : ℝ)) * (t : ℝ)
-  ring
+private theorem intervalLine_mem_ball {s a b : Interval} {ε : ℝ}
+    (ha : a ∈ Metric.ball s ε) (hb : b ∈ Metric.ball s ε) (u : Interval) :
+    intervalLine a b u ∈ Metric.ball s ε :=
+  convex_ball (s : ℝ) ε ha hb (sub_nonneg.2 u.2.2) u.2.1 (by ring)
 
 private theorem small_perturbation (f : E → E) (hf : ContDiff ℝ ∞ f)
     (hb : ∀ y, ‖fderiv ℝ f y - ContinuousLinearMap.id ℝ E‖ < 1/2) :
@@ -300,33 +217,12 @@ private theorem small_perturbation (f : E → E) (hf : ContDiff ℝ ∞ f)
     intro x hx y hy
     apply Convex.norm_image_sub_le_of_norm_fderiv_le'
       (fun x _ => hdiff x) (fun x _ => (hb x).le) convex_univ hy hx
-  have hc : Subsingleton E ∨ (1/2 : NNReal) < ‖(L.symm : E →L[ℝ] E)‖₊⁻¹ := by
-    right
-    change (1/2 : NNReal) < ‖ContinuousLinearMap.id ℝ E‖₊⁻¹
-    rw [ContinuousLinearMap.nnnorm_id, inv_one]
-    norm_num
-  have hinj : Injective f := by simpa only [injOn_univ] using hApprox.injOn hc
-  let e := Equiv.ofBijective f ⟨hinj, hApprox.surjective hc⟩
-  refine ⟨e, fun _ => rfl, ?_⟩
-  rw [contDiff_iff_contDiffAt]
-  intro y
-  obtain ⟨x, rfl⟩ := e.surjective y
-  change ContDiffAt ℝ ∞ (⇑e.symm) (f x)
-  have hClose : ‖(1 : E →L[ℝ] E) - fderiv ℝ f x‖ < 1 := by
-    rw [norm_sub_rev]
-    exact (hb x).trans (by norm_num)
-  let u := Units.oneSub (1 - fderiv ℝ f x) hClose
-  let A := ContinuousLinearEquiv.ofUnit u
-  have hA : (A : E →L[ℝ] E) = fderiv ℝ f x := by
-    change (u : E →L[ℝ] E) = _
-    simp [u, Units.val_oneSub]
-  have hder : HasFDerivAt f (A : E →L[ℝ] E) x := by rw [hA]; exact (hdiff x).hasFDerivAt
-  have hfx : ContDiffAt ℝ ∞ f x := hf.contDiffAt
-  have hS := hfx.hasStrictFDerivAt' hder (by simp)
-  apply (hfx.to_localInverse hder (by simp)).congr_of_eventuallyEq
-  filter_upwards [hS.eventually_right_inverse] with z hz
-  apply hinj
-  exact (e.apply_symm_apply z).trans hz.symm
+  have hc : Subsingleton E ∨ (1/2 : NNReal) < ‖(L.symm : E →L[ℝ] E)‖₊⁻¹ :=
+    .inr (by norm_num [L])
+  let h := hApprox.toHomeomorph f hc
+  exact ⟨h.toEquiv, fun _ => rfl, h.contDiff_symm (f₀' := fun x => .ofUnit (.oneSub
+    (1 - fderiv ℝ f x) (by rw [norm_sub_rev]; exact (hb x).trans (by norm_num))))
+    (fun x => (hdiff x).hasFDerivAt.congr_fderiv (sub_sub_cancel 1 _).symm) hf⟩
 
 private theorem spatial_derivative_continuous {G : E × Interval → E} {p : E × Interval}
     (hG : ContMDiffAt (Iₑ.prod Iₜ) Iₑ ∞ G p) :
@@ -342,117 +238,13 @@ private theorem spatial_derivative_continuous {G : E × Interval → E} {p : E �
   simpa only [inTangentCoordinates_model_space, mfderiv_eq_fderiv] using h.continuousAt
 
 private theorem scale_norm_self (y : E) : (‖y‖ / ‖y‖) • y = y := by
-  by_cases h : y = 0
-  · simp [h]
-  · rw [div_self (norm_ne_zero_iff.mpr h), one_smul]
-
-private theorem normalized_family (u : E × Interval → E)
-    (hu : ContMDiff (Iₑ.prod Iₜ) Iₑ ∞ u) (s : Interval)
-    (hu₀ : ∀ y, u (y, s) = 0)
-    (huS : ∀ p, p.1 ∉ Metric.ball (0 : E) 2 \ Metric.closedBall 0 (1/2) → u p = 0) :
-    let q : E × Interval → E := fun p => p.1 + u p
-    let G : E × Interval → E := fun p => (‖p.1‖ / ‖q p‖) • q p
-    ∀ᶠ t in 𝓝 s,
-      (∀ y, ContMDiffAt (Iₑ.prod Iₜ) Iₑ ∞ G (y, t)) ∧
-      (∀ y, ‖G (y, t)‖ = ‖y‖) ∧
-      (∃ e : E ≃ E, (∀ y, e y = G (y, t)) ∧ ContDiff ℝ ∞ e.symm) := by
-  dsimp only
-  let q : E × Interval → E := fun p => p.1 + u p
-  let G : E × Interval → E := fun p => (‖p.1‖ / ‖q p‖) • q p
-  change ∀ᶠ t in 𝓝 s,
-    (∀ y, ContMDiffAt (Iₑ.prod Iₜ) Iₑ ∞ G (y, t)) ∧
-      (∀ y, ‖G (y, t)‖ = ‖y‖) ∧
-      (∃ e : E ≃ E, (∀ y, e y = G (y, t)) ∧ ContDiff ℝ ∞ e.symm)
-  have hq : ContMDiff (Iₑ.prod Iₜ) Iₑ ∞ q := contMDiff_fst.add hu
-  have hU (p : E × Interval) (hp : p.1 ∉ Metric.ball (0 : E) 2 \ Metric.closedBall 0 (1/2)) :
-      q p = p.1 := by simp [q, huS p hp]
-  let V₀ : Set (E × Interval) := Prod.fst ⁻¹' Metric.ball (0 : E) (1/2)
-  let V₁ : Set (E × Interval) :=
-    (Prod.fst ⁻¹' ({0}ᶜ : Set E)) ∩ (q ⁻¹' ({0}ᶜ : Set E))
-  let V := V₀ ∪ V₁
-  have hV₀ : IsOpen V₀ := Metric.isOpen_ball.preimage continuous_fst
-  have hV₁ : IsOpen V₁ := (isOpen_compl_singleton.preimage continuous_fst).inter
-    (isOpen_compl_singleton.preimage hq.continuous)
-  have hV : IsOpen V := hV₀.union hV₁
-  have hq0 (p : E × Interval) (hp : p ∈ V₀) : q p = p.1 :=
-    hU p (fun h => h.2 (Metric.ball_subset_closedBall hp))
-  have hBase : (fun y : E => G (y, s)) = id := by
-    funext y
-    simpa [G, q, hu₀, scale_norm_self]
-  have hBaseV (y : E) : (y, s) ∈ V := by
-    by_cases hy : y = 0
-    · left
-      change y ∈ Metric.ball 0 (1/2)
-      simp [hy]
-    · right
-      exact ⟨hy, by simpa [q, hu₀] using hy⟩
-  have hSmooth (p : E × Interval) (hp : p ∈ V) :
-      ContMDiffAt (Iₑ.prod Iₜ) Iₑ ∞ G p := by
-    rcases hp with hp | ⟨hp, hpq⟩
-    · apply contMDiffAt_fst.congr_of_eventuallyEq
-      filter_upwards [hV₀.mem_nhds hp] with z hz
-      simp [G, hq0 z hz, scale_norm_self]
-    · have hn₁ : ContMDiffAt Iₑ 𝓘(ℝ) ∞ (fun z : E => ‖z‖) p.1 :=
-        (contDiffAt_norm ℝ hp).contMDiffAt
-      have hn₂ : ContMDiffAt Iₑ 𝓘(ℝ) ∞ (fun z : E => ‖z‖) (q p) :=
-        (contDiffAt_norm ℝ hpq).contMDiffAt
-      exact ((hn₁.comp p contMDiffAt_fst).div₀ (hn₂.comp p (hq p))
-        (norm_ne_zero_iff.mpr hpq)).smul (hq p)
-  have hNorm (p : E × Interval) (hp : p ∈ V) : ‖G p‖ = ‖p.1‖ := by
-    rcases hp with hp | ⟨_, hn⟩
-    · simp [G, hq0 p hp, scale_norm_self]
-    · rw [show G p = (‖p.1‖ / ‖q p‖) • q p from rfl, norm_smul, Real.norm_eq_abs,
-        abs_of_nonneg (div_nonneg (norm_nonneg _) (norm_nonneg _)),
-        div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hn)]
-  -- Compactness gives a common time neighborhood for points in the closed ball.
-  let K := Metric.closedBall (0 : E) 2
-  have hTube := (isCompact_closedBall (0 : E) 2).eventually_forall_of_forall_eventually
-    (P := fun t y => (y, t) ∈ V ∧
-      ‖fderiv ℝ (fun z : E => G (z, t)) y - ContinuousLinearMap.id ℝ E‖ < 1/2)
-    (x₀ := s) (fun y _ => by
-      have ha := spatial_derivative_continuous (hSmooth (y, s) (hBaseV y))
-      have hb := (ha.sub (continuousAt_const (y := ContinuousLinearMap.id ℝ E))).norm
-      have hc : ‖fderiv ℝ (fun z : E => G (z, s)) y - ContinuousLinearMap.id ℝ E‖ < 1/2 := by
-        rw [hBase, fderiv_id]
-        norm_num
-      have hn : ∀ᶠ p : E × Interval in 𝓝 (y, s), p ∈ V := hV.mem_nhds (hBaseV y)
-      have hp : ContinuousAt (Prod.swap : Interval × E → E × Interval) (s, y) :=
-        continuous_swap.continuousAt
-      exact (hp.eventually (hn.and (hb.eventually_lt continuousAt_const hc))))
-  filter_upwards [hTube] with t ht
-  have hGood : ∀ y : E, (y, t) ∈ V ∧
-      ‖fderiv ℝ (fun z : E => G (z, t)) y - ContinuousLinearMap.id ℝ E‖ < 1/2 := by
-    intro y
-    by_cases hy : y ∈ K
-    · exact ht y hy
-    · have he : y ∈ (Metric.closedBall (0 : E) 2)ᶜ := hy
-      have hzero (z : E) (hz : z ∈ (Metric.closedBall (0 : E) 2)ᶜ) : q (z, t) = z :=
-        hU (z, t) (fun h => hz (Metric.ball_subset_closedBall h.1))
-      have hEq : (fun z : E => G (z, t)) =ᶠ[𝓝 y] id := by
-        filter_upwards [Metric.isClosed_closedBall.isOpen_compl.mem_nhds he] with z hz
-        simp [G, hzero z hz, scale_norm_self]
-      refine ⟨Or.inr ⟨?_, ?_⟩, ?_⟩
-      · intro hm
-        change y = 0 at hm
-        exact he (by simp [hm])
-      · change q (y, t) ≠ 0
-        rw [hzero y he]
-        intro hm
-        exact he (by simp [hm])
-      · rw [hEq.fderiv_eq, fderiv_id]
-        norm_num
-  refine ⟨fun y => hSmooth (y, t) (hGood y).1, fun y => hNorm (y, t) (hGood y).1, ?_⟩
-  apply small_perturbation (fun y => G (y, t)) ?_ (fun y => (hGood y).2)
-  rw [contDiff_iff_contDiffAt]
-  intro y
-  exact ((hSmooth (y, t) (hGood y).1).comp y
-    (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt
+  by_cases h : y = 0 <;> simp [h]
 
 private theorem restrict_sphere_equiv (e : E ≃ E) (hn : ∀ y, ‖e y‖ = ‖y‖)
     (he : ContDiff ℝ ∞ e) (hi : ContDiff ℝ ∞ e.symm) :
     ∃ d : Sphere 3 ≃ₘ⟮𝓡 3, 𝓡 3⟯ Sphere 3, ∀ y : Sphere 3, (d y : E) = e (y : E) := by
   have hh (y : E) : y ∈ Sphere 3 ↔ e y ∈ Sphere 3 := by
-    simp [Sphere, Metric.mem_sphere, dist_zero_right, hn y]
+    simp [Sphere, hn y]
   let d := e.subtypeEquiv hh
   have h1 := (he.contMDiff.comp sphere_coe_smooth).codRestrict_sphere
     (n := 3) (fun y : Sphere 3 => (hh y).mp y.prop)
@@ -467,87 +259,141 @@ private theorem smooth_slice {G : E × Interval → E} {t : Interval}
   intro y
   exact ((hs y).comp y (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt
 
-private theorem ambient_of_segment (G : E × Interval → E)
-    (kₐ kᵦ : Sphere 1 → Sphere 3) (a b : Interval)
-    (ht : ∀ u : Interval, let t := intervalLine a b u
-      (∀ y, ContMDiffAt (Iₑ.prod Iₜ) Iₑ ∞ G (y, t)) ∧
-      (∀ y, ‖G (y, t)‖ = ‖y‖) ∧
-      ∃ e : E ≃ E, (∀ y, e y = G (y, t)) ∧ ContDiff ℝ ∞ e.symm)
-    (k : Sphere 1 → E)
-    (ha : ∀ x, G (k x, a) = (kₐ x : E))
-    (hb : ∀ x, G (k x, b) = (kᵦ x : E)) :
-    AmbientlyIsotopic kₐ kᵦ := by
-  have haGood := ht 0
-  dsimp only at haGood
-  rw [intervalLine_zero] at haGood
-  obtain ⟨hSa, hNa, e, he, hsInv⟩ := haGood
-  have hs : ContDiff ℝ ∞ e := by
-    rw [show (e : E → E) = (fun y => G (y, a)) from funext he]
-    exact smooth_slice hSa
-  have eInvNorm (y : E) : ‖e.symm y‖ = ‖y‖ := by
-    calc
-      ‖e.symm y‖ = ‖G (e.symm y, a)‖ := (hNa _).symm
-      _ = ‖y‖ := by rw [← he, e.apply_symm_apply]
-  -- Precompose with the inverse of the first slice to start at the identity.
-  let P : Sphere 3 × Interval → E × Interval := fun p =>
-    (e.symm (p.1 : E), intervalLine a b p.2)
-  have hP : ContMDiff ((𝓡 3).prod Iₜ) (Iₑ.prod Iₜ) ∞ P :=
-    (hsInv.contMDiff.comp sphere_coe_smooth).prodMap (intervalLine_smooth a b)
-  have hH : ContMDiff ((𝓡 3).prod Iₜ) Iₑ ∞ (G ∘ P) :=
-    fun p => ((ht p.2).1 _).comp p (hP p)
-  have hmem (p : Sphere 3 × Interval) : (G ∘ P) p ∈ Sphere 3 := by
-    change dist (G (e.symm (p.1 : E), intervalLine a b p.2)) 0 = 1
-    rw [dist_zero_right, (ht p.2).2.1, eInvNorm, sphere_norm]
-  refine ⟨Set.codRestrict _ _ hmem, hH.codRestrict_sphere (n := 3) hmem, ?_, ?_, ?_⟩
-  · intro u
-    obtain ⟨hsu, hn, f, hf, hfi⟩ := ht u
-    have hff : (f : E → E) = fun y => G (y, intervalLine a b u) := funext hf
-    have hC : ContDiff ℝ ∞ (e.symm.trans f : E → E) := by
-      change ContDiff ℝ ∞ (f ∘ e.symm)
-      rw [hff]
-      exact (smooth_slice hsu).comp hsInv
-    have hI : ContDiff ℝ ∞ ((e.symm.trans f).symm : E → E) := by
-      change ContDiff ℝ ∞ (e ∘ f.symm)
-      exact hs.comp hfi
-    have hp (y : E) : ‖(e.symm.trans f) y‖ = ‖y‖ := by
-      change ‖f (e.symm y)‖ = ‖y‖
-      rw [hf, hn, eInvNorm]
-    obtain ⟨d, hd⟩ := restrict_sphere_equiv _ hp hC hI
-    exact ⟨d, fun y => Subtype.ext ((hd y).trans (hf _))⟩
-  · intro y
-    apply Subtype.ext
-    change G (e.symm ↑y, intervalLine a b 0) = ↑y
-    rw [intervalLine_zero, ← he, e.apply_symm_apply]
-  · intro x
-    apply Subtype.ext
-    change G (e.symm ↑(kₐ x), intervalLine a b 1) = ↑(kᵦ x)
-    rw [intervalLine_one, ← ha x, ← he, e.symm_apply_apply, hb]
-
 private theorem local_reachability (F : Sphere 1 × Interval → Sphere 3)
     (hF : ContMDiff ((𝓡 1).prod Iₜ) (𝓡 3) ∞ F)
     (hK : ∀ s : Interval, SmoothKnot fun x => F (x, s)) (s : Interval) :
     ∀ᶠ t in 𝓝 s,
       AmbientlyIsotopic (fun x => F (x, s)) (fun x => F (x, t)) ∧
       AmbientlyIsotopic (fun x => F (x, t)) (fun x => F (x, s)) := by
-  obtain ⟨u, hu, hu₀, hus, htu⟩ := extend_displacement F hF s (hK s)
+  obtain ⟨u, hu, hu₀, huS, htu⟩ := extend_displacement F hF s (hK s)
   let q : E × Interval → E := fun p => p.1 + u p
   let G : E × Interval → E := fun p => (‖p.1‖ / ‖q p‖) • q p
-  let k : Sphere 1 → E := fun x => ↑(F (x, s))
-  have hTrack (x : Sphere 1) (t : Interval) : G (k x, t) = (F (x, t) : E) := by
-    have hq : q (k x, t) = (F (x, t) : E) := by
-      change (F (x, s) : E) + u (↑(F (x, s)), t) = _
-      rw [htu]
-      abel
-    change (‖(F (x, s) : E)‖ / ‖q (k x, t)‖) • q (k x, t) = _
-    rw [hq, sphere_norm, sphere_norm, div_one, one_smul]
-  have hGood := normalized_family u hu s hu₀ hus
+  have hTrack (x : Sphere 1) (t : Interval) : G (F (x, s), t) = F (x, t) := by
+    have hq : q (F (x, s), t) = F (x, t) := by simp [q, htu]
+    simp [G, hq]
+  have hGood : ∀ᶠ t in 𝓝 s,
+      (∀ y, ContMDiffAt (Iₑ.prod Iₜ) Iₑ ∞ G (y, t)) ∧
+      (∀ y, ‖G (y, t)‖ = ‖y‖) ∧
+      (∃ e : E ≃ E, (∀ y, e y = G (y, t)) ∧ ContDiff ℝ ∞ e.symm) := by
+    have hq : ContMDiff (Iₑ.prod Iₜ) Iₑ ∞ q := contMDiff_fst.add hu
+    have hU (p : E × Interval) (hp : p.1 ∉ Metric.ball (0 : E) 2 \ Metric.closedBall 0 (1/2)) :
+        q p = p.1 := by simp [q, huS p hp]
+    let V₀ : Set (E × Interval) := Prod.fst ⁻¹' Metric.ball (0 : E) (1/2)
+    let V₁ : Set (E × Interval) :=
+      (Prod.fst ⁻¹' ({0}ᶜ : Set E)) ∩ (q ⁻¹' ({0}ᶜ : Set E))
+    let V := V₀ ∪ V₁
+    have hV₀ : IsOpen V₀ := Metric.isOpen_ball.preimage continuous_fst
+    have hV₁ : IsOpen V₁ := (isOpen_compl_singleton.preimage continuous_fst).inter
+      (isOpen_compl_singleton.preimage hq.continuous)
+    have hV : IsOpen V := hV₀.union hV₁
+    have hq0 (p : E × Interval) (hp : p ∈ V₀) : q p = p.1 :=
+      hU p (fun h => h.2 (Metric.ball_subset_closedBall hp))
+    have hBase : (fun y : E => G (y, s)) = id := by
+      funext y
+      simpa [G, q, hu₀, scale_norm_self]
+    have hBaseV (y : E) : (y, s) ∈ V := by
+      by_cases hy : y = 0
+      · left
+        change y ∈ Metric.ball 0 (1/2)
+        simp [hy]
+      · right
+        exact ⟨hy, by simpa [q, hu₀] using hy⟩
+    have hSmooth (p : E × Interval) (hp : p ∈ V) :
+        ContMDiffAt (Iₑ.prod Iₜ) Iₑ ∞ G p := by
+      rcases hp with hp | ⟨hp, hpq⟩
+      · apply contMDiffAt_fst.congr_of_eventuallyEq
+        filter_upwards [hV₀.mem_nhds hp] with z hz
+        simp [G, hq0 z hz, scale_norm_self]
+      · have hn₁ : ContMDiffAt Iₑ 𝓘(ℝ) ∞ (fun z : E => ‖z‖) p.1 :=
+          (contDiffAt_norm ℝ hp).contMDiffAt
+        have hn₂ : ContMDiffAt Iₑ 𝓘(ℝ) ∞ (fun z : E => ‖z‖) (q p) :=
+          (contDiffAt_norm ℝ hpq).contMDiffAt
+        exact ((hn₁.comp p contMDiffAt_fst).div₀ (hn₂.comp p (hq p))
+          (norm_ne_zero_iff.mpr hpq)).smul (hq p)
+    have hNorm (p : E × Interval) (hp : p ∈ V) : ‖G p‖ = ‖p.1‖ := by
+      rcases hp with hp | ⟨_, hn⟩
+      · simp [G, hq0 p hp, scale_norm_self]
+      · simp [G, norm_smul, show q p ≠ 0 from hn]
+    -- Compactness gives a common time neighborhood for points in the closed ball.
+    let K := Metric.closedBall (0 : E) 2
+    have hTube := (isCompact_closedBall (0 : E) 2).eventually_forall_of_forall_eventually
+      (P := fun t y => (y, t) ∈ V ∧
+        ‖fderiv ℝ (fun z : E => G (z, t)) y - ContinuousLinearMap.id ℝ E‖ < 1/2)
+      (x₀ := s) (fun y _ => by
+        have ha := spatial_derivative_continuous (hSmooth (y, s) (hBaseV y))
+        have hb := (ha.sub (continuousAt_const (y := ContinuousLinearMap.id ℝ E))).norm
+        have hc : ‖fderiv ℝ (fun z : E => G (z, s)) y - ContinuousLinearMap.id ℝ E‖ < 1/2 := by
+          rw [hBase, fderiv_id]
+          norm_num
+        have hn : ∀ᶠ p : E × Interval in 𝓝 (y, s), p ∈ V := hV.mem_nhds (hBaseV y)
+        have hp : ContinuousAt (Prod.swap : Interval × E → E × Interval) (s, y) :=
+          continuous_swap.continuousAt
+        exact (hp.eventually (hn.and (hb.eventually_lt continuousAt_const hc))))
+    filter_upwards [hTube] with t ht
+    have hGood : ∀ y : E, (y, t) ∈ V ∧
+        ‖fderiv ℝ (fun z : E => G (z, t)) y - ContinuousLinearMap.id ℝ E‖ < 1/2 := by
+      intro y
+      by_cases hy : y ∈ K
+      · exact ht y hy
+      · have he : y ∈ (Metric.closedBall (0 : E) 2)ᶜ := hy
+        have hzero (z : E) (hz : z ∈ (Metric.closedBall (0 : E) 2)ᶜ) : q (z, t) = z :=
+          hU (z, t) (fun h => hz (Metric.ball_subset_closedBall h.1))
+        have hEq : (fun z : E => G (z, t)) =ᶠ[𝓝 y] id := by
+          filter_upwards [Metric.isClosed_closedBall.isOpen_compl.mem_nhds he] with z hz
+          simp [G, hzero z hz, scale_norm_self]
+        refine ⟨Or.inr ⟨?_, ?_⟩, ?_⟩
+        · intro hm
+          change y = 0 at hm
+          exact he (by simp [hm])
+        · change q (y, t) ≠ 0
+          rw [hzero y he]
+          intro hm
+          exact he (by simp [hm])
+        · rw [hEq.fderiv_eq, fderiv_id]
+          norm_num
+    refine ⟨fun y => hSmooth (y, t) (hGood y).1, fun y => hNorm (y, t) (hGood y).1, ?_⟩
+    apply small_perturbation (fun y => G (y, t)) ?_ (fun y => (hGood y).2)
+    exact smooth_slice fun y => hSmooth (y, t) (hGood y).1
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hGood
+  have key (a) (ha : a ∈ Metric.ball s ε) (b) (hb : b ∈ Metric.ball s ε) :
+      AmbientlyIsotopic (fun x => F (x, a)) (fun x => F (x, b)) := by
+    have ht (v) := hball (intervalLine_mem_ball ha hb v)
+    obtain ⟨hSa, hNa, e, he, hsInv⟩ := hball ha
+    have hs : ContDiff ℝ ∞ e := funext he ▸ smooth_slice hSa
+    have eInvNorm (y : E) : ‖e.symm y‖ = ‖y‖ := by
+      rw [← hNa (e.symm y), ← he, e.apply_symm_apply]
+    let P : Sphere 3 × Interval → E × Interval := fun p =>
+      (e.symm (p.1 : E), intervalLine a b p.2)
+    have hP : ContMDiff ((𝓡 3).prod Iₜ) (Iₑ.prod Iₜ) ∞ P :=
+      (hsInv.contMDiff.comp sphere_coe_smooth).prodMap (intervalLine_smooth a b)
+    have hH : ContMDiff ((𝓡 3).prod Iₜ) Iₑ ∞ (G ∘ P) :=
+      fun p => ((ht p.2).1 _).comp p (hP p)
+    have hmem (p : Sphere 3 × Interval) : (G ∘ P) p ∈ Sphere 3 := by
+      change dist (G (e.symm (p.1 : E), intervalLine a b p.2)) 0 = 1
+      rw [dist_zero_right, (ht p.2).2.1, eInvNorm, sphere_norm]
+    refine ⟨Set.codRestrict _ _ hmem, hH.codRestrict_sphere (n := 3) hmem, ?_, ?_, ?_⟩
+    · intro v
+      obtain ⟨hsu, hn, f, hf, hfi⟩ := ht v
+      have hff : (f : E → E) = fun y => G (y, intervalLine a b v) := funext hf
+      have hC : ContDiff ℝ ∞ (e.symm.trans f : E → E) := by
+        change ContDiff ℝ ∞ (f ∘ e.symm)
+        rw [hff]
+        exact (smooth_slice hsu).comp hsInv
+      have hI : ContDiff ℝ ∞ ((e.symm.trans f).symm : E → E) := by
+        change ContDiff ℝ ∞ (e ∘ f.symm)
+        exact hs.comp hfi
+      have hp (y : E) : ‖(e.symm.trans f) y‖ = ‖y‖ := by
+        change ‖f (e.symm y)‖ = ‖y‖
+        rw [hf, hn, eInvNorm]
+      obtain ⟨d, hd⟩ := restrict_sphere_equiv _ hp hC hI
+      exact ⟨d, fun y => Subtype.ext ((hd y).trans (hf _))⟩
+    · exact fun y => Subtype.ext (by simp [P, intervalLine_zero, ← he])
+    · intro x
+      apply Subtype.ext
+      change G (e.symm ↑(F (x, a)), intervalLine a b 1) = ↑(F (x, b))
+      rw [intervalLine_one, ← hTrack x a, ← he, e.symm_apply_apply, hTrack]
   filter_upwards [Metric.ball_mem_nhds s hε] with t ht
-  exact ⟨ambient_of_segment G _ _ s t
-      (fun v => hball (intervalLine_mem_ball ht v)) k (fun x => hTrack x s) (fun x => hTrack x t),
-    ambient_of_segment G _ _ t s
-      (fun v => hball (by rw [intervalLine_reverse]; exact intervalLine_mem_ball ht _))
-      k (fun x => hTrack x t) (fun x => hTrack x s)⟩
+  exact ⟨key s (Metric.mem_ball_self hε) t ht, key t ht s (Metric.mem_ball_self hε)⟩
 
 private theorem knot_postcompose {k : Sphere 1 → Sphere 3} (hk : SmoothKnot k)
     (e : Sphere 3 ≃ₘ⟮𝓡 3, 𝓡 3⟯ Sphere 3) : SmoothKnot (e ∘ k) := by
@@ -579,58 +425,24 @@ private theorem knot_postcompose {k : Sphere 1 → Sphere 3} (hk : SmoothKnot k)
     rw [e.symm_apply_apply]
     exact h.writtenInCharts hz
 
-private theorem ambient_to_smooth {k₀ k₁ : Sphere 1 → Sphere 3} (hk : SmoothKnot k₀)
-    (h : AmbientlyIsotopic k₀ k₁) : SmoothlyIsotopic k₀ k₁ := by
-  obtain ⟨H, hH, hD, h₀, h₁⟩ := h
-  refine ⟨fun p => H (k₀ p.1, p.2), hH.comp (hk.contMDiff.prodMap contMDiff_id), ?_,
-    fun x => h₀ (k₀ x), h₁⟩
-  intro t
+private theorem ambient_trans {k₀ k₁ k₂ : Sphere 1 → Sphere 3} :
+    AmbientlyIsotopic k₀ k₁ → AmbientlyIsotopic k₁ k₂ → AmbientlyIsotopic k₀ k₂ := by
+  rintro ⟨H, hH, hD, h₀, h₁⟩ ⟨G, hG, hE, g₀, g₁⟩
+  refine ⟨fun p => G (H p, p.2), hG.comp (hH.prodMk contMDiff_snd), fun t => ?_,
+    by simp [h₀, g₀], by simp [h₁, g₁]⟩
   obtain ⟨e, he⟩ := hD t
-  rw [show (fun x => H (k₀ x, t)) = (e ∘ k₀) from funext (fun x => (he (k₀ x)).symm)]
-  exact knot_postcompose hk e
-
-private theorem ambient_refl (k : Sphere 1 → Sphere 3) : AmbientlyIsotopic k k := by
-  exact ⟨Prod.fst, contMDiff_fst, fun _ => ⟨Diffeomorph.refl _ _ _, fun _ => rfl⟩,
-    fun _ => rfl, fun _ => rfl⟩
-
-private theorem ambient_trans {k₀ k₁ k₂ : Sphere 1 → Sphere 3}
-    (h : AmbientlyIsotopic k₀ k₁) (h₂ : AmbientlyIsotopic k₁ k₂) :
-    AmbientlyIsotopic k₀ k₂ := by
-  obtain ⟨H, hH, hD, h₀, h₁⟩ := h
-  obtain ⟨G, hG, hE, g₀, g₁⟩ := h₂
-  refine ⟨fun p => G (H p, p.2), hG.comp (hH.prodMk contMDiff_snd), ?_, ?_, ?_⟩
-  · intro t
-    obtain ⟨e, he⟩ := hD t
-    obtain ⟨f, hf⟩ := hE t
-    exact ⟨e.trans f, fun y => by simp [Diffeomorph.coe_trans, he, hf]⟩
-  · intro y
-    change G (H (y, 0), 0) = y
-    rw [h₀, g₀]
-  · intro x
-    change G (H (k₀ x, 1), 1) = k₂ x
-    rw [h₁, g₁]
-
-theorem OMA.mo37942_root : type_of% @OMA.S_mo_37942.main := by
-  intro k₀ k₁ hk₀ hk₁
-  refine ⟨?_, ambient_to_smooth hk₀⟩
-  rintro ⟨F, hF, hK, h₀, h₁⟩
-  let K : Interval → Sphere 1 → Sphere 3 := fun t x => F (x, t)
-  let A : Set Interval := { t | AmbientlyIsotopic (K 0) (K t) }
-  -- Local extensions in both directions make the set of reachable times clopen.
-  have hA : IsClopen A := by
-    refine ⟨isOpen_compl_iff.mp (isOpen_iff_mem_nhds.mpr fun s hs => ?_),
-      isOpen_iff_mem_nhds.mpr fun s hs => ?_⟩
-    · filter_upwards [local_reachability F hF hK s] with t ht
-      exact fun h => hs (ambient_trans h ht.2)
-    · filter_upwards [local_reachability F hF hK s] with t ht
-      exact ambient_trans hs ht.1
-  have hUniv := hA.eq_univ ⟨0, ambient_refl (K 0)⟩
-  have hLast : AmbientlyIsotopic (K 0) (K 1) :=
-    show (1 : Interval) ∈ A by rw [hUniv]; trivial
-  rwa [show K 0 = k₀ from funext h₀, show K 1 = k₁ from funext h₁] at hLast
+  obtain ⟨f, hf⟩ := hE t
+  exact ⟨e.trans f, by simp [he, hf]⟩
 
 end
 
 theorem OMA.solution : OMA.R_mo_37942_R1.H2 :=
-  ⟨fun k₀ k₁ h₀ h₁ hs _ => (OMA.mo37942_root k₀ k₁ h₀ h₁).1 hs,
-   fun k₀ k₁ h₀ h₁ ha => (OMA.mo37942_root k₀ k₁ h₀ h₁).2 ha⟩
+  ⟨fun _ _ _ _ ⟨F, hF, hK, h₀, h₁⟩ _ => by
+    have := PreconnectedSpace.induction₂' _ (local_reachability F hF hK)
+      ⟨fun _ _ _ => ambient_trans⟩ 0 1
+    rwa [funext h₀, funext h₁] at this,
+   fun k _ hk _ ⟨H, hH, hD, h₀, h₁⟩ => ⟨fun p => H (k p.1, p.2),
+    hH.comp (hk.contMDiff.prodMap contMDiff_id), fun t => by
+      obtain ⟨e, he⟩ := hD t
+      rw [show (fun x => H (k x, t)) = e ∘ k from funext fun x => (he (k x)).symm]
+      exact knot_postcompose hk e, fun x => h₀ (k x), h₁⟩⟩

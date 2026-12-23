@@ -1,16 +1,16 @@
 import OMAStatements.S_oeis_a229136
 open OMA.S_oeis_a229136
 
-theorem a229_count_eq_sum (n : ℕ) (r : ZMod 4) :
+theorem e (n : ℕ) (r : ZMod 4) :
     count n r = ∑ y : Fin n → Fin 4, if ∑ i, digitSquare (y i) = r then 1 else 0 := by
   unfold count solutions
   rw [Fintype.card_subtype, Finset.card_filter]
 
-theorem a229_count_zero (r : ZMod 4) : count 0 r = if r = 0 then 1 else 0 := by simp [a229_count_eq_sum, eq_comm]
+theorem z (r : ZMod 4) : count 0 r = if r = 0 then 1 else 0 := by simp [e, eq_comm]
 
-theorem a229_count_succ (n : ℕ) (r : ZMod 4) :
+theorem c (n : ℕ) (r : ZMod 4) :
     count (n + 1) r = 2 * count n r + 2 * count n (r - 1) := by
-  simp only [a229_count_eq_sum]
+  simp only [e]
   rw [← (Fin.consEquiv fun _ : Fin (n + 1) => Fin 4).sum_comp]
   simp only [Fin.consEquiv_apply, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
   rw [Fintype.sum_prod_type]
@@ -20,9 +20,9 @@ theorem a229_count_succ (n : ℕ) (r : ZMod 4) :
   simp only [add_comm (1 : ZMod 4), ← eq_sub_iff_add_eq]
   ring
 
-theorem a229_rec4 (n : ℕ) (r : ZMod 4) :
+theorem d (n : ℕ) (r : ZMod 4) :
     (count (n + 4) r : ℤ) = 8 * count (n + 3) r - 24 * count (n + 2) r + 32 * count (n + 1) r := by
-  simp only [a229_count_succ]
+  simp only [c]
   push_cast
   have e : ∀ s : ZMod 4, s - 1 - 1 - 1 - 1 = s := by decide
   simp only [e]
@@ -34,13 +34,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a229136.main := by
     intro n
     induction n with
     | zero =>
-      simp only [a, a229_count_succ, a229_count_zero]
+      simp only [a, c, z]
       refine ⟨?_, ?_, ?_⟩ <;> simp [b] <;> decide
     | succ k ih =>
       obtain ⟨i1, i2, i3⟩ := ih
       refine ⟨i2, i3, ?_⟩
       unfold a at i1 i2 i3 ⊢
       change (count (k + 4) 1 : ℤ) = b (k + 4) * 2 ^ (k + 3)
-      rw [a229_rec4 k 1, i1, i2, i3, b]
+      rw [d k 1, i1, i2, i3, b]
       ring
   grind
