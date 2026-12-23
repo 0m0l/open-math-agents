@@ -2,67 +2,53 @@ import OMAStatements.S_mo_359442
 
 open OMA.S_mo_359442
 
-private theorem independence_aux
-    {A : Type*} [AddCommGroup A] (P Q : A) (p : ℕ) [Fact p.Prime]
-    (f g : A →+ ZMod p)
-    (hQ : ∀ n : ℤ, n • Q = 0 → n = 0)
-    (hinj : Function.Injective (fun S : A => (p : ℤ) • S))
+namespace OMA.P_mo_359442
+
+theorem key {G : Type*} [AddCommGroup G] (p : ℕ) [Fact p.Prime] (f g : G →+ ZMod p) (P Q : G)
+    (hinj : Function.Injective (fun S : G => (p : ℤ) • S))
     (hdet : f P * g Q - f Q * g P ≠ 0) :
-    ∀ a b : ℤ, a • P + b • Q = 0 → a = 0 ∧ b = 0 := by
-  have hp : p.Prime := Fact.out
-  letI : NeZero p := ⟨hp.ne_zero⟩
-  have key : ∀ N : ℕ, ∀ a b : ℤ, a.natAbs = N →
-      a • P + b • Q = 0 → a = 0 ∧ b = 0 := by
-    intro N
-    induction N using Nat.strong_induction_on with
-    | h N ih =>
-      intro a b hN hab
-      by_cases ha : a = 0
-      · subst a
-        exact ⟨rfl, hQ b (by simpa using hab)⟩
-      have hf : (a : ZMod p) * f P + (b : ZMod p) * f Q = 0 := by
-        have h := congrArg f hab
-        simpa [zsmul_eq_mul] using h
-      have hg : (a : ZMod p) * g P + (b : ZMod p) * g Q = 0 := by
-        have h := congrArg g hab
-        simpa [zsmul_eq_mul] using h
-      have haZ : (a : ZMod p) = 0 := by
-        have hmul : (a : ZMod p) * (f P * g Q - f Q * g P) = 0 := by
-          linear_combination g Q * hf - f Q * hg
-        exact (mul_eq_zero.mp hmul).resolve_right hdet
-      have hbZ : (b : ZMod p) = 0 := by
-        have hmul : (b : ZMod p) * (f P * g Q - f Q * g P) = 0 := by
-          linear_combination f P * hg - g P * hf
-        exact (mul_eq_zero.mp hmul).resolve_right hdet
-      have hadvd : (p : ℤ) ∣ a :=
-        (ZMod.intCast_zmod_eq_zero_iff_dvd a p).mp haZ
-      have hbdvd : (p : ℤ) ∣ b :=
-        (ZMod.intCast_zmod_eq_zero_iff_dvd b p).mp hbZ
-      rcases hadvd with ⟨c, hc⟩
-      rcases hbdvd with ⟨d, hd⟩
-      have hcd : c • P + d • Q = 0 := by
-        apply hinj
-        simp only [smul_add, smul_smul, smul_zero]
-        rw [← hc, ← hd]
-        exact hab
-      have hcne : c ≠ 0 := by
-        intro hc0
-        exact ha (by simp [hc, hc0])
-      have hcpos : 0 < c.natAbs := Int.natAbs_pos.mpr hcne
-      have hNa : N = p * c.natAbs := by
-        calc
-          N = a.natAbs := hN.symm
-          _ = p * c.natAbs := by rw [hc]; simp [Int.natAbs_mul]
-      have hclt : c.natAbs < N := by
-        rw [hNa]
-        have hprod : 2 * c.natAbs ≤ p * c.natAbs :=
-          Nat.mul_le_mul_right _ hp.two_le
-        omega
-      have hcd0 := ih c.natAbs hclt c d rfl hcd
-      exact ⟨by simp [hc, hcd0.1], by simp [hd, hcd0.2]⟩
-  intro a b hab
-  exact key a.natAbs a b rfl hab
+    ∀ n : ℕ, ∀ a b : ℤ, a.natAbs + b.natAbs = n → a • P + b • Q = 0 → a = 0 ∧ b = 0 := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro a b hn h
+  have h1 : (a : ZMod p) * f P + (b : ZMod p) * f Q = 0 := by
+    have := congrArg f h
+    simpa [map_add, map_zsmul, zsmul_eq_mul] using this
+  have h2 : (a : ZMod p) * g P + (b : ZMod p) * g Q = 0 := by
+    have := congrArg g h
+    simpa [map_add, map_zsmul, zsmul_eq_mul] using this
+  have ha : (a : ZMod p) = 0 := by
+    have : (a : ZMod p) * (f P * g Q - f Q * g P) = 0 := by
+      linear_combination (g Q) * h1 - (f Q) * h2
+    exact (mul_eq_zero.mp this).resolve_right hdet
+  have hb : (b : ZMod p) = 0 := by
+    have : (b : ZMod p) * (f P * g Q - f Q * g P) = 0 := by
+      linear_combination (f P) * h2 - (g P) * h1
+    exact (mul_eq_zero.mp this).resolve_right hdet
+  obtain ⟨a', rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd a p).mp ha
+  obtain ⟨b', rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd b p).mp hb
+  have h' : a' • P + b' • Q = 0 := by
+    apply hinj
+    show (p : ℤ) • (a' • P + b' • Q) = (p : ℤ) • 0
+    rw [smul_zero, smul_add, smul_smul, smul_smul]
+    exact h
+  have hp2 := (Fact.out : p.Prime).two_le
+  by_cases hz : a'.natAbs + b'.natAbs = 0
+  · have ha0 : a' = 0 := by omega
+    have hb0 : b' = 0 := by omega
+    subst ha0 hb0
+    simp
+  · have hlt : a'.natAbs + b'.natAbs < n := by
+      rw [← hn, Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast]
+      have : 0 < a'.natAbs + b'.natAbs := Nat.pos_of_ne_zero hz
+      nlinarith
+    have := ih _ hlt a' b' rfl h'
+    rw [this.1, this.2]
+    simp
+
+end OMA.P_mo_359442
 
 theorem OMA.solution : type_of% @OMA.S_mo_359442.main := by
-  intro _F _ _ _W _V _ _ P Q p _ f g _hP hQ hinj hdet
-  exact independence_aux P Q p f g hQ hinj hdet
+  intro F _ _ W V _ _ P Q p _ f g _ _ hinj hdet a b h
+  exact OMA.P_mo_359442.key p f g P Q hinj hdet _ a b rfl h

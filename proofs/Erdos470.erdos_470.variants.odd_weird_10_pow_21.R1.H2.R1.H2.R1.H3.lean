@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H2_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 25000 in
+section
 
 /- Inlined reduction Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H2.R1.H2.R1.H3.R1 -/
 
@@ -30,15 +34,11 @@ theorem main : H1 → H2 → H3 →
 
 end OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H2_R1_H2_R1_H3_R1
 
-
 /- Inlined Child 1: OddWeird10No11 -/
 
 namespace OddWeird10No11
 
 open Finset ArithmeticFunction
-
-
-
 
 lemma sigma_prime_pow_mul_pred_add_one {p : ℕ} (hp : p.Prime) (a : ℕ) :
     ArithmeticFunction.sigma 1 (p ^ a) * (p - 1) + 1 = p ^ (a + 1) := by
@@ -455,10 +455,6 @@ theorem classify_support_ten {n : ℕ} (ho : Odd n) (ha : n.Abundant)
     enumPrefixes_sound validPrefixes9_eq primes48_chainOk primes48_ge_two
       (by omega) (by rw [hlen, hcard]) hpw hpr hne11 hhd hprod_lt
   exact ⟨P9, p10_min, q, hmem, hqp, hge, by simpa using heq⟩
-
-
-
-
 
 def Covered (D : Finset ℕ) (a b : ℕ) : Prop :=
   ∀ x, a ≤ x → x ≤ b → ∃ t ⊆ D, ∑ d ∈ t, d = x
@@ -1188,8 +1184,6 @@ theorem cover_mul_smooth {u m C : ℕ} {bad : List ℕ} (hc : CoreCert u C bad)
         · have hC := hc.C_le; omega
         · have hC := hc.C_le; nlinarith
 
-
-
 lemma smooth_prefix_divisor {r M : ℕ} (hr : 0 < r) (hM : 1 ≤ M)
     (hprimes : ∀ p, p.Prime → p ∣ r → p ≤ 227) :
     ∃ r', r' ∣ r ∧ r' ≤ M ∧ (r' = r ∨ M < 227 * r') := by
@@ -1435,7 +1429,6 @@ theorem pseudoperfect_of_excess_ge_C {n w u r q e C : ℕ}
     obtain ⟨t, ht, hsum⟩ := hcov_x E hE_ge (by omega)
     exact pseudoperfect_of_excess_subset ha
       (ht.trans (Finset.insert_subset hx_pdiv hw_sub)) hsum
-
 
 def LIMIT : ℕ := 10 ^ 21
 
@@ -2070,7 +2063,6 @@ theorem checkPrefixE_sound {n p10_min q E : ℕ} {P9 : List ℕ}
   exact dfsCheck_sound hchk hpw_P9 hpr_P9 hq hp9_lt_q hp10q hp10_ge2 hq_exp hE_pos hP9_lt_q
     (by decide) hnd1 hnq1 hn_eq hn_lim hexp hforb hprim hsig_n
 
-
 -- Glue section combining M1, M2, M3, M4 into the main theorem.
 -- Assumes all definitions/lemmas from M1..M4 are in scope in namespace OddWeird10No11.
 
@@ -2489,67 +2481,20 @@ theorem odd_weird_ten_no11 :
       hn_eq hn hn0 hq hqw hq41 he hw_pos hprimes_w h2sig_w hE_mod4 ha hprim
       hP9_ne hsort hp10q hp10_ge2 (hbad ▸ hbad_all)
 
-
 end OddWeird10No11
 
 lemma step_H1 :
     OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H2_R1_H2_R1_H3_R1.H1 :=
   OddWeird10No11.odd_weird_ten_no11
 
-
-
 /- Inlined Child 2: OddWeird10With11 -/
 
 /- Ten-prime odd primitive abundant numbers below 10^21 divisible by 11 are pseudoperfect. -/
 
 namespace OddWeird10With11
+open OddWeird10No11 (sigma_prime_pow_mul_pred_add_one sigma_mul_prod_pred_lt LIMIT prod_pred_le_of_forall2 tailNum tailDen sort_primeFactors_spec Covered subsetSumIntervalInsert bitsStep subsetBits testBit_subsetBits bitIntervalOk cover_of_bitIntervalOk growIntervalOk cover_of_growIntervalOk tightlySorted tightlySorted_pairwise tightlySorted_nodup ratioFiveOk ratioFive_window_mul gap4Ok smallCovOk coprime_list_prod_right card_divisors_sqf list_sum_eq_toFinset_sum GapUpTo cover_of_fresh_finset_steps cover_raise_existing_prime cover_mul_fresh_prime properDivisors_sum_mul_prime_ge pseudoperfect_of_excess_subset core_squarefree list_prod_dvd_of_prime_dvd)
 
 open Finset ArithmeticFunction
-
-
-lemma sigma_prime_pow_mul_pred_add_one {p : ℕ} (hp : p.Prime) (a : ℕ) :
-    ArithmeticFunction.sigma 1 (p ^ a) * (p - 1) + 1 = p ^ (a + 1) := by
-  rw [sigma_one_apply_prime_pow hp]
-  have h := geom_sum_mul_add (p - 1) (a + 1)
-  have hp1 : p - 1 + 1 = p := Nat.sub_add_cancel hp.one_lt.le
-  rw [hp1] at h
-  exact h
-
-theorem sigma_mul_prod_pred_lt (n : ℕ) (hn : 2 ≤ n) :
-    ArithmeticFunction.sigma 1 n * ∏ p ∈ n.primeFactors, (p - 1) <
-      n * ∏ p ∈ n.primeFactors, p := by
-  have hn0 : n ≠ 0 := by omega
-  have hσ : ArithmeticFunction.sigma 1 n =
-      ∏ p ∈ n.primeFactors, ArithmeticFunction.sigma 1 (p ^ n.factorization p) := by
-    rw [isMultiplicative_sigma.multiplicative_factorization _ hn0, Finsupp.prod,
-      Nat.support_factorization]
-  have hnprod : n = ∏ p ∈ n.primeFactors, p ^ n.factorization p := by
-    conv_lhs => rw [← Nat.prod_factorization_pow_eq_self hn0]
-    rw [Finsupp.prod, Nat.support_factorization]
-  have hne : n.primeFactors.Nonempty := Nat.nonempty_primeFactors.mpr (by omega)
-  calc ArithmeticFunction.sigma 1 n * ∏ p ∈ n.primeFactors, (p - 1)
-      = ∏ p ∈ n.primeFactors,
-          (ArithmeticFunction.sigma 1 (p ^ n.factorization p) * (p - 1)) := by
-        rw [hσ, Finset.prod_mul_distrib]
-    _ < ∏ p ∈ n.primeFactors, (p ^ n.factorization p * p) := by
-        apply Finset.prod_lt_prod_of_nonempty
-        · intro p hp
-          have hpp := Nat.prime_of_mem_primeFactors hp
-          have h := sigma_prime_pow_mul_pred_add_one hpp (n.factorization p)
-          have h2 : 2 ≤ p ^ (n.factorization p + 1) :=
-            le_trans hpp.two_le (Nat.le_self_pow (by omega) p)
-          omega
-        · intro p hp
-          have hpp := Nat.prime_of_mem_primeFactors hp
-          have h := sigma_prime_pow_mul_pred_add_one hpp (n.factorization p)
-          rw [pow_succ] at h
-          omega
-        · exact hne
-    _ = n * ∏ p ∈ n.primeFactors, p := by
-        rw [Finset.prod_mul_distrib, ← hnprod]
-
-
-def LIMIT : ℕ := 10 ^ 21
 
 def primes15 : List ℕ :=
   [13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103]
@@ -2645,33 +2590,6 @@ lemma prod_le_of_forall2 : ∀ {bs as : List ℕ},
   | b :: bs, a :: as, List.Forall₂.cons hba hrest => by
     simp only [List.prod_cons]
     exact Nat.mul_le_mul hba (prod_le_of_forall2 hrest)
-
-
-lemma prod_pred_le_of_forall2 : ∀ {as bs : List ℕ},
-    List.Forall₂ (· ≤ ·) as bs →
-    (∀ a ∈ as, 2 ≤ a) →
-    bs.prod * (as.map (· - 1)).prod ≤ (bs.map (· - 1)).prod * as.prod
-  | [], [], _, _ => by simp
-  | a :: as, b :: bs, h, h2 => by
-    cases h with
-    | cons hab hrest =>
-      have ha2 : 2 ≤ a := h2 a (by simp)
-      have hb2 : 2 ≤ b := le_trans ha2 hab
-      have hstep : b * (a - 1) ≤ (b - 1) * a := by
-        zify [show 1 ≤ a by omega, show 1 ≤ b by omega]
-        nlinarith
-      have ih := prod_pred_le_of_forall2 hrest (fun x hx => h2 x (by simp [hx]))
-      simp only [List.prod_cons, List.map_cons]
-      calc (b * bs.prod) * ((a - 1) * (as.map (· - 1)).prod)
-          = (b * (a - 1)) * (bs.prod * (as.map (· - 1)).prod) := by ring
-        _ ≤ ((b - 1) * a) * ((bs.map (· - 1)).prod * as.prod) :=
-            Nat.mul_le_mul hstep ih
-        _ = ((b - 1) * (bs.map (· - 1)).prod) * (a * as.prod) := by ring
-
-
-
-def tailNum (qs : List ℕ) (r : ℕ) : ℕ := (qs.take r).prod
-def tailDen (qs : List ℕ) (r : ℕ) : ℕ := ((qs.take r).map (· - 1)).prod
 
 def enumPrefixes6 (rem : ℕ) (qs acc : List ℕ) (num den : ℕ) : Option (List (List ℕ)) :=
   match rem, qs with
@@ -2829,48 +2747,6 @@ lemma enumPrefixes6_sound : ∀ {qs : List ℕ} {rem : ℕ} {acc ps : List ℕ} 
                   obtain ⟨P6, hmem2, heq⟩ :=
                     ih h2 hch' hq2' hlen hpw hpr hhd' hineq
                   exact ⟨P6, List.mem_append_right _ hmem2, heq⟩
-
-
-lemma sort_primeFactors_spec {n : ℕ} :
-    let ps := n.primeFactors.sort (· ≤ ·)
-    ps.Pairwise (· < ·) ∧ (∀ p ∈ ps, p.Prime) ∧ ps.length = n.primeFactors.card ∧
-    ps.prod = ∏ p ∈ n.primeFactors, p ∧
-    (ps.map (· - 1)).prod = ∏ p ∈ n.primeFactors, (p - 1) := by
-  intro ps
-  have hle : ps.Pairwise (· ≤ ·) := Finset.pairwise_sort n.primeFactors (· ≤ ·)
-  have hnd : ps.Nodup := Finset.sort_nodup n.primeFactors (· ≤ ·)
-  have hlt : ps.Pairwise (· < ·) := by
-    rw [List.pairwise_iff_getElem] at hle ⊢
-    intro i j hi hj hij
-    have h1 := hle i j hi hj hij
-    have hne : ps[i] ≠ ps[j] := by
-      intro heq
-      have := (List.nodup_iff_injective_getElem.mp hnd) (a₁ := ⟨i, hi⟩) (a₂ := ⟨j, hj⟩) heq
-      simp at this
-      omega
-    exact lt_of_le_of_ne h1 hne
-  have hpr : ∀ p ∈ ps, p.Prime := fun p hp =>
-    Nat.prime_of_mem_primeFactors ((Finset.mem_sort (· ≤ ·)).mp hp)
-  have hlen : ps.length = n.primeFactors.card := Finset.length_sort (· ≤ ·)
-  have hto : ps.toFinset = n.primeFactors := by
-    ext p
-    simp [ps]
-  have hprod : ps.prod = ∏ p ∈ n.primeFactors, p := by
-    rw [← hto, List.prod_toFinset _ hnd]
-    simp
-  have hpred : (ps.map (· - 1)).prod = ∏ p ∈ n.primeFactors, (p - 1) := by
-    rw [← hto]
-    have h1 : ∀ (l : List ℕ), l.Nodup → (l.map (· - 1)).prod = ∏ x ∈ l.toFinset, (x - 1) := by
-      intro l hl
-      induction l with
-      | nil => simp
-      | cons a as ih =>
-        obtain ⟨hna, hnd'⟩ := List.nodup_cons.mp hl
-        rw [List.map_cons, List.prod_cons, List.toFinset_cons,
-          Finset.prod_insert (by simpa using hna), ih hnd']
-    exact h1 ps hnd
-  exact ⟨hlt, hpr, hlen, hprod, hpred⟩
-
 
 theorem classify_support_ten_with11 {n : ℕ} (ho : Odd n) (ha : n.Abundant)
     (h3 : ¬ 3 ∣ n) (hcard : n.primeFactors.card = 10) (h11 : 11 ∣ n) :
@@ -3081,152 +2957,6 @@ theorem classify_support_ten_with11 {n : ℕ} (ho : Odd n) (ha : n.Abundant)
         rw [← List.take_append_drop 6 ps, hP6eq, hd_eq]
       exact ⟨P6, p6, p7, p8, q, hP6mem, by rwa [← ps_eq], by rwa [← ps_eq], by rwa [← ps_eq], h5_dvd, h7_dvd⟩
 
-
-def Covered (D : Finset ℕ) (a b : ℕ) : Prop :=
-  ∀ x, a ≤ x → x ≤ b → ∃ t ⊆ D, ∑ d ∈ t, d = x
-
-lemma subsetSumIntervalInsert {D : Finset ℕ} {v a b : ℕ}
-    (hv : v ∉ D) (hcover : Covered D a b) (hstep : a + v ≤ b + 1) :
-    Covered (insert v D) a (b + v) := by
-  intro x hlo hhi
-  by_cases hxb : x ≤ b
-  · obtain ⟨t, ht, hs⟩ := hcover x hlo hxb
-    exact ⟨t, ht.trans (Finset.subset_insert v D), hs⟩
-  · have hxlo : a ≤ x - v := by omega
-    have hxhi : x - v ≤ b := by omega
-    obtain ⟨t, ht, hs⟩ := hcover (x - v) hxlo hxhi
-    have hvt : v ∉ t := fun hmem => hv (ht hmem)
-    refine ⟨insert v t, Finset.insert_subset_insert v ht, ?_⟩
-    rw [Finset.sum_insert hvt, hs]
-    omega
-
-def bitsStep (bits value : ℕ) : ℕ := bits ||| (bits <<< value)
-
-def subsetBits : List ℕ → ℕ
-  | [] => 1
-  | w :: ws => bitsStep (subsetBits ws) w
-
-lemma testBit_subsetBits {ds : List ℕ} (hnodup : ds.Nodup) {x : ℕ}
-    (h : (subsetBits ds).testBit x = true) :
-    ∃ t ⊆ ds.toFinset, ∑ d ∈ t, d = x := by
-  induction ds generalizing x with
-  | nil =>
-    have hx : x = 0 := by
-      cases x with
-      | zero => rfl
-      | succ x =>
-        change (1 : ℕ).testBit (x + 1) = true at h
-        simp [Nat.testBit_succ] at h
-    exact ⟨∅, by simp, by simp [hx]⟩
-  | cons w ws ih =>
-    obtain ⟨hnmem, hnd⟩ := List.nodup_cons.mp hnodup
-    simp only [subsetBits, bitsStep, Nat.testBit_or, Nat.testBit_shiftLeft,
-      Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with hl | ⟨hlo, hr⟩
-    · obtain ⟨t, ht, hs⟩ := ih hnd hl
-      exact ⟨t, ht.trans (by simp), hs⟩
-    · obtain ⟨t, ht, hs⟩ := ih hnd hr
-      have hnot : w ∉ t := fun hmem => hnmem (List.mem_toFinset.mp (ht hmem))
-      refine ⟨insert w t, by simpa using Finset.insert_subset_insert w ht, ?_⟩
-      rw [Finset.sum_insert hnot, hs]
-      omega
-
-def bitIntervalOk (ds : List ℕ) (a b : ℕ) : Bool :=
-  let mask := 2 ^ (b + 1 - a) - 1
-  decide (((subsetBits ds >>> a) &&& mask) = mask)
-
-lemma cover_of_bitIntervalOk {ds : List ℕ} {a b : ℕ}
-    (hnodup : ds.Nodup) (h : bitIntervalOk ds a b = true) :
-    Covered ds.toFinset a b := by
-  intro x hlo hhi
-  simp only [bitIntervalOk, decide_eq_true_eq] at h
-  have hb := congrArg (fun k : ℕ => k.testBit (x - a)) h
-  have hj : x - a < b + 1 - a := by omega
-  simp only [Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_two_pow_sub_one,
-    decide_eq_true hj, Bool.and_true] at hb
-  rw [show a + (x - a) = x by omega] at hb
-  exact testBit_subsetBits hnodup hb
-
-def growIntervalOk (a : ℕ) : ℕ → List ℕ → Bool
-  | _, [] => true
-  | b, w :: ws => decide (a + w ≤ b + 1) && growIntervalOk a (b + w) ws
-
-lemma cover_of_growIntervalOk {ds ws : List ℕ} {a b : ℕ}
-    (hnodup : (ds ++ ws).Nodup) (hcover : Covered ds.toFinset a b)
-    (h : growIntervalOk a b ws = true) :
-    Covered (ds ++ ws).toFinset a (b + ws.sum) := by
-  induction ws generalizing ds b with
-  | nil => simpa using hcover
-  | cons w ws ih =>
-    simp only [growIntervalOk, Bool.and_eq_true, decide_eq_true_eq] at h
-    have heq : ds ++ w :: ws = (ds ++ [w]) ++ ws := by simp [List.append_assoc]
-    rw [heq] at hnodup ⊢
-    rw [List.sum_cons, ← Nat.add_assoc]
-    apply ih hnodup _ h.2
-    have hnot : w ∉ ds.toFinset := by
-      intro hw
-      have hnd : (ds ++ [w]).Nodup := (List.nodup_append.mp hnodup).1
-      exact (List.nodup_append.mp hnd).2.2 _ (List.mem_toFinset.mp hw) _ (by simp) rfl
-    have heq' : (ds ++ [w]).toFinset = insert w ds.toFinset := by
-      ext d; simp
-    rw [heq']
-    exact subsetSumIntervalInsert hnot hcover h.1
-
-def tightlySorted : List ℕ → Bool
-  | [] => true
-  | [_] => true
-  | a :: b :: rest => decide (a < b) && tightlySorted (b :: rest)
-
-lemma tightlySorted_pairwise : ∀ {ds : List ℕ}, tightlySorted ds = true → ds.Pairwise (· < ·)
-  | [], _ => .nil
-  | [_], _ => .cons (by simp) .nil
-  | a :: b :: rest, h => by
-    simp only [tightlySorted, Bool.and_eq_true, decide_eq_true_eq] at h
-    have hpw := tightlySorted_pairwise h.2
-    refine .cons ?_ hpw
-    intro c hc
-    rcases List.mem_cons.mp hc with rfl | hc
-    · exact h.1
-    · exact h.1.trans ((List.pairwise_cons.mp hpw).1 c hc)
-
-lemma tightlySorted_nodup {ds : List ℕ} (h : tightlySorted ds = true) : ds.Nodup :=
-  (tightlySorted_pairwise h).imp Nat.ne_of_lt
-
-def ratioFiveOk : List ℕ → Bool
-  | [] => true
-  | [_] => true
-  | a :: b :: rest => decide (b ≤ 5 * a) && ratioFiveOk (b :: rest)
-
-lemma ratioFive_window_mul : ∀ {ds : List ℕ} {a last M r' : ℕ},
-    ratioFiveOk ds = true →
-    ds.head? = some a →
-    ds.getLast? = some last →
-    a * r' ≤ M → M ≤ last * r' →
-    ∃ d ∈ ds, M ≤ d * r' ∧ d * r' ≤ 5 * M := by
-  intro ds
-  induction ds with
-  | nil => intro _ _ _ _ _ hh; simp at hh
-  | cons x xs ih =>
-    intro a last M r' hr hh hl hlo hhi
-    simp only [List.head?_cons, Option.some.injEq] at hh
-    subst hh
-    cases xs with
-    | nil =>
-      simp at hl
-      subst hl
-      exact ⟨x, by simp, by omega, by omega⟩
-    | cons y ys =>
-      simp only [ratioFiveOk, Bool.and_eq_true, decide_eq_true_eq] at hr
-      by_cases hMy : M ≤ y * r'
-      · refine ⟨y, by simp, hMy, ?_⟩
-        calc y * r' ≤ (5 * x) * r' := Nat.mul_le_mul_right r' hr.1
-          _ = 5 * (x * r') := by ring
-          _ ≤ 5 * M := Nat.mul_le_mul_left 5 hlo
-      · have hyM : y * r' ≤ M := by omega
-        have hl' : (y :: ys).getLast? = some last := by simpa using hl
-        obtain ⟨d, hd, h1, h2⟩ := ih hr.2 rfl hl' hyM hhi
-        exact ⟨d, by simp [hd], h1, h2⟩
-
 def mergeSortedAux : ℕ → List ℕ → List ℕ → List ℕ
   | 0, xs, ys => xs ++ ys
   | _ + 1, [], ys => ys
@@ -3243,13 +2973,6 @@ def sqfDivs : List ℕ → List ℕ
   | p :: ps =>
     let ds := sqfDivs ps
     mergeSorted ds (ds.map (· * p))
-
-def gap4Ok (H : List ℕ) (C : ℕ) : Bool :=
-  (List.range (C + 1)).all (fun d => decide (d ≤ 4 + (H.filter (fun x => decide (x < d))).sum))
-
-def smallCovOk (H : List ℕ) (C : ℕ) (bad : List ℕ) : Bool :=
-  let bits := subsetBits H
-  (List.range C).all (fun E => E % 4 != 2 || bad.contains E || bits.testBit E)
 
 def checkCore (ps : List ℕ) (C : ℕ) (bad : List ℕ) : Bool :=
   let u := ps.prod
@@ -3278,35 +3001,6 @@ structure CoreCert (u C : ℕ) (bad : List ℕ) : Prop where
   gap4_small : ∀ d ≤ C, d ≤ 4 + ∑ x ∈ u.properDivisors.filter (· < d), x
   small_cov : ∀ E < C, E % 4 = 2 → E ∉ bad → ∃ t ⊆ u.properDivisors, ∑ d ∈ t, d = E
   window : ∀ M r', 0 < r' → r' ≤ M → M ≤ u * r' → ∃ d, d ∣ u ∧ M ≤ d * r' ∧ d * r' ≤ 5 * M
-
-lemma coprime_list_prod_right {p : ℕ} : ∀ {ps : List ℕ},
-    (∀ q ∈ ps, Nat.Coprime p q) → Nat.Coprime p ps.prod
-  | [], _ => Nat.coprime_one_right p
-  | q :: qs, h => by
-    rw [List.prod_cons]
-    exact (h q (by simp)).mul_right (coprime_list_prod_right (fun r hr => h r (by simp [hr])))
-
-lemma card_divisors_sqf : ∀ {ps : List ℕ},
-    ps.Pairwise (· ≠ ·) → (∀ p ∈ ps, p.Prime) → ps.prod.divisors.card = 2 ^ ps.length
-  | [], _, _ => by simp
-  | p :: ps, hpw, hpr => by
-    have hp : p.Prime := hpr p (by simp)
-    have hcop : Nat.Coprime p ps.prod := by
-      apply coprime_list_prod_right
-      intro q hq
-      have hq' := hpr q (by simp [hq])
-      have hne := (List.pairwise_cons.mp hpw).1 q hq
-      exact (Nat.coprime_primes hp hq').mpr hne
-    rw [List.prod_cons, List.length_cons, pow_succ', hcop.card_divisors_mul,
-      Nat.Prime.divisors hp, Finset.card_pair hp.ne_one.symm,
-      card_divisors_sqf (List.pairwise_cons.mp hpw).2 (fun q hq => hpr q (by simp [hq]))]
-
-lemma list_sum_eq_toFinset_sum : ∀ {L : List ℕ}, L.Nodup → L.sum = ∑ d ∈ L.toFinset, d
-  | [], _ => by simp
-  | a :: as, hnd => by
-    obtain ⟨hna, hnd'⟩ := List.nodup_cons.mp hnd
-    rw [List.toFinset_cons, Finset.sum_insert (by simpa using hna), List.sum_cons,
-      list_sum_eq_toFinset_sum hnd']
 
 lemma coreCert_of_check {ps : List ℕ} {C : ℕ} {bad : List ℕ}
     (hpw : ps.Pairwise (· ≠ ·)) (hpr : ∀ p ∈ ps, p.Prime)
@@ -3429,8 +3123,6 @@ lemma coreCert_of_check {ps : List ℕ} {C : ℕ} {bad : List ℕ}
     have hdvd : d ∣ u := Nat.dvd_of_mem_divisors (hLeq ▸ List.mem_toFinset.mpr hdL)
     exact ⟨d, hdvd, h1, h2⟩
 
-
-
 def coreSpecs : List (List ℕ × ℕ × List ℕ) := [
   ([5, 7, 11, 13, 17, 19], 16, [2, 10]),
   ([5, 7, 11, 13, 17, 23], 51, [2, 10, 50]),
@@ -3482,10 +3174,6 @@ theorem coreSpecs_allOk : coreSpecs.all coreSpecMetaOk = true := by decide
 theorem validPrefixes6_in_coreSpecs :
     validPrefixes6.all (fun P6 => coreSpecs.any (fun s => s.1 == P6)) = true := by decide
 
-
-def GapUpTo (n G : ℕ) : Prop :=
-  ∀ d ∈ n.properDivisors, d ≤ G + ∑ x ∈ n.properDivisors.filter (· < d), x
-
 lemma gapUpTo_four {u a C : ℕ} (hu : 1616615 ≤ u) (hC : C ≤ 58)
     (hua : u ∣ a) (ha_pos : 0 < a) (hodd : Odd a) (h3 : ¬ 3 ∣ a)
     (hgap_u : ∀ d ≤ C, d ≤ 4 + ∑ x ∈ u.properDivisors.filter (· < d), x)
@@ -3531,236 +3219,6 @@ lemma gapUpTo_four {u a C : ℕ} (hu : 1616615 ≤ u) (hC : C ≤ 58)
     have hle := Finset.sum_le_sum_of_subset (f := fun x : ℕ => x) hsub
     have hgu := hgap_u d (by omega)
     omega
-
-lemma cover_of_fresh_finset_steps {D E : Finset ℕ} {C : ℕ}
-    (hcover : Covered D C ((∑ x ∈ D, x) - C))
-    (hdis : Disjoint D E)
-    (hstep : ∀ d ∈ E, d + 2 * C ≤ (∑ x ∈ D, x) + (∑ x ∈ E.filter (· < d), x) + 1) :
-    Covered (D ∪ E) C (((∑ x ∈ D, x) + ∑ x ∈ E, x) - C) := by
-  induction E using Finset.strongInduction with
-  | H E ih =>
-    by_cases hE : E = ∅
-    · subst hE
-      simpa using hcover
-    · obtain ⟨d, hdE, hmax⟩ := Finset.exists_max_image E id (Finset.nonempty_iff_ne_empty.mpr hE)
-      let E' := E.erase d
-      have hsub : E' ⊂ E := Finset.erase_ssubset hdE
-      have hdis' : Disjoint D E' := hdis.mono_right (Finset.erase_subset d E)
-      have hfilter_eq : ∀ y ∈ E', E'.filter (· < y) = E.filter (· < y) := by
-        intro y hy
-        ext z
-        simp only [Finset.mem_filter, Finset.mem_erase, E']
-        constructor
-        · rintro ⟨⟨_, hz⟩, hzy⟩; exact ⟨hz, hzy⟩
-        · rintro ⟨hz, hzy⟩
-          have hzd : z ≠ d := by
-            have hyE : y ∈ E := Finset.mem_of_mem_erase hy
-            have := hmax y hyE
-            simp at this
-            omega
-          exact ⟨⟨hzd, hz⟩, hzy⟩
-      have hstep' : ∀ y ∈ E', y + 2 * C ≤ (∑ x ∈ D, x) + (∑ x ∈ E'.filter (· < y), x) + 1 := by
-        intro y hy
-        rw [hfilter_eq y hy]
-        exact hstep y (Finset.mem_of_mem_erase hy)
-      have hcov' := ih E' hsub hdis' hstep'
-      have hflt_d : E.filter (· < d) = E' := by
-        ext z
-        simp only [Finset.mem_filter, Finset.mem_erase, E']
-        constructor
-        · rintro ⟨hz, hzd⟩; exact ⟨Nat.ne_of_lt hzd, hz⟩
-        · rintro ⟨hne, hz⟩
-          have := hmax z hz
-          simp at this
-          exact ⟨hz, lt_of_le_of_ne this hne⟩
-      have hsd := hstep d hdE
-      rw [hflt_d] at hsd
-      have hd_not : d ∉ D ∪ E' := by
-        simp only [Finset.mem_union, Finset.mem_erase, not_or, E']
-        exact ⟨Finset.disjoint_right.mp hdis hdE, fun h => h.1 rfl⟩
-      have hsumE : ∑ x ∈ E, x = d + ∑ x ∈ E', x := by
-        have := Finset.add_sum_erase E (fun x : ℕ => x) hdE
-        change d + ∑ x ∈ E', x = ∑ x ∈ E, x at this
-        omega
-      have hstep_ins : C + d ≤ ((∑ x ∈ D, x) + ∑ x ∈ E', x) - C + 1 := by omega
-      have hins := subsetSumIntervalInsert hd_not hcov' hstep_ins
-      have hunion : insert d (D ∪ E') = D ∪ E := by
-        rw [← Finset.union_insert, Finset.insert_erase hdE]
-      rw [hunion] at hins
-      rw [hsumE]
-      have heq_end : ((∑ x ∈ D, x) + ∑ x ∈ E', x) - C + d =
-          ((∑ x ∈ D, x) + (d + ∑ x ∈ E', x)) - C := by omega
-      rwa [heq_end] at hins
-
-lemma cover_raise_existing_prime {n q C G : ℕ}
-    (hn : 0 < n) (hq : q.Prime) (hqn : q ∣ n)
-    (hgap : GapUpTo n G)
-    (hcover : Covered n.properDivisors C ((∑ d ∈ n.properDivisors, d) - C))
-    (hbound : q * G + 2 * C ≤ (∑ d ∈ (ordCompl[q] n).divisors, d) + 1) :
-    Covered (n * q).properDivisors C ((∑ d ∈ (n * q).properDivisors, d) - C) := by
-  let u := ordCompl[q] n
-  have hu_pos : 0 < u := Nat.pos_of_ne_zero (Nat.ordCompl_pos q hn.ne').ne'
-  have hqu : ¬ q ∣ u := Nat.not_dvd_ordCompl hq hn.ne'
-  have ha_pos : 0 < n.factorization q := Nat.Prime.factorization_pos_of_dvd hq hn.ne' hqn
-  have hnq_eq : u * q ^ n.factorization q = n := by
-    rw [mul_comm]
-    exact Nat.ordProj_mul_ordCompl_eq_self n q
-  let D := n.properDivisors
-  let E := (n * q).properDivisors \ D
-  have hnlt : n < n * q := by
-    simpa only [mul_one] using Nat.mul_lt_mul_of_pos_left hq.one_lt hn
-  have hDn : D ⊆ (n * q).properDivisors := by
-    intro d hd
-    obtain ⟨hdiv, hlt⟩ := Nat.mem_properDivisors.mp hd
-    exact Nat.mem_properDivisors.mpr ⟨hdiv.trans (dvd_mul_right n q), hlt.trans hnlt⟩
-  have hDis : Disjoint D E := Finset.sdiff_disjoint.symm
-  have hUnion : D ∪ E = (n * q).properDivisors :=
-    (Finset.union_comm D E).trans (Finset.sdiff_union_of_subset hDn)
-  have hU : u.divisors ⊆ D := by
-    have hpow : 1 < q ^ n.factorization q := by
-      simpa only [pow_zero] using pow_lt_pow_right₀ hq.one_lt ha_pos
-    have hult : u < n := by
-      rw [← hnq_eq]
-      simpa only [mul_one] using Nat.mul_lt_mul_of_pos_left hpow hu_pos
-    intro d hd
-    have hdu := Nat.dvd_of_mem_divisors hd
-    exact Nat.mem_properDivisors.mpr
-      ⟨hdu.trans (hnq_eq ▸ dvd_mul_right u _), (Nat.le_of_dvd hu_pos hdu).trans_lt hult⟩
-  have hstep : ∀ d ∈ E, d + 2 * C ≤ (∑ x ∈ D, x) + (∑ x ∈ E.filter (· < d), x) + 1 := by
-    intro d hd
-    obtain ⟨hdnq, hdn⟩ := Finset.mem_sdiff.mp hd
-    obtain ⟨hdiv, hlt⟩ := Nat.mem_properDivisors.mp hdnq
-    have hqd : q ∣ d := by
-      by_contra hnot
-      have hcop := (hq.coprime_iff_not_dvd.mpr hnot).symm
-      have hdiv' := hcop.dvd_of_dvd_mul_right hdiv
-      have hdlt : d < n := lt_of_le_of_ne (Nat.le_of_dvd hn hdiv')
-        (fun heq => hnot (heq.symm ▸ hqn))
-      exact hdn (Nat.mem_properDivisors.mpr ⟨hdiv', hdlt⟩)
-    obtain ⟨w, rfl⟩ := hqd
-    have hw : w ∈ D := Nat.mem_properDivisors.mpr
-      ⟨(Nat.mul_dvd_mul_iff_left hq.pos).mp (by simpa only [mul_comm n q] using hdiv),
-        (Nat.mul_lt_mul_left hq.pos).mp (by simpa only [mul_comm n q] using hlt)⟩
-    let I := (D.filter (· < w)).image (q * ·)
-    have hscale : I ⊆ D ∪ E.filter (· < q * w) := by
-      intro x hx
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨hyD, hyw⟩ := Finset.mem_filter.mp hy
-      obtain ⟨hyd, hyn⟩ := Nat.mem_properDivisors.mp hyD
-      by_cases hmem : q * y ∈ D
-      · exact Finset.mem_union_left _ hmem
-      · have hnew : q * y ∈ (n * q).properDivisors := by
-          rw [mul_comm n q]
-          exact Nat.mem_properDivisors.mpr
-            ⟨mul_dvd_mul_left q hyd, Nat.mul_lt_mul_of_pos_left hyn hq.pos⟩
-        exact Finset.mem_union_right _ (Finset.mem_filter.mpr
-          ⟨Finset.mem_sdiff.mpr ⟨hnew, hmem⟩, Nat.mul_lt_mul_of_pos_left hyw hq.pos⟩)
-    have hIU : Disjoint u.divisors I := by
-      apply Finset.disjoint_left.mpr
-      intro x hx hxI
-      obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hxI
-      exact hqu ((dvd_mul_right q y).trans (Nat.dvd_of_mem_divisors hx))
-    have htot := Finset.sum_le_sum_of_subset (f := fun x : ℕ => x)
-      (Finset.union_subset (hU.trans Finset.subset_union_left) hscale)
-    rw [Finset.sum_union hIU, Finset.sum_union (hDis.mono_right (Finset.filter_subset _ _))] at htot
-    have hgw := Nat.mul_le_mul_left q (hgap w hw)
-    rw [Nat.mul_add] at hgw
-    have hIsum : (∑ x ∈ I, x) = q * (∑ x ∈ D.filter (· < w), x) := by
-      unfold I
-      rw [Finset.sum_image (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← Finset.mul_sum]
-    rw [← hIsum] at hgw
-    change q * G + 2 * C ≤ (∑ x ∈ u.divisors, x) + 1 at hbound
-    omega
-  have hf := cover_of_fresh_finset_steps hcover hDis hstep
-  rw [← Finset.sum_union hDis, hUnion] at hf
-  exact hf
-
-lemma cover_mul_fresh_prime {n q C G : ℕ}
-    (hn : 0 < n) (hq : q.Prime) (hqn : ¬ q ∣ n)
-    (hgap : GapUpTo n G)
-    (hcover : Covered n.properDivisors C ((∑ d ∈ n.properDivisors, d) - C))
-    (hbound1 : q * G + 2 * C ≤ (∑ d ∈ n.properDivisors, d) + 1)
-    (hbound2 : n + 2 * C ≤ (q + 1) * (∑ d ∈ n.properDivisors, d) + 1) :
-    Covered (n * q).properDivisors C ((∑ d ∈ (n * q).properDivisors, d) - C) := by
-  let D := n.properDivisors
-  let M := D.image (q * ·)
-  have hDisDM : Disjoint D M := by
-    apply Finset.disjoint_left.mpr
-    intro x hx hxM
-    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hxM
-    exact hqn ((dvd_mul_right q y).trans (Nat.mem_properDivisors.mp hx).1)
-  have hstepM : ∀ d ∈ M, d + 2 * C ≤ (∑ x ∈ D, x) + (∑ x ∈ M.filter (· < d), x) + 1 := by
-    intro d hd
-    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hd
-    have hfilt : (D.filter (· < w)).image (q * ·) ⊆ M.filter (· < q * w) := by
-      intro x hx
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-      obtain ⟨hyD, hyw⟩ := Finset.mem_filter.mp hy
-      exact Finset.mem_filter.mpr
-        ⟨Finset.mem_image.mpr ⟨y, hyD, rfl⟩, Nat.mul_lt_mul_of_pos_left hyw hq.pos⟩
-    have hle := Finset.sum_le_sum_of_subset (f := fun x : ℕ => x) hfilt
-    rw [Finset.sum_image (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← Finset.mul_sum] at hle
-    have hgw := Nat.mul_le_mul_left q (hgap w hw)
-    rw [Nat.mul_add] at hgw
-    change q * G + 2 * C ≤ (∑ x ∈ D, x) + 1 at hbound1
-    change q * w ≤ q * G + q * ∑ x ∈ D.filter (· < w), x at hgw
-    omega
-  have hcov1 := cover_of_fresh_finset_steps hcover hDisDM hstepM
-  have hsumM : ∑ x ∈ M, x = q * ∑ x ∈ D, x := by
-    unfold M
-    rw [Finset.sum_image (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← Finset.mul_sum]
-  rw [hsumM] at hcov1
-  have hn_not : n ∉ D ∪ M := by
-    simp only [Finset.mem_union, not_or]
-    refine ⟨fun h => lt_irrefl n (Nat.mem_properDivisors.mp h).2, fun h => ?_⟩
-    obtain ⟨y, _, hy⟩ := Finset.mem_image.mp h
-    exact hqn ⟨y, hy.symm⟩
-  have hstep_n : C + n ≤ ((∑ x ∈ D, x) + q * ∑ x ∈ D, x) - C + 1 := by
-    change n + 2 * C ≤ (q + 1) * (∑ x ∈ D, x) + 1 at hbound2
-    have : (q + 1) * (∑ x ∈ D, x) = (∑ x ∈ D, x) + q * ∑ x ∈ D, x := by ring
-    omega
-  have hcov2 := subsetSumIntervalInsert hn_not hcov1 hstep_n
-  have hunion : insert n (D ∪ M) = (n * q).properDivisors := by
-    ext x
-    simp only [Finset.mem_insert, Finset.mem_union, Finset.mem_image, Nat.mem_properDivisors, D, M]
-    constructor
-    · rintro (hx | ⟨hd, hlt⟩ | ⟨y, ⟨hy, hylt⟩, rfl⟩)
-      · subst x; exact ⟨dvd_mul_right n q, by simpa using Nat.mul_lt_mul_of_pos_left hq.one_lt hn⟩
-      · exact ⟨hd.trans (dvd_mul_right n q), hlt.trans (by simpa using Nat.mul_lt_mul_of_pos_left hq.one_lt hn)⟩
-      · exact ⟨mul_comm n q ▸ mul_dvd_mul_left q hy, mul_comm n q ▸ Nat.mul_lt_mul_of_pos_left hylt hq.pos⟩
-    · rintro ⟨hdvd, hlt⟩
-      by_cases hqx : q ∣ x
-      · obtain ⟨y, rfl⟩ := hqx
-        refine Or.inr (Or.inr ⟨y, ⟨?_, ?_⟩, rfl⟩)
-        · exact (Nat.mul_dvd_mul_iff_left hq.pos).mp (mul_comm n q ▸ hdvd)
-        · exact (Nat.mul_lt_mul_left hq.pos).mp (mul_comm n q ▸ hlt)
-      · have hcop := (hq.coprime_iff_not_dvd.mpr hqx).symm
-        have hxn : x ∣ n := hcop.dvd_of_dvd_mul_right hdvd
-        rcases eq_or_lt_of_le (Nat.le_of_dvd hn hxn) with hx | hxlt
-        · exact Or.inl hx
-        · exact Or.inr (Or.inl ⟨hxn, hxlt⟩)
-  have hsum_eq : ∑ d ∈ (n * q).properDivisors, d = (∑ x ∈ D, x) + q * ∑ x ∈ D, x + n := by
-    rw [← hunion, Finset.sum_insert hn_not, Finset.sum_union hDisDM, hsumM]
-    ring
-  rw [hunion] at hcov2
-  have heq_hi : ((∑ x ∈ D, x) + q * ∑ x ∈ D, x) - C + n =
-      (∑ d ∈ (n * q).properDivisors, d) - C := by
-    rw [hsum_eq]
-    omega
-  rwa [heq_hi] at hcov2
-
-lemma properDivisors_sum_mul_prime_ge {a q : ℕ} (hq : q.Prime) :
-    q * (∑ d ∈ a.properDivisors, d) ≤ ∑ d ∈ (a * q).properDivisors, d := by
-  have himg : a.properDivisors.image (q * ·) ⊆ (a * q).properDivisors := by
-    intro x hx
-    obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨hdvd, hlt⟩ := Nat.mem_properDivisors.mp hd
-    rw [mul_comm a q]
-    exact Nat.mem_properDivisors.mpr
-      ⟨mul_dvd_mul_left q hdvd, Nat.mul_lt_mul_of_pos_left hlt hq.pos⟩
-  have hle := Finset.sum_le_sum_of_subset (f := fun x : ℕ => x) himg
-  rw [Finset.sum_image (fun _ _ _ _ h => mul_left_cancel₀ hq.ne_zero h), ← Finset.mul_sum] at hle
-  exact hle
 
 theorem cover_mul_smooth {u m C : ℕ} {bad : List ℕ} (hc : CoreCert u C bad)
     (hu_odd : Odd u) (hu3 : ¬ 3 ∣ u) (hu_sqf : Squarefree u)
@@ -3850,8 +3308,6 @@ theorem cover_mul_smooth {u m C : ℕ} {bad : List ℕ} (hc : CoreCert u C bad)
         · have hC := hc.C_le; omega
         · have hC := hc.C_le; nlinarith
 
-
-
 theorem cover_mul_prime_pow {u v p e C : ℕ} {bad : List ℕ}
     (hc : CoreCert u C bad) (huv : u ∣ v)
     (hv_odd : Odd v) (hv3 : ¬ 3 ∣ v)
@@ -3927,7 +3383,6 @@ theorem cover_mul_prime_pow {u v p e C : ℕ} {bad : List ℕ}
     have := hc.C_le
     omega
 
-
 lemma smooth_prefix_divisor {r M : ℕ} (hr : 0 < r) (hM : 1 ≤ M)
     (hprimes : ∀ p, p.Prime → p ∣ r → p ≤ 963020) :
     ∃ r', r' ∣ r ∧ r' ≤ M ∧ (r' = r ∨ M < 963020 * r') := by
@@ -3959,21 +3414,6 @@ lemma smooth_prefix_divisor {r M : ℕ} (hr : 0 < r) (hM : 1 ≤ M)
             _ = p * k := hpk.symm
             _ ≤ 963020 * k := Nat.mul_le_mul_right k hp963020
       · exact ⟨r', hpk ▸ dvd_mul_of_dvd_right hr'k p, hr'le, Or.inr hgt⟩
-
-lemma pseudoperfect_of_excess_subset {n : ℕ} {t : Finset ℕ}
-    (ha : n.Abundant) (ht : t ⊆ n.properDivisors)
-    (hsum : ∑ d ∈ t, d = ∑ d ∈ n.divisors, d - 2 * n) : n.Pseudoperfect := by
-  have hsig : 2 * n < ∑ d ∈ n.divisors, d := Nat.abundant_iff_sum_divisors.mp ha
-  have hn_pos : 0 < n := by
-    by_contra h0
-    have hn0 : n = 0 := by omega
-    subst hn0
-    simp at hsig
-  refine ⟨hn_pos, n.properDivisors \ t, Finset.sdiff_subset, ?_⟩
-  have hdiff := Finset.sum_sdiff (f := fun d : ℕ => d) ht
-  have htot : ∑ d ∈ n.divisors, d = ∑ d ∈ n.properDivisors, d + n :=
-    Nat.sum_divisors_eq_sum_properDivisors_add_self
-  omega
 
 theorem pseudoperfect_of_excess_ge_C {n w u r q e C : ℕ}
     (hn_eq : n = w * q ^ e) (hw_eq : w = u * r)
@@ -4174,7 +3614,6 @@ theorem pseudoperfect_of_excess_ge_C {n w u r q e C : ℕ}
     exact pseudoperfect_of_excess_subset ha
       (ht.trans (Finset.insert_subset hx_pdiv hw_sub)) hsum
 
-
 lemma sigma_prime_pow_one {p : ℕ} (hp : p.Prime) : sigma 1 p = p + 1 := by
   rw [sigma_one_apply, hp.divisors, Finset.sum_pair hp.ne_one.symm]; omega
 
@@ -4185,7 +3624,6 @@ lemma sigma_prime_pow_succ {p : ℕ} (hp : p.Prime) (a : ℕ) :
   have hsum : ∑ k ∈ Finset.range (a + 1), p ^ (k + 1) = ∑ k ∈ Finset.range (a + 1), p ^ k * p :=
     Finset.sum_congr rfl fun k _ => pow_succ p k
   rw [hsum]
-
 
 lemma sigma_prime_pow_even_of_odd_exp {p k : ℕ} (hp : p.Prime) (hp_odd : Odd p) :
     2 ∣ sigma 1 (p ^ (2 * k + 1)) := by
@@ -4263,33 +3701,6 @@ lemma four_dvd_sigma_of_two_odd_exps {n p1 p2 : ℕ} (hn0 : n ≠ 0)
   rw [← sigma_one_apply, hsn]
   exact (mul_dvd_mul h2p1 h2p2).trans (dvd_mul_right _ _)
 
-lemma core_squarefree {ps : List ℕ} (hpw : ps.Pairwise (· ≠ ·)) (hpr : ∀ p ∈ ps, p.Prime) :
-    Squarefree ps.prod := by
-  induction ps with
-  | nil => simp
-  | cons p ps ih =>
-    have hp : p.Prime := hpr p (by simp)
-    have hcop : Nat.Coprime p ps.prod :=
-      coprime_list_prod_right (fun q hq =>
-        (Nat.coprime_primes hp (hpr q (by simp [hq]))).mpr ((List.pairwise_cons.mp hpw).1 q hq))
-    rw [List.prod_cons]
-    exact (Nat.squarefree_mul hcop).mpr ⟨hp.squarefree, ih (List.pairwise_cons.mp hpw).2
-      (fun q hq => hpr q (by simp [hq]))⟩
-
-lemma list_prod_dvd_of_prime_dvd {w : ℕ} : ∀ {l : List ℕ},
-    l.Pairwise (· ≠ ·) → (∀ p ∈ l, p.Prime) → (∀ p ∈ l, p ∣ w) → l.prod ∣ w
-  | [], _, _, _ => one_dvd w
-  | p :: ps, hpw, hpr, hdvd => by
-    have hp : p.Prime := hpr p (by simp)
-    have hcop : Nat.Coprime p ps.prod :=
-      coprime_list_prod_right (fun q hq =>
-        (Nat.coprime_primes hp (hpr q (by simp [hq]))).mpr ((List.pairwise_cons.mp hpw).1 q hq))
-    rw [List.prod_cons]
-    exact hcop.mul_dvd_of_dvd_of_dvd (hdvd p (by simp))
-      (list_prod_dvd_of_prime_dvd (List.pairwise_cons.mp hpw).2
-        (fun q hq => hpr q (by simp [hq])) (fun q hq => hdvd q (by simp [hq])))
-
-
 -- ==============================================================================
 -- Section 6: Small-excess elimination (E in {2, 10, 14, 22, 26, 34, 38, 50})
 -- ==============================================================================
@@ -4303,8 +3714,6 @@ def smallPrimes : List ℕ :=
    463, 467, 479, 487, 491]
 
 theorem smallPrimes_chainOk : chainOk smallPrimes = true := by decide
-theorem smallPrimes_ge_two : ∀ q ∈ smallPrimes, 2 ≤ q := by decide
-
 def listProdDen : List ℕ → ℕ × ℕ
   | [] => (1, 1)
   | p :: rest =>
@@ -4520,7 +3929,6 @@ def checkRange5E7Eq1 (E v5E : ℕ) (forb : List ℕ) (e5 p5 s5 : ℕ) : ℕ → 
       let maxV5 := if e5 > v5E then v5E else 99
       checkOne57 E maxV5 forb p5 s5 7 8 &&
       checkRange5E7Eq1 E v5E forb (e5 + 1) (p5 * 5) (s5 * 5 + 1) f5
-
 
 -- ==============================================================================
 -- Soundness proofs for Section 6 (dfsSmallE & friends)
@@ -5062,7 +4470,6 @@ lemma dfsLeft2_sound {n w p q ep eq E maxV5 v5s : ℕ} {forb chosenP chosenS : L
         hEs hEpos hsig_eq hv5_bound hv5w hp_forb hq_forb hchP hchS
         hch.2 (fun x hx => hr13 x (by simp [hx])) (fun x hx => hrodd x (by simp [hx])) hr2_le_p hskip
 
-
 -- ==============================================================================
 -- Remaining soundness proofs: dfsSmallEExp, dfsSmallE, checkLoop11..checkRange5
 -- ==============================================================================
@@ -5480,7 +4887,6 @@ lemma dfsSmallE_sound {n E maxV5 : ℕ} {forb : List ℕ} {f : ℕ → ℕ}
                 (fun x hx => hps13 x (by simp [hx])) (fun x hx => hpsodd x (by simp [hx]))
                 hlo_rest hlo_nil_rest hskip
 
-
 -- ==============================================================================
 -- Section 7: Outer loops (5, 7, 11) soundness, small-excess checks, and main theorem
 -- ==============================================================================
@@ -5853,44 +5259,30 @@ lemma checkRange5E7Eq1_sound {n E e5 e11 : ℕ} {forb : List ℕ} {f : ℕ → �
       exact checkRange5E7Eq1_sound hn_eq hlim hprim hEpos hE58 hsig_eq he5 he11 hrem_len
         hpw hpr hr13 hfr hforb hmin7_le (by omega) ha_next hrec
 
-
 -- ==============================================================================
 -- Section 8: Computational small-excess certificates & main theorem
 -- ==============================================================================
 
-set_option maxRecDepth 20000 in
 theorem chk_E14 : checkRange5 14 0 [13] 1 5 6 14 = true := by decide
 
-set_option maxRecDepth 20000 in
 theorem chk_E22 : checkRange5 22 0 [17] 1 5 6 14 = true := by decide
 
-set_option maxRecDepth 20000 in
 theorem chk_E26 : checkRange7 26 0 [19] 5 6 7 8 12 = true := by decide
 
-set_option maxRecDepth 20000 in
 theorem chk_E34 : checkRange5 34 0 [17, 23, 29] 1 5 6 14 = true := by decide
 
-set_option maxRecDepth 20000 in
 theorem chk_E38 : checkRange7 38 0 [31, 37] 5 6 7 8 12 = true := by decide
 
-set_option maxRecDepth 20000 in
 theorem chk_E50_13 : checkRange5E7Eq1 50 2 [31, 37, 43, 13] 1 5 6 14 = true := by decide
 
-set_option maxRecDepth 20000 in
 theorem chk_E50_17 : checkRange5E7Eq1 50 2 [31, 37, 43, 17] 1 5 6 14 = true := by decide
 
-set_option maxRecDepth 20000 in
 theorem chk_E50_19 : checkRange5E7Eq1 50 2 [31, 37, 43, 19] 1 5 6 14 = true := by decide
 
-set_option maxRecDepth 20000 in
 theorem chk_E2_e1 : checkRange7 2 0 [] 5 6 7 8 12 = true := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem chk_E2_e2 : checkRange7 2 0 [] 25 31 7 8 12 = true := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem chk_E2_ge3 : checkRange5 2 0 [] 3 125 156 12 = true := by decide
 
 theorem chk_E2 : checkRange5 2 0 [] 1 5 6 14 = true := by
@@ -5903,20 +5295,12 @@ theorem chk_E2 : checkRange5 2 0 [] 1 5 6 14 = true := by
   rw [if_neg (by omega)]
   refine Bool.and_eq_true_iff.mpr ⟨chk_E2_e2, chk_E2_ge3⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem chk_E10_e1_7_1 : checkOne57 10 99 [] 5 6 7 8 = true := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem chk_E10_e1_7_2 : checkOne57 10 99 [] 5 6 49 57 = true := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem chk_E10_e1_7_3 : checkOne57 10 99 [] 5 6 343 400 = true := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem chk_E10_e1_7_ge4 : checkRange7 10 99 [] 5 6 2401 2801 9 = true := by decide
 
 theorem chk_E10_e1 : checkRange7 10 99 [] 5 6 7 8 12 = true := by
@@ -5930,16 +5314,10 @@ theorem chk_E10_e1 : checkRange7 10 99 [] 5 6 7 8 12 = true := by
   unfold checkRange7; rw [if_neg (by omega)]
   refine Bool.and_eq_true_iff.mpr ⟨chk_E10_e1_7_3, chk_E10_e1_7_ge4⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 theorem chk_E10_e2_7_1 : checkOne57 10 1 [] 25 31 7 8 = true := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem chk_E10_e2_7_2 : checkOne57 10 1 [] 25 31 49 57 = true := by decide
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem chk_E10_e2_7_ge3 : checkRange7 10 1 [] 25 31 343 400 10 = true := by decide
 
 theorem chk_E10_e2 : checkRange7 10 1 [] 25 31 7 8 12 = true := by
@@ -5950,8 +5328,6 @@ theorem chk_E10_e2 : checkRange7 10 1 [] 25 31 7 8 12 = true := by
   unfold checkRange7; rw [if_neg (by omega)]
   refine Bool.and_eq_true_iff.mpr ⟨chk_E10_e2_7_2, chk_E10_e2_7_ge3⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 theorem chk_E10_ge3 : checkRange5 10 1 [] 3 125 156 12 = true := by decide
 
 theorem chk_E10 : checkRange5 10 1 [] 1 5 6 14 = true := by
@@ -5989,7 +5365,6 @@ lemma prod_factorization_eq_split {n : ℕ} (hn0 : n ≠ 0) {l : List ℕ}
   conv_lhs => rw [← Nat.prod_factorization_pow_eq_self hn0]
   rw [Finsupp.prod, Nat.support_factorization]
 
-set_option maxHeartbeats 600000 in
 lemma handle_bad_small_E {n E : ℕ} {rem : List ℕ}
     (hn_lim : n < LIMIT) (hn0 : n ≠ 0) (hn_big : 1000 < n)
     (ha : n.Abundant) (hprim : ∀ d ∈ n.properDivisors, d.Deficient)
@@ -6230,7 +5605,6 @@ lemma mod4_of_four_dvd_and_odd {n S : ℕ} (h4 : 4 ∣ S) (ho : Odd n) (hab : 2 
   obtain ⟨m, rfl⟩ := ho
   omega
 
-set_option maxHeartbeats 800000 in
 theorem odd_weird_ten_with11 :
     ∀ n < 10 ^ 21, Odd n → n.Abundant → (∀ d ∈ n.properDivisors, d.Deficient) →
       ¬ 3 ∣ n → n.primeFactors.card = 10 → 11 ∣ n → n.Pseudoperfect := by
@@ -6699,9 +6073,6 @@ lemma step_H2 :
     OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H2_R1_H2_R1_H3_R1.H2 :=
   OddWeird10With11.odd_weird_ten_with11
 
-
-
-
 /- Inlined Child 3: OddWeirdEleven -/
 
 /- A bounded prime-power search and divisor interval certificates for the eleven-prime branch.
@@ -6713,10 +6084,10 @@ congruence pruning suggested by gemini-1.
 -/
 
 namespace OddWeirdEleven
+open OddWeird10No11 (LIMIT Covered subsetSumIntervalInsert prod_map_eq_finset_prod_of_nodup prime_dvd_map_pow_prod)
+open OddWeird10With11 (sigma_prime_pow_ge_two_terms list_prod_sq mem_erase_ne_of_nodup)
 
 open Finset ArithmeticFunction
-
-def LIMIT : ℕ := 10 ^ 21
 
 def threshold : ℕ := 100
 
@@ -6806,24 +6177,6 @@ lemma pseudoperfect_of_excess_subset {n : ℕ} {t : Finset ℕ}
   have hdiff := Finset.sum_sdiff (f := fun d : ℕ => d) ht
   have htot := Nat.sum_divisors_eq_sum_properDivisors_add_self (n := n)
   omega
-
-def Covered (D : Finset ℕ) (a b : ℕ) : Prop :=
-  ∀ x, a ≤ x → x ≤ b → ∃ t ⊆ D, ∑ d ∈ t, d = x
-
-lemma subsetSumIntervalInsert {D : Finset ℕ} {v a b : ℕ}
-    (hv : v ∉ D) (hcover : Covered D a b) (hstep : a + v ≤ b + 1) :
-    Covered (insert v D) a (b + v) := by
-  intro x hlo hhi
-  by_cases hxb : x ≤ b
-  · obtain ⟨t, ht, hs⟩ := hcover x hlo hxb
-    exact ⟨t, ht.trans (Finset.subset_insert v D), hs⟩
-  · have hxlo : a ≤ x - v := by omega
-    have hxhi : x - v ≤ b := by omega
-    obtain ⟨t, ht, hs⟩ := hcover (x - v) hxlo hxhi
-    have hvt : v ∉ t := fun hmem => hv (ht hmem)
-    refine ⟨insert v t, Finset.insert_subset_insert v ht, ?_⟩
-    rw [Finset.sum_insert hvt, hs]
-    omega
 
 lemma covered_mul_add {D E : Finset ℕ} {p C S T : ℕ}
     (hp : 2 ≤ p) (hC : 1 ≤ C)
@@ -7081,8 +6434,6 @@ lemma testBit_of_checkBitsRange {bits C B x : ℕ}
   simp only [hlt, decide_true, Bool.and_true] at h1
   rwa [show C + (x - C) = x by omega] at h1
 
-
-
 lemma list_sum_eq_toFinset_sum : ∀ {l : List ℕ}, l.Nodup → ∑ d ∈ l.toFinset, d = l.sum
   | [], _ => by simp
   | a :: as, hnd => by
@@ -7214,22 +6565,6 @@ lemma finish_of_interval {n : ℕ} {D : Finset ℕ} (ha : n.Abundant) (hD : D �
   apply pseudoperfect_of_excess_subset ha (hT.trans hD)
   simpa only [sigma_one_apply] using hsum
 
-
-lemma sigma_prime_pow_ge_two_terms {q e : ℕ} (hq : q.Prime) (he : 2 ≤ e) :
-    q ^ e + q ^ (e - 1) + 1 ≤ sigma 1 (q ^ e) := by
-  rw [sigma_one_apply_prime_pow hq]
-  have hsub : ({0, e - 1, e} : Finset ℕ) ⊆ Finset.range (e + 1) := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl <;> exact Finset.mem_range.mpr (by omega)
-  have hsum := Finset.sum_le_sum_of_subset (f := fun i => q ^ i) hsub
-  have h01 : (0 : ℕ) ≠ e - 1 := by omega
-  have h02 : (0 : ℕ) ≠ e := by omega
-  have h12 : e - 1 ≠ e := by omega
-  rw [Finset.sum_insert (by simp [h01, h02]), Finset.sum_insert (by simp [h12]),
-    Finset.sum_singleton, pow_zero] at hsum
-  omega
-
 lemma abundancy_prime_pow_bound {w s q e : ℕ} (hq : q.Prime) (_he : 1 ≤ e)
     (hab : 2 * (w * q ^ e) < s * sigma 1 (q ^ e)) :
     2 * w * (q - 1) < s * q := by
@@ -7284,7 +6619,6 @@ lemma unique_q_of_exp_ge2_clean {w s q e E : ℕ} (hq : q.Prime) (he : 2 ≤ e)
     have hlt_div : s / D < (q - 1) + 1 := (Nat.div_lt_iff_lt_mul hD_pos).mpr (by rw [mul_comm]; exact h2)
     omega
   omega
-
 
 def nextOdd (q : ℕ) : ℕ := q + (q + 1) % 2
 
@@ -7381,7 +6715,6 @@ lemma checkLast_sound {lo w s q e E : ℕ} (hcheck : checkLast lo w s = true)
       ring] at hp
     exact checkLastPowers_sound hq hge (by omega) hlim hE hval hp
 
-
 def hasNoOddDiv (p d : ℕ) : ℕ → Bool
   | 0 => true
   | fuel + 1 =>
@@ -7402,7 +6735,6 @@ lemma hasNoOddDiv_of_prime {p : ℕ} (hp : p.Prime) :
       · omega
       · subst h; nlinarith
     · exact hasNoOddDiv_of_prime hp (d + 2) fuel (by omega)
-
 
 lemma prod_le_of_forall2 {bs qs : List ℕ} (h : List.Forall₂ (· ≤ ·) bs qs) :
     bs.prod ≤ qs.prod := by
@@ -7440,26 +6772,6 @@ lemma listProdDen_eq (l : List ℕ) : listProdDen l = (l.prod, (l.map (· - 1)).
   | nil => rfl
   | cons p ps ih => simp [listProdDen, ih]
 
-lemma prod_map_eq_finset_prod_of_nodup {l : List ℕ} {g : ℕ → ℕ} (hnd : l.Nodup) :
-    (l.map g).prod = ∏ x ∈ l.toFinset, g x := by
-  induction l with
-  | nil => simp
-  | cons a as ih =>
-    obtain ⟨hna, hnd'⟩ := List.nodup_cons.mp hnd
-    rw [List.map_cons, List.prod_cons, List.toFinset_cons,
-      Finset.prod_insert (by simpa using hna), ih hnd']
-
-lemma prime_dvd_map_pow_prod {r : ℕ} (hr : r.Prime) {f : ℕ → ℕ} :
-    ∀ {l : List ℕ}, (∀ x ∈ l, x.Prime) → r ∣ (l.map (fun x => x ^ f x)).prod → r ∈ l
-  | [], _, h => by simp at h; exact (hr.ne_one h).elim
-  | a :: as, hpr, h => by
-    simp only [List.map_cons, List.prod_cons] at h
-    rcases hr.dvd_mul.mp h with h1 | h2
-    · have ha := hpr a (by simp)
-      have heq := (Nat.prime_dvd_prime_iff_eq hr ha).mp (hr.dvd_of_dvd_pow h1)
-      simp [heq]
-    · exact List.mem_cons_of_mem a (prime_dvd_map_pow_prod hr (fun x hx => hpr x (by simp [hx])) h2)
-
 lemma list_prod_le_pow_prod {f : ℕ → ℕ} :
     ∀ {l : List ℕ}, (∀ x ∈ l, 1 ≤ x ∧ 1 ≤ f x) → l.prod ≤ (l.map (fun x => x ^ f x)).prod
   | [], _ => by simp
@@ -7468,7 +6780,6 @@ lemma list_prod_le_pow_prod {f : ℕ → ℕ} :
     have ⟨ha1, haf⟩ := h a (by simp)
     exact Nat.mul_le_mul (Nat.le_self_pow (by omega) a)
       (list_prod_le_pow_prod (fun x hx => h x (by simp [hx])))
-
 
 lemma coprime_list_prod_right {w : ℕ} :
     ∀ {l : List ℕ}, (∀ x ∈ l, Nat.Coprime w x) → Nat.Coprime w l.prod
@@ -7545,7 +6856,6 @@ lemma abundancy_bound_split {n w : ℕ} {rem : List ℕ} {f : ℕ → ℕ}
       _ < sigma 1 w * (tail * rem.prod) := Nat.mul_lt_mul_of_pos_left hsig_lt hsw_pos
   have htail_pos : 0 < tail := by omega
   exact (Nat.mul_lt_mul_left htail_pos).mp (by linarith)
-
 
 def primeCap : ℕ := 8000
 
@@ -7700,7 +7010,6 @@ lemma bound_on_candidate {n w lo : ℕ} {ps rs : List ℕ} {f : ℕ → ℕ}
       _ = sigma 1 w * (rs.prod * (bs.map (· - 1)).prod) := by ring
       _ ≤ sigma 1 w * (bs.prod * (rs.map (· - 1)).prod) := Nat.mul_le_mul_left _ hmax
       _ = _ := by ring
-
 
 def noPrimesBelow (lo hi : ℕ) : Bool :=
   (List.range ((hi - lo + 1) / 2)).all fun i ↦ !hasNoOddDiv (lo + 2 * i) 3 45
@@ -8598,7 +7907,6 @@ lemma checkSmall_sound {n w lo E tag : ℕ} {rs ps es : List ℕ} {f : ℕ → �
         obtain ⟨ts, hts, hcont⟩ := checkChoices_choose h ht (List.cons_ne_nil _ _) ha hnl hprim hc
         exact ih h.advance hts (List.cons_ne_nil _ _) hkeep (shard_for_next hsh) hcont
 
-
 lemma sigma_prime_pow_even_of_odd_exp {p k : ℕ} (hp : p.Prime) (hp_odd : Odd p) :
     2 ∣ sigma 1 (p ^ (2 * k + 1)) := by
   induction k with
@@ -8661,27 +7969,6 @@ lemma four_dvd_sigma_of_two_odd_exps {n p1 p2 : ℕ} (hn0 : n ≠ 0)
       isMultiplicative_sigma.map_mul_of_coprime hcop12]
   rw [← sigma_one_apply, hsn]
   exact (mul_dvd_mul h2p1 h2p2).trans (dvd_mul_right _ _)
-
-
-lemma list_prod_sq : ∀ (l : List ℕ), l.prod ^ 2 = (l.map (fun p => p ^ 2)).prod
-  | [] => by simp
-  | a :: as => by
-    simp only [List.map_cons, List.prod_cons, ← list_prod_sq as]
-    ring
-
-lemma mem_erase_ne_of_nodup {a x : ℕ} : ∀ {l : List ℕ}, l.Nodup → x ∈ l.erase a → x ≠ a
-  | [], _, hx => by simp at hx
-  | b :: bs, hnd, hx => by
-    obtain ⟨hnb, hnd'⟩ := List.nodup_cons.mp hnd
-    by_cases hba : b = a
-    · subst hba
-      simp only [List.erase_cons_head] at hx
-      intro hxa; subst hxa; exact hnb hx
-    · rw [List.erase_cons_tail (by simp [hba])] at hx
-      simp only [List.mem_cons] at hx
-      rcases hx with rfl | hx'
-      · exact hba
-      · exact mem_erase_ne_of_nodup hnd' hx'
 
 lemma pow_prod_at_least_square {l : List ℕ} {f : ℕ → ℕ}
     (h : ∀ p ∈ l, 0 < p ∧ 2 ≤ f p) :
@@ -9725,172 +9012,104 @@ def certifiedSeeds : List SeedTree :=
    seedGroup21, seedGroup22, seedGroup23, seedGroup24, seedGroup25, seedGroup26, seedGroup27,
    seedGroup28, seedGroup29, seedGroup30, seedGroup31]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedPrimeTable : primeChain 5 primeTable = true := by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedFrontier :
     certifyPrefix certifiedSeeds 11 5 primeTable 1 1 = true := by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge00 : seedGroup00.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge01 : seedGroup01.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge02 : seedGroup02.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge03 : seedGroup03.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge04 : seedGroup04.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge05 : seedGroup05.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge06 : seedGroup06.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge07 : seedGroup07.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge08 : seedGroup08.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge09 : seedGroup09.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge10 : seedGroup10.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge11 : seedGroup11.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge12 : seedGroup12.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge13 : seedGroup13.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge14 : seedGroup14.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge15 : seedGroup15.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge16 : seedGroup16.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge17 : seedGroup17.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge18 : seedGroup18.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge19 : seedGroup19.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge20 : seedGroup20.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge21 : seedGroup21.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge22 : seedGroup22.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge23 : seedGroup23.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge24 : seedGroup24.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge25 : seedGroup25.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge26 : seedGroup26.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge27 : seedGroup27.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge28 : seedGroup28.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge29 : seedGroup29.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge30 : seedGroup30.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedLarge31 : seedGroup31.rows.all verifiesSeedLarge = true :=
   by decide +kernel
 
@@ -9906,163 +9125,99 @@ theorem checkedLarge (row : Seed) (hrow : row ∈ certifiedSeeds.flatMap SeedTre
    checkedLarge28, checkedLarge29, checkedLarge30, checkedLarge31]
   exact List.all_eq_true.mp (List.all_eq_true.mp h tree htree) row hr
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall00 : seedGroup00.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall01 : seedGroup01.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall02 : seedGroup02.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall03 : seedGroup03.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall04 : seedGroup04.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall05 : seedGroup05.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall06 : seedGroup06.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall07 : seedGroup07.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall08 : seedGroup08.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall09 : seedGroup09.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall10 : seedGroup10.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall11 : seedGroup11.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall12 : seedGroup12.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall13 : seedGroup13.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall14 : seedGroup14.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall15 : seedGroup15.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall16 : seedGroup16.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall17 : seedGroup17.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall18 : seedGroup18.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall19 : seedGroup19.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall20 : seedGroup20.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall21 : seedGroup21.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall22 : seedGroup22.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall23 : seedGroup23.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall24 : seedGroup24.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall25 : seedGroup25.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall26 : seedGroup26.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall27 : seedGroup27.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall28 : seedGroup28.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall29 : seedGroup29.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall30 : seedGroup30.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 0 in
 theorem checkedSmall31 : seedGroup31.rows.all verifiesSeedSmall = true :=
   by decide +kernel
 
@@ -10083,7 +9238,6 @@ end OddWeirdEleven
 lemma step_H3 : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H2_R1_H2_R1_H3_R1.H3 :=
   OddWeirdEleven.main_proof OddWeirdEleven.checkedFrontier OddWeirdEleven.checkedSmall
     OddWeirdEleven.checkedLarge OddWeirdEleven.checkedPrimeTable
-
 
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H2_R1_H2_R1.H3 :=
   OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H2_R1_H2_R1_H3_R1.main step_H1 step_H2 step_H3

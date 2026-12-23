@@ -24,7 +24,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2610_12228.main := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [upper,lower,Matrix.mul_apply,Fin.sum_univ_succ] <;>
-      first | linear_combination hC | linear_combination -hC | linear_combination hV | linear_combination -hV | ring
+      grind
   refine ⟨by linarith, by simpa [v] using Real.sq_sqrt (by positivity : 0 ≤ 2*ε), hm, ?_⟩
   rintro ⟨u,v',c',s,σ,γ,h⟩
   rw [hm] at h

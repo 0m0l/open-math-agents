@@ -1,4 +1,18 @@
 import OMAStatements.S_oeis_a126764
+open Complex renaming exp → 𝒜,ofReal_pow → 𝒲,norm_exp → 𝒶,mul_re → 𝒹,norm_real → 𝒻,exp_nat_mul → 𝓀,exp_ne_zero → 𝓁,normSq_eq_norm_sq → 𝓌,ofReal_exp → 𝓐,ofReal_intCast → 𝓑,continuous_exp → 𝓒,exp_add → 𝓓,re_ofReal_mul → 𝓗,continuous_re → 𝓘,ofReal_re → 𝓙,zero_re → 𝓠,exp_sub → 𝓢,ofReal_neg → 𝓣,log → 𝓧,mul_im → 𝓬,ofReal_mul → 𝓭,ofReal_cos → 𝓮,exp_ofReal_mul_I → 𝓳,sqrt_of_nonneg → 𝓷,abs_re_le_norm → 𝓸,neg_re → 𝓼,reCLM → 𝓾,ofReal_log → 𝔀,ofReal_im → 𝔂,differentiableAt_sqrt → 𝔇,cpow_def_of_ne_zero → 𝔏,sub_re → 𝔑,mem_slitPlane_iff → 𝔓,cpow_ne_zero_iff → 𝔖,I_sq → 𝔘,log_ofReal_mul → 𝔚,arg → 𝔟,normSq_apply → 𝔧,reCLM_apply → 𝔪,re_le_norm → 𝔱,ofReal_sin → 𝔲,ofReal_div → 𝔳,normSq_sub → 𝔴,exp_log → 𝕂,sub_im → 𝕄,one_re → 𝕆,normSq → 𝕊,inv_re → 𝕌,re → 𝕥,one_im → 𝕦,ofReal_zero → 𝕧,ofReal_one → 𝕨,ofReal → 𝕩,norm_I → 𝕪,normSq_pos → 𝕫,log_mul_ofReal → 𝕬,log_mul → 𝕭,im_ofReal_mul → 𝕮,hasSum_re → 𝕯,exp_neg → 𝕰,exp_mul_I → 𝕱,div_re → 𝕲,div_ofReal_re → 𝕳,div_ofReal_im → 𝕴,continuous_ofReal → 𝕵,arg_I → 𝕶,abs_arg_lt_pi_div_two_iff → 𝕷,I_re → 𝕸,I_im → 𝕹
+open Filter renaming atTop → 𝔜,eventually_map → 𝔦,Tendsto → 𝕎,map_id → 𝖔,eventually_ge_atTop → 𝖕
+open Filter.Eventually renaming of_forall → 𝓽
+open Finite renaming of_injective → 𝔰
+open Finset renaming mem_Ico → 𝒞,Ico → 𝒢,range → 𝒩,sum_congr → 𝒬,mem_image → 𝒯,mem_filter → 𝒰,card_pos → 𝒳,sum_range_succ → 𝒵,eq_of_subset_of_card_le → 𝒷,not_nonempty_iff_eq_empty → 𝒽,prod_range_succ → 𝓂,mem_range → 𝓆,card_le_card → 𝓎,mem_Icc → 𝓏,min'_mem → 𝓔,min'_le → 𝓚,mem_singleton → 𝓛,mem_image_of_mem → 𝓥,filter_subset → 𝓨,max'_mem → 𝓫,le_max' → 𝓱,sum_le_sum → 𝓲,sum_const → 𝓵,sum_add_distrib → 𝓹,prod_le_prod → 𝓿,Icc → 𝔁,mem_sdiff → 𝔅,card → 𝔍,mul_sum → 𝔒,prod_div_distrib → 𝔙,sum_range_succ' → 𝔞,image_nonempty → 𝔤,card_singleton → 𝔥,sum_eq_single → 𝔨,card_image_le → 𝔩,sum_nonneg → 𝔾,subset_iff → 𝕀,prod_congr → 𝕁,sum_union → 𝕺,sum_sub_distrib → 𝕻,sum_sdiff → 𝕼,sum_range_one → 𝕽,sum_neg_distrib → 𝕾,sum_mul → 𝕿,sum_le_sum_of_subset → 𝖀,sum_empty → 𝖁,sum_div → 𝖂,sum_Ico_add' → 𝖃,singleton_nonempty → 𝖄,single_le_sum → 𝖅,sdiff_eq_empty_iff_subset → 𝖆,prod_mul_distrib → 𝖇,mem_product → 𝖈,mem_powersetCard → 𝖉,filter_true_of_mem → 𝖊,ext_iff → 𝖋,disjoint_left → 𝖌,card_image_of_injective → 𝖍,card_image_of_injOn → 𝖎,card_eq_zero → 𝖏,card_eq_sum_card_image → 𝖐,card_eq_one → 𝖑,card_empty → 𝖒,Ico_union_Ico_eq_Ico → 𝖓
+open Finset.HasAntidiagonal renaming antidiagonal → 𝓯,mem_antidiagonal → 𝔵
+open Finset.Nat renaming sum_antidiagonal_eq_sum_range_succ_mk → 𝒾
+open Fintype renaming card_sigma → 𝔯,ofFinite → 𝕤
+open Function renaming comp_def → 𝒿,Injective → 𝓅,extend_apply' → 𝓶,Surjective → 𝔣,extend → 𝔹,comp_apply → 𝕣
+open Int renaming card_Ico → 𝓖,card_Icc → 𝔊
+open Nat renaming pos_of_ne_zero → 𝓦,succ_ne_zero → 𝓪,strong_induction_on → 𝓺,sub_add_cancel → 𝔃,card → 𝔈,cast_add → 𝔉,add_sub_of_le → 𝔎,le_induction → 𝔐,cast_nonneg → 𝔔,card_congr → 𝔗,card_eq_fintype_card → 𝔢,zero_add → 𝔫,mul_comm → 𝔬,cast_one → 𝔭,le_mul_of_pos_left → 𝔮,twoStepInduction → 𝔷,add_right_cancel → 𝔸,le_max_right → 𝕒,le_max_left → 𝕓,cast_ofNat → 𝕗,le_of_dvd → 𝕞,cast_zero → 𝕟,ne_of_gt → 𝕠,zero_le → 𝕢
+open Real renaming sqrt → 𝒦,exp → 𝒱,cos → 𝒴,pi_pos → 𝒸,norm_of_nonneg → 𝓃,exp_lt_one_iff → 𝓉,sq_sqrt → 𝓊,norm_eq_abs → 𝓜,sqrt_pos → 𝓩,exp_pos → 𝓰,cos_le_one → 𝓻,sin → 𝔄,sqrt_div → 𝔛,tendsto_sqrt_atTop → 𝔡,add_one_le_exp → 𝔶,sqrt_nonneg → 𝕍,two_pi_pos → 𝕏,exp_le_exp → 𝕐,sqrt_mul → 𝕕,rpow_neg → 𝕖,sin_neg → 𝕛,exp_sum → 𝕜,exp_add → 𝕝,tendsto_exp_nhds_zero_nhds_one → 𝖖,tendsto_exp_neg_atTop_nhds_zero → 𝖗,sqrt_zero → 𝖘,sqrt_sq → 𝖙,sqrt_eq_rpow → 𝖚,sin_sq_add_cos_sq → 𝖛,sin_int_mul_pi → 𝖜,rpow_pos_of_pos → 𝖝,rpow_natCast_mul → 𝖞,rpow_natCast → 𝖟,rpow_mul → Ā,one_rpow → ā,mul_le_sin → Ă,log_inv → ă,inv_rpow → Ą,exp_sub → ą,exp_nonneg → Ć,exp_neg → ć,exp_nat_mul → Ĉ,exp_le_one_iff → ĉ,exp_eq_one_iff → Ċ,div_rpow → ċ,cos_two_mul → Č,cos_neg → č,continuous_exp → Ď,continuousAt_rpow_const → ď
+open Set renaming uIcc_of_le → 𝓋,uIcc → 𝓍,mem_Icc → 𝓴,right_mem_uIcc → 𝕃,uIcc_of_ge → 𝕔,mem_range → 𝕙,indicator → 𝕚
+
 
 /-!
 # Area asymptotic for L-convex polyominoes (OEIS A126764)
@@ -40,22 +54,22 @@ namespace OMA.S_oeis_a126764
 
 private lemma fst_between {s : Finset (ℤ × ℤ)} (hs : IsLConvex s)
     {p q : ℤ × ℤ} (hp : p ∈ s) (hq : q ∈ s) {x : ℤ}
-    (hx : x ∈ Set.uIcc p.1 q.1) : x ∈ s.image Prod.fst := by
+    (hx : x ∈ 𝓍        p.1 q.1) : x ∈ s.image Prod.fst := by
   rcases hs p hp q hq with h | h
-  · exact Finset.mem_image.mpr ⟨(x, p.2), h.1 x hx, rfl⟩
-  · exact Finset.mem_image.mpr ⟨(x, q.2), h.2 x hx, rfl⟩
+  · exact 𝒯.mpr                ⟨(x, p.2), h.1 x hx, rfl⟩
+  · exact 𝒯.mpr                ⟨(x, q.2), h.2 x hx, rfl⟩
 
 private lemma snd_between {s : Finset (ℤ × ℤ)} (hs : IsLConvex s)
     {p q : ℤ × ℤ} (hp : p ∈ s) (hq : q ∈ s) {y : ℤ}
-    (hy : y ∈ Set.uIcc p.2 q.2) : y ∈ s.image Prod.snd := by
+    (hy : y ∈ 𝓍        p.2 q.2) : y ∈ s.image Prod.snd := by
   rcases hs p hp q hq with h | h
-  · exact Finset.mem_image.mpr ⟨(q.1, y), h.2 y hy, rfl⟩
-  · exact Finset.mem_image.mpr ⟨(p.1, y), h.1 y hy, rfl⟩
+  · exact 𝒯.mpr                ⟨(q.1, y), h.2 y hy, rfl⟩
+  · exact 𝒯.mpr                ⟨(p.1, y), h.1 y hy, rfl⟩
 
 /-- Each row of an L-convex shape is an integer interval. -/
 theorem row_interval {s : Finset (ℤ × ℤ)} (hs : IsLConvex s)
     {u v y : ℤ} (hu : (u, y) ∈ s) (hv : (v, y) ∈ s) {x : ℤ}
-    (hx : x ∈ Set.uIcc u v) : (x, y) ∈ s := by
+    (hx : x ∈ 𝓍        u v) : (x, y) ∈ s := by
   rcases hs (u, y) hu (v, y) hv with h | h
   · exact h.1 x hx
   · exact h.2 x hx
@@ -63,7 +77,7 @@ theorem row_interval {s : Finset (ℤ × ℤ)} (hs : IsLConvex s)
 /-- Each column of an L-convex shape is an integer interval. -/
 theorem col_interval {s : Finset (ℤ × ℤ)} (hs : IsLConvex s)
     {u v x : ℤ} (hu : (x, u) ∈ s) (hv : (x, v) ∈ s) {y : ℤ}
-    (hy : y ∈ Set.uIcc u v) : (x, y) ∈ s := by
+    (hy : y ∈ 𝓍        u v) : (x, y) ∈ s := by
   rcases hs (x, u) hu (x, v) hv with h | h
   · exact h.2 y hy
   · exact h.1 y hy
@@ -76,15 +90,15 @@ theorem rows_nested {s : Finset (ℤ × ℤ)} (hs : IsLConvex s) (u v : ℤ) :
   push Not at h
   obtain ⟨⟨x, hx, hx'⟩, ⟨y, hy, hy'⟩⟩ := h
   rcases hs (x, u) hx (y, v) hy with p | p
-  · exact hy' (p.1 y Set.right_mem_uIcc)
-  · exact hx' (p.1 v Set.right_mem_uIcc)
+  · exact hy' (p.1 y 𝕃                 )
+  · exact hx' (p.1 v 𝕃                 )
 
 /-- Interval rows, interval columns, and nested rows suffice for L-convexity. -/
 theorem isLConvex_of_nested_rows {s : Finset (ℤ × ℤ)}
     (hr : ∀ u v y, (u, y) ∈ s → (v, y) ∈ s →
-      ∀ x ∈ Set.uIcc u v, (x, y) ∈ s)
+      ∀ x ∈ 𝓍        u v, (x, y) ∈ s)
     (hc : ∀ u v x, (x, u) ∈ s → (x, v) ∈ s →
-      ∀ y ∈ Set.uIcc u v, (x, y) ∈ s)
+      ∀ y ∈ 𝓍        u v, (x, y) ∈ s)
     (hn : ∀ u v, (∀ x, (x, u) ∈ s → (x, v) ∈ s) ∨
       (∀ x, (x, v) ∈ s → (x, u) ∈ s)) : IsLConvex s := by
   intro p hp q hq
@@ -100,7 +114,7 @@ def rowSupport (s : Finset (ℤ × ℤ)) (y : ℤ) : Finset ℤ :=
 
 @[simp] theorem mem_rowSupport {s : Finset (ℤ × ℤ)} {x y : ℤ} :
     x ∈ rowSupport s y ↔ (x, y) ∈ s := by
-  simp only [rowSupport, Finset.mem_image, Finset.mem_filter]
+  simp only [rowSupport, 𝒯               , 𝒰                ]
   constructor
   · rintro ⟨⟨u, v⟩, ⟨hm, hv⟩, hu⟩
     cases hu
@@ -111,38 +125,38 @@ def rowSupport (s : Finset (ℤ × ℤ)) (y : ℤ) : Finset ℤ :=
 
 theorem rowSupport_nested {s : Finset (ℤ × ℤ)} (hs : IsLConvex s) (u v : ℤ) :
     rowSupport s u ⊆ rowSupport s v ∨ rowSupport s v ⊆ rowSupport s u := by
-  simpa only [Finset.subset_iff, mem_rowSupport] using rows_nested hs u v
+  simpa only [𝕀                , mem_rowSupport] using rows_nested hs u v
 
 /-- A nonempty row is determined by its left endpoint and width. -/
 theorem rowSupport_eq_Ico {s : Finset (ℤ × ℤ)} (hs : IsLConvex s)
     {y : ℤ} (hy : (rowSupport s y).Nonempty) :
     rowSupport s y =
-      Finset.Ico ((rowSupport s y).min' hy)
+      𝒢          ((rowSupport s y).min' hy)
         ((rowSupport s y).min' hy + ((rowSupport s y).card : ℤ)) := by
   let row := rowSupport s y
   let lo := row.min' hy
   let hi := row.max' hy
-  have hlo : lo ∈ row := Finset.min'_mem row hy
-  have hhi : hi ∈ row := Finset.max'_mem row hy
-  have hle : lo ≤ hi := Finset.min'_le row hi hhi
-  have heq : row = Finset.Icc lo hi := by
+  have hlo : lo ∈ row := 𝓔               row hy
+  have hhi : hi ∈ row := 𝓫               row hy
+  have hle : lo ≤ hi := 𝓚              row hi hhi
+  have heq : row = 𝔁          lo hi := by
     ext x
-    rw [Finset.mem_Icc]
+    rw [𝓏             ]
     constructor
     · intro hx
-      exact ⟨Finset.min'_le row x hx, Finset.le_max' row x hx⟩
+      exact ⟨𝓚              row x hx, 𝓱              row x hx⟩
     · intro hx
       exact mem_rowSupport.mpr
         (row_interval hs (mem_rowSupport.mp hlo) (mem_rowSupport.mp hhi)
-          (by rw [Set.uIcc_of_le hle]; exact hx))
+          (by rw [𝓋              hle]; exact hx))
   have hcard : (row.card : ℤ) = hi + 1 - lo := by
-    have h := congrArg Finset.card heq
-    rw [Int.card_Icc] at h
+    have h := congrArg 𝔍           heq
+    rw [𝔊           ] at h
     omega
-  change row = Finset.Ico lo (lo + (row.card : ℤ))
+  change row = 𝒢          lo (lo + (row.card : ℤ))
   rw [hcard]
   ext x
-  rw [heq, Finset.mem_Icc, Finset.mem_Ico]
+  rw [heq, 𝓏             , 𝒞             ]
   omega
 
 /-- A shape is determined by the horizontal support of all its rows. -/
@@ -170,13 +184,13 @@ theorem widest_rowSupport_eq_image {s : Finset (ℤ × ℤ)} (hs : IsLConvex s)
     rowSupport s y = s.image Prod.fst := by
   ext x
   constructor
-  · exact fun hx => Finset.mem_image.mpr ⟨(x, y), mem_rowSupport.mp hx, rfl⟩
+  · exact fun hx => 𝒯.mpr                ⟨(x, y), mem_rowSupport.mp hx, rfl⟩
   · rintro hx
-    obtain ⟨⟨u, z⟩, hm, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨⟨u, z⟩, hm, rfl⟩ := 𝒯.mp                hx
     have hz : u ∈ rowSupport s z := mem_rowSupport.mpr hm
     rcases rowSupport_nested hs z y with ht | ht
     · exact ht hz
-    · exact (Finset.eq_of_subset_of_card_le ht (hmax z)).symm ▸ hz
+    · exact (𝒷                              ht (hmax z)).symm ▸ hz
 
 theorem widest_rowSupport_min_eq_zero {s : Finset (ℤ × ℤ)} (hn : IsNormalized s)
     (hs : IsLConvex s) {y : ℤ} (hy : (rowSupport s y).Nonempty)
@@ -187,63 +201,63 @@ theorem widest_rowSupport_min_eq_zero {s : Finset (ℤ × ℤ)} (hn : IsNormaliz
   obtain ⟨⟨p, hp, hpx⟩, _⟩ := hn.2 ⟨(x, y), mem_rowSupport.mp hx⟩
   have hz : 0 ∈ rowSupport s y := by
     rw [widest_rowSupport_eq_image hs hmax]
-    exact Finset.mem_image.mpr ⟨p, hp, hpx⟩
-  apply le_antisymm (Finset.min'_le _ _ hz)
-  exact (hn.1 _ (mem_rowSupport.mp (Finset.min'_mem _ hy))).1
+    exact 𝒯.mpr                ⟨p, hp, hpx⟩
+  apply le_antisymm (𝓚              _ _ hz)
+  exact (hn.1 _ (mem_rowSupport.mp (𝓔               _ hy))).1
 
 /-- There are no missing row indices in a normalized nonempty shape. -/
 theorem normalized_row_indices {s : Finset (ℤ × ℤ)}
     (hn : IsNormalized s) (hs : IsLConvex s) (hne : s.Nonempty) :
-    s.image Prod.snd = Finset.Ico 0 ((s.image Prod.snd).card : ℤ) := by
+    s.image Prod.snd = 𝒢          0 ((s.image Prod.snd).card : ℤ) := by
   let rows := s.image Prod.snd
   have hr : rows.Nonempty := Finset.Nonempty.image hne _
   let hi := rows.max' hr
-  have hm : hi ∈ rows := Finset.max'_mem rows hr
+  have hm : hi ∈ rows := 𝓫               rows hr
   obtain ⟨_, ⟨p, hp, hp0⟩⟩ := hn.2 hne
-  obtain ⟨q, hq, hqhi⟩ := Finset.mem_image.mp hm
+  obtain ⟨q, hq, hqhi⟩ := 𝒯.mp                hm
   have hhi : 0 ≤ hi := hqhi ▸ (hn.1 q hq).2
-  have heq : rows = Finset.Icc 0 hi := by
+  have heq : rows = 𝔁          0 hi := by
     ext y
-    rw [Finset.mem_Icc]
+    rw [𝓏             ]
     constructor
     · intro hy
-      obtain ⟨r, hmem, rfl⟩ := Finset.mem_image.mp hy
-      exact ⟨(hn.1 r hmem).2, Finset.le_max' rows _ hy⟩
+      obtain ⟨r, hmem, rfl⟩ := 𝒯.mp                hy
+      exact ⟨(hn.1 r hmem).2, 𝓱              rows _ hy⟩
     · intro hy
       apply snd_between hs hp hq
-      simpa only [hp0, hqhi, Set.uIcc_of_le hhi, Set.mem_Icc] using hy
+      simpa only [hp0, hqhi, 𝓋              hhi, 𝓴          ] using hy
   have hcard : (rows.card : ℤ) = hi + 1 := by
-    have he := congrArg Finset.card heq
-    rw [Int.card_Icc] at he
+    have he := congrArg 𝔍           heq
+    rw [𝔊           ] at he
     omega
-  change rows = Finset.Ico 0 (rows.card : ℤ)
+  change rows = 𝒢          0 (rows.card : ℤ)
   rw [hcard]
   ext y
-  rw [heq, Finset.mem_Icc, Finset.mem_Ico]
+  rw [heq, 𝓏             , 𝒞             ]
   omega
 
 theorem card_eq_sum_rowWidth (s : Finset (ℤ × ℤ)) :
     s.card = ∑ y ∈ s.image Prod.snd, (rowSupport s y).card := by
-  rw [Finset.card_eq_sum_card_image (f := Prod.snd) s]
-  apply Finset.sum_congr rfl
+  rw [𝖐                             (f := Prod.snd) s]
+  apply 𝒬                rfl
   intro y _
   unfold rowSupport
   symm
-  apply Finset.card_image_of_injOn
+  apply 𝖎                         
   intro p hp q hq heq
-  exact Prod.ext heq ((Finset.mem_filter.mp hp).2.trans (Finset.mem_filter.mp hq).2.symm)
+  exact Prod.ext heq ((𝒰.mp                 hp).2.trans (𝒰.mp                 hq).2.symm)
 
 /-- The row indices at least as wide as a given threshold form an interval. -/
 theorem rowWidth_superlevel_interval {s : Finset (ℤ × ℤ)} (hs : IsLConvex s)
     {k : ℕ} {u v y : ℤ} (hu : k ≤ (rowSupport s u).card)
-    (hv : k ≤ (rowSupport s v).card) (hy : y ∈ Set.uIcc u v) :
+    (hv : k ≤ (rowSupport s v).card) (hy : y ∈ 𝓍        u v) :
     k ≤ (rowSupport s y).card := by
   rcases rowSupport_nested hs u v with h | h
-  · apply hu.trans (Finset.card_le_card ?_)
+  · apply hu.trans (𝓎                   ?_)
     intro x hx
     exact mem_rowSupport.mpr
       (col_interval hs (mem_rowSupport.mp hx) (mem_rowSupport.mp (h hx)) hy)
-  · apply hv.trans (Finset.card_le_card ?_)
+  · apply hv.trans (𝓎                   ?_)
     intro x hx
     exact mem_rowSupport.mpr
       (col_interval hs (mem_rowSupport.mp (h hx)) (mem_rowSupport.mp hx) hy)
@@ -254,16 +268,16 @@ theorem rowSupport_subset_of_card_le {s : Finset (ℤ × ℤ)} {u v : ℤ}
     rowSupport s u ⊆ rowSupport s v := by
   rcases hn with hsub | hsub
   · exact hsub
-  · exact (Finset.eq_of_subset_of_card_le hsub h).symm.subset
+  · exact (𝒷                              hsub h).symm.subset
 
 /-- An equivalent geometry in terms of row intervals, nested row supports, and contiguous
 superlevel sets of row widths. -/
 theorem isLConvex_iff_rowModel (s : Finset (ℤ × ℤ)) :
     IsLConvex s ↔
-      (∀ u v y, (u, y) ∈ s → (v, y) ∈ s → ∀ x ∈ Set.uIcc u v, (x, y) ∈ s) ∧
+      (∀ u v y, (u, y) ∈ s → (v, y) ∈ s → ∀ x ∈ 𝓍        u v, (x, y) ∈ s) ∧
       (∀ u v, rowSupport s u ⊆ rowSupport s v ∨ rowSupport s v ⊆ rowSupport s u) ∧
       (∀ (k : ℕ) (u v y : ℤ), k ≤ (rowSupport s u).card → k ≤ (rowSupport s v).card →
-        y ∈ Set.uIcc u v → k ≤ (rowSupport s y).card) := by
+        y ∈ 𝓍        u v → k ≤ (rowSupport s y).card) := by
   constructor
   · intro h
     exact ⟨fun _ _ _ p q _ hx => row_interval h p q hx, rowSupport_nested h,
@@ -278,17 +292,17 @@ theorem isLConvex_iff_rowModel (s : Finset (ℤ × ℤ)) :
       · exact mem_rowSupport.mp
           (rowSupport_subset_of_card_le (hn v y) (hw _ _ _ _ h le_rfl hy)
             (mem_rowSupport.mpr hv))
-    · simpa only [Finset.subset_iff, mem_rowSupport] using hn
+    · simpa only [𝕀                , mem_rowSupport] using hn
 
 /-- Exact row data for a normalized L-convex shape. -/
 structure AreaRowData where
   height : ℕ
   rows : ℤ → Finset ℤ
-  nonempty_iff : ∀ y, (rows y).Nonempty ↔ y ∈ Finset.Ico 0 (height : ℤ)
-  intervals : ∀ u v y, u ∈ rows y → v ∈ rows y → ∀ x ∈ Set.uIcc u v, x ∈ rows y
+  nonempty_iff : ∀ y, (rows y).Nonempty ↔ y ∈ 𝒢          0 (height : ℤ)
+  intervals : ∀ u v y, u ∈ rows y → v ∈ rows y → ∀ x ∈ 𝓍        u v, x ∈ rows y
   nested : ∀ u v, rows u ⊆ rows v ∨ rows v ⊆ rows u
   superlevels : ∀ (k : ℕ) (u v y : ℤ), k ≤ (rows u).card → k ≤ (rows v).card →
-    y ∈ Set.uIcc u v → k ≤ (rows y).card
+    y ∈ 𝓍        u v → k ≤ (rows y).card
   nonnegative : ∀ y x, x ∈ rows y → 0 ≤ x
   touches_zero : 0 < height → ∃ y, 0 ∈ rows y
 
@@ -297,14 +311,14 @@ theorem AreaRowData.ext {a b : AreaRowData} (hh : a.height=b.height)
   cases a; cases b; congr
 
 noncomputable def areaRowDataShape (d : AreaRowData) : Finset (ℤ × ℤ) :=
-  shapeOfRows (Finset.Ico 0 (d.height : ℤ)) d.rows
+  shapeOfRows (𝒢          0 (d.height : ℤ)) d.rows
 
 theorem rowSupport_areaRowDataShape (d : AreaRowData) (y : ℤ) :
     rowSupport (areaRowDataShape d) y = d.rows y := by
   rw [areaRowDataShape, rowSupport_shapeOfRows]
   split_ifs with hy
   · rfl
-  · exact (Finset.not_nonempty_iff_eq_empty.mp (fun h => hy ((d.nonempty_iff y).mp h))).symm
+  · exact (𝒽.mp                                (fun h => hy ((d.nonempty_iff y).mp h))).symm
 
 theorem areaRowDataShape_isLConvex (d : AreaRowData) : IsLConvex (areaRowDataShape d) := by
   apply (isLConvex_iff_rowModel _).mpr
@@ -320,28 +334,28 @@ theorem areaRowDataShape_isNormalized (d : AreaRowData) :
   constructor
   · rintro ⟨x, y⟩ h
     obtain ⟨hy, hx⟩ := mem_shapeOfRows.mp h
-    exact ⟨d.nonnegative y x hx, (Finset.mem_Ico.mp hy).1⟩
+    exact ⟨d.nonnegative y x hx, (𝒞.mp              hy).1⟩
   · rintro ⟨⟨x, y⟩, h⟩
     obtain ⟨hy, _⟩ := mem_shapeOfRows.mp h
     have hpos : 0 < d.height := by
-      obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp hy
+      obtain ⟨h1, h2⟩ := 𝒞.mp              hy
       omega
     obtain ⟨u, hu⟩ := d.touches_zero hpos
     obtain ⟨v, hv⟩ := (d.nonempty_iff 0).mpr
-      (Finset.mem_Ico.mpr ⟨le_rfl, by exact_mod_cast hpos⟩)
+      (𝒞.mpr              ⟨le_rfl, by exact_mod_cast hpos⟩)
     exact ⟨⟨(0, u), mem_rowSupport.mp ((rowSupport_areaRowDataShape d u).symm ▸ hu), rfl⟩,
       ⟨(v, 0), mem_rowSupport.mp ((rowSupport_areaRowDataShape d 0).symm ▸ hv), rfl⟩⟩
 
 theorem image_snd_areaRowDataShape (d : AreaRowData) :
-    (areaRowDataShape d).image Prod.snd = Finset.Ico 0 (d.height : ℤ) := by
+    (areaRowDataShape d).image Prod.snd = 𝒢          0 (d.height : ℤ) := by
   ext y
   constructor
   · rintro hy
-    obtain ⟨⟨x, t⟩, hm, rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨⟨x, t⟩, hm, rfl⟩ := 𝒯.mp                hy
     exact (mem_shapeOfRows.mp hm).1
   · intro hy
     obtain ⟨x, hx⟩ := (d.nonempty_iff y).mpr hy
-    exact Finset.mem_image.mpr ⟨(x, y), mem_shapeOfRows.mpr ⟨hy, hx⟩, rfl⟩
+    exact 𝒯.mpr                ⟨(x, y), mem_shapeOfRows.mpr ⟨hy, hx⟩, rfl⟩
 
 noncomputable def areaRowDataOfShape (s : Finset (ℤ × ℤ))
     (hn : IsNormalized s) (hs : IsLConvex s) : AreaRowData where
@@ -349,16 +363,16 @@ noncomputable def areaRowDataOfShape (s : Finset (ℤ × ℤ))
   rows := rowSupport s
   nonempty_iff := by
     intro y
-    have he : s.image Prod.snd = Finset.Ico 0 ((s.image Prod.snd).card : ℤ) := by
+    have he : s.image Prod.snd = 𝒢          0 ((s.image Prod.snd).card : ℤ) := by
       rcases s.eq_empty_or_nonempty with h | h
       · simp [h]
       · exact normalized_row_indices hn hs h
     rw [← he]
     constructor
     · rintro ⟨x, hx⟩
-      exact Finset.mem_image.mpr ⟨(x, y), mem_rowSupport.mp hx, rfl⟩
+      exact 𝒯.mpr                ⟨(x, y), mem_rowSupport.mp hx, rfl⟩
     · rintro hy
-      obtain ⟨⟨x, z⟩, h, rfl⟩ := Finset.mem_image.mp hy
+      obtain ⟨⟨x, z⟩, h, rfl⟩ := 𝒯.mp                hy
       exact ⟨x, mem_rowSupport.mpr h⟩
   intervals := fun u v y hu hv x hx =>
     mem_rowSupport.mpr (row_interval hs (mem_rowSupport.mp hu) (mem_rowSupport.mp hv) hx)
@@ -367,8 +381,8 @@ noncomputable def areaRowDataOfShape (s : Finset (ℤ × ℤ))
   nonnegative := fun y x h => (hn.1 (x, y) (mem_rowSupport.mp h)).1
   touches_zero := by
     intro h
-    obtain ⟨y, hy⟩ := Finset.card_pos.mp h
-    obtain ⟨p, hp, _⟩ := Finset.mem_image.mp hy
+    obtain ⟨y, hy⟩ := 𝒳.mp               h
+    obtain ⟨p, hp, _⟩ := 𝒯.mp                hy
     obtain ⟨⟨q, hq, hq0⟩, _⟩ := hn.2 ⟨p, hp⟩
     refine ⟨q.2, mem_rowSupport.mpr ?_⟩
     simpa [← hq0] using hq
@@ -386,13 +400,13 @@ noncomputable def areaRowDataEquiv :
   right_inv d := by
     apply AreaRowData.ext
     · change ((areaRowDataShape d).image Prod.snd).card = d.height
-      rw [image_snd_areaRowDataShape, Int.card_Ico]
+      rw [image_snd_areaRowDataShape, 𝓖           ]
       omega
     · funext y
       exact rowSupport_areaRowDataShape _ _
 
 noncomputable def areaRowDataArea (d : AreaRowData) : ℕ :=
-  ∑ y ∈ Finset.Ico 0 (d.height : ℤ), (d.rows y).card
+  ∑ y ∈ 𝒢          0 (d.height : ℤ), (d.rows y).card
 
 theorem areaRowDataShape_card (d : AreaRowData) :
     (areaRowDataShape d).card = areaRowDataArea d := by
@@ -403,13 +417,13 @@ theorem areaRowDataOfShape_area (s : Finset (ℤ × ℤ)) (hn : IsNormalized s)
     (hl : IsLConvex s) : areaRowDataArea (areaRowDataOfShape s hn hl) = s.card := by
   rw [← areaRowDataShape_card]
   have h := congrArg Subtype.val (areaRowDataEquiv.left_inv ⟨s, hn, hl⟩)
-  exact congrArg Finset.card h
+  exact congrArg 𝔍           h
 
 /-- The upstream sequence equals the count of row profiles of the specified total width. -/
 theorem a_eq_card_rowData (n : ℕ) :
-    a n = Nat.card {d : AreaRowData // areaRowDataArea d = n} := by
+    a n = 𝔈        {d : AreaRowData // areaRowDataArea d = n} := by
   rw [a, ← Nat.card_coe_set_eq]
-  apply Nat.card_congr
+  apply 𝔗             
   refine
     { toFun := fun s => ⟨areaRowDataOfShape s.1 s.2.2.1 s.2.2.2,
         (areaRowDataOfShape_area _ _ _).trans s.2.1⟩
@@ -427,85 +441,85 @@ theorem a_eq_card_rowData (n : ℕ) :
 
 /-- The consecutive rows whose widths meet a specified threshold. -/
 noncomputable def rowWidthCut (d : AreaRowData) (k : ℕ) : Finset ℤ :=
-  (Finset.Ico 0 (d.height : ℤ)).filter fun y => k ≤ (d.rows y).card
+  (𝒢          0 (d.height : ℤ)).filter fun y => k ≤ (d.rows y).card
 
 theorem rowWidthCut_interval (d : AreaRowData) (k : ℕ)
     {u v y : ℤ} (hu : u ∈ rowWidthCut d k) (hv : v ∈ rowWidthCut d k)
-    (hy : y ∈ Set.uIcc u v) : y ∈ rowWidthCut d k := by
-  obtain ⟨hu, hwu⟩ := Finset.mem_filter.mp hu
-  obtain ⟨hv, hwv⟩ := Finset.mem_filter.mp hv
-  obtain ⟨hu0, huh⟩ := Finset.mem_Ico.mp hu
-  obtain ⟨hv0, hvh⟩ := Finset.mem_Ico.mp hv
-  refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨?_, ?_⟩, d.superlevels k u v y hwu hwv hy⟩
+    (hy : y ∈ 𝓍        u v) : y ∈ rowWidthCut d k := by
+  obtain ⟨hu, hwu⟩ := 𝒰.mp                 hu
+  obtain ⟨hv, hwv⟩ := 𝒰.mp                 hv
+  obtain ⟨hu0, huh⟩ := 𝒞.mp              hu
+  obtain ⟨hv0, hvh⟩ := 𝒞.mp              hv
+  refine 𝒰.mpr                 ⟨𝒞.mpr              ⟨?_, ?_⟩, d.superlevels k u v y hwu hwv hy⟩
   · exact (le_min hu0 hv0).trans hy.1
   · exact hy.2.trans_lt (max_lt huh hvh)
 
 theorem rowWidthCut_eq_Ico (d : AreaRowData) {k : ℕ}
     (h : (rowWidthCut d k).Nonempty) :
-    rowWidthCut d k = Finset.Ico ((rowWidthCut d k).min' h)
+    rowWidthCut d k = 𝒢          ((rowWidthCut d k).min' h)
       ((rowWidthCut d k).min' h + ((rowWidthCut d k).card : ℤ)) := by
   let r := rowWidthCut d k
   let lo := r.min' h
   let hi := r.max' h
-  have hlo : lo ∈ r := Finset.min'_mem r h
-  have hhi : hi ∈ r := Finset.max'_mem r h
-  have hle : lo ≤ hi := Finset.min'_le r hi hhi
-  have heq : r = Finset.Icc lo hi := by
+  have hlo : lo ∈ r := 𝓔               r h
+  have hhi : hi ∈ r := 𝓫               r h
+  have hle : lo ≤ hi := 𝓚              r hi hhi
+  have heq : r = 𝔁          lo hi := by
     ext y
-    rw [Finset.mem_Icc]
+    rw [𝓏             ]
     constructor
     · intro hy
-      exact ⟨Finset.min'_le r y hy, Finset.le_max' r y hy⟩
+      exact ⟨𝓚              r y hy, 𝓱              r y hy⟩
     · intro hy
       apply rowWidthCut_interval d k hlo hhi
-      rw [Set.uIcc_of_le hle, Set.mem_Icc]
+      rw [𝓋              hle, 𝓴          ]
       exact hy
   have hcard : (r.card : ℤ) = hi + 1 - lo := by
-    have he := congrArg Finset.card heq
-    rw [Int.card_Icc] at he
+    have he := congrArg 𝔍           heq
+    rw [𝔊           ] at he
     omega
-  change r = Finset.Ico lo (lo + (r.card : ℤ))
+  change r = 𝒢          lo (lo + (r.card : ℤ))
   rw [hcard]
   ext y
-  rw [heq, Finset.mem_Icc, Finset.mem_Ico]
+  rw [heq, 𝓏             , 𝒞             ]
   omega
 
 /-- The set of row widths that occur in the shape. -/
 noncomputable def realizedRowWidths (d : AreaRowData) : Finset ℕ :=
-  (Finset.Ico 0 (d.height : ℤ)).image fun y => (d.rows y).card
+  (𝒢          0 (d.height : ℤ)).image fun y => (d.rows y).card
 
 theorem rowWidthCut_greatest_pos_of_realized (d : AreaRowData) {k : ℕ}
     (hk : k ∈ realizedRowWidths d) : (rowWidthCut d k).Nonempty := by
-  obtain ⟨y, hy, hw⟩ := Finset.mem_image.mp hk
-  exact ⟨y, Finset.mem_filter.mpr ⟨hy, hw.ge⟩⟩
+  obtain ⟨y, hy, hw⟩ := 𝒯.mp                hk
+  exact ⟨y, 𝒰.mpr                 ⟨hy, hw.ge⟩⟩
 
 theorem realizedRowWidths_pos (d : AreaRowData) {k : ℕ}
     (hk : k ∈ realizedRowWidths d) : 0 < k := by
-  obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hk
-  exact Finset.card_pos.mpr ((d.nonempty_iff y).mpr hy)
+  obtain ⟨y, hy, rfl⟩ := 𝒯.mp                hk
+  exact 𝒳.mpr               ((d.nonempty_iff y).mpr hy)
 
 /-- The normalized original shapes of area `n` lie inside this finite box. -/
 noncomputable def cellBox (n : ℕ) : Finset (ℤ × ℤ) :=
-  (Finset.Ico 0 (n : ℤ)) ×ˢ (Finset.Ico 0 (n : ℤ))
+  (𝒢          0 (n : ℤ)) ×ˢ (𝒢          0 (n : ℤ))
 
 theorem subset_cellBox {s : Finset (ℤ × ℤ)} (hn : IsNormalized s)
     (hs : IsLConvex s) : s ⊆ cellBox s.card := by
   intro q hq
   obtain ⟨⟨p, hp, hpx⟩, ⟨r, hr, hry⟩⟩ := hn.2 ⟨q, hq⟩
   have hq0 := hn.1 q hq
-  have hsubx : Finset.Icc 0 q.1 ⊆ s.image Prod.fst := by
+  have hsubx : 𝔁          0 q.1 ⊆ s.image Prod.fst := by
     intro x hx
     apply fst_between hs hp hq
-    simpa [hpx, Set.uIcc_of_le hq0.1] using (Finset.mem_Icc.mp hx)
-  have hsuby : Finset.Icc 0 q.2 ⊆ s.image Prod.snd := by
+    simpa [hpx, 𝓋              hq0.1] using (𝓏.mp              hx)
+  have hsuby : 𝔁          0 q.2 ⊆ s.image Prod.snd := by
     intro y hy
     apply snd_between hs hr hq
-    simpa [hry, Set.uIcc_of_le hq0.2] using (Finset.mem_Icc.mp hy)
-  have hcx := (Finset.card_le_card hsubx).trans Finset.card_image_le
-  have hcy := (Finset.card_le_card hsuby).trans Finset.card_image_le
-  rw [Int.card_Icc] at hcx hcy
-  exact Finset.mem_product.mpr
-    ⟨Finset.mem_Ico.mpr ⟨hq0.1, by omega⟩, Finset.mem_Ico.mpr ⟨hq0.2, by omega⟩⟩
+    simpa [hry, 𝓋              hq0.2] using (𝓏.mp              hy)
+  have hcx := (𝓎                   hsubx).trans 𝔩                   
+  have hcy := (𝓎                   hsuby).trans 𝔩                   
+  rw [𝔊           ] at hcx hcy
+  exact 𝖈.mpr                 
+    ⟨𝒞.mpr              ⟨hq0.1, by omega⟩, 𝒞.mpr              ⟨hq0.2, by omega⟩⟩
 
 /-- A finite family with exactly the membership predicate of the canonical shape count. -/
 noncomputable def areaShapes (n : ℕ) : Finset (Finset (ℤ × ℤ)) := by
@@ -515,7 +529,7 @@ noncomputable def areaShapes (n : ℕ) : Finset (Finset (ℤ × ℤ)) := by
 theorem mem_areaShapes {n : ℕ} {s : Finset (ℤ × ℤ)} :
     s ∈ areaShapes n ↔ s.card = n ∧ IsNormalized s ∧ IsLConvex s := by
   classical
-  simp only [areaShapes, Finset.mem_filter, Finset.mem_powersetCard]
+  simp only [areaShapes, 𝒰                , 𝖉                      ]
   exact ⟨fun ⟨⟨_, hc⟩, h⟩ => ⟨hc, h⟩, fun ⟨hc, hn, hl⟩ =>
     ⟨⟨hc ▸ subset_cellBox hn hl, hc⟩, hn, hl⟩⟩
 
@@ -531,30 +545,30 @@ theorem a_eq_card_areaShapes (n : ℕ) : a n = (areaShapes n).card := by
   rw [a_eq_card_areaShapes]
   have h : areaShapes 0 = {∅} := by
     ext s
-    rw [mem_areaShapes, Finset.mem_singleton]
+    rw [mem_areaShapes, 𝓛                   ]
     constructor
-    · exact fun h => Finset.card_eq_zero.mp h.1
+    · exact fun h => 𝖏.mp                   h.1
     · rintro rfl
       simp [IsNormalized, IsLConvex]
-  rw [h, Finset.card_singleton]
+  rw [h, 𝔥                    ]
 
 @[simp] theorem a_one : a 1 = 1 := by
   rw [a_eq_card_areaShapes]
   have h : areaShapes 1 = {{(0, 0)}} := by
     ext s
-    rw [mem_areaShapes, Finset.mem_singleton]
+    rw [mem_areaShapes, 𝓛                   ]
     constructor
     · rintro ⟨hc, hn, _⟩
-      obtain ⟨p, rfl⟩ := Finset.card_eq_one.mp hc
-      obtain ⟨⟨u, hu, hux⟩, ⟨v, hv, hvy⟩⟩ := hn.2 (Finset.singleton_nonempty p)
-      rw [Finset.mem_singleton] at hu hv
+      obtain ⟨p, rfl⟩ := 𝖑.mp                  hc
+      obtain ⟨⟨u, hu, hux⟩, ⟨v, hv, hvy⟩⟩ := hn.2 (𝖄                         p)
+      rw [𝓛                   ] at hu hv
       have hx : p.1 = 0 := hu ▸ hux
       have hy : p.2 = 0 := hv ▸ hvy
       have hp : p = (0, 0) := Prod.ext hx hy
       rw [hp]
     · rintro rfl
       simp [IsNormalized, IsLConvex]
-  rw [h, Finset.card_singleton]
+  rw [h, 𝔥                    ]
 
 /-- The geometric series with integral coefficients. -/
 def areaGeom (j : ℕ) : PowerSeries ℤ :=
@@ -562,7 +576,7 @@ def areaGeom (j : ℕ) : PowerSeries ℤ :=
 
 /-- The product of the first `k` inverse part-size factors. -/
 noncomputable def areaDenomInv (k : ℕ) : PowerSeries ℤ :=
-  ∏ j ∈ Finset.range k, areaGeom (j + 1)
+  ∏ j ∈ 𝒩            k, areaGeom (j + 1)
 
 /-- The numerator in Castiglione et al.'s area formula. -/
 noncomputable def areaNumerator : ℕ → PowerSeries ℤ
@@ -573,7 +587,7 @@ noncomputable def areaNumerator : ℕ → PowerSeries ℤ
 
 /-- The coefficient of the published area series, with its constant term equal to one. -/
 noncomputable def areaSeriesCoeff (n : ℕ) : ℤ :=
-  (if n = 0 then 1 else 0) + ∑ k ∈ Finset.range n,
+  (if n = 0 then 1 else 0) + ∑ k ∈ 𝒩            n,
     PowerSeries.coeff (n - (k + 1))
       (areaNumerator k * areaDenomInv k ^ 2 * areaGeom (k + 1))
 
@@ -588,12 +602,12 @@ theorem one_sub_X_pow_mul_areaGeom {j : ℕ} (hj : 0 < j) :
     simp [h, hd, show n ≠ 0 by omega]
   · rcases eq_or_ne n 0 with rfl | hn
     · simp [show ¬ j ≤ 0 by omega]
-    · have hd : ¬ j ∣ n := fun hh => h (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hh)
+    · have hd : ¬ j ∣ n := fun hh => h (𝕞             (𝓦                  hn) hh)
       simp [h, hd, hn]
 
 theorem areaDenomInv_succ (k : ℕ) :
     areaDenomInv (k + 1) = areaDenomInv k * areaGeom (k + 1) :=
-  Finset.prod_range_succ _ _
+  𝓂                      _ _
 
 noncomputable def areaH : ℕ → PowerSeries ℤ
   | 0 => 1
@@ -637,11 +651,11 @@ theorem areaH_recurrence (k : ℕ) :
       _ = _ := by rw [cancel h1]
 
 theorem areaSeriesCoeff_via_H (n : ℕ) :
-    areaSeriesCoeff n = (if n = 0 then 1 else 0) + ∑ k ∈ Finset.range n,
+    areaSeriesCoeff n = (if n = 0 then 1 else 0) + ∑ k ∈ 𝒩            n,
       PowerSeries.coeff (n - (k + 1)) (areaH (k + 1) * areaDenomInv k) := by
   unfold areaSeriesCoeff
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒬                rfl
   intro k _
   congr 1
   rw [areaH, areaDenomInv_succ]
@@ -679,22 +693,22 @@ theorem areaWidthSeries_recurrence (k : ℕ) :
 
 /-- Weighted contribution of all smaller positive widths to width `k+1`. -/
 noncomputable def widthPrefix (weight : ℕ → PowerSeries ℤ) (k : ℕ) : PowerSeries ℤ :=
-  1 + ∑ j ∈ Finset.range k, ((k : PowerSeries ℤ) - j + 1) * weight j
+  1 + ∑ j ∈ 𝒩            k, ((k : PowerSeries ℤ) - j + 1) * weight j
 
 theorem widthPrefix_recurrence (weight : ℕ → PowerSeries ℤ) (k : ℕ) :
     widthPrefix weight (k + 2) = 2 * widthPrefix weight (k + 1) - widthPrefix weight k +
       2 * weight (k + 1) - weight k := by
-  have h : (∑ j ∈ Finset.range k, (((k + 2 : ℕ) : PowerSeries ℤ) - j + 1) * weight j) =
-      2 * (∑ j ∈ Finset.range k, (((k + 1 : ℕ) : PowerSeries ℤ) - j + 1) * weight j) -
-        ∑ j ∈ Finset.range k, ((k : PowerSeries ℤ) - j + 1) * weight j := by
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+  have h : (∑ j ∈ 𝒩            k, (((k + 2 : ℕ) : PowerSeries ℤ) - j + 1) * weight j) =
+      2 * (∑ j ∈ 𝒩            k, (((k + 1 : ℕ) : PowerSeries ℤ) - j + 1) * weight j) -
+        ∑ j ∈ 𝒩            k, ((k : PowerSeries ℤ) - j + 1) * weight j := by
+    rw [𝔒             , ← 𝕻                     ]
+    apply 𝒬                rfl
     intro j _
     push_cast
     ring
   unfold widthPrefix
-  rw [Finset.sum_range_succ _ (k + 1)]
-  simp only [Finset.sum_range_succ _ k]
+  rw [𝒵                     _ (k + 1)]
+  simp only [𝒵                     _ k]
   rw [h]
   push_cast
   ring
@@ -712,7 +726,7 @@ theorem eq_areaWidthSeries_of_widthPrefix (series : ℕ → PowerSeries ℤ)
     (h : ∀ k, series k = widthPrefix (fun j => (areaGeom (j + 1) ^ 2 - 1) * series j) k)
     (k : ℕ) : series k = areaWidthSeries k := by
   have hs0 : series 0 = 1 := by rw [h 0]; simp [widthPrefix]
-  induction k using Nat.twoStepInduction with
+  induction k using 𝔷                    with
   | zero => simpa [areaWidthSeries, areaNumerator, areaDenomInv] using hs0
   | one =>
     have hgeom : (1 - (PowerSeries.X : PowerSeries ℤ)) ^ 2 * areaGeom 1 ^ 2 = 1 := by
@@ -722,8 +736,8 @@ theorem eq_areaWidthSeries_of_widthPrefix (series : ℕ → PowerSeries ℤ)
     calc
       series 1 = 1 + 2 * (areaGeom 1 ^ 2 - 1) := by
         rw [h 1]
-        simp only [widthPrefix, Finset.sum_range_one, Nat.cast_one, Nat.cast_zero, sub_zero,
-          hs0, mul_one, Nat.zero_add]
+        simp only [widthPrefix, 𝕽                   , 𝔭           , 𝕟            , sub_zero,
+          hs0, mul_one, 𝔫           ]
         norm_num
       _ = (2 - (1 - PowerSeries.X) ^ 2) * areaGeom 1 ^ 2 := by
         rw [sub_mul, hgeom]
@@ -751,7 +765,7 @@ abbrev WidthProfile (w r n : ℕ) :=
 
 /-- Count at positive maximum width and multiplicity, indexed by excess area. -/
 noncomputable def widthCount (k r e : ℕ) : ℤ :=
-  (Nat.card (WidthProfile (k + 1) (r + 1) ((k + 1) * (r + 1) + e)) : ℤ)
+  (𝔈        (WidthProfile (k + 1) (r + 1) ((k + 1) * (r + 1) + e)) : ℤ)
 
 end OMA.S_oeis_a126764
 
@@ -766,54 +780,54 @@ namespace AreaRowData
 open scoped BigOperators
 
 noncomputable def layerInterval (left : ℤ) (width : ℕ) : Finset ℤ :=
-  Finset.Ico left (left + (width : ℤ))
+  𝒢          left (left + (width : ℤ))
 
 theorem layerInterval_card (left : ℤ) (width : ℕ) :
     (layerInterval left width).card = width := by
-  rw [layerInterval, Int.card_Ico]
+  rw [layerInterval, 𝓖           ]
   omega
 
-theorem interval_between {l h x u v : ℤ} (hu : u ∈ Finset.Ico l h)
-    (hv : v ∈ Finset.Ico l h) (hx : x ∈ Set.uIcc u v) : x ∈ Finset.Ico l h := by
-  obtain ⟨hu0, hu1⟩ := Finset.mem_Ico.mp hu
-  obtain ⟨hv0, hv1⟩ := Finset.mem_Ico.mp hv
-  exact Finset.mem_Ico.mpr ⟨(le_min hu0 hv0).trans hx.1, hx.2.trans_lt (max_lt hu1 hv1)⟩
+theorem interval_between {l h x u v : ℤ} (hu : u ∈ 𝒢          l h)
+    (hv : v ∈ 𝒢          l h) (hx : x ∈ 𝓍        u v) : x ∈ 𝒢          l h := by
+  obtain ⟨hu0, hu1⟩ := 𝒞.mp              hu
+  obtain ⟨hv0, hv1⟩ := 𝒞.mp              hv
+  exact 𝒞.mpr              ⟨(le_min hu0 hv0).trans hx.1, hx.2.trans_lt (max_lt hu1 hv1)⟩
 
-theorem shifted_uIcc {u v y : ℤ} (m : ℤ) (hy : y ∈ Set.uIcc u v) :
-    y - m ∈ Set.uIcc (u - m) (v - m) := by
+theorem shifted_uIcc {u v y : ℤ} (m : ℤ) (hy : y ∈ 𝓍        u v) :
+    y - m ∈ 𝓍        (u - m) (v - m) := by
   rcases le_total u v with h | h
-  · rw [Set.uIcc_of_le h, Set.mem_Icc] at hy
-    rw [Set.uIcc_of_le (sub_le_sub_right h m), Set.mem_Icc]
+  · rw [𝓋              h, 𝓴          ] at hy
+    rw [𝓋              (sub_le_sub_right h m), 𝓴          ]
     omega
-  · rw [Set.uIcc_of_ge h, Set.mem_Icc] at hy
-    rw [Set.uIcc_of_ge (sub_le_sub_right h m), Set.mem_Icc]
+  · rw [𝕔              h, 𝓴          ] at hy
+    rw [𝕔              (sub_le_sub_right h m), 𝓴          ]
     omega
 
 private theorem split_sum_Ico (f : ℤ → ℕ) {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
-    (∑ y ∈ Finset.Ico a c, f y) =
-      (∑ y ∈ Finset.Ico a b, f y) + ∑ y ∈ Finset.Ico b c, f y := by
-  rw [← Finset.Ico_union_Ico_eq_Ico hab hbc]
-  apply Finset.sum_union
-  rw [Finset.disjoint_left]
+    (∑ y ∈ 𝒢          a c, f y) =
+      (∑ y ∈ 𝒢          a b, f y) + ∑ y ∈ 𝒢          b c, f y := by
+  rw [← 𝖓                           hab hbc]
+  apply 𝕺               
+  rw [𝖌                   ]
   intro i hi hj
-  exact lt_irrefl _ ((Finset.mem_Ico.mp hi).2.trans_le (Finset.mem_Ico.mp hj).1)
+  exact lt_irrefl _ ((𝒞.mp              hi).2.trans_le (𝒞.mp              hj).1)
 
 /-- The first original row in the nonempty cut. -/
 noncomputable def cutStart (d : AreaRowData) (k : ℕ) (h : (rowWidthCut d k).Nonempty) : ℤ :=
   (rowWidthCut d k).min' h
 
 theorem cutStart_mem (d : AreaRowData) (k : ℕ) (h : (rowWidthCut d k).Nonempty) :
-    cutStart d k h ∈ rowWidthCut d k := Finset.min'_mem _ _
+    cutStart d k h ∈ rowWidthCut d k := 𝓔               _ _
 
 theorem cutStart_nonnegative (d : AreaRowData) (k : ℕ)
     (h : (rowWidthCut d k).Nonempty) : 0 ≤ cutStart d k h :=
-  (Finset.mem_Ico.mp (Finset.mem_filter.mp (cutStart_mem d k h)).1).1
+  (𝒞.mp              (𝒰.mp                 (cutStart_mem d k h)).1).1
 
 theorem cut_mem_iff_shift (d : AreaRowData) (k : ℕ)
     (h : (rowWidthCut d k).Nonempty) (y : ℤ) :
-    y ∈ rowWidthCut d k ↔ y - cutStart d k h ∈ Finset.Ico 0 ((rowWidthCut d k).card : ℤ) := by
+    y ∈ rowWidthCut d k ↔ y - cutStart d k h ∈ 𝒢          0 ((rowWidthCut d k).card : ℤ) := by
   conv_lhs => rw [rowWidthCut_eq_Ico d h]
-  simp only [Finset.mem_Ico]
+  simp only [𝒞             ]
   change (cutStart d k h ≤ y ∧ y < cutStart d k h + (rowWidthCut d k).card) ↔
     (0 ≤ y - cutStart d k h ∧ y - cutStart d k h < (rowWidthCut d k).card)
   omega
@@ -829,16 +843,16 @@ namespace AreaRowData
 
 theorem width_le_of_realized_le {d : AreaRowData} {w : ℕ}
     (hw : ∀ k ∈ realizedRowWidths d, k ≤ w) (y : ℤ) : (d.rows y).card ≤ w := by
-  by_cases hy : y ∈ Finset.Ico 0 (d.height : ℤ)
-  · exact hw _ (Finset.mem_image_of_mem _ hy)
-  · have hempty := Finset.not_nonempty_iff_eq_empty.mp
+  by_cases hy : y ∈ 𝒢          0 (d.height : ℤ)
+  · exact hw _ (𝓥                       _ hy)
+  · have hempty := 𝒽.mp                               
       (fun h => hy ((d.nonempty_iff y).mp h))
     simp [hempty]
 
 theorem row_subset_width {d : AreaRowData} {w : ℕ}
     (hw : w ∈ realizedRowWidths d) (hm : ∀ k ∈ realizedRowWidths d, k ≤ w) (y : ℤ) :
     d.rows y ⊆ layerInterval 0 w := by
-  obtain ⟨z, _, hz⟩ := Finset.mem_image.mp hw
+  obtain ⟨z, _, hz⟩ := 𝒯.mp                hw
   let s := areaRowDataShape d
   have hs : IsLConvex s := areaRowDataShape_isLConvex d
   have hn : IsNormalized s := areaRowDataShape_isNormalized d
@@ -847,7 +861,7 @@ theorem row_subset_width {d : AreaRowData} {w : ℕ}
     exact width_le_of_realized_le hm t
   have hpos := realizedRowWidths_pos d hw
   have hb : (rowSupport s z).Nonempty := by
-    apply Finset.card_pos.mp
+    apply 𝒳.mp              
     simpa only [s, rowSupport_areaRowDataShape, hz] using hpos
   have hrow := rowSupport_eq_Ico hs hb
   rw [widest_rowSupport_min_eq_zero hn hs hb hmax] at hrow
@@ -873,17 +887,17 @@ theorem backRow_monotone {split anchor : ℤ} {r : ℕ}
 
 theorem backRow_mem_iff {split anchor : ℤ} {r h : ℕ}
     (hs : 0 ≤ split ∧ split ≤ (h : ℤ)) (y : ℤ) (hy : ¬WideBand split r y) :
-    backRow split r anchor y ∈ Finset.Ico 0 (h : ℤ) ↔
-      y ∈ Finset.Ico 0 ((h + r : ℕ) : ℤ) := by
+    backRow split r anchor y ∈ 𝒢          0 (h : ℤ) ↔
+      y ∈ 𝒢          0 ((h + r : ℕ) : ℤ) := by
   unfold WideBand at hy
-  simp only [Finset.mem_Ico, Nat.cast_add, backRow]
+  simp only [𝒞             , 𝔉           , backRow]
   split_ifs <;> omega
 
 theorem wideBand_outer {split y : ℤ} {r h : ℕ}
     (hs : 0 ≤ split ∧ split ≤ (h : ℤ)) (hy : WideBand split r y) :
-    y ∈ Finset.Ico 0 ((h + r : ℕ) : ℤ) := by
+    y ∈ 𝒢          0 ((h + r : ℕ) : ℤ) := by
   unfold WideBand at hy
-  apply Finset.mem_Ico.mpr
+  apply 𝒞.mpr             
   push_cast
   omega
 
@@ -892,7 +906,7 @@ def moveRow (s : Finset ℤ) (off : ℤ) : Finset ℤ := s.image fun x => x + of
 @[simp] theorem mem_moveRow {s : Finset ℤ} {off x : ℤ} :
     x ∈ moveRow s off ↔ x - off ∈ s := by
   unfold moveRow
-  rw [Finset.mem_image]
+  rw [𝒯               ]
   constructor
   · rintro ⟨y, hy, rfl⟩
     simpa using hy
@@ -900,7 +914,7 @@ def moveRow (s : Finset ℤ) (off : ℤ) : Finset ℤ := s.image fun x => x + of
     exact ⟨x - off, h, sub_add_cancel _ _⟩
 
 @[simp] theorem card_moveRow (s : Finset ℤ) (off : ℤ) : (moveRow s off).card = s.card := by
-  apply Finset.card_image_of_injective
+  apply 𝖍                             
   intro a b h
   change a + off = b + off at h
   omega
@@ -923,8 +937,8 @@ theorem movedRow_subset_wide {d : AreaRowData} {j w : ℕ}
     {off : ℤ} (ho : 0 ≤ off ∧ off + (j : ℤ) ≤ w) (y : ℤ) :
     moveRow (d.rows y) off ⊆ layerInterval 0 w := by
   intro x hx
-  have ht := Finset.mem_Ico.mp (row_subset_width hj hm y (mem_moveRow.mp hx))
-  apply Finset.mem_Ico.mpr
+  have ht := 𝒞.mp              (row_subset_width hj hm y (mem_moveRow.mp hx))
+  apply 𝒞.mpr             
   omega
 
 /-- Insert a wider plateau at a cut next to a maximal row of the existing shape. -/
@@ -937,10 +951,10 @@ noncomputable def insertWide (d : AreaRowData) (j w r : ℕ) (off split anchor :
   height := d.height + r
   rows := insertedWideRows d w r off split anchor
   nonempty_iff y := by
-    rw [← Finset.card_pos, insertedWideRows_card]
+    rw [← 𝒳              , insertedWideRows_card]
     by_cases hy : WideBand split r y
     · exact iff_of_true (by simp [hy]; omega) (wideBand_outer hs hy)
-    · rw [if_neg hy, Finset.card_pos, d.nonempty_iff, backRow_mem_iff hs y hy]
+    · rw [if_neg hy, 𝒳              , d.nonempty_iff, backRow_mem_iff hs y hy]
   intervals u v y hu hv x hx := by
     by_cases h : WideBand split r y
     · simp only [insertedWideRows, if_pos h] at hu hv ⊢
@@ -969,7 +983,7 @@ noncomputable def insertWide (d : AreaRowData) (j w r : ℕ) (off split anchor :
             unfold WideBand at hb
             rw [if_neg (by omega), if_pos hb.2]
           rw [hz']
-          exact hk.trans (Finset.mem_filter.mp ha).2
+          exact hk.trans (𝒰.mp                 ha).2
         · simpa [hb] using hz
       by_cases h : WideBand split r y
       · simpa [h] using hk.trans hw.le
@@ -987,8 +1001,8 @@ noncomputable def insertWide (d : AreaRowData) (j w r : ℕ) (off split anchor :
       simpa [hwide, onlyBand u hu] using hu
   nonnegative y x hx := by
     by_cases hb : WideBand split r y
-    · exact (Finset.mem_Ico.mp (by simpa [insertedWideRows, hb, layerInterval] using hx)).1
-    · exact (Finset.mem_Ico.mp (movedRow_subset_wide hj hm ho _
+    · exact (𝒞.mp              (by simpa [insertedWideRows, hb, layerInterval] using hx)).1
+    · exact (𝒞.mp              (movedRow_subset_wide hj hm ho _
         (by simpa [insertedWideRows, hb] using hx))).1
   touches_zero _ := by
     refine ⟨split, ?_⟩
@@ -1027,9 +1041,9 @@ theorem front_back {split anchor y : ℤ} {r : ℕ} (hy : ¬WideBand split r y) 
 
 theorem frontRow_mem_iff {split : ℤ} {r h : ℕ}
     (hs : 0 ≤ split ∧ split ≤ (h : ℤ)) (y : ℤ) :
-    frontRow split r y ∈ Finset.Ico 0 ((h + r : ℕ) : ℤ) ↔
-      y ∈ Finset.Ico 0 (h : ℤ) := by
-  simp only [Finset.mem_Ico, Nat.cast_add, frontRow]
+    frontRow split r y ∈ 𝒢          0 ((h + r : ℕ) : ℤ) ↔
+      y ∈ 𝒢          0 (h : ℤ) := by
+  simp only [𝒞             , 𝔉           , frontRow]
   split_ifs <;> omega
 
 theorem moveRow_moveRow (s : Finset ℤ) (off other : ℤ) :
@@ -1046,7 +1060,7 @@ theorem moveRow_interval (lo off : ℤ) (w : ℕ) :
     moveRow (layerInterval lo w) off = layerInterval (lo + off) w := by
   ext x
   rw [mem_moveRow]
-  simp only [layerInterval, Finset.mem_Ico]
+  simp only [layerInterval, 𝒞             ]
   omega
 
 /-- Remove a widest plateau and shift the remaining rows to their coordinate origin. -/
@@ -1059,8 +1073,8 @@ noncomputable def removeWide (d : AreaRowData) (j r : ℕ) (off split : ℤ)
   height := d.height - r
   rows y := moveRow (d.rows (frontRow split r y)) (-off)
   nonempty_iff y := by
-    have hd : d.height - r + r = d.height := Nat.sub_add_cancel hr
-    rw [← Finset.card_pos, card_moveRow, Finset.card_pos, d.nonempty_iff]
+    have hd : d.height - r + r = d.height := 𝔃                  hr
+    rw [← 𝒳              , card_moveRow, 𝒳              , d.nonempty_iff]
     have hf := frontRow_mem_iff (r := r) hs y
     rw [hd] at hf
     exact hf
@@ -1077,12 +1091,12 @@ noncomputable def removeWide (d : AreaRowData) (j r : ℕ) (off split : ℤ)
   nonnegative y x hx := by
     have h := moveRow_subset (hsub _ (frontRow_not_wide _ _ _)) (-off) hx
     rw [moveRow_interval, add_neg_cancel] at h
-    exact (Finset.mem_Ico.mp h).1
+    exact (𝒞.mp              h).1
   touches_zero _ := by
     obtain ⟨y, hy, he⟩ := hex
     refine ⟨backRow split r 0 y, ?_⟩
     rw [front_back hy, he, moveRow_interval, add_neg_cancel]
-    apply Finset.mem_Ico.mpr
+    apply 𝒞.mpr             
     unfold layerInterval at *
     exact ⟨le_rfl, by omega⟩
 
@@ -1096,21 +1110,21 @@ theorem removeWide_width {d : AreaRowData} {j r : ℕ} {off split : ℤ}
   have hc : (core.rows z).card = j := by
     change (moveRow (d.rows (frontRow split r (backRow split r 0 y))) (-off)).card = j
     rw [card_moveRow, front_back hy, he, layerInterval_card]
-  have hz : z ∈ Finset.Ico 0 (core.height : ℤ) := by
+  have hz : z ∈ 𝒢          0 (core.height : ℤ) := by
     apply (core.nonempty_iff z).mp
-    apply Finset.card_pos.mp
+    apply 𝒳.mp              
     rwa [hc]
-  exact Finset.mem_image.mpr ⟨z, hz, hc⟩
+  exact 𝒯.mpr                ⟨z, hz, hc⟩
 
 theorem removeWide_max {d : AreaRowData} {j r : ℕ} {off split : ℤ}
     {hr hs hsub hex hj} :
     ∀ k ∈ realizedRowWidths (removeWide d j r off split hr hs hsub hex hj), k ≤ j := by
   intro k hk
-  obtain ⟨y, _, h⟩ := Finset.mem_image.mp hk
+  obtain ⟨y, _, h⟩ := 𝒯.mp                hk
   change (moveRow (d.rows (frontRow split r y)) (-off)).card = k at h
   rw [card_moveRow] at h
   rw [← h, ← layerInterval_card off j]
-  exact Finset.card_le_card (hsub _ (frontRow_not_wide _ _ _))
+  exact 𝓎                   (hsub _ (frontRow_not_wide _ _ _))
 
 end OMA.S_oeis_a126764.AreaRowData
 
@@ -1122,28 +1136,28 @@ theorem sum_wide_decomposition {h r w : ℕ} {s : ℤ}
     (hs : 0 ≤ s ∧ s ≤ (h : ℤ)) (f g : ℤ → ℕ)
     (hf : ∀ y, f (frontRow s r y) = g y)
     (hw : ∀ y, WideBand s r y → f y = w) :
-    (∑ y ∈ Finset.Ico 0 ((h + r : ℕ) : ℤ), f y) =
-      (∑ y ∈ Finset.Ico 0 (h : ℤ), g y) + r * w := by
+    (∑ y ∈ 𝒢          0 ((h + r : ℕ) : ℤ), f y) =
+      (∑ y ∈ 𝒢          0 (h : ℤ), g y) + r * w := by
   have hr : s ≤ s + (r : ℤ) := by omega
   have hend : s + (r : ℤ) ≤ ((h + r : ℕ) : ℤ) := by push_cast; omega
-  have h₁ : (∑ y ∈ Finset.Ico 0 s, f y) = ∑ y ∈ Finset.Ico 0 s, g y := by
-    apply Finset.sum_congr rfl
+  have h₁ : (∑ y ∈ 𝒢          0 s, f y) = ∑ y ∈ 𝒢          0 s, g y := by
+    apply 𝒬                rfl
     intro y hy
-    have hy' := (Finset.mem_Ico.mp hy).2
+    have hy' := (𝒞.mp              hy).2
     simpa [frontRow, hy'] using hf y
-  have h₂ : (∑ y ∈ Finset.Ico s (s + (r : ℤ)), f y) = r * w := by
+  have h₂ : (∑ y ∈ 𝒢          s (s + (r : ℤ)), f y) = r * w := by
     calc
-      _ = ∑ _y ∈ Finset.Ico s (s + (r : ℤ)), w := by
-        apply Finset.sum_congr rfl
+      _ = ∑ _y ∈ 𝒢          s (s + (r : ℤ)), w := by
+        apply 𝒬                rfl
         intro y hy
-        exact hw y (Finset.mem_Ico.mp hy)
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul, Int.card_Ico]; simp
-  have h₃ : (∑ y ∈ Finset.Ico (s + (r : ℤ)) ((h + r : ℕ) : ℤ), f y) =
-      ∑ y ∈ Finset.Ico s (h : ℤ), g y := by
-    rw [Nat.cast_add, ← Finset.sum_Ico_add']
-    apply Finset.sum_congr rfl
+        exact hw y (𝒞.mp              hy)
+      _ = _ := by rw [𝓵               , nsmul_eq_mul, 𝓖           ]; simp
+  have h₃ : (∑ y ∈ 𝒢          (s + (r : ℤ)) ((h + r : ℕ) : ℤ), f y) =
+      ∑ y ∈ 𝒢          s (h : ℤ), g y := by
+    rw [𝔉           , ← 𝖃                  ]
+    apply 𝒬                rfl
     intro y hy
-    have hy' : ¬ y < s := not_lt.mpr (Finset.mem_Ico.mp hy).1
+    have hy' : ¬ y < s := not_lt.mpr (𝒞.mp              hy).1
     simpa [frontRow, hy'] using hf y
   rw [split_sum_Ico f (hs.1.trans hr) hend, split_sum_Ico f hs.1 hr, h₁, h₂, h₃,
     split_sum_Ico g hs.1 hs.2]
@@ -1157,7 +1171,7 @@ theorem insertWide_area {d : AreaRowData} {j w r : ℕ} {off split anchor : ℤ}
     {hj hm hw hr ho hs ha has} :
     areaRowDataArea (insertWide d j w r off split anchor hj hm hw hr ho hs ha has) =
       areaRowDataArea d + r * w := by
-  change (∑ y ∈ Finset.Ico 0 ((d.height+r : ℕ) : ℤ),
+  change (∑ y ∈ 𝒢          0 ((d.height+r : ℕ) : ℤ),
     (insertedWideRows d w r off split anchor y).card) = _
   apply sum_wide_decomposition hs
   · intro y
@@ -1168,13 +1182,13 @@ theorem insertWide_area {d : AreaRowData} {j w r : ℕ} {off split anchor : ℤ}
 theorem insertWide_cut {d : AreaRowData} {j w r : ℕ} {off split anchor : ℤ}
     {hj hm hw hr ho hs ha has} :
     rowWidthCut (insertWide d j w r off split anchor hj hm hw hr ho hs ha has) w =
-      Finset.Ico split (split + (r : ℤ)) := by
+      𝒢          split (split + (r : ℤ)) := by
   ext y
-  simp only [rowWidthCut, Finset.mem_filter, Finset.mem_Ico]
+  simp only [rowWidthCut, 𝒰                , 𝒞             ]
   change (_ ∧ w ≤ (insertedWideRows d w r off split anchor y).card) ↔ _
   rw [insertedWideRows_card]
   by_cases hy : WideBand split r y
-  · have ho' := Finset.mem_Ico.mp (wideBand_outer hs hy)
+  · have ho' := 𝒞.mp              (wideBand_outer hs hy)
     rw [if_pos hy]
     exact iff_of_true ⟨ho', le_rfl⟩ hy
   · have hh := width_le_of_realized_le hm (backRow split r anchor y)
@@ -1188,7 +1202,7 @@ theorem insertWide_max {d : AreaRowData} {j w r : ℕ} {off split anchor : ℤ}
     ∀ k ∈ realizedRowWidths (insertWide d j w r off split anchor hj hm hw hr ho hs ha has),
       k ≤ w := by
   intro k hk
-  obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hk
+  obtain ⟨y, _, rfl⟩ := 𝒯.mp                hk
   change (insertedWideRows d w r off split anchor y).card ≤ w
   rw [insertedWideRows_card]
   split_ifs
@@ -1199,14 +1213,14 @@ theorem insertWide_width {d : AreaRowData} {j w r : ℕ} {off split anchor : ℤ
     {hj hm hw hr ho hs ha has} :
     w ∈ realizedRowWidths (insertWide d j w r off split anchor hj hm hw hr ho hs ha has) := by
   have hb : WideBand split r split := by unfold WideBand; omega
-  refine Finset.mem_image.mpr ⟨split, wideBand_outer hs hb, ?_⟩
+  refine 𝒯.mpr                ⟨split, wideBand_outer hs hb, ?_⟩
   change (insertedWideRows d w r off split anchor split).card = w
   rw [insertedWideRows_card, if_pos hb]
 
 theorem insertWide_heightMultiplicity {d : AreaRowData} {j w r : ℕ} {off split anchor : ℤ}
     {hj hm hw hr ho hs ha has} :
     (rowWidthCut (insertWide d j w r off split anchor hj hm hw hr ho hs ha has) w).card = r := by
-  rw [insertWide_cut, Int.card_Ico]
+  rw [insertWide_cut, 𝓖           ]
   simp
 
 theorem removeWide_area {d : AreaRowData} {j r w : ℕ} {off split : ℤ}
@@ -1214,7 +1228,7 @@ theorem removeWide_area {d : AreaRowData} {j r w : ℕ} {off split : ℤ}
     (hw : ∀ y, WideBand split r y → (d.rows y).card = w) :
     areaRowDataArea d =
       areaRowDataArea (removeWide d j r off split hr hs hsub hex hj) + r * w := by
-  have hheight : d.height-r+r=d.height := Nat.sub_add_cancel hr
+  have hheight : d.height-r+r=d.height := 𝔃                  hr
   unfold areaRowDataArea
   conv_lhs => rw [← hheight]
   exact sum_wide_decomposition hs _ _ (fun y => (card_moveRow _ _).symm) hw
@@ -1239,7 +1253,7 @@ def shift (f : ℕ → ℤ) (d n : ℕ) : ℤ :=
 /-- The coefficient of t^k q^n in (1+q t²)/(1-t)² times J(qt). -/
 def step (f : Array2) (k n : ℕ) : ℤ :=
   shift (f k) k n +
-    ∑ j ∈ Finset.range k,
+    ∑ j ∈ 𝒩            k,
       (((k - j + 1 : ℕ) : ℤ) * shift (f j) j n +
       ((k - j - 1 : ℕ) : ℤ) * shift (f j) (j+1) n)
 
@@ -1256,22 +1270,22 @@ theorem comparison {f g s u : Array2} (hf : Solves f s) (hg : Solves g u)
     (h0 : ∀ n, f 0 n ≤ g 0 n) (hs : ∀ k n, 0 < k → s k n ≤ u k n) :
     ∀ k n, f k n ≤ g k n := by
   intro k
-  induction k using Nat.strong_induction_on with
+  induction k using 𝓺                       with
   | h k ihk =>
     intro n
     by_cases hk : k = 0
     · simpa [hk] using h0 n
-    have hk' : 0 < k := Nat.pos_of_ne_zero hk
-    induction n using Nat.strong_induction_on with
+    have hk' : 0 < k := 𝓦                  hk
+    induction n using 𝓺                       with
     | h n ihn =>
       rw [hf k n hk', hg k n hk']
       apply add_le_add _ (hs k n hk')
       unfold step
       apply add_le_add
       · exact shift_mono_at (fun h => ihn (n-k) (by omega))
-      · apply Finset.sum_le_sum
+      · apply 𝓲                
         intro j hj
-        have hlt : j < k := Finset.mem_range.mp hj
+        have hlt : j < k := 𝓆.mp                hj
         apply add_le_add
         · exact mul_le_mul_of_nonneg_left (shift_mono_at (fun _ => ihk j hlt _)) (by positivity)
         · exact mul_le_mul_of_nonneg_left (shift_mono_at (fun _ => ihk j hlt _)) (by positivity)
@@ -1329,7 +1343,7 @@ def shiftRows (f : Array2) (d : ℕ) : Array2 := fun k => shift (f k) d
 theorem step_add (f g : Array2) (k n : ℕ) :
     step (plus f g) k n = step f k n + step g k n := by
   have h (j : ℕ) : plus f g j = fun m => f j m + g j m := rfl
-  simp only [step, h, shift_add, mul_add, Finset.sum_add_distrib]
+  simp only [step, h, shift_add, mul_add, 𝓹                     ]
   abel
 
 theorem step_shift (f : Array2) (d k n : ℕ) :
@@ -1360,12 +1374,12 @@ def unitSource : Array2 := fun k n =>
 theorem unit_solves : Solves unitSeries unitSource := by
   intro k n hk
   have hk' : k ≠ 0 := by omega
-  have hsum : (∑ j ∈ Finset.range k,
+  have hsum : (∑ j ∈ 𝒩            k,
       (((k - j + 1 : ℕ) : ℤ) * shift (unitSeries j) j n +
       ((k - j - 1 : ℕ) : ℤ) * shift (unitSeries j) (j+1) n)) =
       ((k+1 : ℕ) : ℤ) * shift (unitSeries 0) 0 n +
       ((k-1 : ℕ) : ℤ) * shift (unitSeries 0) 1 n := by
-    rw [Finset.sum_eq_single 0]
+    rw [𝔨                    0]
     · simp
     · intro j _ hj
       simp [unitSeries, hj, shift]
@@ -1427,26 +1441,26 @@ abbrev R := PowerSeries ℤ
 
 /-- Coefficients after multiplying by (1-t)⁻². -/
 noncomputable def triangle (v : ℕ → R) (k : ℕ) : R :=
-  ∑ j ∈ Finset.range (k+1), ((k - j + 1 : ℕ) : R) * v j
+  ∑ j ∈ 𝒩            (k+1), ((k - j + 1 : ℕ) : R) * v j
 
 lemma triangle_succ (v : ℕ → R) (k : ℕ) :
-    triangle v (k+1) = triangle v k + ∑ j ∈ Finset.range (k+2), v j := by
+    triangle v (k+1) = triangle v k + ∑ j ∈ 𝒩            (k+2), v j := by
   unfold triangle
-  rw [Finset.sum_range_succ (n := k+1), Finset.sum_range_succ (f:=v) (n := k+1)]
+  rw [𝒵                     (n := k+1), 𝒵                     (f:=v) (n := k+1)]
   have hsplit :
-      ∑ j ∈ Finset.range (k+1), ((k+1-j+1 : ℕ):R)*v j =
-      ∑ j ∈ Finset.range (k+1), (((k-j+1 : ℕ):R)*v j + v j) := by
-    apply Finset.sum_congr rfl
+      ∑ j ∈ 𝒩            (k+1), ((k+1-j+1 : ℕ):R)*v j =
+      ∑ j ∈ 𝒩            (k+1), (((k-j+1 : ℕ):R)*v j + v j) := by
+    apply 𝒬                rfl
     intro j hj
-    have hj' := Finset.mem_range.mp hj
+    have hj' := 𝓆.mp                hj
     rw [show k+1-j+1 = (k-j+1)+1 by omega, Nat.cast_add_one, add_mul, one_mul]
-  rw [hsplit, Finset.sum_add_distrib]
+  rw [hsplit, 𝓹                     ]
   simp
   <;> abel
 
 lemma triangle_diff (v : ℕ → R) (k : ℕ) :
     triangle v (k+2) - 2*triangle v (k+1) + triangle v k = v (k+2) := by
-  rw [triangle_succ v (k+1), triangle_succ v k, Finset.sum_range_succ (f:=v) (n:=k+2)]
+  rw [triangle_succ v (k+1), triangle_succ v k, 𝒵                     (f:=v) (n:=k+2)]
   ring
 
 noncomputable def delay (v : ℕ → R) : ℕ → R
@@ -1458,7 +1472,7 @@ lemma delay_diff (v : ℕ → R) (k : ℕ) :
     delay v (k+2) - 2*delay v (k+1) + delay v k = v k := by
   rcases k with _ | _ | k
   · simp [delay, triangle]
-  · simp [delay, triangle, Finset.sum_range_succ]
+  · simp [delay, triangle, 𝒵                    ]
     <;> ring
   · exact triangle_diff v k
 
@@ -1475,12 +1489,12 @@ theorem candidate_diff (k : ℕ) :
   linear_combination triangle_diff shiftedH k + PowerSeries.X * delay_diff shiftedH k
 
 theorem areaH_eq_candidate (k : ℕ) : areaH k = candidate k := by
-  induction k using Nat.twoStepInduction with
+  induction k using 𝔷                    with
   | zero => simp [candidate, triangle, shiftedH, delay, areaH]
   | one =>
     have hg := one_sub_X_pow_mul_areaGeom (j:=1) (by omega)
     simp [candidate, triangle, shiftedH, delay, areaH, areaNumerator, areaDenomInv,
-      Finset.sum_range_succ] at hg ⊢
+      𝒵                    ] at hg ⊢
     linear_combination hg
   | more k h0 h1 =>
     have hg := areaH_recurrence k
@@ -1490,31 +1504,31 @@ theorem areaH_eq_candidate (k : ℕ) : areaH k = candidate k := by
     linear_combination hg - ha
 
 lemma delay_eq (v : ℕ → R) (k : ℕ) :
-    delay v k = ∑ j ∈ Finset.range k, ((k-j-1 : ℕ):R)*v j := by
+    delay v k = ∑ j ∈ 𝒩            k, ((k-j-1 : ℕ):R)*v j := by
   rcases k with _ | _ | k
   · simp [delay]
   · simp [delay]
-  · rw [Finset.sum_range_succ (n:=k+1)]
+  · rw [𝒵                     (n:=k+1)]
     simp only [delay, triangle]
-    rw [show k+2-(k+1)-1 = 0 by omega, Nat.cast_zero, zero_mul, add_zero]
-    apply Finset.sum_congr rfl
+    rw [show k+2-(k+1)-1 = 0 by omega, 𝕟            , zero_mul, add_zero]
+    apply 𝒬                rfl
     intro j hj
-    have := Finset.mem_range.mp hj
+    have := 𝓆.mp                hj
     rw [show k+2-j-1 = k-j+1 by omega]
 
 lemma areaH_sum (k : ℕ) :
-    areaH k = shiftedH k + (∑ j ∈ Finset.range k,
+    areaH k = shiftedH k + (∑ j ∈ 𝒩            k,
       (((k-j+1 : ℕ):R)*shiftedH j +
       ((k-j-1 : ℕ):R)*(PowerSeries.X ^ (j+1)*areaH j))) - (k:R) := by
   calc areaH k = candidate k := areaH_eq_candidate k
        _ = _ := by
          unfold candidate triangle
-         rw [Finset.sum_range_succ, delay_eq, Finset.mul_sum, Finset.sum_add_distrib]
-         simp only [Nat.sub_self, Nat.zero_add, Nat.cast_one, one_mul]
+         rw [𝒵                    , delay_eq, 𝔒             , 𝓹                     ]
+         simp only [Nat.sub_self, 𝔫           , 𝔭           , one_mul]
          congr 1
          rw [add_comm _ (shiftedH k), add_assoc]
          congr 2
-         apply Finset.sum_congr rfl
+         apply 𝒬                rfl
          intro j _
          unfold shiftedH
          rw [pow_succ]
@@ -1534,7 +1548,7 @@ theorem areaH_solves : Solves H areaSource := by
   have hcast (b : ℕ) : (b:R) = PowerSeries.C (b:ℤ) := (map_natCast _ _).symm
   congr 1
   · congr 1
-    apply Finset.sum_congr rfl
+    apply 𝒬                rfl
     intro j _
     rw [map_add, shiftedH, hcast (k-j+1), hcast (k-j-1), PowerSeries.coeff_C_mul,
       PowerSeries.coeff_C_mul, hshift, hshift]
@@ -1564,9 +1578,9 @@ theorem step_local {f g : Array2} {k n : ℕ} (hk : 0 < k)
     · apply h
       omega
     · rfl
-  · apply Finset.sum_congr rfl
+  · apply 𝒬                rfl
     intro j hj
-    have hj' := Finset.mem_range.mp hj
+    have hj' := 𝓆.mp                hj
     have hx (d : ℕ) : shift (f j) d n = shift (g j) d n := by
       unfold shift
       split
@@ -1582,7 +1596,7 @@ def iterate (initial : ℕ → ℤ) (s : Array2) : ℕ → Array2
 theorem stabilizes (initial : ℕ → ℤ) (s : Array2) (l : ℕ) :
     ∀ k n, k+n = l → ∀ i j, l < i → l < j →
       iterate initial s i k n = iterate initial s j k n := by
-  induction l using Nat.strong_induction_on with
+  induction l using 𝓺                       with
   | h l ih =>
     intro k n hkn i j hi hj
     rcases i with _ | i
@@ -1666,8 +1680,8 @@ private lemma cast_coeff (b n : ℕ) (g : R) :
 theorem coeff_step (f : Array2) (k n : ℕ) :
     PowerSeries.coeff n (PowerSeries.coeff k
       (PowerSeries.rescale PowerSeries.X (pack f) * F)) = step f k n := by
-  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk _ k, map_sum,
-    Finset.sum_range_succ]
+  rw [PowerSeries.coeff_mul, 𝒾                                                _ k, map_sum,
+    𝒵                    ]
   simp only [PowerSeries.coeff_rescale, pack, F, PowerSeries.coeff_mk]
   have h (j i : ℕ) :
       PowerSeries.coeff n ((PowerSeries.X^j * PowerSeries.mk (f j)) *
@@ -1763,14 +1777,14 @@ theorem diag_P_succ (m : ℕ) : diag m (pack P) = partFactor m * diag (m+1) (pac
 
 theorem diag_coeff (m n : ℕ) (f : Array2) :
     PowerSeries.coeff n (diag m (pack f)) =
-      ∑ j ∈ Finset.range (n+1), shift (f j) ((m+1)*j) n := by
+      ∑ j ∈ 𝒩            (n+1), shift (f j) ((m+1)*j) n := by
   have h := (diag_sum m (pack f)).map (PowerSeries.coeff n)
     (PowerSeries.WithPiTopology.continuous_coeff ℤ n)
   have hs : HasSum (fun j => shift (f j) ((m+1)*j) n)
       (PowerSeries.coeff n (diag m (pack f))) := by
     apply h.congr_fun
     intro j
-    simp only [Function.comp_def, pack, PowerSeries.coeff_mk, ← pow_mul, mul_comm _ (PowerSeries.X^_)]
+    simp only [𝒿                , pack, PowerSeries.coeff_mk, ← pow_mul, mul_comm _ (PowerSeries.X^_)]
     rw [coeff_shift]
   rw [← hs.tsum_eq, tsum_eq_sum]
   intro j hj
@@ -1780,7 +1794,7 @@ theorem diag_coeff (m n : ℕ) (f : Array2) :
 
 theorem diag_P_stable {n m : ℕ} (hn : n ≤ m) :
     PowerSeries.coeff n (diag m (pack P)) = PowerSeries.coeff n (1:R) := by
-  rw [diag_coeff, Finset.sum_eq_single 0]
+  rw [diag_coeff, 𝔨                    0]
   · simp [P, solution_zero, unitSeries, shift, PowerSeries.coeff_one]
   · intro j _ hj
     have hle : m+1 ≤ (m+1)*j := by
@@ -1790,24 +1804,24 @@ theorem diag_P_stable {n m : ℕ} (hn : n ≤ m) :
 
 /-- All factors after the nth one contribute only their constant term through degree n. -/
 theorem diag_P_prod (k : ℕ) :
-    diag 0 (pack P) = (∏ j ∈ Finset.range k, partFactor j) * diag k (pack P) := by
+    diag 0 (pack P) = (∏ j ∈ 𝒩            k, partFactor j) * diag k (pack P) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    calc diag 0 (pack P) = (∏ j ∈ Finset.range k, partFactor j) * diag k (pack P) := ih
+    calc diag 0 (pack P) = (∏ j ∈ 𝒩            k, partFactor j) * diag k (pack P) := ih
          _ = _ := by
-           rw [Finset.prod_range_succ, diag_P_succ k]
+           rw [𝓂                     , diag_P_succ k]
            ring
 
 theorem diag_P_finite (n : ℕ) :
     PowerSeries.coeff n (diag 0 (pack P)) =
-      PowerSeries.coeff n (∏ j ∈ Finset.range n, partFactor j) := by
+      PowerSeries.coeff n (∏ j ∈ 𝒩            n, partFactor j) := by
   rw [diag_P_prod n, PowerSeries.coeff_mul]
   calc
-   _ = ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n,
-       PowerSeries.coeff p.1 (∏ j ∈ Finset.range n, partFactor j) *
+   _ = ∑ p ∈ 𝓯                                   n,
+       PowerSeries.coeff p.1 (∏ j ∈ 𝒩            n, partFactor j) *
        PowerSeries.coeff p.2 (1:R) := by
-       apply Finset.sum_congr rfl
+       apply 𝒬                rfl
        intro p hp
        have he : p.1+p.2=n := by simpa using hp
        rw [diag_P_stable (show p.2 ≤ n by omega)]
@@ -1837,7 +1851,7 @@ theorem pos_add {f g : R} (hf : Pos f) (hg : Pos g) : Pos (f+g) := by
 theorem pos_mul {f g : R} (hf : Pos f) (hg : Pos g) : Pos (f*g) := by
   intro n
   rw [PowerSeries.coeff_mul]
-  exact Finset.sum_nonneg fun i _ => mul_nonneg (hf _) (hg _)
+  exact 𝔾                 fun i _ => mul_nonneg (hf _) (hg _)
 
 theorem le_iff_pos (f g : R) : CoeffLE f g ↔ Pos (g-f) := by
   simp [CoeffLE, Pos]
@@ -1873,7 +1887,7 @@ theorem denom_diff (k : ℕ) :
   linear_combination (areaDenomInv k) * hg
 
 theorem denom_mono {i j : ℕ} (hij : i ≤ j) : CoeffLE (areaDenomInv i) (areaDenomInv j) := by
-  induction j, hij using Nat.le_induction with
+  induction j, hij using 𝔐                with
   | base => exact fun _ => le_rfl
   | succ j _ ih =>
     intro n
@@ -1886,7 +1900,7 @@ noncomputable def D : R :=
 
 theorem D_stable {n k : ℕ} (h : n ≤ k) :
     PowerSeries.coeff n D = PowerSeries.coeff n (areaDenomInv k) := by
-  induction k, h using Nat.le_induction with
+  induction k, h using 𝔐                with
   | base => simp [D]
   | succ k hk ih =>
     rw [ih]
@@ -1899,8 +1913,8 @@ theorem D_pos : Pos D := by intro n; rw [D_stable (le_refl n)]; exact denom_pos 
 
 theorem denom_le_D (k : ℕ) : CoeffLE (areaDenomInv k) D := by
   intro n
-  rw [D_stable (Nat.le_max_left n k)]
-  exact denom_mono (Nat.le_max_right _ _) n
+  rw [D_stable (𝕓               n k)]
+  exact denom_mono (𝕒                _ _) n
 
 /-- Multiplication by 1−q removes the unrestricted part of size one. -/
 theorem one_sub_X_D_pos : Pos ((1-(PowerSeries.X:R))*D) := by
@@ -1924,18 +1938,18 @@ theorem one_sub_X_D_pos : Pos ((1-(PowerSeries.X:R))*D) := by
 
 private theorem telescope (k l : ℕ) :
     areaDenomInv (k+l) - areaDenomInv k =
-    ∑ j ∈ Finset.range l, (PowerSeries.X:R)^(k+j+1)*areaDenomInv (k+j+1) := by
+    ∑ j ∈ 𝒩            l, (PowerSeries.X:R)^(k+j+1)*areaDenomInv (k+j+1) := by
   induction l with
   | zero => simp
   | succ l ih =>
-    rw [Finset.sum_range_succ, ← ih, ← denom_diff]
+    rw [𝒵                    , ← ih, ← denom_diff]
     simp only [← Nat.add_assoc]
     abel
 
 theorem geom_one_mul_coeff (f : R) (n : ℕ) :
     PowerSeries.coeff n (areaGeom 1*f) =
-      ∑ j ∈ Finset.range (n+1), PowerSeries.coeff (n-j) f := by
-  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk _ n]
+      ∑ j ∈ 𝒩            (n+1), PowerSeries.coeff (n-j) f := by
+  rw [PowerSeries.coeff_mul, 𝒾                                                _ n]
   simp [areaGeom]
 
 /-- The generating series for partitions containing a part larger than k is
@@ -1950,9 +1964,9 @@ theorem omitted_le (k : ℕ) :
     have he := congrArg (PowerSeries.coeff (k+1+d)) (telescope k (d+1))
     rw [show k+(d+1)=k+1+d by omega, map_sub, map_sum] at he
     rw [he, geom_one_mul_coeff, show k+1+d-(k+1)=d by omega]
-    apply Finset.sum_le_sum
+    apply 𝓲                
     intro j hj
-    rw [PowerSeries.coeff_X_pow_mul', if_pos (by have := Finset.mem_range.mp hj; omega),
+    rw [PowerSeries.coeff_X_pow_mul', if_pos (by have := 𝓆.mp                hj; omega),
       show k+1+d-(k+j+1)=d-j by omega]
     exact denom_le_D _ _
   · rw [if_neg h, D_stable (show n ≤ k by omega), sub_self]
@@ -1988,7 +2002,7 @@ theorem mono_diag {f g : Array2} (m : ℕ) (h : ∀ k n, f k n ≤ g k n) :
     CoeffLE (diag m (pack f)) (diag m (pack g)) := by
   intro n
   rw [diag_coeff, diag_coeff]
-  apply Finset.sum_le_sum
+  apply 𝓲                
   intro j _
   unfold shift
   split <;> simp_all
@@ -2064,14 +2078,14 @@ noncomputable def B : R := D*diag 0 (pack P)
 
 theorem A_coeff (n : ℕ) : PowerSeries.coeff n A = areaSeriesCoeff n := by
   rw [A, map_add, PowerSeries.coeff_one, ← pack_table, diag_coeff, areaSeriesCoeff_via_H,
-    Finset.sum_range_succ']
-  simp only [Nat.zero_add, one_mul]
+    𝔞                     ]
+  simp only [𝔫           , one_mul]
   have h0 : shift (table Arow 0) 0 n = 0 := by simp [shift, table, Arow]
   rw [h0, add_zero]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒬                rfl
   intro j hj
-  have := Finset.mem_range.mp hj
+  have := 𝓆.mp                hj
   simp [shift, table, Arow, show j+1 ≤ n by omega]
 
 theorem area_cutoff_identity :
@@ -2110,7 +2124,7 @@ theorem error_bound :
       simpa [Erow] using hp n
     | succ k =>
       have h := mul_le_left (omitted_le k) (pos_H (k+1))
-      simp only [Erow, Nat.succ_ne_zero, if_false, Nat.add_one_sub_one]
+      simp only [Erow, 𝓪               , if_false, Nat.add_one_sub_one]
       convert h using 1 <;> ring
   have hb := mono_diag_rows 0 hle
   have he : PowerSeries.mk (fun k => D * areaGeom 1 * (PowerSeries.X^k * areaH k)) =
@@ -2197,7 +2211,7 @@ namespace LConvexAnalytic
 
 /-- A coefficient model with polynomial and stretched-exponential factors. -/
 noncomputable def model (c s k : ℝ) (n : ℕ) : ℝ :=
-  c * (n : ℝ) ^ s * Real.exp (k * Real.sqrt n)
+  c * (n : ℝ) ^ s * 𝒱        (k * 𝒦         n)
 
 private theorem tendsto_cast_succ_ratio :
     Tendsto (fun n : ℕ => (n : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 1) := by
@@ -2212,43 +2226,43 @@ private theorem tendsto_cast_succ_ratio :
   ring
 
 private theorem tendsto_sqrt_sub_sqrt_succ :
-    Tendsto (fun n : ℕ => Real.sqrt (n : ℝ) - Real.sqrt ((n : ℝ) + 1))
+    Tendsto (fun n : ℕ => 𝒦         (n : ℝ) - 𝒦         ((n : ℝ) + 1))
       atTop (𝓝 0) := by
-  have hx : Tendsto (fun n : ℕ => Real.sqrt (n : ℝ)) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-  have hx' : Tendsto (fun n : ℕ => Real.sqrt ((n : ℝ) + 1)) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp
+  have hx : Tendsto (fun n : ℕ => 𝒦         (n : ℝ)) atTop atTop :=
+    𝔡.comp                       tendsto_natCast_atTop_atTop
+  have hx' : Tendsto (fun n : ℕ => 𝒦         ((n : ℝ) + 1)) atTop atTop :=
+    𝔡.comp                      
       (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
   have hsum := hx.atTop_add_atTop hx'
   have h := tendsto_inv_atTop_zero.comp hsum
-  refine (show Tendsto (fun n : ℕ => -(Real.sqrt (n : ℝ) +
-      Real.sqrt ((n : ℝ) + 1))⁻¹) atTop (𝓝 0) by simpa using h.neg).congr ?_
+  refine (show Tendsto (fun n : ℕ => -(𝒦         (n : ℝ) +
+      𝒦         ((n : ℝ) + 1))⁻¹) atTop (𝓝 0) by simpa using h.neg).congr ?_
   intro n
-  have hpos : 0 < Real.sqrt (n : ℝ) + Real.sqrt ((n : ℝ) + 1) :=
-    add_pos_of_nonneg_of_pos (Real.sqrt_nonneg _) (Real.sqrt_pos.2 (by positivity))
+  have hpos : 0 < 𝒦         (n : ℝ) + 𝒦         ((n : ℝ) + 1) :=
+    add_pos_of_nonneg_of_pos (𝕍                _) (𝓩.2             (by positivity))
   rw [← one_div, ← neg_div]
   apply (div_eq_iff hpos.ne').2
-  rw [sub_mul, mul_add, mul_add, ← sq, ← sq, Real.sq_sqrt (by positivity),
-    Real.sq_sqrt (by positivity)]
+  rw [sub_mul, mul_add, mul_add, ← sq, ← sq, 𝓊            (by positivity),
+    𝓊            (by positivity)]
   ring
 
 /-- Consecutive terms of the model have ratio tending to one. -/
 theorem model_consecutive_ratio {c : ℝ} (hc : 0 < c) (s k : ℝ) :
     Tendsto (fun n : ℕ => model c s k n / model c s k (n + 1)) atTop (𝓝 1) := by
-  have hp := (Real.continuousAt_rpow_const (x := (1 : ℝ)) (q := s)
+  have hp := (ď                            (x := (1 : ℝ)) (q := s)
     (Or.inl one_ne_zero)).tendsto.comp tendsto_cast_succ_ratio
-  have he := Real.tendsto_exp_nhds_zero_nhds_one.comp
-    (show Tendsto (fun n : ℕ => k * (Real.sqrt (n : ℝ) - Real.sqrt ((n : ℝ) + 1)))
+  have he := 𝖖.comp                                  
+    (show Tendsto (fun n : ℕ => k * (𝒦         (n : ℝ) - 𝒦         ((n : ℝ) + 1)))
       atTop (𝓝 0) by simpa using tendsto_sqrt_sub_sqrt_succ.const_mul k)
   have h := hp.mul he
-  simp only [Real.one_rpow, one_mul] at h
+  simp only [ā            , one_mul] at h
   refine h.congr ?_
   intro n
-  dsimp [Function.comp_def, model]
-  rw [Nat.cast_add, Nat.cast_one, Real.div_rpow (by positivity) (by positivity),
-    mul_sub, Real.exp_sub]
-  have hpow : ((n : ℝ) + 1) ^ s ≠ 0 := (Real.rpow_pos_of_pos (by positivity) _).ne'
-  have hexp : Real.exp (k * Real.sqrt ((n : ℝ) + 1)) ≠ 0 := (Real.exp_pos _).ne'
+  dsimp [𝒿                , model]
+  rw [𝔉           , 𝔭           , ċ             (by positivity) (by positivity),
+    mul_sub, ą           ]
+  have hpow : ((n : ℝ) + 1) ^ s ≠ 0 := (𝖝                    (by positivity) _).ne'
+  have hexp : 𝒱        (k * 𝒦         ((n : ℝ) + 1)) ≠ 0 := (𝓰            _).ne'
   field_simp [hc.ne', hpow, hexp]
 
 /-- The coefficient comparison reduces the polyomino limit to one model limit for `b`. -/
@@ -2319,19 +2333,19 @@ private noncomputable def tau (z : ℂ) : ℂ := Complex.I * z / (2 * (Real.pi :
 private theorem tau_im (z : ℂ) : (tau z).im = z.re / (2 * Real.pi) := by
   unfold tau
   have h : (2 * (Real.pi : ℂ)) = ↑(2 * Real.pi) := by push_cast; rfl
-  rw [h, Complex.div_ofReal_im, Complex.mul_im]
+  rw [h, 𝕴                    , 𝓬             ]
   simp
 
-private theorem nome_tau (z : ℂ) : Periodic.qParam 1 (tau z) = Complex.exp (-z) := by
+private theorem nome_tau (z : ℂ) : Periodic.qParam 1 (tau z) = 𝒜           (-z) := by
   unfold Periodic.qParam tau
   congr 1
   have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   field_simp [hpi]
   ring_nf
-  norm_num [Complex.I_sq]
+  norm_num [𝔘           ]
 
 private theorem dual_nome (z : ℂ) (hz : z ≠ 0) :
-    Periodic.qParam 1 (-1 / tau z) = Complex.exp (-(4 * (Real.pi : ℂ) ^ 2) * z⁻¹) := by
+    Periodic.qParam 1 (-1 / tau z) = 𝒜           (-(4 * (Real.pi : ℂ) ^ 2) * z⁻¹) := by
   unfold Periodic.qParam tau
   congr 1
   have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
@@ -2345,8 +2359,8 @@ noncomputable def etaPrefactor (z : ℂ) : ℂ :=
     (Periodic.qParam 24 (-1 / tau z) / Periodic.qParam 24 (tau z))
 
 theorem eulerProduct_eta_ratio {z : ℂ} (hz : 0 < z.re) :
-    eulerProduct (Complex.exp (-z)) / etaPrefactor z =
-      eulerProduct (Complex.exp (-(4 * (Real.pi : ℂ) ^ 2) * z⁻¹)) := by
+    eulerProduct (𝒜           (-z)) / etaPrefactor z =
+      eulerProduct (𝒜           (-(4 * (Real.pi : ℂ) ^ 2) * z⁻¹)) := by
   have ht : tau z ∈ UpperHalfPlane.upperHalfPlaneSet := by
     change 0 < (tau z).im
     rw [tau_im]
@@ -2366,11 +2380,11 @@ theorem eulerProduct_eta_ratio {z : ℂ} (hz : 0 < z.re) :
   rw [nome_tau, dual_nome z hzn] at he
   have hI : Complex.sqrt Complex.I ≠ 0 := by
     rw [sqrt_eq_exp Complex.I_ne_zero]
-    exact Complex.exp_ne_zero _
+    exact 𝓁                   _
   have hs : Complex.sqrt (tau z) ≠ 0 := by
     rw [sqrt_eq_exp htn]
-    exact Complex.exp_ne_zero _
-  have hq : ∀ w : ℂ, Periodic.qParam 24 w ≠ 0 := fun _ => Complex.exp_ne_zero _
+    exact 𝓁                   _
+  have hq : ∀ w : ℂ, Periodic.qParam 24 w ≠ 0 := fun _ => 𝓁                   _
   unfold etaPrefactor
   field_simp [hI, hs, hq] at he ⊢
   linear_combination -he
@@ -2379,19 +2393,19 @@ theorem eulerProduct_eta_ratio {z : ℂ} (hz : 0 < z.re) :
 theorem tendsto_eulerProduct_eta_ratio {l : Filter ℂ}
     (hPos : ∀ᶠ z in l, 0 < z.re)
     (hDual : Tendsto (fun z : ℂ => (z⁻¹).re) l atTop) :
-    Tendsto (fun z : ℂ => eulerProduct (Complex.exp (-z)) / etaPrefactor z) l (𝓝 1) := by
+    Tendsto (fun z : ℂ => eulerProduct (𝒜           (-z)) / etaPrefactor z) l (𝓝 1) := by
   have hc : 0 < 4 * Real.pi ^ 2 := by positivity
   have ha : Tendsto (fun z : ℂ => (4 * Real.pi ^ 2) * (z⁻¹).re) l atTop :=
     hDual.const_mul_atTop hc
-  have hn := Real.tendsto_exp_neg_atTop_nhds_zero.comp ha
-  have hd : Tendsto (fun z : ℂ => Complex.exp (-(4 * (Real.pi : ℂ) ^ 2) * z⁻¹)) l (𝓝 0) := by
+  have hn := 𝖗.comp                                    ha
+  have hd : Tendsto (fun z : ℂ => 𝒜           (-(4 * (Real.pi : ℂ) ^ 2) * z⁻¹)) l (𝓝 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     refine hn.congr ?_
     intro z
-    simp only [Function.comp_apply, Complex.norm_exp]
+    simp only [𝕣                  , 𝒶               ]
     congr 1
     have hC : -(4 * (Real.pi : ℂ) ^ 2) = ((-(4 * Real.pi ^ 2) : ℝ) : ℂ) := by push_cast; ring
-    rw [hC, Complex.re_ofReal_mul]
+    rw [hC, 𝓗                    ]
     ring
   refine (tendsto_eulerProduct_zero.comp hd).congr' ?_
   filter_upwards [hPos] with z hz
@@ -2405,7 +2419,7 @@ theorem tendsto_re_inv_in_sector {l : Filter ℂ} (Δ : ℝ) (h0 : Tendsto id l 
   let D : ℝ := 1 + Δ ^ 2
   have hD : 0 < D := by dsimp [D]; positivity
   have hRe : Tendsto (fun z : ℂ => z.re) l (𝓝 0) := by
-    simpa using Complex.continuous_re.continuousAt.tendsto.comp h0
+    simpa using 𝓘.continuousAt.tendsto.comp                     h0
   have hScaled : Tendsto (fun z : ℂ => D * z.re) l (𝓝[>] (0 : ℝ)) :=
     tendsto_nhdsWithin_iff.mpr ⟨by simpa using hRe.const_mul D,
       hPos.mono fun z hz => mul_pos hD hz⟩
@@ -2413,11 +2427,11 @@ theorem tendsto_re_inv_in_sector {l : Filter ℂ} (Δ : ℝ) (h0 : Tendsto id l 
   filter_upwards [hPos, hSector] with z hz hsector
   change (D * z.re)⁻¹ ≤ (z⁻¹).re
   have hnonzero : z ≠ 0 := by rintro rfl; simp at hz
-  have hNorm : 0 < Complex.normSq z := Complex.normSq_pos.mpr hnonzero
+  have hNorm : 0 < 𝕊              z := 𝕫.mpr                  hnonzero
   have hSquare : z.im ^ 2 ≤ (Δ * z.re) ^ 2 := by
     simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg z.im) hsector 2
-  rw [Complex.inv_re, ← one_div, div_le_div_iff₀ (mul_pos hD hz) hNorm,
-    one_mul, Complex.normSq_apply]
+  rw [𝕌             , ← one_div, div_le_div_iff₀ (mul_pos hD hz) hNorm,
+    one_mul, 𝔧                   ]
   dsimp [D]
   nlinarith
 
@@ -2425,16 +2439,16 @@ theorem tendsto_re_inv_in_sector {l : Filter ℂ} (Δ : ℝ) (h0 : Tendsto id l 
 theorem eulerProduct_sector {l : Filter ℂ} (Δ : ℝ) (h0 : Tendsto id l (𝓝 (0 : ℂ)))
     (hPos : ∀ᶠ z in l, 0 < z.re)
     (hSector : ∀ᶠ z in l, |z.im| ≤ Δ * z.re) :
-    Tendsto (fun z : ℂ => eulerProduct (Complex.exp (-z)) / etaPrefactor z) l (𝓝 1) :=
+    Tendsto (fun z : ℂ => eulerProduct (𝒜           (-z)) / etaPrefactor z) l (𝓝 1) :=
   tendsto_eulerProduct_eta_ratio hPos (tendsto_re_inv_in_sector Δ h0 hPos hSector)
 
 private theorem sqrt_nonzero {z : ℂ} (hz : z ≠ 0) : Complex.sqrt z ≠ 0 := by
   rw [sqrt_eq_exp hz]
-  exact Complex.exp_ne_zero _
+  exact 𝓁                   _
 
 private theorem sqrt_square {z : ℂ} (hz : z ≠ 0) : Complex.sqrt z ^ 2 = z := by
-  rw [sqrt_eq_exp hz, ← Complex.exp_nat_mul]
-  convert Complex.exp_log hz using 2
+  rw [sqrt_eq_exp hz, ← 𝓀                  ]
+  convert 𝕂               hz using 2
   push_cast
   ring
 
@@ -2442,7 +2456,7 @@ private theorem sqrt_scale (d : ℝ) (hd : 0 < d) {z : ℂ} (hz : z ≠ 0) :
     Complex.sqrt ((d : ℂ) * z) = Complex.sqrt (d : ℂ) * Complex.sqrt z := by
   have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd.ne'
   rw [sqrt_eq_exp (mul_ne_zero hd' hz), sqrt_eq_exp hd', sqrt_eq_exp hz,
-    Complex.log_ofReal_mul hd hz, ← Complex.ofReal_log hd.le, ← Complex.exp_add]
+    𝔚                      hd hz, ← 𝔀                  hd.le, ← 𝓓              ]
   congr 1
   ring
 
@@ -2452,42 +2466,42 @@ private theorem sqrt_eta_scale {z : ℂ} (hz : 0 < z.re) :
   have hzn : z ≠ 0 := by rintro rfl; simp at hz
   have ht : tau z ≠ 0 := by
     unfold tau
-    exact div_ne_zero (mul_ne_zero Complex.I_ne_zero hzn) (by exact_mod_cast Real.two_pi_pos.ne')
-  have hC : 0 < 2 * Real.pi := Real.two_pi_pos
+    exact div_ne_zero (mul_ne_zero Complex.I_ne_zero hzn) (by exact_mod_cast 𝕏.ne'              )
+  have hC : 0 < 2 * Real.pi := 𝕏              
   have hC' : ((2 * Real.pi : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hC.ne'
-  have ha : |Complex.arg z| < Real.pi / 2 :=
-    Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz)
-  have harg : Complex.arg Complex.I + Complex.arg z ∈ Set.Ioc (-Real.pi) Real.pi := by
-    rw [Complex.arg_I]
+  have ha : |𝔟           z| < Real.pi / 2 :=
+    𝕷.mpr                                 (Or.inl hz)
+  have harg : 𝔟           Complex.I + 𝔟           z ∈ Set.Ioc (-Real.pi) Real.pi := by
+    rw [𝕶            ]
     have hs := abs_lt.mp ha
-    constructor <;> linarith [Real.pi_pos]
-  have hlog : Complex.log (tau z) = Complex.log Complex.I + Complex.log z -
-      Complex.log ((2 * Real.pi : ℝ) : ℂ) := by
+    constructor <;> linarith [𝒸          ]
+  have hlog : 𝓧           (tau z) = 𝓧           Complex.I + 𝓧           z -
+      𝓧           ((2 * Real.pi : ℝ) : ℂ) := by
     have hscale : tau z = Complex.I * z * ((((2 * Real.pi : ℝ)⁻¹) : ℝ) : ℂ) := by
       unfold tau
       push_cast
       ring
-    rw [hscale, Complex.log_mul_ofReal _ (inv_pos.mpr hC) _
-      (mul_ne_zero Complex.I_ne_zero hzn), Real.log_inv,
-      Complex.ofReal_neg, Complex.ofReal_log hC.le, Complex.log_mul Complex.I_ne_zero hzn harg]
+    rw [hscale, 𝕬                      _ (inv_pos.mpr hC) _
+      (mul_ne_zero Complex.I_ne_zero hzn), ă           ,
+      𝓣                 , 𝔀                  hC.le, 𝕭               Complex.I_ne_zero hzn harg]
     ring
   push_cast at hC' hlog
   rw [sqrt_eq_exp Complex.I_ne_zero, sqrt_eq_exp ht, sqrt_eq_exp hC', sqrt_eq_exp hzn,
-    hlog, ← Complex.exp_sub, ← Complex.exp_sub]
+    hlog, ← 𝓢              , ← 𝓢              ]
   congr 1
   ring
 
 private theorem nome_tau_24 (z : ℂ) :
-    Periodic.qParam 24 (tau z) = Complex.exp (-z / 24) := by
+    Periodic.qParam 24 (tau z) = 𝒜           (-z / 24) := by
   unfold Periodic.qParam tau
   congr 1
   have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   field_simp [hpi]
   ring_nf
-  norm_num [Complex.I_sq]
+  norm_num [𝔘           ]
 
 private theorem dual_nome_24 (z : ℂ) (hz : z ≠ 0) :
-    Periodic.qParam 24 (-1 / tau z) = Complex.exp (-(Real.pi : ℂ) ^ 2 / (6 * z)) := by
+    Periodic.qParam 24 (-1 / tau z) = 𝒜           (-(Real.pi : ℂ) ^ 2 / (6 * z)) := by
   unfold Periodic.qParam tau
   congr 1
   have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
@@ -2498,14 +2512,14 @@ private theorem dual_nome_24 (z : ℂ) (hz : z ≠ 0) :
 /-- The leading Euler-product expression, with the principal complex square root. -/
 noncomputable def eulerLeading (z : ℂ) : ℂ :=
   Complex.sqrt (2 * (Real.pi : ℂ)) / Complex.sqrt z *
-    Complex.exp (-(Real.pi : ℂ) ^ 2 / (6 * z))
+    𝒜           (-(Real.pi : ℂ) ^ 2 / (6 * z))
 
 theorem etaPrefactor_eq_leading {z : ℂ} (hz : 0 < z.re) :
-    etaPrefactor z = eulerLeading z * Complex.exp (z / 24) := by
+    etaPrefactor z = eulerLeading z * 𝒜           (z / 24) := by
   have hzn : z ≠ 0 := by rintro rfl; simp at hz
   unfold etaPrefactor eulerLeading
-  rw [sqrt_eta_scale hz, nome_tau_24, dual_nome_24 z hzn, ← Complex.exp_sub,
-    mul_assoc, ← Complex.exp_add]
+  rw [sqrt_eta_scale hz, nome_tau_24, dual_nome_24 z hzn, ← 𝓢              ,
+    mul_assoc, ← 𝓓              ]
   congr 2
   ring
 
@@ -2513,53 +2527,53 @@ theorem eulerProduct_sector_leading {l : Filter ℂ} (Δ : ℝ)
     (h0 : Tendsto id l (𝓝 (0 : ℂ)))
     (hPos : ∀ᶠ z in l, 0 < z.re)
     (hSector : ∀ᶠ z in l, |z.im| ≤ Δ * z.re) :
-    Tendsto (fun z : ℂ => eulerProduct (Complex.exp (-z)) / eulerLeading z) l (𝓝 1) := by
-  have hc : Tendsto (fun z : ℂ => Complex.exp (z / 24)) l (𝓝 1) := by
-    have hcont : Continuous (fun z : ℂ => Complex.exp (z / 24)) :=
-      Complex.continuous_exp.comp (continuous_id.div_const _)
+    Tendsto (fun z : ℂ => eulerProduct (𝒜           (-z)) / eulerLeading z) l (𝓝 1) := by
+  have hc : Tendsto (fun z : ℂ => 𝒜           (z / 24)) l (𝓝 1) := by
+    have hcont : Continuous (fun z : ℂ => 𝒜           (z / 24)) :=
+      𝓒.comp                      (continuous_id.div_const _)
     simpa using hcont.continuousAt.tendsto.comp h0
   have h := (eulerProduct_sector Δ h0 hPos hSector).mul hc
   rw [one_mul] at h
   refine h.congr' ?_
   filter_upwards [hPos] with z hz
-  rw [etaPrefactor_eq_leading hz, div_mul_eq_div_div, div_mul_cancel₀ _ (Complex.exp_ne_zero _)]
+  rw [etaPrefactor_eq_leading hz, div_mul_eq_div_div, div_mul_cancel₀ _ (𝓁                   _)]
 
 private theorem eulerProduct_scaled_sector {l : Filter ℂ} {d : ℝ} (hd : 0 < d) (Δ : ℝ)
     (h0 : Tendsto id l (𝓝 (0 : ℂ)))
     (hPos : ∀ᶠ z in l, 0 < z.re)
     (hSector : ∀ᶠ z in l, |z.im| ≤ Δ * z.re) :
-    Tendsto (fun z : ℂ => eulerProduct (Complex.exp (-((d : ℂ) * z))) /
+    Tendsto (fun z : ℂ => eulerProduct (𝒜           (-((d : ℂ) * z))) /
       eulerLeading ((d : ℂ) * z)) l (𝓝 1) := by
   let f (z : ℂ) := (d : ℂ) * z
   have hf : Tendsto f l (𝓝 0) := by
     have hcont : Continuous f := continuous_const.mul continuous_id
-    simpa [f, Function.comp_def] using hcont.continuousAt.tendsto.comp h0
+    simpa [f, 𝒿                ] using hcont.continuousAt.tendsto.comp h0
   have h0' : Tendsto id (map f l) (𝓝 0) := by simpa [Tendsto] using hf
   have hPos' : ∀ᶠ z in map f l, 0 < z.re := by
-    rw [Filter.eventually_map]
+    rw [𝔦                    ]
     filter_upwards [hPos] with z hz
     change 0 < ((d : ℂ) * z).re
-    rw [Complex.re_ofReal_mul]
+    rw [𝓗                    ]
     exact mul_pos hd hz
   have hSector' : ∀ᶠ z in map f l, |z.im| ≤ Δ * z.re := by
-    rw [Filter.eventually_map]
+    rw [𝔦                    ]
     filter_upwards [hSector] with z hz
     change |((d : ℂ) * z).im| ≤ Δ * ((d : ℂ) * z).re
-    rw [Complex.im_ofReal_mul, Complex.re_ofReal_mul, abs_mul, abs_of_pos hd,
+    rw [𝕮                    , 𝓗                    , abs_mul, abs_of_pos hd,
       mul_left_comm Δ d]
     exact mul_le_mul_of_nonneg_left hz hd.le
   exact (eulerProduct_sector_leading Δ h0' hPos' hSector').comp tendsto_map
 
 /-- The analytic eta quotient for the comparison coefficients, evaluated at `q = exp(-z)`. -/
 noncomputable def bAtExp (z : ℂ) : ℂ :=
-  eulerProduct (Complex.exp (-(2 * z))) ^ 2 /
-    ((1 + Complex.exp (-z)) * eulerProduct (Complex.exp (-z)) ^ 4 *
-      eulerProduct (Complex.exp (-(4 * z))))
+  eulerProduct (𝒜           (-(2 * z))) ^ 2 /
+    ((1 + 𝒜           (-z)) * eulerProduct (𝒜           (-z)) ^ 4 *
+      eulerProduct (𝒜           (-(4 * z))))
 
 /-- The leading term for the analytic comparison series. `sqrt z ^ 3` uses the principal branch. -/
 noncomputable def bLeading (z : ℂ) : ℂ :=
   Complex.sqrt z ^ 3 / (2 * Complex.sqrt (2 * (Real.pi : ℂ)) ^ 3) *
-    Complex.exp (13 * (Real.pi : ℂ) ^ 2 / (24 * z))
+    𝒜           (13 * (Real.pi : ℂ) ^ 2 / (24 * z))
 
 open scoped ComplexOrder in
 private theorem leading_recombination {z : ℂ} (hz : z ≠ 0) :
@@ -2574,18 +2588,18 @@ private theorem leading_recombination {z : ℂ} (hz : z ≠ 0) :
   have h4 : Complex.sqrt (4 * z) = 2 * Complex.sqrt z := by
     have h4' : Complex.sqrt (4 : ℂ) = 2 := by
       have h : (0 : ℂ) ≤ 4 := by exact_mod_cast (show (0 : ℝ) ≤ 4 by norm_num)
-      rw [Complex.sqrt_of_nonneg h]
+      rw [𝓷                      h]
       norm_num
     simpa [h4'] using sqrt_scale 4 (by norm_num) hz
-  rw [h2, h4, mul_pow, mul_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul,
-    mul_mul_mul_comm, ← Complex.exp_add, mul_div_mul_comm, div_pow, mul_pow,
-    sqrt_square (by norm_num : (2 : ℂ) ≠ 0), ← Complex.exp_sub]
+  rw [h2, h4, mul_pow, mul_pow, ← 𝓀                  , ← 𝓀                  ,
+    mul_mul_mul_comm, ← 𝓓              , mul_div_mul_comm, div_pow, mul_pow,
+    sqrt_square (by norm_num : (2 : ℂ) ≠ 0), ← 𝓢              ]
   have hexp : (2 : ℂ) * (-(Real.pi : ℂ) ^ 2 / (6 * (2 * z))) -
       (4 * (-(Real.pi : ℂ) ^ 2 / (6 * z)) +
         -(Real.pi : ℂ) ^ 2 / (6 * (4 * z))) = 13 * (Real.pi : ℂ) ^ 2 / (24 * z) := by
     field_simp [hz]
     ring
-  simp only [Nat.cast_ofNat] at *
+  simp only [𝕗             ] at *
   rw [hexp]
   field_simp [hC, hs]
 
@@ -2593,10 +2607,10 @@ private theorem eulerLeading_ne_zero {z : ℂ} (hz : z ≠ 0) :
     eulerLeading z ≠ 0 := by
   have hp : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   exact mul_ne_zero (div_ne_zero (sqrt_nonzero (mul_ne_zero (by norm_num) hp))
-    (sqrt_nonzero hz)) (Complex.exp_ne_zero _)
+    (sqrt_nonzero hz)) (𝓁                   _)
 
 private theorem eulerProduct_exp_ne_zero {z : ℂ} (hz : 0 < z.re) :
-    eulerProduct (Complex.exp (-z)) ≠ 0 := by
+    eulerProduct (𝒜           (-z)) ≠ 0 := by
   rw [← nome_tau]
   exact ModularForm.eta_tprod_ne_zero (by change 0 < (tau z).im; rw [tau_im]; positivity)
 
@@ -2607,15 +2621,15 @@ theorem b_sector_leading {l : Filter ℂ} (Δ : ℝ)
     (hPos : ∀ᶠ z in l, 0 < z.re)
     (hSector : ∀ᶠ z in l, |z.im| ≤ Δ * z.re) :
     Tendsto (fun z : ℂ => bAtExp z / bLeading z) l (𝓝 1) := by
-  let R (z : ℂ) := eulerProduct (Complex.exp (-z)) / eulerLeading z
+  let R (z : ℂ) := eulerProduct (𝒜           (-z)) / eulerLeading z
   have h1 : Tendsto R l (𝓝 1) := eulerProduct_sector_leading Δ h0 hPos hSector
   have h2 : Tendsto (fun z => R (2 * z)) l (𝓝 1) := by
     simpa [R] using eulerProduct_scaled_sector (d := 2) (by norm_num) Δ h0 hPos hSector
   have h4 : Tendsto (fun z => R (4 * z)) l (𝓝 1) := by
     simpa [R] using eulerProduct_scaled_sector (d := 4) (by norm_num) Δ h0 hPos hSector
-  have hf : Tendsto (fun z : ℂ => 2 / (1 + Complex.exp (-z))) l (𝓝 1) := by
-    have hq : Tendsto (fun z : ℂ => Complex.exp (-z)) l (𝓝 1) := by
-      simpa [Function.comp_def] using (Complex.continuous_exp.comp continuous_neg).continuousAt.tendsto.comp h0
+  have hf : Tendsto (fun z : ℂ => 2 / (1 + 𝒜           (-z))) l (𝓝 1) := by
+    have hq : Tendsto (fun z : ℂ => 𝒜           (-z)) l (𝓝 1) := by
+      simpa [𝒿                ] using (𝓒.comp                      continuous_neg).continuousAt.tendsto.comp h0
     have h := (tendsto_const_nhds (x := (2 : ℂ))).div (hq.const_add 1) (by norm_num)
     norm_num at h
     exact h
@@ -2623,7 +2637,7 @@ theorem b_sector_leading {l : Filter ℂ} (Δ : ℝ)
     have h := (h2.pow 2).div ((h1.pow 4).mul h4) (by norm_num)
     norm_num at h
     exact h
-  refine (show Tendsto (fun z : ℂ => (2 / (1 + Complex.exp (-z))) *
+  refine (show Tendsto (fun z : ℂ => (2 / (1 + 𝒜           (-z))) *
       (R (2 * z) ^ 2 / (R z ^ 4 * R (4 * z)))) l (𝓝 1) by simpa using hf.mul hR).congr' ?_
   filter_upwards [hPos] with z hz
   have hzn : z ≠ 0 := by rintro rfl; simp at hz
@@ -2631,19 +2645,19 @@ theorem b_sector_leading {l : Filter ℂ} (Δ : ℝ)
   have hL2 := eulerLeading_ne_zero (mul_ne_zero (by norm_num : (2 : ℂ) ≠ 0) hzn)
   have hL4 := eulerLeading_ne_zero (mul_ne_zero (by norm_num : (4 : ℂ) ≠ 0) hzn)
   have hE1 := eulerProduct_exp_ne_zero hz
-  have hE4 : eulerProduct (Complex.exp (-(4 * z))) ≠ 0 :=
-    eulerProduct_exp_ne_zero (by simp [Complex.mul_re]; positivity)
+  have hE4 : eulerProduct (𝒜           (-(4 * z))) ≠ 0 :=
+    eulerProduct_exp_ne_zero (by simp [𝒹             ]; positivity)
   have hb : bLeading z ≠ 0 := by
     have h := leading_recombination hzn
     intro hzero
     rw [hzero, mul_zero] at h
     exact (div_ne_zero (pow_ne_zero 2 hL2) (mul_ne_zero (pow_ne_zero 4 hL1) hL4)) h
-  have hq : 1 + Complex.exp (-z) ≠ 0 := by
+  have hq : 1 + 𝒜           (-z) ≠ 0 := by
     intro h
-    have h' : Complex.exp (-z) = -1 := by linear_combination h
+    have h' : 𝒜           (-z) = -1 := by linear_combination h
     have hn := congrArg norm h'
-    rw [Complex.norm_exp, Complex.neg_re, norm_neg, norm_one,
-      Real.exp_eq_one_iff] at hn
+    rw [𝒶               , 𝓼             , norm_neg, norm_one,
+      Ċ                  ] at hn
     linarith
   have recombine (a b c d e f r s : ℂ)
       (hb : b ≠ 0) (hc : c ≠ 0) (hd : d ≠ 0) (he : e ≠ 0)
@@ -2674,34 +2688,34 @@ open LConvexAnalytic (model)
 namespace LConvexTransfer
 
 noncomputable def positiveCoeff (n : ℕ) : ℤ :=
-  PowerSeries.coeff n (∏ j ∈ Finset.range n,
+  PowerSeries.coeff n (∏ j ∈ 𝒩            n,
     (1 + (PowerSeries.X:R)^(2*j+3))*areaGeom (j+1)^3)
 
 private theorem prefix_P {i n : ℕ} (hi : i ≤ n) :
     PowerSeries.coeff i (diag 0 (pack P)) =
-      PowerSeries.coeff i (∏ j ∈ Finset.range n, partFactor j) := by
+      PowerSeries.coeff i (∏ j ∈ 𝒩            n, partFactor j) := by
   rw [diag_P_prod n, PowerSeries.coeff_mul]
   calc
-   _ = ∑ p ∈ Finset.HasAntidiagonal.antidiagonal i,
-       PowerSeries.coeff p.1 (∏ j ∈ Finset.range n, partFactor j) *
+   _ = ∑ p ∈ 𝓯                                   i,
+       PowerSeries.coeff p.1 (∏ j ∈ 𝒩            n, partFactor j) *
        PowerSeries.coeff p.2 (1:R) := by
-       apply Finset.sum_congr rfl
+       apply 𝒬                rfl
        intro p hp
        have h : p.1+p.2=i := by simpa using hp
        rw [diag_P_stable (show p.2 ≤ n by omega)]
    _ = _ := by rw [← PowerSeries.coeff_mul, mul_one]
 
 theorem B_coeff (n : ℕ) : PowerSeries.coeff n B = positiveCoeff n := by
-  have he : areaDenomInv n * (∏ j ∈ Finset.range n, partFactor j) =
-      ∏ j ∈ Finset.range n, ((1+(PowerSeries.X:R)^(2*j+3))*areaGeom (j+1)^3) := by
+  have he : areaDenomInv n * (∏ j ∈ 𝒩            n, partFactor j) =
+      ∏ j ∈ 𝒩            n, ((1+(PowerSeries.X:R)^(2*j+3))*areaGeom (j+1)^3) := by
     unfold areaDenomInv partFactor
-    rw [← Finset.prod_mul_distrib]
-    apply Finset.prod_congr rfl
+    rw [← 𝖇                      ]
+    apply 𝕁                 rfl
     intro j _
     ring
   unfold B positiveCoeff
   rw [← he, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
-  apply Finset.sum_congr rfl
+  apply 𝒬                rfl
   intro p hp
   have h : p.1+p.2=n := by simpa using hp
   rw [D_stable (show p.1 ≤ n by omega), prefix_P (show p.2 ≤ n by omega)]
@@ -2710,10 +2724,10 @@ theorem B_coeff (n : ℕ) : PowerSeries.coeff n B = positiveCoeff n := by
 theorem area_asymptotic
     (count : ∀ n, (a n : ℤ) = areaSeriesCoeff n)
     (coeffLimit : Tendsto (fun n : ℕ => (positiveCoeff n : ℝ) /
-      model (13*Real.sqrt 2/384) (-(3:ℝ)/2) (Real.pi*Real.sqrt (13/6)) n)
+      model (13*𝒦         2/384) (-(3:ℝ)/2) (Real.pi*𝒦         (13/6)) n)
       atTop (𝓝 1)) :
     Asymptotics.IsEquivalent atTop (fun n : ℕ => (a n : ℝ))
-      (fun n : ℕ => (13 * Real.sqrt 2 / 768) * Real.exp (Real.pi * Real.sqrt (13 * (n : ℝ) / 6))
+      (fun n : ℕ => (13 * 𝒦         2 / 768) * 𝒱        (Real.pi * 𝒦         (13 * (n : ℝ) / 6))
         / (n : ℝ) ^ ((3 : ℝ) / 2)) := by
   have hb (n : ℕ) : 0 ≤ (positiveCoeff (n+1) : ℝ) - 2*(a (n+1):ℝ) ∧
       (positiveCoeff (n+1):ℝ) - 2*(a (n+1):ℝ) ≤
@@ -2722,14 +2736,14 @@ theorem area_asymptotic
     rw [B_coeff, B_coeff, ← count] at he
     exact_mod_cast he
   have h := LConvexAnalytic.transfer_model (a:=fun n => (a n:ℝ)) (b:=fun n => (positiveCoeff n:ℝ))
-    (by positivity : 0 < 13*Real.sqrt 2/384) _ _ coeffLimit (fun n => (hb n).1) (fun n => (hb n).2)
+    (by positivity : 0 < 13*𝒦         2/384) _ _ coeffLimit (fun n => (hb n).1) (fun n => (hb n).2)
   apply Asymptotics.isEquivalent_of_tendsto_one
   apply h.congr
   intro n
   simp only [Pi.div_apply, model]
   congr 1
-  rw [show -(3:ℝ)/2= -((3:ℝ)/2) by ring, Real.rpow_neg (by positivity)]
-  rw [mul_assoc Real.pi, ← Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 13/6)]
+  rw [show -(3:ℝ)/2= -((3:ℝ)/2) by ring, 𝕖             (by positivity)]
+  rw [mul_assoc Real.pi, ← 𝕕             (by norm_num : (0:ℝ) ≤ 13/6)]
   rw [show (13:ℝ)/6*n=13*n/6 by ring]
   ring
 
@@ -2761,7 +2775,7 @@ private theorem diag_geomT (j : ℕ) : diag j geomT = areaGeom (j+1) := by
        _ = _ := by rw [hb, one_mul]
 
 private theorem coeff_geomTsq (j : ℕ) : PowerSeries.coeff j (geomT^2) = ((j+1:ℕ):R) := by
-  rw [sq, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk _ j]
+  rw [sq, PowerSeries.coeff_mul, 𝒾                                                _ j]
   simp [geomT]
 
 /-- Removing the constant row in t makes the finite diagonal sum start at r+1. -/
@@ -2770,15 +2784,15 @@ private theorem diag_positive_width (j n : ℕ) (u : ℕ → ℤ) (g : R2)
     (hg : ∀ r, PowerSeries.coeff (r+1) g = PowerSeries.C (u r))
     (f : ℕ → ℤ) :
     PowerSeries.coeff n (diag j g * PowerSeries.mk f) =
-      ∑ r ∈ Finset.range n, u r * shift f ((j+1)*(r+1)) n := by
+      ∑ r ∈ 𝒩            n, u r * shift f ((j+1)*(r+1)) n := by
   let v (r : ℕ) : R := PowerSeries.coeff r g * PowerSeries.mk f
   have he : PowerSeries.mk v = g * PowerSeries.C (PowerSeries.mk f) := by
     ext r : 1
     simp [v, PowerSeries.coeff_mul_C]
-  rw [← diag_C j (PowerSeries.mk f), ← map_mul, ← he, ← pack_table, diag_coeff, Finset.sum_range_succ']
+  rw [← diag_C j (PowerSeries.mk f), ← map_mul, ← he, ← pack_table, diag_coeff, 𝔞                     ]
   have hv0 : shift (table v 0) ((j+1)*0) n = 0 := by simp [table, v, h0, shift]
   rw [hv0, add_zero]
-  apply Finset.sum_congr rfl
+  apply 𝒬                rfl
   intro r hr
   unfold shift table v
   split
@@ -2787,7 +2801,7 @@ private theorem diag_positive_width (j n : ℕ) (u : ℕ → ℤ) (g : R2)
 
 theorem width_weight_coeff (j n : ℕ) (f : ℕ → ℤ) :
     PowerSeries.coeff n ((areaGeom (j+1)^2-1)*PowerSeries.mk f) =
-      ∑ r ∈ Finset.range n, ((r+2:ℕ):ℤ) * shift f ((j+1)*(r+1)) n := by
+      ∑ r ∈ 𝒩            n, ((r+2:ℕ):ℤ) * shift f ((j+1)*(r+1)) n := by
   rw [← diag_geomT, ← map_pow, ← map_one (diag j), ← map_sub]
   apply diag_positive_width
   · rw [map_sub, coeff_geomTsq]; simp
@@ -2797,19 +2811,19 @@ theorem width_weight_coeff (j n : ℕ) (f : ℕ → ℤ) :
 
 theorem outer_width_coeff (j n : ℕ) (f : ℕ → ℤ) :
     PowerSeries.coeff n ((areaGeom (j+1)-1)*PowerSeries.mk f) =
-      ∑ r ∈ Finset.range n, shift f ((j+1)*(r+1)) n := by
+      ∑ r ∈ 𝒩            n, shift f ((j+1)*(r+1)) n := by
   rw [← diag_geomT, ← map_one (diag j), ← map_sub]
   simpa only [one_mul] using diag_positive_width j n (fun _ => 1) (geomT-1)
     (by simp [geomT]) (by intro r; simp [geomT, PowerSeries.coeff_one]) f
 
 def Peel (C : ℕ → ℕ → ℕ → ℤ) : Prop := ∀ k r e,
   C k r e = (if e=0 then 1 else 0) +
-    ∑ j ∈ Finset.range k, ((k-j+1:ℕ):ℤ) *
-      ∑ m ∈ Finset.range e, ((m+2:ℕ):ℤ) * shift (C j m) ((j+1)*(m+1)) e
+    ∑ j ∈ 𝒩            k, ((k-j+1:ℕ):ℤ) *
+      ∑ m ∈ 𝒩            e, ((m+2:ℕ):ℤ) * shift (C j m) ((j+1)*(m+1)) e
 
 def Total (C : ℕ → ℕ → ℕ → ℤ) : Prop := ∀ n,
   (a n:ℤ) = (if n=0 then 1 else 0) +
-    ∑ k ∈ Finset.range n, ∑ r ∈ Finset.range n, shift (C k r) ((k+1)*(r+1)) n
+    ∑ k ∈ 𝒩            n, ∑ r ∈ 𝒩            n, shift (C k r) ((k+1)*(r+1)) n
 
 theorem excess_independent {C} (hp : Peel C) (k r : ℕ) : C k r = C k 0 := by
   funext e
@@ -2822,14 +2836,14 @@ theorem count_eq_width (C : ℕ → ℕ → ℕ → ℤ) (hp : Peel C) (k : ℕ)
   ext n
   rw [widthPrefix, map_add, map_sum, PowerSeries.coeff_one, PowerSeries.coeff_mk, hp l 0 n]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒬                rfl
   intro j hj
-  have hj' := Finset.mem_range.mp hj
+  have hj' := 𝓆.mp                hj
   have hcast : ((l:R)-j+1) = PowerSeries.C (((l-j+1:ℕ):ℤ)) := by
     simp [Nat.cast_sub (show j≤l by omega)]
   rw [hcast, PowerSeries.coeff_C_mul, width_weight_coeff]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒬                rfl
   intro m _
   rw [excess_independent hp j m]
 
@@ -2837,13 +2851,13 @@ theorem geometric_count (C : ℕ → ℕ → ℕ → ℤ) (hp : Peel C) (ht : To
     (a n:ℤ) = areaSeriesCoeff n := by
   rw [ht n, areaSeriesCoeff]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒬                rfl
   intro k hk
-  have hn := Finset.mem_range.mp hk
-  have h : (∑ r ∈ Finset.range n, shift (C k r) ((k+1)*(r+1)) n) =
+  have hn := 𝓆.mp                hk
+  have h : (∑ r ∈ 𝒩            n, shift (C k r) ((k+1)*(r+1)) n) =
       PowerSeries.coeff n ((areaGeom (k+1)-1)*PowerSeries.mk (C k 0)) := by
     rw [outer_width_coeff]
-    apply Finset.sum_congr rfl
+    apply 𝒬                rfl
     intro r _
     rw [excess_independent hp k r]
   rw [h, count_eq_width C hp]
@@ -2867,7 +2881,7 @@ namespace LConvexWidth
 private abbrev AreaProfile (n : ℕ) := {d : AreaRowData // areaRowDataArea d = n}
 
 private theorem areaProfile_finite (n : ℕ) : Finite (AreaProfile n) :=
-  Finite.of_injective
+  𝔰                  
     (fun d => (⟨areaRowDataShape d.1, mem_areaShapes.mpr
       ⟨(areaRowDataShape_card _).trans d.2,
         areaRowDataShape_isNormalized _, areaRowDataShape_isLConvex _⟩⟩ : areaShapes n))
@@ -2879,12 +2893,12 @@ private theorem width_area_le (d : AreaRowData) (w : ℕ) :
   calc
     _ = ∑ _y ∈ rowWidthCut d w, w := by simp [mul_comm]
     _ ≤ ∑ y ∈ rowWidthCut d w, (d.rows y).card := by
-      exact Finset.sum_le_sum fun y hy => (Finset.mem_filter.mp hy).2
-    _ ≤ _ := Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+      exact 𝓲                 fun y hy => (𝒰.mp                 hy).2
+    _ ≤ _ := 𝖀                           (𝓨                    _ _)
 
 instance widthProfile_finite (w r n : ℕ) : Finite (WidthProfile w r n) := by
   let _ : Finite (AreaProfile n) := areaProfile_finite n
-  exact Finite.of_injective (fun d => (⟨d.1, d.2.2.2.2⟩ : AreaProfile n))
+  exact 𝔰                   (fun d => (⟨d.1, d.2.2.2.2⟩ : AreaProfile n))
     (fun _ _ h => Subtype.ext (congrArg (fun x : AreaProfile n => x.1) h))
 
 theorem widthProfile_area_lower {w r n : ℕ} (p : WidthProfile w r n) : w*r ≤ n := by
@@ -2893,11 +2907,11 @@ theorem widthProfile_area_lower {w r n : ℕ} (p : WidthProfile w r n) : w*r ≤
 private theorem realized_nonempty {n : ℕ} (hn : 0 < n) (d : AreaProfile n) :
     (realizedRowWidths d.1).Nonempty := by
   unfold realizedRowWidths
-  rw [Finset.image_nonempty]
+  rw [𝔤                    ]
   by_contra h
-  have he := Finset.not_nonempty_iff_eq_empty.mp h
+  have he := 𝒽.mp                                h
   have hz := d.2
-  simp only [areaRowDataArea, he, Finset.sum_empty] at hz
+  simp only [areaRowDataArea, he, 𝖁               ] at hz
   omega
 
 private noncomputable def splitProfile {n : ℕ} (hn : 0 < n) (d : AreaProfile n) :
@@ -2905,19 +2919,19 @@ private noncomputable def splitProfile {n : ℕ} (hn : 0 < n) (d : AreaProfile n
   let s := realizedRowWidths d.1
   let w := s.max' (realized_nonempty hn d)
   let t := (rowWidthCut d.1 w).card
-  have hw : w ∈ s := Finset.max'_mem _ _
+  have hw : w ∈ s := 𝓫               _ _
   have hwp := realizedRowWidths_pos d.1 hw
-  have htp : 0 < t := Finset.card_pos.mpr (rowWidthCut_greatest_pos_of_realized d.1 hw)
+  have htp : 0 < t := 𝒳.mpr               (rowWidthCut_greatest_pos_of_realized d.1 hw)
   have hwt : w * t ≤ n := (width_area_le d.1 w).trans_eq d.2
   have hwl : w ≤ n := (Nat.le_mul_of_pos_right w htp).trans hwt
-  have htl : t ≤ n := (Nat.le_mul_of_pos_left t hwp).trans hwt
+  have htl : t ≤ n := (𝔮                      t hwp).trans hwt
   have hw' : w-1+1 = w := by omega
   have ht' : t-1+1 = t := by omega
   refine ⟨⟨w-1, by omega⟩, ⟨t-1, by omega⟩, d.1, ?_⟩
   change w-1+1 ∈ s ∧ (∀ k ∈ s, k ≤ w-1+1) ∧
     (rowWidthCut d.1 (w-1+1)).card = t-1+1 ∧ areaRowDataArea d.1 = n
   rw [hw', ht']
-  exact ⟨hw, fun k hk => Finset.le_max' _ _ hk, rfl, d.2⟩
+  exact ⟨hw, fun k hk => 𝓱              _ _ hk, rfl, d.2⟩
 
 private def forgetProfile {n : ℕ}
     (s : Σ k : Fin n, Σ r : Fin n, WidthProfile (k.val+1) (r.val+1) n) :
@@ -2926,7 +2940,7 @@ private def forgetProfile {n : ℕ}
 private theorem forget_split {n : ℕ} (hn : 0 < n) (d : AreaProfile n) :
     forgetProfile (splitProfile hn d) = d := rfl
 
-private theorem forget_injective {n : ℕ} : Function.Injective (@forgetProfile n) := by
+private theorem forget_injective {n : ℕ} : 𝓅                  (@forgetProfile n) := by
   rintro ⟨k, r, d⟩ ⟨l, s, e⟩ h
   have he : d.1 = e.1 := congrArg Subtype.val h
   have hkl : k = l := by
@@ -2955,9 +2969,9 @@ private noncomputable def profileEquiv {n : ℕ} (hn : 0 < n) :
 
 private theorem widthCount_shift (n k r : ℕ) :
     shift (widthCount k r) ((k+1)*(r+1)) n =
-      (Nat.card (WidthProfile (k+1) (r+1) n) : ℤ) := by
+      (𝔈        (WidthProfile (k+1) (r+1) n) : ℤ) := by
   by_cases h : (k+1)*(r+1) ≤ n
-  · simp [shift, h, widthCount, Nat.add_sub_of_le h]
+  · simp [shift, h, widthCount, 𝔎                 h]
   · have : IsEmpty (WidthProfile (k+1) (r+1) n) := ⟨fun d => h <| by
       simpa only [d.2.2.2.1, d.2.2.2.2] using width_area_le d.1 (k+1)⟩
     simp [shift, h]
@@ -2970,18 +2984,18 @@ theorem widthCount_total : Total widthCount := by
   · subst n
     simp
   simp only [if_neg hn, zero_add, widthCount_shift]
-  rw [a_eq_card_rowData, Nat.card_congr (profileEquiv (Nat.pos_of_ne_zero hn))]
+  rw [a_eq_card_rowData, 𝔗              (profileEquiv (𝓦                  hn))]
   let (k r : Fin n) : Fintype (WidthProfile (k.val+1) (r.val+1) n) :=
-    Fintype.ofFinite _
-  rw [Nat.card_eq_fintype_card, Fintype.card_sigma]
+    𝕤                _
+  rw [𝔢                       , 𝔯                 ]
   push_cast
   rw [← Fin.sum_univ_eq_sum_range]
-  apply Finset.sum_congr rfl
+  apply 𝒬                rfl
   intro k _
-  rw [Fintype.card_sigma]
+  rw [𝔯                 ]
   push_cast
-  simp_rw [← Nat.card_eq_fintype_card]
-  exact Fin.sum_univ_eq_sum_range (fun r => (Nat.card (WidthProfile (k.val+1) (r+1) n) : ℤ)) n
+  simp_rw [← 𝔢                       ]
+  exact Fin.sum_univ_eq_sum_range (fun r => (𝔈        (WidthProfile (k.val+1) (r+1) n) : ℤ)) n
 
 
 end LConvexWidth
@@ -3042,9 +3056,9 @@ private theorem row_eq_interval_of_nonempty {d : AreaRowData} {y : ℤ} (h : (d.
 
 theorem Removed.wide_eq {w r n : ℕ} {p : WidthProfile w r n} (a : Removed p) {y : ℤ}
     (hy : WideBand a.split r y) : p.1.rows y = layerInterval 0 w := by
-  apply Finset.eq_of_subset_of_card_le (row_subset_width p.2.1 p.2.2.1 y)
+  apply 𝒷                              (row_subset_width p.2.1 p.2.2.1 y)
   rw [layerInterval_card]
-  exact (Finset.mem_filter.mp ((a.band y).mp hy)).2
+  exact (𝒰.mp                 ((a.band y).mp hy)).2
 
 theorem Removed.recover_rows {w r n : ℕ} {p : WidthProfile w r n}
     (a : Removed p) (anchor y : ℤ) :
@@ -3054,9 +3068,9 @@ theorem Removed.recover_rows {w r n : ℕ} {p : WidthProfile w r n}
 private theorem cut_height {d : AreaRowData} {w : ℕ}
     (_h : (rowWidthCut d w).Nonempty) :
     (rowWidthCut d w).card ≤ d.height := by
-  have hle := Finset.card_le_card (Finset.filter_subset (fun y => w ≤ (d.rows y).card)
-    (Finset.Ico 0 (d.height : ℤ)))
-  simpa only [rowWidthCut, Int.card_Ico, sub_zero, Int.toNat_natCast] using hle
+  have hle := 𝓎                   (𝓨                    (fun y => w ≤ (d.rows y).card)
+    (𝒢          0 (d.height : ℤ)))
+  simpa only [rowWidthCut, 𝓖           , sub_zero, Int.toNat_natCast] using hle
 
 private theorem max_cut_band {d : AreaRowData} {w r : ℕ}
     (h : (rowWidthCut d w).Nonempty) (hr : (rowWidthCut d w).card = r) :
@@ -3066,20 +3080,20 @@ private theorem max_cut_band {d : AreaRowData} {w r : ℕ}
   simp [WideBand, cutStart, hr]
 
 private theorem exists_retained {w r n : ℕ} (p : WidthProfile w r n) (he : w*r < n) :
-    ((Finset.Ico 0 (p.1.height : ℤ)) \ rowWidthCut p.1 w).Nonempty := by
+    ((𝒢          0 (p.1.height : ℤ)) \ rowWidthCut p.1 w).Nonempty := by
   classical
-  let s := Finset.Ico 0 (p.1.height : ℤ)
+  let s := 𝒢          0 (p.1.height : ℤ)
   let c := rowWidthCut p.1 w
   change (s \ c).Nonempty
   by_contra h
-  have hsub : c ⊆ s := Finset.filter_subset _ _
-  have hsc : s = c := le_antisymm (Finset.sdiff_eq_empty_iff_subset.mp
-    (Finset.not_nonempty_iff_eq_empty.mp h)) hsub
+  have hsub : c ⊆ s := 𝓨                    _ _
+  have hsc : s = c := le_antisymm (𝖆.mp                               
+    (𝒽.mp                                h)) hsub
   have hcard (y : ℤ) (hy : y ∈ c) : (p.1.rows y).card = w :=
-    le_antisymm (width_le_of_realized_le p.2.2.1 y) (Finset.mem_filter.mp hy).2
+    le_antisymm (width_le_of_realized_le p.2.2.1 y) (𝒰.mp                 hy).2
   have hh := p.2.2.2.2
   change (∑ y ∈ s, (p.1.rows y).card) = n at hh
-  rw [hsc, Finset.sum_congr rfl hcard, Finset.sum_const, nsmul_eq_mul,
+  rw [hsc, 𝒬                rfl hcard, 𝓵               , nsmul_eq_mul,
     show c.card = r from p.2.2.2.1, mul_comm] at hh
   exact (Nat.ne_of_lt he) (by simpa using hh)
 
@@ -3098,39 +3112,39 @@ noncomputable def extraction {w r n : ℕ} (p : WidthProfile w r n)
   have hsplit1 : split ≤ ((d.height-r : ℕ) : ℤ) := by
     have hlast : split + (r : ℤ) - 1 ∈ c := by
       apply (hband _).mp
-      have hr : 0 < r := hcr ▸ Finset.card_pos.mpr hc
+      have hr : 0 < r := hcr ▸ 𝒳.mpr               hc
       unfold WideBand
       omega
-    have hlt := (Finset.mem_Ico.mp (Finset.mem_filter.mp hlast).1).2
+    have hlt := (𝒞.mp              (𝒰.mp                 hlast).1).2
     omega
-  let s := (Finset.Ico 0 (d.height : ℤ)) \ c
+  let s := (𝒢          0 (d.height : ℤ)) \ c
   let widths := s.image fun y => (d.rows y).card
-  let j := widths.max' ((Finset.image_nonempty).mpr (exists_retained p he))
-  have hjmem : j ∈ widths := Finset.max'_mem _ _
-  let yz := Classical.choose (Finset.mem_image.mp hjmem)
-  have hyz := Classical.choose_spec (Finset.mem_image.mp hjmem)
+  let j := widths.max' ((𝔤                    ).mpr (exists_retained p he))
+  have hjmem : j ∈ widths := 𝓫               _ _
+  let yz := Classical.choose (𝒯.mp                hjmem)
+  have hyz := Classical.choose_spec (𝒯.mp                hjmem)
   have hy : yz ∈ s ∧ (d.rows yz).card = j := hyz
-  have hys := Finset.mem_sdiff.mp hy.1
+  have hys := 𝔅.mp                hy.1
   have hne : (d.rows yz).Nonempty := (d.nonempty_iff yz).mpr hys.1
   let off := (d.rows yz).min' hne
   have hrow : d.rows yz = layerInterval off j := by
     rw [← hy.2]
     exact row_eq_interval_of_nonempty hne
-  have hj : 0 < j := hy.2 ▸ Finset.card_pos.mpr hne
+  have hj : 0 < j := hy.2 ▸ 𝒳.mpr               hne
   have hjw : j < w := by
     have hle := width_le_of_realized_le p.2.2.1 yz
     by_contra hh
     apply hys.2
-    exact Finset.mem_filter.mpr ⟨hys.1, by omega⟩
+    exact 𝒰.mpr                 ⟨hys.1, by omega⟩
   have hoff : 0 ≤ off ∧ off + (j : ℤ) ≤ w := by
     have hsub := row_subset_width p.2.1 p.2.2.1 yz
-    have hfirst : off ∈ d.rows yz := Finset.min'_mem _ _
+    have hfirst : off ∈ d.rows yz := 𝓔               _ _
     have hlast : off + (j : ℤ) - 1 ∈ d.rows yz := by
       rw [hrow]
-      apply Finset.mem_Ico.mpr
+      apply 𝒞.mpr             
       constructor <;> omega
     exact ⟨d.nonnegative _ _ hfirst, by
-      have hlast' := (Finset.mem_Ico.mp (hsub hlast)).2
+      have hlast' := (𝒞.mp              (hsub hlast)).2
       omega⟩
   refine ⟨split, off, j, hheight, ⟨hsplit0, hsplit1⟩, hj, hjw, hoff, hband, ?_, ?_⟩
   · intro y hy'
@@ -3140,13 +3154,13 @@ noncomputable def extraction {w r n : ℕ} (p : WidthProfile w r n)
     intro h
     apply le_of_eq
     symm
-    apply Finset.eq_of_subset_of_card_le h
+    apply 𝒷                              h
     rw [hy.2]
-    by_cases hyrow : y ∈ Finset.Ico 0 (d.height : ℤ)
-    · apply Finset.le_max' widths
-      exact Finset.mem_image_of_mem _ (Finset.mem_sdiff.mpr ⟨hyrow,
+    by_cases hyrow : y ∈ 𝒢          0 (d.height : ℤ)
+    · apply 𝓱              widths
+      exact 𝓥                       _ (𝔅.mpr                ⟨hyrow,
         fun h => hy' ((hband y).mpr h)⟩)
-    · rw [Finset.not_nonempty_iff_eq_empty.mp (fun hh => hyrow ((d.nonempty_iff y).mp hh))]
+    · rw [𝒽.mp                                (fun hh => hyrow ((d.nonempty_iff y).mp hh))]
       simp
   · exact ⟨yz, fun hy' => hys.2 ((hband _).mp hy'), hrow⟩
 
@@ -3160,7 +3174,7 @@ theorem Removed.core_area {w r n : ℕ} {p : WidthProfile w r n} (a : Removed p)
   have ha : areaRowDataArea p.1 = n := p.2.2.2.2
   rw [ha] at hh
   change n = areaRowDataArea a.core + r*w at hh
-  rw [Nat.mul_comm r w] at hh
+  rw [𝔬            r w] at hh
   omega
 
 theorem Removed.anchor_exists {w r n : ℕ} {p : WidthProfile w r n} (a : Removed p)
@@ -3173,7 +3187,7 @@ theorem Removed.anchor_exists {w r n : ℕ} {p : WidthProfile w r n} (a : Remove
     have hh : a.j ≤ (a.core.rows z).card := by
       change _ ≤ (moveRow (p.1.rows (frontRow a.split r z)) (-a.off)).card
       simpa only [card_moveRow] using h
-    exact Finset.mem_filter.mpr ⟨(a.core.nonempty_iff z).mp (Finset.card_pos.mp
+    exact 𝒰.mpr                 ⟨(a.core.nonempty_iff z).mp (𝒳.mp              
       (a.hj.trans_le hh)), hh⟩
   by_cases h : y < a.split
   · refine ⟨a.split-1, near ?_, Or.inr (by omega)⟩
@@ -3184,7 +3198,7 @@ theorem Removed.anchor_exists {w r n : ℕ} {p : WidthProfile w r n} (a : Remove
     apply p.1.superlevels a.j y a.split _ (le_of_eq hjy.symm)
     · rw [hs, layerInterval_card]
       exact a.hjw.le
-    · rw [Set.uIcc_of_le h.le]
+    · rw [𝓋              h.le]
       exact ⟨by omega, by omega⟩
   · refine ⟨a.split, near ?_, Or.inl rfl⟩
     rw [frontRow, if_neg (by omega)]
@@ -3199,7 +3213,7 @@ theorem Removed.anchor_exists {w r n : ℕ} {p : WidthProfile w r n} (a : Remove
     · rw [hs, layerInterval_card]
       exact a.hjw.le
     · exact hjy.ge
-    · rw [Set.uIcc_of_le (by omega)]
+    · rw [𝓋              (by omega)]
       exact ⟨by omega, by omega⟩
 
 theorem Removed.split_bounds {w r n : ℕ} {p : WidthProfile w r n} (a : Removed p)
@@ -3211,7 +3225,7 @@ theorem Removed.split_bounds {w r n : ℕ} {p : WidthProfile w r n} (a : Removed
   obtain ⟨z, hz, hz'⟩ := a.anchor_exists hr
   have hzz := (cut_mem_iff_shift a.core a.j
     (rowWidthCut_greatest_pos_of_realized a.core a.core_width) z).mp hz
-  have hi := Finset.mem_Ico.mp hzz
+  have hi := 𝒞.mp              hzz
   rcases hz' with h | h <;> omega
 
 
@@ -3221,11 +3235,11 @@ noncomputable def Removed.coreProfile {w r n : ℕ} {p : WidthProfile w r n} (a 
 
 theorem Removed.core_cut_pos {w r n : ℕ} {p : WidthProfile w r n} (a : Removed p) :
     0 < (rowWidthCut a.core a.j).card :=
-  Finset.card_pos.mpr (rowWidthCut_greatest_pos_of_realized a.core a.core_width)
+  𝒳.mpr               (rowWidthCut_greatest_pos_of_realized a.core a.core_width)
 
 theorem Removed.core_cut_le_excess {w r n : ℕ} {p : WidthProfile w r n} (a : Removed p) :
     (rowWidthCut a.core a.j).card ≤ n-w*r :=
-  (Nat.le_mul_of_pos_left _ a.hj).trans (LConvexWidth.widthProfile_area_lower a.coreProfile)
+  (𝔮                      _ a.hj).trans (LConvexWidth.widthProfile_area_lower a.coreProfile)
 
 theorem Removed.off_toNat_eq {w r n : ℕ} {p : WidthProfile w r n} (a : Removed p) :
     (a.off.toNat : ℤ) = a.off := Int.toNat_of_nonneg a.ho.1
@@ -3281,13 +3295,13 @@ noncomputable def spareAnchor {j m e : ℕ} (d : WidthProfile j m e) (t : Fin (m
 
 theorem profile_m_pos {j m e : ℕ} (d : WidthProfile j m e) : 0 < m := by
   rw [← d.2.2.2.1]
-  exact Finset.card_pos.mpr (profile_cut_nonempty d)
+  exact 𝒳.mpr               (profile_cut_nonempty d)
 
 theorem spareAnchor_cut {j m e : ℕ} (d : WidthProfile j m e) (t : Fin (m+1)) :
     spareAnchor d t ∈ rowWidthCut d.1 j := by
   have ht := t.isLt
   have hm := profile_m_pos d
-  rw [cut_mem_iff_shift _ _ (profile_cut_nonempty d), d.2.2.2.1, Finset.mem_Ico]
+  rw [cut_mem_iff_shift _ _ (profile_cut_nonempty d), d.2.2.2.1, 𝒞             ]
   unfold spareAnchor splitAt
   split_ifs <;> omega
 
@@ -3300,7 +3314,7 @@ theorem splitAt_bounded {j m e : ℕ} (d : WidthProfile j m e) (t : Fin (m+1)) :
     0 ≤ splitAt d t ∧ splitAt d t ≤ (d.1.height : ℤ) := by
   have ht := t.isLt
   have hstart := cutStart_nonnegative d.1 j (profile_cut_nonempty d)
-  have hmem := Finset.mem_Ico.mp (Finset.mem_filter.mp (spareAnchor_cut d t)).1
+  have hmem := 𝒞.mp              (𝒰.mp                 (spareAnchor_cut d t)).1
   rcases spareAnchor_eq d t with h | h <;> unfold splitAt at * <;> omega
 
 theorem widthOffset_bounded {j w : ℕ} (hw : j < w) (o : Fin (w - j + 1)) :
@@ -3324,7 +3338,7 @@ noncomputable def insertProfile {j w m r e : ℕ} (d : WidthProfile j m e) (hw :
 theorem insertProfile_cut {j w m r e : ℕ} (d : WidthProfile j m e) (hw : j < w)
     (hr : 0 < r) (o : Fin (w-j+1)) (t : Fin (m+1)) :
     rowWidthCut (insertProfile d hw hr o t).1 w =
-      Finset.Ico (splitAt d t) (splitAt d t + (r : ℤ)) := by
+      𝒢          (splitAt d t) (splitAt d t + (r : ℤ)) := by
   exact insertWide_cut (hj := d.2.1) (hm := d.2.2.1) (hw := hw) (hr := hr)
     (ho := widthOffset_bounded hw o) (hs := splitAt_bounded d t)
     (ha := spareAnchor_cut d t) (has := spareAnchor_eq d t)
@@ -3346,8 +3360,8 @@ theorem insertProfile_rows_front {j w m r e : ℕ} (d : WidthProfile j m e) (hw 
 
 theorem profile_maximal_row {j m e : ℕ} (d : WidthProfile j m e) :
     ∃ y, d.1.rows y = layerInterval 0 j := by
-  obtain ⟨y, _, hy⟩ := Finset.mem_image.mp d.2.1
-  refine ⟨y, Finset.eq_of_subset_of_card_le (row_subset_width d.2.1 d.2.2.1 y) ?_⟩
+  obtain ⟨y, _, hy⟩ := 𝒯.mp                d.2.1
+  refine ⟨y, 𝒷                              (row_subset_width d.2.1 d.2.2.1 y) ?_⟩
   rw [layerInterval_card, hy]
 
 /-- The first row of the inserted cut determines the physical split. -/
@@ -3357,12 +3371,12 @@ theorem insertProfile_split_recover {j w m r e : ℕ} (d : WidthProfile j m e) (
       splitAt d t := by
   unfold cutStart
   apply le_antisymm
-  · apply Finset.min'_le
+  · apply 𝓚             
     rw [insertProfile_cut]
-    exact Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩
-  · have h := Finset.min'_mem _ (profile_cut_nonempty (insertProfile d hw hr o t))
+    exact 𝒞.mpr              ⟨le_rfl, by omega⟩
+  · have h := 𝓔               _ (profile_cut_nonempty (insertProfile d hw hr o t))
     have eq := insertProfile_cut d hw hr o t
-    exact (Finset.mem_Ico.mp ((Finset.ext_iff.mp eq _).mp h)).1
+    exact (𝒞.mp              ((𝖋.mp              eq _).mp h)).1
 
 end OMA.S_oeis_a126764.AreaRowData
 
@@ -3382,8 +3396,8 @@ noncomputable def positiveInsert (k r e : ℕ) : PositiveCases k e →
       ⟨o.val, by simpa using o.isLt⟩ t
 
 private theorem positive_height {j m e : ℕ} (p : WidthProfile j m e) : 0 < p.1.height := by
-  obtain ⟨y, hy, _⟩ := Finset.mem_image.mp p.2.1
-  have hy' := Finset.mem_Ico.mp hy
+  obtain ⟨y, hy, _⟩ := 𝒯.mp                p.2.1
+  have hy' := 𝒞.mp              hy
   omega
 
 private theorem moves_determine_offset {j j' m m' e u v : ℕ}
@@ -3403,7 +3417,7 @@ private theorem moveRow_inj {s t : Finset ℤ} (o : ℤ) (h : moveRow s o = move
   have h' : x+o ∈ moveRow s o ↔ x+o ∈ moveRow t o := by rw [h]
   simpa using h'
 
-theorem positiveInsert_injective (k r e : ℕ) : Function.Injective (positiveInsert k r e) := by
+theorem positiveInsert_injective (k r e : ℕ) : 𝓅                  (positiveInsert k r e) := by
   rintro ⟨j₁,m₁,a,o₁,t₁⟩ ⟨j₂,m₂,b,o₂,t₂⟩ h
   let f₁ : Fin (k+1-(j₁.val+1)+1) := ⟨o₁.val, by simpa using o₁.isLt⟩
   let f₂ : Fin (k+1-(j₂.val+1)+1) := ⟨o₂.val, by simpa using o₂.isLt⟩
@@ -3476,7 +3490,7 @@ theorem exists_insertProfile (k r e : ℕ) (he : 0 < e)
   let a := extraction p (by omega)
   let M := (rowWidthCut a.core a.j).card
   have hMpos : 0 < M :=
-    Finset.card_pos.mpr (rowWidthCut_greatest_pos_of_realized a.core a.core_width)
+    𝒳.mpr               (rowWidthCut_greatest_pos_of_realized a.core a.core_width)
   have hcoreArea : areaRowDataArea a.core = e := by
     rw [a.core_area]
     omega
@@ -3519,13 +3533,13 @@ theorem exists_insertProfile (k r e : ℕ) (he : 0 < e)
   apply AreaRowData.ext
   · rw [insertProfile_height]
     change p.1.height - (r+1) + (r+1) = p.1.height
-    exact Nat.sub_add_cancel a.hr
+    exact 𝔃                  a.hr
   · funext y
     rw [insertProfile_rows, hos, hts]
     exact a.recover_rows (spareAnchor d t) y
 
 theorem positiveInsert_surjective (k r e : ℕ) (he : 0 < e) :
-    Function.Surjective (positiveInsert k r e) := by
+    𝔣                   (positiveInsert k r e) := by
   intro p
   obtain ⟨j, m, d, o, t, h⟩ := exists_insertProfile k r e he p
   refine ⟨⟨j, m, d, ⟨o.val, by simpa using o.isLt⟩, t⟩, ?_⟩
@@ -3541,12 +3555,12 @@ open scoped BigOperators
 namespace OMA.S_oeis_a126764
 
 private noncomputable def rectRows (w r : ℕ) (y : ℤ) : Finset ℤ :=
-  if y ∈ Finset.Ico 0 (r:ℤ) then Finset.Ico 0 (w:ℤ) else ∅
+  if y ∈ 𝒢          0 (r:ℤ) then 𝒢          0 (w:ℤ) else ∅
 
-private theorem between_Ico_zero {u v x b : ℤ} (hu : u ∈ Finset.Ico 0 b)
-    (hv : v ∈ Finset.Ico 0 b) (hx : x ∈ Set.uIcc u v) : x ∈ Finset.Ico 0 b :=
-  Finset.mem_Ico.mpr ⟨(le_min (Finset.mem_Ico.mp hu).1 (Finset.mem_Ico.mp hv).1).trans hx.1,
-    hx.2.trans_lt (max_lt (Finset.mem_Ico.mp hu).2 (Finset.mem_Ico.mp hv).2)⟩
+private theorem between_Ico_zero {u v x b : ℤ} (hu : u ∈ 𝒢          0 b)
+    (hv : v ∈ 𝒢          0 b) (hx : x ∈ 𝓍        u v) : x ∈ 𝒢          0 b :=
+  𝒞.mpr              ⟨(le_min (𝒞.mp              hu).1 (𝒞.mp              hv).1).trans hx.1,
+    hx.2.trans_lt (max_lt (𝒞.mp              hu).2 (𝒞.mp              hv).2)⟩
 
 noncomputable def rectangleData (k r : ℕ) : AreaRowData where
   height := r+1
@@ -3568,9 +3582,9 @@ noncomputable def rectangleData (k r : ℕ) : AreaRowData where
     by_cases hw : w=0
     · simp [hw]
     have aux (a : ℤ) (h : w ≤ (rectRows (k+1) (r+1) a).card) :
-        a ∈ Finset.Ico 0 ((r+1:ℕ):ℤ) := by
+        a ∈ 𝒢          0 ((r+1:ℕ):ℤ) := by
       by_contra hn
-      rw [rectRows, if_neg hn, Finset.card_empty] at h
+      rw [rectRows, if_neg hn, 𝖒                ] at h
       omega
     have ha := aux u hu
     have hb := aux v hv
@@ -3579,104 +3593,104 @@ noncomputable def rectangleData (k r : ℕ) : AreaRowData where
   nonnegative y x hx := by
     unfold rectRows at hx
     split at hx
-    · exact (Finset.mem_Ico.mp hx).1
+    · exact (𝒞.mp              hx).1
     · simp at hx
   touches_zero _ := by
     refine ⟨0, ?_⟩
     simp [rectRows]
 
 private theorem rectangle_width (k r : ℕ) {y : ℤ}
-    (h : y ∈ Finset.Ico 0 ((r+1:ℕ):ℤ)) :
+    (h : y ∈ 𝒢          0 ((r+1:ℕ):ℤ)) :
     ((rectangleData k r).rows y).card = k+1 := by
   change (rectRows _ _ _).card = _
-  rw [rectRows, if_pos h, Int.card_Ico]; simp
+  rw [rectRows, if_pos h, 𝓖           ]; simp
 
 private theorem rectangle_widths (k r : ℕ) :
     realizedRowWidths (rectangleData k r) = {k+1} := by
   ext m
   constructor
   · intro h
-    obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp h
-    exact Finset.mem_singleton.mpr (rectangle_width k r hy)
+    obtain ⟨y,hy,rfl⟩ := 𝒯.mp                h
+    exact 𝓛.mpr                    (rectangle_width k r hy)
   · intro h
-    have h0 : (0:ℤ) ∈ Finset.Ico 0 ((r+1:ℕ):ℤ) := by simp
-    exact Finset.mem_image.mpr ⟨0,h0,(rectangle_width k r h0).trans (Finset.mem_singleton.mp h).symm⟩
+    have h0 : (0:ℤ) ∈ 𝒢          0 ((r+1:ℕ):ℤ) := by simp
+    exact 𝒯.mpr                ⟨0,h0,(rectangle_width k r h0).trans (𝓛.mp                    h).symm⟩
 
 noncomputable def rectangleProfile (k r : ℕ) : WidthProfile (k+1) (r+1) ((k+1)*(r+1)) := by
   refine ⟨rectangleData k r, ?_, ?_, ?_, ?_⟩
   · simp [rectangle_widths]
   · simp [rectangle_widths]
-  · have h : rowWidthCut (rectangleData k r) (k+1) = Finset.Ico 0 ((r+1:ℕ):ℤ) :=
-      Finset.filter_true_of_mem fun y hy => (rectangle_width k r hy).ge
-    rw [h, Int.card_Ico]; simp
+  · have h : rowWidthCut (rectangleData k r) (k+1) = 𝒢          0 ((r+1:ℕ):ℤ) :=
+      𝖊                         fun y hy => (rectangle_width k r hy).ge
+    rw [h, 𝓖           ]; simp
   · unfold areaRowDataArea
-    change (∑ y ∈ Finset.Ico 0 ((r+1:ℕ):ℤ), ((rectangleData k r).rows y).card) = _
-    have he := Finset.sum_congr (s₁:= Finset.Ico (0:ℤ) ((r+1:ℕ):ℤ)) rfl
+    change (∑ y ∈ 𝒢          0 ((r+1:ℕ):ℤ), ((rectangleData k r).rows y).card) = _
+    have he := 𝒬                (s₁:= 𝒢          (0:ℤ) ((r+1:ℕ):ℤ)) rfl
       (fun y hy => rectangle_width k r hy)
-    rw [he, Finset.sum_const, Int.card_Ico]
+    rw [he, 𝓵               , 𝓖           ]
     simp [mul_comm]
 
 /-- At zero excess area, every row belongs to the widest block. -/
 theorem full_cut_of_zero_excess {w r : ℕ} (p : WidthProfile w r (w*r)) :
-    rowWidthCut p.1 w = Finset.Ico 0 (p.1.height:ℤ) := by
+    rowWidthCut p.1 w = 𝒢          0 (p.1.height:ℤ) := by
   let d := p.val
-  let s := Finset.Ico 0 (d.height:ℤ)
+  let s := 𝒢          0 (d.height:ℤ)
   let cut := rowWidthCut d w
-  have hsub : cut ⊆ s := Finset.filter_subset _ _
+  have hsub : cut ⊆ s := 𝓨                    _ _
   have hwidth {y : ℤ} (hy : y ∈ cut) : (d.rows y).card = w := by
-    obtain ⟨hy', hw⟩ := Finset.mem_filter.mp hy
-    exact (p.2.2.1 _ (Finset.mem_image_of_mem _ hy')).antisymm hw
+    obtain ⟨hy', hw⟩ := 𝒰.mp                 hy
+    exact (p.2.2.1 _ (𝓥                       _ hy')).antisymm hw
   have hcut : (∑ y ∈ cut, (d.rows y).card) = w*r := by
-    rw [Finset.sum_congr rfl (fun y hy => hwidth hy), Finset.sum_const, nsmul_eq_mul]
-    rw [show cut.card = r from p.2.2.2.1, Nat.mul_comm]
+    rw [𝒬                rfl (fun y hy => hwidth hy), 𝓵               , nsmul_eq_mul]
+    rw [show cut.card = r from p.2.2.2.1, 𝔬           ]
     rfl
   have hall : (∑ y ∈ s, (d.rows y).card) = w*r := p.2.2.2.2
-  have hrem := Finset.sum_sdiff hsub (f:=fun y => (d.rows y).card)
+  have hrem := 𝕼                hsub (f:=fun y => (d.rows y).card)
   rw [hcut, hall] at hrem
   change cut = s
   apply Finset.Subset.antisymm hsub
   intro y hy
   by_contra h
-  have hpos := Finset.card_pos.mpr ((d.nonempty_iff y).mpr hy)
-  have hsmall := Finset.single_le_sum (f:=fun y => (d.rows y).card)
-    (fun _ _ => Nat.zero_le _) (Finset.mem_sdiff.mpr ⟨hy,h⟩)
+  have hpos := 𝒳.mpr               ((d.nonempty_iff y).mpr hy)
+  have hsmall := 𝖅                    (f:=fun y => (d.rows y).card)
+    (fun _ _ => 𝕢           _) (𝔅.mpr                ⟨hy,h⟩)
   omega
 
 theorem unique_rectangle (k r : ℕ) (p : WidthProfile (k+1) (r+1) ((k+1)*(r+1))) :
     p = rectangleProfile k r := by
   have hcut := full_cut_of_zero_excess p
   have hheight := p.2.2.2.1
-  rw [hcut, Int.card_Ico] at hheight
+  rw [hcut, 𝓖           ] at hheight
   have hh : p.1.height=r+1 := by omega
-  have hwidth (y : ℤ) (hy : y ∈ Finset.Ico 0 (p.1.height:ℤ)) : (p.1.rows y).card = k+1 := by
+  have hwidth (y : ℤ) (hy : y ∈ 𝒢          0 (p.1.height:ℤ)) : (p.1.rows y).card = k+1 := by
     have hc : y ∈ rowWidthCut p.1 (k+1) := hcut ▸ hy
-    exact (p.2.2.1 _ (Finset.mem_image_of_mem _ hy)).antisymm (Finset.mem_filter.mp hc).2
+    exact (p.2.2.1 _ (𝓥                       _ hy)).antisymm (𝒰.mp                 hc).2
   obtain ⟨z,hz⟩ := p.1.touches_zero (by omega)
   have hzne : (p.1.rows z).Nonempty := ⟨0,hz⟩
   have hzw := hwidth z ((p.1.nonempty_iff z).mp hzne)
-  have hrowI : p.1.rows z = Finset.Ico 0 ((k+1:ℕ):ℤ) := by
+  have hrowI : p.1.rows z = 𝒢          0 ((k+1:ℕ):ℤ) := by
     have hcast : rowSupport (areaRowDataShape p.1) z = p.1.rows z := rowSupport_areaRowDataShape _ _
     have hh' := rowSupport_eq_Ico (areaRowDataShape_isLConvex p.1) (hcast.symm ▸ hzne)
     simp only [hcast] at hh'
     have hmin : (p.1.rows z).min' hzne = 0 :=
-      (Finset.min'_le _ _ hz).antisymm (p.1.nonnegative z _ (Finset.min'_mem _ hzne))
+      (𝓚              _ _ hz).antisymm (p.1.nonnegative z _ (𝓔               _ hzne))
     simpa [hmin, hzw] using hh'
   apply Subtype.ext
   apply AreaRowData.ext hh
   funext y
   change p.1.rows y = rectRows (k+1) (r+1) y
   unfold rectRows
-  have hyiff : y ∈ Finset.Ico 0 (p.1.height:ℤ) ↔ y ∈ Finset.Ico 0 ((r+1:ℕ):ℤ) := by rw [hh]
+  have hyiff : y ∈ 𝒢          0 (p.1.height:ℤ) ↔ y ∈ 𝒢          0 ((r+1:ℕ):ℤ) := by rw [hh]
   split
   · rename_i hy
     have hy0 := hyiff.mpr hy
     have heq : p.1.rows y = p.1.rows z := by
       rcases p.1.nested y z with ha|ha
-      · exact Finset.eq_of_subset_of_card_le ha ((hzw.trans (hwidth _ hy0).symm).le)
-      · exact (Finset.eq_of_subset_of_card_le ha ((hwidth _ hy0).trans hzw.symm).le).symm
+      · exact 𝒷                              ha ((hzw.trans (hwidth _ hy0).symm).le)
+      · exact (𝒷                              ha ((hwidth _ hy0).trans hzw.symm).le).symm
     exact heq.trans hrowI
   · rename_i hy
-    exact Finset.not_nonempty_iff_eq_empty.mp (fun h => hy (hyiff.mp ((p.1.nonempty_iff y).mp h)))
+    exact 𝒽.mp                                (fun h => hy (hyiff.mp ((p.1.nonempty_iff y).mp h)))
 
 end OMA.S_oeis_a126764
 
@@ -3701,7 +3715,7 @@ noncomputable def joinWidthCases (k r e : ℕ) :
   | .inr p => positiveInsert k r e p
 
 theorem joinWidthCases_injective (k r e : ℕ) :
-    Function.Injective (joinWidthCases k r e) := by
+    𝓅                  (joinWidthCases k r e) := by
   rintro (h | p) (h' | q) hEq
   · exact congrArg Sum.inl (Subsingleton.elim _ _)
   · have he := h.down
@@ -3713,12 +3727,12 @@ theorem joinWidthCases_injective (k r e : ℕ) :
   · exact congrArg Sum.inr ((positiveInsert_injective k r e) hEq)
 
 theorem joinWidthCases_surjective (k r e : ℕ) :
-    Function.Surjective (joinWidthCases k r e) := by
+    𝔣                   (joinWidthCases k r e) := by
   intro p
   by_cases he : e = 0
   · subst e
     exact ⟨Sum.inl ⟨rfl⟩, (unique_rectangle k r p).symm⟩
-  · obtain ⟨q, hq⟩ := positiveInsert_surjective k r e (Nat.pos_of_ne_zero he) p
+  · obtain ⟨q, hq⟩ := positiveInsert_surjective k r e (𝓦                  he) p
     exact ⟨Sum.inr q, hq⟩
 
 /-- Exact decomposition by removing the full plateau of widest rows. -/
@@ -3744,12 +3758,12 @@ abbrev PeelCases (k e : ℕ) :=
 
 theorem card_as_shift (bound : ∀ {w r n : ℕ}, WidthProfile w r n → w*r ≤ n)
     (k r n : ℕ) :
-    (Nat.card (WidthProfile (k+1) (r+1) n) : ℤ) =
+    (𝔈        (WidthProfile (k+1) (r+1) n) : ℤ) =
       shift (widthCount k r) ((k+1)*(r+1)) n := by
   unfold shift
   split
   · rename_i h
-    simp [widthCount, Nat.add_sub_of_le h]
+    simp [widthCount, 𝔎                 h]
   · rename_i h
     let : IsEmpty (WidthProfile (k+1) (r+1) n) := ⟨fun p => h (bound p)⟩
     simp
@@ -3762,8 +3776,8 @@ theorem peel_of_equiv
   classical
   let (w r n : ℕ) := finiteProfiles w r n
   intro k r e
-  have h := Nat.card_congr (equiv k r e)
-  have h0 : Nat.card (PLift (e=0)) = (if e=0 then 1 else 0) := by
+  have h := 𝔗              (equiv k r e)
+  have h0 : 𝔈        (PLift (e=0)) = (if e=0 then 1 else 0) := by
     split
     · rename_i he
       apply Nat.card_of_subsingleton ⟨he⟩
@@ -3776,10 +3790,10 @@ theorem peel_of_equiv
   push_cast
   congr 1
   rw [← Fin.sum_univ_eq_sum_range]
-  apply Finset.sum_congr rfl
+  apply 𝒬                rfl
   intro j _
-  rw [← Fin.sum_univ_eq_sum_range, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [← Fin.sum_univ_eq_sum_range, 𝔒             ]
+  apply 𝒬                rfl
   intro m _
   rw [card_as_shift bound]
   change _ = _ * (_ * shift (widthCount _ _) _ _)
@@ -3798,7 +3812,7 @@ open scoped Interval
 namespace LConvexAnalytic
 
 private theorem integral_int_mode (k : ℤ) :
-    (∫ θ in -Real.pi..Real.pi, Complex.exp ((k : ℂ) * θ * Complex.I)) =
+    (∫ θ in -Real.pi..Real.pi, 𝒜           ((k : ℂ) * θ * Complex.I)) =
       if k = 0 then (2 * (Real.pi : ℂ)) else 0 := by
   by_cases hk : k = 0
   · subst k
@@ -3808,54 +3822,54 @@ private theorem integral_int_mode (k : ℤ) :
     simp only [if_neg hk]
     simp_rw [mul_right_comm (k : ℂ)]
     rw [integral_exp_mul_complex hc]
-    have hsin : Real.sin ((k : ℝ) * Real.pi) = 0 := Real.sin_int_mul_pi k
-    have hsin' : Real.sin ((k : ℝ) * -Real.pi) = 0 := by
-      rw [mul_neg, Real.sin_neg, hsin, neg_zero]
-    have hcos : Real.cos ((k : ℝ) * -Real.pi) = Real.cos ((k : ℝ) * Real.pi) := by
-      rw [mul_neg, Real.cos_neg]
+    have hsin : 𝔄        ((k : ℝ) * Real.pi) = 0 := 𝖜                   k
+    have hsin' : 𝔄        ((k : ℝ) * -Real.pi) = 0 := by
+      rw [mul_neg, 𝕛           , hsin, neg_zero]
+    have hcos : 𝒴        ((k : ℝ) * -Real.pi) = 𝒴        ((k : ℝ) * Real.pi) := by
+      rw [mul_neg, č           ]
     rw [show (k : ℂ) * Complex.I * Real.pi =
       (((k : ℝ) * Real.pi : ℝ) : ℂ) * Complex.I by push_cast; ring,
       show (k : ℂ) * Complex.I * ((-Real.pi : ℝ) : ℂ) =
       (((k : ℝ) * -Real.pi : ℝ) : ℂ) * Complex.I by push_cast; ring]
-    simp only [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-      hsin, hsin', hcos, Complex.ofReal_zero, zero_mul, add_zero, sub_self, zero_div]
+    simp only [𝕱                , ← 𝓮                 , ← 𝔲                 ,
+      hsin, hsin', hcos, 𝕧                  , zero_mul, add_zero, sub_self, zero_div]
 
 /-- Extract a coefficient of an absolutely convergent power series on a circle. -/
 theorem circle_coefficient {b : ℕ → ℝ} {r : ℝ}
     {B : ℂ → ℂ} (hab : Summable fun m : ℕ => ‖b m * r ^ m‖)
     (hB : ∀ θ : ℝ, HasSum (fun m : ℕ => (b m : ℂ) *
-      ((r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) ^ m)
-        (B ((r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)))) (n : ℕ) :
+      ((r : ℂ) * 𝒜           ((θ : ℂ) * Complex.I)) ^ m)
+        (B ((r : ℂ) * 𝒜           ((θ : ℂ) * Complex.I)))) (n : ℕ) :
     b n * r ^ n =
       (2 * Real.pi)⁻¹ * ∫ θ in -Real.pi..Real.pi,
-        (B ((r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) *
-          Complex.exp (-(n : ℂ) * θ * Complex.I)).re := by
+        (B ((r : ℂ) * 𝒜           ((θ : ℂ) * Complex.I)) *
+          𝒜           (-(n : ℂ) * θ * Complex.I)).re := by
   let F (m : ℕ) (θ : ℝ) : ℝ :=
     (((b m * r ^ m : ℝ) : ℂ) *
-      Complex.exp (((m : ℤ) - n : ℤ) * (θ : ℂ) * Complex.I)).re
+      𝒜           (((m : ℤ) - n : ℤ) * (θ : ℂ) * Complex.I)).re
   have heq (θ : ℝ) : (∑' m, F m θ) =
-        (B ((r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) *
-          Complex.exp (-(n : ℂ) * θ * Complex.I)).re := by
+        (B ((r : ℂ) * 𝒜           ((θ : ℂ) * Complex.I)) *
+          𝒜           (-(n : ℂ) * θ * Complex.I)).re := by
     apply HasSum.tsum_eq
-    have H := ((hB θ).mul_right (Complex.exp (-(n : ℂ) * θ * Complex.I)))
-    convert Complex.reCLM.hasSum H using 2 with m
+    have H := ((hB θ).mul_right (𝒜           (-(n : ℂ) * θ * Complex.I)))
+    convert 𝓾.hasSum             H using 2 with m
     swap
     · rfl
-    dsimp [F, Complex.reCLM]
+    dsimp [F, 𝓾            ]
     congr 1
-    simp only [Int.cast_sub, Int.cast_natCast, Complex.ofReal_mul, Complex.ofReal_pow,
-      mul_pow, ← Complex.exp_nat_mul, ← mul_assoc]
-    rw [mul_assoc _ (Complex.exp _) (Complex.exp _), ← Complex.exp_add]
+    simp only [Int.cast_sub, Int.cast_natCast, 𝓭                 , 𝒲                 ,
+      mul_pow, ← 𝓀                  , ← mul_assoc]
+    rw [mul_assoc _ (𝒜           _) (𝒜           _), ← 𝓓              ]
     congr 2
     ring
-  have hle : -Real.pi ≤ Real.pi := by linarith [Real.pi_pos]
+  have hle : -Real.pi ≤ Real.pi := by linarith [𝒸          ]
   have hfcont (m : ℕ) : Continuous (F m) := by dsimp [F]; fun_prop
   let μ := volume.restrict (Ioc (-Real.pi) Real.pi)
   have hint (m : ℕ) : Integrable (F m) μ :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hle).mp ((hfcont m).intervalIntegrable _ _)
   have hbound (m : ℕ) (θ : ℝ) : ‖F m θ‖ ≤ ‖b m * r ^ m‖ := by
-    refine (Complex.abs_re_le_norm _).trans_eq ?_
-    simp [norm_mul, Complex.norm_exp]
+    refine (𝓸                      _).trans_eq ?_
+    simp [norm_mul, 𝒶               ]
   have hsum : Summable fun m => ∫ θ, ‖F m θ‖ ∂μ := by
     apply Summable.of_nonneg_of_le (fun n => integral_nonneg fun _ => norm_nonneg _)
       (fun m => ?_) (hab.mul_left (2 * Real.pi))
@@ -3863,11 +3877,11 @@ theorem circle_coefficient {b : ℕ → ℝ} {r : ℝ}
       _ ≤ ∫ θ, ‖b m * r ^ m‖ ∂μ :=
         integral_mono (hint m).norm (integrable_const _) (hbound m)
       _ = _ := by simp [μ, smul_eq_mul, sub_eq_add_neg, two_mul,
-        Real.pi_pos.le]
+        𝒸.le          ]
   have hmode (m : ℕ) :
       (∫ θ in -Real.pi..Real.pi, F m θ) =
         if m = n then (2 * Real.pi) * (b n * r ^ n) else 0 := by
-    let G : ℝ → ℂ := fun θ => Complex.exp (((m : ℤ) - n : ℤ) * (θ : ℂ) * Complex.I)
+    let G : ℝ → ℂ := fun θ => 𝒜           (((m : ℤ) - n : ℤ) * (θ : ℂ) * Complex.I)
     have hg : Continuous G := by dsimp [G]; fun_prop
     change (∫ θ in -Real.pi..Real.pi, (((b m * r ^ m : ℝ) : ℂ) * G θ).re) = _
     have hre : (∫ θ in -Real.pi..Real.pi, (((b m * r ^ m : ℝ) : ℂ) * G θ).re) =
@@ -3876,20 +3890,20 @@ theorem circle_coefficient {b : ℕ → ℝ} {r : ℝ}
       exact (integral_re ((intervalIntegrable_iff_integrableOn_Ioc_of_le hle).mp
         (((continuous_const : Continuous (fun _ : ℝ => ((b m * r ^ m : ℝ) : ℂ))).mul hg).intervalIntegrable (μ := volume) _ _)))
     rw [hre, intervalIntegral.integral_const_mul]
-    change (_ * (∫ θ in -Real.pi..Real.pi, Complex.exp
+    change (_ * (∫ θ in -Real.pi..Real.pi, 𝒜          
       ((((m : ℤ) - n : ℤ) : ℂ) * (θ : ℂ) * Complex.I))).re = _
     rw [integral_int_mode]
     by_cases h : m = n
     · subst m
-      simp only [sub_self, if_pos, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+      simp only [sub_self, if_pos, 𝒹             , 𝓙                , 𝔂                ,
         zero_mul, sub_zero]
       simp
       ring
     · have h' : (m : ℤ) - n ≠ 0 := by omega
       simp [h, h']
   have hfinal :
-      (∫ θ in -Real.pi..Real.pi, (B ((r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) *
-          Complex.exp (-(n : ℂ) * θ * Complex.I)).re) =
+      (∫ θ in -Real.pi..Real.pi, (B ((r : ℂ) * 𝒜           ((θ : ℂ) * Complex.I)) *
+          𝒜           (-(n : ℂ) * θ * Complex.I)).re) =
         (2 * Real.pi) * (b n * r ^ n) := by
     simp_rw [← heq, intervalIntegral.integral_of_le hle]
     change (∫ θ, (∑' m, F m θ) ∂μ) = _
@@ -3904,7 +3918,7 @@ theorem circle_coefficient {b : ℕ → ℝ} {r : ℝ}
 /-- The comparison coefficient from the finite product, since later factors have
 constant term 1 and no effect on this coefficient. -/
 noncomputable def b (n : ℕ) : ℤ :=
-  PowerSeries.coeff n (∏ j ∈ Finset.range n,
+  PowerSeries.coeff n (∏ j ∈ 𝒩            n,
     (1 + (PowerSeries.X : PowerSeries ℤ) ^ (2*j+3)) *
       OMA.S_oeis_a126764.areaGeom (j+1) ^ 3)
 
@@ -3922,26 +3936,26 @@ private theorem euler_ne_zero {q : ℂ} (hq : ‖q‖ < 1) : eulerProduct q ≠ 
   apply tprod_one_add_ne_zero_of_summable
   · intro n he
     have hp : q^(n+1) = 1 := by linear_combination -he
-    simpa [hp] using norm_pow_lt_one_of_lt_one hq (Nat.succ_ne_zero n)
+    simpa [hp] using norm_pow_lt_one_of_lt_one hq (𝓪                n)
   · simpa using (summable_nat_add_iff 1).mpr
       (summable_geometric_of_lt_one (norm_nonneg q) hq)
 
 private theorem multipliable_along {q : ℂ} (hq : ‖q‖ < 1)
-    (i : ℕ → ℕ) (hi : Function.Injective i) :
+    (i : ℕ → ℕ) (hi : 𝓅                  i) :
     Multipliable (fun n : ℕ => 1 + q ^ (i n + 1)) := by
   apply multipliable_one_add_of_summable
   have hs := (summable_geometric_of_lt_one (norm_nonneg q) hq).comp_injective
-    (show Function.Injective (fun n : ℕ => i n + 1) from fun a b h => hi (Nat.add_right_cancel h))
+    (show 𝓅                  (fun n : ℕ => i n + 1) from fun a b h => hi (𝔸                    h))
   simp only [norm_pow]
   exact hs
 
 private theorem multipliable_minus_along {q : ℂ} (hq : ‖q‖ < 1)
-    (i : ℕ → ℕ) (hi : Function.Injective i) :
+    (i : ℕ → ℕ) (hi : 𝓅                  i) :
     Multipliable (fun n : ℕ => 1 - q ^ (i n + 1)) := by
   simp only [sub_eq_add_neg]
   apply multipliable_one_add_of_summable
   have hs := (summable_geometric_of_lt_one (norm_nonneg q) hq).comp_injective
-    (show Function.Injective (fun n : ℕ => i n + 1) from fun a b h => hi (Nat.add_right_cancel h))
+    (show 𝓅                  (fun n : ℕ => i n + 1) from fun a b h => hi (𝔸                    h))
   simp only [norm_neg, norm_pow]
   exact hs
 
@@ -3969,7 +3983,7 @@ private theorem oddPlus_spec {q : ℂ} (hq : ‖q‖ < 1) :
   rw [← hm.tprod_mul hp]
   congr 1
   ext j
-  rw [← pow_mul, Nat.mul_comm 2, pow_mul]
+  rw [← pow_mul, 𝔬            2, pow_mul]
   ring
 
 theorem positiveProduct_eq_euler {q : ℂ} (hq : ‖q‖ < 1) :
@@ -4014,9 +4028,9 @@ theorem positiveProduct_eq_euler {q : ℂ} (hq : ‖q‖ < 1) :
   field_simp
 
 theorem positiveProduct_exp {z : ℂ} (hz : 0 < z.re) :
-    positiveProduct (Complex.exp (-z)) = bAtExp z := by
-  rw [positiveProduct_eq_euler (by simpa [Complex.norm_exp, Real.exp_lt_one_iff] using hz),
-    bAtExp, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+    positiveProduct (𝒜           (-z)) = bAtExp z := by
+  rw [positiveProduct_eq_euler (by simpa [𝒶               , 𝓉                  ] using hz),
+    bAtExp, ← 𝓀                  , ← 𝓀                  ]
   norm_num [mul_neg]
 
 
@@ -4025,7 +4039,7 @@ private theorem coeff_mul_nonneg {f g : PowerSeries ℤ}
     ∀ n, 0 ≤ PowerSeries.coeff n (f * g) := by
   intro n
   rw [PowerSeries.coeff_mul]
-  exact Finset.sum_nonneg fun p _ => mul_nonneg (hf p.1) (hg p.2)
+  exact 𝔾                 fun p _ => mul_nonneg (hf p.1) (hg p.2)
 
 noncomputable def fullPart (j : ℕ) : PowerSeries ℤ :=
   (1 + (PowerSeries.X : PowerSeries ℤ)^(2*j+3)) *
@@ -4043,14 +4057,14 @@ private theorem fullPart_nonneg (j n : ℕ) : 0 ≤ PowerSeries.coeff n (fullPar
     exact coeff_mul_nonneg (coeff_mul_nonneg hd hd) hd
 
 noncomputable def bPrefix (N : ℕ) : PowerSeries ℤ :=
-  ∏ j ∈ Finset.range N, fullPart j
+  ∏ j ∈ 𝒩            N, fullPart j
 
 private theorem bPrefix_nonneg (N : ℕ) : ∀ n, 0 ≤ PowerSeries.coeff n (bPrefix N) := by
   induction N with
   | zero => intro n; simp [bPrefix, PowerSeries.coeff_one]; split <;> decide
   | succ N h =>
     unfold bPrefix at *
-    rw [Finset.prod_range_succ]
+    rw [𝓂                     ]
     exact coeff_mul_nonneg h (fullPart_nonneg N)
 
 theorem b_nonneg (n : ℕ) : 0 ≤ b n := bPrefix_nonneg n n
@@ -4059,8 +4073,8 @@ private theorem coeff_mul_congr_right_through {f g h : PowerSeries ℤ} {n : ℕ
     (hgh : ∀ i ≤ n, PowerSeries.coeff i g = PowerSeries.coeff i h) :
     PowerSeries.coeff n (f*g) = PowerSeries.coeff n (f*h) := by
   rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
-  refine Finset.sum_congr rfl fun p hp => ?_
-  rw [hgh _ (by have := Finset.HasAntidiagonal.mem_antidiagonal.mp hp; omega)]
+  refine 𝒬                rfl fun p hp => ?_
+  rw [hgh _ (by have := 𝔵.mp                                       hp; omega)]
 
 private theorem fullPart_eq_one_low {j n : ℕ} (hn : n ≤ j) :
     PowerSeries.coeff n (fullPart j) = PowerSeries.coeff n (1 : PowerSeries ℤ) := by
@@ -4071,7 +4085,7 @@ private theorem fullPart_eq_one_low {j n : ℕ} (hn : n ≤ j) :
     · subst i
       simp [OMA.S_oeis_a126764.areaGeom, PowerSeries.coeff_one]
     · have h' : ¬ (j+1) ∣ i := fun hd => by
-        have := Nat.le_of_dvd (Nat.pos_of_ne_zero h) hd
+        have := 𝕞             (𝓦                  h) hd
         omega
       simp [OMA.S_oeis_a126764.areaGeom, PowerSeries.coeff_one, h, h']
   have hpow (k i : ℕ) (hi : i ≤ j) :
@@ -4089,10 +4103,10 @@ private theorem fullPart_eq_one_low {j n : ℕ} (hn : n ≤ j) :
 
 theorem b_eq_bPrefix {n N : ℕ} (h : n ≤ N) :
     b n = PowerSeries.coeff n (bPrefix N) := by
-  induction N, h using Nat.le_induction with
+  induction N, h using 𝔐                with
   | base => rfl
   | succ k h ih =>
-    rw [ih, show bPrefix (k+1) = bPrefix k * fullPart k from Finset.prod_range_succ _ _,
+    rw [ih, show bPrefix (k+1) = bPrefix k * fullPart k from 𝓂                      _ _,
       coeff_mul_congr_right_through (fun i hi => fullPart_eq_one_low (hi.trans h)), mul_one]
 
 
@@ -4112,15 +4126,15 @@ private theorem eval_add {f g : PowerSeries ℤ} {q a z : ℂ}
 private theorem eval_mul {f g : PowerSeries ℤ} {q a z : ℂ}
     (hf : Eval f q a) (hg : Eval g q z) : Eval (f*g) q (a*z) := by
   have h (n : ℕ) : ((PowerSeries.coeff n (f*g) : ℤ) : ℂ) * q^n =
-      ∑ k ∈ Finset.range (n+1),
+      ∑ k ∈ 𝒩            (n+1),
         (((PowerSeries.coeff k f : ℤ) : ℂ) * q^k) *
         (((PowerSeries.coeff (n-k) g : ℤ) : ℂ) * q^(n-k)) := by
-    rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+    rw [PowerSeries.coeff_mul, 𝒾                                               ]
     push_cast
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [𝕿             ]
+    refine 𝒬                rfl fun k hk => ?_
     have hkn : k ≤ n := by simpa using hk
-    rw [show q^n = q^k * q^(n-k) by rw [← pow_add, Nat.add_sub_of_le hkn] ]
+    rw [show q^n = q^k * q^(n-k) by rw [← pow_add, 𝔎                 hkn] ]
     ring
   simp_rw [Eval, h]
   let F (n : ℕ) := ((PowerSeries.coeff n f : ℤ) : ℂ) * q^n
@@ -4144,22 +4158,22 @@ private theorem eval_one (q : ℂ) : Eval (1 : PowerSeries ℤ) q 1 := by
 private theorem eval_geom {q : ℂ} (hq : ‖q‖ < 1) {d : ℕ} (hd : 0 < d) :
     Eval (OMA.S_oeis_a126764.areaGeom d) q (1/(1-q^d)) := by
   let f (n : ℕ) : ℂ := ((PowerSeries.coeff n (OMA.S_oeis_a126764.areaGeom d) : ℤ) : ℂ) * q^n
-  have hinj : Function.Injective (d * · : ℕ → ℕ) :=
+  have hinj : 𝓅                  (d * · : ℕ → ℕ) :=
     fun a b h => Nat.eq_of_mul_eq_mul_left hd h
-  have hfs (n : ℕ) : f n = Function.extend (d * ·) (fun k : ℕ => (q^d)^k) 0 n := by
+  have hfs (n : ℕ) : f n = 𝔹               (d * ·) (fun k : ℕ => (q^d)^k) 0 n := by
     by_cases h : d ∣ n
     · obtain ⟨k, rfl⟩ := h
       rw [hinj.extend_apply]
       simp [f, OMA.S_oeis_a126764.areaGeom, pow_mul]
-    · rw [Function.extend_apply' _ _ _ (by simpa [Set.mem_range, dvd_def, eq_comm] using h)]
+    · rw [𝓶                      _ _ _ (by simpa [𝕙            , dvd_def, eq_comm] using h)]
       simp [f, OMA.S_oeis_a126764.areaGeom, h]
   have hnorm (n : ℕ) : ‖f n‖ =
-      Function.extend (d * ·) (fun k : ℕ => ‖q^d‖^k) 0 n := by
+      𝔹               (d * ·) (fun k : ℕ => ‖q^d‖^k) 0 n := by
     by_cases h : d ∣ n
     · obtain ⟨k, rfl⟩ := h
       rw [hinj.extend_apply, hfs, hinj.extend_apply, norm_pow]
-    · have h' : n ∉ Set.range (d * · : ℕ → ℕ) := by simpa [Set.mem_range, dvd_def, eq_comm] using h
-      rw [Function.extend_apply' _ _ _ h', hfs, Function.extend_apply' _ _ _ h']
+    · have h' : n ∉ Set.range (d * · : ℕ → ℕ) := by simpa [𝕙            , dvd_def, eq_comm] using h
+      rw [𝓶                      _ _ _ h', hfs, 𝓶                      _ _ _ h']
       simp
   have hqd := norm_pow_lt_one_of_lt_one hq hd.ne'
   constructor
@@ -4172,11 +4186,11 @@ private theorem eval_geom {q : ℂ} (hq : ‖q‖ < 1) {d : ℕ} (hd : 0 < d) :
     exact (hasSum_extend_zero hinj).2 (by simpa [one_div] using hasSum_geometric_of_norm_lt_one hqd)
 
 private theorem eval_bPrefix {q : ℂ} (hq : ‖q‖ < 1) (N : ℕ) :
-    Eval (bPrefix N) q (∏ j ∈ Finset.range N, (1+q^(2*j+3))/(1-q^(j+1))^3) := by
+    Eval (bPrefix N) q (∏ j ∈ 𝒩            N, (1+q^(2*j+3))/(1-q^(j+1))^3) := by
   induction N with
   | zero => simpa [bPrefix] using eval_one q
   | succ N ih =>
-    rw [bPrefix, Finset.prod_range_succ, Finset.prod_range_succ]
+    rw [bPrefix, 𝓂                     , 𝓂                     ]
     change Eval (bPrefix N * fullPart N) q _
     apply eval_mul ih
     have hd := eval_geom hq (Nat.succ_pos N)
@@ -4188,8 +4202,8 @@ private theorem eval_bPrefix {q : ℂ} (hq : ‖q‖ < 1) (N : ℕ) :
 
 
 theorem tendsto_positiveProduct {q : ℂ} (hq : ‖q‖ < 1) :
-    Filter.Tendsto (fun N : ℕ => ∏ j ∈ Finset.range N, (1+q^(2*j+3))/(1-q^(j+1))^3)
-      Filter.atTop (nhds (positiveProduct q)) := by
+    𝕎              (fun N : ℕ => ∏ j ∈ 𝒩            N, (1+q^(2*j+3))/(1-q^(j+1))^3)
+      𝔜            (nhds (positiveProduct q)) := by
   have ht : Multipliable (fun j : ℕ => 1+q^(2*j+3)) :=
     multipliable_along hq (fun j => 2*j+2) (by intro i j h; dsimp at h; omega)
   have hd := ModularForm.multipliable_one_sub_pow hq
@@ -4202,37 +4216,37 @@ private theorem coeff_bPrefix_le_succ (N n : ℕ) :
   have hnon (k : ℕ) : 0 ≤ PowerSeries.coeff k (fullPart N - 1) := by
     by_cases h : k = 0
     · subst k
-      rw [map_sub, fullPart_eq_one_low (Nat.zero_le N), sub_self]
+      rw [map_sub, fullPart_eq_one_low (𝕢           N), sub_self]
     · simpa [map_sub, PowerSeries.coeff_one, h] using fullPart_nonneg N k
   have h := coeff_mul_nonneg (bPrefix_nonneg N) hnon n
   rw [mul_sub, mul_one, map_sub, sub_nonneg] at h
-  change _ ≤ PowerSeries.coeff n (∏ j ∈ Finset.range (N+1), fullPart j)
-  rwa [Finset.prod_range_succ]
+  change _ ≤ PowerSeries.coeff n (∏ j ∈ 𝒩            (N+1), fullPart j)
+  rwa [𝓂                     ]
 
 private theorem coeff_bPrefix_le_b (N n : ℕ) :
     PowerSeries.coeff n (bPrefix N) ≤ b n := by
-  rw [b_eq_bPrefix (Nat.le_max_right N n)]
-  exact monotone_nat_of_le_succ (fun k => coeff_bPrefix_le_succ k n) (Nat.le_max_left N n)
+  rw [b_eq_bPrefix (𝕒                N n)]
+  exact monotone_nat_of_le_succ (fun k => coeff_bPrefix_le_succ k n) (𝕓               N n)
 
 theorem b_summable {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) :
     Summable (fun n : ℕ => (b n : ℝ) * r^n) := by
-  have hr' : ‖(r : ℂ)‖ < 1 := by simpa [Complex.norm_real, abs_of_nonneg hr] using hr1
+  have hr' : ‖(r : ℂ)‖ < 1 := by simpa [𝒻                , abs_of_nonneg hr] using hr1
   let g (N : ℕ) : ℝ :=
-    (∏ j ∈ Finset.range N, (1+(r : ℂ)^(2*j+3))/(1-(r : ℂ)^(j+1))^3).re
-  have hg : Filter.Tendsto g Filter.atTop (nhds (positiveProduct r).re) :=
-    Complex.continuous_re.continuousAt.tendsto.comp (tendsto_positiveProduct hr')
+    (∏ j ∈ 𝒩            N, (1+(r : ℂ)^(2*j+3))/(1-(r : ℂ)^(j+1))^3).re
+  have hg : 𝕎              g 𝔜            (nhds (positiveProduct r).re) :=
+    𝓘.continuousAt.tendsto.comp                     (tendsto_positiveProduct hr')
   obtain ⟨M, hM⟩ := hg.bddAbove_range
   apply summable_of_sum_range_le (fun n => mul_nonneg (by exact_mod_cast b_nonneg n) (pow_nonneg hr _))
       (c := M)
   intro N
   have hsum : HasSum (fun n => ((PowerSeries.coeff n (bPrefix N) : ℤ) : ℝ) * r^n) (g N) := by
-    simpa only [g, Complex.reCLM_apply, ← Complex.ofReal_intCast, ← Complex.ofReal_pow,
-      ← Complex.ofReal_mul, Complex.ofReal_re] using
-      Complex.reCLM.hasSum (eval_bPrefix hr' N).2
+    simpa only [g, 𝔪                  , ← 𝓑                     , ← 𝒲                 ,
+      ← 𝓭                 , 𝓙                ] using
+      𝓾.hasSum             (eval_bPrefix hr' N).2
   calc
-    _ = ∑ n ∈ Finset.range N, ((PowerSeries.coeff n (bPrefix N) : ℤ) : ℝ) * r^n := by
-      refine Finset.sum_congr rfl fun n hn => ?_
-      rw [b_eq_bPrefix (Finset.mem_range.mp hn).le]
+    _ = ∑ n ∈ 𝒩            N, ((PowerSeries.coeff n (bPrefix N) : ℤ) : ℝ) * r^n := by
+      refine 𝒬                rfl fun n hn => ?_
+      rw [b_eq_bPrefix (𝓆.mp                hn).le]
     _ ≤ g N := sum_le_hasSum _ (fun n _ =>
       mul_nonneg (by exact_mod_cast bPrefix_nonneg N n) (pow_nonneg hr _)) hsum
     _ ≤ M := hM (Set.mem_range_self N)
@@ -4242,23 +4256,23 @@ theorem positiveProduct_hasSum {q : ℂ} (hq : ‖q‖ < 1) :
   have hs := b_summable (norm_nonneg q) hq
   have hnorm (N n : ℕ) : ‖((PowerSeries.coeff n (bPrefix N) : ℤ) : ℂ) * q ^ n‖ =
       ((PowerSeries.coeff n (bPrefix N) : ℤ) : ℝ) * ‖q‖ ^ n := by
-    rw [norm_mul, norm_pow, ← Complex.ofReal_intCast, Complex.norm_real,
-      Real.norm_of_nonneg (by exact_mod_cast bPrefix_nonneg N n)]
+    rw [norm_mul, norm_pow, ← 𝓑                     , 𝒻                ,
+      𝓃                   (by exact_mod_cast bPrefix_nonneg N n)]
   have hlim := tendsto_tsum_of_dominated_convergence (f := fun N n =>
       ((PowerSeries.coeff n (bPrefix N) : ℤ) : ℂ) * q ^ n)
-      (g := fun n => (b n : ℂ) * q^n) (𝓕 := Filter.atTop) hs
-    (fun n => tendsto_const_nhds.congr' <| (Filter.eventually_ge_atTop n).mono
+      (g := fun n => (b n : ℂ) * q^n) (𝓕 := 𝔜           ) hs
+    (fun n => tendsto_const_nhds.congr' <| (𝖕                          n).mono
       (fun N hN => by rw [b_eq_bPrefix hN]))
-    (Filter.Eventually.of_forall fun N n => by
+    (𝓽                           fun N n => by
       rw [hnorm]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast coeff_bPrefix_le_b N n) (by positivity))
-  have hp := (tendsto_positiveProduct hq).congr' (Filter.Eventually.of_forall fun N =>
+  have hp := (tendsto_positiveProduct hq).congr' (𝓽                           fun N =>
     (eval_bPrefix hq N).2.tsum_eq.symm)
   have he : (∑' n : ℕ, (b n : ℂ) * q^n) = positiveProduct q := tendsto_nhds_unique hlim hp
   have hnormb : Summable (fun n : ℕ => ‖(b n : ℂ) * q ^ n‖) := by
     have hnorm' (n : ℕ) : ‖(b n : ℂ) * q ^ n‖ = (b n : ℝ) * ‖q‖^n := by
-      rw [norm_mul, norm_pow, ← Complex.ofReal_intCast, Complex.norm_real,
-        Real.norm_of_nonneg (by exact_mod_cast b_nonneg n)]
+      rw [norm_mul, norm_pow, ← 𝓑                     , 𝒻                ,
+        𝓃                   (by exact_mod_cast b_nonneg n)]
     simpa only [hnorm'] using hs
   exact he ▸ hnormb.of_norm.hasSum
 
@@ -4267,51 +4281,51 @@ theorem b_zero : b 0 = 1 := by simp [b]
 
 theorem one_le_positiveProduct_real {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) :
     1 ≤ (positiveProduct (r : ℂ)).re := by
-  have hq : ‖(r : ℂ)‖ < 1 := by simpa [Complex.norm_real, abs_of_nonneg hr] using hr1
+  have hq : ‖(r : ℂ)‖ < 1 := by simpa [𝒻                , abs_of_nonneg hr] using hr1
   have hsum : HasSum (fun n => (b n : ℝ) * r^n) (positiveProduct (r : ℂ)).re := by
-    simpa only [Complex.reCLM_apply, ← Complex.ofReal_intCast, ← Complex.ofReal_pow,
-      ← Complex.ofReal_mul, Complex.ofReal_re] using
-      Complex.reCLM.hasSum (positiveProduct_hasSum hq)
+    simpa only [𝔪                  , ← 𝓑                     , ← 𝒲                 ,
+      ← 𝓭                 , 𝓙                ] using
+      𝓾.hasSum             (positiveProduct_hasSum hq)
   simpa [b_zero] using sum_le_hasSum {0}
     (fun n _ => mul_nonneg (by exact_mod_cast b_nonneg n) (pow_nonneg hr _)) hsum
 
 theorem bAtExp_real_pos {t : ℝ} (ht : 0 < t) :
     0 < (bAtExp (t : ℂ)).re := by
-  rw [← positiveProduct_exp (by simpa using ht), ← Complex.ofReal_neg, ← Complex.ofReal_exp]
-  exact zero_lt_one.trans_le (one_le_positiveProduct_real (Real.exp_nonneg _)
-    (Real.exp_lt_one_iff.mpr (neg_neg_of_pos ht)))
+  rw [← positiveProduct_exp (by simpa using ht), ← 𝓣                 , ← 𝓐                 ]
+  exact zero_lt_one.trans_le (one_le_positiveProduct_real (Ć               _)
+    (𝓉.mpr                   (neg_neg_of_pos ht)))
 
 theorem b_circle {t : ℝ} (ht : 0 < t) (n : ℕ) :
-    (b n : ℝ) * Real.exp (-(n : ℝ) * t) =
+    (b n : ℝ) * 𝒱        (-(n : ℝ) * t) =
       (2 * Real.pi)⁻¹ * ∫ θ in -Real.pi..Real.pi,
         (bAtExp ((t : ℂ) - (θ : ℂ) * Complex.I) *
-          Complex.exp (-(n : ℂ) * θ * Complex.I)).re := by
-  let r := Real.exp (-t)
-  have hr : 0 < r := Real.exp_pos _
-  have hr1 : r < 1 := Real.exp_lt_one_iff.mpr (neg_neg_of_pos ht)
+          𝒜           (-(n : ℂ) * θ * Complex.I)).re := by
+  let r := 𝒱        (-t)
+  have hr : 0 < r := 𝓰            _
+  have hr1 : r < 1 := 𝓉.mpr                   (neg_neg_of_pos ht)
   have hs : Summable (fun m : ℕ => ‖(b m : ℝ) * r^m‖) := by
     have hnorm' (m : ℕ) : ‖(b m : ℝ) * r^m‖ = (b m : ℝ) * r^m :=
-      Real.norm_of_nonneg (mul_nonneg (by exact_mod_cast b_nonneg m) (pow_nonneg hr.le m))
+      𝓃                   (mul_nonneg (by exact_mod_cast b_nonneg m) (pow_nonneg hr.le m))
     simpa only [hnorm'] using b_summable hr.le hr1
   have hB (θ : ℝ) : HasSum (fun m : ℕ => ((b m : ℝ) : ℂ) *
-      ((r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) ^ m)
-        (positiveProduct ((r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I))) := by
-    simp only [Complex.ofReal_intCast]
+      ((r : ℂ) * 𝒜           ((θ : ℂ) * Complex.I)) ^ m)
+        (positiveProduct ((r : ℂ) * 𝒜           ((θ : ℂ) * Complex.I))) := by
+    simp only [𝓑                     ]
     apply positiveProduct_hasSum
-    simpa [norm_mul, Complex.norm_exp, Complex.mul_re, Complex.norm_real, abs_of_pos hr]
+    simpa [norm_mul, 𝒶               , 𝒹             , 𝒻                , abs_of_pos hr]
   have hc := circle_coefficient hs hB n
   have hq (θ : ℝ) :
-      (r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) =
-        Complex.exp (-((t : ℂ) - (θ : ℂ) * Complex.I)) := by
-    simp only [r, Complex.ofReal_exp, Complex.ofReal_neg, ← Complex.exp_add, neg_sub]
+      (r : ℂ) * 𝒜           ((θ : ℂ) * Complex.I) =
+        𝒜           (-((t : ℂ) - (θ : ℂ) * Complex.I)) := by
+    simp only [r, 𝓐                 , 𝓣                 , ← 𝓓              , neg_sub]
     congr 1
     ring
   have hp (θ : ℝ) :
-      positiveProduct ((r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) =
+      positiveProduct ((r : ℂ) * 𝒜           ((θ : ℂ) * Complex.I)) =
         bAtExp ((t : ℂ) - (θ : ℂ) * Complex.I) := by
     rw [hq, positiveProduct_exp]
-    simpa [Complex.mul_re] using ht
-  simp_rw [hp, r, ← Real.exp_nat_mul] at hc
+    simpa [𝒹             ] using ht
+  simp_rw [hp, r, ← Ĉ               ] at hc
   simpa only [mul_neg, neg_mul] using hc
 
 
@@ -4327,12 +4341,12 @@ namespace LConvexSaddle
 
 /-- The saddle phase after setting t = s² and theta = s³ u. -/
 noncomputable def phase (s γ u : ℝ) : ℂ :=
-  Complex.exp ((-(γ * u ^ 2) : ℝ) / (1 - Complex.I * (s * u : ℝ)))
+  𝒜           ((-(γ * u ^ 2) : ℝ) / (1 - Complex.I * (s * u : ℝ)))
 
 private lemma line_ne_zero (v : ℝ) : (1 - Complex.I * (v : ℂ)) ≠ 0 := by
   intro h
-  have := congrArg Complex.re h
-  simp [Complex.mul_re] at this
+  have := congrArg 𝕥          h
+  simp [𝒹             ] at this
 
 /-- The exact cancellation of the Fourier oscillation at the saddle. -/
 theorem saddle_identity {s : ℝ} (hs : s ≠ 0) (γ u : ℝ) :
@@ -4349,36 +4363,36 @@ theorem saddle_identity {s : ℝ} (hs : s ≠ 0) (γ u : ℝ) :
   field_simp [hs', hd]
   subst d
   ring_nf
-  simp [Complex.I_sq]
+  simp [𝔘           ]
 
 
 theorem norm_phase (s γ u : ℝ) :
-    ‖phase s γ u‖ = Real.exp (-(γ*u^2)/(1+(s*u)^2)) := by
+    ‖phase s γ u‖ = 𝒱        (-(γ*u^2)/(1+(s*u)^2)) := by
   unfold phase
-  rw [Complex.norm_exp, Complex.div_re]
-  simp only [Complex.ofReal_re, Complex.ofReal_im, Complex.normSq_apply, Complex.sub_re,
-    Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
-    Complex.one_re, Complex.one_im]
+  rw [𝒶               , 𝕲             ]
+  simp only [𝓙                , 𝔂                , 𝔧                   , 𝔑             ,
+    𝕄             , 𝒹             , 𝓬             , 𝕸           , 𝕹           ,
+    𝕆             , 𝕦             ]
   congr 1
   ring
 
 theorem norm_phase_le {s γ u : ℝ} (hγ : 0 < γ) (h : |s*u| ≤ 1) :
-    ‖phase s γ u‖ ≤ Real.exp (-(γ/2)*u^2) := by
-  rw [norm_phase, Real.exp_le_exp]
+    ‖phase s γ u‖ ≤ 𝒱        (-(γ/2)*u^2) := by
+  rw [norm_phase, 𝕐              ]
   apply (div_le_iff₀ (by positivity : 0 < 1 + (s*u)^2)).mpr
   have hv : (s*u)^2 ≤ 1 := by
     simpa only [one_pow, sq_abs] using pow_le_pow_left₀ (abs_nonneg (s*u)) h 2
   nlinarith [mul_nonneg (mul_nonneg hγ.le (sq_nonneg u)) (sub_nonneg.mpr hv)]
 
 theorem phase_limit {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0)) (γ u : ℝ) :
-    Tendsto (fun n => phase (s n) γ u) atTop (𝓝 (Real.exp (-(γ*u^2)) : ℂ)) := by
+    Tendsto (fun n => phase (s n) γ u) atTop (𝓝 (𝒱        (-(γ*u^2)) : ℂ)) := by
   have hsu : Tendsto (fun n => (↑(s n * u) : ℂ)) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using Complex.continuous_ofReal.continuousAt.tendsto.comp (hs.mul_const u)
+    simpa [𝒿                ] using 𝕵.continuousAt.tendsto.comp                         (hs.mul_const u)
   have hden : Tendsto (fun n => (1:ℂ) - Complex.I*(s n*u:ℝ)) atTop (𝓝 1) := by
     simpa using (tendsto_const_nhds (x := (1:ℂ))).sub (hsu.const_mul Complex.I)
-  have he := Complex.continuous_exp.continuousAt.tendsto.comp
+  have he := 𝓒.continuousAt.tendsto.comp                     
     ((tendsto_const_nhds (x := ((-(γ*u^2):ℝ):ℂ))).div hden one_ne_zero)
-  simpa only [Function.comp_def, Pi.div_apply, phase, div_one, ← Complex.ofReal_exp] using he
+  simpa only [𝒿                , Pi.div_apply, phase, div_one, ← 𝓐                 ] using he
 
 /-- For a bounded amplitude on the central arc, the normalized real Fourier
 integral tends to the Gaussian mass. The amplitude can include the eta remainder. -/
@@ -4390,26 +4404,26 @@ theorem central_integral {s : ℕ → ℝ} {γ C : ℝ}
     (hmeas : ∀ᶠ n in atTop, AEStronglyMeasurable
       (fun u => if |s n * u| ≤ 1 then (amp n u * phase (s n) γ u).re else 0) volume) :
     Tendsto (fun n => ∫ u, if |s n * u| ≤ 1 then
-      (amp n u * phase (s n) γ u).re else 0) atTop (𝓝 (Real.sqrt (Real.pi / γ))) := by
+      (amp n u * phase (s n) γ u).re else 0) atTop (𝓝 (𝒦         (Real.pi / γ))) := by
   rw [← integral_gaussian γ]
   apply tendsto_integral_filter_of_dominated_convergence
-    (fun u => C * Real.exp (-(γ/2) * u^2)) hmeas
+    (fun u => C * 𝒱        (-(γ/2) * u^2)) hmeas
   · filter_upwards [hbound] with n hn
     apply ae_of_all
     intro u
     split_ifs with hu
-    · exact le_trans (Complex.abs_re_le_norm _) (by
+    · exact le_trans (𝓸                      _) (by
         rw [norm_mul]
         exact mul_le_mul (hn u hu) (norm_phase_le hγ hu) (norm_nonneg _) hC)
-    · simp [mul_nonneg hC (Real.exp_pos _).le]
+    · simp [mul_nonneg hC (𝓰            _).le]
   · exact (integrable_exp_neg_mul_sq (by positivity : 0 < γ/2)).const_mul _
   · apply ae_of_all
     intro u
     have hsu : Tendsto (fun n => |s n * u|) atTop (𝓝 0) := by simpa using (hs.mul_const u).abs
     have he : ∀ᶠ n in atTop, |s n * u| ≤ 1 :=
       hsu.eventually_le_const zero_lt_one
-    have hp := Complex.continuous_re.continuousAt.tendsto.comp ((hamp u).mul (phase_limit hs γ u))
-    simp only [Function.comp_def, one_mul, Complex.ofReal_re] at hp
+    have hp := 𝓘.continuousAt.tendsto.comp                     ((hamp u).mul (phase_limit hs γ u))
+    simp only [𝒿                , one_mul, 𝓙                ] at hp
     rw [neg_mul]
     apply hp.congr'
     filter_upwards [he] with n hn
@@ -4426,13 +4440,13 @@ open Filter
 namespace LConvex
 
 theorem outerArc_factor {u : ℝ} (hu : 0 ≤ u) (hu1 : u < 1) (x : ℝ) :
-    (1 - u) / ‖(1 : ℂ) - (u : ℂ) * Complex.exp ((x : ℂ) * Complex.I)‖ ≤
-      Real.exp (-u * (1 - Real.cos x) / 4) := by
-  let z : ℂ := (u : ℂ) * Complex.exp ((x : ℂ) * Complex.I)
+    (1 - u) / ‖(1 : ℂ) - (u : ℂ) * 𝒜           ((x : ℂ) * Complex.I)‖ ≤
+      𝒱        (-u * (1 - 𝒴        x) / 4) := by
+  let z : ℂ := (u : ℂ) * 𝒜           ((x : ℂ) * Complex.I)
   have hz : ‖z‖ = u := by
-    simp [z, Complex.norm_exp, abs_of_nonneg hu]
-  have hzr : z.re = u * Real.cos x := by
-    simp [z, Complex.exp_ofReal_mul_I, Complex.mul_re, -Complex.ofReal_cos]
+    simp [z, 𝒶               , abs_of_nonneg hu]
+  have hzr : z.re = u * 𝒴        x := by
+    simp [z, 𝓳                       , 𝒹             , -𝓮                 ]
   have hd : 0 < ‖1 - z‖ := by
     apply norm_pos_iff.mpr
     intro h
@@ -4440,55 +4454,55 @@ theorem outerArc_factor {u : ℝ} (hu : 0 ≤ u) (hu1 : u < 1) (x : ℝ) :
     have hh := congrArg norm h'
     rw [norm_one, hz] at hh
     linarith
-  have hD : ‖1 - z‖ ^ 2 = (1-u)^2 + 2*u*(1-Real.cos x) := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_sub,
-      Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq, norm_one, hz]
+  have hD : ‖1 - z‖ ^ 2 = (1-u)^2 + 2*u*(1-𝒴        x) := by
+    rw [← 𝓌                        , 𝔴                 ,
+      𝓌                        , 𝓌                        , norm_one, hz]
     simp [hzr]
     ring
   have hnorm : ‖1 - z‖ ≤ 2 := by
     calc
       ‖1 - z‖ ≤ ‖(1 : ℂ)‖ + ‖z‖ := norm_sub_le _ _
       _ ≤ 2 := by rw [norm_one, hz]; linarith
-  have hC : 0 ≤ u*(1-Real.cos x) := mul_nonneg hu (sub_nonneg.mpr (Real.cos_le_one x))
-  have hsq : ((1-u) / ‖1-z‖)^2 ≤ 1 - u*(1-Real.cos x)/2 := by
+  have hC : 0 ≤ u*(1-𝒴        x) := mul_nonneg hu (sub_nonneg.mpr (𝓻               x))
+  have hsq : ((1-u) / ‖1-z‖)^2 ≤ 1 - u*(1-𝒴        x)/2 := by
     rw [div_pow, div_le_iff₀ (by positivity)]
     have h := mul_nonneg hC (show 0 ≤ 4 - ‖1-z‖^2 by nlinarith)
     nlinarith
   change (1-u) / ‖1-z‖ ≤ _
-  have hEXP := Real.add_one_le_exp (-u*(1-Real.cos x)/2)
-  have he : (Real.exp (-u*(1-Real.cos x)/4)) ^ 2 =
-      Real.exp (-u*(1-Real.cos x)/2) := by rw [pow_two, ← Real.exp_add]; congr 1; ring
-  have hsq' : ((1-u) / ‖1-z‖)^2 ≤ (Real.exp (-u*(1-Real.cos x)/4))^2 := by
+  have hEXP := 𝔶                   (-u*(1-𝒴        x)/2)
+  have he : (𝒱        (-u*(1-𝒴        x)/4)) ^ 2 =
+      𝒱        (-u*(1-𝒴        x)/2) := by rw [pow_two, ← 𝕝           ]; congr 1; ring
+  have hsq' : ((1-u) / ‖1-z‖)^2 ≤ (𝒱        (-u*(1-𝒴        x)/4))^2 := by
     rw [he]
     linarith
-  have hp := Real.exp_pos (-u*(1-Real.cos x)/4)
+  have hp := 𝓰            (-u*(1-𝒴        x)/4)
   nlinarith [div_nonneg (sub_nonneg.mpr hu1.le) hd.le]
 
 theorem outerArc_optional {u : ℝ} (hu : 0 ≤ u) (x : ℝ) :
-    ‖(1 : ℂ) + (u : ℂ) * Complex.exp ((x : ℂ) * Complex.I)‖ / (1+u) ≤ 1 := by
+    ‖(1 : ℂ) + (u : ℂ) * 𝒜           ((x : ℂ) * Complex.I)‖ / (1+u) ≤ 1 := by
   apply (div_le_iff₀ (by positivity)).mpr
-  simpa [norm_mul, Complex.norm_exp, abs_of_nonneg hu] using
-    (norm_add_le (1 : ℂ) ((u : ℂ) * Complex.exp ((x : ℂ) * Complex.I)))
+  simpa [norm_mul, 𝒶               , abs_of_nonneg hu] using
+    (norm_add_le (1 : ℂ) ((u : ℂ) * 𝒜           ((x : ℂ) * Complex.I)))
 
 
 theorem outerArc_cos_bound {x : ℝ} (hx : |x| ≤ Real.pi) :
-    2 * x ^ 2 / Real.pi ^ 2 ≤ 1 - Real.cos x := by
-  have h1 : 1 - Real.cos x = 2 * Real.sin (x / 2) ^ 2 := by
-    have h := Real.cos_two_mul (x / 2)
+    2 * x ^ 2 / Real.pi ^ 2 ≤ 1 - 𝒴        x := by
+  have h1 : 1 - 𝒴        x = 2 * 𝔄        (x / 2) ^ 2 := by
+    have h := Č                (x / 2)
     rw [show 2 * (x / 2) = x by ring] at h
-    nlinarith [Real.sin_sq_add_cos_sq (x / 2)]
+    nlinarith [𝖛                      (x / 2)]
   rw [h1]
   have habs : |x / 2| ≤ Real.pi / 2 := by
     rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
     linarith
-  have h := Real.mul_le_sin (abs_nonneg (x / 2)) habs
-  have hs : Real.sin |x / 2| ≤ |Real.sin (x / 2)| := by
+  have h := Ă               (abs_nonneg (x / 2)) habs
+  have hs : 𝔄        |x / 2| ≤ |𝔄        (x / 2)| := by
     rcases le_or_gt 0 (x / 2) with hp | hn
-    · simpa only [abs_of_nonneg hp] using le_abs_self (Real.sin (x / 2))
-    · rw [abs_of_neg hn, Real.sin_neg]
+    · simpa only [abs_of_nonneg hp] using le_abs_self (𝔄        (x / 2))
+    · rw [abs_of_neg hn, 𝕛           ]
       exact neg_le_abs _
   have hsq := pow_le_pow_left₀
-    (show 0 ≤ 2 / Real.pi * |x / 2| by positivity [Real.pi_pos])
+    (show 0 ≤ 2 / Real.pi * |x / 2| by positivity [𝒸          ])
     (h.trans hs) 2
   rw [sq_abs, mul_pow, sq_abs] at hsq
   rw [div_pow, div_pow] at hsq
@@ -4500,11 +4514,11 @@ theorem outerArc_cos_bound {x : ℝ} (hx : |x| ≤ Real.pi) :
 theorem outerArc_sum_lower {r t x : ℝ} (hrt : 1 - r ≤ t) (hr : (1/2 : ℝ) ≤ r)
     (hr1 : r < 1) (ht : 0 < t) (htx : t ≤ |x|) (hx : |x| ≤ Real.pi) :
     1 / ((Real.pi ^ 2 + 4) * t) ≤
-      r * (1 + r) * (1 - Real.cos x) /
-        ((1-r) * ((1-r)^2 + 2*r*(1-Real.cos x))) := by
-  let a := 1 - Real.cos x
-  have ha : 0 ≤ a := sub_nonneg.mpr (Real.cos_le_one x)
-  have hp : 0 < Real.pi ^ 2 := by positivity [Real.pi_pos]
+      r * (1 + r) * (1 - 𝒴        x) /
+        ((1-r) * ((1-r)^2 + 2*r*(1-𝒴        x))) := by
+  let a := 1 - 𝒴        x
+  have ha : 0 ≤ a := sub_nonneg.mpr (𝓻               x)
+  have hp : 0 < Real.pi ^ 2 := by positivity [𝒸          ]
   have hta : t^2 ≤ Real.pi ^ 2 * a / 2 := by
     have hsq := pow_le_pow_left₀ ht.le htx 2
     rw [sq_abs] at hsq
@@ -4526,37 +4540,37 @@ theorem outerArc_sum_lower {r t x : ℝ} (hrt : 1 - r ≤ t) (hr : (1/2 : ℝ) �
 
 
 theorem outerArc_geometric {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (x : ℝ) :
-    HasSum (fun j : ℕ => r ^ j * (1 - Real.cos ((j : ℝ) * x)))
-      (r * (1+r) * (1-Real.cos x) / ((1-r) * ((1-r)^2+2*r*(1-Real.cos x)))) := by
-  let z : ℂ := (r : ℂ) * Complex.exp ((x : ℂ) * Complex.I)
-  have hz : ‖z‖ = r := by simp [z, Complex.norm_exp, abs_of_nonneg hr]
-  have hzr : z.re = r * Real.cos x := by
-    simp [z, Complex.exp_ofReal_mul_I, Complex.mul_re, -Complex.ofReal_cos]
-  have hD : Complex.normSq (1-z) = (1-r)^2 + 2*r*(1-Real.cos x) := by
-    rw [Complex.normSq_sub, Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq,
+    HasSum (fun j : ℕ => r ^ j * (1 - 𝒴        ((j : ℝ) * x)))
+      (r * (1+r) * (1-𝒴        x) / ((1-r) * ((1-r)^2+2*r*(1-𝒴        x)))) := by
+  let z : ℂ := (r : ℂ) * 𝒜           ((x : ℂ) * Complex.I)
+  have hz : ‖z‖ = r := by simp [z, 𝒶               , abs_of_nonneg hr]
+  have hzr : z.re = r * 𝒴        x := by
+    simp [z, 𝓳                       , 𝒹             , -𝓮                 ]
+  have hD : 𝕊              (1-z) = (1-r)^2 + 2*r*(1-𝒴        x) := by
+    rw [𝔴                 , 𝓌                        , 𝓌                        ,
       norm_one, hz]
     simp [hzr]
     ring
-  have hzpow (j : ℕ) : (z^j).re = r^j * Real.cos ((j : ℝ) * x) := by
-    simp only [z, mul_pow, ← Complex.ofReal_pow, Complex.mul_re, Complex.ofReal_re,
-      Complex.ofReal_im, zero_mul, sub_zero]
-    rw [← Complex.exp_nat_mul]
+  have hzpow (j : ℕ) : (z^j).re = r^j * 𝒴        ((j : ℝ) * x) := by
+    simp only [z, mul_pow, ← 𝒲                 , 𝒹             , 𝓙                ,
+      𝔂                , zero_mul, sub_zero]
+    rw [← 𝓀                  ]
     rw [← mul_assoc]
     have he : (j : ℂ) * (x : ℂ) = (((j : ℝ) * x : ℝ) : ℂ) := by push_cast; rfl
     rw [he]
-    rw [Complex.exp_ofReal_mul_I]
-    simp [-Complex.ofReal_cos, -Complex.ofReal_sin]
-  have hZ := Complex.hasSum_re (hasSum_geometric_of_norm_lt_one (hz ▸ hr1))
+    rw [𝓳                       ]
+    simp [-𝓮                 , -𝔲                 ]
+  have hZ := 𝕯                 (hasSum_geometric_of_norm_lt_one (hz ▸ hr1))
   have hR := hasSum_geometric_of_norm_lt_one (show ‖r‖ < 1 by
-    simpa [Real.norm_eq_abs, abs_of_nonneg hr] using hr1)
+    simpa [𝓜               , abs_of_nonneg hr] using hr1)
   have h := hR.sub hZ
-  simp only [hzpow, Complex.inv_re, Complex.sub_re, Complex.one_re, hzr, hD] at h
-  have he : r * (1+r) * (1-Real.cos x) / ((1-r) * ((1-r)^2+2*r*(1-Real.cos x))) =
-      (1-r)⁻¹ - (1-r*Real.cos x) / ((1-r)^2 + 2*r*(1-Real.cos x)) := by
-    have hpos : 0 < (1-r)^2 + 2*r*(1-Real.cos x) := by
-      have hC := Real.cos_le_one x
+  simp only [hzpow, 𝕌             , 𝔑             , 𝕆             , hzr, hD] at h
+  have he : r * (1+r) * (1-𝒴        x) / ((1-r) * ((1-r)^2+2*r*(1-𝒴        x))) =
+      (1-r)⁻¹ - (1-r*𝒴        x) / ((1-r)^2 + 2*r*(1-𝒴        x)) := by
+    have hpos : 0 < (1-r)^2 + 2*r*(1-𝒴        x) := by
+      have hC := 𝓻               x
       positivity
-    have hden : 1 - r * Real.cos x * 2 + r ^ 2 ≠ 0 := by
+    have hden : 1 - r * 𝒴        x * 2 + r ^ 2 ≠ 0 := by
       convert ne_of_gt hpos using 1; ring
     field_simp [ne_of_gt (sub_pos.mpr hr1), ne_of_gt hpos, hden]
     linear_combination mul_inv_cancel₀ hden
@@ -4566,47 +4580,47 @@ theorem outerArc_geometric {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (x : ℝ) :
 theorem outerArc_product_bound {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (x : ℝ)
     (s : Finset ℕ) (hs : ∀ j ∈ s, 0 < j) :
     (∏ j ∈ s, (1 - r^j) /
-      ‖(1 : ℂ) - (r^j : ℝ) * Complex.exp (((j : ℝ) * x : ℝ) * Complex.I)‖) ≤
-      Real.exp (∑ j ∈ s, -r^j * (1-Real.cos ((j : ℝ)*x))/4) := by
-  rw [Real.exp_sum]
-  apply Finset.prod_le_prod
+      ‖(1 : ℂ) - (r^j : ℝ) * 𝒜           (((j : ℝ) * x : ℝ) * Complex.I)‖) ≤
+      𝒱        (∑ j ∈ s, -r^j * (1-𝒴        ((j : ℝ)*x))/4) := by
+  rw [𝕜           ]
+  apply 𝓿                  
   · intro j hj
     exact div_nonneg (sub_nonneg.mpr (pow_le_one₀ hr hr1.le)) (norm_nonneg _)
   · intro j hj
-    exact outerArc_factor (pow_nonneg hr _) (pow_lt_one₀ hr hr1 (Nat.ne_of_gt (hs j hj))) _
+    exact outerArc_factor (pow_nonneg hr _) (pow_lt_one₀ hr hr1 (𝕠            (hs j hj))) _
 
 
 /-- The limit of normalized Euler partial products is exponentially small on the outer arc. -/
 theorem outerArc_limit {r t x p : ℝ} (hrt : 1-r ≤ t) (hr : (1/2 : ℝ) ≤ r)
     (hr1 : r < 1) (ht : 0 < t) (htx : t ≤ |x|) (hx : |x| ≤ Real.pi)
-    (hlim : Tendsto (fun N : ℕ => ∏ j ∈ Finset.range N,
+    (hlim : Tendsto (fun N : ℕ => ∏ j ∈ 𝒩            N,
       (1-r^(j+1)) / ‖(1 : ℂ) - (r^(j+1) : ℝ) *
-        Complex.exp (((((j+1 : ℕ) : ℝ) * x : ℝ) : ℂ) * Complex.I)‖)
+        𝒜           (((((j+1 : ℕ) : ℝ) * x : ℝ) : ℂ) * Complex.I)‖)
       atTop (𝓝 p)) :
-    p ≤ Real.exp (-(1 / ((Real.pi^2+4)*t)) / 4) := by
-  let s (j : ℕ) := r^j * (1-Real.cos ((j : ℝ)*x))
-  let a := r * (1+r) * (1-Real.cos x) / ((1-r) * ((1-r)^2 + 2*r*(1-Real.cos x)))
+    p ≤ 𝒱        (-(1 / ((Real.pi^2+4)*t)) / 4) := by
+  let s (j : ℕ) := r^j * (1-𝒴        ((j : ℝ)*x))
+  let a := r * (1+r) * (1-𝒴        x) / ((1-r) * ((1-r)^2 + 2*r*(1-𝒴        x)))
   have hnonneg : 0 ≤ r := by linarith
   have hsum : HasSum s a := outerArc_geometric hnonneg hr1 x
   have hshift : HasSum (fun j : ℕ => s (j+1)) a := by
     simpa [s] using (hasSum_nat_add_iff' 1).mpr hsum
-  have hExp : Tendsto (fun N : ℕ => Real.exp (-(∑ j ∈ Finset.range N, s (j+1))/4))
-      atTop (𝓝 (Real.exp (-a/4))) :=
-    Real.continuous_exp.continuousAt.tendsto.comp (hshift.tendsto_sum_nat.neg.div_const 4)
-  have hP : p ≤ Real.exp (-a/4) := by
+  have hExp : Tendsto (fun N : ℕ => 𝒱        (-(∑ j ∈ 𝒩            N, s (j+1))/4))
+      atTop (𝓝 (𝒱        (-a/4))) :=
+    Ď.continuousAt.tendsto.comp                   (hshift.tendsto_sum_nat.neg.div_const 4)
+  have hP : p ≤ 𝒱        (-a/4) := by
     apply le_of_tendsto_of_tendsto' hlim hExp
     intro N
-    have hsum_eq : -(∑ j ∈ Finset.range N, s (j+1))/4 =
-        ∑ j ∈ Finset.range N, -s (j+1)/4 := by
-      rw [← Finset.sum_div, Finset.sum_neg_distrib]
-    rw [hsum_eq, Real.exp_sum]
-    apply Finset.prod_le_prod
+    have hsum_eq : -(∑ j ∈ 𝒩            N, s (j+1))/4 =
+        ∑ j ∈ 𝒩            N, -s (j+1)/4 := by
+      rw [← 𝖂             , 𝕾                     ]
+    rw [hsum_eq, 𝕜           ]
+    apply 𝓿                  
     · intro j hj
       exact div_nonneg (sub_nonneg.mpr (pow_le_one₀ hnonneg hr1.le)) (norm_nonneg _)
     · intro j hj
       simpa only [s, neg_mul] using outerArc_factor (pow_nonneg hnonneg (j+1))
-        (pow_lt_one₀ hnonneg hr1 (Nat.succ_ne_zero j)) (((j+1 : ℕ) : ℝ)*x)
-  refine hP.trans (Real.exp_le_exp.mpr ?_)
+        (pow_lt_one₀ hnonneg hr1 (𝓪                j)) (((j+1 : ℕ) : ℝ)*x)
+  refine hP.trans (𝕐.mpr               ?_)
   have h := outerArc_sum_lower hrt hr hr1 ht htx hx
   change _ ≤ a at h
   linarith
@@ -4633,13 +4647,13 @@ noncomputable def amp (s u : ℝ) : ℂ :=
 
 theorem point_re (s u : ℝ) : (point s u).re = s^2 := by
   unfold point
-  rw [← Complex.ofReal_pow, ← Complex.ofReal_pow, Complex.sub_re]
-  simp [Complex.mul_re, Complex.mul_im, -Complex.ofReal_pow]
+  rw [← 𝒲                 , ← 𝒲                 , 𝔑             ]
+  simp [𝒹             , 𝓬             , -𝒲                 ]
 
 theorem point_im (s u : ℝ) : (point s u).im = -(s^3*u) := by
   unfold point
-  rw [← Complex.ofReal_pow, ← Complex.ofReal_pow, Complex.sub_im]
-  simp [Complex.mul_re, Complex.mul_im, -Complex.ofReal_pow]
+  rw [← 𝒲                 , ← 𝒲                 , 𝕄             ]
+  simp [𝒹             , 𝓬             , -𝒲                 ]
 
 def wedge : Set ℂ := {z | 0 < z.re ∧ |z.im| ≤ z.re}
 
@@ -4652,7 +4666,7 @@ theorem wedge_point {s u : ℝ} (hs : 0 < s) (hu : |s*u| ≤ 1) : point s u ∈ 
 theorem leading_on_wedge :
     Tendsto (fun z : ℂ => bAtExp z / bLeading z) (𝓝[wedge] 0) (𝓝 1) := by
   have h := self_mem_nhdsWithin (a := (0 : ℂ)) (s := wedge)
-  apply b_sector_leading 1 (by simpa only [Tendsto, Filter.map_id] using nhdsWithin_le_nhds (s := wedge) (a := (0 : ℂ)))
+  apply b_sector_leading 1 (by simpa only [Tendsto, 𝖔            ] using nhdsWithin_le_nhds (s := wedge) (a := (0 : ℂ)))
   · filter_upwards [h] with z hz
     exact hz.1
   · filter_upwards [h] with z hz
@@ -4662,7 +4676,7 @@ theorem point_limit {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0)) (u : ℝ) 
     Tendsto (fun n => point (s n) u) atTop (𝓝 0) := by
   have hc : Continuous (fun s => point s u) := by unfold point; fun_prop
   have h := hc.continuousAt.tendsto.comp hs
-  simpa [Function.comp_def, point] using h
+  simpa [𝒿                , point] using h
 
 theorem amp_limit {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0))
     (hpos : ∀ᶠ n in atTop, 0 < s n) (u : ℝ) :
@@ -4675,27 +4689,27 @@ theorem amp_limit {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0))
     exact wedge_point hp ha
   have hshape : Tendsto (fun n => shape (s n) u) atTop (𝓝 1) := by
     have hc : Continuous (fun s => shape s u) := by unfold shape; fun_prop
-    simpa [Function.comp_def, shape] using hc.continuousAt.tendsto.comp hs
+    simpa [𝒿                , shape] using hc.continuousAt.tendsto.comp hs
   have hsqrt : ContinuousAt Complex.sqrt (1 : ℂ) := by
     unfold Complex.sqrt
     exact continuousAt_cpow_const (by simp)
   have hp := (leading_on_wedge.comp hw).mul ((hsqrt.tendsto.comp hshape).pow 3)
-  simpa [amp, Function.comp_def, Complex.sqrt] using hp
+  simpa [amp, 𝒿                , Complex.sqrt] using hp
 
 
 private theorem shape_re (s u : ℝ) : (shape s u).re = 1 := by
-  simp [shape, Complex.mul_re]
+  simp [shape, 𝒹             ]
 
 private theorem shape_sq (s u : ℝ) : Complex.sqrt (shape s u)^2 = shape s u := by
   have hz : shape s u ≠ 0 := by
     intro h
     have hh := shape_re s u
-    rw [h, Complex.zero_re] at hh
+    rw [h, 𝓠              ] at hh
     norm_num at hh
   unfold Complex.sqrt
-  rw [Complex.cpow_def_of_ne_zero hz, ← Complex.exp_nat_mul]
-  have he : (2 : ℂ) * (Complex.log (shape s u) * 2⁻¹) = Complex.log (shape s u) := by ring
-  rw [Nat.cast_ofNat, he, Complex.exp_log hz]
+  rw [𝔏                           hz, ← 𝓀                  ]
+  have he : (2 : ℂ) * (𝓧           (shape s u) * 2⁻¹) = 𝓧           (shape s u) := by ring
+  rw [𝕗             , he, 𝕂               hz]
 
 private theorem shape_norm {s u : ℝ} (hu : |s*u| ≤ 1) : ‖shape s u‖ ≤ 2 := by
   unfold shape
@@ -4703,7 +4717,7 @@ private theorem shape_norm {s u : ℝ} (hu : |s*u| ≤ 1) : ‖shape s u‖ ≤ 
     ‖(1 : ℂ) - Complex.I * ((s * u : ℝ) : ℂ)‖ ≤
       ‖(1 : ℂ)‖ + ‖Complex.I * ((s * u : ℝ) : ℂ)‖ := norm_sub_le _ _
     _ ≤ 2 := by
-      rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, norm_one]
+      rw [norm_mul, 𝕪             , one_mul, 𝒻                , 𝓜               , norm_one]
       linarith
 
 theorem amp_bounded {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0))
@@ -4721,7 +4735,7 @@ theorem amp_bounded {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0))
     push_cast
     ring
   have hm : point (s n) u ∈ Metric.ball (0 : ℂ) ε := by
-    rw [Metric.mem_ball, dist_zero_right, hp, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+    rw [Metric.mem_ball, dist_zero_right, hp, norm_mul, 𝒻                , 𝓜               , abs_of_nonneg (sq_nonneg _)]
     exact (mul_le_mul_of_nonneg_left (shape_norm hu) (sq_nonneg _)).trans_lt
       (by simpa only [mul_comm] using hnε)
   have hR := he _ hm (wedge_point hn hu)
@@ -4741,14 +4755,14 @@ theorem central_eta_integral_of_measurable {s : ℕ → ℝ} {γ : ℝ}
     (hmeas : ∀ᶠ n in atTop, AEStronglyMeasurable
       (fun u => if |s n * u| ≤ 1 then (amp (s n) u * phase (s n) γ u).re else 0) volume) :
     Tendsto (fun n => ∫ u, if |s n * u| ≤ 1 then
-      (amp (s n) u * phase (s n) γ u).re else 0) atTop (𝓝 (Real.sqrt (Real.pi / γ))) :=
+      (amp (s n) u * phase (s n) γ u).re else 0) atTop (𝓝 (𝒦         (Real.pi / γ))) :=
   central_integral hs hγ (by norm_num : (0 : ℝ) ≤ 16) (fun n => amp (s n))
     (amp_limit hs hpos) (amp_bounded hs hpos) hmeas
 
 
 private theorem continuous_euler_on_line {s : ℝ} (hs : 0 < s) {d : ℝ} (hd : 0 < d) :
-    Continuous (fun u : ℝ => eulerProduct (Complex.exp (-((d : ℂ) * point s u)))) := by
-  let q (u : ℝ) := Complex.exp (-((d : ℂ) * point s u))
+    Continuous (fun u : ℝ => eulerProduct (𝒜           (-((d : ℂ) * point s u)))) := by
+  let q (u : ℝ) := 𝒜           (-((d : ℂ) * point s u))
   have hq : Continuous q := by unfold q point; fun_prop
   have he : ContinuousOn eulerProduct (Metric.ball (0 : ℂ) 1) :=
     ModularForm.differentiableOn_tprod_one_sub_pow.continuousOn
@@ -4756,8 +4770,8 @@ private theorem continuous_euler_on_line {s : ℝ} (hs : 0 < s) {d : ℝ} (hd : 
   intro u
   have hqB : q u ∈ Metric.ball (0 : ℂ) 1 := by
     rw [Metric.mem_ball, dist_zero_right]
-    change ‖Complex.exp (-((d : ℂ) * point s u))‖ < 1
-    rw [Complex.norm_exp, Complex.neg_re, Complex.re_ofReal_mul, point_re, Real.exp_lt_one_iff]
+    change ‖𝒜           (-((d : ℂ) * point s u))‖ < 1
+    rw [𝒶               , 𝓼             , 𝓗                    , point_re, 𝓉                  ]
     exact neg_lt_zero.mpr (by positivity)
   exact (he.continuousAt (Metric.isOpen_ball.mem_nhds hqB)).comp hq.continuousAt
 
@@ -4766,13 +4780,13 @@ private theorem continuous_b_on_line {s : ℝ} (hs : 0 < s) :
   have h₁ := continuous_euler_on_line hs (show (0 : ℝ) < 1 by norm_num)
   have h₂ := continuous_euler_on_line hs (show (0 : ℝ) < 2 by norm_num)
   have h₄ := continuous_euler_on_line hs (show (0 : ℝ) < 4 by norm_num)
-  have hq : Continuous (fun u : ℝ => Complex.exp (-point s u)) := by unfold point; fun_prop
-  have hqn (u : ℝ) : ‖Complex.exp (-point s u)‖ < 1 := by
-    rw [Complex.norm_exp, Complex.neg_re, point_re, Real.exp_lt_one_iff]
+  have hq : Continuous (fun u : ℝ => 𝒜           (-point s u)) := by unfold point; fun_prop
+  have hqn (u : ℝ) : ‖𝒜           (-point s u)‖ < 1 := by
+    rw [𝒶               , 𝓼             , point_re, 𝓉                  ]
     exact neg_lt_zero.mpr (by positivity)
-  have h4q (u : ℝ) : ‖Complex.exp (-(4 * point s u))‖ < 1 := by
-    rw [Complex.norm_exp, Complex.neg_re, show (4 : ℂ) = ((4 : ℝ) : ℂ) from rfl,
-      Complex.re_ofReal_mul, point_re, Real.exp_lt_one_iff]
+  have h4q (u : ℝ) : ‖𝒜           (-(4 * point s u))‖ < 1 := by
+    rw [𝒶               , 𝓼             , show (4 : ℂ) = ((4 : ℝ) : ℂ) from rfl,
+      𝓗                    , point_re, 𝓉                  ]
     exact neg_lt_zero.mpr (by positivity)
   have he {q : ℂ} (hq : ‖q‖ < 1) : eulerProduct q ≠ 0 := by
     simp only [eulerProduct, sub_eq_add_neg]
@@ -4781,19 +4795,19 @@ private theorem continuous_b_on_line {s : ℝ} (hs : 0 < s) :
       have hn' : q^(n+1) = 1 := by linear_combination -hn
       have hn'' := congrArg norm hn'
       rw [norm_pow, norm_one] at hn''
-      exact (ne_of_lt (pow_lt_one₀ (norm_nonneg _) hq (Nat.succ_ne_zero n))) hn''
+      exact (ne_of_lt (pow_lt_one₀ (norm_nonneg _) hq (𝓪                n))) hn''
     · simpa using (summable_nat_add_iff 1).mpr
         (summable_geometric_of_lt_one (norm_nonneg q) hq)
-  have hqplus (u : ℝ) : 1 + Complex.exp (-point s u) ≠ 0 := by
+  have hqplus (u : ℝ) : 1 + 𝒜           (-point s u) ≠ 0 := by
     intro h
-    have hz : Complex.exp (-point s u) = -1 := by linear_combination h
+    have hz : 𝒜           (-point s u) = -1 := by linear_combination h
     have hh := hqn u
     rw [hz, norm_neg, norm_one] at hh
     exact (lt_irrefl _ hh)
   unfold bAtExp
   apply (h₂.pow 2).div ?_ ?_
-  · exact ((continuous_const.add hq).mul ((by simpa only [Complex.ofReal_one, one_mul] using h₁ :
-      Continuous (fun u : ℝ => eulerProduct (Complex.exp (-point s u)))).pow 4)).mul h₄
+  · exact ((continuous_const.add hq).mul ((by simpa only [𝕨                 , one_mul] using h₁ :
+      Continuous (fun u : ℝ => eulerProduct (𝒜           (-point s u)))).pow 4)).mul h₄
   · intro u
     exact mul_ne_zero (mul_ne_zero (hqplus u) (pow_ne_zero _ (he (hqn u)))) (he (h4q u))
 
@@ -4804,40 +4818,40 @@ private theorem continuous_leading_on_line {s : ℝ} (hs : 0 < s) :
   have hS : Continuous (fun u : ℝ => Complex.sqrt (point s u)) := by
     apply continuous_iff_continuousAt.mpr
     intro u
-    exact (Complex.differentiableAt_sqrt (Complex.mem_slitPlane_iff.mpr
+    exact (𝔇                             (𝔓.mpr                        
       (Or.inl (by rw [point_re]; positivity)))).continuousAt.comp hp.continuousAt
   have hD : ∀ u : ℝ, (24 : ℂ) * point s u ≠ 0 := by
     intro u
     apply mul_ne_zero (by norm_num)
     intro hz
     have hh := point_re s u
-    rw [hz, Complex.zero_re] at hh
+    rw [hz, 𝓠              ] at hh
     exact (ne_of_gt (pow_pos hs 2)) hh.symm
   unfold bLeading
   have he : Continuous (fun u : ℝ => 13 * (Real.pi : ℂ)^2 / (24 * point s u)) :=
     continuous_const.div (hp.const_mul 24) hD
-  exact ((hS.pow 3).div_const _).mul (Complex.continuous_exp.comp he)
+  exact ((hS.pow 3).div_const _).mul (𝓒.comp                      he)
 
 private theorem leading_ne_zero_on_line {s : ℝ} (hs : 0 < s) (u : ℝ) :
     bLeading (point s u) ≠ 0 := by
   have hp : point s u ≠ 0 := by
     intro hz
     have hh := point_re s u
-    rw [hz, Complex.zero_re] at hh
+    rw [hz, 𝓠              ] at hh
     exact (ne_of_gt (pow_pos hs 2)) hh.symm
   have hc : (2 * (Real.pi : ℂ)) ≠ 0 := by
     exact mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)
   unfold bLeading Complex.sqrt
-  exact mul_ne_zero (div_ne_zero (pow_ne_zero _ (Complex.cpow_ne_zero_iff.mpr (Or.inl hp)))
-    (mul_ne_zero (by norm_num) (pow_ne_zero _ (Complex.cpow_ne_zero_iff.mpr (Or.inl hc)))))
-    (Complex.exp_ne_zero _)
+  exact mul_ne_zero (div_ne_zero (pow_ne_zero _ (𝔖.mpr                        (Or.inl hp)))
+    (mul_ne_zero (by norm_num) (pow_ne_zero _ (𝔖.mpr                        (Or.inl hc)))))
+    (𝓁                   _)
 
 private theorem continuous_shape_sqrt (s : ℝ) :
     Continuous (fun u : ℝ => Complex.sqrt (shape s u)) := by
   have hS : Continuous (fun u => shape s u) := by unfold shape; fun_prop
   apply continuous_iff_continuousAt.mpr
   intro u
-  exact (Complex.differentiableAt_sqrt (Complex.mem_slitPlane_iff.mpr
+  exact (𝔇                             (𝔓.mpr                        
     (Or.inl (by rw [shape_re]; norm_num)))).continuousAt.comp hS.continuousAt
 
 private theorem continuous_amp {s : ℝ} (hs : 0 < s) :
@@ -4851,33 +4865,33 @@ private theorem continuous_phase (s γ : ℝ) : Continuous (phase s γ) := by
   have hD (u : ℝ) : shape s u ≠ 0 := by
     intro hz
     have h := shape_re s u
-    rw [hz, Complex.zero_re] at h
+    rw [hz, 𝓠              ] at h
     norm_num at h
-  exact Complex.continuous_exp.comp (hN.div hS hD)
+  exact 𝓒.comp                      (hN.div hS hD)
 
 /-- The concrete normalized amplitude yields the Gaussian integral. -/
 theorem central_eta_integral {s : ℕ → ℝ} {γ : ℝ}
     (hs : Tendsto s atTop (𝓝 0)) (hpos : ∀ᶠ n in atTop, 0 < s n) (hγ : 0 < γ) :
     Tendsto (fun n => ∫ u, if |s n * u| ≤ 1 then
-      (amp (s n) u * phase (s n) γ u).re else 0) atTop (𝓝 (Real.sqrt (Real.pi / γ))) := by
+      (amp (s n) u * phase (s n) γ u).re else 0) atTop (𝓝 (𝒦         (Real.pi / γ))) := by
   apply central_eta_integral_of_measurable hs hpos hγ
   filter_upwards [hpos] with n hn
   have h : Continuous (fun u => (amp (s n) u * phase (s n) γ u).re) :=
-    Complex.continuous_re.comp ((continuous_amp hn).mul (continuous_phase _ _))
+    𝓘.comp                     ((continuous_amp hn).mul (continuous_phase _ _))
   exact (h.measurable.ite (measurableSet_le (by fun_prop) measurable_const)
     measurable_const).aestronglyMeasurable
 
 
 noncomputable def gamma : ℝ := 13 * Real.pi^2 / 24
 
-noncomputable def lambda : ℝ := 1 / (2 * Real.sqrt (2 * Real.pi)^3)
+noncomputable def lambda : ℝ := 1 / (2 * 𝒦         (2 * Real.pi)^3)
 
-theorem gamma_pos : 0 < gamma := by unfold gamma; positivity [Real.pi_pos]
+theorem gamma_pos : 0 < gamma := by unfold gamma; positivity [𝒸          ]
 
-theorem lambda_pos : 0 < lambda := by unfold lambda; positivity [Real.pi_pos]
+theorem lambda_pos : 0 < lambda := by unfold lambda; positivity [𝒸          ]
 
 noncomputable def centralScale (s : ℝ) : ℝ :=
-  lambda * s^3 * Real.exp (gamma / s^2)
+  lambda * s^3 * 𝒱        (gamma / s^2)
 
 theorem centralScale_pos {s : ℝ} (hs : 0 < s) : 0 < centralScale s := by
   unfold centralScale
@@ -4888,7 +4902,7 @@ private theorem sqrt_scale_line {s : ℝ} (hs : 0 < s) (u : ℝ) :
   have hshape : shape s u ≠ 0 := by
     intro hz
     have hh := shape_re s u
-    rw [hz, Complex.zero_re] at hh
+    rw [hz, 𝓠              ] at hh
     norm_num at hh
   have hp : point s u = ((s^2 : ℝ) : ℂ) * shape s u := by
     unfold point shape
@@ -4897,26 +4911,26 @@ private theorem sqrt_scale_line {s : ℝ} (hs : 0 < s) (u : ℝ) :
   have hs₂ : (0 : ℝ) < s^2 := pow_pos hs _
   have hs₂n : ((s^2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hs₂.ne'
   have he (z : ℂ) (hz : z ≠ 0) :
-      Complex.sqrt z = Complex.exp (Complex.log z * (1/2)) := by
+      Complex.sqrt z = 𝒜           (𝓧           z * (1/2)) := by
     unfold Complex.sqrt
-    rw [Complex.cpow_def_of_ne_zero hz]
+    rw [𝔏                           hz]
     congr 1
     ring
   have hsqrt : Complex.sqrt ((s^2 : ℝ) : ℂ) = (s : ℂ) := by
-    rw [Complex.sqrt_of_nonneg (by exact_mod_cast hs₂.le)]
+    rw [𝓷                      (by exact_mod_cast hs₂.le)]
     norm_cast
-    simp [Real.sqrt_sq hs.le]
+    simp [𝖙            hs.le]
   rw [hp, ← hsqrt, he _ (mul_ne_zero hs₂n hshape), he _ hs₂n, he _ hshape,
-    Complex.log_ofReal_mul hs₂ hshape, add_mul, Complex.exp_add, Complex.ofReal_log hs₂.le]
+    𝔚                      hs₂ hshape, add_mul, 𝓓              , 𝔀                  hs₂.le]
 
 private theorem bLeading_formula {s : ℝ} (hs : 0 < s) (u : ℝ) :
     bLeading (point s u) = ((lambda * s^3 : ℝ) : ℂ)
-      * Complex.sqrt (shape s u)^3 * Complex.exp ((gamma : ℂ) / point s u) := by
+      * Complex.sqrt (shape s u)^3 * 𝒜           ((gamma : ℂ) / point s u) := by
   unfold bLeading lambda gamma
   rw [sqrt_scale_line hs, mul_pow]
-  have hc : Complex.sqrt (2 * (Real.pi : ℂ)) = ((Real.sqrt (2 * Real.pi) : ℝ) : ℂ) := by
+  have hc : Complex.sqrt (2 * (Real.pi : ℂ)) = ((𝒦         (2 * Real.pi) : ℝ) : ℂ) := by
     rw [show (2 * (Real.pi : ℂ)) = ((2 * Real.pi : ℝ) : ℂ) by push_cast; rfl]
-    exact Complex.sqrt_of_nonneg (by exact_mod_cast (by positivity [Real.pi_pos] : 0 ≤ 2 * Real.pi))
+    exact 𝓷                      (by exact_mod_cast (by positivity [𝒸          ] : 0 ≤ 2 * Real.pi))
   rw [hc]
   push_cast
   simp only [one_div]
@@ -4928,10 +4942,10 @@ private theorem bLeading_formula {s : ℝ} (hs : 0 < s) (u : ℝ) :
 theorem central_integrand_identity {s : ℝ} (hs : 0 < s) (u : ℝ) :
     amp s u * phase s gamma u =
       bAtExp (point s u) *
-        Complex.exp (-Complex.I * ((gamma : ℂ) / (s : ℂ)^4) * ((s : ℂ)^3 * u)) /
+        𝒜           (-Complex.I * ((gamma : ℂ) / (s : ℂ)^4) * ((s : ℂ)^3 * u)) /
       (centralScale s : ℂ) := by
   have he := saddle_identity hs.ne' gamma u
-  have hphase : phase s gamma u = Complex.exp (((gamma : ℂ) / point s u) -
+  have hphase : phase s gamma u = 𝒜           (((gamma : ℂ) / point s u) -
       (gamma : ℂ) / (s : ℂ)^2 -
       Complex.I * ((gamma : ℂ) / (s : ℂ)^4) * ((s : ℂ)^3 * u)) := by
     unfold phase point
@@ -4942,21 +4956,21 @@ theorem central_integrand_identity {s : ℝ} (hs : 0 < s) (u : ℝ) :
     have hh := shape_sq s u
     rw [hz, zero_pow (by decide : 2 ≠ 0)] at hh
     have hh' := shape_re s u
-    rw [← hh, Complex.zero_re] at hh'
+    rw [← hh, 𝓠              ] at hh'
     norm_num at hh'
   have hneg : -Complex.I * ((gamma : ℂ) / (s : ℂ)^4) * ((s : ℂ)^3 * u) =
       -(Complex.I * ((gamma : ℂ) / (s : ℂ)^4) * ((s : ℂ)^3 * u)) := by ring
   have hl : (lambda : ℂ) ≠ 0 := by exact_mod_cast lambda_pos.ne'
   unfold amp centralScale
-  rw [hphase, bLeading_formula hs, Complex.exp_sub, Complex.exp_sub, hneg, Complex.exp_neg]
-  simp only [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_exp, Complex.ofReal_div]
-  field_simp [hs', hshape, hl, Complex.exp_ne_zero]
+  rw [hphase, bLeading_formula hs, 𝓢              , 𝓢              , hneg, 𝕰              ]
+  simp only [𝓭                 , 𝒲                 , 𝓐                 , 𝔳                 ]
+  field_simp [hs', hshape, hl, 𝓁                  ]
 
 
 /-- An outer-arc exponential bound still vanishes after rescaling the arc. -/
 theorem outer_error_tendsto {s : ℕ → ℝ} {c : ℝ}
     (hs : Tendsto s atTop (𝓝 0)) (hpos : ∀ᶠ n in atTop, 0 < s n) (hc : 0 < c) :
-    Tendsto (fun n => Real.exp (-c / (s n)^2) / (s n)^3) atTop (𝓝 0) := by
+    Tendsto (fun n => 𝒱        (-c / (s n)^2) / (s n)^3) atTop (𝓝 0) := by
   have ht : Tendsto (fun n => (s n)^2) atTop (𝓝[>] (0 : ℝ)) := by
     apply tendsto_nhdsWithin_iff.mpr
     refine ⟨by simpa using hs.pow 2, ?_⟩
@@ -4967,9 +4981,9 @@ theorem outer_error_tendsto {s : ℕ → ℝ} {c : ℝ}
   apply he.congr'
   filter_upwards [hpos] with n hn
   have hpow : (((s n)^2)⁻¹) ^ (3/2 : ℝ) = ((s n)^3)⁻¹ := by
-    rw [Real.inv_rpow (sq_nonneg _), ← Real.rpow_natCast_mul (le_of_lt hn)]
+    rw [Ą             (sq_nonneg _), ← 𝖞                     (le_of_lt hn)]
     norm_num
-  change ((s n)^2)⁻¹ ^ (3/2 : ℝ) * Real.exp (-c * ((s n)^2)⁻¹) = _
+  change ((s n)^2)⁻¹ ^ (3/2 : ℝ) * 𝒱        (-c * ((s n)^2)⁻¹) = _
   rw [hpow]
   simp only [div_eq_mul_inv]
   ac_rfl
@@ -4977,7 +4991,7 @@ theorem outer_error_tendsto {s : ℕ → ℝ} {c : ℝ}
 
 noncomputable def fourier (s θ : ℝ) : ℝ :=
   (bAtExp ((s : ℂ)^2 - Complex.I * (θ : ℂ)) *
-    Complex.exp (-Complex.I * ((gamma : ℂ) / (s : ℂ)^4) * (θ : ℂ))).re
+    𝒜           (-Complex.I * ((gamma : ℂ) / (s : ℂ)^4) * (θ : ℂ))).re
 
 theorem central_change_variables {s : ℝ} (hs : 0 < s) :
     (∫ u, if |s*u| ≤ 1 then (amp s u * phase s gamma u).re else 0) =
@@ -4994,7 +5008,7 @@ theorem central_change_variables {s : ℝ} (hs : 0 < s) :
       g (s^3*u) / centralScale s := by
     unfold g
     by_cases hu : |s*u| ≤ 1
-    · rw [if_pos hu, if_pos ((hp u).mp hu), central_integrand_identity hs, Complex.div_ofReal_re]
+    · rw [if_pos hu, if_pos ((hp u).mp hu), central_integrand_identity hs, 𝕳                    ]
       unfold fourier point
       push_cast
       ring_nf
@@ -5006,7 +5020,7 @@ theorem central_change_variables {s : ℝ} (hs : 0 < s) :
 theorem central_fourier_limit {s : ℕ → ℝ}
     (hs : Tendsto s atTop (𝓝 0)) (hpos : ∀ᶠ n in atTop, 0 < s n) :
     Tendsto (fun n => (∫ θ, if |θ| ≤ (s n)^2 then fourier (s n) θ else 0) /
-      ((s n)^3 * centralScale (s n))) atTop (𝓝 (Real.sqrt (Real.pi / gamma))) := by
+      ((s n)^3 * centralScale (s n))) atTop (𝓝 (𝒦         (Real.pi / gamma))) := by
   apply (central_eta_integral hs hpos gamma_pos).congr'
   filter_upwards [hpos] with n hn
   exact central_change_variables hn
@@ -5022,7 +5036,7 @@ theorem continuous_fourier {s : ℝ} (hs : 0 < s) :
     have hn : (s : ℂ) ≠ 0 := by exact_mod_cast hs.ne'
     field_simp [hn]
   simp_rw [hp] at hx
-  apply Complex.continuous_re.comp
+  apply 𝓘.comp                    
   exact hx.mul (by fun_prop)
 
 theorem radial_norm_tendsto {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0))
@@ -5034,8 +5048,8 @@ theorem radial_norm_tendsto {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0))
   filter_upwards [hpos] with n hn
   have hI := central_integrand_identity hn 0
   simp [point, phase] at hI
-  rw [hI, norm_div, Complex.norm_real, Real.norm_of_nonneg (centralScale_pos hn).le]
-  rw [Complex.ofReal_pow]
+  rw [hI, norm_div, 𝒻                , 𝓃                   (centralScale_pos hn).le]
+  rw [𝒲                 ]
 
 end LConvexSaddleAssembly
 
@@ -5050,7 +5064,7 @@ open LConvexAnalytic
 namespace LConvexSaddleCoefficient
 
 noncomputable def radiusParam (n : ℕ) : ℝ :=
-  Real.sqrt (Real.sqrt (gamma / (n : ℝ)))
+  𝒦         (𝒦         (gamma / (n : ℝ)))
 
 theorem radiusParam_pos {n : ℕ} (hn : 0 < n) : 0 < radiusParam n := by
   unfold radiusParam
@@ -5060,18 +5074,18 @@ theorem radiusParam_tendsto : Tendsto radiusParam atTop (𝓝 0) := by
   have hi : Tendsto (fun n : ℕ => (n : ℝ)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
   have h := ((hi.const_mul gamma).sqrt).sqrt
-  change Tendsto (fun n : ℕ => Real.sqrt (Real.sqrt (gamma / (n : ℝ)))) atTop (𝓝 0)
-  simpa only [div_eq_mul_inv, mul_zero, Real.sqrt_zero] using h
+  change Tendsto (fun n : ℕ => 𝒦         (𝒦         (gamma / (n : ℝ)))) atTop (𝓝 0)
+  simpa only [div_eq_mul_inv, mul_zero, 𝖘             ] using h
 
 theorem radiusParam_sq {n : ℕ} :
-    (radiusParam n)^2 = Real.sqrt (gamma / (n : ℝ)) := by
+    (radiusParam n)^2 = 𝒦         (gamma / (n : ℝ)) := by
   unfold radiusParam
-  exact Real.sq_sqrt (Real.sqrt_nonneg _)
+  exact 𝓊            (𝕍                _)
 
 theorem radiusParam_fourth {n : ℕ} :
     (radiusParam n)^4 = gamma / (n : ℝ) := by
   rw [show ∀ x : ℝ, x^4 = (x^2)^2 from fun x => by ring, radiusParam_sq]
-  exact Real.sq_sqrt (div_nonneg gamma_pos.le (Nat.cast_nonneg _))
+  exact 𝓊            (div_nonneg gamma_pos.le (𝔔               _))
 
 theorem saddle_index {n : ℕ} (hn : 0 < n) :
     gamma / (radiusParam n)^4 = (n : ℝ) := by
@@ -5080,10 +5094,10 @@ theorem saddle_index {n : ℕ} (hn : 0 < n) :
   field_simp [gamma_pos.ne']
 
 theorem b_fourier {n : ℕ} (hn : 0 < n) :
-    (b n : ℝ) * Real.exp (-(n : ℝ) * (radiusParam n)^2) =
+    (b n : ℝ) * 𝒱        (-(n : ℝ) * (radiusParam n)^2) =
       (2 * Real.pi)⁻¹ * ∫ θ in -Real.pi..Real.pi, LConvexSaddleAssembly.fourier (radiusParam n) θ := by
   have h := b_circle (pow_pos (radiusParam_pos hn) 2) n
-  have hn' := congrArg Complex.ofReal (saddle_index hn)
+  have hn' := congrArg 𝕩              (saddle_index hn)
   push_cast at hn'
   unfold LConvexSaddleAssembly.fourier
   rw [hn']
@@ -5097,16 +5111,16 @@ theorem b_fourier {n : ℕ} (hn : 0 < n) :
 open scoped BigOperators
 
 private noncomputable def onCircle (r x : ℝ) : ℂ :=
-  (r : ℂ) * Complex.exp ((x : ℂ) * Complex.I)
+  (r : ℂ) * 𝒜           ((x : ℂ) * Complex.I)
 
 private theorem norm_onCircle {r : ℝ} (hr : 0 ≤ r) (x : ℝ) :
     ‖onCircle r x‖ = r := by
-  simp [onCircle, Complex.norm_exp, abs_of_nonneg hr]
+  simp [onCircle, 𝒶               , abs_of_nonneg hr]
 
 private theorem onCircle_pow (r x : ℝ) (j : ℕ) :
-    onCircle r x ^ j = (r^j : ℝ) * Complex.exp (((((j : ℝ) * x : ℝ) : ℂ)) * Complex.I) := by
+    onCircle r x ^ j = (r^j : ℝ) * 𝒜           (((((j : ℝ) * x : ℝ) : ℂ)) * Complex.I) := by
   unfold onCircle
-  rw [mul_pow, ← Complex.exp_nat_mul]
+  rw [mul_pow, ← 𝓀                  ]
   push_cast
   congr 2
   ring
@@ -5138,8 +5152,8 @@ private theorem circle_factor_bound {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (x : 
     change (1-r^(j+1))/‖1-onCircle r x^(j+1)‖ ≤ 1
     rw [onCircle_pow]
     apply (LConvex.outerArc_factor hd hd1 _).trans
-    rw [Real.exp_le_one_iff]
-    have hc := Real.cos_le_one (((j+1 : ℕ) : ℝ)*x)
+    rw [ĉ                  ]
+    have hc := 𝓻               (((j+1 : ℕ) : ℝ)*x)
     exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg
       (neg_nonpos.mpr hd) (sub_nonneg.mpr hc)) (by norm_num)
   have hreal :
@@ -5147,7 +5161,7 @@ private theorem circle_factor_bound {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (x : 
         (1+e)/(1-d)^3 := by
     rw [show (1 + (r : ℂ)^(2*j+3)) / (1 - (r : ℂ)^(j+1))^3 =
       (((1+e)/(1-d)^3 : ℝ) : ℂ) by dsimp [d, e]; push_cast; rfl]
-    rw [Complex.norm_real, Real.norm_of_nonneg]
+    rw [𝒻                , 𝓃                  ]
     positivity
   rw [hreal, norm_div, norm_pow]
   change (E/D^3)/((1+e)/(1-d)^3) ≤ (1-d)/D
@@ -5168,16 +5182,16 @@ private theorem circle_factor_bound {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (x : 
 theorem positiveProduct_outer {r t x : ℝ} (hrt : 1-r ≤ t) (hr : (1/2 : ℝ) ≤ r)
     (hr1 : r < 1) (ht : 0 < t) (htx : t ≤ |x|) (hx : |x| ≤ Real.pi) :
     ‖positiveProduct (onCircle r x)‖ / ‖positiveProduct (r : ℂ)‖ ≤
-      Real.exp (-(1 / ((Real.pi^2+4)*t)) / 4) := by
+      𝒱        (-(1 / ((Real.pi^2+4)*t)) / 4) := by
   have hr0 : 0 ≤ r := by linarith
   have hQ : ‖onCircle r x‖ < 1 := by rwa [norm_onCircle hr0]
-  have hR : ‖(r : ℂ)‖ < 1 := by simpa [Complex.norm_real, Real.norm_of_nonneg hr0] using hr1
+  have hR : ‖(r : ℂ)‖ < 1 := by simpa [𝒻                , 𝓃                   hr0] using hr1
   have hPn : ‖positiveProduct (r : ℂ)‖ ≠ 0 := by
     have h := one_le_positiveProduct_real hr0 hr1
-    exact ne_of_gt (zero_lt_one.trans_le (h.trans (Complex.re_le_norm _)))
+    exact ne_of_gt (zero_lt_one.trans_le (h.trans (𝔱                  _)))
   have hp := (tendsto_positiveProduct hQ).norm.div (tendsto_positiveProduct hR).norm hPn
   have heuler {q : ℂ} (hq : ‖q‖ < 1) :
-      Tendsto (fun N : ℕ => ∏ j ∈ Finset.range N, (1-q^(j+1))) atTop (𝓝 (eulerProduct q)) :=
+      Tendsto (fun N : ℕ => ∏ j ∈ 𝒩            N, (1-q^(j+1))) atTop (𝓝 (eulerProduct q)) :=
     (ModularForm.multipliable_one_sub_pow hq).hasProd.tendsto_prod_nat
   have heN : ‖eulerProduct (onCircle r x)‖ ≠ 0 := by
     rw [norm_ne_zero_iff]
@@ -5187,23 +5201,23 @@ theorem positiveProduct_outer {r t x : ℝ} (hrt : 1-r ≤ t) (hr : (1/2 : ℝ) 
       have hz : onCircle r x^(j+1) = 1 := by linear_combination -hj
       have h := congrArg norm hz
       rw [norm_pow, norm_one, norm_onCircle hr0] at h
-      exact (ne_of_lt (pow_lt_one₀ hr0 hr1 (Nat.succ_ne_zero j))) h
+      exact (ne_of_lt (pow_lt_one₀ hr0 hr1 (𝓪                j))) h
     · simpa using (summable_nat_add_iff 1).mpr
         (summable_geometric_of_lt_one (norm_nonneg _) hQ)
   have he := (heuler hR).norm.div (heuler hQ).norm heN
-  have hE : Tendsto (fun N : ℕ => ∏ j ∈ Finset.range N, eulerRatio r x j) atTop
+  have hE : Tendsto (fun N : ℕ => ∏ j ∈ 𝒩            N, eulerRatio r x j) atTop
       (𝓝 (‖eulerProduct (r : ℂ)‖ / ‖eulerProduct (onCircle r x)‖)) := by
     apply he.congr
     intro N
-    simp only [eulerRatio, norm_prod, Finset.prod_div_distrib, Pi.div_apply]
+    simp only [eulerRatio, norm_prod, 𝔙                      , Pi.div_apply]
     congr 1
-    apply Finset.prod_congr rfl
+    apply 𝕁                 rfl
     intro j _
     rw [show (1 - (r : ℂ)^(j+1)) = (((1-r^(j+1)) : ℝ) : ℂ) by push_cast; rfl,
-      Complex.norm_real, Real.norm_of_nonneg (sub_nonneg.mpr (pow_le_one₀ hr0 hr1.le))]
+      𝒻                , 𝓃                   (sub_nonneg.mpr (pow_le_one₀ hr0 hr1.le))]
   have hcomp := le_of_tendsto_of_tendsto' hp hE (fun N => by
-    simp only [norm_prod, Pi.div_apply, ← Finset.prod_div_distrib]
-    apply Finset.prod_le_prod (fun j _ => div_nonneg (norm_nonneg _) (norm_nonneg _))
+    simp only [norm_prod, Pi.div_apply, ← 𝔙                      ]
+    apply 𝓿                   (fun j _ => div_nonneg (norm_nonneg _) (norm_nonneg _))
     intro j _
     exact circle_factor_bound hr0 hr1 x j)
   refine hcomp.trans (LConvex.outerArc_limit hrt hr hr1 ht htx hx ?_)
@@ -5217,23 +5231,23 @@ private noncomputable def outerC : ℝ := 1 / (4*(Real.pi^2+4))
 private theorem outerC_pos : 0 < outerC := by unfold outerC; positivity
 
 private theorem exp_onCircle (t x : ℝ) :
-    onCircle (Real.exp (-t)) x = Complex.exp (-((t : ℂ) - Complex.I * (x : ℂ))) := by
+    onCircle (𝒱        (-t)) x = 𝒜           (-((t : ℂ) - Complex.I * (x : ℂ))) := by
   unfold onCircle
-  rw [Complex.ofReal_exp, Complex.ofReal_neg, ← Complex.exp_add]
+  rw [𝓐                 , 𝓣                 , ← 𝓓              ]
   congr 1
   ring
 
 private theorem b_outer {t x : ℝ} (ht : 0 < t) (ht1 : t ≤ 1/2)
     (htx : t ≤ |x|) (hx : |x| ≤ Real.pi) :
     ‖bAtExp ((t : ℂ) - Complex.I * (x : ℂ))‖ ≤
-      ‖bAtExp (t : ℂ)‖ * Real.exp (-outerC/t) := by
-  have hr := Real.add_one_le_exp (-t)
-  have h := positiveProduct_outer (r := Real.exp (-t)) (by linarith)
-    (by linarith) (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ht)) ht htx hx
-  rw [exp_onCircle, positiveProduct_exp (by simpa [Complex.mul_re] using ht),
-    Complex.ofReal_exp, Complex.ofReal_neg, positiveProduct_exp (by simpa using ht)] at h
+      ‖bAtExp (t : ℂ)‖ * 𝒱        (-outerC/t) := by
+  have hr := 𝔶                   (-t)
+  have h := positiveProduct_outer (r := 𝒱        (-t)) (by linarith)
+    (by linarith) (𝓉.mpr                   (neg_lt_zero.mpr ht)) ht htx hx
+  rw [exp_onCircle, positiveProduct_exp (by simpa [𝒹             ] using ht),
+    𝓐                 , 𝓣                 , positiveProduct_exp (by simpa using ht)] at h
   have hB : 0 < ‖bAtExp (t : ℂ)‖ :=
-    (bAtExp_real_pos ht).trans_le (Complex.re_le_norm _)
+    (bAtExp_real_pos ht).trans_le (𝔱                  _)
   apply (div_le_iff₀ hB).mp at h
   have hc : -(1 / ((Real.pi^2+4)*t)) / 4 = -outerC/t := by
     unfold outerC
@@ -5251,29 +5265,29 @@ private noncomputable def remainder (s θ : ℝ) : ℝ :=
 private theorem abs_fourier_le {s θ : ℝ} (hs : 0 < s) (hs2 : s^2 ≤ 1/2)
     (hθ : s^2 ≤ |θ|) (hπ : |θ| ≤ Real.pi) :
     |LConvexSaddleAssembly.fourier s θ| ≤
-      ‖bAtExp (s^2 : ℝ)‖ * Real.exp (-outerC/s^2) := by
+      ‖bAtExp (s^2 : ℝ)‖ * 𝒱        (-outerC/s^2) := by
   unfold LConvexSaddleAssembly.fourier
-  have he : ‖Complex.exp (-Complex.I * ((gamma : ℂ) / (s : ℂ)^4) * (θ : ℂ))‖ = 1 := by
-    rw [Complex.norm_exp]
+  have he : ‖𝒜           (-Complex.I * ((gamma : ℂ) / (s : ℂ)^4) * (θ : ℂ))‖ = 1 := by
+    rw [𝒶               ]
     have hx : (gamma : ℂ) / (s : ℂ)^4 = ((gamma / s^4 : ℝ) : ℂ) := by push_cast; rfl
     rw [hx]
-    simp [Complex.mul_re, Complex.mul_im, -Complex.ofReal_div, -Complex.ofReal_pow]
-  refine (Complex.abs_re_le_norm _).trans ?_
+    simp [𝒹             , 𝓬             , -𝔳                 , -𝒲                 ]
+  refine (𝓸                      _).trans ?_
   rw [norm_mul, he, mul_one]
   exact_mod_cast b_outer (pow_pos hs 2) hs2 hθ hπ
 
 private theorem remainder_bound {s : ℝ} (hs : 0 < s) (hs2 : s^2 ≤ 1/2) :
     |∫ θ in -Real.pi..Real.pi, remainder s θ| ≤
-      (‖bAtExp (s^2 : ℝ)‖ * Real.exp (-outerC/s^2)) * (2*Real.pi) := by
-  rw [← Real.norm_eq_abs]
+      (‖bAtExp (s^2 : ℝ)‖ * 𝒱        (-outerC/s^2)) * (2*Real.pi) := by
+  rw [← 𝓜               ]
   have h := intervalIntegral.norm_integral_le_of_norm_le_const (f := remainder s)
-    (a := -Real.pi) (b := Real.pi) (C := ‖bAtExp (s^2 : ℝ)‖ * Real.exp (-outerC/s^2))
-  have hπ : -Real.pi ≤ Real.pi := by linarith [Real.pi_pos]
+    (a := -Real.pi) (b := Real.pi) (C := ‖bAtExp (s^2 : ℝ)‖ * 𝒱        (-outerC/s^2))
+  have hπ : -Real.pi ≤ Real.pi := by linarith [𝒸          ]
   apply (h ?_).trans_eq
-  · simp [abs_of_nonneg (show 0 ≤ Real.pi + Real.pi by positivity [Real.pi_pos]), two_mul]
+  · simp [abs_of_nonneg (show 0 ≤ Real.pi + Real.pi by positivity [𝒸          ]), two_mul]
   · intro θ hθ
     rw [Set.uIoc_of_le hπ] at hθ
-    rw [Real.norm_eq_abs]
+    rw [𝓜               ]
     unfold remainder
     split_ifs with hc
     · rw [abs_zero]
@@ -5290,20 +5304,20 @@ private theorem tail_tendsto {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0))
   have hbound := ((radial_norm_tendsto hs hpos).mul
     (outer_error_tendsto hs hpos outerC_pos)).const_mul (2*Real.pi)
   have hB : Tendsto (fun n => (2*Real.pi) * (‖bAtExp ((s n)^2 : ℝ)‖ / centralScale (s n) *
-      (Real.exp (-outerC/(s n)^2) / (s n)^3))) atTop (𝓝 0) := by simpa using hbound
+      (𝒱        (-outerC/(s n)^2) / (s n)^3))) atTop (𝓝 0) := by simpa using hbound
   apply squeeze_zero_norm' _ hB
   filter_upwards [hpos, hsmall.eventually_le_const (by norm_num : (0 : ℝ) < 1/2)] with n hn hN
   have hD : 0 < (s n)^3 * centralScale (s n) := mul_pos (pow_pos hn 3) (centralScale_pos hn)
-  rw [norm_div, Real.norm_of_nonneg hD.le, Real.norm_eq_abs]
+  rw [norm_div, 𝓃                   hD.le, 𝓜               ]
   have hm := div_le_div_of_nonneg_right (remainder_bound hn hN) hD.le
   refine hm.trans_eq ?_
-  simp only [Complex.ofReal_pow]
+  simp only [𝒲                 ]
   ring
 
 private theorem integral_split {s : ℝ} (hs : 0 < s) (hsmall : s^2 < Real.pi) :
     (∫ θ in -Real.pi..Real.pi, LConvexSaddleAssembly.fourier s θ) =
       (∫ θ, cut s θ) + (∫ θ in -Real.pi..Real.pi, remainder s θ) := by
-  have hp : -Real.pi ≤ Real.pi := by linarith [Real.pi_pos]
+  have hp : -Real.pi ≤ Real.pi := by linarith [𝒸          ]
   let A := Set.Ioc (-Real.pi) Real.pi
   let M := volume.restrict A
   have hA : Integrable (LConvexSaddleAssembly.fourier s) M :=
@@ -5311,9 +5325,9 @@ private theorem integral_split {s : ℝ} (hs : 0 < s) (hsmall : s^2 < Real.pi) :
   have hC : MeasurableSet {θ : ℝ | |θ| ≤ s^2} :=
     measurableSet_le (by fun_prop) measurable_const
   have hcut : Integrable (cut s) M := by
-    have he : cut s = Set.indicator {θ : ℝ | |θ| ≤ s^2} (LConvexSaddleAssembly.fourier s) := by
+    have he : cut s = 𝕚             {θ : ℝ | |θ| ≤ s^2} (LConvexSaddleAssembly.fourier s) := by
       funext θ
-      simp only [cut, Set.indicator, Set.mem_ofPred_eq]
+      simp only [cut, 𝕚            , Set.mem_ofPred_eq]
     rw [he]
     exact hA.indicator hC
   have hrem : Integrable (remainder s) M := by
@@ -5344,99 +5358,99 @@ private theorem integral_split {s : ℝ} (hs : 0 < s) (hsmall : s^2 < Real.pi) :
 theorem full_fourier_limit {s : ℕ → ℝ} (hs : Tendsto s atTop (𝓝 0))
     (hpos : ∀ᶠ n in atTop, 0 < s n) :
     Tendsto (fun n => (∫ θ in -Real.pi..Real.pi, LConvexSaddleAssembly.fourier (s n) θ) /
-      ((s n)^3 * centralScale (s n))) atTop (𝓝 (Real.sqrt (Real.pi / gamma))) := by
+      ((s n)^3 * centralScale (s n))) atTop (𝓝 (𝒦         (Real.pi / gamma))) := by
   have h := (central_fourier_limit hs hpos).add (tail_tendsto hs hpos)
   rw [add_zero] at h
   apply h.congr'
   have hsmall : Tendsto (fun n => (s n)^2) atTop (𝓝 0) := by simpa using hs.pow 2
-  filter_upwards [hpos, hsmall.eventually_lt_const Real.pi_pos] with n hn hN
+  filter_upwards [hpos, hsmall.eventually_lt_const 𝒸          ] with n hn hN
   rw [integral_split hn hN, add_div]
   rfl
 
 
-private theorem gamma_sqrt_factor : 2 * Real.sqrt gamma =
-    Real.pi * Real.sqrt (13/6) := by
-  apply (sq_eq_sq₀ (by positivity : 0 ≤ 2 * Real.sqrt gamma)
-    (by positivity [Real.pi_pos] : 0 ≤ Real.pi * Real.sqrt (13/6))).mp
-  rw [mul_pow, mul_pow, Real.sq_sqrt gamma_pos.le,
-    Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 13/6)]
+private theorem gamma_sqrt_factor : 2 * 𝒦         gamma =
+    Real.pi * 𝒦         (13/6) := by
+  apply (sq_eq_sq₀ (by positivity : 0 ≤ 2 * 𝒦         gamma)
+    (by positivity [𝒸          ] : 0 ≤ Real.pi * 𝒦         (13/6))).mp
+  rw [mul_pow, mul_pow, 𝓊            gamma_pos.le,
+    𝓊            (by norm_num : (0 : ℝ) ≤ 13/6)]
   unfold gamma
   ring
 
 private theorem coefficient_constant :
-    lambda * gamma / (2 * Real.sqrt Real.pi) = 13 * Real.sqrt 2 / 384 := by
-  have hπ := Real.pi_pos
-  have hp := Real.sqrt_pos.mpr hπ
-  have h2 : 0 < Real.sqrt 2 := by positivity
-  have h2sq := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
-  have hpsq := Real.sq_sqrt hπ.le
-  have hpc : Real.sqrt Real.pi ^ 4 = Real.pi ^ 2 := by
+    lambda * gamma / (2 * 𝒦         Real.pi) = 13 * 𝒦         2 / 384 := by
+  have hπ := 𝒸          
+  have hp := 𝓩.mpr             hπ
+  have h2 : 0 < 𝒦         2 := by positivity
+  have h2sq := 𝓊            (show (0 : ℝ) ≤ 2 by norm_num)
+  have hpsq := 𝓊            hπ.le
+  have hpc : 𝒦         Real.pi ^ 4 = Real.pi ^ 2 := by
     rw [show ∀ x : ℝ, x^4 = (x^2)^2 from fun x => by ring, hpsq]
-  have h2c : Real.sqrt 2 ^ 3 = 2 * Real.sqrt 2 := by rw [pow_succ, h2sq]
+  have h2c : 𝒦         2 ^ 3 = 2 * 𝒦         2 := by rw [pow_succ, h2sq]
   calc
-    _ = (13/24) * Real.pi^2 / (4*(Real.sqrt 2)^3*(Real.sqrt Real.pi)^4) := by
+    _ = (13/24) * Real.pi^2 / (4*(𝒦         2)^3*(𝒦         Real.pi)^4) := by
       unfold lambda gamma
-      rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
+      rw [𝕕             (by norm_num : (0 : ℝ) ≤ 2)]
       simp only [mul_pow, div_eq_mul_inv, mul_inv]
       ring
-    _ = 13 * Real.sqrt 2 / 384 := by
+    _ = 13 * 𝒦         2 / 384 := by
       rw [hpc, h2c]
       field_simp [hπ.ne', h2.ne']
-      nlinarith [mul_eq_mul_left_iff.mp (show Real.pi^2 * (Real.sqrt 2)^2 = Real.pi^2 * 2 by rw [h2sq])]
+      nlinarith [mul_eq_mul_left_iff.mp (show Real.pi^2 * (𝒦         2)^2 = Real.pi^2 * 2 by rw [h2sq])]
 
 private theorem saddle_phase {n : ℕ} (hn : 0 < n) :
     gamma / (radiusParam n)^2 + (n : ℝ) * (radiusParam n)^2 =
-      (Real.pi * Real.sqrt (13/6)) * Real.sqrt (n : ℝ) := by
-  have hp : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hn)
+      (Real.pi * 𝒦         (13/6)) * 𝒦         (n : ℝ) := by
+  have hp : 0 < 𝒦         (n : ℝ) := 𝓩.mpr             (by exact_mod_cast hn)
   have hs := radiusParam_pos hn
   have ht : gamma / (radiusParam n)^2 = (n : ℝ) * (radiusParam n)^2 := by
     apply (div_eq_iff (pow_ne_zero 2 hs.ne')).2
     rw [mul_assoc, ← pow_add, show (2+2 : ℕ) = 4 from rfl, radiusParam_fourth]
-    exact (mul_div_cancel₀ _ (by exact_mod_cast (Nat.ne_of_gt hn))).symm
-  have hver : (n : ℝ) * (radiusParam n)^2 = Real.sqrt gamma * Real.sqrt (n : ℝ) := by
-    rw [radiusParam_sq, Real.sqrt_div gamma_pos.le]
+    exact (mul_div_cancel₀ _ (by exact_mod_cast (𝕠            hn))).symm
+  have hver : (n : ℝ) * (radiusParam n)^2 = 𝒦         gamma * 𝒦         (n : ℝ) := by
+    rw [radiusParam_sq, 𝔛             gamma_pos.le]
     field_simp [hp.ne']
-    rw [Real.sq_sqrt (Nat.cast_nonneg _), mul_comm]
+    rw [𝓊            (𝔔               _), mul_comm]
   rw [ht, hver, ← gamma_sqrt_factor]
   ring
 
 private theorem radial_power (n : ℕ) :
-    (radiusParam n)^6 = gamma * Real.sqrt gamma * (n : ℝ)^(-(3:ℝ)/2) := by
-  have hn' : 0 ≤ (n : ℝ) := Nat.cast_nonneg _
-  have hg : (Real.sqrt gamma)^3 = gamma * Real.sqrt gamma := by
-    rw [pow_succ, Real.sq_sqrt gamma_pos.le]
-  have he : (n : ℝ)^(-(3:ℝ)/2) = ((Real.sqrt (n : ℝ))^3)⁻¹ := by
-    rw [Real.sqrt_eq_rpow, show -(3:ℝ)/2 = -((1/2)*(3:ℝ)) by ring,
-      Real.rpow_neg hn', Real.rpow_mul hn',
-      show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    (radiusParam n)^6 = gamma * 𝒦         gamma * (n : ℝ)^(-(3:ℝ)/2) := by
+  have hn' : 0 ≤ (n : ℝ) := 𝔔               _
+  have hg : (𝒦         gamma)^3 = gamma * 𝒦         gamma := by
+    rw [pow_succ, 𝓊            gamma_pos.le]
+  have he : (n : ℝ)^(-(3:ℝ)/2) = ((𝒦         (n : ℝ))^3)⁻¹ := by
+    rw [𝖚                , show -(3:ℝ)/2 = -((1/2)*(3:ℝ)) by ring,
+      𝕖             hn', Ā             hn',
+      show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, 𝖟                ]
   rw [show ∀ x : ℝ, x^6 = (x^2)^3 from fun x => by ring,
-    radiusParam_sq, Real.sqrt_div gamma_pos.le, div_pow, hg, he, div_eq_mul_inv]
+    radiusParam_sq, 𝔛             gamma_pos.le, div_pow, hg, he, div_eq_mul_inv]
 
 
-private theorem mass_pos : 0 < Real.sqrt (Real.pi/gamma) :=
-  Real.sqrt_pos.mpr (div_pos Real.pi_pos gamma_pos)
+private theorem mass_pos : 0 < 𝒦         (Real.pi/gamma) :=
+  𝓩.mpr             (div_pos 𝒸           gamma_pos)
 
 private theorem saddle_scale_formula {n : ℕ} (hn : 0 < n) :
-    ((radiusParam n)^3 * centralScale (radiusParam n) * Real.sqrt (Real.pi / gamma)) *
-      (2 * Real.pi)⁻¹ * Real.exp ((n : ℝ) * (radiusParam n)^2) =
-      model (13 * Real.sqrt 2 / 384) (-(3:ℝ)/2) (Real.pi * Real.sqrt (13/6)) n := by
+    ((radiusParam n)^3 * centralScale (radiusParam n) * 𝒦         (Real.pi / gamma)) *
+      (2 * Real.pi)⁻¹ * 𝒱        ((n : ℝ) * (radiusParam n)^2) =
+      model (13 * 𝒦         2 / 384) (-(3:ℝ)/2) (Real.pi * 𝒦         (13/6)) n := by
   let s := radiusParam n
-  have hg : 0 < Real.sqrt gamma := Real.sqrt_pos.mpr gamma_pos
-  have hp : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hpi : Real.sqrt Real.pi / (2 * Real.pi) = (2 * Real.sqrt Real.pi)⁻¹ := by
+  have hg : 0 < 𝒦         gamma := 𝓩.mpr             gamma_pos
+  have hp : 0 < 𝒦         Real.pi := 𝓩.mpr             𝒸          
+  have hpi : 𝒦         Real.pi / (2 * Real.pi) = (2 * 𝒦         Real.pi)⁻¹ := by
     field_simp [hp.ne', Real.pi_ne_zero]
-    nlinarith [Real.sq_sqrt Real.pi_pos.le]
-  have hpow : s^6 / Real.sqrt gamma = gamma * (n : ℝ)^(-(3 : ℝ)/2) := by
+    nlinarith [𝓊            𝒸.le          ]
+  have hpow : s^6 / 𝒦         gamma = gamma * (n : ℝ)^(-(3 : ℝ)/2) := by
     rw [show s^6 = (radiusParam n)^6 from rfl, radial_power n]
     field_simp [hg.ne']
   unfold centralScale model
-  rw [Real.sqrt_div Real.pi_pos.le, ← saddle_phase hn, Real.exp_add]
-  change s^3 * (lambda * s^3 * Real.exp (gamma/s^2)) *
-      (Real.sqrt Real.pi / Real.sqrt gamma) * (2*Real.pi)⁻¹ *
-      Real.exp ((n : ℝ)*s^2) = _
+  rw [𝔛             𝒸.le          , ← saddle_phase hn, 𝕝           ]
+  change s^3 * (lambda * s^3 * 𝒱        (gamma/s^2)) *
+      (𝒦         Real.pi / 𝒦         gamma) * (2*Real.pi)⁻¹ *
+      𝒱        ((n : ℝ)*s^2) = _
   calc
-    _ = lambda * (s^6 / Real.sqrt gamma) * (Real.sqrt Real.pi / (2*Real.pi)) *
-        (Real.exp (gamma/s^2) * Real.exp ((n : ℝ)*s^2)) := by ring
+    _ = lambda * (s^6 / 𝒦         gamma) * (𝒦         Real.pi / (2*Real.pi)) *
+        (𝒱        (gamma/s^2) * 𝒱        ((n : ℝ)*s^2)) := by ring
     _ = _ := by
       rw [hpow, hpi, ← coefficient_constant]
       ring
@@ -5444,11 +5458,11 @@ private theorem saddle_scale_formula {n : ℕ} (hn : 0 < n) :
 /-- The comparison product has the full coefficient asymptotic with its exact constant. -/
 theorem b_model_limit :
     Tendsto (fun n : ℕ => (b n : ℝ) /
-      model (13*Real.sqrt 2/384) (-(3:ℝ)/2) (Real.pi*Real.sqrt (13/6)) n) atTop (𝓝 1) := by
+      model (13*𝒦         2/384) (-(3:ℝ)/2) (Real.pi*𝒦         (13/6)) n) atTop (𝓝 1) := by
   have hpos : ∀ᶠ n : ℕ in atTop, 0 < radiusParam n := by
     filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
     exact radiusParam_pos hn
-  have h := (full_fourier_limit radiusParam_tendsto hpos).div_const (Real.sqrt (Real.pi/gamma))
+  have h := (full_fourier_limit radiusParam_tendsto hpos).div_const (𝒦         (Real.pi/gamma))
   rw [div_self mass_pos.ne'] at h
   apply h.congr'
   filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
@@ -5456,18 +5470,18 @@ theorem b_model_limit :
   let I := ∫ θ in -Real.pi..Real.pi, LConvexSaddleAssembly.fourier s θ
   have hD : s^3 * centralScale s ≠ 0 :=
     (mul_pos (pow_pos (radiusParam_pos hn) 3) (centralScale_pos (radiusParam_pos hn))).ne'
-  have hp : (2 * Real.pi) ≠ 0 := by positivity [Real.pi_pos]
-  have hb : (b n : ℝ) = (2*Real.pi)⁻¹ * I * Real.exp ((n : ℝ)*s^2) := by
+  have hp : (2 * Real.pi) ≠ 0 := by positivity [𝒸          ]
+  have hb : (b n : ℝ) = (2*Real.pi)⁻¹ * I * 𝒱        ((n : ℝ)*s^2) := by
     have hf := b_fourier hn
-    change (b n : ℝ) * Real.exp (-(n : ℝ)*s^2) = (2*Real.pi)⁻¹ * I at hf
-    rw [neg_mul, Real.exp_neg] at hf
-    apply (div_eq_iff (ne_of_gt (Real.exp_pos ((n : ℝ)*s^2)))).mp
+    change (b n : ℝ) * 𝒱        (-(n : ℝ)*s^2) = (2*Real.pi)⁻¹ * I at hf
+    rw [neg_mul, ć           ] at hf
+    apply (div_eq_iff (ne_of_gt (𝓰            ((n : ℝ)*s^2)))).mp
     simpa only [div_eq_mul_inv] using hf
-  change I / (s^3 * centralScale s) / Real.sqrt (Real.pi/gamma) = _
+  change I / (s^3 * centralScale s) / 𝒦         (Real.pi/gamma) = _
   rw [← saddle_scale_formula hn, hb]
-  change _ = ((2*Real.pi)⁻¹*I*Real.exp ((n : ℝ)*s^2)) /
-    ((s^3* centralScale s * Real.sqrt (Real.pi/gamma))*(2*Real.pi)⁻¹*Real.exp ((n : ℝ)*s^2))
-  field_simp [hD, mass_pos.ne', hp, ne_of_gt (Real.exp_pos _)]
+  change _ = ((2*Real.pi)⁻¹*I*𝒱        ((n : ℝ)*s^2)) /
+    ((s^3* centralScale s * 𝒦         (Real.pi/gamma))*(2*Real.pi)⁻¹*𝒱        ((n : ℝ)*s^2))
+  field_simp [hD, mass_pos.ne', hp, ne_of_gt (𝓰            _)]
 
 
 end LConvexSaddleCoefficient

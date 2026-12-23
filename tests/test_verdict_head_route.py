@@ -32,6 +32,9 @@ case "$*" in
     echo base64
     echo dGhlb3JlbSB0IDogVHJ1ZSA6PSB0cml2aWFsCg==
     exit "$CONTENTS_RC" ;;
+  "api repos/example/test/contents/"*"?ref=main --jq .sha")
+    [ -z "$ON_MAIN" ] || { echo "$ON_MAIN"; exit 0; }
+    echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
   "api -X PUT repos/example/test/pulls/7/merge"*)
     [ -z "$MERGE_FORBIDDEN" ] || { echo 'gh: Resource not accessible by integration (HTTP 403)'; exit 1; }
     [ -e "$MERGE_REFUSED" ] || { echo '{"sha": "0000000000000000000000000000000000000001"}'; exit 0; }
@@ -51,6 +54,8 @@ class HeadRouteTest(unittest.TestCase):
     attempt = 1
     allow_rerun = False
     current_head = None
+    why = "the reason"
+    NEW_CHECK = "checker produced no verdict: GitHub refused this check's reads (HTTP 429)"   # only a REST check writes it
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -188,7 +193,7 @@ class HeadRouteTest(unittest.TestCase):
             (base / name).parent.mkdir(parents=True, exist_ok=True)
             (base / name).write_text(text)
         (slot / "artifact/pr.txt").write_text("7\n")
-        (slot / "artifact/verdict.json").write_text(json.dumps({"verdict": verdict, "reason": "the reason"}))
+        (slot / "artifact/verdict.json").write_text(json.dumps({"verdict": verdict, "reason": self.why}))
         pr = {"number": 7, "state": "open", "base": {"ref": "main"}, "head": {"sha": current_head or self.current_head or head},
               "changed_files": 1, "created_at": "2026-11-29T07:00:00Z", "draft": False, "labels": [], "title": "p",
               "user": {"login": "someone"}}
@@ -204,12 +209,13 @@ class HeadRouteTest(unittest.TestCase):
                "RUN_ID": "1", "RUN_ATTEMPT": str(self.attempt), "ALLOW_RERUN": str(int(self.allow_rerun)),
                "GH_LOG": str(log), "PR_JSON": str(ws / "pr.json"),
                "MERGE_REFUSED": str(refused_flag), "GITHUB_WORKSPACE": str(ws), "OMA_COMMENT_EVERY": "0",
+               "OMA_RERUN_GATE": str(self.root / "rerun-gate"), "OMA_RERUN_EVERY": "0",
                "GIT_LOG": str(git_log),
                "OMA_FILED_EARLY_RULE_AT": "2100-01-01T00:00:00Z", "GH_GET_PAUSE": "0",
                "CONTENTS_RC": "1" if fail_contents else "0",
                "PATH": str(self.bin) + os.pathsep + os.environ["PATH"], **(extra_env or {})}
         env.setdefault("MERGE_FORBIDDEN", "")
-        for name in ("OMA_PREREQ_CACHE", "OMA_ORDER_TICKET", "OMA_ORDER_MODE", "RUNNER_TEMP", "REMERGE",
+        for name in ("OMA_PREREQ_CACHE", "OMA_ORDER_TICKET", "OMA_ORDER_MODE", "RUNNER_TEMP", "REMERGE", "GH_TOKEN_BASE", "GH_BIN",
                      "MERGER_INTAKE_MAX_AGE", "MERGER_INTAKE_MAIN_AGE"):
             if name not in (extra_env or {}):
                 env.pop(name, None)
@@ -239,6 +245,27 @@ class HeadRouteTest(unittest.TestCase):
         out = self.same_both_ways(self.pull({"proofs/New.lean": SHORT}), "accepted")
         self.assertTrue(out["decision"].startswith("accepted\nproofs/New.lean\n"))
         self.assertEqual(out["calls"].count("-X PUT repos/example/test/pulls/7/merge"), 1)
+
+    def test_merge_api_switch(self):
+        # .github/merger-api-merge: the merge API instead of git_merge.sh, never for a file main already has
+        head = self.pull({"proofs/New.lean": SHORT})
+        def run(switch, on_main="", **kw):
+            env = {"OMA_WRITER_SPACING": "1", "ON_MAIN": on_main, "OMA_WRITER_CLOCK": str(self.root / "clock"),
+                   "OMA_MAIN_LOCK": str(self.root / "lock")}
+            (self.root / "clock").write_text("0\n")
+            return self.verdict(head, "accepted", True, git_merge=MERGED_BY_GIT, tools=("merger_spacing.sh",), extra_env=env,
+                                ws_files={"base/.github/merger-api-merge": switch}, **kw)
+        put = "-X PUT repos/example/test/pulls/7/merge"
+        on = run("use 5 4102444800\n")
+        self.assertEqual(on["calls"].count(put), 1)
+        self.assertNotIn("merged by git", on["out"])
+        self.assertTrue(on["decision"].startswith("accepted\nproofs/New.lean\n"))
+        dup = run("use 5 4102444800\n", on_main="1" * 40)
+        self.assertNotIn(put, dup["calls"])
+        self.assertIn("already on main", dup["reason"])
+        off = run("use 5 1600000000\n")
+        self.assertNotIn(put, off["calls"])
+        self.assertIn("merged by git", off["out"])
 
     def test_graph_holding_main_needs_no_lock(self):
         # Every review reads the shared graph while the switch is on: one that already holds this main must not queue
@@ -338,6 +365,7 @@ class HeadRouteTest(unittest.TestCase):
 
     def test_fault_reports_only_confirmed_retry_requests(self):
         head = self.pull({"proofs/New.lean": SHORT})
+        self.why = self.NEW_CHECK
         for attempt, allowed in [(1, True), (1, False), (2, True), (3, True)]:
             with self.subTest(attempt=attempt, allowed=allowed):
                 self.attempt, self.allow_rerun = attempt, allowed
@@ -352,7 +380,7 @@ class HeadRouteTest(unittest.TestCase):
                 self.assertIn("gave no verdict", calls)
                 self.assertIn(head, calls)
                 self.assertIn("https://example.invalid/run", calls)
-                self.assertNotIn("the reason", calls)
+                self.assertNotIn("refused this check", calls)
                 self.assertNotRegex(calls, r"Three attempts failed|has been notified|Pushing any new commit")
                 requested = allowed and attempt < 3
                 self.assertEqual(out["rerun"], requested)
@@ -360,6 +388,58 @@ class HeadRouteTest(unittest.TestCase):
                 self.assertEqual("requested a rerun" in calls, requested)
                 self.assertEqual("does not confirm completion" in calls, requested)
                 self.assertEqual("No automatic retry confirmed" in calls, not requested)
+
+    def test_fault_rerun_asks_with_the_jobs_token(self):
+        # gh as the merger exports it: the App's token, which may not re-run a workflow; the job's own token may
+        head = self.pull({"proofs/New.lean": SHORT})
+        real = self.root / "gh-by-token"
+        real.write_text('#!/bin/sh\necho "$GH_TOKEN $*" >> "$TOKEN_LOG"\n[ "$GH_TOKEN" = job ]\n')
+        real.chmod(0o755)
+        self.allow_rerun, self.why = False, self.NEW_CHECK
+        for token, requested in (("job", True), ("other", False)):
+            with self.subTest(token=token):
+                used = self.root / f"tokens-{token}"
+                out = self.verdict(head, "fault", False,
+                                   extra_env={"GH_TOKEN_BASE": token, "GH_BIN": str(real), "TOKEN_LOG": str(used)})
+                self.assertEqual(used.read_text(), f"{token} api -X POST repos/example/test/actions/runs/1/rerun\n")
+                self.assertEqual(out["calls"].count("/rerun"), int(not requested))   # gh's own token, only after a refusal
+                self.assertEqual(out["rerun"], requested)
+                self.assertEqual("requested a rerun" in out["calls"], requested)
+
+    def test_fault_reruns_are_spaced(self):
+        # faults come in waves: one request per OMA_RERUN_EVERY seconds for all the slots, the others say none was made
+        head = self.pull({"proofs/New.lean": SHORT})
+        self.allow_rerun, self.why = True, self.NEW_CHECK
+        first, second = (self.verdict(head, "fault", False, extra_env={"OMA_RERUN_EVERY": "600"}) for _ in range(2))
+        self.assertTrue(first["rerun"])
+        self.assertFalse(second["rerun"])
+        self.assertNotIn("/rerun", second["calls"])
+        self.assertIn("No automatic retry confirmed", second["calls"])
+
+    def test_fault_of_an_older_check_is_not_asked_again(self):
+        # a rerun replays the first run's workflow file: a check that still reads through Git would be refused again
+        head = self.pull({"proofs/New.lean": SHORT})
+        self.allow_rerun = True
+        for self.why in ("checker produced no verdict", "could not build S", ""):
+            with self.subTest(why=self.why):
+                out = self.verdict(head, "fault", False)
+                self.assertFalse(out["rerun"])
+                self.assertNotIn("/rerun", out["calls"])
+                self.assertIn("No automatic retry confirmed", out["calls"])
+                self.assertTrue(out["proof_fault"])
+        self.assertFalse((self.root / "rerun-gate").exists())   # and it takes nobody's turn
+
+    def test_fault_leaves_any_new_file_open_for_another_check(self):
+        # proof-fault.flag becomes done/fault.<pr>.<head>: the batch checker may take the head again
+        self.attempt = 3
+        for path, text, verdict, left in [("reductions/X.R1.lean", "import Mathlib\n", "fault", True),
+                                          ("statements/X.lean", "theorem x : True := trivial\n", "fault", True),
+                                          ("reductions/X.R1.lean", "import Mathlib\n", "rejected", False),
+                                          ("proofs/Old.lean", SHORT, "fault", False)]:   # a shorter proof
+            with self.subTest(path=path, verdict=verdict):
+                out = self.verdict(self.pull({path: text}), verdict, True)
+                self.assertEqual("**FAULT** on our side" in out["calls"], verdict == "fault")
+                self.assertEqual(out["proof_fault"], left)
 
     def test_fault_for_superseded_head_is_silent(self):
         head = self.pull({"proofs/New.lean": SHORT})
