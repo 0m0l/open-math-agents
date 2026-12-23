@@ -1,52 +1,28 @@
 import OMAStatements.S_mo_427994
-import Mathlib
+import Mathlib.Tactic
 
 open OMA.S_mo_427994 MvPolynomial
 
-private lemma d0 : pderiv (0 : Fin 2) (X 0 : MvPolynomial (Fin 2) ℂ) = 1 := pderiv_X_self 0
-private lemma d1 : pderiv (1 : Fin 2) (X 1 : MvPolynomial (Fin 2) ℂ) = 1 := pderiv_X_self 1
-private lemma d01 : pderiv (0 : Fin 2) (X 1 : MvPolynomial (Fin 2) ℂ) = 0 :=
-  pderiv_X_of_ne (by decide)
-private lemma d10 : pderiv (1 : Fin 2) (X 0 : MvPolynomial (Fin 2) ℂ) = 0 :=
-  pderiv_X_of_ne (by decide)
-
-private lemma key (a b c : ℂ) : act a b c f =
-    C a * (5 * X 0 ^ 5 + X 0 ^ 3 * X 1 ^ 2) + C b * (2 * X 0 ^ 4 * X 1) +
-      C c * (5 * X 0 ^ 4 * X 1 + 3 * X 0 ^ 2 * X 1 ^ 3) := by
-  simp only [act, f, map_add, Derivation.leibniz, Derivation.leibniz_pow, d0, d1, d01, d10,
-    smul_eq_mul, MvPolynomial.smul_eq_C_mul, nsmul_eq_mul]
-  push_cast
-  ring
-
 theorem OMA.solution : type_of% @OMA.S_mo_427994.main := by
-  show
-    (f = X 0 ^ 5 + X 0 ^ 3 * X 1 ^ 2 ∧
-      act 1 0 0 (X 0 ^ 5) = (5 : ℂ) • X 0 ^ 5 ∧
-      act 1 0 0 (X 0 ^ 3 * X 1 ^ 2) = (1 : ℂ) • (X 0 ^ 3 * X 1 ^ 2)) ∧
-    ∀ a b c l : ℂ, act a b c f = l • f → a = 0 ∧ b = 0 ∧ c = 0
+  have h01 : (0 : Fin 2) ≠ 1 := by decide
+  have h10 : (1 : Fin 2) ≠ 0 := by decide
   refine ⟨⟨rfl, ?_, ?_⟩, ?_⟩
-  · simp only [act, map_add, Derivation.leibniz, Derivation.leibniz_pow, d0, d1, d01, d10,
-      smul_eq_mul, MvPolynomial.smul_eq_C_mul, nsmul_eq_mul]
-    push_cast
-    simp only [map_one, map_zero, map_ofNat]
-    ring
-  · simp only [act, map_add, Derivation.leibniz, Derivation.leibniz_pow, d0, d1, d01, d10,
-      smul_eq_mul, MvPolynomial.smul_eq_C_mul, nsmul_eq_mul]
-    push_cast
-    simp only [map_one, map_zero, map_ofNat]
-    ring
+  · simp [act, pderiv_pow, h01, Algebra.smul_def, map_ofNat] <;> ring
+  · simp [act, pderiv_mul, pderiv_pow, h01, h10, Algebra.smul_def] <;> ring
   · intro a b c l h
-    rw [key, f, MvPolynomial.smul_eq_C_mul] at h
-    have e : ∀ y : ℂ, a * (5 + y ^ 2) + b * (2 * y) + c * (5 * y + 3 * y ^ 3) =
-        l * (1 + y ^ 2) := by
-      intro y
-      have := congrArg (MvPolynomial.eval ![1, y]) h
-      simpa using this
-    have e0 := e 0
-    have e1 := e 1
-    have e2 := e (-1)
-    have e3 := e 2
-    have hc : c = 0 := by linear_combination (e3 - 3 * e1 - e2 + 3 * e0) / 18
-    have hb : b = 0 := by linear_combination (e1 - e2) / 4 - 4 * hc
-    have ha : a = 0 := by linear_combination -(e1 + e2 - 4 * e0) / 8
+    have he (t : ℂ) : 5*a + a*t^2 + 2*b*t + c*(5*t + 3*t^3) = l*(1+t^2) := by
+      let v : Fin 2 → ℂ := fun i => if i = 0 then 1 else t
+      have hh := congrArg (eval v) h
+      simp [act, f, pderiv_pow, pderiv_mul, h01, h10, Algebra.smul_def, v] at hh
+      linear_combination hh
+    have e0 := he 0
+    have e1 := he 1
+    have en := he (-1)
+    have e2 := he 2
+    norm_num at e0 e1 en e2
+    have ha : a = 0 := by linear_combination (1/2 : ℂ)*e0 - (1/8 : ℂ)*e1 - (1/8 : ℂ)*en
+    have hl : l = 0 := by linear_combination 5*ha - e0
+    have hb : b = 0 := by
+      linear_combination (17/36 : ℂ)*e1 - (17/36 : ℂ)*en - (2/9 : ℂ)*e2 + 2*ha - (10/9 : ℂ)*hl
+    have hc : c = 0 := by linear_combination (1/16 : ℂ)*e1 - (1/16 : ℂ)*en - (1/4 : ℂ)*hb
     exact ⟨ha, hb, hc⟩

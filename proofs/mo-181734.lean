@@ -1,249 +1,229 @@
 import OMAStatements.S_mo_181734
-import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.Finiteness.Cardinality
-import Mathlib.Algebra.MvPolynomial.Division
+import Mathlib
 
-open OMA.S_mo_181734 MvPolynomial
-namespace NodeProof
+-- Problem: mo-181734
+-- Upstream: https://mathoverflow.net/questions/181734
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-lemma pid (R : Type) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
-    (M : Type) [AddCommGroup M] [Module R M] [Module.Finite R M] :
-    HasFiniteLocallyFreeResolution R M := by
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
-  let P : ℕ → Type := fun
-    | 0 => Fin n → R
+
+
+namespace OMA.Aux_mo_181734
+open OMA.S_mo_181734
+
+variable {R : Type} [CommRing R]
+
+lemma pid [IsDomain R] [IsPrincipalIdealRing R] (M : Type) [AddCommGroup M]
+    [Module R M] [Module.Finite R M] : HasFiniteLocallyFreeResolution R M := by
+  obtain ⟨n, v, hv⟩ := Module.Finite.exists_fin (R := R) (M := M)
+  let F := Fin n →₀ R
+  let f : F →ₗ[R] M := Finsupp.linearCombination R v
+  have hf : Function.Surjective f := LinearMap.range_eq_top.mp
+    ((Finsupp.range_linearCombination R).trans hv)
+  let P : ℕ → Submodule R F
+    | 0 => ⊤
     | 1 => LinearMap.ker f
-    | _ + 2 => PUnit
-  let A : ∀ i, AddCommGroup (P i) := fun
-    | 0 => inferInstanceAs (AddCommGroup (Fin n → R))
-    | 1 => inferInstanceAs (AddCommGroup (LinearMap.ker f))
-    | _ + 2 => inferInstanceAs (AddCommGroup PUnit)
-  let B : ∀ i, Module R (P i) := fun
-    | 0 => inferInstanceAs (Module R (Fin n → R))
-    | 1 => inferInstanceAs (Module R (LinearMap.ker f))
-    | _ + 2 => inferInstanceAs (Module R PUnit)
-  have C : ∀ i, Module.Projective R (P i) := fun
-    | 0 => inferInstanceAs (Module.Projective R (Fin n → R))
-    | 1 => inferInstanceAs (Module.Projective R (LinearMap.ker f))
-    | _ + 2 => inferInstanceAs (Module.Projective R PUnit)
-  have D : ∀ i, Module.Finite R (P i) := fun
-    | 0 => inferInstanceAs (Module.Finite R (Fin n → R))
-    | 1 => inferInstanceAs (Module.Finite R (LinearMap.ker f))
-    | _ + 2 => inferInstanceAs (Module.Finite R PUnit)
-  let d : ∀ i, P (i+1) →ₗ[R] P i := fun
-    | 0 => (LinearMap.ker f).subtype
+    | _ + 2 => ⊥
+  let aug := f.comp (P 0).subtype
+  let d : ∀ i, P (i+1) →ₗ[R] P i
+    | 0 => Submodule.inclusion (show P 1 ≤ P 0 from le_top)
     | _ + 1 => 0
-  refine ⟨1, P, A, B, C, D, f, d, hf, Submodule.range_subtype _, ?_, ?_⟩
-  · rintro (_|i)
-    · exact (LinearMap.range_zero).trans (Submodule.ker_subtype _).symm
-    · have : Subsingleton (P (i+1+1)) := inferInstanceAs (Subsingleton PUnit)
-      exact Subsingleton.elim _ _
-  · rintro (_|_|i) h
+  refine ⟨1, fun i => P i, inferInstance, inferInstance, fun i => ?_, fun i => ?_,
+    aug, d, ?_, ?_, ?_, ?_⟩
+  · infer_instance
+  · infer_instance
+  · intro m
+    obtain ⟨u, rfl⟩ := hf m
+    exact ⟨⟨u, Submodule.mem_top⟩, rfl⟩
+  · ext z
+    constructor
+    · rintro ⟨u, rfl⟩
+      exact u.property
+    · intro hz
+      exact ⟨⟨z.val, hz⟩, rfl⟩
+  · intro i
+    ext z
+    constructor
+    · rintro ⟨u, rfl⟩
+      change d i 0 = 0
+      exact map_zero _
+    · intro hz
+      refine ⟨0, ?_⟩
+      rw [map_zero]
+      cases i with
+      | zero => exact Subtype.ext (congrArg (fun u : P 0 => u.val) (LinearMap.mem_ker.mp hz).symm)
+      | succ i => exact Subtype.ext (show (0 : F) = z.val from Eq.symm z.property)
+  · rintro (_|_|i) hi
     · omega
     · omega
-    · exact inferInstanceAs (Subsingleton PUnit)
+    exact ⟨fun u v => Subtype.ext ((show u.val = 0 from u.property).trans
+      (show v.val = 0 from v.property).symm)⟩
 
-section
-variable {R : Type} [CommRing R] {a b : R}
+def DividesOn (a b : R) {P M : Type} [AddCommGroup P] [Module R P]
+    [AddCommGroup M] [Module R M] (f : P →ₗ[R] M) :=
+  ∀ z, a • f z = 0 → ∃ w, b • f w = f z
 
-def DividesKer (a b : R) (M : Type) [AddCommGroup M] [Module R M] :=
-  ∀ m : M, a • m = 0 → ∃ t : M, b • t = m
-
-lemma proj (h : DividesKer a b R) (P : Type) [AddCommGroup P] [Module R P]
-    [hp : Module.Projective R P] : DividesKer a b P := by
+lemma onProj {a b : R} (h : ∀ r, a * r = 0 → b ∣ r)
+    {P : Type} [AddCommGroup P] [Module R P] [Module.Projective R P]
+    (z : P) (hz : a • z = 0) : ∃ w, b • w = z := by
   classical
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp hp
-  intro m hm
-  have he : a • s m = 0 := by rw [← map_smul, hm, map_zero]
-  have hw (i : P) : ∃ t : R, b • t = s m i ∧ (s m i = 0 → t = 0) := by
-    by_cases hi : s m i = 0
-    · exact ⟨0, by rw [smul_zero, hi], fun _ => rfl⟩
-    obtain ⟨t, ht⟩ := h (s m i) (DFunLike.congr_fun he i)
-    exact ⟨t, ht, fun e => (hi e).elim⟩
-  choose t ht hz using hw
-  let v := Finsupp.onFinset (s m).support t (fun i hi =>
-    Finsupp.mem_support_iff.mpr (mt (hz i) hi))
-  have hv : b • v = s m := by
+  obtain ⟨s, hs⟩ := Module.Projective.out (R := R) (P := P)
+  have hc : ∀ i, ∃ t, b * t = s z i ∧ (s z i = 0 → t = 0) := by
+    intro i
+    by_cases hi : s z i = 0
+    · exact ⟨0, by simp [hi], fun _ => rfl⟩
+    have hh : a • s z = 0 := by rw [← map_smul, hz, map_zero]
+    obtain ⟨t, ht⟩ := h (s z i) (congrArg (fun u : P →₀ R => u i) hh)
+    exact ⟨t, ht.symm, fun e => (hi e).elim⟩
+  choose t ht using hc
+  let w := Finsupp.onFinset (s z).support t (fun i hi =>
+    Finsupp.mem_support_iff.mpr (mt (ht i).2 hi))
+  have hw : b • w = s z := by
     ext i
-    exact ht i
-  refine ⟨Finsupp.linearCombination R (id : P → P) v, ?_⟩
-  rw [← map_smul, hv]
-  exact DFunLike.congr_fun hs m
+    exact (ht i).1
+  refine ⟨Finsupp.linearCombination R id w, ?_⟩
+  rw [← map_smul, hw, hs z]
 
-def Good {P M : Type} [AddCommGroup P] [Module R P] [AddCommGroup M] [Module R M]
-    (a b : R) (f : P →ₗ[R] M) :=
-  ∀ m : P, a • f m = 0 → ∃ t : P, b • f t = f m
+lemma descend {a b : R} (hab : b * a = 0) (h : ∀ r, a * r = 0 → b ∣ r)
+    {P Q M : Type} [AddCommGroup P] [Module R P] [Module.Projective R P]
+    [AddCommGroup Q] [Module R Q] [AddCommGroup M] [Module R M]
+    (f : P →ₗ[R] M) (g : Q →ₗ[R] P) (he : LinearMap.range g = LinearMap.ker f)
+    (hg : DividesOn b a g) : DividesOn a b f := by
+  intro z hz
+  obtain ⟨u, hu⟩ : a • z ∈ LinearMap.range g := by
+    rw [he, LinearMap.mem_ker, map_smul, hz]
+  obtain ⟨v, hv⟩ := hg u (by rw [hu, smul_smul, hab, zero_smul])
+  obtain ⟨w, hw⟩ := onProj h (z - g v) (by rw [smul_sub, hv, hu, sub_self])
+  have h0 : f (g v) = 0 := LinearMap.mem_ker.mp (he ▸ (LinearMap.mem_range_self g v))
+  exact ⟨w, by rw [← map_smul, hw, map_sub, h0, sub_zero]⟩
 
-lemma descend {Q P M : Type} [AddCommGroup Q] [Module R Q] [AddCommGroup P]
-    [Module R P] [Module.Projective R P] [AddCommGroup M] [Module R M]
-    (hab : b * a = 0) (ha : DividesKer a b R)
-    (f : P →ₗ[R] M) (g : Q →ₗ[R] P) (ex : LinearMap.range g = LinearMap.ker f)
-    (hg : Good b a g) : Good a b f := by
-  intro m hm
-  obtain ⟨u, hu⟩ : a • m ∈ LinearMap.range g := by
-    rw [ex, LinearMap.mem_ker, map_smul, hm]
-  obtain ⟨v, hv⟩ := hg u (by rw [hu, ← mul_smul, hab, zero_smul])
-  obtain ⟨t, ht⟩ := proj ha P (m - g v) (by rw [smul_sub, hv, hu, sub_self])
-  have hzero : f (g v) = 0 :=
-    LinearMap.mem_ker.mp (ex ▸ (show g v ∈ LinearMap.range g from ⟨v,rfl⟩))
-  exact ⟨t, by rw [← map_smul, ht, map_sub, hzero, sub_zero]⟩
-
-lemma resolve {M : Type} [AddCommGroup M] [Module R M] (hab : a * b = 0)
-    (ha : DividesKer a b R) (hb : DividesKer b a R)
-    (h : HasFiniteProjectiveResolution R M) : DividesKer a b M := by
-  obtain ⟨n,P,A,B,C,f,d,hf,h0,hd,hn⟩ := h
-  have step (j i : ℕ) (hi : n < i + 1 + j) : Good a b (d i) ∧ Good b a (d i) := by
-    induction j generalizing i with
+lemma obstruction (a b : R) (hab : a * b = 0)
+    (ha : ∀ r, a * r = 0 → b ∣ r) (hb : ∀ r, b * r = 0 → a ∣ r)
+    (I : Ideal R) (hi : I ≠ ⊤) (ia : a ∈ I) (ib : b ∈ I) :
+    ¬ HasFiniteProjectiveResolution R (R ⧸ I) := by
+  rintro ⟨n, P, adds, mods, projs, f, d, hf, he, hd, hn⟩
+  have hba := (mul_comm b a).trans hab
+  have aux : ∀ m i : ℕ, n ≤ i + m →
+      DividesOn a b (d i) ∧ DividesOn b a (d i) := by
+    intro m
+    induction m with
     | zero =>
-      have := hn (i+1) hi
-      constructor <;> intro m hm <;>
-        exact ⟨0, by rw [Subsingleton.elim m 0, map_zero, smul_zero]⟩
-    | succ j ih =>
-      obtain ⟨u,v⟩ := ih (i+1) (by omega)
-      exact ⟨descend (by rwa [mul_comm]) ha _ _ (hd i) v, descend hab hb _ _ (hd i) u⟩
-  intro m hm
-  obtain ⟨t, rfl⟩ := hf m
-  obtain ⟨v,hv⟩ := descend (by rwa [mul_comm]) ha f _ h0 (step n 0 (by omega)).2 t hm
-  exact ⟨f v,hv⟩
-end
+      intro i hi
+      have := hn (i+1) (by omega)
+      have dz (z : P (i+1)) : d i z = 0 := by
+        rw [Subsingleton.elim z 0, map_zero]
+      constructor <;> intro z _ <;> exact ⟨0, by rw [map_zero, smul_zero, dz]⟩
+    | succ m ih =>
+      intro i hi
+      obtain ⟨h₁, h₂⟩ := ih (i+1) (by omega)
+      exact ⟨descend hba ha _ _ (hd i) h₂, descend hab hb _ _ (hd i) h₁⟩
+  obtain ⟨z, hz⟩ := hf 1
+  have kill (r : R) (hr : r ∈ I) (u : R ⧸ I) : r • u = 0 := by
+    rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
+      Ideal.Quotient.eq_zero_iff_mem.mpr hr, zero_mul]
+  obtain ⟨w, hw⟩ := descend hba ha f _ he (aux n 0 (by omega)).2 z (kill a ia _)
+  rw [kill b ib, hz] at hw
+  exact hi ((Ideal.eq_top_iff_one I).mpr (Ideal.Quotient.eq_zero_iff_mem.mp
+    ((map_one (Ideal.Quotient.mk I)).trans hw.symm)))
 
-section
-variable {S R : Type} [CommRing S] [IsDomain S] [CommRing R]
-    (F : S →+* R) (sur : Function.Surjective F) {x y : S}
+lemma branch (I : Ideal R) (x : R) (hx : Prime x) (h : I ≤ Ideal.span {x}) :
+    ∃ p : Ideal (R ⧸ I), p.IsPrime ∧ ∀ r, Ideal.Quotient.mk I r ∈ p ↔ x ∣ r := by
+  have := (Ideal.span_singleton_prime hx.ne_zero).mpr hx
+  refine ⟨Ideal.comap (Ideal.Quotient.factor h) ⊥, Ideal.comap_isPrime _ _, ?_⟩
+  intro r
+  rw [Ideal.mem_comap, Ideal.Quotient.factor_mk, Ideal.mem_bot,
+    Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
 
-include sur in
-lemma ann (hx : x ≠ 0) (ker : ∀ t, F t = 0 ↔ x * y ∣ t) :
-    DividesKer (F x) (F y) R := by
-  intro r hr
-  obtain ⟨t,rfl⟩ := sur r
-  obtain ⟨u,hu⟩ := (ker (x*t)).mp (by rw [map_mul]; exact hr)
-  rw [mul_assoc] at hu
-  exact ⟨F u, by rw [smul_eq_mul, ← map_mul, mul_left_cancel₀ hx hu]⟩
-
-omit [IsDomain S] in
-include sur in
-lemma mem (ker : ∀ t, F t = 0 → x ∣ t) (t : S) :
-    F t ∈ Ideal.span {F x} ↔ x ∣ t := by
-  rw [Ideal.mem_span_singleton]
-  constructor
-  · rintro ⟨r, hr⟩
-    obtain ⟨u,rfl⟩ := sur r
-    have h := ker (t - x*u) (by rw [map_sub, map_mul, hr, sub_self])
-    exact (dvd_sub_left (dvd_mul_right x u)).mp h
-  · exact fun h => map_dvd F h
-
-omit [IsDomain S] in
-include sur in
-lemma primeSpan (hx : Prime x) (ker : ∀ t, F t = 0 → x ∣ t) :
-    (Ideal.span {F x}).IsPrime := by
-  constructor
-  · intro ht
-    exact hx.not_isUnit (isUnit_of_dvd_one ((mem F sur ker 1).mp (by rw [ht]; trivial)))
-  · intro u v
-    obtain ⟨s,rfl⟩ := sur u
-    obtain ⟨t,rfl⟩ := sur v
-    rw [← map_mul, mem F sur ker, mem F sur ker, mem F sur ker]
-    exact hx.dvd_or_dvd
-
-end
-
-lemma properties {R : Type} [CommRing R] (p q m : Ideal R)
-    (hp : p.IsPrime) (hq : q.IsPrime) (pm : p ≤ m) (qm : q ≤ m)
-    (hm : (1 : R) ∉ m) (h : p ⊓ q = ⊥) :
+lemma reducedConnected (p q I : Ideal R) (hp : p.IsPrime) (hq : q.IsPrime)
+    (he : p ⊓ q = ⊥) (pi : p ≤ I) (qi : q ≤ I) (hi : I ≠ ⊤) :
     IsReduced R ∧ ∀ e : R, e * e = e → e = 0 ∨ e = 1 := by
-  have zero (r : R) (u : r ∈ p) (v : r ∈ q) : r = 0 := by
-    have w : r ∈ p ⊓ q := ⟨u,v⟩
-    rwa [h, Ideal.mem_bot] at w
-  refine ⟨⟨?_⟩, ?_⟩
-  · rintro r ⟨n,hn⟩
-    exact zero r (hp.mem_of_pow_mem n (by rw [hn]; exact p.zero_mem))
-      (hq.mem_of_pow_mem n (by rw [hn]; exact q.zero_mem))
-  · intro e he
-    have he' : e * (e - 1) = 0 := by rw [mul_sub, he, mul_one, sub_self]
-    have bad (u : e ∈ m) (v : e - 1 ∈ m) : False :=
-      hm (by simpa using m.sub_mem u v)
-    rcases hp.mem_or_mem (show e * (e-1) ∈ p by rw [he']; exact p.zero_mem) with u|u <;>
-      rcases hq.mem_or_mem (show e * (e-1) ∈ q by rw [he']; exact q.zero_mem) with v|v
-    · exact Or.inl (zero e u v)
-    · exact (bad (pm u) (qm v)).elim
-    · exact (bad (qm v) (pm u)).elim
-    · exact Or.inr (sub_eq_zero.mp (zero _ u v))
+  have both {r : R} (u : r ∈ p) (v : r ∈ q) : r = 0 :=
+    Ideal.mem_bot.mp (he.le (show r ∈ p ⊓ q from ⟨u,v⟩))
+  have bad {r : R} (u : r ∈ I) (v : 1 - r ∈ I) : False :=
+    hi ((Ideal.eq_top_iff_one I).mpr (by simpa using I.add_mem v u))
+  constructor
+  · constructor
+    rintro r ⟨n, hn⟩
+    have hz : r ^ (n+1) = 0 := by rw [pow_succ, hn, zero_mul]
+    exact both ((hp.pow_mem_iff_mem _ n.succ_pos).mp (hz ▸ p.zero_mem))
+      ((hq.pow_mem_iff_mem _ n.succ_pos).mp (hz ▸ q.zero_mem))
+  · intro e h
+    have hz : e * (1 - e) = 0 := by rw [mul_sub, mul_one, h, sub_self]
+    rcases hp.mem_or_mem (show e * (1-e) ∈ p by rw [hz]; exact p.zero_mem) with u|u <;>
+      rcases hq.mem_or_mem (show e * (1-e) ∈ q by rw [hz]; exact q.zero_mem) with v|v
+    · exact Or.inl (both u v)
+    · exact (bad (pi u) (qi v)).elim
+    · exact (bad (qi v) (pi u)).elim
+    · exact Or.inr (sub_eq_zero.mp (both u v)).symm
 
-lemma obstruct {R : Type} [CommRing R] {a b : R} {m : Ideal R}
-    (hab : a * b = 0) (ha : DividesKer a b R) (hb : DividesKer b a R)
-    (am : a ∈ m) (bm : b ∈ m) (hm : (1 : R) ∉ m) :
-    ¬ HasFiniteProjectiveResolution R (R ⧸ m) := by
-  intro h
-  have kill (r : R) (hr : r ∈ m) (z : R ⧸ m) : r • z = 0 := by
-    change Ideal.Quotient.mk m r * z = 0
-    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hr, zero_mul]
-  obtain ⟨t,ht⟩ := resolve hab ha hb h 1 (kill a am 1)
-  rw [kill b bm] at ht
-  exact hm (Ideal.Quotient.eq_zero_iff_mem.mp (by rw [map_one, ht]))
+end OMA.Aux_mo_181734
 
-end NodeProof
-
-open NodeProof
+open OMA.S_mo_181734 OMA.Aux_mo_181734 MvPolynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_181734.main := by
-  refine ⟨pid, ?_⟩
+  constructor
+  · intro R _ _ _ M _ _ _
+    exact pid M
   intro k _
   let x : MvPolynomial (Fin 2) k := X 0
   let y : MvPolynomial (Fin 2) k := X 1
-  let I := Ideal.span ({x*y} : Set (MvPolynomial (Fin 2) k))
-  let F := Ideal.Quotient.mk I
-  have sur : Function.Surjective F := Ideal.Quotient.mk_surjective
-  have ker (t) : F t = 0 ↔ x*y ∣ t :=
-    Ideal.Quotient.eq_zero_iff_mem.trans Ideal.mem_span_singleton
-  have kx (t) (ht : F t = 0) : x ∣ t := dvd_trans (dvd_mul_right x y) ((ker t).mp ht)
-  have ky (t) (ht : F t = 0) : y ∣ t := dvd_trans (dvd_mul_left y x) ((ker t).mp ht)
-  have hx : Prime x := X_prime
-  have hy : Prime y := X_prime
+  let J := Ideal.span {x * y}
+  let f := Ideal.Quotient.mk J
+  let I := nodalMaximalIdeal k
+  have px : Prime x := X_prime
+  have py : Prime y := X_prime
   have nd : ¬ x ∣ y := fun h => (by decide : (0 : Fin 2) ≠ 1) (X_dvd_X.mp h)
-  let p := Ideal.span ({F x} : Set (NodalCurveRing k))
-  let q := Ideal.span ({F y} : Set (NodalCurveRing k))
-  let m := nodalMaximalIdeal k
-  have hp : p.IsPrime := primeSpan F sur hx kx
-  have hq : q.IsPrime := primeSpan F sur hy ky
-  have ne : p ≠ q := by
-    intro e
-    apply nd
-    apply (NodeProof.mem F sur kx y).mp
-    change F y ∈ p
-    rw [e]
-    exact Ideal.subset_span (Set.mem_singleton _)
-  have inter : p ⊓ q = ⊥ := by
-    apply eq_bot_iff.mpr
-    intro r hr
-    obtain ⟨t,rfl⟩ := sur r
-    have u := (NodeProof.mem F sur kx t).mp hr.1
-    obtain ⟨s,rfl⟩ := (NodeProof.mem F sur ky t).mp hr.2
-    obtain ⟨v,hv⟩ := (hx.dvd_or_dvd u).resolve_left nd
-    rw [Ideal.mem_bot, ker]
-    exact ⟨v, by rw [hv, ← mul_assoc, mul_comm y x]⟩
-  have am : F x ∈ m := Ideal.subset_span (Set.mem_insert _ _)
-  have bm : F y ∈ m := Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _))
-  have hm : (1 : NodalCurveRing k) ∉ m := by
-    let E : NodalCurveRing k →+* k := Ideal.Quotient.lift I constantCoeff
-      (by
-        intro t ht
-        obtain ⟨v,hv⟩ := Ideal.mem_span_singleton.mp ht
-        rw [hv]
-        simp [x])
-    have sub : m ≤ RingHom.ker E := by
+  have dn : ¬ y ∣ x := fun h => (by decide : (1 : Fin 2) ≠ 0) (X_dvd_X.mp h)
+  obtain ⟨p,hp,mp⟩ := branch J x px (Ideal.span_le.mpr
+    (Set.singleton_subset_iff.mpr (Ideal.mem_span_singleton.mpr (dvd_mul_right x y))))
+  obtain ⟨q,hq,mq⟩ := branch J y py (Ideal.span_le.mpr
+    (Set.singleton_subset_iff.mpr (Ideal.mem_span_singleton.mpr (dvd_mul_left y x))))
+  have xp : f x ∈ p := (mp x).mpr dvd_rfl
+  have xq : f x ∉ q := mt (mq x).mp dn
+  have yp : f y ∉ p := mt (mp y).mp nd
+  have eq : p ⊓ q = ⊥ := by
+    apply bot_unique
+    intro z hz
+    obtain ⟨r,rfl⟩ := Ideal.Quotient.mk_surjective z
+    obtain ⟨s,hs⟩ := (mp r).mp hz.1
+    have h := (mq r).mp hz.2
+    rw [hs] at h
+    obtain ⟨t,ht⟩ := (py.dvd_or_dvd h).resolve_left dn
+    rw [Ideal.mem_bot, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+    exact ⟨t, by rw [hs, ht, mul_assoc]⟩
+  have xi : f x ∈ I := Ideal.subset_span (by left; rfl)
+  have yi : f y ∈ I := Ideal.subset_span (by right; rfl)
+  have hi : I ≠ ⊤ := by
+    let c : MvPolynomial (Fin 2) k →+* k := constantCoeff
+    have cx : c x = 0 := constantCoeff_X _ _
+    have cy : c y = 0 := constantCoeff_X _ _
+    let g := Ideal.Quotient.lift J c (by
+      intro r hr
+      obtain ⟨s,rfl⟩ := Ideal.mem_span_singleton.mp hr
+      rw [map_mul, map_mul, cx, zero_mul, zero_mul])
+    have le : I ≤ RingHom.ker g := by
       apply Ideal.span_le.mpr
-      rintro t (rfl|ht)
-      · change constantCoeff x = 0
-        simp [x]
-      · rw [Set.mem_singleton_iff] at ht
-        subst t
-        change constantCoeff y = 0
-        simp [y]
+      rintro r (rfl|hr)
+      · exact cx
+      · rw [Set.mem_singleton_iff.mp hr]
+        exact cy
     intro h
-    exact one_ne_zero ((map_one E).symm.trans (RingHom.mem_ker.mp (sub h)))
-  obtain ⟨red,idem⟩ := properties p q m hp hq
-    (Ideal.span_le.mpr <| Set.singleton_subset_iff.mpr am)
-    (Ideal.span_le.mpr <| Set.singleton_subset_iff.mpr bm) hm inter
-  refine ⟨red, ⟨p,q,hp,hq,ne,inter⟩, idem, inferInstance, ?_⟩
-  exact obstruct (by rw [← map_mul, ker]) (ann F sur hx.ne_zero ker)
-    (ann F sur hy.ne_zero (by intro t; rw [mul_comm y x, ker])) am bm hm
+    have hh : g 1 = 0 := le (h.symm ▸ (Submodule.mem_top : (1 : NodalCurveRing k) ∈ (⊤ : Ideal _)))
+    exact one_ne_zero ((map_one g).symm.trans hh)
+  have dp : ∀ z ∈ p, f x ∣ z := by
+    intro z hz
+    obtain ⟨r,rfl⟩ := Ideal.Quotient.mk_surjective z
+    exact map_dvd f ((mp r).mp hz)
+  have dq : ∀ z ∈ q, f y ∣ z := by
+    intro z hz
+    obtain ⟨r,rfl⟩ := Ideal.Quotient.mk_surjective z
+    exact map_dvd f ((mq r).mp hz)
+  obtain ⟨red, conn⟩ := reducedConnected p q I hp hq eq
+    (fun z hz => I.mem_of_dvd (dp z hz) xi) (fun z hz => I.mem_of_dvd (dq z hz) yi) hi
+  refine ⟨red, ⟨p,q,hp,hq,fun h => xq (h ▸ xp),eq⟩, conn, inferInstance,
+    obstruction (f x) (f y) ?_ ?_ ?_ I hi xi yi⟩
+  · rw [← map_mul]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
+  · intro r hr
+    exact dq r ((hq.mem_or_mem (hr.symm ▸ q.zero_mem : f x * r ∈ q)).resolve_left xq)
+  · intro r hr
+    exact dp r ((hp.mem_or_mem (hr.symm ▸ p.zero_mem : f y * r ∈ p)).resolve_left yp)

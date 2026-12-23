@@ -76,19 +76,6 @@ theorem sqrt_response {c : ℝ} (hc : 1 / 2 ≤ c) (hc' : c ≤ 5 / 8) :
   have hn := Real.sqrt_nonneg (1 - c ^ 2)
   nlinarith
 
-theorem cap_endpoint {p L t : ℝ} (hp : 3.14 ≤ p)
-    (hL : 1 ≤ L) (hL' : L ≤ 1.155) (ht : 0.030 ≤ t) :
-    (L - 1) / 12 ≤ t * (1 - 6 / p * (L - 1)) := by
-  have pp : 0 < p := by linarith
-  have hA : 6 / p ≤ 6 / 3.14 :=
-    (div_le_div_iff₀ pp (by norm_num)).2 (by linarith)
-  have hB : 6 / p * (L - 1) ≤ (6 / 3.14 : ℝ) * 0.155 :=
-    mul_le_mul hA (by linarith) (by linarith) (by norm_num)
-  have hC : (0.703 : ℝ) ≤ 1 - 6 / p * (L - 1) := by norm_num at hB ⊢; linarith
-  have hD : (0.030 : ℝ) * 0.703 ≤ t * (1 - 6 / p * (L - 1)) :=
-    mul_le_mul ht hC (by norm_num) (by linarith)
-  linarith
-
 open Set Real
 
 noncomputable def adjCos (r s : ℝ) : ℝ := (r ^ 2 + s ^ 2 - 1) / (2 * r * s)
@@ -193,16 +180,14 @@ open Set
 
 theorem cap_charge {p L : ℝ} (f : ℝ → ℝ)
     (hp : 3.14 ≤ p) (hL : 1 < L) (hL' : L ≤ 1.155)
-    (hf : ConvexOn ℝ (Icc 1 L) f) (hf1 : 0.030 ≤ f 1) (hfL : f L = 0)
+    (hf : ConvexOn ℝ (Icc 1 L) f) (hf1 : 0 ≤ f 1) (hfL : f L = 0)
     {r : ℝ} (hr : r ∈ Icc 1 L) :
-    f r + (r-1)/12 ≤ f 1 * (1-(6/p)*(r-1)) := by
+    f r ≤ f 1 * (1-(6/p)*(r-1)) := by
   let a := (L-r)/(L-1)
   let b := (r-1)/(L-1)
   have hL0 : 0 < L-1 := by linarith
-  have ha : 0 ≤ a := by
-    exact div_nonneg (sub_nonneg.mpr hr.2) hL0.le
-  have hb : 0 ≤ b := by
-    exact div_nonneg (sub_nonneg.mpr hr.1) hL0.le
+  have ha : 0 ≤ a := div_nonneg (sub_nonneg.mpr hr.2) hL0.le
+  have hb : 0 ≤ b := div_nonneg (sub_nonneg.mpr hr.1) hL0.le
   have hsum : a+b=1 := by
     dsimp [a,b]
     field_simp [hL0.ne']
@@ -213,20 +198,15 @@ theorem cap_charge {p L : ℝ} (f : ℝ → ℝ)
     ring
   have hx := hf.2 (left_mem_Icc.mpr hL.le) (right_mem_Icc.mpr hL.le) ha hb hsum
   simp only [smul_eq_mul, hrw, hfL, mul_zero, add_zero] at hx
-  have hy : (r-1)/12 = b*((L-1)/12) := by
-    dsimp [b]
-    field_simp [hL0.ne']
   have hz : (r-1) = b*(L-1) := by
     dsimp [b]
     field_simp [hL0.ne']
-  calc
-    _ ≤ a * f 1 + b*((L-1)/12) := by rw [← hy]; linarith
-    _ ≤ a * f 1 + b*(f 1 * (1 - 6 / p * (L - 1))) :=
-      add_le_add_right (mul_le_mul_of_nonneg_left (cap_endpoint hp hL.le hL' hf1) hb) _
-    _ = _ := by
-      rw [hz]
-      rw [show a=1-b by linarith]
-      ring
+  have h6 : 6 / p * (L - 1) ≤ 1 := by
+    rw [div_mul_eq_mul_div, div_le_one (by linarith)]
+    linarith
+  calc f r ≤ a * f 1 := hx
+    _ = (1 - b) * f 1 := by rw [show a = 1 - b by linarith]
+    _ ≤ _ := by rw [hz]; nlinarith [mul_nonneg (mul_nonneg hb hf1) (sub_nonneg.2 h6)]
 
 open scoped InnerProductSpace
 
@@ -394,19 +374,6 @@ theorem flatCap_real {R a : ℝ} (ha : 0 ≤ a) (haR : a ≤ R) (hR : 0 < R) :
 
 open scoped InnerProductSpace
 
-noncomputable def planeComplex : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) where
-  toLinearEquiv := Complex.basisOneI.equivFun.trans (WithLp.linearEquiv 2 ℝ _).symm
-  norm_map' z := by
-    apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two, Complex.sq_norm]
-    have h : (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).symm
-        (Complex.basisOneI.equivFun z) = WithLp.toLp 2 ![z.re,z.im] := by
-      change WithLp.toLp 2 (Complex.basisOneI.equivFun z) = _
-      rw [show (Complex.basisOneI.equivFun z : Fin 2 → ℝ) = _ from Complex.coe_basisOneI_repr z]
-    rw [LinearEquiv.trans_apply,h]
-    simp [Complex.normSq_apply]
-    ring
-
 noncomputable def aimAt (q : ℂ) (hq : q ≠ 0) : Circle :=
   ⟨(‖q‖ : ℂ)/q, by
     apply mem_sphere_zero_iff_norm.mpr
@@ -553,8 +520,17 @@ theorem cap_at_one : capArea rad 1 = π/18-Real.sqrt 3/12 := by
   rw [capNorm_sinPi3]
   ring
 
+theorem cap_nonneg {r : ℝ} (hr : 0 ≤ r) (hR : r ≤ 2*rad) :
+    0 ≤ capArea rad r := by
+  rw [show capArea rad r = (volume (flatCap rad (r/2))).toReal by
+    rw [flatCap_real (by linarith) (by linarith) rad_specs.1]
+    unfold capArea capNorm
+    congr 2
+    field_simp [rad_specs.1.ne']]
+  exact ENNReal.toReal_nonneg
+
 theorem cap_good {r : ℝ} (hr : r ∈ Icc 1 (2*rad)) :
-    capArea rad r + (r-1)/12 ≤ capArea rad 1 * (1-(6/π)*(r-1)) := by
+    capArea rad r ≤ capArea rad 1 * (1-(6/π)*(r-1)) := by
   obtain ⟨hp, hs, hL, hL'⟩ := rad_specs
   have hf : ConvexOn ℝ (Icc 1 (2*rad)) (capArea rad) := by
     let l : ℝ →ₗ[ℝ] ℝ := (2*rad)⁻¹ • LinearMap.id
@@ -573,26 +549,11 @@ theorem cap_good {r : ℝ} (hr : r ∈ Icc 1 (2*rad)) :
   have h0 : capArea rad (2*rad)=0 := by
     unfold capArea capNorm
     rw [div_self (by positivity : 2*rad ≠ 0),intervalIntegral.integral_same,mul_zero]
-  have h1 : (0.030:ℝ) ≤ capArea rad 1 := by
-    rw [cap_at_one]
-    have hhi : Real.sqrt (3:ℝ) < 1.733 := by
-      nlinarith [sq_sqrt (by norm_num : (0:ℝ)≤3),sqrt_nonneg (3:ℝ)]
-    linarith [pi_gt_d2]
-  exact cap_charge (capArea rad) pi_gt_d2.le hL hL' hf h1 h0 hr
-
-theorem cap_nonneg {r : ℝ} (hr : 0 ≤ r) (hR : r ≤ 2*rad) :
-    0 ≤ capArea rad r := by
-  rw [show capArea rad r = (volume (flatCap rad (r/2))).toReal by
-    rw [flatCap_real (by linarith) (by linarith) rad_specs.1]
-    unfold capArea capNorm
-    congr 2
-    field_simp [rad_specs.1.ne']]
-  exact ENNReal.toReal_nonneg
+  exact cap_charge (capArea rad) pi_gt_d2.le hL hL' hf (cap_nonneg zero_le_one hL.le) h0 hr
 
 theorem voronoiComplex (A : Finset ℂ)
     (sep : ∀ p ∈ A, ∀ q ∈ A, p ≠ q → 1 ≤ dist p q) (p : ℂ) (hp : p ∈ A) :
-    Real.sqrt 3 / 2 + (1/12 : ℝ) * ∑ q ∈ (A.erase p).filter (fun q => dist p q < 2*rad),
-      (dist p q-1) ≤ (volume (ball p rad ∩
+    Real.sqrt 3 / 2 ≤ (volume (ball p rad ∩
         ⋂ q ∈ A.erase p, {x : ℂ | dist x p < dist x q})).toReal := by
   classical
   let S := (A.erase p).filter (fun q => dist p q < 2*rad)
@@ -624,18 +585,12 @@ theorem voronoiComplex (A : Finset ℂ)
           dsimp [rho]
           linarith).trans ht)
     linarith
-  have hCaps : (∑ q ∈ S, capArea rad (dist p q)) +
-      (1/12 : ℝ)*∑ q ∈ S, (dist p q-1) ≤ 6*capArea rad 1 := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+  have hCaps : ∑ q ∈ S, capArea rad (dist p q) ≤ 6*capArea rad 1 := by
     calc
       _ ≤ ∑ q ∈ S, (6/π*capArea rad 1)*rho q := by
         apply Finset.sum_le_sum
         intro q hq
-        have h := cap_good (hS q hq).2.2
-        have hleft : capArea rad (dist p q) + 1/12*(dist p q-1) =
-            capArea rad (dist p q) + (dist p q-1)/12 := by ring
-        rw [hleft]
-        refine h.trans_eq ?_
+        refine (cap_good (hS q hq).2.2).trans_eq ?_
         unfold rho
         field_simp [pi_pos.ne']
       _ ≤ _ := by
@@ -965,14 +920,7 @@ theorem packing_diam_complex (A : Finset ℂ)
     rw [he, ENNReal.ofReal_sum_of_nonneg (fun _ _ => by positivity)]
     apply Finset.sum_le_sum
     intro p hp
-    have hpL := Voro99.voronoiComplex A sep p hp
-    have hnn : 0 ≤ (1/12 : ℝ) * ∑ q ∈ (A.erase p).filter (fun q => dist p q < 2*R), (dist p q-1) := by
-      apply mul_nonneg (by norm_num)
-      exact Finset.sum_nonneg fun q hq => sub_nonneg.mpr (sep p hp q (Finset.mem_erase.mp (Finset.mem_filter.mp hq).1).2 (Finset.mem_erase.mp (Finset.mem_filter.mp hq).1).1.symm)
-    have hpA : Real.sqrt 3/2 ≤ (volume (voroCell A p)).toReal := by
-      change _ ≤ (volume (voroCell A p)).toReal at hpL
-      linarith
-    exact (ENNReal.ofReal_le_ofReal hpA).trans ENNReal.ofReal_toReal_le
+    exact (ENNReal.ofReal_le_ofReal (Voro99.voronoiComplex A sep p hp)).trans ENNReal.ofReal_toReal_le
   have hscalar := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp (hlower.trans hupper)
   have hradlt : 2*R ≤ 2 := by linarith [Voro99.rad_specs.2.2.2]
   have hπ : 0 < π := pi_pos
@@ -988,7 +936,7 @@ theorem packing_diam_plane (A : Finset (EuclideanSpace ℝ (Fin 2)))
     (sep : ∀ p ∈ A, ∀ q ∈ A, p ≠ q → 1 ≤ dist p q) :
     Real.sqrt (2*Real.sqrt 3/π * (A.card : ℝ))-2 ≤ diam (A : Set (EuclideanSpace ℝ (Fin 2))) := by
   classical
-  let e := Voro99.planeComplex.symm
+  let e := Complex.orthonormalBasisOneI.repr.symm
   let f : EuclideanSpace ℝ (Fin 2) ↪ ℂ := ⟨e,e.injective⟩
   let B := A.map f
   have hB : ∀ p ∈ B, ∀ q ∈ B, p ≠ q → 1 ≤ dist p q := by

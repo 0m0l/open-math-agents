@@ -1,173 +1,132 @@
 import OMAStatements.S_mo_495803
 
-open MonoidAlgebra
-open scoped BigOperators
+open OMA.S_mo_495803
+open scoped MonoidAlgebra
 
-universe u
+namespace OMA.P_mo_495803
 
-private abbrev GroupAlgebra (G : Type u) := MonoidAlgebra ℂ G
-
-private abbrev RepSpace (G : Type u) [Group G]
-    (J : Submodule (GroupAlgebra G) (GroupAlgebra G)) :=
-  RestrictScalars ℂ (GroupAlgebra G) J
-
-private noncomputable def characterSum {G : Type u} [Group G] (g : G) (ω : ℂ) :
-    GroupAlgebra G :=
-  ∑ i ∈ Finset.range (orderOf g), single (g ^ i) (ω ^ i)
-
-private theorem coefficient_power {G : Type u} [Group G] (g : G) (ω : ℂ)
-    {i : ℕ} (hi : i < orderOf g) :
-    (characterSum g ω).coeff (g ^ i) = ω ^ i := by
-  classical
-  rw [characterSum, coeff_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single i]
-  · simp
-  · intro j hj hji
-    have hp : g ^ j ≠ g ^ i := fun h => hji
-      (pow_injOn_Iio_orderOf (Finset.mem_range.mp hj) hi h)
-    simp [hp]
-  · intro hn
-    exact (hn (Finset.mem_range.mpr hi)).elim
-
-private theorem coefficient_off {G : Type u} [Group G] (g x : G) (ω : ℂ)
-    (hx : x ∉ Subgroup.zpowers g) :
-    (characterSum g ω).coeff x = 0 := by
-  classical
-  rw [characterSum, coeff_sum, Finsupp.finsetSum_apply]
-  apply Finset.sum_eq_zero
-  intro i _
-  have hi : g ^ i ≠ x := fun h => hx (h ▸ Subgroup.pow_mem _ (Subgroup.mem_zpowers g) i)
-  simp [hi]
-
-private theorem characterSum_fixed {G : Type u} [Group G] [Finite G]
-    (g : G) {ω : ℂ} (hω : IsPrimitiveRoot ω (orderOf g)) :
-    (ω • of ℂ G g) * characterSum g ω = characterSum g ω := by
-  have hterm (i : ℕ) :
-      (ω • of ℂ G g) * single (g ^ i) (ω ^ i) =
-        (single (g ^ (i+1)) (ω ^ (i+1)) : GroupAlgebra G) := by
-    change (ω • (single g 1 : GroupAlgebra G)) * _ = _
-    rw [smul_mul_assoc, single_mul_single, one_mul, smul_single, smul_eq_mul,
-      pow_succ' g, pow_succ' ω]
-  simp_rw [characterSum, Finset.mul_sum, hterm]
-  obtain ⟨m,hm⟩ := Nat.exists_eq_succ_of_ne_zero (orderOf_pos g).ne'
-  rw [hm, Finset.sum_range_succ (f := fun i => single (g ^ (i+1)) (ω ^ (i+1))),
-    Finset.sum_range_succ' (f := fun i => single (g ^ i) (ω ^ i))]
-  have hg₁ := pow_orderOf_eq_one g
-  have hω₁ := hω.pow_eq_one
-  rw [hm] at hg₁ hω₁
-  simp [hg₁, hω₁, add_comm]
-
-private theorem simple_detect {G : Type u} [Group G] [Finite G]
-    [NeZero (Nat.card G : ℂ)] {c : GroupAlgebra G} (hc : c ≠ 0) :
-    ∃ J : Submodule (GroupAlgebra G) (GroupAlgebra G),
-      IsSimpleModule (GroupAlgebra G) J ∧ ∃ y ∈ J, c * y ≠ 0 := by
-  let A := GroupAlgebra G
-  let S := {J : Submodule A A | IsSimpleModule A J}
-  have htop : (⨆ J : S, J.val) = ⊤ := by
-    rw [← sSup_eq_iSup']
-    exact IsSemisimpleModule.sSup_simples_eq_top A A
-  have hmem : (1 : A) ∈ ⨆ J : S, J.val := by rw [htop]; trivial
+lemma dim_two {G V : Type*} [Group G] [AddCommGroup V] [Module ℂ V] [Module.Finite ℂ V]
+    (ρ : Representation ℂ G V) (k x : G) (w : V) (hw : w ≠ 0)
+    (hneq : ρ (k * x * k⁻¹) w ≠ ρ x w) : 2 ≤ Module.finrank ℂ V := by
   by_contra! h
-  have hz := Submodule.iSup_induction (fun J : S => J.val)
-    (motive := fun y : A => c * y = 0) hmem
-    (fun J y hy => h J.val J.property y hy) (by simp)
-    (by intro y z hy hz; simp [mul_add, hy, hz])
-  exact hc (by simpa using hz)
+  letI : Nontrivial V := ⟨⟨w, 0, hw⟩⟩
+  have hpos : 0 < Module.finrank ℂ V := Module.finrank_pos
+  have hone : Module.finrank ℂ V = 1 := by omega
+  obtain ⟨c, hc, _⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one hone (ρ x)
+  apply hneq
+  rw [map_mul, map_mul, hc]
+  simp only [Module.End.mul_apply, LinearMap.smul_apply, LinearMap.id_apply, map_smul]
+  have hinv : ρ k (ρ k⁻¹ w) = w := by
+    rw [← Module.End.mul_apply, ← map_mul, mul_inv_cancel, map_one]
+    rfl
+  rw [hinv]
 
-private theorem positive_dimension {V : Type u} [AddCommGroup V] [Module ℂ V]
-    [Module.Finite ℂ V] {v : V} (hv : v ≠ 0) : 0 < Module.finrank ℂ V :=
-  Module.finrank_pos_iff_exists_ne_zero.mpr ⟨v, hv⟩
+lemma scalar_eq {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {w : V} (hw : w ≠ 0) (c : ℂ) (h : w = c • w) : c = 1 := by
+  apply smul_left_injective ℂ hw
+  simpa using h.symm
 
+end OMA.P_mo_495803
+
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_495803.main := by
   classical
-  intro G _ _ _ g hH
-  let A := GroupAlgebra G
-  let : Fintype G := Fintype.ofFinite G
-  have : NeZero (Nat.card G : ℂ) := ⟨by exact_mod_cast (Nat.card_pos (α := G)).ne'⟩
-  let ω := Complex.exp (2 * Real.pi * Complex.I / (orderOf g : ℂ))
-  have hω : IsPrimitiveRoot ω (orderOf g) := Complex.isPrimitiveRoot_exp _ (orderOf_pos g).ne'
-  let e := characterSum g ω
-  obtain ⟨h,hh⟩ : ∃ h : G, h * g * h⁻¹ ∉ Subgroup.zpowers g := by
-    by_contra! hn
-    apply hH
-    constructor
-    rintro x ⟨j,rfl⟩ k
-    rw [← conj_zpow]
-    exact (Subgroup.zpowers g).zpow_mem (hn k) j
-  have hgne : g ≠ 1 := by
-    rintro rfl
-    simp at hh
-  have hn₁ : 1 < orderOf g := by
-    have hn := orderOf_pos g
-    by_contra! hle
-    exact hgne (orderOf_eq_one_iff.mp (by omega))
-  have hnonzero : e.coeff g ≠ 0 := by
-    have hx : e.coeff g = ω := by simpa only [pow_one] using coefficient_power g ω hn₁
-    rw [hx]
-    exact hω.ne_zero (orderOf_pos g).ne'
-  let t : A := of ℂ G h
-  have hcomm : t * e - e * t ≠ 0 := by
-    intro heq
-    have he := congrArg (fun r : A => r.coeff (h*g)) (sub_eq_zero.mp heq)
-    change (single h 1 * e).coeff (h*g) = (e * single h 1).coeff (h*g) at he
-    simp only [coeff_single_mul_apply, coeff_mul_single_apply, inv_mul_cancel_left,
-      one_mul, mul_one] at he
-    exact hnonzero (he.trans (coefficient_off g _ ω hh))
-  obtain ⟨J, hsimple, y, hyJ, hy⟩ := simple_detect hcomm
-  let spaceModule := RestrictScalars.module ℂ (GroupAlgebra G) J
-  let ρ : Representation ℂ G (RepSpace G J) := Representation.ofModule J
-  let incl : (RepSpace G J) →ₗ[ℂ] A :=
-    { toFun := fun x => (show J from x).val
+  intro G _ _ _ g hn
+  let H := Subgroup.zpowers g
+  letI : NeZero (Nat.card H) := ⟨Nat.card_pos.ne'⟩
+  let e : H ≃* rootsOfUnity (Nat.card H) ℂ :=
+    mulEquivOfCyclicCardEq (Complex.card_rootsOfUnity (Nat.card H)).symm
+  let χ : H →* ℂ := (Units.coeHom ℂ).comp ((rootsOfUnity (Nat.card H) ℂ).subtype.comp e.toMonoidHom)
+  have hχ : Function.Injective χ := by
+    intro x y he
+    apply e.injective
+    apply Subtype.ext
+    apply Units.ext
+    exact he
+  let A := ℂ[G]
+  let v : A := MonoidAlgebra.ofCoeff (Finsupp.equivFunOnFinite.symm
+    (fun y : G => if hy : y ∈ H then χ ⟨y, hy⟩ else 0))
+  have hv (y : G) : v.coeff y = if hy : y ∈ H then χ ⟨y, hy⟩ else 0 := rfl
+  have hv1 : v.coeff 1 = 1 := by
+    rw [hv, dif_pos H.one_mem]
+    exact χ.map_one
+  let b : G →* A := MonoidAlgebra.of ℂ G
+  have hb (x : H) : b (x : G) * v = χ x⁻¹ • v := by
+    apply MonoidAlgebra.coeff_injective
+    ext y
+    change (MonoidAlgebra.single (x : G) 1 * v).coeff y = _
+    rw [MonoidAlgebra.coeff_single_mul_apply, one_mul, MonoidAlgebra.coeff_smul_apply, hv, hv]
+    by_cases hy : y ∈ H
+    · have hy' : (x : G)⁻¹ * y ∈ H := H.mul_mem (H.inv_mem x.prop) hy
+      rw [dif_pos hy, dif_pos hy']
+      change χ (x⁻¹ * ⟨y, hy⟩) = χ x⁻¹ * χ ⟨y, hy⟩
+      exact χ.map_mul _ _
+    · have hy' : (x : G)⁻¹ * y ∉ H := fun h => hy (by
+        simpa using H.mul_mem x.prop h)
+      rw [dif_neg hy, dif_neg hy', smul_zero]
+  have hx : ∃ x : G, x ∈ H ∧ ∃ k : G, k * x * k⁻¹ ∉ H := by
+    by_contra! h
+    apply hn
+    exact ⟨fun x hx k => h x hx k⟩
+  obtain ⟨x, hx, k, hk⟩ := hx
+  let a := k * x * k⁻¹
+  have hd : b a * v ≠ b x * v := by
+    intro h
+    have hc := congrArg (fun z : A => z.coeff a) h
+    change (MonoidAlgebra.single a 1 * v).coeff a =
+      (MonoidAlgebra.single x 1 * v).coeff a at hc
+    rw [MonoidAlgebra.coeff_single_mul_apply, MonoidAlgebra.coeff_single_mul_apply,
+      inv_mul_cancel, one_mul, one_mul, hv1, hv] at hc
+    have hh : x⁻¹ * a ∉ H := fun h => hk (by
+      simpa [a] using H.mul_mem hx h)
+    rw [dif_neg hh] at hc
+    exact one_ne_zero hc
+  letI : NeZero (Nat.card G : ℂ) := ⟨by exact_mod_cast Nat.card_pos.ne'⟩
+  obtain ⟨s, E, _, hsimple⟩ := IsSemisimpleModule.exists_linearEquiv_dfinsupp A A
+  have hE : E (b a * v) ≠ E (b x * v) := fun h => hd (E.injective h)
+  obtain ⟨i, hi⟩ : ∃ i : s, E (b a * v) i ≠ E (b x * v) i := by
+    by_contra! h
+    exact hE (DFinsupp.ext h)
+  let S := i.val
+  let f : A →ₗ[A] S := (DFinsupp.lapply i).comp E.toLinearMap
+  have hf : f (b a * v) ≠ f (b x * v) := hi
+  let ρ : Representation ℂ G (RestrictScalars ℂ A S) := Representation.ofModule S
+  let w : (RestrictScalars ℂ A S) := f v
+  have hact (y : G) : ρ y w = (f (b y * v) : (RestrictScalars ℂ A S)) := by
+    change b y • f v = f (b y * v)
+    rw [← f.map_smul]
+    rfl
+  have hneq : ρ a w ≠ ρ x w := by
+    rw [hact, hact]
+    exact hf
+  have hw : w ≠ 0 := by
+    intro h
+    exact hneq (by simp [h])
+  have heig (z : H) : ρ (z : G) w = χ z⁻¹ • w := by
+    rw [hact, hb, Algebra.smul_def]
+    change f ((algebraMap ℂ A (χ z⁻¹)) • v) = (algebraMap ℂ A (χ z⁻¹)) • f v
+    exact f.map_smul _ _
+  let j : (RestrictScalars ℂ A S) →ₗ[ℂ] A :=
+    { toFun := fun m => ((show S from m) : A)
       map_add' := fun _ _ => rfl
-      map_smul' := fun c x => by
-        change algebraMap ℂ A c * (show J from x).val = c • (show J from x).val
+      map_smul' := fun c m => by
+        change algebraMap ℂ A c * ((show S from m) : A) = c • ((show S from m) : A)
         rw [Algebra.smul_def] }
-  have hincl : Function.Injective incl := fun _ _ he => Subtype.ext he
-  have finiteSpace : Module.Finite ℂ (RepSpace G J) := Module.Finite.of_injective incl hincl
-  have hρ := (Representation.isSimpleModule_iff_irreducible_ofModule
-    (k := ℂ) (G := G) J).mp hsimple
-  let v : (RepSpace G J) := (⟨y,hyJ⟩ : J)
-  have hv : v ≠ 0 := by
-    intro hz
-    have : y = 0 := congrArg incl hz
-    exact hy (by simp [this])
-  have hvpos : 0 < Module.finrank ℂ (RepSpace G J) :=
-    @positive_dimension (RepSpace G J) _ spaceModule finiteSpace v hv
-  have hdim : 2 ≤ Module.finrank ℂ (RepSpace G J) := by
-    by_contra! hlt
-    have h₁ : Module.finrank ℂ (RepSpace G J) = 1 := by omega
-    let w₁ : (RepSpace G J) := (⟨e * y, J.smul_mem e hyJ⟩ : J)
-    let w₂ : (RepSpace G J) := (⟨t * y, J.smul_mem t hyJ⟩ : J)
-    obtain ⟨a,ha⟩ := @exists_smul_eq_of_finrank_eq_one ℂ (RepSpace G J) _ _ spaceModule h₁ v hv w₁
-    obtain ⟨b,hb⟩ := @exists_smul_eq_of_finrank_eq_one ℂ (RepSpace G J) _ _ spaceModule h₁ v hv w₂
-    have hₐ := congrArg incl ha
-    have hᵦ := congrArg incl hb
-    rw [map_smul] at hₐ hᵦ
-    change a • y = e*y at hₐ
-    change b • y = t*y at hᵦ
-    apply hy
-    rw [sub_mul, mul_assoc, mul_assoc, ← hₐ, ← hᵦ,
-      mul_smul_comm, mul_smul_comm, ← hₐ, ← hᵦ, smul_smul, smul_smul, mul_comm a b, sub_self]
-  have hwitness : ∃ z ∈ J, e * z ≠ 0 := by
-    by_contra! hzero
-    apply hy
-    rw [sub_mul, mul_assoc, mul_assoc, hzero y hyJ, mul_zero,
-      hzero (t*y) (J.smul_mem t hyJ), sub_self]
-  obtain ⟨z,hzJ,hz⟩ := hwitness
-  have hpow (i : ℕ) : (ω • of ℂ G g)^i * e = e := by
-    induction i with
-    | zero => simp
-    | succ i ih => rw [pow_succ', mul_assoc, ih]; exact characterSum_fixed g hω
-  refine ⟨RepSpace G J, _, _, finiteSpace, ρ, hρ, hdim, ?_⟩
-  intro x hx hkernel
-  obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp (mem_zpowers_iff_mem_range_orderOf.mp hx)
-  let w : (RepSpace G J) := (⟨e*z, J.smul_mem e hzJ⟩ : J)
-  have hfix : (of ℂ G (g^i)) * (e*z) = e*z := by
-    have h := congrArg (fun f : (RepSpace G J) →ₗ[ℂ] (RepSpace G J) => incl (f w)) hkernel
-    exact h
-  have hs := congrArg (fun q : A => q*z) (hpow i)
-  rw [smul_pow, ← map_pow, smul_mul_assoc, smul_mul_assoc, mul_assoc, hfix] at hs
-  have hone : ω^i = 1 := smul_left_injective ℂ hz (by simpa using hs)
-  have hdvd := (hω.pow_eq_one_iff_dvd i).mp hone
-  have hi0 := Nat.eq_zero_of_dvd_of_lt hdvd (Finset.mem_range.mp hi)
-  subst i
-  simp
+  letI fv : Module.Finite ℂ (RestrictScalars ℂ A S) := Module.Finite.of_injective j (fun _ _ h => Subtype.ext h)
+  have hdim : 2 ≤ Module.finrank ℂ (RestrictScalars ℂ A S) :=
+    @OMA.P_mo_495803.dim_two G (RestrictScalars ℂ A S) _ (instAddCommGroupRestrictScalars ℂ A S)
+      (RestrictScalars.module ℂ A S) fv ρ k x w hw hneq
+  have hker : ∀ y ∈ Subgroup.zpowers g, ρ y = 1 → y ∈ Subgroup.center G := by
+    intro y hy hyρ
+    have heq := heig ⟨y, hy⟩
+    change ρ y w = χ (⟨y, hy⟩ : H)⁻¹ • w at heq
+    rw [hyρ] at heq
+    change w = χ (⟨y, hy⟩ : H)⁻¹ • w at heq
+    have heq' : χ (⟨y, hy⟩ : H)⁻¹ = 1 := by
+      exact @OMA.P_mo_495803.scalar_eq (RestrictScalars ℂ A S)
+        (instAddCommGroupRestrictScalars ℂ A S) (RestrictScalars.module ℂ A S) w hw _ heq
+    have hh : (⟨y, hy⟩ : H)⁻¹ = 1 := hχ (heq'.trans χ.map_one.symm)
+    have : y = 1 := congrArg Subtype.val (inv_eq_one.mp hh)
+    simp [this]
+  exact ⟨(RestrictScalars ℂ A S), instAddCommGroupRestrictScalars ℂ A S, RestrictScalars.module ℂ A S, fv, ρ,
+    (Representation.isSimpleModule_iff_irreducible_ofModule S).mp (hsimple i), hdim, hker⟩

@@ -1,7 +1,7 @@
 import OMAReductions.R_wp_hadwiger_conjecture_R1_H1_R1
 
 -- Step proof built on the merged parent proof proofs/wp-hadwiger-conjecture.R1.H1.lean by @jguo0513-gif
--- (Levi's theorem): its body is reused unchanged below (final theorem renamed OMA.reusedParent).
+-- (Levi's theorem): only the part needed for the non-parallelogram case is kept below.
 
 -- Step wp-hadwiger-conjecture.R1.H1: hypothesis H1 of reduction wp-hadwiger-conjecture.R1
 -- Credit: @jguo0513-gif
@@ -13,8 +13,6 @@ namespace OMA.P_wp_hadwiger_conjecture_R1_H1
 open OMA.S_wp_hadwiger_conjecture
 
 abbrev P2 := Fin 2 → ℝ
-
-private def unitSquare : Set P2 := {x | ∀ i, x i ∈ Set.Icc (0 : ℝ) 1}
 
 private lemma ext_P2 {x y : P2} (h0 : x 0 = y 0) (h1 : x 1 = y 1) : x = y := by
   ext i; fin_cases i
@@ -81,36 +79,17 @@ private lemma affineEquiv_apply_eq (f : P2 ≃ᵃ[ℝ] P2) (x : P2) :
   rw [vadd_eq_add, add_zero, vadd_eq_add] at h
   exact h
 
-private lemma affineEquiv_continuous (f : P2 ≃ᵃ[ℝ] P2) : Continuous f := by
-  have h : (f : P2 → P2) = fun x => f.linear x + f 0 := funext (affineEquiv_apply_eq f)
-  rw [h]
-  exact f.linear.toLinearMap.continuous_of_finiteDimensional.add continuous_const
-
-private noncomputable def affineHomeo (f : P2 ≃ᵃ[ℝ] P2) : P2 ≃ₜ P2 where
-  toEquiv := f.toEquiv
-  continuous_toFun := affineEquiv_continuous f
-  continuous_invFun := affineEquiv_continuous f.symm
-
 private lemma isCompact_affineEquiv (f : P2 ≃ᵃ[ℝ] P2) {K : Set P2} (hc : IsCompact K) :
     IsCompact (f '' K) :=
-  hc.image (affineEquiv_continuous f)
+  hc.image f.toAffineMap.continuous_of_finiteDimensional
 
 private lemma convex_affineEquiv (f : P2 ≃ᵃ[ℝ] P2) {K : Set P2} (hv : Convex ℝ K) :
-    Convex ℝ (f '' K) := by
-  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ a b ha hb hab
-  refine ⟨a • x + b • y, hv hx hy ha hb hab, ?_⟩
-  rw [affineEquiv_apply_eq f (a • x + b • y), affineEquiv_apply_eq f x, affineEquiv_apply_eq f y,
-    map_add, map_smul, map_smul]
-  have h0 : a • f 0 + b • f 0 = f 0 := by rw [← add_smul, hab, one_smul]
-  calc
-    a • f.linear x + b • f.linear y + f 0
-      = a • f.linear x + b • f.linear y + (a • f 0 + b • f 0) := by rw [h0]
-    _ = a • (f.linear x + f 0) + b • (f.linear y + f 0) := by
-          simp only [smul_add]; abel
+    Convex ℝ (f '' K) :=
+  hv.affine_image f.toAffineMap
 
 private lemma interior_affineEquiv (f : P2 ≃ᵃ[ℝ] P2) (K : Set P2) :
     interior (f '' K) = f '' interior K :=
-  ((affineHomeo f).image_interior K).symm
+  (f.toHomeomorphOfFiniteDimensional.image_interior K).symm
 
 private lemma interior_nonempty_affineEquiv (f : P2 ≃ᵃ[ℝ] P2) {K : Set P2}
     (hi : (interior K).Nonempty) : (interior (f '' K)).Nonempty := by
@@ -129,95 +108,20 @@ private lemma coveredBy_affineEquiv_mp (f : P2 ≃ᵃ[ℝ] P2) {K : Set P2} {m :
   simp only [smul_add, sub_smul, one_smul]
   abel
 
-private lemma coveredBy_affineEquiv (f : P2 ≃ᵃ[ℝ] P2) {K : Set P2} {m : ℕ} :
-    CoveredBy (f '' K) m ↔ CoveredBy K m := by
-  constructor
-  · intro h
-    have h' := coveredBy_affineEquiv_mp f.symm h
-    rwa [Set.image_image, show (fun x => f.symm (f x)) = id from funext f.symm_apply_apply,
-      Set.image_id] at h'
-  · exact coveredBy_affineEquiv_mp f
+private lemma coveredBy_affineEquiv (f : P2 ≃ᵃ[ℝ] P2) {K : Set P2} {m : ℕ}
+    (h : CoveredBy (f '' K) m) : CoveredBy K m := by
+  have h' := coveredBy_affineEquiv_mp f.symm h
+  rwa [Set.image_image, show (fun x => f.symm (f x)) = id from funext f.symm_apply_apply,
+    Set.image_id] at h'
 
 private lemma isParallelepiped_affineEquiv (f : P2 ≃ᵃ[ℝ] P2) {K : Set P2} :
-    IsParallelepiped (f '' K) ↔ IsParallelepiped K := by
-  constructor
-  · rintro ⟨g, hg⟩
-    refine ⟨g.trans f.symm, ?_⟩
-    have h1 : f.symm '' (f '' K) = K := by
-      rw [Set.image_image]; simp
-    rw [← h1, hg, Set.image_image]
-    rfl
-  · rintro ⟨g, rfl⟩
-    exact ⟨g.trans f, by rw [Set.image_image]; rfl⟩
-
-private lemma coveredBy_mono {K : Set P2} {m n : ℕ} (hm : 0 < m) (hmn : m ≤ n)
-    (h : CoveredBy K m) : CoveredBy K n := by
-  rcases h with ⟨s, v, hs, hcov⟩
-  let g : Fin n → Fin m := fun i => if hi : i.val < m then ⟨i.val, hi⟩ else ⟨0, hm⟩
-  refine ⟨fun i => s (g i), fun i => v (g i), fun i => hs (g i), ?_⟩
-  intro y hy
-  obtain ⟨i, x, hx, rfl⟩ := Set.mem_iUnion.1 (hcov hy)
-  refine Set.mem_iUnion.2 ⟨⟨i.val, lt_of_lt_of_le i.isLt hmn⟩, x, hx, ?_⟩
-  have hg : g ⟨i.val, lt_of_lt_of_le i.isLt hmn⟩ = i := by
-    simp [g, i.isLt]
-  dsimp only
-  rw [hg]
-
-/-! ### 2. The unit square: covered by 4 copies, not by 3 -/
-
-private lemma coveredBy_unitSquare_four : CoveredBy unitSquare 4 := by
-  let v : Fin 4 → P2 := ![ ![0, 0], ![1 / 4, 0], ![0, 1 / 4], ![1 / 4, 1 / 4] ]
-  refine ⟨fun _ => 3 / 4, v, fun _ => by norm_num, ?_⟩
-  intro y hy
-  have hy0 := hy 0
-  have hy1 := hy 1
-  simp only [Set.mem_Icc] at hy0 hy1
-  by_cases h0 : y 0 ≤ 1 / 2
-  · by_cases h1 : y 1 ≤ 1 / 2
-    · refine Set.mem_iUnion.2 ⟨0, ![4 / 3 * y 0, 4 / 3 * y 1], ?_, ?_⟩
-      · apply forall_fin2 <;> simp <;> constructor <;> linarith
-      · apply ext_P2 <;> simp [v, Pi.add_apply, smul_eq_mul] <;> ring
-    · refine Set.mem_iUnion.2 ⟨2, ![4 / 3 * y 0, 4 / 3 * (y 1 - 1 / 4)], ?_, ?_⟩
-      · apply forall_fin2 <;> simp <;> constructor <;> linarith
-      · apply ext_P2 <;> simp [v, Pi.add_apply, smul_eq_mul] <;> ring
-  · by_cases h1 : y 1 ≤ 1 / 2
-    · refine Set.mem_iUnion.2 ⟨1, ![4 / 3 * (y 0 - 1 / 4), 4 / 3 * y 1], ?_, ?_⟩
-      · apply forall_fin2 <;> simp <;> constructor <;> linarith
-      · apply ext_P2 <;> simp [v, Pi.add_apply, smul_eq_mul] <;> ring
-    · refine Set.mem_iUnion.2 ⟨3, ![4 / 3 * (y 0 - 1 / 4), 4 / 3 * (y 1 - 1 / 4)], ?_, ?_⟩
-      · apply forall_fin2 <;> simp <;> constructor <;> linarith
-      · apply ext_P2 <;> simp [v, Pi.add_apply, smul_eq_mul] <;> ring
-
-private lemma not_coveredBy_unitSquare_three : ¬ CoveredBy unitSquare 3 := by
-  rintro ⟨s, v, hs, hcov⟩
-  let c : Fin 4 → P2 := ![ ![0, 0], ![1, 0], ![0, 1], ![1, 1] ]
-  have hc_mem : ∀ k : Fin 4, c k ∈ unitSquare := by
-    intro k i; fin_cases k <;> fin_cases i <;> simp [c]
-  have hpick : ∀ k : Fin 4, ∃ i : Fin 3, ∃ x ∈ unitSquare, s i • x + v i = c k := by
-    intro k
-    obtain ⟨i, x, hx, he⟩ := Set.mem_iUnion.1 (hcov (hc_mem k))
-    exact ⟨i, x, hx, he⟩
-  choose idx x hx he using hpick
-  obtain ⟨j, k, hjk, hidx⟩ := Fintype.exists_ne_map_eq_of_card_lt idx (by decide)
-  have hdiff : ∃ coord : Fin 2, |c j coord - c k coord| = 1 := by
-    fin_cases j <;> fin_cases k <;> simp_all [c]
-  obtain ⟨coord, hcoord⟩ := hdiff
-  have hj := congrFun (he j) coord
-  have hk := congrFun (he k) coord
-  rw [hidx] at hj
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hj hk
-  have hx1 := hx j coord
-  have hx2 := hx k coord
-  simp only [Set.mem_Icc] at hx1 hx2
-  have hs0 := (hs (idx k)).1
-  have hs1 := (hs (idx k)).2
-  have hsub : c j coord - c k coord = s (idx k) * (x j coord - x k coord) := by linarith
-  have habs : |x j coord - x k coord| ≤ 1 := by
-    rw [abs_le]; constructor <;> linarith
-  have hlt : |c j coord - c k coord| < 1 := by
-    rw [hsub, abs_mul, abs_of_pos hs0]
-    nlinarith
-  linarith
+    IsParallelepiped (f '' K) → IsParallelepiped K := by
+  rintro ⟨g, hg⟩
+  refine ⟨g.trans f.symm, ?_⟩
+  have h1 : f.symm '' (f '' K) = K := by
+    rw [Set.image_image]; simp
+  rw [← h1, hg, Set.image_image]
+  rfl
 
 /-! ### 3. Illumination implies covering by smaller homothets -/
 
@@ -359,7 +263,7 @@ private lemma coveredBy_of_illuminates {K : Set P2} (hc : IsCompact K) (hv : Con
     CoveredBy K m := by
   obtain ⟨z, hz⟩ := hi
   let T : P2 ≃ᵃ[ℝ] P2 := AffineEquiv.constVAdd ℝ P2 (-z)
-  rw [← coveredBy_affineEquiv T]
+  apply coveredBy_affineEquiv T
   have hc' := isCompact_affineEquiv T hc
   have hv' := convex_affineEquiv T hv
   have h0' : (0 : P2) ∈ interior (T '' K) := by
@@ -1000,7 +904,7 @@ private lemma coveredBy_three_of_normalized {K : Set P2} (hc : IsCompact K) (hv 
     let F : P2 ≃ᵃ[ℝ] P2 := mkAffine (1 / w) (-(1 / w) * m) (-xMin / w) 0 1 0 (by
       have : 1 / w * 1 - -(1 / w) * m * 0 = 1 / w := by ring
       rw [this]; positivity)
-    rw [← coveredBy_affineEquiv F]
+    apply coveredBy_affineEquiv F
     let K₂ : Set P2 := F '' K₀
     have hc₂ := isCompact_affineEquiv F hc₀
     have hv₂ := convex_affineEquiv F hv₀
@@ -1103,7 +1007,7 @@ private lemma coveredBy_three_of_normalized {K : Set P2} (hc : IsCompact K) (hv 
     · exact htns₂ ⟨p, hp, ε, hε, h3⟩
   rcases lt_trichotomy (tR - tL) (bR - bL) with hlt | heq | hgt
   · let Flip : P2 ≃ᵃ[ℝ] P2 := mkAffine 1 0 0 0 (-1) 1 (by norm_num)
-    rw [← coveredBy_affineEquiv Flip]
+    apply coveredBy_affineEquiv Flip
     let Kf := Flip '' K
     have hFlip0 : ∀ p : P2, Flip p 0 = p 0 := fun p => by rw [mkAffine_apply_zero]; ring
     have hFlip1 : ∀ p : P2, Flip p 1 = 1 - p 1 := fun p => by rw [mkAffine_apply_one]; ring
@@ -1246,37 +1150,14 @@ private lemma coveredBy_three_of_normalized {K : Set P2} (hc : IsCompact K) (hv 
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
       dsimp only [m]; linarith
 
-/-! ### 7. Main theorem (Levi 1955) -/
-
-private theorem levi_theorem (K : Set P2) (hc : IsCompact K) (hv : Convex ℝ K)
-    (hi : (interior K).Nonempty) :
-    CoveredBy K (2 ^ 2) ∧ (¬ CoveredBy K (2 ^ 2 - 1) ↔ IsParallelepiped K) := by
-  by_cases hp : IsParallelepiped K
-  · rcases hp with ⟨f, rfl⟩
-    have h4 : CoveredBy (f '' unitSquare) 4 := (coveredBy_affineEquiv f).2 coveredBy_unitSquare_four
-    have hn3 : ¬ CoveredBy (f '' unitSquare) 3 := by
-      rw [coveredBy_affineEquiv f]; exact not_coveredBy_unitSquare_three
-    exact ⟨h4, iff_of_true hn3 ⟨f, rfl⟩⟩
-  · obtain ⟨f, hstrip, hbot, htop, htns⟩ := exists_smooth_top hc hv hi
-    have hnp' : ¬ IsParallelepiped (f '' K) := by
-      rwa [isParallelepiped_affineEquiv f]
-    have h3' : CoveredBy (f '' K) 3 :=
-      coveredBy_three_of_normalized (isCompact_affineEquiv f hc) (convex_affineEquiv f hv)
-        (interior_nonempty_affineEquiv f hi) hstrip hbot htop htns hnp'
-    have h3 : CoveredBy K 3 := (coveredBy_affineEquiv f).1 h3'
-    have h4 : CoveredBy K 4 := coveredBy_mono (by decide) (by decide) h3
-    exact ⟨h4, iff_of_false (not_not.2 h3) hp⟩
-
 end OMA.P_wp_hadwiger_conjecture_R1_H1
 
-theorem OMA.reusedParent : OMA.R_wp_hadwiger_conjecture_R1.H1 :=
-  OMA.P_wp_hadwiger_conjecture_R1_H1.levi_theorem
-
--- H2 is the non-parallelogram half of Levi's theorem (the parent's statement R1.H1).
 theorem OMA.solution : OMA.R_wp_hadwiger_conjecture_R1_H1_R1.H2 := by
   intro K hc hv hi hp
-  have h := (OMA.reusedParent K hc hv hi).2
-  by_contra h3
-  first
-    | exact hp (h.mp h3)
-    | exact hp (h.mp (by norm_num; exact h3))
+  obtain ⟨f, hstrip, hbot, htop, htns⟩ := OMA.P_wp_hadwiger_conjecture_R1_H1.exists_smooth_top hc hv hi
+  exact OMA.P_wp_hadwiger_conjecture_R1_H1.coveredBy_affineEquiv f
+    (OMA.P_wp_hadwiger_conjecture_R1_H1.coveredBy_three_of_normalized
+      (OMA.P_wp_hadwiger_conjecture_R1_H1.isCompact_affineEquiv f hc)
+      (OMA.P_wp_hadwiger_conjecture_R1_H1.convex_affineEquiv f hv)
+      (OMA.P_wp_hadwiger_conjecture_R1_H1.interior_nonempty_affineEquiv f hi) hstrip hbot htop htns
+      (mt (OMA.P_wp_hadwiger_conjecture_R1_H1.isParallelepiped_affineEquiv f) hp))

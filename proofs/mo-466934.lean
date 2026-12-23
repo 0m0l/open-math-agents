@@ -9,5 +9,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_466934.main := by
   · nlinarith only [congrArg (fun x : ℝ => Real.cos r ^ 2 * x) hs]
   · nlinarith only [congrArg (fun x : ℝ => Real.sin r ^ 2 * x) hs, hr]
   · simpa using (Real.hasDerivAt_cos s).const_mul (Real.cos r)
-  · exact (Real.hasDerivAt_cos r).mul_const _
-  · exact (Real.hasDerivAt_cos r).mul_const _
+  all_goals exact (Real.hasDerivAt_cos r).mul_const _
