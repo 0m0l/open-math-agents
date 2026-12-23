@@ -658,18 +658,7 @@ theorem closed (f : ℕ → ℕ) (hr : ∀ n, f (n + 12) + 55 * f (n + 10) + 330
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     by_cases h : n < 12
-    · interval_cases n
-      · rw [h1]; norm_num [Pq]
-      · rw [h2]; norm_num [Pq]
-      · rw [h3]; norm_num [Pq]
-      · rw [h4]; norm_num [Pq]
-      · rw [h5]; norm_num [Pq]
-      · rw [h6]; norm_num [Pq]
-      · rw [h7]; norm_num [Pq]
-      · rw [h8]; norm_num [Pq]
-      · rw [h9]; norm_num [Pq]
-      · rw [h10]; norm_num [Pq]
-      · rw [h11]; norm_num [Pq]
+    · interval_cases n <;> norm_num [Pq, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11]
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 12 := ⟨n - 12, by omega⟩
       rw [recQ f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 k, ih (k + 11) (by omega) (by omega), ih (k + 10) (by omega) (by omega), ih (k + 9) (by omega) (by omega), ih (k + 8) (by omega) (by omega), ih (k + 7) (by omega) (by omega), ih (k + 6) (by omega) (by omega), ih (k + 5) (by omega) (by omega), ih (k + 4) (by omega) (by omega), ih (k + 3) (by omega) (by omega), ih (k + 2) (by omega) (by omega), ih (k + 1) (by omega) (by omega)]
       simp only [Pq]
@@ -680,18 +669,7 @@ theorem recS (f : ℕ → ℕ) (hr : ∀ n, f (n + 12) + 55 * f (n + 10) + 330 *
     (h1 : f 1 = 2) (h2 : f 2 = 7) (h3 : f 3 = 32) (h4 : f 4 = 157) (h5 : f 5 = 786) (h6 : f 6 = 3739) (h7 : f 7 = 15574) (h8 : f 8 = 55410) (h9 : f 9 = 170616) (h10 : f 10 = 465037) (h11 : f 11 = 1145954) (n : ℕ) (hn : 11 < n) :
     (f n : ℤ) = 11 * f (n - 1) - 55 * f (n - 2) + 165 * f (n - 3) - 330 * f (n - 4) + 462 * f (n - 5) - 462 * f (n - 6) + 330 * f (n - 7) - 165 * f (n - 8) + 55 * f (n - 9) - 11 * f (n - 10) + f (n - 11) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 12 := ⟨n - 12, by omega⟩
-  have e1 : k + 12 - 1 = k + 11 := by omega
-  have e2 : k + 12 - 2 = k + 10 := by omega
-  have e3 : k + 12 - 3 = k + 9 := by omega
-  have e4 : k + 12 - 4 = k + 8 := by omega
-  have e5 : k + 12 - 5 = k + 7 := by omega
-  have e6 : k + 12 - 6 = k + 6 := by omega
-  have e7 : k + 12 - 7 = k + 5 := by omega
-  have e8 : k + 12 - 8 = k + 4 := by omega
-  have e9 : k + 12 - 9 = k + 3 := by omega
-  have e10 : k + 12 - 10 = k + 2 := by omega
-  have e11 : k + 12 - 11 = k + 1 := by omega
-  rw [e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11]
+  simp
   have key := recQ f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 k
   exact_mod_cast key
 
@@ -727,87 +705,42 @@ theorem bq_closed (f : ℕ → ℕ) (hr : ∀ n, f (n + 12) + 55 * f (n + 10) + 
   rw [if_neg (by omega), closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 n hn]
 
 theorem hb_all (f : ℕ → ℕ) (hr : ∀ n, f (n + 12) + 55 * f (n + 10) + 330 * f (n + 8) + 462 * f (n + 6) + 165 * f (n + 4) + 11 * f (n + 2) = 11 * f (n + 11) + 165 * f (n + 9) + 462 * f (n + 7) + 330 * f (n + 5) + 55 * f (n + 3) + f (n + 1))
-    (h1 : f 1 = 2) (h2 : f 2 = 7) (h3 : f 3 = 32) (h4 : f 4 = 157) (h5 : f 5 = 786) (h6 : f 6 = 3739) (h7 : f 7 = 15574) (h8 : f 8 = 55410) (h9 : f 9 = 170616) (h10 : f 10 = 465037) (h11 : f 11 = 1145954) : ∀ n, ∑ j ∈ Finset.range 12, ([(1 : ℚ), (-11 : ℚ), (55 : ℚ), (-165 : ℚ), (330 : ℚ), (-462 : ℚ), (462 : ℚ), (-330 : ℚ), (165 : ℚ), (-55 : ℚ), (11 : ℚ), (-1 : ℚ)] : List ℚ).getD j 0 *
+    (h1 : f 1 = 2) (h2 : f 2 = 7) (h3 : f 3 = 32) (h4 : f 4 = 157) (h5 : f 5 = 786) (h6 : f 6 = 3739) (h7 : f 7 = 15574) (h8 : f 8 = 55410) (h9 : f 9 = 170616) (h10 : f 10 = 465037) (h11 : f 11 = 1145954) : ∀ n, ∑ j ∈ Finset.range 12, ([1, -11, 55, -165, 330, -462, 462, -330, 165, -55, 11, -1] : List ℚ).getD j 0 *
       (if j ≤ n then bq f (n - j) else 0) =
-      if n ≤ 11 then ([(0 : ℚ), (2 : ℚ), (-15 : ℚ), (65 : ℚ), (-140 : ℚ), (324 : ℚ), (-166 : ℚ), (20 : ℚ), (-349 : ℚ), (391 : ℚ), (-142 : ℚ), (18 : ℚ)] : List ℚ).getD n 0 else 0 := by
+      if n ≤ 11 then ([0, 2, -15, 65, -140, 324, -166, 20, -349, 391, -142, 18] : List ℚ).getD n 0 else 0 := by
   intro n
   by_cases hn : n ≤ 11
   · interval_cases n <;> simp [Finset.sum_range_succ, bq, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11] <;> norm_num
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 12 := ⟨n - 12, by omega⟩
     rw [if_neg (by omega)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-    have t0 : bq f (k + 12 - 0) = Pq ((k : ℚ) + 12) := by
-      rw [show k + 12 - 0 = k + 12 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 12) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t1 : bq f (k + 12 - 1) = Pq ((k : ℚ) + 11) := by
-      rw [show k + 12 - 1 = k + 11 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 11) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t2 : bq f (k + 12 - 2) = Pq ((k : ℚ) + 10) := by
-      rw [show k + 12 - 2 = k + 10 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 10) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t3 : bq f (k + 12 - 3) = Pq ((k : ℚ) + 9) := by
-      rw [show k + 12 - 3 = k + 9 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 9) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t4 : bq f (k + 12 - 4) = Pq ((k : ℚ) + 8) := by
-      rw [show k + 12 - 4 = k + 8 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 8) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t5 : bq f (k + 12 - 5) = Pq ((k : ℚ) + 7) := by
-      rw [show k + 12 - 5 = k + 7 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 7) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t6 : bq f (k + 12 - 6) = Pq ((k : ℚ) + 6) := by
-      rw [show k + 12 - 6 = k + 6 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 6) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t7 : bq f (k + 12 - 7) = Pq ((k : ℚ) + 5) := by
-      rw [show k + 12 - 7 = k + 5 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 5) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t8 : bq f (k + 12 - 8) = Pq ((k : ℚ) + 4) := by
-      rw [show k + 12 - 8 = k + 4 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 4) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t9 : bq f (k + 12 - 9) = Pq ((k : ℚ) + 3) := by
-      rw [show k + 12 - 9 = k + 3 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 3) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t10 : bq f (k + 12 - 10) = Pq ((k : ℚ) + 2) := by
-      rw [show k + 12 - 10 = k + 2 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 2) (by omega)]
-      congr 1
-      push_cast
-      ring
-    have t11 : bq f (k + 12 - 11) = Pq ((k : ℚ) + 1) := by
-      rw [show k + 12 - 11 = k + 1 by omega, bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (k + 1) (by omega)]
-      congr 1
-      push_cast
-      ring
-    rw [if_pos (show 0 ≤ k + 12 by omega), t0, if_pos (show 1 ≤ k + 12 by omega), t1, if_pos (show 2 ≤ k + 12 by omega), t2, if_pos (show 3 ≤ k + 12 by omega), t3, if_pos (show 4 ≤ k + 12 by omega), t4, if_pos (show 5 ≤ k + 12 by omega), t5, if_pos (show 6 ≤ k + 12 by omega), t6, if_pos (show 7 ≤ k + 12 by omega), t7, if_pos (show 8 ≤ k + 12 by omega), t8, if_pos (show 9 ≤ k + 12 by omega), t9, if_pos (show 10 ≤ k + 12 by omega), t10, if_pos (show 11 ≤ k + 12 by omega), t11]
+    have bc : ∀ m, 1 ≤ m → bq f m = Pq (m : ℚ) := fun m hm =>
+      bq_closed f hr h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 m hm
+    have t0 : bq f (k + 12 - 0) = Pq ((k : ℚ) + 12) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t1 : bq f (k + 12 - 1) = Pq ((k : ℚ) + 11) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t2 : bq f (k + 12 - 2) = Pq ((k : ℚ) + 10) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t3 : bq f (k + 12 - 3) = Pq ((k : ℚ) + 9) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t4 : bq f (k + 12 - 4) = Pq ((k : ℚ) + 8) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t5 : bq f (k + 12 - 5) = Pq ((k : ℚ) + 7) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t6 : bq f (k + 12 - 6) = Pq ((k : ℚ) + 6) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t7 : bq f (k + 12 - 7) = Pq ((k : ℚ) + 5) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t8 : bq f (k + 12 - 8) = Pq ((k : ℚ) + 4) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t9 : bq f (k + 12 - 9) = Pq ((k : ℚ) + 3) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t10 : bq f (k + 12 - 10) = Pq ((k : ℚ) + 2) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    have t11 : bq f (k + 12 - 11) = Pq ((k : ℚ) + 1) := by rw [bc _ (by omega)]; congr 1; push_cast; ring
+    repeat' rw [if_pos (by omega)]
+    rw [t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ,
       Option.getD_some, Pq]
     ring
 
 theorem gf_main (f : ℕ → ℕ) (hr : ∀ n, f (n + 12) + 55 * f (n + 10) + 330 * f (n + 8) + 462 * f (n + 6) + 165 * f (n + 4) + 11 * f (n + 2) = 11 * f (n + 11) + 165 * f (n + 9) + 462 * f (n + 7) + 330 * f (n + 5) + 55 * f (n + 3) + f (n + 1))
     (h1 : f 1 = 2) (h2 : f 2 = 7) (h3 : f 3 = 32) (h4 : f 4 = 157) (h5 : f 5 = 786) (h6 : f 6 = 3739) (h7 : f 7 = 15574) (h8 : f 8 = 55410) (h9 : f 9 = 170616) (h10 : f 10 = 465037) (h11 : f 11 = 1145954) :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) * (1 - X) ^ 11 =
+    PowerSeries.mk (fun n => if n = 0 then 0 else (f n : ℚ)) * (1 - X) ^ 11 =
       X * (2 - 15 * X + 65 * X ^ 2 - 140 * X ^ 3 + 324 * X ^ 4 - 166 * X ^ 5 + 20 * X ^ 6 -
         349 * X ^ 7 + 391 * X ^ 8 - 142 * X ^ 9 + 18 * X ^ 10) := by
-  apply gf_mul (bq f) 11 11 (fun j => ([(1 : ℚ), (-11 : ℚ), (55 : ℚ), (-165 : ℚ), (330 : ℚ), (-462 : ℚ), (462 : ℚ), (-330 : ℚ), (165 : ℚ), (-55 : ℚ), (11 : ℚ), (-1 : ℚ)] : List ℚ).getD j 0)
-    (fun j => ([(0 : ℚ), (2 : ℚ), (-15 : ℚ), (65 : ℚ), (-140 : ℚ), (324 : ℚ), (-166 : ℚ), (20 : ℚ), (-349 : ℚ), (391 : ℚ), (-142 : ℚ), (18 : ℚ)] : List ℚ).getD j 0)
+  apply gf_mul (bq f) 11 11 (fun j => ([1, -11, 55, -165, 330, -462, 462, -330, 165, -55, 11, -1] : List ℚ).getD j 0)
+    (fun j => ([0, 2, -15, 65, -140, 324, -166, 20, -349, 391, -142, 18] : List ℚ).getD j 0)
   · simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]
     ring
   · simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]
@@ -823,7 +756,7 @@ theorem conjecture :
       (227 / 60480) * (n : ℚ) ^ 8 - (73 / 1260) * (n : ℚ) ^ 7 + (1319 / 10800) * (n : ℚ) ^ 6 +
       (757 / 720) * (n : ℚ) ^ 5 - (881131 / 181440) * (n : ℚ) ^ 4 + (2207 / 540) * (n : ℚ) ^ 3 +
       (396407 / 25200) * (n : ℚ) ^ 2 - (6737 / 210) * (n : ℚ) + 18) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 11 =
+    PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℚ)) * (1 - X) ^ 11 =
       X * (2 - 15 * X + 65 * X ^ 2 - 140 * X ^ 3 + 324 * X ^ 4 - 166 * X ^ 5 + 20 * X ^ 6 -
         349 * X ^ 7 + 391 * X ^ 8 - 142 * X ^ 9 + 18 * X ^ 10) ∧
     ∀ n : ℕ, 11 < n →

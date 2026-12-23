@@ -7,8 +7,15 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(mktemp -d); export ROOT
 cleanup() {
-  local f; for f in "$ROOT"/*.pid "$ROOT"/work_*/*.pid; do [[ -s $f ]] && kill -KILL "$(cat "$f")" 2>/dev/null || :; done
-  pkill -KILL -P "${WD:-0}" sleep 2>/dev/null || :; kill -KILL "${WD:-0}" 2>/dev/null || :; rm -rf "$ROOT"
+  local f p
+  for f in "$ROOT"/*.pid "$ROOT"/work_*/*.pid; do
+    [[ -s $f ]] && read -r p _ < "$f" && [[ $p =~ ^[1-9][0-9]*$ ]] && kill -KILL "$p" 2>/dev/null || :
+  done
+  if [[ ${WD:-} =~ ^[1-9][0-9]*$ ]]; then
+    pkill -KILL -P "$WD" sleep 2>/dev/null || :
+    kill -KILL "$WD" 2>/dev/null || :
+  fi
+  rm -rf "$ROOT"
 }
 trap cleanup EXIT
 ( sleep 120; echo "restart drain test: hung" >&2; kill -KILL $$ ) & WD=$!
@@ -22,6 +29,12 @@ declare -A SPID=() SLOT_ROW=() SLOT_TICKET=() SYNCED=() SYNCED_AT=() SYNC_RETRY=
 COLD_SYNC=""; ORDER_DIR=""; ORDER_ROWS="$ROOT/review-rows"; ORDER_SEQ=0; OMA_ORDER_MODE=off
 END=$(( $(date -u +%s) + 3600 ))
 SHA1=$(printf '%040d' 1); SHA2=$(printf '%040d' 2)
+# A bare ! does not stop a test under set -e. Accept only grep's no-match status.
+expect_absent() {
+  local rc=0
+  grep "$@" > /dev/null || rc=$?
+  [[ $rc == 1 ]] || { echo "expected no match for $* (grep returned $rc)" >&2; exit 1; }
+}
 gone() { local s; s=$(ps -o stat= -p "$1" 2>/dev/null) || return 0; [[ $s == Z* ]]; }
 
 # the fake review: like verdict(), it marks the head given only when its check returns 0
@@ -67,7 +80,7 @@ cat "$ROOT/drain.out"
 grep -qx 'restart: draining 3 slots (2 reviews, 1 checkout copies), at most 4 s' "$ROOT/drain.out"
 grep -q '^restart: killed slot 1 (#4242) run 9001.1' "$ROOT/drain.out"
 grep -qx 'restart: killed slot 3 (checkout copy)' "$ROOT/drain.out"
-! grep -q 'killed slot 2' "$ROOT/drain.out"
+expect_absent 'killed slot 2' "$ROOT/drain.out"
 grep -q 'restart: killed slot 1 (#4242)' "$ROOT/merger_out.txt"
 grep -q '#4242 run 9001.1: worker in slot 1 killed by the restart' "$ROOT/vlog.txt"
 # every process of the stubborn worker and of the copy is gone; the slots are free
@@ -82,7 +95,8 @@ done
 D="$ROOT/state_out"; mkdir -p "$D"; printf 'queued\trow\t1\tu\tt\tsuccess\tcheck-proof #5\n' > "$D/queue.tsv"
 ls "$ROOT/done" > "$D/done.list"; grep -qx 9001.1 "$D/done.list"
 python3 -I "$repo/tools/merger_turn.py" checkpoint "$ORDER_ROWS" "$D"
-grep -qx "$(cat "$ORDER_ROWS/9001.1")" "$D/queue.tsv"; ! grep -qx 9001.1 "$D/done.list"
+grep -qx "$(cat "$ORDER_ROWS/9001.1")" "$D/queue.tsv"
+expect_absent -xF 9001.1 "$D/done.list"
 # the new version (no active slot) queues the row again and drops the run marker
 python3 -I "$repo/tools/merger_turn.py" recover "$ROOT" $(( $(date +%s) + 300 ))
 [[ ! -e "$ROOT/done/9001.1" ]]
@@ -92,12 +106,17 @@ grep -qx "$(cat "$ORDER_ROWS/9001.1")" "$ROOT"/spool/c.*
 admit 1 9003 "check-proof #78" "$SHA1"
 MERGER_RESTART_DRAIN=60 restart_drain > "$ROOT/drain2.out"
 grep -qx 'restart: draining 1 slots (1 reviews, 0 checkout copies), at most 60 s' "$ROOT/drain2.out"
-! grep -q 'killed' "$ROOT/drain2.out"
+expect_absent 'killed' "$ROOT/drain2.out"
 [[ -e "$ROOT/done/pr.78.$SHA1" && ! -e "$ORDER_ROWS/9003.1" && -z ${SPID[1]} ]]
 # nothing running: nothing to wait for
 unset MERGER_RESTART_DRAIN; restart_drain | grep -qx 'restart: draining 0 slots (0 reviews, 0 checkout copies), at most 1200 s'
 
 source <(sed -n '/^request_durable_writer_stop() {/,/^LLID=/{ /^LLID=/!p; }' "$repo/tools/merger_loop.sh")
+# C1e round 2: a stop waits at least the longest push kill (300 s, a wide turn) plus 60 s, never the base's 120 s.
+[[ $(unset MERGER_WRITER_STOP_WAIT; writer_stop_wait) == 360 && $(MERGER_WRITER_STOP_WAIT=120 writer_stop_wait) == 360 ]]
+[[ $(MERGER_WRITER_STOP_WAIT=600 writer_stop_wait) == 600 && $(MERGER_WRITER_STOP_WAIT=x writer_stop_wait) == 360 ]]
+( MERGER_WRITER_STOP_WAIT=120; WRITER_PID=1; WRITER_CREDIT_PID=""; ROOT=$(mktemp -d); s=$SECONDS
+  request_durable_writer_stop; (( WRITER_STOP_DEADLINE - s >= 360 )); rm -rf "$ROOT" )
 WRITER_CREDIT_PID=""
 touch "$ROOT/writer-publisher-ready"
 ( while [[ ! -e "$ROOT/writer-stop" ]]; do sleep 0.1; done; touch "$ROOT/writer-finished" ) & WRITER_PID=$!
@@ -124,7 +143,7 @@ for kind in writer credit; do
   for _ in $(seq 100); do [[ -s "$ROOT/$kind-grandchild.pid" ]] && break; sleep 0.1; done
   [[ -s "$ROOT/$kind-grandchild.pid" ]]
 done
-MERGER_WRITER_STOP_WAIT=2 request_durable_writer_stop
+WRITER_PUSH_KILL_MAX=0 WRITER_STOP_MARGIN=0 MERGER_WRITER_STOP_WAIT=2 request_durable_writer_stop
 sleep 2   # the stop budget has elapsed during the slot drain
 t0=$SECONDS
 wait_durable_writer > "$ROOT/writer-stop.out"
@@ -140,7 +159,7 @@ done
 # the restart block: bounded drain while the pollers run, then the pollers stop, then the exec
 block=$(sed -n '/new version on main, restarting in place/,/exec bash "\$SELF"/p' "$repo/tools/merger_loop.sh")
 grep -q 'restart_drain; stop_pollers' <<< "$block"
-! grep -q 'wait_slots' <<< "$block"
+expect_absent 'wait_slots' <<< "$block"
 [[ $(grep -c 'restart: exec new version' <<< "$block") == 1 ]]
 awk '
   /request_durable_writer_stop/ { stop = NR }

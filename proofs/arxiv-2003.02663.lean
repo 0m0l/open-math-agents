@@ -1,4 +1,24 @@
 import OMAStatements.S_arxiv_2003_02663
+open Algebra renaming Presentation → 𝒦,PreSubmersivePresentation → 𝒲,FormallySmooth → 𝒳,EssFiniteType → 𝒼,SubmersivePresentation → 𝓀,IsStandardSmooth → 𝓣,FinitePresentation → 𝔁,IsSmoothAt → 𝔡,FiniteType → 𝔢
+open Algebra.FormallySmooth renaming of_perfectField → 𝓬
+open Complex renaming ofRealHom → 𝒡,continuous_ofReal → 𝔃,ofReal_pow → 𝔟,ofReal_re → 𝔩
+open ENNReal renaming toReal_nonneg → 𝒪,toReal_prod → 𝓙,toReal_mul → 𝓜,ofReal → 𝔀,summable_toReal → 𝔇,tsum_toReal_eq → 𝔋,tsum_mul_left → 𝔐,tsum_prod' → 𝔝,one_ne_top → 𝔞
+open Filter renaming Germ → 𝒥,frequently_exists → 𝔄,eventually_all → 𝔏,Tendsto → 𝔰
+open Filter.Germ renaming coe_eq → 𝒨,coeRingHom → 𝔊,coe_mul → 𝔘,coe_add → 𝔙
+open Finite renaming bddAbove_range → 𝔎
+open Finset renaming sum_congr → 𝒧,range → 𝒯,sum_add_distrib → 𝒱,mem_univ → 𝒵,mem_range → 𝒹,mul_sum → 𝒺,univ_nonempty → 𝓁,univ → 𝓅,sum_le_sum → 𝓇,prod_ne_zero_iff → 𝓏,single_le_sum → 𝓔,sum_ite_eq' → 𝓛,sum_sub_distrib → 𝓥,sum_comm → 𝓺,smul_sum → 𝓻,sum_mul → 𝓿,sum_range_succ → 𝔍,sum_eq_single → 𝔓,prod_congr → 𝔧,mem_filter → 𝔨,sum_apply → 𝔭,sum_pos' → 𝔯
+open Fintype renaming ofFinite → 𝒤,card → 𝒭,equivFin → 𝓋,linearIndependent_iff → 𝓷,card_subtype_lt → 𝔆
+open Function renaming update → 𝒞,Injective → 𝒢,comp_def → 𝒰,update_of_ne → 𝔌,comp_apply → 𝔗
+open List renaming replicate → 𝓑,mem_map → 𝔈,replicate_succ → 𝔕,forall_mem_map → 𝔖
+open MvPolynomial renaming eval → 𝒜,X → 𝒠,pderiv → 𝒣,optionEquivRight → 𝒩,eval_X → 𝒴,induction_on → 𝒶,C → 𝒷,eval_C → 𝒻,eval_prod → 𝓒,continuous_eval → 𝓗,aeval → 𝓚,C_eq_algebraMap → 𝓼,pderiv_map → 𝔅,aeval_X → 𝔒
+open Nat renaming pos_of_ne_zero → 𝓄,exists_eq_succ_of_ne_zero → 𝓊,strong_induction_on → 𝓎,ne_of_gt → 𝓐,sub_pos_of_lt → 𝓡,lt_succ_iff → 𝓦,cast_ne_zero → 𝓵,le_add_left → 𝓹,sub_add_cancel → 𝔜,lt_succ_of_le → 𝔦,lt_succ_self → 𝔬,cast_nonneg → 𝔮
+open Option renaming isSome_iff_ne_none → 𝔂
+open Polynomial renaming evalRingHom → 𝒝,X → 𝒸,aeval → 𝒿,eval → 𝓂,C → 𝓃,map_comp → 𝓘,induction_on' → 𝓢,ext → 𝓧,coeff_map → 𝓪,coeff_coe → 𝓫,monomial → 𝓭,map_map → 𝓰,finite_setOfPred_isRoot → 𝓱,C_mul_X_pow_eq_monomial → 𝓲,taylor → 𝓴,aeval_algHom_apply → 𝓶,eval_map → 𝔔
+open Polynomial.coeToPowerSeries renaming ringHom → 𝓯
+open Real renaming rpow_nonneg → 𝒬,norm_eq_abs → 𝒾,dist_eq → 𝓆,rpow_pos_of_pos → 𝓈,zero_rpow → 𝓉,rpow_inv_natCast_pow → 𝓌,rpow_add_of_nonneg → 𝓍,rpow_one → 𝓓,continuousAt_rpow_const → 𝓖,rpow_le_rpow → 𝓠,continuous_sqrt → 𝓩,mul_rpow → 𝓮,sqrt_eq_iff_eq_sq → 𝔉,rpow_inv_rpow → 𝔛,rpow_lt_rpow → 𝔥,abs_le_sqrt → 𝔫
+open Ring renaming KrullDimLE → 𝓸
+open Set renaming range → 𝒽,forall_mem_range → 𝓨,mem_ofPred_eq → 𝓳,mem_iInter → 𝓾,indicator_of_mem → 𝔑,mem_range_self → 𝔚,univ_nonempty → 𝔣,mem_inter_iff → 𝔤,finite_range → 𝔪
+
 
 /-!
 Proof of `OMA.S_arxiv_2003_02663.main`: constant payoff for nonincreasing evaluations in
@@ -23,25 +43,23 @@ open scoped BigOperators
 abbrev Kernel (α β : Type*) := α → PMF β
 noncomputable def expect {Ω : Type*} (d : PMF Ω) (f : Ω → ℝ) : ℝ :=
   ∑' ω, (d ω).toReal * f ω
-theorem expect_eq_sum {Ω : Type*} [Fintype Ω] (d : PMF Ω) (f : Ω → ℝ) :
+theorem zz0b {Ω : Type*} [Fintype Ω] (d : PMF Ω) (f : Ω → ℝ) :
     expect d f = (∑ ω : Ω, (d ω).toReal * f ω) := by
   simp [expect]
 theorem pmf_toReal_tsum_one {Ω : Type*} (d : PMF Ω) : ∑' ω, (d ω).toReal = 1 := by
-  rw [← ENNReal.tsum_toReal_eq d.apply_ne_top, d.tsum_coe, ENNReal.toReal_one]
+  rw [← 𝔋 d.apply_ne_top, d.tsum_coe, ENNReal.toReal_one]
 theorem pmf_toReal_sum_one {Ω : Type*} [Fintype Ω] (d : PMF Ω) : ∑ ω : Ω, (d ω).toReal = 1 := by
   simpa [tsum_fintype] using (pmf_toReal_tsum_one d)
-theorem exists_abs_bound_of_finite {Ω : Type*} [Finite Ω] (f : Ω → ℝ) :
+theorem zz0c {Ω : Type*} [Finite Ω] (f : Ω → ℝ) :
     ∃ C : ℝ, ∀ ω, |f ω| ≤ C := by
-  let : Fintype Ω := Fintype.ofFinite Ω
-  exact ⟨∑ ω, |f ω|, fun ω =>
-    Finset.single_le_sum (fun x _ => abs_nonneg (f x)) (Finset.mem_univ _)⟩
-theorem pmf_toReal_summable {Ω : Type*} (d : PMF Ω) : Summable (fun ω => (d ω).toReal) :=
-  ENNReal.summable_toReal d.tsum_coe_ne_top
+  let : Fintype Ω := 𝒤 Ω
+  exact ⟨∑ ω, |f ω|, fun ω => 𝓔 (fun x _ => abs_nonneg (f x)) (𝒵 _)⟩
+theorem pmf_toReal_summable {Ω : Type*} (d : PMF Ω) : Summable (fun ω => (d ω).toReal) := 𝔇 d.tsum_coe_ne_top
 theorem expect_summable_of_bounded {Ω : Type*} (d : PMF Ω) (f : Ω → ℝ) {C : ℝ}
     (hbd : ∀ ω, |f ω| ≤ C) : Summable (fun ω => (d ω).toReal * f ω) := by
   refine Summable.of_norm_bounded ((pmf_toReal_summable d).mul_right C) fun ω => ?_
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg ENNReal.toReal_nonneg]
-  exact mul_le_mul_of_nonneg_left (hbd ω) ENNReal.toReal_nonneg
+  rw [𝒾, abs_mul, abs_of_nonneg 𝒪]
+  exact mul_le_mul_of_nonneg_left (hbd ω) 𝒪
 @[simp] theorem expect_pure {Ω : Type*} (f : Ω → ℝ) (ω : Ω) :
     expect (PMF.pure ω) f = f ω := by
   simp only [expect, PMF.pure_apply]
@@ -51,54 +69,54 @@ theorem expect_summable_of_bounded {Ω : Type*} (d : PMF Ω) (f : Ω → ℝ) {C
 @[simp] theorem expect_const {Ω : Type*} (d : PMF Ω) (c : ℝ) : expect d (fun _ => c) = c := by
   simp only [expect]
   rw [tsum_mul_right, pmf_toReal_tsum_one, one_mul]
-theorem abs_expect_le_of_abs_le {Ω : Type*} (d : PMF Ω) (f : Ω → ℝ) {C : ℝ}
+theorem zz06 {Ω : Type*} (d : PMF Ω) (f : Ω → ℝ) {C : ℝ}
     (hbd : ∀ omega, |f omega| ≤ C) : |expect d f| ≤ C := by
   have h1 := expect_summable_of_bounded d f hbd
   have h2 := (pmf_toReal_summable d).mul_right C
   have h3 : ∑' ω, (d ω).toReal * C = C := by rw [tsum_mul_right, pmf_toReal_tsum_one, one_mul]
   have hle (ω : Ω) : -((d ω).toReal * C) ≤ (d ω).toReal * f ω := by
-    have hd : 0 ≤ (d ω).toReal := ENNReal.toReal_nonneg
+    have hd : 0 ≤ (d ω).toReal := 𝒪
     have h := mul_le_mul_of_nonneg_left (neg_le_of_abs_le (hbd ω)) hd
     linarith
   have hlo := h2.neg.tsum_le_tsum hle h1
   rw [tsum_neg, h3] at hlo
   exact abs_le.mpr ⟨hlo, (h1.tsum_le_tsum (fun ω => mul_le_mul_of_nonneg_left
-    (le_of_abs_le (hbd ω)) ENNReal.toReal_nonneg) h2).trans_eq h3⟩
+    (le_of_abs_le (hbd ω)) 𝒪) h2).trans_eq h3⟩
 theorem expect_add {Ω : Type*} [Finite Ω] (d : PMF Ω) (f g : Ω → ℝ) :
     expect d (fun ω => f ω + g ω) = expect d f + expect d g := by
-  let : Fintype Ω := Fintype.ofFinite Ω
-  rw [expect_eq_sum, expect_eq_sum, expect_eq_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun ω _ => by ring
+  let : Fintype Ω := 𝒤 Ω
+  rw [zz0b, zz0b, zz0b, ← 𝒱]
+  exact 𝒧 rfl fun ω _ => by ring
 theorem expect_sub {Ω : Type*} [Finite Ω] (d : PMF Ω) (f g : Ω → ℝ) :
     expect d (fun ω => f ω - g ω) = expect d f - expect d g := by
-  let : Fintype Ω := Fintype.ofFinite Ω
-  rw [expect_eq_sum, expect_eq_sum, expect_eq_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun ω _ => by ring
-theorem expect_const_mul {Ω : Type*} (d : PMF Ω) (c : ℝ) (f : Ω → ℝ) :
+  let : Fintype Ω := 𝒤 Ω
+  rw [zz0b, zz0b, zz0b, ← 𝓥]
+  exact 𝒧 rfl fun ω _ => by ring
+theorem zz01 {Ω : Type*} (d : PMF Ω) (c : ℝ) (f : Ω → ℝ) :
     expect d (fun ω => c * f ω) = c * expect d f := by
   unfold expect
   rw [← tsum_mul_left]
   exact tsum_congr fun ω => by ring
 theorem expect_neg {Ω : Type*} (d : PMF Ω) (f : Ω → ℝ) :
     expect d (fun ω => -f ω) = -expect d f := by
-  simpa using expect_const_mul d (-1) f
+  simpa using zz01 d (-1) f
 theorem expect_mono {Ω : Type*} [Finite Ω] (d : PMF Ω) (f g : Ω → ℝ)
     (h : ∀ ω, f ω ≤ g ω) : expect d f ≤ expect d g := by
-  let : Fintype Ω := Fintype.ofFinite Ω
-  rw [expect_eq_sum, expect_eq_sum]
-  exact Finset.sum_le_sum fun ω _ => mul_le_mul_of_nonneg_left (h ω) ENNReal.toReal_nonneg
+  let : Fintype Ω := 𝒤 Ω
+  rw [zz0b, zz0b]
+  exact 𝓇 fun ω _ => mul_le_mul_of_nonneg_left (h ω) 𝒪
 theorem expect_bind_summable_of_bounded {α β : Type*} (p : PMF α) (q : α → PMF β) (f : β → ℝ)
     {C : ℝ} (hbd : ∀ b, |f b| ≤ C) :
     Summable (fun ab : α × β => (p ab.1).toReal * (q ab.1 ab.2).toReal * f ab.2) := by
   have h : ∑' ab : α × β, (p ab.1 * q ab.1 ab.2 : ENNReal) = 1 := by
-    rw [ENNReal.tsum_prod']; simp [ENNReal.tsum_mul_left, PMF.tsum_coe]
+    rw [𝔝]; simp [𝔐, PMF.tsum_coe]
   have hbind : Summable fun ab : α × β => (p ab.1).toReal * (q ab.1 ab.2).toReal := by
-    simpa only [ENNReal.toReal_mul] using ENNReal.summable_toReal
-      (f := fun ab : α × β => p ab.1 * q ab.1 ab.2) (by rw [h]; exact ENNReal.one_ne_top)
+    simpa only [𝓜] using 𝔇
+      (f := fun ab : α × β => p ab.1 * q ab.1 ab.2) (by rw [h]; exact 𝔞)
   have hpq (ab : α × β) : 0 ≤ (p ab.1).toReal * (q ab.1 ab.2).toReal :=
-    mul_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+    mul_nonneg 𝒪 𝒪
   refine Summable.of_norm_bounded (hbind.mul_right C) fun ab => ?_
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hpq ab)]
+  rw [𝒾, abs_mul, abs_of_nonneg (hpq ab)]
   exact mul_le_mul_of_nonneg_left (hbd ab.2) (hpq ab)
 theorem expect_bind_of_bounded {α β : Type*} (p : PMF α) (q : α → PMF β) (f : β → ℝ) {C : ℝ}
     (hbd : ∀ b, |f b| ≤ C) : expect (p.bind q) f = expect p (fun a => expect (q a) f) := by
@@ -112,14 +130,14 @@ theorem expect_bind_of_bounded {α β : Type*} (p : PMF α) (q : α → PMF β) 
         (PMF.coe_le_one (q a) b) |>.trans_eq (by simp)
     have h_pq_summable : Summable (fun a => (p a).toReal * (q a b).toReal) :=
       (pmf_toReal_summable p).of_nonneg_of_le
-        (fun a => mul_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)
-        fun a => mul_le_of_le_one_right ENNReal.toReal_nonneg (hqb a)
+        (fun a => mul_nonneg 𝒪 𝒪)
+        fun a => mul_le_of_le_one_right 𝒪 (hqb a)
     simpa [hF, mul_assoc] using h_pq_summable.mul_right (f b)
   have h_inner_real (b : β) :
       ((∑' a, p a * q a b : ENNReal)).toReal = ∑' a, (p a).toReal * (q a b).toReal := by
-    rw [ENNReal.tsum_toReal_eq fun a =>
+    rw [𝔋 fun a =>
       ENNReal.mul_ne_top (PMF.apply_ne_top p a) (PMF.apply_ne_top (q a) b)]
-    exact tsum_congr fun a => ENNReal.toReal_mul
+    exact tsum_congr fun a => 𝓜
   simp only [expect, PMF.bind_apply]
   simp_rw [h_inner_real, ← tsum_mul_right]
   rw [h_summable_ab.tsum_comm' h_inner_a h_inner_b]
@@ -132,12 +150,12 @@ theorem expect_bind {α β : Type*} [Finite β]
     (p : PMF α) (q : α → PMF β) (f : β → ℝ) :
     expect (p.bind q) f = expect p (fun a => expect (q a) f) := by
   classical
-  obtain ⟨C, hC⟩ := exists_abs_bound_of_finite f
+  obtain ⟨C, hC⟩ := zz0c f
   exact expect_bind_of_bounded p q f hC
 theorem expect_map_fintype_target {α β : Type*} [Finite β] (p : PMF α) (f : α → β) (u : β → ℝ) :
     expect (PMF.map f p) u = expect p (fun a => u (f a)) := by
   rw [← PMF.bind_pure_comp, expect_bind]
-  simp only [Function.comp_apply, expect_pure]
+  simp only [𝔗, expect_pure]
 end Probability
 end Math
 end
@@ -160,7 +178,7 @@ theorem ENNReal_tsum_pi_fin {n : ℕ} {A : Fin n → Type*}
   | succ n ih =>
     set e : A 0 × ((i : Fin n) → A i.succ) ≃ ((i : Fin (n+1)) → A i) :=
       Fin.consEquiv A with he
-    rw [← e.tsum_eq (f := fun s => ∏ i, g i (s i)), ENNReal.tsum_prod']
+    rw [← e.tsum_eq (f := fun s => ∏ i, g i (s i)), 𝔝]
     have h_split : ∀ (a₀ : A 0) (s' : (i : Fin n) → A i.succ),
         (∏ i, g i (e (a₀, s') i)) = g 0 a₀ * ∏ i, g i.succ (s' i) := by
       intro a₀ s'
@@ -168,21 +186,21 @@ theorem ENNReal_tsum_pi_fin {n : ℕ} {A : Fin n → Type*}
       simp_rw [he_val]
       rw [Fin.prod_univ_succ (f := fun i => g i (Fin.cons a₀ s' i))]
       simp [Fin.cons_zero, Fin.cons_succ]
-    simp_rw [h_split, ENNReal.tsum_mul_left]
+    simp_rw [h_split, 𝔐]
     rw [ENNReal.tsum_mul_right, ih, Fin.prod_univ_succ (f := fun i => ∑' a, g i a)]
 theorem ENNReal_tsum_pi {ι : Type*} [Fintype ι] {A : ι → Type*}
     (g : (i : ι) → A i → ENNReal) :
     ∑' s : ((i : ι) → A i), ∏ i, g i (s i) = ∏ i, ∑' a : A i, g i a := by
   classical
-  set e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
-  set ePi : ((j : Fin (Fintype.card ι)) → A (e j)) ≃ ((i : ι) → A i) :=
+  set e : Fin (𝒭 ι) ≃ ι := (𝓋 ι).symm
+  set ePi : ((j : Fin (𝒭 ι)) → A (e j)) ≃ ((i : ι) → A i) :=
     Equiv.piCongrLeft A e
   rw [← ePi.tsum_eq (f := fun s => ∏ i, g i (s i))]
-  have h_prod : ∀ t : ((j : Fin (Fintype.card ι)) → A (e j)),
+  have h_prod : ∀ t : ((j : Fin (𝒭 ι)) → A (e j)),
       (∏ i : ι, g i (ePi t i)) = ∏ j, g (e j) (t j) := by
     intro t
     rw [← e.prod_comp (g := fun i => g i (ePi t i))]
-    refine Finset.prod_congr rfl fun j _ => ?_
+    refine 𝔧 rfl fun j _ => ?_
     show g (e j) (ePi t (e j)) = g (e j) (t j)
     rw [show (ePi t (e j) : A (e j)) = t j from Equiv.piCongrLeft_apply_apply A e t j]
   simp_rw [h_prod]
@@ -193,8 +211,8 @@ variable {ι : Type uι} [DecidableEq ι]
 variable {A : ι → Type uA}
 lemma prod_factor_erase [Fintype ι] {M : Type*} [CommMonoid M] (w : ∀ i, A i → M) (j : ι)
     (s : ∀ i, A i) :
-    (∏ i : ι, w i (s i)) = (w j) (s j) * (∏ i ∈ (Finset.univ.erase j), w i (s i)) :=
-  (Finset.mul_prod_erase Finset.univ (fun i => w i (s i)) (Finset.mem_univ j)).symm
+    (∏ i : ι, w i (s i)) = (w j) (s j) * (∏ i ∈ (𝓅.erase j), w i (s i)) :=
+  (Finset.mul_prod_erase 𝓅 (fun i => w i (s i)) (𝒵 j)).symm
 end Aux
 section Core
 variable {ι : Type uι} [DecidableEq ι]
@@ -222,21 +240,21 @@ universe uι uA
 section UpdateLemmas
 variable {ι : Type uι} [DecidableEq ι] {A : ι → Type uA} [Fintype ι]
 open Classical in
-@[simp] lemma pmfPi_apply_update_family (σ : ∀ i, PMF (A i)) (j : ι) (τ : PMF (A j))
+@[simp] lemma zz3p (σ : ∀ i, PMF (A i)) (j : ι) (τ : PMF (A j))
     (s : ∀ i, A i) :
-    pmfPi (A := A) (Function.update σ j τ) s = τ (s j) * ∏ i ∈ Finset.univ.erase j, σ i (s i) := by
+    pmfPi (A := A) (𝒞 σ j τ) s = τ (s j) * ∏ i ∈ 𝓅.erase j, σ i (s i) := by
   classical
   simp only [pmfPi_apply]
-  rw [prod_factor_erase (fun i x => (Function.update σ j τ) i x) j s]
+  rw [prod_factor_erase (fun i x => (𝒞 σ j τ) i x) j s]
   congr 1
-  · simp [Function.update]
-  · exact Finset.prod_congr rfl fun i hi => by simp [Function.update, Finset.ne_of_mem_erase hi]
+  · simp [𝒞]
+  · exact 𝔧 rfl fun i hi => by simp [𝒞, Finset.ne_of_mem_erase hi]
 open Classical in
 theorem pmfPi_update_bind (σ : ∀ i, PMF (A i)) (j : ι) (d : PMF (A j)) :
-    pmfPi (A := A) (Function.update σ j d) =
-      d.bind (fun a => pmfPi (A := A) (Function.update σ j (PMF.pure a))) := by
+    pmfPi (A := A) (𝒞 σ j d) =
+      d.bind (fun a => pmfPi (A := A) (𝒞 σ j (PMF.pure a))) := by
   ext s
-  simp only [PMF.bind_apply, pmfPi_apply_update_family, PMF.pure_apply]
+  simp only [PMF.bind_apply, zz3p, PMF.pure_apply]
   rw [tsum_eq_single (s j)]
   · simp
   · exact fun b hb => by simp [Ne.symm hb]
@@ -421,7 +439,7 @@ theorem histDist_succ_shift (G : StochasticGame ι) [Fintype ι] (σ : G.Behavio
     rw [PMF.bind_map, histDist_succ, PMF.map_bind]
     congr 1
     funext h
-    simp only [Function.comp_apply, stageActionDist_shiftProfile]
+    simp only [𝔗, stageActionDist_shiftProfile]
     rw [PMF.map_bind]
     congr 1
     funext b
@@ -440,10 +458,10 @@ section
 noncomputable section
 open scoped BigOperators
 namespace GameTheory
-theorem summable_pow_mul_of_abs_le {β C : ℝ} (hβ : |β| < 1) {g : ℕ → ℝ} (hg : ∀ t, |g t| ≤ C) :
+theorem zz37 {β C : ℝ} (hβ : |β| < 1) {g : ℕ → ℝ} (hg : ∀ t, |g t| ≤ C) :
     Summable fun t : ℕ => β ^ t * g t :=
   (summable_geometric_of_lt_one (abs_nonneg β) hβ).mul_right C |>.of_norm_bounded fun t => by
-    rw [Real.norm_eq_abs, abs_mul, abs_pow]
+    rw [𝒾, abs_mul, abs_pow]
     exact mul_le_mul_of_nonneg_left (hg t) (pow_nonneg (abs_nonneg β) t)
 namespace StochasticGame
 open _root_.Math.Probability
@@ -469,14 +487,14 @@ theorem expectedStateValue_succ (G : StochasticGame ι) [Fintype ι] [Finite G.S
   congr 1; funext a
   rw [expect_bind]
   simp
-theorem abs_expectedStagePayoff_le (G : StochasticGame ι) [Fintype ι] {who : ι} {C : ℝ}
+theorem zz10 (G : StochasticGame ι) [Fintype ι] {who : ι} {C : ℝ}
     (hC : ∀ s a, |G.stagePayoff s a who| ≤ C) (σ : G.BehaviorProfile) (s₀ : G.State) (t : ℕ) :
     |G.expectedStagePayoff σ s₀ t who| ≤ C :=
-  abs_expect_le_of_abs_le _ _ fun h => abs_expect_le_of_abs_le _ _ fun a => hC h.2 a
-theorem summable_discounted_expectedStagePayoff (G : StochasticGame ι) [Fintype ι] {who : ι}
+  zz06 _ _ fun h => zz06 _ _ fun a => hC h.2 a
+theorem zz1w (G : StochasticGame ι) [Fintype ι] {who : ι}
     {C : ℝ} (hC : ∀ s a, |G.stagePayoff s a who| ≤ C) (σ : G.BehaviorProfile) (s₀ : G.State)
     {β : ℝ} (hβ : |β| < 1) : Summable (fun t : ℕ => β ^ t * G.expectedStagePayoff σ s₀ t who) :=
-  summable_pow_mul_of_abs_le hβ fun t => G.abs_expectedStagePayoff_le hC σ s₀ t
+  zz37 hβ fun t => G.zz10 hC σ s₀ t
 @[simp] theorem expectedStagePayoff_zero (G : StochasticGame ι) [Fintype ι]
     (σ : G.BehaviorProfile) (s₀ : G.State) (who : ι) :
     G.expectedStagePayoff σ s₀ 0 who = G.stageEUAt σ (G.emptyHist s₀) who := by
@@ -497,14 +515,14 @@ theorem expectedStagePayoff_succ_shift (G : StochasticGame ι) [Fintype ι] [Fin
 def discountedPayoff (G : StochasticGame ι) [Fintype ι] (β : ℝ)
     (σ : G.BehaviorProfile) (s₀ : G.State) (who : ι) : ℝ :=
   (1 - β) * ∑' t : ℕ, β ^ t * G.expectedStagePayoff σ s₀ t who
-theorem discountedPayoff_ge_of_forall_expectedStagePayoff_ge (G : StochasticGame ι) [Fintype ι]
+theorem zz2j (G : StochasticGame ι) [Fintype ι]
     {σ : G.BehaviorProfile} {s₀ : G.State} {who : ι} {v C : ℝ}
     (hC : ∀ s a, |G.stagePayoff s a who| ≤ C) (hge : ∀ t, v ≤ G.expectedStagePayoff σ s₀ t who)
     {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β < 1) : v ≤ G.discountedPayoff β σ s₀ who := by
   have h1β : (0 : ℝ) < 1 - β := by linarith
   have hts := ((summable_geometric_of_lt_one hβ0 hβ1).mul_right v).tsum_le_tsum
     (fun t ↦ mul_le_mul_of_nonneg_left (hge t) (pow_nonneg hβ0 t))
-    (G.summable_discounted_expectedStagePayoff hC σ s₀ (β := β) (by rwa [abs_of_nonneg hβ0]))
+    (G.zz1w hC σ s₀ (β := β) (by rwa [abs_of_nonneg hβ0]))
   calc
     v = (1 - β) * ∑' t : ℕ, β ^ t * v := by
       rw [tsum_mul_right, tsum_geometric_of_lt_one hβ0 hβ1, ← mul_assoc,
@@ -512,7 +530,7 @@ theorem discountedPayoff_ge_of_forall_expectedStagePayoff_ge (G : StochasticGame
     _ ≤ (1 - β) * ∑' t : ℕ, β ^ t * G.expectedStagePayoff σ s₀ t who :=
       mul_le_mul_of_nonneg_left hts h1β.le
     _ = G.discountedPayoff β σ s₀ who := rfl
-theorem le_discountedPayoff_of_bellman_le (G : StochasticGame ι) [Fintype ι] [Finite G.State]
+theorem zz3g (G : StochasticGame ι) [Fintype ι] [Finite G.State]
     [∀ i, Finite (G.Act i)] {who : ι} {C : ℝ} (hC : ∀ s a, |G.stagePayoff s a who| ≤ C)
     (σ : G.BehaviorProfile) (s₀ : G.State) (v : G.State → ℝ) {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β < 1)
     (hbellman : ∀ (t : ℕ) (h : G.Hist t), v h.2 ≤ (1 - β) * G.stageEUAt σ h who +
@@ -525,20 +543,20 @@ theorem le_discountedPayoff_of_bellman_le (G : StochasticGame ι) [Fintype ι] [
           β * expect (G.stageActionDist σ h) (fun a => expect (G.transition h.2 a) v)) :=
           expect_mono _ _ _ (hbellman t)
       _ = (1 - β) * r t + β * V (t + 1) := by
-          rw [expect_add, expect_const_mul, expect_const_mul, ← G.expectedStateValue_succ]
+          rw [expect_add, zz01, zz01, ← G.expectedStateValue_succ]
           rfl
-  obtain ⟨Cv, hCv⟩ := exists_abs_bound_of_finite v
-  have hV (t : ℕ) : |V t| ≤ Cv := abs_expect_le_of_abs_le _ _ fun h => hCv h.2
+  obtain ⟨Cv, hCv⟩ := zz0c v
+  have hV (t : ℕ) : |V t| ≤ Cv := zz06 _ _ fun h => hCv h.2
   have hβabs : |β| < 1 := by rwa [abs_of_nonneg hβ0]
-  have hsumV : Summable (fun t : ℕ => β ^ t * V t) := summable_pow_mul_of_abs_le hβabs hV
+  have hsumV : Summable (fun t : ℕ => β ^ t * V t) := zz37 hβabs hV
   have hsumR : Summable (fun t : ℕ => β ^ t * r t) :=
-    G.summable_discounted_expectedStagePayoff hC σ s₀ hβabs
+    G.zz1w hC σ s₀ hβabs
   let A : ℕ → ℝ := fun t => β ^ t * ((1 - β) * r t)
   let B : ℕ → ℝ := fun t => β ^ t * (β * V (t + 1))
   let D : ℕ → ℝ := fun t => A t + B t - β ^ t * V t
   have hsumA : Summable A := (hsumR.mul_right (1 - β)).congr fun t => by simp [A]; ring
   have hsumB : Summable B :=
-    ((summable_pow_mul_of_abs_le hβabs fun t => hV (t + 1)).mul_left β).congr fun t => by
+    ((zz37 hβabs fun t => hV (t + 1)).mul_left β).congr fun t => by
       simp [B]; ring
   have hD0 (t : ℕ) : 0 ≤ D t := by
     unfold D A B
@@ -585,27 +603,27 @@ omit [DecidableEq ι] in
 theorem mixedExtension_eu (G : KernelGame ι) [Fintype ι] [Finite G.Outcome]
     (σ : ∀ i, PMF (G.Strategy i)) (who : ι) :
     G.mixedExtension.eu σ who = expect (pmfPi σ) (fun s => G.eu s who) := by
-  obtain ⟨C, hC⟩ : BddAbove (Set.range fun ω => |G.utility ω who|) := Finite.bddAbove_range _
+  obtain ⟨C, hC⟩ : BddAbove (𝒽 fun ω => |G.utility ω who|) := 𝔎 _
   exact G.mixedExtension_eu_of_bounded σ who (fun ω => hC ⟨ω, rfl⟩)
 open Classical in
 theorem mixedExtension_eu_update_of_bounded (G : KernelGame ι) [Fintype ι]
     (σ : ∀ i, PMF (G.Strategy i)) (who : ι) (τ : PMF (G.Strategy who)) {C : ℝ}
     (hbd : ∀ ω, |G.utility ω who| ≤ C) :
-    G.mixedExtension.eu (Function.update σ who τ) who =
-      expect τ (fun a => G.mixedExtension.eu (Function.update σ who (PMF.pure a)) who) := by
-  change expect ((pmfPi (Function.update σ who τ)).bind G.outcomeKernel)
+    G.mixedExtension.eu (𝒞 σ who τ) who =
+      expect τ (fun a => G.mixedExtension.eu (𝒞 σ who (PMF.pure a)) who) := by
+  change expect ((pmfPi (𝒞 σ who τ)).bind G.outcomeKernel)
     (fun ω => G.utility ω who) = _
   rw [pmfPi_update_bind, PMF.bind_bind, expect_bind_of_bounded τ
-    (fun a => (pmfPi (Function.update σ who (PMF.pure a))).bind G.outcomeKernel)
+    (fun a => (pmfPi (𝒞 σ who (PMF.pure a))).bind G.outcomeKernel)
     (fun ω => G.utility ω who) hbd]
   apply tsum_congr; intro a
   rfl
 open Classical in
 theorem mixedExtension_eu_update (G : KernelGame ι) [Fintype ι] [Finite G.Outcome]
     (σ : ∀ i, PMF (G.Strategy i)) (who : ι) (τ : PMF (G.Strategy who)) :
-    G.mixedExtension.eu (Function.update σ who τ) who =
-      expect τ (fun a => G.mixedExtension.eu (Function.update σ who (PMF.pure a)) who) := by
-  obtain ⟨C, hC⟩ : BddAbove (Set.range fun ω => |G.utility ω who|) := Finite.bddAbove_range _
+    G.mixedExtension.eu (𝒞 σ who τ) who =
+      expect τ (fun a => G.mixedExtension.eu (𝒞 σ who (PMF.pure a)) who) := by
+  obtain ⟨C, hC⟩ : BddAbove (𝒽 fun ω => |G.utility ω who|) := 𝔎 _
   exact G.mixedExtension_eu_update_of_bounded σ who τ (fun ω => hC ⟨ω, rfl⟩)
 end KernelGame
 end GameTheory
@@ -620,10 +638,10 @@ namespace Convexity.StdSimplex
   have := w.total
   rwa [Finsupp.sum_fintype _ _ (by simp)] at this
 theorem range_toFun_comp_weights {R X : Type*} [PartialOrder R] [Semiring R] [Fintype X] :
-    Set.range (fun t ↦ t.weights : StdSimplex R X → (X → R)) =
+    𝒽 (fun t ↦ t.weights : StdSimplex R X → (X → R)) =
     (⋂ (i : X), { s | 0 ≤ s i }) ∩ { s | ∑ i, s i = 1 } := by
   ext s
-  simp only [Set.mem_range, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
+  simp only [Set.mem_range, 𝔤, 𝓾, 𝓳]
   refine ⟨?_, ?_⟩
   · rintro ⟨s, rfl⟩
     exact ⟨s.weights_nonneg, s.total_of_fintype⟩
@@ -644,18 +662,18 @@ instance {R X : Type*} [PartialOrder R] [Semiring R] [IsStrictOrderedRing R] [No
   ⟨.single (Classical.arbitrary _)⟩
 instance compactSpace (M : Type*) [Finite M] : CompactSpace (StdSimplex ℝ M) where
   isCompact_univ := by
-    have := Fintype.ofFinite M
+    have := 𝒤 M
     rw [(Topology.IsInducing.induced (fun t : StdSimplex ℝ M => (t.weights : M → ℝ))).isCompact_iff,
       Set.image_univ, range_toFun_comp_weights]
     refine IsCompact.of_isClosed_subset (s := Set.Icc 0 1) isCompact_Icc
       ((isClosed_iInter fun i => isClosed_le continuous_const (continuous_apply i)).inter
         (isClosed_eq (continuous_finsetSum _ fun i _ => continuous_apply i) continuous_const)) ?_
     rintro s ⟨h₁, h₂⟩
-    simp only [Set.mem_iInter, Set.mem_ofPred_eq] at h₁ h₂
+    simp only [𝓾, 𝓳] at h₁ h₂
     refine ⟨fun i => h₁ i, fun i => ?_⟩
     change s i ≤ 1
     rw [← h₂]
-    exact Finset.single_le_sum (fun j _ => h₁ j) (Finset.mem_univ i)
+    exact 𝓔 (fun j _ => h₁ j) (𝒵 i)
 end Convexity.StdSimplex
 end
 
@@ -664,14 +682,13 @@ section
 section
 noncomputable section
 namespace GameTheory.Math.Probability
-def simplexWeights (α : Type*) : Set (α → ℝ) :=
-  Set.range (fun t ↦ t.weights : Convexity.StdSimplex ℝ α → α → ℝ)
+def simplexWeights (α : Type*) : Set (α → ℝ) := 𝒽 (fun t ↦ t.weights : Convexity.StdSimplex ℝ α → α → ℝ)
 variable {α : Type*}
 theorem mem_simplexWeights [Fintype α] {x : α → ℝ} :
     x ∈ simplexWeights α ↔ (∀ a, 0 ≤ x a) ∧ ∑ a, x a = 1 := by
   unfold simplexWeights
   rw [Convexity.StdSimplex.range_toFun_comp_weights]
-  simp only [Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
+  simp only [𝔤, 𝓾, 𝓳]
 end GameTheory.Math.Probability
 end
 end
@@ -687,10 +704,9 @@ abbrev wsum (x : Convexity.StdSimplex 𝕜 I) (f : I → 𝕜) : 𝕜 :=
 omit [IsStrictOrderedRing 𝕜] in
 theorem wsum_const (x : Convexity.StdSimplex 𝕜 I) (c : 𝕜) :
     wsum x (fun _ => c) = c := by
-  simp [wsum, dotProduct, ← Finset.sum_mul]
-theorem wsum_le_wsum (x : Convexity.StdSimplex 𝕜 I) {f g : I → 𝕜}
-    (h : ∀ i, f i ≤ g i) : wsum x f ≤ wsum x g :=
-  Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (h i) (x.weights_nonneg i)
+  simp [wsum, dotProduct, ← 𝓿]
+theorem zz2g (x : Convexity.StdSimplex 𝕜 I) {f g : I → 𝕜}
+    (h : ∀ i, f i ≤ g i) : wsum x f ≤ wsum x g := 𝓇 fun i _ => mul_le_mul_of_nonneg_left (h i) (x.weights_nonneg i)
 theorem wsum_pos (x : Convexity.StdSimplex 𝕜 I) {f : I → 𝕜}
     (hf : ∀ i, 0 < f i) : 0 < wsum x f := by
   obtain ⟨a, ha⟩ : ∃ a, 0 < x.weights a := by
@@ -698,16 +714,16 @@ theorem wsum_pos (x : Convexity.StdSimplex 𝕜 I) {f : I → 𝕜}
     exact zero_ne_one ((Finset.sum_eq_zero fun i _ =>
       le_antisymm (hAll i) (x.weights_nonneg i)).symm.trans x.total_of_fintype)
   change 0 < ∑ b, x.weights b * f b
-  exact Finset.sum_pos' (fun b _ => mul_nonneg (x.weights_nonneg b) (hf b).le)
-    ⟨a, Finset.mem_univ _, mul_pos ha (hf a)⟩
+  exact 𝔯 (fun b _ => mul_nonneg (x.weights_nonneg b) (hf b).le)
+    ⟨a, 𝒵 _, mul_pos ha (hf a)⟩
 omit [IsStrictOrderedRing 𝕜] in
 theorem wsum_add (x : Convexity.StdSimplex 𝕜 I) (f g : I → 𝕜) :
     wsum x (f + g) = wsum x f + wsum x g := by
-  simp [wsum, dotProduct, mul_add, Finset.sum_add_distrib]
+  simp [wsum, dotProduct, mul_add, 𝒱]
 omit [IsStrictOrderedRing 𝕜] in
 theorem wsum_smul (x : Convexity.StdSimplex 𝕜 I) (c : 𝕜) (f : I → 𝕜) :
     wsum x (c • f) = c * wsum x f := by
-  simp [wsum, dotProduct, Pi.smul_apply, smul_eq_mul, mul_left_comm, ← Finset.mul_sum]
+  simp [wsum, dotProduct, Pi.smul_apply, smul_eq_mul, mul_left_comm, ← 𝒺]
 noncomputable def Convexity.StdSimplex.mix (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
     (x y : Convexity.StdSimplex 𝕜 I) : Convexity.StdSimplex 𝕜 I :=
   Convexity.convexCombPair α (1 - α) hα₀ (sub_nonneg.mpr hα₁) (by ring) x y
@@ -725,8 +741,8 @@ theorem wsum_mix (α : 𝕜) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
   simp only [wsum, dotProduct, Convexity.StdSimplex.mix_apply]
   change (∑ i, (α * x.weights i + (1 - α) * y.weights i) * f i)
        = α * (∑ i, x.weights i * f i) + (1 - α) * (∑ i, y.weights i * f i)
-  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ => by ring
+  rw [𝒺, 𝒺, ← 𝒱]
+  exact 𝒧 rfl fun i _ => by ring
 theorem linear_comb_gt_of_ge_gt (x y c : 𝕜) (H1 : c ≤ x) (H2 : c < y)
     {α : 𝕜} (hα₀ : 0 ≤ α) (hα₁ : α < 1) :
     c < α * x + (1 - α) * y := by
@@ -748,9 +764,9 @@ theorem wsum_wsum_comm {J : Type*} [Fintype J]
     (x : Convexity.StdSimplex 𝕜 I) (y : Convexity.StdSimplex 𝕜 J)
     (A : I → J → 𝕜) :
     wsum x (fun i => wsum y (A i)) = wsum y (fun j => wsum x (fun i => A i j)) := by
-  simp only [wsum, dotProduct, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
+  simp only [wsum, dotProduct, 𝒺]
+  rw [𝓺]
+  exact 𝒧 rfl fun j _ => 𝒧 rfl fun i _ => by ring
 noncomputable abbrev Convexity.StdSimplex.pure [DecidableEq I]
     (i₀ : I) : Convexity.StdSimplex 𝕜 I :=
   Convexity.StdSimplex.single i₀
@@ -763,13 +779,13 @@ theorem ge_iff_simplex_ge {f : I → 𝕜} {v : 𝕜} :
   classical
   refine ⟨fun hi x => ?_, fun H i => ?_⟩
   · calc v = wsum x (fun _ => v) := (wsum_const x v).symm
-      _ ≤ wsum x f := wsum_le_wsum x hi
+      _ ≤ wsum x f := zz2g x hi
   · simpa using H (Convexity.StdSimplex.pure i)
 theorem le_iff_simplex_le {f : I → 𝕜} {v : 𝕜} :
     (∀ i, f i ≤ v) ↔ ∀ x : Convexity.StdSimplex 𝕜 I, wsum x f ≤ v := by
   classical
   refine ⟨fun hi x => ?_, fun H i => ?_⟩
-  · calc wsum x f ≤ wsum x (fun _ => v) := wsum_le_wsum x hi
+  · calc wsum x f ≤ wsum x (fun _ => v) := zz2g x hi
       _ = v := wsum_const x v
   · simpa using H (Convexity.StdSimplex.pure i)
 section Topology
@@ -796,21 +812,21 @@ variable {α : Type*}
 def toVector [Fintype α] (μ : PMF α) : α → ℝ :=
   fun a => (μ a).toReal
 theorem toVector_mem_stdSimplex [Fintype α] (μ : PMF α) : toVector μ ∈ simplexWeights α :=
-  mem_simplexWeights.2 ⟨fun _ => ENNReal.toReal_nonneg, Math.Probability.pmf_toReal_sum_one μ⟩
-theorem weights_mem_simplexWeights (x : Convexity.StdSimplex ℝ α) :
+  mem_simplexWeights.2 ⟨fun _ => 𝒪, Math.Probability.pmf_toReal_sum_one μ⟩
+theorem zz36 (x : Convexity.StdSimplex ℝ α) :
     (x.weights : α → ℝ) ∈ simplexWeights α := by
   unfold simplexWeights
   exact ⟨x, rfl⟩
-theorem toVector_injective [Fintype α] : Function.Injective (toVector : PMF α → α → ℝ) :=
+theorem toVector_injective [Fintype α] : 𝒢 (toVector : PMF α → α → ℝ) :=
   fun μ ν h => PMF.ext fun a => (ENNReal.toReal_eq_toReal_iff' (PMF.apply_ne_top μ a)
     (PMF.apply_ne_top ν a)).mp (congrFun h a)
 def ofVector [Fintype α] (w : α → ℝ) (hw : w ∈ simplexWeights α) : PMF α :=
-  ⟨fun a => ENNReal.ofReal (w a), by
+  ⟨fun a => 𝔀 (w a), by
     rw [mem_simplexWeights] at hw
-    have hsum : ∑ a : α, ENNReal.ofReal (w a) = 1 := by
+    have hsum : ∑ a : α, 𝔀 (w a) = 1 := by
       rw [← ENNReal.ofReal_sum_of_nonneg (fun a _ => hw.1 a), hw.2]
       norm_num
-    simpa [tsum_fintype, hsum] using (hasSum_fintype (fun a : α => ENNReal.ofReal (w a)))⟩
+    simpa [tsum_fintype, hsum] using (hasSum_fintype (fun a : α => 𝔀 (w a)))⟩
 @[simp]
 theorem ofVector_toReal [Fintype α] {w : α → ℝ} (hw : w ∈ simplexWeights α) (a : α) :
     ((ofVector w hw) a).toReal = w a :=
@@ -824,22 +840,22 @@ theorem ofVector_toVector [Fintype α] (μ : PMF α) :
 def stdSimplexEquiv [Fintype α] : PMF α ≃ Convexity.StdSimplex ℝ α where
   toFun μ := {
     weights := Finsupp.equivFunOnFinite.symm (toVector μ)
-    nonneg a := ENNReal.toReal_nonneg
+    nonneg a := 𝒪
     total := by
       rw [Finsupp.sum_fintype]
       · exact Math.Probability.pmf_toReal_sum_one μ
       · intro
         rfl }
-  invFun x := ofVector x.weights (weights_mem_simplexWeights x)
+  invFun x := ofVector x.weights (zz36 x)
   left_inv := ofVector_toVector
   right_inv x := by
     apply Convexity.StdSimplex.ext
     ext a
-    exact ofVector_toReal (weights_mem_simplexWeights x) a
-theorem expect_stdSimplexEquiv_symm_eq_wsum [Fintype α] (x : Convexity.StdSimplex ℝ α)
+    exact ofVector_toReal (zz36 x) a
+theorem zz0e [Fintype α] (x : Convexity.StdSimplex ℝ α)
     (f : α → ℝ) : Math.Probability.expect ((stdSimplexEquiv (α := α)).symm x) f = wsum x f := by
-  rw [Math.Probability.expect_eq_sum]
-  change (∑ a, ((ofVector x.weights (weights_mem_simplexWeights x)) a).toReal * f a) =
+  rw [Math.Probability.zz0b]
+  change (∑ a, ((ofVector x.weights (zz36 x)) a).toReal * f a) =
     ∑ a, x.weights a * f a
   simp only [ofVector_toReal]
 end ProbabilityMassFunction
@@ -873,17 +889,17 @@ theorem mixedExtension_eu_discountedAuxGame (G : StochasticGame ι) [Fintype ι]
   have _ : Finite (G.discountedAuxGame β V s).Outcome := inferInstanceAs (Finite G.JointAct)
   rw [KernelGame.mixedExtension_eu]
   simp [discountedAuxGame, discountedAuxEU, KernelGame.eu_ofPureEU]
-theorem discountedAuxEU_eq (G : StochasticGame ι) [Fintype ι] [Finite G.State]
+theorem zz1k (G : StochasticGame ι) [Fintype ι] [Finite G.State]
     [∀ i, Finite (G.Act i)] (β : ℝ) (V : G.State → Payoff ι) (s : G.State) (m : ∀ i, PMF (G.Act i))
     (who : ι) : G.discountedAuxEU β V s m who =
       (1 - β) * expect (pmfPi m) (fun a => G.stagePayoff s a who) +
         β * expect (pmfPi m) (fun a => expect (G.transition s a) (fun s' => V s' who)) := by
   unfold discountedAuxEU discountedAuxPayoff
-  rw [expect_add, expect_const_mul, expect_const_mul]
+  rw [expect_add, zz01, zz01]
 def IsDiscountedAuxNash (G : StochasticGame ι) [Fintype ι] [DecidableEq ι] (β : ℝ)
     (V : G.State → Payoff ι) (x : G.StationaryMixedProfile) : Prop :=
   ∀ (s : G.State) (who : ι) (d : PMF (G.Act who)),
-    G.discountedAuxEU β V s (Function.update (x s) who d) who ≤ G.discountedAuxEU β V s (x s) who
+    G.discountedAuxEU β V s (𝒞 (x s) who d) who ≤ G.discountedAuxEU β V s (x s) who
 def IsDiscountedStationaryBellmanEq (G : StochasticGame ι) [Fintype ι] [DecidableEq ι] (β : ℝ)
     (x : G.StationaryMixedProfile) (V : G.State → Payoff ι) : Prop :=
   G.IsDiscountedAuxNash β V x ∧
@@ -902,7 +918,7 @@ noncomputable def E (A : I → J → ℝ) (x : Convexity.StdSimplex ℝ I)
     (y : Convexity.StdSimplex ℝ J) : ℝ :=
   wsum x (fun i => wsum y (A i))
 noncomputable def lam.aux (A : I → J → ℝ) (x : Convexity.StdSimplex ℝ I) : ℝ :=
-  Finset.inf' Finset.univ Finset.univ_nonempty (fun j => wsum x (fun i => A i j))
+  Finset.inf' 𝓅 𝓁 (fun j => wsum x (fun i => A i j))
 noncomputable def lam0 (A : I → J → ℝ) : ℝ := iSup (lam.aux A)
 omit [Nonempty I] in
 theorem lam.aux.continuous (A : I → J → ℝ) : Continuous (lam.aux A) :=
@@ -912,17 +928,17 @@ theorem lam.aux.le_lam0 (A : I → J → ℝ) (x : Convexity.StdSimplex ℝ I) :
   obtain ⟨j⟩ := ‹Nonempty J›
   have h : ∀ i, A i j ≤ univ.sup' univ_nonempty fun i => A i j := fun i =>
     le_sup' (fun i => A i j) (mem_univ i)
-  exact le_ciSup ⟨_, Set.forall_mem_range.2 fun x =>
+  exact le_ciSup ⟨_, 𝓨.2 fun x =>
     (inf'_le (fun j => wsum x fun i => A i j) (mem_univ j)).trans
-      ((wsum_le_wsum x h).trans (wsum_const x _).le)⟩ x
+      ((zz2g x h).trans (wsum_const x _).le)⟩ x
 theorem exists_xx_lam0 (A : I → J → ℝ) :
     ∃ xx : Convexity.StdSimplex ℝ I, ∀ j, lam0 A ≤ wsum xx (fun i => A i j) := by
   obtain ⟨xx, -, h⟩ := isCompact_univ.exists_isMaxOn (β := Convexity.StdSimplex ℝ I)
-    Set.univ_nonempty (lam.aux.continuous A).continuousOn
+    𝔣 (lam.aux.continuous A).continuousOn
   exact ⟨xx, fun j => (ciSup_le fun y => isMaxOn_iff.1 h y (Set.mem_univ _)).trans
     (inf'_le _ (mem_univ j))⟩
 noncomputable def mu.aux (A : I → J → ℝ) (y : Convexity.StdSimplex ℝ J) : ℝ :=
-  Finset.sup' Finset.univ Finset.univ_nonempty (fun i => wsum y (fun j => A i j))
+  Finset.sup' 𝓅 𝓁 (fun i => wsum y (fun j => A i j))
 noncomputable def mu0 (A : I → J → ℝ) : ℝ := iInf (mu.aux A)
 omit [Nonempty J] in
 theorem mu.aux.continuous (A : I → J → ℝ) : Continuous (mu.aux A) :=
@@ -932,12 +948,12 @@ theorem mu.aux.ge_mu0 (A : I → J → ℝ) (y : Convexity.StdSimplex ℝ J) :
   obtain ⟨i⟩ := ‹Nonempty I›
   have h : ∀ j, univ.inf' univ_nonempty (fun j => A i j) ≤ A i j := fun j =>
     inf'_le (fun j => A i j) (mem_univ j)
-  exact ciInf_le ⟨_, Set.forall_mem_range.2 fun y => ((wsum_const y _).ge.trans
-    (wsum_le_wsum y h)).trans (le_sup' (fun i => wsum y (fun j => A i j)) (mem_univ i))⟩ y
+  exact ciInf_le ⟨_, 𝓨.2 fun y => ((wsum_const y _).ge.trans
+    (zz2g y h)).trans (le_sup' (fun i => wsum y (fun j => A i j)) (mem_univ i))⟩ y
 theorem exists_yy_mu0 (A : I → J → ℝ) :
     ∃ yy : Convexity.StdSimplex ℝ J, ∀ i, wsum yy (fun j => A i j) ≤ mu0 A := by
   obtain ⟨yy, -, h⟩ := isCompact_univ.exists_isMinOn (β := Convexity.StdSimplex ℝ J)
-    Set.univ_nonempty (mu.aux.continuous A).continuousOn
+    𝔣 (mu.aux.continuous A).continuousOn
   exact ⟨yy, fun i => (le_sup' (fun i => wsum yy (fun j => A i j)) (mem_univ i)).trans
     (le_ciInf fun z => isMinOn_iff.1 h z (Set.mem_univ _))⟩
 theorem lam0_le_mu0 (A : I → J → ℝ) : lam0 A ≤ mu0 A := by
@@ -993,7 +1009,7 @@ theorem lam.aux_le_of_entrywise_le {A B : I → J → ℝ} {δ : ℝ}
     lam.aux A x ≤ lam.aux B x + δ := by
   obtain ⟨j, -, hj⟩ := exists_mem_eq_inf' univ_nonempty fun j => wsum x fun i => B i j
   calc lam.aux A x ≤ wsum x fun i => A i j := inf'_le _ (mem_univ j)
-    _ ≤ wsum x ((fun i => B i j) + fun _ => δ) := wsum_le_wsum x fun i => h i j
+    _ ≤ wsum x ((fun i => B i j) + fun _ => δ) := zz2g x fun i => h i j
     _ = lam.aux B x + δ := by rw [wsum_add, wsum_const, lam.aux, hj]
 theorem lam0_le_of_entrywise_le {A B : I → J → ℝ} {δ : ℝ} (h : ∀ i j, A i j ≤ B i j + δ) :
     lam0 A ≤ lam0 B + δ :=
@@ -1006,7 +1022,7 @@ theorem lam.aux_zero (x : Convexity.StdSimplex ℝ I) :
 theorem lam0_zero : lam0 (I := I) (J := J) (fun _ _ => (0 : ℝ)) = 0 := by
   rw [lam0, show lam.aux (I := I) (J := J) (fun _ _ => (0 : ℝ)) = fun _ => 0 from
     funext lam.aux_zero, ciSup_const]
-theorem abs_lam0_sub_le_of_entrywise_abs_le {A B : I → J → ℝ} {δ : ℝ}
+theorem zz2q {A B : I → J → ℝ} {δ : ℝ}
     (h : ∀ i j, |A i j - B i j| ≤ δ) : |lam0 A - lam0 B| ≤ δ := by
   have h1 := lam0_le_of_entrywise_le (A := A) (B := B) (δ := δ) fun i j => by
     linarith [(abs_le.mp (h i j)).2]
@@ -1014,7 +1030,7 @@ theorem abs_lam0_sub_le_of_entrywise_abs_le {A B : I → J → ℝ} {δ : ℝ}
     linarith [(abs_le.mp (h i j)).1]
   exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
 theorem abs_lam0_le {A : I → J → ℝ} {C : ℝ} (h : ∀ i j, |A i j| ≤ C) : |lam0 A| ≤ C := by
-  simpa [lam0_zero] using abs_lam0_sub_le_of_entrywise_abs_le (A := A) (B := fun _ _ => 0)
+  simpa [lam0_zero] using zz2q (A := A) (B := fun _ _ => 0)
     (by simpa using h)
 end MinimaxLoomis
 end
@@ -1042,9 +1058,9 @@ noncomputable def colRatio (A B : I → J → ℝ) (x : StdSimplex ℝ I) (j : J
 noncomputable def rowRatio (A B : I → J → ℝ) (y : StdSimplex ℝ J) (i : I) : ℝ :=
   Ay A y i / By B y i
 noncomputable def lamB.aux (A B : I → J → ℝ) (x : StdSimplex ℝ I) : ℝ :=
-  Finset.inf' Finset.univ Finset.univ_nonempty (fun j => colRatio A B x j)
+  Finset.inf' 𝓅 𝓁 (fun j => colRatio A B x j)
 noncomputable def muB.aux (A B : I → J → ℝ) (y : StdSimplex ℝ J) : ℝ :=
-  Finset.sup' Finset.univ Finset.univ_nonempty (fun i => rowRatio A B y i)
+  Finset.sup' 𝓅 𝓁 (fun i => rowRatio A B y i)
 noncomputable def lamB0 (A B : I → J → ℝ) : ℝ := iSup (lamB.aux A B)
 noncomputable def muB0 (A B : I → J → ℝ) : ℝ := iInf (muB.aux A B)
 omit [Nonempty I] in
@@ -1092,8 +1108,8 @@ theorem lamB0_le_muB0 (A B : I → J → ℝ) (hB : IsPositive B) : lamB0 A B �
   obtain ⟨x, hx⟩ := exists_xx_lamB0 A B hB
   obtain ⟨y, hy⟩ := exists_yy_muB0 A B hB
   nlinarith [pairL A B x y (lamB0 A B) (muB0 A B), wsum_pos x (By_pos hB y), wsum_const x 0,
-    wsum_const y 0, wsum_le_wsum y (g := colOffset A B _ x) fun j => sub_nonneg.2 (hx j),
-    wsum_le_wsum x (g := rowOffset A B _ y) fun i => sub_nonneg.2 (hy i)]
+    wsum_const y 0, zz2g y (g := colOffset A B _ x) fun j => sub_nonneg.2 (hx j),
+    zz2g x (g := rowOffset A B _ y) fun i => sub_nonneg.2 (hy i)]
 omit [Fintype J] [Nonempty I] [Nonempty J] in
 private theorem colOffset_mix {A B : I → J → ℝ} {lam : ℝ} {x y : StdSimplex ℝ I} {t : ℝ}
     {ht₀ : 0 ≤ t} {ht₁ : t ≤ 1} {j : J} : colOffset A B lam (StdSimplex.mix t ht₀ ht₁ x y) j =
@@ -1119,8 +1135,8 @@ private noncomputable def dropRow [DecidableEq I] (A : I → J → ℝ) (i₀ : 
     {i : I // i ≠ i₀} → J → ℝ :=
   fun i' j => A i'.val j
 theorem loomis_value_eq (A B : I → J → ℝ) (hB : IsPositive B) : lamB0 A B = muB0 A B := by
-  obtain ⟨n, hn⟩ : ∃ n, Fintype.card I + Fintype.card J = n := ⟨_, rfl⟩
-  induction n using Nat.strong_induction_on generalizing I J with | _ n IH => ?_
+  obtain ⟨n, hn⟩ : ∃ n, 𝒭 I + 𝒭 J = n := ⟨_, rfl⟩
+  induction n using 𝓎 generalizing I J with | _ n IH => ?_
   classical
   refine eq_of_le_of_not_lt (lamB0_le_muB0 A B hB) fun hlt => ?_
   obtain ⟨x, hx⟩ := exists_xx_lamB0 A B hB
@@ -1128,7 +1144,7 @@ theorem loomis_value_eq (A B : I → J → ℝ) (hB : IsPositive B) : lamB0 A B 
   obtain ⟨j₀, h₀⟩ | ⟨i₀, h₀⟩ :
       (∃ j, 0 < colOffset A B (lamB0 A B) x j) ∨ ∃ i, 0 < rowOffset A B (muB0 A B) y i := by
     by_contra! h
-    nlinarith [pairL A B x y (lamB0 A B) (muB0 A B), wsum_le_wsum y h.1, wsum_le_wsum x h.2,
+    nlinarith [pairL A B x y (lamB0 A B) (muB0 A B), zz2g y h.1, zz2g x h.2,
       mul_pos (sub_pos.2 hlt) (wsum_pos x (By_pos hB y)), wsum_const x 0, wsum_const y 0]
   · by_cases hJ : ∀ j, j = j₀
     · exact (lamB.aux.le_lamB0 (A := A) hB x).not_gt (gtL hB fun j => hJ j ▸ h₀)
@@ -1136,8 +1152,7 @@ theorem loomis_value_eq (A B : I → J → ℝ) (hB : IsPositive B) : lamB0 A B 
     have : Nonempty {j // j ≠ j₀} := ⟨⟨j, hj⟩⟩
     have hB' : IsPositive (dropCol B j₀) := fun i j => hB i j
     have e := IH _ (by
-      have : Fintype.card {j // j ≠ j₀} < Fintype.card J :=
-        Fintype.card_subtype_lt (x := j₀) (by simp)
+      have : 𝒭 {j // j ≠ j₀} < 𝒭 J := 𝔆 (x := j₀) (by simp)
       omega) (dropCol A j₀) _ hB' rfl
     have hl : muB0 A B ≤ muB0 (dropCol A j₀) (dropCol B j₀) := le_ciInf fun y' =>
       (muB.aux.ge_muB0 hB (extendDropColumn j₀ y')).trans_eq
@@ -1157,8 +1172,7 @@ theorem loomis_value_eq (A B : I → J → ℝ) (hB : IsPositive B) : lamB0 A B 
     have : Nonempty {i // i ≠ i₀} := ⟨⟨i, hi⟩⟩
     have hB' : IsPositive (dropRow B i₀) := fun i j => hB i j
     have e := IH _ (by
-      have : Fintype.card {i // i ≠ i₀} < Fintype.card I :=
-        Fintype.card_subtype_lt (x := i₀) (by simp)
+      have : 𝒭 {i // i ≠ i₀} < 𝒭 I := 𝔆 (x := i₀) (by simp)
       omega) (dropRow A i₀) _ hB' rfl
     have hl : lamB0 (dropRow A i₀) (dropRow B i₀) ≤ lamB0 A B := ciSup_le fun x' =>
       (lamB.aux.le_lamB0 hB (extendDropRow i₀ x')).trans_eq'
@@ -1196,44 +1210,44 @@ noncomputable def shapleyOperator (u : S → I → J → ℝ)
 theorem abs_shapleyOperator_sub_le (u : S → I → J → ℝ) (q : S → I → J → PMF S) {β : ℝ}
     (hβ0 : 0 ≤ β) (v w : S → ℝ) (s : S) :
     |shapleyOperator u q β v s - shapleyOperator u q β w s| ≤ β * dist v w := by
-  refine abs_lam0_sub_le_of_entrywise_abs_le fun i j => ?_
+  refine zz2q fun i j => ?_
   rw [add_sub_add_left_eq_sub, ← mul_sub, abs_mul, abs_of_nonneg hβ0, ← expect_sub]
-  refine mul_le_mul_of_nonneg_left (abs_expect_le_of_abs_le _ _ fun s' => ?_) hβ0
-  rw [← Real.dist_eq]
+  refine mul_le_mul_of_nonneg_left (zz06 _ _ fun s' => ?_) hβ0
+  rw [← 𝓆]
   exact dist_le_pi_dist v w s'
 theorem lipschitzWith_shapleyOperator (u : S → I → J → ℝ) (q : S → I → J → PMF S) (β : ℝ≥0) :
     LipschitzWith β (shapleyOperator u q (β : ℝ)) := by
   refine LipschitzWith.of_dist_le_mul fun v w => (dist_pi_le_iff (by positivity)).2 fun s => ?_
-  rw [Real.dist_eq]
+  rw [𝓆]
   exact abs_shapleyOperator_sub_le u q β.coe_nonneg v w s
-theorem contractingWith_shapleyOperator (u : S → I → J → ℝ) (q : S → I → J → PMF S) {β : ℝ≥0}
+theorem zz1o (u : S → I → J → ℝ) (q : S → I → J → PMF S) {β : ℝ≥0}
     (hβ : β < 1) : ContractingWith β (shapleyOperator u q (β : ℝ)) :=
   ⟨hβ, lipschitzWith_shapleyOperator u q β⟩
 omit [Fintype S] in
 theorem existsUnique_fixedPoint_shapleyOperator [Finite S] (u : S → I → J → ℝ)
     (q : S → I → J → PMF S) {β : ℝ≥0} (hβ : β < 1) :
     ∃! v : S → ℝ, shapleyOperator u q (β : ℝ) v = v := by
-  let : Fintype S := Fintype.ofFinite S
-  have hc := contractingWith_shapleyOperator u q hβ
+  let : Fintype S := 𝒤 S
+  have hc := zz1o u q hβ
   exact ⟨_, hc.fixedPoint_isFixedPt, fun v hv => hc.fixedPoint_unique hv⟩
 noncomputable def discountedValue (u : S → I → J → ℝ) (q : S → I → J → PMF S) {β : ℝ≥0}
     (hβ : β < 1) : S → ℝ :=
-  ContractingWith.fixedPoint (shapleyOperator u q (β : ℝ)) (contractingWith_shapleyOperator u q hβ)
-theorem shapleyOperator_discountedValue (u : S → I → J → ℝ) (q : S → I → J → PMF S) {β : ℝ≥0}
+  ContractingWith.fixedPoint (shapleyOperator u q (β : ℝ)) (zz1o u q hβ)
+theorem zz48 (u : S → I → J → ℝ) (q : S → I → J → PMF S) {β : ℝ≥0}
     (hβ : β < 1) : shapleyOperator u q (β : ℝ) (discountedValue u q hβ) = discountedValue u q hβ :=
-  (contractingWith_shapleyOperator u q hβ).fixedPoint_isFixedPt
+  (zz1o u q hβ).fixedPoint_isFixedPt
 theorem discountedValue_eq_lam0 (u : S → I → J → ℝ) (q : S → I → J → PMF S) {β : ℝ≥0}
     (hβ : β < 1) (s : S) : discountedValue u q hβ s =
       lam0 (fun i j => u s i j + (β : ℝ) * expect (q s i j) (discountedValue u q hβ)) :=
-  (congrFun (shapleyOperator_discountedValue u q hβ) s).symm
-theorem exists_row_optimal_discountedValue (u : S → I → J → ℝ) (q : S → I → J → PMF S)
+  (congrFun (zz48 u q hβ) s).symm
+theorem zz30 (u : S → I → J → ℝ) (q : S → I → J → PMF S)
     {β : ℝ≥0} (hβ : β < 1) (s : S) : ∃ xx : Convexity.StdSimplex ℝ I, ∀ j : J,
       discountedValue u q hβ s ≤
         wsum xx (fun i => u s i j + (β : ℝ) * expect (q s i j) (discountedValue u q hβ)) := by
   obtain ⟨xx, hxx⟩ := exists_xx_lam0 fun i j =>
     u s i j + (β : ℝ) * expect (q s i j) (discountedValue u q hβ)
   exact ⟨xx, fun j => (discountedValue_eq_lam0 u q hβ s).trans_le (hxx j)⟩
-theorem exists_col_optimal_discountedValue (u : S → I → J → ℝ) (q : S → I → J → PMF S)
+theorem zz31 (u : S → I → J → ℝ) (q : S → I → J → PMF S)
     {β : ℝ≥0} (hβ : β < 1) (s : S) : ∃ yy : Convexity.StdSimplex ℝ J, ∀ i : I,
       wsum yy (fun j => u s i j + (β : ℝ) * expect (q s i j) (discountedValue u q hβ)) ≤
         discountedValue u q hβ s := by
@@ -1250,14 +1264,14 @@ theorem abs_discountedValue_le (u : S → I → J → ℝ) (q : S → I → J �
     (abs_nonneg _).trans (hU s (Classical.arbitrary I) (Classical.arbitrary J))
   have hnorm : ‖v‖ ≤ U + (β : ℝ) * ‖v‖ := by
     refine (pi_norm_le_iff_of_nonneg (add_nonneg hU0 (by positivity))).2 fun s' => ?_
-    rw [Real.norm_eq_abs, show v s' = lam0 _ from discountedValue_eq_lam0 u q hβ s']
+    rw [𝒾, show v s' = lam0 _ from discountedValue_eq_lam0 u q hβ s']
     refine abs_lam0_le fun i j => (abs_add_le _ _).trans (add_le_add (hU s' i j) ?_)
     rw [abs_mul, abs_of_nonneg β.coe_nonneg]
-    refine mul_le_mul_of_nonneg_left (abs_expect_le_of_abs_le _ _ fun s'' => ?_) β.coe_nonneg
-    rw [← Real.norm_eq_abs]
+    refine mul_le_mul_of_nonneg_left (zz06 _ _ fun s'' => ?_) β.coe_nonneg
+    rw [← 𝒾]
     exact norm_le_pi_norm v s''
   have hvs : |v s| ≤ ‖v‖ := by
-    rw [← Real.norm_eq_abs]
+    rw [← 𝒾]
     exact norm_le_pi_norm v s
   exact hvs.trans ((le_div_iff₀ (by linarith)).2 (by nlinarith))
 end ShapleyOperator
@@ -1295,7 +1309,7 @@ theorem hasDerivAt_value_of_continuous_saddles
   have hquot (t : ℝ) (p : Convexity.StdSimplex ℝ I) (q : Convexity.StdSimplex ℝ J) :
       E (S t) p q = (E (A t) p q - E (A l) p q) / (t - l) := by
     simp [E, S, slope_def_field, div_eq_mul_inv, wsum, dotProduct, mul_sub,
-      sub_mul, Finset.sum_sub_distrib, Finset.sum_mul, mul_assoc]
+      sub_mul, 𝓥, 𝓿, mul_assoc]
   have hboth : ∀ᶠ t in F, min (low t) (high t) ≤ slope u l t ∧
       slope u l t ≤ max (low t) (high t) := by
     filter_upwards [hsaddle.filter_mono nhdsWithin_le_nhds] with t ht
@@ -1311,7 +1325,7 @@ theorem hasDerivAt_value_of_continuous_saddles
       exact ⟨(min_le_right _ _).trans ((div_le_div_right_of_neg hneg).mpr hupper),
         ((div_le_div_right_of_neg hneg).mpr hlower).trans (le_max_left _ _)⟩
   apply hasDerivAt_iff_tendsto_slope.mpr
-  apply Filter.Tendsto.squeeze' (by simpa using hlow.min hhigh)
+  apply 𝔰.squeeze' (by simpa using hlow.min hhigh)
       (by simpa using hlow.max hhigh)
   · exact hboth.mono fun t h => h.1
   · exact hboth.mono fun t h => h.2
@@ -1321,7 +1335,7 @@ theorem hasDerivAt_expect_finite {S : Type*} [Fintype S]
     (p : PMF S) {V : ℝ → S → ℝ} {D : S → ℝ} {l : ℝ}
     (hV : ∀ z, HasDerivAt (fun t => V t z) (D z) l) :
     HasDerivAt (fun t => expect p (V t)) (expect p D) l := by
-  simp only [expect_eq_sum]
+  simp only [zz0b]
   exact HasDerivAt.fun_sum fun z _ => (hV z).const_mul ((p z).toReal)
 end Math.Probability
 namespace MinimaxLoomis
@@ -1329,11 +1343,11 @@ variable {I J : Type*} [Fintype I] [Fintype J]
 theorem E_matrices_add (A B : I → J → ℝ) (x : Convexity.StdSimplex ℝ I)
     (y : Convexity.StdSimplex ℝ J) :
     E (fun i j => A i j + B i j) x y = E A x y + E B x y := by
-  simp [E, wsum, dotProduct, mul_add, Finset.sum_add_distrib]
+  simp [E, wsum, dotProduct, mul_add, 𝒱]
 theorem E_matrices_sub (A B : I → J → ℝ) (x : Convexity.StdSimplex ℝ I)
     (y : Convexity.StdSimplex ℝ J) :
     E (fun i j => A i j - B i j) x y = E A x y - E B x y := by
-  simp [E, wsum, dotProduct, mul_sub, Finset.sum_sub_distrib]
+  simp [E, wsum, dotProduct, mul_sub, 𝓥]
 theorem E_matrix_const_mul (c : ℝ) (A : I → J → ℝ) (x : Convexity.StdSimplex ℝ I)
     (y : Convexity.StdSimplex ℝ J) :
     E (fun i j => c * A i j) x y = c * E A x y := by
@@ -1381,22 +1395,22 @@ def pairMixedActionProfile (G : StochasticGame (Fin 2)) (row : PMF (G.Act 0))
 @[simp] theorem pairMixedActionProfile_one (G : StochasticGame (Fin 2)) (row : PMF (G.Act 0))
     (col : PMF (G.Act 1)) : G.pairMixedActionProfile row col 1 = col :=
   rfl
-theorem expect_pairMixedActionProfile (G : StochasticGame (Fin 2)) [∀ i, Finite (G.Act i)]
+theorem zz0a (G : StochasticGame (Fin 2)) [∀ i, Finite (G.Act i)]
     (row : PMF (G.Act 0)) (col : PMF (G.Act 1)) (f : G.JointAct → ℝ) :
     expect (pmfPi (G.pairMixedActionProfile row col)) f =
       expect row (fun i => expect col (fun j => f (G.pairJointAct i j))) := by
-  let (i : Fin 2) : Fintype (G.Act i) := Fintype.ofFinite (G.Act i)
-  simp_rw [expect_eq_sum, Finset.mul_sum, ← Fintype.sum_prod_type']
+  let (i : Fin 2) : Fintype (G.Act i) := 𝒤 (G.Act i)
+  simp_rw [zz0b, 𝒺, ← Fintype.sum_prod_type']
   refine Fintype.sum_equiv G.jointActPairEquiv _ _ fun a => ?_
   rw [← congrArg f (G.jointActPairEquiv.left_inv a)]
-  simp [pmfPi_apply, Fin.prod_univ_two, ENNReal.toReal_mul, jointActPairEquiv, mul_assoc]
-theorem expect_pairSimplex_eq_wsum (G : StochasticGame (Fin 2)) [∀ i, Fintype (G.Act i)]
+  simp [pmfPi_apply, Fin.prod_univ_two, 𝓜, jointActPairEquiv, mul_assoc]
+theorem zz0z (G : StochasticGame (Fin 2)) [∀ i, Fintype (G.Act i)]
     (x : Convexity.StdSimplex ℝ (G.Act 0)) (y : Convexity.StdSimplex ℝ (G.Act 1))
     (f : G.JointAct → ℝ) :
     expect (pmfPi (G.pairMixedActionProfile ((stdSimplexEquiv (α := G.Act 0)).symm x)
         ((stdSimplexEquiv (α := G.Act 1)).symm y))) f =
       wsum x (fun i => wsum y (fun j => f (G.pairJointAct i j))) := by
-  simp only [G.expect_pairMixedActionProfile, expect_stdSimplexEquiv_symm_eq_wsum]
+  simp only [G.zz0a, zz0e]
 def rowStagePayoff (G : StochasticGame (Fin 2)) (s : G.State) (i : G.Act 0) (j : G.Act 1) : ℝ :=
   G.stagePayoff s (G.pairJointAct i j) 0
 def pairTransition (G : StochasticGame (Fin 2)) (s : G.State) (i : G.Act 0) (j : G.Act 1) :
@@ -1411,19 +1425,19 @@ noncomputable def discountedShapleyValue (G : StochasticGame (Fin 2)) [Fintype G
 noncomputable def rowShapleySimplex (G : StochasticGame (Fin 2)) [Fintype G.State]
     [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] {β : ℝ≥0} (hβ : β < 1) (s : G.State) :
     Convexity.StdSimplex ℝ (G.Act 0) :=
-  Classical.choose (Math.ShapleyOperator.exists_row_optimal_discountedValue
+  Classical.choose (Math.ShapleyOperator.zz30
     (G.normalizedRowStagePayoff (β : ℝ)) G.pairTransition hβ s)
 noncomputable def colShapleySimplex (G : StochasticGame (Fin 2)) [Fintype G.State]
     [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] {β : ℝ≥0} (hβ : β < 1) (s : G.State) :
     Convexity.StdSimplex ℝ (G.Act 1) :=
-  Classical.choose (Math.ShapleyOperator.exists_col_optimal_discountedValue
+  Classical.choose (Math.ShapleyOperator.zz31
     (G.normalizedRowStagePayoff (β : ℝ)) G.pairTransition hβ s)
 theorem rowShapleySimplex_spec (G : StochasticGame (Fin 2)) [Fintype G.State]
     [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] {β : ℝ≥0} (hβ : β < 1) (s : G.State)
     (j : G.Act 1) : G.discountedShapleyValue hβ s ≤ wsum (G.rowShapleySimplex hβ s) (fun i =>
       G.normalizedRowStagePayoff (β : ℝ) s i j +
         (β : ℝ) * expect (G.pairTransition s i j) (G.discountedShapleyValue hβ)) :=
-  Classical.choose_spec (Math.ShapleyOperator.exists_row_optimal_discountedValue
+  Classical.choose_spec (Math.ShapleyOperator.zz30
     (G.normalizedRowStagePayoff (β : ℝ)) G.pairTransition hβ s) j
 theorem colShapleySimplex_spec (G : StochasticGame (Fin 2)) [Fintype G.State]
     [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] {β : ℝ≥0} (hβ : β < 1) (s : G.State)
@@ -1431,7 +1445,7 @@ theorem colShapleySimplex_spec (G : StochasticGame (Fin 2)) [Fintype G.State]
       G.normalizedRowStagePayoff (β : ℝ) s i j +
         (β : ℝ) * expect (G.pairTransition s i j) (G.discountedShapleyValue hβ)) ≤
       G.discountedShapleyValue hβ s :=
-  Classical.choose_spec (Math.ShapleyOperator.exists_col_optimal_discountedValue
+  Classical.choose_spec (Math.ShapleyOperator.zz31
     (G.normalizedRowStagePayoff (β : ℝ)) G.pairTransition hβ s) i
 noncomputable def rowShapleyAction (G : StochasticGame (Fin 2)) [Fintype G.State]
     [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] {β : ℝ≥0} (hβ : β < 1) (s : G.State) :
@@ -1479,23 +1493,23 @@ theorem rowShapley_bellman_le (G : StochasticGame (Fin 2)) [Fintype G.State]
   have : G.discountedShapleyValue hβ h.2 ≤
       expect (pmfPi (G.pairMixedActionProfile (G.rowShapleyAction hβ h.2) (col t h))) F := by
     rw [← (stdSimplexEquiv (α := G.Act 1)).symm_apply_apply (col t h), rowShapleyAction,
-      G.expect_pairSimplex_eq_wsum, wsum_wsum_comm]
-    exact (wsum_const y _).ge.trans (wsum_le_wsum y fun j => by
+      G.zz0z, wsum_wsum_comm]
+    exact (wsum_const y _).ge.trans (zz2g y fun j => by
       simpa [F, normalizedRowStagePayoff, rowStagePayoff, pairTransition] using
         G.rowShapleySimplex_spec hβ h.2 j)
   refine this.trans_eq ?_
-  rw [expect_add, expect_const_mul, expect_const_mul]
+  rw [expect_add, zz01, zz01]
   rfl
 def IsZeroSum (G : StochasticGame (Fin 2)) : Prop :=
   ∀ (s : G.State) (a : G.JointAct), G.stagePayoff s a 1 = -G.stagePayoff s a 0
-theorem discountedShapleyValue_le_row_discountedPayoff (G : StochasticGame (Fin 2))
+theorem zz3x (G : StochasticGame (Fin 2))
     [Fintype G.State] [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] {β : ℝ≥0} (hβ : β < 1)
     (col : G.BehaviorStrategy 1) (s₀ : G.State) : G.discountedShapleyValue hβ s₀ ≤
       G.discountedPayoff (β : ℝ)
         (G.pairBehaviorProfile (G.rowShapleyBehaviorStrategy hβ) col) s₀ 0 := by
-  obtain ⟨C, hC⟩ := exists_abs_bound_of_finite fun p : G.State × G.JointAct =>
+  obtain ⟨C, hC⟩ := zz0c fun p : G.State × G.JointAct =>
     G.stagePayoff p.1 p.2 0
-  exact G.le_discountedPayoff_of_bellman_le (fun s a => hC (s, a)) _ s₀ _ β.coe_nonneg
+  exact G.zz3g (fun s a => hC (s, a)) _ s₀ _ β.coe_nonneg
     (by exact_mod_cast hβ) (G.rowShapley_bellman_le hβ col)
 theorem colShapley_bellman_le (G : StochasticGame (Fin 2)) [Fintype G.State]
     [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] (hzs : G.IsZeroSum) {β : ℝ≥0}
@@ -1511,8 +1525,8 @@ theorem colShapley_bellman_le (G : StochasticGame (Fin 2)) [Fintype G.State]
   have : expect (pmfPi (G.pairMixedActionProfile (row t h) (G.colShapleyAction hβ h.2))) F ≤
       G.discountedShapleyValue hβ h.2 := by
     rw [← (stdSimplexEquiv (α := G.Act 0)).symm_apply_apply (row t h), colShapleyAction,
-      G.expect_pairSimplex_eq_wsum]
-    exact (wsum_le_wsum x fun i => by
+      G.zz0z]
+    exact (zz2g x fun i => by
       simpa [F, normalizedRowStagePayoff, rowStagePayoff, pairTransition] using
         G.colShapleySimplex_spec hβ h.2 i).trans (wsum_const x _).le
   have hF : (fun a => -F a) = fun a => (1 - (β : ℝ)) * G.stagePayoff h.2 a 1 +
@@ -1521,16 +1535,16 @@ theorem colShapley_bellman_le (G : StochasticGame (Fin 2)) [Fintype G.State]
     simp only [F, hzs h.2 a, expect_neg]
     ring
   refine (neg_le_neg this).trans_eq ?_
-  rw [← expect_neg, hF, expect_add, expect_const_mul, expect_const_mul]
+  rw [← expect_neg, hF, expect_add, zz01, zz01]
   rfl
-theorem neg_discountedShapleyValue_le_col_discountedPayoff (G : StochasticGame (Fin 2))
+theorem zz2t (G : StochasticGame (Fin 2))
     [Fintype G.State] [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] (hzs : G.IsZeroSum)
     {β : ℝ≥0} (hβ : β < 1) (row : G.BehaviorStrategy 0) (s₀ : G.State) :
     -G.discountedShapleyValue hβ s₀ ≤ G.discountedPayoff (β : ℝ)
       (G.pairBehaviorProfile row (G.colShapleyBehaviorStrategy hβ)) s₀ 1 := by
-  obtain ⟨C, hC⟩ := exists_abs_bound_of_finite fun p : G.State × G.JointAct =>
+  obtain ⟨C, hC⟩ := zz0c fun p : G.State × G.JointAct =>
     G.stagePayoff p.1 p.2 1
-  exact G.le_discountedPayoff_of_bellman_le (fun s a => hC (s, a)) _ s₀
+  exact G.zz3g (fun s a => hC (s, a)) _ s₀
     (fun s => -G.discountedShapleyValue hβ s) β.coe_nonneg (by exact_mod_cast hβ)
     (G.colShapley_bellman_le hzs hβ row)
 theorem IsZeroSum.stageEUAt_one_eq_neg_zero {G : StochasticGame (Fin 2)} (hzs : G.IsZeroSum)
@@ -1547,12 +1561,12 @@ theorem IsZeroSum.discountedPayoff_one_eq_neg_zero {G : StochasticGame (Fin 2)}
   simp [discountedPayoff, hzs.expectedStagePayoff_one_eq_neg_zero, tsum_neg]
 @[simp] theorem update_pairBehaviorProfile_zero (G : StochasticGame (Fin 2))
     (row row' : G.BehaviorStrategy 0) (col : G.BehaviorStrategy 1) :
-    Function.update (G.pairBehaviorProfile row col) 0 row' = G.pairBehaviorProfile row' col := by
+    𝒞 (G.pairBehaviorProfile row col) 0 row' = G.pairBehaviorProfile row' col := by
   funext i
   fin_cases i <;> simp
 @[simp] theorem update_pairBehaviorProfile_one (G : StochasticGame (Fin 2))
     (row : G.BehaviorStrategy 0) (col col' : G.BehaviorStrategy 1) :
-    Function.update (G.pairBehaviorProfile row col) 1 col' = G.pairBehaviorProfile row col' := by
+    𝒞 (G.pairBehaviorProfile row col) 1 col' = G.pairBehaviorProfile row col' := by
   funext i
   fin_cases i <;> simp
 end StochasticGame
@@ -1573,13 +1587,13 @@ theorem IsDiscountedStationaryBellmanEq.value_zeroSum {G : StochasticGame (Fin 2
     {x : G.StationaryMixedProfile} {V : G.State → Payoff (Fin 2)}
     (hF : G.IsDiscountedStationaryBellmanEq β x V) (hzs : G.IsZeroSum) :
     ∀ s, V s 1 = -V s 0 := by
-  let : Fintype G.State := Fintype.ofFinite G.State
-  let (i : Fin 2) : Fintype (G.Act i) := Fintype.ofFinite (G.Act i)
+  let : Fintype G.State := 𝒤 G.State
+  let (i : Fin 2) : Fintype (G.Act i) := 𝒤 (G.Act i)
   let C : G.State → ℝ := fun s => V s 0 + V s 1
   have hstage (s : G.State) : expect (pmfPi (x s)) (fun a => G.stagePayoff s a 0) +
       expect (pmfPi (x s)) (fun a => G.stagePayoff s a 1) = 0 := by
     rw [show (fun a => G.stagePayoff s a 1) = fun a => (-1 : ℝ) * G.stagePayoff s a 0 by
-      funext a; rw [hzs s a]; ring, expect_const_mul]
+      funext a; rw [hzs s a]; ring, zz01]
     ring
   have hcont (s : G.State) :
       expect (pmfPi (x s)) (fun a => expect (G.transition s a) (fun z => V z 0)) +
@@ -1590,31 +1604,31 @@ theorem IsDiscountedStationaryBellmanEq.value_zeroSum {G : StochasticGame (Fin 2
       C s = β * expect (pmfPi (x s)) (fun a => expect (G.transition s a) C) := by
     have h0 := (hF.2 s 0).symm
     have h1 := (hF.2 s 1).symm
-    rw [G.discountedAuxEU_eq] at h0 h1
+    rw [G.zz1k] at h0 h1
     change V s 0 + V s 1 = _
     rw [h0, h1]
     linear_combination (1 - β) * (hstage s) + β * (hcont s)
   have hcoord (s : G.State) : |C s| ≤ β * ‖C‖ := by
     rw [hC s, abs_mul, abs_of_nonneg hβ0]
-    refine mul_le_mul_of_nonneg_left (abs_expect_le_of_abs_le _ _ fun a =>
-      abs_expect_le_of_abs_le _ _ fun z => ?_) hβ0
-    simpa [Real.norm_eq_abs] using norm_le_pi_norm C z
+    refine mul_le_mul_of_nonneg_left (zz06 _ _ fun a =>
+      zz06 _ _ fun z => ?_) hβ0
+    simpa [𝒾] using norm_le_pi_norm C z
   have hnorm : ‖C‖ ≤ β * ‖C‖ := (pi_norm_le_iff_of_nonneg (mul_nonneg hβ0 (norm_nonneg C))).mpr
-    fun s => by simpa [Real.norm_eq_abs] using hcoord s
+    fun s => by simpa [𝒾] using hcoord s
   have hCzero : C = 0 := norm_eq_zero.mp (by nlinarith [norm_nonneg C])
   intro s
   have hs := congrFun hCzero s
   dsimp [C] at hs
   linarith
-theorem discountedAuxEU_one_eq_neg_zero_of_zeroSum {G : StochasticGame (Fin 2)} [Finite G.State]
+theorem zz0l {G : StochasticGame (Fin 2)} [Finite G.State]
     [∀ i, Finite (G.Act i)] (hzs : G.IsZeroSum) (β : ℝ) (V : G.State → Payoff (Fin 2))
     (hVzs : ∀ s, V s 1 = -V s 0) (s : G.State) (m : ∀ i, PMF (G.Act i)) :
     G.discountedAuxEU β V s m 1 = -G.discountedAuxEU β V s m 0 := by
-  rw [G.discountedAuxEU_eq, G.discountedAuxEU_eq]
+  rw [G.zz1k, G.zz1k]
   have hstage : expect (pmfPi m) (fun a => G.stagePayoff s a 1) =
       -expect (pmfPi m) (fun a => G.stagePayoff s a 0) := by
     rw [show (fun a => G.stagePayoff s a 1) = fun a => (-1 : ℝ) * G.stagePayoff s a 0 by
-      funext a; rw [hzs s a]; ring, expect_const_mul]
+      funext a; rw [hzs s a]; ring, zz01]
     ring
   have hcont : expect (pmfPi m) (fun a => expect (G.transition s a) (fun s' => V s' 1)) =
       -expect (pmfPi m) (fun a => expect (G.transition s a) (fun s' => V s' 0)) := by
@@ -1622,29 +1636,29 @@ theorem discountedAuxEU_one_eq_neg_zero_of_zeroSum {G : StochasticGame (Fin 2)} 
         fun a => (-1 : ℝ) * expect (G.transition s a) (fun s' => V s' 0) by
       funext a
       rw [show (fun s' => V s' 1) = fun s' => (-1 : ℝ) * V s' 0 by
-        funext s'; rw [hVzs s']; ring, expect_const_mul], expect_const_mul]
+        funext s'; rw [hVzs s']; ring, zz01], zz01]
     ring
   rw [hstage, hcont]; ring
 theorem IsDiscountedStationaryBellmanEq.row_discountedAuxEU_ge {G : StochasticGame (Fin 2)}
     [Finite G.State] [∀ i, Finite (G.Act i)] {β : ℝ} {x : G.StationaryMixedProfile}
     {V : G.State → Payoff (Fin 2)} (hF : G.IsDiscountedStationaryBellmanEq β x V)
     (hzs : G.IsZeroSum) (hVzs : ∀ s, V s 1 = -V s 0) (s : G.State) (d : PMF (G.Act 1)) :
-    V s 0 ≤ G.discountedAuxEU β V s (Function.update (x s) 1 d) 0 := by
+    V s 0 ≤ G.discountedAuxEU β V s (𝒞 (x s) 1 d) 0 := by
   have hnash := hF.1 s 1 d
-  rw [hF.2 s 1, G.discountedAuxEU_one_eq_neg_zero_of_zeroSum hzs β V hVzs s
-    (Function.update (x s) 1 d), hVzs s] at hnash
+  rw [hF.2 s 1, G.zz0l hzs β V hVzs s
+    (𝒞 (x s) 1 d), hVzs s] at hnash
   linarith
 theorem IsDiscountedStationaryBellmanEq.col_discountedAuxEU_ge {G : StochasticGame (Fin 2)}
     [Finite G.State] [∀ i, Finite (G.Act i)] {β : ℝ} {x : G.StationaryMixedProfile}
     {V : G.State → Payoff (Fin 2)} (hF : G.IsDiscountedStationaryBellmanEq β x V)
     (hzs : G.IsZeroSum) (hVzs : ∀ s, V s 1 = -V s 0) (s : G.State) (d : PMF (G.Act 0)) :
-    V s 1 ≤ G.discountedAuxEU β V s (Function.update (x s) 0 d) 1 := by
+    V s 1 ≤ G.discountedAuxEU β V s (𝒞 (x s) 0 d) 1 := by
   have hnash := hF.1 s 0 d
   rw [hF.2 s 0] at hnash
-  linarith [G.discountedAuxEU_one_eq_neg_zero_of_zeroSum hzs β V hVzs s
-    (Function.update (x s) 0 d), hVzs s]
+  linarith [G.zz0l hzs β V hVzs s
+    (𝒞 (x s) 0 d), hVzs s]
 open MinimaxLoomis _root_.Math.ShapleyOperator in
-theorem IsDiscountedStationaryBellmanEq.rowValue_eq_discountedShapleyValue
+theorem IsDiscountedStationaryBellmanEq.zz2z
     {G : StochasticGame (Fin 2)} [Fintype G.State] [∀ i, Fintype (G.Act i)]
     [∀ i, Nonempty (G.Act i)] {β : ℝ≥0} (hβ : β < 1) {x : G.StationaryMixedProfile}
     {V : G.State → Payoff (Fin 2)} (hF : G.IsDiscountedStationaryBellmanEq (β : ℝ) x V)
@@ -1659,53 +1673,53 @@ theorem IsDiscountedStationaryBellmanEq.rowValue_eq_discountedShapleyValue
     let yc : Convexity.StdSimplex ℝ (G.Act 1) := stdSimplexEquiv (x s 1)
     have hrow (j : G.Act 1) : v s ≤ wsum xr (fun i => A i j) := by
       have hprotect := hF.row_discountedAuxEU_ge hzs hVzs s (PMF.pure j)
-      have hm : Function.update (x s) 1 (PMF.pure j) =
+      have hm : 𝒞 (x s) 1 (PMF.pure j) =
           G.pairMixedActionProfile (x s 0) (PMF.pure j) := by
         funext who
         fin_cases who <;> simp [pairMixedActionProfile]
-      rw [hm, G.discountedAuxEU_eq, G.expect_pairMixedActionProfile,
-        G.expect_pairMixedActionProfile] at hprotect
+      rw [hm, G.zz1k, G.zz0a,
+        G.zz0a] at hprotect
       have heq : (1 - (β : ℝ)) * expect (x s 0) (fun i => G.stagePayoff s (G.pairJointAct i j) 0) +
           (β : ℝ) * expect (x s 0) (fun i => expect (G.transition s (G.pairJointAct i j))
             (fun z => V z 0)) = wsum xr (fun i => A i j) := by
-        rw [← expect_const_mul, ← expect_const_mul, ← expect_add,
+        rw [← zz01, ← zz01, ← expect_add,
           ← show (stdSimplexEquiv (α := G.Act 0)).symm xr = x s 0 by simp [xr],
-          expect_stdSimplexEquiv_symm_eq_wsum]
+          zz0e]
         rfl
       rw [← heq]
       simpa [v] using hprotect
     have hcol (i : G.Act 0) : wsum yc (fun j => A i j) ≤ v s := by
       have hprotect := hF.col_discountedAuxEU_ge hzs hVzs s (PMF.pure i)
-      have hz := G.discountedAuxEU_one_eq_neg_zero_of_zeroSum hzs (β : ℝ) V hVzs s
-        (Function.update (x s) 0 (PMF.pure i))
+      have hz := G.zz0l hzs (β : ℝ) V hVzs s
+        (𝒞 (x s) 0 (PMF.pure i))
       have hprotect0 :
-          G.discountedAuxEU (β : ℝ) V s (Function.update (x s) 0 (PMF.pure i)) 0 ≤ V s 0 := by
+          G.discountedAuxEU (β : ℝ) V s (𝒞 (x s) 0 (PMF.pure i)) 0 ≤ V s 0 := by
         rw [hVzs s] at hprotect
         linarith
-      have hm : Function.update (x s) 0 (PMF.pure i) =
+      have hm : 𝒞 (x s) 0 (PMF.pure i) =
           G.pairMixedActionProfile (PMF.pure i) (x s 1) := by
         funext who
         fin_cases who <;> simp [pairMixedActionProfile]
-      rw [hm, G.discountedAuxEU_eq, G.expect_pairMixedActionProfile,
-        G.expect_pairMixedActionProfile] at hprotect0
+      rw [hm, G.zz1k, G.zz0a,
+        G.zz0a] at hprotect0
       have heq : (1 - (β : ℝ)) * expect (x s 1) (fun j => G.stagePayoff s (G.pairJointAct i j) 0) +
           (β : ℝ) * expect (x s 1) (fun j => expect (G.transition s (G.pairJointAct i j))
             (fun z => V z 0)) = wsum yc (fun j => A i j) := by
-        rw [← expect_const_mul, ← expect_const_mul, ← expect_add,
+        rw [← zz01, ← zz01, ← expect_add,
           ← show (stdSimplexEquiv (α := G.Act 1)).symm yc = x s 1 by simp [yc],
-          expect_stdSimplexEquiv_symm_eq_wsum]
+          zz0e]
         rfl
       rw [← heq]
       simpa [v] using hprotect0
     refine le_antisymm ((lam0_le_mu0 A).trans ((mu.aux.ge_mu0 A yc).trans ?_))
       ((?_ : v s ≤ lam.aux A xr).trans (lam.aux.le_lam0 A xr))
-    · exact Finset.sup'_le Finset.univ_nonempty (fun i => wsum yc (fun j => A i j)) fun i _ =>
+    · exact Finset.sup'_le 𝓁 (fun i => wsum yc (fun j => A i j)) fun i _ =>
         hcol i
-    · exact Finset.le_inf' Finset.univ_nonempty (fun j => wsum xr (fun i => A i j)) fun j _ =>
+    · exact Finset.le_inf' 𝓁 (fun j => wsum xr (fun i => A i j)) fun j _ =>
         hrow j
   have hfixed : shapleyOperator u q (β : ℝ) v = v := funext hvalue
   exact (existsUnique_fixedPoint_shapleyOperator u q hβ).unique hfixed
-    (shapleyOperator_discountedValue u q hβ)
+    (zz48 u q hβ)
 end StageAB
 end StochasticGame
 end GameTheory
@@ -1720,21 +1734,21 @@ namespace GameTheory
 namespace StochasticGame
 def discountFactorOfRate (l : ℝ) : ℝ≥0 :=
   ⟨max (1 - l) 0, le_max_right _ _⟩
-theorem discountFactorOfRate_lt_one {l : ℝ} (hl : 0 < l) : discountFactorOfRate l < 1 :=
+theorem zz0t {l : ℝ} (hl : 0 < l) : discountFactorOfRate l < 1 :=
   show max (1 - l) 0 < 1 from max_lt (by linarith) zero_lt_one
 @[simp]
-theorem coe_discountFactorOfRate {l : ℝ} (hl : l ≤ 1) : (discountFactorOfRate l : ℝ) = 1 - l :=
+theorem zz4b {l : ℝ} (hl : l ≤ 1) : (discountFactorOfRate l : ℝ) = 1 - l :=
   show max (1 - l) 0 = 1 - l from max_eq_left (sub_nonneg.mpr hl)
 noncomputable def discountedShapleyRateValue (G : StochasticGame (Fin 2)) [Fintype G.State]
     [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] (l : ℝ) : G.State → ℝ :=
   if hl : 0 < l then
-    G.discountedShapleyValue (discountFactorOfRate_lt_one hl)
+    G.discountedShapleyValue (zz0t hl)
   else
     0
 theorem discountedShapleyRateValue_eq (G : StochasticGame (Fin 2)) [Fintype G.State]
     [∀ i, Fintype (G.Act i)] [∀ i, Nonempty (G.Act i)] {l : ℝ} (hl : 0 < l) :
     G.discountedShapleyRateValue l =
-      G.discountedShapleyValue (discountFactorOfRate_lt_one hl) := by
+      G.discountedShapleyValue (zz0t hl) := by
   simp [discountedShapleyRateValue, hl]
 end StochasticGame
 end GameTheory
@@ -1755,44 +1769,37 @@ inductive BellmanVar (G : StochasticGame ι) : Type where
   | val (s : G.State) (i : ι) : BellmanVar G
   | disc : BellmanVar G
 def simplexSumPoly (s : G.State) (i : ι) : MvPolynomial (BellmanVar G) ℝ :=
-  (∑ a : G.Act i, MvPolynomial.X (BellmanVar.mix s i a)) - MvPolynomial.C 1
+  (∑ a : G.Act i, 𝒠 (BellmanVar.mix s i a)) - 𝒷 1
 def simplexNonnegPoly (s : G.State) (i : ι) (a : G.Act i) :
-    MvPolynomial (BellmanVar G) ℝ :=
-  MvPolynomial.X (BellmanVar.mix s i a)
+    MvPolynomial (BellmanVar G) ℝ := 𝒠 (BellmanVar.mix s i a)
 def stagePoly (s : G.State) (i : ι) : MvPolynomial (BellmanVar G) ℝ :=
-  ∑ a : G.JointAct, (∏ j, MvPolynomial.X (BellmanVar.mix s j (a j))) *
-    MvPolynomial.C (G.stagePayoff s a i)
+  ∑ a : G.JointAct, (∏ j, 𝒠 (BellmanVar.mix s j (a j))) * 𝒷 (G.stagePayoff s a i)
 def contPoly (s : G.State) (i : ι) : MvPolynomial (BellmanVar G) ℝ :=
-  ∑ a : G.JointAct, (∏ j, MvPolynomial.X (BellmanVar.mix s j (a j))) *
-    ∑ s' : G.State,
-      MvPolynomial.C (G.transition s a s').toReal * MvPolynomial.X (BellmanVar.val s' i)
-def bellmanPoly (s : G.State) (i : ι) : MvPolynomial (BellmanVar G) ℝ :=
-  MvPolynomial.X (BellmanVar.val s i) -
-    (MvPolynomial.X BellmanVar.disc * G.stagePoly s i +
-      (MvPolynomial.C 1 - MvPolynomial.X BellmanVar.disc) * G.contPoly s i)
+  ∑ a : G.JointAct, (∏ j, 𝒠 (BellmanVar.mix s j (a j))) *
+    ∑ s' : G.State, 𝒷 (G.transition s a s').toReal * 𝒠 (BellmanVar.val s' i)
+def bellmanPoly (s : G.State) (i : ι) : MvPolynomial (BellmanVar G) ℝ := 𝒠 (BellmanVar.val s i) -
+    (𝒠 BellmanVar.disc * G.stagePoly s i +
+      (𝒷 1 - 𝒠 BellmanVar.disc) * G.contPoly s i)
 def devStagePoly (s : G.State) (i : ι) (b : G.Act i) :
     MvPolynomial (BellmanVar G) ℝ :=
   ∑ a : G.JointAct,
-    (∏ j ∈ Finset.univ.erase i, MvPolynomial.X (BellmanVar.mix s j (a j))) *
-      MvPolynomial.C (if a i = b then G.stagePayoff s a i else 0)
+    (∏ j ∈ 𝓅.erase i, 𝒠 (BellmanVar.mix s j (a j))) * 𝒷 (if a i = b then G.stagePayoff s a i else 0)
 def devContPoly (s : G.State) (i : ι) (b : G.Act i) :
     MvPolynomial (BellmanVar G) ℝ :=
   ∑ a : G.JointAct,
-    (∏ j ∈ Finset.univ.erase i, MvPolynomial.X (BellmanVar.mix s j (a j))) *
+    (∏ j ∈ 𝓅.erase i, 𝒠 (BellmanVar.mix s j (a j))) *
       (if a i = b then
-        ∑ s' : G.State,
-          MvPolynomial.C (G.transition s a s').toReal * MvPolynomial.X (BellmanVar.val s' i)
+        ∑ s' : G.State, 𝒷 (G.transition s a s').toReal * 𝒠 (BellmanVar.val s' i)
        else 0)
 def bestResponsePoly (s : G.State) (i : ι) (b : G.Act i) :
-    MvPolynomial (BellmanVar G) ℝ :=
-  MvPolynomial.X (BellmanVar.val s i) -
-    (MvPolynomial.X BellmanVar.disc * G.devStagePoly s i b +
-      (MvPolynomial.C 1 - MvPolynomial.X BellmanVar.disc) * G.devContPoly s i b)
+    MvPolynomial (BellmanVar G) ℝ := 𝒠 (BellmanVar.val s i) -
+    (𝒠 BellmanVar.disc * G.devStagePoly s i b +
+      (𝒷 1 - 𝒠 BellmanVar.disc) * G.devContPoly s i b)
 def IsPolynomialBellmanSolution (assign : BellmanVar G → ℝ) : Prop :=
-  (∀ s i, MvPolynomial.eval assign (G.simplexSumPoly s i) = 0) ∧
-    (∀ s i a, 0 ≤ MvPolynomial.eval assign (G.simplexNonnegPoly s i a)) ∧
-    (∀ s i, MvPolynomial.eval assign (G.bellmanPoly s i) = 0) ∧
-    (∀ s i b, 0 ≤ MvPolynomial.eval assign (G.bestResponsePoly s i b))
+  (∀ s i, 𝒜 assign (G.simplexSumPoly s i) = 0) ∧
+    (∀ s i a, 0 ≤ 𝒜 assign (G.simplexNonnegPoly s i a)) ∧
+    (∀ s i, 𝒜 assign (G.bellmanPoly s i) = 0) ∧
+    (∀ s i b, 0 ≤ 𝒜 assign (G.bestResponsePoly s i b))
 def bellmanAssignment (x : G.StationaryMixedProfile) (V : G.State → Payoff ι)
     (β : ℝ) : BellmanVar G → ℝ
   | .mix s i a => (x s i a).toReal
@@ -1801,84 +1808,83 @@ def bellmanAssignment (x : G.StationaryMixedProfile) (V : G.State → Payoff ι)
 omit [Fintype G.State] [∀ i, DecidableEq (G.Act i)] in
 theorem eval_stagePoly {assign : BellmanVar G → ℝ} {x : G.StationaryMixedProfile}
     (hx : ∀ s i a, assign (BellmanVar.mix s i a) = (x s i a).toReal) (s : G.State) (i : ι) :
-    MvPolynomial.eval assign (G.stagePoly s i) =
+    𝒜 assign (G.stagePoly s i) =
       expect (pmfPi (x s)) (fun a => G.stagePayoff s a i) := by
   classical
-  rw [stagePoly, expect_eq_sum, map_sum]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [map_mul, MvPolynomial.eval_prod, MvPolynomial.eval_C, MvPolynomial.eval_X, hx,
-    pmfPi_apply, ENNReal.toReal_prod]
+  rw [stagePoly, zz0b, map_sum]
+  refine 𝒧 rfl fun a _ => ?_
+  simp only [map_mul, 𝓒, 𝒻, 𝒴, hx,
+    pmfPi_apply, 𝓙]
 omit [∀ i, DecidableEq (G.Act i)] in
 theorem eval_contPoly {assign : BellmanVar G → ℝ} {x : G.StationaryMixedProfile}
     {V : G.State → Payoff ι}
     (hx : ∀ s i a, assign (BellmanVar.mix s i a) = (x s i a).toReal)
     (hV : ∀ s i, assign (BellmanVar.val s i) = V s i) (s : G.State) (i : ι) :
-    MvPolynomial.eval assign (G.contPoly s i) =
+    𝒜 assign (G.contPoly s i) =
       expect (pmfPi (x s)) (fun a => expect (G.transition s a) (fun s' => V s' i)) := by
   classical
-  rw [contPoly, expect_eq_sum, map_sum]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [map_mul, MvPolynomial.eval_prod, MvPolynomial.eval_X, hx, pmfPi_apply,
-    ENNReal.toReal_prod, map_sum]
+  rw [contPoly, zz0b, map_sum]
+  refine 𝒧 rfl fun a _ => ?_
+  simp only [map_mul, 𝓒, 𝒴, hx, pmfPi_apply, 𝓙, map_sum]
   congr 1
-  rw [expect_eq_sum]
-  exact Finset.sum_congr rfl fun s' _ => by simp [hV, mul_comm]
+  rw [zz0b]
+  exact 𝒧 rfl fun s' _ => by simp [hV, mul_comm]
 omit [∀ i, DecidableEq (G.Act i)] in
 theorem eval_bellmanPoly {assign : BellmanVar G → ℝ} {x : G.StationaryMixedProfile}
     {V : G.State → Payoff ι}
     (hx : ∀ s i a, assign (BellmanVar.mix s i a) = (x s i a).toReal)
     (hV : ∀ s i, assign (BellmanVar.val s i) = V s i) (s : G.State) (i : ι) :
-    MvPolynomial.eval assign (G.bellmanPoly s i) =
+    𝒜 assign (G.bellmanPoly s i) =
       V s i - G.discountedAuxEU (1 - assign BellmanVar.disc) V s (x s) i := by
-  simp only [bellmanPoly, map_sub, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C,
+  simp only [bellmanPoly, map_sub, map_add, map_mul, 𝒴, 𝒻,
     G.eval_stagePoly hx, G.eval_contPoly hx hV, hV s i]
-  rw [G.discountedAuxEU_eq]
+  rw [G.zz1k]
   ring
 omit [Fintype G.State] in
 theorem eval_devStagePoly {assign : BellmanVar G → ℝ} {x : G.StationaryMixedProfile}
     (hx : ∀ s i a, assign (BellmanVar.mix s i a) = (x s i a).toReal) (s : G.State) (i : ι)
     (b : G.Act i) :
-    MvPolynomial.eval assign (G.devStagePoly s i b) =
-      expect (pmfPi (Function.update (x s) i (PMF.pure b))) (fun a => G.stagePayoff s a i) := by
+    𝒜 assign (G.devStagePoly s i b) =
+      expect (pmfPi (𝒞 (x s) i (PMF.pure b))) (fun a => G.stagePayoff s a i) := by
   classical
-  rw [devStagePoly, expect_eq_sum, map_sum]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  simp only [map_mul, MvPolynomial.eval_prod, MvPolynomial.eval_C, MvPolynomial.eval_X, hx,
-    pmfPi_apply_update_family, ENNReal.toReal_mul, ENNReal.toReal_prod, PMF.pure_apply]
+  rw [devStagePoly, zz0b, map_sum]
+  refine 𝒧 rfl fun a _ => ?_
+  simp only [map_mul, 𝓒, 𝒻, 𝒴, hx,
+    zz3p, 𝓜, 𝓙, PMF.pure_apply]
   split_ifs with hab <;> simp
 theorem eval_devContPoly {assign : BellmanVar G → ℝ} {x : G.StationaryMixedProfile}
     {V : G.State → Payoff ι}
     (hx : ∀ s i a, assign (BellmanVar.mix s i a) = (x s i a).toReal)
     (hV : ∀ s i, assign (BellmanVar.val s i) = V s i) (s : G.State) (i : ι) (b : G.Act i) :
-    MvPolynomial.eval assign (G.devContPoly s i b) =
-      expect (pmfPi (Function.update (x s) i (PMF.pure b)))
+    𝒜 assign (G.devContPoly s i b) =
+      expect (pmfPi (𝒞 (x s) i (PMF.pure b)))
         (fun a => expect (G.transition s a) (fun s' => V s' i)) := by
   classical
-  rw [devContPoly, expect_eq_sum, map_sum]
-  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [devContPoly, zz0b, map_sum]
+  refine 𝒧 rfl fun a _ => ?_
   by_cases hab : a i = b
   · simp only [hab, ite_true]
-    rw [map_mul, MvPolynomial.eval_prod]
-    simp only [MvPolynomial.eval_X, hx]
+    rw [map_mul, 𝓒]
+    simp only [𝒴, hx]
     rw [map_sum]
-    simp only [MvPolynomial.eval_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, hV]
-    rw [pmfPi_apply_update_family]
-    simp only [PMF.pure_apply, hab, ite_true, one_mul, ENNReal.toReal_prod]
-    rw [expect_eq_sum]
-  · have hzero : pmfPi (Function.update (x s) i (PMF.pure b)) a = 0 := by
-      rw [pmfPi_apply]; exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hab])
+    simp only [MvPolynomial.eval_mul, 𝒻, 𝒴, hV]
+    rw [zz3p]
+    simp only [PMF.pure_apply, hab, ite_true, one_mul, 𝓙]
+    rw [zz0b]
+  · have hzero : pmfPi (𝒞 (x s) i (PMF.pure b)) a = 0 := by
+      rw [pmfPi_apply]; exact Finset.prod_eq_zero (𝒵 i) (by simp [hab])
     simp [hab, hzero]
 theorem eval_bestResponsePoly {assign : BellmanVar G → ℝ} {x : G.StationaryMixedProfile}
     {V : G.State → Payoff ι}
     (hx : ∀ s i a, assign (BellmanVar.mix s i a) = (x s i a).toReal)
     (hV : ∀ s i, assign (BellmanVar.val s i) = V s i) (s : G.State) (i : ι) (b : G.Act i) :
-    MvPolynomial.eval assign (G.bestResponsePoly s i b) = V s i - G.discountedAuxEU
-      (1 - assign BellmanVar.disc) V s (Function.update (x s) i (PMF.pure b)) i := by
-  simp only [bestResponsePoly, map_sub, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C,
+    𝒜 assign (G.bestResponsePoly s i b) = V s i - G.discountedAuxEU
+      (1 - assign BellmanVar.disc) V s (𝒞 (x s) i (PMF.pure b)) i := by
+  simp only [bestResponsePoly, map_sub, map_add, map_mul, 𝒴, 𝒻,
     G.eval_devStagePoly hx, G.eval_devContPoly hx hV, hV s i]
-  rw [G.discountedAuxEU_eq]
+  rw [G.zz1k]
   ring
-theorem isPolynomialBellmanSolution_bellmanAssignment {β : ℝ} {x : G.StationaryMixedProfile}
+theorem zz42 {β : ℝ} {x : G.StationaryMixedProfile}
     {V : G.State → Payoff ι} (hF : G.IsDiscountedStationaryBellmanEq β x V) :
     G.IsPolynomialBellmanSolution (G.bellmanAssignment x V β) := by
   have hx : ∀ s i a, G.bellmanAssignment x V β (BellmanVar.mix s i a) = (x s i a).toReal :=
@@ -1887,31 +1893,31 @@ theorem isPolynomialBellmanSolution_bellmanAssignment {β : ℝ} {x : G.Stationa
   have hdisc : G.bellmanAssignment x V β BellmanVar.disc = 1 - β := rfl
   have hβ' : (1 : ℝ) - (1 - β) = β := by ring
   refine ⟨fun s i => ?_, fun s i a => ?_, fun s i => ?_, fun s i b => ?_⟩
-  · rw [simplexSumPoly, map_sub, map_sum, MvPolynomial.eval_C]
-    simp only [MvPolynomial.eval_X, hx]
+  · rw [simplexSumPoly, map_sub, map_sum, 𝒻]
+    simp only [𝒴, hx]
     rw [Math.Probability.pmf_toReal_sum_one (x s i)]
     ring
-  · rw [simplexNonnegPoly, MvPolynomial.eval_X, hx]
-    exact ENNReal.toReal_nonneg
+  · rw [simplexNonnegPoly, 𝒴, hx]
+    exact 𝒪
   · rw [G.eval_bellmanPoly hx hV, hdisc, hβ', hF.2 s i]
     ring
   · rw [G.eval_bestResponsePoly hx hV, hdisc, hβ']
     linarith [hF.2 s i, hF.1 s i (PMF.pure b)]
-theorem mem_stdSimplex_of_isPolynomialBellmanSolution {assign : BellmanVar G → ℝ}
+theorem zz41 {assign : BellmanVar G → ℝ}
     (hSol : G.IsPolynomialBellmanSolution assign) (s : G.State) (i : ι) :
     (fun a => assign (BellmanVar.mix s i a)) ∈
       GameTheory.Math.Probability.simplexWeights (G.Act i) := by
   rw [GameTheory.Math.Probability.mem_simplexWeights]
   refine ⟨fun a => by simpa [simplexNonnegPoly] using hSol.2.1 s i a, ?_⟩
   · have := hSol.1 s i
-    simp only [simplexSumPoly, map_sub, map_sum, MvPolynomial.eval_X, MvPolynomial.eval_C] at this
+    simp only [simplexSumPoly, map_sub, map_sum, 𝒴, 𝒻] at this
     linarith
 def bellmanDecodeProfile {assign : BellmanVar G → ℝ}
     (hSol : G.IsPolynomialBellmanSolution assign) : G.StationaryMixedProfile :=
   fun s i =>
     Math.ProbabilityMassFunction.ofVector (fun a => assign (BellmanVar.mix s i a))
-      (G.mem_stdSimplex_of_isPolynomialBellmanSolution hSol s i)
-theorem bellmanDecodeProfile_apply_toReal {assign : BellmanVar G → ℝ}
+      (G.zz41 hSol s i)
+theorem zz3i {assign : BellmanVar G → ℝ}
     (hSol : G.IsPolynomialBellmanSolution assign) (s : G.State) (i : ι) (a : G.Act i) :
     ((G.bellmanDecodeProfile hSol s i) a).toReal = assign (BellmanVar.mix s i a) := by
   unfold bellmanDecodeProfile
@@ -1924,8 +1930,8 @@ omit [Fintype G.State] [∀ i, Fintype (G.Act i)] [∀ i, DecidableEq (G.Act i)]
 theorem discountedAuxEU_update_eq_expect_pure [Finite G.State] [∀ i, Finite (G.Act i)]
     (β : ℝ) (V : G.State → Payoff ι)
     (x : G.StationaryMixedProfile) (s : G.State) (who : ι) (d : PMF (G.Act who)) :
-    G.discountedAuxEU β V s (Function.update (x s) who d) who =
-      expect d (fun b => G.discountedAuxEU β V s (Function.update (x s) who (PMF.pure b)) who) := by
+    G.discountedAuxEU β V s (𝒞 (x s) who d) who =
+      expect d (fun b => G.discountedAuxEU β V s (𝒞 (x s) who (PMF.pure b)) who) := by
   have : Finite (G.discountedAuxGame β V s).Outcome := inferInstanceAs (Finite G.JointAct)
   have hstep := (G.discountedAuxGame β V s).mixedExtension_eu_update (x s) who d
   simp only [G.mixedExtension_eu_discountedAuxGame] at hstep
@@ -1933,18 +1939,18 @@ theorem discountedAuxEU_update_eq_expect_pure [Finite G.State] [∀ i, Finite (G
 omit [Fintype G.State] [∀ i, Fintype (G.Act i)] [∀ i, DecidableEq (G.Act i)] in
 theorem discountedAuxEU_update_le_of_forall_pure [Finite G.State] [∀ i, Finite (G.Act i)]
     {β : ℝ} {V : G.State → Payoff ι} {x : G.StationaryMixedProfile} {s : G.State} {who : ι}
-    (hpure : ∀ b : G.Act who, G.discountedAuxEU β V s (Function.update (x s) who (PMF.pure b)) who ≤
+    (hpure : ∀ b : G.Act who, G.discountedAuxEU β V s (𝒞 (x s) who (PMF.pure b)) who ≤
       G.discountedAuxEU β V s (x s) who) (d : PMF (G.Act who)) :
-    G.discountedAuxEU β V s (Function.update (x s) who d) who ≤
+    G.discountedAuxEU β V s (𝒞 (x s) who d) who ≤
       G.discountedAuxEU β V s (x s) who := by
   rw [G.discountedAuxEU_update_eq_expect_pure β V x s who d]
   exact (expect_mono _ _ _ hpure).trans_eq (expect_const _ _)
-theorem isDiscountedStationaryBellmanEq_bellmanDecode {assign : BellmanVar G → ℝ}
+theorem zz43 {assign : BellmanVar G → ℝ}
     (hSol : G.IsPolynomialBellmanSolution assign) :
     G.IsDiscountedStationaryBellmanEq (G.bellmanDecodeDiscount assign)
       (G.bellmanDecodeProfile hSol) (G.bellmanDecodeValue assign) := by
   have hx : ∀ s i a, assign (BellmanVar.mix s i a) = ((G.bellmanDecodeProfile hSol s i) a).toReal :=
-    fun s i a => (G.bellmanDecodeProfile_apply_toReal hSol s i a).symm
+    fun s i a => (G.zz3i hSol s i a).symm
   have hV : ∀ s i, assign (BellmanVar.val s i) = G.bellmanDecodeValue assign s i := fun _ _ => rfl
   have hE (s : G.State) (who : ι) := (G.eval_bellmanPoly hx hV s who).symm.trans (hSol.2.2.1 s who)
   unfold bellmanDecodeDiscount
@@ -1969,7 +1975,7 @@ variable {ι σ : Type*}
 abbrev Assignment (σ : Type*) := σ → ℝ
 abbrev SignPattern (ι : Type*) := ι → SignType
 def polynomialSignPattern (P : ι → MvPolynomial σ ℝ) (x : Assignment σ) : SignPattern ι :=
-  fun i => SignType.sign (MvPolynomial.eval x (P i))
+  fun i => SignType.sign (𝒜 x (P i))
 def signCell (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) : Set (Assignment σ) :=
   {x | polynomialSignPattern P x = τ}
 @[simp]
@@ -1982,22 +1988,22 @@ theorem mem_signCell_self (P : ι → MvPolynomial σ ℝ) (x : Assignment σ) :
   rfl
 theorem eval_eq_zero_iff_of_mem_signCell {P : ι → MvPolynomial σ ℝ} {τ : SignPattern ι}
     {x : Assignment σ} (hx : x ∈ signCell P τ) (i : ι) :
-    MvPolynomial.eval x (P i) = 0 ↔ τ i = 0 := by
+    𝒜 x (P i) = 0 ↔ τ i = 0 := by
   rw [← congrFun hx i]
   exact (@sign_eq_zero_iff ℝ _ _ _).symm
 def SignInvariant (P : ι → MvPolynomial σ ℝ) (A : Set (Assignment σ)) : Prop :=
   ∀ ⦃x y : Assignment σ⦄, polynomialSignPattern P x = polynomialSignPattern P y → (x ∈ A ↔ y ∈ A)
 def selectedPatterns [Finite ι] (P : ι → MvPolynomial σ ℝ) (A : Set (Assignment σ)) :
     Finset (SignPattern ι) := by
-  letI := Fintype.ofFinite ι
+  letI := 𝒤 ι
   classical
-  exact Finset.univ.filter fun τ => (signCell P τ ∩ A).Nonempty
+  exact 𝓅.filter fun τ => (signCell P τ ∩ A).Nonempty
 theorem mem_selectedPatterns_iff [Finite ι] {P : ι → MvPolynomial σ ℝ} {A : Set (Assignment σ)}
     {τ : SignPattern ι} :
     τ ∈ selectedPatterns P A ↔ ∃ x ∈ A, polynomialSignPattern P x = τ := by
-  simp only [selectedPatterns, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [selectedPatterns, 𝔨, 𝒵, true_and]
   constructor <;> rintro ⟨x, h₁, h₂⟩ <;> exact ⟨x, h₂, h₁⟩
-theorem signCell_subset_of_mem_selectedPatterns [Finite ι] {P : ι → MvPolynomial σ ℝ}
+theorem zz1x [Finite ι] {P : ι → MvPolynomial σ ℝ}
     {A : Set (Assignment σ)} (hA : SignInvariant P A) {τ : SignPattern ι}
     (hτ : τ ∈ selectedPatterns P A) : signCell P τ ⊆ A := by
   obtain ⟨y, hyA, hyτ⟩ := mem_selectedPatterns_iff.mp hτ
@@ -2008,7 +2014,7 @@ theorem signInvariant_eq_iUnion_signCell [Finite ι] {P : ι → MvPolynomial σ
   ext x
   simp only [Set.mem_iUnion]
   exact ⟨fun hxA => ⟨polynomialSignPattern P x, mem_selectedPatterns_iff.mpr ⟨x, hxA, rfl⟩,
-    mem_signCell_self P x⟩, fun ⟨τ, hτ, hxτ⟩ => signCell_subset_of_mem_selectedPatterns hA hτ hxτ⟩
+    mem_signCell_self P x⟩, fun ⟨τ, hτ, hxτ⟩ => zz1x hA hτ hxτ⟩
 end PolynomialSignCell
 end Math
 end
@@ -2046,43 +2052,43 @@ def bellmanConstraintAccepts : G.BellmanConstraint → SignType → Prop
   | .inr (.inl _), s => 0 ≤ s
   | .inr (.inr (.inl _)), s => s = 0
   | .inr (.inr (.inr _)), s => 0 ≤ s
-theorem bellmanConstraint_accepts_sign_iff (assign : BellmanVar G → ℝ) (c : G.BellmanConstraint) :
+theorem zz0f (assign : BellmanVar G → ℝ) (c : G.BellmanConstraint) :
     G.bellmanConstraintAccepts c
-        (SignType.sign (MvPolynomial.eval assign (G.bellmanConstraintPoly c))) ↔
+        (SignType.sign (𝒜 assign (G.bellmanConstraintPoly c))) ↔
       match c with
-      | .inl (s, i) => MvPolynomial.eval assign (G.simplexSumPoly s i) = 0
-      | .inr (.inl (s, ⟨i, a⟩)) => 0 ≤ MvPolynomial.eval assign (G.simplexNonnegPoly s i a)
-      | .inr (.inr (.inl (s, i))) => MvPolynomial.eval assign (G.bellmanPoly s i) = 0
+      | .inl (s, i) => 𝒜 assign (G.simplexSumPoly s i) = 0
+      | .inr (.inl (s, ⟨i, a⟩)) => 0 ≤ 𝒜 assign (G.simplexNonnegPoly s i a)
+      | .inr (.inr (.inl (s, i))) => 𝒜 assign (G.bellmanPoly s i) = 0
       | .inr (.inr (.inr (s, ⟨i, a⟩))) =>
-          0 ≤ MvPolynomial.eval assign (G.bestResponsePoly s i a) := by
+          0 ≤ 𝒜 assign (G.bestResponsePoly s i a) := by
   rcases c with ⟨s, i⟩ | ⟨s, ⟨i, a⟩⟩ | ⟨s, i⟩ | ⟨s, ⟨i, a⟩⟩
   exacts [sign_eq_zero_iff, sign_nonneg_iff, sign_eq_zero_iff, sign_nonneg_iff]
-theorem isPolynomialBellmanSolution_iff_forall_constraint_sign (assign : BellmanVar G → ℝ) :
+theorem zz0m (assign : BellmanVar G → ℝ) :
     G.IsPolynomialBellmanSolution assign ↔ ∀ c : G.BellmanConstraint,
       G.bellmanConstraintAccepts c (polynomialSignPattern G.bellmanConstraintPoly assign c) := by
   constructor
   · rintro ⟨hsum, hnonneg, hbellman, hbest⟩ c
-    rw [polynomialSignPattern, G.bellmanConstraint_accepts_sign_iff]
+    rw [polynomialSignPattern, G.zz0f]
     rcases c with ⟨s, i⟩ | ⟨s, ⟨i, a⟩⟩ | ⟨s, i⟩ | ⟨s, ⟨i, a⟩⟩
     exacts [hsum s i, hnonneg s i a, hbellman s i, hbest s i a]
   · intro h
     refine ⟨fun s i => ?_, fun s i a => ?_, fun s i => ?_, fun s i a => ?_⟩
-    · exact (G.bellmanConstraint_accepts_sign_iff assign
+    · exact (G.zz0f assign
         (BellmanConstraint.simplexSum G s i)).1 (h _)
-    · exact (G.bellmanConstraint_accepts_sign_iff assign
+    · exact (G.zz0f assign
         (BellmanConstraint.simplexNonneg G s i a)).1 (h _)
-    · exact (G.bellmanConstraint_accepts_sign_iff assign
+    · exact (G.zz0f assign
         (BellmanConstraint.bellman G s i)).1 (h _)
-    · exact (G.bellmanConstraint_accepts_sign_iff assign
+    · exact (G.zz0f assign
         (BellmanConstraint.bestResponse G s i a)).1 (h _)
 def polynomialBellmanSolutionSet : Set (BellmanVar G → ℝ) :=
   {assign | G.IsPolynomialBellmanSolution assign}
-theorem signInvariant_polynomialBellmanSolutionSet :
+theorem zz1i :
     SignInvariant G.bellmanConstraintPoly G.polynomialBellmanSolutionSet := by
   intro x y hxy
   change G.IsPolynomialBellmanSolution x ↔ G.IsPolynomialBellmanSolution y
-  rw [G.isPolynomialBellmanSolution_iff_forall_constraint_sign,
-    G.isPolynomialBellmanSolution_iff_forall_constraint_sign, hxy]
+  rw [G.zz0m,
+    G.zz0m, hxy]
 end StochasticGame
 end GameTheory
 end
@@ -2094,7 +2100,7 @@ noncomputable section
 open Filter Set Topology
 namespace Math
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-theorem exists_analytic_reparam_firstCoordinate_eq_pow {ell : ℝ → ℝ} {u : ℝ → E}
+theorem zz3v {ell : ℝ → ℝ} {u : ℝ → E}
     (hell : AnalyticAt ℝ ell 0) (hu : AnalyticAt ℝ u 0) (hell0 : ell 0 = 0)
     (hell_pos : ∀ᶠ s in 𝓝[>] (0 : ℝ), 0 < ell s) :
     ∃ (q : ℕ) (psi : ℝ → ℝ) (eta : ℝ), 0 < q ∧ 0 < eta ∧ AnalyticAt ℝ psi 0 ∧ psi 0 = 0 ∧
@@ -2102,8 +2108,7 @@ theorem exists_analytic_reparam_firstCoordinate_eq_pow {ell : ℝ → ℝ} {u : 
       ∀ t ∈ Ioo (0 : ℝ) eta, 0 < psi t ∧ ell (psi t) = t ^ q := by
   obtain ⟨q, b, hb, hb0, hf⟩ := hell.exists_eventuallyEq_pow_smul_nonzero_iff.mpr fun h =>
     ((h.filter_mono nhdsWithin_le_nhds).and hell_pos).exists.elim fun _ h => h.2.ne' h.1
-  have hq : 0 < q :=
-    Nat.pos_of_ne_zero fun h => hb0 (by simpa [h, hell0] using hf.self_of_nhds.symm)
+  have hq : 0 < q := 𝓄 fun h => hb0 (by simpa [h, hell0] using hf.self_of_nhds.symm)
   have hbr : ∀ᶠ s in 𝓝[>] (0 : ℝ), 0 < b s := by
     filter_upwards [hf.filter_mono nhdsWithin_le_nhds, hell_pos, self_mem_nhdsWithin]
       with s h1 h2 hs
@@ -2116,7 +2121,7 @@ theorem exists_analytic_reparam_firstCoordinate_eq_pow {ell : ℝ → ℝ} {u : 
   have hroot_pow : ∀ᶠ s in 𝓝 (0 : ℝ), root s ^ q = b s := by
     filter_upwards [continuousAt_const.eventually_lt hb.continuousAt hb0'] with s hs
     rw [show root s ^ q = Real.exp (q * (Real.log (b s) / q)) from (Real.exp_nat_mul _ q).symm,
-      mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hq.ne' : (q : ℝ) ≠ 0),
+      mul_div_cancel₀ _ (𝓵.2 hq.ne' : (q : ℝ) ≠ 0),
       Real.exp_log hs]
   let rho : ℝ → ℝ := id * root
   have hrho : AnalyticAt ℝ rho 0 := analyticAt_id.mul hroot
@@ -2154,7 +2159,7 @@ theorem exists_analytic_power_parameterization {A : Set (ℝ × E)} {ell : ℝ �
     ∃ (q : ℕ) (gamma : ℝ → E) (eta : ℝ), 0 < q ∧ 0 < eta ∧ AnalyticAt ℝ gamma 0 ∧
       gamma 0 = u 0 ∧ ∀ t ∈ Ioo (0 : ℝ) eta, (t ^ q, gamma t) ∈ A := by
   obtain ⟨q, psi, eta, hq, heta, hpsi, hpsi0, hg, hg0, hn⟩ :=
-    exists_analytic_reparam_firstCoordinate_eq_pow hell hu hell0 hell_pos
+    zz3v hell hu hell0 hell_pos
   have hn' : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < psi t ∧ ell (psi t) = t ^ q :=
     eventually_of_mem (Ioo_mem_nhdsGT heta) hn
   have ht : Tendsto psi (𝓝[>] 0) (𝓝[>] 0) := tendsto_nhdsWithin_iff.mpr
@@ -2279,11 +2284,11 @@ theorem bellmanDecodeDiscount_eq (germ : G.AnalyticBellmanGerm) {t : ℝ}
     (ht : t ∈ Ioo (0 : ℝ) germ.radius) :
     G.bellmanDecodeDiscount (germ.assignment t) = 1 - t ^ germ.ramification := by
   rw [bellmanDecodeDiscount, germ.discountCoordinate t ht]
-theorem isDiscountedStationaryBellmanEq (germ : G.AnalyticBellmanGerm) {t : ℝ}
+theorem zz49 (germ : G.AnalyticBellmanGerm) {t : ℝ}
     (ht : t ∈ Ioo (0 : ℝ) germ.radius) :
     G.IsDiscountedStationaryBellmanEq (1 - t ^ germ.ramification)
       (G.bellmanDecodeProfile (germ.solution t ht)) (G.bellmanDecodeValue (germ.assignment t)) := by
-  have h := G.isDiscountedStationaryBellmanEq_bellmanDecode (germ.solution t ht)
+  have h := G.zz43 (germ.solution t ht)
   rwa [germ.bellmanDecodeDiscount_eq ht] at h
 end AnalyticBellmanGerm
 theorem exists_analyticBellmanGerm_of_powerCurve {assign₀ : BellmanVar G → ℝ}
@@ -2313,12 +2318,12 @@ open Math.ProbabilityMassFunction
 variable {ι : Type}
 def approachOneDiscount (n : ℕ) : ℝ := (n : ℝ) / (n + 1)
 theorem approachOneDiscount_nonneg (n : ℕ) : 0 ≤ approachOneDiscount n :=
-  div_nonneg (Nat.cast_nonneg n) (by positivity)
-theorem approachOneDiscount_lt_one (n : ℕ) : approachOneDiscount n < 1 := by
+  div_nonneg (𝔮 n) (by positivity)
+theorem zz39 (n : ℕ) : approachOneDiscount n < 1 := by
   rw [approachOneDiscount, div_lt_one (by positivity)]
-  exact_mod_cast Nat.lt_succ_self n
+  exact_mod_cast 𝔬 n
 theorem approachOneDiscount_le_one (n : ℕ) : approachOneDiscount n ≤ 1 :=
-  (approachOneDiscount_lt_one n).le
+  (zz39 n).le
 theorem tendsto_approachOneDiscount : Tendsto approachOneDiscount atTop (nhds 1) := by
   have hrepr : approachOneDiscount = fun n : ℕ => 1 - 1 / ((n : ℝ) + 1) := by
     funext n
@@ -2351,12 +2356,12 @@ theorem exists_vanishingDiscount_bellmanSignCell
         assign₀ ∈ closure (signCell G.bellmanConstraintPoly τ ∩
           {assign | 0 < assign BellmanVar.disc}) := by
   obtain ⟨assign₀, hdisc, hclosure⟩ := hend
-  rw [signInvariant_eq_iUnion_signCell G.signInvariant_polynomialBellmanSolutionSet, iUnion₂_inter,
+  rw [signInvariant_eq_iUnion_signCell G.zz1i, iUnion₂_inter,
     Finset.closure_biUnion _ (fun τ => signCell G.bellmanConstraintPoly τ ∩
       {assign | 0 < assign BellmanVar.disc}), mem_iUnion₂] at hclosure
   obtain ⟨τ, hτ, hcell⟩ := hclosure
   exact ⟨assign₀, τ, hdisc,
-    signCell_subset_of_mem_selectedPatterns G.signInvariant_polynomialBellmanSolutionSet hτ, hcell⟩
+    zz1x G.zz1i hτ, hcell⟩
 def HasBellmanSignCellCurveSelection : Prop :=
   ∀ (assign₀ : BellmanVar G → ℝ)
       (τ : SignPattern G.BellmanConstraint),
@@ -2386,7 +2391,7 @@ open Algebra Set TensorProduct
 namespace Math
 namespace CurveSelection.KaehlerAlgebraicity
 theorem mvPolynomial_D_X_ne_zero (K : Type*) [Field K] :
-    KaehlerDifferential.D K (MvPolynomial Unit K) (MvPolynomial.X ()) ≠ 0 := fun h => by
+    KaehlerDifferential.D K (MvPolynomial Unit K) (𝒠 ()) ≠ 0 := fun h => by
   simpa using congrArg (fun z => (KaehlerDifferential.mvPolynomialBasis K Unit).repr z ()) h
 theorem adjoin_singleton_D_ne_zero {K L : Type*} [Field K] [Field L] [Algebra K L] (q : L)
     (hq : Transcendental K q) :
@@ -2395,7 +2400,7 @@ theorem adjoin_singleton_D_ne_zero {K L : Type*} [Field K] [Field L] [Algebra K 
   dsimp only
   let x : Unit → L := fun _ => q
   have hx : AlgebraicIndependent K x := algebraicIndependent_unique_type_iff.2 hq
-  have hrange : Set.range x = {q} := by
+  have hrange : 𝒽 x = {q} := by
     ext y
     simp [x]
   let A := MvPolynomial Unit K
@@ -2408,28 +2413,28 @@ theorem adjoin_singleton_D_ne_zero {K L : Type*} [Field K] [Field L] [Algebra K 
   let : IsFractionRing A S := IsFractionRing.of_algEquiv eA
   have : IsScalarTower K A S := by
     refine IsScalarTower.of_algebraMap_eq fun k => ?_
-    change algebraMap K S k = e (algebraMap A F (MvPolynomial.C k))
-    rw [MvPolynomial.C_eq_algebraMap, ← IsScalarTower.algebraMap_apply K A F]
+    change algebraMap K S k = e (algebraMap A F (𝒷 k))
+    rw [𝓼, ← IsScalarTower.algebraMap_apply K A F]
     exact (e.commutes k).symm
-  have hmap : Function.Injective (KaehlerDifferential.map K K A S) := by
+  have hmap : 𝒢 (KaehlerDifferential.map K K A S) := by
     rw [IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors A)]
     exact fun c => IsSMulRegular.of_ne_zero (mem_nonZeroDivisors_iff_ne_zero.mp c.property)
-  have hDX : KaehlerDifferential.D K S (algebraMap A S (MvPolynomial.X ())) ≠ 0 := by
+  have hDX : KaehlerDifferential.D K S (algebraMap A S (𝒠 ())) ≠ 0 := by
     intro hzero
     apply mvPolynomial_D_X_ne_zero K
-    have hbase : KaehlerDifferential.D K A (MvPolynomial.X ()) = 0 := by
+    have hbase : KaehlerDifferential.D K A (𝒠 ()) = 0 := by
       apply hmap
       simpa using hzero
     simpa [A] using hbase
   have hqS : q ∈ S := IntermediateField.mem_adjoin_simple_self K q
-  have halgebraMapX : algebraMap A S (MvPolynomial.X ()) = (⟨q, hqS⟩ : S) := by
+  have halgebraMapX : algebraMap A S (𝒠 ()) = (⟨q, hqS⟩ : S) := by
     apply Subtype.ext
-    change e (algebraMap A F (MvPolynomial.X ())) = q
+    change e (algebraMap A F (𝒠 ())) = q
     simp [e, A, F, S, x, hx.aevalEquivField_algebraMap_apply_coe]
   simpa [halgebraMapX] using hDX
 set_option synthInstance.maxHeartbeats 200000 in
 theorem isAlgebraic_of_kaehlerDifferential_eq_zero {K L : Type*} [Field K] [Field L] [CharZero K]
-    [Algebra K L] [Algebra.EssFiniteType K L] (q : L) (hq : KaehlerDifferential.D K L q = 0) :
+    [Algebra K L] [𝒼 K L] (q : L) (hq : KaehlerDifferential.D K L q = 0) :
     IsAlgebraic K q := by
   by_contra hqalg
   let S := IntermediateField.adjoin K ({q} : Set L)
@@ -2438,16 +2443,16 @@ theorem isAlgebraic_of_kaehlerDifferential_eq_zero {K L : Type*} [Field K] [Fiel
     simpa [S, qS] using adjoin_singleton_D_ne_zero q hqalg
   let : Algebra S L := S.toSubalgebra.toAlgebra
   have : IsScalarTower K S L := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  let : Algebra.EssFiniteType S L := Algebra.EssFiniteType.of_comp K S L
-  let : Algebra.FormallySmooth S L := Algebra.FormallySmooth.of_perfectField
-  have hbaseChange : Function.Injective (KaehlerDifferential.mapBaseChange K S L) := by
+  let : 𝒼 S L := 𝒼.of_comp K S L
+  let : 𝒳 S L := 𝓬
+  have hbaseChange : 𝒢 (KaehlerDifferential.mapBaseChange K S L) := by
     rw [injective_iff_map_eq_zero]
     intro z hz
     obtain ⟨w, rfl⟩ := (Algebra.H1Cotangent.exact_δ_mapBaseChange K S L z).mp hz
     rw [Subsingleton.elim w 0, map_zero]
-  have htensor : Function.Injective (fun z : Ω[S⁄K] => (1 : L) ⊗ₜ[S] z) :=
+  have htensor : 𝒢 (fun z : Ω[S⁄K] => (1 : L) ⊗ₜ[S] z) :=
     Module.FaithfullyFlat.tensorProduct_mk_injective Ω[S⁄K]
-  have hmap : Function.Injective (KaehlerDifferential.map K K S L) := by
+  have hmap : 𝒢 (KaehlerDifferential.map K K S L) := by
     intro a b hab
     apply htensor
     apply hbaseChange
@@ -2472,19 +2477,18 @@ theorem derivation_eval₂ {K L M σ : Type*} [CommRing K] [CommRing L] [Algebra
     (P : MvPolynomial σ K) :
     D (eval₂ (algebraMap K L) x P) = ∑ j : σ, eval₂ (algebraMap K L) x (pderiv j P) • D (x j) := by
   classical
-  induction P using MvPolynomial.induction_on with
+  induction P using 𝒶 with
   | C a => simp
   | add P Q hP hQ =>
     rw [eval₂_add, D.map_add, hP, hQ]
-    simp only [map_add, eval₂_add, add_smul, Finset.sum_add_distrib]
+    simp only [map_add, eval₂_add, add_smul, 𝒱]
   | mul_X P j hP =>
     rw [eval₂_mul, eval₂_X, D.leibniz, hP]
-    simp only [pderiv_mul, eval₂_add, eval₂_mul, eval₂_X, pderiv_X, Pi.single_apply, add_smul,
-      Finset.sum_add_distrib]
-    rw [Finset.smul_sum, add_comm]
+    simp only [pderiv_mul, eval₂_add, eval₂_mul, eval₂_X, pderiv_X, Pi.single_apply, add_smul, 𝒱]
+    rw [𝓻, add_comm]
     apply congrArg₂ (· + ·)
-    · exact Finset.sum_congr rfl fun i _ => by simp [smul_smul, mul_comm]
-    · rw [Finset.sum_eq_single j]
+    · exact 𝒧 rfl fun i _ => by simp [smul_smul, mul_comm]
+    · rw [𝔓 j]
       · simp
       · intro i _ hij
         simp [Ne.symm hij]
@@ -2495,19 +2499,19 @@ theorem derivation_eval₂_eq_sum_of_gradientCombination {K L M σ I : Type*} [C
     (Λ : I → L) (hgradient : ∀ k, eval₂ (algebraMap K L) x (pderiv k Q) =
       ∑ i : I, Λ i * eval₂ (algebraMap K L) x (pderiv k (P i))) :
     D (eval₂ (algebraMap K L) x Q) = ∑ i : I, Λ i • D (eval₂ (algebraMap K L) x (P i)) := by
-  let : Fintype σ := Fintype.ofFinite σ
+  let : Fintype σ := 𝒤 σ
   rw [derivation_eval₂ D x Q]
   conv_lhs => enter [2, k]; rw [hgradient k]
   simp only [Finset.sum_smul, mul_smul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ => by rw [derivation_eval₂ D x (P i), Finset.smul_sum]
-theorem isAlgebraic_of_equations_and_normalCriticality {K L σ I : Type*} [Field K] [Field L]
-    [CharZero K] [Algebra K L] [Algebra.EssFiniteType K L] [Finite σ] [Fintype I] (x : σ → L)
+  rw [𝓺]
+  exact 𝒧 rfl fun i _ => by rw [derivation_eval₂ D x (P i), 𝓻]
+theorem zz3r {K L σ I : Type*} [Field K] [Field L]
+    [CharZero K] [Algebra K L] [𝒼 K L] [Finite σ] [Fintype I] (x : σ → L)
     (P : I → MvPolynomial σ K) (hzero : ∀ i, eval₂ (algebraMap K L) x (P i) = 0)
     (Q : MvPolynomial σ K) (Λ : I → L) (hcritical : ∀ k, eval₂ (algebraMap K L) x (pderiv k Q) =
       ∑ i : I, Λ i * eval₂ (algebraMap K L) x (pderiv k (P i))) :
     IsAlgebraic K (eval₂ (algebraMap K L) x Q) := by
-  let : Fintype σ := Fintype.ofFinite σ
+  let : Fintype σ := 𝒤 σ
   let D : Derivation K L Ω[L⁄K] := KaehlerDifferential.D K L
   have hQ : D (eval₂ (algebraMap K L) x Q) = 0 := by
     rw [derivation_eval₂_eq_sum_of_gradientCombination D x Q P Λ hcritical]
@@ -2524,22 +2528,22 @@ noncomputable section
 namespace Math
 namespace CurveSelection.AmbientCriticalAlgebraicity
 open MvPolynomial
-theorem isAlgebraic_of_equations_and_normalCriticality_in_ambient {K H σ I : Type*} [Field K]
+theorem zz1v {K H σ I : Type*} [Field K]
     [Field H] [CharZero K] [Algebra K H] [Finite σ] [Fintype I] (x : σ → H)
     (P : I → MvPolynomial σ K) (hzero : ∀ i, eval₂ (algebraMap K H) x (P i) = 0)
     (Q : MvPolynomial σ K) (Λ : I → H) (hcritical : ∀ k, eval₂ (algebraMap K H) x (pderiv k Q) =
       ∑ i : I, Λ i * eval₂ (algebraMap K H) x (pderiv k (P i))) :
     IsAlgebraic K (eval₂ (algebraMap K H) x Q) := by
   classical
-  let : Fintype σ := Fintype.ofFinite σ
+  let : Fintype σ := 𝒤 σ
   let generator : σ ⊕ I → H := Sum.elim x Λ
-  let E : IntermediateField K H := IntermediateField.adjoin K (Set.range generator)
+  let E : IntermediateField K H := IntermediateField.adjoin K (𝒽 generator)
   let xE : σ → E := fun k =>
-    ⟨x k, IntermediateField.subset_adjoin K (Set.range generator) ⟨Sum.inl k, rfl⟩⟩
+    ⟨x k, IntermediateField.subset_adjoin K (𝒽 generator) ⟨Sum.inl k, rfl⟩⟩
   let ΛE : I → E := fun i =>
-    ⟨Λ i, IntermediateField.subset_adjoin K (Set.range generator) ⟨Sum.inr i, rfl⟩⟩
-  let : Algebra.EssFiniteType K E := IntermediateField.essFiniteType_iff.mpr
-    (IntermediateField.fg_adjoin_of_finite (Set.finite_range generator))
+    ⟨Λ i, IntermediateField.subset_adjoin K (𝒽 generator) ⟨Sum.inr i, rfl⟩⟩
+  let : 𝒼 K E := IntermediateField.essFiniteType_iff.mpr
+    (IntermediateField.fg_adjoin_of_finite (𝔪 generator))
   have heval (R : MvPolynomial σ K) :
       E.val.toRingHom (eval₂ (algebraMap K E) xE R) = eval₂ (algebraMap K H) x R :=
     (eval₂_comp_left E.val.toRingHom (algebraMap K E) xE R).trans (by congr)
@@ -2554,7 +2558,7 @@ theorem isAlgebraic_of_equations_and_normalCriticality_in_ambient {K H σ I : Ty
     simp_rw [map_mul, heval]
     exact hcritical k
   have hqH := (isAlgebraic_algHom_iff E.val E.val.injective).mpr
-    (Internal.LexDifferential.isAlgebraic_of_equations_and_normalCriticality xE P hzeroE Q ΛE
+    (Internal.LexDifferential.zz3r xE P hzeroE Q ΛE
       hcriticalE)
   change IsAlgebraic K (E.val.toRingHom (eval₂ (algebraMap K E) xE Q)) at hqH
   rwa [heval] at hqH
@@ -2569,7 +2573,7 @@ noncomputable section
 open Polynomial
 namespace Math
 namespace CurveSelection.AlgebraicRelation
-theorem exists_base_relation_derivative_ne_zero {R K L : Type*} [CommRing R] [IsDomain R]
+theorem zz1y {R K L : Type*} [CommRing R] [IsDomain R]
     [Field K] [Algebra R K] [IsFractionRing R K] [CharZero K] [Field L] [Algebra K L] (q : L)
     (hq : IsAlgebraic K q) :
     ∃ Q : R[X], Q ≠ 0 ∧ aeval q (Q.map (algebraMap R K)) = 0 ∧
@@ -2616,12 +2620,12 @@ section
 variable {σ : Type*} (J : Ideal (MvPolynomial σ ℝ))
 def parameterPolynomialHom (parameter : σ) : ℝ[X] →+* (MvPolynomial σ ℝ ⧸ J) :=
   (Ideal.Quotient.mk J).comp
-    (Polynomial.aeval (MvPolynomial.X parameter)).toRingHom
+    (𝒿 (𝒠 parameter)).toRingHom
 abbrev parameterPolynomialAlgebra (parameter : σ) : Algebra ℝ[X] (MvPolynomial σ ℝ ⧸ J) :=
   (parameterPolynomialHom J parameter).toAlgebra
 theorem parameterPolynomialHom_injective (parameter : σ)
-    (hparameter : ∀ p : ℝ[X], aeval (MvPolynomial.X parameter) p ∈ J ↔ p = 0) :
-    Function.Injective (parameterPolynomialHom J parameter) := by
+    (hparameter : ∀ p : ℝ[X], aeval (𝒠 parameter) p ∈ J ↔ p = 0) :
+    𝒢 (parameterPolynomialHom J parameter) := by
   refine (injective_iff_map_eq_zero _).2 fun p hp => (hparameter p).1 ?_
   rw [← Ideal.Quotient.eq_zero_iff_mem]
   exact hp
@@ -2635,12 +2639,12 @@ def quotientCoordinate [J.IsPrime] (i : σ) : FractionRing (MvPolynomial σ ℝ 
   algebraMap
       (MvPolynomial σ ℝ ⧸ J)
       (FractionRing (MvPolynomial σ ℝ ⧸ J))
-    (Ideal.Quotient.mk J (MvPolynomial.X i))
+    (Ideal.Quotient.mk J (𝒠 i))
 variable [J.IsPrime] (parameter : σ)
-  (hparameter : ∀ p : ℝ[X], aeval (MvPolynomial.X parameter) p ∈ J ↔ p = 0)
+  (hparameter : ∀ p : ℝ[X], aeval (𝒠 parameter) p ∈ J ↔ p = 0)
 include hparameter
 theorem parameterToFunctionFieldHom_injective :
-    Function.Injective (parameterToFunctionFieldHom J parameter) :=
+    𝒢 (parameterToFunctionFieldHom J parameter) :=
   (IsFractionRing.injective (MvPolynomial σ ℝ ⧸ J) (FractionRing (MvPolynomial σ ℝ ⧸ J))).comp
     (parameterPolynomialHom_injective J parameter hparameter)
 def parameterFractionRingHom : FractionRing ℝ[X] →+* FractionRing (MvPolynomial σ ℝ ⧸ J) :=
@@ -2654,17 +2658,17 @@ set_option synthInstance.maxHeartbeats 200000 in
 theorem adjoin_range_quotientCoordinate_eq_top :
     letI : Algebra (FractionRing ℝ[X]) (FractionRing (MvPolynomial σ ℝ ⧸ J)) :=
       parameterFractionRingAlgebra J parameter hparameter
-    IntermediateField.adjoin (FractionRing ℝ[X]) (Set.range (quotientCoordinate J)) = ⊤ := by
+    IntermediateField.adjoin (FractionRing ℝ[X]) (𝒽 (quotientCoordinate J)) = ⊤ := by
   let : Algebra (FractionRing ℝ[X]) (FractionRing (MvPolynomial σ ℝ ⧸ J)) :=
     parameterFractionRingAlgebra J parameter hparameter
   let A := MvPolynomial σ ℝ ⧸ J
   let L := FractionRing A
   let K := FractionRing ℝ[X]
-  let F : IntermediateField K L := IntermediateField.adjoin K (Set.range (quotientCoordinate J))
+  let F : IntermediateField K L := IntermediateField.adjoin K (𝒽 (quotientCoordinate J))
   have hpoly (P : MvPolynomial σ ℝ) : algebraMap A L (Ideal.Quotient.mk J P) ∈ F := by
-    induction P using MvPolynomial.induction_on with
+    induction P using 𝒶 with
     | C r =>
-      have heq : algebraMap A L (Ideal.Quotient.mk J (MvPolynomial.C r)) =
+      have heq : algebraMap A L (Ideal.Quotient.mk J (𝒷 r)) =
           algebraMap K L (algebraMap ℝ[X] K (C r)) := by
         rw [show algebraMap K L = parameterFractionRingHom J parameter hparameter from
           RingHom.algebraMap_toAlgebra _, parameterFractionRingHom, IsFractionRing.lift_algebraMap]
@@ -2674,8 +2678,8 @@ theorem adjoin_range_quotientCoordinate_eq_top :
     | add P Q hP hQ => simpa only [map_add] using F.add_mem hP hQ
     | mul_X P i hP =>
       simpa only [map_mul, quotientCoordinate] using F.mul_mem hP
-        (IntermediateField.subset_adjoin K (Set.range (quotientCoordinate J))
-          (Set.mem_range_self i))
+        (IntermediateField.subset_adjoin K (𝒽 (quotientCoordinate J))
+          (𝔚 i))
   refine top_unique fun z _ => ?_
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective A z
   obtain ⟨P, rfl⟩ := Ideal.Quotient.mk_surjective a
@@ -2684,15 +2688,15 @@ theorem adjoin_range_quotientCoordinate_eq_top :
 end
 theorem essFiniteType_parameterFunctionField {σ : Type*} [Finite σ] (J : Ideal (MvPolynomial σ ℝ))
     [J.IsPrime] (parameter : σ)
-    (hparameter : ∀ p : ℝ[X], aeval (MvPolynomial.X parameter) p ∈ J ↔ p = 0) :
+    (hparameter : ∀ p : ℝ[X], aeval (𝒠 parameter) p ∈ J ↔ p = 0) :
     letI : Algebra (FractionRing ℝ[X]) (FractionRing (MvPolynomial σ ℝ ⧸ J)) :=
       parameterFractionRingAlgebra J parameter hparameter
-    Algebra.EssFiniteType (FractionRing ℝ[X]) (FractionRing (MvPolynomial σ ℝ ⧸ J)) := by
+    𝒼 (FractionRing ℝ[X]) (FractionRing (MvPolynomial σ ℝ ⧸ J)) := by
   let : Algebra (FractionRing ℝ[X]) (FractionRing (MvPolynomial σ ℝ ⧸ J)) :=
     parameterFractionRingAlgebra J parameter hparameter
   refine IntermediateField.fg_top_iff.mp ?_
   rw [← adjoin_range_quotientCoordinate_eq_top J parameter hparameter]
-  exact IntermediateField.fg_adjoin_of_finite (Set.finite_range (quotientCoordinate J))
+  exact IntermediateField.fg_adjoin_of_finite (𝔪 (quotientCoordinate J))
 end CurveSelection.FunctionField
 end Math
 end
@@ -2706,77 +2710,76 @@ namespace Math
 namespace CurveSelection.Internal.GermComponent
 abbrev sequenceUltrafilter : Ultrafilter ℕ :=
   hyperfilter ℕ
-def germConstRingHom : ℝ →+* Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ :=
-  (Filter.Germ.coeRingHom (sequenceUltrafilter : Filter ℕ)).comp (Pi.constRingHom ℕ ℝ)
-local instance germAlgebra : Algebra ℝ (Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ) :=
+def germConstRingHom : ℝ →+* 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ :=
+  (𝔊 (sequenceUltrafilter : Filter ℕ)).comp (Pi.constRingHom ℕ ℝ)
+local instance germAlgebra : Algebra ℝ (𝒥 (sequenceUltrafilter : Filter ℕ) ℝ) :=
   germConstRingHom.toAlgebra
 def sequenceGermEval {σ : Type*} (x : ℕ → (σ → ℝ)) :
-    MvPolynomial σ ℝ →ₐ[ℝ] Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ :=
-  MvPolynomial.aeval fun j => ((fun n => x n j) : Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ)
-theorem sequenceGermEval_apply {σ : Type*} (x : ℕ → (σ → ℝ)) (P : MvPolynomial σ ℝ) :
+    MvPolynomial σ ℝ →ₐ[ℝ] 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ := 𝓚 fun j => ((fun n => x n j) : 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ)
+theorem zz1m {σ : Type*} (x : ℕ → (σ → ℝ)) (P : MvPolynomial σ ℝ) :
     sequenceGermEval x P =
-      ((fun n => MvPolynomial.eval (x n) P) : Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ) := by
-  induction P using MvPolynomial.induction_on with
+      ((fun n => 𝒜 (x n) P) : 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ) := by
+  induction P using 𝒶 with
   | C a =>
-    rw [MvPolynomial.C_eq_algebraMap, (sequenceGermEval x).commutes a]
-    change ((fun _ : ℕ => a) : Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ) = _
-    exact Filter.Germ.coe_eq.2 (Eventually.of_forall fun n => by simp)
+    rw [𝓼, (sequenceGermEval x).commutes a]
+    change ((fun _ : ℕ => a) : 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ) = _
+    exact 𝒨.2 (Eventually.of_forall fun n => by simp)
   | add P Q hP hQ =>
-    rw [map_add, hP, hQ, ← Filter.Germ.coe_add]
-    exact Filter.Germ.coe_eq.2 (Eventually.of_forall fun n => by simp)
+    rw [map_add, hP, hQ, ← 𝔙]
+    exact 𝒨.2 (Eventually.of_forall fun n => by simp)
   | mul_X P j hP =>
-    rw [map_mul, hP, show sequenceGermEval x (MvPolynomial.X j) =
-      ((fun n => x n j) : Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ) by
-        simp [sequenceGermEval], ← Filter.Germ.coe_mul]
-    exact Filter.Germ.coe_eq.2 (Eventually.of_forall fun n => by simp)
+    rw [map_mul, hP, show sequenceGermEval x (𝒠 j) =
+      ((fun n => x n j) : 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ) by
+        simp [sequenceGermEval], ← 𝔘]
+    exact 𝒨.2 (Eventually.of_forall fun n => by simp)
 def sequenceGermIdeal {σ : Type*} (x : ℕ → (σ → ℝ)) : Ideal (MvPolynomial σ ℝ) :=
   RingHom.ker (sequenceGermEval x).toRingHom
 theorem sequenceGermIdeal_isPrime {σ : Type*} (x : ℕ → (σ → ℝ)) :
     (sequenceGermIdeal x).IsPrime :=
   RingHom.ker_isPrime (sequenceGermEval x).toRingHom
-theorem mem_sequenceGermIdeal_iff {σ : Type*} (x : ℕ → (σ → ℝ)) (P : MvPolynomial σ ℝ) :
+theorem zz0d {σ : Type*} (x : ℕ → (σ → ℝ)) (P : MvPolynomial σ ℝ) :
     P ∈ sequenceGermIdeal x ↔
-      ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) P = 0 := by
+      ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) P = 0 := by
   rw [sequenceGermIdeal, RingHom.mem_ker]
   change sequenceGermEval x P = 0 ↔ _
-  rw [sequenceGermEval_apply]
-  change (((fun n => MvPolynomial.eval (x n) P) : Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ) =
-    ((fun _ : ℕ => (0 : ℝ)) : Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ)) ↔ _
-  exact Filter.Germ.coe_eq
+  rw [zz1m]
+  change (((fun n => 𝒜 (x n) P) : 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ) =
+    ((fun _ : ℕ => (0 : ℝ)) : 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ)) ↔ _
+  exact 𝒨
 def parameterGermEval {σ : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ) :
-    Polynomial ℝ →ₐ[ℝ] Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ :=
-  (sequenceGermEval x).comp (Polynomial.aeval (MvPolynomial.X parameter))
-theorem parameterGermEval_apply {σ : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ)
+    Polynomial ℝ →ₐ[ℝ] 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ :=
+  (sequenceGermEval x).comp (𝒿 (𝒠 parameter))
+theorem zz1h {σ : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ)
     (p : Polynomial ℝ) : parameterGermEval x parameter p =
-      ((fun n => p.eval (x n parameter)) : Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ) := by
-  rw [parameterGermEval, AlgHom.comp_apply, sequenceGermEval_apply]
-  exact Filter.Germ.coe_eq.2 (Eventually.of_forall fun n => by
-    simpa only [MvPolynomial.aeval_eq_eval, Polynomial.coe_aeval_eq_eval, MvPolynomial.aeval_X]
-      using (Polynomial.aeval_algHom_apply (MvPolynomial.aeval (x n))
-        (MvPolynomial.X parameter) p).symm)
-theorem parameterGermEval_injective_of_injective {σ : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ)
-    (hinjective : Function.Injective (fun n => x n parameter)) :
-    Function.Injective (parameterGermEval x parameter) := by
+      ((fun n => p.eval (x n parameter)) : 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ) := by
+  rw [parameterGermEval, AlgHom.comp_apply, zz1m]
+  exact 𝒨.2 (Eventually.of_forall fun n => by
+    simpa only [MvPolynomial.aeval_eq_eval, Polynomial.coe_aeval_eq_eval, 𝔒]
+      using (𝓶 (𝓚 (x n))
+        (𝒠 parameter) p).symm)
+theorem zz1p {σ : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ)
+    (hinjective : 𝒢 (fun n => x n parameter)) :
+    𝒢 (parameterGermEval x parameter) := by
   intro p q hpq
   have hsub : parameterGermEval x parameter (p - q) = 0 := by rw [map_sub, hpq, sub_self]
   by_contra hpne
-  rw [parameterGermEval_apply] at hsub
+  rw [zz1h] at hsub
   change ((fun n => (p - q).eval (x n parameter) : ℕ → ℝ) :
-    Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ) = ((fun _ : ℕ => (0 : ℝ)) :
-      Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ) at hsub
+    𝒥 (sequenceUltrafilter : Filter ℕ) ℝ) = ((fun _ : ℕ => (0 : ℝ)) :
+      𝒥 (sequenceUltrafilter : Filter ℕ) ℝ) at hsub
   have hevent : ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), (p - q).eval (x n parameter) = 0 :=
-    Filter.Germ.coe_eq.1 hsub
+    𝒨.1 hsub
   have hfinite : {n : ℕ | (p - q).eval (x n parameter) = 0}.Finite := by
     rw [show {n : ℕ | (p - q).eval (x n parameter) = 0} =
       (fun n => x n parameter) ⁻¹' {r : ℝ | (p - q).IsRoot r} by ext n; simp [Polynomial.IsRoot]]
-    exact (Polynomial.finite_setOfPred_isRoot (sub_ne_zero.2 hpne)).preimage hinjective.injOn
+    exact (𝓱 (sub_ne_zero.2 hpne)).preimage hinjective.injOn
   exact hfinite.notMem_hyperfilter hevent
-theorem aeval_X_mem_sequenceGermIdeal_iff_of_strictAnti {σ : Type*} (x : ℕ → (σ → ℝ))
+theorem zz3n {σ : Type*} (x : ℕ → (σ → ℝ))
     (parameter : σ) (hanti : StrictAnti (fun n => x n parameter)) (p : Polynomial ℝ) :
-    Polynomial.aeval (MvPolynomial.X parameter) p ∈ sequenceGermIdeal x ↔ p = 0 := by
+    𝒿 (𝒠 parameter) p ∈ sequenceGermIdeal x ↔ p = 0 := by
   rw [sequenceGermIdeal, RingHom.mem_ker]
   change parameterGermEval x parameter p = 0 ↔ p = 0
-  refine ⟨fun hp => parameterGermEval_injective_of_injective x parameter hanti.injective ?_, ?_⟩
+  refine ⟨fun hp => zz1p x parameter hanti.injective ?_, ?_⟩
   · simpa using hp
   · rintro rfl
     exact map_zero _
@@ -2793,24 +2796,24 @@ namespace Math
 namespace CurveSelection.RelativeSmoothGerm
 open CurveSelection.FunctionField
 open CurveSelection.Internal.GermComponent
-theorem exists_parameter_standardSmooth_basicOpen_of_prime {σ : Type*} [Finite σ]
+theorem zz2u {σ : Type*} [Finite σ]
     (J : Ideal (MvPolynomial σ ℝ)) [J.IsPrime] (parameter : σ)
-    (hparameter : ∀ p : Polynomial ℝ, Polynomial.aeval (MvPolynomial.X parameter) p ∈ J ↔ p = 0) :
+    (hparameter : ∀ p : Polynomial ℝ, 𝒿 (𝒠 parameter) p ∈ J ↔ p = 0) :
     ∃ g : MvPolynomial σ ℝ, g ∉ J ∧
       letI : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J) := parameterPolynomialAlgebra J parameter
-      Algebra.IsStandardSmooth (Polynomial ℝ) (Localization.Away (Ideal.Quotient.mk J g)) := by
-  let : Fintype σ := Fintype.ofFinite σ
+      𝓣 (Polynomial ℝ) (Localization.Away (Ideal.Quotient.mk J g)) := by
+  let : Fintype σ := 𝒤 σ
   let R := Polynomial ℝ
   let A := MvPolynomial σ ℝ ⧸ J
   let K := FractionRing R
   let L := FractionRing A
   let : Algebra R A := parameterPolynomialAlgebra J parameter
   let : IsScalarTower ℝ R A := IsScalarTower.of_algebraMap_eq fun r => by
-    change Ideal.Quotient.mk J (MvPolynomial.C r) =
-      parameterPolynomialHom J parameter (Polynomial.C r)
+    change Ideal.Quotient.mk J (𝒷 r) =
+      parameterPolynomialHom J parameter (𝓃 r)
     simp [parameterPolynomialHom]
-  let : Algebra.FiniteType R A := Algebra.FiniteType.of_restrictScalars_finiteType ℝ R A
-  let : Algebra.FinitePresentation R A := Algebra.FinitePresentation.of_finiteType.mp inferInstance
+  let : 𝔢 R A := 𝔢.of_restrictScalars_finiteType ℝ R A
+  let : 𝔁 R A := 𝔁.of_finiteType.mp inferInstance
   let : Algebra K L := parameterFractionRingAlgebra J parameter hparameter
   let algRL : Algebra R L := (parameterToFunctionFieldHom J parameter).toAlgebra
   let : SMul R L := algRL.toSMul
@@ -2821,16 +2824,16 @@ theorem exists_parameter_standardSmooth_basicOpen_of_prime {σ : Type*} [Finite 
     rfl
   let : IsScalarTower R A L :=
     IsScalarTower.of_algebraMap_eq (R := R) (S := A) (A := L) fun _ => rfl
-  let : Algebra.FormallySmooth R K := Algebra.FormallySmooth.of_isLocalization (nonZeroDivisors R)
-  let : Algebra.EssFiniteType K L := essFiniteType_parameterFunctionField J parameter hparameter
-  let : Algebra.FormallySmooth K L := Algebra.FormallySmooth.of_perfectField
-  let : Algebra.FormallySmooth R L := Algebra.FormallySmooth.comp R K L
+  let : 𝒳 R K := 𝒳.of_isLocalization (nonZeroDivisors R)
+  let : 𝒼 K L := essFiniteType_parameterFunctionField J parameter hparameter
+  let : 𝒳 K L := 𝓬
+  let : 𝒳 R L := 𝒳.comp R K L
   have hminimal : (⊥ : Ideal A) ∈ minimalPrimes A := by
     rw [IsDomain.minimalPrimes_eq_singleton_bot]
     exact Set.mem_singleton _
   let L' := Localization.AtPrime (⊥ : Ideal A)
-  have : Ring.KrullDimLE 0 L' := Ring.KrullDimLE.of_isLocalization (⊥ : Ideal A) hminimal L'
-  let : Field L' := Ring.KrullDimLE.isField_of_isReduced.toField
+  have : 𝓸 0 L' := 𝓸.of_isLocalization (⊥ : Ideal A) hminimal L'
+  let : Field L' := 𝓸.isField_of_isReduced.toField
   let : IsLocalization (⊥ : Ideal A).primeCompl L := by
     simpa only [Ideal.primeCompl_bot] using
       (inferInstance : IsLocalization (nonZeroDivisors A) L)
@@ -2838,22 +2841,22 @@ theorem exists_parameter_standardSmooth_basicOpen_of_prime {σ : Type*} [Finite 
   let : IsScalarTower R A L' :=
     IsScalarTower.of_algebraMap_eq (R := R) (S := A) (A := L') fun _ => rfl
   let eR : L ≃ₐ[R] L' := (e.restrictScalars R).symm
-  let : Algebra.FormallySmooth R L' := Algebra.FormallySmooth.of_equiv eR
-  let : Algebra.IsSmoothAt R (⊥ : Ideal A) := inferInstance
-  obtain ⟨f, hf, hstandard⟩ := Algebra.IsSmoothAt.exists_notMem_isStandardSmooth R (⊥ : Ideal A)
+  let : 𝒳 R L' := 𝒳.of_equiv eR
+  let : 𝔡 R (⊥ : Ideal A) := inferInstance
+  obtain ⟨f, hf, hstandard⟩ := 𝔡.exists_notMem_isStandardSmooth R (⊥ : Ideal A)
   obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective f
   exact ⟨g, fun hg => hf (Ideal.Quotient.eq_zero_iff_mem.mpr hg), hstandard⟩
-theorem exists_eventually_parameter_standardSmooth_basicOpen {σ : Type*} [Finite σ]
+theorem zz2i {σ : Type*} [Finite σ]
     (x : ℕ → (σ → ℝ)) (J : Ideal (MvPolynomial σ ℝ)) [J.IsPrime] (parameter : σ)
-    (hparameter : ∀ p : Polynomial ℝ, Polynomial.aeval (MvPolynomial.X parameter) p ∈ J ↔ p = 0)
+    (hparameter : ∀ p : Polynomial ℝ, 𝒿 (𝒠 parameter) p ∈ J ↔ p = 0)
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0) :
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0) :
     ∃ g : MvPolynomial σ ℝ, g ∉ J ∧
-      (∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) g ≠ 0) ∧
+      (∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) g ≠ 0) ∧
       letI : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J) := parameterPolynomialAlgebra J parameter
-      Algebra.IsStandardSmooth (Polynomial ℝ) (Localization.Away (Ideal.Quotient.mk J g)) := by
+      𝓣 (Polynomial ℝ) (Localization.Away (Ideal.Quotient.mk J g)) := by
   obtain ⟨g, hgJ, hstandard⟩ :=
-    exists_parameter_standardSmooth_basicOpen_of_prime J parameter hparameter
+    zz2u J parameter hparameter
   refine ⟨g, hgJ, ?_, hstandard⟩
   rw [Ultrafilter.eventually_not]
   exact fun h => hgJ ((hJmem g).mpr h)
@@ -2870,33 +2873,32 @@ namespace Math
 namespace CurveSelection.GermChart
 open CurveSelection.FunctionField
 open CurveSelection.Internal.GermComponent
-abbrev GermField :=
-  Filter.Germ (sequenceUltrafilter : Filter ℕ) ℝ
+abbrev GermField := 𝒥 (sequenceUltrafilter : Filter ℕ) ℝ
 instance germRealAlgebra : Algebra ℝ GermField :=
   germConstRingHom.toAlgebra
 section
 variable {σ : Type*} (x : ℕ → (σ → ℝ))
 def quotientGermAlgHom (J : Ideal (MvPolynomial σ ℝ))
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0) :
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0) :
     (MvPolynomial σ ℝ ⧸ J) →ₐ[ℝ] GermField :=
   Ideal.Quotient.liftₐ J (sequenceGermEval x) fun Q hQ => by
-    rw [sequenceGermEval_apply]
-    apply Filter.Germ.coe_eq.mpr
+    rw [zz1m]
+    apply 𝒨.mpr
     filter_upwards [(hJmem Q).mp hQ] with n hn
     exact hn
-theorem quotientGermAlgHom_injective (J : Ideal (MvPolynomial σ ℝ))
+theorem zz19 (J : Ideal (MvPolynomial σ ℝ))
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0) :
-    Function.Injective (quotientGermAlgHom x J hJmem) := by
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0) :
+    𝒢 (quotientGermAlgHom x J hJmem) := by
   refine (injective_iff_map_eq_zero _).2 fun a ha => ?_
   obtain ⟨Q, rfl⟩ := Ideal.Quotient.mk_surjective a
   have h : sequenceGermEval x Q = 0 := ha
-  rw [sequenceGermEval_apply] at h
+  rw [zz1m] at h
   exact Ideal.Quotient.eq_zero_iff_mem.2 ((hJmem Q).2 (Germ.coe_eq.1 h))
 def localizedGermAlgHom (J : Ideal (MvPolynomial σ ℝ)) (g : MvPolynomial σ ℝ) (hg : g ∉ J)
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0) :
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0) :
     Localization.Away (Ideal.Quotient.mk J g) →ₐ[ℝ] GermField := by
   let f := quotientGermAlgHom x J hJmem
   refine IsLocalization.liftAlgHom
@@ -2910,23 +2912,23 @@ def localizedGermAlgHom (J : Ideal (MvPolynomial σ ℝ)) (g : MvPolynomial σ �
   rw [isUnit_iff_ne_zero]
   intro hzero
   apply Ideal.Quotient.eq_zero_iff_mem.not.mpr hg
-  apply quotientGermAlgHom_injective x J hJmem
+  apply zz19 x J hJmem
   simpa [f] using hzero
 abbrev parameterGermAlgebra (parameter : σ) : Algebra (Polynomial ℝ) GermField :=
   (parameterGermEval x parameter).toAlgebra
 def parameterFractionRingGermHom (parameter : σ)
-    (hinjective : Function.Injective (fun n => x n parameter)) :
+    (hinjective : 𝒢 (fun n => x n parameter)) :
     FractionRing (Polynomial ℝ) →+* GermField :=
   IsFractionRing.lift
-    (parameterGermEval_injective_of_injective
+    (zz1p
       x parameter hinjective)
 abbrev parameterFractionRingGermAlgebra (parameter : σ)
-    (hinjective : Function.Injective (fun n => x n parameter)) :
+    (hinjective : 𝒢 (fun n => x n parameter)) :
     Algebra (FractionRing (Polynomial ℝ)) GermField :=
   (parameterFractionRingGermHom
     x parameter hinjective).toAlgebra
-theorem parameterFractionRingGermHom_algebraMap (parameter : σ)
-    (hinjective : Function.Injective (fun n => x n parameter)) (p : Polynomial ℝ) :
+theorem zz0h (parameter : σ)
+    (hinjective : 𝒢 (fun n => x n parameter)) (p : Polynomial ℝ) :
     parameterFractionRingGermHom x parameter hinjective
         (algebraMap (Polynomial ℝ) (FractionRing (Polynomial ℝ)) p) =
       parameterGermEval x parameter p := by
@@ -2934,7 +2936,7 @@ theorem parameterFractionRingGermHom_algebraMap (parameter : σ)
   rfl
 def quotientGermParameterAlgHom (J : Ideal (MvPolynomial σ ℝ)) (parameter : σ)
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0) :
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0) :
     letI : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J) := parameterPolynomialAlgebra J parameter
     letI : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra x parameter
     (MvPolynomial σ ℝ ⧸ J) →ₐ[Polynomial ℝ] GermField := by
@@ -2949,7 +2951,7 @@ def quotientGermParameterAlgHom (J : Ideal (MvPolynomial σ ℝ)) (parameter : �
 def localizedGermParameterAlgHom (J : Ideal (MvPolynomial σ ℝ)) (parameter : σ)
     (g : MvPolynomial σ ℝ) (hg : g ∉ J)
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0) :
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0) :
     letI : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J) := parameterPolynomialAlgebra J parameter
     letI : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra x parameter
     Localization.Away (Ideal.Quotient.mk J g) →ₐ[Polynomial ℝ] GermField := by
@@ -2972,17 +2974,17 @@ def localizedGermParameterAlgHom (J : Ideal (MvPolynomial σ ℝ)) (parameter : 
   rw [isUnit_iff_ne_zero]
   intro hzero
   apply Ideal.Quotient.eq_zero_iff_mem.not.mpr hg
-  apply quotientGermAlgHom_injective x J hJmem
+  apply zz19 x J hJmem
   simpa [f, quotientGermParameterAlgHom] using hzero
 end
 def germRepresentative (z : GermField) : ℕ → ℝ :=
   Quotient.out z
-theorem coe_germRepresentative (z : GermField) :
+theorem zz0q (z : GermField) :
     ((germRepresentative z : ℕ → ℝ) : GermField) = z :=
   Quotient.out_eq z
 theorem eventually_germRepresentative_zero :
     ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), germRepresentative (0 : GermField) n = 0 :=
-  Filter.Germ.coe_eq.mp (coe_germRepresentative 0)
+  𝒨.mp (zz0q 0)
 end CurveSelection.GermChart
 end Math
 end
@@ -3014,7 +3016,7 @@ theorem analyticAt_eventually_eq_or_lt_or_gt {f g : ℝ → ℝ} {x₀ : ℝ} (h
     change f x - g x = (x - x₀) ^ n * u x at h₁
     nlinarith [pow_pos (sub_pos.2 (mem_Ioi.1 hx)) n]
 noncomputable def bivEval (P : Polynomial (Polynomial ℝ)) (lam y : ℝ) : ℝ :=
-  Polynomial.eval₂ (Polynomial.evalRingHom lam) y P
+  Polynomial.eval₂ (𝒝 lam) y P
 theorem bivEval_eq_eval_map (P : ℝ[X][X]) (lam y : ℝ) :
     bivEval P lam y = (P.map (evalRingHom lam)).eval y :=
   eval₂_eq_eval_map _
@@ -3028,7 +3030,7 @@ theorem puiseuxDerivativeEnvelope_of_rpow_reparam {w g g' : ℝ → ℝ} {q ρ K
   have hm := lt_min hρ (by positivity : 0 < 1 / (K * q + 1))
   refine ⟨_, half_pos hm, fun lam hlam h => ?_⟩
   have hl : lam ∈ Ioo 0 ρ := ⟨hlam, (h.trans_le (half_le_self hm.le)).trans_le (min_le_left _ _)⟩
-  have hp : 0 ≤ lam ^ (q - 1) := Real.rpow_nonneg hlam.le _
+  have hp : 0 ≤ lam ^ (q - 1) := 𝒬 hlam.le _
   refine ⟨((hgderiv lam hl).comp lam (Real.hasDerivAt_rpow_const (Or.inl hlam.ne')))
     |>.congr_of_eventuallyEq (Filter.eventually_of_mem (Ioo_mem_nhds hl.1 hl.2) hreparam), ?_⟩
   have h₂ := (half_le_self hm.le).trans (min_le_right ρ _)
@@ -3042,10 +3044,10 @@ theorem exists_analytic_derivative_bound {g : ℝ → ℝ} (hg : AnalyticAt ℝ 
   obtain ⟨ρ, hρ, h⟩ := Metric.mem_nhds_iff.mp ((hg.eventually_analyticAt.mono fun t ht =>
     ht.differentiableAt).and (Metric.tendsto_nhds.mp hg.deriv.continuousAt.tendsto 1 one_pos))
   refine ⟨ρ, |deriv g 0| + 1, hρ, by positivity, fun t ht => ?_⟩
-  obtain ⟨h₁, h₂⟩ := h (show t ∈ Metric.ball 0 ρ by rwa [Metric.mem_ball, Real.dist_eq, sub_zero])
-  rw [Real.dist_eq] at h₂
+  obtain ⟨h₁, h₂⟩ := h (show t ∈ Metric.ball 0 ρ by rwa [Metric.mem_ball, 𝓆, sub_zero])
+  rw [𝓆] at h₂
   exact ⟨h₁.hasDerivAt, by linarith [abs_sub_abs_le_abs_sub (deriv g t) (deriv g 0)]⟩
-theorem puiseuxDerivativeEnvelope_of_analytic_rpow_reparam {w g : ℝ → ℝ} {q ρ : ℝ} (hq : 0 < q)
+theorem zz0u {w g : ℝ → ℝ} {q ρ : ℝ} (hq : 0 < q)
     (hρ : 0 < ρ) (hreparam : ∀ lam ∈ Set.Ioo (0 : ℝ) ρ, w lam = g (lam ^ q))
     (hganalytic : AnalyticAt ℝ g 0) :
     let g' := deriv g
@@ -3056,13 +3058,12 @@ theorem puiseuxDerivativeEnvelope_of_analytic_rpow_reparam {w g : ℝ → ℝ} {
   obtain ⟨ρg, K, hρg, hK, hg⟩ := exists_analytic_derivative_bound hganalytic
   have ha : 0 < min ρg 1 := lt_min hρg one_pos
   have ht (lam : ℝ) (hlam : lam ∈ Ioo 0 (min ρ (min ρg 1 ^ q⁻¹))) : |lam ^ q| < ρg := by
-    rw [abs_of_pos (Real.rpow_pos_of_pos hlam.1 q)]
-    calc lam ^ q < (min ρg 1 ^ q⁻¹) ^ q :=
-          Real.rpow_lt_rpow hlam.1.le (hlam.2.trans_le (min_le_right _ _)) hq
-      _ = min ρg 1 := Real.rpow_inv_rpow ha.le hq.ne'
+    rw [abs_of_pos (𝓈 hlam.1 q)]
+    calc lam ^ q < (min ρg 1 ^ q⁻¹) ^ q := 𝔥 hlam.1.le (hlam.2.trans_le (min_le_right _ _)) hq
+      _ = min ρg 1 := 𝔛 ha.le hq.ne'
       _ ≤ ρg := min_le_left _ _
   exact puiseuxDerivativeEnvelope_of_rpow_reparam (g' := deriv g) hq
-    (lt_min hρ (Real.rpow_pos_of_pos ha _)) hK
+    (lt_min hρ (𝓈 ha _)) hK
     (fun lam hlam => hreparam lam ⟨hlam.1, hlam.2.trans_le (min_le_left _ _)⟩)
     (fun lam hlam => (hg _ (ht lam hlam)).1) fun lam hlam => (hg _ (ht lam hlam)).2
 end Math
@@ -3078,11 +3079,11 @@ open CurveSelection.AlgebraicRelation
 open CurveSelection.GermChart
 open CurveSelection.Internal.GermComponent
 variable {σ : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ)
-  (hinjective : Function.Injective (fun n => x n parameter)) (value : ℕ → ℝ)
+  (hinjective : 𝒢 (fun n => x n parameter)) (value : ℕ → ℝ)
 theorem coe_bivEval (Q : ℝ[X][X]) :
     ((fun n => bivEval Q (x n parameter) (value n)) : GermField) =
       Q.eval₂ (parameterGermEval x parameter).toRingHom ((value : ℕ → ℝ) : GermField) := by
-  induction Q using Polynomial.induction_on' with
+  induction Q using 𝓢 with
   | add P Q hP hQ =>
     rw [eval₂_add, ← hP, ← hQ, ← Germ.coe_add]
     congr 1
@@ -3095,7 +3096,7 @@ theorem coe_bivEval (Q : ℝ[X][X]) :
       congr 1
       funext m
       simp [bivEval]
-    rw [this, ← parameterGermEval_apply x parameter p]
+    rw [this, ← zz1h x parameter p]
     simp
 theorem coe_bivEval_eq_aeval_map (Q : ℝ[X][X]) :
     let K := FractionRing ℝ[X]
@@ -3108,7 +3109,7 @@ theorem coe_bivEval_eq_aeval_map (Q : ℝ[X][X]) :
   rw [coe_bivEval, aeval_def, eval₂_map]
   congr 1
   exact DFunLike.ext _ _ fun p =>
-    (parameterFractionRingGermHom_algebraMap x parameter hinjective p).symm
+    (zz0h x parameter hinjective p).symm
 theorem exists_bivariateRelation_eventually
     (halgebraic :
       let K := FractionRing ℝ[X]
@@ -3120,7 +3121,7 @@ theorem exists_bivariateRelation_eventually
         bivEval Q.derivative (x n parameter) (value n) ≠ 0 := by
   let K := FractionRing ℝ[X]
   let : Algebra K GermField := parameterFractionRingGermAlgebra x parameter hinjective
-  obtain ⟨Q, hQne, hroot, hderiv⟩ := exists_base_relation_derivative_ne_zero (R := ℝ[X]) (K := K)
+  obtain ⟨Q, hQne, hroot, hderiv⟩ := zz1y (R := ℝ[X]) (K := K)
     (L := GermField) ((value : ℕ → ℝ) : GermField) halgebraic
   refine ⟨Q, hQne, ?_, Ultrafilter.eventually_not.2 fun h => hderiv ?_⟩
   · have h := Eq.trans (coe_bivEval_eq_aeval_map x parameter hinjective value Q) hroot
@@ -3141,19 +3142,19 @@ namespace Math
 namespace CurveSelection.LocalRootIsolation
 theorem eventually_eq_of_bivEval_eq_zero (Q : Polynomial (Polynomial ℝ)) (lam₀ y₀ : ℝ)
     (hderiv : bivEval Q.derivative lam₀ y₀ ≠ 0) : ∀ᶠ y in 𝓝 y₀, bivEval Q lam₀ y = 0 → y = y₀ := by
-  let p : Polynomial ℝ := Q.map (Polynomial.evalRingHom lam₀)
+  let p : Polynomial ℝ := Q.map (𝒝 lam₀)
   have hpderiv : p.derivative.eval y₀ ≠ 0 := by
     simpa [p, Polynomial.derivative_map, bivEval_eq_eval_map] using hderiv
   have hp : p ≠ 0 := fun hpzero => hpderiv (by simp [hpzero])
   let bad : Set ℝ := {y | p.IsRoot y} \ {y₀}
-  have hbadFinite : bad.Finite := (Polynomial.finite_setOfPred_isRoot hp).subset Set.sdiff_subset
+  have hbadFinite : bad.Finite := (𝓱 hp).subset Set.sdiff_subset
   filter_upwards [hbadFinite.isClosed.isOpen_compl.mem_nhds (by simp [bad] : y₀ ∈ badᶜ)]
     with y hy hroot
   by_contra hne
   refine hy ⟨?_, hne⟩
   change p.eval y = 0
   simpa [p, bivEval_eq_eval_map] using hroot
-theorem eventually_objective_eq_of_relation_of_parameter_eq {E : Type*} [TopologicalSpace E]
+theorem zz2n {E : Type*} [TopologicalSpace E]
     (Q : Polynomial (Polynomial ℝ)) (parameter objective : E → ℝ) (x : E)
     (hobjective : ContinuousAt objective x)
     (hderiv : bivEval Q.derivative (parameter x) (objective x) ≠ 0) :
@@ -3180,35 +3181,34 @@ open CurveSelection.GermChart
 open CurveSelection.Internal.GermComponent
 open scoped Polynomial
 theorem coe_bivEval_germRepresentative {σ : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ)
-    (hinjective : Function.Injective (fun n => x n parameter)) (q : GermField) (Q : ℝ[X][X]) :
+    (hinjective : 𝒢 (fun n => x n parameter)) (q : GermField) (Q : ℝ[X][X]) :
     letI : Algebra (FractionRing ℝ[X]) GermField :=
       parameterFractionRingGermAlgebra x parameter hinjective
-    ((fun n => bivEval Q (x n parameter) (germRepresentative q n)) : GermField) =
-      Polynomial.aeval q (Q.map (algebraMap ℝ[X] (FractionRing ℝ[X]))) := by
+    ((fun n => bivEval Q (x n parameter) (germRepresentative q n)) : GermField) = 𝒿 q (Q.map (algebraMap ℝ[X] (FractionRing ℝ[X]))) := by
   let : Algebra (FractionRing ℝ[X]) GermField :=
     parameterFractionRingGermAlgebra x parameter hinjective
-  induction Q using Polynomial.induction_on' with
+  induction Q using 𝓢 with
   | add P Q hP hQ =>
     rw [Polynomial.map_add, map_add, ← hP, ← hQ]
-    exact Filter.Germ.coe_eq.mpr (Eventually.of_forall fun n => by simp [bivEval])
+    exact 𝒨.mpr (Eventually.of_forall fun n => by simp [bivEval])
   | monomial n p =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial]
+    rw [← 𝓲]
     simp only [Polynomial.map_mul, Polynomial.map_C, Polynomial.aeval_def, Polynomial.eval₂_C,
       Polynomial.eval₂_mul, Polynomial.map_pow, Polynomial.map_X, Polynomial.eval₂_pow,
       Polynomial.eval₂_X]
     rw [show (algebraMap (FractionRing ℝ[X]) GermField) =
         parameterFractionRingGermHom x parameter hinjective by
       exact RingHom.algebraMap_toAlgebra _,
-      parameterFractionRingGermHom_algebraMap x parameter hinjective p]
-    calc ((fun m => bivEval (Polynomial.C p * Polynomial.X ^ n) (x m parameter)
+      zz0h x parameter hinjective p]
+    calc ((fun m => bivEval (𝓃 p * 𝒸 ^ n) (x m parameter)
           (germRepresentative q m)) : GermField)
         = ((fun m => p.eval (x m parameter) * germRepresentative q m ^ n) : GermField) :=
-          Filter.Germ.coe_eq.mpr (Eventually.of_forall fun m => by simp [bivEval])
+          𝒨.mpr (Eventually.of_forall fun m => by simp [bivEval])
       _ = ((fun m => p.eval (x m parameter)) : GermField) *
           ((germRepresentative q : ℕ → ℝ) : GermField) ^ n := rfl
       _ = parameterGermEval x parameter p * ((germRepresentative q : ℕ → ℝ) : GermField) ^ n := by
-          rw [parameterGermEval_apply]
-      _ = parameterGermEval x parameter p * q ^ n := by rw [coe_germRepresentative]
+          rw [zz1h]
+      _ = parameterGermEval x parameter p * q ^ n := by rw [zz0q]
 end CurveSelection.GermAlgebraicRelation
 end Math
 end
@@ -3220,7 +3220,7 @@ noncomputable section
 open Set
 namespace Math
 namespace CurveSelection.Internal.NormalLagrange
-theorem IsLocalExtrOn.exists_normalMultipliers_of_hasStrictFDerivAt {E : Type*} {ι : Type*}
+theorem IsLocalExtrOn.zz46 {E : Type*} {ι : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Fintype ι] {f : ι → E → ℝ}
     {φ : E → ℝ} {x₀ : E} {f' : ι → StrongDual ℝ E} {φ' : StrongDual ℝ E}
     (hextr : IsLocalExtrOn φ {x | ∀ i, f i x = f i x₀} x₀)
@@ -3228,13 +3228,13 @@ theorem IsLocalExtrOn.exists_normalMultipliers_of_hasStrictFDerivAt {E : Type*} 
     (hindependent : LinearIndependent ℝ f') : ∃ Λ : ι → ℝ, (∑ i, Λ i • f' i) + φ' = 0 := by
   obtain ⟨Λ, Λ₀, hnonzero, heq⟩ := hextr.exists_multipliers_of_hasStrictFDerivAt hf' hφ'
   have hΛ₀ : Λ₀ ≠ 0 := fun hΛ₀ => hnonzero (Prod.ext (funext fun i =>
-    Fintype.linearIndependent_iff.mp hindependent Λ (by simpa [hΛ₀] using heq) i) hΛ₀)
+    𝓷.mp hindependent Λ (by simpa [hΛ₀] using heq) i) hΛ₀)
   refine ⟨fun i => Λ₀⁻¹ * Λ i, ?_⟩
   calc
     (∑ i, (Λ₀⁻¹ * Λ i) • f' i) + φ' = Λ₀⁻¹ • ((∑ i, Λ i • f' i) + Λ₀ • φ') := by
-      rw [smul_add, Finset.smul_sum]
+      rw [smul_add, 𝓻]
       apply congrArg₂ (· + ·)
-      · exact Finset.sum_congr rfl fun i _ => by rw [smul_smul]
+      · exact 𝒧 rfl fun i _ => by rw [smul_smul]
       · rw [smul_smul]
         field_simp
         simp
@@ -3260,18 +3260,17 @@ private local instance (priority := 10000) realModule : Module ℝ ℝ :=
   (NormedAlgebra.toNormedSpace ℝ).toModule
 def evalGradient {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℝ) (x : EuclideanSpace ℝ σ) :
     EuclideanSpace ℝ σ →L[ℝ] ℝ :=
-  ∑ j : σ,
-    MvPolynomial.eval x.ofLp (MvPolynomial.pderiv j P) •
+  ∑ j : σ, 𝒜 x.ofLp (𝒣 j P) •
       (EuclideanSpace.proj (𝕜 := ℝ) j)
 @[simp]
 theorem evalGradient_apply {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℝ)
     (x d : EuclideanSpace ℝ σ) :
     evalGradient P x d =
-      ∑ j : σ, MvPolynomial.eval x.ofLp (MvPolynomial.pderiv j P) * d.ofLp j := by
+      ∑ j : σ, 𝒜 x.ofLp (𝒣 j P) * d.ofLp j := by
   simp [evalGradient]
 @[simp]
 theorem evalGradient_C {σ : Type*} [Fintype σ] (a : ℝ) (x : EuclideanSpace ℝ σ) :
-    evalGradient (MvPolynomial.C a) x = 0 := by
+    evalGradient (𝒷 a) x = 0 := by
   ext d
   simp
 @[simp]
@@ -3280,36 +3279,36 @@ theorem evalGradient_add {σ : Type*} [Fintype σ] (P Q : MvPolynomial σ ℝ)
   ext d
   simp only [evalGradient_apply, map_add, add_apply]
   simp_rw [add_mul]
-  rw [Finset.sum_add_distrib]
+  rw [𝒱]
 theorem evalGradient_mul_X {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℝ) (j : σ)
-    (x : EuclideanSpace ℝ σ) : evalGradient (P * MvPolynomial.X j) x = MvPolynomial.eval x.ofLp P •
+    (x : EuclideanSpace ℝ σ) : evalGradient (P * 𝒠 j) x = 𝒜 x.ofLp P •
       (EuclideanSpace.proj (𝕜 := ℝ) j) + x.ofLp j • evalGradient P x := by
   classical
   ext d
-  simp only [evalGradient_apply, MvPolynomial.pderiv_mul, map_add, map_mul, MvPolynomial.eval_X,
+  simp only [evalGradient_apply, MvPolynomial.pderiv_mul, map_add, map_mul, 𝒴,
     add_apply, smul_apply, smul_eq_mul, EuclideanSpace.coe_proj]
   simp_rw [add_mul]
-  rw [Finset.sum_add_distrib]
+  rw [𝒱]
   simp only [MvPolynomial.pderiv_X, Pi.single_apply]
   simp only [MonoidWithZeroHom.map_ite_one_zero, mul_ite, mul_one, mul_zero, ite_mul, zero_mul,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+    Finset.sum_ite_eq, 𝒵, ↓reduceIte]
   have hfactor :
-      (∑ i : σ, MvPolynomial.eval x.ofLp (MvPolynomial.pderiv i P) * x.ofLp j * d.ofLp i) =
-      x.ofLp j * ∑ i : σ, MvPolynomial.eval x.ofLp (MvPolynomial.pderiv i P) * d.ofLp i := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
+      (∑ i : σ, 𝒜 x.ofLp (𝒣 i P) * x.ofLp j * d.ofLp i) =
+      x.ofLp j * ∑ i : σ, 𝒜 x.ofLp (𝒣 i P) * d.ofLp i := by
+    rw [𝒺]
+    exact 𝒧 rfl fun i _ => by ring
   rw [hfactor]
   ring
 theorem hasStrictFDerivAt_eval {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℝ)
     (x : EuclideanSpace ℝ σ) :
-    HasStrictFDerivAt (fun y : EuclideanSpace ℝ σ => MvPolynomial.eval y.ofLp P)
+    HasStrictFDerivAt (fun y : EuclideanSpace ℝ σ => 𝒜 y.ofLp P)
       (evalGradient P x) x := by
   unfold euclideanAddCommGroup euclideanModule
     euclideanTopology realAddCommGroup realModule
   classical
-  induction P using MvPolynomial.induction_on with
+  induction P using 𝒶 with
   | C a =>
-    simpa only [MvPolynomial.eval_C, evalGradient_C] using
+    simpa only [𝒻, evalGradient_C] using
       (hasStrictFDerivAt_const (x := x) (c := a))
   | add P Q hP hQ =>
     have hadd := hP.add hQ
@@ -3340,7 +3339,7 @@ open CurveSelection.LocalRootIsolation
 def previousObjectiveLevelSet {E : Type*} {n : ℕ} (objective : Fin n → E → ℝ) (x : E)
     (j : Fin n) : Set E :=
   {z | ∀ l : {l : Fin n // l < j}, objective l.1 z = objective l.1 x}
-theorem isLocalExtrOn_of_eventually_previousObjective_eq {E : Type*} [TopologicalSpace E] {n : ℕ}
+theorem zz3b {E : Type*} [TopologicalSpace E] {n : ℕ}
     (objective : Fin n → E → ℝ) (S : Set E) (x : E) (j : Fin n)
     (hlex : IsLocalExtrOn (objective j) (S ∩ previousObjectiveLevelSet objective x j) x)
     (hautomatic : ∀ l : {l : Fin n // l < j},
@@ -3354,16 +3353,16 @@ theorem isLocalExtrOn_of_eventually_previousObjective_eq {E : Type*} [Topologica
     filter_upwards [h, hall] with z hz hza hzS
     exact hz ⟨hzS, fun l => hza l hzS⟩
   exact Or.imp (key _) (key _) hlex
-theorem eventually_objective_eq_on_of_separableRelation {E : Type*} [TopologicalSpace E]
+theorem zz3l {E : Type*} [TopologicalSpace E]
     (R : Polynomial (Polynomial ℝ)) (parameter objective : E → ℝ) (S : Set E) (x : E)
     (hobjective : ContinuousAt objective x) (hparameter : ∀ z ∈ S, parameter z = parameter x)
     (hrelation : ∀ z ∈ S, bivEval R (parameter z) (objective z) = 0)
     (hderiv : bivEval R.derivative (parameter x) (objective x) ≠ 0) :
     ∀ᶠ z in 𝓝 x, z ∈ S → objective z = objective x := by
-  filter_upwards [eventually_objective_eq_of_relation_of_parameter_eq R parameter objective x
+  filter_upwards [zz2n R parameter objective x
     hobjective hderiv] with z hz hzS
   exact hz (hparameter z hzS) (hrelation z hzS)
-theorem isLocalExtrOn_base_of_separablePreviousRelations {E : Type*} [TopologicalSpace E] {n : ℕ}
+theorem zz12 {E : Type*} [TopologicalSpace E] {n : ℕ}
     (relation : Fin n → Polynomial (Polynomial ℝ)) (parameter : E → ℝ)
     (objective : Fin n → E → ℝ) (S : Set E) (x : E) (j : Fin n)
     (hobjective : ∀ l : Fin n, ContinuousAt (objective l) x)
@@ -3373,8 +3372,8 @@ theorem isLocalExtrOn_base_of_separablePreviousRelations {E : Type*} [Topologica
       bivEval (relation l.1).derivative (parameter x) (objective l.1 x) ≠ 0)
     (hlex : IsLocalExtrOn (objective j) (S ∩ previousObjectiveLevelSet objective x j) x) :
     IsLocalExtrOn (objective j) S x :=
-  isLocalExtrOn_of_eventually_previousObjective_eq objective S x j hlex fun l =>
-    eventually_objective_eq_on_of_separableRelation (relation l.1) parameter (objective l.1) S x
+  zz3b objective S x j hlex fun l =>
+    zz3l (relation l.1) parameter (objective l.1) S x
       (hobjective l.1) hparameter (hrelation l.1) (hderiv l)
 end CurveSelection.Internal.LexIsolation
 end Math
@@ -3406,13 +3405,13 @@ private local instance (priority := 10000) realAddCommGroup : AddCommGroup ℝ :
 private local instance (priority := 10000) realModule : Module ℝ ℝ :=
   RCLike.toInnerProductSpaceReal.toModule
 def evalGradient {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℝ) (x : σ → ℝ) : (σ → ℝ) →L[ℝ] ℝ :=
-  ∑ j : σ, MvPolynomial.eval x (MvPolynomial.pderiv j P) • (ContinuousLinearMap.proj j)
+  ∑ j : σ, 𝒜 x (𝒣 j P) • (ContinuousLinearMap.proj j)
 @[simp]
 theorem evalGradient_apply {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℝ) (x d : σ → ℝ) :
-    evalGradient P x d = ∑ j : σ, MvPolynomial.eval x (MvPolynomial.pderiv j P) * d j := by
+    evalGradient P x d = ∑ j : σ, 𝒜 x (𝒣 j P) * d j := by
   simp [evalGradient]
 theorem hasStrictFDerivAt_eval {σ : Type*} [Fintype σ] (P : MvPolynomial σ ℝ) (x : σ → ℝ) :
-    HasStrictFDerivAt (fun y : σ → ℝ => MvPolynomial.eval y P) (evalGradient P x) x := by
+    HasStrictFDerivAt (fun y : σ → ℝ => 𝒜 y P) (evalGradient P x) x := by
   unfold assignmentAddCommGroup assignmentModule assignmentTopology realAddCommGroup realModule
   classical
   let e : EuclideanSpace ℝ σ ≃L[ℝ] (σ → ℝ) := EuclideanSpace.equiv σ ℝ
@@ -3428,25 +3427,24 @@ theorem hasStrictFDerivAt_eval {σ : Type*} [Fintype σ] (P : MvPolynomial σ �
 @[simp]
 theorem evalGradient_single {σ : Type*} [Fintype σ] [DecidableEq σ] (P : MvPolynomial σ ℝ)
     (x : σ → ℝ) (k : σ) :
-    evalGradient P x (Pi.single k 1) = MvPolynomial.eval x (MvPolynomial.pderiv k P) := by
+    evalGradient P x (Pi.single k 1) = 𝒜 x (𝒣 k P) := by
   simp only [evalGradient_apply]
-  rw [Finset.sum_eq_single k]
+  rw [𝔓 k]
   · simp
   · intro j _ hne
     simp [hne]
   · simp
 theorem exists_permanentMultipliers_of_localExtrOn {σ I : Type*} [Fintype σ] [Fintype I] {n : ℕ}
     (x : σ → ℝ) (P : I → MvPolynomial σ ℝ) (Q : Fin n → MvPolynomial σ ℝ)
-    (hlocal : ∀ j : Fin n, IsLocalExtrOn (fun y : σ → ℝ => MvPolynomial.eval y (Q j))
-      {y | ∀ i : I, MvPolynomial.eval y (P i) = MvPolynomial.eval x (P i)} x)
+    (hlocal : ∀ j : Fin n, IsLocalExtrOn (fun y : σ → ℝ => 𝒜 y (Q j))
+      {y | ∀ i : I, 𝒜 y (P i) = 𝒜 x (P i)} x)
     (hindependent : LinearIndependent ℝ (fun i : I => evalGradient (P i) x)) :
-    ∃ Λ : Fin n → I → ℝ, ∀ (j : Fin n) (k : σ),
-      MvPolynomial.eval x (MvPolynomial.pderiv k (Q j)) =
-        ∑ i : I, Λ j i * MvPolynomial.eval x (MvPolynomial.pderiv k (P i)) := by
+    ∃ Λ : Fin n → I → ℝ, ∀ (j : Fin n) (k : σ), 𝒜 x (𝒣 k (Q j)) =
+        ∑ i : I, Λ j i * 𝒜 x (𝒣 k (P i)) := by
   classical
   have hstage : ∀ j : Fin n, ∃ c : I → ℝ,
       (∑ i : I, c i • evalGradient (P i) x) + evalGradient (Q j) x = 0 := fun j =>
-    exists_normalMultipliers_of_hasStrictFDerivAt (hlocal j)
+    zz46 (hlocal j)
       (fun i => hasStrictFDerivAt_eval (P i) x) (hasStrictFDerivAt_eval (Q j) x) hindependent
   choose c hc using hstage
   refine ⟨fun j i => -c j i, fun j k => ?_⟩
@@ -3454,7 +3452,7 @@ theorem exists_permanentMultipliers_of_localExtrOn {σ I : Type*} [Fintype σ] [
   simp only [add_apply, zero_apply, sum_apply, smul_apply, smul_eq_mul, evalGradient_single]
     at heval
   rw [eq_neg_of_add_eq_zero_right heval, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun i _ => by rw [neg_mul]
+  exact 𝒧 rfl fun i _ => by rw [neg_mul]
 end CurveSelection.AssignmentLagrange
 end Math
 end
@@ -3468,7 +3466,7 @@ namespace CurveSelection.RelativePresentation
 open CurveSelection.AssignmentLagrange
 section
 variable {R S T ι κ : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
-  (P : Algebra.Presentation R S ι κ) (f : R →+* T) (z : ι → T)
+  (P : 𝒦 R S ι κ) (f : R →+* T) (z : ι → T)
 def presentationPointRingHom (hrelation : ∀ j : κ, MvPolynomial.eval₂ f z (P.relation j) = 0) :
     S →+* T := by
   let ev : MvPolynomial ι R →+* T := MvPolynomial.eval₂Hom f z
@@ -3480,7 +3478,7 @@ def presentationPointRingHom (hrelation : ∀ j : κ, MvPolynomial.eval₂ f z (
   let quotientHom : P.Quotient →+* T := Ideal.Quotient.lift P.ker ev hker
   exact quotientHom.comp P.quotientEquiv.symm.toRingHom
 @[simp]
-theorem presentationPointRingHom_apply
+theorem zz0j
     (hrelation : ∀ j : κ, MvPolynomial.eval₂ f z (P.relation j) = 0) (s : S) :
     presentationPointRingHom P f z hrelation s = MvPolynomial.eval₂ f z (P.σ s) := by
   simp [presentationPointRingHom]
@@ -3488,117 +3486,114 @@ theorem presentationPointRingHom_apply
 theorem eval₂_eq_zero_of_mem_presentationKer
     (hrelation : ∀ j : κ, MvPolynomial.eval₂ f z (P.relation j) = 0) {Q : MvPolynomial ι R}
     (hQ : Q ∈ P.ker) : MvPolynomial.eval₂ f z Q = 0 := by
-  have h : Ideal.span (Set.range P.relation) ≤ RingHom.ker (MvPolynomial.eval₂Hom f z) :=
+  have h : Ideal.span (𝒽 P.relation) ≤ RingHom.ker (MvPolynomial.eval₂Hom f z) :=
     Ideal.span_le.2 (by rintro _ ⟨j, rfl⟩; exact RingHom.mem_ker.mpr (hrelation j))
   exact RingHom.mem_ker.mp (h (P.span_range_relation_eq_ker ▸ hQ))
 @[simp]
-theorem presentationPointRingHom_algebraMap
+theorem zz2p
     (hrelation : ∀ j : κ, MvPolynomial.eval₂ f z (P.relation j) = 0) (r : R) :
     presentationPointRingHom P f z hrelation (algebraMap R S r) = f r := by
-  rw [presentationPointRingHom_apply]
-  have hmem : P.σ (algebraMap R S r) - MvPolynomial.C r ∈ P.ker := by
+  rw [zz0j]
+  have hmem : P.σ (algebraMap R S r) - 𝒷 r ∈ P.ker := by
     rw [P.ker_eq_ker_aeval_val, RingHom.mem_ker]; simp
   exact sub_eq_zero.mp (by simpa only [MvPolynomial.eval₂_sub, MvPolynomial.eval₂_C] using
     eval₂_eq_zero_of_mem_presentationKer P f z hrelation hmem)
 end
 def specializeParameterPolynomial {ι : Type*} (t : ℝ) :
     MvPolynomial ι (Polynomial ℝ) →+* MvPolynomial ι ℝ :=
-  MvPolynomial.map (Polynomial.evalRingHom t)
+  MvPolynomial.map (𝒝 t)
 @[simp]
-theorem eval_specializeParameterPolynomial {ι : Type*} (P : MvPolynomial ι (Polynomial ℝ)) (t : ℝ)
-    (x : ι → ℝ) : MvPolynomial.eval x (specializeParameterPolynomial t P) =
-      MvPolynomial.eval₂ (Polynomial.evalRingHom t) x P := by
+theorem zz00 {ι : Type*} (P : MvPolynomial ι (Polynomial ℝ)) (t : ℝ)
+    (x : ι → ℝ) : 𝒜 x (specializeParameterPolynomial t P) =
+      MvPolynomial.eval₂ (𝒝 t) x P := by
   simp [specializeParameterPolynomial]
 @[simp]
 theorem pderiv_specializeParameterPolynomial {ι : Type*} (i : ι) (P : MvPolynomial ι (Polynomial ℝ))
-    (t : ℝ) : MvPolynomial.pderiv i (specializeParameterPolynomial t P) =
-      specializeParameterPolynomial t (MvPolynomial.pderiv i P) :=
-  MvPolynomial.pderiv_map
+    (t : ℝ) : 𝒣 i (specializeParameterPolynomial t P) =
+      specializeParameterPolynomial t (𝒣 i P) := 𝔅
 def presentationSectionMap {S ι κ ν : Type*} [CommRing S] [Algebra (Polynomial ℝ) S]
-    (P : Algebra.Presentation (Polynomial ℝ) S ι κ) (t : ℝ) (coordinate : ν → S) :
+    (P : 𝒦 (Polynomial ℝ) S ι κ) (t : ℝ) (coordinate : ν → S) :
     (ι → ℝ) → (ν → ℝ) :=
-  fun z k => MvPolynomial.eval z (specializeParameterPolynomial t (P.σ (coordinate k)))
+  fun z k => 𝒜 z (specializeParameterPolynomial t (P.σ (coordinate k)))
 theorem continuous_presentationSectionMap {S ι κ ν : Type*} [CommRing S]
-    [Algebra (Polynomial ℝ) S] [Finite ι] (P : Algebra.Presentation (Polynomial ℝ) S ι κ) (t : ℝ)
+    [Algebra (Polynomial ℝ) S] [Finite ι] (P : 𝒦 (Polynomial ℝ) S ι κ) (t : ℝ)
     (coordinate : ν → S) : Continuous (presentationSectionMap P t coordinate) :=
-  continuous_pi fun _ => MvPolynomial.continuous_eval _
+  continuous_pi fun _ => 𝓗 _
 def flattenParameterPolynomial {ι : Type*} :
     MvPolynomial ι (Polynomial ℝ) →ₐ[ℝ] MvPolynomial (Option ι) ℝ :=
-  (MvPolynomial.optionEquivRight ℝ ι).symm
+  (𝒩 ℝ ι).symm
 @[simp]
 theorem flattenParameterPolynomial_X {ι : Type*} (i : ι) :
-    flattenParameterPolynomial (MvPolynomial.X i : MvPolynomial ι (Polynomial ℝ)) =
-      MvPolynomial.X (some i) :=
-  (MvPolynomial.optionEquivRight ℝ ι).injective (by simp [flattenParameterPolynomial])
+    flattenParameterPolynomial (𝒠 i : MvPolynomial ι (Polynomial ℝ)) = 𝒠 (some i) :=
+  (𝒩 ℝ ι).injective (by simp [flattenParameterPolynomial])
 @[simp]
 theorem flattenParameterPolynomial_C {ι : Type*} (p : Polynomial ℝ) :
-    flattenParameterPolynomial (MvPolynomial.C p : MvPolynomial ι (Polynomial ℝ)) =
+    flattenParameterPolynomial (𝒷 p : MvPolynomial ι (Polynomial ℝ)) =
       Polynomial.toMvPolynomial none p := by
-  apply (MvPolynomial.optionEquivRight ℝ ι).injective
-  induction p using Polynomial.induction_on' with
+  apply (𝒩 ℝ ι).injective
+  induction p using 𝓢 with
   | add p q hp hq => simp only [map_add, hp, hq]
-  | monomial n a => rw [← Polynomial.C_mul_X_pow_eq_monomial]; simp [flattenParameterPolynomial]
+  | monomial n a => rw [← 𝓲]; simp [flattenParameterPolynomial]
 @[simp]
 theorem eval_flattenParameterPolynomial {ι : Type*} (P : MvPolynomial ι (Polynomial ℝ)) (t : ℝ)
-    (x : ι → ℝ) : MvPolynomial.eval (fun o => o.elim t x) (flattenParameterPolynomial P) =
-      MvPolynomial.eval₂ (Polynomial.evalRingHom t) x P := by
-  induction P using MvPolynomial.induction_on <;> simp [*]
+    (x : ι → ℝ) : 𝒜 (fun o => o.elim t x) (flattenParameterPolynomial P) =
+      MvPolynomial.eval₂ (𝒝 t) x P := by
+  induction P using 𝒶 <;> simp [*]
 def evaluatedJacobiMatrix {S ι κ : Type*} [CommRing S] [Algebra (Polynomial ℝ) S] [Fintype κ]
-    (P : Algebra.PreSubmersivePresentation (Polynomial ℝ) S ι κ) (t : ℝ) (x : ι → ℝ) :
+    (P : 𝒲 (Polynomial ℝ) S ι κ) (t : ℝ) (x : ι → ℝ) :
     Matrix κ κ ℝ :=
   fun i j =>
-    MvPolynomial.eval₂ (Polynomial.evalRingHom t) x (MvPolynomial.pderiv (P.map i) (P.relation j))
+    MvPolynomial.eval₂ (𝒝 t) x (𝒣 (P.map i) (P.relation j))
 theorem evaluatedJacobiMatrix_eq_mapMatrix {S ι κ : Type*} [CommRing S] [Algebra (Polynomial ℝ) S]
-    [Fintype κ] [DecidableEq κ] (P : Algebra.PreSubmersivePresentation (Polynomial ℝ) S ι κ)
+    [Fintype κ] [DecidableEq κ] (P : 𝒲 (Polynomial ℝ) S ι κ)
     (t : ℝ) (x : ι → ℝ) : evaluatedJacobiMatrix P t x =
-      (MvPolynomial.eval₂Hom (Polynomial.evalRingHom t) x).mapMatrix P.jacobiMatrix := by
+      (MvPolynomial.eval₂Hom (𝒝 t) x).mapMatrix P.jacobiMatrix := by
   ext i j
-  simp [evaluatedJacobiMatrix, Algebra.PreSubmersivePresentation.jacobiMatrix_apply]
+  simp [evaluatedJacobiMatrix, 𝒲.jacobiMatrix_apply]
 theorem det_evaluatedJacobiMatrix {S ι κ : Type*} [CommRing S] [Algebra (Polynomial ℝ) S]
-    [Fintype κ] [DecidableEq κ] (P : Algebra.PreSubmersivePresentation (Polynomial ℝ) S ι κ)
+    [Fintype κ] [DecidableEq κ] (P : 𝒲 (Polynomial ℝ) S ι κ)
     (t : ℝ) (x : ι → ℝ) : (evaluatedJacobiMatrix P t x).det =
-      MvPolynomial.eval₂ (Polynomial.evalRingHom t) x P.jacobiMatrix.det := by
+      MvPolynomial.eval₂ (𝒝 t) x P.jacobiMatrix.det := by
   rw [evaluatedJacobiMatrix_eq_mapMatrix, ← RingHom.map_det]
   rfl
-theorem linearIndependent_evalGradient_specialize_relations {S ι κ : Type*} [CommRing S]
+theorem zz2k {S ι κ : Type*} [CommRing S]
     [Algebra (Polynomial ℝ) S] [Fintype ι] [Fintype κ] [DecidableEq κ]
-    (P : Algebra.PreSubmersivePresentation (Polynomial ℝ) S ι κ) (t : ℝ) (x : ι → ℝ)
+    (P : 𝒲 (Polynomial ℝ) S ι κ) (t : ℝ) (x : ι → ℝ)
     (hdet : (evaluatedJacobiMatrix P t x).det ≠ 0) :
     LinearIndependent ℝ
       (fun j : κ => evalGradient (specializeParameterPolynomial t (P.relation j)) x) := by
   classical
   have hc : LinearIndependent ℝ (evaluatedJacobiMatrix P t x).col :=
     Matrix.linearIndependent_cols_of_det_ne_zero hdet
-  rw [Fintype.linearIndependent_iff] at hc ⊢
+  rw [𝓷] at hc ⊢
   refine fun c h => hc c (funext fun i => ?_)
   have hs (j : κ) : evalGradient (specializeParameterPolynomial t (P.relation j)) x
       (Pi.single (P.map i) 1) =
-        MvPolynomial.eval₂ (Polynomial.evalRingHom t) x
-          (MvPolynomial.pderiv (P.map i) (P.relation j)) := by
+        MvPolynomial.eval₂ (𝒝 t) x
+          (𝒣 (P.map i) (P.relation j)) := by
     rw [evalGradient_single, pderiv_specializeParameterPolynomial,
-      eval_specializeParameterPolynomial]
-  simpa only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, Matrix.col_apply, sum_apply,
+      zz00]
+  simpa only [𝔭, Pi.smul_apply, Pi.zero_apply, Matrix.col_apply, sum_apply,
     smul_apply, zero_apply, smul_eq_mul, hs, evaluatedJacobiMatrix] using
     congrArg (fun L : (ι → ℝ) →L[ℝ] ℝ => L (Pi.single (P.map i) 1)) h
-theorem exists_multipliers_of_localExtrOn_presentationFiber {S ι κ : Type*} [CommRing S]
+theorem zz2l {S ι κ : Type*} [CommRing S]
     [Algebra (Polynomial ℝ) S] [Finite ι] [Fintype κ] [DecidableEq κ]
-    (P : Algebra.PreSubmersivePresentation (Polynomial ℝ) S ι κ) (t : ℝ) (x : ι → ℝ)
+    (P : 𝒲 (Polynomial ℝ) S ι κ) (t : ℝ) (x : ι → ℝ)
     (Q : MvPolynomial ι (Polynomial ℝ))
     (hlocal : IsLocalExtrOn
-      (fun z : ι → ℝ => MvPolynomial.eval z (specializeParameterPolynomial t Q))
-      {z | ∀ j : κ, MvPolynomial.eval z (specializeParameterPolynomial t (P.relation j)) =
-        MvPolynomial.eval x (specializeParameterPolynomial t (P.relation j))} x)
+      (fun z : ι → ℝ => 𝒜 z (specializeParameterPolynomial t Q))
+      {z | ∀ j : κ, 𝒜 z (specializeParameterPolynomial t (P.relation j)) = 𝒜 x (specializeParameterPolynomial t (P.relation j))} x)
     (hdet : (evaluatedJacobiMatrix P t x).det ≠ 0) :
     ∃ Λ : κ → ℝ, ∀ k : ι,
-      MvPolynomial.eval₂ (Polynomial.evalRingHom t) x (MvPolynomial.pderiv k Q) =
-        ∑ j : κ, Λ j * MvPolynomial.eval₂ (Polynomial.evalRingHom t) x
-          (MvPolynomial.pderiv k (P.relation j)) := by
+      MvPolynomial.eval₂ (𝒝 t) x (𝒣 k Q) =
+        ∑ j : κ, Λ j * MvPolynomial.eval₂ (𝒝 t) x
+          (𝒣 k (P.relation j)) := by
   classical
-  let : Fintype ι := Fintype.ofFinite ι
+  let : Fintype ι := 𝒤 ι
   let relation j := specializeParameterPolynomial t (P.relation j)
   obtain ⟨Λ, hΛ⟩ := exists_permanentMultipliers_of_localExtrOn x relation
     (fun _ : Fin 1 => specializeParameterPolynomial t Q) (fun _ => by simpa [relation] using hlocal)
-    (by simpa [relation] using linearIndependent_evalGradient_specialize_relations P t x hdet)
+    (by simpa [relation] using zz2k P t x hdet)
   exact ⟨Λ 0, fun k => by simpa [relation] using hΛ 0 k⟩
 end CurveSelection.RelativePresentation
 end Math
@@ -3614,42 +3609,42 @@ namespace CurveSelection.RelativePresentationGerm
 open CurveSelection.GermChart
 open CurveSelection.Internal.GermComponent
 open CurveSelection.RelativePresentation
-theorem parameterGermAlgebra_algebraMap_apply {σ : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ)
+theorem zz11 {σ : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ)
     (p : ℝ[X]) : letI : Algebra ℝ[X] GermField := parameterGermAlgebra x parameter
     algebraMap ℝ[X] GermField p = ((fun n => p.eval (x n parameter)) : GermField) :=
-  parameterGermEval_apply x parameter p
+  zz1h x parameter p
 section
 variable {S ι κ : Type*} [CommRing S] [Algebra ℝ[X] S] {germAlgebra : Algebra ℝ[X] GermField}
-  (φ : letI := germAlgebra; S →ₐ[ℝ[X]] GermField) (P : Algebra.Presentation ℝ[X] S ι κ)
+  (φ : letI := germAlgebra; S →ₐ[ℝ[X]] GermField) (P : 𝒦 ℝ[X] S ι κ)
 def relativePresentationSequence :
     ℕ → (ι → ℝ) :=
   fun n i => germRepresentative (φ (P.val i)) n
 theorem coe_relativePresentationSequence (i : ι) :
     ((fun n => relativePresentationSequence φ P n i) : GermField) = φ (P.val i) :=
-  coe_germRepresentative _
+  zz0q _
 variable (t : ℕ → ℝ)
   (hbase : ∀ p : ℝ[X], (@algebraMap ℝ[X] GermField _ _ germAlgebra) p =
     ((fun n => p.eval (t n)) : GermField))
 include hbase
 theorem coe_eval₂_relativePresentationSequence (Q : MvPolynomial ι ℝ[X]) :
     ((fun n => MvPolynomial.eval₂ (evalRingHom (t n)) (relativePresentationSequence φ P n) Q) :
-      GermField) = φ (MvPolynomial.aeval P.val Q) := by
+      GermField) = φ (𝓚 P.val Q) := by
   let _ := germAlgebra
-  induction Q using MvPolynomial.induction_on with
+  induction Q using 𝒶 with
   | C p =>
     simp only [MvPolynomial.eval₂_C, MvPolynomial.aeval_C, coe_evalRingHom]
     rw [← hbase p, φ.commutes]
   | add Q R hQ hR => simp only [MvPolynomial.eval₂_add, map_add, ← hQ, ← hR]; rfl
   | mul_X Q i hQ =>
-    simp only [MvPolynomial.eval₂_mul, MvPolynomial.eval₂_X, map_mul, MvPolynomial.aeval_X, ← hQ,
+    simp only [MvPolynomial.eval₂_mul, MvPolynomial.eval₂_X, map_mul, 𝔒, ← hQ,
       ← coe_relativePresentationSequence φ P i]
     rfl
 theorem eventually_eval₂_relativePresentationPolynomial (Q : MvPolynomial ι ℝ[X]) :
     ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval₂ (evalRingHom (t n))
       (relativePresentationSequence φ P n) Q =
-        germRepresentative (φ (MvPolynomial.aeval P.val Q)) n :=
+        germRepresentative (φ (𝓚 P.val Q)) n :=
   Germ.coe_eq.mp ((coe_eval₂_relativePresentationSequence φ P t hbase Q).trans
-    (coe_germRepresentative _).symm)
+    (zz0q _).symm)
 theorem eventually_eval₂_relativeRelation (j : κ) :
     ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval₂ (evalRingHom (t n))
       (relativePresentationSequence φ P n) (P.relation j) = 0 := by
@@ -3665,7 +3660,7 @@ theorem eventually_eval₂_relativeSection (s : S) :
 end
 variable {S ι κ : Type*} [CommRing S] [Algebra ℝ[X] S] {germAlgebra : Algebra ℝ[X] GermField}
   [Fintype κ] [DecidableEq κ] (φ : letI := germAlgebra; S →ₐ[ℝ[X]] GermField)
-  (P : Algebra.SubmersivePresentation ℝ[X] S ι κ) (t : ℕ → ℝ)
+  (P : 𝓀 ℝ[X] S ι κ) (t : ℕ → ℝ)
   (hbase : ∀ p : ℝ[X], (@algebraMap ℝ[X] GermField _ _ germAlgebra) p =
     ((fun n => p.eval (t n)) : GermField))
 include hbase
@@ -3678,13 +3673,13 @@ theorem eventually_eval₂_jacobiMatrix_det_ne_zero :
   rw [P.jacobian_eq_jacobiMatrix_det, P.algebraMap_apply,
     ← coe_eval₂_relativePresentationSequence φ _ t hbase]
   exact Germ.coe_eq.mpr h
-theorem eventually_det_evaluatedJacobiMatrix_ne_zero :
+theorem zz4e :
     ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), (evaluatedJacobiMatrix P.toPreSubmersivePresentation
       (t n) (relativePresentationSequence φ P.toPreSubmersivePresentation.toPresentation n)).det ≠
       0 :=
   (eventually_eval₂_jacobiMatrix_det_ne_zero φ P t hbase).mono fun n hn => by
     rwa [det_evaluatedJacobiMatrix]
-theorem exists_eventually_regular_relativePresentationSequence :
+theorem zz2b :
     ∃ a : ℕ → (ι → ℝ), (∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
       (∀ j : κ, MvPolynomial.eval₂ (evalRingHom (t n)) (a n) (P.relation j) = 0) ∧
         MvPolynomial.eval₂ (evalRingHom (t n)) (a n) P.jacobiMatrix.det ≠ 0) ∧
@@ -3694,13 +3689,13 @@ theorem exists_eventually_regular_relativePresentationSequence :
     (eventually_all.2 fun j => eventually_eval₂_relativeRelation φ _ t hbase j).and
       (eventually_eval₂_jacobiMatrix_det_ne_zero φ P t hbase),
     eventually_eval₂_relativeSection φ _ t hbase⟩
-theorem exists_eventually_regular_evaluatedPresentationSequence :
+theorem zz24 :
     ∃ a : ℕ → (ι → ℝ), (∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
       (∀ j : κ, MvPolynomial.eval₂ (evalRingHom (t n)) (a n) (P.relation j) = 0) ∧
         (evaluatedJacobiMatrix P.toPreSubmersivePresentation (t n) (a n)).det ≠ 0) ∧
       ∀ s : S, ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
         MvPolynomial.eval₂ (evalRingHom (t n)) (a n) (P.σ s) = germRepresentative (φ s) n := by
-  obtain ⟨a, h, hs⟩ := exists_eventually_regular_relativePresentationSequence φ P t hbase
+  obtain ⟨a, h, hs⟩ := zz2b φ P t hbase
   exact ⟨a, h.mono fun n hn => ⟨hn.1, by rw [det_evaluatedJacobiMatrix]; exact hn.2⟩, hs⟩
 end CurveSelection.RelativePresentationGerm
 end Math
@@ -3716,13 +3711,13 @@ namespace CurveSelection.RelativeSequenceCriticalAlgebraicity
 open CurveSelection.AmbientCriticalAlgebraicity CurveSelection.GermChart
 open CurveSelection.Internal.GermComponent
 theorem eval₂_map_parameterFractionRing_germ {σ ι : Type*} (x : ℕ → (σ → ℝ)) (parameter : σ)
-    (hinjective : Function.Injective (fun n => x n parameter)) (y : ℕ → (ι → ℝ))
+    (hinjective : 𝒢 (fun n => x n parameter)) (y : ℕ → (ι → ℝ))
     (Q : MvPolynomial ι (Polynomial ℝ)) :
     let K := FractionRing (Polynomial ℝ)
     letI : Algebra K GermField := parameterFractionRingGermAlgebra x parameter hinjective
     MvPolynomial.eval₂ (algebraMap K GermField) (fun i => ((fun n => y n i) : GermField))
         (Q.map (algebraMap (Polynomial ℝ) K)) =
-      (((fun n => MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (y n) Q) :
+      (((fun n => MvPolynomial.eval₂ (𝒝 (x n parameter)) (y n) Q) :
         ℕ → ℝ) : GermField) := by
   dsimp only
   let K := FractionRing (Polynomial ℝ)
@@ -3730,35 +3725,35 @@ theorem eval₂_map_parameterFractionRing_germ {σ ι : Type*} (x : ℕ → (σ 
   rw [MvPolynomial.eval₂_map]
   have hcoeff : (algebraMap K GermField).comp (algebraMap (Polynomial ℝ) K) =
       (parameterGermEval x parameter).toRingHom :=
-    DFunLike.ext _ _ fun p => parameterFractionRingGermHom_algebraMap x parameter hinjective p
+    DFunLike.ext _ _ fun p => zz0h x parameter hinjective p
   rw [hcoeff]
-  induction Q using MvPolynomial.induction_on with
+  induction Q using 𝒶 with
   | C p =>
     simp only [MvPolynomial.eval₂_C, Polynomial.coe_evalRingHom]
-    exact parameterGermEval_apply x parameter p
+    exact zz1h x parameter p
   | add P Q hP hQ =>
     simp only [MvPolynomial.eval₂_add]
-    rw [hP, hQ, ← Filter.Germ.coe_add]
-    exact Filter.Germ.coe_eq.2 (Eventually.of_forall fun _ => rfl)
+    rw [hP, hQ, ← 𝔙]
+    exact 𝒨.2 (Eventually.of_forall fun _ => rfl)
   | mul_X P i hP =>
     simp only [MvPolynomial.eval₂_mul, MvPolynomial.eval₂_X]
-    rw [hP, ← Filter.Germ.coe_mul]
-    exact Filter.Germ.coe_eq.2 (Eventually.of_forall fun _ => rfl)
-theorem isAlgebraic_objectiveGerm_of_eventually_relativeNormalCriticality {σ ι I : Type*}
+    rw [hP, ← 𝔘]
+    exact 𝒨.2 (Eventually.of_forall fun _ => rfl)
+theorem zz18 {σ ι I : Type*}
     [Finite ι] [Fintype I] (x : ℕ → (σ → ℝ)) (parameter : σ)
-    (hinjective : Function.Injective (fun n => x n parameter)) (y : ℕ → (ι → ℝ))
+    (hinjective : 𝒢 (fun n => x n parameter)) (y : ℕ → (ι → ℝ))
     (P : I → MvPolynomial ι (Polynomial ℝ)) (Q : MvPolynomial ι (Polynomial ℝ)) (Λ : ℕ → I → ℝ)
     (hzero : ∀ i, ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
-      MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (y n) (P i) = 0)
+      MvPolynomial.eval₂ (𝒝 (x n parameter)) (y n) (P i) = 0)
     (hcritical : ∀ k, ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
-      MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (y n) (MvPolynomial.pderiv k Q) =
-        ∑ i : I, Λ n i * MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (y n)
-          (MvPolynomial.pderiv k (P i))) :
+      MvPolynomial.eval₂ (𝒝 (x n parameter)) (y n) (𝒣 k Q) =
+        ∑ i : I, Λ n i * MvPolynomial.eval₂ (𝒝 (x n parameter)) (y n)
+          (𝒣 k (P i))) :
     let K := FractionRing (Polynomial ℝ)
     letI : Algebra K GermField := parameterFractionRingGermAlgebra x parameter hinjective
-    IsAlgebraic K (((fun n => MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (y n) Q) :
+    IsAlgebraic K (((fun n => MvPolynomial.eval₂ (𝒝 (x n parameter)) (y n) Q) :
       ℕ → ℝ) : GermField) := by
-  let : Fintype ι := Fintype.ofFinite ι
+  let : Fintype ι := 𝒤 ι
   dsimp only
   let K := FractionRing (Polynomial ℝ)
   let : Algebra K GermField := parameterFractionRingGermAlgebra x parameter hinjective
@@ -3767,30 +3762,30 @@ theorem isAlgebraic_objectiveGerm_of_eventually_relativeNormalCriticality {σ ι
   let QK : MvPolynomial ι K := Q.map (algebraMap (Polynomial ℝ) K)
   have hzeroG : ∀ i, MvPolynomial.eval₂ (algebraMap K GermField) yg (PK i) = 0 := fun i => by
     rw [eval₂_map_parameterFractionRing_germ x parameter hinjective y (P i)]
-    exact Filter.Germ.coe_eq.2 (hzero i)
-  have hcriticalG : ∀ k, MvPolynomial.eval₂ (algebraMap K GermField) yg (MvPolynomial.pderiv k QK) =
+    exact 𝒨.2 (hzero i)
+  have hcriticalG : ∀ k, MvPolynomial.eval₂ (algebraMap K GermField) yg (𝒣 k QK) =
       ∑ i : I, ((fun n => Λ n i : ℕ → ℝ) : GermField) *
-        MvPolynomial.eval₂ (algebraMap K GermField) yg (MvPolynomial.pderiv k (PK i)) := by
+        MvPolynomial.eval₂ (algebraMap K GermField) yg (𝒣 k (PK i)) := by
     intro k
-    simp only [QK, PK, MvPolynomial.pderiv_map]
-    rw [eval₂_map_parameterFractionRing_germ x parameter hinjective y (MvPolynomial.pderiv k Q)]
+    simp only [QK, PK, 𝔅]
+    rw [eval₂_map_parameterFractionRing_germ x parameter hinjective y (𝒣 k Q)]
     have hPi : ∀ i : I, MvPolynomial.eval₂ (algebraMap K GermField) yg
-        ((MvPolynomial.pderiv k (P i)).map (algebraMap (Polynomial ℝ) K)) =
-          (((fun n => MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (y n)
-            (MvPolynomial.pderiv k (P i))) : ℕ → ℝ) : GermField) := fun i =>
-      eval₂_map_parameterFractionRing_germ x parameter hinjective y (MvPolynomial.pderiv k (P i))
+        ((𝒣 k (P i)).map (algebraMap (Polynomial ℝ) K)) =
+          (((fun n => MvPolynomial.eval₂ (𝒝 (x n parameter)) (y n)
+            (𝒣 k (P i))) : ℕ → ℝ) : GermField) := fun i =>
+      eval₂_map_parameterFractionRing_germ x parameter hinjective y (𝒣 k (P i))
     simp_rw [hPi]
-    let φ : (ℕ → ℝ) →+* GermField := Filter.Germ.coeRingHom (sequenceUltrafilter : Filter ℕ)
-    change φ (fun n => MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (y n)
-        (MvPolynomial.pderiv k Q)) = ∑ i : I, φ (fun n => Λ n i) *
-          φ (fun n => MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (y n)
-            (MvPolynomial.pderiv k (P i)))
+    let φ : (ℕ → ℝ) →+* GermField := 𝔊 (sequenceUltrafilter : Filter ℕ)
+    change φ (fun n => MvPolynomial.eval₂ (𝒝 (x n parameter)) (y n)
+        (𝒣 k Q)) = ∑ i : I, φ (fun n => Λ n i) *
+          φ (fun n => MvPolynomial.eval₂ (𝒝 (x n parameter)) (y n)
+            (𝒣 k (P i)))
     simp_rw [← map_mul]
     rw [← map_sum]
-    refine Filter.Germ.coe_eq.2 ?_
+    refine 𝒨.2 ?_
     filter_upwards [hcritical k] with n hn
-    simpa only [Finset.sum_apply, Pi.mul_apply] using hn
-  have h := isAlgebraic_of_equations_and_normalCriticality_in_ambient yg PK hzeroG QK _ hcriticalG
+    simpa only [𝔭, Pi.mul_apply] using hn
+  have h := zz1v yg PK hzeroG QK _ hcriticalG
   rwa [eval₂_map_parameterFractionRing_germ x parameter hinjective y Q] at h
 end CurveSelection.RelativeSequenceCriticalAlgebraicity
 end Math
@@ -3811,33 +3806,31 @@ open CurveSelection.GermChart
 open CurveSelection.Internal.GermComponent
 open Polynomial
 def presentationFiber {S ι κ : Type*} [CommRing S] [Algebra (Polynomial ℝ) S]
-    (P : Algebra.Presentation (Polynomial ℝ) S ι κ) (t : ℝ) (x : ι → ℝ) : Set (ι → ℝ) :=
-  {z | ∀ i : κ, MvPolynomial.eval z (specializeParameterPolynomial t (P.relation i)) =
-    MvPolynomial.eval x (specializeParameterPolynomial t (P.relation i))}
+    (P : 𝒦 (Polynomial ℝ) S ι κ) (t : ℝ) (x : ι → ℝ) : Set (ι → ℝ) :=
+  {z | ∀ i : κ, 𝒜 z (specializeParameterPolynomial t (P.relation i)) = 𝒜 x (specializeParameterPolynomial t (P.relation i))}
 def presentationObjective {S ι κ : Type*} [CommRing S] [Algebra (Polynomial ℝ) S]
-    (P : Algebra.Presentation (Polynomial ℝ) S ι κ) (t : ℝ) (s : S) (z : ι → ℝ) : ℝ :=
-  MvPolynomial.eval z (specializeParameterPolynomial t (P.σ s))
+    (P : 𝒦 (Polynomial ℝ) S ι κ) (t : ℝ) (s : S) (z : ι → ℝ) : ℝ := 𝒜 z (specializeParameterPolynomial t (P.σ s))
 theorem bivEval_presentationObjective_eq_zero {S ι κ : Type*} [CommRing S] [Algebra ℝ[X] S]
-    (P : Algebra.Presentation ℝ[X] S ι κ) (t : ℝ) (z : ι → ℝ)
+    (P : 𝒦 ℝ[X] S ι κ) (t : ℝ) (z : ι → ℝ)
     (hrelation : ∀ i : κ, MvPolynomial.eval₂ (evalRingHom t) z (P.relation i) = 0) (s : S)
     (R : ℝ[X][X]) (hR : aeval s R = 0) : bivEval R t (presentationObjective P t s z) = 0 := by
   let ψ := presentationPointRingHom P (evalRingHom t) z hrelation
   have h₁ : ψ.comp (algebraMap ℝ[X] S) = evalRingHom t :=
-    RingHom.ext (presentationPointRingHom_algebraMap P (evalRingHom t) z hrelation)
+    RingHom.ext (zz2p P (evalRingHom t) z hrelation)
   have h₂ : ψ s = presentationObjective P t s z := by
-    rw [presentationPointRingHom_apply]; exact (eval_specializeParameterPolynomial (P.σ s) t z).symm
+    rw [zz0j]; exact (zz00 (P.σ s) t z).symm
   have := congrArg ψ hR
   rwa [aeval_def, hom_eval₂, map_zero, h₁, h₂] at this
-theorem bivEval_presentationObjective_eq_zero_of_mem_fiber {S ι κ : Type*} [CommRing S]
-    [Algebra ℝ[X] S] (P : Algebra.Presentation ℝ[X] S ι κ) (t : ℝ) (x z : ι → ℝ)
+theorem zz0v {S ι κ : Type*} [CommRing S]
+    [Algebra ℝ[X] S] (P : 𝒦 ℝ[X] S ι κ) (t : ℝ) (x z : ι → ℝ)
     (hx : ∀ i : κ, MvPolynomial.eval₂ (evalRingHom t) x (P.relation i) = 0)
     (hz : z ∈ presentationFiber P t x) (s : S) (R : ℝ[X][X]) (hR : aeval s R = 0) :
     bivEval R t (presentationObjective P t s z) = 0 :=
   bivEval_presentationObjective_eq_zero P t z (fun i => by
-    rw [← eval_specializeParameterPolynomial, hz i, eval_specializeParameterPolynomial, hx i])
+    rw [← zz00, hz i, zz00, hx i])
     s R hR
-theorem eventually_isLocalExtrOn_presentationFiber_of_lex {S ι κ : Type*} {d : ℕ} [CommRing S]
-    [Algebra ℝ[X] S] [Finite ι] (P : Algebra.Presentation ℝ[X] S ι κ) (t : ℕ → ℝ)
+theorem zz35 {S ι κ : Type*} {d : ℕ} [CommRing S]
+    [Algebra ℝ[X] S] [Finite ι] (P : 𝒦 ℝ[X] S ι κ) (t : ℕ → ℝ)
     (a : ℕ → (ι → ℝ)) (objective : Fin d → S)
     (relation : ∀ j : Fin d, {l : Fin d // l < j} → ℝ[X][X])
     (hrelationS : ∀ (j : Fin d) (l : {l : Fin d // l < j}),
@@ -3854,32 +3847,32 @@ theorem eventually_isLocalExtrOn_presentationFiber_of_lex {S ι κ : Type*} {d :
     ∀ j : Fin d, ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
       IsLocalExtrOn (presentationObjective P (t n) (objective j)) (presentationFiber P (t n) (a n))
         (a n) := by
-  let : Fintype ι := Fintype.ofFinite ι
+  let : Fintype ι := 𝒤 ι
   intro j
   filter_upwards [hrelations, eventually_all.2 (hderiv j), hlex j] with n h₁ h₂ h₃
-  apply isLocalExtrOn_base_of_separablePreviousRelations
+  apply zz12
     (fun l => if hl : l < j then relation j ⟨l, hl⟩ else 0) (fun _ : ι → ℝ => t n)
     (fun l z => presentationObjective P (t n) (objective l) z) (presentationFiber P (t n) (a n))
     (a n) j
-  · exact fun l => (MvPolynomial.continuous_eval _).continuousAt
+  · exact fun l => (𝓗 _).continuousAt
   · exact fun _ _ => rfl
   · intro l z hz
     by_cases hl : l < j
-    · simpa [hl] using bivEval_presentationObjective_eq_zero_of_mem_fiber P (t n) (a n) z h₁ hz
+    · simpa [hl] using zz0v P (t n) (a n) z h₁ hz
         (objective l) _ (hrelationS j ⟨l, hl⟩)
     · simp [hl, bivEval]
   · exact fun l => by simpa [l.2] using h₂ l
   · exact h₃
 def RelativeNormalCriticalAt {S ι κ : Type*} {d : ℕ} [CommRing S] [Algebra (Polynomial ℝ) S]
-    [Fintype κ] (P : Algebra.Presentation (Polynomial ℝ) S ι κ) (t : ℝ) (a : ι → ℝ)
+    [Fintype κ] (P : 𝒦 (Polynomial ℝ) S ι κ) (t : ℝ) (a : ι → ℝ)
     (objective : Fin d → S) (Λ : Fin d → κ → ℝ) : Prop :=
   ∀ (j : Fin d) (k : ι),
-    MvPolynomial.eval₂ (Polynomial.evalRingHom t) a (MvPolynomial.pderiv k (P.σ (objective j))) =
+    MvPolynomial.eval₂ (𝒝 t) a (𝒣 k (P.σ (objective j))) =
       ∑ i : κ, Λ j i *
-        MvPolynomial.eval₂ (Polynomial.evalRingHom t) a (MvPolynomial.pderiv k (P.relation i))
-theorem exists_eventually_relativeNormalMultipliers_of_lex {S ι κ : Type*} {d : ℕ} [CommRing S]
+        MvPolynomial.eval₂ (𝒝 t) a (𝒣 k (P.relation i))
+theorem zz2w {S ι κ : Type*} {d : ℕ} [CommRing S]
     [Algebra ℝ[X] S] [Finite ι] [Fintype κ] [DecidableEq κ]
-    (P : Algebra.PreSubmersivePresentation ℝ[X] S ι κ) (t : ℕ → ℝ) (a : ℕ → (ι → ℝ))
+    (P : 𝒲 ℝ[X] S ι κ) (t : ℕ → ℝ) (a : ℕ → (ι → ℝ))
     (objective : Fin d → S) (relation : ∀ j : Fin d, {l : Fin d // l < j} → ℝ[X][X])
     (hrelationS : ∀ (j : Fin d) (l : {l : Fin d // l < j}),
       aeval (objective l.1) (relation j l) = 0)
@@ -3897,23 +3890,23 @@ theorem exists_eventually_relativeNormalMultipliers_of_lex {S ι κ : Type*} {d 
     ∃ Λ : ℕ → Fin d → κ → ℝ, ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
       RelativeNormalCriticalAt P.toPresentation (t n) (a n) objective (Λ n) := by
   classical
-  let : Fintype ι := Fintype.ofFinite ι
+  let : Fintype ι := 𝒤 ι
   have hex : ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
       ∃ L, RelativeNormalCriticalAt P.toPresentation (t n) (a n) objective L := by
-    filter_upwards [eventually_all.2 (eventually_isLocalExtrOn_presentationFiber_of_lex
+    filter_upwards [eventually_all.2 (zz35
       P.toPresentation t a objective relation hrelationS hrelations hderiv hlex), hdet] with n h₁ h₂
     choose L hL using fun j =>
-      exists_multipliers_of_localExtrOn_presentationFiber P (t n) (a n) (P.σ (objective j)) (h₁ j)
+      zz2l P (t n) (a n) (P.σ (objective j)) (h₁ j)
         h₂
     exact ⟨L, hL⟩
   exact ⟨fun n =>
     Classical.epsilon (RelativeNormalCriticalAt P.toPresentation (t n) (a n) objective),
     hex.mono fun n h => Classical.epsilon_spec h⟩
-theorem exists_eventually_relativeNormalMultipliers_and_isAlgebraic_of_lex {S ι κ σ : Type*}
+theorem zz16 {S ι κ σ : Type*}
     {d : ℕ} [CommRing S] [Algebra ℝ[X] S] {germAlgebra : Algebra ℝ[X] GermField} [Finite ι]
     [Fintype κ] (source : ℕ → (σ → ℝ)) (parameter : σ)
-    (hinjective : Function.Injective (fun n => source n parameter))
-    (φ : letI := germAlgebra; S →ₐ[ℝ[X]] GermField) (P : Algebra.SubmersivePresentation ℝ[X] S ι κ)
+    (hinjective : 𝒢 (fun n => source n parameter))
+    (φ : letI := germAlgebra; S →ₐ[ℝ[X]] GermField) (P : 𝓀 ℝ[X] S ι κ)
     (hbase : ∀ p : ℝ[X], (@algebraMap ℝ[X] GermField _ _ germAlgebra) p =
       ((fun n => p.eval (source n parameter)) : GermField))
     (objective : Fin d → S) (relation : ∀ j : Fin d, {l : Fin d // l < j} → ℝ[X][X])
@@ -3943,7 +3936,7 @@ theorem exists_eventually_relativeNormalMultipliers_and_isAlgebraic_of_lex {S ι
       ∀ j : Fin d, IsAlgebraic K (φ (objective j)) := by
   let _ := germAlgebra
   classical
-  let : Fintype ι := Fintype.ofFinite ι
+  let : Fintype ι := 𝒤 ι
   dsimp only
   let : Algebra (FractionRing ℝ[X]) GermField :=
     parameterFractionRingGermAlgebra source parameter hinjective
@@ -3953,16 +3946,16 @@ theorem exists_eventually_relativeNormalMultipliers_and_isAlgebraic_of_lex {S ι
   have hrel : ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
       ∀ i : κ, MvPolynomial.eval₂ (evalRingHom (t n)) (a n) (P.relation i) = 0 :=
     eventually_all.2 fun i => eventually_eval₂_relativeRelation φ P₁ t hbase i
-  obtain ⟨Λ, hΛ⟩ := exists_eventually_relativeNormalMultipliers_of_lex P.toPreSubmersivePresentation
+  obtain ⟨Λ, hΛ⟩ := zz2w P.toPreSubmersivePresentation
     t a objective relation hrelationS hrel
-    (eventually_det_evaluatedJacobiMatrix_ne_zero φ P t hbase) hderiv hlex
+    (zz4e φ P t hbase) hderiv hlex
   refine ⟨Λ, hΛ, fun j => ?_⟩
   have hs : (((fun n => MvPolynomial.eval₂ (evalRingHom (t n)) (a n) (P.σ (objective j))) :
       ℕ → ℝ) : GermField) = φ (objective j) := by
     simpa [a, P₁, t, P.aeval_val_σ] using
       coe_eval₂_relativePresentationSequence φ P₁ t hbase (P.σ (objective j))
   rw [← hs]
-  exact isAlgebraic_objectiveGerm_of_eventually_relativeNormalCriticality source parameter
+  exact zz18 source parameter
     hinjective a (fun i => P.relation i) (P.σ (objective j)) (fun n i => Λ n j i)
     (fun i => hrel.mono fun n hn => hn i) fun k => hΛ.mono fun n hn => hn j k
 end CurveSelection.RelativeLexAlgebraicity
@@ -3982,11 +3975,11 @@ open CurveSelection.RelativePresentation CurveSelection.RelativePresentationGerm
 theorem localizedGermParameterAlgHom_injective {σ : Type*} (source : ℕ → (σ → ℝ))
     (J : Ideal (MvPolynomial σ ℝ)) (parameter : σ) (g : MvPolynomial σ ℝ) (hg : g ∉ J)
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (source n) Q = 0) :
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (source n) Q = 0) :
     letI : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J) :=
       CurveSelection.FunctionField.parameterPolynomialAlgebra J parameter
     letI : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra source parameter
-    Function.Injective (localizedGermParameterAlgHom source J parameter g hg hJmem) := by
+    𝒢 (localizedGermParameterAlgHom source J parameter g hg hJmem) := by
   let : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J) :=
     CurveSelection.FunctionField.parameterPolynomialAlgebra J parameter
   let : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra source parameter
@@ -3999,61 +3992,61 @@ theorem localizedGermParameterAlgHom_injective {σ : Type*} (source : ℕ → (�
         rw [← hn, map_pow]
         refine IsUnit.pow _ (isUnit_iff_ne_zero.2 fun h0 => ?_)
         refine Ideal.Quotient.eq_zero_iff_mem.not.2 hg
-          (quotientGermAlgHom_injective source J hJmem ?_)
+          (zz19 source J hJmem ?_)
         simpa [quotientGermParameterAlgHom] using h0)) hab
     simpa only [IsLocalization.lift_eq] using h
-  · obtain rfl := quotientGermAlgHom_injective source J hJmem
+  · obtain rfl := zz19 source J hJmem
       (by simpa [quotientGermParameterAlgHom] using hab)
     rfl
-theorem exists_exact_relation_eventually_derivative_ne_zero {σ S : Type*} [CommRing S]
+theorem zz2m {σ S : Type*} [CommRing S]
     [Algebra (Polynomial ℝ) S] (source : ℕ → (σ → ℝ)) (parameter : σ)
-    (hinjective : Function.Injective (fun n => source n parameter)) :
+    (hinjective : 𝒢 (fun n => source n parameter)) :
     letI : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra source parameter
-    ∀ (φ : S →ₐ[Polynomial ℝ] GermField), Function.Injective φ →
+    ∀ (φ : S →ₐ[Polynomial ℝ] GermField), 𝒢 φ →
       ∀ (s : S) (value : ℕ → ℝ), ((value : ℕ → ℝ) : GermField) = φ s →
         (letI : Algebra (FractionRing (Polynomial ℝ)) GermField :=
           parameterFractionRingGermAlgebra source parameter hinjective
          IsAlgebraic (FractionRing (Polynomial ℝ)) (φ s)) →
-        ∃ Q : Polynomial (Polynomial ℝ), Q ≠ 0 ∧ Polynomial.aeval s Q = 0 ∧
+        ∃ Q : Polynomial (Polynomial ℝ), Q ≠ 0 ∧ 𝒿 s Q = 0 ∧
           ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
             bivEval Q.derivative (source n parameter) (value n) ≠ 0 := by
   let : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra source parameter
   intro φ hφ s value hvalue halgebraic
   let K := FractionRing (Polynomial ℝ)
   let : Algebra K GermField := parameterFractionRingGermAlgebra source parameter hinjective
-  obtain ⟨Q, hQne, hroot, hderiv⟩ := exists_base_relation_derivative_ne_zero
+  obtain ⟨Q, hQne, hroot, hderiv⟩ := zz1y
     (R := Polynomial ℝ) (K := K) (L := GermField) (φ s) halgebraic
   have hbase : (algebraMap K GermField).comp (algebraMap (Polynomial ℝ) K) =
       algebraMap (Polynomial ℝ) GermField :=
-    DFunLike.ext _ _ fun p => parameterFractionRingGermHom_algebraMap source parameter hinjective p
-  have hrootS : Polynomial.aeval s Q = 0 := by
+    DFunLike.ext _ _ fun p => zz0h source parameter hinjective p
+  have hrootS : 𝒿 s Q = 0 := by
     apply hφ
-    rw [map_zero, ← Polynomial.aeval_algHom_apply, Polynomial.aeval_eq_aeval_map hbase]
+    rw [map_zero, ← 𝓶, Polynomial.aeval_eq_aeval_map hbase]
     exact hroot
   have hv : ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), value n = germRepresentative (φ s) n :=
-    Filter.Germ.coe_eq.1 (hvalue.trans (coe_germRepresentative (φ s)).symm)
+    𝒨.1 (hvalue.trans (zz0q (φ s)).symm)
   refine ⟨Q, hQne, hrootS, Ultrafilter.eventually_not.2 fun h0 => hderiv ?_⟩
   rw [← coe_bivEval_germRepresentative source parameter hinjective (φ s) Q.derivative]
-  refine Filter.Germ.coe_eq.2 ?_
+  refine 𝒨.2 ?_
   filter_upwards [h0, hv] with n hn hnv
   simpa [hnv] using hn
-theorem exists_localized_relation_eventually_presentationObjective_derivative_ne_zero
+theorem zz0o
     {σ ι κ : Type*} (source : ℕ → (σ → ℝ)) (parameter : σ)
-    (hinjective : Function.Injective (fun n => source n parameter)) (J : Ideal (MvPolynomial σ ℝ))
+    (hinjective : 𝒢 (fun n => source n parameter)) (J : Ideal (MvPolynomial σ ℝ))
     (g : MvPolynomial σ ℝ) (hg : g ∉ J)
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (source n) Q = 0) :
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (source n) Q = 0) :
     letI : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J) :=
       CurveSelection.FunctionField.parameterPolynomialAlgebra J parameter
     letI : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra source parameter
     let φ : Localization.Away (Ideal.Quotient.mk J g) →ₐ[Polynomial ℝ] GermField :=
       localizedGermParameterAlgHom source J parameter g hg hJmem
-    ∀ (P : Algebra.Presentation (Polynomial ℝ) (Localization.Away (Ideal.Quotient.mk J g)) ι κ)
+    ∀ (P : 𝒦 (Polynomial ℝ) (Localization.Away (Ideal.Quotient.mk J g)) ι κ)
       (s : Localization.Away (Ideal.Quotient.mk J g)),
       (let K := FractionRing (Polynomial ℝ)
        letI : Algebra K GermField := parameterFractionRingGermAlgebra source parameter hinjective
        IsAlgebraic K (φ s)) →
-      ∃ Q : Polynomial (Polynomial ℝ), Q ≠ 0 ∧ Polynomial.aeval s Q = 0 ∧
+      ∃ Q : Polynomial (Polynomial ℝ), Q ≠ 0 ∧ 𝒿 s Q = 0 ∧
         ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), bivEval Q.derivative (source n parameter)
           (presentationObjective P (source n parameter) s (relativePresentationSequence φ P n)) ≠
             0 := by
@@ -4067,12 +4060,12 @@ theorem exists_localized_relation_eventually_presentationObjective_derivative_ne
   let value : ℕ → ℝ := fun n =>
     presentationObjective P (source n parameter) s (relativePresentationSequence φ P n)
   have hvalue : ((value : ℕ → ℝ) : GermField) = φ s := by
-    rw [← coe_germRepresentative (φ s)]
-    refine Filter.Germ.coe_eq.2 ?_
+    rw [← zz0q (φ s)]
+    refine 𝒨.2 ?_
     filter_upwards [eventually_eval₂_relativeSection φ P (fun n => source n parameter)
-      (parameterGermAlgebra_algebraMap_apply source parameter) s] with n hn
-    simpa [value, presentationObjective, eval_specializeParameterPolynomial] using hn
-  exact exists_exact_relation_eventually_derivative_ne_zero source parameter hinjective φ
+      (zz11 source parameter) s] with n hn
+    simpa [value, presentationObjective, zz00] using hn
+  exact zz2m source parameter hinjective φ
     (localizedGermParameterAlgHom_injective source J parameter g hg hJmem) s value hvalue halgebraic
 end CurveSelection.LocalizedSeparableRelation
 end Math
@@ -4091,54 +4084,54 @@ open CurveSelection.Internal.GermComponent
 open CurveSelection.RelativePresentation
 open CurveSelection.RelativePresentationGerm
 open CurveSelection.RelativeSmoothGerm
-theorem exists_eventually_regular_parameterChart_of_strictAnti {σ : Type*} [Finite σ]
+theorem zz2c {σ : Type*} [Finite σ]
     (x : ℕ → (σ → ℝ)) (parameter : σ) (hanti : StrictAnti (fun n => x n parameter)) :
     ∃ (g : MvPolynomial σ ℝ) (hg : g ∉ sequenceGermIdeal x),
-      (∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) g ≠ 0) ∧
+      (∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) g ≠ 0) ∧
       letI : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ sequenceGermIdeal x) :=
         parameterPolynomialAlgebra (sequenceGermIdeal x) parameter
       letI : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra x parameter
       let φ : Localization.Away (Ideal.Quotient.mk (sequenceGermIdeal x) g) →ₐ[Polynomial ℝ]
           GermField :=
         localizedGermParameterAlgHom x (sequenceGermIdeal x) parameter g hg
-          (mem_sequenceGermIdeal_iff x)
+          (zz0d x)
       ∃ (numberOfVariables numberOfRelations : ℕ)
-          (P : Algebra.SubmersivePresentation (Polynomial ℝ)
+          (P : 𝓀 (Polynomial ℝ)
             (Localization.Away (Ideal.Quotient.mk (sequenceGermIdeal x) g))
             (Fin numberOfVariables) (Fin numberOfRelations))
           (a : ℕ → (Fin numberOfVariables → ℝ)),
         (∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
           (∀ j : Fin numberOfRelations,
-            MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (a n) (P.relation j) = 0) ∧
+            MvPolynomial.eval₂ (𝒝 (x n parameter)) (a n) (P.relation j) = 0) ∧
             (evaluatedJacobiMatrix P.toPreSubmersivePresentation (x n parameter) (a n)).det ≠ 0) ∧
         (∀ s : Localization.Away (Ideal.Quotient.mk (sequenceGermIdeal x) g),
           ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
-            MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (a n) (P.σ s) =
+            MvPolynomial.eval₂ (𝒝 (x n parameter)) (a n) (P.σ s) =
               germRepresentative (φ s) n) := by
-  let : Fintype σ := Fintype.ofFinite σ
+  let : Fintype σ := 𝒤 σ
   let J := sequenceGermIdeal x
   let : J.IsPrime := sequenceGermIdeal_isPrime x
   have hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0 :=
-    mem_sequenceGermIdeal_iff x
-  obtain ⟨g, hg, hgeventually, hstandard⟩ := exists_eventually_parameter_standardSmooth_basicOpen
-    x J parameter (aeval_X_mem_sequenceGermIdeal_iff_of_strictAnti x parameter hanti) hJmem
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0 :=
+    zz0d x
+  obtain ⟨g, hg, hgeventually, hstandard⟩ := zz2i
+    x J parameter (zz3n x parameter hanti) hJmem
   refine ⟨g, hg, hgeventually, ?_⟩
   let : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J) := parameterPolynomialAlgebra J parameter
   let : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra x parameter
   let S := Localization.Away (Ideal.Quotient.mk J g)
   let φ : S →ₐ[Polynomial ℝ] GermField := localizedGermParameterAlgHom x J parameter g hg hJmem
-  have hstandard' : Algebra.IsStandardSmooth (Polynomial ℝ) S := hstandard
+  have hstandard' : 𝓣 (Polynomial ℝ) S := hstandard
   obtain ⟨ι, κ, hκ, hι, ⟨P⟩⟩ := hstandard'.out
   let : Finite κ := hκ
   let : Finite ι := hι
-  let : Fintype κ := Fintype.ofFinite κ
-  let : Fintype ι := Fintype.ofFinite ι
-  let Pfin : Algebra.SubmersivePresentation (Polynomial ℝ) S (Fin (Fintype.card ι))
-      (Fin (Fintype.card κ)) := P.reindex (Fintype.equivFin ι).symm (Fintype.equivFin κ).symm
-  obtain ⟨a, hregular, hsection⟩ := exists_eventually_regular_evaluatedPresentationSequence
-    φ Pfin (fun n => x n parameter) (parameterGermAlgebra_algebraMap_apply x parameter)
-  exact ⟨Fintype.card ι, Fintype.card κ, Pfin, a, hregular, hsection⟩
+  let : Fintype κ := 𝒤 κ
+  let : Fintype ι := 𝒤 ι
+  let Pfin : 𝓀 (Polynomial ℝ) S (Fin (𝒭 ι))
+      (Fin (𝒭 κ)) := P.reindex (𝓋 ι).symm (𝓋 κ).symm
+  obtain ⟨a, hregular, hsection⟩ := zz24
+    φ Pfin (fun n => x n parameter) (zz11 x parameter)
+  exact ⟨𝒭 ι, 𝒭 κ, Pfin, a, hregular, hsection⟩
 end CurveSelection.RelativeChartSequence
 end Math
 end
@@ -4159,11 +4152,11 @@ def localizedCoordinate {σ : Type*} (J : Ideal (MvPolynomial σ ℝ)) (g : MvPo
   algebraMap
     (MvPolynomial σ ℝ ⧸ J)
     (Localization.Away (Ideal.Quotient.mk J g))
-    (Ideal.Quotient.mk J (MvPolynomial.X i))
-theorem localizedGermParameterAlgHom_localizedCoordinate {σ : Type*} (x : ℕ → (σ → ℝ))
+    (Ideal.Quotient.mk J (𝒠 i))
+theorem zz3a {σ : Type*} (x : ℕ → (σ → ℝ))
     (J : Ideal (MvPolynomial σ ℝ)) (parameter : σ) (g : MvPolynomial σ ℝ) (hg : g ∉ J)
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0)
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0)
     (i : σ) :
     letI : Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J) := parameterPolynomialAlgebra J parameter
     letI : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra x parameter
@@ -4173,32 +4166,32 @@ theorem localizedGermParameterAlgHom_localizedCoordinate {σ : Type*} (x : ℕ �
   let : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra x parameter
   rw [localizedCoordinate, localizedGermParameterAlgHom, IsLocalization.liftAlgHom_apply,
     IsLocalization.lift_eq]
-  show quotientGermAlgHom x J hJmem (Ideal.Quotient.mk J (MvPolynomial.X i)) = _
-  show sequenceGermEval x (MvPolynomial.X i) = _
+  show quotientGermAlgHom x J hJmem (Ideal.Quotient.mk J (𝒠 i)) = _
+  show sequenceGermEval x (𝒠 i) = _
   simp [sequenceGermEval]
 theorem eventually_presentationSectionMap_eq {σ ι κ : Type*} [Finite σ] (x : ℕ → (σ → ℝ))
     (J : Ideal (MvPolynomial σ ℝ)) (parameter : σ) (g : MvPolynomial σ ℝ)
     [Algebra (Polynomial ℝ) (MvPolynomial σ ℝ ⧸ J)] (hg : g ∉ J)
     (hJmem : ∀ Q : MvPolynomial σ ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0)
-    (P : Algebra.Presentation (Polynomial ℝ) (Localization.Away (Ideal.Quotient.mk J g)) ι κ)
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0)
+    (P : 𝒦 (Polynomial ℝ) (Localization.Away (Ideal.Quotient.mk J g)) ι κ)
     (a : ℕ → (ι → ℝ))
     (hsection : ∀ s : Localization.Away (Ideal.Quotient.mk J g),
       ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
-        MvPolynomial.eval₂ (Polynomial.evalRingHom (x n parameter)) (a n) (P.σ s) =
+        MvPolynomial.eval₂ (𝒝 (x n parameter)) (a n) (P.σ s) =
           germRepresentative (localizedGermParameterAlgHom x J parameter g hg hJmem s) n) :
     ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
       presentationSectionMap P (x n parameter) (localizedCoordinate J g) (a n) = x n := by
-  let : Fintype σ := Fintype.ofFinite σ
+  let : Fintype σ := 𝒤 σ
   have h (i : σ) : ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
       presentationSectionMap P (x n parameter) (localizedCoordinate J g) (a n) i = x n i := by
-    filter_upwards [hsection (localizedCoordinate J g i), Filter.Germ.coe_eq.mp
-      ((coe_germRepresentative _).trans
-        (localizedGermParameterAlgHom_localizedCoordinate x J parameter g hg hJmem i))]
+    filter_upwards [hsection (localizedCoordinate J g i), 𝒨.mp
+      ((zz0q _).trans
+        (zz3a x J parameter g hg hJmem i))]
       with n hn hni
-    rw [presentationSectionMap, eval_specializeParameterPolynomial]
+    rw [presentationSectionMap, zz00]
     exact hn.trans hni
-  filter_upwards [Filter.eventually_all.mpr h] with n hn
+  filter_upwards [𝔏.mpr h] with n hn
   exact funext hn
 end CurveSelection.LocalizedCoordinates
 end Math
@@ -4231,11 +4224,11 @@ theorem eval₂_optionEquivRight_optionLocalizedCoordinate {ν : Type*}
       algebraMap (MvPolynomial (Option ν) ℝ ⧸ J) (Localization.Away (Ideal.Quotient.mk J g))
         (Ideal.Quotient.mk J Q) := by
   let : Algebra ℝ[X] (MvPolynomial (Option ν) ℝ ⧸ J) := parameterPolynomialAlgebra J none
-  induction Q using MvPolynomial.induction_on with
+  induction Q using 𝒶 with
   | C r =>
     rw [optionEquivRight_C, eval₂_C]
     change algebraMap (MvPolynomial (Option ν) ℝ ⧸ J) (Localization.Away (Ideal.Quotient.mk J g))
-      (parameterPolynomialHom J none (Polynomial.C r)) = _
+      (parameterPolynomialHom J none (𝓃 r)) = _
     congr 1
     simp [parameterPolynomialHom]
   | add P Q hP hQ => simp only [map_add, eval₂_add, hP, hQ]
@@ -4247,7 +4240,7 @@ theorem eval₂_optionEquivRight_optionLocalizedCoordinate {ν : Type*}
     | none =>
       rw [optionEquivRight_X_none, eval₂_C]
       change algebraMap (MvPolynomial (Option ν) ℝ ⧸ J)
-        (Localization.Away (Ideal.Quotient.mk J g)) (parameterPolynomialHom J none Polynomial.X) = _
+        (Localization.Away (Ideal.Quotient.mk J g)) (parameterPolynomialHom J none 𝒸) = _
       congr 1
       simp [parameterPolynomialHom]
     | some v => rw [optionEquivRight_X_some, eval₂_X]; rfl
@@ -4265,28 +4258,28 @@ theorem eventually_optionPresentationSectionMap_eq {ν ι κ : Type*} [Finite ν
     [Algebra ℝ[X] (MvPolynomial (Option ν) ℝ ⧸ J)] (hg : g ∉ J)
     (hJmem : ∀ Q : MvPolynomial (Option ν) ℝ,
       Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), eval (x n) Q = 0)
-    (P : Algebra.Presentation ℝ[X] (Localization.Away (Ideal.Quotient.mk J g)) ι κ)
+    (P : 𝒦 ℝ[X] (Localization.Away (Ideal.Quotient.mk J g)) ι κ)
     (a : ℕ → (ι → ℝ))
     (hsection : ∀ s : Localization.Away (Ideal.Quotient.mk J g),
       ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
-        eval₂ (Polynomial.evalRingHom (x n none)) (a n) (P.σ s) =
+        eval₂ (𝒝 (x n none)) (a n) (P.σ s) =
           germRepresentative (localizedGermParameterAlgHom x J none g hg hJmem s) n) :
     ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
       presentationSectionMap P (x n none) (optionLocalizedCoordinate J g) (a n) =
         fun v => x n (some v) := by
   filter_upwards [eventually_presentationSectionMap_eq x J none g hg hJmem P a hsection] with n hn
   exact funext fun v => congrFun hn (some v)
-theorem eventually_optionPresentationSectionMap_eq_sequenceGerm {ν ι κ : Type*} [Finite ν]
+theorem zz25 {ν ι κ : Type*} [Finite ν]
     (x : ℕ → (Option ν → ℝ)) (g : MvPolynomial (Option ν) ℝ) (hg : g ∉ sequenceGermIdeal x) :
     let J := sequenceGermIdeal x
     letI : Algebra ℝ[X] (MvPolynomial (Option ν) ℝ ⧸ J) := parameterPolynomialAlgebra J none
     letI : Algebra ℝ[X] GermField := parameterGermAlgebra x none
-    ∀ (P : Algebra.Presentation ℝ[X] (Localization.Away (Ideal.Quotient.mk J g)) ι κ)
+    ∀ (P : 𝒦 ℝ[X] (Localization.Away (Ideal.Quotient.mk J g)) ι κ)
       (a : ℕ → (ι → ℝ)),
       (∀ s : Localization.Away (Ideal.Quotient.mk J g),
         ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
-          eval₂ (Polynomial.evalRingHom (x n none)) (a n) (P.σ s) = germRepresentative
-            (localizedGermParameterAlgHom x J none g hg (mem_sequenceGermIdeal_iff x) s) n) →
+          eval₂ (𝒝 (x n none)) (a n) (P.σ s) = germRepresentative
+            (localizedGermParameterAlgHom x J none g hg (zz0d x) s) n) →
       ∀ᶠ n in (sequenceUltrafilter : Filter ℕ),
         presentationSectionMap P (x n none) (optionLocalizedCoordinate J g) (a n) =
           fun v => x n (some v) := by
@@ -4295,7 +4288,7 @@ theorem eventually_optionPresentationSectionMap_eq_sequenceGerm {ν ι κ : Type
     parameterPolynomialAlgebra (sequenceGermIdeal x) none
   let : Algebra ℝ[X] GermField := parameterGermAlgebra x none
   exact eventually_optionPresentationSectionMap_eq x (sequenceGermIdeal x) g hg
-    (mem_sequenceGermIdeal_iff x)
+    (zz0d x)
 end CurveSelection.OptionRelativeCoordinates
 end Math
 end
@@ -4310,35 +4303,34 @@ namespace CurveSelection.OptionRelativeGerm
 open CurveSelection.FunctionField CurveSelection.GermChart CurveSelection.Internal.GermComponent
 open CurveSelection.OptionRelativeCoordinates CurveSelection.RelativePresentation
 theorem eval₂_optionEquivRight {ν : Type*} (Q : MvPolynomial (Option ν) ℝ) (t : ℝ) (y : ν → ℝ) :
-    MvPolynomial.eval₂ (Polynomial.evalRingHom t) y (MvPolynomial.optionEquivRight ℝ ν Q) =
-      MvPolynomial.eval (fun o => o.elim t y) Q := by
-  have h := eval_flattenParameterPolynomial (MvPolynomial.optionEquivRight ℝ ν Q) t y
-  rw [show flattenParameterPolynomial (MvPolynomial.optionEquivRight ℝ ν Q) = Q from
-    (MvPolynomial.optionEquivRight ℝ ν).symm_apply_apply Q] at h
+    MvPolynomial.eval₂ (𝒝 t) y (𝒩 ℝ ν Q) = 𝒜 (fun o => o.elim t y) Q := by
+  have h := eval_flattenParameterPolynomial (𝒩 ℝ ν Q) t y
+  rw [show flattenParameterPolynomial (𝒩 ℝ ν Q) = Q from
+    (𝒩 ℝ ν).symm_apply_apply Q] at h
   exact h.symm
 theorem localizedGermParameterAlgHom_eval₂_optionEquivRight {ν : Type*} (x : ℕ → (Option ν → ℝ))
     (J : Ideal (MvPolynomial (Option ν) ℝ)) (g : MvPolynomial (Option ν) ℝ) (hg : g ∉ J)
     (hJmem : ∀ Q : MvPolynomial (Option ν) ℝ,
-      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), MvPolynomial.eval (x n) Q = 0)
+      Q ∈ J ↔ ∀ᶠ n in (sequenceUltrafilter : Filter ℕ), 𝒜 (x n) Q = 0)
     (Q : MvPolynomial (Option ν) ℝ) :
     letI : Algebra (Polynomial ℝ) (MvPolynomial (Option ν) ℝ ⧸ J) :=
       parameterPolynomialAlgebra J none
     letI : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra x none
     localizedGermParameterAlgHom x J none g hg hJmem
         (MvPolynomial.eval₂ (algebraMap (Polynomial ℝ) (Localization.Away (Ideal.Quotient.mk J g)))
-          (optionLocalizedCoordinate J g) (MvPolynomial.optionEquivRight ℝ ν Q)) =
-      ((fun n => MvPolynomial.eval (x n) Q) : GermField) := by
+          (optionLocalizedCoordinate J g) (𝒩 ℝ ν Q)) =
+      ((fun n => 𝒜 (x n) Q) : GermField) := by
   let : Algebra (Polynomial ℝ) (MvPolynomial (Option ν) ℝ ⧸ J) := parameterPolynomialAlgebra J none
   let : Algebra (Polynomial ℝ) GermField := parameterGermAlgebra x none
   rw [eval₂_optionEquivRight_optionLocalizedCoordinate J g Q]
   change localizedGermParameterAlgHom x J none g hg hJmem (algebraMap
     (MvPolynomial (Option ν) ℝ ⧸ J) (Localization.Away (Ideal.Quotient.mk J g))
-      (Ideal.Quotient.mk J Q)) = ((fun n => MvPolynomial.eval (x n) Q) : GermField)
+      (Ideal.Quotient.mk J Q)) = ((fun n => 𝒜 (x n) Q) : GermField)
   rw [localizedGermParameterAlgHom, IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq]
   change quotientGermAlgHom x J hJmem (Ideal.Quotient.mk J Q) =
-    ((fun n => MvPolynomial.eval (x n) Q) : GermField)
-  change sequenceGermEval x Q = ((fun n => MvPolynomial.eval (x n) Q) : GermField)
-  exact sequenceGermEval_apply x Q
+    ((fun n => 𝒜 (x n) Q) : GermField)
+  change sequenceGermEval x Q = ((fun n => 𝒜 (x n) Q) : GermField)
+  exact zz1m x Q
 end CurveSelection.OptionRelativeGerm
 end Math
 end
@@ -4359,8 +4351,8 @@ open CurveSelection.RelativePresentationGerm
 theorem all_isAlgebraic_of_lex_and_separable_step {S ι κ σ : Type*} {d : ℕ} [CommRing S]
     [Algebra ℝ[X] S] {germAlgebra : Algebra ℝ[X] GermField} [Finite ι] [Finite κ]
     (source : ℕ → (σ → ℝ)) (parameter : σ)
-    (hinjective : Function.Injective (fun n => source n parameter))
-    (φ : letI := germAlgebra; S →ₐ[ℝ[X]] GermField) (P : Algebra.SubmersivePresentation ℝ[X] S ι κ)
+    (hinjective : 𝒢 (fun n => source n parameter))
+    (φ : letI := germAlgebra; S →ₐ[ℝ[X]] GermField) (P : 𝓀 ℝ[X] S ι κ)
     (hbase : ∀ p : ℝ[X], (@algebraMap ℝ[X] GermField _ _ germAlgebra) p =
       ((fun n => p.eval (source n parameter)) : GermField))
     (objective : Fin d → S)
@@ -4385,8 +4377,8 @@ theorem all_isAlgebraic_of_lex_and_separable_step {S ι κ σ : Type*} {d : ℕ}
     ∀ j : Fin d, IsAlgebraic K (φ (objective j)) := by
   let _ := germAlgebra
   classical
-  let : Fintype ι := Fintype.ofFinite ι
-  let : Fintype κ := Fintype.ofFinite κ
+  let : Fintype ι := 𝒤 ι
+  let : Fintype κ := 𝒤 κ
   dsimp only at separableStep ⊢
   let K := FractionRing ℝ[X]
   let : Algebra K GermField := parameterFractionRingGermAlgebra source parameter hinjective
@@ -4403,27 +4395,26 @@ theorem all_isAlgebraic_of_lex_and_separable_step {S ι κ σ : Type*} {d : ℕ}
       IsAlgebraic K (φ (objective j)) := by
     choose relation _hne hS hD using fun l : {l : Fin d // l < j} =>
       separableStep (objective l.1) (hprior l.1 l.2)
-    obtain ⟨-, -, h⟩ := exists_eventually_relativeNormalMultipliers_and_isAlgebraic_of_lex source
+    obtain ⟨-, -, h⟩ := zz16 source
       parameter hinjective φ P hbase (fun _ : Fin 1 => objective j) (fun _ _ => 0)
       (fun q l => (h0 q l).elim) (fun q l => (h0 q l).elim) fun q => by
         obtain rfl := Subsingleton.elim q 0
         filter_upwards [hrel, eventually_all.2 hD, hlex j] with n h1 h2 h3
-        simpa [previousObjectiveLevelSet] using isLocalExtrOn_base_of_separablePreviousRelations
+        simpa [previousObjectiveLevelSet] using zz12
           (fun l : Fin d => if hl : l < j then relation ⟨l, hl⟩ else 0)
           (fun _ => source n parameter)
           (fun l z => presentationObjective P₁ (source n parameter) (objective l) z)
           (presentationFiber P₁ (source n parameter) (a n)) (a n) j
-          (fun l => (MvPolynomial.continuous_eval (specializeParameterPolynomial
+          (fun l => (𝓗 (specializeParameterPolynomial
             (source n parameter) (P.σ (objective l)))).continuousAt) (fun _ _ => rfl)
           (fun l z hz => by
             by_cases hl : l < j
-            · simpa [hl] using bivEval_presentationObjective_eq_zero_of_mem_fiber P₁
+            · simpa [hl] using zz0v P₁
                 (source n parameter) (a n) z h1 hz (objective l) (relation ⟨l, hl⟩) (hS ⟨l, hl⟩)
             · simp [hl, bivEval])
           (fun l => by simpa [l.2] using h2 l) h3
     simpa using h 0
-  have claim : ∀ n (hn : n < d), IsAlgebraic K (φ (objective ⟨n, hn⟩)) := fun n =>
-    Nat.strong_induction_on n fun n ih hn => step ⟨n, hn⟩ fun l hl => by
+  have claim : ∀ n (hn : n < d), IsAlgebraic K (φ (objective ⟨n, hn⟩)) := fun n => 𝓎 n fun n ih hn => step ⟨n, hn⟩ fun l hl => by
       simpa using ih l.val hl l.isLt
   exact fun j => by simpa using claim j.val j.isLt
 end CurveSelection.RelativeLexInduction
@@ -4439,40 +4430,40 @@ namespace Math
 namespace CurveSelection.RelativeFiberPullback
 open CurveSelection.RelativePresentation
 theorem eval₂_presentationSectionMap_eq_rep {S ι κ ν : Type*} [CommRing S]
-    [Algebra (Polynomial ℝ) S] (P : Algebra.Presentation (Polynomial ℝ) S ι κ) (t : ℝ)
+    [Algebra (Polynomial ℝ) S] (P : 𝒦 (Polynomial ℝ) S ι κ) (t : ℝ)
     (coordinate : ν → S) (z : ι → ℝ)
-    (hrelation : ∀ j : κ, MvPolynomial.eval₂ (Polynomial.evalRingHom t) z (P.relation j) = 0)
+    (hrelation : ∀ j : κ, MvPolynomial.eval₂ (𝒝 t) z (P.relation j) = 0)
     (Q : MvPolynomial ν (Polynomial ℝ)) (s : S)
     (hQ : MvPolynomial.eval₂ (algebraMap (Polynomial ℝ) S) coordinate Q = s) :
-    MvPolynomial.eval₂ (Polynomial.evalRingHom t) (presentationSectionMap P t coordinate z) Q =
-      MvPolynomial.eval₂ (Polynomial.evalRingHom t) z (P.σ s) := by
-  let ψ : S →+* ℝ := presentationPointRingHom P (Polynomial.evalRingHom t) z hrelation
-  have hψbase : ψ.comp (algebraMap (Polynomial ℝ) S) = Polynomial.evalRingHom t :=
+    MvPolynomial.eval₂ (𝒝 t) (presentationSectionMap P t coordinate z) Q =
+      MvPolynomial.eval₂ (𝒝 t) z (P.σ s) := by
+  let ψ : S →+* ℝ := presentationPointRingHom P (𝒝 t) z hrelation
+  have hψbase : ψ.comp (algebraMap (Polynomial ℝ) S) = 𝒝 t :=
     DFunLike.ext _ _ fun p =>
-      presentationPointRingHom_algebraMap P (Polynomial.evalRingHom t) z hrelation p
+      zz2p P (𝒝 t) z hrelation p
   have hψcoordinate : ∀ k : ν, ψ (coordinate k) = presentationSectionMap P t coordinate z k := by
     intro k
-    rw [presentationPointRingHom_apply]
-    exact (eval_specializeParameterPolynomial (P.σ (coordinate k)) t z).symm
+    rw [zz0j]
+    exact (zz00 (P.σ (coordinate k)) t z).symm
   calc
-    MvPolynomial.eval₂ (Polynomial.evalRingHom t) (presentationSectionMap P t coordinate z) Q =
+    MvPolynomial.eval₂ (𝒝 t) (presentationSectionMap P t coordinate z) Q =
         ψ (MvPolynomial.eval₂ (algebraMap (Polynomial ℝ) S) coordinate Q) := by
       rw [MvPolynomial.hom_eval₂]
       simp only [hψbase, hψcoordinate]
     _ = ψ s := by rw [hQ]
-    _ = MvPolynomial.eval₂ (Polynomial.evalRingHom t) z (P.σ s) :=
-      presentationPointRingHom_apply P (Polynomial.evalRingHom t) z hrelation s
-theorem presentationSectionMap_mem_relativeZeroLocus {S ι κ ν E : Type*} [CommRing S]
-    [Algebra (Polynomial ℝ) S] (P : Algebra.Presentation (Polynomial ℝ) S ι κ) (t : ℝ)
+    _ = MvPolynomial.eval₂ (𝒝 t) z (P.σ s) :=
+      zz0j P (𝒝 t) z hrelation s
+theorem zz4d {S ι κ ν E : Type*} [CommRing S]
+    [Algebra (Polynomial ℝ) S] (P : 𝒦 (Polynomial ℝ) S ι κ) (t : ℝ)
     (coordinate : ν → S) (equation : E → MvPolynomial ν (Polynomial ℝ))
     (hzero : ∀ e : E, MvPolynomial.eval₂ (algebraMap (Polynomial ℝ) S) coordinate (equation e) = 0)
     {z : ι → ℝ}
-    (hrelation : ∀ j : κ, MvPolynomial.eval₂ (Polynomial.evalRingHom t) z (P.relation j) = 0) :
-    ∀ e : E, MvPolynomial.eval₂ (Polynomial.evalRingHom t)
+    (hrelation : ∀ j : κ, MvPolynomial.eval₂ (𝒝 t) z (P.relation j) = 0) :
+    ∀ e : E, MvPolynomial.eval₂ (𝒝 t)
       (presentationSectionMap P t coordinate z) (equation e) = 0 := by
   intro e
   rw [eval₂_presentationSectionMap_eq_rep P t coordinate z hrelation (equation e) 0 (hzero e),
-    ← presentationPointRingHom_apply P (Polynomial.evalRingHom t) z hrelation (0 : S)]
+    ← zz0j P (𝒝 t) z hrelation (0 : S)]
   exact map_zero _
 end CurveSelection.RelativeFiberPullback
 end Math
@@ -4488,59 +4479,55 @@ namespace CurveSelection.RelativeLexPullback
 open CurveSelection.Internal.LexIsolation
 open CurveSelection.RelativeFiberPullback
 open CurveSelection.RelativePresentation
-theorem isLocalExtrOn_presentationFiber_previous_relative {S ι κ ν E : Type*} {d : ℕ} [CommRing S]
-    [Algebra (Polynomial ℝ) S] [Finite ι] (P : Algebra.Presentation (Polynomial ℝ) S ι κ) (t : ℝ)
+theorem zz33 {S ι κ ν E : Type*} {d : ℕ} [CommRing S]
+    [Algebra (Polynomial ℝ) S] [Finite ι] (P : 𝒦 (Polynomial ℝ) S ι κ) (t : ℝ)
     (coordinate : ν → S) (equation : E → MvPolynomial ν (Polynomial ℝ))
     (hzero : ∀ e : E, MvPolynomial.eval₂ (algebraMap (Polynomial ℝ) S) coordinate (equation e) = 0)
     (objective : Fin d → MvPolynomial ν (Polynomial ℝ)) (objectiveValue : Fin d → S)
     (hobjective : ∀ j, MvPolynomial.eval₂ (algebraMap (Polynomial ℝ) S) coordinate (objective j) =
       objectiveValue j) (x : ι → ℝ) (y : ν → ℝ)
-    (hrelation : ∀ j : κ, MvPolynomial.eval₂ (Polynomial.evalRingHom t) x (P.relation j) = 0)
+    (hrelation : ∀ j : κ, MvPolynomial.eval₂ (𝒝 t) x (P.relation j) = 0)
     (hsection : presentationSectionMap P t coordinate x = y) (j : Fin d)
     (hlocal : IsLocalExtrOn
-      (fun w : ν → ℝ => MvPolynomial.eval₂ (Polynomial.evalRingHom t) w (objective j))
-      ({w | ∀ e : E, MvPolynomial.eval₂ (Polynomial.evalRingHom t) w (equation e) = 0} ∩
+      (fun w : ν → ℝ => MvPolynomial.eval₂ (𝒝 t) w (objective j))
+      ({w | ∀ e : E, MvPolynomial.eval₂ (𝒝 t) w (equation e) = 0} ∩
         previousObjectiveLevelSet
-          (fun l w => MvPolynomial.eval₂ (Polynomial.evalRingHom t) w (objective l)) y j) y) :
-    IsLocalExtrOn (fun z : ι → ℝ =>
-        MvPolynomial.eval z (specializeParameterPolynomial t (P.σ (objectiveValue j))))
-      ({z | ∀ k : κ, MvPolynomial.eval z (specializeParameterPolynomial t (P.relation k)) =
-          MvPolynomial.eval x (specializeParameterPolynomial t (P.relation k))} ∩
-        previousObjectiveLevelSet (fun l z => MvPolynomial.eval z
+          (fun l w => MvPolynomial.eval₂ (𝒝 t) w (objective l)) y j) y) :
+    IsLocalExtrOn (fun z : ι → ℝ => 𝒜 z (specializeParameterPolynomial t (P.σ (objectiveValue j))))
+      ({z | ∀ k : κ, 𝒜 z (specializeParameterPolynomial t (P.relation k)) = 𝒜 x (specializeParameterPolynomial t (P.relation k))} ∩
+        previousObjectiveLevelSet (fun l z => 𝒜 z
           (specializeParameterPolynomial t (P.σ (objectiveValue l)))) x j) x := by
-  let : Fintype ι := Fintype.ofFinite ι
-  let Fb : Set (ι → ℝ) := {z | ∀ k : κ, MvPolynomial.eval z (specializeParameterPolynomial t
-    (P.relation k)) = MvPolynomial.eval x (specializeParameterPolynomial t (P.relation k))}
-  let Lp : Set (ι → ℝ) := previousObjectiveLevelSet (fun l z =>
-    MvPolynomial.eval z (specializeParameterPolynomial t (P.σ (objectiveValue l)))) x j
+  let : Fintype ι := 𝒤 ι
+  let Fb : Set (ι → ℝ) := {z | ∀ k : κ, 𝒜 z (specializeParameterPolynomial t
+    (P.relation k)) = 𝒜 x (specializeParameterPolynomial t (P.relation k))}
+  let Lp : Set (ι → ℝ) := previousObjectiveLevelSet (fun l z => 𝒜 z (specializeParameterPolynomial t (P.σ (objectiveValue l)))) x j
   let Z : Set (ν → ℝ) :=
-    {w | ∀ e : E, MvPolynomial.eval₂ (Polynomial.evalRingHom t) w (equation e) = 0}
+    {w | ∀ e : E, MvPolynomial.eval₂ (𝒝 t) w (equation e) = 0}
   let Ls : Set (ν → ℝ) := previousObjectiveLevelSet
-    (fun l w => MvPolynomial.eval₂ (Polynomial.evalRingHom t) w (objective l)) y j
+    (fun l w => MvPolynomial.eval₂ (𝒝 t) w (objective l)) y j
   have hxmem : x ∈ Fb ∩ Lp := ⟨fun _ => rfl, fun _ => rfl⟩
   have hrel : ∀ z ∈ Fb, ∀ k : κ,
-      MvPolynomial.eval₂ (Polynomial.evalRingHom t) z (P.relation k) = 0 := by
+      MvPolynomial.eval₂ (𝒝 t) z (P.relation k) = 0 := by
     intro z hz k
-    rw [← eval_specializeParameterPolynomial]
-    exact (hz k).trans (by rw [eval_specializeParameterPolynomial]; exact hrelation k)
-  have hobj : ∀ z ∈ Fb, ∀ l, MvPolynomial.eval₂ (Polynomial.evalRingHom t)
-      (presentationSectionMap P t coordinate z) (objective l) =
-        MvPolynomial.eval z (specializeParameterPolynomial t (P.σ (objectiveValue l))) := by
+    rw [← zz00]
+    exact (hz k).trans (by rw [zz00]; exact hrelation k)
+  have hobj : ∀ z ∈ Fb, ∀ l, MvPolynomial.eval₂ (𝒝 t)
+      (presentationSectionMap P t coordinate z) (objective l) = 𝒜 z (specializeParameterPolynomial t (P.σ (objectiveValue l))) := by
     intro z hz l
-    simpa only [eval_specializeParameterPolynomial] using eval₂_presentationSectionMap_eq_rep
+    simpa only [zz00] using eval₂_presentationSectionMap_eq_rep
       P t coordinate z (hrel z hz) (objective l) (objectiveValue l) (hobjective l)
   have hmaps : Fb ∩ Lp ⊆ presentationSectionMap P t coordinate ⁻¹' (Z ∩ Ls) := by
     intro z hz
-    refine ⟨presentationSectionMap_mem_relativeZeroLocus P t coordinate equation hzero
+    refine ⟨zz4d P t coordinate equation hzero
       (hrel z hz.1), fun l => ?_⟩
     rw [← hsection]
-    change MvPolynomial.eval₂ (Polynomial.evalRingHom t) (presentationSectionMap P t coordinate z)
-        (objective l.1) = MvPolynomial.eval₂ (Polynomial.evalRingHom t)
+    change MvPolynomial.eval₂ (𝒝 t) (presentationSectionMap P t coordinate z)
+        (objective l.1) = MvPolynomial.eval₂ (𝒝 t)
         (presentationSectionMap P t coordinate x) (objective l.1)
     rw [hobj z hz.1 l.1, hobj x (fun _ => rfl) l.1]
     exact hz.2 l
   have hlocalAt : IsLocalExtrOn
-      (fun w : ν → ℝ => MvPolynomial.eval₂ (Polynomial.evalRingHom t) w (objective j))
+      (fun w : ν → ℝ => MvPolynomial.eval₂ (𝒝 t) w (objective j))
       (Z ∩ Ls) (presentationSectionMap P t coordinate x) := by
     simpa [Z, Ls, hsection] using hlocal
   change IsLocalExtrOn _ (Fb ∩ Lp) x
@@ -4561,39 +4548,39 @@ namespace Math
 open scoped PowerSeries
 variable {K : Type*} [Field K]
 def bivPolynomialToPowerSeriesPolynomial (P : K[X][X]) : K⟦X⟧[X] :=
-  P.map Polynomial.coeToPowerSeries.ringHom
+  P.map 𝓯
 def bivPolynomialToIteratedPowerSeries (P : K[X][X]) : K⟦X⟧⟦X⟧ :=
   (bivPolynomialToPowerSeriesPolynomial P : PowerSeries (PowerSeries K))
-theorem map_residue_bivPolynomialToIteratedPowerSeries_ne_zero (P : K[X][X])
+theorem zz28 (P : K[X][X])
     (hP0 : P.map (evalRingHom 0) ≠ 0) :
     PowerSeries.map (IsLocalRing.residue K⟦X⟧) (bivPolynomialToIteratedPowerSeries P) ≠ 0 := by
-  refine fun h => hP0 (Polynomial.ext fun n => ?_)
+  refine fun h => hP0 (𝓧 fun n => ?_)
   have hn : IsLocalRing.residue K⟦X⟧
       (PowerSeries.coeff n (bivPolynomialToIteratedPowerSeries P)) = 0 := by
     simpa using congrArg (PowerSeries.coeff n) h
   rw [IsLocalRing.residue_eq_zero_iff, PowerSeries.maximalIdeal_eq_span_X, Ideal.mem_span_singleton,
     PowerSeries.X_dvd_iff] at hn
-  simpa [bivPolynomialToIteratedPowerSeries, bivPolynomialToPowerSeriesPolynomial, Polynomial.eval]
+  simpa [bivPolynomialToIteratedPowerSeries, bivPolynomialToPowerSeriesPolynomial, 𝓂]
     using hn
-theorem exists_weierstrassFactorization_bivPolynomial (P : K[X][X])
+theorem zz44 (P : K[X][X])
     (hP0 : P.map (evalRingHom 0) ≠ 0) :
     ∃ f h, (bivPolynomialToIteratedPowerSeries P).IsWeierstrassFactorization f h := by
   let : IsAdicComplete (IsLocalRing.maximalIdeal K⟦X⟧) K⟦X⟧ := by
     rw [PowerSeries.maximalIdeal_eq_span_X]
     infer_instance
   exact PowerSeries.exists_isWeierstrassFactorization
-    (map_residue_bivPolynomialToIteratedPowerSeries_ne_zero P hP0)
+    (zz28 P hP0)
 theorem map_evalRingHom_zero_primPart_ne_zero [NormalizedGCDMonoid K] (P : K[X][X]) :
     P.primPart.map (evalRingHom 0) ≠ 0 := fun h =>
   not_isUnit_X (P.isPrimitive_primPart X ((C_dvd_iff_dvd_coeff _ _).2 fun i => by
     rw [X_dvd_iff]
-    simpa [Polynomial.eval] using congrArg (fun Q => Q.coeff i) h))
-theorem exists_weierstrassFactorization_bivPolynomial_primPart [NormalizedGCDMonoid K]
+    simpa [𝓂] using congrArg (fun Q => Q.coeff i) h))
+theorem zz2a [NormalizedGCDMonoid K]
     (P : K[X][X]) :
     ∃ f h, (bivPolynomialToIteratedPowerSeries P.primPart).IsWeierstrassFactorization f h :=
-  exists_weierstrassFactorization_bivPolynomial P.primPart (map_evalRingHom_zero_primPart_ne_zero P)
+  zz44 P.primPart (map_evalRingHom_zero_primPart_ne_zero P)
 def translateBivPolynomialValue (P : K[X][X]) (L : K) : K[X][X] :=
-  P.comp (Polynomial.X + Polynomial.C (Polynomial.C L))
+  P.comp (𝒸 + 𝓃 (𝓃 L))
 theorem bivEval_translateBivPolynomialValue (P : ℝ[X][X]) (L lam y : ℝ) :
     bivEval (translateBivPolynomialValue P L) lam y = bivEval P lam (y + L) := by
   unfold bivEval translateBivPolynomialValue
@@ -4633,7 +4620,7 @@ def ramifyPowerSeriesPolynomial (p : ℕ) (hp : p ≠ 0) (f : K⟦X⟧[X]) : K�
 def ramifyIteratedPowerSeries (p : ℕ) (hp : p ≠ 0) (g : K⟦X⟧⟦X⟧) : K⟦X⟧⟦X⟧ :=
   g.map (PowerSeries.expand p hp).toRingHom
 theorem injective_powerSeries_expand (p : ℕ) (hp : p ≠ 0) :
-    Function.Injective (PowerSeries.expand p hp : K⟦X⟧ → K⟦X⟧) := fun _ _ h =>
+    𝒢 (PowerSeries.expand p hp : K⟦X⟧ → K⟦X⟧) := fun _ _ h =>
   PowerSeries.ext fun n => by simpa using congrArg (PowerSeries.coeff (p * n)) h
 theorem powerSeries_expand_mem_maximalIdeal_iff (p : ℕ) (hp : p ≠ 0) (f : K⟦X⟧) :
     PowerSeries.expand p hp f ∈ IsLocalRing.maximalIdeal K⟦X⟧ ↔
@@ -4646,24 +4633,23 @@ theorem powerSeries_map_mem_maximalIdeal_iff {L : Type*} [Field L] (σ : K →+*
     RingHom.mem_ker]
   change σ f.constantCoeff = 0 ↔ f.constantCoeff = 0
   exact map_eq_zero_iff σ σ.injective
-theorem isDistinguishedAt_mapPowerSeriesPolynomial {L : Type*} [Field L] (σ : K →+* L)
+theorem zz0k {L : Type*} [Field L] (σ : K →+* L)
     {f : K⟦X⟧[X]} (H : f.IsDistinguishedAt (IsLocalRing.maximalIdeal K⟦X⟧)) :
     (mapPowerSeriesPolynomial σ f).IsDistinguishedAt (IsLocalRing.maximalIdeal L⟦X⟧) := by
   refine ⟨⟨?_⟩, H.monic.map _⟩
   intro n hn
   rw [mapPowerSeriesPolynomial, coeff_map, powerSeries_map_mem_maximalIdeal_iff]
   exact H.mem (hn.trans_eq (H.monic.natDegree_map _))
-theorem ramifyPowerSeriesPolynomial_comp (p : ℕ) (hp : p ≠ 0) (q : ℕ) (hq : q ≠ 0) (f : K⟦X⟧[X]) :
+theorem zz0s (p : ℕ) (hp : p ≠ 0) (q : ℕ) (hq : q ≠ 0) (f : K⟦X⟧[X]) :
     ramifyPowerSeriesPolynomial p hp (ramifyPowerSeriesPolynomial q hq f) =
-      ramifyPowerSeriesPolynomial (p * q) (p.mul_ne_zero hp hq) f :=
-  Polynomial.ext fun n => by
+      ramifyPowerSeriesPolynomial (p * q) (p.mul_ne_zero hp hq) f := 𝓧 fun n => by
     simp only [ramifyPowerSeriesPolynomial, coeff_map]
     exact (PowerSeries.expand_mul p hp q hq (f.coeff n)).symm
 theorem ramifyPowerSeriesPolynomial_mul (p : ℕ) (hp : p ≠ 0) (f g : K⟦X⟧[X]) :
     ramifyPowerSeriesPolynomial p hp (f * g) =
       ramifyPowerSeriesPolynomial p hp f * ramifyPowerSeriesPolynomial p hp g := by
   simp [ramifyPowerSeriesPolynomial]
-theorem isDistinguishedAt_ramifyPowerSeriesPolynomial {f : K⟦X⟧[X]}
+theorem zz08 {f : K⟦X⟧[X]}
     (H : f.IsDistinguishedAt (IsLocalRing.maximalIdeal K⟦X⟧)) (p : ℕ) (hp : p ≠ 0) :
     (ramifyPowerSeriesPolynomial p hp f).IsDistinguishedAt (IsLocalRing.maximalIdeal K⟦X⟧) := by
   refine ⟨⟨?_⟩, H.monic.map _⟩
@@ -4671,15 +4657,15 @@ theorem isDistinguishedAt_ramifyPowerSeriesPolynomial {f : K⟦X⟧[X]}
   rw [ramifyPowerSeriesPolynomial, coeff_map]
   exact (powerSeries_expand_mem_maximalIdeal_iff p hp (f.coeff n)).2
     (H.mem (hn.trans_eq (H.monic.natDegree_map _)))
-theorem isWeierstrassFactorization_ramify {g : K⟦X⟧⟦X⟧} {f : K⟦X⟧[X]} {h : K⟦X⟧⟦X⟧}
+theorem zz0p {g : K⟦X⟧⟦X⟧} {f : K⟦X⟧[X]} {h : K⟦X⟧⟦X⟧}
     (H : g.IsWeierstrassFactorization f h) (p : ℕ) (hp : p ≠ 0) :
     (ramifyIteratedPowerSeries p hp g).IsWeierstrassFactorization
       (ramifyPowerSeriesPolynomial p hp f) (ramifyIteratedPowerSeries p hp h) := by
-  refine ⟨isDistinguishedAt_ramifyPowerSeriesPolynomial H.isDistinguishedAt p hp,
+  refine ⟨zz08 H.isDistinguishedAt p hp,
     H.isUnit.map _, ?_⟩
   simp only [ramifyIteratedPowerSeries, ramifyPowerSeriesPolynomial, H.eq_mul, map_mul,
     Polynomial.polynomial_map_coe]
-theorem constantCoeff_eq_zero_of_isRoot_of_isDistinguishedAt {f : K⟦X⟧[X]}
+theorem zz03 {f : K⟦X⟧[X]}
     (H : f.IsDistinguishedAt (IsLocalRing.maximalIdeal K⟦X⟧)) {s : K⟦X⟧} (hs : f.IsRoot s) :
     s.constantCoeff = 0 := by
   have h := H.toIsWeaklyEisensteinAt.pow_natDegree_le_of_root_of_monic_mem hs H.monic _ le_rfl
@@ -4701,7 +4687,7 @@ theorem HasRamifiedPowerSeriesSplitting.mul {f g : K⟦X⟧[X]} (Hf : HasRamifie
     hf.map (PowerSeries.expand q hq).toRingHom
   have h₂ : (ramifyPowerSeriesPolynomial p hp (ramifyPowerSeriesPolynomial q hq g)).Splits :=
     hg.map (PowerSeries.expand p hp).toRingHom
-  rw [ramifyPowerSeriesPolynomial_comp] at h₁ h₂
+  rw [zz0s] at h₁ h₂
   rw [ramifyPowerSeriesPolynomial_mul]
   exact (by simpa only [mul_comm q p] using h₁ :
     (ramifyPowerSeriesPolynomial (p * q) (p.mul_ne_zero hp hq) f).Splits).mul h₂
@@ -4709,15 +4695,15 @@ theorem HasRamifiedPowerSeriesSplitting.of_ramify {f : K⟦X⟧[X]} (p : ℕ) (h
     (H : HasRamifiedPowerSeriesSplitting (ramifyPowerSeriesPolynomial p hp f)) :
     HasRamifiedPowerSeriesSplitting f :=
   let ⟨q, hq, h⟩ := H
-  ⟨q * p, q.mul_ne_zero hq hp, by rw [← ramifyPowerSeriesPolynomial_comp]; exact h⟩
+  ⟨q * p, q.mul_ne_zero hq hp, by rw [← zz0s]; exact h⟩
 def HasRamifiedRootProperty (K : Type*) [Field K] : Prop :=
   ∀ f : Polynomial (PowerSeries K), f.Monic → 0 < f.natDegree →
     ∃ (p : ℕ) (hp : p ≠ 0) (s : PowerSeries K), (ramifyPowerSeriesPolynomial p hp f).IsRoot s
-theorem hasRamifiedPowerSeriesSplitting_of_hasRamifiedRootProperty
+theorem zz1q
     (Hroot : HasRamifiedRootProperty K) (f : K⟦X⟧[X]) (hf : f.Monic) :
     HasRamifiedPowerSeriesSplitting f := by
   generalize hfn : f.natDegree = n
-  induction n using Nat.strong_induction_on generalizing f with
+  induction n using 𝓎 generalizing f with
   | h n ih =>
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · rw [eq_one_of_monic_natDegree_zero hf hfn]
@@ -4733,10 +4719,10 @@ theorem hasRamifiedPowerSeriesSplitting_of_hasRamifiedRootProperty
     rw [← mul_divByMonic_eq_iff_isRoot.2 hs]
     exact (HasRamifiedPowerSeriesSplitting.of_splits (Splits.X_sub_C s)).mul (ih _
       (by rw [natDegree_divByMonic _ hl, hFn, natDegree_X_sub_C]; omega) _ hq rfl)
-theorem hasRamifiedPowerSeriesSplittingOver_of_hasRamifiedRootProperty {L : Type*} [Field L]
+theorem zz1e {L : Type*} [Field L]
     (σ : K →+* L) (Hroot : HasRamifiedRootProperty L) {f : K⟦X⟧[X]} (hf : f.Monic) :
     HasRamifiedPowerSeriesSplittingOver σ f :=
-  hasRamifiedPowerSeriesSplitting_of_hasRamifiedRootProperty Hroot _ (hf.map _)
+  zz1q Hroot _ (hf.map _)
 end Math
 end
 end
@@ -4754,20 +4740,20 @@ theorem exists_strictAnti_parameter_approach {σ : Type*} [Finite σ] {A : Set (
     ∃ x : ℕ → (σ → ℝ), (∀ n, x n ∈ A) ∧ StrictAnti (fun n => x n parameter) ∧
       (∀ n, 0 < x n parameter) ∧ Tendsto x atTop (𝓝 x₀) ∧
       Tendsto (fun n => x n parameter) atTop (𝓝 0) := by
-  let : Fintype σ := Fintype.ofFinite σ
+  let : Fintype σ := 𝒤 σ
   obtain ⟨z, hzmem, hzlim⟩ := (mem_closure_iff_seq_limit.mp hclosure)
   let a : ℕ → ℝ := fun n => z n parameter
   have hapos : ∀ n, 0 < a n := fun n => (hzmem n).2
   have halim : Tendsto a atTop (𝓝 0) := by
     simpa [a, hparameter] using (tendsto_pi_nhds.mp hzlim) parameter
-  have hglb : IsGLB (Set.range a) 0 := IsGLB.range_of_tendsto (fun n => (hapos n).le) halim
-  have hzero_notMem : (0 : ℝ) ∉ Set.range a := by
+  have hglb : IsGLB (𝒽 a) 0 := IsGLB.range_of_tendsto (fun n => (hapos n).le) halim
+  have hzero_notMem : (0 : ℝ) ∉ 𝒽 a := by
     rintro ⟨n, hn⟩
     exact (hapos n).ne' hn
   obtain ⟨u, huanti, -, hulim, humem⟩ :=
-    hglb.exists_seq_strictAnti_tendsto_of_notMem hzero_notMem ⟨a 0, Set.mem_range_self 0⟩
+    hglb.exists_seq_strictAnti_tendsto_of_notMem hzero_notMem ⟨a 0, 𝔚 0⟩
   choose φ hφ using humem
-  have hφinj : Function.Injective φ := fun n m hnm =>
+  have hφinj : 𝒢 φ := fun n m hnm =>
     huanti.injective (by rw [← hφ n, ← hφ m, hnm])
   let x : ℕ → (σ → ℝ) := z ∘ φ
   have hxanti : StrictAnti (fun n => x n parameter) := by
@@ -4777,7 +4763,7 @@ theorem exists_strictAnti_parameter_approach {σ : Type*} [Finite σ] {A : Set (
     exact huanti hnm
   exact ⟨x, fun n => (hzmem (φ n)).1, hxanti, fun n => (hzmem (φ n)).2,
     hzlim.comp hφinj.nat_tendsto_atTop, hulim.congr fun n => (hφ n).symm⟩
-theorem exists_commonRamification_centeredSplittingsOver {K L : Type*} [Field K] [Field L]
+theorem zz3d {K L : Type*} [Field K] [Field L]
     {J : Type*} [Finite J] (σ : K →+* L) (Hroot : HasRamifiedRootProperty L)
     (f : J → Polynomial (PowerSeries K))
     (Hdist : ∀ j, (f j).IsDistinguishedAt (IsLocalRing.maximalIdeal (PowerSeries K))) :
@@ -4786,23 +4772,23 @@ theorem exists_commonRamification_centeredSplittingsOver {K L : Type*} [Field K]
       ∀ s, (ramifyPowerSeriesPolynomial q hq (mapPowerSeriesPolynomial σ (f j))).IsRoot s →
         s.constantCoeff = 0 := by
   classical
-  let : Fintype J := Fintype.ofFinite J
+  let : Fintype J := 𝒤 J
   choose p hp hsplit using fun j =>
-    hasRamifiedPowerSeriesSplittingOver_of_hasRamifiedRootProperty σ Hroot (Hdist j).monic
+    zz1e σ Hroot (Hdist j).monic
   let q : ℕ := ∏ j, p j
-  have hq : q ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ => hp j
+  have hq : q ≠ 0 := 𝓏.mpr fun j _ => hp j
   refine ⟨q, hq, fun j => ⟨?_, fun s hs => ?_⟩⟩
-  · have hp_dvd : p j ∣ q := Finset.dvd_prod_of_mem (fun k => p k) (Finset.mem_univ j)
+  · have hp_dvd : p j ∣ q := Finset.dvd_prod_of_mem (fun k => p k) (𝒵 j)
     obtain ⟨r, hr⟩ := hp_dvd
     have hr_ne : r ≠ 0 := fun hr0 => hq (by rw [hr, hr0, mul_zero])
     have hsplit' : (ramifyPowerSeriesPolynomial r hr_ne (ramifyPowerSeriesPolynomial (p j) (hp j)
         (mapPowerSeriesPolynomial σ (f j)))).Splits :=
       (hsplit j).map (PowerSeries.expand r hr_ne).toRingHom
-    rw [ramifyPowerSeriesPolynomial_comp] at hsplit'
+    rw [zz0s] at hsplit'
     simpa [hr, mul_comm] using hsplit'
-  · exact constantCoeff_eq_zero_of_isRoot_of_isDistinguishedAt
-      (isDistinguishedAt_ramifyPowerSeriesPolynomial
-        (isDistinguishedAt_mapPowerSeriesPolynomial σ (Hdist j)) q hq) hs
+  · exact zz03
+      (zz08
+        (zz0k σ (Hdist j)) q hq) hs
 end CurveSelection.Internal.AlgebraicReduction
 end Math
 end
@@ -4816,35 +4802,35 @@ open Math.PolynomialSignCell
 namespace Math
 namespace CurveSelection.Internal.AnalyticSign
 variable {ι σ : Type*}
-theorem eventually_mem_signCell_of_analyticAt_of_frequently [Finite ι] (P : ι → MvPolynomial σ ℝ)
+theorem zz2o [Finite ι] (P : ι → MvPolynomial σ ℝ)
     (τ : SignPattern ι) (γ : ℝ → Assignment σ) (hγ : ∀ v, AnalyticAt ℝ (fun t => γ t v) 0)
     (hfrequent : ∃ᶠ t in nhdsWithin (0 : ℝ) (Ioi 0), γ t ∈ signCell P τ) :
     ∀ᶠ t in nhdsWithin (0 : ℝ) (Ioi 0), γ t ∈ signCell P τ := by
   have hi (i : ι) : ∀ᶠ t in nhdsWithin (0 : ℝ) (Ioi 0),
-      SignType.sign (MvPolynomial.eval (γ t) (P i)) = τ i := by
-    have hf : AnalyticAt ℝ (fun t => MvPolynomial.eval (γ t) (P i)) 0 := by
+      SignType.sign (𝒜 (γ t) (P i)) = τ i := by
+    have hf : AnalyticAt ℝ (fun t => 𝒜 (γ t) (P i)) 0 := by
       simpa [MvPolynomial.aeval_def] using AnalyticAt.aeval_mvPolynomial hγ (P i)
     obtain ⟨c, hc⟩ : ∃ c : SignType, ∀ᶠ t in nhdsWithin (0 : ℝ) (Ioi 0),
-        SignType.sign (MvPolynomial.eval (γ t) (P i)) = c := by
+        SignType.sign (𝒜 (γ t) (P i)) = c := by
       rcases analyticAt_eventually_eq_or_lt_or_gt hf (analyticAt_const (v := (0 : ℝ))) with
         h | h | h
       exacts [⟨0, h.mono fun _ => sign_eq_zero_iff.2⟩, ⟨-1, h.mono fun _ => sign_eq_neg_one_iff.2⟩,
         ⟨1, h.mono fun _ => sign_eq_one_iff.2⟩]
     obtain ⟨t, h1, h2⟩ := (hfrequent.and_eventually hc).exists
     exact hc.mono fun _ hs => hs.trans ((congrFun h1 i).symm.trans h2).symm
-  filter_upwards [Filter.eventually_all.mpr hi] with t ht
+  filter_upwards [𝔏.mpr hi] with t ht
   exact funext ht
-theorem hasAnalyticPowerCurveAt_signCell_of_frequently [Finite ι] [Fintype σ]
+theorem zz3s [Finite ι] [Fintype σ]
     (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (coordinate : Assignment σ →L[ℝ] ℝ)
     (x₀ : Assignment σ) (q : ℕ) (γ : ℝ → Assignment σ) (hq : 0 < q) (hγ : AnalyticAt ℝ γ 0)
     (hγ0 : γ 0 = x₀) (hfrequent : ∃ᶠ t in nhdsWithin (0 : ℝ) (Ioi 0), γ t ∈ signCell P τ)
     (hpower : ∀ᶠ t in nhdsWithin (0 : ℝ) (Ioi 0), coordinate (γ t) = t ^ q) :
     HasAnalyticPowerCurveAt (signCell P τ) coordinate x₀ := by
   obtain ⟨eta, heta, h⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp
-    ((eventually_mem_signCell_of_analyticAt_of_frequently P τ γ (analyticAt_pi_iff.1 hγ)
+    ((zz2o P τ γ (analyticAt_pi_iff.1 hγ)
       hfrequent).and hpower)
   exact ⟨q, γ, eta, hq, heta, hγ, hγ0, fun t ht => h ht⟩
-theorem hasAnalyticPowerCurveAt_of_finite_complexAnalytic_branches {κ : σ → Type*} [Finite ι]
+theorem zz1r {κ : σ → Type*} [Finite ι]
     [Fintype σ] [∀ v, Finite (κ v)] (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι)
     (coordinate : Assignment σ →L[ℝ] ℝ) (x₀ : Assignment σ) (q : ℕ) (hq : 0 < q)
     (branch : ∀ v, κ v → ℂ → ℂ) (hbranch_analytic : ∀ v k, AnalyticAt ℂ (branch v k) 0)
@@ -4856,17 +4842,17 @@ theorem hasAnalyticPowerCurveAt_of_finite_complexAnalytic_branches {κ : σ → 
     (hcovered : ∀ n v, ∃ k, (branch v k (t n)).re = x n v) :
     HasAnalyticPowerCurveAt (signCell P τ) coordinate x₀ := by
   classical
-  let : Fintype ι := Fintype.ofFinite ι
-  let (v : σ) : Fintype (κ v) := Fintype.ofFinite (κ v)
+  let : Fintype ι := 𝒤 ι
+  let (v : σ) : Fintype (κ v) := 𝒤 (κ v)
   choose selected hselected using hcovered
-  obtain ⟨k, hk⟩ := Filter.frequently_exists.1 (Frequently.of_forall fun n =>
+  obtain ⟨k, hk⟩ := 𝔄.1 (Frequently.of_forall fun n =>
     ⟨fun v => selected n v, rfl⟩ : ∃ᶠ n in atTop, ∃ k : ∀ v, κ v, (fun v => selected n v) = k)
   let γ : ℝ → Assignment σ := fun u v => (branch v (k v) u).re
   have hmatch : ∃ᶠ n in atTop, γ (t n) = x n := hk.mono fun n hn => funext fun v => by
     change (branch v (k v) (t n)).re = x n v
     rw [← congrFun hn v]
     exact hselected n v
-  exact hasAnalyticPowerCurveAt_signCell_of_frequently P τ coordinate x₀ q γ hq
+  exact zz3s P τ coordinate x₀ q γ hq
     (analyticAt_pi_iff.2 fun v => (hbranch_analytic v (k v)).re_ofReal)
     (funext fun v => hbranch_zero v (k v)) (ht.frequently (hmatch.mono fun n hn => hn.symm ▸ hx n))
     (.of_forall fun u => hbranch_coordinate k u)
@@ -4884,7 +4870,7 @@ namespace CurveSelection.Internal.Termination
 variable {K : Type*} [Field K]
 def formalTail (n : ℕ) (s : PowerSeries K) : PowerSeries K :=
   PowerSeries.mk fun i => PowerSeries.coeff (i + n) s
-theorem eq_X_pow_mul_formalTail_add_trunc (n : ℕ) (s : PowerSeries K) :
+theorem zz1d (n : ℕ) (s : PowerSeries K) :
     s = PowerSeries.X ^ n * formalTail n s + (s.trunc n : PowerSeries K) := by
   simpa [formalTail] using PowerSeries.eq_X_pow_mul_shift_add_trunc n s
 noncomputable def divByXPow (n : ℕ) (a : PowerSeries K) : PowerSeries K := by
@@ -4898,12 +4884,12 @@ theorem X_pow_dvd_of_le_order_toNat (a : PowerSeries K) (m : ℕ) (h : m ≤ a.o
   PowerSeries.X_pow_dvd_iff.2 fun i hi => PowerSeries.coeff_of_lt_order_toNat i (hi.trans_le h)
 def scaledTaylorTransform (f : Polynomial (PowerSeries K)) (A : PowerSeries K) (n : ℕ) :
     Polynomial (PowerSeries K) :=
-  (Polynomial.taylor A f).comp (Polynomial.C (PowerSeries.X ^ n) * Polynomial.X)
+  (𝓴 A f).comp (𝓃 (PowerSeries.X ^ n) * 𝒸)
 theorem coeff_scaledTaylorTransform (f : Polynomial (PowerSeries K)) (A : PowerSeries K)
     (n i : ℕ) : (scaledTaylorTransform f A n).coeff i =
-      (Polynomial.taylor A f).coeff i * (PowerSeries.X ^ n) ^ i :=
+      (𝓴 A f).coeff i * (PowerSeries.X ^ n) ^ i :=
   comp_C_mul_X_coeff
-theorem X_pow_add_dvd_coeff_scaledTaylorTransform_of_pos (f : Polynomial (PowerSeries K))
+theorem zz3f (f : Polynomial (PowerSeries K))
     (s : PowerSeries K) (k n i : ℕ) (hkn : k < n) (hk : k ≤ (f.derivative.eval s).order.toNat)
     (hi : 0 < i) : (PowerSeries.X : PowerSeries K) ^ (n + k) ∣
       (scaledTaylorTransform f (s.trunc n : PowerSeries K) n).coeff i := by
@@ -4912,68 +4898,66 @@ theorem X_pow_add_dvd_coeff_scaledTaylorTransform_of_pos (f : Polynomial (PowerS
   · rw [taylor_coeff_one, pow_one, pow_add, mul_comm]
     refine mul_dvd_mul ((dvd_sub_right (X_pow_dvd_of_le_order_toNat _ _ hk)).1
       ((pow_dvd_pow _ hkn.le).trans ?_)) dvd_rfl
-    exact (Dvd.intro _ (sub_eq_iff_eq_add.2 (eq_X_pow_mul_formalTail_add_trunc n s)).symm).trans
+    exact (Dvd.intro _ (sub_eq_iff_eq_add.2 (zz1d n s)).symm).trans
       (sub_dvd_eval_sub _ _ _)
   · exact dvd_mul_of_dvd_right ((pow_dvd_pow _ (by nlinarith)).trans (pow_mul _ n i).dvd) _
-theorem eval_scaledTaylorTransform_formalTail (f : Polynomial (PowerSeries K))
+theorem zz2d (f : Polynomial (PowerSeries K))
     (s : PowerSeries K) (n : ℕ) :
     (scaledTaylorTransform f (s.trunc n : PowerSeries K) n).eval (formalTail n s) =
       f.eval s := by
-  conv_rhs => rw [eq_X_pow_mul_formalTail_add_trunc n s]
+  conv_rhs => rw [zz1d n s]
   simp [scaledTaylorTransform, eval_comp, taylor_eval]
-theorem X_pow_add_dvd_coeff_scaledTaylorTransform (f : Polynomial (PowerSeries K))
+theorem zz0n (f : Polynomial (PowerSeries K))
     (s : PowerSeries K) (k n : ℕ) (hkn : k < n) (hk : k ≤ (f.derivative.eval s).order.toNat)
     (hroot : f.IsRoot s) : ∀ i : ℕ, (PowerSeries.X : PowerSeries K) ^ (n + k) ∣
       (scaledTaylorTransform f (s.trunc n : PowerSeries K) n).coeff i := by
-  have h := (X_pow_add_dvd_coeff_scaledTaylorTransform_of_pos f s k n · hkn hk)
+  have h := (zz3f f s k n · hkn hk)
   let g := scaledTaylorTransform f (s.trunc n : PowerSeries K) n
   rintro (_ | i)
   · have := map_dvd (evalRingHom (formalTail n s))
       ((C_dvd_iff_dvd_coeff (PowerSeries.X ^ (n + k)) (g - C (g.coeff 0))).2 fun i => by
         cases i <;> simp [g, h])
-    simpa [g, eval_scaledTaylorTransform_formalTail, hroot.eq_zero] using this
+    simpa [g, zz2d, hroot.eq_zero] using this
   · exact h _ i.succ_pos
-theorem eval_derivative_scaledTaylorTransform_formalTail (f : Polynomial (PowerSeries K))
+theorem zz3e (f : Polynomial (PowerSeries K))
     (s : PowerSeries K) (n : ℕ) :
     (scaledTaylorTransform f (s.trunc n : PowerSeries K) n).derivative.eval (formalTail n s) =
       PowerSeries.X ^ n * f.derivative.eval s := by
   rw [scaledTaylorTransform, derivative_comp, taylor_apply, derivative_comp]
   simp only [derivative_mul, derivative_C, derivative_X, derivative_add, zero_mul, zero_add,
     mul_one, add_zero, one_mul, eval_mul, eval_C, eval_comp, eval_add, eval_X,
-    ← eq_X_pow_mul_formalTail_add_trunc]
+    ← zz1d]
 noncomputable def normalizedTaylorTransform (f : Polynomial (PowerSeries K))
     (A : PowerSeries K) (n k : ℕ) : Polynomial (PowerSeries K) :=
-  ∑ i ∈ Finset.range (f.natDegree + 1),
-    Polynomial.monomial i (divByXPow (n + k) ((scaledTaylorTransform f A n).coeff i))
-theorem C_X_pow_mul_normalizedTaylorTransform (f : Polynomial (PowerSeries K))
+  ∑ i ∈ 𝒯 (f.natDegree + 1), 𝓭 i (divByXPow (n + k) ((scaledTaylorTransform f A n).coeff i))
+theorem zz2e (f : Polynomial (PowerSeries K))
     (A : PowerSeries K) (n k : ℕ) (hdiv : ∀ i : ℕ, i ≤ f.natDegree →
       (PowerSeries.X : PowerSeries K) ^ (n + k) ∣ (scaledTaylorTransform f A n).coeff i) :
-    Polynomial.C (PowerSeries.X ^ (n + k)) * normalizedTaylorTransform f A n k =
+    𝓃 (PowerSeries.X ^ (n + k)) * normalizedTaylorTransform f A n k =
       scaledTaylorTransform f A n := by
   ext i : 1
-  simp only [coeff_C_mul, normalizedTaylorTransform, finsetSum_coeff, coeff_monomial,
-    Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
+  simp only [coeff_C_mul, normalizedTaylorTransform, finsetSum_coeff, coeff_monomial, 𝓛, 𝒹, 𝓦]
   split_ifs with hi
   · exact X_pow_mul_divByXPow _ _ (hdiv i hi)
   · simp [coeff_scaledTaylorTransform, coeff_eq_zero_of_natDegree_lt
       ((natDegree_taylor f A).trans_lt (not_le.1 hi))]
-theorem normalizedTaylorTransform_root_and_derivative (f : Polynomial (PowerSeries K))
+theorem zz40 (f : Polynomial (PowerSeries K))
     (s : PowerSeries K) (k n : ℕ) (hkn : k < n) (hroot : f.IsRoot s)
     (horder : (f.derivative.eval s).order.toNat = k) :
     let H := normalizedTaylorTransform f (s.trunc n : PowerSeries K) n k
     H.IsRoot (formalTail n s) ∧
       PowerSeries.X ^ k * H.derivative.eval (formalTail n s) = f.derivative.eval s := by
-  have h := C_X_pow_mul_normalizedTaylorTransform f (s.trunc n : PowerSeries K) n k fun i _ =>
-    X_pow_add_dvd_coeff_scaledTaylorTransform f s k n hkn horder.ge hroot i
+  have h := zz2e f (s.trunc n : PowerSeries K) n k fun i _ =>
+    zz0n f s k n hkn horder.ge hroot i
   have h1 := congrArg (eval (formalTail n s)) h
   have h2 := congrArg (eval (formalTail n s) ∘ derivative) h
   simp only [Function.comp, derivative_C_mul, eval_mul, eval_C,
-    eval_scaledTaylorTransform_formalTail,
-    eval_derivative_scaledTaylorTransform_formalTail] at h1 h2
+    zz2d,
+    zz3e] at h1 h2
   refine ⟨by simpa [hroot.eq_zero, PowerSeries.X_ne_zero] using h1,
     mul_left_cancel₀ (pow_ne_zero n PowerSeries.X_ne_zero) ?_⟩
   rwa [← mul_assoc, ← pow_add]
-theorem simple_specialFiber_of_normalized_derivative (H : Polynomial (PowerSeries K))
+theorem zz4c (H : Polynomial (PowerSeries K))
     (s : PowerSeries K) (k : ℕ) (D : PowerSeries K) (hD : D ≠ 0) (horder : D.order.toNat = k)
     (hderivative : PowerSeries.X ^ k * H.derivative.eval s = D) :
     (H.derivative.map PowerSeries.constantCoeff).eval s.constantCoeff ≠ 0 := by
@@ -4981,69 +4965,67 @@ theorem simple_specialFiber_of_normalized_derivative (H : Polynomial (PowerSerie
   simp [PowerSeries.coeff_X_pow_mul'] at this
   rw [eval_map_apply, this]
   simpa [← horder] using PowerSeries.coeff_order hD
-theorem normalizedTaylorTransform_has_simple_specialFiber_of_lt (f : Polynomial (PowerSeries K))
+theorem zz23 (f : Polynomial (PowerSeries K))
     (s : PowerSeries K) (k n : ℕ) (hkn : k < n) (hroot : f.IsRoot s)
     (hD : f.derivative.eval s ≠ 0) (horder : (f.derivative.eval s).order.toNat = k) :
     let tail := formalTail n s
     let H := normalizedTaylorTransform f (s.trunc n : PowerSeries K) n k
     H.IsRoot tail ∧ (H.map PowerSeries.constantCoeff).IsRoot tail.constantCoeff ∧
       (H.derivative.map PowerSeries.constantCoeff).eval tail.constantCoeff ≠ 0 := by
-  obtain ⟨h1, h2⟩ := normalizedTaylorTransform_root_and_derivative f s k n hkn hroot horder
+  obtain ⟨h1, h2⟩ := zz40 f s k n hkn hroot horder
   exact ⟨h1, by rw [IsRoot, eval_map_apply, h1.eq_zero, map_zero],
-    simple_specialFiber_of_normalized_derivative _ _ k _ hD horder h2⟩
+    zz4c _ _ k _ hD horder h2⟩
 def scaledBivPolynomialTaylorTransform (Q : Polynomial (Polynomial K)) (A : Polynomial K)
     (n : ℕ) : Polynomial (Polynomial K) :=
-  (Polynomial.taylor A Q).comp (Polynomial.C (Polynomial.X ^ n) * Polynomial.X)
-theorem map_scaledBivPolynomialTaylorTransform (Q : Polynomial (Polynomial K))
+  (𝓴 A Q).comp (𝓃 (𝒸 ^ n) * 𝒸)
+theorem zz21 (Q : Polynomial (Polynomial K))
     (A : Polynomial K) (n : ℕ) :
     bivPolynomialToPowerSeriesPolynomial (scaledBivPolynomialTaylorTransform Q A n) =
       scaledTaylorTransform (bivPolynomialToPowerSeriesPolynomial Q) (A : PowerSeries K) n := by
   simp [bivPolynomialToPowerSeriesPolynomial, scaledBivPolynomialTaylorTransform,
-    scaledTaylorTransform, taylor_apply, Polynomial.map_comp]
-theorem polynomial_X_pow_dvd_of_powerSeries_X_pow_dvd (a : Polynomial K) (m : ℕ)
+    scaledTaylorTransform, taylor_apply, 𝓘]
+theorem zz3z (a : Polynomial K) (m : ℕ)
     (h : (PowerSeries.X : PowerSeries K) ^ m ∣ (a : PowerSeries K)) :
-    (Polynomial.X : Polynomial K) ^ m ∣ a :=
+    (𝒸 : Polynomial K) ^ m ∣ a :=
   Polynomial.X_pow_dvd_iff.2 fun i hi => by simpa using PowerSeries.X_pow_dvd_iff.1 h i hi
 noncomputable def polynomialDivByXPow (m : ℕ) (a : Polynomial K) : Polynomial K := by
   classical
-  exact if h : (Polynomial.X : Polynomial K) ^ m ∣ a then Classical.choose h else 0
+  exact if h : (𝒸 : Polynomial K) ^ m ∣ a then Classical.choose h else 0
 theorem polynomial_X_pow_mul_divByXPow (m : ℕ) (a : Polynomial K)
-    (h : (Polynomial.X : Polynomial K) ^ m ∣ a) :
-    Polynomial.X ^ m * polynomialDivByXPow m a = a := by
+    (h : (𝒸 : Polynomial K) ^ m ∣ a) :
+    𝒸 ^ m * polynomialDivByXPow m a = a := by
   rw [polynomialDivByXPow, dif_pos h, ← Classical.choose_spec h]
 noncomputable def normalizedBivPolynomialTaylorTransform (Q : Polynomial (Polynomial K))
     (A : Polynomial K) (n k : ℕ) : Polynomial (Polynomial K) :=
-  ∑ i ∈ Finset.range (Q.natDegree + 1),
-    Polynomial.monomial i
+  ∑ i ∈ 𝒯 (Q.natDegree + 1), 𝓭 i
       (polynomialDivByXPow (n + k) ((scaledBivPolynomialTaylorTransform Q A n).coeff i))
-theorem C_X_pow_mul_normalizedBivPolynomialTaylorTransform (Q : Polynomial (Polynomial K))
+theorem zz2y (Q : Polynomial (Polynomial K))
     (A : Polynomial K) (n k : ℕ) (hdiv : ∀ i : ℕ, i ≤ Q.natDegree →
-      (Polynomial.X : Polynomial K) ^ (n + k) ∣
+      (𝒸 : Polynomial K) ^ (n + k) ∣
         (scaledBivPolynomialTaylorTransform Q A n).coeff i) :
-    Polynomial.C (Polynomial.X ^ (n + k)) * normalizedBivPolynomialTaylorTransform Q A n k =
+    𝓃 (𝒸 ^ (n + k)) * normalizedBivPolynomialTaylorTransform Q A n k =
       scaledBivPolynomialTaylorTransform Q A n := by
   ext i : 1
-  simp only [coeff_C_mul, normalizedBivPolynomialTaylorTransform, finsetSum_coeff, coeff_monomial,
-    Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
+  simp only [coeff_C_mul, normalizedBivPolynomialTaylorTransform, finsetSum_coeff, coeff_monomial, 𝓛, 𝒹, 𝓦]
   split_ifs with hi
   · exact polynomial_X_pow_mul_divByXPow _ _ (hdiv i hi)
   · rw [mul_zero, scaledBivPolynomialTaylorTransform, comp_C_mul_X_coeff,
       coeff_eq_zero_of_natDegree_lt ((natDegree_taylor Q A).trans_lt (not_le.1 hi)), zero_mul]
-theorem normalizedBivPolynomialTaylorTransform_identity_of_formalRoot
+theorem zz0i
     (Q : Polynomial (Polynomial K)) (s : PowerSeries K) (k n : ℕ) (hkn : k < n)
     (hroot : (bivPolynomialToPowerSeriesPolynomial Q).IsRoot s)
     (horder : ((bivPolynomialToPowerSeriesPolynomial Q).derivative.eval s).order.toNat = k) :
-    Polynomial.C (Polynomial.X ^ (n + k)) *
+    𝓃 (𝒸 ^ (n + k)) *
         normalizedBivPolynomialTaylorTransform Q (s.trunc n) n k =
       scaledBivPolynomialTaylorTransform Q (s.trunc n) n := by
-  refine C_X_pow_mul_normalizedBivPolynomialTaylorTransform _ _ _ _ fun i _ =>
-    polynomial_X_pow_dvd_of_powerSeries_X_pow_dvd _ _ ?_
-  have := congrArg (coeff · i) (map_scaledBivPolynomialTaylorTransform Q (s.trunc n) n)
+  refine zz2y _ _ _ _ fun i _ =>
+    zz3z _ _ ?_
+  have := congrArg (coeff · i) (zz21 Q (s.trunc n) n)
   simp only [bivPolynomialToPowerSeriesPolynomial, coeff_map,
     coeToPowerSeries.ringHom_apply] at this
   rw [this]
-  exact X_pow_add_dvd_coeff_scaledTaylorTransform _ s k n hkn horder.ge hroot i
-theorem map_normalizedBivPolynomialTaylorTransform_of_formalRoot (Q : Polynomial (Polynomial K))
+  exact zz0n _ s k n hkn horder.ge hroot i
+theorem zz20 (Q : Polynomial (Polynomial K))
     (s : PowerSeries K) (k n : ℕ) (hkn : k < n)
     (hroot : (bivPolynomialToPowerSeriesPolynomial Q).IsRoot s)
     (horder : ((bivPolynomialToPowerSeriesPolynomial Q).derivative.eval s).order.toNat = k) :
@@ -5052,29 +5034,29 @@ theorem map_normalizedBivPolynomialTaylorTransform_of_formalRoot (Q : Polynomial
       normalizedTaylorTransform (bivPolynomialToPowerSeriesPolynomial Q)
         (s.trunc n : PowerSeries K) n k := by
   refine mul_left_cancel₀ (C_ne_zero.2 (pow_ne_zero (n + k) (PowerSeries.X_ne_zero (R := K)))) ?_
-  rw [C_X_pow_mul_normalizedTaylorTransform _ _ n k fun i _ =>
-      X_pow_add_dvd_coeff_scaledTaylorTransform _ s k n hkn horder.ge hroot i,
-    ← map_scaledBivPolynomialTaylorTransform,
-    ← normalizedBivPolynomialTaylorTransform_identity_of_formalRoot Q s k n hkn hroot horder]
+  rw [zz2e _ _ n k fun i _ =>
+      zz0n _ s k n hkn horder.ge hroot i,
+    ← zz21,
+    ← zz0i Q s k n hkn hroot horder]
   simp [bivPolynomialToPowerSeriesPolynomial]
 def bivEvalAt (Q : Polynomial (Polynomial K)) (x y : K) : K :=
-  Polynomial.eval₂ (Polynomial.evalRingHom x) y Q
+  Polynomial.eval₂ (𝒝 x) y Q
 theorem bivEvalAt_scaledBivPolynomialTaylorTransform (Q : Polynomial (Polynomial K))
     (A : Polynomial K) (n : ℕ) (x z : K) :
     bivEvalAt (scaledBivPolynomialTaylorTransform Q A n) x z =
       bivEvalAt Q x (A.eval x + x ^ n * z) := by
   simp [bivEvalAt, scaledBivPolynomialTaylorTransform, taylor_apply, eval₂_comp, eval₂_pow,
     add_comm, mul_comm]
-theorem bivEvalAt_normalizedBivPolynomialTaylorTransform_of_formalRoot
+theorem zz1f
     (Q : Polynomial (Polynomial K)) (s : PowerSeries K) (k n : ℕ) (hkn : k < n)
     (hroot : (bivPolynomialToPowerSeriesPolynomial Q).IsRoot s)
     (horder : ((bivPolynomialToPowerSeriesPolynomial Q).derivative.eval s).order.toNat = k)
     (x z : K) : bivEvalAt Q x ((s.trunc n).eval x + x ^ n * z) =
       x ^ (n + k) * bivEvalAt (normalizedBivPolynomialTaylorTransform Q (s.trunc n) n k) x z := by
   rw [← bivEvalAt_scaledBivPolynomialTaylorTransform,
-    ← normalizedBivPolynomialTaylorTransform_identity_of_formalRoot Q s k n hkn hroot horder]
+    ← zz0i Q s k n hkn hroot horder]
   simp [bivEvalAt, eval₂_pow]
-theorem normalizedBivPolynomialTaylorTransform_has_simple_specialFiber_of_lt
+theorem zz14
     (Q : Polynomial (Polynomial K)) (s : PowerSeries K) (k n : ℕ) (hkn : k < n)
     (hroot : (bivPolynomialToPowerSeriesPolynomial Q).IsRoot s)
     (hD : (bivPolynomialToPowerSeriesPolynomial Q).derivative.eval s ≠ 0)
@@ -5087,15 +5069,15 @@ theorem normalizedBivPolynomialTaylorTransform_has_simple_specialFiber_of_lt
       (∀ x z : K, bivEvalAt Q x (A.eval x + x ^ n * z) = x ^ (n + k) * bivEvalAt R x z) ∧
       bivEvalAt R 0 c = 0 ∧ bivEvalAt R.derivative 0 c ≠ 0 := by
   obtain ⟨-, h1, h2⟩ :=
-    normalizedTaylorTransform_has_simple_specialFiber_of_lt _ s k n hkn hroot hD horder
+    zz23 _ s k n hkn hroot hD horder
   have hhom : PowerSeries.constantCoeff.comp coeToPowerSeries.ringHom = evalRingHom (0 : K) := by
     ext <;> simp [← PowerSeries.coeff_zero_eq_constantCoeff]
-  rw [← map_normalizedBivPolynomialTaylorTransform_of_formalRoot Q s k n hkn hroot horder,
+  rw [← zz20 Q s k n hkn hroot horder,
     bivPolynomialToPowerSeriesPolynomial] at h1 h2
   rw [derivative_map] at h2
   simp only [IsRoot, map_map, hhom, eval_map] at h1 h2
   exact ⟨by simp [← coeff_zero_eq_eval_zero, PowerSeries.coeff_trunc, hkn.pos],
-    bivEvalAt_normalizedBivPolynomialTaylorTransform_of_formalRoot Q s k n hkn hroot horder, h1, h2⟩
+    zz1f Q s k n hkn hroot horder, h1, h2⟩
 end CurveSelection.Internal.Termination
 end Math
 end
@@ -5114,7 +5096,7 @@ local instance chosenNormalizationMonoid : NormalizationMonoid (Polynomial (Poly
   UniqueFactorizationMonoid.strongNormalizationMonoid.toNormalizationMonoid
 noncomputable def irreducibleFactors (Q : K[X][X]) : Multiset K[X][X] :=
   normalizedFactors Q
-theorem exists_positiveDegree_irreducibleFactor_isRoot (Q : K[X][X]) (hQ : Q ≠ 0)
+theorem zz3t (Q : K[X][X]) (hQ : Q ≠ 0)
     (hprimitive : Q.IsPrimitive) (x y : K) (hroot : bivEvalAt Q x y = 0) :
     ∃ q : K[X][X], q ∈ irreducibleFactors Q ∧ Irreducible q ∧ 0 < q.natDegree ∧ q ∣ Q ∧
       bivEvalAt q x y = 0 := by
@@ -5127,23 +5109,23 @@ theorem exists_positiveDegree_irreducibleFactor_isRoot (Q : K[X][X]) (hQ : Q ≠
   obtain ⟨q, hq, hq0⟩ := Multiset.mem_map.mp h
   have hirr := irreducible_of_normalized_factor q hq
   have hdvd := dvd_of_mem_normalizedFactors hq
-  refine ⟨q, hq, hirr, Nat.pos_of_ne_zero fun h0 => hirr.not_isUnit ?_, hdvd, hq0⟩
+  refine ⟨q, hq, hirr, 𝓄 fun h0 => hirr.not_isUnit ?_, hdvd, hq0⟩
   rw [eq_C_of_natDegree_eq_zero h0] at hdvd ⊢
   exact (isPrimitive_iff_isUnit_of_C_dvd.mp hprimitive _ hdvd).map C
-theorem exists_irreducibleFactorTuple_frequently_isRoot {σ : Type*} [Finite σ] (Q : σ → K[X][X])
+theorem zz3k {σ : Type*} [Finite σ] (Q : σ → K[X][X])
     (hQ : ∀ j, Q j ≠ 0) (hprimitive : ∀ j, (Q j).IsPrimitive) (x : ℕ → K) (y : ℕ → σ → K)
     (hroot : ∀ n j, bivEvalAt (Q j) (x n) (y n j) = 0) :
     ∃ q : σ → K[X][X],
       (∀ j, q j ∈ irreducibleFactors (Q j) ∧ Irreducible (q j) ∧ 0 < (q j).natDegree ∧ q j ∣ Q j) ∧
       ∃ᶠ n in atTop, ∀ j, bivEvalAt (q j) (x n) (y n j) = 0 := by
   classical
-  let : Fintype σ := Fintype.ofFinite σ
+  let : Fintype σ := 𝒤 σ
   choose q hqmem hqirr hqdeg hqdvd hqroot using fun n j =>
-    exists_positiveDegree_irreducibleFactor_isRoot (Q j) (hQ j) (hprimitive j) (x n) (y n j)
+    zz3t (Q j) (hQ j) (hprimitive j) (x n) (y n j)
       (hroot n j)
   let s : ℕ → ∀ j, ↥(irreducibleFactors (Q j)).toFinset := fun n j =>
     ⟨q n j, by simpa using hqmem n j⟩
-  obtain ⟨a, ha⟩ := Filter.frequently_exists.mp
+  obtain ⟨a, ha⟩ := 𝔄.mp
     (Frequently.of_forall fun n => ⟨s n, rfl⟩ : ∃ᶠ n in atTop, ∃ a, s n = a)
   have hq {n} (hn : s n = a) j : q n j = (a j).1 := hn ▸ rfl
   obtain ⟨n₀, hn₀⟩ := ha.exists
@@ -5152,7 +5134,7 @@ theorem exists_irreducibleFactorTuple_frequently_isRoot {σ : Type*} [Finite σ]
   · simpa [hq hn₀ j] using hqirr n₀ j
   · simpa [hq hn₀ j] using hqdeg n₀ j
   · simpa [hq hn₀ j] using hqdvd n₀ j
-theorem exists_irreducibleFactorTuple_subsequence_isRoot {σ : Type*} [Finite σ] (Q : σ → K[X][X])
+theorem zz3c {σ : Type*} [Finite σ] (Q : σ → K[X][X])
     (hQ : ∀ j, Q j ≠ 0) (hprimitive : ∀ j, (Q j).IsPrimitive) (x : ℕ → K) (y : ℕ → σ → K)
     {l : Filter (K × (σ → K))} (hlim : Tendsto (fun n => (x n, y n)) atTop l)
     (hroot : ∀ n j, bivEvalAt (Q j) (x n) (y n j) = 0) :
@@ -5160,7 +5142,7 @@ theorem exists_irreducibleFactorTuple_subsequence_isRoot {σ : Type*} [Finite σ
       (∀ j, q j ∈ irreducibleFactors (Q j) ∧ Irreducible (q j) ∧ 0 < (q j).natDegree ∧ q j ∣ Q j) ∧
       Tendsto (fun n => (x (ns n), y (ns n))) atTop l ∧
       ∀ n j, bivEvalAt (q j) (x (ns n)) (y (ns n) j) = 0 := by
-  obtain ⟨q, hq, hf⟩ := exists_irreducibleFactorTuple_frequently_isRoot Q hQ hprimitive x y hroot
+  obtain ⟨q, hq, hf⟩ := zz3k Q hQ hprimitive x y hroot
   obtain ⟨ns, h₁, h₂⟩ := Filter.subseq_forall_of_frequently (x := fun n => (x n, y n))
     (p := fun w : K × (σ → K) => ∀ j, bivEvalAt (q j) w.1 (w.2 j) = 0) hlim hf
   exact ⟨q, ns, hq, h₁, h₂⟩
@@ -5186,7 +5168,7 @@ theorem analyticAt_implicitFunctionData_complex (φ : ImplicitFunctionData ℂ E
   (φ.toOpenPartialHomeomorph.analyticAt_symm' φ.pt_mem_toOpenPartialHomeomorph_source
     (hleft.prod hright) φ.hasStrictFDerivAt.hasFDerivAt.fderiv).comp_of_eq
     (analyticAt_const.prod analyticAt_id) rfl
-theorem exists_analytic_complexBivPolynomial_root_of_simple_specialFiber (R : ℂ[X][X]) (c : ℂ)
+theorem zz1b (R : ℂ[X][X]) (c : ℂ)
     (hroot : bivEvalAt R 0 c = 0) (hsimple : bivEvalAt (derivative R) 0 c ≠ 0) :
     ∃ z : ℂ → ℂ, AnalyticAt ℂ z 0 ∧ z 0 = c ∧ (∀ᶠ x in 𝓝 (0 : ℂ), bivEvalAt R x (z x) = 0) ∧
       ∀ᶠ w in 𝓝 ((0, c) : ℂ × ℂ), bivEvalAt R w.1 w.2 = 0 ↔ z w.1 = w.2 := by
@@ -5213,32 +5195,32 @@ theorem exists_analytic_complexBivPolynomial_root_of_simple_specialFiber (R : �
 def mappedBivPolynomialToPowerSeriesPolynomial {K L : Type*} [Semiring K] [Semiring L]
     (σ : K →+* L) (Q : K[X][X]) : Polynomial (PowerSeries L) :=
   Q.map
-    (Polynomial.coeToPowerSeries.ringHom.comp
+    (𝓯.comp
       (Polynomial.mapRingHom σ))
 def ramifyBivPolynomial {K : Type*} [CommSemiring K] (p : ℕ) (Q : K[X][X]) : K[X][X] :=
   Q.map
     (Polynomial.compRingHom
-      ((Polynomial.X : Polynomial K) ^ p))
+      ((𝒸 : Polynomial K) ^ p))
 theorem bivEvalAt_ramifyBivPolynomial {K : Type*} [Field K] (p : ℕ) (Q : K[X][X]) (t y : K) :
     bivEvalAt (ramifyBivPolynomial p Q) t y = bivEvalAt Q (t ^ p) y := by
   simp [bivEvalAt, ramifyBivPolynomial, eval₂_map, show (evalRingHom t).comp
     (compRingHom ((X : K[X]) ^ p)) = evalRingHom (t ^ p) from ringHom_ext (by simp) (by simp)]
-theorem mapped_ramifyBivPolynomial {K L : Type*} [Field K] [Field L] (σ : K →+* L) (p : ℕ)
+theorem zz0y {K L : Type*} [Field K] [Field L] (σ : K →+* L) (p : ℕ)
     (hp : p ≠ 0) (Q : K[X][X]) :
     mappedBivPolynomialToPowerSeriesPolynomial σ (ramifyBivPolynomial p Q) =
       ramifyPowerSeriesPolynomial p hp (mappedBivPolynomialToPowerSeriesPolynomial σ Q) := by
   simp only [mappedBivPolynomialToPowerSeriesPolynomial, ramifyBivPolynomial,
-    ramifyPowerSeriesPolynomial, Polynomial.map_map]
+    ramifyPowerSeriesPolynomial, 𝓰]
   congr 1
   exact ringHom_ext (by simp [PowerSeries.expand_C]) (by simp [PowerSeries.expand_X])
-theorem isWeierstrassFactorization_map {K L : Type*} [Field K] [Field L] (σ : K →+* L)
+theorem zz1z {K L : Type*} [Field K] [Field L] (σ : K →+* L)
     {g : PowerSeries (PowerSeries K)} {f : Polynomial (PowerSeries K)}
     {u : PowerSeries (PowerSeries K)} (H : g.IsWeierstrassFactorization f u) :
     (g.map (PowerSeries.map σ)).IsWeierstrassFactorization (mapPowerSeriesPolynomial σ f)
       (u.map (PowerSeries.map σ)) :=
-  ⟨isDistinguishedAt_mapPowerSeriesPolynomial σ H.isDistinguishedAt, H.isUnit.map _, by
+  ⟨zz0k σ H.isDistinguishedAt, H.isUnit.map _, by
     simp [H.eq_mul, mapPowerSeriesPolynomial, polynomial_map_coe]⟩
-theorem map_bivPolynomialToIteratedPowerSeries {K L : Type*} [Field K] [Field L] (σ : K →+* L)
+theorem zz0w {K L : Type*} [Field K] [Field L] (σ : K →+* L)
     (Q : K[X][X]) : (bivPolynomialToIteratedPowerSeries Q).map (PowerSeries.map σ) =
       (mappedBivPolynomialToPowerSeriesPolynomial σ Q : PowerSeries (PowerSeries L)) := by
   ext
@@ -5273,30 +5255,29 @@ theorem derivative_isRoot_of_isWeierstrassFactorization' {K : Type*} [Field K]
   rw [show f.derivative.eval₂ (algebraMap _ _) s = 0 by simpa using hsD.eq_zero,
     show f.eval₂ (algebraMap _ _) s = 0 by simpa using hs.eq_zero] at this
   simpa [IsRoot] using this
-theorem ramified_mapped_biv_isRoot_of_weierstrass_root (Q : ℝ[X][X])
+theorem zz15 (Q : ℝ[X][X])
     {f : Polynomial (PowerSeries ℝ)} {u : PowerSeries (PowerSeries ℝ)}
     (H : (bivPolynomialToIteratedPowerSeries Q).IsWeierstrassFactorization f u) (p : ℕ)
     (hp : p ≠ 0) (s : PowerSeries ℂ) (hs0 : s.constantCoeff = 0)
     (hs : (ramifyPowerSeriesPolynomial p hp
-      (mapPowerSeriesPolynomial Complex.ofRealHom f)).IsRoot s) :
+      (mapPowerSeriesPolynomial 𝒡 f)).IsRoot s) :
     (ramifyPowerSeriesPolynomial p hp
-      (mappedBivPolynomialToPowerSeriesPolynomial Complex.ofRealHom Q)).IsRoot s := by
-  have := isWeierstrassFactorization_ramify (isWeierstrassFactorization_map Complex.ofRealHom H)
+      (mappedBivPolynomialToPowerSeriesPolynomial 𝒡 Q)).IsRoot s := by
+  have := zz0p (zz1z 𝒡 H)
     p hp
-  rw [map_bivPolynomialToIteratedPowerSeries, ramifyIteratedPowerSeries_coe'] at this
+  rw [zz0w, ramifyIteratedPowerSeries_coe'] at this
   exact isRoot_of_isWeierstrassFactorization' _ _ _ this s hs0 hs
-theorem mappedBivPolynomialToPowerSeriesPolynomial_eq {K L : Type*} [Field K] [Field L]
+theorem zz07 {K L : Type*} [Field K] [Field L]
     (σ : K →+* L) (Q : K[X][X]) : mappedBivPolynomialToPowerSeriesPolynomial σ Q =
       bivPolynomialToPowerSeriesPolynomial (K := L) (Q.map (mapRingHom σ)) := by
-  simp [mappedBivPolynomialToPowerSeriesPolynomial, bivPolynomialToPowerSeriesPolynomial,
-    Polynomial.map_map]
-theorem derivative_eval_ne_zero_of_irreducible_bivPolynomial_of_coeffHom {K L : Type*}
+  simp [mappedBivPolynomialToPowerSeriesPolynomial, bivPolynomialToPowerSeriesPolynomial, 𝓰]
+theorem zz1c {K L : Type*}
     [Field K] [Field L] [CharZero K] (coeffHom : K[X] →+* PowerSeries L)
-    (hcoeffHom : Function.Injective coeffHom) (Q : K[X][X]) (hQirr : Irreducible Q)
+    (hcoeffHom : 𝒢 coeffHom) (Q : K[X][X]) (hQirr : Irreducible Q)
     (hQdegree : Q.natDegree ≠ 0) (s : PowerSeries L) (hs : (Q.map coeffHom).IsRoot s) :
     (Q.map coeffHom).derivative.eval s ≠ 0 := by
   intro hD
-  have hi : Function.Injective
+  have hi : 𝒢
       ((algebraMap (PowerSeries L) (FractionRing (PowerSeries L))).comp coeffHom) :=
     (IsFractionRing.injective _ _).comp hcoeffHom
   have e : (IsFractionRing.lift (K := FractionRing K[X]) hi).comp (algebraMap _ _) =
@@ -5307,68 +5288,67 @@ theorem derivative_eval_ne_zero_of_irreducible_bivPolynomial_of_coeffHom {K L : 
     (IsFractionRing.lift hi) (x := algebraMap _ _ s) ?_ ?_
   · rw [eval₂_map, e, ← hom_eval₂, ← eval_map, hs.eq_zero, map_zero]
   · rw [derivative_map, eval₂_map, e, ← hom_eval₂, ← eval_map, ← derivative_map, hD, map_zero]
-theorem derivative_eval_ne_zero_of_real_irreducible_ramified_formalRoot (Q : ℝ[X][X])
+theorem zz0g (Q : ℝ[X][X])
     (hQirr : Irreducible Q) (hQdegree : Q.natDegree ≠ 0) (p : ℕ) (hp : p ≠ 0) (s : PowerSeries ℂ)
     (hs : (ramifyPowerSeriesPolynomial p hp
-      (mappedBivPolynomialToPowerSeriesPolynomial Complex.ofRealHom Q)).IsRoot s) :
+      (mappedBivPolynomialToPowerSeriesPolynomial 𝒡 Q)).IsRoot s) :
     (bivPolynomialToPowerSeriesPolynomial ((ramifyBivPolynomial p Q).map
-      (mapRingHom Complex.ofRealHom))).derivative.eval s ≠ 0 := by
-  have hb : Function.Injective (coeToPowerSeries.ringHom.comp (mapRingHom Complex.ofRealHom)) :=
-    fun a b h => ext fun n => Complex.ofRealHom.injective (by
+      (mapRingHom 𝒡))).derivative.eval s ≠ 0 := by
+  have hb : 𝒢 (coeToPowerSeries.ringHom.comp (mapRingHom 𝒡)) :=
+    fun a b h => ext fun n => 𝒡.injective (by
       simpa using congrArg (PowerSeries.coeff n) h)
   have h : Q.map ((PowerSeries.expand p hp).toRingHom.comp
-      (coeToPowerSeries.ringHom.comp (mapRingHom Complex.ofRealHom))) =
-      mappedBivPolynomialToPowerSeriesPolynomial Complex.ofRealHom (ramifyBivPolynomial p Q) := by
-    rw [mapped_ramifyBivPolynomial _ p hp]
-    simp [ramifyPowerSeriesPolynomial, mappedBivPolynomialToPowerSeriesPolynomial,
-      Polynomial.map_map]
-  rw [← mappedBivPolynomialToPowerSeriesPolynomial_eq, ← h]
-  exact derivative_eval_ne_zero_of_irreducible_bivPolynomial_of_coeffHom _
+      (coeToPowerSeries.ringHom.comp (mapRingHom 𝒡))) =
+      mappedBivPolynomialToPowerSeriesPolynomial 𝒡 (ramifyBivPolynomial p Q) := by
+    rw [zz0y _ p hp]
+    simp [ramifyPowerSeriesPolynomial, mappedBivPolynomialToPowerSeriesPolynomial, 𝓰]
+  rw [← zz07, ← h]
+  exact zz1c _
     ((injective_powerSeries_expand p hp).comp hb) Q hQirr hQdegree s
-    (by rwa [h, mapped_ramifyBivPolynomial _ p hp])
-theorem roots_nodup_ramified_map_weierstrassFactor_of_irreducible (Q : ℝ[X][X])
+    (by rwa [h, zz0y _ p hp])
+theorem zz1t (Q : ℝ[X][X])
     (hQirr : Irreducible Q) (hQdegree : Q.natDegree ≠ 0) {f : Polynomial (PowerSeries ℝ)}
     {u : PowerSeries (PowerSeries ℝ)}
     (H : (bivPolynomialToIteratedPowerSeries Q).IsWeierstrassFactorization f u) (p : ℕ)
     (hp : p ≠ 0) :
     (ramifyPowerSeriesPolynomial p hp
-      (mapPowerSeriesPolynomial Complex.ofRealHom f)).roots.Nodup := by
+      (mapPowerSeriesPolynomial 𝒡 f)).roots.Nodup := by
   classical
-  have H' := isWeierstrassFactorization_ramify (isWeierstrassFactorization_map Complex.ofRealHom H)
+  have H' := zz0p (zz1z 𝒡 H)
     p hp
-  rw [map_bivPolynomialToIteratedPowerSeries, ramifyIteratedPowerSeries_coe'] at H'
+  rw [zz0w, ramifyIteratedPowerSeries_coe'] at H'
   refine Multiset.nodup_iff_count_le_one.2 fun s => ?_
   rw [count_roots]
   by_contra hle
   obtain ⟨hs, hsD⟩ :=
     (one_lt_rootMultiplicity_iff_isRoot H'.isDistinguishedAt.monic.ne_zero).1 (Nat.lt_of_not_ge hle)
-  have hs0 := constantCoeff_eq_zero_of_isRoot_of_isDistinguishedAt H'.isDistinguishedAt hs
-  refine derivative_eval_ne_zero_of_real_irreducible_ramified_formalRoot Q hQirr hQdegree p hp s
+  have hs0 := zz03 H'.isDistinguishedAt hs
+  refine zz0g Q hQirr hQdegree p hp s
     (isRoot_of_isWeierstrassFactorization' _ _ _ H' s hs0 hs) ?_
-  rw [← mappedBivPolynomialToPowerSeriesPolynomial_eq, mapped_ramifyBivPolynomial _ p hp]
+  rw [← zz07, zz0y _ p hp]
   exact derivative_isRoot_of_isWeierstrassFactorization' _ _ _ H' s hs0 hs hsD
-theorem exists_analytic_complexBranch_of_real_irreducible_ramified_formalRoot_of_lt
+theorem zz05
     (Q : ℝ[X][X]) (hQirr : Irreducible Q) (hQdegree : Q.natDegree ≠ 0) (p : ℕ) (hp : p ≠ 0)
     (s : PowerSeries ℂ) (hs : (ramifyPowerSeriesPolynomial p hp
-      (mappedBivPolynomialToPowerSeriesPolynomial Complex.ofRealHom Q)).IsRoot s) (n : ℕ)
+      (mappedBivPolynomialToPowerSeriesPolynomial 𝒡 Q)).IsRoot s) (n : ℕ)
     (hlarge : ((bivPolynomialToPowerSeriesPolynomial ((ramifyBivPolynomial p Q).map
-      (mapRingHom Complex.ofRealHom))).derivative.eval s).order.toNat < n) :
+      (mapRingHom 𝒡))).derivative.eval s).order.toNat < n) :
     ∃ z : ℂ → ℂ, AnalyticAt ℂ z 0 ∧ z 0 = (formalTail n s).constantCoeff ∧
       AnalyticAt ℂ (fun x => (s.trunc n).eval x + x ^ n * z x) 0 ∧
       (fun x => (s.trunc n).eval x + x ^ n * z x) 0 = s.constantCoeff ∧
       (∀ᶠ x in 𝓝 (0 : ℂ), bivEvalAt ((ramifyBivPolynomial p Q).map
-        (mapRingHom Complex.ofRealHom)) x ((s.trunc n).eval x + x ^ n * z x) = 0) := by
-  obtain ⟨hA0, ht, hf, hs'⟩ := normalizedBivPolynomialTaylorTransform_has_simple_specialFiber_of_lt
-    _ s _ n hlarge (by rwa [← mappedBivPolynomialToPowerSeriesPolynomial_eq,
-      mapped_ramifyBivPolynomial _ p hp])
-    (derivative_eval_ne_zero_of_real_irreducible_ramified_formalRoot Q hQirr hQdegree p hp s hs) rfl
-  obtain ⟨z, hz, hz0, hzr, -⟩ := exists_analytic_complexBivPolynomial_root_of_simple_specialFiber
+        (mapRingHom 𝒡)) x ((s.trunc n).eval x + x ^ n * z x) = 0) := by
+  obtain ⟨hA0, ht, hf, hs'⟩ := zz14
+    _ s _ n hlarge (by rwa [← zz07,
+      zz0y _ p hp])
+    (zz0g Q hQirr hQdegree p hp s hs) rfl
+  obtain ⟨z, hz, hz0, hzr, -⟩ := zz1b
     _ _ hf hs'
   refine ⟨z, hz, hz0, ((AnalyticOnNhd.eval_polynomial _) 0 (mem_univ 0)).add
     ((analyticAt_id.pow n).mul hz), by simp [hA0, (Nat.zero_lt_of_lt hlarge).ne'], ?_⟩
   filter_upwards [hzr] with x hx
   rw [ht, hx, mul_zero]
-theorem exists_factorTuple_commonRamified_analyticBranches {J : Type*} [Finite J]
+theorem zz2v {J : Type*} [Finite J]
     (Hroot : HasRamifiedRootProperty ℂ) (Q : J → ℝ[X][X]) (hQ : ∀ j, Q j ≠ 0)
     (hprimitive : ∀ j, (Q j).IsPrimitive) (x : ℕ → ℝ) (y : ℕ → J → ℝ)
     {l : Filter (ℝ × (J → ℝ))} (hlim : Tendsto (fun n => (x n, y n)) atTop l)
@@ -5381,24 +5361,24 @@ theorem exists_factorTuple_commonRamified_analyticBranches {J : Type*} [Finite J
       (∀ n j, bivEvalAt (q j) (x (ns n)) (y (ns n) j) = 0) ∧
       (∀ j, (bivPolynomialToIteratedPowerSeries (q j)).IsWeierstrassFactorization (f j) (u j)) ∧
       (∀ j, (ramifyPowerSeriesPolynomial p hp
-        (mapPowerSeriesPolynomial Complex.ofRealHom (f j))).Splits) ∧
+        (mapPowerSeriesPolynomial 𝒡 (f j))).Splits) ∧
       ∀ j s, (ramifyPowerSeriesPolynomial p hp
-          (mapPowerSeriesPolynomial Complex.ofRealHom (f j))).IsRoot s →
+          (mapPowerSeriesPolynomial 𝒡 (f j))).IsRoot s →
         ∃ γ : ℂ → ℂ, AnalyticAt ℂ γ 0 ∧ γ 0 = 0 ∧
           (∀ᶠ t in 𝓝 (0 : ℂ), bivEvalAt ((ramifyBivPolynomial p (q j)).map
-            (mapRingHom Complex.ofRealHom)) t (γ t) = 0) := by
+            (mapRingHom 𝒡)) t (γ t) = 0) := by
   classical
   obtain ⟨q, ns, hq, hl, hr⟩ :=
-    exists_irreducibleFactorTuple_subsequence_isRoot Q hQ hprimitive x y hlim hroot
-  choose f u H using fun j => exists_weierstrassFactorization_bivPolynomial_primPart (q j)
+    zz3c Q hQ hprimitive x y hlim hroot
+  choose f u H using fun j => zz2a (q j)
   simp only [fun j => ((hq j).2.1.isPrimitive (hq j).2.2.1.ne').primPart_eq] at H
-  obtain ⟨p, hp, hs⟩ := exists_commonRamification_centeredSplittingsOver Complex.ofRealHom Hroot f
+  obtain ⟨p, hp, hs⟩ := zz3d 𝒡 Hroot f
     fun j => (H j).isDistinguishedAt
   refine ⟨q, ns, f, u, p, hp, hq, hl, hr, H, fun j => (hs j).1, fun j s h => ?_⟩
   obtain ⟨z, -, -, h1, h2, h3⟩ :=
-    exists_analytic_complexBranch_of_real_irreducible_ramified_formalRoot_of_lt (q j) (hq j).2.1
-      (hq j).2.2.1.ne' p hp s (ramified_mapped_biv_isRoot_of_weierstrass_root _ (H j) p hp s
-        ((hs j).2 s h) h) _ (Nat.lt_succ_self _)
+    zz05 (q j) (hq j).2.1
+      (hq j).2.2.1.ne' p hp s (zz15 _ (H j) p hp s
+        ((hs j).2 s h) h) _ (𝔬 _)
   exact ⟨_, h1, h2.trans ((hs j).2 s h), h3⟩
 end CurveSelection.Internal.Convergence
 end Math
@@ -5415,7 +5395,7 @@ open CurveSelection.Internal.Termination
 variable {K : Type*} [Field K]
 def peelLinearFactors (p : Polynomial K) : List K → Polynomial K
   | [] => p
-  | a :: l => peelLinearFactors (p /ₘ (Polynomial.X - Polynomial.C a)) l
+  | a :: l => peelLinearFactors (p /ₘ (𝒸 - 𝓃 a)) l
 @[simp]
 theorem peelLinearFactors_nil (p : K[X]) : peelLinearFactors p [] = p :=
   rfl
@@ -5423,21 +5403,21 @@ theorem peelLinearFactors_nil (p : K[X]) : peelLinearFactors p [] = p :=
 theorem peelLinearFactors_cons (p : K[X]) (a : K) (l : List K) :
     peelLinearFactors p (a :: l) = peelLinearFactors (p /ₘ (X - C a)) l :=
   rfl
-theorem natDegree_peelLinearFactors_le (p : K[X]) (l : List K) :
+theorem zz13 (p : K[X]) (l : List K) :
     (peelLinearFactors p l).natDegree ≤ p.natDegree := by
   induction l generalizing p with
   | nil => simp
   | cons a l ih =>
     exact (ih _).trans ((natDegree_divByMonic p (monic_X_sub_C a)).trans_le (Nat.sub_le _ _))
 theorem coeff_peelLinearFactors_replicate_zero (p : K[X]) (d n : ℕ) :
-    (peelLinearFactors p (List.replicate d 0)).coeff n = p.coeff (n + d) := by
+    (peelLinearFactors p (𝓑 d 0)).coeff n = p.coeff (n + d) := by
   induction d generalizing p with
   | zero => simp
   | succ d ih =>
-    rw [List.replicate_succ, peelLinearFactors_cons, ih, coeff_divByMonic_X_sub_C_rec]
+    rw [𝔕, peelLinearFactors_cons, ih, coeff_divByMonic_X_sub_C_rec]
     simp [Nat.add_assoc]
 theorem eval_zero_peelLinearFactors_replicate_zero (p : K[X]) (d : ℕ) :
-    (peelLinearFactors p (List.replicate d 0)).eval 0 = p.coeff d := by
+    (peelLinearFactors p (𝓑 d 0)).eval 0 = p.coeff d := by
   simpa [coeff_zero_eq_eval_zero] using coeff_peelLinearFactors_replicate_zero p d 0
 theorem isRoot_peelLinearFactors_of_not_mem (p : K[X]) (l : List K) (y : K) (hl : l.Nodup)
     (hroots : ∀ a ∈ l, p.IsRoot a) (hy : p.IsRoot y) (hymem : y ∉ l) :
@@ -5452,7 +5432,7 @@ theorem isRoot_peelLinearFactors_of_not_mem (p : K[X]) (l : List K) (y : K) (hl 
       exact (mul_eq_zero.mp (this.trans hb)).resolve_left (sub_ne_zero.mpr hab)
     exact ih _ hl.2 (fun b hb => h b (hroots.2 b hb) fun e => hl.1 (e ▸ hb)) (h y hy hymem.1)
       hymem.2
-theorem coeff_divByMonic_X_sub_C_eq_sum_Icc_of_natDegree_le (p : K[X]) (a : K) (n D : ℕ)
+theorem zz0r (p : K[X]) (a : K) (n D : ℕ)
     (hdegree : p.natDegree ≤ D) :
     (p /ₘ (X - C a)).coeff n = ∑ i ∈ Icc (n + 1) D, a ^ (i - (n + 1)) * p.coeff i := by
   rw [coeff_divByMonic_X_sub_C]
@@ -5466,34 +5446,34 @@ theorem tendsto_coeff_divByMonic_X_sub_C (p : α → ℂ[X]) (p₀ : ℂ[X]) (a 
     (hdegree : ∀ᶠ x in l, (p x).natDegree ≤ D) (hdegree₀ : p₀.natDegree ≤ D)
     (ha : Tendsto a l (𝓝 a₀)) :
     Tendsto (fun x => (p x /ₘ (X - C (a x))).coeff n) l (𝓝 ((p₀ /ₘ (X - C a₀)).coeff n)) := by
-  rw [coeff_divByMonic_X_sub_C_eq_sum_Icc_of_natDegree_le p₀ a₀ n D hdegree₀]
+  rw [zz0r p₀ a₀ n D hdegree₀]
   refine (tendsto_finsetSum _ fun i _ => (ha.pow _).mul (hp i)).congr' ?_
   filter_upwards [hdegree] with x hx
-  exact (coeff_divByMonic_X_sub_C_eq_sum_Icc_of_natDegree_le _ _ n D hx).symm
+  exact (zz0r _ _ n D hx).symm
 theorem tendsto_coeff_peelLinearFactors_map (p : α → ℂ[X]) (p₀ : ℂ[X]) (γ : List (α → ℂ))
     (y₀ : ℂ) (D n : ℕ) (hp : ∀ i, Tendsto (fun x => (p x).coeff i) l (𝓝 (p₀.coeff i)))
     (hdegree : ∀ᶠ x in l, (p x).natDegree ≤ D) (hdegree₀ : p₀.natDegree ≤ D)
     (hγ : ∀ f ∈ γ, Tendsto f l (𝓝 y₀)) :
     Tendsto (fun x => (peelLinearFactors (p x) (γ.map fun f => f x)).coeff n) l
-      (𝓝 ((peelLinearFactors p₀ (List.replicate γ.length y₀)).coeff n)) := by
+      (𝓝 ((peelLinearFactors p₀ (𝓑 γ.length y₀)).coeff n)) := by
   induction γ generalizing p p₀ with
   | nil => simpa using hp n
   | cons f γ ih =>
     simp only [List.mem_cons, forall_eq_or_imp] at hγ
-    simpa [List.replicate_succ] using ih (fun x => p x /ₘ (X - C (f x))) (p₀ /ₘ (X - C y₀))
+    simpa [𝔕] using ih (fun x => p x /ₘ (X - C (f x))) (p₀ /ₘ (X - C y₀))
       (fun i => tendsto_coeff_divByMonic_X_sub_C p p₀ f y₀ D i hp hdegree hdegree₀ hγ.1)
-      (hdegree.mono fun x hx => (natDegree_peelLinearFactors_le _ [f x]).trans hx)
-      ((natDegree_peelLinearFactors_le _ [y₀]).trans hdegree₀) hγ.2
-theorem tendsto_eval_of_tendsto_coeff_of_natDegree_le (p : α → ℂ[X]) (p₀ : ℂ[X]) (y : α → ℂ)
+      (hdegree.mono fun x hx => (zz13 _ [f x]).trans hx)
+      ((zz13 _ [y₀]).trans hdegree₀) hγ.2
+theorem zz3y (p : α → ℂ[X]) (p₀ : ℂ[X]) (y : α → ℂ)
     (y₀ : ℂ) (D : ℕ) (hp : ∀ i, Tendsto (fun x => (p x).coeff i) l (𝓝 (p₀.coeff i)))
     (hdegree : ∀ᶠ x in l, (p x).natDegree ≤ D) (hdegree₀ : p₀.natDegree ≤ D)
     (hy : Tendsto y l (𝓝 y₀)) : Tendsto (fun x => (p x).eval (y x)) l (𝓝 (p₀.eval y₀)) := by
-  rw [eval_eq_sum_range' (Nat.lt_succ_of_le hdegree₀)]
+  rw [eval_eq_sum_range' (𝔦 hdegree₀)]
   refine (tendsto_finsetSum _ fun i _ => (hp i).mul (hy.pow i)).congr' ?_
   filter_upwards [hdegree] with x hx
-  exact (eval_eq_sum_range' (Nat.lt_succ_of_le hx) _).symm
+  exact (eval_eq_sum_range' (𝔦 hx) _).symm
 def specializeBivPolynomial (Q : ℂ[X][X]) (x : ℂ) : ℂ[X] :=
-  Q.map (Polynomial.evalRingHom x)
+  Q.map (𝒝 x)
 @[simp]
 theorem coeff_specializeBivPolynomial (Q : ℂ[X][X]) (x : ℂ) (i : ℕ) :
     (specializeBivPolynomial Q x).coeff i = (Q.coeff i).eval x := by
@@ -5507,18 +5487,17 @@ theorem tendsto_coeff_specializeBivPolynomial (Q : ℂ[X][X]) (x : α → ℂ) (
       l (𝓝 ((specializeBivPolynomial Q x₀).coeff i)) := by
   simp only [coeff_specializeBivPolynomial]
   exact (Q.coeff i).continuousAt.tendsto.comp hx
-theorem residual_ne_zero_of_isWeierstrassFactorization (Q : ℂ[X][X])
+theorem zz3q (Q : ℂ[X][X])
     (f : Polynomial (PowerSeries ℂ)) (unit : PowerSeries (PowerSeries ℂ))
     (H : (bivPolynomialToIteratedPowerSeries Q).IsWeierstrassFactorization f unit) :
-    (peelLinearFactors (specializeBivPolynomial Q 0) (List.replicate f.natDegree 0)).eval 0 ≠
+    (peelLinearFactors (specializeBivPolynomial Q 0) (𝓑 f.natDegree 0)).eval 0 ≠
       0 := by
   rw [eval_zero_peelLinearFactors_replicate_zero, coeff_specializeBivPolynomial]
   intro h
   apply PowerSeries.coeff_order H.map_ne_zero
   rw [← H.natDegree_eq_toNat_order_map, PowerSeries.coeff_map, IsLocalRing.residue_eq_zero_iff,
     PowerSeries.maximalIdeal_eq_span_X, Ideal.mem_span_singleton, PowerSeries.X_dvd_iff]
-  simpa [bivPolynomialToIteratedPowerSeries, bivPolynomialToPowerSeriesPolynomial,
-    Polynomial.eval] using h
+  simpa [bivPolynomialToIteratedPowerSeries, bivPolynomialToPowerSeriesPolynomial, 𝓂] using h
 theorem eventually_ne_of_distinct_polynomial_jets (A B : ℂ[X]) (n : ℕ) (z w : ℂ → ℂ)
     (hAdegree : A.natDegree < n) (hBdegree : B.natDegree < n) (hAB : A ≠ B)
     (hz : ContinuousAt z 0) (hw : ContinuousAt w 0) :
@@ -5533,7 +5512,7 @@ theorem eventually_ne_of_distinct_polynomial_jets (A B : ℂ[X]) (n : ℕ) (z w 
     ((natDegree_sub_le A B).trans_lt (max_lt hAdegree hBdegree))
   have hb : ContinuousAt (fun x => E.eval x + x ^ (n - m) * (z x - w x)) 0 :=
     E.continuousAt.add ((continuousAt_id.pow _).mul (hz.sub hw))
-  filter_upwards [(hb.eventually_ne (by simpa [(Nat.sub_pos_of_lt hm).ne'] using h2)).filter_mono
+  filter_upwards [(hb.eventually_ne (by simpa [(𝓡 hm).ne'] using h2)).filter_mono
     nhdsWithin_le_nhds, self_mem_nhdsWithin] with x hx hx0 h
   have h3 := congrArg (eval x) h1
   simp only [eval_mul, eval_pow, eval_X, eval_sub] at h3
@@ -5541,13 +5520,13 @@ theorem eventually_ne_of_distinct_polynomial_jets (A B : ℂ[X]) (n : ℕ) (z w 
   have : x ^ m * (E.eval x + x ^ (n - m) * (z x - w x)) = 0 := by
     linear_combination h3 + h - (z x - w x) * hp
   exact hx ((mul_eq_zero.mp this).resolve_left (pow_ne_zero m (by simpa using hx0)))
-theorem eventually_forall_mem_list {ι : Type*} (items : List ι) (P : ι → α → Prop)
+theorem zz1l {ι : Type*} (items : List ι) (P : ι → α → Prop)
     (h : ∀ i ∈ items, ∀ᶠ x in l, P i x) : ∀ᶠ x in l, ∀ i ∈ items, P i x :=
   (eventually_all_finite items.finite_toSet).2 h
-theorem eventually_nodup_map_apply_indexed {β ι : Type*} (items : List ι) (hitems : items.Nodup)
+theorem zz32 {β ι : Type*} (items : List ι) (hitems : items.Nodup)
     (f : ι → α → β) (hpair : ∀ i ∈ items, ∀ j ∈ items, i ≠ j → ∀ᶠ x in l, f i x ≠ f j x) :
     ∀ᶠ x in l, (items.map fun i => f i x).Nodup :=
-  (eventually_forall_mem_list items _ fun i hi => eventually_forall_mem_list items
+  (zz1l items _ fun i hi => zz1l items
     (fun j x => f i x = f j x → i = j) fun j hj => by
       by_cases h : i = j
       exacts [.of_forall fun _ _ => h, (hpair i hi j hj h).mono fun _ hx e => (hx e).elim]).mono
@@ -5560,9 +5539,9 @@ theorem eventually_trunc_ne_of_ne (s t : PowerSeries ℂ) (hst : s ≠ t) :
 theorem exists_common_separating_truncation (roots : List (PowerSeries ℂ)) (hroots : roots.Nodup)
     (order : PowerSeries ℂ → ℕ) :
     ∃ n : ℕ, 0 < n ∧ (roots.map fun s => s.trunc n).Nodup ∧ ∀ s ∈ roots, order s < n :=
-  ((eventually_gt_atTop 0).and ((eventually_nodup_map_apply_indexed roots hroots
+  ((eventually_gt_atTop 0).and ((zz32 roots hroots
     (fun s n => s.trunc n) fun s _ t _ => eventually_trunc_ne_of_ne s t).and
-    (eventually_forall_mem_list roots (fun s n => order s < n) fun _ _ =>
+    (zz1l roots (fun s n => order s < n) fun _ _ =>
       eventually_gt_atTop _))).exists
 theorem tendsto_eval_peelLinearFactors_specialize (Q : ℂ[X][X]) (x : α → ℂ) (γ : List (α → ℂ))
     (y : α → ℂ) (x₀ y₀ : ℂ) (hx : Tendsto x l (𝓝 x₀)) (hγ : ∀ f ∈ γ, Tendsto f l (𝓝 y₀))
@@ -5570,28 +5549,28 @@ theorem tendsto_eval_peelLinearFactors_specialize (Q : ℂ[X][X]) (x : α → �
     Tendsto (fun u => (peelLinearFactors (specializeBivPolynomial Q (x u))
       (γ.map fun f => f u)).eval (y u)) l
       (𝓝 ((peelLinearFactors (specializeBivPolynomial Q x₀)
-        (List.replicate γ.length y₀)).eval y₀)) :=
-  tendsto_eval_of_tendsto_coeff_of_natDegree_le _ _ y y₀ Q.natDegree
+        (𝓑 γ.length y₀)).eval y₀)) :=
+  zz3y _ _ y y₀ Q.natDegree
     (fun i => tendsto_coeff_peelLinearFactors_map _ _ γ y₀ Q.natDegree i
       (tendsto_coeff_specializeBivPolynomial Q x x₀ hx) (.of_forall fun _ => natDegree_map_le)
       natDegree_map_le hγ)
-    (.of_forall fun _ => (natDegree_peelLinearFactors_le _ _).trans natDegree_map_le)
-    ((natDegree_peelLinearFactors_le _ _).trans natDegree_map_le) hy
-theorem eventually_eq_branch_of_finite_centered_roots (Q : ℂ[X][X]) (x : α → ℂ)
+    (.of_forall fun _ => (zz13 _ _).trans natDegree_map_le)
+    ((zz13 _ _).trans natDegree_map_le) hy
+theorem zz47 (Q : ℂ[X][X]) (x : α → ℂ)
     (γ : List (α → ℂ)) (y : α → ℂ) (x₀ y₀ : ℂ) (hx : Tendsto x l (𝓝 x₀))
     (hγ : ∀ f ∈ γ, Tendsto f l (𝓝 y₀)) (hy : Tendsto y l (𝓝 y₀))
     (hroots : ∀ᶠ u in l, ∀ f ∈ γ, bivEvalAt Q (x u) (f u) = 0)
     (hyroot : ∀ᶠ u in l, bivEvalAt Q (x u) (y u) = 0)
     (hnodup : ∀ᶠ u in l, (γ.map fun f => f u).Nodup)
     (hresidual : (peelLinearFactors (specializeBivPolynomial Q x₀)
-      (List.replicate γ.length y₀)).eval y₀ ≠ 0) :
+      (𝓑 γ.length y₀)).eval y₀ ≠ 0) :
     ∀ᶠ u in l, ∃ f ∈ γ, y u = f u := by
   filter_upwards [(tendsto_eval_peelLinearFactors_specialize Q x γ y x₀ y₀ hx hγ
     hy).eventually_ne hresidual, hroots, hyroot, hnodup] with u hres hbranch hyQ hdistinct
   by_contra hc
   exact hres (isRoot_peelLinearFactors_of_not_mem _ _ _ hdistinct (by simpa [IsRoot] using hbranch)
     (by simpa [IsRoot] using hyQ) fun hm =>
-      let ⟨f, hf, e⟩ := List.mem_map.1 hm
+      let ⟨f, hf, e⟩ := 𝔈.1 hm
       hc ⟨f, hf, e.symm⟩)
 end ComplexContinuity
 end CurveSelection.RootCoverage
@@ -5607,21 +5586,19 @@ namespace Math
 namespace CurveSelection.Internal.PositiveRoot
 def positiveNatRoot (q : ℕ) (x : ℝ) : ℝ :=
   x ^ ((q : ℝ)⁻¹)
-theorem positiveNatRoot_pos {q : ℕ} {x : ℝ} (hx : 0 < x) : 0 < positiveNatRoot q x :=
-  Real.rpow_pos_of_pos hx _
+theorem positiveNatRoot_pos {q : ℕ} {x : ℝ} (hx : 0 < x) : 0 < positiveNatRoot q x := 𝓈 hx _
 theorem positiveNatRoot_pow {q : ℕ} (hq : 0 < q) {x : ℝ} (hx : 0 ≤ x) :
     positiveNatRoot q x ^ q = x := by
   rw [positiveNatRoot, ← Real.rpow_natCast, ← Real.rpow_mul hx,
-    inv_mul_cancel₀ (by positivity : (q : ℝ) ≠ 0), Real.rpow_one]
+    inv_mul_cancel₀ (by positivity : (q : ℝ) ≠ 0), 𝓓]
 theorem tendsto_positiveNatRoot {q : ℕ} (hq : 0 < q) {lam : ℕ → ℝ} (hlam_pos : ∀ n, 0 < lam n)
     (hlam : Tendsto lam atTop (𝓝 0)) :
     Tendsto (fun n => positiveNatRoot q (lam n)) atTop (nhdsWithin (0 : ℝ) (Ioi 0)) := by
   have hexponent : 0 < ((q : ℝ)⁻¹) := by positivity
   have hcontinuous : ContinuousAt (fun x : ℝ => positiveNatRoot q x) 0 := by
-    simpa [positiveNatRoot, Real.zero_rpow hexponent.ne'] using
-      Real.continuousAt_rpow_const 0 ((q : ℝ)⁻¹) (Or.inr hexponent.le)
+    simpa [positiveNatRoot, 𝓉 hexponent.ne'] using 𝓖 0 ((q : ℝ)⁻¹) (Or.inr hexponent.le)
   apply tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within
-  · simpa [Function.comp_def, positiveNatRoot, Real.zero_rpow hexponent.ne'] using
+  · simpa [𝒰, positiveNatRoot, 𝓉 hexponent.ne'] using
       hcontinuous.tendsto.comp hlam
   · exact Filter.Eventually.of_forall fun n => positiveNatRoot_pos (hlam_pos n)
 theorem positiveNatRoot_parameter {q : ℕ} (hq : 0 < q) {lam : ℕ → ℝ} (hlam_pos : ∀ n, 0 < lam n) :
@@ -5642,52 +5619,52 @@ open CurveSelection.Internal.Convergence CurveSelection.RootCoverage
 open CurveSelection.Internal.PositiveRoot CurveSelection.Internal.Termination
 theorem natDegree_trunc_lt_of_pos (s : PowerSeries ℂ) {n : ℕ} (hn : 0 < n) :
     (s.trunc n).natDegree < n := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  obtain ⟨m, rfl⟩ := 𝓊 hn.ne'
   exact PowerSeries.natDegree_trunc_lt s m
-theorem exists_finite_analytic_branches_covering_sequence (Q : Polynomial (Polynomial ℝ))
+theorem zz34 (Q : Polynomial (Polynomial ℝ))
     (hQirr : Irreducible Q) (hQdegree : Q.natDegree ≠ 0) (f : Polynomial (PowerSeries ℝ))
     (unit : PowerSeries (PowerSeries ℝ))
     (H : (bivPolynomialToIteratedPowerSeries Q).IsWeierstrassFactorization f unit) (p : ℕ)
     (hp : p ≠ 0)
     (hsplit : (ramifyPowerSeriesPolynomial p hp
-      (mapPowerSeriesPolynomial Complex.ofRealHom f)).Splits)
+      (mapPowerSeriesPolynomial 𝒡 f)).Splits)
     (hnodup : (ramifyPowerSeriesPolynomial p hp
-      (mapPowerSeriesPolynomial Complex.ofRealHom f)).roots.Nodup)
+      (mapPowerSeriesPolynomial 𝒡 f)).roots.Nodup)
     (x y : ℕ → ℝ) (hxpos : ∀ i, 0 < x i) (hx : Tendsto x atTop (𝓝 0))
     (hy : Tendsto y atTop (𝓝 0)) (hxyroot : ∀ i, bivEvalAt Q (x i) (y i) = 0) :
     ∃ (n : ℕ) (branches : List (ℂ → ℂ)) (t : ℕ → ℝ), 0 < n ∧
       branches.length = (ramifyPowerSeriesPolynomial p hp
-        (mapPowerSeriesPolynomial Complex.ofRealHom f)).natDegree ∧
+        (mapPowerSeriesPolynomial 𝒡 f)).natDegree ∧
       (∀ γ ∈ branches, AnalyticAt ℂ γ 0 ∧ γ 0 = 0 ∧ ∀ᶠ z in 𝓝 (0 : ℂ),
-        bivEvalAt ((ramifyBivPolynomial p Q).map (mapRingHom Complex.ofRealHom)) z (γ z) = 0) ∧
+        bivEvalAt ((ramifyBivPolynomial p Q).map (mapRingHom 𝒡)) z (γ z) = 0) ∧
       (∀ i, t i = positiveNatRoot p (x i)) ∧ Tendsto t atTop (𝓝[>] 0) ∧
       (∀ i, t i ^ p = x i) ∧ (∀ᶠ i in atTop, ∃ γ ∈ branches, (y i : ℂ) = γ (t i)) := by
   classical
-  set F := ramifyPowerSeriesPolynomial p hp (mapPowerSeriesPolynomial Complex.ofRealHom f)
+  set F := ramifyPowerSeriesPolynomial p hp (mapPowerSeriesPolynomial 𝒡 f)
   let roots := F.roots.toList
-  let Qram := (ramifyBivPolynomial p Q).map (mapRingHom Complex.ofRealHom)
+  let Qram := (ramifyBivPolynomial p Q).map (mapRingHom 𝒡)
   have hFnodup : roots.Nodup := Multiset.coe_nodup.1 (by simpa [roots] using hnodup)
   obtain ⟨n, hn, htrunc, hlarge⟩ := exists_common_separating_truncation roots hFnodup
     fun s => ((bivPolynomialToPowerSeriesPolynomial Qram).derivative.eval s).order.toNat
-  have hFd := isDistinguishedAt_ramifyPowerSeriesPolynomial
-    (isDistinguishedAt_mapPowerSeriesPolynomial Complex.ofRealHom H.isDistinguishedAt) p hp
+  have hFd := zz08
+    (zz0k 𝒡 H.isDistinguishedAt) p hp
   have hsF : ∀ s ∈ roots, F.IsRoot s := fun s hs =>
     (mem_roots hFd.monic.ne_zero).1 (by simpa [roots] using hs)
   have hs0 : ∀ s ∈ roots, s.constantCoeff = 0 := fun s hs =>
-    constantCoeff_eq_zero_of_isRoot_of_isDistinguishedAt hFd (hsF s hs)
+    zz03 hFd (hsF s hs)
   choose! z hz using fun s (hs : s ∈ roots) =>
-    exists_analytic_complexBranch_of_real_irreducible_ramified_formalRoot_of_lt Q hQirr hQdegree
-      p hp s (ramified_mapped_biv_isRoot_of_weierstrass_root Q H p hp s (hs0 s hs) (hsF s hs)) n
+    zz05 Q hQirr hQdegree
+      p hp s (zz15 Q H p hp s (hs0 s hs) (hsF s hs)) n
       (hlarge s hs)
   let γ : PowerSeries ℂ → ℂ → ℂ := fun s a => (s.trunc n).eval a + a ^ n * z s a
-  have hpPos := Nat.pos_of_ne_zero hp
+  have hpPos := 𝓄 hp
   let t : ℕ → ℝ := fun i => positiveNatRoot p (x i)
   have ht : Tendsto t atTop (𝓝[>] 0) := tendsto_positiveNatRoot hpPos hxpos hx
   have htPow : ∀ i, t i ^ p = x i := positiveNatRoot_parameter hpPos hxpos
   have htC : Tendsto (fun i => (t i : ℂ)) atTop (𝓝 0) :=
-    Complex.continuous_ofReal.continuousAt.tendsto.comp (ht.mono_right nhdsWithin_le_nhds)
+    𝔃.continuousAt.tendsto.comp (ht.mono_right nhdsWithin_le_nhds)
   have hbr : ∀ b ∈ roots.map γ, AnalyticAt ℂ b 0 ∧ b 0 = 0 ∧
-      ∀ᶠ a in 𝓝 (0 : ℂ), bivEvalAt Qram a (b a) = 0 := List.forall_mem_map.2 fun s hs =>
+      ∀ᶠ a in 𝓝 (0 : ℂ), bivEvalAt Qram a (b a) = 0 := 𝔖.2 fun s hs =>
     ⟨(hz s hs).2.2.1, (hz s hs).2.2.2.1.trans (hs0 s hs), (hz s hs).2.2.2.2⟩
   have hPair : ∀ s ∈ roots, ∀ r ∈ roots, s ≠ r → ∀ᶠ i in atTop, γ s (t i) ≠ γ r (t i) :=
     fun s hs r hr hsr => (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ htC
@@ -5698,33 +5675,33 @@ theorem exists_finite_analytic_branches_covering_sequence (Q : Polynomial (Polyn
         (natDegree_trunc_lt_of_pos r hn) (fun h => hsr (List.inj_on_of_nodup_map htrunc hs hr h))
         (hz s hs).1.continuousAt (hz r hr).1.continuousAt)
   have hSample : ∀ i, bivEvalAt Qram (t i) (y i) = 0 := fun i => by
-    have : (evalRingHom (t i : ℂ)).comp (mapRingHom Complex.ofRealHom) =
-        Complex.ofRealHom.comp (evalRingHom (t i)) := Polynomial.ringHom_ext (by simp) (by simp)
+    have : (evalRingHom (t i : ℂ)).comp (mapRingHom 𝒡) =
+        𝒡.comp (evalRingHom (t i)) := Polynomial.ringHom_ext (by simp) (by simp)
     simp only [Qram, bivEvalAt, eval₂_map, this]
-    refine (hom_eval₂ _ _ Complex.ofRealHom (y i)).symm.trans ?_
+    refine (hom_eval₂ _ _ 𝒡 (y i)).symm.trans ?_
     rw [← bivEvalAt, bivEvalAt_ramifyBivPolynomial, htPow, hxyroot, map_zero]
-  have hres := residual_ne_zero_of_isWeierstrassFactorization Qram F
-      (ramifyIteratedPowerSeries p hp (unit.map (PowerSeries.map Complex.ofRealHom))) (by
-    have := isWeierstrassFactorization_ramify
-      (isWeierstrassFactorization_map Complex.ofRealHom H) p hp
-    rwa [map_bivPolynomialToIteratedPowerSeries, ramifyIteratedPowerSeries_coe',
-      ← mapped_ramifyBivPolynomial, mappedBivPolynomialToPowerSeriesPolynomial_eq] at this)
+  have hres := zz3q Qram F
+      (ramifyIteratedPowerSeries p hp (unit.map (PowerSeries.map 𝒡))) (by
+    have := zz0p
+      (zz1z 𝒡 H) p hp
+    rwa [zz0w, ramifyIteratedPowerSeries_coe',
+      ← zz0y, zz07] at this)
   have hlen : roots.length = F.natDegree := by simp [roots, hsplit.natDegree_eq_card_roots]
   refine ⟨n, roots.map γ, t, hn, by simp [hlen], hbr, fun _ => rfl, ht, htPow, ?_⟩
-  filter_upwards [eventually_eq_branch_of_finite_centered_roots Qram (fun i => (t i : ℂ))
+  filter_upwards [zz47 Qram (fun i => (t i : ℂ))
     ((roots.map γ).map fun b i => b (t i)) (fun i => (y i : ℂ)) 0 0 htC
-    (List.forall_mem_map.2 fun b hb => by
-      simpa [Function.comp_def, (hbr b hb).2.1] using (hbr b hb).1.continuousAt.tendsto.comp htC)
-    (Complex.continuous_ofReal.continuousAt.tendsto.comp hy)
-    (by simpa [List.map_map, Function.comp_def] using eventually_forall_mem_list (l := atTop)
+    (𝔖.2 fun b hb => by
+      simpa [𝒰, (hbr b hb).2.1] using (hbr b hb).1.continuousAt.tendsto.comp htC)
+    (𝔃.continuousAt.tendsto.comp hy)
+    (by simpa [List.map_map, 𝒰] using zz1l (l := atTop)
           (roots.map γ) (fun b i => bivEvalAt Qram (t i) (b (t i)) = 0) fun b hb =>
             htC.eventually (hbr b hb).2.2) (.of_forall hSample)
-    (by simpa [List.map_map, Function.comp_def] using eventually_nodup_map_apply_indexed
+    (by simpa [List.map_map, 𝒰] using zz32
           (l := atTop) roots hFnodup (fun s i => γ s (t i)) hPair)
     (by simpa [hlen] using hres)] with i ⟨g, hg, hyg⟩
-  obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hg
+  obtain ⟨b, hb, rfl⟩ := 𝔈.1 hg
   exact ⟨b, hb, hyg⟩
-theorem exists_factorTuple_finite_analytic_branches_covering_sequence {J : Type*} [Finite J]
+theorem zz1j {J : Type*} [Finite J]
     (Hroot : HasRamifiedRootProperty ℂ) (Q : J → Polynomial (Polynomial ℝ)) (hQ : ∀ j, Q j ≠ 0)
     (hprimitive : ∀ j, (Q j).IsPrimitive) (x : ℕ → ℝ) (y : ℕ → J → ℝ) (hxpos : ∀ i, 0 < x i)
     (hx : Tendsto x atTop (𝓝 0)) (hy : ∀ j, Tendsto (fun i => y i j) atTop (𝓝 0))
@@ -5738,22 +5715,22 @@ theorem exists_factorTuple_finite_analytic_branches_covering_sequence {J : Type*
       (∀ i j, bivEvalAt (q j) (x (ns i)) (y (ns i) j) = 0) ∧
       (∀ j, (bivPolynomialToIteratedPowerSeries (q j)).IsWeierstrassFactorization (f j) (unit j)) ∧
       (∀ j, (ramifyPowerSeriesPolynomial p hp
-        (mapPowerSeriesPolynomial Complex.ofRealHom (f j))).Splits) ∧
+        (mapPowerSeriesPolynomial 𝒡 (f j))).Splits) ∧
       (∀ j, 0 < n j ∧ (branches j).length = (ramifyPowerSeriesPolynomial p hp
-          (mapPowerSeriesPolynomial Complex.ofRealHom (f j))).natDegree ∧
+          (mapPowerSeriesPolynomial 𝒡 (f j))).natDegree ∧
         ∀ γ ∈ branches j, AnalyticAt ℂ γ 0 ∧ γ 0 = 0 ∧ ∀ᶠ z in 𝓝 (0 : ℂ), bivEvalAt
-          ((ramifyBivPolynomial p (q j)).map (mapRingHom Complex.ofRealHom)) z (γ z) = 0) ∧
+          ((ramifyBivPolynomial p (q j)).map (mapRingHom 𝒡)) z (γ z) = 0) ∧
       (∀ i, t i = positiveNatRoot p (x (ns i))) ∧ Tendsto t atTop (𝓝[>] 0) ∧
       (∀ i, t i ^ p = x (ns i)) ∧
       (∀ᶠ i in atTop, ∀ j, ∃ γ ∈ branches j, (y (ns i) j : ℂ) = γ (t i)) := by
   obtain ⟨q, ns, f, unit, p, hp, hq, hs, hqroot, H, hsplit, -⟩ :=
-    exists_factorTuple_commonRamified_analyticBranches Hroot Q hQ hprimitive x y
+    zz2v Hroot Q hQ hprimitive x y
       (hx.prodMk_nhds (tendsto_pi_nhds.2 hy : Tendsto y atTop (𝓝 0))) hxyroot
   have hxs := (continuous_fst.tendsto _).comp hs
-  have hpos := Nat.pos_of_ne_zero hp
+  have hpos := 𝓄 hp
   choose n br t' hn hl hbr ht' _ _ hc using fun j =>
-    exists_finite_analytic_branches_covering_sequence (q j) (hq j).2.1 (hq j).2.2.1.ne' (f j)
-      (unit j) (H j) p hp (hsplit j) (roots_nodup_ramified_map_weierstrassFactor_of_irreducible
+    zz34 (q j) (hq j).2.1 (hq j).2.2.1.ne' (f j)
+      (unit j) (H j) p hp (hsplit j) (zz1t
         (q j) (hq j).2.1 (hq j).2.2.1.ne' (H j) p hp) (fun i => x (ns i)) (fun i => y (ns i) j)
       (fun i => hxpos (ns i)) hxs (tendsto_pi_nhds.1 ((continuous_snd.tendsto _).comp hs) j)
       fun i => hqroot i j
@@ -5790,14 +5767,14 @@ theorem ramify_comp_X_add_C_constant (p : ℕ) (hp : p ≠ 0) (g : K⟦X⟧[X]) 
     ramifyPowerSeriesPolynomial p hp (g.comp (X + C (PowerSeries.C c))) =
       (ramifyPowerSeriesPolynomial p hp g).comp (X + C (PowerSeries.C c)) := by
   unfold ramifyPowerSeriesPolynomial
-  rw [Polynomial.map_comp]
+  rw [𝓘]
   congr 1
   simp [PowerSeries.expand_C]
 theorem ramifyIteratedPowerSeries_coe (p : ℕ) (hp : p ≠ 0) (g : K⟦X⟧[X]) :
     ramifyIteratedPowerSeries p hp (g : K⟦X⟧⟦X⟧) =
       (ramifyPowerSeriesPolynomial p hp g : K⟦X⟧⟦X⟧) := by
   simp [ramifyIteratedPowerSeries, ramifyPowerSeriesPolynomial, polynomial_map_coe]
-theorem exists_ramifiedRoot_of_weierstrass_order_drop (g : K⟦X⟧[X]) (_hg : g.Monic) (c : K)
+theorem zz45 (g : K⟦X⟧[X]) (_hg : g.Monic) (c : K)
     (hred : ((g.comp (X + C (PowerSeries.C c)) : K⟦X⟧[X]) : K⟦X⟧⟦X⟧).map
       (IsLocalRing.residue K⟦X⟧) ≠ 0)
     (horder_pos : 0 < (((g.comp (X + C (PowerSeries.C c)) : K⟦X⟧[X]) : K⟦X⟧⟦X⟧).map
@@ -5816,10 +5793,10 @@ theorem exists_ramifiedRoot_of_weierstrass_order_drop (g : K⟦X⟧[X]) (_hg : g
     Hlower f H.isDistinguishedAt.monic (hf.symm ▸ horder_pos) (hf.trans_lt horder_lt)
   have Hram : (ramifyPowerSeriesPolynomial p hp G : K⟦X⟧⟦X⟧).IsWeierstrassFactorization
       (ramifyPowerSeriesPolynomial p hp f) (ramifyIteratedPowerSeries p hp h) := by
-    simpa only [← ramifyIteratedPowerSeries_coe] using isWeierstrassFactorization_ramify H p hp
+    simpa only [← ramifyIteratedPowerSeries_coe] using zz0p H p hp
   have hsG := isRoot_of_isWeierstrassFactorization _ _ _ Hram s
-    (constantCoeff_eq_zero_of_isRoot_of_isDistinguishedAt
-      (isDistinguishedAt_ramifyPowerSeriesPolynomial H.isDistinguishedAt p hp) hs) hs
+    (zz03
+      (zz08 H.isDistinguishedAt p hp) hs) hs
   refine ⟨p, hp, s + PowerSeries.C c, ?_⟩
   rw [show G = g.comp (X + C (PowerSeries.C c)) by rfl, ramify_comp_X_add_C_constant] at hsG
   simpa [IsRoot, eval_comp] using hsG
@@ -5844,7 +5821,7 @@ theorem constantCoeff_divByXPow_ne_zero_of_order (a : K⟦X⟧) (n : ℕ) (ha : 
   simp only [le_refl, ↓reduceIte, Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff] at hcoeff
   rw [hcoeff]
   simpa [horder] using PowerSeries.coeff_order ha
-theorem exists_nonzero_isRoot_of_monic_of_coeff_ne_zero [IsAlgClosed K] (P : K[X]) (hP : P.Monic)
+theorem zz3j [IsAlgClosed K] (P : K[X]) (hP : P.Monic)
     {k : ℕ} (hk : k < P.natDegree) (hcoeff : P.coeff k ≠ 0) : ∃ c : K, c ≠ 0 ∧ P.IsRoot c := by
   have hsplit : P.Splits := IsAlgClosed.splits P
   by_contra hexists
@@ -5861,10 +5838,10 @@ theorem exists_newton_slope (f : K⟦X⟧[X]) (d : ℕ) (hlower : ∃ i : ℕ, i
   obtain ⟨i, hi, hcoeff⟩ := hlower
   obtain ⟨k, hkI, hkmin⟩ := (f.support.filter (fun i => i < d)).exists_min_image
     (fun i => ((f.coeff i).order.toNat : ℚ) / (d - i : ℕ)) ⟨i, by simp [hi, hcoeff]⟩
-  rw [Finset.mem_filter, Polynomial.mem_support_iff] at hkI
+  rw [𝔨, Polynomial.mem_support_iff] at hkI
   refine ⟨k, hkI.2, hkI.1, fun i hi hicoeff => ?_⟩
-  have hcross := (div_le_div_iff₀ (by exact_mod_cast Nat.sub_pos_of_lt hkI.2)
-    (by exact_mod_cast Nat.sub_pos_of_lt hi)).mp (hkmin i (by simp [hi, hicoeff]))
+  have hcross := (div_le_div_iff₀ (by exact_mod_cast 𝓡 hkI.2)
+    (by exact_mod_cast 𝓡 hi)).mp (hkmin i (by simp [hi, hicoeff]))
   have hcrossNat : (f.coeff k).order.toNat * (d - i) ≤ (f.coeff i).order.toNat * (d - k) := by
     exact_mod_cast hcross
   simpa [mul_comm] using hcrossNat
@@ -5874,17 +5851,15 @@ theorem order_toNat_expand (q : ℕ) (hq : q ≠ 0) (a : K⟦X⟧) :
 noncomputable def newtonCoefficient (f : K⟦X⟧[X]) (d p q : ℕ) (hq : q ≠ 0) (i : ℕ) : K⟦X⟧ :=
   divByXPow (p * (d - i)) (PowerSeries.expand q hq (f.coeff i))
 noncomputable def newtonTransform (f : K⟦X⟧[X]) (d p q : ℕ) (hq : q ≠ 0) : K⟦X⟧[X] :=
-  ∑ i ∈ Finset.range (d + 1), Polynomial.monomial i (newtonCoefficient f d p q hq i)
-theorem coeff_newtonTransform_of_le (f : K⟦X⟧[X]) (d p q : ℕ) (hq : q ≠ 0) {i : ℕ} (hi : i ≤ d) :
+  ∑ i ∈ 𝒯 (d + 1), 𝓭 i (newtonCoefficient f d p q hq i)
+theorem zz1g (f : K⟦X⟧[X]) (d p q : ℕ) (hq : q ≠ 0) {i : ℕ} (hi : i ≤ d) :
     (newtonTransform f d p q hq).coeff i = newtonCoefficient f d p q hq i := by
   classical
-  simp only [newtonTransform, finsetSum_coeff, coeff_monomial, Finset.sum_ite_eq',
-    Finset.mem_range, Nat.lt_succ_iff, if_pos hi]
+  simp only [newtonTransform, finsetSum_coeff, coeff_monomial, 𝓛, 𝒹, 𝓦, if_pos hi]
 theorem coeff_newtonTransform_of_lt (f : K⟦X⟧[X]) (d p q : ℕ) (hq : q ≠ 0) {i : ℕ} (hi : d < i) :
     (newtonTransform f d p q hq).coeff i = 0 := by
   classical
-  simp only [newtonTransform, finsetSum_coeff, coeff_monomial, Finset.sum_ite_eq',
-    Finset.mem_range, Nat.lt_succ_iff, if_neg (Nat.not_le_of_gt hi)]
+  simp only [newtonTransform, finsetSum_coeff, coeff_monomial, 𝓛, 𝒹, 𝓦, if_neg (Nat.not_le_of_gt hi)]
 private theorem newton_aux (f : K⟦X⟧[X]) (hf : f.Monic) (d p q : ℕ) (hq : q ≠ 0)
     (hdegree : f.natDegree = d) (hdiv : ∀ i : ℕ, i ≤ d →
       (PowerSeries.X : K⟦X⟧) ^ (p * (d - i)) ∣ PowerSeries.expand q hq (f.coeff i)) :
@@ -5892,7 +5867,7 @@ private theorem newton_aux (f : K⟦X⟧[X]) (hf : f.Monic) (d p q : ℕ) (hq : 
   refine ⟨natDegree_le_iff_coeff_eq_zero.2 fun i hi => coeff_newtonTransform_of_lt f d p q hq hi,
     ?_⟩
   have hfd : f.coeff d = 1 := by simpa [hdegree] using hf.coeff_natDegree
-  rw [coeff_newtonTransform_of_le f d p q hq le_rfl]
+  rw [zz1g f d p q hq le_rfl]
   simpa [newtonCoefficient, hfd, PowerSeries.expand_C] using
     X_pow_mul_divByXPow (p * (d - d)) _ (hdiv d le_rfl)
 theorem newtonTransform_monic (f : K⟦X⟧[X]) (hf : f.Monic) (d p q : ℕ) (hq : q ≠ 0)
@@ -5905,13 +5880,13 @@ theorem C_X_pow_mul_newtonTransform (f : K⟦X⟧[X]) (d p q : ℕ) (hq : q ≠ 
       (PowerSeries.X : K⟦X⟧) ^ (p * (d - i)) ∣ PowerSeries.expand q hq (f.coeff i)) :
     C (PowerSeries.X ^ (p * d)) * newtonTransform f d p q hq =
       (ramifyPowerSeriesPolynomial q hq f).comp (C (PowerSeries.X ^ p) * X) := by
-  refine Polynomial.ext fun i => ?_
-  rw [coeff_C_mul, comp_C_mul_X_coeff, ramifyPowerSeriesPolynomial, Polynomial.coeff_map]
+  refine 𝓧 fun i => ?_
+  rw [coeff_C_mul, comp_C_mul_X_coeff, ramifyPowerSeriesPolynomial, 𝓪]
   change PowerSeries.X ^ (p * d) * (newtonTransform f d p q hq).coeff i =
     PowerSeries.expand q hq (f.coeff i) * (PowerSeries.X ^ p) ^ i
   by_cases hi : i ≤ d
-  · rw [coeff_newtonTransform_of_le f d p q hq hi, ← X_pow_mul_divByXPow _ _ (hdiv i hi),
-      newtonCoefficient, ← pow_mul, mul_right_comm, ← pow_add, ← mul_add, Nat.sub_add_cancel hi]
+  · rw [zz1g f d p q hq hi, ← X_pow_mul_divByXPow _ _ (hdiv i hi),
+      newtonCoefficient, ← pow_mul, mul_right_comm, ← pow_add, ← mul_add, 𝔜 hi]
   · simp [coeff_newtonTransform_of_lt f d p q hq (by omega : d < i),
       coeff_eq_zero_of_natDegree_lt (by omega : f.natDegree < i)]
 theorem nextCoeff_comp_X_add_C_of_monic [IsAlgClosed K] (P : K[X]) (hP : P.Monic) (c : K) :
@@ -5939,15 +5914,15 @@ theorem ramifiedRoot_of_newtonTransform (f : K⟦X⟧[X]) (d p q : ℕ) (hq : q 
   have heval := congrArg (eval₂ (PowerSeries.expand r hr).toRingHom s)
     (C_X_pow_mul_newtonTransform f d p q hq hdegree hdiv)
   have hs' : (newtonTransform f d p q hq).eval₂ (PowerSeries.expand r hr).toRingHom s = 0 := by
-    simpa [ramifyPowerSeriesPolynomial, IsRoot, Polynomial.eval_map] using hs
+    simpa [ramifyPowerSeriesPolynomial, IsRoot, 𝔔] using hs
   simp only [eval₂_mul, eval₂_C, eval₂_comp, eval₂_X, hs', mul_zero] at heval
   have hscaled : PowerSeries.expand r hr (PowerSeries.X ^ p) * s = PowerSeries.X ^ (r * p) * s := by
     rw [map_pow, PowerSeries.expand_X, pow_mul]
   have hroot : (ramifyPowerSeriesPolynomial r hr (ramifyPowerSeriesPolynomial q hq f)).IsRoot
       (PowerSeries.X ^ (r * p) * s) := by
     rw [IsRoot, ← hscaled]
-    simpa [ramifyPowerSeriesPolynomial, Polynomial.eval_map] using heval.symm
-  rwa [ramifyPowerSeriesPolynomial_comp] at hroot
+    simpa [ramifyPowerSeriesPolynomial, 𝔔] using heval.symm
+  rwa [zz0s] at hroot
 theorem nextCoeff_comp_X_add_C_of_monic_powerSeries (P : K⟦X⟧[X]) (hP : P.Monic)
     (hpositive : 0 < P.natDegree) (a : K⟦X⟧) :
     (P.comp (X + C a)).nextCoeff = P.nextCoeff + P.natDegree • a := by
@@ -5955,13 +5930,13 @@ theorem nextCoeff_comp_X_add_C_of_monic_powerSeries (P : K⟦X⟧[X]) (hP : P.Mo
   have hd : 0 < d := hpositive
   have hlead : P.coeff d = 1 := hP.coeff_natDegree
   have hchoose : d.choose (d - 1) = d := by
-    obtain ⟨e, he⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hd)
+    obtain ⟨e, he⟩ := 𝓊 (𝓐 hd)
     rw [he]; simp
   have hhasse : hasseDeriv (d - 1) P = C (P.coeff (d - 1)) + C (d : K⟦X⟧) * X := by
-    refine Polynomial.ext fun n => ?_
+    refine 𝓧 fun n => ?_
     rcases n with _ | _ | n
     · simp [hasseDeriv_coeff]
-    · simp [hasseDeriv_coeff, Nat.one_add, Nat.sub_add_cancel hd, hlead, hchoose]
+    · simp [hasseDeriv_coeff, Nat.one_add, 𝔜 hd, hlead, hchoose]
     · rw [hasseDeriv_coeff, coeff_eq_zero_of_natDegree_lt
         (by simpa [d] using (by omega : d < (n + 2) + (d - 1)))]
       simp
@@ -5984,7 +5959,7 @@ theorem translated_specialFiber_order_drop [IsAlgClosed K] [CharZero K] (G : K�
   have hHdegree : H.natDegree = d := by
     dsimp only [H]; rw [natDegree_comp, hdegree]; simp
   have hTd : PowerSeries.coeff d T = 1 := by
-    simp only [T, PowerSeries.coeff_map, Polynomial.coeff_coe]
+    simp only [T, PowerSeries.coeff_map, 𝓫]
     rw [show H.coeff d = 1 by simpa [hHdegree] using
       (show H.Monic from hG.comp (monic_X_add_C (PowerSeries.C c)) (by simp)).coeff_natDegree]
     simp
@@ -5992,18 +5967,17 @@ theorem translated_specialFiber_order_drop [IsAlgClosed K] [CharZero K] (G : K�
     intro h; rw [h, map_zero] at hTd; exact one_ne_zero hTd.symm
   have hmapH : H.map PowerSeries.constantCoeff =
       (G.map PowerSeries.constantCoeff).comp (X + C c) := by
-    simp [H, Polynomial.map_comp]
+    simp [H, 𝓘]
   have hT0 : PowerSeries.coeff 0 T = 0 := by
-    simp only [T, PowerSeries.coeff_map, Polynomial.coeff_coe]
+    simp only [T, PowerSeries.coeff_map, 𝓫]
     change IsLocalRing.residue K⟦X⟧ (H.coeff 0) = 0
     apply not_ne_iff.mp
     rw [IsLocalRing.residue_ne_zero_iff_isUnit, PowerSeries.isUnit_iff_constantCoeff,
       isUnit_iff_ne_zero, not_not]
     change PowerSeries.constantCoeff (H.coeff 0) = 0
-    rw [← Polynomial.coeff_map, hmapH, coeff_zero_eq_eval_zero, eval_comp]
+    rw [← 𝓪, hmapH, coeff_zero_eq_eval_zero, eval_comp]
     simpa [IsRoot] using hc
-  have hTorder_pos : 0 < T.order.toNat :=
-    Nat.pos_of_ne_zero fun hz => PowerSeries.coeff_order hTne (by rwa [hz])
+  have hTorder_pos : 0 < T.order.toNat := 𝓄 fun hz => PowerSeries.coeff_order hTne (by rwa [hz])
   have hnext_map : (G.map PowerSeries.constantCoeff).nextCoeff = 0 := by
     rw [nextCoeff_map_of_leadingCoeff_ne_zero] <;> simp [hnext, hG.leadingCoeff]
   have hRdegree : (G.map PowerSeries.constantCoeff).natDegree = d := by
@@ -6016,15 +5990,15 @@ theorem translated_specialFiber_order_drop [IsAlgClosed K] [CharZero K] (G : K�
       ((G.map PowerSeries.constantCoeff).comp (X + C c)).natDegree = d := by
     rw [natDegree_comp, hRdegree]; simp
   have hTprev : PowerSeries.coeff (d - 1) T ≠ 0 := by
-    simp only [T, PowerSeries.coeff_map, Polynomial.coeff_coe]
+    simp only [T, PowerSeries.coeff_map, 𝓫]
     rw [IsLocalRing.residue_ne_zero_iff_isUnit, PowerSeries.isUnit_iff_constantCoeff,
       isUnit_iff_ne_zero]
     change PowerSeries.constantCoeff (H.coeff (d - 1)) ≠ 0
-    rw [← Polynomial.coeff_map, hmapH]
+    rw [← 𝓪, hmapH]
     intro hzero
     apply (show d • c ≠ 0 by
-      simpa [nsmul_eq_mul] using mul_ne_zero (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hd)) hc0)
-    rw [← htranslated_next, nextCoeff, htranslated_degree, if_neg (Nat.ne_of_gt hd)]
+      simpa [nsmul_eq_mul] using mul_ne_zero (𝓵.mpr (𝓐 hd)) hc0)
+    rw [← htranslated_next, nextCoeff, htranslated_degree, if_neg (𝓐 hd)]
     exact hzero
   have hle := PowerSeries.order_le (φ := T) (d - 1) hTprev
   rw [← PowerSeries.coe_toNat_order hTne] at hle
@@ -6039,9 +6013,9 @@ theorem newtonTransform_nextCoeff_eq_zero (f : K⟦X⟧[X]) (d p q : ℕ) (hq : 
     (hdegree : f.natDegree = d) (hd : 0 < d) (hnext : f.nextCoeff = 0)
     (hGdegree : (newtonTransform f d p q hq).natDegree = d) :
     (newtonTransform f d p q hq).nextCoeff = 0 := by
-  rw [nextCoeff, hdegree, if_neg (Nat.ne_of_gt hd)] at hnext
-  rw [nextCoeff, hGdegree, if_neg (Nat.ne_of_gt hd),
-    coeff_newtonTransform_of_le f d p q hq (Nat.sub_le d 1)]
+  rw [nextCoeff, hdegree, if_neg (𝓐 hd)] at hnext
+  rw [nextCoeff, hGdegree, if_neg (𝓐 hd),
+    zz1g f d p q hq (Nat.sub_le d 1)]
   simp [newtonCoefficient, hnext, divByXPow_zero]
 theorem exists_ramifiedRoot_of_depressed_monic [IsAlgClosed K] [CharZero K] (f : K⟦X⟧[X])
     (hf : f.Monic) (d : ℕ) (hdegree : f.natDegree = d) (hd : 0 < d) (hnext : f.nextCoeff = 0)
@@ -6053,7 +6027,7 @@ theorem exists_ramifiedRoot_of_depressed_monic [IsAlgClosed K] [CharZero K] (f :
   · obtain ⟨k, hk, hfk, hslope⟩ := exists_newton_slope f d hlower
     let p : ℕ := (f.coeff k).order.toNat
     let q : ℕ := d - k
-    have hq : q ≠ 0 := Nat.ne_of_gt (by simpa [q] using Nat.sub_pos_of_lt hk)
+    have hq : q ≠ 0 := 𝓐 (by simpa [q] using 𝓡 hk)
     have hdiv : ∀ i : ℕ, i ≤ d →
         (PowerSeries.X : K⟦X⟧) ^ (p * (d - i)) ∣ PowerSeries.expand q hq (f.coeff i) := by
       intro i hi
@@ -6074,17 +6048,17 @@ theorem exists_ramifiedRoot_of_depressed_monic [IsAlgClosed K] [CharZero K] (f :
       exact PowerSeries.coeff_order hfk hcoeff
     have hGcoeffk : PowerSeries.constantCoeff (G.coeff k) ≠ 0 := by
       dsimp only [G]
-      rw [coeff_newtonTransform_of_le f d p q hq hk.le]
+      rw [zz1g f d p q hq hk.le]
       exact constantCoeff_divByXPow_ne_zero_of_order _ (p * (d - k)) hexpandk
         (by rw [order_toNat_expand q hq]; simp [p, q, mul_comm])
     have hRdegree : (G.map PowerSeries.constantCoeff).natDegree = d := by
       simpa [hGdegree] using hGmonic.natDegree_map PowerSeries.constantCoeff
-    obtain ⟨c, hc0, hc⟩ := exists_nonzero_isRoot_of_monic_of_coeff_ne_zero _
+    obtain ⟨c, hc0, hc⟩ := zz3j _
       (hGmonic.map PowerSeries.constantCoeff) (k := k) (by simpa [hRdegree] using hk)
       (by simpa using hGcoeffk)
     obtain ⟨hred, horder_pos, horder_lt⟩ := translated_specialFiber_order_drop G hGmonic d
       hGdegree hd (newtonTransform_nextCoeff_eq_zero f d p q hq hdegree hd hnext hGdegree) c hc0 hc
-    obtain ⟨r, hr, s, hs⟩ := exists_ramifiedRoot_of_weierstrass_order_drop G hGmonic c hred
+    obtain ⟨r, hr, s, hs⟩ := zz45 G hGmonic c hred
       horder_pos (by simpa [hGdegree] using horder_lt)
       fun g hg hgpos hglt => Hlower g hg hgpos (by simpa [hGdegree] using hglt)
     exact ⟨r * q, r.mul_ne_zero hr hq, _,
@@ -6097,7 +6071,7 @@ theorem ramify_comp_X_add_C (r : ℕ) (hr : r ≠ 0) (f : K⟦X⟧[X]) (a : K⟦
     ramifyPowerSeriesPolynomial r hr (f.comp (X + C a)) =
       (ramifyPowerSeriesPolynomial r hr f).comp (X + C (PowerSeries.expand r hr a)) := by
   unfold ramifyPowerSeriesPolynomial
-  rw [Polynomial.map_comp]
+  rw [𝓘]
   congr 1
   simp
 theorem nsmul_depressShift [CharZero K] (d : ℕ) (hd : 0 < d) (b : K⟦X⟧) :
@@ -6105,12 +6079,12 @@ theorem nsmul_depressShift [CharZero K] (d : ℕ) (hd : 0 < d) (b : K⟦X⟧) :
   rw [nsmul_eq_mul]
   change PowerSeries.C (d : K) * (-PowerSeries.C ((d : K)⁻¹) * b) = -b
   calc _ = -PowerSeries.C ((d : K) * (d : K)⁻¹) * b := by rw [map_mul]; ring
-    _ = -b := by rw [mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hd))]; simp
+    _ = -b := by rw [mul_inv_cancel₀ (𝓵.mpr (𝓐 hd))]; simp
 theorem hasRamifiedRootProperty_algClosed [IsAlgClosed K] [CharZero K] :
     HasRamifiedRootProperty K := by
   intro f hf hpositive
   generalize hdegree : f.natDegree = d
-  induction d using Nat.strong_induction_on generalizing f with
+  induction d using 𝓎 generalizing f with
   | h d ih =>
     have hd : 0 < d := by simpa [← hdegree] using hpositive
     let a : K⟦X⟧ := -PowerSeries.C ((d : K)⁻¹) * f.nextCoeff
@@ -6150,7 +6124,7 @@ theorem eventually_centered_primPart_isRoot {J : Type*} [Finite J]
   filter_upwards [hlam.eventually (Iio_mem_nhds hρ)] with n hn
   exact bivEval_primPart_eq_zero _ (hc (lam n) ⟨hlam_pos n, hn⟩)
     (by simpa [bivEval_translateBivPolynomialValue] using hroot n j)
-theorem hasAnalyticPowerCurveAt_signCell_of_algebraic_approach {I σ : Type*} [Finite I]
+theorem zz29 {I σ : Type*} [Finite I]
     [Fintype σ] (P : I → MvPolynomial σ ℝ) (τ : SignPattern I) (parameter : σ)
     (x₀ : Assignment σ) (hparameter : x₀ parameter = 0) (x : ℕ → Assignment σ)
     (relation : {j : σ // j ≠ parameter} → Polynomial (Polynomial ℝ))
@@ -6166,13 +6140,13 @@ theorem hasAnalyticPowerCurveAt_signCell_of_algebraic_approach {I σ : Type*} [F
     (fun j => x₀ j.1) hrelationRoot)
   have hs := tendsto_pi_nhds.1 (hxlim.comp (tendsto_add_atTop_nat N))
   obtain ⟨_, ns, _, _, p, hp, _, br, t, -, -, -, -, -, hbr, -, ht, htPow, hcov⟩ :=
-    exists_factorTuple_finite_analytic_branches_covering_sequence
+    zz1j
       CurveSelection.Internal.PuiseuxDegree.hasRamifiedRootProperty_algClosed Q
       (fun _ => primPart_ne_zero _) (fun _ => isPrimitive_primPart _)
       (fun i => x (i + N) parameter) (fun i j => x (i + N) j.1 - x₀ j.1) (fun i => hxpos (i + N))
       (by simpa [hparameter] using hs parameter)
       (fun j => by simpa using (hs j.1).sub_const (x₀ j.1))
-      fun i j => hN (i + N) (Nat.le_add_left N i) j
+      fun i j => hN (i + N) (𝓹 N i) j
   let B : σ → List (ℂ → ℂ) := fun v => if hv : v = parameter then [fun z => z ^ p]
     else (br ⟨v, hv⟩).map fun γ z => (x₀ v : ℂ) + γ z
   have hB : ∀ v, ∀ γ ∈ B v, AnalyticAt ℂ γ 0 ∧ (γ 0).re = x₀ v := by
@@ -6182,12 +6156,12 @@ theorem hasAnalyticPowerCurveAt_signCell_of_algebraic_approach {I σ : Type*} [F
       obtain rfl : γ = fun z => z ^ p := by simpa [B] using hγ
       exact ⟨analyticAt_id.pow p, by simp [hp, hparameter]⟩
     · have : γ ∈ (br ⟨v, hv⟩).map fun b z => (x₀ v : ℂ) + b z := by simpa [B, hv] using hγ
-      obtain ⟨b, hb, rfl⟩ := List.mem_map.1 this
+      obtain ⟨b, hb, rfl⟩ := 𝔈.1 this
       have := (hbr ⟨v, hv⟩).2.2 b hb
       exact ⟨analyticAt_const.add this.1, by simp [this.2.1]⟩
   obtain ⟨M, hM⟩ := eventually_atTop.1 hcov
-  refine hasAnalyticPowerCurveAt_of_finite_complexAnalytic_branches P τ _ x₀ p
-    (Nat.pos_of_ne_zero hp) (fun v (k : Fin (B v).length) => (B v).get k)
+  refine zz1r P τ _ x₀ p
+    (𝓄 hp) (fun v (k : Fin (B v).length) => (B v).get k)
     (fun v k => (hB v _ (List.get_mem _ k)).1) (fun v k => (hB v _ (List.get_mem _ k)).2)
     (fun k r => ?_) (fun i => x (ns (i + M) + N)) (fun i => t (i + M)) (fun i => hxcell _)
     (ht.comp (tendsto_add_atTop_nat M)) fun i v => ?_
@@ -6195,15 +6169,15 @@ theorem hasAnalyticPowerCurveAt_signCell_of_algebraic_approach {I σ : Type*} [F
     show ((B parameter).get (k parameter) r).re = r ^ p
     rw [this]
     show (↑r ^ p : ℂ).re = r ^ p
-    rw [← Complex.ofReal_pow, Complex.ofReal_re]
+    rw [← 𝔟, 𝔩]
   · have : ∃ γ ∈ B v, (γ (t (i + M))).re = x (ns (i + M) + N) v := by
       by_cases hv : v = parameter
       · subst v
         refine ⟨fun z => z ^ p, by simp [B], ?_⟩
         show (↑(t (i + M)) ^ p : ℂ).re = _
-        rw [← Complex.ofReal_pow, Complex.ofReal_re]
+        rw [← 𝔟, 𝔩]
         exact htPow (i + M)
-      · obtain ⟨γ, hγ, h⟩ := hM (i + M) (Nat.le_add_left _ _) ⟨v, hv⟩
+      · obtain ⟨γ, hγ, h⟩ := hM (i + M) (𝓹 _ _) ⟨v, hv⟩
         refine ⟨fun z => (x₀ v : ℂ) + γ z, ?_, by simp [← h]⟩
         simp only [B, dif_neg hv]
         exact List.mem_map_of_mem hγ
@@ -6275,7 +6249,7 @@ theorem exists_lexMinOn_maximizers {E : Type*} [TopologicalSpace E] (S : Set E)
     hy k z ⟨hz, hscore_eq.trans hyT.2⟩ hprefix⟩
   rw [hyT.2]
   exact hy₀ z hz
-theorem score_ne_zero_of_exists_nonzero_of_lexMinOn_maximizers {E : Type*} [TopologicalSpace E]
+theorem zz27 {E : Type*} [TopologicalSpace E]
     (S : Set E) (hS : IsCompact S) (score : E → ℝ) (hscore : Continuous score) (n : ℕ)
     (c : Fin n → E → ℝ) (hc : ∀ i, Continuous (c i)) {w : E} (hwS : w ∈ S) (hw : score w ≠ 0) :
     ∃ y ∈ S, score y ≠ 0 ∧ (∀ z : E, z ∈ S → score z ^ 2 ≤ score y ^ 2) ∧
@@ -6303,12 +6277,12 @@ open MvPolynomial
 variable {ι σ : Type*}
 def withPositiveCoordinatePolynomial (P : ι → MvPolynomial σ ℝ) (parameter : σ) :
     Option ι → MvPolynomial σ ℝ
-  | none => MvPolynomial.X parameter
+  | none => 𝒠 parameter
   | some i => P i
 def withPositiveCoordinateSignPattern (τ : SignPattern ι) : SignPattern (Option ι)
   | none => 1
   | some i => τ i
-theorem signCell_withPositiveCoordinate (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι)
+theorem zz1n (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι)
     (parameter : σ) : signCell (withPositiveCoordinatePolynomial P parameter)
       (withPositiveCoordinateSignPattern τ) = signCell P τ ∩ {x | 0 < x parameter} := by
   ext x
@@ -6317,14 +6291,14 @@ theorem signCell_withPositiveCoordinate (P : ι → MvPolynomial σ ℝ) (τ : S
 def squareLiftPolynomial (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (i : ι) :
     MvPolynomial (σ ⊕ ι) ℝ :=
   match τ i with
-  | .neg => (P i).rename Sum.inl + MvPolynomial.X (Sum.inr i) ^ 2
+  | .neg => (P i).rename Sum.inl + 𝒠 (Sum.inr i) ^ 2
   | .zero => (P i).rename Sum.inl
-  | .pos => (P i).rename Sum.inl - MvPolynomial.X (Sum.inr i) ^ 2
+  | .pos => (P i).rename Sum.inl - 𝒠 (Sum.inr i) ^ 2
 def squareSlack (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (x : Assignment σ) (i : ι) : ℝ :=
   match τ i with
-  | .neg => Real.sqrt (-MvPolynomial.eval x (P i))
+  | .neg => Real.sqrt (-𝒜 x (P i))
   | .zero => 0
-  | .pos => Real.sqrt (MvPolynomial.eval x (P i))
+  | .pos => Real.sqrt (𝒜 x (P i))
 def squareLift (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (x : Assignment σ) :
     Assignment (σ ⊕ ι) :=
   Sum.elim x (squareSlack P τ x)
@@ -6339,15 +6313,15 @@ theorem squareLift_inr (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (x
 theorem continuous_squareSlack (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (i : ι) :
     Continuous (fun x : Assignment σ => squareSlack P τ x i) := by
   cases h : τ i <;> simp only [squareSlack, h]
-  exacts [continuous_const, Real.continuous_sqrt.comp (continuous_eval _).neg,
-    Real.continuous_sqrt.comp (continuous_eval _)]
+  exacts [continuous_const, 𝓩.comp (continuous_eval _).neg,
+    𝓩.comp (continuous_eval _)]
 theorem continuous_squareLift (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) :
     Continuous (squareLift P τ) :=
   continuous_pi fun v => by cases v; exacts [continuous_apply _, continuous_squareSlack P τ _]
 def squaredRadius [Fintype σ]
     (x₀ x : Assignment σ) : ℝ :=
   ∑ v : σ, (x v - x₀ v) ^ 2
-theorem continuous_squaredRadius [Fintype σ] (x₀ : Assignment σ) :
+theorem zz26 [Fintype σ] (x₀ : Assignment σ) :
     Continuous (squaredRadius x₀) := by
   unfold squaredRadius; fun_prop
 @[simp]
@@ -6356,8 +6330,8 @@ theorem squaredRadius_self [Fintype σ] (x₀ : Assignment σ) : squaredRadius x
 theorem squaredRadius_pos [Fintype σ] {x₀ x : Assignment σ} (hne : x ≠ x₀) :
     0 < squaredRadius x₀ x :=
   let ⟨v, hv⟩ := Function.ne_iff.mp hne
-  Finset.sum_pos' (fun _ _ => sq_nonneg _)
-    ⟨v, Finset.mem_univ v, sq_pos_of_ne_zero (sub_ne_zero.2 hv)⟩
+  𝔯 (fun _ _ => sq_nonneg _)
+    ⟨v, 𝒵 v, sq_pos_of_ne_zero (sub_ne_zero.2 hv)⟩
 def parameterizedLiftAssignment
     (r : ℝ) (y : Assignment (σ ⊕ ι)) :
     Assignment (Option (σ ⊕ ι))
@@ -6373,7 +6347,7 @@ theorem parameterizedLiftAssignment_some (r : ℝ) (y : Assignment (σ ⊕ ι)) 
   rfl
 def liftedSquaredRadiusPolynomial [Fintype σ] : (x₀ : Assignment σ) →
     MvPolynomial (Option (σ ⊕ ι)) ℝ :=
-  fun x₀ => ∑ v : σ, (MvPolynomial.X (some (Sum.inl v)) - MvPolynomial.C (x₀ v)) ^ 2
+  fun x₀ => ∑ v : σ, (𝒠 (some (Sum.inl v)) - 𝒷 (x₀ v)) ^ 2
 @[simp]
 theorem eval_liftedSquaredRadiusPolynomial [Fintype σ] (x₀ : Assignment σ) (r : ℝ)
     (y : Assignment (σ ⊕ ι)) : eval (parameterizedLiftAssignment r y)
@@ -6381,7 +6355,7 @@ theorem eval_liftedSquaredRadiusPolynomial [Fintype σ] (x₀ : Assignment σ) (
   simp [liftedSquaredRadiusPolynomial, squaredRadius]
 def squaredRadiusParameterEquation [Fintype σ] (x₀ : Assignment σ) :
     MvPolynomial (Option (σ ⊕ ι)) ℝ :=
-  liftedSquaredRadiusPolynomial (ι := ι) x₀ - MvPolynomial.X none
+  liftedSquaredRadiusPolynomial (ι := ι) x₀ - 𝒠 none
 @[simp]
 theorem eval_squaredRadiusParameterEquation [Fintype σ] (x₀ : Assignment σ) (r : ℝ)
     (y : Assignment (σ ⊕ ι)) : eval (parameterizedLiftAssignment r y)
@@ -6391,20 +6365,20 @@ theorem eval_squaredRadiusParameterEquation [Fintype σ] (x₀ : Assignment σ) 
 theorem isCompact_squaredRadius_level [Fintype σ] (x₀ : Assignment σ) (r : ℝ) :
     IsCompact {x | squaredRadius x₀ x = r} := by
   refine Metric.isCompact_of_isClosed_isBounded
-    (isClosed_eq (continuous_squaredRadius x₀) continuous_const)
+    (isClosed_eq (zz26 x₀) continuous_const)
     ((Metric.isBounded_closedBall (x := x₀) (r := √r)).subset fun x hx => ?_)
   rw [Metric.mem_closedBall, dist_pi_le_iff (Real.sqrt_nonneg _)]
-  exact fun v => (Real.dist_eq _ _).trans_le (Real.abs_le_sqrt ((Finset.single_le_sum
-    (fun u _ => sq_nonneg (x u - x₀ u)) (Finset.mem_univ v)).trans_eq hx))
-theorem eval_squareLiftPolynomial_eq_zero (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι)
+  exact fun v => (𝓆 _ _).trans_le (𝔫 ((𝓔
+    (fun u _ => sq_nonneg (x u - x₀ u)) (𝒵 v)).trans_eq hx))
+theorem zz3h (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι)
     {x : Assignment σ} (hx : x ∈ signCell P τ) (i : ι) :
     eval (squareLift P τ x) (squareLiftPolynomial P τ i) = 0 := by
   have h := congrFun hx i
   cases hτ : τ i <;> rw [hτ] at h
-  · simpa [squareLiftPolynomial, hτ, eval_rename, Function.comp_def] using sign_eq_zero_iff.1 h
-  · simp [squareLiftPolynomial, squareSlack, hτ, eval_rename, Function.comp_def,
+  · simpa [squareLiftPolynomial, hτ, eval_rename, 𝒰] using sign_eq_zero_iff.1 h
+  · simp [squareLiftPolynomial, squareSlack, hτ, eval_rename, 𝒰,
       Real.sq_sqrt (neg_nonneg.2 (sign_eq_neg_one_iff.1 h).le)]
-  · simp [squareLiftPolynomial, squareSlack, hτ, eval_rename, Function.comp_def,
+  · simp [squareLiftPolynomial, squareSlack, hτ, eval_rename, 𝒰,
       Real.sq_sqrt (sign_eq_one_iff.1 h).le]
 theorem squareSlack_pos_of_ne_zero (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι)
     {x : Assignment σ} (hx : x ∈ signCell P τ) (i : ι) (hi : τ i ≠ 0) :
@@ -6432,29 +6406,29 @@ abbrev ParameterizedSquareLiftEquation
 def parameterizedSquareLiftPolynomial [Fintype σ] (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι)
     (x₀ : Assignment σ) : ParameterizedSquareLiftEquation τ → MvPolynomial (Option (σ ⊕ ι)) ℝ
   | .inl i => (squareLiftPolynomial P τ i).rename some
-  | .inr (.inl i) => MvPolynomial.X (some (Sum.inr i.1))
+  | .inr (.inl i) => 𝒠 (some (Sum.inr i.1))
   | .inr (.inr ()) => squaredRadiusParameterEquation (ι := ι) x₀
 def parameterizedStrictScorePolynomial [Fintype ι] (τ : SignPattern ι) :
     MvPolynomial (Option (σ ⊕ ι)) ℝ := by
   classical
-  exact (∏ i : {i : ι // τ i ≠ 0}, MvPolynomial.X (some (Sum.inr i.1))) ^ 2
+  exact (∏ i : {i : ι // τ i ≠ 0}, 𝒠 (some (Sum.inr i.1))) ^ 2
 @[simp]
 theorem eval_parameterizedStrictScorePolynomial [Fintype ι] (τ : SignPattern ι) (r : ℝ)
     (y : Assignment (σ ⊕ ι)) : eval (parameterizedLiftAssignment r y)
       (parameterizedStrictScorePolynomial (σ := σ) τ) = strictSlackProduct τ y ^ 2 := by
   classical
   simp [parameterizedStrictScorePolynomial, strictSlackProduct]
-def enumeratedLiftCoordinate [Fintype σ] [Fintype ι] (k : Fin (Fintype.card (σ ⊕ ι)))
+def enumeratedLiftCoordinate [Fintype σ] [Fintype ι] (k : Fin (𝒭 (σ ⊕ ι)))
     (y : Assignment (σ ⊕ ι)) : ℝ :=
-  y ((Fintype.equivFin (σ ⊕ ι)).symm k)
+  y ((𝓋 (σ ⊕ ι)).symm k)
 theorem continuous_enumeratedLiftCoordinate [Fintype σ] [Fintype ι]
-    (k : Fin (Fintype.card (σ ⊕ ι))) :
+    (k : Fin (𝒭 (σ ⊕ ι))) :
     Continuous (enumeratedLiftCoordinate (σ := σ) (ι := ι) k) :=
   continuous_apply _
 def triangularLexObjectivePolynomial [Fintype σ] [Fintype ι] (τ : SignPattern ι) :
-    Fin (Fintype.card (σ ⊕ ι) + 1) → MvPolynomial (Option (σ ⊕ ι)) ℝ :=
+    Fin (𝒭 (σ ⊕ ι) + 1) → MvPolynomial (Option (σ ⊕ ι)) ℝ :=
   Fin.cases (parameterizedStrictScorePolynomial (σ := σ) τ)
-    (fun k => MvPolynomial.X (some ((Fintype.equivFin (σ ⊕ ι)).symm k)))
+    (fun k => 𝒠 (some ((𝓋 (σ ⊕ ι)).symm k)))
 @[simp]
 theorem eval_triangularLexObjectivePolynomial_zero [Fintype σ] [Fintype ι] (τ : SignPattern ι)
     (r : ℝ) (y : Assignment (σ ⊕ ι)) : eval (parameterizedLiftAssignment r y)
@@ -6462,51 +6436,51 @@ theorem eval_triangularLexObjectivePolynomial_zero [Fintype σ] [Fintype ι] (τ
   simp [triangularLexObjectivePolynomial]
 @[simp]
 theorem eval_triangularLexObjectivePolynomial_succ [Fintype σ] [Fintype ι] (τ : SignPattern ι)
-    (r : ℝ) (y : Assignment (σ ⊕ ι)) (k : Fin (Fintype.card (σ ⊕ ι))) :
+    (r : ℝ) (y : Assignment (σ ⊕ ι)) (k : Fin (𝒭 (σ ⊕ ι))) :
     eval (parameterizedLiftAssignment r y) (triangularLexObjectivePolynomial τ k.succ) =
       enumeratedLiftCoordinate k y := by
   simp [triangularLexObjectivePolynomial, enumeratedLiftCoordinate]
-theorem eval_parameterizedSquareLiftPolynomial_eq_zero [Fintype σ] (P : ι → MvPolynomial σ ℝ)
+theorem zz3w [Fintype σ] (P : ι → MvPolynomial σ ℝ)
     (τ : SignPattern ι) (x₀ : Assignment σ) {x : Assignment σ} (hx : x ∈ signCell P τ) :
     ∀ e, eval (parameterizedLiftAssignment (squaredRadius x₀ x) (squareLift P τ x))
       (parameterizedSquareLiftPolynomial P τ x₀ e) = 0 := by
   rintro (i | i | ⟨⟩)
-  · simpa [parameterizedSquareLiftPolynomial, eval_rename, Function.comp_def] using
-      eval_squareLiftPolynomial_eq_zero P τ hx i
+  · simpa [parameterizedSquareLiftPolynomial, eval_rename, 𝒰] using
+      zz3h P τ hx i
   · simp [parameterizedSquareLiftPolynomial, squareLift, squareSlack, i.2]
   · simp [parameterizedSquareLiftPolynomial]
-theorem project_mem_signCell_of_equations_of_strictSlackProduct_ne_zero [Fintype ι]
+theorem zz04 [Fintype ι]
     (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) {y : Assignment (σ ⊕ ι)}
     (hequation : ∀ i, eval y (squareLiftPolynomial P τ i) = 0)
     (hstrict : strictSlackProduct τ y ≠ 0) : (fun v => y (Sum.inl v)) ∈ signCell P τ := by
   classical
   have hs i (hi : τ i ≠ 0) : 0 < y (Sum.inr i) ^ 2 :=
-    sq_pos_of_ne_zero (Finset.prod_ne_zero_iff.mp hstrict ⟨i, hi⟩ (Finset.mem_univ _))
+    sq_pos_of_ne_zero (𝓏.mp hstrict ⟨i, hi⟩ (𝒵 _))
   funext i
   have h := hequation i
   change SignType.sign (eval (fun v => y (Sum.inl v)) (P i)) = τ i
   cases hτ : τ i
   · exact sign_eq_zero_iff.2 (by
-      simpa [squareLiftPolynomial, hτ, eval_rename, Function.comp_def] using h)
+      simpa [squareLiftPolynomial, hτ, eval_rename, 𝒰] using h)
   · have : eval (fun v => y (Sum.inl v)) (P i) + y (Sum.inr i) ^ 2 = 0 := by
-      simpa [squareLiftPolynomial, hτ, eval_rename, Function.comp_def] using h
+      simpa [squareLiftPolynomial, hτ, eval_rename, 𝒰] using h
     exact sign_eq_neg_one_iff.2 (by linarith [hs i (by simp [hτ])])
   · have : eval (fun v => y (Sum.inl v)) (P i) - y (Sum.inr i) ^ 2 = 0 := by
-      simpa [squareLiftPolynomial, hτ, eval_rename, Function.comp_def] using h
+      simpa [squareLiftPolynomial, hτ, eval_rename, 𝒰] using h
     exact sign_eq_one_iff.2 (by linarith [hs i (by simp [hτ])])
 theorem exists_strictAnti_squaredRadius_subsequence [Fintype σ] (x : ℕ → Assignment σ)
     (x₀ : Assignment σ) (hne : ∀ m, x m ≠ x₀) (hxlim : Tendsto x atTop (𝓝 x₀)) :
-    ∃ (z : ℕ → Assignment σ), (∀ m, z m ∈ Set.range x) ∧
+    ∃ (z : ℕ → Assignment σ), (∀ m, z m ∈ 𝒽 x) ∧
       StrictAnti (fun m => squaredRadius x₀ (z m)) ∧ Tendsto z atTop (𝓝 x₀) := by
   let a m := squaredRadius x₀ (x m)
   have ha m : 0 < a m := squaredRadius_pos (hne m)
   have hlim : Tendsto a atTop (𝓝 0) := by
-    simpa [a, Function.comp_def] using ((continuous_squaredRadius x₀).tendsto x₀).comp hxlim
+    simpa [a, 𝒰] using ((zz26 x₀).tendsto x₀).comp hxlim
   obtain ⟨u, hu, -, -, hmem⟩ := (IsGLB.range_of_tendsto (fun m => (ha m).le) hlim)
     |>.exists_seq_strictAnti_tendsto_of_notMem (by rintro ⟨m, hm⟩; exact (ha m).ne' hm)
       ⟨a 0, mem_range_self 0⟩
   choose φ hφ using hmem
-  have hφi : Function.Injective φ := fun m n h => hu.injective (by rw [← hφ m, ← hφ n, h])
+  have hφi : 𝒢 φ := fun m n h => hu.injective (by rw [← hφ m, ← hφ n, h])
   refine ⟨x ∘ φ, fun m => ⟨φ m, rfl⟩, fun m n h => ?_, hxlim.comp hφi.nat_tendsto_atTop⟩
   change a (φ n) < a (φ m)
   rw [hφ, hφ]
@@ -6520,21 +6494,21 @@ theorem isCompact_liftedCellSquaredRadiusClosure [Fintype σ] [Fintype ι] (P : 
   have hK := (isCompact_squaredRadius_level x₀ r).image (continuous_squareLift P τ)
   hK.of_isClosed_subset isClosed_closure
     (closure_minimal (image_mono inter_subset_right) hK.isClosed)
-theorem equations_of_mem_liftedCellSquaredRadiusClosure [Fintype σ] [Fintype ι]
+theorem zz3m [Fintype σ] [Fintype ι]
     (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (x₀ : Assignment σ) (r : ℝ)
     {y : Assignment (σ ⊕ ι)} (hy : y ∈ liftedCellSquaredRadiusClosure P τ x₀ r) :
     ∀ i, eval y (squareLiftPolynomial P τ i) = 0 := fun i =>
   closure_minimal (t := {z | eval z (squareLiftPolynomial P τ i) = 0})
-    (by rintro _ ⟨x, hx, rfl⟩; exact eval_squareLiftPolynomial_eq_zero P τ hx.1 i)
+    (by rintro _ ⟨x, hx, rfl⟩; exact zz3h P τ hx.1 i)
     (isClosed_eq (continuous_eval _) continuous_const) hy
-theorem exists_squareLift_on_squaredRadius_of_mem_closure [Fintype σ] [Fintype ι]
+theorem zz0x [Fintype σ] [Fintype ι]
     (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (x₀ : Assignment σ) (r : ℝ)
     {y : Assignment (σ ⊕ ι)} (hy : y ∈ liftedCellSquaredRadiusClosure P τ x₀ r) :
     ∃ z, squaredRadius x₀ z = r ∧ y = squareLift P τ z :=
   let ⟨z, hz, h⟩ := closure_minimal (image_mono inter_subset_right)
     ((isCompact_squaredRadius_level x₀ r).image (continuous_squareLift P τ)).isClosed hy
   ⟨z, hz, h.symm⟩
-theorem eventually_mem_liftedCellSquaredRadiusClosure_of_equations [Fintype σ] [Fintype ι]
+theorem zz1s [Fintype σ] [Fintype ι]
     (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (x₀ : Assignment σ) (r : ℝ)
     {y : Assignment (σ ⊕ ι)} (hy : y ∈ liftedCellSquaredRadiusClosure P τ x₀ r)
     (hstrict : strictSlackProduct τ y ≠ 0) :
@@ -6542,37 +6516,37 @@ theorem eventually_mem_liftedCellSquaredRadiusClosure_of_equations [Fintype σ] 
       (∀ i, τ i = 0 → w (Sum.inr i) = 0) → squaredRadius x₀ (fun v => w (Sum.inl v)) = r →
       w ∈ liftedCellSquaredRadiusClosure P τ x₀ r := by
   classical
-  obtain ⟨z, -, rfl⟩ := exists_squareLift_on_squaredRadius_of_mem_closure P τ x₀ r hy
+  obtain ⟨z, -, rfl⟩ := zz0x P τ x₀ r hy
   have hpos : ∀ᶠ w in 𝓝 (squareLift P τ z), ∀ i : {i : ι // τ i ≠ 0}, 0 < w (Sum.inr i.1) :=
     eventually_all.2 fun i => (continuous_apply (Sum.inr i.1)).continuousAt.eventually
       (Ioi_mem_nhds (lt_of_le_of_ne (by cases h : τ i.1 <;> simp [squareSlack, h])
-        (Finset.prod_ne_zero_iff.mp hstrict i (Finset.mem_univ i)).symm))
+        (𝓏.mp hstrict i (𝒵 i)).symm))
   filter_upwards [hpos] with w hw h₁ h₂ h₃
   refine subset_closure ⟨fun v => w (Sum.inl v),
-    ⟨project_mem_signCell_of_equations_of_strictSlackProduct_ne_zero P τ h₁
-      (Finset.prod_ne_zero_iff.mpr fun i _ => (hw i).ne'), h₃⟩, ?_⟩
+    ⟨zz04 P τ h₁
+      (𝓏.mpr fun i _ => (hw i).ne'), h₃⟩, ?_⟩
   ext (v | i)
   · rfl
   have h := h₁ i
   rw [squareLift_inr]
   cases hτ : τ i <;>
-    simp [squareSlack, squareLiftPolynomial, hτ, eval_rename, Function.comp_def] at h ⊢
+    simp [squareSlack, squareLiftPolynomial, hτ, eval_rename, 𝒰] at h ⊢
   · linarith [h₂ i hτ]
-  · exact (Real.sqrt_eq_iff_eq_sq (by linarith [sq_nonneg (w (Sum.inr i))])
+  · exact (𝔉 (by linarith [sq_nonneg (w (Sum.inr i))])
       (hw ⟨i, by simp [hτ]⟩).le).2 (by linarith)
-  · exact (Real.sqrt_eq_iff_eq_sq (by linarith [sq_nonneg (w (Sum.inr i))])
+  · exact (𝔉 (by linarith [sq_nonneg (w (Sum.inr i))])
       (hw ⟨i, by simp [hτ]⟩).le).2 (by linarith)
-theorem eventually_mem_liftedCellSquaredRadiusClosure_of_parameterizedEquations [Fintype σ]
+theorem zz09 [Fintype σ]
     [Fintype ι] (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (x₀ : Assignment σ) (r : ℝ)
     {y : Assignment (σ ⊕ ι)} (hy : y ∈ liftedCellSquaredRadiusClosure P τ x₀ r)
     (hstrict : strictSlackProduct τ y ≠ 0) :
     ∀ᶠ w in 𝓝 y, (∀ e : ParameterizedSquareLiftEquation τ,
       eval (parameterizedLiftAssignment r w) (parameterizedSquareLiftPolynomial P τ x₀ e) = 0) →
       w ∈ liftedCellSquaredRadiusClosure P τ x₀ r := by
-  filter_upwards [eventually_mem_liftedCellSquaredRadiusClosure_of_equations P τ x₀ r hy hstrict]
+  filter_upwards [zz1s P τ x₀ r hy hstrict]
     with w hw h
   refine hw (fun i => ?_) (fun i hi => ?_) (sub_eq_zero.mp ?_)
-  · simpa [parameterizedSquareLiftPolynomial, eval_rename, Function.comp_def] using h (.inl i)
+  · simpa [parameterizedSquareLiftPolynomial, eval_rename, 𝒰] using h (.inl i)
   · simpa [parameterizedSquareLiftPolynomial] using h (.inr (.inl ⟨i, hi⟩))
   · simpa [parameterizedSquareLiftPolynomial] using h (.inr (.inr ()))
 theorem exists_squaredRadius_lexSelected_squareLift [Fintype σ] [Fintype ι]
@@ -6590,13 +6564,13 @@ theorem exists_squaredRadius_lexSelected_squareLift [Fintype σ] [Fintype ι]
         strictSlackProduct τ w ^ 2 = strictSlackProduct τ y ^ 2 →
         (∀ j : Fin ncoord, j < k → c j w = c j y) → c k y ≤ c k w := by
   obtain ⟨y, hyS, hy, hymax, hylex⟩ :=
-    LexSelection.score_ne_zero_of_exists_nonzero_of_lexMinOn_maximizers _
+    LexSelection.zz27 _
       (isCompact_liftedCellSquaredRadiusClosure P τ x₀ _) _ (continuous_strictSlackProduct τ)
       ncoord c hc (subset_closure ⟨x, ⟨hx, rfl⟩, rfl⟩)
       (strictSlackProduct_squareLift_ne_zero P τ hx)
-  obtain ⟨z, hz, hyz⟩ := exists_squareLift_on_squaredRadius_of_mem_closure P τ x₀ _ hyS
-  exact ⟨y, z, hyS, hz, hyz, hy, project_mem_signCell_of_equations_of_strictSlackProduct_ne_zero
-    P τ (equations_of_mem_liftedCellSquaredRadiusClosure P τ x₀ _ hyS) hy, hymax, hylex⟩
+  obtain ⟨z, hz, hyz⟩ := zz0x P τ x₀ _ hyS
+  exact ⟨y, z, hyS, hz, hyz, hy, zz04
+    P τ (zz3m P τ x₀ _ hyS) hy, hymax, hylex⟩
 theorem exists_lexSelected_squaredRadius_sequence [Fintype σ] [Fintype ι]
     (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (x₀ : Assignment σ) (x : ℕ → Assignment σ)
     (hx : ∀ m, x m ∈ signCell P τ) (hxlim : Tendsto x atTop (𝓝 x₀)) (ncoord : ℕ)
@@ -6617,13 +6591,12 @@ theorem exists_lexSelected_squaredRadius_sequence [Fintype σ] [Fintype ι]
     fun m => exists_squaredRadius_lexSelected_squareLift P τ x₀ ncoord c hc (hx m)
   have hzlim : Tendsto z atTop (𝓝 x₀) := by
     have h : Tendsto (fun m => √(squaredRadius x₀ (x m))) atTop (𝓝 0) := by
-      simpa [Function.comp_def] using
-        ((Real.continuous_sqrt.comp (continuous_squaredRadius x₀)).tendsto x₀).comp hxlim
+      simpa [𝒰] using
+        ((𝓩.comp (zz26 x₀)).tendsto x₀).comp hxlim
     refine tendsto_pi_nhds.2 fun v => tendsto_iff_dist_tendsto_zero.2
       (squeeze_zero (fun _ => dist_nonneg) (fun m => ?_) h)
-    have : (z m v - x₀ v) ^ 2 ≤ squaredRadius x₀ (z m) :=
-      Finset.single_le_sum (fun u _ => sq_nonneg (z m u - x₀ u)) (Finset.mem_univ v)
-    simpa [Real.dist_eq, hz m] using Real.abs_le_sqrt this
+    have : (z m v - x₀ v) ^ 2 ≤ squaredRadius x₀ (z m) := 𝓔 (fun u _ => sq_nonneg (z m u - x₀ u)) (𝒵 v)
+    simpa [𝓆, hz m] using 𝔫 this
   exact ⟨y, z, hyS, hz, hyz, hy, hycell, hzlim, (((continuous_squareLift P τ).tendsto x₀).comp
     hzlim).congr fun m => (hyz m).symm, hymax, hylex⟩
 end CurveSelection.Internal.SquareLift
@@ -6650,7 +6623,7 @@ def sourceProjection {ι σ : Type*} [Fintype σ] [Fintype ι] :
     Assignment (Option (σ ⊕ ι)) →L[ℝ] Assignment σ :=
   ContinuousLinearMap.pi fun v =>
     (ContinuousLinearMap.proj (some (Sum.inl v)) : Assignment (Option (σ ⊕ ι)) →L[ℝ] ℝ)
-theorem mem_sourceCell_of_equations_of_strictSlackProduct_ne_zero {ι σ : Type*} [Fintype σ]
+theorem zz1u {ι σ : Type*} [Fintype σ]
     [Fintype ι] (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (x₀ : Assignment σ) (r : ℝ)
     (y : Assignment (σ ⊕ ι)) (hequation : ∀ e : ParameterizedSquareLiftEquation τ,
       eval (parameterizedLiftAssignment r y) (parameterizedSquareLiftPolynomial P τ x₀ e) = 0)
@@ -6674,9 +6647,9 @@ theorem sourceProjection_mem_signCell {ι σ : Type*} [Fintype σ] [Fintype ι]
   have h₂ : 0 < eval u (sourcePolynomial P τ x₀ (Sum.inr ())) := sign_eq_one_iff.mp (by
     simpa [polynomialSignPattern, sourceSignPattern] using congrFun hu (Sum.inr ()))
   rw [← hu'] at h₁ h₂
-  simpa [sourceProjection, y] using project_mem_signCell_of_equations_of_strictSlackProduct_ne_zero
+  simpa [sourceProjection, y] using zz04
     (y := y) P τ (fun i => by
-      simpa [sourcePolynomial, parameterizedSquareLiftPolynomial, eval_rename, Function.comp_def]
+      simpa [sourcePolynomial, parameterizedSquareLiftPolynomial, eval_rename, 𝒰]
         using h₁ (Sum.inl i)) (sq_pos_iff.mp (by simpa [sourcePolynomial] using h₂))
 @[simp]
 theorem sourceProjection_parameterized_squareLift {ι σ : Type*} [Fintype σ] [Fintype ι]
@@ -6697,7 +6670,7 @@ theorem positiveCoordinateArc_of_sourcePowerCurve {ι σ : Type*} [Fintype σ] [
     (ContinuousLinearMap.proj coordinate) (sourceProjection_parameterized_squareLift _ _ 0 x₀)
     hcoordinate₀ fun u hu => ?_
   have := sourceProjection_mem_signCell _ _ x₀ hu
-  rw [signCell_withPositiveCoordinate] at this
+  rw [zz1n] at this
   exact this
 end CurveSelection.SourceCell
 end Math
@@ -6730,7 +6703,7 @@ namespace Math
 namespace CurveSelection.SourceFinalization
 open CurveSelection.Internal.AlgebraicReduction CurveSelection.SourceCell
 open CurveSelection.Internal.SquareLift CurveSelection.UltrafilterSubsequence
-theorem positiveCoordinateArc_of_eventual_source_relations {ι σ : Type*} [Fintype ι] [Fintype σ]
+theorem zz2s {ι σ : Type*} [Fintype ι] [Fintype σ]
     (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (coordinate : σ) (x₀ : Assignment σ)
     (hcoordinate₀ : x₀ coordinate = 0) (u : ℕ → Assignment (Option (σ ⊕ Option ι)))
     (hucell : ∀ n, u n ∈ signCell (sourcePolynomial (withPositiveCoordinatePolynomial P coordinate)
@@ -6748,10 +6721,10 @@ theorem positiveCoordinateArc_of_eventual_source_relations {ι σ : Type*} [Fint
   obtain ⟨ns, hns, hgood⟩ := exists_strictMono_subsequence_of_eventually
     (fun n => ∀ j, bivEval (relation j) (u n none) (u n j.1) = 0) (eventually_all.2 hroot)
   exact positiveCoordinateArc_of_sourcePowerCurve P τ coordinate x₀ hcoordinate₀
-    (Math.CurveSelection.AlgebraicApproach.hasAnalyticPowerCurveAt_signCell_of_algebraic_approach
+    (Math.CurveSelection.AlgebraicApproach.zz29
       _ _ none _ (by rfl) (fun n => u (ns n)) relation (fun n => hucell _) (fun n => hupos _)
       (hulim.comp hns.tendsto_atTop) hrelation hgood)
-theorem positiveCoordinateArc_of_eventual_source_relations_some {ι σ : Type*} [Fintype ι]
+theorem zz22 {ι σ : Type*} [Fintype ι]
     [Fintype σ] (P : ι → MvPolynomial σ ℝ) (τ : SignPattern ι) (coordinate : σ)
     (x₀ : Assignment σ) (hcoordinate₀ : x₀ coordinate = 0)
     (u : ℕ → Assignment (Option (σ ⊕ Option ι)))
@@ -6766,10 +6739,10 @@ theorem positiveCoordinateArc_of_eventual_source_relations_some {ι σ : Type*} 
       Filter ℕ), bivEval (relation v) (u n none) (u n (some v)) = 0) :
     HasPositiveCoordinateAnalyticArcAt (signCell P τ) (ContinuousLinearMap.proj coordinate) x₀ := by
   let unsome : {j : Option (σ ⊕ Option ι) // j ≠ none} → (σ ⊕ Option ι) := fun j =>
-    j.1.get (Option.isSome_iff_ne_none.2 j.2)
+    j.1.get (𝔂.2 j.2)
   have hsome (j : {j : Option (σ ⊕ Option ι) // j ≠ none}) : some (unsome j) = j.1 :=
-    Option.some_get (Option.isSome_iff_ne_none.2 j.2)
-  refine positiveCoordinateArc_of_eventual_source_relations P τ coordinate x₀ hcoordinate₀ u
+    Option.some_get (𝔂.2 j.2)
+  refine zz2s P τ coordinate x₀ hcoordinate₀ u
     hucell hupos hulim (fun j => relation (unsome j)) (fun j => hrelation _) fun j => ?_
   filter_upwards [hroot (unsome j)] with n hn
   simpa [hsome j] using hn
@@ -6793,23 +6766,19 @@ theorem isLocalExtrOn_triangularLexObjectives {ι σ : Type*} [Fintype ι] [Fint
     (hstrict : strictSlackProduct τ y ≠ 0)
     (hmax : ∀ w, w ∈ liftedCellSquaredRadiusClosure P τ x₀ r →
       strictSlackProduct τ w ^ 2 ≤ strictSlackProduct τ y ^ 2)
-    (hlex : ∀ (k : Fin (Fintype.card (σ ⊕ ι))) w, w ∈ liftedCellSquaredRadiusClosure P τ x₀ r →
+    (hlex : ∀ (k : Fin (𝒭 (σ ⊕ ι))) w, w ∈ liftedCellSquaredRadiusClosure P τ x₀ r →
       strictSlackProduct τ w ^ 2 = strictSlackProduct τ y ^ 2 →
-      (∀ j : Fin (Fintype.card (σ ⊕ ι)), j < k →
+      (∀ j : Fin (𝒭 (σ ⊕ ι)), j < k →
         enumeratedLiftCoordinate j w = enumeratedLiftCoordinate j y) →
       enumeratedLiftCoordinate k y ≤ enumeratedLiftCoordinate k w) :
-    let objective : Fin (Fintype.card (σ ⊕ ι) + 1) → Assignment (σ ⊕ ι) → ℝ := fun j w =>
-      MvPolynomial.eval (parameterizedLiftAssignment r w) (triangularLexObjectivePolynomial τ j)
-    let permanentFiber : Set (Assignment (σ ⊕ ι)) := {w | ∀ e : ParameterizedSquareLiftEquation τ,
-      MvPolynomial.eval (parameterizedLiftAssignment r w)
+    let objective : Fin (𝒭 (σ ⊕ ι) + 1) → Assignment (σ ⊕ ι) → ℝ := fun j w => 𝒜 (parameterizedLiftAssignment r w) (triangularLexObjectivePolynomial τ j)
+    let permanentFiber : Set (Assignment (σ ⊕ ι)) := {w | ∀ e : ParameterizedSquareLiftEquation τ, 𝒜 (parameterizedLiftAssignment r w)
         (parameterizedSquareLiftPolynomial P τ x₀ e) = 0}
     ∀ j, IsLocalExtrOn (objective j) (permanentFiber ∩ previousObjectiveLevelSet objective y j)
       y := by
   dsimp only
-  let objective : Fin (Fintype.card (σ ⊕ ι) + 1) → Assignment (σ ⊕ ι) → ℝ := fun j w =>
-    MvPolynomial.eval (parameterizedLiftAssignment r w) (triangularLexObjectivePolynomial τ j)
-  let permanentFiber : Set (Assignment (σ ⊕ ι)) := {w | ∀ e : ParameterizedSquareLiftEquation τ,
-    MvPolynomial.eval (parameterizedLiftAssignment r w)
+  let objective : Fin (𝒭 (σ ⊕ ι) + 1) → Assignment (σ ⊕ ι) → ℝ := fun j w => 𝒜 (parameterizedLiftAssignment r w) (triangularLexObjectivePolynomial τ j)
+  let permanentFiber : Set (Assignment (σ ⊕ ι)) := {w | ∀ e : ParameterizedSquareLiftEquation τ, 𝒜 (parameterizedLiftAssignment r w)
       (parameterizedSquareLiftPolynomial P τ x₀ e) = 0}
   intro j
   refine Fin.cases ?_ (fun k => ?_) j
@@ -6817,14 +6786,14 @@ theorem isLocalExtrOn_triangularLexObjectives {ι σ : Type*} [Fintype ι] [Fint
     change ∀ᶠ w in 𝓝[permanentFiber ∩ previousObjectiveLevelSet objective y 0] y,
       objective 0 w ≤ objective 0 y
     rw [eventually_nhdsWithin_iff]
-    filter_upwards [eventually_mem_liftedCellSquaredRadiusClosure_of_parameterizedEquations
+    filter_upwards [zz09
       P τ x₀ r hy hstrict] with w hw hwset
     simpa [objective] using hmax w (hw hwset.1)
   · left
     change ∀ᶠ w in 𝓝[permanentFiber ∩ previousObjectiveLevelSet objective y k.succ] y,
       objective k.succ y ≤ objective k.succ w
     rw [eventually_nhdsWithin_iff]
-    filter_upwards [eventually_mem_liftedCellSquaredRadiusClosure_of_parameterizedEquations
+    filter_upwards [zz09
       P τ x₀ r hy hstrict] with w hw hwset
     simpa [objective] using hlex k w (hw hwset.1)
       (by simpa [objective] using hwset.2 ⟨0, by simp⟩) fun l hl => by
@@ -6865,10 +6834,10 @@ theorem exists_lexSelected_source_sequence {ι σ : Type*} [Fintype ι] [Fintype
       Tendsto u atTop (𝓝 (parameterizedLiftAssignment 0 (squareLift Ppos τpos x₀))) ∧
       (∀ m w, w ∈ liftedCellSquaredRadiusClosure Ppos τpos x₀ (squaredRadius x₀ (a m)) →
         strictSlackProduct τpos w ^ 2 ≤ strictSlackProduct τpos (y m) ^ 2) ∧
-      ∀ m (k : Fin (Fintype.card (σ ⊕ Option ι))) w,
+      ∀ m (k : Fin (𝒭 (σ ⊕ Option ι))) w,
         w ∈ liftedCellSquaredRadiusClosure Ppos τpos x₀ (squaredRadius x₀ (a m)) →
         strictSlackProduct τpos w ^ 2 = strictSlackProduct τpos (y m) ^ 2 →
-        (∀ j : Fin (Fintype.card (σ ⊕ Option ι)), j < k →
+        (∀ j : Fin (𝒭 (σ ⊕ Option ι)), j < k →
           enumeratedLiftCoordinate j w = enumeratedLiftCoordinate j (y m)) →
         enumeratedLiftCoordinate k (y m) ≤ enumeratedLiftCoordinate k w := by
   dsimp only
@@ -6885,37 +6854,37 @@ theorem exists_lexSelected_source_sequence {ι σ : Type*} [Fintype ι] [Fintype
   have hacell : ∀ m, a m ∈ signCell Ppos τpos := by
     intro m
     obtain ⟨n, hn⟩ := harange m
-    rw [← hn, signCell_withPositiveCoordinate]
+    rw [← hn, zz1n]
     exact ⟨hxcell n, hxpositive n⟩
   obtain ⟨y, z, hyS, hzRadius, hyEq, hystrict, hycell, -, hylim, hymax, hylex⟩ :=
     exists_lexSelected_squaredRadius_sequence Ppos τpos x₀ a hacell halim
-      (Fintype.card (σ ⊕ Option ι)) (enumeratedLiftCoordinate (σ := σ) (ι := Option ι))
+      (𝒭 (σ ⊕ Option ι)) (enumeratedLiftCoordinate (σ := σ) (ι := Option ι))
       (continuous_enumeratedLiftCoordinate (σ := σ) (ι := Option ι))
   let u : ℕ → Assignment (Option (σ ⊕ Option ι)) :=
     fun m => parameterizedLiftAssignment (squaredRadius x₀ (a m)) (y m)
   have huequation :
-      ∀ m e, MvPolynomial.eval (u m) (parameterizedSquareLiftPolynomial Ppos τpos x₀ e) = 0 := by
+      ∀ m e, 𝒜 (u m) (parameterizedSquareLiftPolynomial Ppos τpos x₀ e) = 0 := by
     intro m e
-    have he := eval_parameterizedSquareLiftPolynomial_eq_zero Ppos τpos x₀
+    have he := zz3w Ppos τpos x₀
       (by simpa [hyEq m] using hycell m : z m ∈ signCell Ppos τpos) e
     rw [hzRadius m] at he
     simpa [u, hyEq m] using he
   have husource : ∀ m, u m ∈ signCell (sourcePolynomial Ppos τpos x₀) (sourceSignPattern τpos) :=
-    fun m => mem_sourceCell_of_equations_of_strictSlackProduct_ne_zero Ppos τpos x₀
+    fun m => zz1u Ppos τpos x₀
       (squaredRadius x₀ (a m)) (y m) (huequation m) (hystrict m)
   have hapos : ∀ m, 0 < squaredRadius x₀ (a m) := by
     intro m
     apply squaredRadius_pos
     intro hm
     have hmcell := hacell m
-    rw [signCell_withPositiveCoordinate] at hmcell
+    rw [zz1n] at hmcell
     have hp := hmcell.2
     rw [hm] at hp
     change 0 < x₀ coordinate at hp
     rw [hcoordinate₀] at hp
     exact lt_irrefl 0 hp
   have hrlim : Tendsto (fun m => squaredRadius x₀ (a m)) atTop (𝓝 0) := by
-    have h := (continuous_squaredRadius x₀).continuousAt.tendsto.comp halim
+    have h := (zz26 x₀).continuousAt.tendsto.comp halim
     change Tendsto (squaredRadius x₀ ∘ a) atTop (𝓝 0)
     simpa only [squaredRadius_self] using h
   have hulim : Tendsto u atTop (𝓝 (parameterizedLiftAssignment 0 (squareLift Ppos τpos x₀))) := by
@@ -6965,54 +6934,53 @@ theorem hasPositiveCoordinateAnalyticArcAt_signCell {ι σ : Type*} [Finite ι] 
     (hclosure : x₀ ∈ closure (signCell P τ ∩ {x | 0 < x coordinate})) :
     HasPositiveCoordinateAnalyticArcAt (signCell P τ) (ContinuousLinearMap.proj coordinate) x₀ := by
   classical
-  let : Fintype ι := Fintype.ofFinite ι
+  let : Fintype ι := 𝒤 ι
   let Ppos := withPositiveCoordinatePolynomial P coordinate
   let τpos := withPositiveCoordinateSignPattern τ
   obtain ⟨approach, lift, _, source, -, -, -, hliftClosure, -, -, hliftStrict, -, -, hsourceEq,
     hsourceCell, hsourcePos, hsourceAnti, hsourceLim, hscoreMax, hcoordinateLex⟩ :=
     exists_lexSelected_source_sequence P τ coordinate x₀ hcoordinate₀ hclosure
   obtain ⟨g, hg, -, hchart⟩ :=
-    exists_eventually_regular_parameterChart_of_strictAnti source none hsourceAnti
+    zz2c source none hsourceAnti
   let J := sequenceGermIdeal source
   let : Algebra ℝ[X] (MvPolynomial (Option (σ ⊕ Option ι)) ℝ ⧸ J) :=
     parameterPolynomialAlgebra J none
   let : Algebra ℝ[X] GermField := parameterGermAlgebra source none
   let S := Localization.Away (Ideal.Quotient.mk J g)
   let φ : S →ₐ[ℝ[X]] GermField := localizedGermParameterAlgHom source J none g hg
-    (mem_sequenceGermIdeal_iff source)
+    (zz0d source)
   obtain ⟨_, _, chart, -⟩ := hchart
   let C := chart.toPreSubmersivePresentation.toPresentation
   let a := relativePresentationSequence φ C
   let coord : (σ ⊕ Option ι) → S := optionLocalizedCoordinate J g
-  let eqn e := MvPolynomial.optionEquivRight ℝ (σ ⊕ Option ι)
+  let eqn e := 𝒩 ℝ (σ ⊕ Option ι)
     (parameterizedSquareLiftPolynomial Ppos τpos x₀ e)
-  let obj (j : Fin (Fintype.card (σ ⊕ Option ι) + 1)) := MvPolynomial.optionEquivRight ℝ
+  let obj (j : Fin (𝒭 (σ ⊕ Option ι) + 1)) := 𝒩 ℝ
     (σ ⊕ Option ι) (triangularLexObjectivePolynomial τpos j)
   let val j : S := MvPolynomial.eval₂ (algebraMap ℝ[X] S) coord (obj j)
   have hbase : ∀ p : ℝ[X],
       algebraMap ℝ[X] GermField p = ((fun n => p.eval (source n none)) : GermField) :=
-    parameterGermAlgebra_algebraMap_apply source none
+    zz11 source none
   have hJ (e : ParameterizedSquareLiftEquation τpos) :
       parameterizedSquareLiftPolynomial Ppos τpos x₀ e ∈ J :=
-    (mem_sequenceGermIdeal_iff source _).2 (Eventually.of_forall fun n => by
+    (zz0d source _).2 (Eventually.of_forall fun n => by
       simpa [Ppos, τpos, sourcePolynomial] using
         (eval_eq_zero_iff_of_mem_signCell (hsourceCell n) (Sum.inl e)).2 rfl)
   have hsourceLex n j : IsLocalExtrOn (fun w : Assignment (σ ⊕ Option ι) =>
-      MvPolynomial.eval₂ (Polynomial.evalRingHom (source n none)) w (obj j))
+      MvPolynomial.eval₂ (𝒝 (source n none)) w (obj j))
       ({w | ∀ e : ParameterizedSquareLiftEquation τpos,
-        MvPolynomial.eval₂ (Polynomial.evalRingHom (source n none)) w (eqn e) = 0} ∩
+        MvPolynomial.eval₂ (𝒝 (source n none)) w (eqn e) = 0} ∩
         previousObjectiveLevelSet (fun l w => MvPolynomial.eval₂
-          (Polynomial.evalRingHom (source n none)) w (obj l)) (fun v => source n (some v)) j)
+          (𝒝 (source n none)) w (obj l)) (fun v => source n (some v)) j)
       (fun v => source n (some v)) := by
     have hnone : source n none = squaredRadius x₀ (approach n) := congrFun (hsourceEq n) none
     have hsome : (fun v => source n (some v)) = lift n :=
       funext fun v => congrFun (hsourceEq n) (some v)
     have heval (Q : MvPolynomial (Option (σ ⊕ Option ι)) ℝ) (r : ℝ)
-        (w : Assignment (σ ⊕ Option ι)) : MvPolynomial.eval₂ (Polynomial.evalRingHom r) w
-          (MvPolynomial.optionEquivRight ℝ (σ ⊕ Option ι) Q) =
-            MvPolynomial.eval (parameterizedLiftAssignment r w) Q := by
+        (w : Assignment (σ ⊕ Option ι)) : MvPolynomial.eval₂ (𝒝 r) w
+          (𝒩 ℝ (σ ⊕ Option ι) Q) = 𝒜 (parameterizedLiftAssignment r w) Q := by
       rw [eval₂_optionEquivRight]
-      exact congrArg (MvPolynomial.eval · Q) (funext fun o => by cases o <;> rfl)
+      exact congrArg (𝒜 · Q) (funext fun o => by cases o <;> rfl)
     simpa only [obj, eqn, heval, hnone, hsome] using
       isLocalExtrOn_triangularLexObjectives Ppos τpos x₀ (squaredRadius x₀ (approach n)) (lift n)
         (hliftClosure n) (hliftStrict n) (hscoreMax n) (hcoordinateLex n) j
@@ -7022,30 +6990,30 @@ theorem hasPositiveCoordinateAnalyticArcAt_signCell {ι σ : Type*} [Finite ι] 
     all_isAlgebraic_of_lex_and_separable_step source none hsourceAnti.injective φ chart hbase val
       (fun j => by
         filter_upwards [eventually_all.2 fun k => eventually_eval₂_relativeRelation φ C
-          (fun n => source n none) hbase k, eventually_optionPresentationSectionMap_eq_sequenceGerm
+          (fun n => source n none) hbase k, zz25
             source g hg C a fun s => eventually_eval₂_relativeSection φ C (fun n => source n none)
               hbase s] with n h₁ h₂
-        exact isLocalExtrOn_presentationFiber_previous_relative C (source n none) coord eqn
+        exact zz33 C (source n none) coord eqn
           (fun e => eval₂_optionEquivRight_optionLocalizedCoordinate_eq_zero J g (hJ e)) obj val
           (fun _ => rfl) (a n) (fun v => source n (some v)) h₁ h₂ j (hsourceLex n j))
       (by
         dsimp only
         exact fun s hs =>
-          exists_localized_relation_eventually_presentationObjective_derivative_ne_zero source none
-            hsourceAnti.injective J g hg (mem_sequenceGermIdeal_iff source) C s hs)
+          zz0o source none
+            hsourceAnti.injective J g hg (zz0d source) C s hs)
   have hcoord (v : σ ⊕ Option ι) :
       IsAlgebraic (FractionRing ℝ[X]) (((fun n => source n (some v)) : ℕ → ℝ) : GermField) := by
-    let k := Fintype.equivFin (σ ⊕ Option ι) v
+    let k := 𝓋 (σ ⊕ Option ι) v
     have h := halg k.succ
     have hv := localizedGermParameterAlgHom_eval₂_optionEquivRight source J g hg
-      (mem_sequenceGermIdeal_iff source) (triangularLexObjectivePolynomial τpos k.succ)
-    change φ (val k.succ) = ((fun n => MvPolynomial.eval (source n)
+      (zz0d source) (triangularLexObjectivePolynomial τpos k.succ)
+    change φ (val k.succ) = ((fun n => 𝒜 (source n)
       (triangularLexObjectivePolynomial τpos k.succ)) : GermField) at hv
     rw [hv] at h
     simpa [triangularLexObjectivePolynomial, k] using h
   choose relation hne hroot _ using fun v => exists_bivariateRelation_eventually source none
     hsourceAnti.injective (fun n => source n (some v)) (hcoord v)
-  exact positiveCoordinateArc_of_eventual_source_relations_some P τ coordinate x₀ hcoordinate₀
+  exact zz22 P τ coordinate x₀ hcoordinate₀
     source hsourceCell hsourcePos hsourceLim relation hne hroot
 end CurveSelection.PolynomialSignCellArc
 end Math
@@ -7083,21 +7051,21 @@ theorem isDiscountedStationaryBellmanEq_shapley (G : StochasticGame (Fin 2))
       G.discountedAuxEU β V s (G.pairMixedActionProfile r c) 1 =
         -expect r (fun i => expect c (A s i)) := by
     refine ⟨?_, ?_⟩ <;>
-      simp only [discountedAuxEU, expect_pairMixedActionProfile, h0, h1, expect_neg]
+      simp only [discountedAuxEU, zz0a, h0, h1, expect_neg]
   have hrow (s j) : v s ≤ expect (G.rowShapleyAction hβ s) (fun i => A s i j) := by
-    rw [rowShapleyAction, expect_stdSimplexEquiv_symm_eq_wsum]
+    rw [rowShapleyAction, zz0e]
     exact G.rowShapleySimplex_spec hβ s j
   have hcol (s i) : expect (G.colShapleyAction hβ s) (A s i) ≤ v s := by
-    rw [colShapleyAction, expect_stdSimplexEquiv_symm_eq_wsum]
+    rw [colShapleyAction, zz0e]
     exact G.colShapleySimplex_spec hβ s i
   have hdev0 (s) (d : PMF (G.Act 0)) :
       expect d (fun i => expect (G.colShapleyAction hβ s) (A s i)) ≤ v s :=
     (expect_mono d _ _ (hcol s)).trans_eq (expect_const d _)
   have hswap (s) (r : PMF (G.Act 0)) (c : PMF (G.Act 1)) :
       expect r (fun i => expect c (A s i)) = expect c (fun j => expect r (fun i => A s i j)) := by
-    simp only [expect_eq_sum, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
+    simp only [zz0b, 𝒺]
+    rw [𝓺]
+    exact 𝒧 rfl fun j _ => 𝒧 rfl fun i _ => by ring
   have hdev1 (s) (d : PMF (G.Act 1)) :
       v s ≤ expect (G.rowShapleyAction hβ s) (fun i => expect d (A s i)) := by
     rw [hswap]
@@ -7105,11 +7073,11 @@ theorem isDiscountedStationaryBellmanEq_shapley (G : StochasticGame (Fin 2))
   have hval (s) : expect (G.rowShapleyAction hβ s)
       (fun i => expect (G.colShapleyAction hβ s) (A s i)) = v s :=
     le_antisymm (hdev0 s _) (hdev1 s _)
-  have hu0 (s) (d : PMF (G.Act 0)) : Function.update (G.pairMixedActionProfile
+  have hu0 (s) (d : PMF (G.Act 0)) : 𝒞 (G.pairMixedActionProfile
       (G.rowShapleyAction hβ s) (G.colShapleyAction hβ s)) 0 d =
         G.pairMixedActionProfile d (G.colShapleyAction hβ s) := by
     funext k; fin_cases k <;> rfl
-  have hu1 (s) (d : PMF (G.Act 1)) : Function.update (G.pairMixedActionProfile
+  have hu1 (s) (d : PMF (G.Act 1)) : 𝒞 (G.pairMixedActionProfile
       (G.rowShapleyAction hβ s) (G.colShapleyAction hβ s)) 1 d =
         G.pairMixedActionProfile (G.rowShapleyAction hβ s) d := by
     funext k; fin_cases k <;> rfl
@@ -7131,17 +7099,17 @@ theorem abs_discountedShapleyValue_le (G : StochasticGame (Fin 2))
       rw [normalizedRowStagePayoff, abs_mul, abs_of_pos h1]
       exact mul_le_mul_of_nonneg_left (hU _ _) h1.le) s
   rwa [mul_div_cancel_left₀ _ h1.ne'] at h
-theorem exists_vanishingDiscount_bellmanEndpoint_pos_zeroSum (G : StochasticGame (Fin 2))
+theorem zz2h (G : StochasticGame (Fin 2))
     [Fintype G.State] [∀ i, Fintype (G.Act i)] [∀ i, DecidableEq (G.Act i)]
     [∀ i, Nonempty (G.Act i)] (hzs : G.IsZeroSum) :
     ∃ assign₀ : BellmanVar G → ℝ,
       assign₀ BellmanVar.disc = 0 ∧
         assign₀ ∈ closure
           (G.polynomialBellmanSolutionSet ∩ {assign | 0 < assign BellmanVar.disc}) := by
-  obtain ⟨U, hU⟩ := exists_abs_bound_of_finite
+  obtain ⟨U, hU⟩ := zz0c
     (fun p : G.State × G.JointAct => G.stagePayoff p.1 p.2 0)
   let β : ℕ → ℝ≥0 := fun n => ⟨approachOneDiscount n, approachOneDiscount_nonneg n⟩
-  have hβ (n : ℕ) : β n < 1 := approachOneDiscount_lt_one n
+  have hβ (n : ℕ) : β n < 1 := zz39 n
   let a : ℕ → BellmanVar G → ℝ := fun n => G.bellmanAssignment
     (fun s => G.pairMixedActionProfile (G.rowShapleyAction (hβ n) s)
       (G.colShapleyAction (hβ n) s))
@@ -7155,8 +7123,8 @@ theorem exists_vanishingDiscount_bellmanEndpoint_pos_zeroSum (G : StochasticGame
     cases v with
     | mix s i b =>
       change |(_ : ENNReal).toReal| ≤ C
-      rw [abs_of_nonneg ENNReal.toReal_nonneg]
-      exact (ENNReal.toReal_mono ENNReal.one_ne_top (PMF.coe_le_one _ _)).trans
+      rw [abs_of_nonneg 𝒪]
+      exact (ENNReal.toReal_mono 𝔞 (PMF.coe_le_one _ _)).trans
         (by simp [C])
     | val s i =>
       have h := G.abs_discountedShapleyValue_le (hβ n) (fun s a => hU (s, a)) s
@@ -7170,19 +7138,19 @@ theorem exists_vanishingDiscount_bellmanEndpoint_pos_zeroSum (G : StochasticGame
       exact (sub_le_self _ (approachOneDiscount_nonneg n)).trans (le_max_left _ _)
   obtain ⟨a₀, -, φ, hφ, hlim⟩ := (isCompact_univ_pi fun _ => isCompact_Icc).tendsto_subseq hK
   refine ⟨a₀, ?_, mem_closure_of_tendsto hlim (Eventually.of_forall fun n =>
-    ⟨G.isPolynomialBellmanSolution_bellmanAssignment
+    ⟨G.zz42
       (G.isDiscountedStationaryBellmanEq_shapley hzs (hβ _)),
-     sub_pos.mpr (approachOneDiscount_lt_one _)⟩)⟩
+     sub_pos.mpr (zz39 _)⟩)⟩
   have h1 := ((continuous_apply BellmanVar.disc).tendsto a₀).comp hlim
   have h2 : Tendsto (fun n => (1 : ℝ) - approachOneDiscount (φ n)) atTop (𝓝 (1 - 1)) :=
     tendsto_const_nhds.sub (tendsto_approachOneDiscount.comp hφ.tendsto_atTop)
   rw [sub_self] at h2
   exact tendsto_nhds_unique h1 h2
-theorem exists_analyticBellmanGerm_zeroSum (G : StochasticGame (Fin 2))
+theorem zz1a (G : StochasticGame (Fin 2))
     [Fintype G.State] [∀ i, Fintype (G.Act i)] [∀ i, DecidableEq (G.Act i)]
     [∀ i, Nonempty (G.Act i)] (hzs : G.IsZeroSum) : Nonempty G.AnalyticBellmanGerm := by
   apply G.exists_analyticBellmanGerm
-    (G.exists_vanishingDiscount_bellmanEndpoint_pos_zeroSum hzs)
+    (G.zz2h hzs)
   intro assign₀ τ hdisc hclosure
   simpa [bellmanDiscountCoordinate] using
     Math.CurveSelection.PolynomialSignCellArc.hasPositiveCoordinateAnalyticArcAt_signCell
@@ -7206,33 +7174,32 @@ theorem AnalyticBellmanGerm.discountedShapleyRateValue_eq
     G.discountedShapleyRateValue l s =
       germ.assignment (l ^ (germ.ramification : ℝ)⁻¹) (.val s 0) := by
   let t := l ^ (germ.ramification : ℝ)⁻¹
-  have ht : 0 < t := Real.rpow_pos_of_pos hl.1 _
-  have htn : t ^ germ.ramification = l :=
-    Real.rpow_inv_natCast_pow hl.1.le germ.ramification_pos.ne'
+  have ht : 0 < t := 𝓈 hl.1 _
+  have htn : t ^ germ.ramification = l := 𝓌 hl.1.le germ.ramification_pos.ne'
   have htr : t < germ.radius := by
     by_contra! h
     have hpow := pow_le_pow_left₀ germ.radius_pos.le h germ.ramification
     rw [htn] at hpow
     exact (not_le_of_gt (hl.2.trans_le (min_le_right _ _))) hpow
-  have hB := germ.isDiscountedStationaryBellmanEq (show t ∈ Ioo 0 germ.radius from ⟨ht, htr⟩)
-  rw [htn, ← coe_discountFactorOfRate (hl.2.le.trans (min_le_left _ _))] at hB
+  have hB := germ.zz49 (show t ∈ Ioo 0 germ.radius from ⟨ht, htr⟩)
+  rw [htn, ← zz4b (hl.2.le.trans (min_le_left _ _))] at hB
   rw [G.discountedShapleyRateValue_eq hl.1]
-  exact (congrFun (hB.rowValue_eq_discountedShapleyValue (discountFactorOfRate_lt_one hl.1) hzs)
+  exact (congrFun (hB.zz2z (zz0t hl.1) hzs)
     s).symm
-theorem exists_analytic_reparam_discountedShapleyRateValue
+theorem zz2x
     (G : StochasticGame (Fin 2)) [Fintype G.State] [∀ i, Fintype (G.Act i)]
     [∀ i, Nonempty (G.Act i)] (hzs : G.IsZeroSum) :
     ∃ q ρ : ℝ, 0 < q ∧ 0 < ρ ∧ ∃ f : G.State → ℝ → ℝ,
       (∀ s, AnalyticAt ℝ (f s) 0) ∧
       ∀ l ∈ Ioo (0 : ℝ) ρ, ∀ s, G.discountedShapleyRateValue l s = f s (l ^ q) := by
   classical
-  obtain ⟨germ⟩ := G.exists_analyticBellmanGerm_zeroSum hzs
+  obtain ⟨germ⟩ := G.zz1a hzs
   have hq : 0 < (germ.ramification : ℝ)⁻¹ :=
     inv_pos.mpr (by exact_mod_cast germ.ramification_pos)
   exact ⟨_, _, hq, lt_min zero_lt_one (pow_pos germ.radius_pos _),
     fun s t => germ.assignment t (.val s 0), fun s => germ.analytic_coordinate (.val s 0),
     fun _ hl s => germ.discountedShapleyRateValue_eq hzs hl s⟩
-theorem exists_deriv_bound_discountedShapleyRateValue
+theorem zz17
     (G : StochasticGame (Fin 2)) [Fintype G.State] [∀ i, Fintype (G.Act i)]
     [∀ i, Nonempty (G.Act i)] (hzs : G.IsZeroSum) :
     ∃ q ρ : ℝ, 0 < q ∧ 0 < ρ ∧ ∀ l ∈ Ioo (0 : ℝ) ρ, ∀ s,
@@ -7243,16 +7210,16 @@ theorem exists_deriv_bound_discountedShapleyRateValue
   | inl h => exact ⟨1, 1, zero_lt_one, zero_lt_one, fun _ _ s => isEmptyElim s⟩
   | inr h =>
     obtain ⟨q, η, hq, hη, f, hf, hr⟩ :=
-      G.exists_analytic_reparam_discountedShapleyRateValue hzs
-    have hb s := _root_.Math.puiseuxDerivativeEnvelope_of_analytic_rpow_reparam
+      G.zz2x hzs
+    have hb s := _root_.Math.zz0u
       hq hη (fun l hl => hr l hl s) (hf s)
     choose ρ hρ hbound using hb
-    obtain ⟨s₀, _, hs₀⟩ := Finset.exists_min_image Finset.univ ρ Finset.univ_nonempty
+    obtain ⟨s₀, _, hs₀⟩ := Finset.exists_min_image 𝓅 ρ 𝓁
     refine ⟨q, ρ s₀, hq, hρ s₀, fun l hl s => ?_⟩
-    have hle := hs₀ s (Finset.mem_univ s)
+    have hle := hs₀ s (𝒵 s)
     obtain ⟨hd, hderiv⟩ := hbound s l hl.1 (hl.2.trans_le hle)
     refine ⟨hd.differentiableAt, hd.deriv.symm ▸ hderiv.trans ?_⟩
-    exact div_le_div_of_nonneg_left (Real.rpow_nonneg hl.1.le _) (hρ s₀) hle
+    exact div_le_div_of_nonneg_left (𝒬 hl.1.le _) (hρ s₀) hle
 open _root_.Math.Probability Math.PMFProduct Math.ProbabilityMassFunction Filter Topology
 theorem IsDiscountedStationaryBellmanEq.localMatrix_saddle
     {G : StochasticGame (Fin 2)} [Fintype G.State] [∀ i, Fintype (G.Act i)]
@@ -7268,7 +7235,7 @@ theorem IsDiscountedStationaryBellmanEq.localMatrix_saddle
       G.discountedAuxEU β V s
         (G.pairMixedActionProfile (stdSimplexEquiv.symm r) (stdSimplexEquiv.symm c)) 0 =
         MinimaxLoomis.E A r c :=
-    G.expect_pairSimplex_eq_wsum r c (fun a => G.discountedAuxPayoff β V s a 0)
+    G.zz0z r c (fun a => G.discountedAuxPayoff β V s a 0)
   constructor
   · intro z
     let d := (stdSimplexEquiv (α := G.Act 0)).symm z
@@ -7277,7 +7244,7 @@ theorem IsDiscountedStationaryBellmanEq.localMatrix_saddle
     have he := hEU z (stdSimplexEquiv (x s 1))
     rw [Equiv.symm_apply_apply] at he
     rw [← he]
-    have hm : Function.update (x s) 0 d = G.pairMixedActionProfile d (x s 1) := by
+    have hm : 𝒞 (x s) 0 d = G.pairMixedActionProfile d (x s 1) := by
       funext who; fin_cases who <;> simp [pairMixedActionProfile]
     rwa [hm] at h
   · intro z
@@ -7286,10 +7253,10 @@ theorem IsDiscountedStationaryBellmanEq.localMatrix_saddle
     have he := hEU (stdSimplexEquiv (x s 0)) z
     rw [Equiv.symm_apply_apply] at he
     rw [← he]
-    have hm : Function.update (x s) 1 d = G.pairMixedActionProfile (x s 0) d := by
+    have hm : 𝒞 (x s) 1 d = G.pairMixedActionProfile (x s 0) d := by
       funext who; fin_cases who <;> simp [pairMixedActionProfile]
     rwa [hm] at h
-theorem exists_continuous_discountedShapleyRateSaddles
+theorem zz3u
     (G : StochasticGame (Fin 2)) [Fintype G.State] [∀ i, Fintype (G.Act i)]
     [∀ i, Nonempty (G.Act i)] (hzs : G.IsZeroSum) :
     ∃ ρ : ℝ, 0 < ρ ∧ ∃ x : ℝ → G.StationaryMixedProfile,
@@ -7302,12 +7269,11 @@ theorem exists_continuous_discountedShapleyRateSaddles
              (∀ z, G.discountedShapleyRateValue l s ≤
                  MinimaxLoomis.E A (stdSimplexEquiv (x l s 0)) z) := by
   classical
-  obtain ⟨germ⟩ := G.exists_analyticBellmanGerm_zeroSum hzs
+  obtain ⟨germ⟩ := G.zz1a hzs
   let n := germ.ramification
   have hn : 0 < n := germ.ramification_pos
   let p : ℝ → ℝ := fun l => l ^ (n : ℝ)⁻¹
-  have hpcont (l : ℝ) : ContinuousAt p l :=
-    Real.continuousAt_rpow_const l _ (Or.inr (inv_nonneg.mpr (Nat.cast_nonneg _)))
+  have hpcont (l : ℝ) : ContinuousAt p l := 𝓖 l _ (Or.inr (inv_nonneg.mpr (𝔮 _)))
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp germ.analytic_assignment.eventually_analyticAt
   let r := min ε germ.radius
   let ρ := min 1 (r ^ n)
@@ -7315,10 +7281,10 @@ theorem exists_continuous_discountedShapleyRateSaddles
   have hρ : 0 < ρ := lt_min zero_lt_one (pow_pos hr _)
   have hp (l : ℝ) (hl : l ∈ Ioo (0 : ℝ) ρ) :
       p l ∈ Ioo (0 : ℝ) r := by
-    refine ⟨Real.rpow_pos_of_pos hl.1 _, ?_⟩
+    refine ⟨𝓈 hl.1 _, ?_⟩
     by_contra! h
     have hpow := pow_le_pow_left₀ hr.le h n
-    have htn : (p l) ^ n = l := Real.rpow_inv_natCast_pow hl.1.le hn.ne'
+    have htn : (p l) ^ n = l := 𝓌 hl.1.le hn.ne'
     rw [htn] at hpow
     exact (not_le_of_gt (hl.2.trans_le (min_le_right _ _))) hpow
   have hpr (l : ℝ) (hl : l ∈ Ioo (0 : ℝ) ρ) : p l ∈ Ioo (0 : ℝ) germ.radius :=
@@ -7329,7 +7295,7 @@ theorem exists_continuous_discountedShapleyRateSaddles
   refine ⟨ρ, hρ, x, fun l hl => ⟨fun s who a => ?_, fun s => ?_⟩⟩
   · have hag : AnalyticAt ℝ germ.assignment (p l) := by
       apply hball
-      simpa [Metric.mem_ball, Real.dist_eq, abs_of_pos (hp l hl).1] using
+      simpa [Metric.mem_ball, 𝓆, abs_of_pos (hp l hl).1] using
         (hp l hl).2.trans_le (min_le_left _ _)
     have hproj : Continuous (fun w : BellmanVar G → ℝ => w (.mix s who a)) := continuous_apply _
     have hc : ContinuousAt (fun t => germ.assignment (p t) (.mix s who a)) l :=
@@ -7338,24 +7304,24 @@ theorem exists_continuous_discountedShapleyRateSaddles
         (fun t => germ.assignment (p t) (.mix s who a)) := by
       filter_upwards [Ioo_mem_nhds hl.1 hl.2] with t ht
       change ((x t s who) a).toReal = _
-      simpa only [x, dif_pos ht] using G.bellmanDecodeProfile_apply_toReal
+      simpa only [x, dif_pos ht] using G.zz3i
         (germ.solution _ (hpr t ht)) s who a
     exact (continuousAt_congr heq).2 hc
   · let V := G.bellmanDecodeValue (germ.assignment (p l))
-    have htn : (p l) ^ n = l := Real.rpow_inv_natCast_pow hl.1.le hn.ne'
+    have htn : (p l) ^ n = l := 𝓌 hl.1.le hn.ne'
     have hB : G.IsDiscountedStationaryBellmanEq (1 - l) (x l) V := by
-      have hb := germ.isDiscountedStationaryBellmanEq (hpr l hl)
+      have hb := germ.zz49 (hpr l hl)
       change G.IsDiscountedStationaryBellmanEq (1 - (p l) ^ n)
         (G.bellmanDecodeProfile (germ.solution _ (hpr l hl))) V at hb
       rw [htn] at hb
       simpa only [x, dif_pos hl] using hb
     have hl1 : l ≤ 1 := hl.2.le.trans (min_le_left _ _)
-    have hβ := discountFactorOfRate_lt_one hl.1
+    have hβ := zz0t hl.1
     have hB' : G.IsDiscountedStationaryBellmanEq (discountFactorOfRate l : ℝ) (x l) V := by
-      simpa only [coe_discountFactorOfRate hl1] using hB
+      simpa only [zz4b hl1] using hB
     have hv : (fun z => V z 0) = G.discountedShapleyRateValue l := by
       rw [G.discountedShapleyRateValue_eq hl.1]
-      exact hB'.rowValue_eq_discountedShapleyValue hβ hzs
+      exact hB'.zz2z hβ hzs
     have hVzs := hB.value_zeroSum (by linarith : 0 ≤ 1 - l) (by linarith [hl.1] : 1 - l < 1) hzs
     have h := hB.localMatrix_saddle hzs hVzs s
     have hmatrix :
@@ -7400,8 +7366,8 @@ theorem exists_selected_discounted_local_drift
   classical
   let V := G.discountedShapleyRateValue
   let D := fun l s => deriv (fun t => V t s) l
-  obtain ⟨ρ, hρ, x, hs⟩ := G.exists_continuous_discountedShapleyRateSaddles hzs
-  obtain ⟨_, η, _, hη, hd⟩ := G.exists_deriv_bound_discountedShapleyRateValue hzs
+  obtain ⟨ρ, hρ, x, hs⟩ := G.zz3u hzs
+  obtain ⟨_, η, _, hη, hd⟩ := G.zz17 hzs
   have he (r : ℝ) (hr : 0 < r) : ∀ᶠ l in 𝓝[>] (0 : ℝ), l ∈ Ioo 0 r :=
     Ioo_mem_nhdsGT hr
   refine ⟨x, ?_⟩
@@ -7441,7 +7407,7 @@ theorem expect_stationaryStateKernel
     funext who; fin_cases who <;> rfl
   rw [stationaryStateKernel, expect_bind]
   simpa only [Equiv.symm_apply_apply, hpair, MinimaxLoomis.E, pairTransition] using
-    G.expect_pairSimplex_eq_wsum (stdSimplexEquiv (x s 0)) (stdSimplexEquiv (x s 1))
+    G.zz0z (stdSimplexEquiv (x s 0)) (stdSimplexEquiv (x s 1))
       (fun a => expect (G.transition s a) V)
 end StochasticGame
 end GameTheory
@@ -7453,7 +7419,7 @@ section
 open scoped BigOperators
 namespace Math
 theorem sum_range_sub_succ (sequence : ℕ → ℝ) (horizon : ℕ) :
-    ∑ index ∈ Finset.range horizon, (sequence index - sequence (index + 1)) =
+    ∑ index ∈ 𝒯 horizon, (sequence index - sequence (index + 1)) =
       sequence 0 - sequence horizon :=
   Finset.sum_range_sub' sequence horizon
 end Math
@@ -7480,106 +7446,105 @@ theorem exists_lipschitz_power_reparam
   obtain ⟨K, U, hU, hK⟩ := (hF.contDiffAt (n := 1)).exists_lipschitzOnWith
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hU
   let ρ := r ^ a⁻¹
-  have hp : ρ ^ a = r := Real.rpow_inv_rpow hr.le ha.ne'
+  have hp : ρ ^ a = r := 𝔛 hr.le ha.ne'
   have hmem (u : ℝ) (hu : u ∈ Ico 0 ρ) : u ^ a ∈ U := by
     apply hball
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg (Real.rpow_nonneg hu.1 _), ← hp]
-    exact Real.rpow_lt_rpow hu.1 hu.2 ha
+    rw [Metric.mem_ball, 𝓆, sub_zero, abs_of_nonneg (𝒬 hu.1 _), ← hp]
+    exact 𝔥 hu.1 hu.2 ha
   have hrepr (u : ℝ) (hu : 0 ≤ u) : F (u ^ a) = f (u ^ q) := by
     unfold F
     rw [← Real.rpow_mul_natCast hu, div_mul_cancel₀ q hn0.ne']
-  refine ⟨a, ρ, K, ha, hab, Real.rpow_pos_of_pos hr _, K.coe_nonneg, ?_⟩
+  refine ⟨a, ρ, K, ha, hab, 𝓈 hr _, K.coe_nonneg, ?_⟩
   intro u hu v hv
   have hh := hK.dist_le_mul _ (hmem u hu) _ (hmem v hv)
-  rwa [hrepr u hu.1, hrepr v hv.1, dist_eq_norm, Real.dist_eq] at hh
+  rwa [hrepr u hu.1, hrepr v hv.1, dist_eq_norm, 𝓆] at hh
 theorem sum_relative_weight_power_le
     (remaining rate : ℕ → ℝ) {a d : ℝ} (ha : 0 < a) (ha1 : a < 1)
     (hstart : remaining 0 = 1) (hr : ∀ m, 0 ≤ remaining m)
     (hl : ∀ m, rate m ∈ Set.Icc (0 : ℝ) 1)
     (hstep : ∀ m, remaining (m + 1) = remaining m * (1 - rate m))
     (hweight : ∀ m, remaining m * rate m ≤ d) (k : ℕ) :
-    ∑ m ∈ Finset.range k, remaining m * rate m ^ (1 + a) ≤ d ^ a / (1 - a) := by
+    ∑ m ∈ 𝒯 k, remaining m * rate m ^ (1 + a) ≤ d ^ a / (1 - a) := by
   have hd : 0 ≤ d := (mul_nonneg (hr 0) (hl 0).1).trans (hweight 0)
   have hlocal (m : ℕ) :
       remaining m * rate m ^ (1 + a) * (1 - a) ≤
         d ^ a * (remaining m ^ (1 - a) - remaining (m + 1) ^ (1 - a)) := by
     rcases (hr m).eq_or_lt with hz | hp
-    · simp [hstep, ← hz, Real.zero_rpow (by linarith : 1 - a ≠ 0)]
+    · simp [hstep, ← hz, 𝓉 (by linarith : 1 - a ≠ 0)]
     have hb := rpow_one_add_le_one_add_mul_self
       (show -1 ≤ -rate m by linarith [(hl m).2]) (by linarith : 0 ≤ 1 - a)
       (by linarith : 1 - a ≤ 1)
     have hpow : remaining m ^ a * remaining m ^ (1 - a) = remaining m := by
-      rw [← Real.rpow_add hp, add_sub_cancel, Real.rpow_one]
+      rw [← Real.rpow_add hp, add_sub_cancel, 𝓓]
     have hrate : rate m ^ (1 + a) = rate m * rate m ^ a := by
-      rw [Real.rpow_add_of_nonneg (hl m).1 zero_le_one ha.le, Real.rpow_one]
+      rw [𝓍 (hl m).1 zero_le_one ha.le, 𝓓]
     have hmain : remaining m * rate m ^ (1 + a) =
         (remaining m * rate m) ^ a * (remaining m ^ (1 - a) * rate m) := by
-      rw [Real.mul_rpow (hr m) (hl m).1, hrate]
+      rw [𝓮 (hr m) (hl m).1, hrate]
       linear_combination rate m * rate m ^ a * -hpow
-    rw [hmain, hstep, Real.mul_rpow (hr m) (sub_nonneg.mpr (hl m).2)]
+    rw [hmain, hstep, 𝓮 (hr m) (sub_nonneg.mpr (hl m).2)]
     calc
       _ ≤ d ^ a * (remaining m ^ (1 - a) * rate m) * (1 - a) :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow (mul_nonneg hp.le (hl m).1) (hweight m) ha.le)
-          (mul_nonneg (Real.rpow_nonneg hp.le _) (hl m).1)) (sub_nonneg.mpr ha1.le)
+          (𝓠 (mul_nonneg hp.le (hl m).1) (hweight m) ha.le)
+          (mul_nonneg (𝒬 hp.le _) (hl m).1)) (sub_nonneg.mpr ha1.le)
       _ ≤ _ := by
         have hb' : rate m * (1 - a) ≤ 1 - (1 - rate m) ^ (1 - a) := by
           rw [sub_eq_add_neg 1 (rate m)]
           linarith only [hb]
         have h := mul_le_mul_of_nonneg_left hb'
-          (mul_nonneg (Real.rpow_nonneg hd a) (Real.rpow_nonneg (hr m) (1 - a)))
+          (mul_nonneg (𝒬 hd a) (𝒬 (hr m) (1 - a)))
         linarith only [h]
   apply (le_div_iff₀ (sub_pos.mpr ha1)).mpr
-  rw [Finset.sum_mul]
+  rw [𝓿]
   calc
-    _ ≤ _ := Finset.sum_le_sum fun m _ => hlocal m
+    _ ≤ _ := 𝓇 fun m _ => hlocal m
     _ = d ^ a * (1 - remaining k ^ (1 - a)) := by
-      rw [← Finset.mul_sum, sum_range_sub_succ, hstart, Real.one_rpow]
+      rw [← 𝒺, sum_range_sub_succ, hstart, Real.one_rpow]
     _ ≤ d ^ a := by
-      nlinarith only [mul_nonneg (Real.rpow_nonneg hd a) (Real.rpow_nonneg (hr k) (1 - a))]
+      nlinarith only [mul_nonneg (𝒬 hd a) (𝒬 (hr k) (1 - a))]
 theorem sum_relative_weight_power_variation_le
     (remaining rate : ℕ → ℝ) {a : ℝ} (ha : 0 < a) (ha1 : a < 1)
     (hstart : remaining 0 = 1) (hr : ∀ m, 0 ≤ remaining m)
     (hl : ∀ m, rate m ∈ Set.Icc (0 : ℝ) 1)
     (hstep : ∀ m, remaining (m + 1) = remaining m * (1 - rate m))
     (hanti : Antitone (fun m => remaining m * rate m)) (k : ℕ) :
-    ∑ m ∈ Finset.range k, remaining (m + 1) * |rate (m + 1) ^ a - rate m ^ a| ≤
+    ∑ m ∈ 𝒯 k, remaining (m + 1) * |rate (m + 1) ^ a - rate m ^ a| ≤
       rate 0 ^ a + rate 0 ^ a / (1 - a) := by
   let mass := fun m => remaining m * rate m ^ a
   have hfactor (m : ℕ) : mass m = remaining m ^ (1 - a) * (remaining m * rate m) ^ a := by
-    rw [Real.mul_rpow (hr _) (hl _).1, ← mul_assoc,
-      ← Real.rpow_add_of_nonneg (hr _) (sub_nonneg.mpr ha1.le) ha.le, sub_add_cancel,
-      Real.rpow_one]
+    rw [𝓮 (hr _) (hl _).1, ← mul_assoc,
+      ← 𝓍 (hr _) (sub_nonneg.mpr ha1.le) ha.le, sub_add_cancel, 𝓓]
   have hm (m : ℕ) : mass (m + 1) ≤ mass m := by
     rw [hfactor, hfactor]
     have hrle : remaining (m + 1) ≤ remaining m := by
       rw [hstep]
       nlinarith only [mul_nonneg (hr m) (hl m).1]
     exact mul_le_mul
-      (Real.rpow_le_rpow (hr _) hrle (sub_nonneg.mpr ha1.le))
-      (Real.rpow_le_rpow (mul_nonneg (hr _) (hl _).1) (hanti (Nat.le_succ m)) ha.le)
-      (Real.rpow_nonneg (mul_nonneg (hr _) (hl _).1) _) (Real.rpow_nonneg (hr _) _)
+      (𝓠 (hr _) hrle (sub_nonneg.mpr ha1.le))
+      (𝓠 (mul_nonneg (hr _) (hl _).1) (hanti (Nat.le_succ m)) ha.le)
+      (𝒬 (mul_nonneg (hr _) (hl _).1) _) (𝒬 (hr _) _)
   have hlocal (m : ℕ) : remaining (m + 1) * |rate (m + 1) ^ a - rate m ^ a| ≤
       (mass m - mass (m + 1)) + remaining m * rate m ^ (1 + a) := by
     rw [← abs_of_nonneg (hr (m + 1)), ← abs_mul]
     have hid : remaining (m + 1) * (rate (m + 1) ^ a - rate m ^ a) =
         mass (m + 1) - mass m + remaining m * rate m ^ (1 + a) := by
-      simp only [mass, hstep, Real.rpow_add_of_nonneg (hl m).1 zero_le_one ha.le, Real.rpow_one]
+      simp only [mass, hstep, 𝓍 (hl m).1 zero_le_one ha.le, 𝓓]
       ring
     rw [hid]
     exact (abs_add_le _ _).trans_eq (by
       rw [abs_of_nonpos (sub_nonpos.mpr (hm m)),
-        abs_of_nonneg (mul_nonneg (hr m) (Real.rpow_nonneg (hl m).1 _))]
+        abs_of_nonneg (mul_nonneg (hr m) (𝒬 (hl m).1 _))]
       ring)
   calc
-    _ ≤ _ := Finset.sum_le_sum fun m _ => hlocal m
-    _ = mass 0 - mass k + ∑ m ∈ Finset.range k, remaining m * rate m ^ (1 + a) := by
-      rw [Finset.sum_add_distrib, sum_range_sub_succ]
+    _ ≤ _ := 𝓇 fun m _ => hlocal m
+    _ = mass 0 - mass k + ∑ m ∈ 𝒯 k, remaining m * rate m ^ (1 + a) := by
+      rw [𝒱, sum_range_sub_succ]
     _ ≤ _ := by
       have hbound m : remaining m * rate m ≤ rate 0 := by
         simpa only [hstart, one_mul] using hanti (Nat.zero_le m)
       have hcost := sum_relative_weight_power_le remaining rate ha ha1 hstart hr hl hstep hbound k
-      have hnon : 0 ≤ mass k := mul_nonneg (hr _) (Real.rpow_nonneg (hl _).1 _)
+      have hnon : 0 ≤ mass k := mul_nonneg (hr _) (𝒬 (hl _).1 _)
       have hzero : mass 0 = rate 0 ^ a := by simp [mass, hstart]
       linarith
 structure DecreasingEvaluation where
@@ -7589,76 +7554,76 @@ structure DecreasingEvaluation where
   normalized : HasSum weight 1
 namespace DecreasingEvaluation
 def remaining (e : DecreasingEvaluation) (n : ℕ) : ℝ :=
-  1 - ∑ m ∈ Finset.range n, e.weight m
+  1 - ∑ m ∈ 𝒯 n, e.weight m
 noncomputable def rate (e : DecreasingEvaluation) (n : ℕ) : ℝ := e.weight n / e.remaining n
-@[simp] theorem remaining_zero (e : DecreasingEvaluation) : e.remaining 0 = 1 := by
+@[simp] theorem zz4a (e : DecreasingEvaluation) : e.remaining 0 = 1 := by
   simp [remaining]
 theorem remaining_succ (e : DecreasingEvaluation) (n : ℕ) :
     e.remaining (n + 1) = e.remaining n - e.weight n := by
-  simp only [remaining, Finset.sum_range_succ]
+  simp only [remaining, 𝔍]
   ring
-theorem remaining_nonneg (e : DecreasingEvaluation) (n : ℕ) : 0 ≤ e.remaining n := by
+theorem zz02 (e : DecreasingEvaluation) (n : ℕ) : 0 ≤ e.remaining n := by
   apply sub_nonneg.mpr
   rw [← e.normalized.tsum_eq]
   exact e.normalized.summable.sum_le_tsum _ (fun i _ => e.nonneg i)
 theorem remaining_antitone (e : DecreasingEvaluation) : Antitone e.remaining :=
   antitone_nat_of_succ_le fun n => by rw [remaining_succ]; exact sub_le_self _ (e.nonneg n)
 theorem remaining_tendsto (e : DecreasingEvaluation) :
-    Filter.Tendsto e.remaining Filter.atTop (nhds 0) := by
+    𝔰 e.remaining Filter.atTop (nhds 0) := by
   unfold remaining
   simpa only [sub_self] using
     (tendsto_const_nhds (x := (1 : ℝ))).sub e.normalized.tendsto_sum_nat
 theorem weight_le_remaining (e : DecreasingEvaluation) (n : ℕ) : e.weight n ≤ e.remaining n := by
-  have h := e.remaining_nonneg (n + 1)
+  have h := e.zz02 (n + 1)
   rwa [remaining_succ, sub_nonneg] at h
-theorem weight_pos_of_remaining_pos (e : DecreasingEvaluation) {n : ℕ}
+theorem zz2r (e : DecreasingEvaluation) {n : ℕ}
     (hr : 0 < e.remaining n) : 0 < e.weight n := by
   by_contra! h
   have hz (j : ℕ) : e.weight (j + n) = 0 := le_antisymm
-    ((e.antitone (Nat.le_add_left n j)).trans h) (e.nonneg _)
+    ((e.antitone (𝓹 n j)).trans h) (e.nonneg _)
   have hsum := e.normalized.summable.sum_add_tsum_nat_add n
   rw [e.normalized.tsum_eq, show (fun j => e.weight (j + n)) = fun _ => 0 from funext hz,
     tsum_zero, add_zero] at hsum
   exact hr.ne' (sub_eq_zero.mpr hsum.symm)
 theorem rate_mem (e : DecreasingEvaluation) (n : ℕ) : e.rate n ∈ Set.Icc (0 : ℝ) 1 := by
-  refine ⟨div_nonneg (e.nonneg _) (e.remaining_nonneg _), ?_⟩
-  rcases (e.remaining_nonneg n).eq_or_lt with hz | hp
+  refine ⟨div_nonneg (e.nonneg _) (e.zz02 _), ?_⟩
+  rcases (e.zz02 n).eq_or_lt with hz | hp
   · simp [rate, ← hz]
   · exact (div_le_one hp).mpr (e.weight_le_remaining n)
-theorem remaining_mul_rate (e : DecreasingEvaluation) (n : ℕ) :
+theorem zz2f (e : DecreasingEvaluation) (n : ℕ) :
     e.remaining n * e.rate n = e.weight n := by
-  rcases (e.remaining_nonneg n).eq_or_lt with hz | hp
+  rcases (e.zz02 n).eq_or_lt with hz | hp
   · have hw := (e.weight_le_remaining n).trans_eq hz.symm
     simp [← hz, le_antisymm hw (e.nonneg n)]
   · exact mul_div_cancel₀ _ hp.ne'
-theorem remaining_mul_one_sub_rate (e : DecreasingEvaluation) (n : ℕ) :
+theorem zz38 (e : DecreasingEvaluation) (n : ℕ) :
     e.remaining (n + 1) = e.remaining n * (1 - e.rate n) := by
-  rw [remaining_succ, mul_sub, mul_one, remaining_mul_rate]
+  rw [remaining_succ, mul_sub, mul_one, zz2f]
 theorem remaining_mul_rate_power_le (e : DecreasingEvaluation) {a : ℝ}
     (ha : 0 < a) (ha' : a < 1) (n : ℕ) :
     e.remaining n * e.rate n ^ a ≤ e.weight 0 ^ a := by
-  have hr := e.remaining_nonneg n
+  have hr := e.zz02 n
   have hpow : e.remaining n ^ (1 - a) * e.remaining n ^ a = e.remaining n := by
-    rw [← Real.rpow_add_of_nonneg hr (sub_nonneg.mpr ha'.le) ha.le, sub_add_cancel, Real.rpow_one]
+    rw [← 𝓍 hr (sub_nonneg.mpr ha'.le) ha.le, sub_add_cancel, 𝓓]
   calc
     _ = e.remaining n ^ (1 - a) * e.weight n ^ a := by
-      rw [← e.remaining_mul_rate n, Real.mul_rpow hr (e.rate_mem n).1, ← mul_assoc, hpow]
+      rw [← e.zz2f n, 𝓮 hr (e.rate_mem n).1, ← mul_assoc, hpow]
     _ ≤ 1 * e.weight 0 ^ a := by
-      apply mul_le_mul _ (Real.rpow_le_rpow (e.nonneg n) (e.antitone n.zero_le) ha.le)
-        (Real.rpow_nonneg (e.nonneg n) _) zero_le_one
+      apply mul_le_mul _ (𝓠 (e.nonneg n) (e.antitone n.zero_le) ha.le)
+        (𝒬 (e.nonneg n) _) zero_le_one
       apply Real.rpow_le_one hr _ (sub_nonneg.mpr ha'.le)
-      simpa only [remaining_zero] using e.remaining_antitone n.zero_le
+      simpa only [zz4a] using e.remaining_antitone n.zero_le
     _ = _ := one_mul _
 theorem sum_rate_power (e : DecreasingEvaluation) {a : ℝ} (ha : 0 < a) (ha' : a < 1) (k : ℕ) :
-    ∑ m ∈ Finset.range k, e.remaining m * e.rate m ^ (1 + a) ≤ e.weight 0 ^ a / (1 - a) :=
-  sum_relative_weight_power_le _ _ ha ha' e.remaining_zero e.remaining_nonneg e.rate_mem
-    e.remaining_mul_one_sub_rate (fun m => by rw [remaining_mul_rate]; exact e.antitone m.zero_le) k
+    ∑ m ∈ 𝒯 k, e.remaining m * e.rate m ^ (1 + a) ≤ e.weight 0 ^ a / (1 - a) :=
+  sum_relative_weight_power_le _ _ ha ha' e.zz4a e.zz02 e.rate_mem
+    e.zz38 (fun m => by rw [zz2f]; exact e.antitone m.zero_le) k
 theorem sum_rate_variation (e : DecreasingEvaluation) {a : ℝ} (ha : 0 < a) (ha' : a < 1) (k : ℕ) :
-    ∑ m ∈ Finset.range k, e.remaining (m + 1) * |e.rate (m + 1) ^ a - e.rate m ^ a| ≤
+    ∑ m ∈ 𝒯 k, e.remaining (m + 1) * |e.rate (m + 1) ^ a - e.rate m ^ a| ≤
       e.weight 0 ^ a + e.weight 0 ^ a / (1 - a) := by
-  simpa only [rate, remaining_zero, div_one] using sum_relative_weight_power_variation_le
-    e.remaining e.rate ha ha' e.remaining_zero e.remaining_nonneg e.rate_mem
-    e.remaining_mul_one_sub_rate (by simpa only [remaining_mul_rate] using e.antitone) k
+  simpa only [rate, zz4a, div_one] using sum_relative_weight_power_variation_le
+    e.remaining e.rate ha ha' e.zz4a e.zz02 e.rate_mem
+    e.zz38 (by simpa only [zz2f] using e.antitone) k
 theorem exists_small_rate_prefix (e : DecreasingEvaluation) {r : ℝ}
     (hr : 0 < r) (hd : e.weight 0 < r) (k : ℕ) :
     ∃ n ≤ k, (∀ m ≤ n, e.rate m ∈ Set.Ioo 0 r) ∧
@@ -7672,35 +7637,34 @@ theorem exists_small_rate_prefix (e : DecreasingEvaluation) {r : ℝ}
   let b := Nat.find hex
   have hb : e.rate b ∉ Set.Ioo 0 r := Nat.find_spec hex
   have hbk : b ≤ k := (Nat.find_min' hex hbad).trans hj
-  have hz : 0 < e.weight 0 := e.weight_pos_of_remaining_pos (by simp)
-  have hbpos : 0 < b := Nat.pos_of_ne_zero fun h0 =>
+  have hz : 0 < e.weight 0 := e.zz2r (by simp)
+  have hbpos : 0 < b := 𝓄 fun h0 =>
     hb (by simpa [h0, rate] using (show e.weight 0 ∈ Set.Ioo 0 r from ⟨hz, hd⟩))
-  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hbpos.ne'
+  obtain ⟨n, hn⟩ := 𝓊 hbpos.ne'
   refine ⟨n, by omega, fun m hm => ?_, Or.inr ?_⟩
   · exact not_not.mp (Nat.find_min hex (show m < b by omega))
   · have htail : e.remaining b ≤ e.weight 0 / r := by
-      rcases (e.remaining_nonneg b).eq_or_lt with hz | hp
+      rcases (e.zz02 b).eq_or_lt with hz | hp
       · rw [← hz]
         exact div_nonneg (e.nonneg _) hr.le
       · have hrate : r ≤ e.rate b := le_of_not_gt fun hlt =>
-          hb ⟨div_pos (e.weight_pos_of_remaining_pos hp) hp, hlt⟩
+          hb ⟨div_pos (e.zz2r hp) hp, hlt⟩
         apply (le_div_iff₀ hr).mpr
         calc
           _ ≤ e.remaining b * e.rate b := mul_le_mul_of_nonneg_left hrate hp.le
-          _ = _ := e.remaining_mul_rate _
+          _ = _ := e.zz2f _
           _ ≤ _ := e.antitone b.zero_le
     rw [hn, remaining_succ] at htail
     linarith only [htail, e.antitone n.zero_le]
 def prefixPayoff (e : DecreasingEvaluation) (g : ℕ → ℝ) (k : ℕ) : ℝ :=
-  ∑ m ∈ Finset.range k, e.weight m * g m
+  ∑ m ∈ 𝒯 k, e.weight m * g m
 theorem abs_prefix_sub_le (e : DecreasingEvaluation) {g : ℕ → ℝ} {B : ℝ}
     (hg : ∀ m, |g m| ≤ B) {n k : ℕ} (hnk : n ≤ k) :
     |e.prefixPayoff g k - e.prefixPayoff g n| ≤ (e.remaining n - e.remaining k) * B := by
   induction k, hnk using Nat.le_induction with
   | base => simp
   | succ k hnk ih =>
-    have hs : e.prefixPayoff g (k + 1) = e.prefixPayoff g k + e.weight k * g k :=
-      Finset.sum_range_succ _ k
+    have hs : e.prefixPayoff g (k + 1) = e.prefixPayoff g k + e.weight k * g k := 𝔍 _ k
     rw [hs, remaining_succ]
     calc
       _ = |(e.prefixPayoff g k - e.prefixPayoff g n) + e.weight k * g k| := by ring_nf
@@ -7712,7 +7676,7 @@ theorem abs_prefix_sub_le (e : DecreasingEvaluation) {g : ℕ → ℝ} {B : ℝ}
 theorem summable_weight_mul (e : DecreasingEvaluation) {g : ℕ → ℝ} {B : ℝ}
     (hg : ∀ m, |g m| ≤ B) : Summable (fun m => e.weight m * g m) := by
   refine Summable.of_norm_bounded (e.normalized.summable.mul_right B) fun m => ?_
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (e.nonneg _)]
+  rw [𝒾, abs_mul, abs_of_nonneg (e.nonneg _)]
   exact mul_le_mul_of_nonneg_left (hg m) (e.nonneg _)
 noncomputable def headPayoff (e : DecreasingEvaluation) (g : ℕ → ℝ) (t : ℝ) : ℝ :=
   ∑' m, Set.indicator {m : ℕ | ∀ j, 1 ≤ j → j ≤ m → 1 - e.remaining j < t}
@@ -7734,17 +7698,16 @@ theorem abs_headPayoff_sub_le (e : DecreasingEvaluation) {g : ℕ → ℝ} {B v 
         fun H j hj hjm => hprev j hj (hjm.trans_lt H)⟩
     have heq : e.headPayoff g t = e.prefixPayoff g n := by
       unfold headPayoff prefixPayoff
-      rw [tsum_eq_sum (s := Finset.range n) (fun m hm => ?_)]
-      · exact Finset.sum_congr rfl fun m hm =>
-          Set.indicator_of_mem (by exact (hid m).mpr (Finset.mem_range.mp hm)) _
+      rw [tsum_eq_sum (s := 𝒯 n) (fun m hm => ?_)]
+      · exact 𝒧 rfl fun m hm => 𝔑 (by exact (hid m).mpr (𝒹.mp hm)) _
       · exact Set.indicator_of_notMem
-          (by exact fun hm' => hm (Finset.mem_range.mpr ((hid m).mp hm'))) _
+          (by exact fun hm' => hm (𝒹.mpr ((hid m).mp hm'))) _
     have hm : 1 - e.remaining n - t ≤ e.weight 0 := by
-      obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero (by have := hn.1; omega : n ≠ 0)
+      obtain ⟨j, hj⟩ := 𝓊 (by have := hn.1; omega : n ≠ 0)
       rw [hj, remaining_succ]
       by_cases hz : j = 0
       · subst j
-        rw [remaining_zero]
+        rw [zz4a]
         linarith only [ht.1]
       · have hlt := hprev j (Nat.one_le_iff_ne_zero.mpr hz) (by omega)
         linarith only [hlt, e.antitone j.zero_le]
@@ -7762,7 +7725,7 @@ theorem abs_headPayoff_sub_le (e : DecreasingEvaluation) {g : ℕ → ℝ} {B v 
     have ht' : t = 1 := le_antisymm ht.2 (le_of_tendsto hR
       (Filter.eventually_atTop.mpr ⟨1, fun n hn => (hsmall n hn).le⟩))
     have heq : e.headPayoff g t = ∑' m, e.weight m * g m :=
-      tsum_congr fun m => Set.indicator_of_mem (by exact fun j hj _ => hsmall j hj) _
+      tsum_congr fun m => 𝔑 (by exact fun j hj _ => hsmall j hj) _
     have hsum := (e.summable_weight_mul hg).hasSum.tendsto_sum_nat
     have hlim := (hsum.sub (hR.mul_const v)).abs
     rw [one_mul] at hlim
@@ -7797,14 +7760,14 @@ theorem exists_selected_corrected_value_drift
   let D := fun l s => deriv (fun t => V t s) l
   let W := fun l s => V l s - l * (1 - l) * D l s
   obtain ⟨x, hx⟩ := G.exists_selected_discounted_local_drift hzs
-  obtain ⟨q, ρ, hq, hρ, hbound⟩ := G.exists_deriv_bound_discountedShapleyRateValue hzs
+  obtain ⟨q, ρ, hq, hρ, hbound⟩ := G.zz17 hzs
   refine ⟨x, q, ρ⁻¹, hq, inv_pos.mpr hρ, ?_⟩
   filter_upwards [hx, Ioo_mem_nhdsGT hρ] with l hstep hl s
   have h := (hstep s).1
   change V l s - _ = l * (D l s - (1 - l) * _) at h
   rw [← expect_stationaryStateKernel, ← expect_stationaryStateKernel] at h
   have he : W l s - expect (G.stationaryStateKernel (x l) s) (W l) = l ^ 2 * D l s := by
-    simp only [W, expect_sub, expect_const_mul]
+    simp only [W, expect_sub, zz01]
     linarith only [h]
   refine ⟨(hstep s).2, he, ?_⟩
   change |W l s - _| ≤ _
@@ -7822,7 +7785,7 @@ theorem exists_analytic_reparam_corrected_value
         V l s = f s (l ^ q) ∧
           V l s - l * (1 - l) * deriv (fun t => V t s) l = w s (l ^ q) := by
   classical
-  obtain ⟨germ⟩ := G.exists_analyticBellmanGerm_zeroSum hzs
+  obtain ⟨germ⟩ := G.zz1a hzs
   let n := germ.ramification
   let q := (n : ℝ)⁻¹
   have hq : 0 < q := inv_pos.mpr (by exact_mod_cast germ.ramification_pos)
@@ -7838,10 +7801,10 @@ theorem exists_analytic_reparam_corrected_value
   have hv (l : ℝ) (hl : l ∈ Ioo 0 ρ) : G.discountedShapleyRateValue l s = f s (l ^ q) :=
     germ.discountedShapleyRateValue_eq hzs hl s
   obtain ⟨b, hb, hder⟩ :=
-    _root_.Math.puiseuxDerivativeEnvelope_of_analytic_rpow_reparam hq hρ hv (hf s)
+    _root_.Math.zz0u hq hρ hv (hf s)
   filter_upwards [Ioo_mem_nhdsGT hb, Ioo_mem_nhdsGT hρ] with l hl hr
   have hd := (hder l hl.1 hl.2).1.deriv
-  have hn : (l ^ q) ^ n = l := Real.rpow_inv_natCast_pow hl.1.le germ.ramification_pos.ne'
+  have hn : (l ^ q) ^ n = l := 𝓌 hl.1.le germ.ramification_pos.ne'
   have hp : l ^ (q - 1) * l = l ^ q := by rw [← Real.rpow_add_one hl.1.ne', sub_add_cancel]
   refine ⟨hv l hr, ?_⟩
   rw [hv l hr, hd]
@@ -7856,17 +7819,17 @@ theorem expected_discounted_local_matrix
         MinimaxLoomis.E (fun i j => l * G.rowStagePayoff h.2 i j +
           (1 - l) * expect (G.pairTransition h.2 i j) V)
           (stdSimplexEquiv (σ 0 t h)) (stdSimplexEquiv (σ 1 t h))) := by
-  rw [expectedStagePayoff, expectedStateValue_succ, ← expect_const_mul, ← expect_const_mul,
+  rw [expectedStagePayoff, expectedStateValue_succ, ← zz01, ← zz01,
     ← expect_add]
   apply congrArg (expect _)
   funext h
-  rw [stageEUAt, ← expect_const_mul, ← expect_const_mul, ← expect_add]
+  rw [stageEUAt, ← zz01, ← zz01, ← expect_add]
   have hpair : G.pairMixedActionProfile (σ 0 t h) (σ 1 t h) = fun i => σ i t h := by
     funext i
     fin_cases i <;> rfl
   simpa only [stageActionDist, Equiv.symm_apply_apply, hpair, MinimaxLoomis.E, rowStagePayoff,
     pairTransition] using
-    G.expect_pairSimplex_eq_wsum (stdSimplexEquiv (σ 0 t h)) (stdSimplexEquiv (σ 1 t h))
+    G.zz0z (stdSimplexEquiv (σ 0 t h)) (stdSimplexEquiv (σ 1 t h))
       (fun a => l * G.stagePayoff h.2 a 0 + (1 - l) * expect (G.transition h.2 a) V)
 theorem exists_selected_behavioral_bellman_step
     (G : StochasticGame (Fin 2)) [Fintype G.State] [∀ i, Fintype (G.Act i)]
@@ -7951,7 +7914,7 @@ theorem nonempty_weightedSaddleData
       (mul_le_mul_of_nonneg_right (le_max_left C D) (abs_nonneg _)), ?_,
     fun l hl => by simpa only [hval l hl] using (hs (hsmall l hl)).1.2⟩⟩
   · funext s
-    simpa only [Real.zero_rpow hq.ne'] using (hfw s).2.2.symm
+    simpa only [𝓉 hq.ne'] using (hfw s).2.2.symm
   · intro l hl s
     have hs' := hs (hsmall l hl)
     have hw : (fun z => w z (l ^ q)) = fun z => G.discountedShapleyRateValue l z -
@@ -7961,7 +7924,7 @@ theorem nonempty_weightedSaddleData
     rw [hw]
     exact (hs'.1.1 s).trans (mul_le_mul (le_max_right C D) (Real.rpow_le_rpow_of_exponent_ge hl.1
       (hl.2.le.trans ((min_le_right _ _).trans (min_le_right _ _)))
-      (by linarith [hab.trans_le (min_le_left p 1)])) (Real.rpow_nonneg hl.1.le _)
+      (by linarith [hab.trans_le (min_le_left p 1)])) (𝒬 hl.1.le _)
       (hD.le.trans (le_max_right _ _)))
 namespace WeightedSaddleData
 variable {G : StochasticGame (Fin 2)} [Fintype G.State] [∀ i, Fintype (G.Act i)]
@@ -7973,7 +7936,7 @@ private theorem expected_variation (σ : G.BehaviorProfile) (s₀ : G.State) (t 
       D.bound * |u ^ D.exponent - v ^ D.exponent| := by
   unfold expectedStateValue
   rw [← expect_sub]
-  apply abs_expect_le_of_abs_le
+  apply zz06
   intro h
   rcases hF with rfl | rfl
   · exact (le_max_left _ _).trans (D.variation u hu v hv h.2)
@@ -7983,7 +7946,7 @@ private theorem expected_corrected_step (σ : G.BehaviorProfile) (s₀ : G.State
     |G.expectedStateValue σ s₀ (t + 1) (D.corrected l) -
       G.expectedStateValue σ s₀ t (D.corrected l)| ≤ D.bound * l ^ (1 + D.exponent) := by
   rw [expectedStateValue_succ, expectedStateValue, ← expect_sub]
-  apply abs_expect_le_of_abs_le
+  apply zz06
   intro h
   have hh : G.stageActionDist σ h = pmfPi (D.action l h.2) := by
     unfold stageActionDist
@@ -7993,7 +7956,7 @@ private theorem expected_corrected_step (σ : G.BehaviorProfile) (s₀ : G.State
   simpa only [stationaryStateKernel, expect_bind] using D.drift l hl h.2
 theorem prefix_bellman (e : Math.DecreasingEvaluation) (σ : G.BehaviorProfile)
     (s₀ : G.State) (k : ℕ) (hl : ∀ m ≤ k, e.rate m ∈ Ioo 0 D.radius) :
-    let U := ∑ m ∈ Finset.range k, e.weight m * G.expectedStagePayoff σ s₀ m 0
+    let U := ∑ m ∈ 𝒯 k, e.weight m * G.expectedStagePayoff σ s₀ m 0
     let residual := e.remaining k * G.expectedStateValue σ s₀ k (D.value (e.rate k))
     let initial := D.value (e.rate 0) s₀
     let err := D.bound * (e.weight 0 ^ D.exponent + e.weight 0 ^ D.exponent / (1 - D.exponent))
@@ -8003,10 +7966,10 @@ theorem prefix_bellman (e : Math.DecreasingEvaluation) (σ : G.BehaviorProfile)
   let p := fun m => e.weight m * G.expectedStagePayoff σ s₀ m 0
   let c := fun m => D.bound *
     (e.remaining (m + 1) * |e.rate (m + 1) ^ D.exponent - e.rate m ^ D.exponent|)
-  have hcost : ∑ m ∈ Finset.range k, c m ≤
+  have hcost : ∑ m ∈ 𝒯 k, c m ≤
       D.bound * (e.weight 0 ^ D.exponent + e.weight 0 ^ D.exponent / (1 - D.exponent)) := by
     unfold c
-    rw [← Finset.mul_sum]
+    rw [← 𝒺]
     exact mul_le_mul_of_nonneg_left (e.sum_rate_variation D.exponent_pos D.exponent_lt_one k)
       D.bound_nonneg
   have hlocal (m : ℕ) (hm : m < k) :
@@ -8018,21 +7981,21 @@ theorem prefix_bellman (e : Math.DecreasingEvaluation) (σ : G.BehaviorProfile)
       (show e.rate (m + 1) ∈ Ico 0 D.radius from ⟨(e.rate_mem _).1, (hl _ hm).2⟩)
       (show e.rate m ∈ Ico 0 D.radius from ⟨(e.rate_mem _).1, (hl _ hm.le).2⟩) D.value
       (Or.inl rfl))
-    have hlow := mul_le_mul_of_nonneg_left hh.1 (e.remaining_nonneg (m + 1))
-    have hup := mul_le_mul_of_nonneg_left hh.2 (e.remaining_nonneg (m + 1))
+    have hlow := mul_le_mul_of_nonneg_left hh.1 (e.zz02 (m + 1))
+    have hup := mul_le_mul_of_nonneg_left hh.2 (e.zz02 (m + 1))
     have hid : e.remaining m *
         (e.rate m * G.expectedStagePayoff σ s₀ m 0 + (1 - e.rate m) * E (e.rate m)) =
         p m + e.remaining (m + 1) * E (e.rate m) := by
-      rw [mul_add, ← mul_assoc, e.remaining_mul_rate, ← mul_assoc, ← e.remaining_mul_one_sub_rate]
+      rw [mul_add, ← mul_assoc, e.zz2f, ← mul_assoc, ← e.zz38]
     constructor
     · intro hσ
-      have hb := mul_le_mul_of_nonneg_left (h.1 hσ) (e.remaining_nonneg m)
+      have hb := mul_le_mul_of_nonneg_left (h.1 hσ) (e.zz02 m)
       change A m ≤ _ at hb
       rw [hid] at hb
       dsimp only [A, c, E, p] at *
       linarith only [hb, hlow]
     · intro hσ
-      have hb := mul_le_mul_of_nonneg_left (h.2 hσ) (e.remaining_nonneg m)
+      have hb := mul_le_mul_of_nonneg_left (h.2 hσ) (e.zz02 m)
       change _ ≤ A m at hb
       rw [hid] at hb
       dsimp only [A, c, E, p] at *
@@ -8040,16 +8003,16 @@ theorem prefix_bellman (e : Math.DecreasingEvaluation) (σ : G.BehaviorProfile)
   have hzero : A 0 = D.value (e.rate 0) s₀ := by simp [A]
   constructor
   · intro hσ
-    have h := Finset.sum_le_sum (s := Finset.range k) (fun m hm =>
-      (hlocal m (Finset.mem_range.mp hm)).1 (hσ m (Finset.mem_range.mp hm)))
-    rw [Math.sum_range_sub_succ, Finset.sum_add_distrib, hzero] at h
-    change _ ≤ (∑ m ∈ Finset.range k, p m) + A k + _
+    have h := 𝓇 (s := 𝒯 k) (fun m hm =>
+      (hlocal m (𝒹.mp hm)).1 (hσ m (𝒹.mp hm)))
+    rw [Math.sum_range_sub_succ, 𝒱, hzero] at h
+    change _ ≤ (∑ m ∈ 𝒯 k, p m) + A k + _
     linarith only [h, hcost]
   · intro hσ
-    have h := Finset.sum_le_sum (s := Finset.range k) (fun m hm =>
-      (hlocal m (Finset.mem_range.mp hm)).2 (hσ m (Finset.mem_range.mp hm)))
-    rw [Finset.sum_add_distrib, Math.sum_range_sub_succ, hzero] at h
-    change (∑ m ∈ Finset.range k, p m) + A k ≤ _
+    have h := 𝓇 (s := 𝒯 k) (fun m hm =>
+      (hlocal m (𝒹.mp hm)).2 (hσ m (𝒹.mp hm)))
+    rw [𝒱, Math.sum_range_sub_succ, hzero] at h
+    change (∑ m ∈ 𝒯 k, p m) + A k ≤ _
     linarith only [h, hcost]
 theorem prefix_corrected_drift (e : Math.DecreasingEvaluation) (σ : G.BehaviorProfile)
     (s₀ : G.State) (k : ℕ) (hl : ∀ m ≤ k, e.rate m ∈ Ioo 0 D.radius)
@@ -8071,27 +8034,27 @@ theorem prefix_corrected_drift (e : Math.DecreasingEvaluation) (σ : G.BehaviorP
     change |A (m + 1) - B| ≤ _ at hv
     change |B - A m| ≤ _ at hd
     have ht := (abs_sub_le (A (m + 1)) B (A m)).trans (add_le_add hv hd)
-    apply (mul_le_mul_of_nonneg_left ht (e.remaining_nonneg k)).trans
+    apply (mul_le_mul_of_nonneg_left ht (e.zz02 k)).trans
     unfold switch power
     rw [mul_add, mul_add]
     apply add_le_add <;> rw [mul_left_comm] <;> refine mul_le_mul_of_nonneg_left
       (mul_le_mul_of_nonneg_right (e.remaining_antitone ?_) ?_) D.bound_nonneg
-    exacts [hm, abs_nonneg _, hm.le, Real.rpow_nonneg (e.rate_mem _).1 _]
+    exacts [hm, abs_nonneg _, hm.le, 𝒬 (e.rate_mem _).1 _]
   have hz : A 0 = D.corrected (e.rate 0) s₀ := by simp [A]
   change e.remaining k * |A k - _| ≤ _
   rw [← hz, ← Finset.sum_range_sub A]
   calc
-    _ ≤ e.remaining k * ∑ m ∈ Finset.range k, |A (m + 1) - A m| :=
-      mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (e.remaining_nonneg _)
-    _ = _ := Finset.mul_sum _ _ _
-    _ ≤ _ := Finset.sum_le_sum fun m hm => hlocal m (Finset.mem_range.mp hm)
+    _ ≤ e.remaining k * ∑ m ∈ 𝒯 k, |A (m + 1) - A m| :=
+      mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (e.zz02 _)
+    _ = _ := 𝒺 _ _ _
+    _ ≤ _ := 𝓇 fun m hm => hlocal m (𝒹.mp hm)
     _ ≤ _ := by
-      rw [← Finset.mul_sum, Finset.sum_add_distrib]
+      rw [← 𝒺, 𝒱]
       apply mul_le_mul_of_nonneg_left _ D.bound_nonneg
       have h₁ := e.sum_rate_variation D.exponent_pos D.exponent_lt_one k
       have h₂ := e.sum_rate_power D.exponent_pos D.exponent_lt_one k
-      change (∑ m ∈ Finset.range k, switch m) ≤ _ at h₁
-      change (∑ m ∈ Finset.range k, power m) ≤ _ at h₂
+      change (∑ m ∈ 𝒯 k, switch m) ≤ _ at h₁
+      change (∑ m ∈ 𝒯 k, power m) ≤ _ at h₂
       linarith only [h₁, h₂]
 private theorem endpoint_error (e : Math.DecreasingEvaluation) (σ : G.BehaviorProfile)
     (s₀ : G.State) (k : ℕ) (hl : e.rate k ∈ Ioo 0 D.radius)
@@ -8101,11 +8064,11 @@ private theorem endpoint_error (e : Math.DecreasingEvaluation) (σ : G.BehaviorP
   have hf : F 0 = D.value 0 := hF.elim (fun h => h ▸ rfl) (fun h => h ▸ D.endpoint)
   have hh := D.expected_variation σ s₀ k (show e.rate k ∈ Ico 0 D.radius from ⟨hl.1.le, hl.2⟩)
     (show (0 : ℝ) ∈ Ico 0 D.radius from ⟨le_rfl, D.radius_pos⟩) F hF
-  rw [hf, Real.zero_rpow D.exponent_pos.ne', sub_zero,
-    abs_of_nonneg (Real.rpow_nonneg hl.1.le _)] at hh
-  rw [abs_mul, abs_of_nonneg (e.remaining_nonneg _)]
+  rw [hf, 𝓉 D.exponent_pos.ne', sub_zero,
+    abs_of_nonneg (𝒬 hl.1.le _)] at hh
+  rw [abs_mul, abs_of_nonneg (e.zz02 _)]
   calc
-    _ ≤ _ := mul_le_mul_of_nonneg_left hh (e.remaining_nonneg k)
+    _ ≤ _ := mul_le_mul_of_nonneg_left hh (e.zz02 k)
     _ = D.bound * (e.remaining k * e.rate k ^ D.exponent) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left
       (e.remaining_mul_rate_power_le D.exponent_pos D.exponent_lt_one k) D.bound_nonneg
@@ -8113,7 +8076,7 @@ noncomputable def smallRateError (e : Math.DecreasingEvaluation) : ℝ :=
   D.bound * (6 * e.weight 0 ^ D.exponent + 3 * (e.weight 0 ^ D.exponent / (1 - D.exponent)))
 theorem small_rate_prefix (e : Math.DecreasingEvaluation) (σ : G.BehaviorProfile)
     (s₀ : G.State) (k : ℕ) (hl : ∀ m ≤ k, e.rate m ∈ Ioo 0 D.radius) :
-    let U := ∑ m ∈ Finset.range k, e.weight m * G.expectedStagePayoff σ s₀ m 0
+    let U := ∑ m ∈ 𝒯 k, e.weight m * G.expectedStagePayoff σ s₀ m 0
     let v := D.value 0 s₀
     let residual := e.remaining k * G.expectedStateValue σ s₀ k (D.value 0)
     let follows := fun i => ∀ m < k, ∀ h, σ i m h = D.action (e.rate m) h.2 i
@@ -8125,20 +8088,20 @@ theorem small_rate_prefix (e : Math.DecreasingEvaluation) (σ : G.BehaviorProfil
   let V := G.expectedStateValue σ s₀ k (D.value (e.rate k))
   let W := G.expectedStateValue σ s₀ k (D.corrected (e.rate k))
   let Z := G.expectedStateValue σ s₀ k (D.value 0)
-  let U := ∑ m ∈ Finset.range k, e.weight m * G.expectedStagePayoff σ s₀ m 0
+  let U := ∑ m ∈ 𝒯 k, e.weight m * G.expectedStagePayoff σ s₀ m 0
   let T := e.weight 0 ^ D.exponent
   let P := T / (1 - D.exponent)
-  have hT : 0 ≤ D.bound * T := mul_nonneg D.bound_nonneg (Real.rpow_nonneg (e.nonneg 0) _)
+  have hT : 0 ≤ D.bound * T := mul_nonneg D.bound_nonneg (𝒬 (e.nonneg 0) _)
   have hP : 0 ≤ D.bound * P := mul_nonneg D.bound_nonneg
-    (div_nonneg (Real.rpow_nonneg (e.nonneg 0) _) (sub_nonneg.mpr D.exponent_lt_one.le))
-  have hR : 0 ≤ R := e.remaining_nonneg k
+    (div_nonneg (𝒬 (e.nonneg 0) _) (sub_nonneg.mpr D.exponent_lt_one.le))
+  have hR : 0 ≤ R := e.zz02 k
   have hR1 : R ≤ 1 := by
-    simpa only [R, Math.DecreasingEvaluation.remaining_zero] using e.remaining_antitone k.zero_le
+    simpa only [R, Math.DecreasingEvaluation.zz4a] using e.remaining_antitone k.zero_le
   have hV := abs_le.mp (D.endpoint_error e σ s₀ k (hl _ le_rfl) _ (Or.inl rfl))
   have hW := abs_le.mp (D.endpoint_error e σ s₀ k (hl _ le_rfl) _ (Or.inr rfl))
   have h₀ := D.endpoint_error e σ s₀ 0 (hl _ k.zero_le) _ (Or.inl rfl)
   have hw₀ := D.endpoint_error e σ s₀ 0 (hl _ k.zero_le) _ (Or.inr rfl)
-  simp only [Math.DecreasingEvaluation.remaining_zero, one_mul, expectedStateValue_zero] at h₀ hw₀
+  simp only [Math.DecreasingEvaluation.zz4a, one_mul, expectedStateValue_zero] at h₀ hw₀
   have h₀' := abs_le.mp h₀
   have hw₀' : |R * (D.corrected (e.rate 0) s₀ - v)| ≤ D.bound * T := by
     rw [abs_mul, abs_of_nonneg hR]
@@ -8187,15 +8150,15 @@ theorem all_prefixes (e : Math.DecreasingEvaluation) (hd : e.weight 0 < D.radius
     rcases htail with rfl | h
     · simpa only [sub_self] using
         add_nonneg (div_nonneg (e.nonneg _) D.radius_pos.le) (e.nonneg _)
-    · linarith only [h, e.remaining_nonneg k]
+    · linarith only [h, e.zz02 k]
   have htailB := mul_le_mul_of_nonneg_right htail' hB
-  have hZ : |Z| ≤ B := abs_expect_le_of_abs_le _ _ (fun h => hv h.2)
+  have hZ : |Z| ≤ B := zz06 _ _ (fun h => hv h.2)
   have hZ' := abs_le.mp hZ
   have hv' := abs_le.mp (hv s₀)
-  have hhi := mul_le_mul_of_nonneg_left hZ'.2 (e.remaining_nonneg n)
-  have hlo := mul_le_mul_of_nonneg_left hZ'.1 (e.remaining_nonneg n)
+  have hhi := mul_le_mul_of_nonneg_left hZ'.2 (e.zz02 n)
+  have hlo := mul_le_mul_of_nonneg_left hZ'.1 (e.zz02 n)
   have hΔ := abs_le.mp (e.abs_prefix_sub_le
-    (fun m => G.abs_expectedStagePayoff_le hpay σ s₀ m) hnk)
+    (fun m => G.zz10 hpay σ s₀ m) hnk)
   change -_ ≤ u k - u n ∧ u k - u n ≤ _ at hΔ
   have h := D.small_rate_prefix e σ s₀ n hl
   change (_ → v ≤ u n + e.remaining n * Z + _) ∧
@@ -8218,15 +8181,15 @@ theorem all_prefixes (e : Math.DecreasingEvaluation) (hd : e.weight 0 < D.radius
 theorem discounted_value_limit (s : G.State) :
     Tendsto (fun l => G.discountedShapleyRateValue l s) (𝓝[>] (0 : ℝ)) (𝓝 (D.value 0 s)) := by
   refine Metric.tendsto_nhds.mpr fun ε hε => ?_
-  have hpow := (Real.continuousAt_rpow_const 0 D.exponent (Or.inr D.exponent_pos.le)).tendsto
-  rw [Real.zero_rpow D.exponent_pos.ne'] at hpow
+  have hpow := (𝓖 0 D.exponent (Or.inr D.exponent_pos.le)).tendsto
+  rw [𝓉 D.exponent_pos.ne'] at hpow
   have hL := (hpow.const_mul D.bound).mono_left (show 𝓝[>] (0 : ℝ) ≤ 𝓝 0 from inf_le_left)
   rw [mul_zero] at hL
   filter_upwards [Ioo_mem_nhdsGT D.radius_pos, hL.eventually_lt_const hε] with l hl h
-  rw [Real.dist_eq, ← D.discounted l hl]
+  rw [𝓆, ← D.discounted l hl]
   have hvar := (le_max_left _ _).trans (D.variation l ⟨hl.1.le, hl.2⟩ 0 ⟨le_rfl, D.radius_pos⟩ s)
-  rw [Real.zero_rpow D.exponent_pos.ne', sub_zero,
-    abs_of_nonneg (Real.rpow_nonneg hl.1.le _)] at hvar
+  rw [𝓉 D.exponent_pos.ne', sub_zero,
+    abs_of_nonneg (𝒬 hl.1.le _)] at hvar
   exact hvar.trans_lt h
 theorem eventually_errorBound_lt (B : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ d in 𝓝[>] (0 : ℝ), D.errorBound B d + d * B < ε := by
@@ -8234,7 +8197,7 @@ theorem eventually_errorBound_lt (B : ℝ) {ε : ℝ} (hε : 0 < ε) :
   have h : Continuous (fun d => D.errorBound B d + d * B) := by
     unfold errorBound
     fun_prop (disch := positivity)
-  have hz : D.errorBound B 0 + 0 * B = 0 := by simp [errorBound, Real.zero_rpow D.exponent_pos.ne']
+  have hz : D.errorBound B 0 + 0 * B = 0 := by simp [errorBound, 𝓉 D.exponent_pos.ne']
   have ht := (h.tendsto 0).mono_left (show 𝓝[>] (0 : ℝ) ≤ 𝓝 0 from inf_le_left)
   rw [hz] at ht
   exact ht.eventually_lt_const hε
@@ -8246,7 +8209,7 @@ theorem whole_security (e : Math.DecreasingEvaluation) (hd : e.weight 0 < D.radi
     (follows 0 → D.value 0 s₀ - D.errorBound B (e.weight 0) ≤ U) ∧
       (follows 1 → U ≤ D.value 0 s₀ + D.errorBound B (e.weight 0)) := by
   have hlim := (e.summable_weight_mul
-    (fun m => G.abs_expectedStagePayoff_le hpay σ s₀ m)).hasSum.tendsto_sum_nat
+    (fun m => G.zz10 hpay σ s₀ m)).hasSum.tendsto_sum_nat
   have htail := e.remaining_tendsto.mul_const B
   rw [zero_mul] at htail
   constructor
@@ -8274,17 +8237,17 @@ theorem exists_markov_constant_payoff
         let σ := G.relativeWeightProfile x e
         let payoff := fun τ : G.BehaviorProfile =>
           ∑' m, e.weight m * G.expectedStagePayoff τ s₀ m 0
-        (∀ τ : G.BehaviorStrategy 1, v s₀ - ε ≤ payoff (Function.update σ 1 τ)) ∧
-        (∀ τ : G.BehaviorStrategy 0, payoff (Function.update σ 0 τ) ≤ v s₀ + ε) ∧
+        (∀ τ : G.BehaviorStrategy 1, v s₀ - ε ≤ payoff (𝒞 σ 1 τ)) ∧
+        (∀ τ : G.BehaviorStrategy 0, payoff (𝒞 σ 0 τ) ≤ v s₀ + ε) ∧
         (∀ k, |e.prefixPayoff (fun m => G.expectedStagePayoff σ s₀ m 0) k -
           (1 - e.remaining k) * v s₀| ≤ ε) ∧
         ∀ t ∈ Icc (0 : ℝ) 1,
           |e.headPayoff (fun m => G.expectedStagePayoff σ s₀ m 0) t - t * v s₀| ≤ ε := by
   classical
   obtain ⟨D⟩ := G.nonempty_weightedSaddleData hzs
-  obtain ⟨B₁, hb₁⟩ := exists_abs_bound_of_finite
+  obtain ⟨B₁, hb₁⟩ := zz0c
     (fun p : G.State × G.JointAct => G.stagePayoff p.1 p.2 0)
-  obtain ⟨B₂, hb₂⟩ := exists_abs_bound_of_finite (D.value 0)
+  obtain ⟨B₂, hb₂⟩ := zz0c (D.value 0)
   let B := max 0 (max B₁ B₂)
   have hB : 0 ≤ B := le_max_left _ _
   have hpay s a : |G.stagePayoff s a 0| ≤ B :=
@@ -8297,7 +8260,7 @@ theorem exists_markov_constant_payoff
   have hd' := hd.trans_lt (half_lt_self hmin)
   have hdρ := hd'.trans_le (min_le_right _ _)
   have hε' := he (show e.weight 0 ∈ Ioo 0 r from
-    ⟨e.weight_pos_of_remaining_pos (by simp), hd'.trans_le (min_le_left _ _)⟩)
+    ⟨e.zz2r (by simp), hd'.trans_le (min_le_left _ _)⟩)
   change D.errorBound B (e.weight 0) + e.weight 0 * B < ε at hε'
   have herr : D.errorBound B (e.weight 0) ≤ ε := by
     linarith only [hε', mul_nonneg (e.nonneg 0) hB]
@@ -8305,14 +8268,14 @@ theorem exists_markov_constant_payoff
   have hp k := (D.all_prefixes e hdρ σ s₀ B hpay hv k).2.2 (fun _ _ _ _ => rfl)
   refine ⟨fun τ => ?_, fun τ => ?_, fun k => (hp k).trans herr, fun t ht => ?_⟩
   · refine (sub_le_sub_left herr _).trans
-      ((D.whole_security e hdρ (Function.update σ 1 τ) s₀ B hpay hv).1 fun m h => ?_)
-    rw [Function.update_of_ne (by decide : (0 : Fin 2) ≠ 1)]
+      ((D.whole_security e hdρ (𝒞 σ 1 τ) s₀ B hpay hv).1 fun m h => ?_)
+    rw [𝔌 (by decide : (0 : Fin 2) ≠ 1)]
     rfl
-  · refine ((D.whole_security e hdρ (Function.update σ 0 τ) s₀ B hpay hv).2 fun m h => ?_).trans
+  · refine ((D.whole_security e hdρ (𝒞 σ 0 τ) s₀ B hpay hv).2 fun m h => ?_).trans
       (add_le_add_right herr _)
-    rw [Function.update_of_ne (by decide : (1 : Fin 2) ≠ 0)]
+    rw [𝔌 (by decide : (1 : Fin 2) ≠ 0)]
     rfl
-  · exact (e.abs_headPayoff_sub_le (fun m => G.abs_expectedStagePayoff_le hpay σ s₀ m)
+  · exact (e.abs_headPayoff_sub_le (fun m => G.zz10 hpay σ s₀ m)
       (hv s₀) hp ht).trans hε'.le
 end StochasticGame
 end GameTheory
@@ -8386,9 +8349,9 @@ private theorem expect_first (G : Game K I J) (σ : Strategy K I J I) (τ : Stra
     expect ((native G).stageActionDist (nativePair G σ τ past) ((native G).emptyHist s)) f =
       ∑ i, ∑ j, σ.prob past s i * τ.prob past s j * f ((native G).pairJointAct i j) := by
   rw [nativePair, StochasticGame.stageActionDist_pairBehaviorProfile,
-    StochasticGame.expect_pairMixedActionProfile, expect_eq_sum]
-  simp only [expect_eq_sum, nativeStrategy, historyList, StochasticGame.emptyHist,
-    List.ofFn_zero, List.reverse_nil, List.nil_append, ofVector_toReal, Finset.mul_sum, mul_assoc]
+    StochasticGame.zz0a, zz0b]
+  simp only [zz0b, nativeStrategy, historyList, StochasticGame.emptyHist,
+    List.ofFn_zero, List.reverse_nil, List.nil_append, ofVector_toReal, 𝒺, mul_assoc]
 private theorem stageReward_eq_native (G : Game K I J) (σ : Strategy K I J I)
     (τ : Strategy K I J J) (m : ℕ) (past : List (K × I × J)) (s : K) :
     stageReward G σ τ m past s =
@@ -8399,10 +8362,10 @@ private theorem stageReward_eq_native (G : Game K I J) (σ : Strategy K I J I)
     rfl
   | succ m ih =>
     rw [(native G).expectedStagePayoff_succ_shift, expect_first, stageReward]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    refine 𝒧 rfl fun i _ => 𝒧 rfl fun j _ => ?_
     congr 1
-    rw [expect_eq_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [zz0b]
+    refine 𝒧 rfl fun k _ => ?_
     rw [ih, shift_nativePair]
     change _ = (ofVector (G.q s i j)
       (mem_simplexWeights.mpr ⟨G.q_nonneg s i j, G.q_sum s i j⟩) k).toReal * _
@@ -8411,14 +8374,14 @@ private theorem stageReward_eq_native (G : Game K I J) (σ : Strategy K I J I)
 private def markovStrategy {A : Type} [Fintype A] (x : ℕ → K → PMF A) :
     Strategy K I J A where
   prob h s := toVector (x h.length s)
-  nonneg _ _ _ := ENNReal.toReal_nonneg
+  nonneg _ _ _ := 𝒪
   sum_one _ _ := pmf_toReal_sum_one _
 omit [Fintype K] [Fintype I] [Fintype J] in
 private theorem markovStrategy_isMarkov {A : Type} [Fintype A] (x : ℕ → K → PMF A) :
     (markovStrategy (I := I) (J := J) x).IsMarkov := by
   intro h h' s he
   simp only [markovStrategy, he]
-private theorem nativeStrategy_markov (G : Game K I J) (p : Fin 2)
+private theorem zz3o (G : Game K I J) (p : Fin 2)
     (x : ℕ → K → PMF ((native G).Act p)) :
     nativeStrategy G p (markovStrategy x) [] = fun m h => x m h.2 := by
   funext m h
@@ -8441,8 +8404,8 @@ private theorem discountedValue_eq_native (G : Game K I J) [Nonempty I] [Nonempt
     discountedValue G l s = (native G).discountedShapleyRateValue l s := by
   classical
   let β := StochasticGame.discountFactorOfRate l
-  have hβ : β < 1 := StochasticGame.discountFactorOfRate_lt_one hl.1
-  have he : (β : ℝ) = 1 - l := StochasticGame.coe_discountFactorOfRate hl.2
+  have hβ : β < 1 := StochasticGame.zz0t hl.1
+  have he : (β : ℝ) = 1 - l := StochasticGame.zz4b hl.2
   let v := (native G).discountedShapleyValue hβ s
   let u := fun (σ : Strategy K I J I) (τ : Strategy K I J J) =>
     payoff G σ τ (fun m => l * (1 - l) ^ m) s
@@ -8453,30 +8416,30 @@ private theorem discountedValue_eq_native (G : Game K I J) [Nonempty I] [Nonempt
   have hrow (τ : Strategy K I J J) : v ≤ u row τ := by
     change _ ≤ payoff _ _ _ _ _
     rw [discounted_payoff_eq, ← he, nativePair, show nativeStrategy G 0 row [] =
-      (native G).rowShapleyBehaviorStrategy hβ from nativeStrategy_markov G 0 _]
-    exact (native G).discountedShapleyValue_le_row_discountedPayoff hβ _ s
+      (native G).rowShapleyBehaviorStrategy hβ from zz3o G 0 _]
+    exact (native G).zz3x hβ _ s
   have hcol (σ : Strategy K I J I) : u σ col ≤ v := by
     change payoff _ _ _ _ _ ≤ _
     rw [discounted_payoff_eq, ← he, nativePair, show nativeStrategy G 1 col [] =
-      (native G).colShapleyBehaviorStrategy hβ from nativeStrategy_markov G 1 _]
-    have h := (native G).neg_discountedShapleyValue_le_col_discountedPayoff
+      (native G).colShapleyBehaviorStrategy hβ from zz3o G 1 _]
+    have h := (native G).zz2t
       (native_zeroSum G) hβ (nativeStrategy G 0 σ []) s
     rw [(native_zeroSum G).discountedPayoff_one_eq_neg_zero] at h
     exact neg_le_neg_iff.mp h
-  obtain ⟨C, hC⟩ := exists_abs_bound_of_finite
+  obtain ⟨C, hC⟩ := zz0c
     (fun p : (native G).State × (native G).JointAct => (native G).stagePayoff p.1 p.2 0)
-  have hlo (σ : Strategy K I J I) : BddBelow (Set.range (u σ)) := by
-    refine ⟨-C, Set.forall_mem_range.2 fun τ => ?_⟩
+  have hlo (σ : Strategy K I J I) : BddBelow (𝒽 (u σ)) := by
+    refine ⟨-C, 𝓨.2 fun τ => ?_⟩
     change _ ≤ payoff _ _ _ _ _
     rw [discounted_payoff_eq]
     have hbound s' a : |(native G).stagePayoff s' a 0| ≤ C := hC (s', a)
-    apply (native G).discountedPayoff_ge_of_forall_expectedStagePayoff_ge hbound
-      (fun t => (abs_le.mp ((native G).abs_expectedStagePayoff_le hbound _ _ t)).1)
+    apply (native G).zz2j hbound
+      (fun t => (abs_le.mp ((native G).zz10 hbound _ _ t)).1)
       (sub_nonneg.mpr hl.2)
     linarith [hl.1]
   have hup (σ : Strategy K I J I) : (⨅ τ, u σ τ) ≤ v :=
     (ciInf_le (hlo σ) col).trans (hcol σ)
-  have hsup : BddAbove (Set.range (fun σ => ⨅ τ, u σ τ)) :=
+  have hsup : BddAbove (𝒽 (fun σ => ⨅ τ, u σ τ)) :=
     ⟨v, by rintro _ ⟨σ, rfl⟩; exact hup σ⟩
   rw [StochasticGame.discountedShapleyRateValue_eq _ hl.1]
   change (⨆ σ, ⨅ τ, u σ τ) = v
@@ -8494,7 +8457,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2003_02663.main :=
       filter_upwards [Ioo_mem_nhdsGT (zero_lt_one : (0 : ℝ) < 1)] with l hl
       exact (discountedValue_eq_native G ⟨hl.1, hl.2.le⟩ s).symm
     exact tendsto_nhds_unique ((hlim s).congr' he) (hv s)
-  let rate := fun (θ : Evaluation) m => θ.w m / (1 - ∑ j ∈ Finset.range m, θ.w j)
+  let rate := fun (θ : Evaluation) m => θ.w m / (1 - ∑ j ∈ 𝒯 m, θ.w j)
   let row := fun θ => markovStrategy (I := I) (J := J) (fun m s => x (rate θ m) s 0)
   let col := fun θ => markovStrategy (I := I) (J := J) (fun m s => x (rate θ m) s 1)
   refine ⟨row, col, fun θ => ⟨markovStrategy_isMarkov _, markovStrategy_isMarkov _⟩, ?_⟩
@@ -8504,9 +8467,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2003_02663.main :=
   let e : Math.DecreasingEvaluation := ⟨θ.w, θ.nonneg, hanti, θ.hasSum⟩
   let σ := (native G).relativeWeightProfile x e
   have hr : nativeStrategy G 0 (row θ) [] = σ 0 :=
-    nativeStrategy_markov G 0 (fun m s => x (rate θ m) s 0)
+    zz3o G 0 (fun m s => x (rate θ m) s 0)
   have hc : nativeStrategy G 1 (col θ) [] = σ 1 :=
-    nativeStrategy_markov G 1 (fun m s => x (rate θ m) s 1)
+    zz3o G 1 (fun m s => x (rate θ m) s 1)
   have hp : (native G).pairBehaviorProfile (σ 0) (σ 1) = σ := by
     funext i; fin_cases i <;> rfl
   have hh := h e (hw 0) k
@@ -8515,13 +8478,13 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2003_02663.main :=
   rw [← hv' k]
   refine ⟨fun τ => ?_, fun τ => ?_, fun t ht => ?_⟩
   · rw [payoff_eq_native]
-    have he : nativePair G (row θ) τ [] = Function.update σ 1 (nativeStrategy G 1 τ []) := by
+    have he : nativePair G (row θ) τ [] = 𝒞 σ 1 (nativeStrategy G 1 τ []) := by
       rw [nativePair, hr, ← hp, GameTheory.StochasticGame.update_pairBehaviorProfile_one]
       rfl
     rw [he]
     exact hh.1 _
   · rw [payoff_eq_native]
-    have he : nativePair G τ (col θ) [] = Function.update σ 0 (nativeStrategy G 0 τ []) := by
+    have he : nativePair G τ (col θ) [] = 𝒞 σ 0 (nativeStrategy G 0 τ []) := by
       rw [nativePair, hc, ← hp, GameTheory.StochasticGame.update_pairBehaviorProfile_zero]
       rfl
     rw [he]

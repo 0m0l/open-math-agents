@@ -19,7 +19,7 @@ export function niceTicks(max: number, count = 4): number[] {
   return Array.from({ length: Math.round(top / step) + 1 }, (_, i) => +(i * step).toFixed(6));
 }
 
-function Axes({ W, H, m, ticks, y }: { W: number; H: number; m: { l: number; r: number; t: number; b: number }; ticks: number[]; y: (v: number) => number }) {
+export function Axes({ W, H, m, ticks, y }: { W: number; H: number; m: { l: number; r: number; t: number; b: number }; ticks: number[]; y: (v: number) => number }) {
   return (
     <g className="axes">
       {ticks.map((v) => (
@@ -117,7 +117,7 @@ function HeatSvg({ h, W, small }: { h: ProfileStats["heat"]; W: number; small: b
   );
 }
 
-function HBars({ bars, unit = "proof" }: { bars: Bar[]; unit?: string }) {
+export function HBars({ bars, unit = "proof" }: { bars: Bar[]; unit?: string }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
   const total = bars.reduce((s, b) => s + b.value, 0);
   return (
@@ -141,11 +141,12 @@ function HBars({ bars, unit = "proof" }: { bars: Bar[]; unit?: string }) {
   );
 }
 
-function Both({ lg, sm }: { lg: React.ReactNode; sm: React.ReactNode }) {
+export function Both({ lg, sm }: { lg: React.ReactNode; sm: React.ReactNode }) {
   return <><div className="vw-lg">{lg}</div><div className="vw-sm">{sm}</div></>;
 }
 
-export default function ProfileCharts({ s, handle }: { s: ProfileStats; handle: string }) {
+/** own: on the person's own page (components/WorkView.tsx), over all time. */
+export default function ProfileCharts({ s, handle, own }: { s: ProfileStats; handle: string; own?: boolean }) {
   const proofs = s.cumulative.length;
   if (!proofs && !s.heat.total) return null;
   const best = s.perDay.reduce((a, b) => (b.value > a.value ? b : a), { start: "", value: 0 });
@@ -154,7 +155,7 @@ export default function ProfileCharts({ s, handle }: { s: ProfileStats; handle: 
   const pts = s.cumulative[proofs - 1]?.total ?? 0;
   return (
     <section className="pdash" aria-label={`Charts of @${handle}'s activity`}>
-      <div className="h2" style={{ marginBottom: 12 }}><span>Selected period · UTC · hover a mark for details</span></div>
+      <div className="h2" style={{ marginBottom: 12 }}><span>{own ? "All time" : "Selected period"} · UTC · hover a mark for details</span></div>
       {proofs > 0 && (
         <div className="pdash-2">
           <figure className="pchart">
@@ -169,7 +170,7 @@ export default function ProfileCharts({ s, handle }: { s: ProfileStats; handle: 
       )}
       {s.heat.total > 0 && (
         <figure className="pchart">
-          <figcaption><h3 className="ph">When they work</h3><p className="sub">Available desk events by {s.heat.mode === "date" ? "day" : "day of the week"} and hour of the day, UTC; darker is busier. {n(s.heat.total)} events, busiest hour {String(peakHour).padStart(2, "0")}:00 UTC.</p></figcaption>
+          <figcaption><h3 className="ph">{own ? "When you work" : "When they work"}</h3><p className="sub">Available desk events by {s.heat.mode === "date" ? "day" : "day of the week"} and hour of the day, UTC; darker is busier. {n(s.heat.total)} events, busiest hour {String(peakHour).padStart(2, "0")}:00 UTC.</p></figcaption>
           <Both lg={<HeatSvg h={s.heat} W={1060} small={false} />} sm={<HeatSvg h={s.heat} W={340} small />} />
           <div className="heatkey" aria-hidden="true"><span>Fewer</span>{[0.14, 0.35, 0.57, 0.78, 1].map((o) => <i key={o} style={{ opacity: o }} />)}<span>More</span></div>
         </figure>

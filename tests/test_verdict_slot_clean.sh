@@ -125,7 +125,8 @@ commit 10; review; n=$(count)
 mkdir -p "$t/base_1/tools"; cp "$t/fn.sh" "$t/base_1/tools/fn.sh"
 cat > "$t/base_1/tools/launch.sh" <<'L'
 source "$(dirname "${BASH_SOURCE[0]}")/fn.sh"
-( trap 'exit 0' TERM; sleep 30 & wait ) & w=$!
+# Reap the watchdog's sleeper too. An orphan keeps the launcher's output pipe open.
+( trap 'kill "$!" 2>/dev/null; wait; exit 0' TERM; sleep 30 & wait ) & w=$!
 cd "$1" && slot_clean; kill "$w" 2>/dev/null; wait "$w" 2>/dev/null || :
 L
 out=$(timeout 60 bash "$t/base_1/tools/launch.sh" "$t/work_1")

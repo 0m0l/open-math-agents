@@ -19,51 +19,6 @@ Paper proof: see `.oma/proof_h2_366.md`. Structure:
 namespace OMA.A230366H2
 
 /-- Div-mod reindexing of a range sum. -/
-theorem sum_range_mul (M C : ℕ) (hM : 0 < M) (f : ℕ → ℕ) :
-    ∑ x ∈ Finset.range (M * C), f x
-      = ∑ y ∈ Finset.range M, ∑ t ∈ Finset.range C, f (y + M * t) := by
-  symm
-  rw [← Finset.sum_product (s := Finset.range M) (t := Finset.range C)
-    (f := fun p : ℕ × ℕ => f (p.1 + M * p.2))]
-  refine Finset.sum_bij (fun (p : ℕ × ℕ) _ => p.1 + M * p.2) ?_ ?_ ?_ ?_
-  · rintro ⟨y, t⟩ hp
-    simp only [Finset.mem_product, Finset.mem_range] at hp
-    rw [Finset.mem_range]
-    show y + M * t < M * C
-    have : y + M * t < M * (t + 1) := by
-      rw [Nat.mul_succ]; omega
-    calc y + M * t < M * (t + 1) := this
-      _ ≤ M * C := Nat.mul_le_mul_left M (by omega)
-  · rintro ⟨y₁, t₁⟩ hp₁ ⟨y₂, t₂⟩ hp₂ h
-    simp only [Finset.mem_product, Finset.mem_range] at hp₁ hp₂
-    simp only [Prod.mk.injEq] at h ⊢
-    have e1 : (y₁ + M * t₁) % M = y₁ := by
-      rw [Nat.add_mul_mod_self_left]; exact Nat.mod_eq_of_lt hp₁.1
-    have e2 : (y₂ + M * t₂) % M = y₂ := by
-      rw [Nat.add_mul_mod_self_left]; exact Nat.mod_eq_of_lt hp₂.1
-    have d1 : (y₁ + M * t₁) / M = t₁ := by
-      rw [add_comm, Nat.mul_add_div hM, Nat.div_eq_of_lt hp₁.1, add_zero]
-    have d2 : (y₂ + M * t₂) / M = t₂ := by
-      rw [add_comm, Nat.mul_add_div hM, Nat.div_eq_of_lt hp₂.1, add_zero]
-    refine ⟨?_, ?_⟩
-    · rw [← e1, ← e2, h]
-    · rw [← d1, ← d2, h]
-  · rintro x hx
-    simp only [Finset.mem_range] at hx
-    exact ⟨(x % M, x / M), by
-      simp only [Finset.mem_product, Finset.mem_range]
-      refine ⟨Nat.mod_lt _ hM, ?_⟩
-      have h2 : M * (x / M) < M * C := by
-        have h0 := Nat.mod_lt x hM
-        have hdecomp := Nat.mod_add_div x M
-        omega
-      exact Nat.lt_of_mul_lt_mul_left h2, by
-        show x % M + M * (x / M) = x
-        exact Nat.mod_add_div x M⟩
-  · rintro ⟨y, t⟩ hp
-    rfl
-
-/-- `Icc 1 q` sums reindex to `range q`. -/
 theorem sum_Icc_one_eq_range (q : ℕ) (f : ℕ → ℕ) :
     ∑ k ∈ Finset.Icc 1 q, f k = ∑ i ∈ Finset.range q, f (i + 1) := by
   induction q with
